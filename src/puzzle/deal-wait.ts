@@ -77,15 +77,25 @@ export class DealWait {
     return this._pending.get() && this.stoppable;
   }
 
+  /** The puzzle is going away, with any New game it was asked for: a worker
+   * ended in the middle of one never answers, so its turn has no end. */
+  public abandon(): void {
+    this.asked++;
+    this._pending.set(false);
+  }
+
   /** A New game was asked for; one asked for since supersedes it. */
   public begin(stoppable: boolean): DealTurn {
     const turn = ++this.asked;
     this.stoppable = stoppable;
-    const pendingTimer = setTimeout(() => this._pending.set(true), DEAL_PENDING_MS);
+    const pendingTimer = setTimeout(() => {
+      if (turn === this.asked) this._pending.set(true);
+    }, DEAL_PENDING_MS);
     this._waited.set(0);
     const tick = (): ReturnType<typeof setTimeout> =>
       setTimeout(() => {
-        if (turn === this.asked) this._waited.set(this._waited.get() + 1);
+        if (turn !== this.asked) return;
+        this._waited.set(this._waited.get() + 1);
         clockTimer = tick();
       }, 1000);
     let clockTimer = tick();

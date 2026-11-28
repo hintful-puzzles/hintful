@@ -110,6 +110,10 @@ import { copyUi, restoreUi } from "./ui-snapshot.ts";
  * in every game, so it gives nothing of the step away. */
 export const LOOK_HERE = "Look here.";
 
+/** How many of the hint's steps {@link EngineCore.playOut} plays at most, so
+ * that a hint that goes round in a circle ends in Solve. */
+const PLAY_OUT_STEPS = 5000;
+
 /** How many boards Undo can reach back across, and Redo forward. Each is kept
  * as a save of itself, so the bound is on memory; a board's own log, restarts
  * included, is not bounded. */
@@ -211,6 +215,11 @@ export interface EngineCore {
    * an undo left, until a step is made on this one. */
   redo(): void;
   solve(): string | null;
+  /** Play the board to its solved end with the hint's own moves, and Solve for
+   * what the hint refuses, so that a game of questions ends with its questions
+   * on the board. It is left at rest, with no win flash, and the app is told
+   * of the end alone. Returns Solve's refusal where the board is not solved. */
+  playOut(): string | null;
   /** Show the current step; with `look`, at first only where to look for it
    * ({@link Narration.whereToLook}), unless it continues a journey the player
    * is already looking at. */
@@ -1356,6 +1365,48 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       this.pendingSolve = false;
     }
     return null;
+  }
+
+  playOut(): string | null {
+    this.clearHint();
+    let refusal: string | null;
+    this.replaying = true;
+    try {
+      this.playHints();
+      // A hint may play on past where a game can be lost (Flood's limit).
+      if (this.statusOf(this.state) === "lost")
+        while (this.pos > this.runStart()) this.step(-1);
+      refusal = this.statusOf(this.state) === "solved" ? null : this.solve();
+    } finally {
+      this.replaying = false;
+    }
+    this.lastGesture = null;
+    // Each move armed its animation, and the last one the win's flash.
+    this.clearAnimation();
+    this.afterTransition();
+    return refusal;
+  }
+
+  /** Play the hint's own moves until the board is decided, the hint refuses or
+   * {@link PLAY_OUT_STEPS} are played. */
+  private playHints(): void {
+    if (!hasHint(this.game)) return;
+    const ongoing = () => this.statusOf(this.state) === "ongoing";
+    let played = 0;
+    while (ongoing()) {
+      const plan = this.askHint();
+      if (!plan.ok || plan.steps.length === 0) return;
+      for (const planned of this.untilBrought(plan.steps)) {
+        if (!ongoing() || played === PLAY_OUT_STEPS) return;
+        played++;
+        // An earlier move of the plan may have done this one's work.
+        const { refreshStep } = this.game.hint;
+        const step = refreshStep ? refreshStep(planned, this.state) : planned;
+        if (step === null) continue;
+        const next = this.game.executeMove(this.state, step.move);
+        this.commitMove(next, step.move, false, this.broughtBy(this.state, next));
+      }
+    }
   }
 
   // --- hints ---------------------------------------------------------

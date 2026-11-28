@@ -14,6 +14,8 @@
  * entry taken back off then would race it.
  */
 
+import { surfaceOf } from "./open-dialogs.ts";
+
 const MARK = "backCloses";
 
 const open = new Set<() => void>();
@@ -49,19 +51,6 @@ function backCloses(close: () => void): () => void {
       if (open.size === 0 && marked()) window.history.back();
     });
   };
-}
-
-const SURFACES = new Set(["WA-DIALOG", "WA-DRAWER"]);
-
-/** The surface an event was dispatched by, if it is one Back closes. The
- * events bubble out of shadow roots, so the target is the first of the path. */
-function surfaceOf(event: Event): (HTMLElement & { open: boolean }) | null {
-  const [origin] = event.composedPath();
-  return origin instanceof HTMLElement &&
-    SURFACES.has(origin.tagName) &&
-    "open" in origin
-    ? (origin as HTMLElement & { open: boolean })
-    : null;
 }
 
 /** Wires Back to every `wa-dialog` and `wa-drawer` the page opens. */

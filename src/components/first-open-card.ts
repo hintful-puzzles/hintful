@@ -47,8 +47,12 @@ export async function fetchRules(puzzleId: string): Promise<DocumentFragment | n
 }
 
 /**
- * The card a game shows on its first open: its rules, a way to play and a way
- * to the full page. Only read, so a click away from it closes it.
+ * The card a game shows on its first open: its rules, a way to play, and ways
+ * to the full page and to a solved example. Only read, so a click away from it
+ * closes it.
+ *
+ * Asking for the example dispatches `examine-example` and leaves the card
+ * open: whoever shows the example closes the card once it covers it.
  */
 @customElement("first-open-card")
 export class FirstOpenCard extends LitElement {
@@ -73,8 +77,12 @@ export class FirstOpenCard extends LitElement {
     if (this.dialog) this.dialog.open = true;
   }
 
-  private close = () => {
+  close = () => {
     if (this.dialog) this.dialog.open = false;
+  };
+
+  private examineExample = () => {
+    this.dispatchEvent(new Event("examine-example"));
   };
 
   protected override render() {
@@ -88,6 +96,11 @@ export class FirstOpenCard extends LitElement {
             href=${helpUrl(this.puzzleId).href}
             @click=${this.close}
         >Full rules and controls</wa-button>
+        <wa-button
+            slot="footer"
+            appearance="outlined"
+            @click=${this.examineExample}
+        >Examine a solved example</wa-button>
         <wa-button slot="footer" variant="brand" autofocus @click=${this.close}
           >Play</wa-button
         >
@@ -104,7 +117,8 @@ export class FirstOpenCard extends LitElement {
       }
 
       wa-dialog {
-        --width: 34rem;
+        /* Room for the three buttons in one row. */
+        --width: 36rem;
       }
       wa-dialog::part(footer) {
         flex-wrap: wrap;

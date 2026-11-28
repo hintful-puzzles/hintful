@@ -1,7 +1,8 @@
 // A page load has a `Puzzle` before it has a board, and the worker is free to
 // answer through the first deal, which runs on another thread. These drive
 // `Puzzle` against a stub worker that records every method asked of it.
-import { describe, expect, it } from "vitest";
+import { releaseProxy } from "comlink";
+import { describe, expect, it, vi } from "vitest";
 import type { PuzzleStaticAttributes } from "../engine/contract/types.ts";
 import { awaitsFirstBoard } from "./board-commands.ts";
 import { Puzzle } from "./puzzle.ts";
@@ -21,6 +22,7 @@ const COMMANDS: Record<string, (p: Puzzle) => Promise<unknown>> = {
   hint: (p) => p.hint(),
   executeHint: (p) => p.executeHint(),
   solve: (p) => p.solve(),
+  playOut: (p) => p.playOut(),
   check: (p) => p.check(),
   undo: (p) => p.undo(),
   redo: (p) => p.redo(),
@@ -91,6 +93,21 @@ describe("a command sent before the first board", () => {
     await puzzle.loadGame(new Uint8Array(1));
     expect(asked).toEqual(["newGameFromId", "loadGame"]);
   });
+});
+
+it("a puzzle with no canvas ends without waiting on its worker", async () => {
+  // The worker may be in a deal, and would answer only once it was over.
+  const terminate = vi.fn();
+  const remote = { [releaseProxy]: vi.fn() };
+  const puzzle = Reflect.construct(Puzzle, [
+    "test",
+    { terminate },
+    remote,
+    ATTRS,
+  ]) as Puzzle;
+  await puzzle.delete();
+  expect(remote[releaseProxy]).toHaveBeenCalledOnce();
+  expect(terminate).toHaveBeenCalledOnce();
 });
 
 describe("the chrome's word for it", () => {

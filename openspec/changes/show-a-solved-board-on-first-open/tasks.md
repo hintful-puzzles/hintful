@@ -1,8 +1,9 @@
 ## Next
 
-2.1 and 2.2 together, so the card never has a button that leads nowhere.
-Neither needs the callouts. 2.2 begins with the midend method that plays
-the example to its end. Open: design.md § "Open".
+2.3, Mines first and then Pegs, before any other game's callouts are
+written. The example view has the place for them: `.beside` in
+`src/components/example-view.ts`, which holds Play alone. Open: design.md
+§ "Open".
 
 ## 1. Design
 
@@ -31,14 +32,10 @@ Read from the code on 2026-11-23:
 
 ## 2. Build
 
-- [ ] 2.1 The card's three buttons, Play focused. Test first against
+- [x] 2.1 The card's three buttons, Play focused. Test first against
       HEAD.
-- [ ] 2.2 The example view: shown in the board's place, solved, counted
-      for nothing, and left by Play to the right board. Tests after the
-      spec's scenarios, the shared link and the reopening included, and:
-      a chord pressed over the example leaves the player's board as it
-      was (checked on the other dialogs too), Back closes the view, and
-      the player's timer does not count the time spent there.
+- [x] 2.2 The example view (design.md § "Decisions"). The shared link,
+      the reopening and Back are checked in Chrome, not by a test.
 - [ ] 2.3 Callouts: the description's form, its compiler refusals, the
       finders (Mines first, then Pegs), the reading for the games with no
       `Game.rules`, the map from an index to its drawn element, the

@@ -12,10 +12,14 @@ handlers on that element's events (`puzzle-loaded`, `puzzle-game-state-change`,
 
 ### The example is a second puzzle, not the live one with the board set aside (1.1)
 
-The example view is a component of its own that renders, in the board area's
-place, its own `<puzzle-context>` with a non-interactive `<puzzle-view>`: a
-second `Puzzle`, on a second worker. It stops the three puzzle events at its
-root, so none of the screen's handlers runs for it.
+The example view is a component of its own that makes a second `Puzzle`, on a
+second worker, and provides it to a non-interactive `<puzzle-view>`. There is
+no `<puzzle-context>` between them (2.2; the first design had one, and stopped
+its events at the view's root): that element dispatches the three puzzle
+events, so without it none of the screen's handlers can run for the example.
+The second `Puzzle` deals nothing ahead (`dealsAhead: false`), so it takes no
+board kept for the player's next New game. Closing the view ends its worker
+even in the middle of a deal (`Puzzle.delete`).
 
 Why: "counted for nothing" is then structural. No flag has to reach the
 autosave, the last-board record, the timer, the status line, the end
@@ -48,18 +52,19 @@ game's hint ends at its goal. So one rule serves every kind, and no game
 names a fixed board. A fixed board stays the fallback for a game whose
 callout target is not guaranteed on a played board; none is known yet.
 
-For that method, read from the midend on 2026-11-28:
+The method is `Midend.playOut`. It asks through `askHint`, not
+`computeHintPlan`, which marks the board helped and throws where the tier
+promised deduction. A game its hint loses goes back to the start for Solve.
+**A size that cannot be dealt or finished gives way to the first preset**
+(`dealSolved`): a shared link may hold a board no generator makes, and a
+smaller example teaches more than none.
 
-- `executeHint` is not the way: it plays a step's gesture in slow motion and
-  needs a draw state. `engine/testing/plan-walk.ts`'s `walkHint` has the
-  loop to follow: ask, play each step's `move` with `executeMove`, stop once
-  solved. It is test code, so the midend gets its own.
-- Ask through `askHint`, not `computeHintPlan`, which marks the board helped
-  and throws where the tier promised deduction. A refusal goes to Solve.
-- `load` shows how to arrive at rest: commit under `replaying`, which
-  silences the notifications, then `clearAnimation`, `emitIdChange` and
-  `afterTransition`. A win's flash is armed by `setupAnimation` like any
-  other animation, so `clearAnimation` drops it.
+Measured on 2026-11-28 over the 267 boards of `gatePresets`: every one ended
+solved and none was lost, Solve was needed on Unreasonable tiers alone, and
+the dearest (Pegs' 7x7 Octagon) took 1.4 s of CPU. The slice leaves out each
+game's largest board, so a shared link to a large board of a searching game
+may take longer. The view opens at once and Play ends the wait.
+`src/guards/play-out.test.ts` holds the first three.
 
 ### A callout is a narrated step with no move (1.2)
 
@@ -150,17 +155,17 @@ beside the example, Hint or Undo would change the player's hidden board. A
 modal makes all of them inert at once and closes on Escape. It is a
 `wa-dialog` and not a native `<dialog>` because `utils/back-closes.ts` closes
 only Web Awesome's on Back. It needs `light-dismiss`, as a dialog that is
-only read (`src/dialog-dismissal.test.ts`). **The handover from the card is
-2.2's to test**: the history entry is kept only where the example's
-`wa-after-show` comes before the deferred check that follows the card's
-`wa-after-hide`.
+only read (`src/dialog-dismissal.test.ts`). **In the handover, the card closes
+only after the example's `wa-after-show`**: the history entry is kept only
+while some dialog is open, and the example's code may still be loading when
+its button is pressed.
 
 **The chords are not covered by that.** `handleBubbledKeyDown` listens on
-`window` and asks about no dialog, so Ctrl+Z over a modal still undoes on the
-player's board. The view stops `keydown` at its root, and 2.2's test presses
-a chord over the example and compares the player's board. Whether the other
-dialogs let a chord through to the board is the same defect: 2.2 checks them,
-and if they do, the fix goes in the handler, for every dialog, instead.
+`window` and asked about no dialog, so nothing kept a chord over any Web
+Awesome dialog from the player's board, or from taking a text field's own
+undo. The fix is in the handler, for every one of them (`dialogIsOpen`). The
+native `<dialog>`s are left out: the switcher stops its own keys, and a chord
+over the Menu is a command chosen from it.
 
 - **Layout.** Top to bottom on a `tall` window: "*Game*: a solved example",
   the board, the callouts, and Play. On a `wide` or `short` one the
@@ -181,10 +186,10 @@ and if they do, the fix goes in the handler, for every dialog, instead.
 - **The player's timer.** It runs only once the board has a move
   (`timerRunning`), so it can tick under the view only over a board already
   played. Time spent on the example is not time spent on the board, so the
-  view pauses it. `setTimerPaused` holds one flag, which
-  `<puzzle-context>` also sets from the page's visibility, so a tab hidden
-  and shown again would restart the clock under the view: the pause needs
-  both reasons, not one flag two callers write.
+  view pauses it. `setTimerPaused` holds one flag, so `<puzzle-context>`
+  alone sets it, from both reasons: the page's visibility and its
+  `timer-held`. With two callers, a tab hidden and shown again would restart
+  the clock under the view.
 
 None of these is a close call to bring to the owner now. 3.1 looks at them
 in the app.

@@ -23,9 +23,8 @@ especially, where what is expected of the player is least obvious.
   marks (ring, outline, stripes) when the player picks it, by touch,
   mouse or keyboard, so a callout reads as a hint does. The help page
   shows the same words, from the same source.
-- **From the example, Play** deals the board the player plays (or brings
-  back the one they brought), and the rules and the example stay a tap
-  away in the help.
+- **From the example, Play** brings back the board that was behind the
+  card, as it was (design.md § "The example is a second puzzle").
 - **The example counts for nothing**: no win flash, no status, no timer,
   and it is not remembered as the player's board.
 - **Every game**, of every kind. A query game's example is a finished

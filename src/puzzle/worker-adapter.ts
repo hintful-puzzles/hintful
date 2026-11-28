@@ -121,6 +121,9 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
   solve(): string | null {
     return this.engine.solve();
   }
+  playOut(): string | null {
+    return this.engine.playOut();
+  }
   hint(look = false): string | null {
     return this.engine.hint(look);
   }

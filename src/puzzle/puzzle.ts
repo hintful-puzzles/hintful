@@ -92,7 +92,12 @@ export type DealOutcome = "dealt" | "stopped" | { refusal: string };
  * (over Comlink) to the worker-side `PuzzleEngineSurface`.
  */
 export class Puzzle {
-  public static async create(puzzleId: string): Promise<Puzzle> {
+  /** `dealsAhead: false` is for a puzzle that deals one board: it neither
+   * takes a board kept for the player's next New game nor has one dealt. */
+  public static async create(
+    puzzleId: string,
+    { dealsAhead = true } = {},
+  ): Promise<Puzzle> {
     if (import.meta.env.VITE_SENTRY_DSN) {
       Sentry.setTag("puzzleId", puzzleId);
     }
@@ -108,7 +113,7 @@ export class Puzzle {
       worker,
       workerPuzzle,
       staticProps,
-      new DealAhead(puzzleId, keptBoards),
+      dealsAhead ? new DealAhead(puzzleId, keptBoards) : null,
     );
     await puzzle.initialize();
     return puzzle;
@@ -185,8 +190,13 @@ export class Puzzle {
   public async delete(): Promise<void> {
     this.stopAutoHint();
     this.dealAhead?.stop();
-    await this.detachCanvas();
-    await this.workerPuzzle.delete();
+    this.pendingDeal.abandon();
+    // A worker with no canvas has nothing to give back, and may be in a deal
+    // or a search that would keep this waiting until it ends.
+    if (this.hasCanvas) {
+      await this.detachCanvas();
+      await this.workerPuzzle.delete();
+    }
     this.workerPuzzle[releaseProxy]();
     this.worker.terminate();
   }
@@ -811,6 +821,11 @@ export class Puzzle {
     return err;
   }
 
+  /** Play the board to its solved end at once (`EngineCore.playOut`). */
+  public async playOut(): Promise<string | null> {
+    return this.enqueueInput(async () => (await this.board()).playOut());
+  }
+
   public async hint(): Promise<string | null> {
     if (this._hintInFlight) return null;
     this._hintInFlight = true;
@@ -1266,10 +1281,13 @@ export class Puzzle {
   // Public API to Drawing
   //
 
+  private hasCanvas = false;
+
   public async attachCanvas(
     canvas: OffscreenCanvas,
     fontInfo: FontInfo,
   ): Promise<void> {
+    this.hasCanvas = true;
     // Transfer the canvas to the worker
     await this.workerPuzzle.attachCanvas(transfer(canvas, [canvas]), fontInfo);
     // Delay one frame to avoid a problem in Safari and Firefox where the

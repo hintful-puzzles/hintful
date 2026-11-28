@@ -13,7 +13,11 @@ import { MIN_BAR_LENGTH } from "../puzzle/command-list.ts";
 import type { PuzzleBarFitEvent, SwapButtonsEvent } from "../puzzle/components/bar.ts";
 import type { PuzzleEvent } from "../puzzle/components/context.ts";
 import type { PuzzleKeyUnhandledEvent } from "../puzzle/components/view-interactive.ts";
-import { dealNewGame } from "../puzzle/deal-actions.ts";
+import {
+  chooseFirstPreset,
+  dealFirstPreset,
+  dealNewGame,
+} from "../puzzle/deal-actions.ts";
 import type { HintReferenceMarks } from "../puzzle/engine-surface.ts";
 import { HINT_FLASH_MS } from "../puzzle/hint-presentation.ts";
 import {
@@ -37,6 +41,7 @@ import { savedGames } from "../store/saved-games.ts";
 import { settings } from "../store/settings.ts";
 import { closeOnBackdropClick } from "../utils/dialog.ts";
 import { preventDoubleTapZoomOnButtons } from "../utils/events.ts";
+import { dialogIsOpen, noteDialogShown } from "../utils/open-dialogs.ts";
 import { debounced, sleep } from "../utils/timing.ts";
 import { windowSize } from "../utils/window-size.ts";
 import { renderHintSpans } from "./hint-spans.ts";
@@ -105,6 +110,10 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   @state()
   private barLength = MIN_BAR_LENGTH;
 
+  /** Whether the solved example covers the board. */
+  @state()
+  private exampleOpen = false;
+
   /** What the player last did with the Menu in this layout: opened it, closed
    * it, or nothing yet (`null`), which leaves it open exactly when it docks. */
   @state()
@@ -151,6 +160,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     super.connectedCallback();
     this.playRecorded = false;
     document.addEventListener("click", preventDoubleTapZoomOnButtons);
+    document.addEventListener("wa-show", noteDialogShown);
     window.addEventListener("keydown", this.handleBubbledKeyDown);
     const { puzzleAutoSaveFilename, puzzleAutoSavePuzzleId } =
       window.history.state ?? {};
@@ -165,6 +175,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   override disconnectedCallback() {
     super.disconnectedCallback();
     document.removeEventListener("click", preventDoubleTapZoomOnButtons);
+    document.removeEventListener("wa-show", noteDialogShown);
     window.removeEventListener("keydown", this.handleBubbledKeyDown);
   }
 
@@ -310,6 +321,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     return html`
       <puzzle-context 
           puzzleid=${this.puzzleId}
+          ?timer-held=${this.exampleOpen}
           @puzzle-loaded=${this.handlePuzzleLoaded}
           @puzzle-params-change=${this.handlePuzzleParamsChange}
           @puzzle-game-state-change=${this.handlePuzzleGameStateChange}
@@ -1186,7 +1198,7 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
       // board and slower to deal (owner, 2026-09-26: "on every fresh use, we
       // have it use the easiest game type"). Every presets menu ran smallest
       // and easiest first when all of them were read on that date.
-      await this.chooseFirstPreset(puzzle);
+      await chooseFirstPreset(puzzle);
     }
 
     // TODO: restore custom presets from settings
@@ -1256,15 +1268,8 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
 
     if (!hasGame && !(await dealNewGame(puzzle))) {
       // The remembered type found no board, or the player stopped the search
-      // for one, and there is none on screen to keep. The first preset always
-      // deals, and its deal has no way out: there is nothing to go back to.
-      await this.chooseFirstPreset(puzzle);
-      const outcome = await puzzle.newGame({ canStop: false });
-      if (outcome !== "dealt") {
-        throw new Error(
-          `${puzzle.puzzleId} could not deal its first preset: ${JSON.stringify(outcome)}`,
-        );
-      }
+      // for one, and there is none on screen to keep.
+      await dealFirstPreset(puzzle);
     }
 
     this.puzzleLoaded = true;
@@ -1289,21 +1294,40 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
     await new Promise<void>(queueMicrotask);
     const card = await this.dynamicContent?.addItem({
       tagName: "first-open-card",
-      render: () => html`<first-open-card></first-open-card>`,
+      render: () => html`
+        <first-open-card @examine-example=${this.showExample}></first-open-card>
+      `,
     });
     await card?.show(puzzleId, name, rules);
   }
 
-  private async chooseFirstPreset(puzzle: Puzzle): Promise<void> {
-    const first = (await puzzle.getPresets(true)).find((entry) => !entry.submenu);
-    if (!first) return;
-    const error = await puzzle.setParams(first.params);
-    if (error) {
-      throw new Error(
-        `${puzzle.puzzleId} rejects its own first preset "${first.params}": ${error}`,
-      );
+  /** A solved example at the size of the player's board, which waits under it
+   * untouched. The card closes only once the example covers it: the one
+   * history entry that Back pops is dropped when no dialog is open. */
+  private showExample = async () => {
+    const { puzzle } = this;
+    if (!puzzle || this.exampleOpen) return;
+    this.exampleOpen = true;
+    try {
+      await import("../components/example-view.ts");
+      const example = await this.dynamicContent?.addItem({
+        tagName: "example-view",
+        render: () => html`
+          <example-view @example-closed=${this.handleExampleClosed}></example-view>
+        `,
+      });
+      await example?.show(puzzle.puzzleId, puzzle.displayName, puzzle.currentParams);
+    } catch (error) {
+      this.exampleOpen = false;
+      throw error;
     }
-  }
+    this.dynamicContent?.querySelector("first-open-card")?.close();
+  };
+
+  private handleExampleClosed = () => {
+    this.exampleOpen = false;
+    this.focusBoard();
+  };
 
   private async handlePuzzleParamsChange(event: PuzzleEvent) {
     // (Ignore params change as puzzle is loading -- that's its default value.)
@@ -1359,6 +1383,9 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
    * (`wantsKeyEvent`).
    */
   private handleBubbledKeyDown = async (event: KeyboardEvent) => {
+    // The keys are the open dialog's: an undo in its text field is the field's,
+    // and the board under it is not to be played unseen.
+    if (dialogIsOpen()) return;
     const chord = chordCommand(event);
     if (chord) {
       event.preventDefault();

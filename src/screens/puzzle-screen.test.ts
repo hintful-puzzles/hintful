@@ -68,6 +68,7 @@ import { type CommandPuzzle, commandList } from "../puzzle/command-list.ts";
 import type { DealOutcome } from "../puzzle/puzzle.ts";
 import { CHECK_OUT_OF_REACH, justSaved } from "../puzzle/quick-save-actions.ts";
 import { settings } from "../store/settings.ts";
+import { noteDialogShown } from "../utils/open-dialogs.ts";
 import { sleep } from "../utils/timing.ts";
 import { PuzzleScreen } from "./puzzle-screen.ts";
 
@@ -244,6 +245,31 @@ describe("puzzle-screen: Check-&-Save command", () => {
     // No check ran, so the announcement claims none.
     expect(announce).toHaveBeenCalledWith("Saved.");
     expect(showToast).not.toHaveBeenCalled();
+  });
+
+  it("leaves a chord to a dialog open over the board, until it goes", async () => {
+    const { host } = makeScreen({ canCheck: true });
+    const press = async () => {
+      const event = new KeyboardEvent("keydown", {
+        key: "s",
+        ctrlKey: true,
+        cancelable: true,
+      });
+      await host.handleBubbledKeyDown(event);
+      return event.defaultPrevented;
+    };
+    // A stand-in, its tag not upgraded: what is read is its tag and `open`.
+    const dialog = Object.assign(document.createElement("wa-drawer"), { open: true });
+    document.body.append(dialog);
+    document.addEventListener("wa-show", noteDialogShown);
+    dialog.dispatchEvent(new Event("wa-show", { bubbles: true, composed: true }));
+    document.removeEventListener("wa-show", noteDialogShown);
+    expect(await press()).toBe(false);
+    expect(quickSave).not.toHaveBeenCalled();
+    // Removed while open, it dispatches nothing as it goes.
+    dialog.remove();
+    expect(await press()).toBe(true);
+    expect(quickSave).toHaveBeenCalledOnce();
   });
 
   it("Cmd/Ctrl+S routes to Check-&-Save and suppresses the browser default", async () => {

@@ -21,6 +21,10 @@ export class PuzzleContext extends SignalWatcher(LitElement) {
   @property({ type: String, reflect: true })
   params?: string;
 
+  /** Hold the solve timer: something covers the board. */
+  @property({ type: Boolean, attribute: "timer-held" })
+  timerHeld = false;
+
   @provide({ context: puzzleContext })
   @state()
   private _puzzle?: Puzzle;
@@ -48,7 +52,7 @@ export class PuzzleContext extends SignalWatcher(LitElement) {
 
   override async connectedCallback() {
     super.connectedCallback();
-    document.addEventListener("visibilitychange", this.handleVisibilityChange);
+    document.addEventListener("visibilitychange", this.updateTimerPaused);
     this.reducedMotion.addEventListener("change", this.handleReducedMotionChange);
     if (!this._puzzle) {
       await this._loadPuzzle();
@@ -57,15 +61,18 @@ export class PuzzleContext extends SignalWatcher(LitElement) {
 
   override async disconnectedCallback() {
     super.disconnectedCallback();
-    document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+    document.removeEventListener("visibilitychange", this.updateTimerPaused);
     this.reducedMotion.removeEventListener("change", this.handleReducedMotionChange);
     await this._unloadPuzzle();
   }
 
   /** Nobody is solving a puzzle they cannot see, so the solve timer holds
-   * while the page is hidden. */
-  private handleVisibilityChange = async () => {
-    await this._puzzle?.setTimerPaused(document.visibilityState === "hidden");
+   * while the page is hidden or the board covered. The one place it is paused,
+   * so that neither reason ending restarts it under the other. */
+  private updateTimerPaused = async () => {
+    await this._puzzle?.setTimerPaused(
+      this.timerHeld || document.visibilityState === "hidden",
+    );
   };
 
   /** A board's canvas is no stylesheet's to still, so the engine is told. */
@@ -104,6 +111,8 @@ export class PuzzleContext extends SignalWatcher(LitElement) {
   }
 
   protected override async updated(changedProps: Map<string, unknown>) {
+    // Not its first value, which a new puzzle is given as it loads.
+    if (changedProps.get("timerHeld") !== undefined) await this.updateTimerPaused();
     if (this.puzzle?.currentParams && changedProps.has("params")) {
       this.dispatchPuzzleEvent("puzzle-params-change");
     }
@@ -124,7 +133,7 @@ export class PuzzleContext extends SignalWatcher(LitElement) {
       throw new Error("puzzle-context requires puzzleid");
     }
     this._puzzle = await Puzzle.create(this.puzzleId);
-    await this.handleVisibilityChange();
+    await this.updateTimerPaused();
     await this.handleReducedMotionChange();
 
     // Notify puzzle-loaded. Listeners can preventDefault() to disable further setup.
