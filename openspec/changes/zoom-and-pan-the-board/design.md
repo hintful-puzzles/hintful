@@ -262,6 +262,33 @@ In Chrome, 2026-11-28:
   Guess's were each their own cursor's size. Pattern with 24 quick arrow keys
   at zoom 3, and Wordtrail's cursor on a dark square, were looked at. Inertia
   was followed for the two keys its board took.
+- **A phone in dark mode**, 390x780 with touch emulated, at dpr 2 and 3, on
+  Solo and Wordtrail zoomed 4 times: 20 of 20 keys in view, each box one
+  square. A pan sent straight after a key left no preview behind, and the
+  player's pan stayed. Both were looked at, at dpr 3.
+- **Taps while zoomed**, at that size and dpr 2, light: four points each on
+  Light Up, Tents, Palisade, Net, Loopy, Mines, Slant and Flood, tapped fitted
+  and at zoom 4. Every tap made a move, and 31 of 32 pairs gave the same whole
+  image. The other is Palisade's, a pixel from where its nearest edge changes
+  (78 and 79 px from the square's middle at zoom 4). A wall's width is
+  rounded, so one fraction of the board is not one point of a tile.
+- **The Copy image command**, from the Menu at zoom 4 on Solo, put the whole
+  fitted board on the clipboard (744x744, of a 1490x1490 board).
+- **A panned frame is the same part of the whole board**, in every game (66
+  of 66, default boards, 1000x800, dpr 1, light, zoom 3, at rest after a
+  pan). The screen's canvas was compared with that part of the image the
+  worker draws at the zoomed size. In 64 games no pixel differed by more than
+  24 of 255. Clusters had 18 that did and Signpost 5, of 467,368. Looked at
+  again with no allowance, on new boards, with Solo and Inertia: Solo's were
+  equal, and the others differed in 32 to 44 pixels, by at most 41.
+  Anti-aliasing is the likely cause, not confirmed. As a control, one pixel's
+  shift made 4,345 to 13,451 differ. No animation, hint or held piece was on
+  screen, so the blitters of a drag were not looked at. **Wait before reading
+  the canvas**: straight after `zoomView` Solo's was still the frame before,
+  and 23 ms later the new one.
+- **The on-screen keypad**, on Solo: a digit pressed after panning away from a
+  tapped square is placed, and the view does not move. The game hides the
+  cursor as it takes the digit, so `keysBox` is then `null`. Open.
 
 ## Prior art
 

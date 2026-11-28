@@ -2,12 +2,13 @@
 
 3.2.
 
-Checked in Chrome so far: `design.md` § "Checked in the app". Not yet:
-pressing in any game but Pattern while zoomed, dark mode, a trackpad, a
-two-finger tap and a long press in the app since 2.3, the Copy image
-command itself (`Puzzle.getImage` was called), and of 2.4: dpr 2 and 3, a
-phone's size, the on-screen keypad's keys, and a gesture begun while a pan to
-the cursor is drawn.
+Checked in Chrome so far: `design.md` § "Checked in the app". Not yet: a
+trackpad, a two-finger tap and a long press in the app since 2.3, hints in
+dark mode or on a phone while zoomed, a piece dragged on a panned board (its
+blitter), and the redraw's cost against before the zoom.
+
+Open: a key that places and hides the cursor does not bring its square back
+(`design.md`, the on-screen keypad).
 
 ## 1. Design
 
