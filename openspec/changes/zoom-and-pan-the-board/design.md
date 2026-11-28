@@ -286,6 +286,20 @@ In Chrome, 2026-11-28:
   screen, so the blitters of a drag were not looked at. **Wait before reading
   the canvas**: straight after `zoomView` Solo's was still the frame before,
   and 23 ms later the new one.
+- **What a frame costs**, in draw calls and not time, as the machine is never
+  idle (recorded, 2026-11-28, each game's largest menu board of ten games).
+  An ordinary frame makes none that it did not make before the zoom (read
+  from the diff against dbfe43af4): the origin is set when the canvas is
+  resized, and the canvas is never larger than its space. A pan at rest is
+  one whole repaint, as a window resize is: 3949 calls on Pattern 30x30, 3179
+  on Map, 2145 on Net, 1933 on Mines, 1417 on Sokoban, 1370 on Galaxies,
+  1263 on Bridges, 464 on Solo, 345 on Loopy and 76 on Untangle. The two arrow
+  keys drew 6 to 245 in eight of them; Loopy and Untangle redraw all but one
+  call anyway. While zoomed, a key also draws two small frames where only the
+  cursor's drawing tells where it is (2736 calls on Galaxies, 2526 on
+  Bridges, 928 on Solo, none in the other seven), and reads the small canvas
+  back twice. How long any of it takes was not measured, nor what a hint's
+  miniatures cost.
 - **The on-screen keypad**, on Solo: a digit pressed after panning away from a
   tapped square is placed, and the view does not move. The game hides the
   cursor as it takes the digit, so `keysBox` is then `null`. Open.

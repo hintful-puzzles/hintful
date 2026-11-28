@@ -4,8 +4,8 @@
 
 Checked in Chrome so far: `design.md` § "Checked in the app". Not yet: a
 trackpad, a two-finger tap and a long press in the app since 2.3, hints in
-dark mode or on a phone while zoomed, a piece dragged on a panned board (its
-blitter), and the redraw's cost against before the zoom.
+dark mode or on a phone while zoomed, and a piece dragged on a panned board
+(its blitter). The redraw's cost was counted in draw calls, not timed.
 
 Open: a key that places and hides the cursor does not bring its square back
 (`design.md`, the on-screen keypad).
