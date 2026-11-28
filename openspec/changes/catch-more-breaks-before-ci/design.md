@@ -34,6 +34,30 @@ hold 13 failed runs, two of them one break; a0964cc32 makes 13 breaks.
   files are the tests that import `OPTIONAL_GAME_MEMBERS`, now `help-coverage`
   and `capability-surface`, so nothing is listed by hand.
 
-Recommended to the owner: build the second, and before the first simulate
-taking scans first within the ceiling. That adds no CPU time, but leaves out
-up to 24.3 s of other tests, so which ones is to be read from past commits.
+The owner chose on 2026-11-28 to build the second, and to simulate taking
+scans first within the ceiling before choosing about the first. That adds no
+CPU time, but leaves out up to 24.3 s of other tests.
+
+## The member-list rule
+
+`select-tests.ts` prints a `keep` line for each test of a commit's plan that
+imports `OPTIONAL_GAME_MEMBERS`, when `game.ts` changed in more than comments.
+`fitPlan` runs those outside the ceiling and prints no such line, so
+`gate.sh` does not read one. The selector finds them because it already parses
+imports with TypeScript; `test-cost.ts` also runs in a CI job that installs
+nothing. `--verify` requires both guards known today, so a renamed list fails
+the gate. Checked 2026-11-28:
+
+- On a0964cc32's own plan (rebuilt), the fit ran one of the two guards before
+  and both after, for 6 s more CPU. That plan has the 391 files its hook
+  reported.
+- With the list's name changed in the rule, `--verify` failed.
+- With a new member staged, the selector kept both guards, and
+  `help-coverage` failed on that member.
+
+## Replaying past commits
+
+The hooks' logs name only the test files that failed, so a replay from them
+had nothing to push out and reported that nothing would be lost. Each
+commit's plan is rebuilt instead, with its own selector, from its staged
+change in a worktree.

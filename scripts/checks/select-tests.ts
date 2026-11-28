@@ -12,6 +12,8 @@
  *     scope <id>,<id>,…      the games whose cross-game cases run; `-` for none
  *     whole <test file>      run this file with every game's cases
  *     narrow <test file>     run this file with only the `scope` games' cases
+ *     keep <test file>       (a commit only) a file above that runs whatever it
+ *                            costs (`test-cost.ts`'s `fitPlan`)
  *
  * where `narrow` lines appear only beside a `scope` line. **`ALL` is every
  * unknown answer**; a list is produced only when every changed path is one this
@@ -85,7 +87,7 @@
  * plans to known positives on the real tree.
  */
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
 import { compiledPath } from "../../src/describe/sources.ts";
@@ -107,6 +109,14 @@ const SELECTABLE = ["src/", "vite-plugins/", "help/"];
 /** The `scope` of a plan that runs no game's cases. Not a game id: an id is a
  * directory name, and `src/engine/testing/game-scope.ts` reads this back. */
 const NO_GAME = "-";
+
+/** Where the `Game` interface is declared, and the list of its optional
+ * members that is read off it. */
+const CONTRACT = "src/engine/contract/game.ts";
+const MEMBER_LIST = {
+  file: "src/engine/testing/enrollment.ts",
+  name: "OPTIONAL_GAME_MEMBERS",
+};
 
 /** The paths a plan is made for. */
 interface Change {
@@ -276,6 +286,33 @@ function wholePlan(change: Change, graph: Graph): string[] {
   ];
 }
 
+/** Whether `file` imports the list of `Game`'s optional members by name. */
+function readsMemberList(file: string): boolean {
+  const text = readFileSync(path.join(ROOT, file), "utf8");
+  if (!text.includes(MEMBER_LIST.name)) return false;
+  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest);
+  return source.statements.some((s) => {
+    if (!ts.isImportDeclaration(s) || !ts.isStringLiteral(s.moduleSpecifier))
+      return false;
+    const from = path.join(path.dirname(file), s.moduleSpecifier.text);
+    const names = s.importClause?.namedBindings;
+    return (
+      from === MEMBER_LIST.file &&
+      names !== undefined &&
+      ts.isNamedImports(names) &&
+      names.elements.some((e) => (e.propertyName ?? e.name).text === MEMBER_LIST.name)
+    );
+  });
+}
+
+/** The files of a commit's plan that run whatever they cost. A test that holds
+ * `Game`'s whole list of members to something fails on any new one, and the
+ * ceiling once left such a test to CI on the commit that added a member. */
+function keptWhateverTheCost(change: Change, files: readonly string[]): string[] {
+  if (!change.paths.includes(CONTRACT) || change.prose.has(CONTRACT)) return [];
+  return files.filter(readsMemberList);
+}
+
 /** A commit's plan: the header says what it leaves to the push. */
 function commitLines(change: Change, graph: Graph): string[] {
   if (change.paths.length === 0) return ["ALL"];
@@ -315,6 +352,7 @@ function commitLines(change: Change, graph: Graph): string[] {
   return [
     `scope ${[...mine].sort().join(",") || NO_GAME}`,
     ...files.map((f) => `${change.paths.includes(f) ? "whole" : "narrow"} ${f}`),
+    ...keptWhateverTheCost(change, files).map((f) => `keep ${f}`),
   ];
 }
 
@@ -329,6 +367,7 @@ function facts(lines: readonly string[]) {
       .filter((id) => id !== "" && id !== NO_GAME),
     whole: of("whole"),
     narrow: of("narrow"),
+    keep: of("keep"),
   };
 }
 
@@ -519,6 +558,25 @@ function verify(): void {
       "whole src/guards/hint-quality.test.ts",
     ),
     "the push that carries a game.ts commit runs hint-quality whole",
+  );
+  expect(
+    ["capability-surface", "help-coverage"].every((g) =>
+      contract.keep.includes(`src/guards/${g}.test.ts`),
+    ) &&
+      contract.keep.every((f) => contract.narrow.includes(f)) &&
+      !contract.keep.includes("src/guards/hint-quality.test.ts"),
+    "a commit to game.ts keeps the guards that import its list of members, and no sweep",
+  );
+  const contractProse = facts(
+    commitLines(
+      changed(["src/engine/contract/game.ts"], ["src/engine/contract/game.ts"]),
+      NO_GRAPH,
+    ),
+  );
+  expect(
+    contractProse.keep.length === 0 &&
+      commit(["src/engine/midend/midend.ts"]).keep.length === 0,
+    "a comment in game.ts, or a commit to the midend, keeps nothing",
   );
   const ownMidend = commit(["src/engine/midend/midend.ts"]);
   expect(

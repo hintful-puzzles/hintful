@@ -20,11 +20,12 @@ a0964cc32 made 13. (The run counts were checked twice, the grouping once.)
 - **A shard of CI's suite runs its main pass after a failed scan**, and then
   fails. The commit hook, the push hook and a whole local gate still stop at
   the scans. The owner approved this on 2026-11-28.
-- **Two ways to catch more at the commit are measured side by side**, and the
-  owner is shown both before either is built:
-  - exempting source scans, through the derived list, from the ceiling;
-  - always running the guards that read `Game`'s list of members when a commit
-    changes `src/engine/contract/game.ts`.
+- **A commit that changes code in `src/engine/contract/game.ts` always runs
+  the tests that import the list of `Game`'s optional members.** Measured
+  beside the next one, and approved by the owner on 2026-11-28.
+- **Source scans, left out by the ceiling, are not exempted from it.** Taking
+  them first within it is replayed on past commits instead, and the owner is
+  shown the result before the hook changes (approved the same day).
 
 The three stages stay. A higher ceiling, a wider exemption, the whole plan at
 the push, and moving checks to CI were rejected: each costs more waiting than
@@ -38,11 +39,13 @@ None.
 
 ### Modified Capabilities
 
-- `build-pipeline`: what a failed source scan stops, in a shard of CI's suite.
+- `build-pipeline`: what a failed source scan stops, in a shard of CI's suite,
+  and which files run in a hook whatever they cost.
 
 ## Impact
 
-- `scripts/gate.sh`, its guard `src/gate-scope.test.ts`, and
-  `docs/testing.md` § "What runs when".
+- `scripts/gate.sh`, `scripts/checks/select-tests.ts` (its `--verify` checks
+  the rule), `scripts/checks/test-cost.ts`, and `docs/testing.md` § "What runs
+  when".
 - Nothing a player sees. A green run does the same work as before, and a shard
   with a failed scan runs for longer before it fails.

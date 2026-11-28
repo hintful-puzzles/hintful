@@ -676,8 +676,10 @@ and their reasons.
   Before any test runs, the hook prices its plan from what the last runs
   recorded here and keeps the cheapest files that fit. A test file the commit
   stages always runs, outside the ceiling: charged against it, a game's dear
-  tests once crowded out the cheap guard on that game's own capabilities. A
-  hook names what it leaves out, which is CI's (and `GATE_PUSH_TESTS=1 git
+  tests once crowded out the cheap guard on that game's own capabilities. So
+  do the tests that import `OPTIONAL_GAME_MEMBERS`, in a commit that changes
+  code in `game.ts`: each can fail on a new member. A hook names what it
+  leaves out, which is CI's (and `GATE_PUSH_TESTS=1 git
   push`'s, which runs a commit's leftovers whole). The first run on a machine
   records everything it runs.
 - **A commit is tested as it will be committed.** Every check reads the

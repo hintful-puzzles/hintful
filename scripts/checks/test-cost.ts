@@ -355,6 +355,9 @@ interface Plan {
   /** The test files a commit stages, which it runs `whole`: none in a push's
    * plan, nor in `ALL`, where every file is whole. */
   staged: string[];
+  /** The files the plan says run whatever they cost, each also in one of the
+   * lists above. */
+  keep: string[];
 }
 
 function readPlan(role: "commit" | "push", text: string): Plan | "NOTHING" {
@@ -367,7 +370,7 @@ function readPlan(role: "commit" | "push", text: string): Plan | "NOTHING" {
       { encoding: "utf8" },
     );
     const whole = files.split("\n").filter(Boolean);
-    return { scope: [], whole, narrow: [], staged: [] };
+    return { scope: [], whole, narrow: [], staged: [], keep: [] };
   }
   const of = (kind: string) =>
     lines.filter((l) => l.startsWith(`${kind} `)).map((l) => l.slice(kind.length + 1));
@@ -377,6 +380,7 @@ function readPlan(role: "commit" | "push", text: string): Plan | "NOTHING" {
     whole: of("whole"),
     narrow: of("narrow"),
     staged: role === "commit" ? of("whole") : [],
+    keep: of("keep"),
   };
 }
 
@@ -409,7 +413,7 @@ function predicted(
 /**
  * The part of a hook's plan that fits its ceiling. A file no run has recorded
  * runs, and records; so does a test file a commit stages, which is what the
- * author just wrote. The rest is taken cheapest first while it fits, so the
+ * author just wrote, and one the plan says to `keep`. The rest is taken cheapest first while it fits, so the
  * most files run, and a commit writes what it left out to {@link DEFERRED}.
  *
  * The ceiling is the rest's alone. Charged with the files that run anyway, a
@@ -435,8 +439,8 @@ function fitPlan(role: "commit" | "push", text: string): string {
     })),
   ];
   const alwaysRuns = (i: (typeof items)[number]) =>
-    i.cost === null || plan.staged.includes(i.file);
-  const fitted: Plan = { scope: plan.scope, whole: [], narrow: [], staged: [] };
+    i.cost === null || plan.staged.includes(i.file) || plan.keep.includes(i.file);
+  const fitted: Plan = { ...plan, whole: [], narrow: [] };
   const left: typeof items = [];
   let forced = 0;
   for (const item of items.filter(alwaysRuns)) {
@@ -459,7 +463,7 @@ function fitPlan(role: "commit" | "push", text: string): string {
     `✓ this ${role}'s selected tests should cost ${spent.toFixed(0)} s of CPU, ` +
       `of its ceiling of ${ceiling.toFixed(0)}` +
       (forced > 0
-        ? `, beside ${forced.toFixed(0)} s of the test files it stages`
+        ? `, beside ${forced.toFixed(0)} s of files that run whatever they cost`
         : "") +
       (unmeasured > 0 ? `, and ${unmeasured} file(s) no run here has measured` : "") +
       ".\n",

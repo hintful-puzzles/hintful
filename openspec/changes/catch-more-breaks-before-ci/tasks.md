@@ -1,8 +1,8 @@
 ## Next
 
-2.1 is measured (`design.md`) and waits for the owner's answer. Neither of its
-two ways is built before they have chosen. Open: build the member-list rule?
-Simulate taking scans first within the ceiling, instead of exempting them?
+2.3: replay past commits with the scans taken first within the ceiling
+(`design.md` § "Replaying past commits"), and show the owner before the hook
+changes. Nothing else is open.
 
 1.1 was checked by running `gate.sh` with its two vitest passes faked (an
 `npx` ahead of the real one). Shard 1/4 ran both passes and exited 1 with the
@@ -17,8 +17,11 @@ faked one would record faked costs.
 
 ## 2. Catch more at the commit
 
-- [ ] 2.1 Measure both ways (`design.md` § "To measure") and show the owner.
-      Done when the figures are in `design.md` and the owner has answered.
-- [ ] 2.2 Build what the owner chose, with its spec delta and guide, or
-      record here that nothing was chosen. Verify with a planted break that
-      the commit's plan now runs.
+- [x] 2.1 Measure both ways (`design.md` § "To measure") and show the owner,
+      who chose the member-list rule and a replay of the other.
+- [x] 2.2 The member-list rule, its spec delta and guide, checked with a
+      planted member and a planted rename (`design.md`).
+- [ ] 2.3 Replay past commits with scans first within the ceiling: what it
+      catches, what it leaves out instead, and whether any of that caught a
+      break. Done when the owner has chosen, and the choice is built or
+      recorded here.
