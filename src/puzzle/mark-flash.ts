@@ -13,8 +13,8 @@ export interface MarkBox {
 }
 
 /** One reference's marks: how much each canvas pixel is theirs (0–255, one
- * byte a pixel), and where they lie; `box` is `null` for a reference that
- * draws nothing. */
+ * byte a pixel), and where they lie; `box` is `null` for a reference with
+ * none on the canvas. */
 export interface ReferenceMarks {
   readonly alpha: Uint8ClampedArray<ArrayBuffer>;
   readonly box: MarkBox | null;
@@ -310,7 +310,7 @@ export function edged(
 }
 
 /** Every reference's marks repainted in its color (`#rrggbb`, `null` for one
- * that draws nothing), as RGBA over the canvas they were measured on, each
+ * that names no marks), as RGBA over the canvas they were measured on, each
  * edged `reach` pixels wide so that it reads on whatever the game drew under
  * it, and not on what the game drew over it (`edged`). The largest marks are laid first: a reference whose marks lie
  * inside another's ("region 1" of "the chain") would otherwise be painted

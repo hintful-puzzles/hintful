@@ -35,6 +35,7 @@ describe("TsWorkerPuzzle — an image of the whole board", () => {
       hideHintReference: () => repaint(),
       hintInkIndices: () => [],
       hintReferenceRoles: () => ["outline"],
+      hintReferenceNames: () => ["outline|cell|0,0"],
     } as unknown as EngineCore;
     const worker = new TsWorkerPuzzle("fake", engine);
     worker.setCallbacks(

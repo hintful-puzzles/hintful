@@ -29,14 +29,17 @@ import type {
 } from "../engine/contract/types.ts";
 import type { ReferenceMarks } from "./mark-flash.ts";
 
-/** Each reference's marks on a canvas of `width` by `height` pixels, the
- * role each reference names them in, and how much of each pixel the game's
- * content covers of them (`coveredMarks`). */
+/** Each reference's marks on a canvas of `width` by `height` pixels, which
+ * may show only some of them or none; the role each reference names them in
+ * and which marks it names (`EngineCore.hintReferenceNames`), wherever they
+ * are; and how much of each pixel the game's content covers of them
+ * (`coveredMarks`). */
 export interface HintReferenceMarks {
   readonly width: number;
   readonly height: number;
   readonly refs: readonly ReferenceMarks[];
   readonly roles: readonly MarkRole[];
+  readonly names: readonly string[];
   readonly covered: Uint8ClampedArray<ArrayBuffer>;
 }
 

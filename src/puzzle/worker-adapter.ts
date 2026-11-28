@@ -189,7 +189,14 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
       return { alpha: marks, box: markBox(marks, width) };
     });
     return transfer(
-      { width, height, refs, roles: this.engine.hintReferenceRoles(), covered },
+      {
+        width,
+        height,
+        refs,
+        roles: this.engine.hintReferenceRoles(),
+        names: this.engine.hintReferenceNames(),
+        covered,
+      },
       [...refs.map((r) => r.alpha.buffer), covered.buffer],
     );
   }

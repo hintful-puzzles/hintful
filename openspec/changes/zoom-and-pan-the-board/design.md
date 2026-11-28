@@ -147,6 +147,22 @@ already in view moves nothing, and one larger than the view shows its
 top-left corner. Nothing is located at zoom 1. A player's own pan is never
 undone until the next key or the next step.
 
+### A reference's color is told by what it names
+
+Which references have marks, and which share them, was read off the pixels
+measured, and a zoomed canvas shows some of the marks. The engine knows both
+without drawing: each reference's marks by name, as it already sends them to
+say when a measure is stale. The names come back with the measure, taken in
+the same task, so they are always of the step measured.
+
+*Not read off a small drawing of the whole board.* It would be a second
+measure that could differ from the first, and the names say the same. Drawn
+with each reference hidden in turn, in every hinting game (2026-11-28: 66
+games, 2872 steps, 6237 references, up to 12 steps a board), a reference's
+marks were drawn exactly where it names some, and two references' frames were
+equal exactly where they name the same (222 pairs). The frames compared were
+draw records, not pixels. No reference in the walk was without marks.
+
 ### How long a zoom lasts
 
 It is kept through moves, undo, hints and Restart. It is reset by a new board,
@@ -192,6 +208,11 @@ In Chrome, 2026-11-28:
   square under it. On Loopy in a 1000x800 window: a plain wheel fitted
   (nothing) and zoomed, Ctrl+wheel, a middle drag, `+`, `-`, `0` and the
   Menu's Zoom in. Chrome's automation halves a wheel's delta at dpr 2.
+- **A reference's color**, in a 1000x800 window, light: in Solo, Loopy,
+  Galaxies, Untangle and Pattern, zoomed to 6 and panned to both ends, no mark
+  showed and every pill kept its fitted color. In Untangle and Loopy, zoomed
+  about a mark, every reference was measured and kept it too. No view with
+  only some references in sight was reached; a unit test covers that.
 
 ## Prior art
 

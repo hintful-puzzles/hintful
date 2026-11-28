@@ -30,13 +30,6 @@ function hexIn(c: Color, scheme: Scheme): string {
     .join("")}`;
 }
 
-/** Whether two references draw the same marks ("here" … "this"). */
-function sameMarks(a: Uint8ClampedArray, b: Uint8ClampedArray): boolean {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
-}
-
 /** A status bar message with no hint's words, as `HintPresentation.said`
  * compares it. */
 const NOTHING_SAID = JSON.stringify([null, null]);
@@ -119,8 +112,10 @@ export class HintPresentation {
    * role's (`HINT_REFERENCE_COLORS`; the owner, 2026-10-19: "I can't imagine
    * any situation when we'd not want the colors to be distinct"), that its
    * marks are repainted in and its pill is tinted with. `null` for a
-   * reference that draws nothing. References that draw the same marks share
-   * one. */
+   * reference that names no marks. References that name the same marks
+   * ("here" … "this") share one. Told by the marks named, never by the pixels
+   * measured: a zoomed canvas shows some of the marks, and a color must not
+   * change as the board is panned. */
   public referenceColorsIn(
     scheme: Scheme,
     marks: HintReferenceMarks | null = this._marks.get(),
@@ -128,12 +123,13 @@ export class HintPresentation {
     if (!marks) return [];
     const colors: (string | null)[] = [];
     const taken: Partial<Record<MarkRole, number>> = {};
-    marks.refs.forEach((r, i) => {
-      const same = marks.refs.findIndex((o) => sameMarks(o.alpha, r.alpha));
+    marks.refs.forEach((_, i) => {
+      const name = marks.names[i];
+      const same = marks.names.indexOf(name);
       const role = marks.roles[i] ?? "outline";
       const pool = HINT_REFERENCE_COLORS[role];
       const next = taken[role] ?? 0;
-      if (r.box === null) colors.push(null);
+      if (!name) colors.push(null);
       else if (same < i) colors.push(colors[same]);
       else {
         colors.push(hexIn(pool[next % pool.length], scheme));

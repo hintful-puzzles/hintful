@@ -518,7 +518,7 @@ export class Puzzle {
 
   /** The color of each reference of the hint's words in `scheme`, that its
    * marks are repainted in and its pill is tinted with; `null` for a
-   * reference that draws nothing. */
+   * reference that names no marks. */
   public hintReferenceColorsIn(scheme: Scheme): readonly (string | null)[] {
     return this.hintPresentation.referenceColorsIn(scheme);
   }

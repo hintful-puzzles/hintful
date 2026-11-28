@@ -1,9 +1,6 @@
 ## Next
 
-2.4a first, then 2.4. **2.3's commit is on local `main` and its push is held
-until 2.4a is in**: a push deploys, 2.3 is what first lets a player zoom, and
-until 2.4a a zoomed hint's pills can lose or change their colors. Push the
-two together.
+2.4.
 
 Checked in Chrome so far: `design.md` § "Checked in the app". Not yet:
 pressing in any game but Pattern while zoomed, dark mode, a trackpad, a
@@ -30,13 +27,9 @@ command itself (`Puzzle.getImage` was called).
       Menu's commands, the help, and Boyle's credit.
 - [ ] 2.4 Cursor and hint target kept in view. `Drawing.offscreen` makes the
       scratch canvas. With Leaflet's credit, for `panToShow`.
-- [ ] 2.4a A reference keeps its color at any zoom and pan. `referenceColorsIn`
-      reads the marks measured on the visible canvas, so a reference out of
-      sight has no color on its pill, and the colors of the others move with
-      it. Seen in Chrome 2026-11-28 at zoom 3, top left: Solo, Loopy and
-      Galaxies measured every reference `null`, and two of Untangle's four
-      had the same box. Which have marks, and which share them, is to be read
-      off the whole board, as 2.4 locates them.
+- [x] 2.4a A reference keeps its color at any zoom and pan: told by the marks
+      it names (`hintReferenceNames`), not by pixels (`design.md` § "A
+      reference's color is told by what it names").
 
 ## 3. Finish
 

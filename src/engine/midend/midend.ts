@@ -226,6 +226,9 @@ export interface EngineCore {
   /** The role of each reference of the displayed step's words, in order
    * (`Narration.refs`); empty with no step displayed. */
   hintReferenceRoles(): readonly MarkRole[];
+  /** The marks each of those references names, as one string: equal for two
+   * that name the same marks, and empty for one left with none. */
+  hintReferenceNames(): readonly string[];
   /** The palette indices holding a hint ink (`HINT_INK`): what the frontend
    * repaints while it measures a reference's marks. */
   hintInkIndices(): readonly number[];
@@ -1414,6 +1417,12 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     // point at.
     if (this.hintLooking()) return [];
     return this.narratedStep?.words?.refs.map((r) => r.role) ?? [];
+  }
+
+  hintReferenceNames(): readonly string[] {
+    if (this.hintLooking()) return [];
+    const refs = this.narratedStep?.words?.refs ?? [];
+    return refs.map((r) => [...markKeys([r])].sort().join(" "));
   }
 
   hintInkIndices(): readonly number[] {
@@ -2607,7 +2616,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
         light: words.spansIn("light"),
         dark: words.spansIn("dark"),
       },
-      activeHintMarks: words?.refs.map((r) => [...markKeys([r])].sort().join(" ")),
+      activeHintMarks: words && [...this.hintReferenceNames()],
       hintJourney: this.hintJourney(),
     });
   }

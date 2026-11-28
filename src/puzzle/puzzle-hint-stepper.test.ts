@@ -17,6 +17,7 @@ import {
 } from "../engine/contract/hint-refusal.ts";
 import { NOT_STARTED } from "../engine/contract/solve-failure.ts";
 import type { HintSpan, PuzzleStaticAttributes } from "../engine/contract/types.ts";
+import type { HintPresentation } from "./hint-presentation.ts";
 import { HINT_PENDING_MESSAGE, HINT_PENDING_MS, Puzzle } from "./puzzle.ts";
 import type { RemoteWorkerPuzzle } from "./worker.ts";
 
@@ -472,7 +473,7 @@ describe("a hint's measured marks", () => {
   // too: the engine's next message carries no words, which reads as no change
   // once the words were cleared here.
   it("go with the hint when the board is restarted", async () => {
-    const marks = { width: 1, height: 1, refs: [], roles: [] };
+    const marks = { width: 1, height: 1, refs: [], roles: [], names: [] };
     const { puzzle } = makePuzzle({
       currentAnimationMs: vi.fn(async () => 0),
       hintReferenceMarks: vi.fn(async () => marks),
@@ -496,10 +497,43 @@ describe("a hint's measured marks", () => {
     expect(puzzle.hintMarks).toBeNull();
   });
 
+  // A zoomed canvas shows some of a step's marks: two references out of sight
+  // measure alike, and neither may lose its color or take the other's.
+  it("are colored by the marks named, whatever part of the board shows", () => {
+    const { puzzle } = makePuzzle();
+    const hint: HintPresentation = Reflect.get(puzzle, "hintPresentation");
+    const colors = (...shown: boolean[]) =>
+      hint.referenceColorsIn("light", {
+        width: 1,
+        height: 1,
+        refs: shown.map((s) => ({
+          alpha: new Uint8ClampedArray([s ? 255 : 0]),
+          box: s ? { x: 0, y: 0, w: 1, h: 1 } : null,
+        })),
+        roles: shown.map(() => "outline" as const),
+        names: ["outline|cell|0,0", "outline|cell|9,9", "outline|cell|0,0", ""],
+        covered: new Uint8ClampedArray(1),
+      });
+    const [here, there, again, none] = colors(true, true, true, false);
+    expect(here).not.toBeNull();
+    expect(there).not.toBeNull();
+    expect(there).not.toBe(here);
+    expect(again).toBe(here);
+    expect(none).toBeNull();
+    expect(colors(false, false, false, false)).toEqual([here, there, again, none]);
+    expect(colors(true, false, true, false)).toEqual([here, there, again, none]);
+  });
+
   // A move that makes part of a step keeps its sentence and drops a ring
   // (Tents' grass); marks measured before it would paint that ring on.
   it("are measured again when the same words mark other squares", async () => {
-    const measure = vi.fn(async () => ({ width: 1, height: 1, refs: [], roles: [] }));
+    const measure = vi.fn(async () => ({
+      width: 1,
+      height: 1,
+      refs: [],
+      roles: [],
+      names: [],
+    }));
     const { puzzle } = makePuzzle({
       currentAnimationMs: vi.fn(async () => 0),
       hintReferenceMarks: measure,
