@@ -738,7 +738,7 @@ export class CandidateWalk<
    * written down first. An outlined blank cell is evidence only through what it
    * can still be, and a player following a deduction over several cells cannot
    * hold each one's candidates in their head (Map's owner playtests,
-   * docs/hints-candidates.md § "A graph, not a grid (Map)"). So each blank, note-less
+   * docs/hints-candidates.md § "A board of parts (Map)"). So each blank, note-less
    * cell a step outlines as evidence or `reads`, or strikes from, gets a note leg
    * before the firing, and a cell gets none from the step that places in it or
    * any step after. A cell a *later* leg places is still premise to the steps

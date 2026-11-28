@@ -28,6 +28,7 @@ import {
 } from "../engine/color/color-mkhighlight.ts";
 import { highlightWash } from "../engine/color/palette.ts";
 import { NO_FLASH } from "../engine/render/win-wave.ts";
+import { BORN_GAMES } from "../engine/testing/born-games.ts";
 import {
   type BuiltGame,
   builtGames,
@@ -143,27 +144,21 @@ const noteTaking = enrolledIn(
 
 /**
  * Members whose selection is not a cell, and so cannot take the cell's
- * picture. Nothing a game declares says so, so this is the ledger docs/testing.md
- * allows for intent that cannot be observed — one entry per member, held
- * exactly right below. Each draws the pair's meaning in its own shape and
- * tests it beside its renderer.
+ * picture: a born board whose cells are a partition's parts (`deal.parts`)
+ * selects a part, banded inside its border over the squares it covers
+ * (`fill/render/parts-bands.ts`, tested on the `mapping` fixture).
  */
-const NOT_A_CELL: Record<string, string> = {
-  map: "the selection is a region of half-cell triangles; map.test.ts § the selected region's picture",
-};
-const cellMembers = noteTaking.ids.filter((id) => !(id in NOT_A_CELL));
+const NOT_A_CELL: ReadonlySet<string> = new Set(
+  BORN_GAMES.filter(
+    ({ compiled }) => (compiled["deal"] as { parts?: unknown }).parts !== undefined,
+  ).map(({ id }) => id),
+);
+const cellMembers = noteTaking.ids.filter((id) => !NOT_A_CELL.has(id));
 
 it("looked at the note-taking games (vacuity guard)", () => {
   expect(noteTaking.population).toBeGreaterThanOrEqual(50);
   expect(cellMembers.length).toBeGreaterThanOrEqual(11);
-});
-
-it("excuses exactly the members whose selection is not a cell", () => {
-  // Every ledger entry is a member, and none of them paints a cell background
-  // after all — an entry that outlived its reason fails here.
-  const ledgered = Object.keys(NOT_A_CELL);
-  expect(ledgered.filter((id) => !noteTaking.ids.includes(id))).toEqual([]);
-  expect(gamesNotUsing(ledgered, DRAW_CELL_BACKGROUND, "call")).toEqual(ledgered);
+  expect([...NOT_A_CELL].filter((id) => !noteTaking.ids.includes(id))).toEqual([]);
 });
 
 it("every cell member paints its cell background through drawCellBackground", () => {
@@ -173,8 +168,8 @@ it("every cell member paints its cell background through drawCellBackground", ()
   expect(
     gamesNotUsing(cellMembers, DRAW_CELL_BACKGROUND, "call"),
     "carry the note-taking Ui but draw the highlight by hand: paint it with " +
-      "drawCellBackground, or, if the selection is not a cell, add the game to " +
-      "NOT_A_CELL (src/guards/note-taking-cell-render.test.ts) with what it is",
+      "drawCellBackground; a selection that is not a cell is a board of parts' " +
+      "(NOT_A_CELL, src/guards/note-taking-cell-render.test.ts)",
   ).toEqual([]);
 });
 

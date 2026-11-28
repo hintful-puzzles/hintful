@@ -395,6 +395,7 @@ function settingOut(
         ...(under === undefined ? {} : { under }),
         ...(atMost === undefined ? {} : { atMost }),
         ...(onePer === undefined ? {} : { onePer }),
+        ...(s.fraction === true ? { fraction: true } : {}),
         ...(byTier.length === 0 ? {} : { tiers: byTier }),
       };
     }

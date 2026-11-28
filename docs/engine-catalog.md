@@ -644,8 +644,7 @@ writes. Exemplar: `slant/state.ts`.
   measurement.
 - **A richer desc does not use this**: multi-digit numbers, `_` separators,
   sections whose boundary the caller controls, or decimals that are a
-  second kind of run. Use `desc-reader.ts`. A desc may use it for one half
-  (`map/map-data.ts`, for its clue list).
+  second kind of run. Use `desc-reader.ts`.
 - **A desc is a player promise.** `run-length.test.ts` pins the bytes at
   every run boundary.
 
@@ -1015,8 +1014,9 @@ Exemplar: `src/skeleton/grid/render.ts`.
   erases.** A game whose band has an `outer` part also calls
   `HintMarks.eraseBeforeTiles` before the loop and dirties the tiles it
   names (`hints-marks.md` § "Where the band goes, and who rubs it out").
-- **It is for a mark on a cell.** A game whose regions are not whole cells
-  draws its own band (`hints-candidates.md` § "A graph, not a grid (Map)").
+- **It is for a mark on a cell.** A board whose cells are regions of
+  squares draws its own band (`hints-candidates.md` § "A board of parts
+  (Map)").
 
 ### `hatch.ts` — the stripes on the line a step names
 
@@ -1387,8 +1387,8 @@ suits which rule is
 [`solver-and-generator.md`](./solver-and-generator.md) § "A division into
 regions is the engine's". The order of `growFromSeeds` deals Map's boards,
 and is upstream's draws.
-Exemplars: `map/generator.ts`, `fill/grow.ts`, `fill/divide.ts`
-(Seismic's areas, `deal.divide` with `sizes`).
+Exemplars: `fill/grow.ts`, `fill/divide.ts` (Map's regions, `deal.divide`
+with `seeds`, and Seismic's areas, with `sizes`).
 
 ### `mend-division.ts` — mend a division until it has one answer
 
@@ -1462,7 +1462,7 @@ differ; pieces that outnumber their colors take `spread-colors.ts` instead
 `colorRegions(beside, fills, choice)`: the region with the fewest fills
 left goes next, a fill that leads to a dead end is
 taken back, and `choice` says which of the tied regions and in what order
-its fills are tried. Two callers, which differ only in that choice:
+its fills are tried.
 
 - **A renderer coloring the regions the puzzle gives** calls
   `regionFills(regions, w, fills)` in `newDrawState`, with each cell's
@@ -1472,10 +1472,6 @@ its fills are tried. Two callers, which differ only in that choice:
   slot each; [`rendering.md`](./rendering.md) § "What a board looks like:
   pieces on a quiet surface" says what a game owes when it takes them.
   Exemplars: `engine/fill/render/layers/surface.ts`, `rect/render.ts`.
-- **A generator whose answer is a coloring** passes a `choice` that draws.
-  Its order deals the boards there: the walk asks once for the region and
-  once for its fills at every step, which are the draws of upstream's
-  four-coloring. Exemplar: `map/generator.ts`.
 
 **Pieces that outnumber a set's colors** are not a division, and take
 `spreadColors(boxes, colors)` (`spread-colors.ts`) instead: where a number
@@ -1685,9 +1681,8 @@ once, the one that continues from what the plan's latest steps wrote, with
 the ladder order as the tiebreak. `runCandidatePlan` drives it for a grid
 game, keyed by `gridKey(w, h)`. A game whose steps act on something other
 than grid cells keys it on that and drives it from its own plan
-(`map/hint.ts`). See [`hints-candidates.md`](./hints-candidates.md) §
-"Continue from the last step" and `hints-candidates.md` § "A graph, not a
-grid (Map)".
+(`ascent/hint.ts`). See [`hints-candidates.md`](./hints-candidates.md) §
+"Continue from the last step".
 
 A deduction ladder's hint takes it through `singleFirings`' `continuing`,
 which keeps the frontier, a fresh one a plan, over the firings a compiled

@@ -22,7 +22,6 @@
 import { describe, expect, it } from "vitest";
 import { permitsSearch } from "../engine/contract/difficulty.ts";
 import { DRAFT_HINT } from "../engine/contract/game.ts";
-import type { Narration } from "../engine/contract/hint-words.ts";
 import { type CandidateReading, candidateHint } from "../engine/hint/candidate-hint.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import { enrolledIn } from "../engine/testing/enrollment.ts";
@@ -60,30 +59,29 @@ interface Cell {
 /**
  * A board as this file reads it: one slot per element with its notes, and
  * whether the element is blank. Every note-taking game keeps its notes in
- * `pencil` (`mark-all.test.ts` reads the same field). A grid game's element is
- * a cell and its entries are `grid` (a fill board's `values`), 0 for blank,
- * its width read off the params it was dealt from (`boardWidth`); Map's is a
- * region, and its entries are `coloring`, -1 for blank.
+ * `pencil` (`mark-all.test.ts` reads the same field). An element is a cell
+ * and its entries are `grid` (a fill board's `values`), 0 for blank. Its
+ * width is a fill board's own, which on a board of parts is the row its parts
+ * are stored in and not the squares the params count, and otherwise read off
+ * the params it was dealt from (`boardWidth`).
  */
 interface Board {
   notes: ArrayLike<number>;
   blank(i: number): boolean;
-  /** A grid game's cells by index; `null` for Map, whose steps name regions. */
-  width: number | null;
+  width: number;
 }
 
 function boardOf(state: unknown, width: number | null): Board {
   const s = state as {
     grid?: ArrayLike<number>;
     values?: ArrayLike<number>;
-    coloring?: ArrayLike<number>;
+    w?: number;
     pencil: ArrayLike<number>;
   };
-  const { coloring } = s;
   const grid = s.grid ?? s.values;
-  if (coloring) return { notes: s.pencil, blank: (i) => coloring[i] < 0, width: null };
-  if (!grid) throw new Error("a board with neither grid nor coloring");
-  const w = width ?? Math.sqrt(s.pencil.length);
+  if (!grid) throw new Error("a board with no grid");
+  const w =
+    (s.values === undefined ? null : s.w) ?? width ?? Math.sqrt(s.pencil.length);
   if (!Number.isInteger(w)) throw new Error("a board of unknown width");
   return { notes: s.pencil, blank: (i) => grid[i] === 0, width: w };
 }
@@ -117,30 +115,14 @@ function effectOf(before: unknown, after: unknown, width: number | null): Effect
  * rests on nothing, and a placement's or a note step's own element is what it
  * fills; a note leg outlines nothing, but a strike folded into the notes it
  * leaves (`candidate-walk.ts`'s `fold`) outlines its evidence like any strike.
- *
- * Map's evidence is the pair or chain a narrowing rests on. A step whose own
- * target is one of those regions is writing that premise, not reasoning from
- * it: its sentence reads the target's neighbors' colors, and the outline is
- * context for what follows.
  */
 function premiseOf(
   board: Board,
-  step: { highlights?: unknown; words?: Narration },
+  step: { highlights?: unknown },
   effect: Effect,
 ): readonly number[] {
   if (effect === "fill") return [];
   const strikes = effect === "strike";
-  if (board.width === null) {
-    const h = step.highlights as { targets: number[] };
-    // Map's outlined regions are its words' (`map/hint-marks.ts`'s REGION).
-    const outlined = (step.words?.refs ?? [])
-      .filter((r) => r.role === "outline" && r.kind.name === "region")
-      .flatMap((r) =>
-        (r.elements as readonly { region: number }[]).map((e) => e.region),
-      );
-    if (h.targets.some((r) => outlined.includes(r))) return strikes ? h.targets : [];
-    return [...outlined, ...(strikes ? h.targets : [])];
-  }
   const w = board.width;
   const h = step.highlights as
     | { area?: Cell[]; reads?: Cell[]; targets?: Cell[] }

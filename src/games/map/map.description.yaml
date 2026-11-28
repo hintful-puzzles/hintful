@@ -1,6 +1,12 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: map
+catalog:
+  name: Map
+  description: Map-coloring puzzle
+  objective: Color the map so that adjacent regions are never the same color.
+  collection: original
+  family: regions
 help:
   rules: |-
     Color the map with four colors, so that no two adjacent regions
@@ -8,10 +14,10 @@ help:
     count as adjacent.) There is a unique coloring consistent with the
     colored regions you are already given.
   controls: |-
-    Drag from a colored region to a blank one to color the latter the
-    same color as the former. Drag from outside the grid into a region
-    to erase its color. (You cannot change the colors of the regions
-    you are given at the start of the game.)
+    Drag from a colored region to another region to color the latter the
+    same color as the former; a region you are given can be dragged from,
+    but not onto. Dragging from a blank region carries its dots, or its
+    blankness, so dropping it on a region you colored erases it.
 
     Or tap a region to select it and press one of the four color buttons
     below the grid, which is the same thing without the drag — each
@@ -19,18 +25,17 @@ help:
     the key that does the same from the keyboard. The Clear button
     empties the selected region.
 
-    Right-drag from a colored region to a blank one to add dots marking
-    the latter region as *possibly* the same color as the
-    former, or to remove those dots again. Pressing the Marks button
-    below the grid makes ordinary drags — and the color buttons — leave
-    those dots instead of coloring, until you press it again. A
-    right-click without a drag does the same as the Marks button and
-    selects the region, as it does in the other note-taking puzzles.
-    {{sticky-pencil}}
+    Right-drag from a colored region to a blank one to add a dot marking
+    the latter region as *possibly* the same color as the former, or to
+    remove that dot again. Pressing the Marks button below the grid makes
+    ordinary drags — and the color buttons — leave those dots instead of
+    coloring, until you press it again. A right-click without a drag does
+    the same as the Marks button and selects the region, as it does in the
+    other note-taking puzzles. {{sticky-pencil}}
 
-    {{mark-all}} Here that dots all four colors into every blank region
-    that has no dots yet. Once every blank region has dots, the press
-    removes from each the dots of colors its neighbors already show.
+    {{mark-all}} Here that dots every color into every blank region that
+    has no dots yet. Once every blank region has dots, the press removes
+    from each the dots of colors its neighbors already show.
 
     A region's dots are the colors it might still be, so Check treats a
     set of dots that leaves out the region's real color as a mistake,
@@ -43,27 +48,25 @@ help:
 
     The keyboard can also be used. Move the cursor with the arrow keys,
     then press a color's digit to fill the region the cursor is on, or
-    Backspace to empty it. Enter picks up the color under the cursor and
-    a second Enter drops it where you have moved to; pressing Enter twice
-    without moving erases instead, on a region you have colored. Space drops what you are carrying as a
-    dot rather than as a color.
+    Backspace to empty it. Enter switches the digits between coloring and
+    dotting.
+
+    Two preferences change how the map is drawn: **Number regions** writes
+    each region's number in it, and **Display style for stipple marks**
+    draws the dots large.
   hints: |-
     **Hint** explains the next step rather than simply making it. It reads
     dots the same way Check does: what a blank region can be comes from its
-    dots, or from all four colors when it has none, less the colors its
-    neighbors already show. It places dots itself only when a deduction
-    rules out a color no neighbor shows, so a map you have never dotted
-    stays undotted until a step needs it. If you would rather the hint
-    start from a fully dotted map, set **Hints pencil in** to **Every
-    candidate first** in the preferences: it then begins by pressing **Fill
-    all pencil marks** twice, just as you would.
+    dots, or from every color its neighbors don't show when it has none. It
+    places dots itself only when a step needs them, so a map you have never
+    dotted stays undotted until then. If you would rather the hint start
+    from a fully dotted map, set **Hints pencil in** to **Every candidate
+    first** in the preferences: it then begins by pressing **Fill all pencil
+    marks** twice, just as you would.
 
     {{hint-marks}}
 
-    The hint names colors by their words, pink, yellow, teal and violet. On
-    a dark board the pink is drawn as a maroon and the yellow as a brown,
-    and the hint calls them that. A step ends by saying what to do: color
-    the region, dot the colors it can still be, or remove the dots it can't.
+    The hint names colors by their words, pink, yellow, teal and violet.
 
     The ideas it teaches, from the plainest up:
 
@@ -89,18 +92,29 @@ help:
     A hint is refused while a color or a set of dots on the board
     contradicts the solution; those regions light up instead, exactly as
     they do for **Check & save**.
+words:
+  # A cell is a region, which is colored, and a color it might be is a dot.
+  # A color is said bare, as what a region is and not a thing it holds:
+  # "must be pink".
+  cell: region
+  value: color
+  be: be
+  note: dot
 produces: coloring
 sizes:
-  # The regions, which are the board's cells: the squares the map is drawn
-  # on only deal which region borders which.
-  n: { min: 5 }
+  # Upstream's: two squares a side and five regions at least, and no more
+  # regions than squares (the regions' `atMost`).
+  w: { min: 2, max: 100 }
+  h: { min: 2, max: 100 }
+  n: { min: 5, max: 10000 }
 space:
-  # A region's neighbors are the regions it shares a border with, which the
-  # map deals: no rectangle says them.
-  cells: "n"
+  # The board's cells are the map's regions, numbered in reading order of
+  # their first squares; the squares only draw them and deal which border
+  # which.
+  parts: { w: "w", h: "h", of: map, count: "n" }
   units: []
   relations:
-    borders: dealt
+    borders: sides
 answer:
   # The four colors.
   value: { sort: cell, domain: "range(1, 4)" }
@@ -110,11 +124,86 @@ marks:
 shape:
   - "forall a in cells, b in borders(a): value(b) != value(a)"
 freedom: { kind: fill }
+play:
+  numbers:
+    pictures:
+      paint: { 1: pink, 2: yellow, 3: teal, 4: violet }
+      names: { 1: pink, 2: yellow, 3: teal, 4: violet }
+  # Upstream's drag: a region's color, or a blank region's dots, carried to
+  # the region it is let go on.
+  carry: true
+  # An Easy board is solved from its neighbors' colors alone and needs no
+  # dots: over every preset at six seeds (2026-09-25), the implicit plan
+  # took 0.89x the populate plan's steps on Easy and 0.98-1.03x on Normal.
+  hintNotes: implicit
+  # Upstream's two sizes, each at every tier.
+  boards: [15x20n30, 25x30n75]
+  # Upstream's default, 15x20 of 30 regions at Normal.
+  defaultTier: Normal
+  # A map two squares wide has only Easy boards (none above in 7,000,000
+  # built, 2026-10-05).
+  bounds:
+    tiers:
+      Normal: { shorter: { min: 3 } }
+      Tricky: { shorter: { min: 3 } }
+      Unreasonable: { shorter: { min: 3 } }
+  hintMarks:
+    ring: >-
+      the region the step decides, the one it calls "this region": a circle
+      inside it, where its number goes, round the number when one is shown.
+    strike: the dots the step removes.
+    outline: >-
+      a region the step reasons from: a dashed line set in from its border.
+      "The outlined pair" are the two regions drawn this way, and so are
+      "the middle region" of a weighing and the regions it reads.
 deal:
-  borders: the map, regions grown from scattered squares, and which border which
-  givens: which regions show their color, fewer at higher tiers
+  map: regions grown from seeds scattered over the squares
+  answer: a color a region, no two that border alike
+  value: every color, then each hidden while the board stays at its tier and another of it is shown
   tier: one of the tiers
+  divide: { partition: map, seeds: n }
+  sample: { build: true }
+  # Upstream's: a region of every color stays given, "so that the user can
+  # drag from somewhere".
+  hide: { given: { last: true } }
+settings:
+  n:
+    kind: number
+    gives: size
+    letter: n
+    kw: regions
+    name: Regions
+    doc: >-
+      How many regions the map is divided into, which can be no more than
+      the grid has squares. A map of fewer than 8 regions, or with a region
+      to every square, has only Easy puzzles, and Tricky and Unreasonable
+      ones need 9.
+    min: 5
+    max: 10000
+    default: 30
+    words: "{n} regions"
+    atMost: area
+    # Upstream's: an ID that leaves the regions out has one in 8 squares.
+    onePer: 8
+    # Upstream's old IDs wrote the regions as a decimal.
+    fraction: true
+    # Measured on the hand-written generator, 2026-10-05: no board above
+    # Easy in 5,500,000 maps of 7 regions or fewer, 3,400,000 of a region a
+    # square, and 4,000,000 of 8 above Normal.
+    tiers:
+      Normal: { min: 8, under: area }
+      Tricky: { min: 9, under: area }
+      Unreasonable: { min: 9, under: area }
+id:
+  # Upstream map.c's: the edge list, then the colors from 0.
+  - borders: map
+  - digits: given
+    from: 0
+    before: ","
+    always: true
 tiers: [Easy, Normal, Tricky, Unreasonable]
+# Upstream's letters: `h` its Hard, Tricky here.
+tierLetters: enhu
 names:
   lone: "a region with one color left"
   pair: "a pair of regions"
@@ -130,9 +219,6 @@ techniques:
   - kind: one.cell
     as: lone
     tier: Easy
-    says:
-      terms: { c: c }
-      marks: {}
   # Two bordering regions down to the same two colors use both, so a region
   # bordering both is neither. One pair a firing.
   - kind: peer.pair
@@ -143,8 +229,9 @@ techniques:
       partners: "{x in borders(a) where index(x, cells) > index(a, cells)}"
       peers: "{k in borders(a) where k in borders(b) and not known(k)}"
     says:
-      terms: { a: a, b: b, colors: cand(a) }
-      marks: {}
+      terms: { first: "min(x in cand(a) of x)", second: "max(x in cand(a) of x)" }
+      marks: { outline: "{a, b}" }
+      look: "{ring} touches {outline: the outlined pair}, which must use both {first} and {second}"
   # Every color but x the middle region m can be leaves x alone in a region
   # it borders that is down to that color and x, so a region t bordering one
   # such end for each cannot be x; where m could be x itself, t borders m
@@ -164,73 +251,31 @@ techniques:
       and k != t and k in borders(t)}) over a in R)
     conclude: "strike(t, x)"
     says:
-      terms: { m: m, x: x, E: E, self: "x in cand(m)" }
-      marks: {}
-# Map's own sentences, spoken through the hint's voice (`hint.ts`); a region
-# left one color is every candidate game's. A color is named by its word,
-# Map's values being its colors. A region has no coordinates a player can
-# read, so a sentence names one only by its mark: "this region" is the one
-# the hint rings, "the outlined pair" the two it outlines, and a weighing
-# names its regions by their places in it. A step that narrows a region ends
-# on what its move does, by `place` and `strike`: colors it with the one
-# color left (`color`), removes the dots `vs`, or, on a region with no dots,
-# dots the colors `vs` left.
+      terms: { m: m, x: x, E: E }
+      marks: { outline: "{m} + E" }
+      wordings:
+        - when: "x in cand(m)"
+          look: "Whatever color {outline m: the middle region} takes, {ring} touches it or {outline E: a region} that must then be {x}"
+        - look: "Whatever color {outline m: the middle region} takes, {ring} touches {outline E: a region} that must then be {x}"
 steps:
-  # A region whose other dots are all colors a neighbor already shows: the
-  # candidate walk strikes such dots in a step of their own before its
-  # single, where Map's folds them in. Its move is the single's.
-  deadDots:
-    ring: region
-    look: "{ring}'s other dots match its neighbors' colors"
-  # Two touching regions down to the same two colors (`pair`), which they
-  # must then use between them, both beside this region. "Use both" is the
-  # premise the conclusion rests on, so it is stated; why they use both is
-  # left to the board, which draws both.
-  pair:
-    ring: region
-    terms: { pair: values, place: flag, strike: flag, color: number, vs: values }
-    marks: { outline: [pair] }
-    look: "{ring} touches {outline pair: the outlined pair}, which use both {pair}"
+  clean:
+    ring: cell
+    move: "any color already on a neighbor of its region"
+  note:
+    ring: cell
+    terms: { unruled: flag, vs: values }
     wordings:
-      - when: place
-        move: "it can't be either and must be {color}"
-      - when: strike
-        follows: "it can't be either"
-        move: "its {vs} {vs: dot | dots} must go"
-      - follows: "it can't be either"
-        move: "dot {vs}"
-  # A weighed region, the middle one: each color it can take leaves one of
-  # the ends with `hue` alone, or, where `self`, is `hue` itself, and this
-  # region touches every one of them. Every way is read off the dots the
-  # premise legs have put on the regions, so the words leave the ways to them.
-  weigh:
-    ring: region
-    terms: { hue: number, self: flag, place: flag, strike: flag, color: number, vs: values }
-    marks: { outline: [middle, ends] }
-    look: >-
-      whatever goes in {outline middle: the middle region},
-      {if self: it or {outline ends: an outlined region} | {outline ends: an outlined region}}
-      {fit: beside | by} {ring} must have {hue}
-    wordings:
-      - when: place
-        move: "it can't be {hue} and must be {color}"
-      - when: strike
-        follows: "it can't be {hue}"
-        move: "its {vs} {vs: dot | dots} must go"
-      - follows: "it can't be {hue}"
-        move: "dot {vs}"
-  # One of a pair's or a weighing's regions, dotted with its colors (`two`)
-  # before the pair or weighing is stated, so "can only be yellow or teal"
-  # is on the board. Nothing else is marked: the pair or weighing is what the
-  # leg is writing, not what it reasons from.
-  premiseDot:
-    ring: region
-    terms: { touched: values, two: values }
-    look: "{ring}'s neighbors show {touched}"
-    follows: "it can only be {either two}"
-    move: "dot those"
-  premiseTrim:
-    ring: region
-    terms: { two: values }
-    look: "{ring}'s other dots match its neighbors' colors"
-    move: "it can only be {either two}"
+      - when: unruled
+        look: "No neighbor of {ring} is colored yet"
+        move: "dot every color"
+      - look: "Only {vs} {vs: is | are} still free beside {ring}"
+        move: "dot {vs: it | them}"
+  regionsFull:
+    ring: cell
+    terms: { n: number }
+    look: "Every other color is beside {ring}"
+    move: "it must be {n}"
+  cull:
+    ring: cell
+    terms: { n: number }
+    move: "neighboring regions"

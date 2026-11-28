@@ -1,4 +1,4 @@
-15x20 Easy, 30 regions #0: 16 steps, solved, 8c22808f5fe0165f [lone:16]
-15x20 Normal, 30 regions #0: 20 steps, solved, 1eec1496495bfdf4 [lone:12 pair:8]
-15x20 Tricky, 30 regions #0: 27 steps, solved, ea70d86492dca3d8 [lone:14 pair:9 weigh:4]
-15x20 Unreasonable, 30 regions #0: 10 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 61f6a7413672c929 [lone:4 pair:3 weigh:3]
+15x20 Easy, 30 regions #0: 15 steps, solved, 5e587e68297b4b26 [regionsFull:15]
+15x20 Normal, 30 regions #0: 22 steps, solved, 084307b59d213899 [dup:2 note:2 pair:1 regionsFull:15 single:2]
+15x20 Tricky, 30 regions #0: 27 steps, solved, 32946371e8536f07 [dup:4 note:5 pair:1 regionsFull:11 single:5 weigh:1]
+15x20 Unreasonable, 30 regions #0: 4 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., d956a80c8b10dea4 [note:2 pair:1 regionsFull:1]

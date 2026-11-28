@@ -852,6 +852,50 @@ number and keeps off its neighbors', as the hand-written Map's does
 (`ringOf`'s clear). The carried sprite's dots keep their size under the
 preference, as the hand-written blob's did.
 
+### 36. Map's flip, and what it found in the guards (2.6g)
+
+Map's description is the `mapping` fixture's with the game's own words
+and help, `be: be` so a color is said bare ("must be pink"), and the
+techniques' sayings fitted to the reference judge: the weighing says
+"Whatever color the middle region takes, this region touches it or an
+outlined region that must then be violet". Five IDs the hand-written
+port dealt open and write back in its cases.
+
+- **A region count written as a decimal is read** (`fraction` on a
+  number setting): upstream map.c's old IDs wrote one, its `atoi` takes
+  the whole part, and the hand-written reader dropped the rest. Refusing
+  `10x10n5.5de` would refuse an ID upstream accepts.
+- **Two guards read a board by its cells as squares.**
+  `candidate-reading.test.ts` took a board's width as the square root of
+  its notes, which on a board of parts, one row of `n` cells, filtered
+  out every region numbered past the root. It now takes a fill board's
+  own width. `note-taking-cell-render.test.ts` kept a hand ledger of
+  games whose selection is no cell; it now derives them as the boards
+  of parts (`deal.parts`).
+- **`compare-cost` walked nothing on Map**, whose every preset is over the
+  100 squares it walks. It now walks a game's smallest board where none is
+  under, and times the deal on every preset of the menu, so a game's
+  largest board is timed.
+- **The born hint says "pink" on a dark board**, where the owner decided
+  the dark pink and yellow are maroon and brown (2026-10-15, `ColorWord`).
+  The collection's sentences (`candidateConclusions`, `latinPremise`)
+  build strings, which a scheme's word cannot enter; the description's
+  sayings and steps already take one. 2.6h makes them take one.
+- **No description states a board of cells alone any more** (`space.cells`
+  and a dealt relation), Map having been its one user; 2.6i retires it
+  from the compiler, as the specs' delta already says.
+
+Cost, against `cccbba06d`, by `compare-cost --quick --times 12`: the walk
+from 0.265 to 0.476 G instructions on the four boards it walks (+79%),
+and the deal 10.6% less. The walk takes more steps (85 against 76)
+because the born walk's note and clean steps are steps of their own,
+which the hand-written plan folded into its pair and weighing legs:
+lone 58, weigh 10 and pair 8 there; regionsFull 51, note 10, single 9,
+dup 7, pair 5 and weigh 3 here. No preset's median deal takes 100 ms;
+the slowest seeds, 145 ms on a 15x20 Tricky board and 131 ms on 25x30
+Unreasonable, are past it in both trees. One 15x20 Unreasonable board is
+unsolved by the walk in both, as the search tier allows.
+
 ## What each flip changed for a player
 
 Filled in by each flip.
@@ -937,6 +981,30 @@ Filled in by each flip.
   ring round the square.
 - **An ID giving one set twice is refused as clues that contradict each
   other**, where the hand-written reader named the repeat.
+
+### Map (2.6g)
+
+- **A press off the map picks nothing up**, where a drag from outside the
+  grid erased the region it was let go on. Clear erases.
+- **Enter and Space no longer pick up and drop a color**: Enter switches
+  notes mode, as on every board of numbers, and a region is colored from
+  the keyboard by its digit.
+- **The `l` key no longer shows the region numbers**; the preference
+  does, as before, in Preferences.
+- **A refusal is the collection's sentence**: "No 5x5 puzzle with 7
+  regions is Normal.", "No 2x6 puzzle is Normal.", and "Regions must be
+  at most the number of squares, 9.".
+- **Unreasonable is the search tier**, as every born game's top tier is.
+- **The hint is the candidate walk's.** Noting a region and cleaning a
+  neighbor's color out of its dots are steps of their own, which the
+  hand-written plan folded into its pair and weighing; a color is said
+  bare ("must be pink"); the populate reading opens with "Start by
+  penciling every candidate color into each empty region."; and the ring
+  is a circle round the region's label point.
+- **The boards dealt differ**, the born deal drawing in its own order.
+- **An ID with a `;` in place of its comma is refused as too long.**
+- **On a dark board the hint says "pink" and "yellow"** until 2.6h, where
+  the hand-written one said "maroon" and "brown".
 
 ## Risks / Trade-offs
 

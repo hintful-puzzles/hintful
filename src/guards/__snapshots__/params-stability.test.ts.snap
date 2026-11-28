@@ -365,7 +365,7 @@ preset:25x30 Tricky, 75 regions  full=25x30n75dh  brief=25x30n75
 preset:25x30 Unreasonable, 75 regions  full=25x30n75du  brief=25x30n75
 bump:w  full=16x20n30dn  brief=16x20n30
 bump:h  full=15x21n30dn  brief=15x21n30
-bump:n  full=15x20n31dn  brief=15x20n31"
+bump:sizes.n  full=15x20n31dn  brief=15x20n31"
 `;
 
 exports[`encoded params are byte-stable > mathrax 1`] = `

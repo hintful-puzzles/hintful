@@ -36,7 +36,8 @@
  * does not move; elsewhere this says so and stops.
  *
  * **What it runs.** The boards are dealt once, at the baseline: four on each
- * menu board of at most 100 squares (one under `--quick`). Then, round by round, alternating which
+ * menu board of at most 100 squares, or on the game's smallest where none is
+ * (one under `--quick`). Then, round by round, alternating which
  * tree goes first, each tree runs three processes a game: one that only loads
  * the bundle, one that walks every board by its hint to the end, and one that
  * deals each board's params once. A figure is a run's count less the
@@ -85,6 +86,9 @@ import path from "node:path";
 export interface CostRun {
   /** The boards a `list` dealt, by game. */
   boards?: Record<string, string[]>;
+  /** Every menu entry's params a `list` read, encoded, by game: what
+   * `--times` deals, whatever its size. */
+  menu?: Record<string, string[]>;
   /** The boards a `walk` could not load, each with why. */
   refused?: Record<string, string>;
   steps?: number;
@@ -469,7 +473,12 @@ async function main(): Promise<void> {
     const { baseline: b, working: w } = sides;
     let times: string[] = [];
     if (args.times > 0) {
-      const env = { COST_GAME: game, COST_LIST: list, COST_SEEDS: String(args.times) };
+      const menu = path.join(scratch, `${game}-menu.json`);
+      writeFileSync(
+        menu,
+        JSON.stringify((dealt.out.menu?.[game] ?? []).map((encoded) => `${encoded}:`)),
+      );
+      const env = { COST_GAME: game, COST_LIST: menu, COST_SEEDS: String(args.times) };
       console.error(`${game}: timing each menu board's deal on ${args.times} seeds`);
       const base = await timed(trees.baseline, env);
       const work = await timed(trees.working, env);

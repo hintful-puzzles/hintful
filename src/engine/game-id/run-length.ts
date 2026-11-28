@@ -7,10 +7,6 @@
  * (`desc-reader.ts`'s `readDesc`). The bytes it parses are frozen, so it
  * reproduces them exactly rather than improving on them.
  *
- * Map is here for **half** its desc: its clue list is this grammar, its edge
- * list is not. One desc, two run-length codings — see the comment at the
- * encoder in `map/map-data.ts`.
- *
  * WHAT DOES NOT LIVE HERE is any game's *meaning*. The scanner reports what it
  * read and never what is legal: which value characters a game accepts, what
  * range they fall in, how many squares its grid holds and what its error

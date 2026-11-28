@@ -1,0 +1,102 @@
+# Map's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the hand-written port's IDs read and
+# written back, its params and the tiers it called absent, two regions alike
+# across a border, its drag, and a position for every rung its hint takes.
+
+hint:
+  params:
+    - {w: 8, h: 8, diff: 0, sizes: {n: 12}}
+    - {w: 15, h: 20, diff: 0, sizes: {n: 30}}
+    - {w: 15, h: 20, diff: 1, sizes: {n: 30}}
+    - {w: 15, h: 20, diff: 2, sizes: {n: 30}}
+  unreached:
+    populate: >-
+      spoken under the reading that pencils every color in first, and Map's hint starts on the one that dots only as needed (play.hintNotes)
+  pins:
+    # Held on 159 of 895 positions walked.
+    clean:
+      id: "15x20n30dh:bdoabcjbgcladakabbadcaaadabbbaadbabdbbadrbbaddaadedaabgghabbaaaabcabdabacaaaaabgbacgbboadbbaaacabaabdbiajcaeabgbjafbaabdabadaaaabdbagaaajbgafacaaabfnaecgacaaabacfdaaaaadafaabcaaanfabhafbca,b2b11a0a0e30c1a2a0a2a0"
+      moves:
+        - {type: pencilAdd, marks: [{x: 4, y: 0, n: 3}, {x: 4, y: 0, n: 4}]}
+        - {type: pencilAdd, marks: [{x: 7, y: 0, n: 3}, {x: 7, y: 0, n: 4}]}
+        - {type: set, x: 0, y: 0, n: 1, pencil: false, autoElim: false}
+        - {type: set, x: 1, y: 0, n: 4, pencil: false, autoElim: false}
+    # Held on 287 of 895 positions walked.
+    note: "15x20n30dh:bbaaeadabghcmababcbcbbcccbdcaebabaaaabeaabaajbeaacackacbcaabbaabaababbaacaacbaebaadbbacbcbbcbbafdbgafcafedladacaabbaibdcfaabaaaadaaabaaabacaaaacacaaaabgabdbbadacaldebabdbcadadahadcabdcaaadbcbceabbaaaalbobedqbaad,2c1a2b0b1b0a30b1d30a3"
+    # Held on 546 of 895 positions walked.
+    dup: "15x20n30dn:dblbbcagbcaabalbafbaaahdaacbabedcacaabacuaaacabafbabbcjbaaccbagbfbdabbdaoaabeaaaaabahaaaffbardabdabbabcbgbaadeabdaaabaecbddeaaccaadbcaaabaabbaehfafddajbccaadjdaabiabebaidshtbd,a1b1b3a30300a3c2c3a12a11"
+    # Held on 608 of 895 positions walked.
+    single:
+      id: "15x20n30dh:bdoabcjbgcladakabbadcaaadabbbaadbabdbbadrbbaddaadedaabgghabbaaaabcabdabacaaaaabgbacgbboadbbaaacabaabdbiajcaeabgbjafbaabdabadaaaabdbagaaajbgafacaaabfnaecgacaaabacfdaaaaadafaabcaaanfabhafbca,b2b11a0a0e30c1a2a0a2a0"
+      moves:
+        - {type: pencilAdd, marks: [{x: 4, y: 0, n: 3}, {x: 4, y: 0, n: 4}]}
+        - {type: pencilAdd, marks: [{x: 7, y: 0, n: 3}, {x: 7, y: 0, n: 4}]}
+        - {type: set, x: 0, y: 0, n: 1, pencil: false, autoElim: false}
+        - {type: set, x: 1, y: 0, n: 4, pencil: false, autoElim: false}
+        - {type: pencilStrike, marks: [{x: 4, y: 0, n: 4}]}
+    # Held on 838 of 895 positions walked.
+    regionsFull: "8x8n30de:baabaaaaafaabbaeacbeacabbababcaaadabaacbcqbcbcadc,32a0a3a32b0322b23a1c3b0a2"
+    # Held on 351 of 895 positions walked.
+    pair:
+      id: "15x20n30dh:bbaaeadabghcmababcbcbbcccbdcaebabaaaabeaabaajbeaacackacbcaabbaabaababbaacaacbaebaadbbacbcbbcbbafdbgafcafedladacaabbaibdcfaabaaaadaaabaaabacaaaacacaaaabgabdbbadacaldebabdbcadadahadcabdcaaadbcbceabbaaaalbobedqbaad,2c1a2b0b1b0a30b1d30a3"
+      moves:
+        - {type: pencilAdd, marks: [{x: 22, y: 0, n: 2}, {x: 22, y: 0, n: 3}]}
+        - {type: pencilAdd, marks: [{x: 24, y: 0, n: 2}, {x: 24, y: 0, n: 3}]}
+    # Held on 122 of 895 positions walked.
+    weigh:
+      id: "15x20n30dh:kbabdcoadbaacadcbaaafabaecgceaaaaakaaaacbbcabcachceggaeaaabababdaaababcaeabaccadaceabcdadcbaabgaaabbbakbaafafamddaaaacnaaaadbbebbcdbbabbebidaaebbadacbcafbbbaaaaabaafddcbbaafaaahaeacaadabbaacaaccacbaacccgbaacahag,c13b12d30e3a32b2a33"
+      moves:
+        - {type: pencilAdd, marks: [{x: 16, y: 0, n: 1}, {x: 16, y: 0, n: 2}, {x: 16, y: 0, n: 3}]}
+        - {type: pencilAdd, marks: [{x: 19, y: 0, n: 1}, {x: 19, y: 0, n: 2}]}
+        - {type: pencilAdd, marks: [{x: 11, y: 0, n: 2}, {x: 11, y: 0, n: 3}]}
+
+tiers:
+  # One map of each kind the hand-written port refused: few regions, two
+  # squares wide, a region a square, and 8 regions above Normal.
+  absent: ["4x4n7dn", "2x6n9dn", "3x3n9dn", "4x4n8dh"]
+
+ids:
+  # Boards the hand-written port dealt, read and written back.
+  - {id: "6x6n12dn:aabcacbebdababbabaabbaababbaaace,20d0b132", writesBack: true}
+  - {id: "8x8n12de:faccbbdbeaaababcaaaaabcbadceabdbdaabbbdabaacabaahba,b1a0b31120", writesBack: true}
+  - {id: "8x6n14dh:aaaabcacaccahgcbadbdaabbahdaabaadaa,a3a210a1d20", writesBack: true}
+  - {id: "5x5n7de:baacbccaaadaaaageab,301a312", writesBack: true}
+  - id: "15x20n30de:facacbeaaabgadbbfaeaacaabccacbecabbafabbcabbdabcecbagbbjdacanbhacabcbcabbadbaadbbbbbeababbcabbiachjadaqcebcbcacccagclabbfabcbaabebeaaeebaaaecaababaacaabbaaabbcbbcbaaaaadabaeaaclbbalcgaaccadababaaahacadaecaae,321a113a211c031c0b03103b"
+    writesBack: true
+  # A clue too many or too few; a color past the four; a character the code
+  # has no use for.
+  - {id: "5x5n7de:baacbccaaadaaaageab,301a3120", refused: DESC_TOO_LONG}
+  - {id: "5x5n7de:baacbccaaadaaaageab,301a31", refused: DESC_TOO_SHORT}
+  - {id: "5x5n7de:baacbccaaadaaaageab,401a312", refused: DESC_OUT_OF_RANGE}
+  - {id: "5x5n7de:baacbccaaadaaaageab,!01a312", refused: "This game ID has \"!\" where it can't have one."}
+  # An edge list cut short, overlong, or with no comma after it.
+  - {id: "5x5n7de:baacbccaaadaaaagea,301a312", refused: DESC_TOO_SHORT}
+  - {id: "5x5n7de:baacbccaaadaaaageaba,301a312", refused: DESC_TOO_LONG}
+  - {id: "5x5n7de:baacbccaaadaaaageab;301a312", refused: DESC_TOO_LONG}
+
+params:
+  # Upstream's form: the board, its regions, then the tier; Tricky is `h`.
+  - {read: "20x15n30dn", full: "20x15n30dn", brief: "20x15n30"}
+  - {read: "20x15n30dh", full: "20x15n30dh"}
+  - {read: "15x20n30de", full: "15x20n30de", label: "15x20 Easy, 30 regions"}
+  # A square board, and the regions left out: one in 8 squares.
+  - {read: "12", full: "12x12n18dn"}
+  - {read: "12x10", full: "12x10n15dn"}
+  - {read: "20x15n4", refused: "Regions must be at least 5."}
+  - {read: "3x3n30de", refused: "Regions must be at most the number of squares, 9."}
+  # The tiers a map of few regions, or two squares wide, has none of.
+  - {read: "5x5n7dn", refused: "No 5x5 puzzle with 7 regions is Normal."}
+  - {read: "4x4n8dh", refused: "No 4x4 puzzle with 8 regions is Tricky."}
+  - {read: "4x4n16dn", refused: "No 4x4 puzzle with 16 regions is Normal."}
+  # Upstream's old IDs wrote the regions as a fraction, which it truncates.
+  - {read: "10x10n5.5de", full: "10x10n5de"}
+  - {read: "2x6n9dn", refused: "No 2x6 puzzle is Normal."}
+  # Rare at their tier, but dealt.
+  - {read: "4x5n8dn", full: "4x5n8dn"}
+  - {read: "3x20n30dh", full: "3x20n30dh"}
+
+positions:
+  # The board solved.
+  - id: "6x6n12dn:aabcacbebdababbabaabbaababbaaace,20d0b132"
+    solve: true
+    status: solved

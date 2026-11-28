@@ -5,8 +5,8 @@
  * over a color would read as another color; a hint's dashed outline of a
  * part it reasons from; and, for notes, the note-taking corner in the
  * part's first square. Upstream map.c draws no selection but
- * its cursor; the band is the hand-written Map's (`games/map/render.ts`,
- * "the selected region").
+ * its cursor; the band is the one this port's Map drew before it was born
+ * from its description.
  *
  * A square holds one or two convex pieces: itself, or two right triangles
  * either side of its diagonal. The band in a piece is that piece clipped to

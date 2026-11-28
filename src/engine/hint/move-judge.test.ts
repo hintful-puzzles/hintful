@@ -9,7 +9,6 @@
  * are `verdictOf`'s table.
  */
 import { describe, expect, it } from "vitest";
-import { mapGame } from "../../games/map/index.ts";
 import { pathGame } from "../../games/path/index.ts";
 import { pathWalk } from "../../games/path/solver.ts";
 import {
@@ -419,27 +418,6 @@ describe("judgeMove, where a chain began", () => {
       { shows: (id) => id === "A" },
     );
     expect(judged).toEqual({ kind: "chained", technique: "A" });
-  });
-
-  it("names the start of a move a builder's settle carries (Map)", () => {
-    // Map's settle colors what the steps' legs colored, beside the firings:
-    // every chained verdict on the board as dealt names its start.
-    const game = mapGame;
-    const params = game.defaultParams();
-    const { desc, aux } = dealt(game, params);
-    const start = game.newState(params, desc);
-    const res = game.hint.plan(start, aux, game.newUi(start));
-    if (!res?.ok) throw new Error("no hint on the board as dealt");
-    let chained = 0;
-    for (const step of res.steps) {
-      const text =
-        game.hint.judgeMove?.(start, game.executeMove(start, step.move))?.words.text ??
-        "";
-      if (!text.includes("a few steps on")) continue;
-      chained++;
-      expect(text, step.explanation).toMatch(CHAINED);
-    }
-    expect(chained).toBeGreaterThan(5);
   });
 
   it("passes over a start a read wider than the premise's would give it", () => {

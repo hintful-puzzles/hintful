@@ -8,7 +8,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { mapGame } from "../../games/map/index.ts";
+import { game as mapGame } from "../../generated/games/map/map.game.ts";
 import { DRAFT_HINT, type Game } from "../contract/game.ts";
 import { SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import type { ConfigValues } from "../contract/types.ts";
@@ -176,12 +176,12 @@ describe("engine preferences hook", () => {
     const shown = () => d.last("status-bar-change")?.activeHintExplanation ?? null;
     m.newGame();
     expect(m.hint()).toBeNull();
-    expect(shown()).not.toMatch(/^Start by dotting/);
+    expect(shown()).not.toMatch(/^Start by penciling/);
     // Apply the displayed step, so the plan is stored and continuing.
     expect(m.executeHint()).toBeNull();
     m.setPreferences({ "hint-notes": 1 });
     expect(shown()).toBeNull();
     expect(m.hint()).toBeNull();
-    expect(shown()).toMatch(/^Start by dotting/);
+    expect(shown()).toMatch(/^Start by penciling/);
   });
 });

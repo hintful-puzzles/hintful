@@ -122,6 +122,18 @@ exports[`lightup: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`map: pinned hint positions > says, at each pin 1`] = `
+{
+  "clean": "Now clear the easy ones: cross out any color already on a neighbor of its region.",
+  "dup": "The teal just placed can't repeat in its neighboring regions, so the struck teal dot must go from the other regions.",
+  "note": "Only yellow and teal are still free beside this region, so dot them.",
+  "pair": "This region touches the outlined pair, which must use both yellow and teal, so this region must be pink.",
+  "regionsFull": "Every other color is beside this region, so it must be yellow.",
+  "single": "Every other color has been ruled out in this region, so it can only be teal.",
+  "weigh": "Whatever color the middle region takes, this region touches it or a region that must then be yellow, so this region can only be teal or violet.",
+}
+`;
+
 exports[`mathrax: pinned hint positions > says, at each pin 1`] = `
 {
   "clean": "Now clear the easy ones: cross out any number already standing in its cell's row or column.",

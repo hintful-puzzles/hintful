@@ -3698,6 +3698,10 @@
               "minimum": 1,
               "description": "Where an ID leaves it out, one for every this many squares, rounded down, in place of `default` (upstream map.c's regions, one in 8)."
             },
+            "fraction": {
+              "const": true,
+              "description": "Read with a `.` and digits after the number, which are dropped: upstream map.c's old IDs wrote its regions as a decimal, and its reader takes the whole part."
+            },
             "tiers": {
               "type": "object",
               "description": "By a tier's name, above the lowest, the least it may be on a board of that tier (`min`), and `under: area` where it must there be fewer than the board's squares: a board past them is refused as having no such tier (Map's maps of few regions, or a region a square, above Easy).",

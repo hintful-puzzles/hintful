@@ -63,7 +63,7 @@ describe("tier constants", () => {
     // Vacuity: an unmatched glob, or a pattern that stopped matching, would
     // pass with nothing read.
     expect(scanned).toBeGreaterThanOrEqual(200);
-    expect(declared).toBeGreaterThanOrEqual(60);
+    expect(declared).toBeGreaterThanOrEqual(50);
     expect(out).toEqual([]);
   });
 });

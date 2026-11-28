@@ -6,14 +6,16 @@
  *
  * `COST_KIND` says which run:
  *
- * - `list`: deal `COST_BOARDS` boards on each menu entry of `COST_GAMES` and
- *   write their IDs to `COST_OUT`;
+ * - `list`: deal `COST_BOARDS` boards on each menu entry of `COST_GAMES` of
+ *   at most `MAX_AREA` squares, or of the game's least where none is, and
+ *   write their IDs to `COST_OUT`, with every menu entry's params;
  * - `none`: do nothing, the start-up the others are counted net of;
  * - `walk`: load the boards of `COST_GAME` in `COST_LIST` and walk each by
  *   its hint to the end;
  * - `deal`: deal the params of those boards, as many times each as there are
  *   boards of them;
- * - `time`: deal each params of those boards on `COST_SEEDS` seeds, each seed
+ * - `time`: deal each params in `COST_LIST` (a board's ID, or params and a
+ *   colon) on `COST_SEEDS` seeds, each seed
  *   `TIME_REPEATS` times, and write each seed's least CPU time in ms, by the
  *   params as the list encodes them.
  *
@@ -65,15 +67,23 @@ const TIME_REPEATS = 3;
 function list(): CostRun {
   const boardsAPreset = Number(process.env["COST_BOARDS"] ?? 4);
   const boards: Record<string, string[]> = {};
+  const menu: Record<string, string[]> = {};
   for (const id of env("COST_GAMES").split(",")) {
     const game = load(id);
     const ids: string[] = [];
-    for (const { params } of leafPresets(game)) {
+    const entries = leafPresets(game).map(({ params }) => {
       const encoded = game.encodeParams(params, true);
       const a = area(encoded);
       if (a === null)
         throw new Error(`cost-walk: ${id}'s params ${encoded} give no size`);
-      if (a > MAX_AREA) continue;
+      return { params, encoded, area: a };
+    });
+    menu[id] = entries.map(({ encoded }) => encoded);
+    // A game whose every menu board is larger is walked on its smallest
+    // (Map's least is 300 squares), so that it is walked at all.
+    const cap = Math.max(MAX_AREA, Math.min(...entries.map((e) => e.area)));
+    for (const { params, encoded, area: a } of entries) {
+      if (a > cap) continue;
       for (let k = 0; k < boardsAPreset; k++) {
         const { desc } = game.newDesc(
           params,
@@ -84,7 +94,7 @@ function list(): CostRun {
     }
     boards[id] = ids;
   }
-  return { boards };
+  return { boards, menu };
 }
 
 function run(kind: string): CostRun {

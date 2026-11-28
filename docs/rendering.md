@@ -230,8 +230,8 @@ nothing warns when they are gone.**
    so the cache still records the words.
 
 Exemplars: [`slide/render.ts`](../src/games/slide/render.ts) (a full word),
-[`map/render.ts`](../src/games/map/render.ts) (a second word per cell, and
-its ring key as a string lane).
+[`fill/parts-render.ts`](../src/engine/fill/parts-render.ts) (a board of
+parts: a second word per square, and its ring key as a string lane).
 
 ### A warm frame must match a fresh one
 
@@ -521,7 +521,7 @@ takes corner brackets), and a state the picture cannot show adds to it
 answer, a wash would read as a different fill, so draw a band in `CURSOR`
 just inside the region's whole boundary in both modes, and in notes mode the
 corner triangle in the region's first cell. Exemplar: `drawBands` in
-[`map/render.ts`](../src/games/map/render.ts).
+[`fill/render/parts-bands.ts`](../src/engine/fill/render/parts-bands.ts).
 
 ### A shape another game also draws
 

@@ -1133,7 +1133,14 @@ A number setting SHALL be refused past the board's squares where it says
 `atMost: area`; read, where an ID leaves it out, as the squares divided by
 its `onePer`, rounded down; and, in a full ID naming a tier its `tiers`
 bound, refused below that tier's least or, under `under: area`, at the
-board's squares, with the sentence that the tier has no such puzzle.
+board's squares, with the sentence that the tier has no such puzzle. Where
+it says `fraction`, a `.` and the digits after the number SHALL be read and
+dropped, as upstream map.c's old IDs wrote its regions.
+
+#### Scenario: A count written as a decimal
+
+- **WHEN** Map's params `10x10n5.5de` are read
+- **THEN** the board has 5 regions, and the params are written `10x10n5de`
 
 #### Scenario: A map of more regions than squares is refused
 

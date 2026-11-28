@@ -82,7 +82,7 @@ dialect of its own (§ "Moves or notes outside the Latin dialect").
 | A walk a sentence claims is a walk the code takes | a sentence says that following something leads somewhere |
 | A collapse the board cannot show | the solver's candidates are not what the player sees and marks |
 | A candidate game off the shared walk | your board is not `0`-empty `(x, y)` cells on a grid of stride `w` |
-| A graph, not a grid (Map) | your elements are regions of a graph |
+| A board of parts (Map) | your cells are the regions of a partition |
 
 ## The shared candidate-hint machinery
 
@@ -932,13 +932,14 @@ The shared helpers assume `0` for empty, `{x, y}` cells on a grid of stride
 that breaks these does not adapt onto them: an adapter that rebuilds the
 highlights supplies the logic itself, and the helper then keeps none. It
 writes its own plan and says so. Exemplar:
-[`map/hint.ts`](../src/games/map/hint.ts) (regions of a graph, not cells of
-a grid).
+[`magnets/hint.ts`](../src/games/magnets/hint.ts) (a domino's poles, not a
+cell's values). A board whose cells are regions is not such a game: it is a
+born board of parts, on the shared walk (§ "A board of parts (Map)").
 
 Everything else in this guide still applies to it: reading the notes only
 where the mistake check vouches for them, `pencilStrike`, the naked-single-first walk with lazy populate, the stale
-step refresh, and the frontier, which takes a key of the game's choosing (§
-"A graph, not a grid (Map)"). In particular:
+step refresh, and the frontier, which takes a key of the game's choosing. In
+particular:
 
 - **Read a counting deduction off the player's notes, never off a solver's
   candidates**, which are ahead of the board by every strike not yet shown ([`hints.md`](./hints.md) § "A plan's copy is the board, no
@@ -965,56 +966,32 @@ step refresh, and the frontier, which takes a key of the game's choosing (§
   `restsOn` only where the candidate is one a player cannot write and no
   board reading names it.
 
-## A graph, not a grid (Map)
+## A board of parts (Map)
 
-A game whose elements are regions of a graph, with adjacency its only
-relation, stays off `runCandidatePlan`, which indexes cells by `(x, y)` on a
-stride `w`. It writes its own plan and takes the rest of the machinery as
-follows. Exemplar: [`map/hint.ts`](../src/games/map/hint.ts).
+A board whose cells are the regions of a partition, with sharing a side
+their only relation, is a born board of parts (`space.parts`, [`descriptions.md`](./descriptions.md)
+§ "The formula syntax"), and its hint is the shared walk's: the parts are a row
+of cells, so the walk, the frontier and the readings need nothing of their
+own. What such a board's hint owes, learned on Map:
 
-- **The firings are the compiled rungs'.** The plan builds the marks from
-  the board's colors and dots, asks each technique for every firing it
-  could make (`Rung.firings`), and groups and narrates them itself; it
-  states no deduction of its own (`descriptions.md` § "The runtime a ladder
-  runs on").
-
-- **Both readings, with the preference.** A region's candidates are its
-  dots, or with none every value less those a neighbor shows; under
-  `populate` the plan opens with the Mark-all press as one fill-and-clean
-  journey. `candidate-reading.test.ts` reads such a plan by what each step
-  does to the board, not by the move's `type`.
-- **The frontier takes a key**: `gridKey(w, h)` for a grid, the region index
-  here ("The hint frontier keys on whatever a game's steps act on"). Since
-  `plan-continuity.ts` reads a grid of cells, `hint-frontier.test.ts` holds a
-  game driving the frontier directly to a ledger naming its own continuity
-  guard ("A game taking the frontier directly is held by a ledger").
-- **Draw the ring as the game's own selection band**, in the hint color
-  ([`hints-marks.md`](./hints-marks.md) § "Echo the move's shape in the hint
-  color"); `hint-mark.ts` bands a cell's border box and does not reach a
-  region. The selection band nests inside the ring.
+- **The ring is a band inside the part's border**, in the hint color, and
+  the selection band nests inside it (`engine/fill/parts-render.ts`);
+  `hint-mark.ts` bands a square's border box and does not reach a part.
 - **Only one role sits on a shared border.** Mark only what the board does
   not already show: a single's premise is its neighbors' fills, so it
   outlines nothing. Where evidence must be marked, make it differ from the
   target in form, not in hue or weight alone: a thin dashed line set in from
   the border by a band's width, against the target's solid band.
-- **A narrowing ends in whichever move the board calls for**: one value left
-  is a placement, a noted element loses the struck notes, an unnoted one
-  gets notes for the values left, and the sentence names the move. The next
-  step may read those notes as its premise.
-- **Offer only the lowest rung that fires**, where the tiers are exactly the
-  rungs: the frontier chooses within the easiest non-empty rung. Test it
-  against the board (a harder rung is spoken only where no easier one fires
-  anywhere), not against the labels per tier, which pass with the rungs
-  reordered.
-- **A premise goes on the board before the step that rests on it.** For a
-  pair or a weighing, ask whether each region's colors are on the board; if
-  the player must work them out from the neighbors, the journey owes a leg
-  that writes them down first (`premiseDots`). Check every rung for the gap
-  once one has it.
+- **A premise goes on the board before the step that rests on it**: under
+  `hintNotes: implicit` the walk writes a note leg for each blank, note-less
+  part a step outlines, reads or strikes from (`candidate-walk.ts`). The
+  owner's playtests of the hand-written Map found the gap: a player cannot
+  hold several regions' colors in their head.
 - **A weighing names its parts and leaves the ways to the dots**: "whatever
-  goes in the middle region, an outlined region beside this region must have
-  violet". Each color the middle region can take is read off one end's two
-  dots, which the premise legs wrote, so the sentence does not recite them.
+  color the middle region takes, this region touches it or an outlined
+  region that must then be violet". Each color the middle region can take is
+  read off one end's dots, which the premise legs wrote, so the sentence
+  does not recite them.
   The ends take no noun of their own (owner, 2026-10-28, who declined "an
   end", "a partner" and "a pincer"): the role word names them. The candidate
   games' wing is the same sentence (`wingPremise`), and strikes one cell a
@@ -1024,7 +1001,7 @@ follows. Exemplar: [`map/hint.ts`](../src/games/map/hint.ts).
   legend that teaches a reference by its words ("the middle cell") is what
   lets the marks guard accept it without a role word.
 - **Name an element by its mark, never by an id the board may not show**:
-  "this region", "the outlined pair", "the middle region". Name a color that
-  is a value by its word, kept beside its fill (`FOUR_NAMES` in
-  `engine/color/colors.ts`), which is a word for each scheme: put it in a
-  `phrase`, and list several with `listOf`.
+  "this region", "the outlined pair", "the middle region". A color that is
+  a value is said by its word (`words.be`, so "must be pink" and not "a
+  pink"), and that word is the scheme's: the dark pink is a maroon (owner,
+  2026-10-15; `ColorWord`, `engine/color/color-word.ts`).

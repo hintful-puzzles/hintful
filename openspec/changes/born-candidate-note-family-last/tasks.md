@@ -3,12 +3,10 @@
 2.2f waits on the owner's answer to design.md § "Decisions" 7, and 2.4e
 and the flip 2.4g on § "Decisions" 15 (the board kind its notes need);
 Magnets' engine pieces are in (2.4a to 2.4d, 2.4f), and Subsets is born
-(2.5e, design.md § "Decisions" 26, and 2.5f): Map's pieces are planned
-(design.md § "Decisions" 28), the space is in (2.6a) and drawn (2.6b,
-design.md § "Decisions" 30), aimed at (2.6c1, § "Decisions" 31),
-carried by a drag (2.6c2, § "Decisions" 32), marked by a hint (2.6d,
-§ "Decisions" 33), dealt (2.6e, § "Decisions" 34) and its display
-preferences offered (2.6f, § "Decisions" 35); 2.6g, Map's flip, is next.
+(2.5e, design.md § "Decisions" 26, and 2.5f), and so is Map (2.6g,
+§ "Decisions" 36). Next is 2.6h, a scheme's color word in the
+collection's sentences, which a dark Map board's hint is waiting on;
+then 2.6i.
 What 2.2f needs besides the
 owner's answer is § "Decisions" 7's last paragraph.
 
@@ -164,7 +162,19 @@ order.
   - [x] 2.6f The display preferences on any board of parts (design.md §
         "Decisions" 35). In the app at 2.6g: the numbers, a ring round
         one, the large dots on a split square.
-  - [ ] 2.6g The flip.
+  - [x] 2.6g The flip (design.md § "Decisions" 36, and § "What each flip
+        changed for a player"). Seen in the app.
+  - [ ] 2.6h A value said by a word of each scheme in the collection's
+        sentences: `candidateConclusions`, `latinPremise` and
+        `narrateLatinReason` (`hint-text.ts`) take a value as a
+        `ColorWord` where a picture's painter is named so, and build a
+        `Narration`, so a dark Map board's hint says maroon and brown
+        (design.md § "Decisions" 36; map spec, "Rules: Map's digits, keys
+        and color words name one order of the colors"). In the app: a
+        hint on a dark board.
+  - [ ] 2.6i Retire `space.cells` and a dealt relation from the schema,
+        the compiler and their tests, which no description states since
+        Map's flip (described-ladder delta).
 
 ## 3. Finish
 

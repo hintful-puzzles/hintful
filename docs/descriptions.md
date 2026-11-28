@@ -995,12 +995,10 @@ the search above the ladder is the fill engine's, not the marks'.
   dealt partition outside the units, which the checker can build.
 - **A board may be cells alone, its neighbors a relation it deals**
   (`space.cells: <size>` in place of `grid`, and `space.relations:
-  { borders: dealt }`, read `borders(c)`): Map's regions. The relation is a
-  field of `Dealt`, the grid's geometry is refused, and the game builds the
-  space as `describedSpace(units, n, 1)`. A hint that walks such a board
-  takes its firings from the rungs' `firings` and keeps its own plan
-  ([`hints-candidates.md`](./hints-candidates.md) § "A graph, not a grid
-  (Map)").
+  { borders: dealt }`, read `borders(c)`). The relation is a field of
+  `Dealt`, the grid's geometry is refused, and the game builds the space as
+  `describedSpace(units, n, 1)`. No game is written so: Map, its first, is
+  a board of parts, and `born-candidate-note-family-last` retires it.
 - **A domain may be a cell's.** Where the answer's domain reads `c`
   (Seismic's `range(1, |cells(area(c))|)`), the module exports `domainOf`,
   `CellMarks.seed` starts each cell from it, and `domain` alone is refused

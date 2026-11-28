@@ -354,7 +354,6 @@ export const QUOTATIONS = {
   game_colours: [
     "openspec/specs/repo-layout/spec.md",
     "src/games/loopy/render.ts",
-    "src/games/map/render.ts",
     "src/games/pearl/render.ts",
     "src/games/signpost/render.ts",
     "src/games/slide/render.ts",

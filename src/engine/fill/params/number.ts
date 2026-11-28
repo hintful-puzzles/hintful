@@ -37,6 +37,9 @@ export interface NumberSetting extends SettingBase, SettingField {
   /** Where an ID leaves it out, one for every this many squares, rounded
    * down, in place of `default` (upstream map.c's regions, one in 8). */
   readonly onePer?: number;
+  /** Read with a `.` and digits after it, which are dropped (upstream
+   * map.c's old IDs, which wrote the regions as a decimal). */
+  readonly fraction?: boolean;
   /** By a tier, by its index, the least it may be on a board of that tier,
    * and whether it is fewer than the board's squares there; a board past
    * them has no such tier (Map's few regions above Easy). */
@@ -128,16 +131,15 @@ export const number: SettingKind<NumberSetting> = {
       get: (p: FillParams) => numberOf(s, p),
       set: (p: FillParams, v: number) => setNumber(s, p, v),
     };
+    const read = {
+      whenAbsent: (p: FillParams) => setNumber(s, p, absentOf(s, p)),
+      ...(s.fraction === true ? { fraction: true } : {}),
+    };
     return {
       here: [
         s.gives === "size"
-          ? num(config, s.letter, access, {
-              whenAbsent: (p) => setNumber(s, p, absentOf(s, p)),
-            })
-          : num(config, s.letter, access, {
-              full: true,
-              whenAbsent: (p) => setNumber(s, p, absentOf(s, p)),
-            }),
+          ? num(config, s.letter, access, read)
+          : num(config, s.letter, access, { full: true, ...read }),
       ],
     };
   },

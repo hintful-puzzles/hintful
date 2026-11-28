@@ -169,6 +169,10 @@ export function num<P>(
      * it, not to be general.
      */
     whenAbsent?: (p: P) => void;
+    /** Read a `.` and the digits after the number and drop them: upstream's
+     * old IDs wrote Map's region count as a decimal, which its `atoi` reads
+     * the whole part of. */
+    fraction?: boolean;
   } = {},
 ): ParamsSegment<P> {
   const field = intAccess(config, kw);
@@ -185,7 +189,11 @@ export function num<P>(
       }
       const parsed = parseLeadingInt(s, i + tag.length);
       field.set(p, parsed.value);
-      return parsed.next;
+      let next = parsed.next;
+      if (opts.fraction === true && s[next] === ".")
+        do next++;
+        while (next < s.length && s[next] >= "0" && s[next] <= "9");
+      return next;
     },
   };
 }

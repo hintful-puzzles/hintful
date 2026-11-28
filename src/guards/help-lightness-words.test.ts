@@ -38,7 +38,6 @@ const WORDS: Record<Kind, RegExp> = {
 /** `game` to the kinds its page names without meaning a piece's color. */
 const NOT_A_PIECE: Record<string, Partial<Record<Kind, string>>> = {
   bridges: { light: "'light up' is what a mistake does, in red" },
-  map: { light: "'light up' is what a mistake does, in red" },
   rome: { dark: "a shaded square is a tint of the board, not a piece" },
   slide: { light: "'lights up' is the keyboard selection" },
   tents: { light: "'light up red' is what a miscount does" },
