@@ -369,19 +369,29 @@ against, and no game's generator is held to upstream's output.
 
 ### Requirement: The module layering is enforced, not merely observed
 
-The source tree's layering SHALL be enforced by an automated check that fails
-CI on violation. No game SHALL import another game: each game under
-`src/games/<puzzleId>/` is independent, and shared behavior belongs in
-`src/engine/`. `preflight.ts` SHALL import nothing that breaks its Baseline
-2023 gate. The check SHOULD be an in-repo test in the style of the other
-cross-cutting invariant tests rather than a new dependency, unless the rules
-outgrow what a test expresses clearly.
+The source tree's layering SHALL be enforced by an automated check, a step of
+the gate's fast checks, which a hook runs outside its ceiling of CPU time. No
+game SHALL import another game: each game under `src/games/<puzzleId>/` is
+independent, and shared behavior belongs in `src/engine/`. `preflight.ts` SHALL
+import nothing that breaks its Baseline 2023 gate. The check SHALL read the
+compiled descriptions too, which git does not track.
 
 #### Scenario: A game reaches into another game
 
 - **WHEN** a change adds an import from one game directory into another
-- **THEN** the layering check fails in CI
+- **THEN** the layering check fails in the commit hook and in CI
 - **AND** the shared code is moved to `src/engine/` instead
+
+#### Scenario: A commit closes an import cycle
+
+- **WHEN** a commit's imports close a runtime cycle, and the tests it selects
+  cost more than the commit hook's ceiling
+- **THEN** the commit hook fails, naming the cycle
+
+#### Scenario: A commit changes documentation alone
+
+- **WHEN** every path a commit stages is one no test and no build reads
+- **THEN** the hook does not run the layering check, since no import changed
 
 ### Requirement: `engine/` imports `games/` only from named test-only files
 
@@ -421,7 +431,8 @@ a directory added later is then allowed silently.
 The layering check SHALL assert what it actually inspected: that every relative
 source specifier in the tree resolves, and that the number resolved is far
 above zero. Every rule reports offenders, and a resolver that resolves nothing
-finds none, so without this the check passes while inspecting nothing.
+finds none. Each run SHALL also put planted trees through every rule, at least
+one of which that rule refuses, by the code that reads the real tree.
 
 #### Scenario: The checker is broken rather than the code
 
@@ -430,6 +441,12 @@ finds none, so without this the check passes while inspecting nothing.
 - **THEN** the check fails, naming the specifiers it could not resolve
 - **AND** it does NOT report zero violations, which is what a checker that
   inspected nothing would otherwise report
+
+#### Scenario: The cycle search stops finding cycles
+
+- **WHEN** an edit stops the search from reporting a cycle, and the tree has
+  none
+- **THEN** the check fails on its planted cycles
 
 ### Requirement: A check that counts violations also counts what it looked at
 
@@ -1489,7 +1506,7 @@ name any directory.
 #### Scenario: An upward runtime import is refused
 
 - **WHEN** a module in `render/` imports the midend at run time
-- **THEN** `src/module-layering.test.ts` fails, naming the import
+- **THEN** `scripts/checks/module-layering.ts` fails, naming the import
 
 #### Scenario: A new directory states its place
 

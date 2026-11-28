@@ -967,9 +967,9 @@ memory, and SHALL floor the files, unions and comparisons it examined.
 
 The gate SHALL run the source-scan test files as a vitest pass of their own,
 after the node guards of the fail-fast prefix and before the rest of the suite
-and `vite build` start, and SHALL fail without starting either when a scan
-fails. A source scan costs milliseconds, and as an ordinary vitest file it is
-reported only after the whole run.
+and `vite build` start. When a scan fails, the gate SHALL fail without starting
+either, except that a shard of CI's suite SHALL run its main pass and then
+fail, since a second failure there would otherwise wait for another run.
 
 #### Scenario: A commit breaks a source scan
 
@@ -977,6 +977,17 @@ reported only after the whole run.
   departs from its shared role without a reason
 - **THEN** the gate fails in the scan pass, before the main vitest pass or `vite
   build` start
+
+#### Scenario: A push breaks a source scan and another test of one shard
+
+- **WHEN** a shard of CI's suite holds a failing source scan and a failing test
+  of the main pass
+- **THEN** that shard's one run reports both failures, and fails
+
+#### Scenario: A shard's only failure is a source scan
+
+- **WHEN** a source scan fails in a shard whose main pass succeeds
+- **THEN** the shard fails
 
 ### Requirement: Source-scan membership is derived from what the file is
 
@@ -1294,7 +1305,7 @@ The gate SHALL record the CPU time each test file costs, a spread file's share c
 
 ### Requirement: A hook's run is held to a ceiling
 
-The commit hook and the push hook SHALL each price their plan, before running any test, from the CPU time its files cost in the last runs recorded on that machine, and SHALL run only what fits the hook's ceiling, naming what they leave out. A test file the commit stages, and a file no run has recorded, SHALL run whatever they cost, and SHALL NOT count against the ceiling. What a commit leaves out SHALL be CI's, and a push's that is asked to run tests; what a push leaves out SHALL be CI's.
+The commit hook and the push hook SHALL each price their plan, before running any test, from the CPU time its files cost in the last runs recorded on that machine, and SHALL run only what fits the hook's ceiling, naming what they leave out. What a commit leaves out SHALL be CI's, and a push's that is asked to run tests; what a push leaves out SHALL be CI's.
 
 #### Scenario: A commit selects most of the suite
 
@@ -1663,3 +1674,17 @@ The gate SHALL run every step of its fast prefix and report each refusal before 
 
 - **WHEN** the gate refuses a file biome would reformat
 - **THEN** `npm run fix` reformats it and names it, and the next gate run passes that step
+
+### Requirement: Some test files run in a hook whatever they cost
+
+A selected file SHALL run whatever it costs, and SHALL NOT count against the hook's ceiling,
+when no run has recorded it or the commit stages it. So SHALL a test that imports the list of
+`Game`'s optional members, in a commit that changes more than comments where `Game` is
+declared. These files SHALL be derived from the commit and from what each test imports, never
+listed.
+
+#### Scenario: A commit adds a member to `Game`
+
+- **WHEN** a commit adds an optional member to `Game` that no help page accounts for, and the
+  files it selects cost more than the ceiling
+- **THEN** the commit hook fails on that member
