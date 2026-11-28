@@ -1062,6 +1062,21 @@ where a press selects it.
   presses and keys of its gesture
 - **THEN** each leaves the board as its move does, to the board's end
 
+### Requirement: A born board of parts offers upstream Map's display preferences
+
+A board of parts SHALL offer upstream map.c's two display preferences by
+their keys: `show-numbers`, which draws each part's number at its label
+point and makes a hint's ring go round it, and `stipple-style`, Small or
+Large, which draws the notes' dots small or large. Both SHALL be off, and
+Small, by default.
+
+#### Scenario: Numbers and large dots
+
+- **WHEN** a `mapping` board is drawn with `show-numbers` on and
+  `stipple-style` Large
+- **THEN** each region's number is drawn at its label point, and an open
+  region's notes are dots a quarter of a square across in radius
+
 ### Requirement: A key that places a color is painted in it
 
 Where a born board's value is drawn as a picture that is a color alone, the

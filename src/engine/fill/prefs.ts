@@ -1,8 +1,8 @@
 /**
  * The preferences a born fill game offers, each from what its `play`
- * declares: a wash, a cover, highlights, the note-taking cell's, pictures
- * against glyphs, typing along a list, the counts' style and the raised
- * look.
+ * declares: a board of parts' numbers and dot size, a wash, a cover,
+ * highlights, the note-taking cell's, pictures against glyphs, typing along
+ * a list, the counts' style and the raised look.
  */
 
 import type { GamePref } from "../contract/game.ts";
@@ -34,13 +34,42 @@ const noted = <U>(pref: GamePref<U>): GamePref<FillUi> =>
   pref as unknown as GamePref<FillUi>;
 
 /** The preferences of a board played as `play` says, whose module has the
- * `units` and the techniques run as a value is placed (`placing`) given. */
+ * `units` and the techniques run as a value is placed (`placing`) given,
+ * and a deal that says whether its cells are parts. */
 export function fillPrefs(
-  module: { readonly units: readonly unknown[]; readonly placing: readonly unknown[] },
+  module: {
+    readonly units: readonly unknown[];
+    readonly placing: readonly unknown[];
+    readonly deal?: { readonly parts?: unknown };
+  },
   play: FillPlay,
 ): GamePref<FillUi>[] {
   const notes = play.notes === true;
   return [
+    // Upstream map.c's, by its keys, on any board whose cells are parts.
+    ...(module.deal?.parts === undefined
+      ? []
+      : [
+          {
+            kw: "show-numbers",
+            name: "Number regions",
+            type: "boolean",
+            get: (ui: FillUi) => ui.partNumbers === true,
+            set: (ui: FillUi, v: boolean) => {
+              ui.partNumbers = v;
+            },
+          } satisfies GamePref<FillUi>,
+          {
+            kw: "stipple-style",
+            name: "Display style for stipple marks",
+            type: "choices",
+            choices: ["Small", "Large"],
+            get: (ui: FillUi) => (ui.largeNotes === true ? 1 : 0),
+            set: (ui: FillUi, v: number) => {
+              ui.largeNotes = v === 1;
+            },
+          } satisfies GamePref<FillUi>,
+        ]),
     ...(play.wash?.pref === undefined ? [] : [flag(play.wash.pref, "washedMarks")]),
     ...(play.covers === undefined ? [] : [flag(play.covers.pref, "hiddenShown")]),
     ...(play.highlights ?? []).map(

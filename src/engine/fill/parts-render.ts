@@ -4,7 +4,8 @@
  * drawn and a jagged border smoothed along a square's diagonal
  * (`render/parts-geometry.ts`), the notes as dots in a fixed formation on
  * every square of the part, a mistake red round each of its squares, and a
- * live error as a diamond on the border two clashing parts share; a hint's
+ * live error as a diamond on the border two clashing parts share, each
+ * part's number at its label point where the player shows them; a hint's
  * ring at the part's label point, its outline a dashed band inside the
  * part's border, and a struck note crossed. Upstream map.c's `draw_square`
  * and `game_redraw`, the hint's marks the hand-written Map's. The fill renderer (`render.ts`)
@@ -22,8 +23,8 @@ import {
 } from "../color/roles.ts";
 import type { GameDrawing } from "../contract/game.ts";
 import { CELL, NOTE, stepMarks } from "../contract/hint-words.ts";
-import type { Rect } from "../contract/types.ts";
-import { drawStrike } from "../render/draw.ts";
+import type { DrawTextOptions, Point, Rect } from "../contract/types.ts";
+import { drawStrike, glyphFont } from "../render/draw.ts";
 import { HintMarks } from "../render/hint-mark.ts";
 import { liveErrors } from "../render/live-errors.ts";
 import { OverlaySidecar } from "../render/overlay-sidecar.ts";
@@ -33,7 +34,7 @@ import {
   pencilIndicatorReach,
   repaintPencilIndicator,
 } from "../render/pencil-indicator.ts";
-import type { RingClear } from "../render/ring.ts";
+import { type RingClear, textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepRanks, WIN_LEAD, WIN_NONE } from "../render/win-wave.ts";
 import type { Squares } from "../solve/describe-runtime.ts";
@@ -65,9 +66,6 @@ import type { FillDrawState, FillLook, FillRender } from "./render.ts";
 
 const PREFERRED_TILE_SIZE = 32;
 
-/** A ring keeps no text in or out: a board of parts draws none. */
-const NO_CLEAR: RingClear = { enclose: [], avoid: [] };
-
 /** The values a square's dot formation has room for, one a row. */
 const NOTED = 4;
 
@@ -85,6 +83,9 @@ const BOTTOM_LIT = 19;
 const SELECTED_TOP = 1 << 21;
 const SELECTED_BOTTOM = 1 << 22;
 const NOTES_CORNER = 1 << 23;
+// The display preferences: the parts' numbers shown, and the notes large.
+const NUMBERED = 1 << 24;
+const LARGE_NOTES = 1 << 25;
 
 // A square's hint word: its top and bottom triangles' parts' roles in the
 // step, and the notes the step strikes in each.
@@ -97,8 +98,26 @@ const BOTTOM_STRUCK = 8;
 /** A hint's ring round a part, as `GameDrawing.drawRing` takes it. */
 interface PartRing {
   readonly box: Rect;
+  readonly clear: RingClear;
   readonly room: Rect;
   readonly thickness: number;
+}
+
+/** Where part `p`'s number is drawn: at its label point, the same in every
+ * square that draws a piece of it. */
+function labelOf(
+  g: PartsGeometry,
+  p: number,
+  ts: number,
+  o: number,
+): { origin: Point; options: DrawTextOptions } {
+  return {
+    origin: {
+      x: o + Math.floor((ts * g.labels[p].x) / 2),
+      y: o + Math.floor((ts * g.labels[p].y) / 2),
+    },
+    options: glyphFont(Math.floor((3 * ts) / 5)),
+  };
 }
 
 const overlaps = (a: Rect, b: Rect): boolean =>
@@ -265,7 +284,7 @@ export function partsRender<C extends Clues<C>>(
         x: px + Math.floor(((xo + 1) * ts) / 5),
         y: py + Math.floor(((yo + 1) * ts) / 5),
       };
-      const r = Math.floor(ts / 7);
+      const r = key & LARGE_NOTES ? Math.floor(ts / 4) : Math.floor(ts / 7);
       drawNote(dr, yo + 1, middle.x, middle.y, r);
       // A struck note is a shape, struck once in the pencil's ink, as a
       // square board's notes drawn as pictures are.
@@ -303,6 +322,16 @@ export function partsRender<C extends Clues<C>>(
             Math.floor((py * 2 + ts * yo) / 2),
           );
 
+    // Each part's number, in every square its label point touches.
+    if (key & NUMBERED)
+      for (const p of new Set([top, partAt(g, BOTTOM, s)])) {
+        const xo = g.labels[p].x - 2 * x;
+        const yo = g.labels[p].y - 2 * y;
+        if (xo < 0 || xo > 2 || yo < 0 || yo > 2) continue;
+        const label = labelOf(g, p, ts, origin(ts));
+        dr.drawText(label.origin, label.options, COL_INK, String(p));
+      }
+
     // A mistake: a red outline inset in every square of the part.
     if (key & MISTAKE) {
       const inset = Math.max(1, Math.floor(ts / 12));
@@ -318,7 +347,7 @@ export function partsRender<C extends Clues<C>>(
 
     // A hint's rings over the square, each the part of it this square holds.
     for (const ring of rings)
-      dr.drawRing(ring.box, NO_CLEAR, ring.thickness, { room: ring.room });
+      dr.drawRing(ring.box, ring.clear, ring.thickness, { room: ring.room });
 
     dr.unclip();
     dr.drawUpdate(tile);
@@ -355,14 +384,17 @@ export function partsRender<C extends Clues<C>>(
    * part is no shape a ring can go round, but its label point has the part
    * on every side for half a square (`parts-geometry.ts`), so the circle
    * lies inside it; it may reach half a square further, into its
-   * neighbors, and no further than the board.
+   * neighbors, and no further than the board. Where the parts' numbers are
+   * shown, it goes round the part's own and keeps off every other near it.
    */
-  function ringOf(g: PartsGeometry, p: number, ts: number): PartRing {
+  function ringOf(
+    g: PartsGeometry,
+    p: number,
+    ts: number,
+    numbered: boolean,
+  ): PartRing {
     const o = origin(ts);
-    const at = {
-      x: o + Math.floor((ts * g.labels[p].x) / 2),
-      y: o + Math.floor((ts * g.labels[p].y) / 2),
-    };
+    const { origin: at } = labelOf(g, p, ts, o);
     const box = { x: at.x - ts / 2, y: at.y - ts / 2, w: ts, h: ts };
     const x0 = Math.max(o, box.x - ts / 2);
     const y0 = Math.max(o, box.y - ts / 2);
@@ -372,7 +404,21 @@ export function partsRender<C extends Clues<C>>(
       w: Math.min(o + g.w * ts, box.x + box.w + ts / 2) - x0,
       h: Math.min(o + g.h * ts, box.y + box.h + ts / 2) - y0,
     };
-    return { box, room, thickness: Math.round(1.5 * bandWidth(ts)) };
+    const enclose: Rect[] = [];
+    const avoid: Rect[] = [];
+    if (numbered)
+      for (let j = 0; j < g.n; j++) {
+        const label = labelOf(g, j, ts, o);
+        const ink = textBox(label.origin, label.options, String(j));
+        if (j === p) enclose.push(ink);
+        else if (overlaps(ink, room)) avoid.push(ink);
+      }
+    return {
+      box,
+      clear: { enclose, avoid },
+      room,
+      thickness: Math.round(1.5 * bandWidth(ts)),
+    };
   }
 
   /** Per draw state, the rings each square was last drawn with, which no
@@ -467,7 +513,9 @@ export function partsRender<C extends Clues<C>>(
           (lit[u] << BOTTOM_LIT) |
           (t === selected ? SELECTED_TOP : 0) |
           (u === selected ? SELECTED_BOTTOM : 0) |
-          (s === notesSquare ? NOTES_CORNER : 0);
+          (s === notesSquare ? NOTES_CORNER : 0) |
+          (ui.partNumbers === true ? NUMBERED : 0) |
+          (ui.largeNotes === true ? LARGE_NOTES : 0);
       }
 
       // A diamond on each border the rules say is broken, on every square
@@ -500,7 +548,7 @@ export function partsRender<C extends Clues<C>>(
       for (const p of ringed) role[p] = TARGET;
       if (b.pencil !== null)
         for (const m of marks.of("strike", NOTE)) struck[m.x] |= 1 << (m.n - 1);
-      const rings = ringed.map((p) => ringOf(g, p, ts));
+      const rings = ringed.map((p) => ringOf(g, p, ts, ui.partNumbers === true));
       let ringKeys = drawnRings.get(ds);
       if (ringKeys === undefined) {
         ringKeys = new Array<string>(wh).fill("");

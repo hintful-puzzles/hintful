@@ -36,6 +36,8 @@ import {
   RIGHT_RELEASE,
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
+import { glyphFont } from "../render/draw.ts";
+import { textBox } from "../render/ring.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import type { Squares } from "../solve/describe-runtime.ts";
 import {
@@ -384,6 +386,92 @@ describe("a board of parts drawn over its squares", () => {
         .flat()
         .some((op) => op.op === "line"),
     ).toBe(false);
+  });
+
+  it("offers upstream map.c's display preferences by their keys", () => {
+    const ui = newFillUi();
+    const pref = (kw: string) => {
+      const got = (game.prefs ?? []).find((q) => q.kw === kw);
+      if (got === undefined) throw new Error(`no preference ${kw}`);
+      return got;
+    };
+    expect(pref("show-numbers").get(ui)).toBe(false);
+    pref("show-numbers").set(ui, true as never);
+    expect(ui.partNumbers).toBe(true);
+    const stipples = pref("stipple-style");
+    expect(stipples.type === "choices" && stipples.choices).toEqual(["Small", "Large"]);
+    expect(stipples.get(ui)).toBe(0);
+    stipples.set(ui, 1 as never);
+    expect(ui.largeNotes).toBe(true);
+  });
+
+  it("numbers each region at its label point, in every square the number reaches, where the player shows them", () => {
+    const b = board();
+    const { labels } = partsGeometry(b.dealt.map as Squares, DESC);
+    const o = (game.computeSize(p, TS).w - 5 * TS - 1) / 2;
+    const texts = (ui = newFillUi()) =>
+      draw(b, [], ui).flatMap((ops, s) =>
+        ops.flatMap((op) => (op.op === "text" ? [{ s, op }] : [])),
+      );
+    expect(texts()).toEqual([]);
+    const shown = texts({ ...newFillUi(), partNumbers: true });
+    for (let r = 0; r < 6; r++) {
+      const at = shown.filter(({ op }) => op.text === String(r));
+      expect(at.length, `region ${r}`).toBeGreaterThan(0);
+      for (const { op } of at) {
+        expect(op.x).toBe(o + Math.floor((TS * labels[r].x) / 2));
+        expect(op.y).toBe(o + Math.floor((TS * labels[r].y) / 2));
+      }
+      // Drawn in each square whose half grid holds the label point, so a
+      // number on a corner is whole across the four.
+      const reached = new Set(
+        Array.from({ length: 25 }, (_, s) => s).filter((s) => {
+          const xo = labels[r].x - 2 * (s % 5);
+          const yo = labels[r].y - 2 * Math.floor(s / 5);
+          return xo >= 0 && xo <= 2 && yo >= 0 && yo <= 2;
+        }),
+      );
+      expect(new Set(at.map(({ s }) => s)), `region ${r}`).toEqual(reached);
+    }
+    expect(shown.every(({ op }) => op.text.length === 1)).toBe(true);
+  });
+
+  it("rings the region a step decides round its number, where the numbers show", () => {
+    const b = board();
+    const { step, r } = ringingStep(b);
+    const rings = draw(b, [], { ...newFillUi(), partNumbers: true }, step)
+      .flat()
+      .flatMap((op) => (op.op === "ring" ? [op] : []));
+    expect(rings.length).toBeGreaterThan(0);
+    const { labels } = partsGeometry(b.dealt.map as Squares, DESC);
+    const o = (game.computeSize(p, TS).w - 5 * TS - 1) / 2;
+    const at = {
+      x: o + Math.floor((TS * labels[r].x) / 2),
+      y: o + Math.floor((TS * labels[r].y) / 2),
+    };
+    const ink = textBox(at, glyphFont(Math.floor((3 * TS) / 5)), String(r));
+    for (const ring of rings) {
+      expect(ring.x).toBeLessThanOrEqual(ink.x);
+      expect(ring.x + ring.w).toBeGreaterThanOrEqual(ink.x + ink.w);
+      expect(ring.y).toBeLessThanOrEqual(ink.y);
+      expect(ring.y + ring.h).toBeGreaterThanOrEqual(ink.y + ink.h);
+    }
+  });
+
+  it("draws the notes as large dots by the stipple preference", () => {
+    const b = board();
+    const pencil = new Int32Array(6);
+    pencil[3] = (1 << 1) | (1 << 3);
+    const radii = (ui = newFillUi()) =>
+      new Set(
+        draw({ ...b, pencil }, [], ui)
+          .flat()
+          .flatMap((op) => (op.op === "circle" ? [op.r] : [])),
+      );
+    expect(radii()).toEqual(new Set([Math.floor(TS / 7)]));
+    expect(radii({ ...newFillUi(), largeNotes: true })).toEqual(
+      new Set([Math.floor(TS / 4)]),
+    );
   });
 
   it("repaints the squares a ring left when the step is gone", () => {

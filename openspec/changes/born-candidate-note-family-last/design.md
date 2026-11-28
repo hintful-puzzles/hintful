@@ -836,6 +836,22 @@ no 5x5 Normal map of 8 regions was dealt in 10,000 draws, and the
 hand-written generator gives up on it too, so the fixture's Normal takes
 9.
 
+### 35. A board of parts offers Map's display preferences undeclared (2.6f)
+
+Upstream map.c's two preferences, `show-numbers` (each region's number at
+its label point) and `stipple-style` (the notes' dots a seventh or a
+quarter of a square in radius), are offered by every board of parts, by
+those keys and the hand-written Map's names, with nothing in the
+description: they are about how a board of parts is drawn, which the
+engine owns (`parts-render.ts`), as the raised look's `appearance` is
+about a raised board's. A description could name them, as highlights are
+named, only to say what every board of parts would say alike. Kept by
+their keys, a player's choice on the hand-written Map carries over to the
+born one. With the numbers shown, a hint's ring goes round its part's
+number and keeps off its neighbors', as the hand-written Map's does
+(`ringOf`'s clear). The carried sprite's dots keep their size under the
+preference, as the hand-written blob's did.
+
 ## What each flip changed for a player
 
 Filled in by each flip.

@@ -272,6 +272,11 @@ export interface FillUi {
    * which name the selected part; unset, or naming another part than the
    * cursor's, until an arrow or a press sets it. */
   square?: { x: number; y: number; toward: number };
+  /** On a board whose cells are parts, its display preferences: whether each
+   * part's number is shown at its label point, and whether the notes are
+   * drawn as large dots. */
+  partNumbers?: boolean;
+  largeNotes?: boolean;
   /** On a board with a band of every value (`band.ts`), the value whose
    * squares are spotlit, 0 where none is; and the square in focus, by its
    * badge, whose notes the band strikes from, -1 where none is. */

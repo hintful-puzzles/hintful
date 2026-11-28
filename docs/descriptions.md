@@ -472,7 +472,10 @@ description author acts on:
   ring round its label point, the outline a dashed band set in from its
   border, a struck note crossed on its dots. A key placing a picture that is a color alone (`Painter.swatch`)
   is painted in the color, on any board. Map's drag of a region's color to
-  another is `play.carry`, which any board of numbers may take.
+  another is `play.carry`, which any board of numbers may take. A board of
+  parts offers upstream map.c's display preferences by their keys, with
+  nothing to declare (`engine/fill/prefs.ts`): the parts' numbers at their
+  label points, and the notes' dots small or large.
 - **Two edges may be known alike or opposite** (a mark with `sort: edge`
   and `notation: alike or opposite`, Loopy's pairs): `pair(e, f)` is `{1}`
   alike, `{2}` opposite and `{1, 2}` unrelated, `related(e)` the edges

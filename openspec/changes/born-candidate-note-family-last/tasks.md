@@ -7,8 +7,9 @@ Magnets' engine pieces are in (2.4a to 2.4d, 2.4f), and Subsets is born
 (design.md § "Decisions" 28), the space is in (2.6a) and drawn (2.6b,
 design.md § "Decisions" 30), aimed at (2.6c1, § "Decisions" 31),
 carried by a drag (2.6c2, § "Decisions" 32), marked by a hint (2.6d,
-§ "Decisions" 33) and dealt (2.6e, § "Decisions" 34); 2.6f, the display
-preferences, is next. What 2.2f needs besides the
+§ "Decisions" 33), dealt (2.6e, § "Decisions" 34) and its display
+preferences offered (2.6f, § "Decisions" 35); 2.6g, Map's flip, is next.
+What 2.2f needs besides the
 owner's answer is § "Decisions" 7's last paragraph.
 
 ## 1. Design
@@ -160,7 +161,9 @@ order.
   - [x] 2.6e The deal's rest: a value's last given kept, `n` at `w·h/8` and
         at most `w·h`, the tier refusals (design.md § "Decisions" 34). At
         2.6g: the strip's keep on Map's Unreasonable; the refusal's words.
-  - [ ] 2.6f The display preferences, region numbers and stipple size.
+  - [x] 2.6f The display preferences on any board of parts (design.md §
+        "Decisions" 35). In the app at 2.6g: the numbers, a ring round
+        one, the large dots on a split square.
   - [ ] 2.6g The flip.
 
 ## 3. Finish
