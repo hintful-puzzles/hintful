@@ -57,34 +57,122 @@ whose references mark the part. The game's renderer paints it from
 `HintPresentation`, and picking the reference's pill flashes it. A callout
 therefore reads exactly as a hint does, and no renderer changes.
 
-The form in the description, under `help:`:
+### A callout is a binding, its marks and its words (1.2)
+
+Settled 2026-11-28. Under `help:`, each callout is what a technique's `says`
+is, without a conclusion:
 
 ```yaml
 help:
   callouts:
-    - part: count            # a clue kind, a value name, or a mark kind of the hint
-      says: "{outline: A number} counts the mines in the eight squares around it."
+    - for: "k in clues(count), c = at(k), M = {d in adj8(c) where value(d) = 1} where |M| > 1"
+      marks: { outline: { number: "{c}" }, stripes: { mines: "M" } }
+      says: "{outline number: a number} counts {stripes mines: the mines} around it"
 ```
 
-`says` uses the stated steps' reference syntax, with the part's role. The
-part resolves on the example board to one instance through what the game
-already gives the engine: for a game with `Game.rules`
-(`describedRules`), its `deals` (a clue kind's first clue) and `grid` (a
-value's first element); for the rest, the game's compiled voice's mark
-kind. Mines and Guess have neither `rules` nor a part reading, so the build
-starts there: what each lacks is the first thing 2.3 adds, as an engine
-capability another game could adopt, never a per-game locator.
+- **`for` is the binder list a technique has**, in the formula language, so
+  a part is named in the description's own terms (a clue kind, a value, a
+  unit, a layer of a position). The instance shown is **the first binding
+  that holds on the finished example**. A `part:` name alone, the earlier
+  draft, could mark a number but not the mines it counts, and that relation
+  is what a newcomer needs to see. It was also a second vocabulary beside the
+  formulas.
+- **`marks` is by role and sort**, as `steps` declares marks. Only `outline`
+  and `stripes` are allowed: a `ring` is what a step decides, and a callout
+  decides nothing. This narrows the task's list of roles.
+- **`says` is a stated clause with references and literal words only**: no
+  number terms, `if`s or counts. The help page has no board to read them
+  from, and it shows the same words with the references as plain text. So a
+  reference's words must read without the mark ("a number", never "this
+  number" or "the outlined number").
+- **The compiler refuses** a `for` that names anything the description does
+  not have, a set that is not of its sort, a reference to a mark the callout
+  does not state, and a mark that no words name.
 
-Which capability owns the form: `help-pages` (the help shows the callouts'
-words, from the same source), with the compiler's refusal of an unknown
-part in `build-pipeline`'s description checks. Settled when 2.3 writes the
-delta.
+**It compiles to a finder**, one function a callout, giving the elements by
+role and sort, or `null` where no binding holds. An answer game's finder
+reads the whole grid, in the answer check's environment (`answerCheck`,
+`bindingLoops`), so it may read `value` and the deal but not `cand`. A
+planning game's reads its position, as `claimWitnesses` does. This was read
+from the code and has not been compiled yet. 2.3 tries Mines first, then
+Pegs, before any other game's callouts are written.
+
+**What a game supplies** is how its state reads, and what each sort is drawn
+on. Neither finds the part:
+
+- *The reading.* A game with `Game.rules` already has it, every fill game
+  and Mines included (the earlier draft said Mines had none, which is no
+  longer so). `describedRules` gains the finders beside `violations`, from
+  the same `grid`, `space` and `deals`. Guess, Wordguess, Blackbox, Galaxies
+  and Rectangles declare no `rules`, but each builds its module's `Dealt` in
+  its hint or solver, apart from Wordguess, which 2.3 reads first. Whether
+  they take `Game.rules` or a reading of its own is 2.3's to settle: `rules`
+  also feeds the live error marks and the violation guard, and a query game
+  may want neither. A planning game's reading is its position.
+- *What a sort is drawn on.* A cell is the engine's `CELL`. Any other sort
+  needs the renderer's own `MarkKind` and the element it is drawn as (Guess'
+  scored row is `ROW`, by index). A voice's `kinds` maps a sort to a kind,
+  but takes elements the planner has already made, so it is not enough by
+  itself: the missing map from a description's index to the drawn element
+  is the engine capability 2.3 adds.
+
+**Two guards, both deriving their population from the descriptions:** every
+callout finds an instance on finished examples of every preset, and showing
+it changes the frame the renderer draws. The second catches a role or sort
+the renderer does not paint, which the compiler cannot see.
+
+`help-pages` owns the callouts and their words, `build-pipeline` the
+compiler's refusals, and `app-shell` the view that shows them. 2.3 writes
+the first two deltas.
+
+### The example view is a modal over the whole screen (1.3)
+
+Settled 2026-11-28, from the code. The example view is a `wa-dialog` the
+size of the window. Its board takes the room the panels would
+have had, so it is at least as large as the board it covers.
+
+Why a modal, and not a swap inside the screen's grid: the controls, the Bar,
+the Menu and the type chips all act on the screen's own `Puzzle`. Left live
+beside the example, Hint or Undo would change the player's hidden board. A
+modal makes all of them inert at once and closes on Escape. It is a
+`wa-dialog` and not a native `<dialog>` because `utils/back-closes.ts` closes
+only Web Awesome's on Back. It needs `light-dismiss`, as a dialog that is
+only read (`src/dialog-dismissal.test.ts`). **The handover from the card is
+2.2's to test**: the history entry is kept only where the example's
+`wa-after-show` comes before the deferred check that follows the card's
+`wa-after-hide`.
+
+**The chords are not covered by that.** `handleBubbledKeyDown` listens on
+`window` and asks about no dialog, so Ctrl+Z over a modal still undoes on the
+player's board. The view stops `keydown` at its root, and 2.2's test presses
+a chord over the example and compares the player's board. Whether the other
+dialogs let a chord through to the board is the same defect: 2.2 checks them,
+and if they do, the fix goes in the handler, for every dialog, instead.
+
+- **Layout.** Top to bottom on a `tall` window: "*Game*: a solved example",
+  the board, the callouts, and Play. On a `wide` or `short` one the
+  callouts and Play are a column beside the board. The shape comes from
+  `windowShape`, as the screen's does. The callouts scroll in their own area
+  when there is no room, so the board and Play are always in view.
+- **The callouts are a list of buttons**, each showing its whole sentence,
+  and all are visible at once: a stepper would hide how many there are.
+  Picking one marks its parts and replaces the last one's marks, and picking
+  it again clears them. The sentence's references are colored as a hint's
+  are once it is picked. The first is picked when the view opens, so the
+  player sees what picking does.
+- **Keyboard and screen reader.** The buttons are ordinary tab stops with
+  `aria-pressed`, and Play has the focus on opening. The board is a figure
+  labeled "a solved example of *Game*". A picked button's sentence is read
+  as its name, so no live region repeats it. A mark's place is not spoken,
+  as a hint's is not.
+- **The player's timer.** 2.2 finds whether it runs under the first-open
+  card and the view. Time spent on the example is not time spent on the
+  board, so it must not count.
+
+None of these is a close call to bring to the owner now. 3.1 looks at them
+in the app.
 
 ## Open
 
-- 1.3, the layout, is not designed yet: where the callout list sits at a
-  phone width and a wide one, and what a screen reader hears. The words area
-  under the board (`renderWords`) is the likely place, since it already
-  shows a hint's pills.
 - Whether a part with no instance on a played board (a Guess color never
   guessed) needs the fixed-board fallback.

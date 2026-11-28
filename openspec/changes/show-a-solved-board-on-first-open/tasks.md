@@ -1,7 +1,8 @@
 ## Next
 
-1.2 (the refactor it waited for is done, 2026-11-27), which design.md § "A callout is a narrated
-step with no move" drafts. Open: design.md § "Open".
+2.1 and 2.2 together, so the card never has a button that leads nowhere.
+Neither needs the callouts. 2.2 begins with the midend method that plays
+the example to its end. Open: design.md § "Open".
 
 ## 1. Design
 
@@ -23,19 +24,10 @@ Read from the code on 2026-11-23:
 
 - [x] 1.1 The example is a second puzzle, played to its end by the game's
       own hint (design.md § "Decisions"; 6aef4c447).
-- [ ] 1.2 The callouts' form in the description: under `help:`, each a
-      sentence and the part it names, in the description's own terms (a
-      clue kind, a value, a given, a unit), which the engine resolves to
-      one instance on the example board and marks with the hint marks
-      (`ring`, `outline`, `stripes`). A game whose parts the description
-      does not name (a hand-written game's art) names them by the marks'
-      targets its hint already uses. Record the form, and which
-      capability's spec owns it.
-- [ ] 1.3 The example view's layout at a phone width and a wide screen,
-      how callouts are listed and picked by touch, mouse and keyboard,
-      and what a screen reader hears. Where a choice is a close call a
-      player would see differently, bring the options to the owner with
-      screenshots; otherwise go on.
+- [x] 1.2 The callouts' form (design.md § "A callout is a binding, its
+      marks and its words").
+- [x] 1.3 The example view's layout (design.md § "The example view is a
+      modal over the whole screen").
 
 ## 2. Build
 
@@ -43,11 +35,15 @@ Read from the code on 2026-11-23:
       HEAD.
 - [ ] 2.2 The example view: shown in the board's place, solved, counted
       for nothing, and left by Play to the right board. Tests after the
-      spec's scenarios, the shared link and the reopening included.
-- [ ] 2.3 Callouts: the description's form, its compiler check (a
-      callout naming a part the game does not have is refused), the
-      engine's resolution to an instance, the marks, and the help page
-      showing the same words.
+      spec's scenarios, the shared link and the reopening included, and:
+      a chord pressed over the example leaves the player's board as it
+      was (checked on the other dialogs too), Back closes the view, and
+      the player's timer does not count the time spent there.
+- [ ] 2.3 Callouts: the description's form, its compiler refusals, the
+      finders (Mines first, then Pegs), the reading for the games with no
+      `Game.rules`, the map from an index to its drawn element, the
+      marks, the help page showing the same words, design.md's two
+      guards, and the `help-pages` and `build-pipeline` deltas.
 - [ ] 2.4 Callouts written for every game, in batches of a kind at a
       time; a cross-game guard that every game has at least one, reading
       its population from the descriptions. Mines and Guess first, as the
