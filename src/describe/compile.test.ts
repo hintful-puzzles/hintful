@@ -1172,6 +1172,40 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/play carry: a press and a drag are pictures that point's/);
   });
 
+  it("refuses a board of cells alone and a dealt relation, which are a planning game's", () => {
+    type Space = { space: { cells?: string; relations?: Record<string, string> } };
+    const compiled = (name: string, over: (j: Space) => void) => {
+      const source = `src/engine/testing/fixtures/${name}/${name}.description.yaml`;
+      const formal = sources.get(source);
+      if (formal === undefined || !isFormal(formal)) throw new Error(`no ${name}`);
+      const j = structuredClone(formal) as unknown as Space;
+      over(j);
+      return compileGame(
+        j as never,
+        [...sources.values()].filter(isLibrary),
+        source,
+        "../../engine/describe-runtime.ts",
+        "./step-voice.ts",
+      );
+    };
+    expect(compiled("mapping", () => {})).toContain("cl.map.sides[");
+    expect(() =>
+      compiled("mapping", (j) => {
+        j.space.cells = "n";
+      }),
+    ).toThrow(/space cells is a planning game's/);
+    expect(() =>
+      compiled("mapping", (j) => {
+        j.space.relations = { borders: "dealt" };
+      }),
+    ).toThrow(/relations borders: dealt is a planning game's/);
+    expect(() =>
+      compiled("holding", (j) => {
+        j.space.relations = { borders: "sides" };
+      }),
+    ).toThrow(/relations borders: sides, on a board of no parts/);
+  });
+
   it("writes a horseshoe in a record at the end it names, and refuses a number from 0 with no hidden", () => {
     const source = "src/engine/testing/fixtures/holding/holding.description.yaml";
     const holding = sources.get(source);

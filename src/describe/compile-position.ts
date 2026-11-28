@@ -529,7 +529,6 @@ export function compilePlanning(
     prelude: null,
     relations: new Set(relations),
     squares: null,
-    sides: new Set(),
     supposed: [],
     kept: null,
   };

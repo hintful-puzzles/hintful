@@ -998,12 +998,10 @@ the search above the ladder is the fill engine's, not the marks'.
   columns are lines whether or not they are units, and the one partition
   among the units gives the space its boxes. Seismic keeps its areas a
   dealt partition outside the units, which the checker can build.
-- **A board may be cells alone, its neighbors a relation it deals**
-  (`space.cells: <size>` in place of `grid`, and `space.relations:
-  { borders: dealt }`, read `borders(c)`). The relation is a field of
-  `Dealt`, the grid's geometry is refused, and the game builds the space as
-  `describedSpace(units, n, 1)`. No game is written so: Map, its first, is
-  a board of parts, and `born-candidate-note-family-last` retires it.
+- **A fill board is never cells alone.** `space.cells` and a `dealt`
+  relation are a planning game's, and the fill compiler refuses both: a
+  board whose cells are not squares is a partition's parts, whose
+  neighbors are read off it (`relations: { borders: sides }`).
 - **A domain may be a cell's.** Where the answer's domain reads `c`
   (Seismic's `range(1, |cells(area(c))|)`), the module exports `domainOf`,
   `CellMarks.seed` starts each cell from it, and `domain` alone is refused
@@ -1852,10 +1850,11 @@ the check. What a small board cannot cover:
   gives each order**, or one more in a world no board of those regions has
   an answer in (Tectonic's, `regionCells`), so a technique that reads a
   larger region is not checked on it.
-- **A board of cells alone has the square of the order in cells**, and a
-  relation it deals is every relation on them, each pair in it or not, a
-  cell with itself too: the description states no symmetry, so none is
-  assumed, and a technique sound on every relation is sound on a map's.
+- **A board of parts has the square of the order in cells**, its count of
+  parts an open size up to that, and a relation read off its sides is every
+  relation on them, each pair in it or not, a cell with itself too: no
+  symmetry is assumed, and a technique sound on every relation is sound on
+  a map's.
 - **A grid of fixed size is checked at its own order alone** (`sizings`):
   Subsets' 4×4 is checked whole, its sixteen sets at once, and not at 3×3,
   a board it never deals, where nine squares hold no set of sixteen once

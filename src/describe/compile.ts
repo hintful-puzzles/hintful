@@ -142,7 +142,6 @@ export function compileLibrary(
     prelude: null,
     relations: new Set(),
     squares: null,
-    sides: new Set(),
     edgeMark: null,
     edgeMarkSort: "edge",
     relation: null,
@@ -293,21 +292,27 @@ export function compileGame(
   const grid = space.grid ?? null;
   const tiling = space.tiling !== undefined;
   const squares = space.parts?.of ?? null;
-  if (
-    [grid !== null, space.cells !== undefined, tiling, squares !== null].filter(Boolean)
-      .length !== 1
-  )
+  // A board of cells with no geometry, its neighbors a relation it deals, is
+  // a planning game's: a fill board whose cells are not squares is a
+  // partition's parts, which read their neighbors off it.
+  if (space.cells !== undefined)
     throw new CompileError(
-      `${json.game}: a space is a grid, cells, a tiling or parts, one of them`,
+      `${json.game}: space cells is a planning game's; a fill board that is not a grid is parts`,
+    );
+  if ([grid !== null, tiling, squares !== null].filter(Boolean).length !== 1)
+    throw new CompileError(
+      `${json.game}: a space is a grid, a tiling or parts, one of them`,
     );
   const relations = Object.keys(space.relations ?? {});
-  const sides = relations.filter((r) => space.relations?.[r] === "sides");
-  if (sides.length > 0 && squares === null)
+  const dealt = relations.filter((r) => space.relations?.[r] !== "sides");
+  if (dealt.length > 0)
     throw new CompileError(
-      `relations ${sides.join(", ")}: sides, on a board of no parts`,
+      `relations ${dealt.join(", ")}: dealt is a planning game's; a board of parts reads sides`,
     );
-  // The board deals what it does not read off its parts.
-  const dealtRelations = relations.filter((r) => !sides.includes(r));
+  if (relations.length > 0 && squares === null)
+    throw new CompileError(
+      `relations ${relations.join(", ")}: sides, on a board of no parts`,
+    );
   if (squares !== null && space.regions?.[squares] !== undefined)
     throw new CompileError(`space parts: ${squares} is the squares', not the cells'`);
   const edgeMark = edgeMarkOf(d.json);
@@ -374,7 +379,6 @@ export function compileGame(
     prelude: null,
     relations: new Set(relations),
     squares,
-    sides: new Set(sides),
     edgeMark: edgeMark?.name ?? null,
     edgeMarkSort: edgeMark?.sort ?? "edge",
     relation: relationMarkOf(d.json),
@@ -445,12 +449,11 @@ export function compileGame(
     ...(squares === null ? [] : [squares]),
   ];
   const clueLines =
-    clues.size + dealtParts.length + dealtRelations.length + sizes.length === 0
+    clues.size + dealtParts.length + sizes.length === 0
       ? []
       : [
-          "/** What the board deals: its partitions by name, its relations, a set of",
-          " * cells for each cell, its clues by kind, and the sizes a technique or the",
-          " * rules read that the grid does not give. */",
+          "/** What the board deals: its partitions by name, its clues by kind, and",
+          " * the sizes a technique or the rules read that the grid does not give. */",
           "export interface Dealt {",
           // A partition a ruleset deals in place of a formula's (Solo's
           // jigsaw blocks) is dealt only on a board of that ruleset.
@@ -460,9 +463,6 @@ export function compileGame(
               : r === squares
                 ? `  ${r}: Squares;`
                 : `  ${r}: Partition;`,
-          ),
-          ...dealtRelations.map(
-            (r) => `  readonly ${r}: readonly (readonly number[])[];`,
           ),
           ...[...clues].map(
             ([k, c]) =>

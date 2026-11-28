@@ -1,12 +1,12 @@
-ok  map        placed                         3  sound    (want sound   )     9 queries    0.1s
+ok  map        placed                         3  sound    (want sound   )     9 queries    0.0s
 ok  map        placed (planted)               3  unsound  (want unsound )     1 queries    0.0s   at cell 0
 ok  src/games/map/map.description.yaml#placed: recorded sound, proved whole on all 1 boards
-ok  map        lone                           3  sound    (want sound   )     9 queries    0.1s
+ok  map        lone                           3  sound    (want sound   )     9 queries    0.0s
 ok  map        lone (planted)                 3  unsound  (want unsound )     1 queries    0.0s   at cell 0
 ok  src/games/map/map.description.yaml#lone: recorded sound, proved whole on all 1 boards
-ok  map        pair                           3  sound    (want sound   )     8 queries    0.3s
+ok  map        pair                           3  sound    (want sound   )     8 queries    0.2s
 ok  map        pair (planted)                 3  unsound  (want unsound )     1 queries    0.0s   at cell 0
 ok  src/games/map/map.description.yaml#pair: recorded sound, proved whole on all 1 boards
-ok  map        weigh                          3  sound    (want sound   )     9 queries    1.6s
-ok  map        weigh (planted)                3  unsound  (want unsound )     1 queries    0.1s   at cell 0
+ok  map        weigh                          3  sound    (want sound   )     9 queries    1.4s
+ok  map        weigh (planted)                3  unsound  (want unsound )     1 queries    0.0s   at cell 0
 ok  src/games/map/map.description.yaml#weigh: recorded sound, proved whole on all 1 boards

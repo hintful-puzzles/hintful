@@ -5,7 +5,8 @@ and the flip 2.4g on § "Decisions" 15 (the board kind its notes need);
 Magnets' engine pieces are in (2.4a to 2.4d, 2.4f), and Subsets is born
 (2.5e, design.md § "Decisions" 26, and 2.5f), and so is Map (2.6g,
 § "Decisions" 36), and a dark board's hint says maroon and brown (2.6h,
-§ "Decisions" 37). Next is 2.6i.
+§ "Decisions" 37), and a fill board is never cells alone (2.6i). Next is
+3.1, whose figures can be taken for every game but Crossing and Magnets.
 What 2.2f needs besides the
 owner's answer is § "Decisions" 7's last paragraph.
 
@@ -166,9 +167,9 @@ order.
   - [x] 2.6h A value said by a word of each scheme in the collection's
         sentences, and the four guards Map's flip left red (design.md §
         "Decisions" 37). Seen in the app: "so it must be maroon".
-  - [ ] 2.6i Retire `space.cells` and a dealt relation from the schema,
-        the compiler and their tests, which no description states since
-        Map's flip (described-ladder delta).
+  - [x] 2.6i Retire `space.cells` and a dealt relation from the fill
+        compiler (described-ladder delta); both stay a planning game's,
+        so the schema keeps them and `compileGame` refuses them by name.
 
 ## 3. Finish
 

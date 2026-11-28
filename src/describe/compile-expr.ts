@@ -2827,7 +2827,7 @@ function cellRelationCall(
   const c = compileExpr(args[0], scope, env, out);
   expectElem(c, "cell", fn);
   env.readsClues.yes = true;
-  const read = env.sides.has(fn) ? `cl.${env.squares}.sides` : `cl.${fn}`;
+  const read = env.squares === null ? `cl.${fn}` : `cl.${env.squares}.sides`;
   return { code: `${read}[${c.code}]`, sort: setOf(elem("cell")) };
 }
 

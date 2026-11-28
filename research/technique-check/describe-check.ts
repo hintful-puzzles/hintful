@@ -461,16 +461,11 @@ function spaceOf(
   // A tiling is one of the order's, which its sizing names.
   if (space.tiling !== undefined)
     return { sp: tilingOf(order, more.get(TILING_SIZE) ?? 0), sizes: new Map() };
-  // A board of cells alone (Map's regions) has as many as the square of the
-  // order; its neighbors are a relation dealt on them.
-  if (space.grid === undefined) {
-    const count = order * order;
-    const name = space.cells ?? "";
-    return {
-      sp: describedSpace(space.units, count, 1),
-      sizes: /^\d+$/.test(name) ? new Map() : new Map([[name, count]]),
-    };
-  }
+  // A board of parts (Map's regions) has as many cells as the square of the
+  // order, their count a size left open up to it; their neighbors are any
+  // relation on them.
+  if (space.grid === undefined)
+    return { sp: describedSpace(space.units, order * order, 1), sizes: new Map() };
   // A side the description fixes (Guess's one row) is its own; any other is
   // the order.
   const side = (s: string): number => (/^\d+$/.test(s) ? Number(s) : order);

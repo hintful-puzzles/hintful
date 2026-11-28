@@ -364,11 +364,7 @@ export function derivedClues(
   const grown =
     growing === undefined ? dividesOf(json).map((x) => x.partition) : [growing];
   // A size the grid is not measured in is the params' (a `settings` choice that gives a size).
-  // A board of parts reads its relations off the partition it divides.
-  const dealtRelations = Object.values(json.space.relations ?? {}).some(
-    (how) => how === "dealt",
-  );
-  if (dealtPartitions(env).some((r) => !grown.includes(r)) || dealtRelations)
+  if (dealtPartitions(env).some((r) => !grown.includes(r)))
     throw new CompileError(
       `${json.game}: a sampled deal derives clues and deals a partition, and this board deals more`,
     );
