@@ -1,8 +1,6 @@
 ## Next
 
-3.3: the deltas are re-read against the code and the help is finished; the
-archive is left. It waits while a question the owner was asked in the same
-session is open (`catch-more-breaks-before-ci`, 2.1), and needs nothing else.
+Nothing: every task is done.
 
 What was checked in Chrome is in `design.md` § "Checked in the app". The
 redraw's cost was counted in draw calls, not timed.
@@ -39,5 +37,5 @@ redraw's cost was counted in draw calls, not timed.
 - [x] 3.2 Check in the app with touch, mouse and keyboard, dark mode and
       a small screen; a frame's draw calls on the largest menu boards of ten
       games, against before the zoom.
-- [ ] 3.3 Re-read the spec deltas, written 2026-11-28 ahead of 2.3 and 2.4,
+- [x] 3.3 Re-read the spec deltas, written 2026-11-28 ahead of 2.3 and 2.4,
       against the code; help for the gestures; commit, push, archive.
