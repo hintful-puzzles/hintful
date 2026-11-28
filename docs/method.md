@@ -149,7 +149,11 @@ rounds: a difference inside it is none, and the command says so. The JIT
 compiles on helper threads whose work is in the count, which is why the
 command runs Node with `--predictable`, and what is left of the spread.
 Read it with the engine's own counts beside it, steps and technique tries,
-which are exact and say whether the work changed or only its price.
+which are exact and say whether the work changed or only its price. The
+spread is of one set of deals counted again, so it says nothing of other
+seeds: a deal that redraws until a rare board turns up moves by luck on the
+few boards a run deals. Read such a deal on 100 seeds, tries and draws
+(`deal-census.ts`) beside it, before explaining its rise.
 
 Where cycles move and instructions do not, the same work met more cache
 misses or a slower core: check it again at a quieter moment before calling

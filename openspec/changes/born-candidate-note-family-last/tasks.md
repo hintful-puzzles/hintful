@@ -9,7 +9,8 @@ Magnets' engine pieces are in (2.4a to 2.4d, 2.4f), and Subsets is born
 figures of the four flipped are in (3.1a); Crossing's and Magnets' are
 taken at their flips (3.1b), whose added lines the family's bar now
 bounds (design.md § "The figures (3.1)", 1), and the rises 3.1a left are
-read (3.1c). Next is 3.2 for the four flipped; the rest waits on the owner. What 2.2f needs besides
+read (3.1c), and their guides are (3.2a). All that is left waits on the
+owner's two answers. What 2.2f needs besides
 the owner's answer is
 § "Decisions" 7's last paragraph.
 
@@ -189,4 +190,8 @@ order.
         deal's now printed by `compare-cost` (design.md § "The figures
         (3.1)", 4 and 5).
 - [ ] 3.2 Update the guides for what the family added.
+  - [x] 3.2a The four flipped: each flip's updates read against what it
+        added, and a deal's cost read on 100 seeds (`docs/method.md`).
+  - [ ] 3.2b Crossing and Magnets, at their flips (`play.click` is in no
+        guide yet).
 - [ ] 3.3 Commit, push, archive; mark the route's task 1.2 done.
