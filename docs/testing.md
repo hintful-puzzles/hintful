@@ -666,6 +666,9 @@ and their reasons.
   and the build do not start. `npm run fix` writes the fixes with one right
   answer (formatting, import order, a game spec's subject order) into the
   files the working tree changed, and names them.
+- **A failed source scan stops a run before its other tests, but not a shard
+  of CI's suite.** The shard runs them too and then fails, so read its whole
+  log: one run can name failures in both passes.
 - **Before a commit, `npm run fast-checks`** runs the same checks over
   everything the working tree changed, staged or not, after `npm run fix`,
   and adds the source scans, in under a minute.

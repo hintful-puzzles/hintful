@@ -748,7 +748,12 @@ if [ "${GATE_KEEP_GOING:-}" = "1" ]; then
   echo "✓ every fast check of the gate passes. The commit runs the tests and the build."
   exit 0
 fi
-if ! run_tests scan; then
+# A failed scan stops every run but a shard of CI's suite. A person waits for
+# the others; a shard that stopped would leave its main pass's failures to the
+# next push's run, so it goes on, and fails below.
+scan_rc=0
+run_tests scan || scan_rc=$?
+if [ "$scan_rc" -ne 0 ] && [ -z "$shard" ]; then
   echo ""
   echo "pre-commit gate failed in the source scans (the main vitest pass and vite build did not start)"
   exit 1
@@ -778,9 +783,9 @@ if [ "$build_rc" -ne 0 ]; then
   cat "$build_log"
 fi
 
-if [ "$vitest_rc" -ne 0 ] || [ "$build_rc" -ne 0 ]; then
+if [ "$scan_rc" -ne 0 ] || [ "$vitest_rc" -ne 0 ] || [ "$build_rc" -ne 0 ]; then
   echo ""
-  echo "pre-commit gate failed (vitest=$vitest_rc build=$build_rc)"
+  echo "gate failed (source scans=$scan_rc vitest=$vitest_rc build=$build_rc)"
   exit 1
 fi
 # Every file's CPU time against its budget, and the suite's where it all ran.

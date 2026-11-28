@@ -1,0 +1,24 @@
+## Decisions
+
+- **Only a shard goes on past a failed scan.** A person waits for a hook, so
+  it stops at the first pass that fails. A shard is waited on by nobody, and
+  starting it again costs a commit, a push and a whole run. The exception
+  keys on `$shard`, which `gate.sh` sets from `GATE_CI_PART`.
+- **The shard remembers the scans' verdict and fails on it at the end**, in
+  the same place as the main pass's. It says which pass failed. Like any
+  failed shard, it then writes no costs.
+
+## To measure, for the owner's decision
+
+Both ways of catching more at the commit are measured the same way: CPU
+seconds from the cost record (`test-cost.ts`) and never wall time, since the
+machine is always busy. Each is given:
+
+- what it adds to a commit, and how many commits it adds that to;
+- which of the 13 breaks it would have caught, each checked against the
+  commit that broke;
+- how it finds its files. A hand-kept list of guards is not allowed, so the
+  second needs a derivation, or it is not offered.
+
+The review's figures for the first, about 21.3 s of CPU a commit attempt and
+5 of 13 breaks, are estimates and are to be measured again.
