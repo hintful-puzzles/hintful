@@ -132,6 +132,15 @@ export class Drawing implements GameDrawing<Blitter> {
     this.context.translate(-origin.x, -origin.y);
   }
 
+  /** A `w` by `h` canvas of its own, off the screen, that paints in this
+   * one's palette and font. */
+  public offscreen({ w, h }: Size, dpr: number): Drawing {
+    const other = new Drawing(new OffscreenCanvas(1, 1), this.fontInfo);
+    other.palette = this.palette;
+    other.resize(w, h, dpr);
+    return other;
+  }
+
   /**
    * Return a Blob containing the current image of the canvas.
    *

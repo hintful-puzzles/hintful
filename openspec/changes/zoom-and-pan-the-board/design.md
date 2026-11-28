@@ -158,8 +158,10 @@ origin.
 - [A game paints outside the board, or assumes the canvas is the board] → at
   rest, a cross-game check compares a panned frame with the same part of the
   whole frame, sprites and blitters included. It counts the games it drew.
-- [`copyImage` and the icon capture read the visible canvas] → they must draw
-  the whole board, or a zoomed player copies part of it. Task 2.1.
+- [`copyImage` and the icon capture would copy the visible part only] → the
+  whole board is drawn for them on a canvas of its own, at its fitted size: at
+  the zoomed size a phone's image would be over 6000 px square at zoom 6. It
+  takes one worker task, which puts the screen's tile size back.
 - [The page's pinch-zoom no longer starts on the board] → the board's own zoom
   replaces it there, and everything around the board still zooms the page.
 - [iOS is untested] → WebKit bug 218015 reports double-tap zoom despite

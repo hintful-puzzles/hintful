@@ -345,10 +345,7 @@ export class PuzzleView extends SignalWatcher(LitElement) {
         availableSize.w = Math.min(scaledSize.w, availableSize.w);
         availableSize.h = Math.min(scaledSize.h, availableSize.h);
       }
-      size = await this.puzzle.size({
-        w: Math.floor(availableSize.w * zoom),
-        h: Math.floor(availableSize.h * zoom),
-      });
+      size = await this.puzzle.size(availableSize, zoom);
     }
 
     const last = this.boardView;

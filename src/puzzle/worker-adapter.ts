@@ -37,7 +37,11 @@ import type {
 } from "../engine/contract/types.ts";
 import type { EngineCore } from "../engine/midend/midend.ts";
 import { Drawing } from "./drawing.ts";
-import type { HintReferenceMarks, PuzzleEngineSurface } from "./engine-surface.ts";
+import type {
+  BoardImage,
+  HintReferenceMarks,
+  PuzzleEngineSurface,
+} from "./engine-surface.ts";
 import {
   coveredMarks,
   markBox,
@@ -272,7 +276,11 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
   darkPalette(defaultBackground: Color): Record<number, Color> {
     return this.engine.darkPalette(defaultBackground);
   }
+  /** The space the board on the screen was last sized for. */
+  private space: Size | null = null;
+
   size(maxSize: Size): Size {
+    this.space = maxSize;
     return this.engine.size(maxSize);
   }
   preferredSize(): Size {
@@ -347,9 +355,31 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
     // forced a repaint.
     if (firstInstall) this.forceRedraw();
   }
-  async getImage(options?: ImageEncodeOptions): Promise<Blob> {
-    if (!this.drawing) throw new Error("getImage: no canvas attached");
-    return this.drawing.getImage(options);
+  async getImage(
+    space: Size,
+    dpr: number,
+    count: number,
+    options?: ImageEncodeOptions,
+  ): Promise<BoardImage> {
+    const onScreen = this.drawing;
+    if (!onScreen) throw new Error("getImage: no canvas attached");
+    // All of the drawing is one task, and only the encoding after it waits: the
+    // engine is at the image's tile size until the screen's is put back.
+    const shownIn = this.space;
+    const whole = onScreen.offscreen(this.engine.size(space), dpr);
+    let marks: HintReferenceMarks | null = null;
+    // In place of the screen's, so that a repaint the engine asks for while
+    // the marks are measured is not drawn on the screen at this tile size.
+    this.drawing = whole;
+    try {
+      this.forceRedraw();
+      if (count > 0) marks = this.hintReferenceMarks(count);
+    } finally {
+      this.drawing = onScreen;
+      this.engine.size(shownIn ?? space);
+      this.forceRedraw();
+    }
+    return { image: await whole.getImage(options), marks };
   }
   redraw(): void {
     if (this.drawing && this.paletteReady) this.engine.redraw(this.drawing);

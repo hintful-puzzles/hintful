@@ -1111,7 +1111,7 @@ export class Puzzle {
   }
 
   public async redraw(): Promise<void> {
-    if (!this.hasSize) {
+    if (!this.fitted) {
       // "Some back ends require that midend_size() is called before midend_redraw()."
       console.error("Ignoring Puzzle.redraw() called before Puzzle.size()");
       return;
@@ -1129,18 +1129,23 @@ export class Puzzle {
     return this.workerPuzzle.darkPalette(defaultBackground);
   }
 
-  // Whether size() has been successfully called yet.
-  private hasSize = false;
+  /** The space the fitted board was last sized for; `null` until size() has
+   * answered. */
+  private fitted: Size | null = null;
 
-  public async size(maxSize: Size): Promise<Size> {
+  /** Size the board to fit `space`, enlarged `zoom` times. */
+  public async size(space: Size, zoom = 1): Promise<Size> {
     if (!this.currentGameId) {
       // "The midend relies on the frontend calling midend_new_game() before calling
       // midend_size()." (Or otherwise having a game, e.g., midend_deserialise().)
       console.error("Ignoring Puzzle.size() called before game initialized");
-      return maxSize;
+      return space;
     }
-    const result = await this.workerPuzzle.size(maxSize);
-    this.hasSize = true;
+    const result = await this.workerPuzzle.size({
+      w: Math.floor(space.w * zoom),
+      h: Math.floor(space.h * zoom),
+    });
+    this.fitted = { ...space };
     return result;
   }
 
@@ -1270,8 +1275,7 @@ export class Puzzle {
 
   /** The displayed hint's marks repainted in each reference's color over the
    * canvas, as RGBA at the canvas's size; `null` until they are measured.
-   * What the board shows over the game's frame, and what Copy image lays
-   * over it. */
+   * What the board shows over the game's frame. */
   public hintRepaintIn(scheme: Scheme): Uint8ClampedArray<ArrayBuffer> | null {
     return this.hintPresentation.repaintIn(scheme);
   }
@@ -1288,13 +1292,19 @@ export class Puzzle {
     return this._palette.get();
   }
 
-  /** The board as the player sees it: the canvas, with a displayed hint's
-   * marks in the colors the screen shows them in under `scheme`. */
+  /** The whole board, fitted, at any zoom, with a displayed hint's marks in
+   * the colors the fitted board shows them in under `scheme`. */
   public async getImage(scheme: Scheme, options?: ImageEncodeOptions): Promise<Blob> {
-    const repaint = this.hintRepaintIn(scheme);
-    const marks = this.hintPresentation.marks;
-    const image = await this.workerPuzzle.getImage(options);
-    if (!repaint || !marks) return image;
+    if (!this.fitted) throw new Error("Puzzle.getImage() called before Puzzle.size()");
+    const { image, marks } = await this.workerPuzzle.getImage(
+      this.fitted,
+      this.hintPresentation.dpr,
+      // None while the screen's are still to be measured, as it shows none.
+      this.hintMarks?.refs.length ?? 0,
+      options,
+    );
+    const repaint = marks && this.hintPresentation.repaintIn(scheme, marks);
+    if (!repaint) return image;
     const canvas = new OffscreenCanvas(marks.width, marks.height);
     const context = canvas.getContext("2d");
     if (!context) throw new Error("getImage: no 2d context");

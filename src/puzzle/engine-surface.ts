@@ -40,6 +40,12 @@ export interface HintReferenceMarks {
   readonly covered: Uint8ClampedArray<ArrayBuffer>;
 }
 
+/** A picture of the whole board, and the hint's marks measured on it. */
+export interface BoardImage {
+  readonly image: Blob;
+  readonly marks: HintReferenceMarks | null;
+}
+
 /**
  * The methods that read or act on **the board in play**, and so have nothing
  * to answer before the first board exists: the midend holds no state then, and
@@ -171,7 +177,15 @@ export interface PuzzleEngineSurface extends BoardSurface {
    * repaint it in the same task, so no frame shows it cleared. */
   resizeDrawing(size: Size, dpr: number, origin: Point): void;
   setDrawingPalette(colors: string[]): void;
-  getImage(options?: ImageEncodeOptions): Promise<Blob>;
+  /** The whole board drawn to fit `space`, whatever part of it the canvas
+   * shows at whatever size, with the marks of the displayed hint's first
+   * `count` references measured on it. */
+  getImage(
+    space: Size,
+    dpr: number,
+    count: number,
+    options?: ImageEncodeOptions,
+  ): Promise<BoardImage>;
 
   delete(): void;
 }

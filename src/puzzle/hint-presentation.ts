@@ -121,8 +121,10 @@ export class HintPresentation {
    * marks are repainted in and its pill is tinted with. `null` for a
    * reference that draws nothing. References that draw the same marks share
    * one. */
-  public referenceColorsIn(scheme: Scheme): readonly (string | null)[] {
-    const marks = this._marks.get();
+  public referenceColorsIn(
+    scheme: Scheme,
+    marks: HintReferenceMarks | null = this._marks.get(),
+  ): readonly (string | null)[] {
     if (!marks) return [];
     const colors: (string | null)[] = [];
     const taken: Partial<Record<MarkRole, number>> = {};
@@ -188,11 +190,13 @@ export class HintPresentation {
 
   /** The marks repainted in each reference's color over the canvas
    * (`repainted`), as RGBA at the canvas's size; `null` until they are
-   * measured. */
-  public repaintIn(scheme: Scheme): Uint8ClampedArray<ArrayBuffer> | null {
-    const marks = this._marks.get();
+   * measured. Or `marks`, those of another canvas at the same `dpr`. */
+  public repaintIn(
+    scheme: Scheme,
+    marks: HintReferenceMarks | null = this._marks.get(),
+  ): Uint8ClampedArray<ArrayBuffer> | null {
     if (!marks) return null;
     const reach = Math.max(1, Math.round(MARK_EDGE_PX * this.dpr));
-    return repainted(marks, this.referenceColorsIn(scheme), reach);
+    return repainted(marks, this.referenceColorsIn(scheme, marks), reach);
   }
 }
