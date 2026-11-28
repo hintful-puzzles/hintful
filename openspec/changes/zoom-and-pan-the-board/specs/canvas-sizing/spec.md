@@ -82,6 +82,12 @@ step.
 - **WHEN** a step's marks together are larger than the visible part
 - **THEN** the first reference's marks are brought into view
 
+#### Scenario: One reference's marks are wider than the visible part
+
+- **WHEN** a Pattern hint's first reference marks a row wider than the visible part, out of
+  sight, and the step's marks do not all fit
+- **THEN** the view pans to the row's left end, where its clue is
+
 ### Requirement: The engine finds what to bring into view
 
 A hint's marks SHALL be found from what the board draws, with no game saying where they are.

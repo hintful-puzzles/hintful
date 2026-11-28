@@ -318,6 +318,19 @@ In Chrome, 2026-11-28:
   With `blitterLoad` made to ignore the origin, at dpr 1, the check failed
   in each: 18, 14 and 20 of 20 drags, and 13 and 2 of 24 keys. Spokes' drags
   do not reach its blitter, so its clean drags say nothing.
+- **A long press and a two-finger tap**, on Mines at a phone's size and dpr 2,
+  by Chrome's touch events: at two points each, fitted and at zoom 3, each
+  made one move, the same whole image, and left the view where it was.
+- **A trackpad's small steps**, sent as Chrome's wheel events on Pattern in a
+  1000x800 window: a scroll moved nothing fitted and panned both ways zoomed,
+  and Ctrl's pinch zoomed in and back to fitted. The page's zoom stayed 1 and
+  no move was made. No real trackpad was used.
+- **Hints in dark mode at a phone's size**, dpr 2 and zoom 3, by the Hint
+  control from the board's far corner, at where to look and again whole, in
+  Solo, Galaxies, Bridges, Pattern and Loopy: each view moved to the first
+  reference's marks. Pattern's is a row wider than the view, shown from its
+  left end, where its clue is. Pattern's and Galaxies' were looked at. The
+  hint's box is in the same place fitted and zoomed (both games).
 
 ## Prior art
 
