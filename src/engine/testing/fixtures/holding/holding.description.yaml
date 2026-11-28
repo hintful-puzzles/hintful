@@ -60,6 +60,7 @@ id:
 tiers: [Easy]
 names:
   placed: "a set already placed"
+  hiddenSingle: "the only cell left for a set"
   lone: "the only set left for a square"
   noShoe: "no empty or full set by a gap"
   smaller: "room for a smaller set inside"

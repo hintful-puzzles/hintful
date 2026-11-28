@@ -52,6 +52,32 @@ export function walkStepsOf(
   return fullNotes ? {} : WALK_STEPS;
 }
 
+/** The rungs a step of `module`'s walk deduces on, beside its setup's
+ * (populating, cleaning, noting): a cull and the singles. A placed value rules out what it reaches, a cull and a cell its
+ * reach leaves one value, only on a board where it reaches some cell: by a
+ * unit, a part the rules hold distinct, or a technique run on placing
+ * (Map's neighbors), which Undead's has none of. A hidden single needs a
+ * unit, so a board with none (ABCD's) has no such rung. The library's
+ * strikes are rungs where the ladder places them. */
+export function walkRungsOf(module: {
+  readonly units: readonly string[];
+  readonly distinctParts?: readonly string[];
+  readonly placing: readonly unknown[];
+  readonly play?: { readonly fullNotes?: boolean };
+}): readonly string[] {
+  const hasUnit = module.units.length > 0 || (module.distinctParts ?? []).length > 0;
+  const reaches = hasUnit || module.placing.length > 0;
+  // Full notes are never unnoted, strike a placed value as it is placed
+  // (`walkStepsOf`) and place a square's last value (the plan's `autoPlace`):
+  // their walk populates, cleans, notes, culls and places a single never.
+  if (module.play?.fullNotes === true) return hasUnit ? ["hiddenSingle"] : [];
+  return [
+    ...(reaches ? ["dup", "regionsFull"] : []),
+    "single",
+    ...(hasUnit ? ["hiddenSingle"] : []),
+  ];
+}
+
 /**
  * The step of the walk a description words where a unit holds a value more
  * than once (`answer.value.repeat`, Salad's empty square): a placement of it

@@ -154,6 +154,7 @@ names:
   noShoeBeside: "a set ruled out beside its neighbor"
   lone: "the only set left for a cell"
   onlyCell: "the only cell left for a set"
+  hiddenSingle: "the only cell left for a set"
   smaller: "room for a smaller set inside"
   bigger: "room for a bigger set around"
 # The walk's words for a set with one square left: the board holds every set

@@ -668,6 +668,39 @@ describe("a board of parts drawn over its squares", () => {
     expect([...kinds].sort()).toEqual(["click", "key"]);
   });
 
+  it("says a color by its word in the player's scheme, in every sentence and reference", () => {
+    // The dark pink and yellow are a maroon and a brown (`colors.ts`), and
+    // every other word of a step is the same in both schemes.
+    const dark = (s: string): string =>
+      s
+        .replace(/\b(P|p)ink/g, (_, p: string) => (p === "P" ? "Maroon" : "maroon"))
+        .replace(/\b(Y|y)ellow/g, (_, y: string) => (y === "Y" ? "Brown" : "brown"));
+    const said = new Set<string>();
+    let steps = 0;
+    for (const params of ["6x6n9", "8x8n14"])
+      for (const seed of ["dark 1", "dark 2", "dark 3"]) {
+        const q = game.decodeParams(params);
+        const plan = game.hint.plan(
+          game.newState(q, game.newDesc(q, randomNew(seed)).desc),
+        );
+        if (!plan.ok) throw new Error(`no hint: ${plan.error}`);
+        for (const { words } of plan.steps) {
+          if (words === undefined) continue;
+          steps++;
+          expect(words.textIn("dark")).toBe(dark(words.text));
+          for (const r of words.spansIn("light"))
+            if (r.ref !== null && /pink|yellow/.test(r.text)) said.add(r.text);
+        }
+      }
+    // What was walked: a color inside a reference, as a struck dot or the
+    // color just placed, and not only in the words around one.
+    expect(steps).toBeGreaterThan(50);
+    expect(
+      [...said].some((t) => /^the (struck )?pinks?\b/.test(t)),
+      [...said].join(" | "),
+    ).toBe(true);
+  });
+
   it("paints the keypad's keys in the colors, each labeled by the key it sends", () => {
     const colors = game.colors(DEFAULT_BACKGROUND);
     const keys = game.requestKeys?.(p) ?? [];

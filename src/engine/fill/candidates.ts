@@ -32,12 +32,12 @@ import {
   candidateHint,
   keepCandidateHintTrack,
   type Mark,
+  NOTES_RUNGS,
   refreshCandidateHintStep,
   valuesOf,
 } from "../hint/candidate-hint.ts";
 import { candidateJudge, type RungNames } from "../hint/candidate-judge.ts";
 import {
-  CANDIDATE_RUNGS,
   type Firing,
   type NotesLadder,
   type PlanRung,
@@ -86,31 +86,16 @@ import {
   spaceOf,
 } from "./board.ts";
 import { featuresSaid, strikePressesSaid } from "./features.ts";
-import { boardGlyphs, emptyOf } from "./glyphs.ts";
+import { boardGlyphs, emptyOf, spokenOf } from "./glyphs.ts";
 import { type FillMove, isCandidateMove, reachOf } from "./notes.ts";
 import { variationFlags } from "./params/settings.ts";
 import { recordPoint } from "./record-list.ts";
 import { slotPoint } from "./slots.ts";
 import { marginPoint, marginSidesOf } from "./value-margin.ts";
-import { type WalkStep, WHOLE_BOARD, walkStepsOf } from "./walk-steps.ts";
+import { type WalkStep, WHOLE_BOARD, walkRungsOf, walkStepsOf } from "./walk-steps.ts";
 
 /** What a step of the candidate walk marks: the shared highlights. */
 export type CandidateFillHint = CandidateHighlights;
-
-/** The rungs a step of the walk can be on every board of notes: the walk's
- * own and the singles. A hidden single needs a unit, so a board with none
- * (ABCD's) has no such rung. The library's strikes are rungs where the
- * ladder places them. */
-const candidateFillRungs = (
-  hasUnit: boolean,
-  fullNotes: boolean,
-): readonly string[] => [
-  // Full notes are never unnoted, strike a placed value as it is placed
-  // (`walkStepsOf`) and place a square's last value (the plan's `autoPlace`):
-  // their walk populates, cleans, notes, culls and places a single never.
-  ...(fullNotes ? [] : [...CANDIDATE_RUNGS, "single", "regionsFull"]),
-  ...(hasUnit ? ["hiddenSingle"] : []),
-];
 
 /** A fill board's moves as the walk reads and makes them: its note-taking
  * cell's are the canonical shapes, and an edit (Solve, Clear, Reveal) is
@@ -304,8 +289,10 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
       }),
     ),
   ];
-  // Check & save names a move by its rung.
-  for (const kind of ownKinds)
+  const walkRungs = walkRungsOf(module);
+  // Check & save names a move by its rung, and a judged move by the rung that
+  // makes it: every one but the walk's setup, which deduces nothing.
+  for (const kind of new Set([...ownKinds, ...walkRungs, ...libraryKinds]))
     if (module.NAMES !== undefined && !Object.hasOwn(module.NAMES, kind))
       throw new Error(`a step of ${kind}, which the description names nothing`);
   const ownSet = new Set(ownKinds);
@@ -321,7 +308,7 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
       noun: module.WORDS?.value ?? glyphs.noun,
       value:
         features === undefined || featuresOf === undefined
-          ? glyphs.say
+          ? spokenOf(module, glyphs)
           : (d: number) => featuresSaid(d, features, featuresOf),
       cell: module.WORDS?.cell ?? "square",
       // A picture's name is a thing a square is ("a ghost"), unless the
@@ -789,10 +776,9 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
         FILL_CANDIDATE_MOVES,
       ),
     rungs: [
-      ...candidateFillRungs(
-        module.units.length > 0 || (module.distinctParts ?? []).length > 0,
-        module.play?.fullNotes === true,
-      ),
+      // Full notes are never unnoted, and their walk sets nothing up.
+      ...(module.play?.fullNotes === true ? [] : NOTES_RUNGS),
+      ...walkRungs,
       ...libraryKinds,
       ...ownKinds,
     ],

@@ -31,6 +31,19 @@ describe("a number after an article gets the article it is pronounced with", () 
     expect(indefinite("3", true)).toBe("A");
   });
 
+  it("a letter by its name, and a word by its first sound", () => {
+    expect(["M", "S", "A", "B", "x"].map((s) => indefinite(s))).toEqual([
+      "an",
+      "an",
+      "an",
+      "a",
+      "an",
+    ]);
+    expect(
+      ["maroon", "star", "egg", "ghost", "orange"].map((s) => indefinite(s)),
+    ).toEqual(["a", "a", "an", "a", "an"]);
+  });
+
   it("Keen's cage line", () => {
     const cage = [{ x: 0, y: 0 }];
     const said = (struck: number[], horizontal: boolean): string =>

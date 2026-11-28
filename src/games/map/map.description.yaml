@@ -66,7 +66,8 @@ help:
 
     {{hint-marks}}
 
-    The hint names colors by their words, pink, yellow, teal and violet.
+    The hint names colors by their words, pink, yellow, teal and violet;
+    on a dark board the first two are maroon and brown.
 
     The ideas it teaches, from the plainest up:
 
@@ -205,6 +206,9 @@ tiers: [Easy, Normal, Tricky, Unreasonable]
 # Upstream's letters: `h` its Hard, Tricky here.
 tierLetters: enhu
 names:
+  dup: "a colored region's neighbors"
+  single: "a region with one color left"
+  regionsFull: "every other color beside it"
   lone: "a region with one color left"
   pair: "a pair of regions"
   weigh: "every color of one region"

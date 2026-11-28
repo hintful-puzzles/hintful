@@ -208,11 +208,17 @@ describe("no game tests a button this frontend cannot send", () => {
 
   it("finds the comparisons it claims to check", () => {
     // The second half of the vacuity guard, and the one that matters more: the
-    // codes above are useless if nothing is scanned against them. Games do
-    // compare buttons to numeric literals — letter keys, the digits going
-    // through `digitOf` — and if that stops being true this scan has gone stale
-    // rather than the collection having become clean.
-    expect(sources.flatMap(numericComparisons).length).toBeGreaterThan(10);
+    // codes above are useless if nothing is scanned against them. The scan
+    // finds both shapes it claims on a planted source, and the games still
+    // compare buttons to numeric literals (letter keys, the digits going
+    // through `digitOf`); as games are born from their descriptions there are
+    // fewer, so no count of them holds.
+    const planted = parsed(
+      "src/games/x/x.ts",
+      "if (button === 8) {}\nswitch (key) { case 127: break; }",
+    );
+    expect(numericComparisons(planted).map((c) => c.code)).toEqual([8, 127]);
+    expect(sources.flatMap(numericComparisons).length).toBeGreaterThan(0);
   });
 
   it("has no comparison against an unsendable control code", () => {

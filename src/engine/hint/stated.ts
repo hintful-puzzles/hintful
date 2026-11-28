@@ -19,8 +19,10 @@ import {
   joinNums,
   joinOr,
   joinWith,
+  joinWords,
   listOf,
   type MarkKind,
+  mapWord,
   mark,
   NARRATION_LIMIT,
   Narration,
@@ -32,7 +34,9 @@ import {
   type Sentence,
   sentence,
   unshaped,
+  type Words,
   whole,
+  wordsOf,
 } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import {
@@ -214,17 +218,19 @@ function expand<E>(pieces: readonly Piece[], cx: StatedContext<E>): Piece[] {
 function render<E>(src: string, cx: StatedContext<E>): Narration {
   const lits: string[] = [""];
   const vals: Narration[] = [];
+  const say = (w: Words): void => {
+    if (typeof w === "string") lits[lits.length - 1] += w;
+    else {
+      vals.push(w);
+      lits.push("");
+    }
+  };
   for (const p of expand(parseClause(src), cx)) {
     if ("text" in p) lits[lits.length - 1] += p.text;
-    else if (p.role === null || p.role === "either") {
-      const w = colored(p.name, cx, p.role === "either");
-      if (typeof w === "string") lits[lits.length - 1] += w;
-      else {
-        vals.push(w);
-        lits.push("");
-      }
-    } else if (p.role === "numeral") lits[lits.length - 1] += numeral(p.name, cx);
-    else if (p.role === "a") lits[lits.length - 1] += article(p.name, cx);
+    else if (p.role === null || p.role === "either")
+      say(colored(p.name, cx, p.role === "either"));
+    else if (p.role === "numeral") lits[lits.length - 1] += numeral(p.name, cx);
+    else if (p.role === "a") say(article(p.name, cx));
     else if (p.role === "piece") lits[lits.length - 1] += pieceOf(p.name, cx);
     else if (p.role === "spelled") lits[lits.length - 1] += spelled(p.name, cx);
     else {
@@ -249,10 +255,17 @@ const SPELLED = [
   "ten",
 ] as const;
 
-/** A number term as the board draws it, with its indefinite article. */
-function article<E>(term: string, cx: StatedContext<E>): string {
+/** A number term as the board draws it, with its indefinite article: in
+ * each scheme, where it is a color word. */
+function article<E>(term: string, cx: StatedContext<E>): Words {
+  const t = cx.terms[term];
+  const a = (s: string): string => `${indefinite(s)} ${s}`;
+  if (typeof t === "number" && !STATED_WORDS.has(term))
+    return wordsOf(mapWord(cx.value(t), a));
   const v = word(term, cx, null);
-  return `${indefinite(v)} ${v}`;
+  if (typeof v !== "string")
+    throw new Error(`stated clause: {a ${term}} is no single value`);
+  return a(v);
 }
 
 /** A number term as a plain count, in digits. */
@@ -321,17 +334,11 @@ function colored<E>(
   );
 }
 
-/** A value as words, where a color word cannot stand (inside a word, after
- * an article). */
-function text(v: string | ColorWord): string {
-  if (typeof v === "string") return v;
-  throw new Error(`stated clause: the color ${v.light} can only be a slot of its own`);
-}
-
 /** A word or a number term, said outside a reference, or inside one's words
- * about its live elements `els`. */
-function word<E>(name: string, cx: StatedContext<E>, els: readonly E[] | null): string {
-  const value = (n: number): string => text(cx.value(n));
+ * about its live elements `els`: a value in each scheme, where it is a color
+ * word. */
+function word<E>(name: string, cx: StatedContext<E>, els: readonly E[] | null): Words {
+  const value = cx.value;
   const noun = cx.noun ?? "square";
   switch (name) {
     case "noun":
@@ -347,20 +354,20 @@ function word<E>(name: string, cx: StatedContext<E>, els: readonly E[] | null): 
     case "struck":
       if (!cx.struck)
         throw new Error("stated clause: {struck} needs the step's strikes");
-      return joinWith([...new Set(cx.struck)].sort((a, b) => a - b).map(value));
+      return joinWords([...new Set(cx.struck)].sort((a, b) => a - b).map(value));
     case "struckA":
       if (!cx.struck)
         throw new Error("stated clause: {struckA} needs the step's strikes");
-      return joinWith(
+      return joinWords(
         [...new Set(cx.struck)]
           .sort((a, b) => a - b)
           .map(value)
-          .map((v) => `${indefinite(v)} ${v}`),
+          .map((v) => mapWord(v, (s) => `${indefinite(s)} ${s}`)),
       );
     case "struckOr":
       if (!cx.struck)
         throw new Error("stated clause: {struckOr} needs the step's strikes");
-      return joinOr([...new Set(cx.struck)].sort((a, b) => a - b).map(value));
+      return joinWords([...new Set(cx.struck)].sort((a, b) => a - b).map(value), "or");
     case "regions":
       return cx.regions ?? "row and column";
     case "tally":
@@ -385,11 +392,11 @@ function word<E>(name: string, cx: StatedContext<E>, els: readonly E[] | null): 
       return cx.unit(els);
   }
   const t = cx.terms[name];
-  if (typeof t === "number") return value(t);
+  if (typeof t === "number") return wordsOf(value(t));
   // A unit term holds the unit's name.
   if (typeof t === "string") return t;
   // A step's values, in the order the planner gives them.
-  if (Array.isArray(t)) return joinWith((t as readonly number[]).map(value));
+  if (Array.isArray(t)) return joinWords((t as readonly number[]).map(value));
   throw new Error(`stated clause: {${name}} is no word, no number and no unit term`);
 }
 
@@ -462,10 +469,10 @@ function reference<E>(
     );
   const said =
     role === "ring" && cx.ringNoun !== undefined ? { ...cx, noun: cx.ringNoun } : cx;
-  const say = (live: readonly E[]): string => {
+  const say = (live: readonly E[]): Words => {
     const many = role !== "stripes" && new Set(live.map((e) => kind.key(e))).size > 1;
-    return forms[many && forms.length > 1 ? 1 : 0]
-      .map((q) =>
+    return wordsOf(
+      ...forms[many && forms.length > 1 ? 1 : 0].map((q) =>
         "text" in q
           ? q.text
           : q.role === "piece"
@@ -477,8 +484,8 @@ function reference<E>(
                 : q.role === "a"
                   ? article(q.name, said)
                   : word(q.name, said, live),
-      )
-      .join("");
+      ),
+    );
   };
   const ref = mark.as(DRAWN[role], role === "stripes" ? whole(kind) : kind, els, say);
   return p.derived === undefined ? ref : derived(ref, p.derived);
@@ -568,14 +575,17 @@ function strikeClosing<E>(
   const struck = mark.as("strike", NOTE, strikes, (els) => {
     const vs = [...new Set(els.map((e) => cx.noteValue?.(e.n) ?? e.n))]
       .sort((a, b) => a - b)
-      .map((n) => text(cx.value(n)));
+      .map((n) => cx.value(n));
     // Numerals list bare, as a firing's do ("3 and 5"). A word names a thing
     // the board also shows placed, so it says which mark it is ("the struck
     // ghost"), in its plural where struck from several squares.
-    if (vs.every((v) => /^\d+$/.test(v)))
-      return vs.length > 1 ? joinWith(vs) : `the ${vs[0]}`;
+    if (vs.every((v) => typeof v === "string" && /^\d+$/.test(v)))
+      return vs.length > 1 ? joinWords(vs) : `the ${vs[0] as string}`;
     const many = new Set(els.map((e) => CELL.key(e))).size > 1;
-    return `the struck ${joinWith(many ? vs.map((v) => `${v}s`) : vs)}`;
+    return wordsOf(
+      "the struck ",
+      joinWords(many ? vs.map((v) => mapWord(v, (s) => `${s}s`)) : vs),
+    );
   });
   const cells = [
     ...new Map(strikes.map((k) => [CELL.key(k), { x: k.x, y: k.y }])).values(),

@@ -5,6 +5,7 @@
  * numbers a slot of its own.
  */
 
+import type { ColorWord } from "../../color/color-word.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import type { Color, Rect } from "../../contract/types.ts";
 import type { PairIndex } from "../piece.ts";
@@ -21,6 +22,9 @@ export interface Painter {
   /** Whether the piece is its {@link surface} alone, a color and nothing
    * drawn on it, so the key placing it is painted in the color. */
   readonly swatch?: boolean;
+  /** What a player calls the color a {@link swatch} is, in each scheme,
+   * where a sentence may name it (Map's pink, a maroon on a dark board). */
+  readonly word?: ColorWord;
   /** The member of the two-state pair the piece is, which a hint names it
    * by (`PAIR_NAMES`), where it is one. */
   readonly pair?: PairIndex;

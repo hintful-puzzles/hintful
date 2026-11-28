@@ -987,7 +987,9 @@ names the one it applies.
   the scheme in force. A text shown alike in every scheme, a help page, a
   control's `does` or a mark's own words, takes `.only`, which refuses a
   color with two words. `colors.test.ts` holds every word to its color in
-  both schemes.
+  both schemes. A painter that is a color alone carries its word
+  (`Painter.word`), and a board of pictures named by that word says it in
+  the player's scheme in every hint sentence (`spokenOf`, `glyphs.ts`).
 - **Pieces told apart by a color that means nothing take `FREE`**, the one
   such set, its first members first: Flood's tiles and Guess's pegs, whose
   color is all that tells them apart, and Path's pairs, whose numbers say

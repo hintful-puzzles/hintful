@@ -63,6 +63,7 @@ id:
 tiers: [Easy, Normal, Hard]
 names:
   dup: "a placed letter's row and column"
+  regionsFull: "every other letter already placed"
   single: "the only letter left in a square"
   hiddenSingle: "the only square left for a letter"
   set: "letters already accounted for"

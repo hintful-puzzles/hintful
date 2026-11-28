@@ -7,6 +7,7 @@
  * pieces all point is typed by their ways (`waysOf`).
  */
 
+import type { ColorWord } from "../color/color-word.ts";
 import { digitKeyCode } from "../input/key-labels.ts";
 import { digitOf, stripModifiers } from "../input/pointer.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
@@ -180,6 +181,26 @@ const WAY_ARROWS: Readonly<Record<number, string>> = {
   4: "←",
   6: "→",
 };
+
+/** What a hint says value `v` of `module` by, of its `glyphs`: the word
+ * {@link ValueGlyphs.say} gives, in each scheme where it names a picture
+ * whose painter is a color the player calls something else on a dark board
+ * (`Painter.word`: Map's pink, a maroon there). */
+export function spokenOf(
+  module: Pick<FillModule<unknown>, "play">,
+  glyphs: ValueGlyphs,
+): (v: number) => string | ColorWord {
+  const paint = module.play?.numbers?.pictures?.paint;
+  return (v) => {
+    const said = glyphs.say(v);
+    const name = paint?.[v];
+    const word =
+      name !== undefined && name in PAINTERS
+        ? PAINTERS[name as PainterName].word
+        : undefined;
+    return word?.light === said ? word : said;
+  };
+}
 
 /** On a board of numbers whose every piece the player places points
  * (`Painter.points`), the way each points, by value; `null` on any other

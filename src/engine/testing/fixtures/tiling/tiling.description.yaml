@@ -53,6 +53,8 @@ id:
     before: ","
 tiers: [Easy]
 names:
+  dup: "a placed number's partner"
+  regionsFull: "every other number ruled out by a placed one"
   single: "the only number left in a square"
   pair: "the other end of a domino"
   full: "a line with all its 1s"

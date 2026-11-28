@@ -68,6 +68,9 @@ id:
     always: true
 tiers: [Easy, Normal]
 names:
+  dup: "a colored region's neighbors"
+  single: "a region with one color left"
+  regionsFull: "every other color beside it"
   lone: "a region with one color left"
   pair: "a pair of regions"
 techniques:

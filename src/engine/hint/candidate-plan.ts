@@ -29,24 +29,19 @@ import {
   type Firing as LadderFiring,
   techniqueFirings,
 } from "../solve/ladder-runtime.ts";
-import {
-  type CandidateHighlights,
-  type CandidateMoveAdapter,
-  type CandidateReading,
-  type Mark,
-  NOTES_RUNGS,
-  type NoteEncoding,
-  type NotesRung,
-  type PlanJudging,
-  type Reach,
+import type {
+  CandidateHighlights,
+  CandidateMoveAdapter,
+  CandidateReading,
+  Mark,
+  NoteEncoding,
+  NotesRung,
+  PlanJudging,
+  Reach,
 } from "./candidate-hint.ts";
 import { CandidateWalk } from "./candidate-walk.ts";
 import type { Conclusions, Premise } from "./hint-text.ts";
 import type { CellRegion, SingleWhy, WholeRegion } from "./latin-hint.ts";
-
-/** The rungs the walk speaks in every game: the setup's, and a placement's
- * cull ({@link DupReason}). */
-export const CANDIDATE_RUNGS = [...NOTES_RUNGS, "dup"] as const;
 
 /** The rungs a plan's steps carry: the walk's own, and the `kind` of each of
  * the game's reasons, which is the rung of the step a reason narrates. */

@@ -15,12 +15,14 @@ import {
   STATED as LATIN_STATED,
   voice as latinVoice,
 } from "../../generated/engine/solve/latin.compiled.ts";
+import type { ColorWord } from "../color/color-word.ts";
 import {
   CELL,
   indefinite,
   joinNums,
-  joinOr,
   joinWith,
+  joinWords,
+  mapWord,
   mark,
   type Narration,
   NOTE,
@@ -30,7 +32,9 @@ import {
   sentence,
   so,
   unshaped,
+  type Words,
   whole,
+  wordsOf,
 } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import { EDGE, type ForcedBorderEdge } from "../mechanics/border-grid-hint.ts";
@@ -119,7 +123,7 @@ export function cleanStruckText(struck: string): (marks: readonly Note[]) => Sen
  */
 export function noteText(
   at: Point,
-  values: readonly string[],
+  values: readonly (string | ColorWord)[],
   every: boolean,
   vocab: { noun: string; placedVerb: string; regions: string; cell?: string },
 ): Sentence {
@@ -132,7 +136,7 @@ export function noteText(
     });
   const one = values.length === 1;
   return so({
-    look: phrase`Only ${joinWith([...values])} ${one ? "isn't" : "aren't"} already ${placedVerb} in ${here}'s ${regions}`,
+    look: phrase`Only ${joinWords(values)} ${one ? "isn't" : "aren't"} already ${placedVerb} in ${here}'s ${regions}`,
     move: phrase`pencil ${one ? "it" : "them"} in`,
   });
 }
@@ -200,11 +204,11 @@ export interface Conclusions {
   readonly cell: string;
   /** `how` is what the premise said about the struck notes. */
   strike(how: Omit<Premise, "premise">): {
-    what(values: readonly number[]): string;
+    what(values: readonly number[]): Words;
     after: string;
   };
-  place(n: number): string;
-  keep(values: readonly number[]): string;
+  place(n: number): Words;
+  keep(values: readonly number[]): Words;
 }
 
 /** The {@link Conclusions} of a game whose values print one way everywhere, in
@@ -213,9 +217,11 @@ export interface Conclusions {
  * is the verb a cell takes a value by (Rome's arrows "point"), and `note`
  * what a struck value is called where its word alone would not say it is a
  * note: "the up marks in it", and with no `where` "this square's up mark",
- * the cell saying which mark a word that is no value cannot. */
+ * the cell saying which mark a word that is no value cannot. A value said by
+ * a color word is said in the player's scheme (Map's pink, maroon on a dark
+ * board). */
 export function candidateConclusions(vocab: {
-  value(n: number): string;
+  value(n: number): string | ColorWord;
   cell?: string;
   be?: string;
   note?: string;
@@ -228,57 +234,70 @@ export function candidateConclusions(vocab: {
   /** What a square is, where it holds value `n`: bare ("must be 3"), or
    * with its article where the vocabulary's values are things ("must be a
    * ghost"). */
-  const thing = (n: number): string => {
-    const w = v(n);
-    return vocab.article === true ? `${indefinite(w)} ${w}` : w;
-  };
+  const thing = (n: number): string | ColorWord =>
+    vocab.article === true ? mapWord(v(n), (w) => `${indefinite(w)} ${w}`) : v(n);
+  const plural = (w: string | ColorWord): string | ColorWord =>
+    mapWord(w, (s) => `${s}s`);
   return {
     cell,
     strike: ({ where, struck, pressed }) => {
       if (pressed !== undefined) return pressed;
       const from = where?.startsWith("from ") ?? false;
-      const values = (values: readonly number[]): string => {
+      const values = (values: readonly number[]): Words => {
         const ns = distinct([...values]);
         // A `where` that says what they go from follows the reference, so
         // the reference says which notes by their role.
         if (note !== undefined)
-          return `${where ? (from ? "the struck" : "the") : `this ${cell}'s`} ${joinWith(ns.map(v))} ${values.length === 1 ? note : `${note}s`}`;
+          return wordsOf(
+            `${where ? (from ? "the struck" : "the") : `this ${cell}'s`} `,
+            joinWords(ns.map(v)),
+            ` ${values.length === 1 ? note : `${note}s`}`,
+          );
         // A value said as a word (Undead's monsters) names a thing the board
         // also shows placed, so it says which mark it is, as `stated.ts`'s
         // closing does: "the struck ghost", "the struck ghosts" from
         // several cells.
         const words = ns.map(v);
         if (vocab.article === true)
-          return `the struck ${joinWith(values.length > ns.length ? words.map((w) => `${w}s`) : words)}`;
+          return wordsOf(
+            "the struck ",
+            joinWords(values.length > ns.length ? words.map(plural) : words),
+          );
         // One value struck from several cells is several notes: "the As".
         // A lower-case letter (Group's elements) has no plural that reads
         // as the letter, so it stays "the a".
         if (ns.length === 1) {
-          const word = v(ns[0]);
+          const word = words[0];
+          const light = typeof word === "string" ? word : word.light;
           // A value said with its own article (Subsets' "the empty set")
           // says which mark it is after it.
-          if (word.startsWith("the ")) return `the struck ${word.slice(4)}`;
+          if (light.startsWith("the "))
+            return wordsOf(
+              "the struck ",
+              mapWord(word, (s) => s.slice(4)),
+            );
           // A set said by its members ("{B}") is a value, and takes none.
-          if (word.startsWith("{")) return word;
-          return values.length > 1 && !/^[a-z]$/.test(word)
-            ? `the ${word}s`
-            : `the ${word}`;
+          if (light.startsWith("{")) return wordsOf(word);
+          return wordsOf(
+            "the ",
+            values.length > 1 && !/^[a-z]$/.test(light) ? plural(word) : word,
+          );
         }
-        return joinWith(ns.map(v));
+        return joinWords(words);
       };
       // "Must go" is the necessity voice in the fewest words. A where that
       // says what they go from follows it; one that picks them out ("beyond
       // that") stays with them.
       const named = struck ? () => struck : values;
       return {
-        what: where && !from ? (ns) => `${named(ns)} ${where}` : named,
+        what: where && !from ? (ns) => wordsOf(named(ns), ` ${where}`) : named,
         after: from ? `must go ${where}` : "must go",
       };
     },
-    place: (n) => `must ${be} ${thing(n)}`,
+    place: (n) => wordsOf(`must ${be} `, thing(n)),
     // Short where it can be: the list is as long as the values left, and
     // "only" says they are all the cell can be.
-    keep: (values) => `can only ${be} ${joinOr(values.map(thing))}`,
+    keep: (values) => wordsOf(`can only ${be} `, joinWords(values.map(thing), "or")),
   };
 }
 
@@ -307,8 +326,9 @@ export function candidateConclusions(vocab: {
 export interface LatinVocab {
   /** Singular noun for a cell's value: "number", "element", "letter", … */
   noun: string;
-  /** How one value prints. */
-  value(n: number): string;
+  /** How one value is said: a color word where it is a color whose name
+   * differs by scheme (Map's). */
+  value(n: number): string | ColorWord;
   /** What the game calls a board position. Default "square"; a game whose
    * genre says "cell" declares it here, and mixing the two words inside one
    * game's hints reads as sloppy. */
@@ -402,7 +422,7 @@ function confinedPremise(
   },
   set: readonly Point[],
   n: number,
-  value: (n: number) => string,
+  value: (n: number) => string | ColorWord,
   cell = "square",
 ): Narration {
   const { look } = statedParts(
@@ -434,7 +454,7 @@ function confinedPremise(
 function wingPremise(
   { said, w }: Pick<LatinWingReason, "said" | "w">,
   struck: Note,
-  value: (n: number) => string,
+  value: (n: number) => string | ColorWord,
   cell = "square",
   beside?: string,
 ): Narration {
@@ -502,7 +522,7 @@ export function latinPremise(
  */
 export function placedRulesOut(
   placed: { px: number; py: number; n: number },
-  value: (n: number) => string,
+  value: (n: number) => string | ColorWord,
   regions?: string,
 ): Narration {
   const { look } = statedParts(LATIN_STATED.placed.step[0], {

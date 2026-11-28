@@ -335,7 +335,11 @@ Write every step's words through it.
   "this", "these" or a role's adjective throws. A color's `ColorWord`
   (`color/color-word.ts`) is a part too, so `text` is the light scheme's
   words and `textIn("dark")` the dark's. `listOf` lists words or narrations,
-  as `joinWith` and `joinOr` list strings.
+  as `joinWith` and `joinOr` list strings. A reference's words are `Words`,
+  a string or a narration of words alone, so a color word may sit inside a
+  reference ("the struck pinks", maroons on a dark board): build them with
+  `wordsOf`, `joinWords` and `mapWord` (a plural or an article in each
+  scheme).
 - **A step's words are a `Sentence`**, made only by `sentence(said)`, by
   `so({ look, move })`, or by `unshaped(words, kind)` for a declared
   exception. `mark.move(words)` rings the step's own move (`MOVE`). See

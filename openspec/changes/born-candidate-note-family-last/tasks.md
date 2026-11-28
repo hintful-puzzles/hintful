@@ -4,9 +4,8 @@
 and the flip 2.4g on § "Decisions" 15 (the board kind its notes need);
 Magnets' engine pieces are in (2.4a to 2.4d, 2.4f), and Subsets is born
 (2.5e, design.md § "Decisions" 26, and 2.5f), and so is Map (2.6g,
-§ "Decisions" 36). Next is 2.6h, a scheme's color word in the
-collection's sentences, which a dark Map board's hint is waiting on;
-then 2.6i.
+§ "Decisions" 36), and a dark board's hint says maroon and brown (2.6h,
+§ "Decisions" 37). Next is 2.6i.
 What 2.2f needs besides the
 owner's answer is § "Decisions" 7's last paragraph.
 
@@ -164,14 +163,9 @@ order.
         one, the large dots on a split square.
   - [x] 2.6g The flip (design.md § "Decisions" 36, and § "What each flip
         changed for a player"). Seen in the app.
-  - [ ] 2.6h A value said by a word of each scheme in the collection's
-        sentences: `candidateConclusions`, `latinPremise` and
-        `narrateLatinReason` (`hint-text.ts`) take a value as a
-        `ColorWord` where a picture's painter is named so, and build a
-        `Narration`, so a dark Map board's hint says maroon and brown
-        (design.md § "Decisions" 36; map spec, "Rules: Map's digits, keys
-        and color words name one order of the colors"). In the app: a
-        hint on a dark board.
+  - [x] 2.6h A value said by a word of each scheme in the collection's
+        sentences, and the four guards Map's flip left red (design.md §
+        "Decisions" 37). Seen in the app: "so it must be maroon".
   - [ ] 2.6i Retire `space.cells` and a dealt relation from the schema,
         the compiler and their tests, which no description states since
         Map's flip (described-ladder delta).

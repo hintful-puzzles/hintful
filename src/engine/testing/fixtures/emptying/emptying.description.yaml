@@ -114,6 +114,7 @@ id:
 tiers: [Easy, Normal]
 names:
   dup: "a placed number's row and column"
+  regionsFull: "every other number already placed"
   single: "the only number left in a square"
   hiddenSingle: "the only square left for a number"
   near: "what a clue sees first"

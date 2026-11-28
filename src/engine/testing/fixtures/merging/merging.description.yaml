@@ -67,6 +67,8 @@ id:
 tiers: [Easy]
 names:
   dup: "one of each arrow in an area"
+  regionsFull: "every other arrow already in its area"
+  hiddenSingle: "the only square left in an area for an arrow"
   single: "the only arrow left in a square"
   loop: "avoiding a loop"
 techniques:

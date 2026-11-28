@@ -145,6 +145,7 @@ tiers: [Easy, Normal]
 names:
   dup: "a placed symbol's row and column"
   single: "the only symbol left in a square"
+  regionsFull: "every other symbol already placed"
   hiddenSingle: "the only square left for a symbol"
   set: "symbols already accounted for"
   wing: "a wing"

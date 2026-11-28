@@ -59,6 +59,7 @@ id:
 tiers: [Easy]
 names:
   dup: "a placed monster's row and column"
+  regionsFull: "every other monster already placed"
   single: "the only monster left in a square"
   hiddenSingle: "the only square left for a monster"
 techniques:

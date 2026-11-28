@@ -896,6 +896,36 @@ the slowest seeds, 145 ms on a 15x20 Tricky board and 131 ms on 25x30
 Unreasonable, are past it in both trees. One 15x20 Unreasonable board is
 unsolved by the walk in both, as the search tier allows.
 
+### 37. A value is said in the player's scheme wherever a sentence says it (2.6h)
+
+A painter that is a color alone carries its `ColorWord` (`Painter.word`,
+the four's from `FOUR_NAMES`), and the walk's vocabulary says a value by it
+where the description names the picture by its light word (`spokenOf`).
+The value then reaches every sentence as a `ColorWord`: the collection's
+conclusions and Latin premises build `Words`, a string or a narration of
+words alone, and a reference's words are `Words` too, so "the struck
+pinks" and "the pink just placed", inside a reference, are maroon on a
+dark board. A stated clause's article and inside-a-reference value, which
+`stated.ts` refused for a color, now follow the scheme the same way.
+
+`indefinite` read every value as a letter's name ("an M"), and so said "an
+maroon" and "an star"; a word now takes its article by its first letter,
+a letter alone by its name.
+
+Found beside it, the four guards Map's flip left red on CI (`abffee819`'s
+Gate run): `FOUR_NAMES` had lost its last reader (the painters read it now);
+the cursor guard read a board of parts' first arrow, which moves the
+cursor's square inside its region, as a stall (it reads `square` as it
+reads a features board's `slot`); the key guard's count of hand-written
+comparisons fell as games are born (it plants its two shapes instead); and
+Map's walked moves were judged "from the board, a few steps on", its
+`names` lacking the walk's `dup`, `single` and `regionsFull`. The game now
+refuses to build where a board of notes leaves a rung its walk can take
+unnamed, which found Salad's `regionsFull` and Subsets' `hiddenSingle`
+missing too, and a name or more in twelve of the engine's fixtures; a walk's `dup` and `regionsFull` are its rungs only where a
+placed value reaches another cell, so Undead, whose board has none such,
+is asked for neither.
+
 ## What each flip changed for a player
 
 Filled in by each flip.
@@ -1003,8 +1033,12 @@ Filled in by each flip.
   is a circle round the region's label point.
 - **The boards dealt differ**, the born deal drawing in its own order.
 - **An ID with a `;` in place of its comma is refused as too long.**
-- **On a dark board the hint says "pink" and "yellow"** until 2.6h, where
-  the hand-written one said "maroon" and "brown".
+- **On a dark board the hint says "maroon" and "brown"**, as the
+  hand-written one did, in every sentence and in a struck dot's words
+  (2.6h).
+- **Check & save and the last-move check name the walk's own steps**
+  ("follows from every other color beside it"), where after the flip they
+  read "from the board, a few steps on" (2.6h).
 
 ## Risks / Trade-offs
 

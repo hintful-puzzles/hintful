@@ -217,13 +217,17 @@ describe("a stated clause", () => {
     expect(s.textIn("dark")).toBe(
       "These squares hold slate and teal, so these squares must be slate.",
     );
-    // Inside a word a color cannot change by scheme, so it is refused.
-    expect(() =>
-      statedSentence(
-        { look: "{ring} hold {a n}", move: "go" },
-        cx({ value: (n) => words[n % 2], terms: { n: 2 } }),
-      ),
-    ).toThrow(/slot of its own/);
+    // After an article, and inside a reference's words, it is a word of each
+    // scheme too, its article chosen in each.
+    const t = statedSentence(
+      { look: "{outline: the {n} just placed} is {a n}", move: "go" },
+      cx({
+        value: (n) => (n === 2 ? new ColorWord("sand", "ochre") : words[1]),
+        terms: { n: 2 },
+      }),
+    );
+    expect(t.textIn("light")).toBe("The sand just placed is a sand, so go.");
+    expect(t.textIn("dark")).toBe("The ochre just placed is an ochre, so go.");
   });
 
   it("takes the form a flag term holds, in a clause and inside a reference's words", () => {

@@ -2,10 +2,11 @@
  * The four colors a map is colored in (`FOUR_FILLS`), each a painter whose
  * piece is its surface: a cell holding it is filled in the color, and a note
  * of it is a dot in the color as a mark (`FOUR_FILL_MARKS`), which reads on
- * a surface that is not the color in both schemes.
+ * a surface that is not the color in both schemes. A hint names it by its
+ * word in the player's scheme (`FOUR_NAMES`).
  */
 
-import { FOUR_FILL_MARKS, FOUR_FILLS } from "../../color/colors.ts";
+import { FOUR_FILL_MARKS, FOUR_FILLS, FOUR_NAMES } from "../../color/colors.ts";
 import type { Color } from "../../contract/types.ts";
 import type { Painter } from "./painter.ts";
 
@@ -16,6 +17,7 @@ function four(k: number): Painter {
     colors: () => colors,
     surface: 0,
     swatch: true,
+    word: FOUR_NAMES[k],
     // The surface is the whole piece.
     paint() {},
     note(dr, box, slot) {

@@ -138,10 +138,46 @@ export interface MarkRef<E = unknown> {
   readonly derived?: Derived;
 }
 
+/** A reference's words: plain, or a narration of words alone where a color
+ * word is among them, said in each scheme ("the struck pink" is "the struck
+ * maroon" on a dark board). */
+export type Words = string | Narration;
+
+/** `w` in `scheme`. */
+const wordsIn = (w: Words, scheme: Scheme): string =>
+  typeof w === "string" ? w : w.textIn(scheme);
+
+/** Words from pieces, plain where none is a color word. */
+export function wordsOf(...pieces: readonly (string | ColorWord | Narration)[]): Words {
+  return pieces.every((p) => typeof p === "string")
+    ? pieces.join("")
+    : Narration.join(pieces);
+}
+
+/** `f` of a value's word, in each scheme where it is a color's: its plural,
+ * its article. */
+export const mapWord = (
+  w: string | ColorWord,
+  f: (s: string) => string,
+): string | ColorWord => (typeof w === "string" ? f(w) : w.map(f));
+
+/** {@link joinWith} and {@link joinOr} over parts a color word may be among. */
+export function joinWords(
+  parts: readonly (string | ColorWord)[],
+  conjunction: "and" | "or" = "and",
+): Words {
+  if (parts.every((p) => typeof p === "string"))
+    return conjunction === "and" ? joinWith([...parts]) : joinOr(parts);
+  return listOf(
+    parts.map((p) => (typeof p === "string" ? Narration.verbatim(p) : p)),
+    conjunction,
+  );
+}
+
 /** A reference in a sentence: a mark, and the words that name it, which may
  * depend on its elements so that a narrowed reference re-renders. */
 interface Reference<E> extends MarkRef<E> {
-  words(elements: readonly E[]): string;
+  words(elements: readonly E[]): Words;
 }
 
 /** A color's word is a part of its own, so a sentence can be said in either
@@ -158,9 +194,13 @@ function lint(s: string): void {
 
 /** The adjectives of every role but `role`, and the retired ones: words a
  * reference to `role` may not use. */
-function checkAdjective(role: MarkRole, s: string): void {
-  const why = adjectiveDefect(role, s);
-  if (why !== null) throw new Error(`hint words: ${why}`);
+function checkAdjective(role: MarkRole, words: Words): void {
+  const said =
+    typeof words === "string" ? [words] : [words.textIn("light"), words.textIn("dark")];
+  for (const s of said) {
+    const why = adjectiveDefect(role, s);
+    if (why !== null) throw new Error(`hint words: ${why}`);
+  }
 }
 
 /** How many units a noun about `elements` counts. */
@@ -202,7 +242,10 @@ export class Narration {
 
   /** A single reference. */
   static ref<E>(ref: Reference<E>): Narration {
-    checkAdjective(ref.role, ref.words(ref.elements));
+    const words = ref.words(ref.elements);
+    if (typeof words !== "string" && words.parts.some(isReference))
+      throw new Error("hint words: a reference's words name no reference");
+    checkAdjective(ref.role, words);
     return new Narration([ref as Reference<unknown>]);
   }
 
@@ -243,7 +286,7 @@ export class Narration {
           ? p
           : p instanceof ColorWord
             ? p.in(scheme)
-            : p.words(p.elements),
+            : wordsIn(p.words(p.elements), scheme),
       )
       .join("");
   }
@@ -279,7 +322,7 @@ export class Narration {
           ? p
           : p instanceof ColorWord
             ? p.in(scheme)
-            : p.words(p.elements);
+            : wordsIn(p.words(p.elements), scheme);
       const last = out[out.length - 1];
       if (named) out.push({ text, ref: index++ });
       else if (last && last.ref === null) last.text += text;
@@ -392,7 +435,13 @@ export class Narration {
     if (first instanceof ColorWord)
       return this.remade([first.map(capitalize), ...rest]);
     return this.remade([
-      { ...first, words: (els) => capitalize(first.words(els)) },
+      {
+        ...first,
+        words: (els) => {
+          const w = first.words(els);
+          return typeof w === "string" ? capitalize(w) : w.capitalized();
+        },
+      },
       ...rest,
     ]);
   }
@@ -720,9 +769,9 @@ export const mark = {
     role: MarkRole,
     kind: MarkKind<E>,
     elements: readonly E[],
-    words: string | ((elements: readonly E[]) => string),
+    words: Words | ((elements: readonly E[]) => Words),
   ): Narration {
-    const render = typeof words === "string" ? () => words : words;
+    const render = typeof words === "function" ? words : () => words;
     return Narration.ref({
       role,
       kind,
@@ -871,7 +920,12 @@ export function joinWith(parts: string[]): string {
  * `dup` arm says "There's already a …", which without this reads "a A" /
  * "a 8". `capital` gives the form that opens a sentence. */
 export function indefinite(s: string, capital = false): string {
-  const a = /^(?:[aefhilmnorsx]|8|11|18)/i.test(s) ? "an" : "a";
+  // A letter alone is said by its name ("an M"), a word by its first sound
+  // ("a maroon").
+  const an = /^[a-z](?![a-z])/i.test(s)
+    ? /^[aefhilmnorsx]/i.test(s)
+    : /^(?:[aeiou]|8|11|18)/i.test(s);
+  const a = an ? "an" : "a";
   return capital ? `${a.charAt(0).toUpperCase()}${a.slice(1)}` : a;
 }
 
