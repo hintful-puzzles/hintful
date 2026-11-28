@@ -77,6 +77,9 @@ code that uses it and listed here.
   [sen-ltd/norinori](https://github.com/sen-ltd/norinori) (MIT) places
   them, and the measurement there that density decides how often a board
   comes right. In `src/engine/fill/sample.ts`.
+- **Two fingers zoom and pan the board, and drop a stroke they interrupt**:
+  as in [Chris Boyle's Android port](https://github.com/chrisboyle/sgtpuzzles).
+  The idea only. In `src/puzzle/two-fingers.ts`.
 
 ## This project
 

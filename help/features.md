@@ -343,6 +343,31 @@ side. A puzzle none of whose boards turn says why on its help page, under *Not
 in this game*. Square boards, like every Latin square, are the same either way
 round.
 
+## Zooming in on the board {#zoom}
+
+Any board can be made larger than the screen, so that the squares of a big one
+are easy to hit. It's drawn again at its new size, so it stays sharp, and
+everything around it stays where it is.
+
+* **By touch**, pinch with two fingers to zoom, and move both to pan. One finger
+  always plays. If you start a pinch in the middle of a stroke, the stroke is
+  dropped and the board stays as it was.
+
+* **With a mouse**, hold Ctrl (or ⌘ on a Mac) and turn the wheel to zoom where
+  you point. Once zoomed in, turn the wheel on its own or drag with the middle
+  button to pan.
+
+* **With a trackpad**, pinch to zoom, and scroll with two fingers to pan.
+
+* **With the keyboard**, press `+` and `-` to zoom, and `0` to fit the whole
+  board on the screen again, in puzzles that don't use those keys. You can turn
+  these off with the other single-key shortcuts in the preferences.
+
+**Zoom in**, **Zoom out** and **Fit the board** are also in the menu, in every
+puzzle. The board keeps its zoom until you start another one, and a copied image
+always shows the whole board. To zoom the whole page instead, pinch anywhere
+outside the board, or use your browser's own zoom.
+
 ## Filling in all the pencil marks {#mark-all}
 
 In puzzles where you write small pencil marks into a square to keep track of

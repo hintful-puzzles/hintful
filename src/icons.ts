@@ -35,6 +35,7 @@ import infoIcon from "lucide-static/icons/info.svg";
 import laughIcon from "lucide-static/icons/laugh.svg";
 import lightbulbIcon from "lucide-static/icons/lightbulb.svg";
 import listChecksIcon from "lucide-static/icons/list-checks.svg";
+import maximizeIcon from "lucide-static/icons/maximize.svg";
 import menuIcon from "lucide-static/icons/menu.svg";
 import octagonAlertIcon from "lucide-static/icons/octagon-alert.svg";
 import partyPopperIcon from "lucide-static/icons/party-popper.svg";
@@ -62,6 +63,8 @@ import undo2Icon from "lucide-static/icons/undo-2.svg";
 import uploadIcon from "lucide-static/icons/upload.svg";
 import wandIcon from "lucide-static/icons/wand.svg";
 import xIcon from "lucide-static/icons/x.svg";
+import zoomInIcon from "lucide-static/icons/zoom-in.svg";
+import zoomOutIcon from "lucide-static/icons/zoom-out.svg";
 import mouseLeftButtonIcon from "./assets/mouse-left-button.svg";
 import mouseRightButtonIcon from "./assets/mouse-right-button.svg";
 import restartIcon from "./assets/restart.svg";
@@ -93,6 +96,9 @@ const defaultIcons: IconMap = {
   "checkpoint-add": shieldCheckIcon,
   "checkpoint-remove": trash2Icon,
   "copy-image": imagesIcon,
+  "zoom-in": zoomInIcon,
+  "zoom-out": zoomOutIcon,
+  "fit-board": maximizeIcon,
   "favorite": heartIcon,
   "game": boxIcon,
   "game-in-progress": playIcon,

@@ -117,8 +117,11 @@ reaches a cell the player cannot see.
   keeps the page's pinch-zoom, for low vision. `handleTouchStart` is what
   stops a pinch on Apple devices today (Context). It stays for the iOS
   magnifier, but no longer cancels a second finger as though it were a second
-  tap. Safari's `gesture*` events are canceled on the board, so that a
-  trackpad pinch there is not taken twice.
+  tap. Safari's `gesture*` events are canceled on the board. Sources disagree
+  on whether Safari also sends a trackpad's pinch as Ctrl+wheel (a W3C report
+  on Safari 18 says so; WebKit bug 230545 asks for it), and it cannot be tried
+  here. So with no finger down they zoom the board, and a Ctrl+wheel that
+  comes while they run is ignored: either way the pinch is taken once.
 
 ### What is off-screen is found by drawing it small
 
@@ -167,6 +170,28 @@ origin.
 - [iOS is untested] → WebKit bug 218015 reports double-tap zoom despite
   `touch-action: none`, so the existing touch handlers stay. Browser checks
   here are Chrome only.
+
+## Checked in the app
+
+In Chrome, 2026-11-28:
+
+- **The view**, by calling its methods on Pattern. At a phone's size on
+  30x30: a zoom, a tap on the zoomed board, a pan, the refit, and the clip
+  around a gesture. On 10x10 in a 900x800 window: two pans that overlap a
+  redraw, a window resize (the zoom stays), a new game (fitted again).
+- **The image**, at a phone's size and dpr 3, on Pattern, Solo, Loopy,
+  Galaxies and Untangle with a hint: taken at zoom 3 it is the fitted one,
+  byte for byte, and the zoomed screen is the same after as before. The
+  fitted image is the fitted screen but for Untangle's hint, where up to 11
+  anti-aliased pixels of a reference's marks measure differently on the two
+  canvases. The bare frames are equal, and each canvas measures the same
+  twice. How Chrome rasterizes each is the likely cause, not confirmed.
+- **The gestures**, with Chrome's own input events. On Pattern 30x30 with
+  touch emulated: a pinch in mid-stroke made no move and left the page's
+  zoom at 1, the finger left behind did nothing, and the next tap filled the
+  square under it. On Loopy in a 1000x800 window: a plain wheel fitted
+  (nothing) and zoomed, Ctrl+wheel, a middle drag, `+`, `-`, `0` and the
+  Menu's Zoom in. Chrome's automation halves a wheel's delta at dpr 2.
 
 ## Prior art
 

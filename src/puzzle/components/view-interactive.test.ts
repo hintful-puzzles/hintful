@@ -408,6 +408,109 @@ describe("one pointer, two buttons", () => {
   });
 });
 
+describe("two moving fingers are the view's", () => {
+  const finger = (type: string, pointerId: number, clientX: number) =>
+    pointerEvent(type, {
+      pointerType: "touch",
+      pointerId,
+      isPrimary: pointerId === 1,
+      clientX,
+      clientY: 0,
+    });
+
+  /** A view whose touch presses are sent at once, recording its zooms. */
+  function touchView() {
+    const made = makePointerView();
+    const view = made.host as unknown as PuzzleViewInteractive;
+    view.longPress = false;
+    view.twoFingerTap = false;
+    const zooms: number[] = [];
+    Reflect.set(view, "gestureView", (factor: number) => zooms.push(factor));
+    Reflect.set(view, "settleView", async () => {});
+    return { ...made, zooms };
+  }
+
+  async function pinch(host: PointerHost) {
+    await host.handlePointerDown(finger("pointerdown", 2, 100));
+    await host.handlePointerMove(finger("pointermove", 2, 120));
+    await host.handlePointerMove(finger("pointermove", 2, 200));
+  }
+
+  it("a pinch cancels the stroke, and a finger left behind starts none", async () => {
+    const { host, received, zooms, answerPress } = touchView();
+    answerPress();
+    await host.handlePointerDown(finger("pointerdown", 1, 0));
+    await pinch(host);
+    await host.handlePointerUp(finger("pointerup", 2, 200));
+    await host.handlePointerMove(finger("pointermove", 1, 80));
+    await host.handlePointerUp(finger("pointerup", 1, 80));
+    expect(received).toEqual([PuzzleButton.LEFT_BUTTON, "cancel"]);
+    expect(zooms).toEqual([200 / 120]);
+  });
+
+  it("a pinch cancels a press the game has not answered yet", async () => {
+    const { host, received, inFlight, answerPress } = touchView();
+    const down = host.handlePointerDown(finger("pointerdown", 1, 0));
+    await inFlight();
+    await pinch(host);
+    await host.handlePointerUp(finger("pointerup", 2, 200));
+    await host.handlePointerUp(finger("pointerup", 1, 0));
+    answerPress();
+    await down;
+    expect(received).toEqual([PuzzleButton.LEFT_BUTTON, "cancel"]);
+  });
+
+  it("the next stroke after a pinch is the game's", async () => {
+    const { host, received, answerPress } = touchView();
+    answerPress();
+    await host.handlePointerDown(finger("pointerdown", 1, 0));
+    await pinch(host);
+    await host.handlePointerUp(finger("pointerup", 1, 0));
+    await host.handlePointerUp(finger("pointerup", 2, 200));
+    received.length = 0;
+    await host.handlePointerDown(finger("pointerdown", 1, 0));
+    await host.handlePointerUp(finger("pointerup", 1, 0));
+    expect(received).toEqual([PuzzleButton.LEFT_BUTTON, PuzzleButton.LEFT_RELEASE]);
+  });
+});
+
+describe("a wheel over the board", () => {
+  function wheeled(zoomed: boolean, init: WheelEventInit) {
+    const { host } = makePointerView();
+    const moves: [number, { x: number; y: number } | null][] = [];
+    Reflect.set(host, "zoom", zoomed ? 2 : 1);
+    Reflect.set(host, "settleView", async () => {});
+    Reflect.set(
+      host,
+      "gestureView",
+      (factor: number, _at: unknown, by?: { x: number; y: number }) =>
+        moves.push([factor, by ?? null]),
+    );
+    const event = new WheelEvent("wheel", { ...init, cancelable: true });
+    // happy-dom's `WheelEvent` is no `MouseEvent`, so it drops this.
+    Object.defineProperty(event, "ctrlKey", { value: init.ctrlKey === true });
+    Reflect.get(host, "handleWheel").call(host, event);
+    return { moves, prevented: event.defaultPrevented };
+  }
+
+  it("is the page's when fitted, and pans when zoomed", () => {
+    expect(wheeled(false, { deltaY: 100 })).toEqual({ moves: [], prevented: false });
+    expect(wheeled(true, { deltaX: 5, deltaY: 100 })).toEqual({
+      moves: [[1, { x: -5, y: -100 }]],
+      prevented: true,
+    });
+  });
+
+  it("zooms in with Ctrl when turned away, fitted or not", () => {
+    for (const zoomed of [false, true]) {
+      const { moves, prevented } = wheeled(zoomed, { deltaY: -100, ctrlKey: true });
+      expect(prevented).toBe(true);
+      expect(moves).toHaveLength(1);
+      expect(moves[0][0]).toBeGreaterThan(1);
+    }
+  });
+});
+
 describe("pointer coordinates", () => {
   // Both terms of the canvas-relative subtraction are fractional in general: a
   // pointer reports a sub-pixel position, and a centered canvas routinely lands

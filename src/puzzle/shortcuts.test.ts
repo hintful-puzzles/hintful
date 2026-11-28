@@ -35,6 +35,8 @@ function key(k: string, mods: { ctrl?: boolean; shift?: boolean; alt?: boolean }
   };
 }
 
+const LETTER = /^[a-z]$/;
+
 describe("the app's keyboard shortcuts", () => {
   it("has a table with chords and bare letters in it", () => {
     // Vacuity: every assertion below iterates SHORTCUTS.
@@ -75,7 +77,10 @@ describe("the app's keyboard shortcuts", () => {
         // A modified press is not the bare shortcut — it is either a chord or
         // the game's, and either way not this.
         expect(bareCommand(key(bare, { ctrl: true }))).toBeNull();
-        expect(bareCommand(key(bare, { shift: true }))).toBeNull();
+        // Shift is part of typing a `+` on many keyboards.
+        expect(bareCommand(key(bare, { shift: true }))).toBe(
+          LETTER.test(bare) ? null : shortcut.command,
+        );
         expect(bareCommand(key(bare, { alt: true }))).toBeNull();
       });
     }
@@ -166,7 +171,12 @@ describe("a bare shortcut letter reaches the app in every game", () => {
    * that is a missed catch, never a false conviction, because the ledger below
    * is asserted to be exactly the set found.
    */
-  const bare = SHORTCUTS.flatMap((s) => (s.bare ? [[s.bare, s.command] as const] : []));
+  // Letters alone. A digit or a sign is a number game's own vocabulary, so a
+  // game that takes one is no surprise to its player, and what those keys run
+  // is in the Menu.
+  const bare = SHORTCUTS.flatMap((s) =>
+    s.bare && LETTER.test(s.bare) ? [[s.bare, s.command] as const] : [],
+  );
   const found: Record<string, string[]> = {};
   let swept = 0;
 

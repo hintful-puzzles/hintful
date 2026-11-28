@@ -124,7 +124,7 @@ export class SettingsDialog extends SignalWatcher(LitElement) {
           >Show virtual keyboard</wa-checkbox>
         <wa-checkbox
             ?checked=${autoBind(settings, "oneKeyShortcuts")}
-            hint="U undo, R redo, N new game, H next hint — only in puzzles that don’t use that letter"
+            hint="U undo, R redo, N new game, H next hint, + and - zoom, 0 fit the board — only in puzzles that don’t use that key"
           >Single-key shortcuts</wa-checkbox>
         <wa-slider
             label="Maximum puzzle scale"

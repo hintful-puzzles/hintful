@@ -1,22 +1,14 @@
 ## Next
 
-2.3, then 2.4 and 2.4a. Checked in Chrome 2026-11-28 by calling the view's
-methods on Pattern: at a phone's size on 30x30, a zoom, a tap on the zoomed
-board (the square under the pointer fills), a pan, the refit and the clip
-around a gesture; on 10x10 in a 900x800 window, two pans that overlap a
-redraw, a window resize (the zoom stays) and a new game (fitted again).
+2.4a first, then 2.4. **2.3's commit is on local `main` and its push is held
+until 2.4a is in**: a push deploys, 2.3 is what first lets a player zoom, and
+until 2.4a a zoomed hint's pills can lose or change their colors. Push the
+two together.
 
-2.1a, the same day at a phone's size and dpr 3, on Pattern, Solo, Loopy,
-Galaxies and Untangle with a hint showing: the image taken at zoom 3 is the
-one taken fitted, byte for byte, and the zoomed screen is the same after as
-before. The fitted image is the fitted screen, byte for byte, but for
-Untangle's hint: the frames are equal, and up to 11 anti-aliased pixels of a
-reference's marks measure differently on the two canvases. Each canvas
-measures the same twice. The likely cause, not confirmed, is how Chrome
-rasterizes each.
-
-Not yet checked: pressing in any game but Pattern while zoomed, dark mode, a
-real gesture, the Copy image command itself (`Puzzle.getImage` was called).
+Checked in Chrome so far: `design.md` § "Checked in the app". Not yet:
+pressing in any game but Pattern while zoomed, dark mode, a trackpad, a
+two-finger tap and a long press in the app since 2.3, and the Copy image
+command itself (`Puzzle.getImage` was called).
 
 ## 1. Design
 
@@ -34,10 +26,10 @@ real gesture, the Copy image command itself (`Puzzle.getImage` was called).
       of its own (`TsWorkerPuzzle.getImage`).
 - [x] 2.2 Pointer mapping through the transform, for every game, with no
       game code (`getPuzzleLocation`).
-- [ ] 2.3 Gestures: pinch and two-finger pan, wheel/trackpad, keyboard;
-      replace `touch-action: pinch-zoom` with what the view handles.
-- [ ] 2.4 Cursor and hint target kept in view; reset to the fitted board.
-      `Drawing.offscreen` makes the scratch canvas.
+- [x] 2.3 Gestures by touch, wheel, trackpad, middle button and key, the
+      Menu's commands, the help, and Boyle's credit.
+- [ ] 2.4 Cursor and hint target kept in view. `Drawing.offscreen` makes the
+      scratch canvas. With Leaflet's credit, for `panToShow`.
 - [ ] 2.4a A reference keeps its color at any zoom and pan. `referenceColorsIn`
       reads the marks measured on the visible canvas, so a reference out of
       sight has no color on its pill, and the colors of the others move with

@@ -14,6 +14,7 @@ import {
 import { clamp } from "../../utils/math.ts";
 import { detectSecondaryButton } from "../../utils/touch.ts";
 import { pressPoint } from "../board-view.ts";
+import { TwoFingers } from "../two-fingers.ts";
 import { PuzzleView } from "./view.ts";
 
 /**
@@ -30,6 +31,27 @@ import { PuzzleView } from "./view.ts";
 function hasTextSelection(): boolean {
   const sel = typeof window !== "undefined" ? window.getSelection?.() : null;
   return !!sel && sel.toString().trim().length > 0;
+}
+
+/** How far a finger moves, in CSS pixels, before two are a pinch. The same as
+ * a long press allows (`secondaryButtonDragThreshold`), but not a preference. */
+const TWO_FINGER_THRESHOLD = 8;
+
+/** How long a gesture pauses before the board is redrawn sharply. */
+const GESTURE_PAUSE_MS = 150;
+
+/** What a wheel that counts in lines moves by for each. */
+const WHEEL_LINE_PX = 16;
+
+/** The most one wheel event zooms by, in hundredths of a natural logarithm:
+ * a notch is about a third. */
+const WHEEL_ZOOM_MAX = 30;
+
+/** Safari's `GestureEvent`, which the DOM's types leave out. */
+interface SafariGestureEvent extends UIEvent {
+  readonly scale: number;
+  readonly clientX: number;
+  readonly clientY: number;
 }
 
 /**
@@ -113,6 +135,11 @@ export class PuzzleViewInteractive extends PuzzleView {
         @pointerleave=${this.handlePointerLeave}
         @pointerup=${this.handlePointerUp}
         @pointercancel=${this.handlePointerCancel}
+        @wheel=${this.handleWheel}
+        @mousedown=${this.handleMouseDown}
+        @gesturestart=${this.handleGestureStart}
+        @gesturechange=${this.handleGestureChange}
+        @gestureend=${this.handleGestureEnd}
         @click=${when(isAppleDevice, () => this.handleClick)}
         @touchstart=${when(isAppleDevice, () => this.handleTouchStart)}
       >${this.renderCanvas()}</div>
@@ -326,13 +353,146 @@ export class PuzzleViewInteractive extends PuzzleView {
     deferred?: PointerEvent;
   };
 
+  //
+  // The view's own gestures: zooming and panning the board
+  //
+
+  private readonly touches = new TwoFingers(TWO_FINGER_THRESHOLD);
+
+  /** How many times the view has taken the touches from the game. A press
+   * that began before the latest is canceled, however far it had got. */
+  private timesTaken = 0;
+
+  /** A drag of the middle button, which pans. */
+  private panning: { readonly pointerId: number; at: Point } | null = null;
+
+  /** The scale the last of Safari's gesture events gave, while one runs. */
+  private gestureScale: number | null = null;
+
+  private settleTimer: ReturnType<typeof setTimeout> | null = null;
+
+  /** Zoom by `factor` about `at`, a point of the page, and move by `by`. The
+   * board is redrawn once the gesture pauses. */
+  private moveView(factor: number, at: Point, by?: Point) {
+    if (!this.canvas) return;
+    // Where the canvas lies at rest, which is what a gesture is measured in.
+    const { left, top } = this.canvas.getBoundingClientRect();
+    const x = at.x - (left - this.preview.x);
+    const y = at.y - (top - this.preview.y);
+    this.gestureView(factor, { x, y }, by);
+    if (this.settleTimer !== null) clearTimeout(this.settleTimer);
+    this.settleTimer = setTimeout(() => this.endGesture(), GESTURE_PAUSE_MS);
+  }
+
+  private endGesture() {
+    if (this.settleTimer !== null) clearTimeout(this.settleTimer);
+    this.settleTimer = null;
+    void this.settleView();
+  }
+
+  /** Whether `event` is the view's, which then acts on it. */
+  private viewTakesMove(event: PointerEvent): boolean {
+    const at = { x: event.clientX, y: event.clientY };
+    if (this.panning?.pointerId === event.pointerId) {
+      const from = this.panning.at;
+      this.panning.at = at;
+      this.moveView(1, at, { x: at.x - from.x, y: at.y - from.y });
+      return true;
+    }
+    if (event.pointerType !== "touch") return false;
+    const before = this.touches.isViews;
+    const step = this.touches.move(event.pointerId, at);
+    if (step) this.moveView(step.factor, step.at, step.by);
+    if (!this.touches.isViews) return false;
+    if (!before) {
+      this.timesTaken++;
+      void this.cancelPointerTracking();
+    }
+    return true;
+  }
+
+  /** Whether the pointer that went up or was canceled was the view's. */
+  private viewTakesEnd(event: PointerEvent): boolean {
+    if (this.panning?.pointerId === event.pointerId) {
+      this.panning = null;
+      this.endGesture();
+      return true;
+    }
+    if (event.pointerType !== "touch") return false;
+    const taken = this.touches.isViews;
+    this.touches.up(event.pointerId);
+    if (taken && !this.touches.isViews) this.endGesture();
+    return taken;
+  }
+
+  // Not passive, so that it can keep the page from zooming or scrolling.
+  @eventOptions({ passive: false })
+  private handleWheel(event: WheelEvent) {
+    const zooms = hasCtrlKey(event);
+    if (!zooms && !this.isZoomed) return;
+    event.preventDefault();
+    // Safari may send a trackpad's pinch both as this and as its own events.
+    if (zooms && this.gestureScale !== null) return;
+    const unit =
+      event.deltaMode === WheelEvent.DOM_DELTA_PIXEL
+        ? 1
+        : event.deltaMode === WheelEvent.DOM_DELTA_LINE
+          ? WHEEL_LINE_PX
+          : (this.boardView?.canvas.h ?? 0);
+    const at = { x: event.clientX, y: event.clientY };
+    if (zooms) {
+      // A notch of a wheel is a hundred pixels or more, and a step of a
+      // trackpad's pinch a few.
+      const delta = clamp(-WHEEL_ZOOM_MAX, event.deltaY * unit, WHEEL_ZOOM_MAX);
+      this.moveView(Math.exp(-delta / 100), at);
+    } else {
+      this.moveView(1, at, { x: -event.deltaX * unit, y: -event.deltaY * unit });
+    }
+  }
+
+  /** Keep the middle button, which pans, from starting the browser's scroll. */
+  private handleMouseDown(event: MouseEvent) {
+    if (event.button === DOMMouseButton.Auxiliary) event.preventDefault();
+  }
+
+  // Safari's own pinch events, which no other browser sends. Canceled so that
+  // the page does not zoom. On a trackpad they are also what zooms the board;
+  // on a touch screen the fingers' pointer events do.
+  private handleGestureStart(event: SafariGestureEvent) {
+    event.preventDefault();
+    this.gestureScale = this.touches.isTouched ? null : event.scale;
+  }
+
+  private handleGestureChange(event: SafariGestureEvent) {
+    event.preventDefault();
+    if (this.gestureScale === null || this.touches.isTouched) return;
+    const factor = event.scale / this.gestureScale;
+    this.gestureScale = event.scale;
+    this.moveView(factor, { x: event.clientX, y: event.clientY });
+  }
+
+  private handleGestureEnd(event: SafariGestureEvent) {
+    event.preventDefault();
+    if (this.gestureScale === null) return;
+    this.gestureScale = null;
+    this.endGesture();
+  }
+
   private async handlePointerDown(event: PointerEvent) {
     if (!this.puzzle || !this.canvas) {
       return;
     }
+    if (event.pointerType === "touch") {
+      const at = { x: event.clientX, y: event.clientY };
+      this.touches.down(event.pointerId, at, event.isPrimary);
+      if (this.touches.isViews) return;
+    }
     if (event.button === DOMMouseButton.Auxiliary) {
       // No puzzle has a middle button: many touchpads cannot send one, and a
-      // finger has nothing like it.
+      // finger has nothing like it. Its drag pans the board.
+      const { pointerId, clientX, clientY } = event;
+      this.panning = { pointerId, at: { x: clientX, y: clientY } };
+      this.canvas.setPointerCapture(pointerId);
       return;
     }
     if (!event.isPrimary) {
@@ -371,6 +531,7 @@ export class PuzzleViewInteractive extends PuzzleView {
     // `RIGHT_BUTTON`, and holds every press for that window to see; skipping
     // it delivers the press at once.
     const secondary = !this.puzzle.ignoresSecondaryButton;
+    const { timesTaken } = this;
 
     // event may be mutated after this await
     const { isSecondary, unhandledEvent } = await detectSecondaryButton(event, {
@@ -379,6 +540,7 @@ export class PuzzleViewInteractive extends PuzzleView {
       holdTime: this.secondaryButtonHoldTime,
       dragThreshold: this.secondaryButtonDragThreshold,
     });
+    if (timesTaken !== this.timesTaken) return;
     if (isSecondary) {
       button = swapButtons(button);
       this.secondaryButtonFeedback();
@@ -398,6 +560,13 @@ export class PuzzleViewInteractive extends PuzzleView {
       if (this.pressInFlight === inFlight) {
         this.pressInFlight = undefined;
       }
+    }
+
+    if (timesTaken !== this.timesTaken) {
+      // Two fingers became the view's while the press was being answered. A
+      // release here could make a move.
+      await this.puzzle.cancelPress();
+      return;
     }
 
     if (consumed) {
@@ -435,6 +604,7 @@ export class PuzzleViewInteractive extends PuzzleView {
   }
 
   private async handlePointerMove(event: PointerEvent) {
+    if (this.viewTakesMove(event)) return;
     if (this.pointerTracking?.pointerId === event.pointerId) {
       await this.puzzle?.processMouse(
         this.getPuzzleLocation(event),
@@ -482,6 +652,7 @@ export class PuzzleViewInteractive extends PuzzleView {
   }
 
   private async handlePointerUp(event: PointerEvent) {
+    if (this.viewTakesEnd(event)) return;
     if (this.pointerTracking?.pointerId === event.pointerId) {
       await this.puzzle?.processMouse(
         this.getPuzzleLocation(event),
@@ -495,6 +666,7 @@ export class PuzzleViewInteractive extends PuzzleView {
   }
 
   private async handlePointerCancel(event: PointerEvent) {
+    if (this.viewTakesEnd(event)) return;
     if (this.pointerTracking?.pointerId === event.pointerId) {
       await this.cancelPointerTracking();
     } else if (this.pressInFlight?.pointerId === event.pointerId) {
@@ -535,14 +707,12 @@ export class PuzzleViewInteractive extends PuzzleView {
   // by several gestures that occur in ordinary gameplay. (And Apple does not
   // respect CSS touch-action or user-select for controlling this behavior.)
   //
-  // We want to disable the popup but still allow pinch-zoom. That requires
-  // preventDefault on two events:
+  // That takes preventDefault on two events:
   //   - click (disables bubble on long-press)
   //   - the _second_ touchstart in a double tap (disables bubble on double-tap-hold)
   // https://discourse.threejs.org/t/iphone-how-to-remove-text-selection-magnifier/47812/11
   //
-  // (Using preventDefault unconditionally in touchstart alone--without click--would
-  // be sufficient to block the bubble, but would also block pinch-zoom.)
+  // A second finger is not a second tap.
   //
   // Because other browsers handle CSS touch-action properly, these handlers
   // are only installed on Apple devices.
@@ -554,7 +724,8 @@ export class PuzzleViewInteractive extends PuzzleView {
   private doubleTapTime = 750; // milliseconds
 
   @eventOptions({ passive: false })
-  private handleTouchStart(event: MouseEvent) {
+  private handleTouchStart(event: TouchEvent) {
+    if (event.touches.length > 1) return;
     const now = Date.now();
     if (now - this.lastTouchStart < this.doubleTapTime) {
       event.preventDefault();
@@ -575,12 +746,12 @@ export class PuzzleViewInteractive extends PuzzleView {
       }
 
       [part="puzzle"] {
-        /* Disable double-tap to zoom (puzzles want rapid taps)
-         * and single-finger panning (puzzles want dragging).
-         * Allow zooming and multi-finger panning for accessibility.
+        /* No touch here is the browser's: puzzles want rapid taps and
+         * one-finger drags, and two fingers zoom and pan the board. The page's
+         * own pinch-zoom, for low vision, starts anywhere around it.
          * (Insufficient on iOS Safari; see @click and @touchstart handlers.)
          */
-        touch-action: pinch-zoom;
+        touch-action: none;
 
         /* Disable long-press selection/magnifier bubble on iOS Safari.
          * If Safari gets a long-press on something that's not selectable

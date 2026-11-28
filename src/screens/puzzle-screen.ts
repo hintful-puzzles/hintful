@@ -63,6 +63,9 @@ import "../components/puzzle-switcher.ts";
 import "../puzzle/components/view-interactive.ts";
 import "../puzzle/components/end-notification.ts";
 
+/** How many times larger one press of Zoom in draws the board. */
+const ZOOM_STEP = 1.5;
+
 @customElement("puzzle-screen")
 export class PuzzleScreen extends SignalWatcher(Screen) {
   /** The puzzle type, e.g. "blackbox" */
@@ -683,6 +686,10 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
   // Commands
   //
 
+  private get boardView() {
+    return this.shadowRoot?.querySelector("puzzle-view-interactive");
+  }
+
   protected override registerCommandHandlers() {
     super.registerCommandHandlers();
     Object.assign(this.commandMap, {
@@ -702,7 +709,10 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
       "load-game": this.showLoadGameDialog,
       "new-game": () => this.puzzle && dealNewGame(this.puzzle),
       "stop-deal": () => this.puzzle?.stopDeal(),
-      redraw: () => this.shadowRoot?.querySelector("puzzle-view-interactive")?.redraw(),
+      redraw: () => this.boardView?.redraw(),
+      "zoom-in": () => this.boardView?.zoomView(ZOOM_STEP),
+      "zoom-out": () => this.boardView?.zoomView(1 / ZOOM_STEP),
+      "fit-board": () => this.boardView?.fitView(),
       "restart-game": () => this.puzzle?.restartGame(),
       "save-game": this.showSaveGameDialog,
       "toggle-reference": this.toggleReference,

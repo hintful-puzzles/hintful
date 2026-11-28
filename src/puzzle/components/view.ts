@@ -303,8 +303,22 @@ export class PuzzleView extends SignalWatcher(LitElement) {
     if (this.preview !== AT_REST) await this.resize();
   }
 
+  /** Whether the board is shown larger than fitted. Short of a rounding error,
+   * which a zoom out to the fitted board can leave. */
+  protected get isZoomed(): boolean {
+    return this.zoom * this.preview.scale > MIN_ZOOM + 1e-3;
+  }
+
+  /** Zoom by `factor` about the middle of what shows. */
+  async zoomView(factor: number): Promise<void> {
+    if (!this.boardView) return;
+    const { w, h } = this.boardView.canvas;
+    this.gestureView(factor, { x: w / 2, y: h / 2 });
+    await this.settleView();
+  }
+
   /** Back to the whole board, fitted. */
-  protected async fitView(): Promise<void> {
+  async fitView(): Promise<void> {
     await this.resize(true);
   }
 

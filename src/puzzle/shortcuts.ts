@@ -46,7 +46,7 @@ export interface Shortcut {
    * genuinely split — redo is `Shift+Cmd+Z` on a Mac and `Ctrl+Y` on Windows,
    * and a player who knows one should not have to learn the other. */
   readonly chords: readonly Chord[];
-  /** The bare letter, if this command has one. Behind the preference, and only
+  /** The bare key, if this command has one. Behind the preference, and only
    * ever fired after the game has declined the key. */
   readonly bare?: string;
 }
@@ -59,6 +59,11 @@ export const SHORTCUTS: readonly Shortcut[] = [
   { command: "new-game", chords: [], bare: "n" },
   { command: "hint", chords: [], bare: "h" },
   { command: "toggle-pencil-mode", chords: [], bare: "p" },
+  // No chords: Ctrl/Cmd with these is the browser's own zoom, which players
+  // with low vision rely on.
+  { command: "zoom-in", chords: [], bare: "+" },
+  { command: "zoom-out", chords: [], bare: "-" },
+  { command: "fit-board", chords: [], bare: "0" },
 ];
 
 /** True on a platform whose app-command modifier is ⌘ and whose users read
@@ -126,9 +131,9 @@ export function chordCommand(event: ModifierEvent): string | null {
  * preference is on, and that **the game has already declined this key**.
  */
 export function bareCommand(event: ModifierEvent): string | null {
-  if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) {
-    return null;
-  }
+  if (event.ctrlKey || event.metaKey || event.altKey) return null;
   const key = event.key.toLowerCase();
+  // Many keyboards type `+` with Shift, so Shift changes only a letter.
+  if (event.shiftKey && /[a-z]/.test(key)) return null;
   return SHORTCUTS.find((s) => s.bare === key)?.command ?? null;
 }

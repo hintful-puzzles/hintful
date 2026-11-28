@@ -143,6 +143,9 @@ export function commandList(puzzle: CommandPuzzle, gameName: string): CommandEnt
     // board away are together, and neither is pressed often enough to hold a
     // slot a thumb passes over.
     command("board", "new-game", "new-game", "New game"),
+    command("board", "zoom-in", "zoom-in", "Zoom in"),
+    command("board", "zoom-out", "zoom-out", "Zoom out"),
+    command("board", "fit-board", "fit-board", "Fit the board"),
     ...when(
       puzzle.canCheck,
       command("board", "check-only", "check-only", "Check without saving", {

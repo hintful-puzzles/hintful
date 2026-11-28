@@ -297,7 +297,7 @@ export function credits() {
         ${offsiteLink(iOSAppLink, "iOS")} apps,
         several of whose clever ideas
         <span translate="no">puzzles-web</span> borrowed and this app
-        keeps</li>
+        keeps. Zooming with two fingers here follows the Android app’s</li>
       <li>${offsiteLink(norinoriLink, html`<span translate="no">sen-ltd/norinori</span>`)},
         whose way of packing dominoes deals this app's Norinori boards</li>
       <li><span translate="no">Kevin Atkinson</span>’s

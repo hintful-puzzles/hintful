@@ -27,6 +27,9 @@ work, but they are likely to change in a future update, and might be removed.
   upright. On a wider screen, a new board that plays the same either way round
   is dealt turned to fit.
 
+* **[Zooming in on the board](features#zoom).** Any board can be made larger
+  than the screen and moved about, by touch, mouse, trackpad or keyboard.
+
 * **One largest board.** A board may hold the same number of squares in every
   puzzle, where the original's limit differs from puzzle to puzzle and some
   have none. A few puzzles stop sooner; each puzzle's parameters say where.

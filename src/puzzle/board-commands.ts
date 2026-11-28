@@ -11,6 +11,7 @@ const BOARD_COMMANDS: ReadonlySet<string> = new Set([
   "check-and-save",
   "check-only",
   "copy-image",
+  "fit-board",
   "hint",
   "mark-all",
   "restart-game",
@@ -18,6 +19,8 @@ const BOARD_COMMANDS: ReadonlySet<string> = new Set([
   "share",
   "solve",
   "toggle-auto-hint",
+  "zoom-in",
+  "zoom-out",
 ]);
 
 /** Whether `command`'s control is unavailable because no board has arrived. */
