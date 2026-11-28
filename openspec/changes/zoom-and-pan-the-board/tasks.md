@@ -1,6 +1,6 @@
 ## Next
 
-3.1.
+3.2.
 
 Checked in Chrome so far: `design.md` § "Checked in the app". Not yet:
 pressing in any game but Pattern while zoomed, dark mode, a trackpad, a
@@ -35,11 +35,9 @@ the cursor is drawn.
 
 ## 3. Finish
 
-- [ ] 3.1 Tests at the lowest tier that fits: the transform and pointer
-      mapping in unit tests; one browser smoke on a large board. The smoke
-      also holds Wordtrail's `keysBox` to a tile's size: only a real canvas
-      shows two frames differing where nothing was hidden (`design.md`). A
-      unit test that `drawApart` leaves the screen's next frame as it was.
+- [x] 3.1 Tests: the transform, pointer mapping and `drawApart` in unit
+      tests; `play-smoke` zooms and follows the arrow keys (run on Wordtrail,
+      Sokoban and Pattern 30x30).
 - [ ] 3.2 Check in the app with touch, mouse and keyboard, dark mode and
       a small screen; frame time on the largest board against HEAD.
 - [ ] 3.3 Re-read the spec deltas, written 2026-11-28 ahead of 2.3 and 2.4,

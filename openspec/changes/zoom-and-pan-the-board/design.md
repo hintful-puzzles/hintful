@@ -178,7 +178,8 @@ they did not. The recorder cannot see either cause: the draw calls are right.
 Where the keys act is a place, so a box that does not fit the canvas is cut
 down about its middle (`middleOf`): Untangle's tile is larger than a zoomed
 view. **Do not read a box through `middleOf` when checking it**: that hid the
-first of those two causes.
+first of those two causes. `play-smoke` reads it raw, and failed on all five
+keys with the rounding planted back (Wordtrail, 2026-11-28).
 
 The view makes the smallest pan that shows the box and a margin around it, as
 Boyle's port, Leaflet's `panInside` and `scrollIntoView`'s `nearest` do. A box

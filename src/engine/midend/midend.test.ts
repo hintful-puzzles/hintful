@@ -392,6 +392,58 @@ describe("Midend completion: the status is the position's, the history is the en
     expect(frame(0.01).lit).toEqual([true, false, false, false, false]);
   });
 
+  it("plays on, in its own draw state and Ui, past a frame drawn apart", () => {
+    /** What each of the screen's frames was given, and what each frame drawn
+     * apart before it was, where `apart`. */
+    const played = (apart: boolean) => {
+      const frames: { ds: FakeDrawState; shown: boolean; lit: boolean[] }[] = [];
+      const h = harness({
+        ...fakeGame,
+        newUi: () => ({ cursor: newCursor(0, 0, true) }) as unknown as null,
+        redraw: (_dr, ds, { ui, flash }) => {
+          const { cursor } = ui as unknown as { cursor: { visible: boolean } };
+          const lit = [0, 1, 2, 3, 4].map((p) => flash.win(p) !== WIN_NONE);
+          frames.push({ ds, shown: cursor.visible, lit });
+        },
+      });
+      h.m.newGame();
+      h.m.setPreferences({ [SHOW_TIMER_PREF]: false });
+      const { dr } = recordingDrawing();
+      const screen: typeof frames = [];
+      const aside: typeof frames = [];
+      const frame = (seconds: number) => {
+        h.m.timer(seconds);
+        if (apart) {
+          h.m.drawApart(recordingDrawing().dr, "cursor");
+          aside.push(frames[frames.length - 1]);
+        }
+        h.m.redraw(dr);
+        screen.push(frames[frames.length - 1]);
+      };
+      frame(0);
+      for (let i = 0; i < 3; i++) inc(h);
+      for (const s of [0, 0.01, WIN_FLASH_S / 2, WIN_FLASH_S]) frame(s);
+      return { screen, aside, running: h.timerActive() };
+    };
+    const told = ({ screen, running }: ReturnType<typeof played>) => ({
+      frames: screen.map(({ shown, lit }) => ({ shown, lit })),
+      running,
+    });
+    const alone = played(false);
+    const beside = played(true);
+    expect(alone.screen.some(({ lit }) => lit.includes(true))).toBe(true);
+    expect(told(beside)).toEqual(told(alone));
+    // One draw state for the whole screen, and none of it lent.
+    const own = new Set(beside.screen.map(({ ds }) => ds));
+    expect(own.size).toBe(1);
+    expect(beside.aside).toHaveLength(beside.screen.length);
+    for (const { ds, shown, lit } of beside.aside) {
+      expect(own.has(ds)).toBe(false);
+      expect(shown).toBe(false);
+      expect(lit).not.toContain(true);
+    }
+  });
+
   it("leaves a move's own animation running under a Ui-only input", () => {
     const times: number[] = [];
     const h = harness({

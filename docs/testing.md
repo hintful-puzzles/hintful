@@ -294,11 +294,13 @@ literals, hint wording, note vocabulary) are checked by guards outside
 
 `npm run play-smoke -- <game> [--type <params>]` plays a deal in Chrome, as
 `playwright-cli` drives it, on a dev server of its own: a press and a right
-press on the board, each with `1` after it, then the hint walked through its
-beats to the solve. It prints the moves it saw, the hint's sentences and
-every console error, exception and failed request, exits 1 where the walk did
-not solve the board or any of those were seen, and screenshots the deal, the
-finish, and the solved board in both schemes. A flip runs it before it is
+press on the board, each with `1` after it, then arrow keys on the zoomed
+board, then the hint walked through its beats to the solve. It prints the
+moves it saw, how many arrow keys the game took, the hint's sentences and
+every error: the console's, an exception, a failed request, or a zoomed board
+that lost sight of where the keys act. It exits 1 on any of those, or where
+the walk did not solve the board, and screenshots the deal, the zoomed board,
+the finish, and the solved board in both schemes. A flip runs it before it is
 done, and so does any change a player sees on the board. Look at the
 screenshots: the smoke checks that the game plays, never how it looks, and
 the traps it handles are in its header

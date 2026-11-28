@@ -12,12 +12,16 @@
  *      and says where a move was made (Undo came on); then the same with the
  *      right button, a note in the games that take one that way; and undoes
  *      back to the deal each time;
- *   3. walks the hint to the end, pressing the Hint control through its
+ *   3. zooms the board and presses arrow keys, checking after each one the
+ *      game takes that where the keys act is found, small and in sight; and
+ *      undoes back to the deal;
+ *   4. walks the hint to the end, pressing the Hint control through its
  *      beats, reading each step's sentence after "Explain the hint";
- *   4. screenshots the dealt board, the finish (its dialog), the solved board,
- *      and the solved board in the dark scheme, into `--out` (a directory of the system's temporary
- *      one by default, never this tree);
- *   5. reports the console's errors, the page's exceptions and the failed
+ *   5. screenshots the dealt board, the zoomed board, the finish (its
+ *      dialog), the solved board, and the solved board in the dark scheme,
+ *      into `--out` (a directory of the system's temporary one by default,
+ *      never this tree);
+ *   6. reports the console's errors, the page's exceptions and the failed
  *      requests, and exits 1 where the walk did not solve the board or any of
  *      those is not empty.
  *
@@ -97,6 +101,8 @@ interface WalkOptions {
 interface WalkReport {
   dealt: boolean;
   input: string[];
+  /** Arrow keys the game took while zoomed, each of which was looked at. */
+  followed: number;
   steps: number;
   sentences: string[];
   solved: boolean;
@@ -139,6 +145,7 @@ async function walk(page: Page, o: WalkOptions): Promise<WalkReport> {
   const r: WalkReport = {
     dealt: false,
     input: [],
+    followed: 0,
     steps: 0,
     sentences: [],
     solved: false,
@@ -264,7 +271,79 @@ async function walk(page: Page, o: WalkOptions): Promise<WalkReport> {
     r.input.push(`${what}: ${made}`);
   }
 
-  // 3. The hint walk.
+  // 3. The zoomed board, followed by the arrow keys, then back to the deal.
+  interface Zoomed {
+    taken: number;
+    box: { x: number; y: number; w: number; h: number } | null;
+    view: {
+      board: { w: number; h: number };
+      canvas: { w: number; h: number };
+      origin: { x: number; y: number };
+    };
+  }
+  const zoomed = (factor: number) =>
+    page.evaluate<Zoomed | null>(
+      new Function(`return (async () => {
+        const find = (root) => {
+          for (const el of root.querySelectorAll("*")) {
+            if (el.localName === "puzzle-view-interactive") return el;
+            const inner = el.shadowRoot && find(el.shadowRoot);
+            if (inner) return inner;
+          }
+          return null;
+        };
+        const v = find(document);
+        if (!v?.boardView) return null;
+        if (${factor} > 1) { v.focus(); await v.zoomView(${factor}); }
+        if (${factor} === 0) await v.fitView();
+        return {
+          taken: v.puzzle.keysTaken,
+          box: await v.puzzle.keysBox(),
+          view: v.boardView,
+        };
+      })()`) as () => Promise<Zoomed | null>,
+    );
+  let before = await zoomed(5);
+  if (before === null) r.errors.push("zoom: no board view was found");
+  else if (before.view.board.w * before.view.board.h <= board.w * board.h * 4)
+    r.errors.push("zoom: the board did not grow");
+  for (const key of [
+    "ArrowRight",
+    "ArrowDown",
+    "ArrowRight",
+    "ArrowDown",
+    "ArrowLeft",
+  ]) {
+    await page.keyboard.press(key);
+    await page.waitForTimeout(500);
+    const now = await zoomed(1);
+    if (now === null || before === null || now.taken === before.taken) continue;
+    before = now;
+    r.followed++;
+    const { box, view } = now;
+    if (box === null) {
+      r.errors.push(`zoom: nowhere to show after ${key}`);
+      continue;
+    }
+    // Two frames of the miniature differ only where the cursor is hidden: a
+    // pixel left over from the last one makes this most of the board, which
+    // only a real canvas shows.
+    if (box.w * box.h > (view.board.w * view.board.h) / 4)
+      r.errors.push(`zoom: after ${key} the keys act on over a quarter of the board`);
+    const x = box.x + box.w / 2 - view.origin.x;
+    const y = box.y + box.h / 2 - view.origin.y;
+    if (x < 0 || y < 0 || x > view.canvas.w || y > view.canvas.h)
+      r.errors.push(`zoom: after ${key} where the keys act is out of sight`);
+  }
+  await shot("zoomed");
+  await zoomed(0);
+  for (let k = 0; k < 20 && !(await undo.isDisabled()); k++) {
+    await undo.click();
+    await page.waitForTimeout(100);
+  }
+  await page.keyboard.press("Escape");
+
+  // 4. The hint walk.
   const hint = page
     .getByRole("button", { name: /^(Hint|Explain the hint|Apply the hint|Thinking…)$/ })
     .first();
@@ -314,7 +393,7 @@ async function walk(page: Page, o: WalkOptions): Promise<WalkReport> {
   await page.waitForTimeout(500);
   await shot("solved");
 
-  // 4. The dark scheme, as the system asks for it: a reload would deal the
+  // 5. The dark scheme, as the system asks for it: a reload would deal the
   // board again, its moves not yet saved.
   await page.emulateMedia({ colorScheme: "dark" });
   await page.waitForTimeout(500);
@@ -387,6 +466,7 @@ async function main(): Promise<void> {
   const lines = [
     `${game}${type === null ? "" : ` (${type})`}: ${r.dealt ? "dealt" : "NOT DEALT"}`,
     ...r.input.map((l) => `  input: ${l}`),
+    `  zoomed: ${r.followed} of 5 arrow keys taken, each looked at`,
     `  hint: ${r.steps} steps applied, ${r.solved ? "solved" : "NOT SOLVED"}${r.stalled === null ? "" : `; stalled at: ${r.stalled}`}`,
     ...r.sentences.slice(0, 5).map((s) => `    "${s}"`),
     ...(r.sentences.length > 5 ? [`    … ${r.sentences.length - 5} more`] : []),
