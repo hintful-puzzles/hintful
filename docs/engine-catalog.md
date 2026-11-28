@@ -215,7 +215,7 @@ which repoints whatever names it.
 
 - **The directories are layered.** `src/engine/testing/engine-directories.ts`
   lists them bottom to top, and a module imports at run time only from its
-  own directory or one below it (`src/module-layering.test.ts`); a type-only
+  own directory or one below it (`scripts/checks/module-layering.ts`); a type-only
   import goes anywhere. When the helper's purpose fits a directory its
   runtime imports would reach above, the imports decide, as they put
   `retry-limit.ts` in `contract/` because `board/grid/` reads it.

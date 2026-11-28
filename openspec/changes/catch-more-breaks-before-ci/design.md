@@ -96,9 +96,35 @@ parsing its 1,052 modules (16 MB) takes 1.9 to 2.0 s of CPU, and its walk for
 `import()` 0.3 s. `preProcessFile` would save about 1.2 s. The rest was not
 split up; loading the text through Vitest is the likely part.
 
-**Recommended: make its rules a Node check in the gate's fast prefix**,
-leaving the ceiling and its order alone. That pushes nothing out, would catch
-the 5 breaks and needs no exemption by name. It parses for about 2 s of CPU,
-plus reading the files and starting; the script is not written, so its whole
-cost is not measured. To settle first: whether a documentation commit runs
-it, and that every planted violation in the test moves with it.
+**Chosen: make its rules a Node check in the gate's fast prefix**, leaving the
+ceiling and its order alone. That pushes nothing out and needs no exemption by
+name. The owner approved it on 2026-11-28, if nothing worse than a delay under
+10 s was foreseen.
+
+## The layering check as a step
+
+- **It reads the disk.** `src/generated/` is not committed, and the test's
+  glob read it. A list of tracked files would have dropped 177 modules.
+- **It runs after the documentation-only exit**, beside the selector's own
+  checks, so such a commit needs no second rule to skip it. CI's checks part,
+  `npm run fast-checks` and a push of code all reach it there. The deploy job
+  stops before it, and never ran the test either.
+- **Each rule carries the trees it refuses and passes**, and every run tries
+  them all by the code that reads the real tree. The test never ran its cycle
+  search on a cycle.
+- **What is lost:** the rules no longer run under `npx vitest run`, only in
+  the gate, in `npm run fast-checks` or by their own command.
+
+Checked 2026-11-28, before the test was deleted:
+
+- **It reads what the test read**: 1,540 files and 10,273 imports, with equal
+  hashes over every file, specifier and kind.
+- **10 violations planted in the real tree**, at least one a rule and one in
+  an uncommitted generated module: the test and the check refused all 10.
+- **The 6 commits whose CI run failed on `module-layering`** (5 breaks): the
+  check, run on each one's own source, names a cycle in all 6.
+- **Blinded twice**, it failed on its own planted trees: with `../` left
+  unresolved, and with the cycle search reporting nothing.
+- **Its cost: 3.6 to 4.7 s of CPU and 2.0 to 3.1 s of waiting**, over three
+  runs. The 2 s estimated above parsed 1,052 modules; two of the rules read
+  the test files as well.

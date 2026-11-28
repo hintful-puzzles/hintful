@@ -12,8 +12,8 @@
  *      `scripts/checks/reach.ts` computes both, and runs a file that fails the
  *      first *whole*, in a vitest run of its own with no scope; and
  *   2. a case titled `<id>: …` depends on no game but `<id>`. A game cannot
- *      import another game (`src/module-layering.test.ts`), so a case reaches a
- *      second game only by reading it on purpose, and none does today.
+ *      import another game (`scripts/checks/module-layering.ts`), so a case
+ *      reaches a second game only by reading it on purpose, and none does today.
  *
  * Both halves fail open. A path the walk cannot model yields no scope, and a
  * guard that titles its cases some other way is simply not narrowed.

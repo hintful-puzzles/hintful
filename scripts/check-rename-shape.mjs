@@ -222,8 +222,8 @@ if (folds.length) {
 
 // THE GUARD ON THE INSTRUMENT. Both checks report *offenders*, so a diff parser
 // that parsed nothing reports a clean bill of health — the same shape as
-// `module-layering.test.ts`'s blinded resolver, which passed six of seven tests
-// having inspected zero imports. Say what was looked at.
+// a blinded import resolver (`checks/module-layering.ts`), under which the rules
+// passed having inspected zero imports. Say what was looked at.
 console.log(`${inspected} changed lines across ${files.size} files inspected.`);
 if (folds.length) console.log(`${folded} of those files folded back and compared.`);
 

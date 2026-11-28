@@ -2,7 +2,7 @@
  * **The engine's directories, bottom to top**, and what each is.
  *
  * A module imports at run time only from its own directory or one earlier in
- * this list (`src/module-layering.test.ts`). A type-only import goes
+ * this list (`scripts/checks/module-layering.ts`). A type-only import goes
  * anywhere: the contract names every concern's types, and an erased import
  * forms no runtime edge. Every directory directly under `src/engine/` is
  * listed, and nothing else is, so a new directory states its place here.

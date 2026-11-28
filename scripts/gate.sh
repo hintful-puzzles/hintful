@@ -702,8 +702,14 @@ fi
 # `select-tests.ts --verify` sits here for the neighboring reason: the plan is
 # only as good as the walk under it, and a walk that went blind to a coupling
 # would report a narrow plan that looks like health. ~1s.
+#
+# `module-layering.ts` refuses an import that breaks the layers and a cycle of
+# runtime imports. It is a step because as a test it was too dear for a
+# commit's ceiling, and here because a documentation-only run, which has
+# stopped by now, changes no import. ~3s.
 step node scripts/checks/source-scans.ts --verify
 step node scripts/checks/select-tests.ts --verify
+step node scripts/checks/module-layering.ts
 # The prefix ends here, and a refusal anywhere in it stops the run. The
 # keep-going run goes on to the scan pass, which is its last step.
 [ "${GATE_KEEP_GOING:-}" = "1" ] || prefix_verdict

@@ -843,7 +843,8 @@ it, with the sections it cites. What the author knows beforehand:
   of that concern (`git grep -l HINT_GAMES -- src scripts`;
   [`difficulty-contract.test.ts`](../src/guards/difficulty-contract.test.ts)).
 - **No game imports another game, and the engine imports none**
-  ([`module-layering.test.ts`](../src/module-layering.test.ts)).
+  ([`module-layering.ts`](../scripts/checks/module-layering.ts), one of the
+  gate's fast checks).
 - **The mistake overlay's test paints it and asserts what it drew**; its
   warm repaint is `warm-repaint.test.ts`'s ([`rendering.md`](./rendering.md)
   § "Prove the overlay repaints").

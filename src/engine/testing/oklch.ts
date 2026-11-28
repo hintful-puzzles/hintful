@@ -13,7 +13,7 @@
  * dark-mode adaptation. They are both four-line wrappers of colorjs.io, and
  * keeping them separate means a threshold retuned for a UI reason cannot
  * silently change what the engine's color tests assert. (The other half of the
- * reason: the engine imports nothing above it — `module-layering.test.ts`.)
+ * reason: the engine imports nothing above it — `module-layering.ts`.)
  *
  * **Test-only.** Nothing under `engine/` or `games/` may import this in
  * production code; that is what `testing/` means here.

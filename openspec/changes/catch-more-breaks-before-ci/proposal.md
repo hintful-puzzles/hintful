@@ -23,9 +23,12 @@ a0964cc32 made 13. (The run counts were checked twice, the grouping once.)
 - **A commit that changes code in `src/engine/contract/game.ts` always runs
   the tests that import the list of `Game`'s optional members.** Measured
   beside the next one, and approved by the owner on 2026-11-28.
-- **Source scans, left out by the ceiling, are not exempted from it.** Taking
-  them first within it is replayed on past commits instead, and the owner is
-  shown the result before the hook changes (approved the same day).
+- **The module layering and import-cycle rules are a step of the gate's fast
+  checks**, and no longer a test. Every commit but a documentation-only one
+  runs them, for about 4 s of CPU. The owner approved this the same day, given
+  a replay of past commits with the source scans taken first (`design.md`).
+- **The order and the ceiling of a hook's tests do not change.** Taking the
+  scans first would leave out the guard that fails most often in the hook.
 
 The three stages stay. A higher ceiling, a wider exemption, the whole plan at
 the push, and moving checks to CI were rejected: each costs more waiting than
@@ -41,11 +44,14 @@ None.
 
 - `build-pipeline`: what a failed source scan stops, in a shard of CI's suite,
   and which files run in a hook whatever they cost.
+- `repo-layout`: the layering check is a step of the fast checks, reads the
+  compiled descriptions, and tries every rule on planted trees.
 
 ## Impact
 
 - `scripts/gate.sh`, `scripts/checks/select-tests.ts` (its `--verify` checks
-  the rule), `scripts/checks/test-cost.ts`, and `docs/testing.md` § "What runs
-  when".
-- Nothing a player sees. A green run does the same work as before, and a shard
+  the rule), `scripts/checks/test-cost.ts`, `scripts/checks/module-layering.ts`
+  in place of its test, and `docs/testing.md` § "What runs when".
+- Nothing a player sees. A commit that changes code spends about 4 s more CPU
+  (2 to 3 s of waiting), and one that adds to `Game` up to 7 s more. A shard
   with a failed scan runs for longer before it fails.

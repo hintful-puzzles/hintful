@@ -143,7 +143,7 @@ function capture(me: SlideMidend): readonly DrawOp[] {
 
 /**
  * How light a palette entry is, as the ordinary sRGB-weighted sum. Deliberately
- * not OKLCH: `utils/color.ts` is in the app layer, and `module-layering.test.ts`
+ * not OKLCH: `utils/color.ts` is in the app layer, and `module-layering.ts`
  * holds games (tests included) to importing nothing outside the engine and their
  * own directory. The assertions below need an *ordering* and a floor on the gaps,
  * which this ranks the same way a perceptual measure would.

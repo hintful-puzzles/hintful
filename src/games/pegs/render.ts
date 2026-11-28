@@ -9,7 +9,7 @@
  * `fromCoordWithTileSize` — one function, both callers
  * (`docs/mechanics.md`). The grid vocabulary comes the other way, from
  * `state.ts`: this module imports no value from `index.ts`, so the two cannot
- * form a runtime cycle (`module-layering.test.ts`).
+ * form a runtime cycle (`module-layering.ts`).
  */
 
 import {
