@@ -5,10 +5,13 @@ and the flip 2.4g on § "Decisions" 15 (the board kind its notes need);
 Magnets' engine pieces are in (2.4a to 2.4d, 2.4f), and Subsets is born
 (2.5e, design.md § "Decisions" 26, and 2.5f), and so is Map (2.6g,
 § "Decisions" 36), and a dark board's hint says maroon and brown (2.6h,
-§ "Decisions" 37), and a fill board is never cells alone (2.6i). Next is
-3.1, whose figures can be taken for every game but Crossing and Magnets.
-What 2.2f needs besides the
-owner's answer is § "Decisions" 7's last paragraph.
+§ "Decisions" 37), and a fill board is never cells alone (2.6i). The
+figures of the four flipped are in (3.1a); Crossing's and Magnets' are
+taken at their flips (3.1b), whose added lines the family's bar now
+bounds (design.md § "The figures (3.1)", 1). Next is 3.1c, then 3.2 for
+the four flipped; the rest waits on the owner. What 2.2f needs besides
+the owner's answer is
+§ "Decisions" 7's last paragraph.
 
 ## 1. Design
 
@@ -176,5 +179,14 @@ order.
 - [ ] 3.1 The figures of `docs/descriptions.md` § "Judging a family moved
       onto its description", per game, against this change's baseline,
       recorded in design.md.
+  - [x] 3.1a Undead, Rome, Subsets and Map (design.md § "The figures
+        (3.1)"): Undead's used-up monster struck in one step at Easy again,
+        and the reference check's patterns compiled once.
+  - [ ] 3.1b Crossing and Magnets, at their flips: together they may add
+        at most 647 engine lines net for the family's lines to meet the
+        bar of two.
+  - [ ] 3.1c The rises 3.1a measured and did not explain, read by profile
+        and tries (criterion 4): the deals of Rome (+26%), Subsets (+58%)
+        and Map (+95%), and the walks of Subsets (+157%) and Map (+80%).
 - [ ] 3.2 Update the guides for what the family added.
 - [ ] 3.3 Commit, push, archive; mark the route's task 1.2 done.

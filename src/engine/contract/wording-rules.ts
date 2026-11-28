@@ -59,17 +59,24 @@ export function unboundDefect(s: string): string | null {
     : `"${m[0]}" in "${s}" must be a reference to a mark (hint-words.ts's mark.*)`;
 }
 
+// Compiled once, not a call: every reference of every candidate step a walk
+// weighs is checked against them, so compiling them is a cost of each hint.
+const ROLE_PATTERNS = (Object.keys(ROLE_WORDS) as MarkRole[]).map(
+  (r) => [r, ROLE_WORDS[r], new RegExp(`\\b${ROLE_WORDS[r]}\\b`, "i")] as const,
+);
+const RETIRED_PATTERNS = RETIRED_ADJECTIVES.map(
+  (adj) => [adj, new RegExp(`\\b${adj}\\b`, "i")] as const,
+);
+
 /** Why `s`, the words of a reference in `role`, may not name it, or `null`:
  * another role's word, or a retired one. */
 export function adjectiveDefect(role: MarkRole, s: string): string | null {
-  for (const other of Object.keys(ROLE_WORDS) as MarkRole[]) {
-    if (other === role) continue;
-    if (new RegExp(`\\b${ROLE_WORDS[other]}\\b`, "i").test(s))
-      return `a ${role} reference says "${ROLE_WORDS[other]}" in "${s}"`;
+  for (const [other, word, pattern] of ROLE_PATTERNS) {
+    if (other !== role && pattern.test(s))
+      return `a ${role} reference says "${word}" in "${s}"`;
   }
-  for (const adj of RETIRED_ADJECTIVES)
-    if (new RegExp(`\\b${adj}\\b`, "i").test(s))
-      return `"${adj}" is no mark's word, in "${s}"`;
+  for (const [adj, pattern] of RETIRED_PATTERNS)
+    if (pattern.test(s)) return `"${adj}" is no mark's word, in "${s}"`;
   return null;
 }
 

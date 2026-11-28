@@ -949,7 +949,9 @@ Filled in by each flip.
 - **The hint is the candidate walk's**: its words are the collection's
   ("Every other monster has been ruled out in this square, so it can only
   be a ghost"), a sightline is striped and its clues outlined, and struck
-  monsters "must go".
+  monsters "must go". A monster all placed is struck from every square in
+  one step at Easy, as before ("No ghosts are left to place"), from 3.1
+  (§ "The figures (3.1)").
 - **No auto-pencil preference is offered**, as before, now because a
   placement rules nothing out on a board with no unit.
 - **New Game deals 4×4 Normal.**
@@ -1039,6 +1041,157 @@ Filled in by each flip.
 - **Check & save and the last-move check name the walk's own steps**
   ("follows from every other color beside it"), where after the flip they
   read "from the board, a few steps on" (2.6h).
+
+## The figures (3.1)
+
+Taken 2026-11-28 against `fd9ed95f9`, the change's baseline (the lines at
+`a8887b95c`, the costs in the commit that ticks 3.1a), for the four games flipped: Crossing and Magnets wait on the
+owner (§ "Decisions" 7 and 15), and their figures are taken at their
+flips. The baseline's lockfile is this tree's, so `--base` took it.
+
+**1. Lines.** Each flip's hand-written TypeScript under `src/games/<g>/`
+at the commit before it, tests excluded, against what `src/engine/` and
+`src/describe/` gained net over the commits of that game's task (its
+capabilities, its flip and the fixes after it), tests, `engine/testing/`,
+JSON, YAML and snapshots excluded. Description and cases at this commit.
+
+| Game | Removed | Engine net | Description | Cases |
+| --- | --- | --- | --- | --- |
+| Undead | 3,353 | +1,882 | 317 | 156 |
+| Rome | 2,871 | +865 | 299 | 245 |
+| Subsets | 2,840 | +1,892 | 285 | 137 |
+| Map | 3,468 | +2,246 | 285 | 102 |
+| All four | 12,532 | +6,885 | 1,186 | 640 |
+
+1.82 lines go for each one the engine gains, under the family's bar of
+two. No flip adds more than it removes. Where the lines went: Map's board of
+parts is the largest piece, a renderer, aim, band and carry of its own
+(`parts-render.ts`, `render/parts-bands.ts`, `render/parts-geometry.ts`,
+`parts-aim.ts`, `carry.ts`, `render/carried.ts`: some 1,500 lines,
+§ "Decisions" 30), whose next users are the regions group's Dominosa and
+Filling (§ "Decisions" 28); Subsets' slots and band (`features.ts`,
+`band.ts`, `buttons.ts`) are the next.
+
+Crossing's capabilities (2.2a to 2.2e) have added +1,716 and Magnets'
+(2.4a to 2.4d, 2.4f) +691, with 3,923 and 3,423 hand-written lines left
+to remove. The family is at 19,878 removed against +9,292 if their two
+flips added nothing more: 2.14. So **the family meets the bar only if
+Crossing's and Magnets' flips together add at most 647 lines net** (half
+of 19,878, less 9,292). 3.3 judges it there, before the archive.
+
+**2. Capabilities** are listed with their concepts in each flip's task and
+its decisions (§ "Decisions" 4 to 36).
+
+**3. What earlier flips built is used.** Read off each flip's gap list
+against the tree it started from:
+
+- **Undead**, first, met the sightlines, done marks, the walk with no
+  region, givens only an ID carries and the glyph stream, and built the
+  widest set: a clue at the board, pictures with notes, the clockwise
+  sides, a tier graded by passes.
+- **Rome** met Undead's picture notes and `play.given`, and the dealt
+  partition and the walls segment from before; it built the arrows'
+  pointing, the highlights, the fallback build and the merge.
+- **Subsets** met a given value, the gaps clue drawn as horseshoes, the
+  walk with no region and the tier letters; it built the features, the
+  band and its spotlight, every value once, and Unequal's record ID.
+- **Map** met the most: the four-color ladder, given colors, notes with
+  no region, the search tier, Rome's walls and its select-or-drag gesture,
+  the palette's pastels, the tier refusals; it built the space of parts
+  and everything drawn and pressed on it.
+
+The share rose from Undead to Map, as the order meant it to. Subsets, which
+came in from the regions group (§ "Decisions" 1), met least of the last
+three.
+
+**4 and 5. Cost and steps**, `npm run compare-cost` (five rounds, four
+boards a menu board of at most 100 squares, Map's on its least, 300;
+baseline / working tree):
+
+| Game | Walk instructions | Deal instructions | Steps |
+| --- | --- | --- | --- |
+| Undead | 2.80 / 8.69 G, +210.4% | 9.36 / 7.96 G, −14.9% | 1274 / 1395 |
+| Rome | 6.13 / 6.34 G, +3.4% | 7.09 / 8.92 G, +25.8% | 2272 / 2238 |
+| Subsets | 0.85 / 2.17 G, +156.7% | 0.64 / 1.00 G, +57.8% | 386 / 242 |
+| Map | 0.61 / 1.11 G, +80.1% | 3.97 / 7.75 G, +95.3% | 285 / 322 |
+
+Taken with 3.1a's two fixes in. At `a8887b95c`, before them, the walks
+were 9.79, 7.12, 2.40 and 1.14 G, and Undead's deal 6.12 G and its steps
+1,392. Each figure is within ±1%. Both trees leave the same boards unsolved by the
+hint (Undead 12, each an Unreasonable board left to the search, and Map 4,
+each a 15x20 Unreasonable).
+
+The deals in ms (`--times 12`, each seed's least of three runs, bundled):
+**no median passes 100 ms on any menu board in either tree.** The largest
+born medians are Undead 6x8 Unreasonable 32 (the baseline's 64), Rome 8x10
+Tricky 22, Subsets 4x4 Normal 3, Map 15x20 Tricky 32 and Unreasonable 30,
+and no board is unsettled. Single seeds past 100 ms, of twelve (baseline /
+born): Undead's 6x8 Unreasonable 1 / 1 and Normal 0 / 2 (the slowest 132
+ms), Map's 15x20 Tricky 0 / 1 (116 ms).
+
+Three deals retire more instructions, Rome's, Subsets' and Map's. No
+median is more than 20 ms over the baseline's, but their causes are still
+to be read, as are Subsets' and Map's walks' (3.1c).
+
+The walks cost more in every game. Undead's, the one profiled
+(`--cpu-prof` on a bundle, 36 boards, 1,451 steps), spends two-thirds of
+its time listing the firings to choose from: every turn lists each rung's
+and builds a candidate's words before it chooses, where the hand-written
+hint took the first. The sightline technique is 27% of the profile.
+`checkAdjective` was 15%: it compiled its regular expressions afresh for
+every reference in a step's words, most of them twice. They are compiled
+once now (`wording-rules.ts`), for every game's hint, and the same profile
+fell from 965 to 631 ms, start-up included, with every step unchanged.
+That is some 0.4 ms a step over all 36 boards. Subsets' and Map's rises
+were not profiled.
+
+**The steps by rung**: the table's counts are `compare-cost`'s. Undead's
+and Map's walks were also read step by step on chosen boards, each dealt
+at the baseline and walked in both trees from the same ID, by a tracer
+bundled as `compare-cost` bundles its worker:
+
+- **Subsets**, 386 / 242, and **Rome**, 2272 / 2238, take fewer.
+  Subsets' hand-written walk set a decided square's letters a slot a step
+  (177 `collapse` legs), where a born square's notes are its sets and its
+  letters a view of them, so one step decides it (§ "Decisions" 18).
+- **Map**, 285 / 322: the born walk's note and clean steps are steps of
+  their own (§ "Decisions" 36). Read on the board that rose most (15x20
+  Tricky, 33 / 44), the `dup` steps strike a placed color from its
+  neighbors' dots, where the hand-written `lone` read past them in the
+  step that placed ("its other dots match its neighbors' colors, so it can
+  only be violet"). A clean and then a single is how every candidate walk
+  says it, and leaves the player's dots true.
+- **Undead**, 1274 / 1395, and 1392 before the first of its two causes
+  was fixed, which is for what a step says and not for their number:
+  - **The hand-written hint walked its ladder in the description's order
+    whatever the tier**, a placement by a monster's count first. So its
+    `total` ("No ghosts are left to place") struck a used-up monster from
+    every square in one step on an Easy board, where the born walk, Easy
+    first, struck it sightline by sightline through `sightline`'s room
+    clause, a square a step. That was a step doing less, and the
+    description now splits `total` in two: `usedUp` at Easy, before the
+    sightlines, and `justRoom` at Normal. Both checked sound, and
+    `usedUp` has a plant of its own: the kind's loosens a count its group
+    no longer holds. On a 4x4 Easy board with no ghosts, the step that
+    struck every ghost is the second again. The deal at `--quick --times
+    12` against `a8887b95c`: the same steps, deal instructions +13.1%,
+    every median within 3 ms, and two 6x8 Normal seeds of twelve past
+    100 ms (the slowest 148) where none was, its median 10 in both. The
+    split saves few steps, 1,454 to 1,451 on the tracer's 36 boards
+    (other seeds than the table's), where the hand-written walk takes
+    1,316; what it buys is the one step in place of many on such a board.
+  - **The rest is the frontier** (`docs/hints-candidates.md` § "Continue
+    from the last step"): every candidate walk prefers a firing that reads
+    a square its latest steps wrote, which the hand-written Undead, taking
+    its ladder's first firing each time, never did. So it follows on along
+    nearby sightlines where a firing elsewhere would settle more. Measured
+    by switching the preference off in a copy of the bundle: 1,343 steps on
+    the same boards, so it is 108 of the 135 extra, and `sightline` is 677
+    against the hand-written 675. The other 27 are those two and `usedUp`
+    taking 44 steps against `total`'s 19; placements are 586 in both.
+    The tier order is not a cause: `justRoom` at Easy, before the
+    sightlines, left 1,449. Steps that follow on are what the rule buys,
+    and it holds for every candidate walk, so it stays.
 
 ## Risks / Trade-offs
 

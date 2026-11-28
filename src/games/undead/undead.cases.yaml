@@ -19,15 +19,15 @@ hint:
     regionsFull: >-
       spoken under the reading that pencils in only as needed: where every monster is penciled in first, a square every other monster is ruled out of is a single
   pins:
-    # Held on 48 of 1831 positions walked.
+    # Held on 48 of 1819 positions walked.
     populate: "4x4de:1,2,5,aLRbLRaLaRaLaRa,4,0,0,3,2,4,1,0,3,1,3,0,0,0,2,2"
-    # Held on 1796 of 1831 positions walked.
+    # Held on 1819 of 1819 positions walked.
     single:
       id: "4x4de:1,2,5,aLRbLRaLaRaLaRa,4,0,0,3,2,4,1,0,3,1,3,0,0,0,2,2"
       moves:
         - {type: pencilAll}
         - {type: pencilStrike, marks: [{x: 3, y: 3, n: 2}, {x: 3, y: 3, n: 3}]}
-    # Held on 124 of 1831 positions walked.
+    # Held on 184 of 1819 positions walked.
     usedUp:
       id: "4x4dn:2,3,3,LaRLbLLcRbLL,0,3,0,0,0,3,0,0,3,0,3,3,2,2,2,2"
       moves:
@@ -38,30 +38,27 @@ hint:
         - {type: set, x: 1, y: 3, n: 2, pencil: false, autoElim: false}
         - {type: pencilStrike, marks: [{x: 0, y: 3, n: 1}, {x: 0, y: 3, n: 3}]}
         - {type: set, x: 0, y: 3, n: 2, pencil: false, autoElim: false}
-    # Held on 329 of 1831 positions walked.
+    # Held on 397 of 1819 positions walked.
     justRoom:
-      id: "4x4dn:3,5,4,bLReRcRb,2,3,0,0,1,4,2,2,3,3,2,2,2,0,4,4"
+      id: "4x4dn:3,3,4,bLbLRRReRa,2,2,1,2,0,2,3,1,1,1,2,3,3,0,2,3"
       moves:
         - {type: pencilAll}
+        - {type: pencilStrike, marks: [{x: 3, y: 0, n: 2}, {x: 3, y: 0, n: 3}]}
+        - {type: set, x: 3, y: 0, n: 1, pencil: false, autoElim: false}
         - {type: pencilStrike, marks: [{x: 3, y: 3, n: 1}, {x: 3, y: 3, n: 2}]}
         - {type: set, x: 3, y: 3, n: 3, pencil: false, autoElim: false}
-        - {type: pencilStrike, marks: [{x: 2, y: 3, n: 1}, {x: 2, y: 3, n: 2}]}
-        - {type: set, x: 2, y: 3, n: 3, pencil: false, autoElim: false}
-        - {type: pencilStrike, marks: [{x: 1, y: 0, n: 1}, {x: 1, y: 0, n: 3}]}
-        - {type: set, x: 1, y: 0, n: 2, pencil: false, autoElim: false}
-        - {type: pencilStrike, marks: [{x: 1, y: 1, n: 1}, {x: 1, y: 1, n: 3}]}
-        - {type: set, x: 1, y: 1, n: 2, pencil: false, autoElim: false}
-        - {type: pencilStrike, marks: [{x: 0, y: 2, n: 2}, {x: 0, y: 2, n: 3}]}
-        - {type: set, x: 0, y: 2, n: 1, pencil: false, autoElim: false}
-        - {type: pencilStrike, marks: [{x: 3, y: 1, n: 1}, {x: 3, y: 1, n: 3}]}
-        - {type: set, x: 3, y: 1, n: 2, pencil: false, autoElim: false}
-        - {type: pencilStrike, marks: [{x: 3, y: 2, n: 1}, {x: 3, y: 2, n: 3}]}
-        - {type: set, x: 3, y: 2, n: 2, pencil: false, autoElim: false}
-        - {type: pencilStrike, marks: [{x: 2, y: 2, n: 2}]}
-        - {type: pencilStrike, marks: [{x: 0, y: 3, n: 1}]}
-        - {type: pencilStrike, marks: [{x: 2, y: 1, n: 1}]}
-        - {type: pencilStrike, marks: [{x: 0, y: 1, n: 1}]}
-    # Held on 1757 of 1831 positions walked.
+        - {type: pencilStrike, marks: [{x: 0, y: 0, n: 1}, {x: 0, y: 0, n: 3}]}
+        - {type: set, x: 0, y: 0, n: 2, pencil: false, autoElim: false}
+        - {type: pencilStrike, marks: [{x: 0, y: 1, n: 1}, {x: 0, y: 1, n: 3}]}
+        - {type: set, x: 0, y: 1, n: 2, pencil: false, autoElim: false}
+        - {type: pencilStrike, marks: [{x: 1, y: 0, n: 1}, {x: 1, y: 0, n: 2}]}
+        - {type: set, x: 1, y: 0, n: 3, pencil: false, autoElim: false}
+        - {type: pencilStrike, marks: [{x: 3, y: 2, n: 2}, {x: 3, y: 2, n: 3}]}
+        - {type: set, x: 3, y: 2, n: 1, pencil: false, autoElim: false}
+        - {type: pencilStrike, marks: [{x: 1, y: 3, n: 1}]}
+        - {type: pencilStrike, marks: [{x: 1, y: 2, n: 1}]}
+        - {type: pencilStrike, marks: [{x: 2, y: 2, n: 1}]}
+    # Held on 1708 of 1819 positions walked.
     sightline:
       id: "4x4de:1,2,5,aLRbLRaLaRaLaRa,4,0,0,3,2,4,1,0,3,1,3,0,0,0,2,2"
       moves:

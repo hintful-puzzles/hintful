@@ -1,3 +1,6 @@
 ok  undead     single                         current: recorded src/games/undead/undead.description.yaml#single 643766c73f411223
-ok  undead     total                          current: recorded src/games/undead/undead.description.yaml#total b18ef8b08f282856
+ok  undead     usedUp                         3  sound    (want sound   )     3 queries    3.3s
+ok  undead     usedUp (planted)               3  unsound  (want unsound )     1 queries    0.2s   at 1
+ok  src/games/undead/undead.description.yaml#usedUp: recorded sound, proved whole on all 1 boards
+ok  undead     justRoom                       current: recorded src/games/undead/undead.description.yaml#justRoom 1a570913ba053751
 ok  undead     sightline                      current: recorded src/games/undead/undead.description.yaml#sightline 42852ee205e5a846 held

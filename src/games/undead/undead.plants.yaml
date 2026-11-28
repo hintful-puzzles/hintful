@@ -4,6 +4,12 @@
 # unsound.
 
 techniques:
+  # A monster with one still to place read as used up. The kind's own plant
+  # loosens the count the same way, but this technique's group already holds
+  # only monsters used up, so it would never see one left.
+  usedUp:
+    for: "d in range(1, 3) where counted(d) and room(d) <= 1"
+    conclude: "forall c in cells where d in cand(c) and cand(c) != {d}: strike(c, d)"
   # A ghost read as showing before the first mirror, as a vampire does.
   sightline:
     conclude: >-

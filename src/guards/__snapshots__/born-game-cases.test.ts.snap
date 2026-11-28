@@ -346,7 +346,7 @@ exports[`undead: pinned hint positions > says, at each pin 1`] = `
   "populate": "Start by penciling every candidate monster into each empty square.",
   "sightline": "This sightline's 0 and 1 leave no room for a vampire or zombie in this square, so the struck vampire and zombie must go.",
   "single": "Every other monster has been ruled out in this square, so it can only be a ghost.",
-  "usedUp": "No vampires are left to place, so the struck vampire must go.",
+  "usedUp": "No vampires are left to place, so the struck vampires must go.",
 }
 `;
 

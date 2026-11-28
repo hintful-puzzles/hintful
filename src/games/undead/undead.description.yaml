@@ -226,15 +226,15 @@ techniques:
     with:
       square: "true"
       move: "(known(c) or place(c, first(U)))"
-  # Monster by monster: where the squares down to it alone are all the board
-  # holds, no other square holds it; where just as many squares can hold it
-  # as the board holds, each does.
+  # A monster whose squares down to it alone are all the board holds: no
+  # other square holds it. Easy, and before the sightlines, which each strike
+  # it from their own squares alone, where this strikes it from every square
+  # in one step.
   - kind: count.value
-    as: total
-    tier: Normal
-    rung: [usedUp, justRoom]
+    as: usedUp
+    tier: Easy
     with:
-      group: d in range(1, 3) where counted(d)
+      group: d in range(1, 3) where counted(d) and room(d) = 0
       set: cells
       value: d
       need: room(d)
@@ -242,21 +242,24 @@ techniques:
     says:
       terms: { d: d }
       marks: {}
-      arms:
-        # Every one of the monster is placed or down to its square.
-        usedUp:
-          when: "room(d) = 0"
-          terms: {}
-          marks: {}
-          look: "No {d}s are left to place"
-        # Just as many squares can still hold it as are left to place.
-        justRoom:
-          when: "room(d) > 0"
-          terms: {}
-          marks: {}
-          look: "Exactly as many {nouns} can still hold a {d} as there are {d}s left to place"
-          move: "{ring} can only be a {d}"
-          later: "{ring} can only be a {d} too"
+      look: "No {d}s are left to place"
+  # A monster with just as many squares able to hold it as are left to
+  # place: each holds it.
+  - kind: count.value
+    as: justRoom
+    tier: Normal
+    with:
+      group: d in range(1, 3) where counted(d) and room(d) > 0
+      set: cells
+      value: d
+      need: room(d)
+      open: "d in cand(c) and cand(c) != {d}"
+    says:
+      terms: { d: d }
+      marks: {}
+      look: "Exactly as many {nouns} can still hold a {d} as there are {d}s left to place"
+      move: "{ring} can only be a {d}"
+      later: "{ring} can only be a {d} too"
   # Sightline by sightline, the fewest squares first, each read from the end
   # that comes first going round the grid.
   - kind: fill.support
