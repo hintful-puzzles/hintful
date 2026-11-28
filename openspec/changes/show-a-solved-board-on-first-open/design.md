@@ -48,6 +48,19 @@ game's hint ends at its goal. So one rule serves every kind, and no game
 names a fixed board. A fixed board stays the fallback for a game whose
 callout target is not guaranteed on a played board; none is known yet.
 
+For that method, read from the midend on 2026-11-28:
+
+- `executeHint` is not the way: it plays a step's gesture in slow motion and
+  needs a draw state. `engine/testing/plan-walk.ts`'s `walkHint` has the
+  loop to follow: ask, play each step's `move` with `executeMove`, stop once
+  solved. It is test code, so the midend gets its own.
+- Ask through `askHint`, not `computeHintPlan`, which marks the board helped
+  and throws where the tier promised deduction. A refusal goes to Solve.
+- `load` shows how to arrive at rest: commit under `replaying`, which
+  silences the notifications, then `clearAnimation`, `emitIdChange` and
+  `afterTransition`. A win's flash is armed by `setupAnimation` like any
+  other animation, so `clearAnimation` drops it.
+
 ### A callout is a narrated step with no move (1.2)
 
 The midend gains an active callout, narrated and drawn as a Check's verdict
@@ -165,9 +178,13 @@ and if they do, the fix goes in the handler, for every dialog, instead.
   labeled "a solved example of *Game*". A picked button's sentence is read
   as its name, so no live region repeats it. A mark's place is not spoken,
   as a hint's is not.
-- **The player's timer.** 2.2 finds whether it runs under the first-open
-  card and the view. Time spent on the example is not time spent on the
-  board, so it must not count.
+- **The player's timer.** It runs only once the board has a move
+  (`timerRunning`), so it can tick under the view only over a board already
+  played. Time spent on the example is not time spent on the board, so the
+  view pauses it. `setTimerPaused` holds one flag, which
+  `<puzzle-context>` also sets from the page's visibility, so a tab hidden
+  and shown again would restart the clock under the view: the pause needs
+  both reasons, not one flag two callers write.
 
 None of these is a close call to bring to the owner now. 3.1 looks at them
 in the app.
