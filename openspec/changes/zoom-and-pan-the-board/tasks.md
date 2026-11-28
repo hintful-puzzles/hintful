@@ -1,29 +1,30 @@
 ## Next
 
-1.1 (the refactor it waited for is done, 2026-11-27). Open: none yet.
+2.1a, then 2.3. Checked in Chrome 2026-11-28 by calling the view's methods on
+Pattern: at a phone's size on 30x30, a zoom, a tap on the zoomed board (the
+square under the pointer fills), a pan, the refit and the clip around a
+gesture; on 10x10 in a 900x800 window, two pans that overlap a redraw, a
+window resize (the zoom stays) and a new game (fitted again). Not yet
+checked: any other game, a hint's marks while zoomed, dark mode, a real
+gesture.
 
 ## 1. Design
 
-- [ ] 1.1 Prior art, by a subagent: zoom and pan on a canvas puzzle board
-      (puzz.link/pzprjs, other puzzle PWAs, map viewers' gesture
-      conventions), and how they keep one-finger drags for the game. Credit
-      what is taken.
-- [ ] 1.2 Measure the problem in the app: the largest presets of Loopy,
-      Pattern and Galaxies on a phone-sized viewport, the cell size in CSS
-      pixels, and what the browser's pinch-zoom does today.
-- [ ] 1.3 Write `design.md`: where the transform lives (view, not game);
-      redraw at the zoomed size and its cost on the largest boards; the
-      gesture split per input mode; keeping the cursor and the hint target
-      in view; the way back to the fitted board; whether the zoom is kept
-      per game or reset on a new game. A control's behavior is the owner's
-      call: bring options where unsure.
+- [x] 1.1 Prior art (`design.md` § "Prior art").
+- [x] 1.2 Measure the problem in the app (`design.md` § "Context").
+- [x] 1.3 Write `design.md`.
 
 ## 2. The view
 
-- [ ] 2.1 Scale and offset in the board view, with the fitted size as the
-      floor; redraw at the zoomed size.
-- [ ] 2.2 Pointer mapping through the transform, for every game, with no
-      game code.
+- [x] 2.1 Scale and offset in the board view, with the fitted size as the
+      floor; redraw at the zoomed size. 2.3's gestures call `PuzzleView`'s
+      `gestureView`, `settleView` and `fitView`; nothing does yet.
+- [ ] 2.1a Copy image and the icon capture take the whole board at any zoom,
+      with the hint's marks. `Puzzle.getImage` lays `hintMarks`, measured on
+      the visible canvas, over the canvas's image. Before 2.3 lands, which is
+      what first lets a player zoom.
+- [x] 2.2 Pointer mapping through the transform, for every game, with no
+      game code (`getPuzzleLocation`).
 - [ ] 2.3 Gestures: pinch and two-finger pan, wheel/trackpad, keyboard;
       replace `touch-action: pinch-zoom` with what the view handles.
 - [ ] 2.4 Cursor and hint target kept in view; reset to the fitted board.

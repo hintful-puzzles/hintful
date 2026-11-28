@@ -104,7 +104,18 @@ export class Drawing implements GameDrawing<Blitter> {
   // style. There is no `setFontInfo`, because nothing would call it without a
   // font preference to trigger it: add both together or neither.
 
-  public resize(w: number, h: number, dpr: number): void {
+  /** Where the board's (0, 0) is drawn from: the board's point at the
+   * canvas's top left, in whole CSS pixels. */
+  private origin: Point = { x: 0, y: 0 };
+
+  /** Size the canvas, which clears it, to show the `w` by `h` part of the
+   * board at `origin`. A game draws in the whole board's coordinates. */
+  public resize(
+    w: number,
+    h: number,
+    dpr: number,
+    origin: Point = { x: 0, y: 0 },
+  ): void {
     // https://web.dev/articles/canvas-hidipi
     // Most canvas operations will be scaled by the dpr,
     // allowing the puzzle to work in CSS pixels.
@@ -117,6 +128,8 @@ export class Drawing implements GameDrawing<Blitter> {
     this.canvas.width = w * effectiveDpr;
     this.canvas.height = h * effectiveDpr;
     this.context.scale(effectiveDpr, effectiveDpr);
+    this.origin = origin;
+    this.context.translate(-origin.x, -origin.y);
   }
 
   /**
@@ -317,10 +330,12 @@ export class Drawing implements GameDrawing<Blitter> {
   blitterSave(blitter: Blitter, { x, y }: Point): void {
     const { w, h } = blitter;
     if (w < 1 || h < 1) return;
-    // getImageData ignores the transformation matrix, so must apply dpr scaling.
+    // getImageData ignores the transformation matrix, so must apply the origin
+    // and dpr scaling. What it reads past the canvas is transparent, and
+    // putImageData writes none of that back, so a sprite may cross the edge.
     blitter.imageData = this.context.getImageData(
-      x * this.dpr,
-      y * this.dpr,
+      (x - this.origin.x) * this.dpr,
+      (y - this.origin.y) * this.dpr,
       w * this.dpr,
       h * this.dpr,
     );
@@ -332,7 +347,11 @@ export class Drawing implements GameDrawing<Blitter> {
     if (!blitter.imageData) {
       throw new Error("Blitter loaded before saved");
     }
-    this.context.putImageData(blitter.imageData, x * this.dpr, y * this.dpr);
+    this.context.putImageData(
+      blitter.imageData,
+      (x - this.origin.x) * this.dpr,
+      (y - this.origin.y) * this.dpr,
+    );
   }
 
   /**

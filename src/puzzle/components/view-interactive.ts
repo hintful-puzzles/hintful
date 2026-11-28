@@ -13,6 +13,7 @@ import {
 } from "../../utils/events.ts";
 import { clamp } from "../../utils/math.ts";
 import { detectSecondaryButton } from "../../utils/touch.ts";
+import { pressPoint } from "../board-view.ts";
 import { PuzzleView } from "./view.ts";
 
 /**
@@ -119,21 +120,26 @@ export class PuzzleViewInteractive extends PuzzleView {
   }
 
   private getPuzzleLocation(event: MouseEvent): Point {
-    // Get canvas-relative coordinates for a mouse event.
+    // Get board coordinates for a mouse event, at any zoom.
     // (Puzzle runs in standard pixels--devicePixelRatio is not relevant here.)
     if (!this.canvas) {
       throw new Error("getPuzzleLocation called before render (?!)");
     }
+    // The canvas's box as it is shown, so moved and scaled by a gesture that
+    // is not redrawn yet: the player presses what they see.
     const canvasRect = this.canvas.getBoundingClientRect();
+    const at = {
+      x: (event.clientX - canvasRect.left) / this.preview.scale,
+      y: (event.clientY - canvasRect.top) / this.preview.scale,
+    };
     // Floor to whole pixels: games do whole-pixel arithmetic with no slack for
     // a sub-pixel shift, and both terms are fractional in general (pointers
     // report sub-pixel positions; a centered canvas lands on half pixels).
     // Map's drag blob left a trail of unerased pixels without this. Flooring
     // leaves every hit test unchanged, since floor(floor(x)/ts) is floor(x/ts).
-    return {
-      x: Math.floor(event.clientX - canvasRect.left),
-      y: Math.floor(event.clientY - canvasRect.top),
-    };
+    return this.boardView
+      ? pressPoint(this.boardView, at)
+      : { x: Math.floor(at.x), y: Math.floor(at.y) };
   }
 
   /**

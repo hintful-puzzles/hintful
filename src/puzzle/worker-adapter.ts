@@ -315,14 +315,17 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
   detachCanvas(): void {
     this.drawing?.resize(1, 1, 1);
   }
-  resizeDrawing({ w, h }: Size, dpr: number): void {
+  resizeDrawing({ w, h }: Size, dpr: number, origin: Point): void {
     if (!this.drawing) throw new Error("resizeDrawing: no canvas attached");
     // `Drawing.resize` sets `canvas.width`/`height`, which under `{alpha:false}`
     // resets the backing store to opaque black, so every tile the game's
     // `redraw` has cached is gone. `canvasCleared` drops the drawstate, and the
-    // next `redraw` lays the ground and lets the game paint from scratch.
-    this.drawing.resize(w, h, dpr);
+    // `redraw` after it lays the ground and lets the game paint from scratch.
+    // It is in this task, not the app's next message: the canvas presents what
+    // it holds when the worker yields, and a pan would flash black.
+    this.drawing.resize(w, h, dpr, origin);
     this.engine.canvasCleared();
+    this.redraw();
   }
   setDrawingPalette(colors: string[]): void {
     if (!this.drawing) throw new Error("setDrawingPalette: no canvas attached");

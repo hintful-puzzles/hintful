@@ -1,0 +1,182 @@
+/**
+ * The arithmetic of a zoomed board: which part of it the canvas shows.
+ *
+ * Pure, so it is tested without a DOM. `PuzzleView` holds the state, and no
+ * game knows of it: a game draws the whole board and is pressed in the whole
+ * board's coordinates at any zoom.
+ *
+ * Every length is in CSS pixels, and every origin is whole, since games draw
+ * on whole pixels and a blitter takes nothing else.
+ */
+
+import type { Point, Rect, Size } from "../engine/contract/types.ts";
+import { clamp } from "../utils/math.ts";
+
+/** The fitted board. */
+export const MIN_ZOOM = 1;
+
+/** Six times the fitted board: enough for the 9 px squares a phone gives
+ * Pattern's 30x30 to pass a 44 px touch target. */
+export const MAX_ZOOM = 6;
+
+/** The part of a board a canvas shows. */
+export interface BoardView {
+  /** The whole board, at the size it is drawn. */
+  readonly board: Size;
+  /** The canvas: never larger than the board. */
+  readonly canvas: Size;
+  /** The board's point at the canvas's top left. */
+  readonly origin: Point;
+}
+
+export function clampZoom(zoom: number): number {
+  return clamp(MIN_ZOOM, zoom, MAX_ZOOM);
+}
+
+/** The view of `board` in `space` nearest to one from `origin`: whole pixels,
+ * and no bare space past an edge of the board. */
+export function viewAt(board: Size, space: Size, origin: Point): BoardView {
+  const canvas = { w: Math.min(board.w, space.w), h: Math.min(board.h, space.h) };
+  return {
+    board,
+    canvas,
+    origin: {
+      x: clamp(0, Math.round(origin.x), board.w - canvas.w),
+      y: clamp(0, Math.round(origin.y), board.h - canvas.h),
+    },
+  };
+}
+
+/** The board's point under `at`, a point of the canvas. */
+export function toBoard(view: BoardView, at: Point): Point {
+  return { x: view.origin.x + at.x, y: view.origin.y + at.y };
+}
+
+/**
+ * The board's point a press at `at` addresses, in whole pixels.
+ *
+ * A press may land in the padding around the canvas, and reaches the game as
+ * a point off the board. On a side where the board goes on out of sight, that
+ * point would be a place the player cannot see, so there it is held to the
+ * canvas's edge.
+ */
+export function pressPoint(view: BoardView, at: Point): Point {
+  const along = (p: number, origin: number, canvas: number, board: number) => {
+    const low = origin > 0 ? 0 : Number.NEGATIVE_INFINITY;
+    const high = origin + canvas < board ? canvas - 1 : Number.POSITIVE_INFINITY;
+    return origin + clamp(low, Math.floor(p), high);
+  };
+  return {
+    x: along(at.x, view.origin.x, view.canvas.w, view.board.w),
+    y: along(at.y, view.origin.y, view.canvas.h, view.board.h),
+  };
+}
+
+/**
+ * The view after the board is drawn at size `board` in `space`, with what was
+ * under `from` in `view` now under `to`.
+ *
+ * Takes the size the board came back at rather than the zoom asked for: a
+ * tile is a whole number of pixels, so the two differ, and an anchor computed
+ * from the zoom asked for would drift. `from` and `to` are points of the old
+ * canvas and the new one; they differ when a pinch also moves.
+ */
+export function resizedAbout(
+  view: BoardView,
+  board: Size,
+  space: Size,
+  from: Point,
+  to: Point = from,
+): BoardView {
+  const held = toBoard(view, from);
+  return viewAt(board, space, {
+    x: (held.x * board.w) / view.board.w - to.x,
+    y: (held.y * board.h) / view.board.h - to.y,
+  });
+}
+
+/** How the canvas, still drawn as its view, is shown while a gesture runs:
+ * scaled about its top left, then moved. */
+export interface Preview {
+  readonly scale: number;
+  readonly x: number;
+  readonly y: number;
+}
+
+export const AT_REST: Preview = { scale: 1, x: 0, y: 0 };
+
+/**
+ * `preview` of `view` after a gesture scales it by `factor` about `at` and
+ * moves it by `by`, both in pixels of the canvas's place at rest. Held to the
+ * board's edges, as {@link viewAt} holds the view it settles into.
+ */
+export function gestured(
+  view: BoardView,
+  preview: Preview,
+  factor: number,
+  at: Point,
+  by: Point = { x: 0, y: 0 },
+): Preview {
+  const scale = preview.scale * factor;
+  const along = (
+    p: number,
+    a: number,
+    d: number,
+    origin: number,
+    canvas: number,
+    board: number,
+  ) => {
+    const moved = a - factor * (a - p) + d;
+    const slack = canvas - scale * board;
+    // Where the board's own edge lands, not the canvas's.
+    const edge = moved - scale * origin;
+    return scale * origin + (slack >= 0 ? slack / 2 : clamp(slack, edge, 0));
+  };
+  const { origin, canvas, board } = view;
+  return {
+    scale,
+    x: along(preview.x, at.x, by.x, origin.x, canvas.w, board.w),
+    y: along(preview.y, at.y, by.y, origin.y, canvas.h, board.h),
+  };
+}
+
+/**
+ * What is left of `now`, a gesture that went on while the board was redrawn
+ * as `settled` showed it: how to show the canvas just drawn. `shift` is how
+ * far the old canvas's top left is from the new one's.
+ */
+export function remaining(now: Preview, settled: Preview, shift: Point): Preview {
+  const scale = now.scale / settled.scale;
+  return {
+    scale,
+    x: now.x - scale * settled.x + (1 - scale) * shift.x,
+    y: now.y - scale * settled.y + (1 - scale) * shift.y,
+  };
+}
+
+/** Where `preview` shows the canvas's point `at`. */
+export function previewed(preview: Preview, at: Point): Point {
+  return { x: preview.scale * at.x + preview.x, y: preview.scale * at.y + preview.y };
+}
+
+/**
+ * The view after the smallest pan that shows `box`, a part of the board, with
+ * `margin` around it. `view` itself when the box already shows, so that a
+ * cursor moving about the middle of the view never moves the board.
+ *
+ * The margin only says how far to pan once the box is out of view, and gives
+ * way where the canvas has no room for it. A box larger than the canvas shows
+ * from its top left.
+ */
+export function panToShow(view: BoardView, box: Rect, margin: number): BoardView {
+  const along = (start: number, length: number, origin: number, canvas: number) => {
+    if (start >= origin && start + length <= origin + canvas) return origin;
+    if (length >= canvas) return start;
+    const room = Math.min(margin, (canvas - length) / 2);
+    return start < origin ? start - room : start + length + room - canvas;
+  };
+  const { origin, canvas } = view;
+  const x = along(box.x, box.w, origin.x, canvas.w);
+  const y = along(box.y, box.h, origin.y, canvas.h);
+  return x === origin.x && y === origin.y ? view : viewAt(view.board, canvas, { x, y });
+}

@@ -1,0 +1,174 @@
+# Design
+
+## Context
+
+See proposal.md for why. Measured 2026-11-28 in Chrome at 390x844, dpr 3:
+
+- Pattern 30x30 is a 345 px canvas, 9 px from cell to cell (the clues take
+  the rest). Canvas width alone, an upper bound on the cell: Galaxies 15x15
+  374 px (under 25 px), Pattern 20x25 355 px (under 18 px), Loopy 10x10
+  squares 369 px (under 37 px).
+- The page's pinch-zoom works on the Pattern board with the platform set to
+  Android (scale 1 to 5), and does nothing where `isAppleDevice` is true:
+  `handleTouchStart` (`view-interactive.ts`) takes a pinch's second finger,
+  landing within 750 ms, for a double tap and cancels it. The same gesture
+  zooms a plain page, so the instrument sees a pinch. Not tried on an iPhone.
+
+What shapes the approach (read 2026-11-28):
+
+- A game draws the whole board at an integer tile size, which
+  `Midend.size(maxSize)` picks, and repaints only what its draw state says
+  changed. A new tile size or `canvasCleared` gives it a fresh draw state.
+- `Drawing` is the one place a game's coordinates become pixels. Its blitters
+  use `getImageData`/`putImageData`, which ignore the context's transform.
+- `hintReferenceMarks` reads the whole canvas back `3 * (refs + 1) + 1` times
+  per hint step. With three references (13 reads) on a 345 px board at dpr 3,
+  the reads alone hold 56 MB at zoom 1, 223 MB at 2, 501 MB at 3 and 891 MB
+  at 4 (measured in Chrome, in a worker, with nothing else drawn).
+- `cancelPress` puts the board, the history and the `Ui` back as they were
+  before the press, for every game.
+
+## Goals / Non-Goals
+
+**Goals:** a canvas whose cost does not grow with the zoom; no game code; a
+stroke a pinch interrupts leaves no trace.
+
+**Non-Goals:** momentum after a pan; a preference for the gestures; zooming
+below the fitted board; any change to the page's own zoom outside the board.
+
+## Decisions
+
+### The canvas is the visible part; the board is drawn at an offset
+
+The canvas is `min(zoomed board, available space)` in each dimension, so a
+zoomed board may fill space the fitted one leaves empty. `Drawing` takes an
+origin: the context is translated by it, and the blitters add it themselves.
+Any change of origin is followed by `canvasCleared` and a redraw, since the
+part that comes into view was never kept.
+
+*Not a full-size canvas moved by CSS in a clipped box.* Panning it costs no
+redraw, but the canvas grows with the square of the zoom, the hint's reads
+with it (above), and it meets the platforms' canvas limits. Boyle's Android
+port, which overdraws a bitmap, has to clamp its zoom to the texture size.
+
+### The view owns the zoom; the midend is only asked for a size
+
+A pure module, `src/puzzle/board-view.ts`, holds the arithmetic: zoom about a
+point, pan, clamp, the smallest pan that shows a box, and canvas to board
+coordinates. `PuzzleView` holds the state and asks `size()` for
+`fitted space * zoom`. The tile is an integer, so the size that comes back is
+the zoom that took effect, and the anchor is computed from it.
+
+- **Floor:** zoom 1, the board fitted as today, `maxScale` included.
+  `setBoardArea` keeps getting the unzoomed space, so a zoom never changes
+  which way round a board is dealt.
+- **Ceiling:** 6 times the fitted board. Pattern 30x30's 9 px cells come to
+  about 54 px, past a 44 px touch target. `maxScale` does not cap it: it
+  bounds how large a board is drawn unasked, and a zoom is asked for.
+- **Edges:** clamped hard, so no bare space is ever panned into; a dimension
+  that fits is centered.
+
+### During a gesture the canvas is moved by CSS, and redrawn at rest
+
+A wheel or pinch frame transforms the canvas at once, and the sharp redraw
+follows when the gesture pauses or ends. At most one redraw is in flight, and
+only the latest target is kept. Until the redraw lands, presses are mapped
+through the view that is drawn, never the one being aimed at. The hint's
+overlay canvases move with the board's, and are measured again at rest.
+
+### Pointer positions are mapped in one place
+
+`getPuzzleLocation` adds the drawn view's origin, floored to whole pixels.
+Press, drag, release and hover all go through it, and games see ordinary
+board coordinates. A press in the wrapper's padding may still land just
+outside the board, as today, but not on a side where the board continues out
+of sight: there the position is clamped to the canvas's edge, so a press never
+reaches a cell the player cannot see.
+
+### Who gets which gesture
+
+| Input | The game's | The view's |
+| --- | --- | --- |
+| Touch | one finger; a long press; a two-finger tap | two fingers that move: pinch and pan together |
+| Mouse | left and right, click and drag | drag with the middle button; Ctrl/Cmd+wheel zooms at the pointer; a plain wheel pans once zoomed |
+| Trackpad | click and drag | pinch (the browser sends Ctrl+wheel) zooms; a two-finger scroll pans once zoomed |
+| Keyboard | every key it answers | `+`, `-` and `0` where the game declines them, with the bare-letter preference on |
+
+- **A second finger that moves past the drag threshold cancels the stroke**
+  through `cancelPress`, whether or not the press has been delivered, and
+  gives both fingers to the view until both are up. A finger left behind never
+  starts a stroke. A still second finger is still a two-finger tap. Boyle's
+  port decides this per game, and for some it sends a release, which can make
+  a move. Here the engine's cancel covers every game.
+- **A plain wheel pans rather than zooms.** A trackpad's scroll and a mouse's
+  wheel arrive as the same event, and telling them apart is a guess
+  (OpenLayers guesses by the size of the delta). Zooming on every scroll would
+  make a trackpad's two-finger pan impossible. At the fitted board a plain
+  wheel is left alone.
+- **Ctrl/Cmd with `+`, `-` or `0` stays the browser's**, so its own zoom, an
+  accessibility tool, is never taken. The bare keys go to the game first, like
+  the other bare shortcuts (`shortcuts.ts`), so `0` and `-` stay the game's in
+  any game that answers them.
+- **Zoom in, Zoom out and Fit the board are commands**, with controls in the
+  Menu. They work in every game and every input mode, and are the one-pointer
+  alternative to a pinch (WCAG 2.5.1). Fit the board is the one-action way
+  back. A pan's alternative (2.5.7) is Zoom out and then in again.
+- **`touch-action: none` on the board's wrapper only.** The rest of the app
+  keeps the page's pinch-zoom, for low vision. `handleTouchStart` is what
+  stops a pinch on Apple devices today (Context). It stays for the iOS
+  magnifier, but no longer cancels a second finger as though it were a second
+  tap. Safari's `gesture*` events are canceled on the board, so that a
+  trackpad pinch there is not taken twice.
+
+### What is off-screen is found by drawing it small
+
+A mark outside the canvas leaves no pixels on it. To find one, the board is
+drawn on a scratch canvas at the current tile size, with the context scaled so
+the whole board fits a fixed small size. It is drawn with the mark and
+without it, and the box of the pixels that differ, scaled back, is where the
+mark is. The scratch canvas does not grow with the zoom. No game says where
+anything is.
+
+- **Hint:** with and without each reference (`hideHintReference`), when a new
+  step shows and again when its first beat gives way to the whole step. All
+  the marks are brought into view if they fit, else the first reference's.
+- **Cursor:** with and without `ui.cursor.visible`, after a key the game
+  consumed. Every game's shared cursor and Loopy's dot hold that flag. A game
+  whose cursor has no such flag (Untangle's `cursorPoint` is one) is a gap to
+  close in the engine's contract, not with a branch for that game. Task 2.4
+  lists them first.
+
+The view makes the smallest pan that shows the box and a margin around it, as
+Boyle's port, Leaflet's `panInside` and `scrollIntoView`'s `nearest` do. A box
+already in view moves nothing, and one larger than the view shows its
+top-left corner. Nothing is located at zoom 1. A player's own pan is never
+undone until the next key or the next step.
+
+### How long a zoom lasts
+
+It is kept through moves, undo, hints and Restart. It is reset by a new board,
+a change of type and opening another game, and is never saved, so no save,
+preference or shared link changes. A resize keeps the zoom and clamps the
+origin.
+
+## Risks / Trade-offs
+
+- [A pan redraws the whole board] → CSS moves it during the gesture. Task 3.2
+  measures the redraw on the largest boards against HEAD.
+- [A game paints outside the board, or assumes the canvas is the board] → at
+  rest, a cross-game check compares a panned frame with the same part of the
+  whole frame, sprites and blitters included. It counts the games it drew.
+- [`copyImage` and the icon capture read the visible canvas] → they must draw
+  the whole board, or a zoomed player copies part of it. Task 2.1.
+- [The page's pinch-zoom no longer starts on the board] → the board's own zoom
+  replaces it there, and everything around the board still zooms the page.
+- [iOS is untested] → WebKit bug 218015 reports double-tap zoom despite
+  `touch-action: none`, so the existing touch handlers stay. Browser checks
+  here are Chrome only.
+
+## Prior art
+
+Read 2026-11-28. No code is taken. Credit the ideas that are used in the code,
+`CREDITS.md` and About: Chris Boyle's Android port (two fingers for the view,
+a stroke interrupted by them, the cursor's margin) and Leaflet (`panInside`).
+tldraw's license is proprietary: nothing is taken from it.

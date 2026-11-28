@@ -167,7 +167,9 @@ export interface PuzzleEngineSurface extends BoardSurface {
   attachCanvas(canvas: OffscreenCanvas, fontInfo: FontInfo): void;
   deleteDrawing(): void;
   detachCanvas(): void;
-  resizeDrawing(size: Size, dpr: number): void;
+  /** Size the canvas to show the `size` part of the board at `origin`, and
+   * repaint it in the same task, so no frame shows it cleared. */
+  resizeDrawing(size: Size, dpr: number, origin: Point): void;
   setDrawingPalette(colors: string[]): void;
   getImage(options?: ImageEncodeOptions): Promise<Blob>;
 

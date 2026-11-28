@@ -1252,13 +1252,18 @@ export class Puzzle {
     await this.workerPuzzle.detachCanvas();
   }
 
-  public async resizeDrawing({ w, h }: Size, dpr: number): Promise<void> {
+  /** Size the canvas to show the part of the board at `origin`, repainted. */
+  public async resizeDrawing(
+    { w, h }: Size,
+    dpr: number,
+    origin: Point = { x: 0, y: 0 },
+  ): Promise<void> {
     if (import.meta.env.VITE_SENTRY_DSN) {
       this._size = `${w}x${h} @ ${dpr}x`;
       this.captureSentryContext();
     }
     this.hintPresentation.dpr = dpr;
-    await this.workerPuzzle.resizeDrawing({ w, h }, dpr);
+    await this.workerPuzzle.resizeDrawing({ w, h }, dpr, origin);
     // A hint's marks moved with the board.
     this.hintPresentation.remeasure();
   }

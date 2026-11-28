@@ -7,7 +7,7 @@ import { customElement, property, state } from "lit/decorators.js";
 import { classMap } from "lit/directives/class-map.js";
 import { currentColorScheme } from "../../color-scheme.ts";
 import type { Scheme } from "../../engine/color/color-word.ts";
-import type { FontInfo, Size } from "../../engine/contract/types.ts";
+import type { FontInfo, Point, Size } from "../../engine/contract/types.ts";
 import {
   colorToOKLCH,
   cssColorToOKLCH,
@@ -17,6 +17,18 @@ import {
   tintGrays,
 } from "../../utils/color.ts";
 import { throttle } from "../../utils/timing.ts";
+import {
+  AT_REST,
+  type BoardView,
+  clampZoom,
+  gestured,
+  MIN_ZOOM,
+  type Preview,
+  previewed,
+  remaining,
+  resizedAbout,
+  viewAt,
+} from "../board-view.ts";
 import { computeAvailableCanvasSize } from "../canvas-sizing.ts";
 import { puzzleContext } from "../contexts.ts";
 import { darkModePalette } from "../dark-palette.ts";
@@ -115,6 +127,8 @@ export class PuzzleView extends SignalWatcher(LitElement) {
     } else if (this.puzzle && this.canvasReady) {
       let needsResize = false;
       let needsRedraw = false;
+      // Another board starts fitted. (Start over keeps the id, and the zoom.)
+      const fit = changedProperties.has("renderedPuzzleGameId");
 
       if (changedProperties.has("renderedColorScheme")) {
         await this.updateColorPalette(); // forces redraw
@@ -134,12 +148,13 @@ export class PuzzleView extends SignalWatcher(LitElement) {
           // First game rendered; need resize before redraw.
           needsResize = true;
         }
-        // Else current size should be fine. Need to draw the new game either way.
+        // Else current size should be fine, once fitted. Need to draw the new
+        // game either way.
         needsRedraw = true;
       }
 
-      if (needsResize) {
-        if (await this.resize()) {
+      if (needsResize || fit) {
+        if (await this.resize(fit)) {
           needsRedraw = false;
         }
       }
@@ -224,7 +239,7 @@ export class PuzzleView extends SignalWatcher(LitElement) {
   protected minPuzzleDimension = 64;
 
   protected getAvailableCanvasSize(): Size {
-    // Read the live layout (canvas/placeholder may not reflect canvasSize yet)
+    // Read the live layout (canvas/placeholder may not reflect boardView yet)
     // and delegate the arithmetic to a pure, unit-tested helper.
     const canvas = this.canvas ?? this.canvasPlaceholder;
     const { width: hostW, height: hostH } = this.getBoundingClientRect();
@@ -241,9 +256,67 @@ export class PuzzleView extends SignalWatcher(LitElement) {
     });
   }
 
-  // Returns true if canvasSize changed.
+  /** How many times its fitted size the board is asked to be drawn at. */
+  private zoom = MIN_ZOOM;
+
+  /** The part of the board the canvas is drawn with, which presses are mapped
+   * through; `null` until the first size. */
+  protected boardView: BoardView | null = null;
+
+  /** How a gesture under way shows the canvas (`showPreview`). */
+  protected preview: Preview = AT_REST;
+
+  private resizing: Promise<unknown> = Promise.resolve();
+
+  // Returns true if the board's size, or the part of it shown, changed.
   // If changed and canvasReady, redraws puzzle.
-  protected async resize(): Promise<boolean> {
+  //
+  // One at a time: each is several worker calls, and two at once would draw
+  // the tile size of one at the origin of the other.
+  protected resize(fit = false): Promise<boolean> {
+    const run = this.resizing.then(() => {
+      // In its turn, so a resize already under way cannot put the zoom back.
+      if (fit) {
+        this.zoom = MIN_ZOOM;
+        this.preview = AT_REST;
+        this.showPreview();
+      }
+      return this.resizeNow();
+    });
+    this.resizing = run.catch(() => {});
+    return run;
+  }
+
+  /** Zoom by `factor` about `at`, and move by `by`, both in pixels of the
+   * canvas. Shown at once by moving the canvas; `settleView` redraws it. */
+  protected gestureView(factor: number, at: Point, by?: Point): void {
+    const view = this.boardView;
+    if (!view || !this.canvasReady) return;
+    const scale = this.preview.scale * factor;
+    const allowed = clampZoom(this.zoom * scale) / this.zoom;
+    this.preview = gestured(view, this.preview, allowed / this.preview.scale, at, by);
+    this.showPreview();
+  }
+
+  /** Redraw the board sharply as the gesture left it. */
+  protected async settleView(): Promise<void> {
+    if (this.preview !== AT_REST) await this.resize();
+  }
+
+  /** Back to the whole board, fitted. */
+  protected async fitView(): Promise<void> {
+    await this.resize(true);
+  }
+
+  private showPreview(): void {
+    const { scale, x, y } = this.preview;
+    const transform =
+      this.preview === AT_REST ? "" : `translate(${x}px, ${y}px) scale(${scale})`;
+    for (const canvas of [this.canvas, this.flashCanvas, this.colorCanvas])
+      if (canvas) canvas.style.transform = transform;
+  }
+
+  private async resizeNow(): Promise<boolean> {
     // (Resize observer may call this before first render,
     // so avoid initializing cached @query props unless hasUpdated.)
     if (!this.hasUpdated || !this.puzzlePart) {
@@ -257,6 +330,9 @@ export class PuzzleView extends SignalWatcher(LitElement) {
 
     // Puzzle.size() is only valid while there's a game; report the full
     // availableSize before that. (updated() resizes again for the first game.)
+    const space = { ...availableSize };
+    const settling = this.preview;
+    const zoom = clampZoom(this.zoom * settling.scale);
     let size = availableSize;
     if (this.puzzle?.currentGameId) {
       if (this.maxScale > 0 && this.maxScale < Number.POSITIVE_INFINITY) {
@@ -269,20 +345,60 @@ export class PuzzleView extends SignalWatcher(LitElement) {
         availableSize.w = Math.min(scaledSize.w, availableSize.w);
         availableSize.h = Math.min(scaledSize.h, availableSize.h);
       }
-      size = await this.puzzle.size(availableSize);
+      size = await this.puzzle.size({
+        w: Math.floor(availableSize.w * zoom),
+        h: Math.floor(availableSize.h * zoom),
+      });
     }
 
-    const changed = size.w !== this.canvasSize?.w || size.h !== this.canvasSize?.h;
-    if (changed) {
-      this.canvasSize = size;
-      await this.updateCanvasSize();
-      if (this.puzzle && this.canvasReady) {
-        await this.puzzle.redraw();
-      }
+    const last = this.boardView;
+    const next = last
+      ? this.settledView(last, settling, size, space)
+      : viewAt(size, space, { x: 0, y: 0 });
+    const changed =
+      last === null ||
+      next.board.w !== last.board.w ||
+      next.board.h !== last.board.h ||
+      next.canvas.w !== last.canvas.w ||
+      next.canvas.h !== last.canvas.h ||
+      next.origin.x !== last.origin.x ||
+      next.origin.y !== last.origin.y;
+    if (changed) await this.updateCanvasSize(next, settling !== AT_REST);
+    // With the preview, which is relative to what is drawn, as the zoom is.
+    this.zoom = zoom;
+    if (settling !== AT_REST || this.preview !== AT_REST) {
+      // What the gesture did while this was drawn is kept, over what it drew.
+      this.preview =
+        this.preview === settling
+          ? AT_REST
+          : remaining(this.preview, settling, {
+              x: (next.canvas.w - (last ?? next).canvas.w) / 2,
+              y: (next.canvas.h - (last ?? next).canvas.h) / 2,
+            });
+      this.showPreview();
     }
     this.snapToPixels();
 
     return changed;
+  }
+
+  /** `last`, as `preview` shows it, for a board now `size` in `space`: the
+   * middle of the canvas stays where it is shown. */
+  private settledView(
+    last: BoardView,
+    preview: Preview,
+    size: Size,
+    space: Size,
+  ): BoardView {
+    const { w, h } = last.canvas;
+    const middle = { x: w / 2, y: h / 2 };
+    const shown = previewed(preview, middle);
+    // The canvas is centered, so a change of its size moves its top left.
+    const canvas = viewAt(size, space, { x: 0, y: 0 }).canvas;
+    return resizedAbout(last, size, space, middle, {
+      x: shown.x + (canvas.w - w) / 2,
+      y: shown.y + (canvas.h - h) / 2,
+    });
   }
 
   /**
@@ -313,7 +429,6 @@ export class PuzzleView extends SignalWatcher(LitElement) {
 
   protected canvas?: HTMLCanvasElement;
   protected canvasDpr = window.devicePixelRatio ?? 1;
-  protected canvasSize?: Size;
   private inCreateCanvas = false;
 
   protected async createCanvas() {
@@ -352,17 +467,15 @@ export class PuzzleView extends SignalWatcher(LitElement) {
     await this.puzzle.attachCanvas(offscreenCanvas, fontInfo);
     await this.updateColorPalette();
 
-    // resize() will updateCanvasSize() if changed...
-    if (!(await this.resize())) {
-      // ... or if not, we must:
-      await this.updateCanvasSize();
+    // resize() will updateCanvasSize() if changed, and if not, we must. It
+    // _doesn't_ resizeDrawing (because not this.canvasReady).
+    await this.resize();
+    if (!this.boardView) {
+      throw new Error("PuzzleView.createCanvas has no boardView");
     }
-    // resize() _didn't_ resizeDrawing or redraw (because not this.canvasReady).
-    if (!this.canvasSize) {
-      throw new Error("PuzzleView.createCanvas has no canvasSize");
-    }
-    await this.puzzle.resizeDrawing(this.canvasSize, this.canvasDpr);
-    await this.puzzle.redraw();
+    await this.updateCanvasSize(this.boardView, false);
+    const { canvas, origin } = this.boardView;
+    await this.puzzle.resizeDrawing(canvas, this.canvasDpr, origin);
 
     // Enable size transitions, after which the board is snapped again: it is
     // centered, so its place moves with its size.
@@ -384,6 +497,10 @@ export class PuzzleView extends SignalWatcher(LitElement) {
       this.canvas.remove();
       this.canvas = undefined;
     }
+    // Of the other puzzle's board.
+    this.zoom = MIN_ZOOM;
+    this.preview = AT_REST;
+    this.boardView = null;
   }
 
   /**
@@ -452,22 +569,24 @@ export class PuzzleView extends SignalWatcher(LitElement) {
     );
   }
 
-  protected async updateCanvasSize() {
-    // Drawn at the old size, so no longer over their marks.
+  /** Draw `view`, and only then have presses mapped through it. `atOnce`
+   * skips the size's transition, which would stretch what a gesture shows. */
+  private async updateCanvasSize(view: BoardView, atOnce: boolean) {
+    const { w, h } = view.canvas;
+    if (this.puzzle && this.canvasReady) {
+      await this.puzzle.resizeDrawing(view.canvas, this.canvasDpr, view.origin);
+    }
+    this.boardView = view;
+    // Drawn for the old view, so no longer over their marks.
     this.flashCanvas?.remove();
     this.flashCanvas = null;
     this.colorCanvas?.remove();
     this.colorCanvas = null;
-    if (this.canvasSize) {
-      const { w, h } = this.canvasSize;
-      for (const element of [this.canvas, this.canvasPlaceholder]) {
-        if (element) {
-          element.style.width = `${w}px`;
-          element.style.height = `${h}px`;
-        }
-      }
-      if (this.puzzle && this.canvasReady) {
-        await this.puzzle.resizeDrawing(this.canvasSize, this.canvasDpr);
+    for (const element of [this.canvas, this.canvasPlaceholder]) {
+      if (element) {
+        element.style.transition = atOnce ? "none" : "";
+        element.style.width = `${w}px`;
+        element.style.height = `${h}px`;
       }
     }
   }
@@ -543,6 +662,13 @@ export class PuzzleView extends SignalWatcher(LitElement) {
         align-items: center;
         justify-content: center;
 
+        /* A gesture scales the canvas past this box, and would cover the
+         * app's controls. Not overflow: the focus ring is drawn outside the
+         * board, and may reach past this box. */
+        clip-path: inset(
+          calc(-1 * (var(--wa-focus-ring-width) + var(--wa-focus-ring-offset)))
+        );
+
         /* Content area properties, for parent overrides */
         --background-color: inherit;
         --border: none;
@@ -551,8 +677,10 @@ export class PuzzleView extends SignalWatcher(LitElement) {
 
       canvas {
         display: block;
+        /* A gesture moves the canvas as its arithmetic does (gestured). */
+        transform-origin: 0 0;
       }
-      
+
       .hint-flash,
       .hint-colors {
         position: absolute;
