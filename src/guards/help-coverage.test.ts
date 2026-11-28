@@ -673,6 +673,11 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
     anchor: "virtual-keyboard",
     why: "the on-screen keyboard's keys are this",
   },
+  keysActAt: {
+    kind: "features",
+    anchor: "zoom",
+    why: "a zoomed board keeps in sight what the keyboard moves",
+  },
   keyStatus: {
     kind: "features",
     anchor: "virtual-keyboard",
