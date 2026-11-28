@@ -348,8 +348,9 @@ export interface EngineCore {
   forceRedraw(dr: GameDrawing): void;
   /** Draw the whole board at rest on `dr`, which is not the screen's canvas,
    * without `hidden`: the cursor, or the marks of the reference at that index
-   * of the step drawn. What is cached of the screen, and any animation on it,
-   * are left as they were. */
+   * of the step drawn. A cursor that the last input taken hid is drawn unless
+   * it is `hidden`, so that where it was can be found. What is cached of the
+   * screen, and any animation on it, are left as they were. */
   drawApart(dr: GameDrawing, hidden: "cursor" | number | null): void;
   /** The size of the whole board as it is drawn. */
   drawnSize(): Size;
@@ -429,6 +430,9 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    * replaces the state or writes the `Ui`: what it holds would then put back
    * a board or a preference that is no longer the one in play. */
   private press: OpenPress<State, Move, Ui> | null = null;
+  /** The Ui whose cursor the last input taken hid, or null. Held by identity,
+   * so that a new board's Ui is never taken for it. */
+  private cursorHiddenIn: Ui | null = null;
   /** Whether the pointer gesture in flight has put a move in the history: a
    * drag's later mark joins only a mark of the same drag that is there. */
   private gestureRecorded = false;
@@ -963,12 +967,17 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       if (isMouseRelease(pointer) || isMouseDrag(pointer)) return false;
     }
     const press = this.press;
+    const cursorShown = cursorOf(this.ui)?.visible === true;
     this.inInput = true;
     let consumed: boolean;
     try {
       consumed = this.interpret(x, y, button);
     } finally {
       this.inInput = false;
+    }
+    if (consumed) {
+      const hid = cursorShown && cursorOf(this.ui)?.visible === false;
+      this.cursorHiddenIn = hid ? this.ui : null;
     }
     // A move replaces the state, which drops the open press. The gesture's
     // own moves are the one replacement its press outlives: a cancel takes
@@ -2531,7 +2540,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       typeof hidden === "number" && step?.words
         ? { ...step, words: step.words.withoutMarksOf(hidden) }
         : step;
-    const ui = copyUi(this.ui);
+    const ui = this.uiTheKeysActIn();
     const cursor = hidden === "cursor" ? cursorOf(ui) : null;
     if (cursor) cursor.visible = false;
     const { w, h } = this.drawnSize();
@@ -2562,9 +2571,19 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     return this.drawnHintStep?.words?.refs.length ?? 0;
   }
 
+  /** A copy of the Ui, with the cursor shown if the last input taken hid it:
+   * a digit placed at the cursor acted there, though it put the cursor away. */
+  private uiTheKeysActIn(): Ui {
+    const ui = copyUi(this.ui);
+    const cursor = this.cursorHiddenIn === this.ui ? cursorOf(ui) : null;
+    if (cursor) cursor.visible = true;
+    return ui;
+  }
+
   keysActIn(): Rect | "cursor" | null {
-    const { game, state, ui, drawState: ds, currentTileSize: ts } = this;
+    const { game, state, drawState: ds, currentTileSize: ts } = this;
     if (ds === null) return null;
+    const ui = this.uiTheKeysActIn();
     const about = ({ x, y }: Point): Rect => ({
       x: x - ts / 2,
       y: y - ts / 2,

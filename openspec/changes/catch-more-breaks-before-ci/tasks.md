@@ -1,7 +1,8 @@
 ## Next
 
-2.1. Neither of its two ways is built before the owner has seen both sets of
-figures and chosen.
+2.1 is measured (`design.md`) and waits for the owner's answer. Neither of its
+two ways is built before they have chosen. Open: build the member-list rule?
+Simulate taking scans first within the ceiling, instead of exempting them?
 
 1.1 was checked by running `gate.sh` with its two vitest passes faked (an
 `npx` ahead of the real one). Shard 1/4 ran both passes and exited 1 with the

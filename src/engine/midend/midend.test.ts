@@ -444,6 +444,45 @@ describe("Midend completion: the status is the position's, the history is the en
     }
   });
 
+  it("finds a cursor that the key just taken hid, and no cursor hidden before it", () => {
+    const shown: boolean[] = [];
+    const h = harness({
+      ...fakeGame,
+      newUi: () => ({ cursor: newCursor(0, 0, true) }) as unknown as null,
+      interpretMove: (s, ui, ds, p, button) => {
+        const { cursor } = ui as unknown as { cursor: { visible: boolean } };
+        if (button === CURSOR_SELECT) cursor.visible = false;
+        return button === CURSOR_SELECT || button === CURSOR_UP
+          ? UI_UPDATE
+          : fakeGame.interpretMove(s, ui, ds, p, button);
+      },
+      redraw: (_dr, _ds, { ui }) => {
+        const { cursor } = ui as unknown as { cursor: { visible: boolean } };
+        shown.push(cursor.visible);
+      },
+    });
+    h.m.newGame();
+    const { dr } = recordingDrawing();
+    const drawn = (draw: () => void) => {
+      draw();
+      return shown.at(-1);
+    };
+    expect(h.m.keysActIn()).toBe("cursor");
+    h.m.processInput(0, 0, CURSOR_SELECT);
+    expect(h.m.keysActIn()).toBe("cursor");
+    expect(drawn(() => h.m.drawApart(dr, null))).toBe(true);
+    expect(drawn(() => h.m.drawApart(dr, "cursor"))).toBe(false);
+    // The screen's own cursor stays hidden.
+    expect(drawn(() => h.m.redraw(dr))).toBe(false);
+    h.m.processInput(0, 0, CURSOR_UP);
+    expect(h.m.keysActIn()).toBe(null);
+    h.m.newGame();
+    h.m.processInput(0, 0, CURSOR_SELECT);
+    expect(h.m.keysActIn()).toBe("cursor");
+    h.m.newGame();
+    expect(h.m.keysActIn()).toBe("cursor");
+  });
+
   it("leaves a move's own animation running under a Ui-only input", () => {
     const times: number[] = [];
     const h = harness({

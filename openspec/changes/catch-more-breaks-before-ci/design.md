@@ -20,5 +20,20 @@ machine is always busy. Each is given:
 - how it finds its files. A hand-kept list of guards is not allowed, so the
   second needs a derivation, or it is not offered.
 
-The review's figures for the first, about 21.3 s of CPU a commit attempt and
-5 of 13 breaks, are estimates and are to be measured again.
+Measured 2026-11-28, from this machine's cost record (CPU seconds), the
+deferred list, and the failed files in Gate's logs since 2026-11-24. The logs
+hold 13 failed runs, two of them one break; a0964cc32 makes 13 breaks.
+
+- **Scans exempt from the ceiling:** up to 24.3 s a commit attempt, for the
+  five of the 18 scans that a commit ever left out. Catches 5 of 13, each
+  `module-layering` (6.2 s). No break was one of the other four scans'.
+- **The member-list guards, when `game.ts` changes:** 4.6 to 7.3 s, on 3 of
+  the 115 commits that touched `src` or `scripts`. Catches 2 of 13, both
+  `help-coverage` (7ca7df7ab and a0964cc32), each on a commit that changed
+  `game.ts`. That its hook left it out is confirmed for a0964cc32 alone. The
+  files are the tests that import `OPTIONAL_GAME_MEMBERS`, now `help-coverage`
+  and `capability-surface`, so nothing is listed by hand.
+
+Recommended to the owner: build the second, and before the first simulate
+taking scans first within the ceiling. That adds no CPU time, but leaves out
+up to 24.3 s of other tests, so which ones is to be read from past commits.

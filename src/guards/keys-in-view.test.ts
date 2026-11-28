@@ -4,8 +4,9 @@
  *
  * The midend says where the keys act (`keysActIn`): the game's own answer
  * (`Game.keysActAt`), its targets' geometry, or the shown cursor, found by
- * drawing the board without it. Each game is walked with the keys, and after
- * each it takes:
+ * drawing the board without it. Each game is walked with the keys, and a
+ * digit is typed at a tapped square until one hides the cursor. After each
+ * key taken in the walk, and after that digit:
  *
  * - there is an answer. A game that neither holds a `ui.cursor` nor declares
  *   `keysActAt` has none.
@@ -26,6 +27,8 @@ import {
   CURSOR_RIGHT,
   CURSOR_SELECT,
   CURSOR_UP,
+  LEFT_BUTTON,
+  LEFT_RELEASE,
 } from "../engine/input/pointer.ts";
 import { builtGames } from "../engine/testing/enrollment.ts";
 import { type AnyMidend, probeBoard } from "../engine/testing/input-probe.ts";
@@ -45,6 +48,12 @@ const KEYS = [
   CURSOR_SELECT,
   CURSOR_LEFT,
 ];
+
+/** Typed at a tapped square. */
+const DIGIT = "1".charCodeAt(0);
+
+/** How many points a side of the board is tapped at. */
+const TAPS = 6;
 
 /** The most tiles what a cursor draws may span and be followed by it. */
 const WIDEST = 2;
@@ -110,38 +119,59 @@ const overlap = (a: Rect, b: Rect): boolean =>
 it("says where the keys act after each key a game takes", () => {
   const wrong = new Set<string>();
   const unmoved: string[] = [];
+  /** Games in which a digit typed at a tapped square hid the cursor. */
+  const putAway = new Set<string>();
   let games = 0;
   const answers = { own: 0, drawn: 0 };
   for (const { id, game } of builtGames()) {
     games++;
     const b = probeBoard(game, id);
-    let taken = 0;
-    for (const key of KEYS) {
-      const before = b.answers();
-      b.m.processInput(0, 0, key);
-      if (b.answers() === before) continue;
-      taken++;
+    const isShown = () =>
+      (b.live().ui as { cursor?: { visible: boolean } }).cursor?.visible === true;
+    /** Judges the answer after a key the game took, with the cursor `seen`. */
+    const judge = (seen: boolean) => {
       const at = b.m.keysActIn();
       if (at === null) {
         wrong.add(`${id}: nowhere`);
-        continue;
+        return;
       }
       if (at === "cursor") answers.drawn++;
       else answers.own++;
-      const { cursor } = b.live().ui as { cursor?: { visible: boolean } };
-      if (cursor?.visible !== true) continue;
+      if (!seen) return;
       const drawn = drawnOfCursor(b.m);
       if (drawn === null) wrong.add(`${id}: its cursor draws nothing`);
       else if (at !== "cursor") {
         if (!overlap(at, drawn)) wrong.add(`${id}: apart from its cursor`);
       } else if (Math.max(drawn.w, drawn.h) > WIDEST * b.tileSize)
         wrong.add(`${id}: its cursor draws more than itself; declare keysActAt`);
+    };
+    let taken = 0;
+    for (const key of KEYS) {
+      const before = b.answers();
+      b.m.processInput(0, 0, key);
+      if (b.answers() === before) continue;
+      taken++;
+      judge(isShown());
+    }
+    b.reset();
+    for (let i = 0; i < TAPS * TAPS && !putAway.has(id); i++) {
+      const x = Math.floor((((i % TAPS) + 0.5) / TAPS) * b.size.w);
+      const y = Math.floor(((Math.floor(i / TAPS) + 0.5) / TAPS) * b.size.h);
+      b.m.processInput(x, y, LEFT_BUTTON);
+      b.m.processInput(x, y, LEFT_RELEASE);
+      if (!isShown()) continue;
+      const before = b.answers();
+      b.m.processInput(0, 0, DIGIT);
+      if (b.answers() === before || isShown()) continue;
+      putAway.add(id);
+      judge(true);
     }
     if (taken === 0) unmoved.push(id);
   }
   expect([...wrong]).toEqual([]);
   expect(unmoved, "games that took no key, so were not looked at").toEqual([]);
   expect(games).toBeGreaterThanOrEqual(60);
+  expect(putAway.size, "games whose digit hid the cursor").toBeGreaterThanOrEqual(10);
   // Both ways of answering were looked at.
   expect(answers.own).toBeGreaterThan(100);
   expect(answers.drawn).toBeGreaterThan(100);

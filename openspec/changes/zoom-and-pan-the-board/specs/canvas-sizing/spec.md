@@ -85,9 +85,15 @@ step.
 ### Requirement: The engine finds what to bring into view
 
 A hint's marks SHALL be found from what the board draws, with no game saying where they are.
-Where the keys act SHALL be found from the cursor's target or from what the cursor draws. A
-game SHALL say where only when neither tells. A shown cursor SHALL draw something wherever
-it can go.
+Where the keys act SHALL be found from the cursor's target or from what the cursor draws,
+and a cursor the key itself hid SHALL count as shown for this. A game SHALL say where only
+when neither tells. A shown cursor SHALL draw something wherever it can go.
+
+#### Scenario: A value is placed from the on-screen keypad
+
+- **WHEN** a player taps a square of a zoomed Solo board, pans it out of view and presses a
+  digit, which places it and hides the cursor
+- **THEN** the view pans to show the square
 
 #### Scenario: A cursor that draws more than itself
 

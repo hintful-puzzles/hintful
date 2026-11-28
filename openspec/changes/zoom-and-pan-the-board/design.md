@@ -283,7 +283,7 @@ In Chrome, 2026-11-28:
   equal, and the others differed in 32 to 44 pixels, by at most 41.
   Anti-aliasing is the likely cause, not confirmed. As a control, one pixel's
   shift made 4,345 to 13,451 differ. No animation, hint or held piece was on
-  screen, so the blitters of a drag were not looked at. **Wait before reading
+  screen; the blitters have a check of their own, below. **Wait before reading
   the canvas**: straight after `zoomView` Solo's was still the frame before,
   and 23 ms later the new one.
 - **What a frame costs**, in draw calls and not time, as the machine is never
@@ -300,9 +300,24 @@ In Chrome, 2026-11-28:
   Bridges, 928 on Solo, none in the other seven), and reads the small canvas
   back twice. How long any of it takes was not measured, nor what a hint's
   miniatures cost.
-- **The on-screen keypad**, on Solo: a digit pressed after panning away from a
-  tapped square is placed, and the view does not move. The game hides the
-  cursor as it takes the digit, so `keysBox` is then `null`. Open.
+- **The on-screen keypad**, at a phone's size and dpr 2, on Solo, Towers and
+  Keen at zoom 4: a digit pressed after panning its tapped square out of view
+  places the value and brings the square back. Towers' screen was looked at.
+  It did not before: an entry at a tapped square hides the cursor, which left
+  nothing to find. With the fix off, `keys-in-view.test.ts` names twelve
+  games. The midend now remembers the Ui whose cursor the last input hid
+  (`cursorHiddenIn`) and looks with that cursor shown on a copy. Nothing is
+  drawn before a key, and Galaxies' and Bridges' arrow keys, which leave the
+  cursor shown, draw what they did.
+- **A saved background on a panned board**, in all five games that use a
+  blitter, at zoom 2.5 in a 1000x800 window: no smear. After each input the
+  screen was compared with a whole repaint. Dragged across the right and top
+  edges of the view and back, at dpr 1 and 2: Pegs, Signpost and Map (120
+  drags, 116 of which changed the screen). By arrow key, at dpr 1: Spokes'
+  cursor (22 of 24 keys changed the screen) and Inertia's ball (12 of 24).
+  With `blitterLoad` made to ignore the origin, at dpr 1, the check failed
+  in each: 18, 14 and 20 of 20 drags, and 13 and 2 of 24 keys. Spokes' drags
+  do not reach its blitter, so its clean drags say nothing.
 
 ## Prior art
 
