@@ -27,9 +27,7 @@ import type { Game, GamePref, SolveResult } from "../../engine/contract/game.ts"
 import { UI_UPDATE, type UiUpdate } from "../../engine/contract/game.ts";
 import type { GameStatus, Point } from "../../engine/contract/types.ts";
 import {
-  atof,
   dimensionParamConfig,
-  formatG,
   transposeDimensions,
 } from "../../engine/game-id/params.ts";
 import { wrappingRulesetItem } from "../../engine/game-id/ruleset.ts";
@@ -63,7 +61,7 @@ import {
   type TargetVerbs,
   verbGesture,
 } from "../../engine/input/target-verb.ts";
-import { offset } from "../../engine/mechanics/wires.ts";
+import { barrierItem, offset } from "../../engine/mechanics/wires.ts";
 import { registerGame } from "../../engine/midend/registry.ts";
 import { type RandomState, randomNew, randomUpto } from "../../engine/random/index.ts";
 import {
@@ -826,24 +824,7 @@ export const netGame: Game<
       bounds: { min: 1 },
     }),
     wrappingRulesetItem<NetParams>("network"),
-    {
-      kw: "barrier-probability",
-      name: "Barrier probability",
-      type: "string",
-      doc: "The share of the places where the finished network has no wire that get a barrier drawn across them. At 0 there are no barriers inside the grid; at 1 every such place has one, which gives away a lot about the solution.",
-      bounds: { min: 0, max: 1 },
-      label: {
-        slot: "tail",
-        words: (p) =>
-          p.barrierProbability > 0
-            ? `${Math.round(p.barrierProbability * 100)}% barriers`
-            : null,
-      },
-      get: (p) => formatG(p.barrierProbability),
-      set: (p, v) => {
-        p.barrierProbability = Math.fround(atof(v));
-      },
-    },
+    barrierItem<NetParams>(),
     tierItem,
   ],
 

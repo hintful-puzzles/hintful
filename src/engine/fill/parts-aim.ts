@@ -36,6 +36,10 @@ import {
  * under the pointer. */
 export interface PartsAim<C, D> extends TargetGeometry<FillBoard<C>, FillUi, D, Point> {
   pressed(b: FillBoard<C>, ds: D, p: Point, ui: FillUi): void;
+  /** The middle of the cursor's square, `null` while it is hidden: what it
+   * draws is its whole part, which may be as wide as the board
+   * (`Game.keysActAt`). */
+  keysActAt(b: FillBoard<C>, ui: FillUi, ds: D): Point | null;
 }
 
 /** The triangle each arrow moves the cursor toward. */
@@ -155,6 +159,13 @@ export function partsAim<C, D extends { readonly tileSize: number }>(
     pressed(b, ds, p, ui) {
       const at = landing(b, ds.tileSize, p);
       if (at !== null) ui.square = at;
+    },
+    keysActAt(b, ui, { tileSize: ts }) {
+      const g = geometryOf(b);
+      if (!ui.cursor.visible || ui.cursor.x >= g.n) return null;
+      const { x, y } = squareOf(g, ui);
+      const o = origin(ts, b);
+      return { x: o + (x + 0.5) * ts, y: o + (y + 0.5) * ts };
     },
   };
   return aim;

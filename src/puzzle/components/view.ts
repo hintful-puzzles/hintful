@@ -23,10 +23,13 @@ import {
   clampZoom,
   gestured,
   MIN_ZOOM,
+  middleOf,
   type Preview,
+  panToShow,
   previewed,
   remaining,
   resizedAbout,
+  togetherOrFirst,
   viewAt,
 } from "../board-view.ts";
 import { computeAvailableCanvasSize } from "../canvas-sizing.ts";
@@ -36,6 +39,9 @@ import type { HintReferenceMarks } from "../engine-surface.ts";
 import { HINT_FLASH_MS } from "../hint-presentation.ts";
 import { tinted } from "../mark-flash.ts";
 import type { Puzzle } from "../puzzle.ts";
+
+/** How much of the board to show past what it is panned to, in CSS pixels. */
+const SHOWN_MARGIN_PX = 24;
 
 /**
  * The `<puzzle-view>` component renders a puzzle using the drawing API.
@@ -71,6 +77,12 @@ export class PuzzleView extends SignalWatcher(LitElement) {
   @state()
   protected renderedHintMarks: HintReferenceMarks | null = null;
 
+  @state()
+  protected renderedHintShown: number | null = null;
+
+  @state()
+  protected renderedKeysTaken = 0;
+
   /** The marks of a flashing reference of the hint's words, over the board. */
   private flashCanvas: HTMLCanvasElement | null = null;
   /** Every reference's marks in its own color (`hintReferenceColorsIn`). */
@@ -100,6 +112,8 @@ export class PuzzleView extends SignalWatcher(LitElement) {
     this.renderedColorScheme = currentColorScheme.get();
     this.renderedHintFlashing = this.puzzle?.hintFlashing ?? null;
     this.renderedHintMarks = this.puzzle?.hintMarks ?? null;
+    this.renderedHintShown = this.puzzle?.hintShown ?? null;
+    this.renderedKeysTaken = this.puzzle?.keysTaken ?? 0;
   }
 
   protected override async updated(changedProperties: Map<string, unknown>) {
@@ -113,6 +127,9 @@ export class PuzzleView extends SignalWatcher(LitElement) {
       (changedProperties.has("renderedHintMarks") && this.renderedHintFlashing !== null)
     )
       this.showHintFlash();
+    if (changedProperties.has("renderedKeysTaken")) void this.bringIntoView("keys");
+    if (changedProperties.has("renderedHintShown") && this.renderedHintShown !== null)
+      void this.bringIntoView("hint");
     if (changedProperties.has("puzzle") && this.canvas) {
       // Changing Puzzle: any existing canvas belongs to another (probably deleted) worker.
       this.destroyCanvas();
@@ -320,6 +337,42 @@ export class PuzzleView extends SignalWatcher(LitElement) {
   /** Back to the whole board, fitted. */
   async fitView(): Promise<void> {
     await this.resize(true);
+  }
+
+  /** What is waiting its turn to be brought into view. A key held down asks
+   * faster than the board is drawn, and one look finds where it got to. */
+  private readonly toShow = new Set<"keys" | "hint">();
+
+  /** Pan a zoomed board, as little as shows it, to where the keys act or to
+   * the hint's marks. */
+  private bringIntoView(what: "keys" | "hint"): Promise<void> {
+    if (!this.isZoomed || this.toShow.has(what)) return Promise.resolve();
+    this.toShow.add(what);
+    const run = this.resizing.then(async () => {
+      this.toShow.delete(what);
+      const { puzzle } = this;
+      // A gesture under way is the player's, and what it shows stays.
+      const isStill = () => this.isZoomed && this.preview === AT_REST;
+      if (!puzzle || !this.canvasReady || !isStill()) return;
+      const found = what === "hint" ? await puzzle.hintBoxes() : await puzzle.keysBox();
+      const view = this.boardView;
+      if (!found || !view || puzzle !== this.puzzle || !isStill()) return;
+      const box = Array.isArray(found)
+        ? togetherOrFirst(found, view.canvas)
+        : middleOf(found, view.canvas);
+      const { origin } = box ? panToShow(view, box, SHOWN_MARGIN_PX) : view;
+      if (origin.x === view.origin.x && origin.y === view.origin.y) return;
+      // As a pan the player has made, so that a gesture begun while it is
+      // drawn goes on from it.
+      this.preview = {
+        scale: 1,
+        x: view.origin.x - origin.x,
+        y: view.origin.y - origin.y,
+      };
+      await this.resizeNow();
+    });
+    this.resizing = run.catch(() => {});
+    return run;
   }
 
   private showPreview(): void {

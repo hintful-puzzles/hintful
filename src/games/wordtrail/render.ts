@@ -302,12 +302,18 @@ function drawTile(
     else drawPathArrow(dr, ts, there, here, color, disc);
   };
   const body: Rect = { x: px + 1, y: py + 1, w: ts - 1, h: ts - 1 };
+  // On a dark square too: the arrows cross them.
+  const cursor = (): void => {
+    if (square & F_CURSOR)
+      drawRectCorners(dr, cx, cy, half - 3, COL_CURSOR, Math.max(2, ts >> 4));
+  };
 
   // The square's own box: its top and left grid lines and its surface.
   dr.clip({ x: px, y: py, w: ts, h: ts });
   dr.drawRect({ x: px, y: py, w: ts, h: ts }, COL_GRID);
   if (square & F_DARK) {
     dr.drawRect(body, COL_DARK);
+    cursor();
     dr.unclip();
     dr.drawUpdate({ x: px, y: py, w: ts, h: ts });
     return;
@@ -449,8 +455,7 @@ function drawTile(
     letterChar(letter).toUpperCase(),
   );
 
-  if (square & F_CURSOR)
-    drawRectCorners(dr, cx, cy, half - 3, COL_CURSOR, Math.max(2, ts >> 4));
+  cursor();
 
   dr.unclip();
   dr.drawUpdate({ x: px, y: py, w: ts, h: ts });

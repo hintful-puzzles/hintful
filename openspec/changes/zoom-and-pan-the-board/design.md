@@ -129,17 +129,56 @@ A mark outside the canvas leaves no pixels on it. To find one, the board is
 drawn on a scratch canvas at the current tile size, with the context scaled so
 the whole board fits a fixed small size. It is drawn with the mark and
 without it, and the box of the pixels that differ, scaled back, is where the
-mark is. The scratch canvas does not grow with the zoom. No game says where
-anything is.
+mark is. The scratch canvas does not grow with the zoom.
 
-- **Hint:** with and without each reference (`hideHintReference`), when a new
-  step shows and again when its first beat gives way to the whole step. All
-  the marks are brought into view if they fit, else the first reference's.
-- **Cursor:** with and without `ui.cursor.visible`, after a key the game
-  consumed. Every game's shared cursor and Loopy's dot hold that flag. A game
-  whose cursor has no such flag (Untangle's `cursorPoint` is one) is a gap to
-  close in the engine's contract, not with a branch for that game. Task 2.4
-  lists them first.
+The midend draws it (`drawApart`) at rest, with a draw state of its own, so
+the screen's cache, its animation and the win wave are left alone and no
+animation is waited for. `hideHintReference` is not used: it repaints the
+screen.
+
+- **Hint:** with and without each reference, when a new step shows and again
+  when its first beat gives way to the whole step (`hintShown`, sent with the
+  status bar). All the marks are brought into view if they fit, else those of
+  the first reference that has any.
+- **Keys:** after any key the game consumed, the on-screen keypad's included,
+  the first of these that answers (`keysActIn`): the game's `keysActAt`; the
+  cursor's target, through `targetVerbs.geometry`; the drawing with and
+  without `ui.cursor.visible`.
+
+Taken from each game's live `Ui` after eleven keys (2026-11-28, 66 games, one
+board each):
+
+- 61 hold `ui.cursor`. Cube, Fifteen, Inertia and Sokoban have no cursor, as
+  their keys move a piece, and Untangle's is a vertex. These five declare
+  `keysActAt`. The drawing would not do for them even with a flag: a held
+  vertex changes every line it ends, and a slide its whole path.
+- The geometry names the cursor after every key in 30 of the 61. It is asked
+  before the drawing because Pattern's cursor also lights its clues, and the
+  box round both, over five tiles, would show the clues in place of the cursor.
+- Crossing, Ascent and Map draw more than two tiles and have no geometry that
+  names the cursor. They declare `keysActAt`, Map through the engine's board
+  of parts. Ball Sort's geometry names the middle of a tube, and its cursor is
+  a bar under it, so it declares one too.
+- Wordtrail's cursor drew nothing on a dark square, at any zoom. Fixed.
+
+`keys-in-view.test.ts` holds every game to this.
+
+**Two frames of one canvas must differ only by the part hidden**, and at first
+they did not. The recorder cannot see either cause: the draw calls are right.
+
+- The scratch canvas is rounded down to whole pixels. Rounded up, its last row
+  and column are only partly covered by the ground, keep some of the frame
+  before, and differ every time: in Wordtrail, Filling and Guess the box ran
+  from the cursor to the board's edge.
+- It is made with `willReadFrequently`. Without it one of Sixteen's boxes was
+  twice as wide. Chrome moving the canvas off the GPU once it is read is the
+  likely cause, not confirmed. The bug that keeps the flag off the board's
+  canvas is of transferred ones, which this is not.
+
+Where the keys act is a place, so a box that does not fit the canvas is cut
+down about its middle (`middleOf`): Untangle's tile is larger than a zoomed
+view. **Do not read a box through `middleOf` when checking it**: that hid the
+first of those two causes.
 
 The view makes the smallest pan that shows the box and a margin around it, as
 Boyle's port, Leaflet's `panInside` and `scrollIntoView`'s `nearest` do. A box
@@ -213,6 +252,15 @@ In Chrome, 2026-11-28:
   showed and every pill kept its fitted color. In Untangle and Loopy, zoomed
   about a mark, every reference was measured and kept it too. No view with
   only some references in sight was reached; a unit test covers that.
+- **Kept in view**, in a 1000x800 window at dpr 1, light, zoomed 5 times:
+  Pattern 30x30, Untangle, Sokoban, Crossing, Map, Solo, Wordtrail, Ball Sort,
+  Filling and Guess. After each of 15 arrow keys, where the keys act was in
+  view (150 of 150). A hint asked for from the board's far corner showed its
+  first reference's marks, at where to look and again whole. With the raw
+  boxes printed, Wordtrail's, Solo's, Filling's, Sixteen's, Pearl's and
+  Guess's were each their own cursor's size. Pattern with 24 quick arrow keys
+  at zoom 3, and Wordtrail's cursor on a dark square, were looked at. Inertia
+  was followed for the two keys its board took.
 
 ## Prior art
 

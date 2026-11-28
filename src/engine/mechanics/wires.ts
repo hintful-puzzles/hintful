@@ -31,7 +31,9 @@ import {
   U,
 } from "../board/square-edges.ts";
 import type { DescParse } from "../contract/desc-error.ts";
+import type { ParamConfigItem } from "../contract/game.ts";
 import { readDesc } from "../game-id/desc-reader.ts";
+import { atof, formatG } from "../game-id/params.ts";
 import type { RandomState } from "../random/index.ts";
 import { randomUpto } from "../random/index.ts";
 
@@ -179,6 +181,31 @@ export function collectBarrierCandidates(
     }
   }
   return candidates;
+}
+
+/** The Custom dialog's barrier probability. It is held in single precision,
+ * which {@link placeBarriers} counts in, so it is rounded as it is set. */
+export function barrierItem<
+  P extends { barrierProbability: number },
+>(): ParamConfigItem<P> {
+  return {
+    kw: "barrier-probability",
+    name: "Barrier probability",
+    type: "string",
+    doc: "The share of the places where the finished network has no wire that get a barrier drawn across them. At 0 there are no barriers inside the grid; at 1 every such place has one, which gives away a lot about the solution.",
+    bounds: { min: 0, max: 1 },
+    label: {
+      slot: "tail",
+      words: (p) =>
+        p.barrierProbability > 0
+          ? `${Math.round(p.barrierProbability * 100)}% barriers`
+          : null,
+    },
+    get: (p) => formatG(p.barrierProbability),
+    set: (p, v) => {
+      p.barrierProbability = Math.fround(atof(v));
+    },
+  };
 }
 
 /**

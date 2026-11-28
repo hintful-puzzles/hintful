@@ -170,6 +170,12 @@ export function tubeCenter(s: BallsortState, ts: number, t: number): Point {
   };
 }
 
+/** The middle of tube `t`'s foot, which the cursor's bar lies under. */
+export function tubeFoot(s: BallsortState, ts: number, t: number): Point {
+  const { inside } = tubeAt(s, ts, t);
+  return { x: inside.x + Math.floor(inside.w / 2), y: inside.y + inside.h };
+}
+
 /** The box of grid slot `i` (row 0 the mouth). */
 function slotRect(s: BallsortState, ts: number, i: number): Rect {
   const t = i % s.w;

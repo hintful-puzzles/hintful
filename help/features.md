@@ -363,6 +363,10 @@ everything around it stays where it is.
   board on the screen again, in puzzles that don't use those keys. You can turn
   these off with the other single-key shortcuts in the preferences.
 
+A zoomed board moves by itself to keep in sight what you move with the keyboard,
+and to show you what a new hint points at. If a hint's marks don't all fit, it
+shows the first one its words name.
+
 **Zoom in**, **Zoom out** and **Fit the board** are also in the menu, in every
 puzzle. The board keeps its zoom until you start another one, and a copied image
 always shows the whole board. To zoom the whole page instead, pinch anywhere

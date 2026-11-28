@@ -62,10 +62,15 @@ SHALL hold a zoom.
 
 ### Requirement: What the board points at is brought into view
 
-When a key moves the cursor out of the visible part of a zoomed board, or a hint's marks
-first show outside it, the view SHALL make the smallest pan that shows them. It SHALL find
-them from what the board draws, with no game saying where they are. It SHALL NOT undo the
-player's own pan before the next key or the next step.
+When the game takes a key and where the keys act is outside the visible part of a zoomed
+board, or a hint's marks first show outside it, the view SHALL make the smallest pan that
+shows them. The view SHALL NOT undo the player's own pan before the next key or the next
+step.
+
+#### Scenario: A game whose keys move a piece
+
+- **WHEN** a key moves Sokoban's player out of the visible part of a zoomed board
+- **THEN** the view pans to show the player
 
 #### Scenario: The cursor moves within the visible part
 
@@ -76,6 +81,24 @@ player's own pan before the next key or the next step.
 
 - **WHEN** a step's marks together are larger than the visible part
 - **THEN** the first reference's marks are brought into view
+
+### Requirement: The engine finds what to bring into view
+
+A hint's marks SHALL be found from what the board draws, with no game saying where they are.
+Where the keys act SHALL be found from the cursor's target or from what the cursor draws. A
+game SHALL say where only when neither tells. A shown cursor SHALL draw something wherever
+it can go.
+
+#### Scenario: A cursor that draws more than itself
+
+- **WHEN** the cursor also changes a mark elsewhere on the board, and its target cannot be
+  told
+- **THEN** the game says where its keys act
+
+#### Scenario: A cursor on a dark square
+
+- **WHEN** Wordtrail's cursor is on a dark square
+- **THEN** its corners are drawn there
 
 ### Requirement: An exported image is the whole fitted board
 

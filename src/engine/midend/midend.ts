@@ -65,6 +65,7 @@ import type {
   Point,
   PresetMenuEntry,
   PuzzleStaticAttributes,
+  Rect,
   ReferenceModel,
   Size,
   TimerReadout,
@@ -94,6 +95,7 @@ import {
   sweepPending,
 } from "../input/target-verb.ts";
 import { type RandomState, randomNew } from "../random/index.ts";
+import { NO_FLASH } from "../render/win-wave.ts";
 import { completionStatus } from "./completion-status.ts";
 import { freshSeed, generate } from "./deal.ts";
 import { MoveAnimation } from "./midend-animation.ts";
@@ -134,6 +136,13 @@ function asPrimary(button: number): number {
   if (button === RIGHT_DRAG) return LEFT_DRAG;
   if (button === RIGHT_RELEASE) return LEFT_RELEASE;
   return button;
+}
+
+/** The keyboard cursor `ui` holds, or `null` in a game with none
+ * (`cursor-vocabulary.test.ts` keeps every game's under this name). */
+function cursorOf(ui: unknown): { visible: boolean } | null {
+  const cursor = (ui as { cursor?: { visible?: unknown } } | null)?.cursor;
+  return typeof cursor?.visible === "boolean" ? (cursor as { visible: boolean }) : null;
 }
 
 /** The marks a player's move brings under `Game.rulesOut`, and the board
@@ -337,6 +346,20 @@ export interface EngineCore {
    * `!ds.started` branch repaints from scratch, over the ground `redraw`
    * lays first. */
   forceRedraw(dr: GameDrawing): void;
+  /** Draw the whole board at rest on `dr`, which is not the screen's canvas,
+   * without `hidden`: the cursor, or the marks of the reference at that index
+   * of the step drawn. What is cached of the screen, and any animation on it,
+   * are left as they were. */
+  drawApart(dr: GameDrawing, hidden: "cursor" | number | null): void;
+  /** The size of the whole board as it is drawn. */
+  drawnSize(): Size;
+  /** How many references the words of the step drawn have. At where to look,
+   * all but one of them draw nothing. */
+  drawnReferences(): number;
+  /** The tile-sized part of the board about where the keys act, or `null`
+   * while that is nowhere. `"cursor"` where only the shown cursor says, which
+   * is found by drawing the board without it ({@link drawApart}). */
+  keysActIn(): Rect | "cursor" | null;
   delete(): void;
 }
 
@@ -2476,7 +2499,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     // another color paints it over this in its first-frame branch.
     if (this.groundPending) {
       this.groundPending = false;
-      const { w, h } = this.game.computeSize(this.boardParams, this.currentTileSize);
+      const { w, h } = this.drawnSize();
       dr.drawRect({ x: 0, y: 0, w, h }, 0);
       dr.drawUpdate({ x: 0, y: 0, w, h });
     }
@@ -2499,6 +2522,66 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   forceRedraw(dr: GameDrawing): void {
     this.canvasCleared();
     this.redraw(dr);
+  }
+
+  drawApart(dr: GameDrawing, hidden: "cursor" | number | null): void {
+    if (this.drawState === null) return; // no board yet
+    const step = this.drawnHintStep;
+    const hint =
+      typeof hidden === "number" && step?.words
+        ? { ...step, words: step.words.withoutMarksOf(hidden) }
+        : step;
+    const ui = copyUi(this.ui);
+    const cursor = hidden === "cursor" ? cursorOf(ui) : null;
+    if (cursor) cursor.visible = false;
+    const { w, h } = this.drawnSize();
+    dr.startDraw();
+    dr.drawRect({ x: 0, y: 0, w, h }, 0);
+    // A draw state of its own, and no win flash: the screen's frames move both
+    // on, so a frame drawn elsewhere would be one the screen never shows.
+    const ds = this.game.newDrawState(this.state, this.currentTileSize);
+    this.game.redraw(dr, ds, {
+      state: this.state,
+      prev: null,
+      dir: 1,
+      ui,
+      animTime: 0,
+      flash: NO_FLASH,
+      hint: hint ?? undefined,
+      mistakes: this.activeMistakes ?? undefined,
+      deadEnd: this.activeDeadEnd ?? undefined,
+    });
+    dr.endDraw();
+  }
+
+  drawnSize(): Size {
+    return this.game.computeSize(this.boardParams, this.currentTileSize);
+  }
+
+  drawnReferences(): number {
+    return this.drawnHintStep?.words?.refs.length ?? 0;
+  }
+
+  keysActIn(): Rect | "cursor" | null {
+    const { game, state, ui, drawState: ds, currentTileSize: ts } = this;
+    if (ds === null) return null;
+    const about = ({ x, y }: Point): Rect => ({
+      x: x - ts / 2,
+      y: y - ts / 2,
+      w: ts,
+      h: ts,
+    });
+    if (game.keysActAt) {
+      const at = game.keysActAt(state, ui, ds);
+      return at && about(at);
+    }
+    if (cursorOf(ui)?.visible !== true) return null;
+    // Before what it draws, which may also light its row's and column's clues.
+    const geometry = game.targetVerbs?.geometry;
+    const target = geometry?.cursorTarget(state, ui) ?? null;
+    return geometry && target !== null
+      ? about(geometry.pointAt(state, ds, target, ui))
+      : "cursor";
   }
 
   delete(): void {
@@ -2617,6 +2700,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
         dark: words.spansIn("dark"),
       },
       activeHintMarks: words && [...this.hintReferenceNames()],
+      hintShown: this.hintShown(),
       hintJourney: this.hintJourney(),
     });
   }

@@ -599,6 +599,13 @@ export const ascentGame: Game<
   changedState,
   uiCodec: { encode: encodeAscentUi, decode: decodeAscentUi },
   interpretMove: interpretAscentMove,
+  // The cursor also changes what is drawn of the squares around it.
+  keysActAt: (s, { cursor }, ds) => {
+    if (!cursor.visible) return null;
+    const i = cursor.y * s.w + cursor.x;
+    const c = cellCenter(i, s.w, s.mode, ds.tileSize, ds.offsetX, ds.offsetY);
+    return { x: c.cx, y: c.cy };
+  },
   executeMove: executeAscentMove,
   // A number can be written into any empty square only by typing it, and the
   // hint places numbers no chain of taps reaches; on touch this is the way.

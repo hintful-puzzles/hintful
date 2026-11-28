@@ -32,6 +32,7 @@ import type {
   Point,
   PresetMenuEntry,
   PuzzleStaticAttributes,
+  Rect,
   ReferenceModel,
   Size,
 } from "../engine/contract/types.ts";
@@ -44,11 +45,16 @@ import type {
 } from "./engine-surface.ts";
 import {
   coveredMarks,
+  markAlpha,
   markBox,
   type ReferenceMarks,
   referenceAlpha,
   withoutSpecks,
 } from "./mark-flash.ts";
+
+/** The longer side of the canvas the whole board is drawn on to find what it
+ * draws where, at any zoom: fine enough to tell a cursor's thin outline. */
+const MINIATURE_PX = 512;
 
 export class TsWorkerPuzzle implements PuzzleEngineSurface {
   private drawing?: Drawing;
@@ -199,6 +205,35 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
       },
       [...refs.map((r) => r.alpha.buffer), covered.buffer],
     );
+  }
+  keysBox(): Rect | null {
+    const at = this.engine.keysActIn();
+    return at === "cursor" ? (this.drawnWhere(["cursor"])[0] ?? null) : at;
+  }
+  hintBoxes(): Rect[] {
+    return this.drawnWhere(
+      Array.from({ length: this.engine.drawnReferences() }, (_, i) => i),
+    );
+  }
+
+  /** Where on the whole board each of `parts` is drawn, leaving out those
+   * that are not: where a miniature of it differs without the part. */
+  private drawnWhere(parts: readonly ("cursor" | number)[]): Rect[] {
+    if (!this.drawing || !this.paletteReady || parts.length === 0) return [];
+    const size = this.engine.drawnSize();
+    const scale = Math.min(1, MINIATURE_PX / Math.max(size.w, size.h));
+    const small = this.drawing.miniature(size, scale);
+    const frame = (hidden: "cursor" | number | null) => {
+      this.engine.drawApart(small, hidden);
+      return small.pixels();
+    };
+    const { data: shown, width } = frame(null);
+    return parts.flatMap((part) => {
+      const box = markBox(markAlpha(shown, frame(part).data), width);
+      return box
+        ? [{ x: box.x / scale, y: box.y / scale, w: box.w / scale, h: box.h / scale }]
+        : [];
+    });
   }
   currentAnimationMs(): number {
     return this.engine.currentAnimationMs();

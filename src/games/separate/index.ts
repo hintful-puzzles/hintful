@@ -15,9 +15,9 @@ import { transposeDimensions } from "../../engine/game-id/params.ts";
 import { newCursor } from "../../engine/input/pointer.ts";
 import { playedByTargetVerbs } from "../../engine/input/target-verb.ts";
 import {
-  BORDER,
   BORDER_MASK,
   borderGridVerbs,
+  borderMistakes,
   clearBorderEdges,
   DISABLED,
   revealBorderEdge,
@@ -88,22 +88,7 @@ const targetVerbs = borderGridVerbs<
  * there is exactly one. */
 function findMistakes(state: SeparateState): readonly SeparateMistake[] {
   const answer = answerOf(state);
-  if (answer.kind !== "one") return [];
-  const sol = answer.solution;
-  const { w, h, borders } = state;
-  const out: SeparateMistake[] = [];
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const i = y * w + x;
-      for (let dir = 0; dir < 4; dir++) {
-        const b = BORDER(dir);
-        const solWall = sol[i] & b;
-        if ((borders[i] & b && !solWall) || (borders[i] & DISABLED(b) && solWall))
-          out.push({ x, y, dir });
-      }
-    }
-  }
-  return out;
+  return answer.kind === "one" ? borderMistakes(state, answer.solution) : [];
 }
 
 // --- Game object -----------------------------------------------------------

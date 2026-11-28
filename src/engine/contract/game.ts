@@ -798,6 +798,15 @@ export interface Game<
     p: Point,
     button: number,
   ): Move | null | UiUpdate;
+  /** Where the keys act, in the board's pixels, or `null` while that is
+   * nowhere. A zoomed board is panned to it after a key.
+   *
+   * Only for a game whose keys act on a piece and not at a `ui.cursor`, whose
+   * cursor draws more than itself (a wash along its run), or whose cursor is
+   * drawn apart from its target's middle (a bar under a tube). Any other
+   * cursor is found by its {@link targetVerbs}, or else by what it draws
+   * (`keys-in-view.test.ts`). */
+  keysActAt?(state: State, ui: Ui, ds: DrawState): Point | null;
   /** The game's input as targets and verbs, for a game that plays that way
    * (`target-verb.ts`). A game whose verbs are all its input spreads
    * `playedByTargetVerbs`, which declares this and the `interpretMove`

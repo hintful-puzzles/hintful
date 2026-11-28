@@ -246,6 +246,10 @@ export const inertiaGame: Game<
   },
 
   interpretMove,
+  keysActAt: (s, _ui, { tileSize: ts }) => ({
+    x: coord(s.px, ts, BORDER) + Math.floor(ts / 2),
+    y: coord(s.py, ts, BORDER) + Math.floor(ts / 2),
+  }),
   executeMove,
 
   finishesByDeduction: nothingToDeduce,

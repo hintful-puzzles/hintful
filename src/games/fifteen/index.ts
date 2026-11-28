@@ -287,6 +287,11 @@ export const fifteenGame: Game<
   newUi,
 
   interpretMove,
+  // The gap, which every arrow slides a tile into.
+  keysActAt: ({ w, gapPos }, _ui, ds) => ({
+    x: cellCenter(gapPos % w, ds.tileSize),
+    y: cellCenter(Math.floor(gapPos / w), ds.tileSize),
+  }),
   executeMove,
   finishesByDeduction: nothingToDeduce,
   hasNoSolution,

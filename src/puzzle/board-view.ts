@@ -159,10 +159,31 @@ export function previewed(preview: Preview, at: Point): Point {
   return { x: preview.scale * at.x + preview.x, y: preview.scale * at.y + preview.y };
 }
 
+/** What to show of `boxes`, parts of the board, in a canvas of size `canvas`:
+ * all of them where they fit together, else the first. */
+export function togetherOrFirst(boxes: readonly Rect[], canvas: Size): Rect | null {
+  if (boxes.length === 0) return null;
+  const x = Math.min(...boxes.map((b) => b.x));
+  const y = Math.min(...boxes.map((b) => b.y));
+  const w = Math.max(...boxes.map((b) => b.x + b.w)) - x;
+  const h = Math.max(...boxes.map((b) => b.y + b.h)) - y;
+  return w <= canvas.w && h <= canvas.h ? { x, y, w, h } : boxes[0];
+}
+
+/** `box`, or where it does not fit in `canvas`, half the canvas about its
+ * middle: where the keys act is a place, which the top left of a tile larger
+ * than the canvas need not show (Untangle's is most of the board). */
+export function middleOf(box: Rect, canvas: Size): Rect {
+  const w = box.w <= canvas.w ? box.w : canvas.w / 2;
+  const h = box.h <= canvas.h ? box.h : canvas.h / 2;
+  return { x: box.x + (box.w - w) / 2, y: box.y + (box.h - h) / 2, w, h };
+}
+
 /**
  * The view after the smallest pan that shows `box`, a part of the board, with
  * `margin` around it. `view` itself when the box already shows, so that a
- * cursor moving about the middle of the view never moves the board.
+ * cursor moving about the middle of the view never moves the board. As
+ * Leaflet's `panInside` does, and Chris Boyle's Android port for its cursor.
  *
  * The margin only says how far to pan once the box is out of view, and gives
  * way where the canvas has no room for it. A box larger than the canvas shows

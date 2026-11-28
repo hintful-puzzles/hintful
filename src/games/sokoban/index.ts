@@ -309,6 +309,7 @@ export const sokobanGame: Game<
 
   changedState,
   interpretMove,
+  keysActAt: (s, _ui, ds) => tileCenter(s.px, s.py, ds.tileSize),
   executeMove,
   finishesByDeduction: nothingToDeduce,
   status,

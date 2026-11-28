@@ -372,6 +372,8 @@ export function fillGame<C extends Clues<C> & object>(
       ? fillRender(module, look, (b, ui) => (buttons ?? typed)?.previewed(b, ui) ?? b)
       : partsRender(module, look, partsOf);
   // A board of numbers is typed into; one of buttons is clicked and dragged.
+  const parts =
+    partsOf === null ? null : partsAim<C, FillDrawState>(partsOf, render.origin);
   const typed =
     play.numbers === undefined
       ? null
@@ -393,7 +395,7 @@ export function fillGame<C extends Clues<C> & object>(
                   badgePoint: render.badgePoint,
                 },
               }),
-          ...(partsOf === null ? {} : { parts: partsAim(partsOf, render.origin) }),
+          ...(parts === null ? {} : { parts }),
           keySwatch: render.keySwatch,
         });
   const buttons: FillInput<C, FillDrawState> | null =
@@ -512,6 +514,7 @@ export function fillGame<C extends Clues<C> & object>(
 
     ...inputs,
     interpretMove,
+    ...(parts === null ? {} : { keysActAt: parts.keysActAt }),
     ...(typed === null || typed.done === null ? {} : { doneClues: typed.done.verbs }),
     executeMove: (b, m) => applyMove(module, b, fillMoveOf(m, `${id}: executeMove`)),
     // Full notes are never unnoted and strike a placed value as it is

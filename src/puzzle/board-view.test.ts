@@ -5,12 +5,14 @@ import {
   gestured,
   MAX_ZOOM,
   MIN_ZOOM,
+  middleOf,
   panToShow,
   pressPoint,
   previewed,
   remaining,
   resizedAbout,
   toBoard,
+  togetherOrFirst,
   viewAt,
 } from "./board-view.ts";
 
@@ -170,6 +172,39 @@ describe("remaining", () => {
   it("is nothing for a gesture that did not go on", () => {
     const settled = { scale: 1.5, x: -40, y: 25 };
     expect(remaining(settled, settled, { x: 30, y: 10 })).toEqual(AT_REST);
+  });
+});
+
+describe("middleOf", () => {
+  it("leaves a box that fits and cuts any other down about its middle", () => {
+    const fits = { x: 10, y: 20, w: 290, h: 390 };
+    expect(middleOf(fits, SPACE)).toEqual(fits);
+    expect(middleOf({ x: 100, y: 100, w: 650, h: 100 }, SPACE)).toEqual({
+      x: 350,
+      y: 100,
+      w: 150,
+      h: 100,
+    });
+  });
+});
+
+describe("togetherOrFirst", () => {
+  const first = { x: 500, y: 100, w: 40, h: 40 };
+
+  it("shows every box where they fit together", () => {
+    const near = { x: 300, y: 300, w: 20, h: 20 };
+    expect(togetherOrFirst([first, near], SPACE)).toEqual({
+      x: 300,
+      y: 100,
+      w: 240,
+      h: 220,
+    });
+  });
+
+  it("shows the first where they do not, or nothing for none", () => {
+    const far = { x: 100, y: 120, w: 20, h: 20 };
+    expect(togetherOrFirst([first, far], SPACE)).toBe(first);
+    expect(togetherOrFirst([], SPACE)).toBeNull();
   });
 });
 

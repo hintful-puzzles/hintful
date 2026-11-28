@@ -248,6 +248,21 @@ function editsTo(state: BorderGridState, next: Uint8Array): BorderEdit[] {
   return edits;
 }
 
+/** `Game.findMistakes`'s edges: each one decided against the walls of
+ * `solved`, from both its cells. */
+export function borderMistakes(
+  { w, borders }: BorderGridState,
+  solved: ArrayLike<number>,
+): BorderEdge[] {
+  const out: BorderEdge[] = [];
+  for (let i = 0; i < borders.length; i++)
+    for (let dir = 0; dir < 4; dir++) {
+      const wrong = solved[i] & BORDER(dir) ? DISABLED(BORDER(dir)) : BORDER(dir);
+      if (borders[i] & wrong) out.push({ x: i % w, y: Math.floor(i / w), dir });
+    }
+  return out;
+}
+
 /** `Game.clearMistakes`'s edits: each of `edges` undecided again, from both
  * its cells. */
 export function clearBorderEdges(

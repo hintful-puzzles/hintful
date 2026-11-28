@@ -17,9 +17,7 @@ import type { Game, SolveResult } from "../../engine/contract/game.ts";
 import { SOLUTION_UNKNOWN } from "../../engine/contract/solve-failure.ts";
 import type { GameStatus, Point } from "../../engine/contract/types.ts";
 import {
-  atof,
   dimensionParamConfig,
-  formatG,
   numberItem,
   transposeDimensions,
 } from "../../engine/game-id/params.ts";
@@ -29,6 +27,7 @@ import {
   type TargetVerbs,
   verbGesture,
 } from "../../engine/input/target-verb.ts";
+import { barrierItem } from "../../engine/mechanics/wires.ts";
 import { registerGame } from "../../engine/midend/registry.ts";
 import { nothingToDeduce } from "../../engine/solve/hint-finishes.ts";
 import { newDesc } from "./generator.ts";
@@ -253,26 +252,7 @@ export const netslideGame: Game<
       bounds: { min: 2 },
     }),
     wrappingRulesetItem<NetslideParams>("network"),
-    {
-      kw: "barrier-probability",
-      name: "Barrier probability",
-      type: "string",
-      doc: "The share of the places where the finished network has no wire that get a barrier drawn across them. At 0 there are no barriers inside the grid; at 1 every such place has one, which gives away a lot about the solution.",
-      bounds: { min: 0, max: 1 },
-      label: {
-        slot: "tail",
-        words: (p) =>
-          p.barrierProbability > 0
-            ? `${Math.round(p.barrierProbability * 100)}% barriers`
-            : null,
-      },
-      get: (p) => formatG(p.barrierProbability),
-      // The C stores this as a `float`, and the board depends on the exact
-      // value, so round to single precision here rather than at generation.
-      set: (p, v) => {
-        p.barrierProbability = Math.fround(atof(v));
-      },
-    },
+    barrierItem<NetslideParams>(),
     numberItem<NetslideParams>(
       "number-of-shuffling-moves",
       "Number of shuffling moves",

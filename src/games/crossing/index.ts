@@ -735,6 +735,11 @@ export const crossingGame: Game<
   changedState,
 
   interpretMove,
+  // The cursor also washes its whole run.
+  keysActAt: (_s, { cursor }, { tileSize: ts }) =>
+    cursor.visible
+      ? { x: tileOrigin(cursor.x, ts) + ts / 2, y: tileOrigin(cursor.y, ts) + ts / 2 }
+      : null,
   executeMove,
   status,
 

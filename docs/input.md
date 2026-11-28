@@ -552,6 +552,10 @@ skipping, lock modes), build on `cursorDelta`, `isCursorMove` and
   Exemplar: `keyboardCursor` and `mouseCursor` in
   [`ascent/ui.ts`](../src/games/ascent/ui.ts). A field that says what the
   cursor is armed for never says whether it is shown.
+- **A zoomed board follows the keys, and most games write nothing for it.**
+  `Game.keysActAt` says which do.
+  [`keys-in-view.test.ts`](../src/guards/keys-in-view.test.ts) fails on one
+  that needs it, and on a cursor that draws nothing on some square.
 
 ### The keyboard equivalent of a drag is a design, not a derivation
 

@@ -40,6 +40,7 @@ const puzzlesWebLink = "https://github.com/medmunds/puzzles-web";
 const androidAppLink =
   "https://play.google.com/store/apps/details?id=name.boyle.chris.sgtpuzzles";
 const iOSAppLink = "https://apps.apple.com/in/app/puzzles-reloaded/id6504365885";
+const leafletLink = "https://leafletjs.com/";
 const norinoriLink = "https://github.com/sen-ltd/norinori";
 const scowlLink = "https://github.com/en-wl/wordlist";
 const twelveDictsLink = "http://wordlist.aspell.net/12dicts/";
@@ -297,7 +298,11 @@ export function credits() {
         ${offsiteLink(iOSAppLink, "iOS")} apps,
         several of whose clever ideas
         <span translate="no">puzzles-web</span> borrowed and this app
-        keeps. Zooming with two fingers here follows the Android app’s</li>
+        keeps. Zooming with two fingers here follows the Android app’s, and
+        so does keeping the cursor in view</li>
+      <li>${offsiteLink(leafletLink, html`<span translate="no">Leaflet</span>`)},
+        whose maps move only as far as they need to show a place, as a zoomed
+        board does here</li>
       <li>${offsiteLink(norinoriLink, html`<span translate="no">sen-ltd/norinori</span>`)},
         whose way of packing dominoes deals this app's Norinori boards</li>
       <li><span translate="no">Kevin Atkinson</span>’s

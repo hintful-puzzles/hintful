@@ -49,6 +49,7 @@ import {
   redraw,
   rowsFor,
   tubeCenter,
+  tubeFoot,
   tubeUnder,
 } from "./render.ts";
 import { findFinish } from "./solver.ts";
@@ -287,6 +288,9 @@ export const ballsortGame: Game<
   targetVerbs: verbs,
   changedState,
   interpretMove,
+  // A tube's own point is its middle, and the cursor is drawn under it.
+  keysActAt: (s, { cursor }, ds) =>
+    cursor.visible ? tubeFoot(s, ds.tileSize, cursor.x) : null,
   executeMove,
   finishesByDeduction: nothingToDeduce,
   status,

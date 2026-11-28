@@ -199,6 +199,9 @@ export interface NotifyStatusBarChange {
    * its sentence and loses a ring. Absent with the spans.
    */
   activeHintMarks?: string[];
+  /** Which hint step shows, and whether whole or at where to look
+   * (`EngineCore.hintShown`); `null` with none. */
+  hintShown: number | null;
   /**
    * The words shown are a check's verdict on the last move (`Game.hint.judgeMove`)
    * and not a hint step: whether a deduction reached it. Absent for a hint.

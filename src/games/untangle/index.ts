@@ -344,6 +344,12 @@ export const untangleGame: Game<
     return null;
   },
 
+  // The vertex held, where it is held, or else the one highlighted.
+  keysActAt: (s, ui, { tileSize }) => {
+    const p = ui.dragPoint >= 0 ? ui.newPoint : s.pts[ui.cursorPoint];
+    return p ? { x: (p.x * tileSize) / p.d, y: (p.y * tileSize) / p.d } : null;
+  },
+
   executeMove: (s, m) => {
     // Untangle's move is one object shape rather than a union, so there is no
     // discriminant to narrow to `never`: check the fields the dispatch reads.

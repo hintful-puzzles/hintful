@@ -39,10 +39,13 @@ export class Drawing implements GameDrawing<Blitter> {
   constructor(
     private readonly canvas: OffscreenCanvas,
     fontInfo?: FontInfo,
+    /** For a canvas made here to be read: not one transferred (below). */
+    willReadFrequently = false,
   ) {
     this.fontInfo = fontInfo ?? defaultFontInfo;
     const context = this.canvas.getContext("2d", {
       alpha: false,
+      ...(willReadFrequently ? { willReadFrequently } : {}),
       // willReadFrequently causes lost context when used with
       // OffscreenCanvas transferred to worker in Android Chrome:
       // https://issues.chromium.org/issues/417354558#comment3.
@@ -138,6 +141,20 @@ export class Drawing implements GameDrawing<Blitter> {
     const other = new Drawing(new OffscreenCanvas(1, 1), this.fontInfo);
     other.palette = this.palette;
     other.resize(w, h, dpr);
+    return other;
+  }
+
+  /** As {@link offscreen}, with the `w` by `h` board drawn `scale` times its
+   * size, a fraction: for finding what is drawn where, not for showing. */
+  public miniature({ w, h }: Size, scale: number): Drawing {
+    const other = new Drawing(new OffscreenCanvas(1, 1), this.fontInfo, true);
+    other.palette = this.palette;
+    other.dpr = scale;
+    // Rounded down: a pixel the board only partly covers would show what the
+    // last frame left there, and every two frames would differ in it.
+    other.canvas.width = Math.floor(w * scale);
+    other.canvas.height = Math.floor(h * scale);
+    other.context.scale(scale, scale);
     return other;
   }
 
@@ -342,11 +359,12 @@ export class Drawing implements GameDrawing<Blitter> {
     // getImageData ignores the transformation matrix, so must apply the origin
     // and dpr scaling. What it reads past the canvas is transparent, and
     // putImageData writes none of that back, so a sprite may cross the edge.
+    // Rounded up for a miniature, where a small sprite would be no pixels.
     blitter.imageData = this.context.getImageData(
       (x - this.origin.x) * this.dpr,
       (y - this.origin.y) * this.dpr,
-      w * this.dpr,
-      h * this.dpr,
+      Math.ceil(w * this.dpr),
+      Math.ceil(h * this.dpr),
     );
   }
 

@@ -24,6 +24,7 @@ import type {
   Point,
   PresetMenuEntry,
   PuzzleStaticAttributes,
+  Rect,
   ReferenceModel,
   Size,
 } from "../engine/contract/types.ts";
@@ -83,6 +84,12 @@ export interface BoardSurface {
    * hint's words on the canvas (`markAlpha`), the canvas left as it was;
    * `null` with no canvas. */
   hintReferenceMarks(count: number): HintReferenceMarks | null;
+  /** Where the keys act on the whole board as it is drawn, in or out of
+   * sight; `null` while that is nowhere. The canvas is left as it was. */
+  keysBox(): Rect | null;
+  /** Where each reference of the hint shown has its marks, as
+   * {@link keysBox}, leaving out those with none drawn. */
+  hintBoxes(): Rect[];
   /** Milliseconds of the animation currently armed (e.g. the slow-motion
    * move `executeHint` just played), or 0 when nothing is animating. The
    * auto-hint loop paces each step by this. */

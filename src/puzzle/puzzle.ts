@@ -22,6 +22,7 @@ import type {
   Point,
   PresetMenuEntry,
   PuzzleStaticAttributes,
+  Rect,
   ReferenceModel,
   Size,
   TimerReadout,
@@ -252,6 +253,7 @@ export class Puzzle {
         update(this._statusbarText, message.statusBarText);
         update(this._checkVerdict, message.activeCheck ?? null);
         this.hintPresentation.heard(message);
+        update(this._hintShown, message.hintShown);
         // Rendered as "Step 2 of 3" beside a multi-leg hint; empty for a
         // single-leg one, which is most of them.
         update(
@@ -354,6 +356,8 @@ export class Puzzle {
    * single-leg hint and when no hint is displayed. Formatted here rather than
    * in the chrome, so that whatever shows it cannot word it differently. */
   private _hintJourney = signal<string>("");
+  private _hintShown = signal<number | null>(null);
+  private _keysTaken = signal(0);
   /** Whether the hint's words are a check's verdict on the last move, and
    * which. */
   private _checkVerdict = signal<"followed" | "unforced" | null>(null);
@@ -473,6 +477,28 @@ export class Puzzle {
 
   public get hintJourney(): string {
     return this._hintJourney.get();
+  }
+
+  /** Which hint step shows, and whether whole or at where to look: another
+   * number for another, and `null` with none. */
+  public get hintShown(): number | null {
+    return this._hintShown.get();
+  }
+
+  /** How many keys the game has taken, the on-screen keypad's included. */
+  public get keysTaken(): number {
+    return this._keysTaken.get();
+  }
+
+  /** Where the keys act on the whole board, at the size it is drawn. */
+  public async keysBox(): Promise<Rect | null> {
+    return (await this.board()).keysBox();
+  }
+
+  /** Where the marks of each reference of the hint shown are, as
+   * {@link keysBox}. */
+  public async hintBoxes(): Promise<Rect[]> {
+    return (await this.board()).hintBoxes();
   }
 
   /** Whether the hint's words are a check's verdict on the last move. */
@@ -969,7 +995,10 @@ export class Puzzle {
     const consumed = await this.enqueueInput(async () =>
       (await this.board()).processKey(key),
     );
-    if (consumed) await this.tookManualInput();
+    if (consumed) {
+      this._keysTaken.set(this._keysTaken.get() + 1);
+      await this.tookManualInput();
+    }
     return consumed;
   }
 

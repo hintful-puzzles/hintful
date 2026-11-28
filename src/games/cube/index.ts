@@ -220,6 +220,10 @@ export const cubeGame: Game<CubeParams, CubeState, CubeMove, CubeUi, CubeDrawSta
   newUi,
 
   interpretMove,
+  keysActAt: (s, _ui, ds) => {
+    const { x, y } = s.grid[s.current];
+    return { x: x * ds.tileSize + ds.ox, y: y * ds.tileSize + ds.oy };
+  },
   executeMove,
   finishesByDeduction: nothingToDeduce,
   hasNoSolution,
