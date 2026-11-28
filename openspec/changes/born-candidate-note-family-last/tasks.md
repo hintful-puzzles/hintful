@@ -8,8 +8,8 @@ Magnets' engine pieces are in (2.4a to 2.4d, 2.4f), and Subsets is born
 § "Decisions" 37), and a fill board is never cells alone (2.6i). The
 figures of the four flipped are in (3.1a); Crossing's and Magnets' are
 taken at their flips (3.1b), whose added lines the family's bar now
-bounds (design.md § "The figures (3.1)", 1). Next is 3.1c, then 3.2 for
-the four flipped; the rest waits on the owner. What 2.2f needs besides
+bounds (design.md § "The figures (3.1)", 1), and the rises 3.1a left are
+read (3.1c). Next is 3.2 for the four flipped; the rest waits on the owner. What 2.2f needs besides
 the owner's answer is
 § "Decisions" 7's last paragraph.
 
@@ -185,8 +185,8 @@ order.
   - [ ] 3.1b Crossing and Magnets, at their flips: together they may add
         at most 647 engine lines net for the family's lines to meet the
         bar of two.
-  - [ ] 3.1c The rises 3.1a measured and did not explain, read by profile
-        and tries (criterion 4): the deals of Rome (+26%), Subsets (+58%)
-        and Map (+95%), and the walks of Subsets (+157%) and Map (+80%).
+  - [x] 3.1c The rises 3.1a did not explain, read by profile and tries, a
+        deal's now printed by `compare-cost` (design.md § "The figures
+        (3.1)", 4 and 5).
 - [ ] 3.2 Update the guides for what the family added.
 - [ ] 3.3 Commit, push, archive; mark the route's task 1.2 done.

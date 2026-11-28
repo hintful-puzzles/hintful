@@ -109,10 +109,12 @@ function run(kind: string): CostRun {
       desc: gameId.slice(colon + 1),
     };
   });
+  const tries = "techniqueTries" in fixpoint ? fixpoint.techniqueTries : null;
+  const triesBefore = tries?.count ?? 0;
   if (kind === "deal") {
     let k = 0;
     for (const { params } of boards) game.newDesc(params, randomNew(`deal ${k++}`));
-    return {};
+    return { tries: tries === null ? null : tries.count - triesBefore };
   }
   if (kind === "time") {
     const seeds = Number(env("COST_SEEDS"));
@@ -137,12 +139,10 @@ function run(kind: string): CostRun {
     throw new Error(
       `cost-walk: COST_KIND "${kind}" is none of list, none, walk, deal, time`,
     );
-  const tries = "techniqueTries" in fixpoint ? fixpoint.techniqueTries : null;
   const refused: Record<string, string> = {};
   const unsolved: string[] = [];
   const rungs: Record<string, number> = {};
   let steps = 0;
-  const triesBefore = tries?.count ?? 0;
   for (const { gameId, params, desc } of boards) {
     let state: unknown;
     try {

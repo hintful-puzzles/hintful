@@ -56,7 +56,10 @@
  * Steps and technique tries are the engine's own counts and are exact; tries
  * read "–" in a tree from before the counter (`techniqueTries`). Where the
  * steps differ, the rungs that make the difference are listed, as each step
- * names its rung.
+ * names its rung. A deal's tries are counted beside its instructions: where
+ * both rise alike the deal does more work, and where only the instructions do
+ * each try is dearer. A deal that redraws until a rare board turns up moves
+ * both by luck on few boards, so a rise is read again on 100 seeds.
  *
  * **`--times <seeds>`** also deals each menu board's params on that many
  * seeds in each tree, each seed three times and its least CPU time kept, with
@@ -94,7 +97,8 @@ export interface CostRun {
   steps?: number;
   /** A walk's steps by the rung each speaks. */
   rungs?: Record<string, number>;
-  /** `null` where the tree has no counter. */
+  /** A walk's or a deal's technique tries, `null` where the tree has no
+   * counter. */
   tries?: number | null;
   /** Walks that ended unsolved, by ID. */
   unsolved?: string[];
@@ -364,6 +368,7 @@ interface Side {
   steps: number;
   rungs: Record<string, number>;
   tries: number | null;
+  dealTries: number | null;
   unsolved: readonly string[];
 }
 
@@ -444,6 +449,7 @@ async function main(): Promise<void> {
       steps: 0,
       rungs: {},
       tries: null,
+      dealTries: null,
       unsolved: [],
     });
     const sides: Record<keyof typeof trees, Side> = {
@@ -467,6 +473,7 @@ async function main(): Promise<void> {
         side.steps = walk.out.steps ?? 0;
         side.rungs = walk.out.rungs ?? {};
         side.tries = walk.out.tries ?? null;
+        side.dealTries = deal.out.tries ?? null;
         side.unsolved = walk.out.unsolved ?? [];
       }
     }
@@ -490,7 +497,7 @@ async function main(): Promise<void> {
         `${game} (${ids.length} boards, ${rounds} round${rounds === 1 ? "" : "s"})`,
         `  walk instructions ${compared(b.walk, w.walk)}`,
         `  walk cycles       ${compared(b.walkCycles, w.walkCycles)}`,
-        `  deal instructions ${compared(b.deal, w.deal)}`,
+        `  deal instructions ${compared(b.deal, w.deal)}, technique tries ${tries(b.dealTries)} / ${tries(w.dealTries)}`,
         `  steps ${b.steps} / ${w.steps}, technique tries ${tries(b.tries)} / ${tries(w.tries)}` +
           (b.unsolved.length + w.unsolved.length > 0
             ? `, unsolved ${b.unsolved.length} / ${w.unsolved.length}`

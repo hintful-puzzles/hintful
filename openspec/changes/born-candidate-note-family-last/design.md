@@ -1129,9 +1129,42 @@ and no board is unsettled. Single seeds past 100 ms, of twelve (baseline /
 born): Undead's 6x8 Unreasonable 1 / 1 and Normal 0 / 2 (the slowest 132
 ms), Map's 15x20 Tricky 0 / 1 (116 ms).
 
-Three deals retire more instructions, Rome's, Subsets' and Map's. No
-median is more than 20 ms over the baseline's, but their causes are still
-to be read, as are Subsets' and Map's walks' (3.1c).
+Three deals retire more instructions, Rome's, Subsets' and Map's, no
+median more than 20 ms over the baseline's. Read at 3.1c (2026-11-28,
+`eb829cb52`) on 100 seeds a menu entry of the table's boards, the same
+seeds in both trees, by the deal census, the technique tries (which
+`compare-cost` now prints for a deal) and instructions (median of three
+runs, each spread under 0.1%). **The table's rises are mostly its sample**,
+four deals an entry of a deal that redraws until a board fits:
+
+| Game | Deal instructions, 100 seeds | Rise there | In the table |
+| --- | --- | --- | --- |
+| Rome | 131.4 / 157.5 G | +19.9% | +25.8% |
+| Subsets | 6.50 / 8.01 G | +23.2% | +57.8% |
+| Map | 80.4 / 110.9 G | +37.9% | +95.3% |
+
+What is left, a deal's figures baseline / born:
+
+- **Subsets** tries more: 556 / 641 at Easy, one draw in both, so it is
+  the work of a draw, and 2,705 / 3,486 at Normal, with 3.94 / 4.54 draws.
+  A born deal above the lowest tier hides there first and then at its own
+  (`hideUpTo`), where the hand-written one hid once.
+- **Rome**'s is most of all 4x4 Tricky, 3,466 / 6,725 tries and 13.98 /
+  19.37 draws, 18.21 of the born ones refused because the tier below
+  finishes the board. 8x10's tries are within 8% at every tier. Why 4x4
+  Tricky keeps fewer of its draws was not traced: the two answers and
+  merges draw differently (§ "Decisions" 12), and no cause is claimed.
+- **Map** tries more at Easy to Tricky (96 / 152, 465 / 750, 7,148 /
+  8,661) and as much at Unreasonable (13,627 / 13,527), where its time
+  still rose, so there a try's surroundings are dearer. By profile (60
+  seeds an entry, inclusive), growing the regions costs the same (1,352 /
+  1,343 ms of 2,988 / 3,656). Building the colors by the ladder
+  (`buildAnswer`) is 263 ms against 69 for the hand-written
+  `colorRegions`, which cannot fail, where a build meets a dead end in
+  0.38 to 4.26 draws a deal, each one growing its regions again. Making
+  a solve's clues (`keepingAll`) is another 172 ms.
+
+None is past the bar of criterion 4, so nothing was changed for them.
 
 The walks cost more in every game. Undead's, the one profiled
 (`--cpu-prof` on a bundle, 36 boards, 1,451 steps), spends two-thirds of
@@ -1142,8 +1175,21 @@ hint took the first. The sightline technique is 27% of the profile.
 every reference in a step's words, most of them twice. They are compiled
 once now (`wording-rules.ts`), for every game's hint, and the same profile
 fell from 965 to 631 ms, start-up included, with every step unchanged.
-That is some 0.4 ms a step over all 36 boards. Subsets' and Map's rises
-were not profiled.
+That is some 0.4 ms a step over all 36 boards.
+
+Subsets' and Map's walks rise for the same reason (3.1c). It is not
+start-up: walked ten times over in one process they are 5.05 / 13.30 G
+(+164%) and 2.66 / 5.83 G (+119%). In that profile, start-up included, a
+step is 0.07 / 0.30 ms in Subsets and 0.05 / 0.11 in Map. Listing the
+firings is 507 of the 547 ms the born Subsets walk spends choosing, and
+169 of Map's 232. Two things word firings that are not taken: `ownLegs`
+renders each strike's look as it is listed (225 ms of Subsets' 725), and a
+rung that waits its turn builds each firing's steps to ask whether they
+continue (`continues`, 222 ms of Subsets' and 90 of Map's 351; the two
+overlap other lines, so they are not a sum). The second is by design: the
+frontier reads a premise off the step the player is shown, so the two
+cannot drift (`candidate-plan.ts`). At a third of a millisecond a step
+nothing is felt, and neither was changed.
 
 **The steps by rung**: the table's counts are `compare-cost`'s. Undead's
 and Map's walks were also read step by step on chosen boards, each dealt
