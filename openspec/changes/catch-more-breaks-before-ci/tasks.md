@@ -1,8 +1,9 @@
 ## Next
 
-2.3: replay past commits with the scans taken first within the ceiling
-(`design.md` § "Replaying past commits"), and show the owner before the hook
-changes. Nothing else is open.
+2.3 is replayed (`design.md` § "Replaying past commits") and waits for the
+owner. Open: move `module-layering`'s rules to a Node check in the fast
+prefix, as recommended, or leave the hook as it is? Taking scans first is
+not recommended: it pushes out the guard that catches most in the hook.
 
 1.1 was checked by running `gate.sh` with its two vitest passes faked (an
 `npx` ahead of the real one). Shard 1/4 ran both passes and exited 1 with the

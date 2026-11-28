@@ -61,3 +61,44 @@ The hooks' logs name only the test files that failed, so a replay from them
 had nothing to push out and reported that nothing would be lost. Each
 commit's plan is rebuilt instead, with its own selector, from its staged
 change in a worktree.
+
+Run 2026-11-28 on the 115 commits that touched `src`, `scripts`,
+`vite-plugins` or `help` from the 24 November hook change to 22:30 on the
+28th. The 16 plans with a hook's log to compare have exactly the size it
+reports. Each was priced from one copy of the cost record, with today's
+prices and the 90 s ceiling:
+
+| | `module-layering` runs | CPU a commit, mean | file runs pushed out |
+| --- | --- | --- | --- |
+| cheapest first (now) | 2 of 107 | | |
+| scans first | 107 of 107 | +0.5 s | 705 |
+| scans exempt | 107 of 107 | +30.7 s | none |
+
+- **Scans first catches the 5 import-cycle breaks and none of the other 8.**
+  It pushes `capability-surface` out of 69 commits. That guard is the one that
+  most often failed in a commit hook: 9 of the 29 times a test file did, in
+  147 logs. Whether those 9 runs would have lost it was not replayed. It
+  pushes `asset-integrity`, which broke in CI once, out of 93.
+- **The 30.7 s replaces the 24.3 s above**: today's prices, and every scan
+  selected rather than the five ever left out.
+- **Which guards are pushed out depends on prices near the cutoff**, and a
+  hook run rewrites those. With every price moved by up to 15%, 20 times,
+  `capability-surface` left 1 to 98 commits (median 62) and `asset-integrity`
+  59 to 95; `module-layering` was gained in 105 each time.
+- **One break disagrees with the replay**: at today's prices `asset-integrity`
+  runs on 7fc51e40c, and it failed in CI. Today's price is not that day's, so
+  the replay is not a record of what any one commit ran. Files kept differ
+  from the hooks' logs by 3.5 at the median and 8 at most.
+
+**Making `module-layering` cheaper does not do it.** The first file left out
+costs 4.0 s at the median (3.0 at least) and it costs 6.2 s. In plain Node,
+parsing its 1,052 modules (16 MB) takes 1.9 to 2.0 s of CPU, and its walk for
+`import()` 0.3 s. `preProcessFile` would save about 1.2 s. The rest was not
+split up; loading the text through Vitest is the likely part.
+
+**Recommended: make its rules a Node check in the gate's fast prefix**,
+leaving the ceiling and its order alone. That pushes nothing out, would catch
+the 5 breaks and needs no exemption by name. It parses for about 2 s of CPU,
+plus reading the files and starting; the script is not written, so its whole
+cost is not measured. To settle first: whether a documentation commit runs
+it, and that every planted violation in the test moves with it.
