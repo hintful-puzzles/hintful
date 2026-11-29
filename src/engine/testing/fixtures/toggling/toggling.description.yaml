@@ -49,6 +49,17 @@ steps:
     terms: { left: number, only: flag }
     look: "{if only: the one answer takes {left} presses | an answer takes {left} presses}"
     move: "press {ring: this square}"
+id:
+  - { bits: changes }
+  - { bits: shade, before: "," }
+play:
+  gestures:
+    press: { tap: c, does: change the squares of its set }
+  draw:
+    - { pair: shade, first: 0, glyphs: { 0: "o", 1: "x" } }
+    - { diagram: changes }
+  boards: [2x2, 3x1]
+  noMistakes: A press can be taken back by another.
 hint:
   planner: { toggles: press, layer: shade, relation: changes }
   say:

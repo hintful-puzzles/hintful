@@ -158,9 +158,13 @@ and no answer, ladder or notes.
 9. **A binder the position gives is one its own `where` fixes to a single
    cell**: `g in cells where L(g) = v`, where `L` is `arranged: "1"` or
    `v` is `L`'s `once`. The compiler decides this from the description, so
-   decision 3's refusal never depends on a board. `play` then finds that
-   cell. A press finds no move by listing `moves(p)` in either draft, and
-   that search is not built until a gesture needs it.
+   decision 3's refusal never depends on a board. Built in 3.1, a press
+   finds its move in `moves(p)`: the one whose tapped binder is the pressed
+   cell. Since the tap and the position give every free binder, there is at
+   most one. This replaces a search for the position's cell written apart
+   from the rules: it needs no compiled code, is legal by construction, and
+   gives a `let` binder its value too. A second move in `gestures` is
+   refused, since a tap could not tell the two apart (decision 3).
 10. **A side with no bound has no `max`.** Both descriptions give 99 to
     stand for none, and a born game's params would refuse a larger board
     that loads today. The schema already lets `max` be left out, and
@@ -221,7 +225,7 @@ play:
   gestures:
     press: { tap: c, does: flip it and some of its neighbors }
   draw:
-    - { pair: grid, first: 1, second: 0, glyphs: { 1: "#", 0: "." } }
+    - { pair: grid, first: 1, glyphs: { 0: ".", 1: "#" } }
     - { diagram: flips }
   boards:
     Crosses: [3x3, 4x4, 5x5]
@@ -344,7 +348,8 @@ hint:
   position before it and its binders; 1 where absent. Each move of a Solve
   adds its own.
 - **`pair`**: a layer of two values drawn as the two-state pair, on a
-  quiet surface with the cursor and marks at the square's edge. A cell
+  quiet surface with the cursor and marks at the square's edge. `first` is
+  the value its first piece shows, so the second's is the other. A cell
   that changes shrinks its old piece, then grows its new one.
 - **`diagram`**: a relation drawn small on each cell's piece, and absent
   while the piece changes. The text format then draws a cell three squares

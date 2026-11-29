@@ -899,7 +899,8 @@ names the one it applies.
   the painters `block` and `disc`
   ([`engine/render/pieces/pair.ts`](../src/engine/render/pieces/pair.ts)),
   which [`unruly.description.yaml`](../src/games/unruly/unruly.description.yaml)
-  paints with.
+  paints with. A planning game's `draw:` names its layer as a `pair`
+  ([`engine/position/render.ts`](../src/engine/position/render.ts)).
 - **Shaded or not is the `SHADED` piece alone** ("Shaded or not is the
   pair's first member alone"): a cell ruled out is quiet surface with a
   cross, and an undecided one is plain surface. The words are `SHADED_NAME`

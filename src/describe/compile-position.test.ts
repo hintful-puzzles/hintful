@@ -129,8 +129,19 @@ describe("the position compiler refuses an ill-formed move", () => {
       }),
       position: { value: { domain: "range(0, 1)", ...layer } },
       id: [{ bits: "value" }],
-      play: { gestures, boards: ["3x3"], noMistakes: "None can be." },
+      play: { gestures, draw: [pair], boards: ["3x3"], noMistakes: "None can be." },
     });
+    const pair = { pair: "value", first: 1, glyphs: { 0: ".", 1: "#" } } as const;
+    /** A well-formed game that draws `draw`. */
+    const drawing = (
+      ...draw: NonNullable<NonNullable<PlanningJson["play"]>["draw"]>
+    ): PlanningJson => {
+      const d = played({ once: "1" }, tap("b"));
+      return {
+        ...d,
+        play: { gestures: tap("b"), ...d.play, draw },
+      };
+    };
     const tap = (b: string) => ({ flip: { tap: b, does: "move there" } });
 
     it("a gesture that leaves a binder unbound, naming the move and it", () => {
@@ -187,6 +198,37 @@ describe("the position compiler refuses an ill-formed move", () => {
         "a bitmap of more than two values",
         played({ once: "1", domain: "range(0, 2)" }, tap("b")),
         "id: bits of value, not a 0 or 1 a cell",
+      ],
+      [
+        "a bitmap of nothing it has",
+        {
+          ...played({ once: "1" }, tap("b")),
+          id: [{ bits: "value" }, { bits: "shade" }],
+        },
+        "id: no layer or relation shade",
+      ],
+      [
+        "a second move one tap makes",
+        {
+          ...played({ once: "1" }, { ...tap("b"), jump: { tap: "c", does: "jump" } }),
+          moves: {
+            ...played({ once: "1" }, tap("b")).moves,
+            jump: { for: "c in cells", set: [{ for: "d = c", value: "1" }] },
+          },
+        },
+        "a tap makes both flip and jump",
+      ],
+      ["two pairs", drawing(pair, pair), "one pair, and at most one diagram"],
+      ["no pair", drawing({ diagram: "near" }), "one pair, and at most one diagram"],
+      [
+        "a pair of a layer it lacks",
+        drawing({ ...pair, pair: "shade" }),
+        "shade is no layer of 0 or 1 a cell",
+      ],
+      [
+        "a diagram of no relation",
+        drawing(pair, { diagram: "near" }),
+        "play draw: no relation near",
       ],
     ])("%s", (_, d, message) => {
       expect(() => compile(d)).toThrow(message);

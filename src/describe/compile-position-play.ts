@@ -1,8 +1,8 @@
 /**
  * What the engine's position board (`engine/position/game.ts`) reads of a
  * planning game's description beside its rules (`play:` and `id:`): a gesture
- * checked to give its move's binders, the menu's boards, and the game ID's
- * segments.
+ * checked to give its move's binders, what is drawn, the menu's boards, and
+ * the game ID's segments.
  */
 
 import { CompileError, type Sort, show } from "./compile-sorts.ts";
@@ -81,6 +81,36 @@ function checkGestures(
   }
 }
 
+/** The one gesture, which the engine plays. A click on a cell makes one move,
+ * so it could not tell a second from the first. */
+function gestureOf(gestures: PositionPlayJson["gestures"]) {
+  const [first, second] = Object.entries(gestures);
+  if (second !== undefined)
+    throw new CompileError(
+      `play gestures: a tap makes both ${first[0]} and ${second[0]}`,
+    );
+  const [move, { tap, does }] = first;
+  return { move, tap, does };
+}
+
+/** What the engine draws: one pair, of a layer of two values, and at most one
+ * diagram, of a dealt relation. */
+function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJson) {
+  const pairs = draw.flatMap((d) => ("pair" in d ? [d] : []));
+  const diagrams = draw.flatMap((d) => ("diagram" in d ? [d.diagram] : []));
+  if (pairs.length !== 1 || diagrams.length > 1)
+    throw new CompileError("play draw: one pair, and at most one diagram");
+  const [{ pair: layer, first, glyphs }] = pairs;
+  const { position, space } = applied;
+  if (!Object.hasOwn(position, layer) || !isBit(position[layer]))
+    throw new CompileError(`play draw: ${layer} is no layer of 0 or 1 a cell`);
+  const [diagram] = diagrams;
+  if (diagram === undefined) return { pair: { layer, first, glyphs } };
+  if (!Object.hasOwn(space.relations ?? {}, diagram))
+    throw new CompileError(`play draw: no relation ${diagram}`);
+  return { pair: { layer, first, glyphs }, diagram };
+}
+
 /** A planning game's `boards:` entry, its width and height alone. */
 function boardOf(b: string): { w: number; h: number } {
   const m = /^(\d+)x(\d+)$/.exec(b);
@@ -97,10 +127,15 @@ export const isBit = (layer: LayerJson): boolean =>
  * nothing the board deals is left unwritten. */
 function segmentsOf(json: PlanningJson, applied: PlanningJson) {
   const id = json.id ?? [];
+  const isRelation = (name: string): boolean =>
+    Object.hasOwn(applied.space.relations ?? {}, name);
   for (const { bits } of id) {
     const layer = Object.hasOwn(applied.position, bits) ? applied.position[bits] : null;
-    if (layer === null) throw new CompileError(`id: no layer ${bits}`);
-    if (!isBit(layer))
+    if (layer === null && !isRelation(bits))
+      throw new CompileError(`id: no layer or relation ${bits}`);
+    if (layer !== null && isRelation(bits))
+      throw new CompileError(`id: ${bits} is both a layer and a relation`);
+    if (layer !== null && !isBit(layer))
       throw new CompileError(`id: bits of ${bits}, not a 0 or 1 a cell`);
     if (id.filter((s) => s.bits === bits).length > 1)
       throw new CompileError(`id: ${bits} is written twice`);
@@ -115,6 +150,7 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
       throw new CompileError(`id: no segment writes ${name}`);
   // A value a layer holds once, which the ID's reader holds it to.
   return id.map((s) => {
+    if (isRelation(s.bits)) return { ...s, relation: true };
     const { once } = applied.position[s.bits];
     const value = once === undefined ? null : parse(once);
     if (value === null) return s;
@@ -146,17 +182,22 @@ export function positionPlayBlock(
     throw new CompileError("play: a width and height in steps of 1");
   if (size.min !== high.min || size.max !== high.max || high.step !== undefined)
     throw new CompileError("play: the width and height have one range");
-  const { boards, default: byDefault, noMistakes } = play;
-  if (boards === undefined || noMistakes === undefined)
-    throw new CompileError("play: a planning game states its boards and noMistakes");
+  const { boards, default: byDefault, draw, noMistakes } = play;
+  if (boards === undefined || draw === undefined || noMistakes === undefined)
+    throw new CompileError(
+      "play: a planning game states its boards, draw and noMistakes",
+    );
   if (byDefault !== undefined && !boards.includes(byDefault))
     throw new CompileError(`play default: ${byDefault} is not in boards`);
+  const id = segmentsOf(json, applied);
   const out = {
     size,
     boards: boards.map(boardOf),
     default: boardOf(byDefault ?? boards[0] ?? ""),
+    gesture: gestureOf(play.gestures),
+    draw: drawOf(draw, applied),
     noMistakes,
-    id: segmentsOf(json, applied),
+    id,
   };
   return [
     "/** What the engine builds the game from, beside its rules. */",

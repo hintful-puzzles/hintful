@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as stepping from "../../generated/engine/testing/fixtures/stepping/stepping.compiled.ts";
+import * as toggling from "../../generated/engine/testing/fixtures/toggling/toggling.compiled.ts";
 import { DESC_MALFORMED, DESC_TOO_SHORT } from "../contract/desc-error.ts";
 import { decodePosition, encodePosition } from "./desc.ts";
 import { positionGame } from "./game.ts";
@@ -27,7 +28,7 @@ describe("a planning game from its description", () => {
     let s = game.newState(game.decodeParams("3x2"), "80,40");
     expect([...s.position.piece]).toEqual([1, 0, 0, 0, 0, 0]);
     expect([...s.position.pit]).toEqual([0, 1, 0, 0, 0, 0]);
-    expect(encodePosition(id, s.position)).toBe("80,40");
+    expect(encodePosition(id, { position: s.position, dealt: {} })).toBe("80,40");
     for (const [a, b] of [
       [0, 3],
       [3, 4],
@@ -36,6 +37,35 @@ describe("a planning game from its description", () => {
       s = game.executeMove(s, { move: "step", a, b });
     expect(game.status(s)).toBe("solved");
     expect(game.statusbarText(s)).toBe("Moves: 3");
+  });
+});
+
+describe("a relation in a planning game's desc", () => {
+  const toggle = positionGame("toggling", toggling);
+
+  it.each([
+    // Each square's set in turn: `1100 0110 0011 0001`, then `1010`.
+    ["2x2", "c631,a", [[0, 1], [1, 2], [2, 3], [3]], [1, 0, 1, 0]],
+    // Rows that end inside a digit: `101 010 110`, then `011`.
+    ["3x1", "ab0,6", [[0, 2], [1], [0, 1]], [0, 1, 1]],
+  ])("is each cell's set, on %s", (params, desc, changes, shade) => {
+    const { board, position } = toggle.newState(toggle.decodeParams(params), desc);
+    expect(board.dealt).toEqual({ changes });
+    expect([...position.shade]).toEqual(shade);
+    expect(encodePosition(toggling.play.id, { position, dealt: board.dealt })).toBe(
+      desc,
+    );
+  });
+
+  it("is what its moves are played by", () => {
+    const start = toggle.newState(toggle.decodeParams("2x2"), "c631,a");
+    const next = toggle.executeMove(start, { move: "press", c: 1 });
+    expect([...next.position.shade]).toEqual([1, 1, 0, 0]);
+  });
+
+  it("is refused cut short, or with a bit past its last pair", () => {
+    expect(decodePosition(toggling.play.id, 4, "c63,a").ok).toBe(false);
+    expect(decodePosition(toggling.play.id, 3, "ab1,6").ok).toBe(false);
   });
 });
 

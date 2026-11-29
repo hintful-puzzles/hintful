@@ -2095,8 +2095,8 @@ moves never listed).
   [`planners.ts`](../src/engine/position/planners.ts), which the compiler
   takes its name and sort from. Each entry gives its step's whole ring,
   marks and terms ([`compile-position-hint.ts`](../src/describe/compile-position-hint.ts)).
-- **`positionGame` is not the whole game yet**: it has no deal, input,
-  drawing, hint or Solve, so a planning game given `catalog:` does not
+- **`positionGame` is not the whole game yet**: it has no deal, hint or
+  Solve, so a planning game given `catalog:` does not
   typecheck. A description with `play:` or `hint:` and no `catalog:` is how
   a part is tested.
 - **The domain, `arranged` and `once` say which positions a board can

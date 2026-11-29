@@ -1,43 +1,72 @@
-/** A planning game's desc: the layers of its starting position, by the
- * segments the description's `id:` lists. */
+/** A planning game's desc: what its board deals and the layers of its starting
+ * position, by the segments the description's `id:` lists. */
 
 import { DESC_MALFORMED, type DescParse } from "../contract/desc-error.ts";
 import { encodeBitmap, readBitmap } from "../game-id/bitmap.ts";
 import { readDesc } from "../game-id/desc-reader.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 
-/** A segment of the desc: a layer of 0 and 1 as a bitmap, after `before`.
- * The layer holds `once`, where given, on exactly one cell. */
+/** A segment of the desc, a bitmap after `before`: a layer of 0 and 1, which
+ * holds `once`, where given, on exactly one cell; or a `relation` the board
+ * deals, a bit for each pair of cells, set where the second is in the first's
+ * set. */
 export interface PositionSegment {
   readonly bits: string;
   readonly before?: string;
   readonly once?: number;
+  readonly relation?: true;
 }
 
-/** The desc that starts from `p`. */
-export const encodePosition = (id: readonly PositionSegment[], p: Layers): string =>
-  id
-    .map(
-      ({ bits, before }) => `${before ?? ""}${encodeBitmap(p[bits], p[bits].length)}`,
-    )
-    .join("");
+/** Relations a board deals, by name: a set of cells for each cell. */
+type Relations = Readonly<Record<string, readonly (readonly number[])[]>>;
 
-/** The layers `desc` starts a board of `size` cells from. */
+/** What a desc starts a game from: the position, and what the board deals. */
+export interface PositionStart<P, B> {
+  readonly position: P;
+  readonly dealt: B;
+}
+
+/** The desc that starts from `position` on a board that deals `dealt`. */
+export function encodePosition(
+  id: readonly PositionSegment[],
+  { position, dealt }: PositionStart<Layers, object>,
+): string {
+  const bitsOf = ({ bits, relation }: PositionSegment): ArrayLike<number> => {
+    if (relation !== true) return position[bits];
+    const sets = (dealt as Relations)[bits];
+    return sets.flatMap((set) => sets.map((_, d) => (set.includes(d) ? 1 : 0)));
+  };
+  return id
+    .map((s) => {
+      const bits = bitsOf(s);
+      return `${s.before ?? ""}${encodeBitmap(bits, bits.length)}`;
+    })
+    .join("");
+}
+
+/** What `desc` starts a board of `size` cells from. */
 export const decodePosition = (
   id: readonly PositionSegment[],
   size: number,
   desc: string,
-): DescParse<Layers> =>
+): DescParse<PositionStart<Layers, Relations>> =>
   readDesc(desc, (r) => {
-    const p: Record<string, Int32Array> = {};
-    for (const { bits, before, once } of id) {
+    const position: Record<string, Int32Array> = {};
+    const dealt: Record<string, number[][]> = {};
+    for (const { bits, before, once, relation } of id) {
       r.expect(before ?? "");
+      if (relation === true) {
+        const pairs = readBitmap(r, size * size);
+        const cells = Array.from({ length: size }, (_, c) => c);
+        dealt[bits] = cells.map((c) => cells.filter((d) => pairs[c * size + d] === 1));
+        continue;
+      }
       const layer = Int32Array.from(readBitmap(r, size));
       // A gesture finds the one cell that holds it.
       if (once !== undefined && layer.filter((v) => v === once).length !== 1)
         r.fail(DESC_MALFORMED);
-      p[bits] = layer;
+      position[bits] = layer;
     }
     r.end();
-    return p;
+    return { position, dealt };
   });

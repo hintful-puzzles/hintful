@@ -1369,7 +1369,9 @@ and with it the guides' exemplars.
 
 A planning game's state and moves on its compiled rules, with no copy of
 either. `board.ts`'s `positionPlay` gives `executeMove`, `status` and the
-callouts, `desc.ts` reads and writes its game ID, and `game.ts`'s
+callouts, `desc.ts` reads and writes its game ID, `input.ts` makes its
+gesture a target verb, `render.ts` and `text.ts` draw and write what its
+`draw:` names, and `game.ts`'s
 `positionGame` builds the game from the compiled module. `planners.ts`
 states the facts each planner gives with a move.
 

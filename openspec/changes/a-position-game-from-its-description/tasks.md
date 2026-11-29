@@ -1,20 +1,21 @@
 ## Next
 
-3.1, not begun. Both drafts are in design.md (§ "The drafts"); read
+3.2, not begun. Both drafts are in design.md (§ "The drafts"); read
 decisions 3, 5 and 7 to 12 first. `positionGame`
 (`engine/position/game.ts`) gives the params, the menu, `newState`, the
-moves and the status. Still to come, each with the task that brings its
-first kind: input (3.1), drawing and text (3.1), the deal (3.2), and the
-hint, Solve and `hasNoSolution` (3.2). For 3.2, a module with `hint:`
-exports `planner`, `PlannerFacts`, `say` and `finishedLayers`, which only
-tests read so far; `planners.ts` holds the facts of `toggles`, and
-`hint.planner` takes that planner alone. The `toggling` fixture has a
-dealt relation and a hint, and no `play:` until `bits` writes a relation
-(3.1). `positionGame` is `Partial<Game>` until whole, so 3.3 cannot
-register Flip before then. Its params take no `settings:` yet: 3.2 adds
-them, on `engine/game-id/settings/`, and the compiler refuses a size
-beyond the grid's until then. Compiled `play` leaves out `gestures` and
-`hintMarks`, which nothing runs yet: 3.1 and 3.2 emit them.
+moves, the status, the input, the drawing and the text. Still to come, in
+3.2: the deal, and the hint, Solve and `hasNoSolution`. For it, a module
+with `hint:` exports `planner`, `PlannerFacts`, `say` and
+`finishedLayers`, which only tests read so far; `planners.ts` holds the
+facts of `toggles`, and `hint.planner` takes that planner alone. The
+`toggling` fixture has all of it but a deal. `say` gives a mark's cells by
+index, and the renderer reads `CELL` points. `positionGame` is
+`Partial<Game>` until whole, so 3.3 cannot register Flip before then. Its
+params take no `settings:` yet: 3.2 adds them, on
+`engine/game-id/settings/`, and the compiler refuses a size beyond the
+grid's until then. Compiled `play` leaves out `hintMarks`, which 3.2
+emits. Drawing and text were the same as Flip's own on its menu boards (90
+frames, none with a hint, so 3.3 looks at its marks).
 `guards/variations.test.ts` builds no planning fixture: build it with
 `positionGame` once that is whole. Nothing waits on the owner.
 
@@ -40,9 +41,9 @@ beyond the grid's until then. Compiled `play` leaves out `gestures` and
 
 ## 3. Flip
 
-- [ ] 3.1 The tap gesture, `pair`, `diagram` with its text format, and
-      `bits` of a relation, each tested on a description of its own. Update the rendering
-      and input guides.
+- [x] 3.1 The tap gesture, `pair`, `diagram` with its text format, and
+      `bits` of a relation, tested on the `toggling` and `stepping`
+      fixtures; a planted defect in each failed there.
 - [ ] 3.2 `gives: ruleset` and the menu by ruleset, `deal.relations` and
       `scramble`, and the `toggles` planner, its presses held to the
       compiled move by a test. Update the solver and search-hint guides.

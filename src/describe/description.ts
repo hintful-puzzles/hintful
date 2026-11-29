@@ -53,7 +53,10 @@ export type PlayJson = NonNullable<Game["play"]>;
 
 /** A planning game's `play`: the keys of it the schema allows there. */
 export type PositionPlayJson = Stated<
-  Pick<PlayJson, "gestures" | "noMistakes" | "boards" | "default" | "hintMarks">,
+  Pick<
+    PlayJson,
+    "gestures" | "draw" | "noMistakes" | "boards" | "default" | "hintMarks"
+  >,
   "gestures"
 >;
 

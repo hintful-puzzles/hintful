@@ -349,7 +349,9 @@ and "Only the Menu scrolls".
 declare it and write no press handling.** The declaration's types are in
 [`engine/input/target-verb.ts`](../src/engine/input/target-verb.ts), and the
 skeleton's `index.ts` declares one, and [`engine/fill/buttons.ts`](../src/engine/fill/buttons.ts)
-builds a fill game's from its description's `play:`. The model owns the cursor's parking and
+builds a fill game's from its description's `play:`, as
+[`engine/position/input.ts`](../src/engine/position/input.ts) does a planning
+game's, whose press is the one legal move that has the pressed cell. The model owns the cursor's parking and
 reveal, and Enter and Space; a game writes none of it.
 
 What a game decides:
