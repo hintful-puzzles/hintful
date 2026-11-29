@@ -22,6 +22,9 @@ is longer, so neither game changes planner.
 
 ## The gap lists
 
+§ "Sixteen's draft (1.1)" corrects Sixteen's list: where the two differ, it
+is right.
+
 **Sixteen.** Met: the slide, the finish, the parity claim, the callout and
 the step's words; `tiles`, whose `hole` is optional; `arrange`, mended by a
 claim; `list`; a number setting that a brief ID writes (`brief`). New:
@@ -95,6 +98,164 @@ number of moves and its target. New:
   technique. Most of `twiddle/hint.ts` reads those parts off the plan's
   roles and pairs, and the planner is where they belong;
 - a sentence said again without its returning tiles where it is too long.
+
+## Sixteen's draft (1.1)
+
+Drafted 2026-11-29 at `8ec008141`, with the position compiler, the engine it
+compiles for, and the shuffles of Netslide and Twiddle read. What it adds to
+`sixteen.description.yaml`, its `catalog:` and help aside:
+
+```yaml
+settings:
+  shuffles:
+    kind: number
+    letter: m
+    kw: number-of-shuffling-moves
+    name: Number of shuffling moves
+    doc: (as now)
+    min: 0
+    default: 0
+    words: "{n} shuffles"
+    brief: true
+    omitted: true # new
+deal:
+  start: (as now)
+  arrange: { layer: value, mend: parity, swap: "true" }
+  shuffle: # new
+    times: shuffles
+    only: { slide: "k = 1 or k = |cells(L)| - 1" }
+id:
+  - { list: value }
+play:
+  gestures:
+    slide: { line: L, to: t, by: k, walks: squares } # new
+  draw:
+    - { tiles: value, sort: tile }
+  boards: [3x3, 3x4, 4x4, 4x5, 5x5]
+  default: 4x4
+  noMistakes: (as now)
+  hintMarks: { ring: (as now) }
+hint:
+  planner: # new
+    slides: slide
+    layer: value
+    distance: { tangles: 4, past: 2 }
+    budget:
+      states: 6000
+      exact: { depth: 10, states: 2500000 }
+      deep: { forward: 5, back: 4 }
+  say:
+    - step: next
+      when: continues
+      ring: &journey
+        tile: "{moved}"
+        target: "{lands}"
+        onward: "{c in cells where c = ends and c != lands}"
+      terms: { tile: "value(moved)" }
+    - step: home
+      when: "value(moved) = index(ends, cells) + 1"
+      ring: *journey
+      terms: { tile: "value(moved)" }
+    - step: settingUp
+      ring: *journey
+      terms: { tile: "value(moved)" }
+```
+
+**What each new key means, and who else could use it:**
+
+- `omitted`: a number an ID leaves out where it is its default (`4x4`, never
+  `4x4m0`). Netslide and Twiddle.
+- `shuffle`: the start is the finished board after `times` random legal
+  moves, those of a move `only` names being the ones its formula holds of.
+  Where the number is 0 the start is the `arrange` beside it. Netslide and
+  Twiddle take a number from the size instead, which their drafts add. The
+  moves come from their effects alone, so no key names an axis or a block.
+  Each move has a count, and the rule is Twiddle's:
+  - a move is not played where its inverse has a count, or where one more
+    would pass half its order;
+  - playing a move forgets the counts of the moves that change a cell it
+    changes, but its own and its inverse's;
+  - where that leaves no move, any is played (Twiddle's one-block board).
+
+  For Sixteen this refuses the same slides as now: every row crosses every
+  column, and parallel lines share no square. It draws among moves and not
+  among lines and ways, so a line of two squares, whose two ways are one
+  move, is drawn half as often as a longer one. Netslide now counts only
+  its last slide, so its shuffles would change too. Neither changes how a
+  board loads.
+- The status bar's target has no key: it is `shuffle.times`, where that is
+  not 0.
+- `line`, `to` and `by`: the binders that are the line, the square and the
+  distance. The compiler holds `to` to be a cell of the line and `by` its
+  place along it, which together are the whole move. `walks: squares` has
+  the cursor walk the squares as well as the arrows; Netslide leaves it
+  out. As with `hold`, there is no `does`: the target verbs do not play it,
+  so its controls stay written.
+- `slides`: the line and the distance are the gesture's, as `journeys`
+  reads its hold. `distance` is the pieces' travel round the edges, and
+  `tangles: 4, past: 2` adds 4 for each cycle of misplaced pieces past the
+  second. `distance: travel` is travel alone. Its facts are four:
+  - `moved` (a cell): where the piece the step follows stands before it;
+  - `lands` (a cell): where this slide takes that piece;
+  - `ends` (a cell): where the next slide takes it, where that slide goes
+    across this one and takes it to neither `moved` nor `lands`, else
+    `lands`;
+  - `continues` (a flag): whether this step goes on with the last one's
+    journey.
+
+  `moved` is the piece of that journey, else the one on the line that is
+  out of place and whose own place is first, else the one on it whose own
+  place is first. The engine gives the step its `continuesPrevious` from
+  `continues`.
+- A `ring` given by sort, which `say` takes as a mark's sets are given. On a
+  board of tiles the tiles' own sort marks the tile on the cell, and any
+  other sort the square.
+
+**What the check changed in the gap list:**
+
+- *The setting was not met.* The compiler refuses a number only a shuffle
+  reads, and one with no `max`. `brief` writes `m0` where the number is 0.
+  So `shuffle.times` counts as reading it, as a limit does. A number that
+  no rule reads needs no `max`, since a full ID may hold any count today.
+- *A slide's way was missing.* `k` is modulo the line, so a slide one left
+  and a slide the rest of the way right are one move. The animation, the
+  hint's arrow and its number of clicks all need the way. On a line of two
+  squares it cannot be told from `k` at all. So the player's move is the
+  engine's own, as a journey is: `{ slide: line, by: distance }`, with `by`
+  signed, not 0, and less than the line's length either way. It is legal
+  where the compiled move with `by` modulo the line is, and is played as
+  that move. The last one is what the state holds for the planner and the
+  animation. The hint gives each slide the way that keeps its piece on the
+  grid, and a step kept has its `by` cut to what is left.
+- *The rungs need no key.* `step` becomes three steps, `next`, `home` and
+  `settingUp`, with the words of now, and each is its own rung. A
+  continuation was its journey's rung and is now `next`, which decision 5
+  lists as a difference at the flip. The flags `home` and `continues` go.
+- *The border is the gesture's.* `border` is half a tile for every position
+  board, and the input, the size, the hint's clicks and the drawing all read
+  it. Where the gesture slides lines it is a tile, in all of them.
+- *`swap: "true"`* compiles as a formula, so the arrangement needs only its
+  values from 1: the layer's own domain says so, for `arrange` and `list`.
+- *`planner.slides` joins what reads `finishedLayers`*, as `shuffle` does.
+  `finish` has the shape it needs.
+
+The gaps of § "The gap lists" that name no key here have none: they follow
+from the gesture (the arrows, the drag, the keys, the locked cursor, the
+tiles that go round the edge and a step kept by part of its slide) or from
+the planner (a Solve that places the board, and no opening move that undoes
+the last slide).
+
+**Checked:** a temporary test, deleted since, put `home`'s `when`, `value(moved)`,
+each ring's set, `only` and `true` through `compilePlanning` in Sixteen's
+description. `only` was its move's `when`, and the others were in its
+`finish`, over cells named as the facts are. All seven compiled, and so did
+the description with no `max` on its sides. An unknown name, a number
+compared with a set and an unclosed bracket were each refused. `continues` is
+a fact's name alone, which needs the planner. The setting, with and without
+a `max`, was refused as "gives no size or ruleset"; that no `max` is refused
+as well, and that `brief` writes `m0`, were read in `numberOut` and `num`,
+not run. The new keys have not been run, since the schema does not have them
+yet.
 
 ## Measured
 
