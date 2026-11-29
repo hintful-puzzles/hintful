@@ -12,9 +12,9 @@ temporary `src/scratch-*.test.ts` that calls
 `beginDealt(midend, game, params, n)` over `gatePresets`, then `playOut()`
 and `callouts()`, found three such games. Look at each in the app too:
 Singles' first callout passed the guard and spoke of a number its board
-hides. A game that gains `callouts` changes the snapshot of
-`src/guards/capability-surface.test.ts`, which the commit's hook may not
-run: commit it with the batch.
+hides. Before a commit run `src/guards/warm-repaint.test.ts` on its games
+(a new mark failed there in CI alone), all of `src/describe`, and
+`src/guards/capability-surface.test.ts`, whose snapshot gains a line a game.
 
 ## 1. Design
 
