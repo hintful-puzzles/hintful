@@ -17,6 +17,8 @@
  */
 
 import { transfer } from "comlink";
+import type { Scheme } from "../engine/color/color-word.ts";
+import type { GameDrawing } from "../engine/contract/game.ts";
 import type { WayForward } from "../engine/contract/hint-refusal.ts";
 import type {
   ChangeNotification,
@@ -51,6 +53,8 @@ import {
   referenceAlpha,
   withoutSpecks,
 } from "./mark-flash.ts";
+import { referenceColors } from "./reference-colors.ts";
+import { TintedDrawing } from "./tinted-drawing.ts";
 
 /** The longer side of the canvas the whole board is drawn on to find what it
  * draws where, at any zoom: fine enough to tell a cursor's thin outline. */
@@ -63,6 +67,11 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
    * included, which can fire before `setDrawingPalette`. So `redraw()` waits
    * for the palette, which the app sets as part of canvas setup. */
   private paletteReady = false;
+  /** The scheme the palette was made for. */
+  private scheme: Scheme = "light";
+  /** Set while a hint's marks are measured with the inks in other colors,
+   * which a repaint the engine asks for then must leave alone. */
+  private measuring = false;
   private timerActive = false;
   private lastTimeMs = 0;
   private notifyTimerStateRemote?: (isActive: boolean) => void;
@@ -151,6 +160,14 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
   hintReferenceMarks(count: number): HintReferenceMarks | null {
     const drawing = this.drawing;
     if (!drawing || !this.paletteReady) return null;
+    this.measuring = true;
+    try {
+      return this.measureMarks(drawing, count);
+    } finally {
+      this.measuring = false;
+    }
+  }
+  private measureMarks(drawing: Drawing, count: number): HintReferenceMarks {
     // One task, so no frame without a reference's marks is ever shown: an
     // OffscreenCanvas presents what it holds when the worker yields.
     /** The board drawn with each reference's marks hidden in turn, and
@@ -386,8 +403,9 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
     this.engine.canvasCleared();
     this.redraw();
   }
-  setDrawingPalette(colors: string[]): void {
+  setDrawingPalette(colors: string[], scheme: Scheme): void {
     if (!this.drawing) throw new Error("setDrawingPalette: no canvas attached");
+    this.scheme = scheme;
     const firstInstall = !this.paletteReady && colors.length > 0;
     if (colors.length > 0) this.paletteReady = true;
     // `setPalette` returns true only when an already-installed palette was
@@ -433,7 +451,30 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
     return { image: await whole.getImage(options), marks };
   }
   redraw(): void {
-    if (this.drawing && this.paletteReady) this.engine.redraw(this.drawing);
+    if (this.drawing && this.paletteReady)
+      this.engine.redraw(this.tinting(this.drawing));
+  }
+
+  /** `drawing`, or one that draws on it the marks a move is carrying off in
+   * the colors of their references. The frames that tell those marks apart
+   * are drawn only where a color is not the ink's own. */
+  private tinting(drawing: Drawing): GameDrawing {
+    const moved = this.measuring ? [] : this.engine.movedMarks();
+    if (moved.length === 0) return drawing;
+    const colors = referenceColors(
+      this.engine.hintReferenceNames(),
+      this.engine.hintReferenceRoles(),
+      this.scheme,
+    );
+    const tinted = moved.filter((i) => colors[i]?.inkOwn === false);
+    if (tinted.length === 0) return drawing;
+    const inks = this.engine.hintInkIndices();
+    return new TintedDrawing(
+      drawing,
+      this.engine.markCalls(tinted),
+      colors.map((c) => c?.hex ?? null),
+      (color) => drawing.overrideColors(inks, color),
+    );
   }
 
   /** A full repaint with the per-game drawstate dropped, for a palette's first
@@ -441,7 +482,8 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
    * keyed against the old palette, or one built before any palette. Not on
    * `PuzzleEngineSurface`: the app's own redraw path is `redraw()`. */
   private forceRedraw(): void {
-    if (this.drawing && this.paletteReady) this.engine.forceRedraw(this.drawing);
+    if (this.drawing && this.paletteReady)
+      this.engine.forceRedraw(this.tinting(this.drawing));
   }
 
   // --- timer ------------------------------------------------------

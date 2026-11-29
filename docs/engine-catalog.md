@@ -1136,8 +1136,9 @@ A new `GameDrawing` calls it too.
 ### `call-log.ts` — what two frames draw differently
 
 A `GameDrawing` that paints nothing and keeps each call, for the midend to
-find a step's marks by (`Midend.movedMarks`). A game has no use for it, and a
-test reads `RecordingDrawing`.
+find a step's marks by (`Midend.movedMarks`, `Midend.markCalls`). A game has
+no use for it, and a test reads `RecordingDrawing`. A test that wraps a game's
+`redraw` sees the frames drawn on it too, and tells them by their drawing.
 
 ### `win-wave.ts` — the win flash
 

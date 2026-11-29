@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
+import "../games/index.ts";
+import type { GameDrawing } from "../engine/contract/game.ts";
 import type { EngineCore } from "../engine/midend/midend.ts";
+import { createTsEngine } from "../engine/midend/registry.ts";
+import { CallLog } from "../engine/render/call-log.ts";
+import { Drawing } from "./drawing.ts";
+import { referenceColors } from "./reference-colors.ts";
 import { TsWorkerPuzzle } from "./worker-adapter.ts";
 
 describe("TsWorkerPuzzle — an image of the whole board", () => {
@@ -33,6 +39,7 @@ describe("TsWorkerPuzzle — an image of the whole board", () => {
       redraw: paint,
       forceRedraw: paint,
       hideHintReference: () => repaint(),
+      movedMarks: () => [],
       hintInkIndices: () => [],
       hintReferenceRoles: () => ["outline"],
       hintReferenceNames: () => ["outline|cell|0,0"],
@@ -44,7 +51,7 @@ describe("TsWorkerPuzzle — an image of the whole board", () => {
     );
     const screen = { ...canvas("screen"), offscreen: () => canvas("image") };
     Reflect.set(worker, "drawing", screen);
-    worker.setDrawingPalette(["#000000"]);
+    worker.setDrawingPalette(["#000000"], "light");
     worker.size({ w: 600, h: 600 });
     log.length = 0;
     return { worker, log };
@@ -96,6 +103,7 @@ describe("TsWorkerPuzzle — the first palette install must repaint", () => {
         paints++;
       },
       canvasCleared: () => {},
+      movedMarks: () => [],
     } as unknown as EngineCore;
     return { engine, paints: () => paints };
   }
@@ -129,7 +137,7 @@ describe("TsWorkerPuzzle — the first palette install must repaint", () => {
     expect(paints(), "a pre-palette repaint must not reach the canvas").toBe(0);
 
     // Installing the palette must flush that dropped repaint.
-    worker.setDrawingPalette(["#000000", "#ffffff"]);
+    worker.setDrawingPalette(["#000000", "#ffffff"], "light");
     expect(paints(), "the first palette install must repaint").toBe(1);
   });
 
@@ -138,10 +146,145 @@ describe("TsWorkerPuzzle — the first palette install must repaint", () => {
     const worker = new TsWorkerPuzzle("fake", engine);
     attach(worker, fakeDrawing());
 
-    worker.setDrawingPalette(["#000000"]);
+    worker.setDrawingPalette(["#000000"], "light");
     expect(paints()).toBe(1);
     // A replacement invalidates any per-tile cache keyed to the old colors.
-    worker.setDrawingPalette(["#ffffff"]);
+    worker.setDrawingPalette(["#ffffff"], "dark");
     expect(paints()).toBe(2);
+  });
+});
+
+describe("TsWorkerPuzzle — marks a move carries off", () => {
+  /** A worker whose engine draws two rings and says `moved` are carried off;
+   * which references it is asked to tell apart, and the colors put on. */
+  function moving(moved: number[]) {
+    const asked: (readonly number[])[] = [];
+    const colors: (string | null)[] = [];
+    const ring = (x: number) => (dr: GameDrawing) =>
+      dr.drawCircle({ x, y: 0 }, 3, -1, 0);
+    let repaint = () => {};
+    const draw = (dr: GameDrawing) => {
+      ring(0)(dr);
+      ring(9)(dr);
+    };
+    const engine = {
+      setCallbacks: (_c: unknown, _t: unknown, redraw: () => void) => {
+        repaint = redraw;
+      },
+      redraw: draw,
+      forceRedraw: draw,
+      hideHintReference: () => repaint(),
+      movedMarks: () => moved,
+      hintInkIndices: () => [0],
+      hintReferenceRoles: () => ["ring", "ring"],
+      hintReferenceNames: () => ["ring|tile|3", "ring|square|2"],
+      markCalls: (refs: readonly number[]) => {
+        asked.push(refs);
+        const log = new CallLog();
+        draw(log);
+        return new Map(refs.map((i) => [log.calls[i], [i]]));
+      },
+    } as unknown as EngineCore;
+    const worker = new TsWorkerPuzzle("fake", engine);
+    worker.setCallbacks(
+      () => {},
+      () => {},
+    );
+    const drawing = Object.assign(new CallLog(), {
+      setPalette: () => false,
+      overrideColors: (_: readonly number[], color: string | null) =>
+        colors.push(color),
+      showOnly: () => {},
+      pixels: () => ({ width: 1, height: 1, data: new Uint8ClampedArray(4) }),
+    });
+    Reflect.set(worker, "drawing", drawing);
+    return { worker, asked, colors };
+  }
+
+  it("takes each in its own color in the palette's scheme", () => {
+    const { worker, asked, colors } = moving([0, 1]);
+    for (const scheme of ["light", "dark"] as const) {
+      colors.length = 0;
+      worker.setDrawingPalette(["#000000"], scheme);
+      worker.redraw();
+      const second = referenceColors(["a", "b"], ["ring", "ring"], scheme)[1]?.hex;
+      expect(colors.slice(-2)).toEqual([second, null]);
+    }
+    // Never the first of its role, which its ink draws in its color.
+    expect(new Set(asked.flat())).toEqual(new Set([1]));
+  });
+
+  // The whole way, on a real canvas drawing: a ring hands what it draws inside
+  // itself the palette's ink, which the frames drawn apart must name alike.
+  it("draws what a ring holds in the ring's color (Untangle)", () => {
+    const strokes: { style: string; width: number }[] = [];
+    const discs: string[] = [];
+    let arc = 0;
+    const style = { strokeStyle: "", fillStyle: "", lineWidth: 1 };
+    const context = new Proxy(style, {
+      get: (target, key) => {
+        if (key in target) return Reflect.get(target, key);
+        return (...args: number[]) => {
+          if (key === "beginPath") arc = 0;
+          if (key === "arc") arc = args[2];
+          if (key === "stroke" && target.lineWidth === 2)
+            strokes.push({ style: target.strokeStyle, width: target.lineWidth });
+          if (key === "fill" && arc > 0) discs.push(target.fillStyle);
+        };
+      },
+    });
+    const canvas = { getContext: () => context } as unknown as OffscreenCanvas;
+    const engine = createTsEngine("untangle") as EngineCore;
+    const worker = new TsWorkerPuzzle("untangle", engine);
+    worker.setCallbacks(
+      () => {},
+      () => {},
+    );
+    Reflect.set(worker, "drawing", new Drawing(canvas));
+    // Set rather than called: a timer frame asks for a callback that this
+    // environment has not.
+    Reflect.set(worker, "activateTimer", () => {});
+    worker.newGame();
+    worker.size({ w: 500, h: 500 });
+    const palette = engine.getColorPalette([1, 1, 1]);
+    worker.setDrawingPalette(
+      palette.map((_, i) => `ink ${i}`),
+      "light",
+    );
+    worker.hint();
+    worker.executeHint();
+    strokes.length = 0;
+    discs.length = 0;
+    engine.timer(0.2); // and so one frame of the move
+    const names = engine.hintReferenceNames();
+    const roles = engine.hintReferenceRoles();
+    const colors = referenceColors(names, roles, "light");
+    const spot = names.findIndex((n) => n.includes("spot"));
+    expect(engine.movedMarks()).toContain(spot);
+    expect(colors[spot]?.inkOwn).toBe(false);
+
+    expect(discs).toContain(colors[spot]?.hex);
+    const ringInk = `ink ${palette.length - 2}`;
+    expect(discs).not.toContain(ringInk);
+    // The spot's ring, and its end of the move's line.
+    const own = strokes.filter((s) => s.style === colors[spot]?.hex);
+    expect(own).toHaveLength(2);
+  });
+
+  it("draws no frame to tell apart those drawn in their ink's own color", () => {
+    const { worker, asked, colors } = moving([0]);
+    worker.setDrawingPalette(["#000000"], "light");
+    worker.redraw();
+    expect([asked, colors]).toEqual([[], []]);
+  });
+
+  it("leaves the inks alone while they are measured in other colors", () => {
+    const { worker, colors } = moving([0, 1]);
+    worker.setDrawingPalette(["#000000"], "light");
+    colors.length = 0;
+    worker.hintReferenceMarks(2);
+    expect(colors).toEqual(["#fff", "#000", null]);
+    worker.redraw();
+    expect(colors.length).toBeGreaterThan(3);
   });
 });

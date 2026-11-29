@@ -43,6 +43,7 @@ import {
   squareGrid,
   type TargetVerbs,
 } from "../input/target-verb.ts";
+import { CallLog } from "../render/call-log.ts";
 import { easeOut } from "../render/easing.ts";
 import { WIN_FLASH_S, WIN_NONE } from "../render/win-wave.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
@@ -1798,6 +1799,47 @@ describe("Midend hint plan lifecycle", () => {
     expect(moved()).toEqual([1, 2]);
     h.m.timer(1.1); // landed, its flash still to play
     expect(moved()).toEqual([]);
+  });
+
+  it("says whose each call is, of the frame it draws next in a move", () => {
+    const g = twoMarkGame(
+      phrase`Fill ${mark.as("ring", CELL, [{ x: 1, y: 0 }], "the left one")} from ${mark.as("outline", CELL, [{ x: 0, y: 0 }], "the right one")}.`,
+    );
+    h = harness({
+      ...g.game,
+      animLength: () => 1,
+      redraw: (dr, _ds, { hint, animTime }) => {
+        const marks = stepMarks(hint);
+        const at = (y: number) => ({ x: 10 * animTime, y, w: 9, h: 9 });
+        dr.drawRect({ x: 0, y: 0, w: 9, h: 9 }, 1);
+        // Each mark has a rect of its own, then one both draw alike.
+        (["ring", "outline"] as const).forEach((role, i) => {
+          if (marks.of(role, CELL).length === 0) return;
+          dr.drawRect(at(10 * i), 0);
+          dr.drawRect(at(50), 0);
+        });
+      },
+    });
+    h.m.newGame();
+    h.m.hint();
+    h.m.executeHint();
+    expect(h.m.movedMarks()).toEqual([0, 1]);
+    h.m.timer(0.5);
+    const frame = new CallLog();
+    h.m.redraw(frame);
+    const [first, both, second] = frame.calls.slice(-4);
+    expect(h.m.markCalls([0])).toEqual(
+      new Map([
+        [first, [0]],
+        [both, [0, null]],
+      ]),
+    );
+    expect(h.m.markCalls([1])).toEqual(
+      new Map([
+        [second, [1]],
+        [both, [null, 1]],
+      ]),
+    );
   });
 
   it("says a move has landed when the step shown stays", () => {

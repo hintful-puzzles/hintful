@@ -8,6 +8,7 @@
  * contract.
  */
 
+import type { Scheme } from "../engine/color/color-word.ts";
 import type { WayForward } from "../engine/contract/hint-refusal.ts";
 import type { MarkRole } from "../engine/contract/hint-words.ts";
 import type {
@@ -192,7 +193,9 @@ export interface PuzzleEngineSurface extends BoardSurface {
   /** Size the canvas to show the `size` part of the board at `origin`, and
    * repaint it in the same task, so no frame shows it cleared. */
   resizeDrawing(size: Size, dpr: number, origin: Point): void;
-  setDrawingPalette(colors: string[]): void;
+  /** Draw in `colors`, the palette made for `scheme`, and in the colors a
+   * hint's references have in that scheme. */
+  setDrawingPalette(colors: string[], scheme: Scheme): void;
   /** The whole board drawn to fit `space`, whatever part of it the canvas
    * shows at whatever size, with the marks of the displayed hint's first
    * `count` references measured on it. */

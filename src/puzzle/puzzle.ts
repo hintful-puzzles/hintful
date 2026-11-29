@@ -1344,9 +1344,10 @@ export class Puzzle {
     return this.hintPresentation.repaintIn(scheme);
   }
 
-  public async setDrawingPalette(colors: string[]): Promise<void> {
+  /** Draw in `colors`, the palette made for `scheme`. */
+  public async setDrawingPalette(colors: string[], scheme: Scheme): Promise<void> {
     this._palette.set(colors);
-    await this.workerPuzzle.setDrawingPalette(colors);
+    await this.workerPuzzle.setDrawingPalette(colors, scheme);
     // And took the new palette's colors.
     this.hintPresentation.remeasure();
   }

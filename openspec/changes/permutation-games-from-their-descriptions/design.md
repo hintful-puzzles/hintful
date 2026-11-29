@@ -974,12 +974,45 @@ player's own.
 nothing for (`drawing-rules.ts`). A plant of it, in rects, failed its test.
 The census, the timing and the look in Chrome were not run again.
 
-**What it leaves (3.4c):** Untangle's point and spot show in the ring's blue
-for the move, under pills of other colors. A way not tried: while `movedMarks`
-is not empty, tell each frame's calls for a carried reference as `CallLog`
-does, and have the worker's `Drawing` paint those in its color. The worker
-would need the references' colors in the scheme in force, which only the page
-has.
+**CI failed on it**: `warm-repaint.test.ts`, in 8 games. Its spy on a game's
+`redraw` took each frame drawn apart for one of the screen's. It now compares
+only those drawn on its own drawing, and all 69 of its tests pass. The commit
+and push hooks had both passed. After a change to what the midend draws, run
+that guard whole.
+
+## A carried mark's color (3.4c, 2026-11-29, on `12a9abcc0`)
+
+While a move carries off a reference that is not its role's first, the worker
+draws each frame through `TintedDrawing`. `Midend.markCalls` draws that frame
+apart, whole and without each such reference, and says whose each call is. A
+call that is a reference's is painted with the hint inks in its color. The
+page sends its scheme with the palette, and both sides take the colors from
+`reference-colors.ts`. No frame is drawn apart where every carried reference
+has its ink's own color. What a frame costs where some do not was not timed.
+
+- **Calls alike are told by their order.** Both of Untangle's rings draw the
+  move's line, each clipped to itself, so `CallLog.notIn` takes the one out of
+  step. Where a game leaves out calls it has cached, and one of those is like
+  a mark's, the wrong one of the two could be tinted. None was seen.
+- **Nothing is tinted while marks are measured**, as Copy image may do during
+  a move: it would end the white and black the inks are measured in.
+- **A ring hands what it draws inside itself the palette's ring ink**, and
+  `CallLog` handed it 0, so those calls matched none of the frame's. The unit
+  tests passed. The first look in Chrome showed the spot's disc and line still
+  blue. `CallLog` now takes the ink, and a test of Untangle through the real
+  midend, worker and `Drawing` failed before that and passes since.
+
+**Planted**, before that fix: five defects by hand, in `notIn`, the tint put
+back after a ring's inside, the measuring, the frame's time and the scheme.
+Each was caught by a test of its own module.
+
+**Looked at** in Chrome with the final code, at 1100 by 800, in both schemes:
+two hinted moves each of Untangle (6 points) and Sixteen (3x3), at rest,
+partway and landed. Each mark was the color of its words partway, and none was
+left on landing. In Untangle the spot was the third ring in one move and the
+second in the other. The carried marks have no edge of their own, as before.
+Not looked at: a move of the player's own, a press on the words during a move,
+point numbers shown, or Copy image during a move.
 
 ## Measured
 

@@ -369,6 +369,14 @@ export interface EngineCore {
    * it is `hidden`, so that where it was can be found. What is cached of the
    * screen, and any animation on it, are left as they were. */
   drawApart(dr: GameDrawing, hidden: "cursor" | number | null): void;
+  /** The references the status bar last said a move is carrying off
+   * (`NotifyStatusBarChange.movedMarks`). */
+  movedMarks(): readonly number[];
+  /** Which of `refs` draws each call of the frame {@link redraw} draws now:
+   * for a call as `CallLog` keeps it, whose it is each time it is made, in
+   * turn, and `null` where it is none of theirs. A call none of them ever
+   * makes is left out. */
+  markCalls(refs: readonly number[]): ReadonlyMap<string, readonly (number | null)[]>;
   /** The size of the whole board as it is drawn. */
   drawnSize(): Size;
   /** How many references the words of the step drawn have. At where to look,
@@ -468,6 +476,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   /** Set by `freshDrawState` alone, so `size()` at an unchanged tile size
    * never arms it: the next `redraw` lays the ground first. */
   private groundPending = false;
+  /** See {@link movedMarks}. */
+  private saidMoved: number[] = [];
   private currentTileSize: number;
   private cheated = false;
 
@@ -2667,22 +2677,52 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   /** See {@link NotifyStatusBarChange.movedMarks}. Read off what the game
    * draws, so no game says which of its marks ride: a reference's marks are
    * still where the same calls draw them at two points of the move. */
-  private movedMarks(): number[] {
+  private findMovedMarks(): number[] {
     const refs = this.hintLooking() ? [] : (this.narratedStep?.words?.refs ?? []);
     if (this.moveAtRest || this.drawState === null || refs.length === 0) return [];
+    const all = [...refs.keys()];
     const marksAt = (part: number): string[] => {
-      const at = this.animation.frameAt(part);
-      const drawn = (hidden: number | null) => {
-        const log = new CallLog();
-        this.drawFrameApart(log, hidden, at);
-        return log;
-      };
-      const shown = drawn(null);
-      return refs.map((_, i) => shown.without(drawn(i)).join());
+      const { calls, marks } = this.marksDrawn(all, this.animation.frameAt(part));
+      return marks.map((own) => own.map((c) => calls[c]).join());
     };
     const early = marksAt(1 / 3);
     const late = marksAt(2 / 3);
-    return [...refs.keys()].filter((i) => early[i] === "" || early[i] !== late[i]);
+    return all.filter((i) => early[i] === "" || early[i] !== late[i]);
+  }
+
+  /** The calls the board is drawn by `at` in the move, and where in them are
+   * the ones that draw each of `refs`' marks. */
+  private marksDrawn(
+    refs: readonly number[],
+    at: Pick<AnimationFrame<State>, "prev" | "dir" | "time">,
+  ): { calls: readonly string[]; marks: number[][] } {
+    // The ring ink is the palette's second-last (`resolvePalette`).
+    const ringInk = resolvePalette(this.game, [1, 1, 1]).length - 2;
+    const drawn = (hidden: number | null) => {
+      const log = new CallLog(ringInk);
+      this.drawFrameApart(log, hidden, at);
+      return log;
+    };
+    const shown = drawn(null);
+    return { calls: shown.calls, marks: refs.map((i) => shown.notIn(drawn(i))) };
+  }
+
+  movedMarks(): readonly number[] {
+    return this.saidMoved;
+  }
+
+  markCalls(refs: readonly number[]): ReadonlyMap<string, readonly (number | null)[]> {
+    const { calls, marks } = this.marksDrawn(refs, this.animation.frame());
+    const owner = new Map<number, number>();
+    marks.forEach((own, k) => {
+      for (const c of own) owner.set(c, refs[k]);
+    });
+    const owners = new Map<string, (number | null)[]>();
+    for (const c of owner.keys()) owners.set(calls[c], []);
+    calls.forEach((call, c) => {
+      owners.get(call)?.push(owner.get(c) ?? null);
+    });
+    return owners;
   }
 
   drawnSize(): Size {
@@ -2831,6 +2871,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
           ? ("followed" as const)
           : ("unforced" as const)
         : undefined;
+    this.saidMoved = this.findMovedMarks();
     this.emit({
       type: "status-bar-change",
       statusBarText: text,
@@ -2842,7 +2883,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       },
       activeHintMarks: words && [...this.hintReferenceNames()],
       hintShown: this.hintShown(),
-      movedMarks: this.movedMarks(),
+      movedMarks: this.saidMoved,
       hintJourney: this.hintJourney(),
     });
   }

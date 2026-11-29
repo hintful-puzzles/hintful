@@ -1,6 +1,5 @@
 ## Next
 
-3.4c, what 3.4a left of a defect in shared code, in its own commit; then
 3.5. All that Netslide needs but the terms of
 words is built on the `wiring` fixture: its settings, desc and deal
 (design.md § "Netslide's settings, desc and deal (3.2)"), its finished board,
@@ -65,10 +64,8 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 3.4b `drawRaisedTile` paints its body opaque and nothing past it (1.7's
       3 pixels). Verify: row slides and their undos compared in Chrome, and
       Fifteen's and Sixteen's tiles looked at.
-- [ ] 3.4c A carried mark shows in its role's ink, so one that is its role's
-      second reference or later is not the color of its words while the move
-      plays: Untangle's point and spot, and no other in 3.4a's census. The
-      same section has an untried way. Verify: frames of a hinted move of
+- [x] 3.4c A carried mark is the color of its words during the move (design.md
+      § "A carried mark's color (3.4c)"). Verify: frames of a hinted move of
       Untangle in the browser, both schemes, beside Sixteen's.
 - [ ] 3.5 Netslide flipped, with the terms of words its steps need (3.1).
       Verify: as 1.7, for Netslide.

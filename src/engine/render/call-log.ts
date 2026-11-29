@@ -7,19 +7,35 @@ import { checkPolygon, paintsNothing } from "./drawing-rules.ts";
 export class CallLog implements GameDrawing {
   readonly calls: string[] = [];
 
+  /** `ringInk` is the palette's ring ink, which a ring hands what it draws
+   * inside itself. Only a log told it names those calls as a canvas makes
+   * them; logs not told it compare with each other alone. */
+  constructor(private readonly ringInk = -1) {}
+
   private log(name: string, ...args: unknown[]): void {
     this.calls.push(`${name} ${JSON.stringify(args)}`);
   }
 
-  /** The calls `other` does not make, counting repeats. */
-  without(other: CallLog): string[] {
-    const left = new Map<string, number>();
-    for (const call of other.calls) left.set(call, (left.get(call) ?? 0) + 1);
-    return this.calls.filter((call) => {
-      const n = left.get(call) ?? 0;
-      if (n > 0) left.set(call, n - 1);
-      return n === 0;
+  /** Where in {@link calls} are the ones `other` does not make, counting
+   * repeats. Of calls alike, those are the ones out of step with `other`: two
+   * marks may each draw the same line, clipped to itself. */
+  notIn(other: CallLog): number[] {
+    const missing = new Map<string, number>();
+    for (const call of this.calls) missing.set(call, (missing.get(call) ?? 0) + 1);
+    for (const call of other.calls) missing.set(call, (missing.get(call) ?? 0) - 1);
+    const out: number[] = [];
+    let next = 0;
+    this.calls.forEach((call, i) => {
+      const n = missing.get(call) ?? 0;
+      if (n > 0 && other.calls[next] !== call) {
+        missing.set(call, n - 1);
+        out.push(i);
+        return;
+      }
+      const at = other.calls.indexOf(call, next);
+      if (at >= 0) next = at + 1;
     });
+    return out;
   }
 
   startDraw(): void {}
@@ -61,8 +77,7 @@ export class CallLog implements GameDrawing {
     { inside, ...options }: RingOptions = {},
   ): void {
     this.log("ring", box, clear, thickness, options);
-    // Any palette index will do: it is only ever compared with itself.
-    inside?.(0);
+    inside?.(this.ringInk);
   }
 
   blitterNew(): unknown {

@@ -719,7 +719,7 @@ export class PuzzleView extends SignalWatcher(LitElement) {
 
     // Pass the resulting palette to the drawing API.
     const cssPalette = palette.map(oklchToCSSColor);
-    await this.puzzle.setDrawingPalette(cssPalette);
+    await this.puzzle.setDrawingPalette(cssPalette, isDarkMode ? "dark" : "light");
 
     // Update our own CSS background color to match (for any padding area).
     this.contentPart.style.setProperty("--background-color", cssPalette[scheme.board]);

@@ -716,7 +716,8 @@ below are for anonymous pieces, where the hint must name a cell index.
   during a move it leaves out each reference whose marks the game draws
   elsewhere or not at all. The midend finds those by drawing the move apart
   at two points (`Midend.movedMarks`), so a mark that stays put must be drawn
-  by the same calls throughout the move. A mark left out shows in its ink.
+  by the same calls throughout the move. A mark left out is drawn in its
+  reference's color, by the calls it is made of (`puzzle/tinted-drawing.ts`).
 - **Test at a mid-animation frame**: `redraw` with the state before the move
   as `prev`, the state after it, and half the animation time, asserting each
   mark's drawn coordinates. The still frames either side are correct, so a
