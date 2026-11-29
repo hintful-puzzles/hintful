@@ -2,8 +2,10 @@
  * What the engine deals a planning game's board from (`deal`,
  * `engine/position/deal.ts`): where each dealt relation's sets come from, and
  * the start, the finished board scrambled by a move (`scramble`) or shuffled
- * by a number of them (`shuffle`), from a tree of wires where it grows one (`network`), a layer arranged at random (`arrange`), pieces carved (`carve`), paths laid
- * (`lay`), or pieces carved or scattered as the ruleset says (`starts`).
+ * by a number of them (`shuffle`), from a tree of wires where it grows one
+ * (`network`), a layer arranged at random (`arrange`), pieces carved
+ * (`carve`), paths laid (`lay`), or pieces carved or scattered as the ruleset
+ * says (`starts`).
  */
 
 import { bindingLoops, compileExpr } from "./compile-expr.ts";

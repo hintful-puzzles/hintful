@@ -56,14 +56,18 @@ function readsLayer(e: Expr, env: Env, seen: ReadonlySet<string> = new Set()): b
  * finished position. Refused unless `finish` is, for each of them and no
  * other layer, one formula `forall c in cells: L(c) = t` whose `t` reads no
  * layer, with none a variation adds. Nothing where no planner of it, scramble
- * or shuffle reads it: a shuffle of a tree starts from the tree.
+ * or shuffle reads it: a tree the deal grows is what its shuffle starts from
+ * and its slides go to.
  */
 export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
   const { game, hint, deal } = applied.json;
+  const grown = deal?.network !== undefined;
   const planned =
     hint !== undefined &&
-    ["toggles", "homing", "slides"].some((kind) => kind in hint.planner);
-  const shuffled = deal?.shuffle !== undefined && deal.network === undefined;
+    ["toggles", "homing", ...(grown ? [] : ["slides"])].some(
+      (kind) => kind in hint.planner,
+    );
+  const shuffled = deal?.shuffle !== undefined && !grown;
   if (!planned && deal?.scramble === undefined && !shuffled) return [];
   const refuse = (why: string): never => {
     throw new CompileError(
@@ -137,6 +141,7 @@ type SayJson = HintJson["say"][number];
 type PlannerJson = HintJson["planner"];
 type TogglesJson = Extract<PlannerJson, { toggles: string }>;
 type HomingJson = Extract<PlannerJson, { homing: string }>;
+type SlidesJson = Extract<PlannerJson, { slides: string }>;
 
 /** The move `name`, which a planner plans. */
 function plannedMove(moves: readonly MoveBinders[], name: string): MoveBinders {
@@ -292,22 +297,31 @@ export function journeysMove({ json }: PlanningApplied): {
 }
 
 /** The binder of the line that `slides` slides. Refused unless a gesture slides
- * it by the move, and `layer` is the one layer, its pieces, each of them
- * once: the planner tells them apart, and Solve places them. */
-function slidLine(applied: PlanningApplied, name: string, layer: string): string {
-  const { position, play, lose } = applied.json;
+ * it by the move, and `layer` is the one layer, its pieces, which Solve
+ * places: each of them once, or the wires of a tree the deal grows. Those may
+ * be alike, so none has the one place a tangle is told by. */
+function slidLine(
+  applied: PlanningApplied,
+  { slides: name, layer, distance }: SlidesJson,
+): string {
+  const { position, play, lose, deal, network } = applied.json;
   const refuse = (why: string): never => {
     throw new CompileError(`hint planner: slides, and ${why}`);
   };
   if ((lose ?? []).length > 0) refuse("a lost position has no moves");
+  const grown = deal?.network !== undefined && network?.wires === layer;
   const [pieces, other] = Object.keys(position);
   if (
     other !== undefined ||
     pieces !== layer ||
     [...assignedLayers(applied)].join() !== layer ||
-    !isArranged(position[layer])
+    !(isArranged(position[layer]) || grown)
   )
-    refuse(`${layer} is not the one layer, arranged one a cell, that a move assigns`);
+    refuse(
+      `${layer} is not the one layer, arranged one a cell or the wires of a tree the deal grows, that a move assigns`,
+    );
+  if (grown && distance !== "travel")
+    refuse(`tangles, and pieces of ${layer} may be alike`);
   const gestures = play?.gestures ?? {};
   const gesture = Object.hasOwn(gestures, name) ? gestures[name] : undefined;
   if (gesture === undefined || !("line" in gesture))
@@ -466,7 +480,7 @@ export function positionHintBlock(
     binds = [];
     type = `${type} | { readonly wait: number; readonly on: number }`;
   } else if ("slides" in planner) {
-    const line = slidLine(applied, planner.slides, planner.layer);
+    const line = slidLine(applied, planner);
     // The player's slide has a way, which the compiled distance has not.
     binds = binds
       .filter(({ name }) => name === line)

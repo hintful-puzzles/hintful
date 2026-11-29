@@ -35,11 +35,19 @@ export const PLANNER_FACTS = {
    * its way out that a path is on, its head's own where there is none. */
   follows: { head: "cell", on: "cell" },
   /** A slide of a line, told by one piece on it: where that piece is, where
-   * the slide takes it, and where the next one does, where that crosses this
-   * one and takes it on (else where this one does); and whether the slide
-   * before took the same piece here, its journey then one the engine counts
-   * the steps of. */
-  slides: { moved: "cell", lands: "cell", ends: "cell", continues: "flag" },
+   * the slide takes it, and where its journey ends; whether the slide before
+   * took the same piece here, its journey then one the engine counts the
+   * steps of; and whether the finished board has such a piece where it ends.
+   * Where `finish` states that board, a journey ends where the next slide
+   * takes the piece, if that crosses this one, and otherwise where this one
+   * does. Where it does not, it ends where the whole plan leaves the piece. */
+  slides: {
+    moved: "cell",
+    lands: "cell",
+    ends: "cell",
+    continues: "flag",
+    belongs: "flag",
+  },
 } as const satisfies Record<string, Readonly<Record<string, keyof FactKinds>>>;
 
 /** The planners, by the key that names each one's move. */

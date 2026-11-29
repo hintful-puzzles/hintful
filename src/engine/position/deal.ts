@@ -204,12 +204,12 @@ const STRICT = 100;
 /**
  * A position `times` random moves from `finished`, each time it is called
  * another, which may be finished. On the first {@link STRICT} calls, `tried`
- * counting those before, a move is not
- * played where that would undo one before it, or where fewer moves the other
- * way would do the same, as upstream's `twiddle.c` has it:
- * each move has a count, which a move that changes a cell it changes sets
- * back to none. Where that leaves no move, any is played. The compiler holds
- * each move to be legal, and to do the same, on every position.
+ * counting those before, a move is not played where that would undo one
+ * before it, or where fewer moves the other way would do the same, as
+ * upstream's `twiddle.c` has it: each move has a count, which a move that
+ * changes a cell it changes sets back to none. Where that leaves no move, any
+ * is played. The compiler holds each move to be legal, and to do the same, on
+ * every position.
  */
 function shuffler<P extends Layers, M, B>(
   start: Shuffle<P, M, B>,

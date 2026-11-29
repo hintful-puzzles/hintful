@@ -1,7 +1,6 @@
 /**
  * The planner `slides`: a line of slides from the shared slide planner
- * (`hint/slide-planner.ts`), and the piece each one is told by. A slide moves
- * a whole line, so which of its pieces a step follows is read off the plan.
+ * (`hint/slide-planner.ts`), each told by one piece (`slide-follow.ts`).
  */
 
 import type { Size } from "../contract/types.ts";
@@ -13,16 +12,18 @@ import {
 } from "../hint/slide-planner.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import { likeTravel } from "./like-travel.ts";
 import type { LineSlide, SlidingMove } from "./line-slide.ts";
 import type { Planned } from "./planners.ts";
+import { followHomes, followPlan } from "./slide-follow.ts";
 
 /** How far a board is from finished: its pieces' travel round the edges to
  * their places, and `tangles` more for each cycle of misplaced pieces beyond
  * the first `past`, which travel prices far too low. */
 type SlideDistance = "travel" | { readonly tangles: number; readonly past: number };
 
-/** The slides the planner plans, until `layer` is as the finished board has
- * it. The budgets are `SlidePuzzle`'s. */
+/** The slides the planner plans, until the board is finished. The budgets are
+ * `SlidePuzzle`'s. */
 export interface SlidesMove {
   readonly slides: string;
   readonly layer: string;
@@ -43,21 +44,28 @@ function homesOf(goal: Layers[string]): Int32Array {
   return homes;
 }
 
-/** `distance` on a board `w` by `h`, as the planner's search asks it of every
- * board it meets. */
-export function slideDistance(
-  distance: SlideDistance,
-  homes: Int32Array,
-  { w, h }: Size,
-): (board: Int32Array) => number {
+/** How far each cell of a board `w` by `h` is from each other round its
+ * edges, by the one and then the other. */
+function travelTable({ w, h }: Size): Int32Array {
   const size = w * h;
-  const travel = Int32Array.from({ length: size * size }, (_, i) => {
+  return Int32Array.from({ length: size * size }, (_, i) => {
     const [from, to] = [Math.floor(i / size), i % size];
     return (
       toroidalDist(Math.floor(from / w), Math.floor(to / w), h) +
       toroidalDist(from % w, to % w, w)
     );
   });
+}
+
+/** `distance` on a board `w` by `h` whose pieces each have one place, as the
+ * planner's search asks it of every board it meets. */
+export function slideDistance(
+  distance: SlideDistance,
+  homes: Int32Array,
+  { w, h }: Size,
+): (board: Int32Array) => number {
+  const size = w * h;
+  const travel = travelTable({ w, h });
   const traveled = (board: Int32Array): number => {
     let total = 0;
     for (let c = 0; c < size; c++) total += travel[c * size + homes[board[c]]];
@@ -89,19 +97,21 @@ function takesBack(last: number, m: number, n: number): boolean {
  * The slides toward `goal` from `p`, with the piece each is told by, or `null`
  * where the searches run out of reach. They may stop at a board nearer to
  * `goal`. One that is not a shortest line to it never opens by taking back
- * some of `slid`, the player's last slide.
+ * some of `slid`, the player's last slide. Where `goal` is not `stated`, the
+ * compiler lets pieces be alike, and any board the rules call finished will
+ * do.
  */
 export function plannedSlides<P extends Layers, M>(
   { layer, distance, budget }: SlidesMove,
-  { line, by }: SlidingMove,
+  { line, by, squares }: SlidingMove,
   rules: PositionRules<P, M>,
   sp: GridSpace,
-  goal: Layers[string],
+  { goal, stated }: { readonly goal: Layers[string]; readonly stated: boolean },
   { w, h }: Size,
   p: P,
   slid: LineSlide | null,
 ): Planned<LineSlide, "slides">[] | null {
-  const homes = homesOf(goal);
+  const travel = travelTable({ w, h });
   const binder = (m: M, name: string): number =>
     (m as Readonly<Record<string, unknown>>)[name] as number;
   // `describedSpace` numbers the rows and then the columns.
@@ -121,7 +131,12 @@ export function plannedSlides<P extends Layers, M>(
     start: Int32Array.from(p[layer]),
     goal: Int32Array.from(goal),
     moves,
-    heuristic: slideDistance(distance, homes, { w, h }),
+    heuristic: stated
+      ? slideDistance(distance, homesOf(goal), { w, h })
+      : likeTravel(goal, travel),
+    ...(stated
+      ? {}
+      : { isGoal: (board: Int32Array) => rules.finished({ ...p, [layer]: board }) }),
     maxStates: budget.states,
     exactSearch: { maxDepth: exact.depth, maxStates: exact.states },
     ...(deep === undefined
@@ -138,47 +153,28 @@ export function plannedSlides<P extends Layers, M>(
   const plan = planSlides(puzzle);
   if (plan.moves.length === 0 && !plan.reachedGoal) return null;
 
-  const slides = plan.moves.map((m) => ({
+  const lines = plan.moves.map((m) => ({
     slide: lineOf(m),
     cells: sp.lineCells[lineOf(m)],
     on: m.delta,
   }));
-  /** Where `slide` takes the piece on `c`, one of its cells. */
-  const landing = ({ cells, on }: (typeof slides)[number], c: number): number => {
+  const told = stated
+    ? followHomes(lines, puzzle.start, goal, homesOf(goal))
+    : followPlan(lines, puzzle.start, goal, (a, b) => travel[a * w * h + b]);
+  return lines.map(({ slide, cells, on }, i) => {
+    const facts = told[i];
     const n = cells.length;
-    return cells[(((cells.indexOf(c) + on) % n) + n) % n];
-  };
-
-  const planned: Planned<LineSlide, "slides">[] = [];
-  let board = puzzle.start;
-  slides.forEach((slide, i) => {
-    const { cells } = slide;
-    const before = planned[i - 1]?.facts;
-    // The slide before this one looked ahead to it, and said where it ends.
-    const continues = before !== undefined && before.ends !== before.lands;
-    const first = (from: readonly number[]): number =>
-      from.reduce((a, b) => (homes[board[b]] < homes[board[a]] ? b : a));
-    const astray = cells.filter((c) => homes[board[c]] !== c);
-    const moved = continues ? before.lands : first(astray.length > 0 ? astray : cells);
-    const lands = landing(slide, moved);
-
-    const next = slides[i + 1];
-    const crosses =
-      next !== undefined &&
-      next.slide < h !== slide.slide < h &&
-      next.cells.includes(lands);
-    const ends = crosses ? landing(next, lands) : lands;
-    planned.push({
-      // The way that keeps the piece on the grid, whichever the search took.
-      move: { slide: slide.slide, by: cells.indexOf(lands) - cells.indexOf(moved) },
-      facts: { moved, lands, ends, continues },
-    });
-
-    const after = board.slice();
-    for (const c of cells) after[landing(slide, c)] = board[c];
-    board = after;
+    const ahead = ((on % n) + n) % n;
+    // Where a square slides its lines, the way that keeps the piece on the
+    // grid, whichever the search took. Arrows alone take a click a square, so
+    // there it is the shorter.
+    const by = squares
+      ? cells.indexOf(facts.lands) - cells.indexOf(facts.moved)
+      : 2 * ahead <= n
+        ? ahead
+        : ahead - n;
+    return { move: { slide, by }, facts };
   });
-  return planned;
 }
 
 /** What is left of the hinted slide `step` after the player's `made`: 0 where

@@ -1394,7 +1394,10 @@ verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 paths, and their leaving, each in an art of `path-art.ts`), `text.ts` writes it, `params.ts` makes its params of its size and settings,
 `deal.ts` deals its relations, and its start by a scramble or a shuffle of the
 finished board or a random arrangement, `network.ts` reads and writes wires
-and their barriers and grows the tree a shuffle starts from, `carve.ts` deals pieces taken away and merged
+and their barriers and grows the tree a shuffle starts from,
+`network-finish.ts` finds such a tree from the pieces alone, `finished.ts` is
+the one source of the finished board, which Solve and the planner read,
+`carve.ts` deals pieces taken away and merged
 while its planner still finishes the board, `path-deal.ts` deals paths laid
 so that each can leave, `scatter.ts` deals pieces put
 down at random and started furthest from the finish, on a board that needs
@@ -1405,7 +1408,9 @@ set of cells, `homing.ts` the one for pieces brought home one at a time
 through one hole, `journey-search.ts` the search for the fewest journeys of
 held pieces, `journey-plan.ts` what each of those journeys is for, `wait-plan.ts` the
 planner that follows what a path waits on to one that can leave,
-`slide-plan.ts` the one for lines slid to the finished board, and
+`slide-plan.ts` the one for lines slid to the finished board,
+`slide-follow.ts` the piece each of its slides is told by, `like-travel.ts`
+how far a board is from finished where pieces may be alike, and
 `hint.ts` makes the hint and Solve of a planner's line.
 
 - **Every move passes the compiled `legal`**, a saved one and each move of

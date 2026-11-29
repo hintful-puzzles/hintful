@@ -40,6 +40,28 @@ any other board SHALL be refused.
   rules do not call finished
 - **THEN** the move is refused and the position is unchanged
 
+### Requirement: A grown finished board is known or found
+
+Where a born planning game's deal grows its finished board, its Solve and its
+hint SHALL go to one finished board: the deal's, where the game has it and it
+passes the check on a board Solve places, and otherwise one found from the
+board. The one found SHALL be the same on every position of a game, SHALL be
+one the compiled rules call finished, and SHALL NOT be one that the parity of
+the moves rules out. Where none is found, both SHALL say that the solution is
+not known.
+
+#### Scenario: A board from a game ID alone
+
+- **WHEN** a game is opened from an ID, and its Solve or its hint is asked
+  for before and after some moves
+- **THEN** each goes to the same finished board
+
+#### Scenario: A first answer out of reach
+
+- **WHEN** every move is an even permutation, the pieces that move all
+  differ, and the first board that fits is an odd permutation away
+- **THEN** that board is passed over for one the moves can reach
+
 ### Requirement: A line is slid only by the distances the rules allow
 
 Where a born planning game's move slides a line of the grid, its description

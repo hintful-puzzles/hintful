@@ -184,6 +184,7 @@ describe("a plan made after the player's own slide", () => {
   const sp = describedSpace(rolling.units, 4, 4);
   const rules = rolling.rules(sp, {}, []);
   const goal = rolling.finishedLayers(sp, {}).drum;
+  const finish = { goal, stated: true };
   const steered: SlidesMove = {
     ...rolling.planner,
     distance: "travel",
@@ -195,11 +196,37 @@ describe("a plan made after the player's own slide", () => {
   it("does not open by taking any of it back", () => {
     const s = game.executeMove(at("4x4", [...goal].join()), { slide: 0, by: 1 });
     const plan = (slid: LineSlide | null) =>
-      plannedSlides(steered, gesture, rules, sp, goal, size, s.position, slid);
+      plannedSlides(steered, gesture, rules, sp, finish, size, s.position, slid);
     // With no slide before it, going straight back is the best there is.
     expect(plan(null)?.[0].move.slide).toBe(0);
     for (const { move } of plan(s.slid)?.slice(0, 1) ?? [])
       expect(move.slide).not.toBe(0);
+  });
+
+  it("goes the shorter way where only its arrows slide a line", () => {
+    const { squares: _, ...arrows } = gesture;
+    const exact = { ...steered, budget: rolling.planner.budget };
+    const wayBack = (by: number, how: typeof arrows) => {
+      const s = game.executeMove(at("4x4", [...goal].join()), { slide: 0, by });
+      const planned = plannedSlides(
+        exact,
+        how,
+        rules,
+        sp,
+        finish,
+        size,
+        s.position,
+        null,
+      );
+      return planned?.map(({ move }) => move);
+    };
+    // Drum 1, the first out of place, goes back to the first square.
+    expect(wayBack(3, gesture)).toEqual([{ slide: 0, by: -3 }]);
+    expect(wayBack(3, arrows)).toEqual([{ slide: 0, by: 1 }]);
+    expect(wayBack(1, arrows)).toEqual([{ slide: 0, by: -1 }]);
+    // On, where both are as long.
+    expect(wayBack(2, gesture)).toEqual([{ slide: 0, by: -2 }]);
+    expect(wayBack(2, arrows)).toEqual([{ slide: 0, by: 2 }]);
   });
 });
 

@@ -201,7 +201,7 @@ export const MODULES = [
         replace: "cycles",
       },
       {
-        within: "slideDistance",
+        within: "travelTable",
         why: "travel does not go round the edges",
         find: "toroidalDist(from % w, to % w, w)",
         replace: "Math.abs((from % w) - (to % w))",
@@ -214,21 +214,21 @@ export const MODULES = [
       },
       {
         within: "plannedSlides",
-        why: "a step drops the piece whose journey the last step said it goes on with",
-        find: "before !== undefined && before.ends !== before.lands",
-        replace: "false",
-      },
-      {
-        within: "plannedSlides",
-        why: "a step follows a piece that is home while others are not",
-        find: "astray.length > 0 ? astray : cells",
-        replace: "cells",
-      },
-      {
-        within: "plannedSlides",
         why: "a slide goes the search's way, which may take its piece round the edge",
-        find: "cells.indexOf(lands) - cells.indexOf(moved)",
-        replace: "slide.on",
+        find: "cells.indexOf(facts.lands) - cells.indexOf(facts.moved)",
+        replace: "on",
+      },
+      {
+        within: "plannedSlides",
+        why: "a slide by arrows alone asks for more clicks than it need",
+        find: "2 * ahead <= n",
+        replace: "true",
+      },
+      {
+        within: "plannedSlides",
+        why: "a plan goes on past a finished board that it did not aim at",
+        find: "rules.finished({ ...p, [layer]: board })",
+        replace: "goal.every((v, c) => v === board[c])",
       },
       {
         within: "slideLeft",
@@ -241,6 +241,111 @@ export const MODULES = [
         why: "the hinted slide made the other way round does not complete its step",
         find: "left % n === 0",
         replace: "left === 0",
+      },
+    ],
+  },
+  {
+    module: "src/engine/position/slide-follow.ts",
+    testedVia: "src/engine/position/slide-plan.ts",
+    cases: [
+      {
+        within: "followHomes",
+        why: "a step drops the piece whose journey the last step said it goes on with",
+        find: "before !== undefined && before.ends !== before.lands",
+        replace: "false",
+      },
+      {
+        within: "followHomes",
+        why: "a step follows a piece that is home while others are not",
+        find: "astray.length > 0 ? astray : cells",
+        replace: "cells",
+      },
+    ],
+  },
+  {
+    module: "src/engine/position/slide-follow.ts",
+    cases: [
+      {
+        within: "followPlan",
+        why: "a step drops the piece on its way for one it takes to an earlier place",
+        find: "nearer.find((t) => t.piece === journey) ??",
+        replace: "",
+      },
+      {
+        within: "followPlan",
+        why: "a piece that has arrived is followed on",
+        find: "left === 0 ? null : piece",
+        replace: "piece",
+      },
+      {
+        within: "followPlan",
+        why: "a piece is said to belong wherever the plan leaves it",
+        find: "goal[ends] === start[piece]",
+        replace: "true",
+      },
+    ],
+  },
+  {
+    module: "src/engine/position/like-travel.ts",
+    cases: [
+      {
+        within: "makeMatcher",
+        why: "a row takes its cheapest column, whichever rows it puts out",
+        find: "rowDual[rowOf[j]] += delta;",
+        replace: "",
+      },
+      {
+        within: "likeTravel",
+        why: "like pieces are matched to their places in order",
+        find: "total += match(cost, k);",
+        replace: "for (let i = 0; i < k; i++) total += cost[i * k + i];",
+      },
+    ],
+  },
+  {
+    module: "src/engine/position/network-finish.ts",
+    cases: [
+      {
+        within: "parityAllows",
+        why: "a board no even moves reach is taken",
+        find: "return (moving - cyclesOf(goes, moves)) % 2 === 0;",
+        replace: "return true;",
+      },
+      {
+        within: "parityAllows",
+        why: "a board is refused by its parity though two of its pieces are alike",
+        find: "if (wanted[to[c]] >= 0) return true;",
+        replace: "",
+      },
+      {
+        within: "reachOfMoves",
+        why: "moves that are odd are called even",
+        find: "(size - cyclesOf(src, all)) % 2 === 0",
+        replace: "true",
+      },
+      {
+        within: "networkTree",
+        why: "a piece that never moves is put elsewhere",
+        find: "if (moves[c]) left[piece]++;",
+        replace: "if (moves[c] || true) left[piece]++;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/position/finished.ts",
+    testedVia: "src/engine/position/network-finish.ts",
+    cases: [
+      {
+        within: "grownFinish",
+        why: "the board found is one the moves cannot reach",
+        find: "parityAllows(reach, from, t) && rules.finished(on(t))",
+        replace: "rules.finished(on(t))",
+      },
+      {
+        within: "grownFinish",
+        why: "the deal's own board is passed over for one found",
+        find: "if (grown !== null) return grown;",
+        replace: "",
       },
     ],
   },

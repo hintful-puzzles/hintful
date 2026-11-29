@@ -774,6 +774,71 @@ recovery, the matching, the choice of piece and the drawing still to come.
 **Probes:** `npm run probe` caught 14 of 14 in `deal.ts`, 5 of 5 in
 `network.ts`, 11 of 11 in `number.ts` and 4 of 4 in `game.ts`.
 
+## Netslide's finished board, distance and facts (3.3, 2026-11-29, on `e3aff6d57`)
+
+`finished.ts` is the one source that Solve and the planner read (decision 2),
+and `positionGame` picks it: `grownFinish` where the deal grows a tree, else
+`statedFinish`. The deal still starts from its own tree or `finishedLayers`.
+
+**Where it differs from the draft, or settles what that left open:**
+
+- Which way a game is planned and told goes by its description and not by the
+  board. A 3x3 board may have pieces that all differ, and is told as the rest
+  are. There the matching's distance is the plain sum.
+- A grown tree's `aux` is checked as a placed board is: finished, and of the
+  same pieces. It is not checked for what moves can reach. The one found is.
+- The shorter way round is for any gesture with no `squares`.
+- `chooseFocus` puts a piece that arrives before one that gets nearer, and
+  then takes the nearest. One that arrives is the nearest, so the first rule
+  is not kept.
+- A matching no longer charges for a piece the goal has no place for:
+  `placedBoard` refuses an `aux` of other pieces.
+
+**Compared** by a throwaway test, deleted since, with the hand-written game, on
+Netslide's own compiled rules and all nine menu boards:
+
+- *The board found.* 900 boards (seeds `finish-0` to `finish-99` a menu board):
+  each was `reconstructSolution`'s. With no check for parity, the first tree
+  differed on 4, all of them 3x3 and wrapping, as 3.1's table has it.
+- *The plan.* 72 plans, 946 steps: the first four seeds of each menu board,
+  asked for with `aux` at the start and after the first step, with that step
+  as the last slide. Each step had the same line, way, piece, landing square,
+  destination, `belongs` and `continues`. Told and steered as a game whose
+  `finish` states its board, 2 of the 72 were the same. Of the 36 boards, 32
+  have like pieces.
+- *The cost of finding a board* is CPU time under vitest, once, and shows its
+  size alone: over the 100 boards of each kind, the new code took 3 to 3,428
+  ms and the old 4 to 8,884. The old code ran first on each board, so this
+  does not show that the new one is quicker.
+
+Not compared: the words and rungs, which have no `say` yet; plans past the
+second ask; and plans to a board that was found, not dealt.
+
+**What is owed:**
+
+- *3.4.* The compiler takes `slides` on a grown tree, but still wants tiles
+  drawn for a line that slides, so no description compiles whole with both.
+  `network-finish.test.ts` runs `positionGame` on the fixture with its play,
+  planner and `say` written in the test and another fixture's words. That
+  covers the desc, `aux`, Solve and the hint, with an `aux` and without, and
+  `SOLUTION_UNKNOWN`. The fixture's own `hint:` goes in when it can be drawn.
+- *3.5.* The terms of words, which had no task.
+
+**Its size:** 548 net lines (+654 −106) of `src/engine` and `src/describe`,
+counted as § "After Sixteen (2.1)" counts them. With 3.2's 406 that is 954, so
+of the 1,300 guessed for Netslide about 350 is left for 3.4's drawing and 3.5's
+terms of words. § "Netslide's draft (3.1)" says what to do if they pass it.
+
+**Probes:** `npm run probe` caught 8 of 8 in `slide-plan.ts`, 5 of 5 in
+`slide-follow.ts`, 2 of 2 in `like-travel.ts`, 4 of 4 in `network-finish.ts` and
+2 of 2 in `finished.ts`. On the first run two of these survived, and each got a
+test: like pieces matched in order, and a piece followed on once it had
+arrived. Two other plants were replaced, as they change no result: every row
+and column is matched, so the matcher may start from any duals. `npm run probe`
+finds tests of `src/engine` alone, so three defects in
+`compile-position-hint.ts` were planted by hand, and
+`compile-position.test.ts` caught each.
+
 ## Measured
 
 A throwaway probe, deleted since, at `aac9d6c71` on 2026-11-29. It asked

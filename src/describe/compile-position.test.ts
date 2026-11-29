@@ -2003,6 +2003,56 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(code).toContain("return (sp.w * sp.h);");
       });
 
+      describe("whose planner slides its lines,", () => {
+        const sliding = (distance: unknown, over: object = {}): PlanningJson =>
+          wired({
+            moves: {
+              flip: {
+                for: "L in lines, t in cells(L) where index(t, cells(L)) > 0, k = index(t, cells(L))",
+                set: [{ for: "c in cells(L)", value: "value(c)" }],
+              },
+            },
+            steps: { to: { ring: "cell", move: "slide {ring: this square}" } },
+            id: [{ network: "value" }],
+            play: {
+              gestures: { flip: { line: "L", to: "t", by: "k" } },
+              draw: [{ tiles: "value", sort: "tile" }],
+              boards: ["3x3"],
+              noMistakes: "None can be.",
+            },
+            hint: {
+              planner: {
+                slides: "flip",
+                layer: "value",
+                distance,
+                budget: { states: 10, exact: { depth: 2, states: 10 } },
+              },
+              say: [{ step: "to", when: "belongs", ring: "{ends}" }],
+            },
+            ...over,
+          });
+
+        it("needs no finished board read off the finish", () => {
+          // Past the planner's checks and the finish's, to its words.
+          expect(() => compile(sliding("travel"))).toThrow("hint say 0 (to)");
+        });
+
+        it("refuses a price on tangles, where pieces may be alike", () => {
+          expect(() => compile(sliding({ tangles: 4, past: 2 }))).toThrow(
+            "slides, and tangles, and pieces of value may be alike",
+          );
+        });
+
+        it("refuses wires no deal grows", () => {
+          const d = sliding("travel", {
+            finish: ["forall c in cells: value(c) = 1"],
+            settings: { round },
+            deal: undefined,
+          });
+          expect(() => compile(d)).toThrow("slides, and value is not the one layer");
+        });
+      });
+
       it.each<[string, PlanningJson, string]>([
         ["none stated", wired({ network: undefined }), "network: the game states none"],
         [

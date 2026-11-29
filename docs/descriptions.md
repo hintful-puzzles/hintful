@@ -2166,7 +2166,10 @@ moves never listed).
 - **The finished board is read off `finish`, never stated again.** What
   reads it (`toggles`, `homing`, `slides`, a scramble or a shuffle) needs one formula `forall c in cells: L(c) = t` for
   each layer a move assigns, its `t` reading no layer; the compiler refuses
-  a `finish` of another shape there, and nowhere else.
+  a `finish` of another shape there, and nowhere else. `slides` and Solve
+  on a tree the deal grows (`deal.network`) need no such formula: their board
+  is the deal's `aux`, or one found from the pieces
+  ([`finished.ts`](../src/engine/position/finished.ts)).
 - **A planner gives facts, and `hint.say` picks the step**, so no game's
   sentence is in a planner's code. A fact is declared in
   [`planners.ts`](../src/engine/position/planners.ts), which the compiler
@@ -2187,9 +2190,15 @@ moves never listed).
   ([`slide-plan.ts`](../src/engine/position/slide-plan.ts)). Its fact
   `continues` is also what counts the steps of a journey, so no key says it.
   Each slide goes the way that keeps that piece on the grid, so its ringed
-  squares are where it is seen to go. A player's slide that falls short keeps
+  squares are where it is seen to go. Where the gesture has no `squares`, only
+  the arrows slide a line, a click a square, so it goes the shorter way. A player's slide that falls short keeps
   the step with its distance cut, and one that overshoots drops the plan. The
   search and its budgets are `hints-search.md` § "Sliding-permutation games".
+- **Pieces that may be alike have no one place.** On a tree the deal grows,
+  `slides` matches like pieces to their places afresh on each board, stops at
+  any board `finish` holds of, and says a piece is going where the whole plan
+  leaves it. That may be a place that only helps, so a step that says the piece
+  belongs there asks `belongs` first. The compiler refuses `tangles` there.
 - **On a board of tiles, a ring of several sorts may hold squares**: the
   tiles' own sort rings the tile on the cell, which moves with it, and any
   other sort rings the square, which stays. The arrow to click is filled only

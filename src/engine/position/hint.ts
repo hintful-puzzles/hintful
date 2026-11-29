@@ -24,7 +24,7 @@ import {
   SQUARE,
   whole,
 } from "../contract/hint-words.ts";
-import { NO_SOLUTION } from "../contract/solve-failure.ts";
+import { NO_SOLUTION, SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import type { Point } from "../contract/types.ts";
 import { squareAt } from "../hint/callouts.ts";
 import {
@@ -42,6 +42,7 @@ import type {
   PositionMove,
   PositionState,
 } from "./board.ts";
+import type { Finished } from "./finished.ts";
 import { type HomingMove, homingLine } from "./homing.ts";
 import type { PositionGesture, PositionUi } from "./input.ts";
 import type { Journey } from "./journey.ts";
@@ -130,8 +131,6 @@ export type PlannedModule<P extends Layers, M, B, R extends string> = PlannedBy<
   B,
   R
 > & {
-  /** The finished board, as `PlayedPosition` has it. */
-  finishedLayers?(sp: GridSpace, dealt: B): Layers;
   /** The dead-end claims `deadEnd` tries. */
   readonly deadEnds: readonly string[];
   /** Every step `say` may give, each a rung. */
@@ -148,6 +147,7 @@ export type PlannedModule<P extends Layers, M, B, R extends string> = PlannedBy<
 interface Planner<S, M> {
   plan(
     s: S,
+    aux?: string,
   ):
     | readonly Planned<PlayedMove<M>, PlannerName>[]
     | Extract<HintResult<PositionMove<M>>, { ok: false }>;
@@ -156,7 +156,8 @@ interface Planner<S, M> {
 }
 
 /** The hint, Solve and `hasNoSolution` of the game `module` compiles, whose
- * marks are on what `draw` draws. */
+ * marks are on what `draw` draws, and whose finished board is `finished`'s,
+ * where it has one. */
 export function positionHint<
   P extends Layers,
   M extends { readonly move: string },
@@ -178,6 +179,7 @@ export function positionHint<
   draw: PositionDraw,
   roles: HintMarkLegend["roles"],
   waiting: Waiting<PositionState<P, B>> | null,
+  finished: Finished<PositionState<P, B>> | null,
 ) {
   type State = PositionState<P, B>;
 
@@ -191,10 +193,17 @@ export function positionHint<
   const cellOf = (m: M, name: string): number =>
     (m as Readonly<Record<string, unknown>>)[name] as number;
 
-  const finishedOf = (s: State, layer: string): Layers[string] => {
-    if (module.finishedLayers === undefined)
+  const finish = (): Finished<State> => {
+    if (finished === null)
       throw new Error("position: a planner of a finished board, with none compiled");
-    return module.finishedLayers(spaceOf(s), s.board.dealt)[layer];
+    return finished;
+  };
+  /** `layer` as `finish` states it, for a planner the compiler holds to
+   * that. */
+  const finishedOf = (s: State, layer: string): Layers[string] => {
+    const layers = finish().of(s);
+    if (layers === null) throw new Error("position: no finished board");
+    return layers[layer];
   };
 
   /** A planner whose hint shows its whole line. */
@@ -335,17 +344,23 @@ export function positionHint<
   };
 
   const slides = (how: SlidesMove): Planner<State, M> => ({
-    plan: (s) =>
-      plannedSlides(
-        how,
-        slidingOf(),
-        rulesOf(s),
-        spaceOf(s),
-        finishedOf(s, how.layer),
-        s.board,
-        s.position,
-        s.slid,
-      ) ?? { ok: false, error: SEARCH_OUT_OF_REACH },
+    plan(s, aux) {
+      const { stated, of } = finish();
+      const layers = of(s, aux);
+      if (layers === null) return { ok: false, error: SOLUTION_UNKNOWN };
+      return (
+        plannedSlides(
+          how,
+          slidingOf(),
+          rulesOf(s),
+          spaceOf(s),
+          { goal: layers[how.layer], stated },
+          s.board,
+          s.position,
+          s.slid,
+        ) ?? { ok: false, error: SEARCH_OUT_OF_REACH }
+      );
+    },
   });
 
   const plannerOf = (): Planner<State, M> => {
@@ -455,8 +470,8 @@ export function positionHint<
     unknown,
     R
   > = {
-    plan(start) {
-      const plan = planOf(start);
+    plan(start, aux) {
+      const plan = planOf(start, aux);
       if ("ok" in plan) return plan;
       let s = start;
       const steps = plan.map(

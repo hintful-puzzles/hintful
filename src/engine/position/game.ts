@@ -14,7 +14,7 @@ import {
   UI_UPDATE,
 } from "../contract/game.ts";
 import { GATED } from "../contract/sections.ts";
-import { NO_SOLUTION } from "../contract/solve-failure.ts";
+import { NO_SOLUTION, SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import type { Size } from "../contract/types.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
@@ -43,6 +43,7 @@ import {
   shufflesOf,
 } from "./deal.ts";
 import { decodePosition, encodePosition, type PositionSegment } from "./desc.ts";
+import { grownFinish, statedFinish } from "./finished.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
 import { type PositionGesture, type PositionUi, tapInput } from "./input.ts";
@@ -87,8 +88,8 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     /** The number setting that says how many moves shuffle the start, in a
      * game whose deal shuffles it. */
     readonly shuffles?: string;
-    /** The layer of the pieces that Solve places as `finishedLayers` has them,
-     * in a game whose planner may find no line of moves. */
+    /** The layer of the pieces that Solve places as the finished board has
+     * them, in a game whose planner may find no line of moves. */
     readonly places?: string;
     readonly id: readonly PositionSegment[];
   };
@@ -168,13 +169,18 @@ const pathsOf = ({ id }: { readonly id: readonly PositionSegment[] }) =>
 
 /** The parts of a planning game that need no deal and no planner. A board of
  * paths has its Solve here, since its moves alone give the line, and so has
- * one whose Solve places it finished. */
+ * one whose Solve places it as `finished` has it. */
 export function positionParts<
   P extends Layers,
   M extends { readonly move: string },
   B,
   D extends string,
->(id: string, module: PlayedPosition<P, M, B, D>, on = playOf(id, module)) {
+>(
+  id: string,
+  module: PlayedPosition<P, M, B, D>,
+  on = playOf(id, module),
+  finished = statedFinish(module, on.spaceOf),
+) {
   const { play } = module;
   const { rulesOf, spaceOf, executeMove, status } = on;
   type State = PositionState<P, B>;
@@ -253,15 +259,18 @@ export function positionParts<
         };
   const { places } = play;
   /** The Solve that places the board, checked as the move it makes is. */
-  const placing: { solve?(start: State, s: State): SolveResult<PositionMove<M>> } =
+  const placing: {
+    solve?(start: State, s: State, aux?: string): SolveResult<PositionMove<M>>;
+  } =
     places === undefined
       ? {}
       : {
-          solve(_start: State, s: State): SolveResult<PositionMove<M>> {
-            const finished = module.finishedLayers?.(spaceOf(s), s.board.dealt);
-            if (finished === undefined)
+          solve(_start, s, aux) {
+            if (finished === null)
               throw new Error("position: a board to place, and no finished one");
-            const place = Array.from(finished[places]);
+            const layers = finished.of(s, aux);
+            if (layers === null) return { ok: false, error: SOLUTION_UNKNOWN };
+            const place = Array.from(layers[places]);
             return placedBoard(places, rulesOf(s), s.position, place) === null
               ? { ok: false, error: NO_SOLUTION }
               : { ok: true, move: { place } };
@@ -381,7 +390,11 @@ export function positionGame<
 > {
   const { play, start } = module;
   const on = playOf(id, module);
-  const parts = positionParts(id, module, on);
+  const finished =
+    "times" in start && start.tree !== null
+      ? grownFinish(start.tree, on.rulesOf)
+      : statedFinish(module, on.spaceOf);
+  const parts = positionParts(id, module, on, finished);
   const waitingOf = () => {
     const paths = pathsOf(play);
     const { wayOut } = module;
@@ -397,6 +410,7 @@ export function positionGame<
     play.draw,
     play.hintMarks,
     waitingOf(),
+    finished,
   );
   const solve = parts.solve ?? planned.solve;
   if (solve === undefined) throw new Error(`${id}: nothing solves it`);
