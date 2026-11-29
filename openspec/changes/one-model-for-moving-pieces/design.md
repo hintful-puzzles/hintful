@@ -1,13 +1,11 @@
 # Design
 
-A draft (no `tasks.md`), re-planned 2026-11-29, and ready to start:
-`a-position-game-from-its-description` is archived. It built the planning
-games' engine board (`engine/position/`) and moved Flip and Fifteen onto
-it; this one adds pieces of several cells and their move rules to that
-board, as a pieces layer and gestures, with Slide as the first game.
-Writing `tasks.md` from this plan is how a session takes it up.
+Taken up on 2026-11-29. `a-position-game-from-its-description` built the
+planning games' engine board (`engine/position/`) and moved Flip and Fifteen
+onto it. This adds pieces of several cells to that board, with their move
+rules and gestures, and Slide is its first game.
 
-Read at `672bb8556`, for that session:
+Read at `8d0ccc2a5`:
 
 - Slide's `shift` moves a block one square, and a player's move is a line
   of shifts of one block (`slides` in `moves.ts`). The one-axis rule
@@ -16,10 +14,9 @@ Read at `672bb8556`, for that session:
   compiled one (`docs/descriptions.md` § "A planning game's position and
   moves"). It has to learn the one-axis rule too, held to the compiled
   shift as it is now.
-- Slide's generator merges neighbors in any direction, so its blocks take
-  any shape. A block as long as it is wide has no length to move along, so
-  where a block's axis comes from has to be settled before the ruleset's
-  deal, and the desc may have to carry it.
+- Slide's deal puts the key block's first square at (1, 1) and its goal at
+  (w - 2, h - 3) (`generator.ts`, stage 2). On a board over 4 tall that
+  takes both axes, so the one-axis ruleset needs a layout of its own.
 
 ## Context
 
@@ -58,22 +55,65 @@ The arrow game's analysis, recorded at filing (2026-11-21):
 
 ## Decisions
 
-- **The one-axis rule is a Slide ruleset, not a game** (owner, 2026-11-21):
-  a parameter with its own presets. Its generator must deal boards that need
-  the constraint, not Slide boards that happen to obey it; the tier gate
-  says which.
-- **Slide is moved first, and the one-axis ruleset written on the model**,
-  so the model meets a game that exists before a new one.
-- **The arrow game's generator guarantees an acyclic "waits on" relation**
-  and grades difficulty by what the hint's ladder needs; size is the main
-  difficulty parameter.
-- **The dependency mark is the game's note**: drawn between two arrows,
-  toggled by the player, and shared with the hint.
+1. **Slide is moved first, and the one-axis ruleset written on the model**,
+   so the model meets a game that exists before a new one. Old saves may
+   break, as the owner allows for a game moved onto its description (owner,
+   2026-11-01 and 2026-11-22). Game IDs still load.
+2. **The one-axis rule is a Slide ruleset, not a game** (owner, 2026-11-21):
+   a parameter with its own presets. Every params string read today reads
+   the same.
+3. **A block's axis is its shape's**: the longer side of the rectangle that
+   bounds it. A player can see it, and the desc carries nothing new. A block
+   whose sides are equal does not move. None is dealt, and one typed by hand
+   still loads, so the rule covers it.
+4. **A one-axis board needs the rule when its shortest solution is strictly
+   shorter with the blocks free.** Freeing blocks only adds moves, so the
+   free line is never longer. Such boards are common enough to find by
+   dealing again (§ "Measured").
+5. **The ruleset's deal has its own layout.** The key block is a bar in the
+   exit's row, and no other bar lies along that row, since it could never
+   clear it. Of the positions a random layout reaches, the deal starts from
+   one furthest from the finish. That idea is Fogleman's (§ "Prior art"),
+   credited with the code in 3.2; none of his code or boards is used. Slide
+   keeps its own walls, gate, shapes and look. 3.2 chooses the sizes, the
+   fill and the shapes, and holds the deal's search to a budget.
+6. **The arrow game's generator guarantees an acyclic "waits on" relation**
+   and grades difficulty by what the hint's ladder needs; size is the main
+   difficulty parameter. It deals no arrow whose ray meets its own body, so
+   the rules § "Prior art" found agree on every dealt board. 4.1 says which
+   one a desc typed by hand follows.
+7. **The dependency mark is the arrow game's note**: drawn between two
+   arrows, toggled by the player, and shared with the hint.
 
-## Open, for the session that takes this up
+## Measured
 
-- What § "Prior art" leaves to decide: whether an arrow's own body blocks
-  it, and what "needs the one-axis rule" means for a dealt board.
+A throwaway script, 2026-11-29, apart from the game's code. It is a probe of
+whether the rule can be dealt for, not a check of the deal: 3.2 measures that
+with the game's own search.
+
+- It put bars of two or three squares at random on an open interior with no
+  walls, under the layout of decision 5, until the fill given or 400 tries.
+  It found every position reachable under the rule (at most 60,000) and took
+  one furthest from a finish. It then searched that board with the blocks
+  free, keeping at most 150,000 positions. A slide of any length was one
+  move, round corners included where the blocks were free. One seed, 7.
+- *Needs* counts boards whose free line was strictly shorter, *same* those
+  where it was as long. The rest could not be solved, took fewer than three
+  moves under the rule, or met a cap. Moves are under the rule, over every
+  board of three or more whose reachable positions were under the cap.
+
+| Interior, fill | Deals | Cannot be solved | Under 3 moves | Needs | Same | Capped | Moves: median, 90th, most |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 5×6, 0.65 | 600 | 304 | 26 | 128 | 142 | 0 | 6, 10, 18 |
+| 6×5, 0.70 | 600 | 497 | 7 | 55 | 41 | 0 | 6, 9, 23 |
+| 6×6, 0.65 | 300 | 146 | 5 | 99 | 39 | 11 | 8, 12, 23 |
+| 6×6, 0.75 | 300 | 210 | 2 | 52 | 33 | 3 | 8, 16, 22 |
+
+Every run ended within 90 seconds. Wall clock on this machine is no measure
+of cost, so 3.2 counts it.
+
+## Open, for task 4.1
+
 - How a dependency mark is made with touch, mouse and keyboard, and drawn
   on a large board without clutter: player-visible, so the session brings
   options to the owner where it is unsure.
