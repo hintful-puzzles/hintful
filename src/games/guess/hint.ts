@@ -23,6 +23,7 @@ import type {
 } from "../../engine/contract/game.ts";
 import { GAME_OVER, SEARCH_OUT_OF_REACH } from "../../engine/contract/hint-refusal.ts";
 import type { MarkKind, Relation, Sentence } from "../../engine/contract/hint-words.ts";
+import { drawnAs, rulesCallouts } from "../../engine/hint/callouts.ts";
 import { claimRelation, judgeRivals } from "../../engine/hint/rival-judging.ts";
 import {
   pendingRuleOuts,
@@ -31,6 +32,7 @@ import {
 } from "../../engine/mechanics/code-rows.ts";
 import { CellMarks } from "../../engine/solve/cell-marks.ts";
 import { describedSpace, type GridSpace } from "../../engine/solve/describe-runtime.ts";
+import { describedRules } from "../../engine/solve/described-rules.ts";
 import {
   compiledRung,
   describedLadder,
@@ -55,17 +57,11 @@ import {
 /** Why a step's colors are out, or which probe it is: the step of
  * `guess.description.yaml` that says it, with its numbers. */
 type Reason =
-  | { kind: "scoredNothing" }
-  | { kind: "noBlack" }
-  | { kind: "everyPegScored" }
-  | { kind: "noRepeats" }
-  | { kind: "blacksForced"; black: number }
-  | { kind: "blacksAccounted"; black: number }
+  | { kind: "scoredNothing" | "noBlack" | "everyPegScored" | "noRepeats" }
+  | { kind: "blacksForced" | "blacksAccounted"; black: number }
   | { kind: "totalAccounted"; total: number }
-  | { kind: "onlyAnswer" }
-  | { kind: "opening"; fitting: number; worst: number }
-  | { kind: "probe"; fitting: number; worst: number }
-  | { kind: "probeFits" };
+  | { kind: "onlyAnswer" | "probeFits" }
+  | { kind: "opening" | "probe"; fitting: number; worst: number };
 
 const speak = guess.voice<number | SlotMark>({
   kind: COLOR as MarkKind<number | SlotMark>,
@@ -162,7 +158,6 @@ export interface GuessHighlights {
 
 /** A scored row as the rules read it. */
 interface Scored {
-  index: number;
   pegs: readonly number[];
   black: number;
   /** Black plus white: `Σ_c min(#guess_c, #answer_c)`. */
@@ -183,17 +178,13 @@ interface GuessFiring {
 const bit = (color: number): number => 1 << color;
 
 function scoredRows(state: GuessState): Scored[] {
-  const rows: Scored[] = [];
-  for (let i = 0; i < state.nextGo; i++) {
-    const { pegs, feedback } = state.guesses[i];
-    rows.push({
-      index: i,
-      pegs,
-      black: feedback.filter((f) => f === FEEDBACK_CORRECTPLACE).length,
-      total: feedback.filter((f) => f !== 0).length,
-    });
-  }
-  return rows;
+  // A won board's last guess stays at `nextGo`.
+  const scored = state.nextGo + (outcome(state) > 0 ? 1 : 0);
+  return state.guesses.slice(0, scored).map(({ pegs, feedback }) => ({
+    pegs,
+    black: feedback.filter((f) => f === FEEDBACK_CORRECTPLACE).length,
+    total: feedback.filter((f) => f !== 0).length,
+  }));
 }
 
 /** How many of each color a row holds, blanks excluded. */
@@ -224,6 +215,19 @@ const spaceOf = (p: GuessParams): GridSpace => describedSpace(guess.units, p.npe
 const variationsOf = (p: GuessParams): string[] =>
   p.allowMultiple ? [] : ["no duplicates"];
 
+/** The parts of a won board the description points out. */
+export const callouts = rulesCallouts(
+  describedRules(guess, {
+    grid: (s: GuessState) => Uint8Array.from(s.solution),
+    space: (s) => spaceOf(s.params),
+    deals: (s): [guess.Dealt, string[]] => [
+      dealtOf(s.params, scoredRows(s)),
+      variationsOf(s.params),
+    ],
+  }),
+  { "clue score": drawnAs(ROW, (k) => k) },
+);
+
 /** Whether `answer` fits every row of `dealt`, by the rules the description
  * compiles to. */
 function fitsEvery(
@@ -244,9 +248,7 @@ function settledTo(m: CellMarks, s: number): number {
  * measured against. */
 function settledOf(m: CellMarks, pegs: readonly number[]): number[] {
   const colors = colorCounts(pegs);
-  const out: number[] = [];
-  for (let s = 0; s < pegs.length; s++) if (colors.has(settledTo(m, s))) out.push(s);
-  return out;
+  return pegs.flatMap((_, s) => (colors.has(settledTo(m, s)) ? [s] : []));
 }
 
 /** The ladder over the rows `dealt` deals, each firing with what it reads. */
@@ -319,10 +321,7 @@ interface Proved extends GuessFiring {
 function proved(
   p: GuessParams,
   rows: readonly Scored[],
-): {
-  firings: Proved[];
-  out: Int32Array;
-} {
+): { firings: Proved[]; out: Int32Array } {
   const all = ((1 << (p.ncolors + 1)) - 1) & ~1;
   const m = new CellMarks(spaceOf(p), all, new Uint8Array(p.npegs));
   m.seed(m.grid);
@@ -338,8 +337,7 @@ function proved(
   };
   const { entries } = guessLadder(p, dealtOf(p, rows));
   runLadder(m, ladderTechniques(m, entries, { [SCALE]: 0 }, {}));
-  const out = new Int32Array(p.npegs);
-  for (let s = 0; s < p.npegs; s++) out[s] = all & ~m.cand(s);
+  const out = Int32Array.from({ length: p.npegs }, (_, s) => all & ~m.cand(s));
   return { firings, out };
 }
 

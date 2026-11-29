@@ -1966,8 +1966,11 @@ firing's reason is built from its binding".
 
 Speaks a description's `help.callouts` as sentences whose references mark the
 board. The midend speaks those a game's `rules` find, each cell on `CELL`, so
-such a game wires nothing. A planning game declares
-`callouts: positionCallouts(module, kind)`. Exemplar: Pegs. See
+such a game, every fill game included, wires nothing. One that draws a sort
+its own way declares `callouts: rulesCallouts(rules, drawn)`, `drawn` giving
+each such sort a `drawnAs(kind, at)`; one with no `Game.rules` passes a
+`describedRules` made for it alone (Guess). A planning game declares
+`callouts: positionCallouts(module, kind)` (Pegs). See
 [`help-pages.md`](./help-pages.md) § "A game's page".
 
 ### `hint-text.ts` — the sentences several games share

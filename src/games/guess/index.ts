@@ -41,6 +41,7 @@ import {
 import { registerGame } from "../../engine/midend/registry.ts";
 import { nothingToDeduce } from "../../engine/solve/hint-finishes.ts";
 import {
+  callouts,
   GUESS_RUNGS,
   type GuessHighlights,
   type GuessRung,
@@ -522,6 +523,7 @@ export const guessGame: Game<
     const holds = new Array<boolean>(curr.params.npegs).fill(false);
     return { ok: true, move: { type: "guess", pegs: curr.solution.slice(), holds } };
   },
+  callouts,
   hint: {
     plan: (state, _aux, ui) => guessHint(state, ui),
     rungs: GUESS_RUNGS,

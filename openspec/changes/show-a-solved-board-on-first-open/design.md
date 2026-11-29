@@ -132,15 +132,23 @@ on. Neither finds the part:
   the same `grid`, `space` and `deals`. Guess, Wordguess, Blackbox, Galaxies
   and Rectangles declare no `rules`, but each builds its module's `Dealt` in
   its hint or solver, apart from Wordguess, which 2.3 reads first. Whether
-  they take `Game.rules` or a reading of its own is 2.3's to settle: `rules`
+  they take `Game.rules` or a reading of its own was 2.3's to settle: `rules`
   also feeds the live error marks and the violation guard, and a query game
-  may want neither. A planning game's reading is its position.
+  may want neither. **Settled 2026-11-29: a reading of its own**, a
+  `describedRules` given to `rulesCallouts` and not to `Game.rules` (Guess,
+  whose rows include a won board's last). A planning game's reading is its
+  position.
 - *What a sort is drawn on.* A cell is the engine's `CELL`. Any other sort
   needs the renderer's own `MarkKind` and the element it is drawn as (Guess'
   scored row is `ROW`, by index). A voice's `kinds` maps a sort to a kind,
   but takes elements the planner has already made, so it is not enough by
   itself: the missing map from a description's index to the drawn element
-  is the engine capability 2.3 adds.
+  is the engine capability 2.3 adds: `drawnAs(kind, at)`, by the sort's
+  name (Guess' `clue score` on `ROW`).
+- *A variation's part.* A callout names its variation in `on`, and a finder
+  takes the board's variations last. On a board without it the finder gives
+  `null`, as for no instance, and the view leaves it out. So the guard lets
+  such a callout be missing from a board, and needs one board that shows it.
 
 **Two guards, both deriving their population from the descriptions:** every
 callout finds an instance on finished examples of every preset, and showing

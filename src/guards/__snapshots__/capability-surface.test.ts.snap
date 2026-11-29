@@ -780,6 +780,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "guess",
     "members": [
+      "callouts",
       "changedState",
       "clearMistakes",
       "findMistakes",

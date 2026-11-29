@@ -11,12 +11,14 @@ import { CellMarks } from "../solve/cell-marks.ts";
 import type { FiringTally } from "../solve/deduction-fixpoint.ts";
 import {
   blocks,
+  type CalloutMarks,
   type ClueList,
   describedSpace,
   type GridSpace,
   hexStore,
   type ListClues,
   type Partition,
+  type StatedCallout,
   type Violation,
 } from "../solve/describe-runtime.ts";
 import {
@@ -102,6 +104,15 @@ export interface FillModule<C> {
     cl: C,
     variations: readonly string[],
   ): Violation[];
+  /** Where the description states callouts, each as stated, and what each
+   * marks. */
+  readonly CALLOUTS?: readonly StatedCallout[];
+  callouts?(
+    g: ArrayLike<number>,
+    sp: GridSpace,
+    cl: C,
+    variations: readonly string[],
+  ): (CalloutMarks | null)[];
   /** Where the checks read the cells' marks (the element each names, `-1`
    * for none): whether those of a whole board hold of it. */
   marksHold?(

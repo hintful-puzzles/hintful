@@ -1,8 +1,7 @@
 ## Next
 
-The rest of 2.3, which is listed under it. Mines and Pegs have a callout
-each, from the description to the example view and the help page, so both
-of design.md's readings compile and draw. Open: design.md § "Open".
+2.4. The engine is ready for every kind of game (2.3). Callouts are written
+for Mines, Pegs, Guess, Light Up, Solo and Group. Open: design.md § "Open".
 
 ## 1. Design
 
@@ -35,29 +34,17 @@ Read from the code on 2026-11-23:
       HEAD.
 - [x] 2.2 The example view (design.md § "Decisions"). The shared link,
       the reopening and Back are checked in Chrome, not by a test.
-- [ ] 2.3 Callouts: the description's form, its compiler refusals, the
-      finders (Mines first, then Pegs), the reading for the games with no
-      `Game.rules`, the map from an index to its drawn element, the
-      marks, the help page showing the same words, design.md's two
-      guards, and the `help-pages` and `build-pipeline` deltas.
-      Done (2026-11-29): all of it for Mines and Pegs. The guards are
-      `src/guards/play-out.test.ts`, seen to fail on a binding that never
-      holds, a kind the renderer does not paint, and a game that hands
-      over none. The view was looked at in Chrome, light mode only: Mines
-      wide and at a phone width, Pegs wide, picked by mouse and by Space.
-      Left:
-      - Fill games: `rulesOf` (`engine/fill/answer.ts`) passes on named
-        members of the module, and drops `CALLOUTS` and `callouts`. Their
-        marks move to where the board draws them (`Narration.drawnAt`).
-      - The reading for the games with no `Game.rules`.
-      - A sort that is not a cell, tried on one game: `rulesCallouts`
-        draws cells alone, and throws on any other sort.
-      - A callout on a part only a variation has: a finder is not passed
-        the variations, so it cannot be stated for those boards alone.
+- [x] 2.3 Callouts, from the description to the view and the help page, for
+      every kind of game (design.md § "A callout is a binding, its marks
+      and its words"), with design.md's two guards and the two deltas.
 - [ ] 2.4 Callouts written for every game, in batches of a kind at a
       time; a cross-game guard that every game has at least one, reading
       its population from the descriptions. Mines and Guess first, as the
-      owner named them.
+      owner named them. Blackbox, Galaxies, Rectangles and Wordguess have
+      no `Game.rules`, so each needs a reading as Guess has. A planning
+      game whose callout reads `cl` or the variations needs
+      `positionCallouts` to pass them: it passes the position and space
+      alone. Any wiring's lines are made up for under `game-lines`.
 
 ## 3. In the app
 
@@ -67,3 +54,8 @@ Read from the code on 2026-11-23:
       dark mode, by mouse, touch and keyboard; a shared link's board
       survives. For each kind, judge whether its example teaches what is
       expected, and record it here.
+      Seen so far (2026-11-29), by mouse but where said: in light mode,
+      Mines wide and at a phone width (also by Space), and wide alone Pegs,
+      Guess, Light Up, Group (in its starting order only) and Solo, with
+      its Killer and X boards; in dark mode at a phone width, Guess and
+      Light Up.

@@ -32,6 +32,7 @@ export {
 } from "./describe-runtime/beams.ts";
 export type {
   CalloutMarks,
+  CalloutRole,
   FoundCallouts,
   StatedCallout,
 } from "./describe-runtime/callouts.ts";

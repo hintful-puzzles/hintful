@@ -553,8 +553,7 @@ export function compilePlanning(
   const views = viewFunctions(viewNames, json.game, env);
   const viewText = views.join("\n");
   const pointed = calloutsBlock(
-    json.game,
-    json.help?.callouts ?? [],
+    json,
     env,
     ["p: Position", "sp: GridSpace", "cl: Dealt"],
     (e) => e,

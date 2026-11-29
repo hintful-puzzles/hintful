@@ -87,8 +87,8 @@ game has a `hint()`.
   reference's words read without its mark ("a number", never "this number").
   Bind it so that it holds on every board the game deals, and so that the
   first binding is one worth showing (Mines asks for two mines or more).
-  A game whose `rules` are its whole module's wires nothing, and a planning
-  game declares `positionCallouts` (`src/engine/hint/callouts.ts`);
+  A part only a variation's boards have says so (`on: Killer`, Solo's cage).
+  `src/engine/hint/callouts.ts` says which games wire anything;
   `src/guards/play-out.test.ts` holds the rest.
 - **The Hints section is checked for presence, not content.** It says what
   the hint's marks mean in that game, which are the player's own notation,

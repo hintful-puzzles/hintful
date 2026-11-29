@@ -367,9 +367,9 @@ export function rulesOf<C>(module: FillModule<C>): RulesOf<FillBoard<C>> {
   // The live checks read the values alone: a mark is judged against the
   // answer (`findMistakes`), never live. A washed cell holds the secondary
   // value, which a piece there would break.
-  const { units, violations, isAnswer } = module;
+  const { units, violations, isAnswer, CALLOUTS, callouts } = module;
   return describedRules(
-    { units, violations, isAnswer },
+    { units, violations, isAnswer, CALLOUTS, callouts },
     {
       grid: (b) => washedValues(module, b),
       // The board's own space: the units its variations have, and its

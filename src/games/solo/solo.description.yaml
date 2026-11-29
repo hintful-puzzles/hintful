@@ -78,6 +78,18 @@ help:
     own. On an Unreasonable board, deduction can run out before the grid is
     full; the hint says so rather than guessing.
 
+  callouts:
+    - for: "b in block"
+      marks: { stripes: { block: "cells(b)" } }
+      says: "{stripes block: a block} holds every number once, as each row and column does"
+    - for: "r in cage where |cells(r)| > 1"
+      on: Killer
+      marks: { stripes: { cage: "cells(r)" } }
+      says: "the numbers in {stripes cage: a cage} add up to its total, and none repeats"
+    - for: "L = {c in cells where x(c) = y(c)}"
+      on: X
+      marks: { stripes: { diagonal: "L" } }
+      says: "{stripes diagonal: a diagonal} holds every number once"
 produces: latin
 words:
   cell: cell

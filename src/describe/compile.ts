@@ -437,11 +437,11 @@ export function compileGame(
   const measured = grid === null ? (e: Expr) => e : measuredBy(grid);
   const fill = Out.own("", () => fillOf(json, d, env, measured));
   const pointed = calloutsBlock(
-    json.game,
-    json.help?.callouts ?? [],
+    json,
     { ...env, answer: { repeats: d.repeat !== null } },
     ["g: ArrayLike<number>", "sp: GridSpace", "cl: Dealt"],
     measured,
+    env.cellDomain ? null : wholeDomain(d, env, measured),
   );
   // Kept by a technique or by the rules alone (Signpost's `nextGiven`).
   const kept = env.kept?.defs ?? new Map();
@@ -987,27 +987,30 @@ function labelText(says: string): (string | Expr)[] {
     .map((p) => (p.startsWith("{") ? parse(p.slice(1, -1)) : p));
 }
 
+/** The lines that make `_domain`, the domain every element has, for a check
+ * that reads a whole grid; null where it is no mask. */
+function wholeDomain(
+  d: Description,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] | null {
+  const at = new Out(0);
+  const answer = { ...env, answer: { repeats: false } };
+  const dom = compileExpr(measured(d.domain), new Map(), answer, at);
+  return isMask(dom.sort) ? [...at.text(), `const _domain = ${dom.code};`] : null;
+}
+
 /** The violation check (`compile-violations.ts`) over the same statements
  * as {@link answerCheck}, and those they imply. */
 function violationsOf(json: DescriptionJson, d: Description, env: Env): string[] {
   const { grid } = json.space;
   const measured = grid === undefined ? (e: Expr) => e : measuredBy(grid);
-  let domain: { mask: string; lines: string[] } | null = null;
-  if (env.cellDomain) domain = { mask: "domainOf", lines: [] };
-  else {
-    const at = new Out(0);
-    const dom = compileExpr(
-      measured(d.domain),
-      new Map(),
-      { ...env, answer: { repeats: false } },
-      at,
-    );
-    if (isMask(dom.sort))
-      domain = {
-        mask: "_domain",
-        lines: [...at.text(), `const _domain = ${dom.code};`],
-      };
-  }
+  const whole = env.cellDomain ? null : wholeDomain(d, env, measured);
+  const domain = env.cellDomain
+    ? { mask: "domainOf", lines: [] }
+    : whole === null
+      ? null
+      : { mask: "_domain", lines: whole };
   const clueMeanings = [...d.clueKinds]
     .filter(([, c]) => !(c.means.k === "name" && c.means.name === "true"))
     .map(([kind, c]) => ({

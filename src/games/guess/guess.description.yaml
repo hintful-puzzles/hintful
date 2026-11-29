@@ -97,6 +97,13 @@ help:
     and the most that could be left after it. That part is a suggestion
     rather than a deduction, and the hint says so by counting rather than
     arguing.
+  callouts:
+    - for: "k in clues(score)"
+      marks: { stripes: { guess: "{k}" } }
+      says: "{stripes guess: a guess} scores a black peg for each color in its right place, and a white peg for each right color in a wrong place"
+    - for: "k in clues(score) where black(k) = w"
+      marks: { stripes: { guess: "{k}" } }
+      says: "{stripes guess: the last guess} scored a black peg for every color, so it is the combination"
 produces: code
 sizes:
   npegs: { min: 2, max: 30 }

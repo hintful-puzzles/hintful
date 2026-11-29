@@ -36,6 +36,13 @@ help:
     * On harder boards: **a bulb that would spoil every option**. When some square has to be lit, or some clue has to get a bulb, from one of a few outlined squares, a square whose bulb would leave each of them lit or beside a full clue can't hold a bulb.
 
     On an Unreasonable board the hint may stop and say that nothing further follows by deduction.
+  callouts:
+    - for: "k in clues(number), c = at(k), B = {d in adj4(c) where value(d) = 1} where |B| > 0"
+      marks: { outline: { number: "{c}" }, stripes: { bulbs: "B" } }
+      says: "{outline number: a number} counts {stripes bulbs: the bulbs} beside it"
+    - for: "c in cells where value(c) = 1 and |lights(c)| > 1"
+      marks: { outline: { bulb: "{c}" }, stripes: { lit: "lights(c) - {c}" } }
+      says: "{outline bulb: a bulb} lights {stripes lit: its row and column}, as far as the walls"
 produces: shading
 sizes:
   # Unbounded but by the time a board takes to deal.

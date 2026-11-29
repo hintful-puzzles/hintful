@@ -9,8 +9,17 @@
 import { adjectiveDefect, unboundDefect } from "../engine/contract/wording-rules.ts";
 import { calloutPieces } from "../engine/hint/stated-clauses.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
-import { CompileError, type Env, Out, show, type Val } from "./compile-sorts.ts";
-import { type CalloutJson, parseBinders } from "./description.ts";
+import {
+  CompileError,
+  type Env,
+  NUM,
+  Out,
+  type Scope,
+  setOf,
+  show,
+  type Val,
+} from "./compile-sorts.ts";
+import { type CalloutJson, type DescriptionJson, parseBinders } from "./description.ts";
 import { type Expr, parse } from "./expr.ts";
 
 const ROLES = ["outline", "stripes"] as const;
@@ -49,20 +58,33 @@ function checkWords(where: string, callout: CalloutJson): void {
 }
 
 /** What the module holds of its callouts: their words with each mark's sort,
- * and the finders, a function of `params` (what `env`'s formulas read). */
+ * and the finders, a function of `params` (what `env`'s formulas read) and
+ * the board's variations. `domain` makes `_domain`, where the answer's
+ * elements share one. */
 export function calloutsBlock(
-  game: string,
-  callouts: readonly CalloutJson[],
+  {
+    game,
+    help,
+    variations,
+  }: Pick<DescriptionJson, "game" | "help"> & {
+    readonly variations?: Readonly<Record<string, unknown>>;
+  },
   env: Env,
-  params: readonly string[],
+  reads: readonly string[],
   measured: (e: Expr) => Expr,
+  domain: readonly string[] | null = null,
 ): string[] {
+  const callouts = help?.callouts ?? [];
   if (callouts.length === 0) return [];
+  const params = [...reads, "variations: readonly string[]"];
   const table: string[] = [];
   const finders: string[] = [];
   for (const [i, callout] of callouts.entries()) {
     const where = `${game} callout ${i}`;
     checkWords(where, callout);
+    const { on } = callout;
+    if (on !== undefined && !Object.hasOwn(variations ?? {}, on))
+      throw new CompileError(`${where} is on ${on}, which is no variation`);
     const sorts: Record<string, Record<string, string>> = {};
     const scratch: string[] = [];
     const out = new Out(2);
@@ -86,7 +108,10 @@ export function calloutsBlock(
         of: measured(b.of),
         where: b.where === null ? null : measured(b.where),
       }));
-      bindingLoops(binders, new Map(), cenv, out, (scope) => {
+      const named: Scope = new Map(
+        domain === null ? [] : [["domain", { code: "_domain", sort: setOf(NUM) }]],
+      );
+      bindingLoops(binders, named, cenv, out, (scope) => {
         const roles = ROLES.filter((role) => callout.marks[role] !== undefined);
         const fields = roles.map((role) => {
           sorts[role] = {};
@@ -113,6 +138,12 @@ export function calloutsBlock(
     table.push(`  ${JSON.stringify({ says: callout.says, sorts })},`);
     finders.push(
       "    () => {",
+      ...(on === undefined
+        ? []
+        : [`      if (!variations.includes(${JSON.stringify(on)})) return null;`]),
+      ...(/\b_domain\b/.test([...scratch, ...out.text()].join("\n"))
+        ? (domain ?? []).map((l) => `      ${l}`)
+        : []),
       ...scratch.map((s) => `      ${s}`),
       ...[...(env.position ? prelude.out.text() : []), ...out.text()].map(
         (l) => `  ${l}`,

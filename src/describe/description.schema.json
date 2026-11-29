@@ -1101,6 +1101,10 @@
           "$ref": "#/$defs/formula",
           "description": "Binders, as a technique's: the first binding that holds on the solved board is the one shown."
         },
+        "on": {
+          "type": "string",
+          "description": "The variation whose boards alone have the part. The other boards do not show the callout."
+        },
         "marks": {
           "type": "object",
           "description": "The elements marked, by role and then by the name the words call them by. No ring, which is what a step decides.",

@@ -30,27 +30,50 @@ const texts = import.meta.glob<string>("../games/*/*.description.yaml", {
   import: "default",
 });
 
-/** Each callout a game's description states, as its help page says it, by the
- * game's id. */
+/** Each callout a game's description states, as its help page says it, and
+ * whether it is a variation's alone, by the game's id. */
 const stated = new Map(
-  Object.entries(texts).flatMap(([path, text]): [string, string[]][] => {
-    const file = loadDescriptionFile(text, path);
-    if (isLibrary(file)) return [];
-    return [[file.game, (file.help?.callouts ?? []).map((c) => calloutText(c.says))]];
-  }),
+  Object.entries(texts).flatMap(
+    ([path, text]): [string, { says: string; varies: boolean }[]][] => {
+      const file = loadDescriptionFile(text, path);
+      if (isLibrary(file)) return [];
+      const callouts = file.help?.callouts ?? [];
+      return [
+        [
+          file.game,
+          callouts.map((c) => ({
+            says: calloutText(c.says),
+            varies: c.on !== undefined,
+          })),
+        ],
+      ];
+    },
+  ),
 );
 
-function checkCallouts(game: AnyGame, { title, midend }: WalkBoard): void {
+/** Checks each callout on one board, and adds those found there to `found`. */
+function checkCallouts(
+  game: AnyGame,
+  { title, midend }: WalkBoard,
+  found: Set<string>,
+): void {
   const frame = (): string => {
     const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
     midend.forceRedraw(dr);
     return JSON.stringify(dr.ops);
   };
   const callouts = midend.callouts();
-  // One it has no instance of is `null`, and equals no page's words.
-  expect(callouts, title).toEqual(stated.get(game.id) ?? []);
+  // One it has no instance of is `null`, and equals no page's words. A
+  // variation's is `null` on a board without it.
+  expect(callouts, title).toEqual(
+    (stated.get(game.id) ?? []).map(({ says, varies }, i) =>
+      varies && callouts[i] === null ? null : says,
+    ),
+  );
   const plain = frame();
   for (const [i, words] of callouts.entries()) {
+    if (words === null) continue;
+    found.add(words);
     midend.showCallout(i);
     const shown = frame();
     const refs = midend.hintReferenceRoles().length;
@@ -73,6 +96,7 @@ it("the descriptions state callouts", () => {
 
 for (const [id, game] of HINT_GAMES) {
   it(`${id}: a dealt board plays out to its solved end, its callouts drawn`, () => {
+    const found = new Set<string>();
     for (const board of walkBoards(game)) {
       const { title, params, midend, observed } = board;
       expect(midend.playOut(), title).toBeNull();
@@ -81,7 +105,9 @@ for (const [id, game] of HINT_GAMES) {
         expect(["solved", "solved-with-help"], title).toContain(status);
       else expect(status, title).toBe("solved");
       expect(midend.currentAnimationMs(), title).toBe(0);
-      checkCallouts(game, board);
+      checkCallouts(game, board, found);
     }
+    for (const { says } of stated.get(id) ?? [])
+      expect(found.has(says), `no board shows "${says}"`).toBe(true);
   });
 }

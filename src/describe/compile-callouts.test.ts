@@ -34,6 +34,7 @@ describe("the callout compiler", () => {
   });
 
   it.each<[string, Partial<CalloutJson>, RegExp]>([
+    ["a variation it does not have", { on: "Dim" }, /on Dim, which is no variation/],
     ["a layer it does not have", { for: "c in cells where shade(c) = 1" }, /shade/],
     [
       "a mark that is no set of elements",

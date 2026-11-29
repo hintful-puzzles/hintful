@@ -40,7 +40,7 @@ function with_(
 }
 
 /** The first open cell. */
-const open = (s: Board): number => s.values.findIndex((v) => v === 0);
+const open = (s: Board): number => s.values.indexOf(0);
 
 /** What a player calls the deduction of a step of `rung`. */
 const nameOf = (rung: string): string => NAMES[rung as keyof typeof NAMES];

@@ -15,23 +15,47 @@ import {
   unshaped,
   whole,
 } from "../contract/hint-words.ts";
+import type { RulesOf } from "../contract/rules.ts";
+import type { Point } from "../contract/types.ts";
 import {
+  type CalloutRole,
   describedSpace,
   type FoundCallouts,
   type GridSpace,
 } from "../solve/describe-runtime.ts";
 import { calloutPieces } from "./stated-clauses.ts";
 
-/** What a sort's elements are drawn on: the kind the renderer paints, and
- * the element of it each index of the description names. */
-interface DrawnAs<E> {
-  readonly kind: MarkKind<E>;
-  at(index: number): E;
-}
+/** The words of a reference to the elements of one sort that `indices` name
+ * in the description, marking what the renderer draws them as. */
+type DrawnAs<State> = (
+  role: CalloutRole,
+  indices: readonly number[],
+  words: string,
+  state: State,
+) => Narration;
 
-function spoken<E>(
+/** A sort's elements drawn as `kind`'s, `at` giving the one each index of the
+ * description names. */
+export const drawnAs =
+  <E, State = unknown>(
+    kind: MarkKind<E>,
+    at: (index: number, state: State) => E,
+  ): DrawnAs<State> =>
+  (role, indices, words, state) =>
+    mark.as(
+      role,
+      role === "stripes" ? whole(kind) : kind,
+      indices.map((i) => at(i, state)),
+      words,
+    );
+
+/** What each sort a callout marks is drawn as, by the sort's name. */
+type Drawn<State> = Readonly<Record<string, DrawnAs<State>>>;
+
+function spoken<State>(
   { stated, found }: FoundCallouts,
-  drawn: Readonly<Record<string, DrawnAs<E>>>,
+  state: State,
+  drawn: Drawn<State>,
 ): readonly (Sentence | null)[] {
   return found.map((marks, i) => {
     if (marks === null) return null;
@@ -43,22 +67,23 @@ function spoken<E>(
       const on = drawn[sort];
       if (on === undefined)
         throw new Error(`callout "${says}": the game draws no ${sort}`);
-      const kind = role === "stripes" ? whole(on.kind) : on.kind;
-      return mark.as(role, kind, (marks[role]?.[name] ?? []).map(on.at), text);
+      return on(role, marks[role]?.[name] ?? [], text, state);
     });
     return unshaped(phrase`${Narration.join(words)}.`.capitalized(), "callout");
   });
 }
 
-/** The callouts `Game.rules` finds, each cell drawn as the board's `CELL`:
- * what a game that declares no `callouts` of its own has. */
-export const rulesCallouts = (found: FoundCallouts): readonly (Sentence | null)[] =>
-  spoken(found, {
-    cell: {
-      kind: CELL,
-      at: (i) => ({ x: i % found.w, y: Math.floor(i / found.w) }),
-    },
-  });
+/** The callouts `rules` finds, each cell drawn as the board's `CELL` but where
+ * `drawn` says otherwise. The midend speaks `Game.rules`' so for a game that
+ * declares no `callouts`. One that draws a sort its own way declares them
+ * with `drawn`, and one with no `Game.rules` with a reading of its own. */
+export const rulesCallouts =
+  <State>(rules: Pick<RulesOf<State>, "callouts">, drawn: Drawn<State> = {}) =>
+  (state: State): readonly (Sentence | null)[] => {
+    const found = rules.callouts(state);
+    const cell = (i: number): Point => ({ x: i % found.w, y: Math.floor(i / found.w) });
+    return spoken(found, state, { cell: drawnAs(CELL, cell), ...drawn });
+  };
 
 /** A planning game's `Game.callouts`: `module`'s finders read its position,
  * and `cell` is the kind its renderer paints a cell on, by index. */
@@ -75,8 +100,7 @@ export const positionCallouts =
     s: Position & { readonly w: number; readonly h: number },
   ): readonly (Sentence | null)[] => {
     const found = module.callouts(s, describedSpace(module.units, s.w, s.h));
-    return spoken(
-      { w: s.w, stated: module.CALLOUTS, found },
-      { cell: { kind: cell, at: (i) => i } },
-    );
+    return spoken({ w: s.w, stated: module.CALLOUTS, found }, s, {
+      cell: drawnAs(cell, (i) => i),
+    });
   };

@@ -1470,7 +1470,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   private spokenCallouts(): readonly (Sentence | null)[] {
     const { callouts, rules } = this.game;
     if (callouts) return callouts(this.state);
-    return rules ? rulesCallouts(rules.callouts(this.state)) : [];
+    return rules ? rulesCallouts(rules)(this.state) : [];
   }
 
   callouts(): readonly (string | null)[] {
