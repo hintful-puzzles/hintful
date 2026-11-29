@@ -30,7 +30,13 @@ import {
 } from "./deal.ts";
 import { decodePosition, encodePosition, type PositionSegment } from "./desc.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
-import { type PositionGesture, type PositionUi, positionInput } from "./input.ts";
+import { holdInput } from "./hold.ts";
+import {
+  type PositionGesture,
+  type PositionUi,
+  type TapGesture,
+  tapInput,
+} from "./input.ts";
 import { lookOf, type PositionDraw } from "./look.ts";
 import { type PositionParams, type PositionPreset, positionParams } from "./params.ts";
 import { type PositionDrawState, PREFERRED_TILE_SIZE, positionSize } from "./render.ts";
@@ -60,6 +66,8 @@ export type BornPosition<
 > = PlayedPosition<P, M, B, D> &
   PlannedModule<P, M, B, R> & {
     readonly play: {
+      /** No planner plans a held piece's journeys. */
+      readonly gesture: TapGesture;
       /** What each mark of the hint means. */
       readonly hintMarks: HintMarkLegend["roles"];
     };
@@ -76,8 +84,8 @@ const onTiles = (draw: TilesDraw) =>
     (c, s: PositionState<Layers, unknown>) => s.position[draw.tiles.layer][c],
   );
 
-/** The parts of a planning game that need no deal and no planner. */
-export function positionParts<
+/** The board `module` is played on, its held pieces' journeys included. */
+const playOf = <
   P extends Layers,
   M extends { readonly move: string },
   B,
@@ -85,15 +93,35 @@ export function positionParts<
 >(
   id: string,
   module: PlayedPosition<P, M, B, D>,
-  { rulesOf, executeMove, status } = positionPlay(id, module),
-) {
+) => {
+  const { gesture } = module.play;
+  return positionPlay(id, module, "carries" in gesture ? gesture : null);
+};
+
+/** The parts of a planning game that need no deal and no planner. */
+export function positionParts<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(id: string, module: PlayedPosition<P, M, B, D>, on = playOf(id, module)) {
   const { play } = module;
+  const { rulesOf, executeMove, status } = on;
   type State = PositionState<P, B>;
   const { paramsOf, ...params } = positionParams(play);
-  const { verbs, ...keys } = positionInput<P, M, B, D, PositionDrawState>(
-    play.gesture,
-    rulesOf,
-  );
+  const { gesture } = play;
+  /** A tap's input is target verbs, and a held piece's is its own. */
+  const input = (): Pick<
+    Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>,
+    "interpretMove" | "changedState" | "targetVerbs" | "keysActAt"
+  > & { newUi(): PositionUi } => {
+    if ("carries" in gesture) return holdInput(gesture, on);
+    const { verbs, ...keys } = tapInput<P, M, B, D, PositionDrawState>(
+      gesture,
+      rulesOf,
+    );
+    return { ...keys, ...playedByTargetVerbs(verbs) };
+  };
   const { moveTime, newDrawState, ...painted } = lookOf(play.draw);
   return {
     id,
@@ -110,11 +138,10 @@ export function positionParts<
         count: 0,
       };
     },
-    ...keys,
-    // A tap is the one gesture, so a held press must not become the other
-    // button's.
+    ...input(),
+    // A press has one meaning, so a finger held still must not become the
+    // other button's.
     ignoresSecondaryButton: true,
-    ...playedByTargetVerbs(verbs),
     executeMove,
     status,
     callouts: positionCallouts(
@@ -156,7 +183,7 @@ export function positionGame<
   R
 > {
   const { play, start } = module;
-  const on = positionPlay(id, module);
+  const on = playOf(id, module);
   return {
     ...positionParts(id, module, on),
     newDesc(p, rng) {

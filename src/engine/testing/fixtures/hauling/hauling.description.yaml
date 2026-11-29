@@ -47,3 +47,13 @@ moves:
         crate: "crate(a)"
 finish:
   - "exists c in cells where crate(c) = 1: index(c, cells) = |cells| - 1"
+id:
+  - { pieces: crate, main: 1, wall: wall }
+play:
+  gestures:
+    haul: { hold: a, toward: n }
+  # The walls alone: the position board does not draw pieces yet.
+  draw:
+    - { pair: wall, first: 0, glyphs: { 0: ".", 1: "#" } }
+  boards: [4x3]
+  noMistakes: A haul can be taken back.

@@ -1,11 +1,13 @@
 ## Next
 
-2.2, the hold gesture (design.md § "Slide's draft", gap 2). `board.ts` plays
-a journey, given a `CarryingMove` (`journey.ts`), and the `hauling` fixture
-has no `play:` yet, so its tests give one by hand. The compiler is to write
-it from `hold`, and `positionParts` and `positionGame` to pass it on. Nothing
-waits on the owner until 4.1, whose dependency-mark options may go to them
-(design.md § "Open, for task 4.1").
+2.3, pieces drawn (design.md § "Slide's draft", gap 5). `ui.held` (`HeldPiece`
+in `journey.ts`) has the position at each place the piece can reach, so
+`held.reach.get(held.at)` is the board to draw it on. The `hauling` fixture
+draws its walls alone as a `pair` until there is a way to draw `pieces`. A
+game that holds its pieces does not typecheck as a whole game yet
+(`BornPosition`'s `gesture`): 2.4's planner lifts that, and its hint gives
+the drag as its `gesture`. Nothing waits on the owner until 4.1, whose
+dependency-mark options may go to them (design.md § "Open, for task 4.1").
 
 Read first: design.md § "Decisions" 1 to 5 and § "Slide's draft" here, and
 the archived `a-position-game-from-its-description` design.md § "Decisions",
@@ -22,14 +24,15 @@ before anything rests on it.
 - [x] 2.1 A layer of pieces: a piece is the cells that hold its number, a
       move takes it whole, and its reach is a line of one compiled move
       (`journey.ts`, on the `hauling` fixture; `npm run probe` plants it).
-- [ ] 2.2 The hold gesture (drag, and the keyboard's pick up, walk and put
-      down), making one move for a whole journey, with a cancel. Verify:
-      on the fixture, a drag and the same journey by keyboard give equal
-      moves, and an undo drops the hold.
+- [x] 2.2 The hold gesture, by drag and by keyboard, one move a journey, with
+      a cancel (`hold.ts`, on the `hauling` fixture; `npm run probe` plants
+      it); and the `pieces` segment, which the fixture's `play:` needs.
 - [ ] 2.3 Pieces drawn, with a held piece shown where it would land, and
       the hint's marks on a whole piece. Verify: render tests in both
-      schemes at the smallest tile, and a look in the browser.
-- [ ] 2.4 The desc segment, the deal and the full search, as capabilities.
+      schemes at the smallest tile, and a look in the browser, where 2.2's
+      hold is played for the first time.
+- [ ] 2.4 The `at` and `number` segments, the deal and the full search, as
+      capabilities.
       Verify: Slide's existing game IDs load, and the search is held to the
       compiled move, with its cost counted against today's.
 - [ ] 2.5 Flip Slide, with its `slide` delta. Verify: compared with the

@@ -4,6 +4,7 @@
  * piece alone brings it.
  */
 
+import type { Point } from "../contract/types.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 
@@ -22,6 +23,17 @@ export interface CarryingMove {
 export interface Journey {
   readonly hold: number;
   readonly to: number;
+}
+
+/** A piece the player holds. */
+export interface HeldPiece {
+  /** Its first cell where it was picked up, and where it would be put down. */
+  readonly from: number;
+  readonly at: number;
+  /** How far the cell it is held by is from its first cell. */
+  readonly grip: Point;
+  /** Each cell its first cell can be taken to, with the position there. */
+  readonly reach: ReadonlyMap<number, Layers>;
 }
 
 /**

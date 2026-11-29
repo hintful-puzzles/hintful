@@ -4,19 +4,39 @@
 import {
   DESC_MALFORMED,
   DESC_REPEATED,
+  DESC_TOO_LONG,
   type DescParse,
+  descNeedsOne,
 } from "../contract/desc-error.ts";
 import { encodeBitmap, readBitmap } from "../game-id/bitmap.ts";
-import { readDesc } from "../game-id/desc-reader.ts";
+import { isDigit } from "../game-id/decimal.ts";
+import { type DescReader, readDesc } from "../game-id/desc-reader.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 
 /** A segment of the desc, after `before`. */
-export type PositionSegment = BitsSegment | ListSegment;
+export type PositionSegment = BitsSegment | ListSegment | PiecesSegment;
 
 /** The values of layer `list`, an arrangement of 0 to one less than the
  * cells, in reading order with commas between them. */
 interface ListSegment {
   readonly list: string;
+  readonly before?: string;
+}
+
+/**
+ * The numbered pieces of layer `pieces`, as upstream's `slide.c` writes them:
+ * a letter a cell in reading order, `a` a piece's first cell, `e` an empty
+ * cell and `w` one of layer `wall`, a run of one letter being the letter and
+ * its length, or `d` and how far back its piece's cell before it is. With
+ * `main`, piece 1's first cell is `m`, and there is one. `f` before a letter
+ * puts its cells in layer `gate`; a `d` takes none, so a gate under a piece's
+ * later cell is not written. The other pieces are numbered as they come.
+ */
+interface PiecesSegment {
+  readonly pieces: string;
+  readonly main?: 1;
+  readonly wall?: string;
+  readonly gate?: string;
   readonly before?: string;
 }
 
@@ -40,6 +60,77 @@ export interface PositionStart<P, B> {
   readonly dealt: B;
 }
 
+function writePieces(
+  { pieces, main, wall, gate }: PiecesSegment,
+  position: Layers,
+): string {
+  const layer = position[pieces];
+  const last = new Map<number, number>();
+  const cells = Array.from(layer, (piece, c) => {
+    const before = last.get(piece);
+    if (piece !== 0) last.set(piece, c);
+    if (piece !== 0 && before !== undefined) return `d${c - before}`;
+    const f = gate !== undefined && position[gate][c] === 1 ? "f" : "";
+    if (piece !== 0) return `${f}${piece === main ? "m" : "a"}`;
+    return `${f}${wall !== undefined && position[wall][c] === 1 ? "w" : "e"}`;
+  });
+  let out = "";
+  for (let c = 0; c < cells.length; ) {
+    let end = c + 1;
+    while (!cells[c].startsWith("d") && cells[end] === cells[c]) end++;
+    out += end - c > 1 ? `${cells[c]}${end - c}` : cells[c];
+    c = end;
+  }
+  return out;
+}
+
+/** Reads what {@link writePieces} writes, with a run's letters written out
+ * or counted, into the layers it names. */
+function readPieces(
+  r: DescReader,
+  { pieces, main, wall, gate }: PiecesSegment,
+  size: number,
+): Record<string, Int32Array> {
+  const piece = new Int32Array(size);
+  const walls = new Int32Array(size);
+  const gates = new Int32Array(size);
+  const letters = `ae${main === undefined ? "" : "m"}${wall === undefined ? "" : "w"}`;
+  // Each piece's latest cell, the one its next can follow.
+  const latest = new Set<number>();
+  let mains = 0;
+  let next = main === undefined ? 1 : 2;
+  for (let c = 0; c < size; ) {
+    if (r.accept("d")) {
+      const before = c - r.int(1, Math.max(1, c));
+      if (!latest.delete(before)) r.fail(DESC_MALFORMED);
+      latest.add(c);
+      piece[c++] = piece[before];
+      continue;
+    }
+    const gated = gate !== undefined && r.accept("f") ? 1 : 0;
+    const letter = r.char((l) => letters.includes(l));
+    // One cell alone is written without a count.
+    const end = c + (r.peekIs(isDigit) ? r.int(2, size) : 1);
+    if (end > size) r.fail(DESC_TOO_LONG);
+    gates.fill(gated, c, end);
+    for (; c < end; c++) {
+      if (letter === "w") walls[c] = 1;
+      if (letter === "m") mains++;
+      if (letter === "m" || letter === "a") {
+        piece[c] = letter === "m" ? 1 : next++;
+        latest.add(c);
+      }
+    }
+  }
+  if (r.peekIs((l) => `${letters}df`.includes(l))) r.fail(DESC_TOO_LONG);
+  if (main !== undefined && mains !== 1) r.fail(descNeedsOne("main piece", mains));
+  return {
+    [pieces]: piece,
+    ...(wall === undefined ? {} : { [wall]: walls }),
+    ...(gate === undefined ? {} : { [gate]: gates }),
+  };
+}
+
 /** The desc that starts from `position` on a board that deals `dealt`. */
 export function encodePosition(
   id: readonly PositionSegment[],
@@ -53,6 +144,7 @@ export function encodePosition(
   return id
     .map((s) => {
       if ("list" in s) return `${s.before ?? ""}${position[s.list].join(",")}`;
+      if ("pieces" in s) return `${s.before ?? ""}${writePieces(s, position)}`;
       const bits = bitsOf(s);
       return `${s.before ?? ""}${encodeBitmap(bits, bits.length)}`;
     })
@@ -80,6 +172,10 @@ export const decodePosition = (
           used.add(layer[c]);
         }
         position[s.list] = layer;
+        continue;
+      }
+      if ("pieces" in s) {
+        Object.assign(position, readPieces(r, s, size));
         continue;
       }
       const { bits, once, relation } = s;

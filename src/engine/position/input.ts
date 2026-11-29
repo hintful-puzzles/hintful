@@ -1,4 +1,5 @@
-/** A planning game's input, from the gesture its description states. */
+/** The input of a planning game played by taps, from the gesture its
+ * description states. A held piece's is `hold.ts`'s. */
 
 import type { Point } from "../contract/types.ts";
 import { squareAt } from "../hint/callouts.ts";
@@ -6,11 +7,12 @@ import { cursorDelta, type GridCursor, newCursor } from "../input/pointer.ts";
 import { squareGrid, type TargetVerbs } from "../input/target-verb.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionMove, PositionState } from "./board.ts";
+import type { CarryingMove, HeldPiece } from "./journey.ts";
 import { border } from "./render.ts";
 
 /** The gesture that makes the move named `move`: a press gives its binder
  * `tap` the pressed cell. `does` is what it does, as the controls say it. */
-export interface PositionGesture {
+export interface TapGesture {
   readonly move: string;
   readonly tap: string;
   readonly does: string;
@@ -21,22 +23,24 @@ export interface PositionGesture {
   readonly arrows?: { readonly beside: string; readonly does: string };
 }
 
-/** The cursor, in a game whose arrow keys move one. */
+/** How a planning game is played: by taps, or by holding a piece. */
+export type PositionGesture = TapGesture | CarryingMove;
+
 export interface PositionUi {
+  /** The cursor, in a game whose arrow keys move one. */
   cursor?: GridCursor;
+  /** The piece held, in a game whose pieces are. */
+  held?: HeldPiece | null;
 }
 
 /** What the engine's input of a game played by `gesture` alone is. */
-export function positionInput<
+export function tapInput<
   P extends Layers,
   M extends { readonly move: string },
   B,
   D extends string,
   Ds extends { readonly tileSize: number },
->(
-  gesture: PositionGesture,
-  rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
-) {
+>(gesture: TapGesture, rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>) {
   type State = PositionState<P, B>;
   type Verbs = TargetVerbs<State, PositionUi, Ds, Point, PositionMove<M>>;
   const { move, tap, does, arrows } = gesture;

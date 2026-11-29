@@ -216,7 +216,7 @@ describe("the position compiler refuses an ill-formed move", () => {
             jump: { for: "c in cells", set: [{ for: "d = c", value: "1" }] },
           },
         },
-        "a tap makes both flip and jump",
+        "a press makes both flip and jump",
       ],
       ["two pairs", drawing(pair, pair), "one pair, and at most one diagram"],
       ["no pair", drawing({ diagram: "near" }), "one pair, and at most one diagram"],
@@ -229,6 +229,101 @@ describe("the position compiler refuses an ill-formed move", () => {
         "a diagram of no relation",
         drawing(pair, { diagram: "near" }),
         "play draw: no relation near",
+      ],
+    ])("%s", (_, d, message) => {
+      expect(() => compile(d)).toThrow(message);
+    });
+
+    /** A game whose pieces are held, with `over` in place of its own. */
+    const held = (
+      over: Partial<PlanningJson> = {},
+      hold = { hold: "a", toward: "b" },
+    ): PlanningJson => ({
+      ...played({}, {}),
+      position: {
+        value: { domain: "range(0, w * h)" },
+        shade: { domain: "{0, 1}" },
+      },
+      moves: {
+        flip: { for: "a in cells, b in adj4(a)", set: [{ for: "c = b", value: "1" }] },
+      },
+      id: [{ pieces: "value", main: 1, wall: "shade" }],
+      play: {
+        gestures: { flip: hold },
+        draw: [{ ...pair, pair: "shade" }],
+        boards: ["3x3"],
+        noMistakes: "None can be.",
+      },
+      ...over,
+    });
+    const flips = (binders: string, ...set: PlanningJson["moves"][string]["set"]) => ({
+      moves: {
+        flip: { for: binders, set: [{ for: "c = b", value: "1" }, ...set] },
+      },
+    });
+
+    it("not a held piece, whose layer is the one its move assigns", () => {
+      expect(compile(held())).toContain(
+        '"gesture":{"carries":"flip","pieces":"value","hold":"a","toward":"b"}',
+      );
+    });
+
+    it.each<[string, PlanningJson, string]>([
+      [
+        "a hold of a binder the move lacks",
+        held({}, { hold: "z", toward: "b" }),
+        "flip: the hold gives z, no cell of it",
+      ],
+      [
+        "a hold toward a cell not beside it",
+        held(flips("a in cells, b in cells")),
+        "flip: the hold goes toward b, not a neighbor of a",
+      ],
+      [
+        "a hold toward a neighbor of another cell",
+        held(flips("a in cells, d in cells, b in adj4(d)")),
+        "flip: the hold goes toward b, not a neighbor of a",
+      ],
+      [
+        "a hold of a move with a third binder",
+        held(flips("a in cells, b in adj4(a), d in cells")),
+        "flip: the hold does not give d",
+      ],
+      [
+        "a hold of a move that assigns two layers",
+        held(flips("a in cells, b in adj4(a)", { for: "c = a", shade: "1" })),
+        "flip: a held piece's move assigns one layer",
+      ],
+      [
+        "a weight for a held piece's move",
+        held({
+          play: {
+            ...held().play,
+            gestures: { flip: { hold: "a", toward: "b" } },
+            weighs: { flip: "2" },
+          },
+        }),
+        "weighs flip: a held piece's journey counts 1",
+      ],
+      [
+        "pieces of a layer with no number for each cell",
+        held({ id: [{ pieces: "shade" }, { bits: "value" }] }),
+        "id: pieces of shade, no layer of range(0,w*h)",
+      ],
+      [
+        "a wall that is no bit",
+        held({ id: [{ pieces: "value", wall: "none" }] }),
+        "id: none beside pieces, not a 0 or 1 a cell",
+      ],
+      [
+        "a wall another segment writes",
+        held({ id: [{ pieces: "value", wall: "shade" }, { bits: "shade" }] }),
+        "id: shade is written twice",
+      ],
+      [
+        "a layer beside pieces that none writes",
+        held({ id: [{ pieces: "value" }] }),
+        "id: no segment writes shade",
       ],
     ])("%s", (_, d, message) => {
       expect(() => compile(d)).toThrow(message);

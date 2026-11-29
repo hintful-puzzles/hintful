@@ -21,12 +21,7 @@ type Module = PositionModule<
   hauling.DeadEndId
 >;
 
-const CARRYING: CarryingMove = {
-  carries: "haul",
-  pieces: "crate",
-  hold: "a",
-  toward: "n",
-};
+const CARRYING: CarryingMove = hauling.play.gesture;
 
 const game = positionPlay("hauling", hauling, CARRYING);
 

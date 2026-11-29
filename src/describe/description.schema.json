@@ -1252,7 +1252,11 @@
               "type": "array",
               "items": {
                 "type": "object",
-                "anyOf": [{ "required": ["bits"] }, { "required": ["list"] }]
+                "anyOf": [
+                  { "required": ["bits"] },
+                  { "required": ["list"] },
+                  { "required": ["pieces"] }
+                ]
               }
             }
           }
@@ -1281,7 +1285,7 @@
                 "type": "object",
                 "propertyNames": {
                   "not": {
-                    "enum": ["bits", "list"]
+                    "enum": ["bits", "list", "pieces"]
                   }
                 }
               }
@@ -1580,33 +1584,50 @@
           "properties": {
             "gestures": {
               "type": "object",
-              "description": "A planning game's gesture for each of its moves, by the move's name: `tap`, the binder the pressed cell gives, and `does`, what the press does, as the controls say it after \"Click a square to\". Without `arrows` the arrow keys move a cursor. `arrows` has them make the move instead: each presses the cell beside the one the position gives its binder `beside`, on the side the arrow points away from, so the piece there moves the way the arrow points, and `does` is what they do, as the controls say it after \"the arrow keys\". The position gives a binder `g in cells where L(g) = v` whose layer `L` is `arranged: \"1\"` or has `v` as its `once`. A free binder neither gives is refused, and so is a second move, which the one click could not tell from the first.",
+              "description": "A planning game's gesture for its move, by the move's name. A `tap` or a `hold`. Of a tap: `tap`, the binder the pressed cell gives, and `does`, what the press does, as the controls say it after \"Click a square to\". Without `arrows` the arrow keys move a cursor. `arrows` has them make the move instead: each presses the cell beside the one the position gives its binder `beside`, on the side the arrow points away from, so the piece there moves the way the arrow points, and `does` is what they do, as the controls say it after \"the arrow keys\". The position gives a binder `g in cells where L(g) = v` whose layer `L` is `arranged: \"1\"` or has `v` as its `once`. A free binder neither gives is refused, and so is a second move, which the one press could not tell from the first. A hold (`engine/position/hold.ts`) takes a piece of several cells, the cells of the one layer its move assigns that hold its number: `hold` is the binder that is the piece's first cell, `toward` the neighbor of it (`in adj4`) it goes to, and the move has no other binder. The player drags the piece, or picks it up at the cursor, walks it and puts it down, anywhere a line of that move of it alone can bring it, and the whole journey is one move.",
               "minProperties": 1,
               "additionalProperties": {
-                "type": "object",
-                "required": ["tap", "does"],
-                "additionalProperties": false,
-                "properties": {
-                  "tap": {
-                    "type": "string"
-                  },
-                  "does": {
-                    "type": "string"
-                  },
-                  "arrows": {
+                "oneOf": [
+                  {
                     "type": "object",
-                    "required": ["beside", "does"],
+                    "required": ["tap", "does"],
                     "additionalProperties": false,
                     "properties": {
-                      "beside": {
+                      "tap": {
                         "type": "string"
                       },
                       "does": {
                         "type": "string"
+                      },
+                      "arrows": {
+                        "type": "object",
+                        "required": ["beside", "does"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "beside": {
+                            "type": "string"
+                          },
+                          "does": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["hold", "toward"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "hold": {
+                        "type": "string"
+                      },
+                      "toward": {
+                        "type": "string"
                       }
                     }
                   }
-                }
+                ]
               }
             },
             "weighs": {
@@ -2351,7 +2372,7 @@
         },
         "id": {
           "type": "array",
-          "description": "A game's game ID, its segments in order. A planning game's (`engine/position/desc.ts`) write each layer of its position, and each relation its board deals, once, as `bits` or a `list`. A fill game's (`engine/fill/segments/`): `runs: <kind>`, the cells a clue kind sits at as upstream's run code (`_`, `a`-`y`, `z`); `numbers: <kind>`, the kind's values, the first after `before` (nothing by default) and each other after a comma, an absent clue written as nothing, in the space's order or with `order: columns` the columns first. Absent, `numbers` of every clue kind in turn, a comma between them.",
+          "description": "A game's game ID, its segments in order. A planning game's (`engine/position/desc.ts`) write each layer of its position, and each relation its board deals, once, as `bits`, a `list` or `pieces`. A fill game's (`engine/fill/segments/`): `runs: <kind>`, the cells a clue kind sits at as upstream's run code (`_`, `a`-`y`, `z`); `numbers: <kind>`, the kind's values, the first after `before` (nothing by default) and each other after a comma, an absent clue written as nothing, in the space's order or with `order: columns` the columns first. Absent, `numbers` of every clue kind in turn, a comma between them.",
           "minItems": 1,
           "items": {
             "oneOf": [
@@ -2376,6 +2397,29 @@
                 "description": "A layer of a planning game's position that is `arranged: \"1\"` over 0 to one less than the cells: its values in reading order with commas between them, one given twice refused. `before` is written before it.",
                 "properties": {
                   "list": {
+                    "type": "string"
+                  },
+                  "before": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["pieces"],
+                "additionalProperties": false,
+                "description": "A layer of a planning game's position that numbers its pieces, its domain 0 to the number of cells, as upstream's `slide.c` writes a board: a letter a cell in reading order, `a` a piece's first cell, `e` an empty one and `w` one where the layer `wall` is 1, a run of one letter being the letter and its length; or `d` and how far back the piece's cell before it is. With `main: 1`, piece 1 is the one whose first cell is `m`, and a board without exactly one is refused. `f` before a letter other than `d` makes the layer `gate` 1 there. The other pieces are numbered in reading order. `before` is written before it.",
+                "properties": {
+                  "pieces": {
+                    "type": "string"
+                  },
+                  "main": {
+                    "const": 1
+                  },
+                  "wall": {
+                    "type": "string"
+                  },
+                  "gate": {
                     "type": "string"
                   },
                   "before": {

@@ -587,7 +587,9 @@ drag game already computes what a grabbed thing can reach and turns a release
 into one move; give the keyboard a cursor that reaches the same set, through
 the same two functions the pointer arm calls. Exemplar:
 [`slide/index.ts`](../src/games/slide/index.ts), `grabBlockAt` and
-`releaseGrab`.
+`releaseGrab`. A planning game's description states a `hold` in
+`play.gestures`, and
+[`engine/position/hold.ts`](../src/engine/position/hold.ts) does all of this.
 
 - **Name the drag state for what it now is**: `grabbed`, not a `dragging` that
   a keypress sets, and the flags and colors named after it likewise.

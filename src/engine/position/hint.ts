@@ -24,7 +24,7 @@ import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import { type HomingMove, homingLine } from "./homing.ts";
-import type { PositionGesture, PositionUi } from "./input.ts";
+import type { PositionUi, TapGesture } from "./input.ts";
 import type { PositionDraw } from "./look.ts";
 import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
 import { membersOf, type PositionDrawState } from "./render.ts";
@@ -102,7 +102,7 @@ export function positionHint<
   module: PlannedModule<P, M, B, R>,
   rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
   spaceOf: (s: PositionState<P, B>) => GridSpace,
-  gesture: PositionGesture,
+  gesture: TapGesture,
   draw: PositionDraw,
   roles: HintMarkLegend["roles"],
 ) {

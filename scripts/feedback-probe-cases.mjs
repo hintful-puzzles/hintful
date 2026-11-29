@@ -47,6 +47,55 @@
 
 export const MODULES = [
   {
+    module: "src/engine/position/hold.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "nearest",
+        why: "of two places as near, the dragged piece goes to the right one",
+        find: "a.x - b.x",
+        replace: "b.x - a.x",
+      },
+      {
+        within: "interpretMove",
+        why: "a piece jumps to put its first cell under the pointer, whichever cell it is held by",
+        find: "pointed.x - grip.x",
+        replace: "pointed.x",
+      },
+      {
+        within: "putDown",
+        why: "putting a piece back where it was picked up is a move, which the board refuses",
+        find: "at === from ? UI_UPDATE : { hold: from, to: at }",
+        replace: "({ hold: from, to: at })",
+      },
+      {
+        within: "interpretMove",
+        why: "a press on no piece leaves the keyboard's piece held, and the next drag moves it",
+        find: "const hid = hideCursor(cursor);\n        ui.held = null;",
+        replace: "const hid = hideCursor(cursor);",
+      },
+      {
+        within: "changedState",
+        why: "a piece held through an undo is still held on the board it left",
+        find: "changedState(ui: PositionUi): void {\n      ui.held = null;",
+        replace: "changedState(_ui: PositionUi): void {",
+      },
+      {
+        within: "interpretMove",
+        why: "a key takes a held piece from one side of the board round to the other",
+        find: "x < 0 || x >= w || !held.reach.has(at)",
+        replace: "!held.reach.has(at)",
+      },
+      {
+        within: "interpretMove",
+        why: "a canceled journey leaves the cursor where the piece was taken to",
+        find: "cursor.x = first.x + held.grip.x;",
+        replace: "",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/journey.ts",
     cases: [
       {

@@ -131,7 +131,7 @@ id:
   - { number: fewest, before: ",", optional: true }
 play:
   gestures:
-    shift: { hold: a, toward: n, does: move its block }
+    shift: { hold: a, toward: n }
   counts: journeys
   par: fewest
   draw:
@@ -172,12 +172,17 @@ Each is a capability another game could adopt.
    reach and let go, or pick up, walk a cell at a time and put down. The
    hold is in the `Ui`, and a change of state drops it. This is `index.ts`'s
    input and `nearestReachable`. The compiler refuses a `hold` whose other
-   binder is not a neighbor of the held cell.
+   binder is not a neighbor of the held cell. Built in 2.2 (`hold.ts`), with
+   two differences. It takes no `does`, since nothing reads one: Slide's
+   controls are its own words. And a drag always goes to the nearest place,
+   where `nearestReachable` gives up once the pointer is far enough past the
+   top left of the board.
 3. **`counts: journeys`**: a piece's journeys in a row count once, and one
    that takes it back where it began takes that off. `weighs` adds a number
    a move and cannot say this. The state holds the piece and where it began.
-4. **`pieces`, `at` and `number` are segments.** `pieces` reads and writes
-   upstream's run-length squares as they are today, so today's IDs load.
+4. **`pieces`, `at` and `number` are segments.** `pieces` (built in 2.2)
+   reads and writes upstream's run-length squares as they are today, so
+   today's IDs load.
    `at` is the cell of a `once` layer, as `x,y`. `number` is one number the
    board deals, and `par` shows it beside the count.
 5. **`pieces` is a way to draw**, third beside the pair and `tiles`:

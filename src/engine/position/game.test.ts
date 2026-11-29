@@ -7,7 +7,11 @@
 import { describe, expect, it } from "vitest";
 import * as stepping from "../../generated/engine/testing/fixtures/stepping/stepping.compiled.ts";
 import * as toggling from "../../generated/engine/testing/fixtures/toggling/toggling.compiled.ts";
-import { DESC_MALFORMED, DESC_TOO_SHORT } from "../contract/desc-error.ts";
+import {
+  DESC_MALFORMED,
+  DESC_TOO_SHORT,
+  descBadCharacter,
+} from "../contract/desc-error.ts";
 import { PUZZLE_NOT_REASONABLE } from "../contract/hint-refusal.ts";
 import { NO_SOLUTION } from "../contract/solve-failure.ts";
 import { rulesetField } from "../game-id/ruleset.ts";
@@ -241,6 +245,67 @@ describe("a relation in a planning game's desc", () => {
   it("is refused cut short, or with a bit past its last pair", () => {
     expect(decodePosition(toggling.play.id, 4, "c63,a").ok).toBe(false);
     expect(decodePosition(toggling.play.id, 3, "ab1,6").ok).toBe(false);
+  });
+});
+
+describe("numbered pieces in a planning game's desc", () => {
+  const pieces = [{ pieces: "block", main: 1, wall: "ground", gate: "field" }] as const;
+  const read = (desc: string, size: number) => decodePosition(pieces, size, desc);
+
+  it("are read as upstream wrote a board of Slide's, and written back", () => {
+    const desc = "w7md1a2w2d5d1a2w2a4w2d6ad6efewd6d6aefew6";
+    const board = read(desc, 42);
+    if (!board.ok) throw new Error(board.error);
+    const { position } = board.value;
+    const rows = (layer: Int32Array | Float64Array) =>
+      Array.from({ length: 7 }, (_, y) => [...layer.slice(6 * y, 6 * y + 6)].join(" "));
+    expect(rows(position["block"])).toEqual([
+      "0 0 0 0 0 0",
+      "0 1 1 2 3 0",
+      "0 1 1 4 5 0",
+      "0 6 7 8 9 0",
+      "0 6 10 8 0 0",
+      "0 6 10 11 0 0",
+      "0 0 0 0 0 0",
+    ]);
+    expect(rows(position["ground"])).toEqual([
+      "1 1 1 1 1 1",
+      "1 0 0 0 0 1",
+      "1 0 0 0 0 1",
+      "1 0 0 0 0 1",
+      "1 0 0 0 0 0",
+      "1 0 0 0 0 0",
+      "1 1 1 1 1 1",
+    ]);
+    const gate = [...position["field"]].flatMap((v, c) => (v === 1 ? [c] : []));
+    expect(gate).toEqual([29, 35]);
+    expect(encodePosition(pieces, { position, dealt: {} })).toBe(desc);
+  });
+
+  it("are read whether a run is counted or written out", () => {
+    expect(read("maaee", 5)).toEqual(read("ma2e2", 5));
+  });
+
+  it.each([
+    ["no main piece", "a2e2", "no main piece"],
+    ["two main pieces", "m2e2", "more than one main piece"],
+    ["a count of one", "me1e2", "out of range"],
+    ["a run past the board", "me4", "too long"],
+    ["more cells after the board", "me3e", "too long"],
+    ["fewer cells than the board", "me2", "too short"],
+    ["a cell that follows none", "d1me2", DESC_MALFORMED],
+    ["a cell that follows an empty one", "emed1", DESC_MALFORMED],
+    ["two cells that follow one", "md1d2e", DESC_MALFORMED],
+    ["a gate under a later cell", "mfd1e2", descBadCharacter("d")],
+  ])("are refused with %s", (_, desc, message) => {
+    const board = read(desc, 4);
+    expect(board.ok ? "read" : board.error).toContain(message);
+  });
+
+  it("are refused with a letter the description gives no layer", () => {
+    for (const desc of ["mae2", "awe2", "fae3"])
+      expect(decodePosition([{ pieces: "block" }], 4, desc).ok).toBe(false);
+    expect(decodePosition([{ pieces: "block" }], 4, "ad1ae").ok).toBe(true);
   });
 });
 

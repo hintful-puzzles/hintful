@@ -8,7 +8,13 @@
 import { compileExpr } from "./compile-expr.ts";
 import { body, bound, param, parsed } from "./compile-position-code.ts";
 import { CompileError, type Env, expect, type Sort, show } from "./compile-sorts.ts";
-import type { LayerJson, PlanningJson, PositionPlayJson } from "./description.ts";
+import type {
+  HoldJson,
+  LayerJson,
+  PlanningJson,
+  PositionPlayJson,
+  PositionSegmentJson,
+} from "./description.ts";
 import { type Binder, conjuncts, type Expr, names, parse } from "./expr.ts";
 import { Letters } from "./fill/letters.ts";
 import { sizeOf } from "./fill/menu.ts";
@@ -69,7 +75,12 @@ function checkGestures(
     const where = `play gestures ${name}`;
     if (!Object.hasOwn(gestures, name))
       throw new CompileError(`${where}: the move has no gesture`);
-    const { tap, arrows } = gestures[name];
+    const gesture = gestures[name];
+    if ("hold" in gesture) {
+      checkHold(where, gesture, binders, sorts);
+      continue;
+    }
+    const { tap, arrows } = gesture;
     const given = (b: Binder): boolean =>
       [json, applied].every(({ position }) => positionGives(b, position));
     // A name for a term is given with what the term reads.
@@ -96,15 +107,63 @@ function checkGestures(
   }
 }
 
-/** The one gesture, which the engine plays. A click on a cell makes one move,
+/** Refuses a hold whose binders are not its move's whole binding, a cell and
+ * a neighbor of it: the two the engine makes each step of a journey from. */
+function checkHold(
+  where: string,
+  { hold, toward }: HoldJson,
+  binders: readonly Binder[],
+  sorts: ReadonlyMap<string, Sort>,
+): void {
+  const [held, to] = [hold, toward].map((b) => binders.find((x) => x.name === b));
+  const sort = sorts.get(hold);
+  if (held?.kind !== "in" || sort?.k !== "elem" || sort.e !== "cell")
+    throw new CompileError(`${where}: the hold gives ${hold}, no cell of it`);
+  const beside =
+    to?.kind === "in" &&
+    to.of.k === "call" &&
+    to.of.fn === "adj4" &&
+    to.of.args[0].k === "name" &&
+    to.of.args[0].name === hold;
+  if (!beside)
+    throw new CompileError(
+      `${where}: the hold goes toward ${toward}, not a neighbor of ${hold}`,
+    );
+  for (const b of binders)
+    if (b !== held && b !== to)
+      throw new CompileError(`${where}: the hold does not give ${b.name}`);
+}
+
+/** The layer of pieces that move `name` takes: the one it assigns, on every
+ * board. */
+function carriedLayer(name: string, { moves, position }: PlanningJson): string {
+  const assigned = new Set(
+    moves[name].set.flatMap((s) =>
+      Object.keys(s).filter((k) => Object.hasOwn(position, k)),
+    ),
+  );
+  const [layer, second] = assigned;
+  if (layer === undefined || second !== undefined || position[layer].over !== undefined)
+    throw new CompileError(
+      `play gestures ${name}: a held piece's move assigns one layer of cells, its pieces`,
+    );
+  return layer;
+}
+
+/** The one gesture, which the engine plays. A press on a cell makes one move,
  * so it could not tell a second from the first. */
-function gestureOf(gestures: PositionPlayJson["gestures"]) {
+function gestureOf(gestures: PositionPlayJson["gestures"], applied: PlanningJson) {
   const [first, second] = Object.entries(gestures);
   if (second !== undefined)
     throw new CompileError(
-      `play gestures: a tap makes both ${first[0]} and ${second[0]}`,
+      `play gestures: a press makes both ${first[0]} and ${second[0]}`,
     );
-  const [move, { tap, does, arrows }] = first;
+  const [move, gesture] = first;
+  if ("hold" in gesture) {
+    const { hold, toward } = gesture;
+    return { carries: move, pieces: carriedLayer(move, applied), hold, toward };
+  }
+  const { tap, does, arrows } = gesture;
   return { move, tap, does, ...(arrows === undefined ? {} : { arrows }) };
 }
 
@@ -121,6 +180,9 @@ export function positionWeighsBlock(
     const where = `play weighs ${name}`;
     const move = moves.find((m) => m.name === name);
     if (move === undefined) throw new CompileError(`play weighs: no move ${name}`);
+    const gesture = play?.gestures[name];
+    if (gesture !== undefined && "hold" in gesture)
+      throw new CompileError(`${where}: a held piece's journey counts 1`);
     const scope = new Map(
       [...move.sorts].map(([b, sort]) => [b, { code: `v_${b}`, sort }]),
     );
@@ -237,19 +299,47 @@ export const isBit = (layer: LayerJson): boolean =>
   layer.over === undefined &&
   ["{0,1}", "range(0,1)"].includes(layer.domain.replaceAll(" ", ""));
 
+/** Refuses a `pieces` segment unless its layer holds up to a number a cell of
+ * the grid, which its reader gives the pieces, and its other layers a bit. */
+function checkPieces(
+  { pieces, wall, gate }: PiecesJson,
+  { position, space: { grid } }: PlanningJson,
+): void {
+  const numbers = `range(0,${grid?.w}*${grid?.h})`;
+  const layer = Object.hasOwn(position, pieces) ? position[pieces] : undefined;
+  if (layer?.over !== undefined || layer?.domain.replaceAll(" ", "") !== numbers)
+    throw new CompileError(`id: pieces of ${pieces}, no layer of ${numbers}`);
+  for (const bits of [wall, gate])
+    if (bits !== undefined && !(Object.hasOwn(position, bits) && isBit(position[bits])))
+      throw new CompileError(`id: ${bits} beside pieces, not a 0 or 1 a cell`);
+}
+
+type PiecesJson = Extract<PositionSegmentJson, { pieces: string }>;
+
+/** What a segment writes: layers, or a relation. */
+function writtenBy(s: PositionSegmentJson): readonly string[] {
+  if ("list" in s) return [s.list];
+  if ("bits" in s) return [s.bits];
+  return [s.pieces, s.wall, s.gate].filter((n) => n !== undefined);
+}
+
 /** The game ID's segments, refused unless they write each layer once, and
  * nothing the board deals is left unwritten. */
 function segmentsOf(json: PlanningJson, applied: PlanningJson) {
   const id = json.id ?? [];
   const isRelation = (name: string): boolean =>
     Object.hasOwn(applied.space.relations ?? {}, name);
-  const nameOf = (s: (typeof id)[number]): string => ("list" in s ? s.list : s.bits);
-  for (const s of id) {
-    const name = nameOf(s);
-    if (id.filter((t) => nameOf(t) === name).length > 1)
+  const written = id.flatMap(writtenBy);
+  for (const name of written)
+    if (written.indexOf(name) !== written.lastIndexOf(name))
       throw new CompileError(`id: ${name} is written twice`);
+  for (const s of id) {
+    if ("pieces" in s) {
+      checkPieces(s, applied);
+      continue;
+    }
     if ("list" in s) {
-      expectEveryCell("id: list of", name, applied);
+      expectEveryCell("id: list of", s.list, applied);
       continue;
     }
     const { bits } = s;
@@ -267,11 +357,11 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
     ...Object.keys(applied.space.tables ?? {}),
   ];
   for (const name of dealt)
-    if (!id.some((s) => nameOf(s) === name))
+    if (!written.includes(name))
       throw new CompileError(`id: no segment writes ${name}`);
   // A value a layer holds once, which the ID's reader holds it to.
   return id.map((s) => {
-    if ("list" in s) return s;
+    if (!("bits" in s)) return s;
     if (isRelation(s.bits)) return { ...s, relation: true };
     const { once } = applied.position[s.bits];
     const value = once === undefined ? null : parse(once);
@@ -316,7 +406,7 @@ export function positionPlayBlock(
     settings,
     boards: boards.map(boardOf),
     default: boardOf(byDefault ?? boards[0] ?? ""),
-    gesture: gestureOf(play.gestures),
+    gesture: gestureOf(play.gestures, applied),
     draw: drawOf(draw, applied),
     noMistakes,
     id,
