@@ -301,11 +301,10 @@ export const gameSourceFiles: ReadonlyMap<string, readonly SourceFile[]> = (() =
   // a declared family is missing from it. A wider glob would make every guard
   // that enrolls games read, and so be selected by, every engine module. A
   // family's subdirectories are its own code (`fill/render/layers/`).
-  const engineDirs = import.meta.glob<string>(["../fill/**/*.ts"], {
-    query: "?raw",
-    import: "default",
-    eager: true,
-  });
+  const engineDirs = import.meta.glob<string>(
+    ["../fill/**/*.ts", "../position/**/*.ts"],
+    { query: "?raw", import: "default", eager: true },
+  );
   const familyDirs = new Set(
     ENGINE_DIRECTORIES.filter((d) => d.kind === "family").map((d) => d.dir),
   );

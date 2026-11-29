@@ -106,6 +106,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `code-rows.ts` — the code-breaking mechanic |
 | – `wires.ts` — the Net/Netslide wire model |
 | – `fill/` — the board of a fill game, laid out from its description |
+| – `position/` — the board of a planning game, from its description |
 | – `edge-hint.ts` — a hint on an edge between squares |
 | `generate/` — random partitions, tilings and placements |
 | – `divvy.ts` — random equal-omino partition |
@@ -1356,6 +1357,15 @@ adapter onto them goes when the game is born. Which games still route there
 is a query (`git grep -l -e engine/hint/latin -e engine/hint/candidate-hint
 -- src/games`). The skeleton goes when no hand-written grid game is begun,
 and with it the guides' exemplars.
+
+### `position/` — the board of a planning game, from its description
+
+A planning game's state and moves on its compiled rules, with no copy of
+either. `board.ts`'s `positionPlay` gives `executeMove`, `status` and the
+callouts.
+
+- **Every move passes the compiled `legal`**, a saved one and each move of
+  Solve's line included, so nothing reaches a position the rules do not.
 
 ### `edge-hint.ts` — a hint on an edge between squares
 

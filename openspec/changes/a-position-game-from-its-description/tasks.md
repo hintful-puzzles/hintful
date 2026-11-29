@@ -1,8 +1,11 @@
 ## Next
 
-2.2, the position board, not begun. Both drafts are in design.md
-(§ "The drafts"); read decisions 1, 2 and 7 to 11 first. Nothing
-waits on the owner. Once archived, take up
+2.3, not begun: `positionGame` goes on `engine/position/board.ts`'s
+`positionPlay`, its params on `engine/game-id/settings/`, tested on the
+`stepping` fixture. Both drafts are in design.md (§ "The drafts"); read
+decisions 3, 5 and 7 to 11 first. `guards/variations.test.ts` builds every
+fixture that has variations with `fillGame`, so it must choose by kind too.
+Nothing waits on the owner. Once archived, take up
 `one-model-for-moving-pieces`, a draft built on this board.
 
 ## 1. The shape of a born planning game
@@ -16,10 +19,8 @@ waits on the owner. Once archived, take up
 
 - [x] 2.1 The params settings are `engine/game-id/settings/`, on `BoardParams`
       and `SettingDeal`; `FillParams` adds the tally (decision 5).
-- [ ] 2.2 `engine/position/`: the state, the move and Solve's line, status,
-      count and callouts, on a small description of the tests' own. Done
-      when tests show an illegal saved move refused and a line played a
-      move at a time, each seen to fail on a planted defect.
+- [x] 2.2 `engine/position/board.ts`, tested on the `stepping` fixture. A
+      dropped `legal` and a line played from its start each failed there.
 - [ ] 2.3 The planning description's `catalog:` and `play:`, and `bornFiles`
       choosing `positionGame` by kind. Done when the test description
       builds a game that loads, and a gesture that leaves a binder unbound

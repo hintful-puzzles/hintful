@@ -1,0 +1,37 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: a piece that steps to a square beside it, for the
+# position board's tests to run on a description that names no game. A step
+# starts where the last one ended, so a line of them is legal only played a
+# move at a time; no move assigns the pits, and a piece on one has lost.
+game: stepping
+help:
+  rules: Bring the piece to the last square, and keep it off the pits.
+  controls: A step takes the piece to a square beside it.
+  callouts:
+    - for: "c in cells where piece(c) = 1"
+      marks: { outline: { end: "{c}" } }
+      says: "the piece is on {outline end: the last square}"
+produces: position
+sizes:
+  w: { min: 2 }
+  h: { min: 2 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  piece: { domain: "range(0, 1)" }
+  pit: { domain: "range(0, 1)" }
+freedom: { kind: transition }
+moves:
+  step:
+    for: "a in cells where piece(a) = 1, b in adj4(a)"
+    set:
+      - for: "c = a"
+        piece: "0"
+      - for: "c = b"
+        piece: "1"
+finish:
+  - "forall c in cells where piece(c) = 1: index(c, cells) = |cells| - 1"
+lose:
+  - "exists c in cells: piece(c) = 1 and pit(c) = 1"

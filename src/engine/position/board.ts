@@ -1,0 +1,80 @@
+/**
+ * The board of a planning game built from its description's compiled module:
+ * its state, the moves played on it, and what the compiled rules say of it.
+ */
+
+import type { GameStatus } from "../contract/types.ts";
+import { positionCallouts } from "../hint/callouts.ts";
+import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
+import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+
+/** What the board reads of a compiled planning module: positions `P`, moves
+ * `M`, what a board deals `B`, and dead-end claims `D`. */
+export interface PositionModule<P extends Layers, M, B, D extends string> {
+  readonly units: readonly string[];
+  rules(sp: GridSpace, dealt: B, variations: readonly string[]): PositionRules<P, M, D>;
+}
+
+/** What stays the same through a game: one object, which every state of the
+ * game shares. */
+export interface PositionBoard<B> {
+  readonly w: number;
+  readonly h: number;
+  readonly dealt: B;
+  readonly variations: readonly string[];
+}
+
+/** A state: its board, the compiled position itself, and the moves counted. */
+export interface PositionState<P extends Layers, B> {
+  readonly board: PositionBoard<B>;
+  readonly position: P;
+  readonly count: number;
+}
+
+/** A move: the compiled one, or the line of them Solve plays. */
+export type PositionMove<M> = M | { readonly line: readonly M[] };
+
+/** The engine's half of a planning game on `module`'s rules. */
+export function positionPlay<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(game: string, module: PositionModule<P, M, B, D>) {
+  type State = PositionState<P, B>;
+  const built = new WeakMap<PositionBoard<B>, PositionRules<P, M, D>>();
+
+  const rulesOf = ({ board }: State): PositionRules<P, M, D> => {
+    const had = built.get(board);
+    if (had !== undefined) return had;
+    const sp = describedSpace(module.units, board.w, board.h);
+    const rules = module.rules(sp, board.dealt, board.variations);
+    built.set(board, rules);
+    return rules;
+  };
+
+  /** Plays one move. A save's moves are read as they come, so what is no
+   * move at all is refused here as an illegal one is. */
+  const playOne = (s: State, m: M): State => {
+    const rules = rulesOf(s);
+    if (typeof m !== "object" || m === null || !rules.legal(s.position, m))
+      throw new Error(`${game}: illegal move ${JSON.stringify(m)}`);
+    return { ...s, position: rules.play(s.position, m), count: s.count + 1 };
+  };
+
+  return {
+    rulesOf,
+    executeMove(s: State, m: PositionMove<M>): State {
+      if (typeof m !== "object" || m === null || !("line" in m)) return playOne(s, m);
+      if (!Array.isArray(m.line))
+        throw new Error(`${game}: illegal move ${JSON.stringify(m)}`);
+      return m.line.reduce(playOne, s);
+    },
+    status(s: State): GameStatus {
+      const rules = rulesOf(s);
+      if (rules.finished(s.position)) return "solved";
+      return rules.lost(s.position) ? "lost" : "ongoing";
+    },
+    callouts: positionCallouts(rulesOf, (s: State) => s.position),
+  };
+}
