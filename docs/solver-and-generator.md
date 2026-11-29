@@ -1164,7 +1164,9 @@ can always be finished and no solver need pass it. A described game's
 grown by is a formula; how it stays even is the engine's.
 
 Where the player chooses how many moves mix the board, `deal.shuffle` plays
-that many, none of which takes back one before it.
+that many, none of which takes back one before it unless nothing else leaves
+the board unfinished. Where the finish is not one board, as a network's is
+not, `deal.network` grows the one the shuffle starts from.
 
 Where few moves scramble poorly, as a hole's slides do, a random arrangement
 is dealt instead and mended where a claim says it cannot finish

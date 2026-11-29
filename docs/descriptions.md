@@ -2216,13 +2216,29 @@ moves never listed).
   order** (`deal.arrange`), which a dead-end claim says whether to mend. A
   shuffle needs `freedom.kind: permute`, and takes the moves to play from
   their effects, so it names no line or block. Where its setting may be 0,
-  the `arrange` beside it is the start there. An arrangement deals a board nothing finishes wherever the claim misses one, so
+  the `arrange` beside it is the start there, or as many moves as `unset`
+  says from the size. An arrangement deals a board nothing finishes wherever the claim misses one, so
   give it only a claim the checker finds misses none (its results' "claimed
   by none" is 0). The compiler refuses a deal that leaves anything the board
   holds unmade. A relation's source is read before there is a board, so it
   reads the grid's geometry alone.
+- **Wires are the description's `network`**
+  ([`network.ts`](../src/engine/position/network.ts)): the layer of arms,
+  the dealt table of what is across each side, and the size that says
+  whether the edges meet. The ID's `network` segment writes the two, so it
+  needs the board's sizes to be read. With `deal.network` the shuffle starts
+  from a tree the deal grows, so `finish` may be of any shape, and the tree
+  is the deal's `aux`. The rules must call it finished, or the deal throws.
+- **A shuffle is dealt again while it is finished**, from another tree where
+  the deal grows one. After so many, its moves may take each other back:
+  on a board with few moves, the ones that may not can all lead back to the
+  finish.
+- **A menu's boards may be in lists by name**, for a game with no tiers
+  whose lists say how hard a board is. The name is a menu title alone: no
+  ID or setting holds it.
 - **A setting gives a size or a ruleset**, or is the limit of a deal of
-  pieces or a shuffle's number of moves, since nothing else of a planning
+  pieces, a shuffle's number of moves or a network's share of barriers (a
+  `decimal`), since nothing else of a planning
   game reads one. A shuffle's number is also the status bar's target. A menu's board names a ruleset by its code, as a fill
   game's does (`5x6r`).
 - **`positionGame` is the whole game, and needs `hint:` and a dealt start.**

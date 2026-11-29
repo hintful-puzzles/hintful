@@ -523,7 +523,7 @@ settings:
     (as Sixteen's, with its own doc)
 deal:
   start: (as now)
-  tree: { barriers: barriers } # new
+  network: { barriers: barriers } # new
   shuffle:
     times: shuffles
     unset: "2 * (w - 1) * (h - 1)" # new
@@ -591,7 +591,7 @@ is right across an edge too.
   cell that reads no layer, `lit` one of the `views`, and `wraps` a size of 0
   and 1 that a choice gives. Reading the desc needs that size, so
   `decodePosition` is given the board's sizes.
-- `deal.tree`: the finished board is a spanning tree grown on the network
+- `deal.network`: the finished board is a spanning tree grown on the network
   (`growSpanningTree`), and `across` has a barrier on the named setting's
   share of the sides it leaves bare (`placeBarriers`). It is the goal that
   the shuffle starts from and that `newDesc` returns as `aux`.
@@ -616,7 +616,7 @@ is right across an edge too.
 
 **What has no key, and comes from what is stated:**
 
-- *The finished board's source.* With `deal.tree` it is `aux` where
+- *The finished board's source.* With `deal.network` it is `aux` where
   `placedBoard` accepts that, else the board recovered, held once a game by
   its `PositionBoard` and found from `start`. Without, it is
   `finishedLayers`, as now. Solve, the planner and the deal read this one
@@ -676,7 +676,8 @@ later leg's is `next`, and `frozenLine` becomes `working`):
   it.
 - The shuffle keeps a count for each move and not for the last slide alone,
   and a start is never finished. Task 3.2 checks that every size from 2x2 up
-  has such a start: where a tree has none, a new tree is grown.
+  has such a start: where a tree has none, a new tree is grown. That is not
+  enough on 2x2 (§ "Netslide's settings, desc and deal (3.2)").
 - On a line of two squares the planner's veto also covers a second slide the
   same way, which takes the first one back.
 - No frame has been compared. Task 3.4 looks at them side by side.
@@ -710,6 +711,68 @@ compiler, the settings and the menu 300 more. That would leave Twiddle about
 450 of the 1,766. Each of 3.2 to 3.4 records its own net lines. If Netslide
 passes 1,300, say so before Twiddle's draft and judge the two together, as
 § "After Sixteen (2.1)" counts them.
+
+## Netslide's settings, desc and deal (3.2, 2026-11-29, on `a937aebec`)
+
+Built on the `wiring` fixture, which has no `play:` until 3.4 draws it.
+
+**Where it differs from the draft:**
+
+- The deal's key is `deal.network`, not `deal.tree`: `tree` is one of the
+  notes in words of Tents' `deal`.
+- `network` has no `lit` yet. 3.4 adds it with the drawing that reads it.
+- **A new tree is not enough on 2x2.** Its only two moves undo themselves,
+  so a shuffle that takes none back alternates them, and six do nothing,
+  whatever the tree. `2x2m6` and `2x2m12` ran out of tries in the
+  comparison below. After 100 finished starts (`STRICT`), a shuffle's moves
+  may take each other back. That holds for a shuffle of `finishedLayers`
+  too, Sixteen's. Netslide's spec has the shuffle decline such a slide, so
+  3.5's delta says this.
+- A menu's named lists are put in order of area, and of the lists where areas
+  are equal. Taken a list at a time, they would have moved the menu's boards.
+- `unset` and `source` read the grid's geometry alone, and not the sizes
+  beyond it.
+
+**Compared** by a throwaway test, deleted since, with the hand-written game:
+
+- *Params.* 13,440 strings made from a grammar (10 sizes by 3 by 14 by 8 by
+  5), by both encodings and by `paramsError`, full and brief, or by the
+  error thrown. The old codec read 1,276. 1,488 differed, and each is a bare
+  size with more after it, which the old codec refused, as the draft lists.
+  No string it read differed. Four labels were the same.
+- *Descs.* 375: the upstream corpus's 15, and 360 the old game dealt on 36
+  params (6 sizes, wrapping or not, `b` of 0, 0.3 and 1). On each, the wires
+  and the table were the old game's, and the desc was written back the same.
+  Each was also broken in seven ways. The old game and the new reader gave
+  the same verdict on all 2,625, some of which a way left unchanged. The
+  words of the refusals were not compared.
+- *Starts.* On the fixture, whose source is the first square and not
+  Netslide's: 3,600 deals, on every size from 2x2 to 6x6, round and not,
+  walls of 0, 0.5 and 1, 0 to 6 and 12 turns, 3 seeds each. Each gave an
+  unfinished start from a tree the rules call finished. The most trees grown
+  for one were 105 on 2x2, and 4 on any other size. Sizes past 6x6, and
+  Netslide's own source, were not tried.
+
+**The `wrap` size adds nothing to the technique checks**, by reading
+`worlds` in `dead-end-check.ts`, and not by a run: where a game deals a
+table, its boards and sizes come from its boards file, and the description's
+sizes are not enumerated. Whether it changes the claims' hashes was not looked
+at, and 3.5 checks them again anyway.
+
+**Not yet run:** `positionGame`'s own branch for this deal, which writes the
+desc and returns `aux`. It needs a hint and a drawing, so nothing calls it.
+Its parts are tested and it typechecks. 3.4, whose fixture is the first with
+both, adds its test: a dealt desc is read back, and its `aux` is a finished
+board of the same pieces. `aux` is the wires with commas between them, and
+3.3 reads it. The recovered board is 3.3's too.
+
+**Its size:** 406 net lines (+483 −77) of `src/engine` and `src/describe`,
+counted as § "After Sixteen (2.1)" counts them. The draft guessed about 1,300
+for all of Netslide, which leaves about 890 for 3.3 and 3.4, with the
+recovery, the matching, the choice of piece and the drawing still to come.
+
+**Probes:** `npm run probe` caught 14 of 14 in `deal.ts`, 5 of 5 in
+`network.ts`, 11 of 11 in `number.ts` and 4 of 4 in `game.ts`.
 
 ## Measured
 

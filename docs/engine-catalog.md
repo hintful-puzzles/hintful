@@ -1393,7 +1393,8 @@ verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 `tiles.ts` numbered tiles, `pieces.ts` pieces of several cells, `path-draw.ts`
 paths, and their leaving, each in an art of `path-art.ts`), `text.ts` writes it, `params.ts` makes its params of its size and settings,
 `deal.ts` deals its relations, and its start by a scramble or a shuffle of the
-finished board or a random arrangement, `carve.ts` deals pieces taken away and merged
+finished board or a random arrangement, `network.ts` reads and writes wires
+and their barriers and grows the tree a shuffle starts from, `carve.ts` deals pieces taken away and merged
 while its planner still finishes the board, `path-deal.ts` deals paths laid
 so that each can leave, `scatter.ts` deals pieces put
 down at random and started furthest from the finish, on a board that needs

@@ -1,0 +1,77 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: wires on the squares of a grid, whose lines but the
+# first row and column turn a square at a time, for the tests of a board whose
+# finish is a network the deal grows and not one position.
+game: wiring
+help:
+  rules: Join every square to the first.
+  controls: A turn takes each square of a line on, and the last to its start.
+produces: position
+sizes:
+  w: { min: 2 }
+  h: { min: 2 }
+  round: { min: 0, max: 1 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+  tables:
+    beside: { of: [cell, num], to: cell }
+position:
+  wire: { domain: "range(0, 15)" }
+freedom: { kind: permute }
+define:
+  root: "cell(0, 0)"
+  arm(c, k): "(wire(c) / k) mod 2 = 1"
+  joined(c): >-
+    c = root or exists k in {1, 2, 4, 8}, n = beside(c, k)
+    where n != none and arm(c, k) and arm(n, (4 * k) mod 15): joined(n)
+moves:
+  turn:
+    for: >-
+      L in lines where root not in cells(L),
+      t in cells(L) where index(t, cells(L)) = 1 or index(t, cells(L)) = |cells(L)| - 1,
+      k = index(t, cells(L))
+    set:
+      - for: "c in cells(L)"
+        wire: "wire(nth(cells(L), (index(c, cells(L)) - k + |cells(L)|) mod |cells(L)|))"
+finish:
+  - "forall c in cells: joined(c)"
+network: { wires: wire, across: beside, source: root, wraps: round }
+settings:
+  round:
+    kind: choice
+    gives: size
+    choices:
+      - { name: Edged, code: "", rule: A wall runs round the edge. }
+      - { name: Round, code: r, rule: The edges meet. }
+  walls:
+    kind: number
+    decimal: true
+    letter: b
+    kw: walls
+    name: Walls
+    doc: The share of the bare sides that have a wall.
+    min: 0
+    max: 1
+    default: 0
+    omitted: true
+    words: "{percent}% walls"
+  turns:
+    kind: number
+    letter: m
+    kw: turns
+    name: Turns
+    doc: How many turns mix the squares. At 0, the size of the grid says.
+    min: 0
+    default: 0
+    brief: true
+    omitted: true
+deal:
+  start: some turns from a tree grown from the first square
+  network: { barriers: walls }
+  shuffle:
+    times: turns
+    unset: "2 * (w - 1) * (h - 1)"
+id:
+  - { network: wire }

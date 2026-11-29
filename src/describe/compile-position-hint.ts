@@ -56,15 +56,15 @@ function readsLayer(e: Expr, env: Env, seen: ReadonlySet<string> = new Set()): b
  * finished position. Refused unless `finish` is, for each of them and no
  * other layer, one formula `forall c in cells: L(c) = t` whose `t` reads no
  * layer, with none a variation adds. Nothing where no planner of it, scramble
- * or shuffle reads it.
+ * or shuffle reads it: a shuffle of a tree starts from the tree.
  */
 export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
   const { game, hint, deal } = applied.json;
   const planned =
     hint !== undefined &&
     ["toggles", "homing", "slides"].some((kind) => kind in hint.planner);
-  if (!planned && deal?.scramble === undefined && deal?.shuffle === undefined)
-    return [];
+  const shuffled = deal?.shuffle !== undefined && deal.network === undefined;
+  if (!planned && deal?.scramble === undefined && !shuffled) return [];
   const refuse = (why: string): never => {
     throw new CompileError(
       `finish: ${why}, and the finished board is read off one "forall c in cells: L(c) = t" for each layer a move assigns, whose t reads no layer`,

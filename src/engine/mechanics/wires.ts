@@ -32,7 +32,7 @@ import {
 } from "../board/square-edges.ts";
 import type { DescParse } from "../contract/desc-error.ts";
 import type { ParamConfigItem } from "../contract/game.ts";
-import { readDesc } from "../game-id/desc-reader.ts";
+import { type DescReader, readDesc } from "../game-id/desc-reader.ts";
 import { atof, formatG } from "../game-id/params.ts";
 import type { RandomState } from "../random/index.ts";
 import { randomUpto } from "../random/index.ts";
@@ -266,23 +266,34 @@ export function parseWireDesc(
   desc: string,
 ): DescParse<{ tiles: Uint8Array; barriers: Uint8Array }> {
   return readDesc(desc, (r) => {
-    const tiles = new Uint8Array(w * h);
-    const barriers = new Uint8Array(w * h);
-    const barrier = (x: number, y: number, d1: number) => {
-      const n = offset(x, y, d1, w, h);
-      barriers[y * w + x] |= d1;
-      barriers[n.y * w + n.x] |= opposite(d1);
-    };
-    for (let y = 0; y < h; y++) {
-      for (let x = 0; x < w; x++) {
-        tiles[y * w + x] = HEX.indexOf(r.char((c) => HEX.includes(c)));
-        if ((wrapping || x < w - 1) && r.accept("v")) barrier(x, y, R);
-        if ((wrapping || y < h - 1) && r.accept("h")) barrier(x, y, D);
-      }
-    }
+    const read = readWires(r, w, h, wrapping);
     r.end();
-    return { tiles, barriers };
+    return read;
   });
+}
+
+/** {@link parseWireDesc}'s grid, read where a desc has more than it. */
+export function readWires(
+  r: DescReader,
+  w: number,
+  h: number,
+  wrapping: boolean,
+): { tiles: Uint8Array; barriers: Uint8Array } {
+  const tiles = new Uint8Array(w * h);
+  const barriers = new Uint8Array(w * h);
+  const barrier = (x: number, y: number, d1: number) => {
+    const n = offset(x, y, d1, w, h);
+    barriers[y * w + x] |= d1;
+    barriers[n.y * w + n.x] |= opposite(d1);
+  };
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      tiles[y * w + x] = HEX.indexOf(r.char((c) => HEX.includes(c)));
+      if ((wrapping || x < w - 1) && r.accept("v")) barrier(x, y, R);
+      if ((wrapping || y < h - 1) && r.accept("h")) barrier(x, y, D);
+    }
+  }
+  return { tiles, barriers };
 }
 
 /** Fence a non-wrapping grid in with a wall all the way round. */

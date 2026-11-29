@@ -417,6 +417,24 @@ describe("the status bar of a board shuffled by a number of moves", () => {
   });
 });
 
+describe("a menu whose boards are in named lists", () => {
+  it("calls each its size and its list's name, and no other board", () => {
+    const boards = [
+      { w: 3, h: 2, sizes: { back: 1 }, named: "easy" },
+      { w: 3, h: 2, sizes: { back: 2 }, named: "hard" },
+    ];
+    const named = positionParts("stepping", {
+      ...stepping,
+      play: { ...stepping.play, boards },
+    });
+    const { title } = named.menu;
+    const called = (id: string) => title?.(named.decodeParams(id));
+    expect(named.menu.boards.map((p) => title?.(p))).toEqual(["3x2 easy", "3x2 hard"]);
+    expect(called("3x4b1")).toBeNull();
+    expect(game.menu.title).toBeUndefined();
+  });
+});
+
 describe("a list of values from 1", () => {
   const segments = [{ list: "drum", from: 1 }] as const;
   const size = { w: 2, h: 2 };

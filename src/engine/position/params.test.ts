@@ -1,5 +1,5 @@
 /** A planning game's params: each side's own range, the most squares, a
- * limit that may be none, and a number left out at its default. */
+ * limit that may be none, a number left out at its default, and a decimal. */
 
 import { describe, expect, it } from "vitest";
 import { describeParams } from "../game-id/param-label.ts";
@@ -68,6 +68,55 @@ describe("a number left out at its default", () => {
         expect(on.encodeParams(p, full)).toBe(written);
         expect(on.decodeParams(written)).toEqual(p);
       }
+  });
+});
+
+describe("a decimal", () => {
+  const { none: _none, brief: _brief, ...plain } = limit;
+  const share = {
+    ...plain,
+    letter: "b",
+    name: "Share",
+    min: 0,
+    max: 1,
+    default: 0,
+    words: "{percent}% walls",
+    decimal: true,
+    omitted: true,
+  } as const;
+  const on = positionParams({
+    ...play,
+    settings: [share],
+    default: { w: 6, h: 7, settings: { limit: 1 } },
+  });
+
+  it.each([
+    ["6x7b0.5", 0.5, "6x7b0.5"],
+    ["6x7b.25", 0.25, "6x7b0.25"],
+    ["6x7b1e-05", 0.00001, "6x7b1e-05"],
+    ["6x7b0.33333333", 0.33333333, "6x7b0.333333"],
+    ["6x7b0", 0, "6x7"],
+    // What an ID leaves out is none, and not the default board's.
+    ["6x7", 0, "6x7"],
+  ])("is written in a full ID alone, as %%g has it: %s", (id, value, full) => {
+    const p = on.decodeParams(id);
+    expect(p.settings?.["limit"]).toBe(value);
+    expect(on.encodeParams(p, true)).toBe(full);
+    expect(on.encodeParams(p, false)).toBe("6x7");
+  });
+
+  it("is typed as one, held to its range, and named by its percentage", () => {
+    const field = on.paramConfig.find((i) => i.kw === "limit");
+    if (field?.type !== "string") throw new Error("no field");
+    const p = on.defaultParams();
+    expect(on.encodeParams(p, true)).toBe("6x7b1");
+    field.set(p, "0.256");
+    expect(field.get(p)).toBe("0.256");
+    expect(describeParams(on, p)).toBe("6x7, 26% walls");
+    expect(describeParams(on, on.decodeParams("6x7"))).toBe("6x7");
+    expect(paramsError(on, on.decodeParams("6x7b1.5"), true)).toBe(
+      "Share must be at most 1.",
+    );
   });
 });
 

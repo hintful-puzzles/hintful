@@ -341,6 +341,11 @@ export function numberOut(
       throw new CompileError(`settings ${id}: none, of a number something bounds`);
     letters.claim(none.letter, `settings ${id}`);
   }
+  const whole = [s.gives, none, s.least, s.under, s.atMost, s.onePer, s.fraction];
+  if (s.decimal === true && [...whole, s.tiers].some((x) => x !== undefined))
+    throw new CompileError(
+      `settings ${id}: a decimal has a range, a default and words alone`,
+    );
   if (size && s.brief === true)
     throw new CompileError(`settings ${id}: brief, as every size is`);
   if (min === undefined || (size && s.max === undefined))
@@ -401,6 +406,7 @@ export function numberOut(
     default: byDefault,
     ...(typeof s.words === "string" ? { words: s.words } : {}),
     ...(none === undefined ? {} : { none }),
+    ...(s.decimal === true ? { decimal: true } : {}),
     ...(s.brief === true ? { brief: true } : {}),
     ...(s.omitted === true ? { omitted: true } : {}),
     ...(s.least === undefined ? {} : { least: s.least }),
@@ -428,6 +434,8 @@ function settingOut(
     case "flag":
       return flagOut(json, id, s, tiers, letters);
     case "number":
+      if (s.decimal === true)
+        throw new CompileError(`settings ${id}: a decimal, which no fill deal reads`);
       return numberOut(json, env, id, s, tiers, letters);
     case "choice":
       return choiceOut(json, env, id, s, tiers, letters);

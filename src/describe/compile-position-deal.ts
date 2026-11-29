@@ -2,7 +2,7 @@
  * What the engine deals a planning game's board from (`deal`,
  * `engine/position/deal.ts`): where each dealt relation's sets come from, and
  * the start, the finished board scrambled by a move (`scramble`) or shuffled
- * by a number of them (`shuffle`), a layer arranged at random (`arrange`), pieces carved (`carve`), paths laid
+ * by a number of them (`shuffle`), from a tree of wires where it grows one (`network`), a layer arranged at random (`arrange`), pieces carved (`carve`), paths laid
  * (`lay`), or pieces carved or scattered as the ruleset says (`starts`).
  */
 
@@ -14,6 +14,7 @@ import {
   gestureOf,
   isBit,
   type MoveBinders,
+  networkOf,
 } from "./compile-position-play.ts";
 import {
   CompileError,
@@ -87,16 +88,18 @@ function scrambleBlock(
 
 /** `start` of a shuffle. Refused unless every move is legal, and does the
  * same, on every position, the one layer is the pieces they move, `times` is
- * a number only the deal reads, and one that may be 0 has a start for it. */
+ * a number only the deal reads, and one that may be 0 has a start for it, or
+ * a number of moves. `bare` reads the grid's geometry alone. */
 function shuffleBlock(
   applied: PlanningApplied,
-  { shuffle, arrange }: DealJson,
+  { shuffle, arrange, network }: DealJson,
   moves: readonly MoveBinders[],
   settings: readonly SettingOut[],
   env: Env,
+  bare: Env,
 ): string[] {
   const { json } = applied;
-  const { times, only = {} } = shuffle as NonNullable<DealJson["shuffle"]>;
+  const { times, unset, only = {} } = shuffle as NonNullable<DealJson["shuffle"]>;
   const where = "deal shuffle";
   if (json.freedom.kind !== "permute")
     throw new CompileError(`${where}: the game's freedom is not permute`);
@@ -104,25 +107,62 @@ function shuffleBlock(
   if (other !== undefined || [...assignedLayers(applied)].join() !== pieces)
     throw new CompileError(`${where}: the moves move no one layer of pieces`);
   const s = settings.find((x) => x.id === times);
-  if (s?.kind !== "number" || s.gives !== undefined || s.none !== undefined)
+  if (
+    s?.kind !== "number" ||
+    s.gives !== undefined ||
+    s.none !== undefined ||
+    s.decimal === true
+  )
     throw new CompileError(`${where}: ${times} is no number only the deal reads`);
-  if (s.min === 0 && arrange === undefined)
+  if (unset !== undefined && arrange !== undefined)
+    throw new CompileError(
+      `${where}: ${times} unset is moves, and a start is arranged`,
+    );
+  if (s.min === 0 && arrange === undefined && unset === undefined)
     throw new CompileError(`${where}: ${times} may be 0, and no start is arranged`);
   if (s.min > 0 && arrange !== undefined)
     throw new CompileError(`${where}: ${times} is never 0, and a start is arranged`);
+  if (s.min > 0 && unset !== undefined)
+    throw new CompileError(`${where}: ${times} is never 0, and unset`);
+  /** `src`, of the grid alone, as a function of it. */
+  const ofGrid = (at: string, src: string, sort: "cell" | "num"): string => {
+    const lines = body(bare, 3, (out) => {
+      const v = compileExpr(parsed(json.game, at, src), new Map(), bare, out);
+      if (sort === "num") expect(v, "num", at);
+      else if (v.sort.k !== "elem" || v.sort.e !== "cell")
+        throw new CompileError(`${at}: a cell, and this is ${show(v.sort)}`);
+      out.emit(`return ${v.code};`);
+    });
+    const text = lines.join("\n");
+    return `(${param("sp", text)}: GridSpace): number => {\n${text}\n    }`;
+  };
+  /** The tree the engine grows, whose wires the moves are to move. */
+  const grown = (): string => {
+    if (network === undefined) return "null";
+    const { wires, source } = json.network ?? {};
+    const { across, wraps } = networkOf(json);
+    if (wires !== pieces || source === undefined)
+      throw new CompileError(`deal network: ${pieces}, not the network's wires`);
+    const { barriers } = network;
+    const share = settings.find((x) => x.id === barriers);
+    if (share?.kind !== "number" || share.decimal !== true || share.max !== 1)
+      throw new CompileError(`deal network: ${barriers} is no decimal from 0 to 1`);
+    const named = JSON.stringify({ wires, across, wraps, barriers });
+    return `{ ...${named}, source: ${ofGrid("network source", source, "cell")} }`;
+  };
   // It is read before there is a position.
-  const bare: Env = { ...env, position: new Map() };
+  const unplayed: Env = { ...env, position: new Map() };
   const lines = Object.entries(only).flatMap(([name, src]) => {
     const move = moves.find((m) => m.name === name);
     if (move === undefined) throw new CompileError(`${where} only: no move ${name}`);
     const scope = new Map(
       [...move.sorts].map(([b, sort]) => [b, { code: `v_${b}`, sort }]),
     );
-    const held = body(bare, 3, (out) => {
+    const held = body(unplayed, 3, (out) => {
       const v = compileExpr(
         parsed(json.game, `${where} only ${name}`, src),
         scope,
-        bare,
+        unplayed,
         out,
       );
       expect(v, "bool", `${where} only ${name}`);
@@ -147,6 +187,8 @@ function shuffleBlock(
     "    return true;",
     "  },",
     `  unshuffled: ${arrange === undefined ? "null" : "arranged"},`,
+    `  unset: ${unset === undefined ? "null" : ofGrid(`${where} unset`, unset, "num")},`,
+    `  tree: ${grown()},`,
     "};",
     "",
   ];
@@ -373,8 +415,11 @@ export function positionDealBlock(
       throw new CompileError("deal relations: and nothing deals the start");
     return [];
   }
+  if (deal.network !== undefined && deal.shuffle === undefined)
+    throw new CompileError("deal network: and nothing shuffles it");
   for (const table of Object.keys(space.tables ?? {}))
-    throw new CompileError(`deal: nothing makes the table ${table}`);
+    if (deal.network === undefined || table !== networkOf(applied.json).across)
+      throw new CompileError(`deal: nothing makes the table ${table}`);
   const dealt = Object.keys(space.relations ?? {});
   for (const name of dealt)
     if (!Object.hasOwn(made, name))
@@ -417,7 +462,7 @@ export function positionDealBlock(
     if (deal.scramble !== undefined)
       return scrambleBlock(applied, deal.scramble, moves);
     if (deal.shuffle !== undefined)
-      return shuffleBlock(applied, deal, moves, settings, env);
+      return shuffleBlock(applied, deal, moves, settings, env, bare);
     if (deal.arrange !== undefined) return arrangeBlock(applied, deal.arrange, env);
     if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves, env);
     return piecesBlock(applied, deal, settings, ofGrid);

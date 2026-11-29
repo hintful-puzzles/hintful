@@ -1,8 +1,12 @@
 ## Next
 
-3.2. Netslide is drafted (design.md § "Netslide's draft (3.1)"), which has
-each new key, what comes from what is stated, the differences at its flip,
-what was not checked and its guessed size. Its finished board is the deal's,
+3.3. Netslide's settings, desc and deal are built on the `wiring` fixture
+(design.md § "Netslide's settings, desc and deal (3.2)"), which has what
+differs from the draft, what was compared, its net lines, and what 3.3 and
+3.4 still owe the deal. Netslide is drafted in § "Netslide's draft (3.1)",
+with each new key, what comes from what is stated and the differences at its
+flip. 3.3 has the recovered board, the source of the finished board, and the
+way a planned one-square slide goes at an edge. Its finished board is the deal's,
 kept as `aux`, or one recovered (§ "Netslide's finished board (3.1)").
 § "After Sixteen (2.1)" has the lines the engine may still gain, and what
 Twiddle still needs, which replaces its gap list. To compare
@@ -46,13 +50,14 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 3.1 Draft Netslide, and decide where its finished board comes from
       (decision 2). Verify: the recovered board compared with the deal's on
       dealt boards of every menu board, the counts in design.md.
-- [ ] 3.2 Its settings, the wire desc and the deal. Verify: descs and params
+- [x] 3.2 Its settings, the wire desc and the deal. Verify: descs and params
       strings from before the flip are read and written back unchanged.
 - [ ] 3.3 Its distance, and its facts for `slides`. Verify: the fixture's
       hint finishes boards that hold identical pieces.
 - [ ] 3.4 Wires, barriers, the source and power, drawn from the layer, the
-      table and the view. Verify: the render tests, and a board looked at in
-      the browser beside the hand-written game.
+      table and the view. Verify: the render tests, a board looked at in
+      the browser beside the hand-written game, and the fixture's deal
+      through `positionGame`, its desc read back and its `aux` finished.
 - [ ] 3.5 Netslide flipped. Verify: as 1.7, for Netslide.
 
 ## 4. Twiddle

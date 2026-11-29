@@ -422,16 +422,20 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
 }
 
 /** A planning game's settings, each a number or a choice that gives a size or
- * a ruleset, or one its deal reads: the limit it carves to, or how many moves
- * it shuffles by. Nothing of such a game reads another. A size no setting gives, or a second ruleset field, is refused. */
+ * a ruleset, or one its deal reads: the limit it carves to, how many moves
+ * it shuffles by, or the share of barriers. Nothing of such a game reads another. A size no setting gives, or a second ruleset field, is refused. */
 export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
   const letters = new Letters();
   const board = boardJson(json);
   const limits = piecesStarts(json.deal).map(
     (s) => ("carve" in s ? s.carve : s.scatter).limit,
   );
+  const { shuffle, network } = json.deal ?? {};
   const out = Object.entries(json.settings ?? {}).map(([id, s]) => {
-    const read = limits.includes(id) || json.deal?.shuffle?.times === id;
+    const read =
+      limits.includes(id) || shuffle?.times === id || network?.barriers === id;
+    if (s.decimal === true && network?.barriers !== id)
+      throw new CompileError(`settings ${id}: a decimal, and no share of barriers`);
     if (s.gives !== "size" && s.gives !== "ruleset" && !read)
       throw new CompileError(`settings ${id}: gives no size or ruleset`);
     if (s.after !== undefined)
@@ -509,9 +513,39 @@ function checkPaths(
     throw new CompileError(`id: the paths' head ${head}, not a 0 or 1 a cell`);
 }
 
-/** What a segment accounts for: the layers it writes or leaves blank, or a
- * relation. */
-function writtenBy(s: PositionSegmentJson): readonly string[] {
+/** Where a board holds its network, refused unless `network` names what the
+ * engine makes it of: a layer of a cell's four sides, the one table, from a
+ * cell and a side to a cell, and a size of 0 and 1 that a choice gives. */
+export function networkOf({ network, position, space, sizes, settings }: PlanningJson) {
+  if (network === undefined) throw new CompileError("network: the game states none");
+  const { wires, across, wraps } = network;
+  const layer = Object.hasOwn(position, wires) ? position[wires] : undefined;
+  if (layer?.over !== undefined || layer?.domain.replaceAll(" ", "") !== "range(0,15)")
+    throw new CompileError(`network: wires of ${wires}, no layer of range(0, 15)`);
+  const tables = Object.entries(space.tables ?? {});
+  const [[name, { of, to }] = ["", { of: [], to: "" }]] = tables;
+  if (tables.length !== 1 || name !== across || `${of} ${to}` !== "cell,num cell")
+    throw new CompileError(
+      `network: ${across}, not the one table, of a cell and a number to a cell`,
+    );
+  const range = Object.hasOwn(sizes, wraps) ? sizes[wraps] : undefined;
+  const by = settings?.[wraps];
+  if (
+    range?.min !== 0 ||
+    range.max !== 1 ||
+    by?.kind !== "choice" ||
+    by.gives !== "size"
+  )
+    throw new CompileError(
+      `network: wraps by ${wraps}, no size of 0 and 1 that a choice gives`,
+    );
+  return { across, wraps };
+}
+
+/** What a segment accounts for: the layers it writes or leaves blank, a
+ * relation, or a network's layer and table. */
+function writtenBy(s: PositionSegmentJson, json: PlanningJson): readonly string[] {
+  if ("network" in s) return [s.network, networkOf(json).across];
   if ("paths" in s) return [s.paths, s.way, s.head];
   if ("blank" in s) return [s.blank];
   if ("list" in s) return [s.list];
@@ -527,7 +561,7 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
   const id = json.id ?? [];
   const isRelation = (name: string): boolean =>
     Object.hasOwn(applied.space.relations ?? {}, name);
-  const written = id.flatMap(writtenBy);
+  const written = id.flatMap((s) => writtenBy(s, applied));
   for (const name of written)
     if (written.indexOf(name) !== written.lastIndexOf(name))
       throw new CompileError(`id: ${name} is written twice`);
@@ -568,6 +602,11 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
       checkPieces("id", s, applied);
       continue;
     }
+    if ("network" in s) {
+      if (s.network !== applied.network?.wires)
+        throw new CompileError(`id: network of ${s.network}, not the network's wires`);
+      continue;
+    }
     if ("list" in s) {
       everyCellFrom("id: list of", s.list, applied);
       continue;
@@ -594,6 +633,7 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
     if ("at" in s) return { ...s, once: 1 };
     if ("list" in s)
       return { ...s, from: everyCellFrom("id: list of", s.list, applied) };
+    if ("network" in s) return { ...s, ...networkOf(applied) };
     if (!("bits" in s)) return s;
     if (isRelation(s.bits)) return { ...s, relation: true };
     const { once } = applied.position[s.bits];
@@ -603,6 +643,21 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
       throw new CompileError(`id: ${s.bits} holds ${once} once, which is no number`);
     return { ...s, once: value.v };
   });
+}
+
+/** The boards a menu offers, each with the name of its list, or `null` where
+ * there is one list and it has none. A board in two lists is refused. */
+function offeredBoards(
+  boards: NonNullable<PositionPlayJson["boards"]>,
+): { readonly board: string; readonly named: string | null }[] {
+  if (Array.isArray(boards)) return boards.map((board) => ({ board, named: null }));
+  const offered = Object.entries(boards).flatMap(([named, list]) =>
+    list.map((board) => ({ board, named })),
+  );
+  for (const [i, { board }] of offered.entries())
+    if (offered.findIndex((o) => o.board === board) !== i)
+      throw new CompileError(`play boards: ${board} is offered twice`);
+  return offered;
 }
 
 /** `play`, what the engine builds the game from, or nothing where the
@@ -633,6 +688,7 @@ export function positionPlayBlock(
     );
   if (boards === undefined || draw === undefined)
     throw new CompileError("play: a planning game states its boards and draw");
+  const offered = offeredBoards(boards);
   if ((waits === undefined) === (noMistakes === undefined))
     throw new CompileError(
       "play: the marks a mistake is found among (waits), or why there are none (noMistakes), and not both",
@@ -643,7 +699,7 @@ export function positionPlayBlock(
     throw new CompileError(
       "play waits: and a dead-end claim, where a game with a mistake check proves no solution by Solve",
     );
-  if (byDefault !== undefined && !boards.includes(byDefault))
+  if (byDefault !== undefined && !offered.some(({ board }) => board === byDefault))
     throw new CompileError(`play default: ${byDefault} is not in boards`);
   const id = segmentsOf(json, applied);
   const shuffles = json.deal?.shuffle?.times;
@@ -661,8 +717,16 @@ export function positionPlayBlock(
     size: { w, h },
     ...(area?.max === undefined ? {} : { maxArea: area.max }),
     settings,
-    boards: boards.map(boardOf),
-    default: boardOf(byDefault ?? boards[0] ?? ""),
+    boards: offered
+      .map(({ board, named }) => ({
+        ...boardOf(board),
+        ...(named === null ? {} : { named }),
+      }))
+      // Smallest first, and those of one size in the order of their lists.
+      .sort((a, b) =>
+        a.named === undefined || b.named === undefined ? 0 : a.w * a.h - b.w * b.h,
+      ),
+    default: boardOf(byDefault ?? offered[0]?.board ?? ""),
     gesture,
     draw: drawOf(draw, applied),
     ...(noMistakes === undefined ? {} : { noMistakes }),

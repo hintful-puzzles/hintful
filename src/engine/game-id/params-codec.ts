@@ -50,7 +50,7 @@
  * A shape the factories lack that a kind of setting has is a `ParamsSegment`
  * of that kind's own, beside these: a choice written by codes of several
  * letters (Solo's symmetry, `settings/choice.ts`), a number that may be none
- * (Slide's `u`, `settings/number.ts`) and a tally's counts written last
+ * (Slide's `u`, `settings/number.ts`), a decimal (there too) and a tally's counts written last
  * (Boats' fleet, `engine/fill/params/tally.ts`). A born game's params are this
  * codec's.
  *

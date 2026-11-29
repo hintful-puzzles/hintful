@@ -19,6 +19,7 @@ import {
   type RelationDeal,
   type RelationSource,
 } from "../solve/position-runtime.ts";
+import { type Across, grownTree, type Tree } from "./network.ts";
 
 /** The start a deal scrambles: each legal move named `move` is played with
  * `odds`. */
@@ -29,13 +30,17 @@ export interface Scramble {
 
 /** The start a deal shuffles: as many random moves as the setting `times`
  * says, of those `only` holds of, played from the finished position, whose
- * only layer is `pieces`. Where that is none, the start is `unshuffled`,
- * which is `null` only where the setting is never 0. */
+ * only layer is `pieces`. Where that is none, the start is `unshuffled`, or
+ * as many moves as `unset` says: one of the two is `null`, and both are
+ * where the setting is never 0. The finished position is the one `finish`
+ * states, or a `tree` the deal grows. */
 export interface Shuffle<P extends Layers, M, B> {
   readonly times: string;
   readonly pieces: string;
   only(m: M, sp: GridSpace, dealt: B): boolean;
   readonly unshuffled: Arrange<P, B> | null;
+  readonly unset: ((sp: GridSpace) => number) | null;
+  readonly tree: Tree | null;
 }
 
 /** The start a deal arranges: the values of layer `arrange`, the position's
@@ -191,15 +196,22 @@ function shuffleMoves<M>(
   });
 }
 
+/** The starts a shuffle tries before its moves may take each other back. On
+ * two lines of two squares the only moves are two that undo themselves, so
+ * without that they alternate, and six of them always change nothing. */
+const STRICT = 100;
+
 /**
- * An unfinished position `times` random moves from `finished`. A move is not
+ * A position `times` random moves from `finished`, each time it is called
+ * another, which may be finished. On the first {@link STRICT} calls, `tried`
+ * counting those before, a move is not
  * played where that would undo one before it, or where fewer moves the other
  * way would do the same, as upstream's `twiddle.c` has it:
  * each move has a count, which a move that changes a cell it changes sets
  * back to none. Where that leaves no move, any is played. The compiler holds
  * each move to be legal, and to do the same, on every position.
  */
-function shuffledBy<P extends Layers, M, B>(
+function shuffler<P extends Layers, M, B>(
   start: Shuffle<P, M, B>,
   times: number,
   finished: P,
@@ -207,7 +219,7 @@ function shuffledBy<P extends Layers, M, B>(
   sp: GridSpace,
   dealt: B,
   rng: RandomState,
-): P {
+): (tried: number) => P {
   const layers = Object.keys(finished);
   const size = finished[start.pieces].length;
   const moves = shuffleMoves(
@@ -216,9 +228,7 @@ function shuffledBy<P extends Layers, M, B>(
   );
   if (moves.length === 0) throw new Error("position: no move to shuffle by");
   const every = moves.map((_, i) => i);
-  const attempt = retryLimit("position: an unfinished shuffle");
-  for (;;) {
-    attempt();
+  return (tried) => {
     const counts = moves.map(() => 0);
     let p = finished;
     for (let n = 0; n < times; n++) {
@@ -226,14 +236,14 @@ function shuffledBy<P extends Layers, M, B>(
         const { order, inverse } = moves[i];
         return (counts[inverse] ?? 0) === 0 && 2 * (counts[i] + 1) <= order;
       });
-      const from = open.length === 0 ? every : open;
+      const from = open.length === 0 || tried >= STRICT ? every : open;
       const i = from[randomUpto(rng, from.length)];
       p = rules.play(p, moves[i].move);
       counts[i]++;
       for (const j of moves[i].crossed) counts[j] = 0;
     }
-    if (!rules.finished(p)) return p;
-  }
+    return p;
+  };
 }
 
 /** How many moves `times`, a number setting's id, says for board `p`. */
@@ -252,10 +262,60 @@ export function shuffled<P extends Layers, M, B>(
   rng: RandomState,
 ): P {
   const { unshuffled } = start;
-  const times = shufflesOf(start.times, p);
-  return times === 0 && unshuffled !== null
-    ? arranged(unshuffled, rules, sp, dealt, p.w * p.h, rng)
-    : shuffledBy(start, times, finished, rules, sp, dealt, rng);
+  const times = timesOf(start, p, sp);
+  if (times === 0 && unshuffled !== null)
+    return arranged(unshuffled, rules, sp, dealt, p.w * p.h, rng);
+  const shuffle = shuffler(start, times, finished, rules, sp, dealt, rng);
+  const attempt = retryLimit("position: an unfinished shuffle");
+  for (let tried = 0; ; tried++) {
+    attempt();
+    const position = shuffle(tried);
+    if (!rules.finished(position)) return position;
+  }
+}
+
+/** How many moves `start` shuffles board `p` by. */
+function timesOf<P extends Layers, M, B>(
+  { times, unset }: Shuffle<P, M, B>,
+  p: BoardParams,
+  sp: GridSpace,
+): number {
+  const stated = shufflesOf(times, p);
+  return stated === 0 && unset !== null ? unset(sp) : stated;
+}
+
+/**
+ * A tree grown for board `p`, its wires and the table of what is across each
+ * side, and the unfinished start `start` shuffles it to. The rules, which
+ * `on` gives with what the board deals, read that table, so each tree has its
+ * own. A few moves may leave every start of one tree finished, so where they
+ * do another is grown.
+ */
+export function shuffledTree<P extends Layers, M, B>(
+  start: Shuffle<P, M, B>,
+  tree: Tree,
+  p: BoardParams,
+  on: (across: Across) => {
+    readonly rules: PositionRules<P, M>;
+    readonly dealt: B;
+  },
+  sp: GridSpace,
+  rng: RandomState,
+): { readonly position: P; readonly wires: Int32Array; readonly across: Across } {
+  const times = timesOf(start, p, sp);
+  const attempt = retryLimit("position: a tree with an unfinished shuffle");
+  for (let tried = 0; ; tried++) {
+    attempt();
+    const { wires, across } = grownTree(tree, p, sp, rng);
+    const { rules, dealt } = on(across);
+    // The compiler holds a tree's game to have this layer alone.
+    const finished = { [tree.wires]: wires } as unknown as P;
+    if (!rules.finished(finished))
+      throw new Error("position: a tree the rules do not call finished");
+    const shuffle = shuffler(start, times, finished, rules, sp, dealt, rng);
+    const position = shuffle(tried);
+    if (!rules.finished(position)) return { position, wires, across };
+  }
 }
 
 /** An unfinished position `start` arranges on a board of `size` cells, whose

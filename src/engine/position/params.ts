@@ -22,6 +22,8 @@ import {
 export interface PositionPreset extends PresetSettings {
   readonly w: number;
   readonly h: number;
+  /** What the menu calls it after its size, where its settings do not. */
+  readonly named?: string;
 }
 
 /** What the params are made from. */

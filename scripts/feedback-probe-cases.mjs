@@ -587,6 +587,12 @@ export const MODULES = [
     cases: [
       {
         within: "positionParts",
+        why: "a board of another list's settings has a named board's title",
+        find: "titles.get(params.encodeParams(p, true))",
+        replace: "titles.get(params.encodeParams(play.boards.map(paramsOf)[0], true))",
+      },
+      {
+        within: "positionParts",
         why: "a board that was not shuffled has a target of 0",
         find: "shuffles === 0 ? null : shuffles",
         replace: "shuffles",
@@ -943,6 +949,36 @@ export const MODULES = [
     module: "src/engine/game-id/settings/number.ts",
     cases: [
       {
+        within: "decimalSegment",
+        why: "a decimal only the deal reads is in a brief ID",
+        find: "(!full && s.brief !== true) || ",
+        replace: "",
+      },
+      {
+        within: "decimalSegment",
+        why: "a decimal an ID leaves out is the default board's",
+        find: "setNumber(s, p, s.default);",
+        replace: "",
+      },
+      {
+        within: "decimalSegment",
+        why: "a decimal is written with more digits than upstream's",
+        find: "formatG(v)",
+        replace: "v",
+      },
+      {
+        within: "wordsOf",
+        why: "a share is named by a hundredth of its percentage",
+        find: "Math.round(v * 100)",
+        replace: "v",
+      },
+      {
+        within: "number",
+        why: "a decimal is typed as a whole number",
+        find: "if (s.decimal === true) setNumber(s, p, atof(v));",
+        replace: "if (s.decimal === true) setNumber(s, p, parseConfigInt(v));",
+      },
+      {
         within: "number",
         why: "a number left out at its default is written there",
         find: "numberOf(s, p) === s.default",
@@ -994,49 +1030,115 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/network.ts",
+    cases: [
+      {
+        within: "acrossOf",
+        why: "a board that does not wrap has no wall round it",
+        find: "if (!wraps) addBorderBarriers(all, w, h);",
+        replace: "",
+      },
+      {
+        within: "acrossOf",
+        why: "the sides of a cell meet through a barrier",
+        find: "if (walls & d) continue;",
+        replace: "",
+      },
+      {
+        within: "wrapsOf",
+        why: "no board wraps",
+        find: "sizes?.[wraps] === 1",
+        replace: "sizes?.[wraps] === 2",
+      },
+      {
+        within: "writeNetwork",
+        why: "no barrier is written",
+        find: "to[d] < 0 ? walls | d : walls",
+        replace: "walls",
+      },
+      {
+        within: "grownTree",
+        why: "a share of barriers is never placed",
+        find: "dealValue(p, tree.barriers, 0)",
+        replace: "0",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/deal.ts",
     cases: [
       {
-        within: "shuffledBy",
+        within: "shuffler",
         why: "a shuffle takes back the move before it",
         find: "(counts[inverse] ?? 0) === 0 && ",
         replace: "",
       },
       {
-        within: "shuffledBy",
+        within: "shuffler",
         why: "a shuffle goes further round a line than the other way would",
         find: " && 2 * (counts[i] + 1) <= order",
         replace: "",
       },
       {
-        within: "shuffledBy",
+        within: "shuffler",
         why: "a shuffle stops short of half of the way round a line",
         find: "2 * (counts[i] + 1) <= order",
         replace: "2 * (counts[i] + 1) < order",
       },
       {
-        within: "shuffledBy",
+        within: "shuffler",
         why: "a move crossed by another is never taken back",
         find: "for (const j of moves[i].crossed) counts[j] = 0;",
         replace: "",
       },
       {
-        within: "shuffledBy",
+        within: "shuffled",
         why: "a shuffle that comes back to the finish is dealt",
-        find: "if (!rules.finished(p)) return p;",
-        replace: "return p;",
+        find: "if (!rules.finished(position)) return position;",
+        replace: "return position;",
       },
       {
-        within: "shuffledBy",
+        within: "shuffler",
         why: "a shuffle plays moves the deal leaves out",
         find: "rules.moves(finished).filter((m) => start.only(m, sp, dealt))",
         replace: "rules.moves(finished)",
       },
       {
-        within: "shuffledBy",
+        within: "shuffler",
         why: "a shuffle with no move left to it throws",
-        find: "open.length === 0 ? every : open",
-        replace: "open",
+        find: "open.length === 0 || tried >= STRICT",
+        replace: "tried >= STRICT",
+      },
+      {
+        within: "shuffler",
+        why: "two moves that undo themselves alternate for ever",
+        find: "open.length === 0 || tried >= STRICT",
+        replace: "open.length === 0",
+      },
+      {
+        within: "timesOf",
+        why: "a board whose number of moves is 0 is shuffled by none",
+        find: "stated === 0 && unset !== null ? unset(sp) : stated",
+        replace: "stated",
+      },
+      {
+        within: "timesOf",
+        why: "the size says the number of moves where the setting does",
+        find: "stated === 0 && unset !== null",
+        replace: "unset !== null",
+      },
+      {
+        within: "shuffledTree",
+        why: "a tree shuffled back to a finished board is dealt",
+        find: "if (!rules.finished(position)) return",
+        replace: "return",
+      },
+      {
+        within: "shuffledTree",
+        why: "a tree the rules do not call finished is shuffled",
+        find: "if (!rules.finished(finished))",
+        replace: "if (false)",
       },
       {
         within: "shuffled",

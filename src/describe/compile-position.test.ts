@@ -1951,6 +1951,199 @@ describe("the position compiler refuses an ill-formed move", () => {
       });
     });
 
+    describe("a network of wires,", () => {
+      const wire = { domain: "range(0, 15)" };
+      const round = {
+        kind: "choice",
+        gives: "size",
+        choices: [
+          { name: "Edged", code: "", rule: "A wall." },
+          { name: "Round", code: "r", rule: "None." },
+        ],
+      };
+      const field = { kind: "number", kw: "k", name: "N", doc: "D.", min: 0 };
+      const walls = { ...field, letter: "b", decimal: true, max: 1, default: 0 };
+      const turns = { ...field, letter: "m", default: 0 };
+      const network = { wires: "value", across: "beside", source: "cell(0, 0)" };
+      const deal = {
+        network: { barriers: "walls" },
+        shuffle: { times: "turns", unset: "w * h" },
+      };
+      const wired = (
+        over: object = {},
+        settings: object = {},
+        toDeal: object = {},
+      ): PlanningJson =>
+        ({
+          ...game(
+            { for: "c in cells", set: [{ for: "d = c", value: "value(d)" }] },
+            "forall c in cells: value(c) > 0",
+          ),
+          sizes: { w: { min: 2 }, h: { min: 2 }, round: { min: 0, max: 1 } },
+          space: {
+            grid: { w: "w", h: "h" },
+            units: [],
+            tables: { beside: { of: ["cell", "num"], to: "cell" } },
+          },
+          position: { value: wire },
+          freedom: { kind: "permute" },
+          network: { ...network, wraps: "round" },
+          settings: { round, walls, turns, ...settings },
+          deal: { ...deal, ...toDeal },
+          ...over,
+        }) as PlanningJson;
+
+      it("is grown by the deal, with no finished board read off the finish", () => {
+        const code = compile(wired());
+        expect(code).not.toContain("finishedLayers");
+        expect(code).toContain(
+          '"wires":"value","across":"beside","wraps":"round","barriers":"walls"',
+        );
+        expect(code).toContain("unshuffled: null,");
+        expect(code).toContain("return (sp.w * sp.h);");
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        ["none stated", wired({ network: undefined }), "network: the game states none"],
+        [
+          "wires of other values",
+          wired({ position: { value: { domain: "range(0, 7)" } } }),
+          "network: wires of value, no layer of range(0, 15)",
+        ],
+        [
+          "another table",
+          wired({ network: { ...network, across: "over", wraps: "round" } }),
+          "network: over, not the one table",
+        ],
+        [
+          "a table of another shape",
+          wired({
+            space: {
+              grid: { w: "w", h: "h" },
+              units: [],
+              tables: { beside: { of: ["cell"], to: "cell" } },
+            },
+          }),
+          "network: beside, not the one table",
+        ],
+        [
+          "a size of other values",
+          wired({ network: { ...network, wraps: "w" } }),
+          "network: wraps by w, no size of 0 and 1",
+        ],
+        [
+          "a source that is no cell",
+          wired({ network: { ...network, source: "w", wraps: "round" } }),
+          "network source: a cell, and this is",
+        ],
+        [
+          "a source by the position",
+          wired({
+            network: {
+              ...network,
+              source: "cell(value(cell(0, 0)), 0)",
+              wraps: "round",
+            },
+          }),
+          "value",
+        ],
+        [
+          "nothing to shuffle it",
+          wired(
+            { settings: { round, walls }, finish: ["forall c in cells: value(c) = 0"] },
+            {},
+            { shuffle: undefined, scramble: { flip: 0.5 } },
+          ),
+          "deal network: and nothing shuffles it",
+        ],
+        [
+          "a share that is a whole number",
+          wired({}, { walls: { ...walls, decimal: undefined } }),
+          "deal network: walls is no decimal from 0 to 1",
+        ],
+        [
+          "a share past 1",
+          wired({}, { walls: { ...walls, max: 2 } }),
+          "deal network: walls is no decimal from 0 to 1",
+        ],
+        [
+          "a decimal nothing reads as a share",
+          wired({}, { turns: { ...turns, decimal: true } }),
+          "turns: a decimal, and no share of barriers",
+        ],
+        [
+          "a decimal read as a whole number may be",
+          wired({}, { walls: { ...walls, fraction: true } }),
+          "walls: a decimal has a range, a default and words alone",
+        ],
+        [
+          "a number of moves where the setting is never 0",
+          wired({}, { turns: { ...turns, min: 1, default: 1 } }),
+          "turns is never 0, and unset",
+        ],
+        [
+          "a number of moves by the position",
+          wired({}, {}, { shuffle: { times: "turns", unset: "value(cell(0, 0))" } }),
+          "value",
+        ],
+        [
+          "a number of moves and an arrangement",
+          wired({}, {}, { arrange: { layer: "value", mend: "odd", swap: "true" } }),
+          "turns unset is moves, and a start is arranged",
+        ],
+      ])("refuses %s", (_, d, message) => {
+        expect(() => compile(d)).toThrow(message);
+      });
+
+      describe("with its play,", () => {
+        const play = {
+          gestures: { flip: { tap: "c", does: "flip it" } },
+          draw: [{ pair: "shade", first: 1, glyphs: { 0: ".", 1: "#" } }],
+          noMistakes: "None can be.",
+        };
+        const played = (over: object = {}, id: object[] = []): PlanningJson =>
+          wired({
+            position: { value: wire, shade: { domain: "range(0, 1)" } },
+            deal: undefined,
+            play: { ...play, ...over },
+            settings: { round },
+            id: [{ network: "value" }, { bits: "shade", before: "," }, ...id],
+          });
+        const plain = { boards: ["2x2"] };
+
+        it("is written by one segment, which has its table and its size", () => {
+          expect(compile(played(plain))).toContain(
+            '{"network":"value","across":"beside","wraps":"round"}',
+          );
+        });
+
+        it("refuses a segment of another layer", () => {
+          const d = played(plain);
+          d.id = [{ network: "shade" }, { bits: "value" }];
+          expect(() => compile(d)).toThrow("id: network of shade");
+        });
+
+        it("offers named lists smallest first, in the order of the lists", () => {
+          const boards = { easy: ["2x2", "3x3"], hard: ["2x2r", "3x3r"] };
+          const code = compile(played({ boards }));
+          const named = [...code.matchAll(/"w":(\d),[^}]*\},"named":"(\w+)"/g)];
+          expect(named.map(([, w, name]) => [w, name].join(" "))).toEqual([
+            "2 easy",
+            "2 hard",
+            "3 easy",
+            "3 hard",
+          ]);
+        });
+
+        it("refuses a board in two lists", () => {
+          const boards = { easy: ["2x2"], hard: ["3x3", "2x2"] };
+          expect(() => compile(played({ boards }))).toThrow(
+            "play boards: 2x2 is offered twice",
+          );
+        });
+      });
+    });
+
     it.each<[string, PlanningJson["settings"], string]>([
       ["nothing reads", way({ gives: undefined }), "way: gives no size or ruleset"],
       ["after a tier", way({ after: "tier" }), "way: after a tier"],

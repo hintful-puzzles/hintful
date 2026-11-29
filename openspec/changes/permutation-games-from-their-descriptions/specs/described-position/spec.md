@@ -52,3 +52,16 @@ legal moves, so a line that no legal move slides SHALL have no arrow.
 - **WHEN** a board is drawn on which no legal move slides the middle row
 - **THEN** neither end of that row has an arrow, and a click there makes no
   move
+
+### Requirement: A shuffled start is unfinished
+
+Where a born planning game's deal shuffles its finished board, the start it
+deals SHALL be one the compiled rules do not call finished. Where the deal
+grows its finished board, the rules SHALL call that board finished, and the
+deal SHALL throw where they do not.
+
+#### Scenario: Moves that all lead back
+
+- **WHEN** a board has two moves, each of which undoes itself, and its deal
+  is to play six
+- **THEN** the start dealt is unfinished

@@ -14,6 +14,14 @@
     "$ref": "#/$defs/game"
   },
   "$defs": {
+    "boardList": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z][1-9][0-9]*|[A-Za-z](?![0-9]))*$"
+      }
+    },
     "formula": {
       "type": "string",
       "minLength": 1,
@@ -1259,6 +1267,7 @@
                 "anyOf": [
                   { "required": ["bits"] },
                   { "required": ["list"] },
+                  { "required": ["network"] },
                   { "required": ["pieces"] },
                   { "required": ["paths"] },
                   { "required": ["blank"] },
@@ -1285,8 +1294,14 @@
                     "waits"
                   ]
                 }
+              },
+              "properties": {
+                "boards": {
+                  "type": "array"
+                }
               }
             },
+            "network": false,
             "deal": {
               "type": "object",
               "propertyNames": {
@@ -1295,6 +1310,7 @@
                     "relations",
                     "scramble",
                     "shuffle",
+                    "network",
                     "arrange",
                     "carve",
                     "lay",
@@ -1309,7 +1325,16 @@
                 "type": "object",
                 "propertyNames": {
                   "not": {
-                    "enum": ["bits", "list", "pieces", "paths", "blank", "at", "number"]
+                    "enum": [
+                      "bits",
+                      "list",
+                      "network",
+                      "pieces",
+                      "paths",
+                      "blank",
+                      "at",
+                      "number"
+                    ]
                   }
                 }
               }
@@ -1458,6 +1483,26 @@
                 "const": true,
                 "description": "For candidate notes: they are what each open square can still hold, never a square left unnoted (Subsets'). Every open square's are its whole domain as dealt and again where its value is cleared, a square narrowed to one value holds it, and a strike that would leave a square nothing is no strike there. The hint reads them as written, so the board has no hint-notes preference (`play.hintNotes`)."
               }
+            }
+          }
+        },
+        "network": {
+          "type": "object",
+          "description": "A planning game's wires, which join across the sides of its cells (`engine/position/network.ts`): what `deal.network` grows, and what the ID's `network` writes. `wires` is a layer of `range(0, 15)`, the bits of the sides a cell has an arm on (1 right, 2 up, 4 left, 8 down). `across` is the one table of `space.tables`, from a cell and a side's bit to the cell across that side, none at a barrier. `wraps` is a size of 0 and 1 that a choice gives: at 1 the sides meet round the edge of the grid, and at 0 a barrier runs all round it. `source` is the cell a tree is grown from, and reads the grid's geometry alone.",
+          "required": ["wires", "across", "source", "wraps"],
+          "additionalProperties": false,
+          "properties": {
+            "wires": {
+              "type": "string"
+            },
+            "across": {
+              "type": "string"
+            },
+            "source": {
+              "$ref": "#/$defs/formula"
+            },
+            "wraps": {
+              "type": "string"
             }
           }
         },
@@ -2401,13 +2446,19 @@
               }
             },
             "boards": {
-              "type": "array",
-              "description": "The sizes the preset menu offers, `WxH` (or as `blocks` writes them), each followed by the sizes beyond the grid's it gives by their letters (`8x8s2`, two stars; a size it does not name is at its `min`), smallest first, each at every tier unless `boardTiers` says otherwise; the first at the easiest tier is the default board unless `default` names another. A game born from its description (`catalog:`) states them.",
-              "minItems": 1,
-              "items": {
-                "type": "string",
-                "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z][1-9][0-9]*|[A-Za-z](?![0-9]))*$"
-              }
+              "description": "The sizes the preset menu offers, `WxH` (or as `blocks` writes them), each followed by the sizes beyond the grid's it gives by their letters (`8x8s2`, two stars; a size it does not name is at its `min`), smallest first, each at every tier unless `boardTiers` says otherwise; the first at the easiest tier is the default board unless `default` names another. A game born from its description (`catalog:`) states them. A planning game may state several lists, by name: the menu then calls a board its size and its list's name (`3x3 easy`), and offers the boards smallest first, those of one size in the order of their lists.",
+              "oneOf": [
+                {
+                  "$ref": "#/$defs/boardList"
+                },
+                {
+                  "type": "object",
+                  "minProperties": 2,
+                  "additionalProperties": {
+                    "$ref": "#/$defs/boardList"
+                  }
+                }
+              ]
             },
             "hintMarks": {
               "type": "object",
@@ -2473,7 +2524,7 @@
         },
         "id": {
           "type": "array",
-          "description": "A game's game ID, its segments in order. A planning game's (`engine/position/desc.ts`) write each layer of its position, and each relation its board deals, once, as `bits`, a `list`, `pieces` or `paths`. A fill game's (`engine/fill/segments/`): `runs: <kind>`, the cells a clue kind sits at as upstream's run code (`_`, `a`-`y`, `z`); `numbers: <kind>`, the kind's values, the first after `before` (nothing by default) and each other after a comma, an absent clue written as nothing, in the space's order or with `order: columns` the columns first. Absent, `numbers` of every clue kind in turn, a comma between them.",
+          "description": "A game's game ID, its segments in order. A planning game's (`engine/position/desc.ts`) write each layer of its position, and each relation its board deals, once, as `bits`, a `list`, a `network`, `pieces` or `paths`. A fill game's (`engine/fill/segments/`): `runs: <kind>`, the cells a clue kind sits at as upstream's run code (`_`, `a`-`y`, `z`); `numbers: <kind>`, the kind's values, the first after `before` (nothing by default) and each other after a comma, an absent clue written as nothing, in the space's order or with `order: columns` the columns first. Absent, `numbers` of every clue kind in turn, a comma between them.",
           "minItems": 1,
           "items": {
             "oneOf": [
@@ -2498,6 +2549,20 @@
                 "description": "A layer of a planning game's position that is `arranged: \"1\"` over 0 to one less than the cells: its values in reading order with commas between them, one given twice refused. `before` is written before it.",
                 "properties": {
                   "list": {
+                    "type": "string"
+                  },
+                  "before": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["network"],
+                "additionalProperties": false,
+                "description": "The wires of a planning game's `network`, by their layer, and its barriers, as upstream's `net.c` writes them: a lowercase hex digit a cell in reading order, the bits of its arms, then `v` where a barrier stands on its right and `h` where one stands below it. Neither is written on the edge of a grid that does not wrap. `before` is written before it.",
+                "properties": {
+                  "network": {
                     "type": "string"
                   },
                   "before": {
@@ -2921,7 +2986,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations`, and its `scramble`, its `shuffle`, its `arrange`, its `carve`, its `lay` or its `starts`.",
+          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations`, and its `scramble`, its `shuffle` (of a `network`, where it grows one), its `arrange`, its `carve`, its `lay` or its `starts`.",
           "properties": {
             "relations": {
               "type": "object",
@@ -2965,12 +3030,15 @@
             },
             "shuffle": {
               "type": "object",
-              "description": "A planning game's start, where its `freedom` is `permute` and it has one layer, its pieces: as many random moves from the finished board, read off `finish` as a planner reads it, as the number setting `times` says. The status bar gives that number as the target. `only` is by a move's name a formula of its binders, and the ones it holds of are played; a move it does not name is played whatever its binders. A move is not played where the one that undoes it has been, or where fewer moves the other way would do the same, unless a move since has changed a cell it changes; where that leaves no move, any is played. Moves that do the same are one. Dealt again while the board is finished. Where `times` is 0, the start is the `arrange` beside it, which is stated only where it may be 0.",
+              "description": "A planning game's start, where its `freedom` is `permute` and it has one layer, its pieces: as many random moves from the finished board, read off `finish` as a planner reads it, as the number setting `times` says. The status bar gives that number as the target. `only` is by a move's name a formula of its binders, and the ones it holds of are played; a move it does not name is played whatever its binders. A move is not played where the one that undoes it has been, or where fewer moves the other way would do the same, unless a move since has changed a cell it changes; where that leaves no move, any is played. Moves that do the same are one. Dealt again while the board is finished. Where `times` is 0, the start is the `arrange` beside it, or as many moves as `unset` says, a number that reads the grid's geometry alone. One of the two is stated where it may be 0, and neither elsewhere.",
               "required": ["times"],
               "additionalProperties": false,
               "properties": {
                 "times": {
                   "type": "string"
+                },
+                "unset": {
+                  "$ref": "#/$defs/formula"
                 },
                 "only": {
                   "type": "object",
@@ -2978,6 +3046,17 @@
                   "additionalProperties": {
                     "$ref": "#/$defs/formula"
                   }
+                }
+              }
+            },
+            "network": {
+              "type": "object",
+              "description": "The finished board a planning game's `shuffle` starts from, in place of one read off `finish`: a spanning tree of the `network`, grown at random from its source with no cell of four arms, which the deal keeps as its solution. The sides it leaves bare are where a barrier may stand, and `barriers`, a `decimal` setting from 0 to 1, is the share of them where one does. The deal throws where the rules do not call the tree finished. Each time the shuffle leaves it finished, another is grown.",
+              "required": ["barriers"],
+              "additionalProperties": false,
+              "properties": {
+                "barriers": {
+                  "type": "string"
                 }
               }
             },
@@ -4563,6 +4642,10 @@
               "const": true,
               "description": "Of a number only the deal reads, that a brief ID writes it too (upstream slide.c's limit), and holds it to its range."
             },
+            "decimal": {
+              "const": true,
+              "description": "Any number in its range, not a whole one alone, written as C's `%g` writes it and read as its `atof` does. Of a planning game's share of barriers (`deal.network`) alone."
+            },
             "omitted": {
               "const": true,
               "description": "Left out of every ID where it is its default, which an ID without it is read as (upstream sixteen.c's number of shuffles)."
@@ -4602,7 +4685,7 @@
             },
             "words": {
               "type": "string",
-              "description": "`{n}` the number."
+              "description": "`{n}` the number, and `{percent}` a hundred times it, rounded."
             },
             "least": {
               "type": "object",

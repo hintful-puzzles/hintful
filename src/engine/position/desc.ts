@@ -8,11 +8,12 @@ import {
   type DescParse,
   descNeedsOne,
 } from "../contract/desc-error.ts";
-import type { Size } from "../contract/types.ts";
 import { encodeBitmap, readBitmap } from "../game-id/bitmap.ts";
 import { isDigit } from "../game-id/decimal.ts";
 import { type DescReader, readDesc } from "../game-id/desc-reader.ts";
+import type { BoardParams } from "../game-id/settings/setting.ts";
 import type { Layers } from "../solve/position-runtime.ts";
+import { type Across, type Network, readNetwork, writeNetwork } from "./network.ts";
 import { type PathLayers, readPaths, writePaths } from "./paths.ts";
 
 /** A segment of the desc, after `before`. */
@@ -21,6 +22,7 @@ export type PositionSegment =
   | BitsSegment
   | BlankSegment
   | ListSegment
+  | NetworkSegment
   | NumberSegment
   | PathsSegment
   | PiecesSegment;
@@ -57,6 +59,14 @@ const MOST = 1_000_000;
 interface ListSegment {
   readonly list: string;
   readonly from: number;
+  readonly before?: string;
+}
+
+/** The wires of layer `network` and the barriers between them, as upstream's
+ * `net.c` writes them (`mechanics/wires.ts`): a hex digit a cell, then `v`
+ * for a barrier on its right and `h` for one below it. */
+interface NetworkSegment extends Network {
+  readonly network: string;
   readonly before?: string;
 }
 
@@ -98,6 +108,9 @@ interface BitsSegment {
 
 /** Relations a board deals, by name: a set of cells for each cell. */
 type Relations = Readonly<Record<string, readonly (readonly number[])[]>>;
+
+/** What a desc says a board deals: its relations, and a network's table. */
+type Written = Readonly<Record<string, Relations[string] | Across>>;
 
 /** What a desc starts a game from: the position, and what the board deals. */
 export interface PositionStart<P, B> {
@@ -179,7 +192,7 @@ function readPieces(
   };
 }
 
-/** The desc of a board `w` wide that starts so. */
+/** The desc of a board `w` wide that starts so, `dealt` with its sizes. */
 export function encodePosition(
   id: readonly PositionSegment[],
   w: number,
@@ -203,6 +216,11 @@ export function encodePosition(
         return `${s.before ?? ""}${c % w},${Math.floor(c / w)}`;
       }
       if ("list" in s) return `${s.before ?? ""}${position[s.list].join(",")}`;
+      if ("network" in s) {
+        // A network's layer is of 0 to 15, so it is no `Float64Array`.
+        const wires = position[s.network] as Int32Array;
+        return `${s.before ?? ""}${writeNetwork(s, w, wires, dealt)}`;
+      }
       if ("pieces" in s) return `${s.before ?? ""}${writePieces(s, position)}`;
       if ("paths" in s) return `${s.before ?? ""}${writePaths(s, position)}`;
       const bits = bitsOf(s);
@@ -211,15 +229,16 @@ export function encodePosition(
     .join("");
 }
 
-/** What `desc` starts a board of this size from. */
+/** What `desc` starts a board of these sizes from. */
 export const decodePosition = (
   id: readonly PositionSegment[],
-  { w, h }: Size,
+  board: Pick<BoardParams, "w" | "h" | "sizes">,
   desc: string,
-): DescParse<PositionStart<Layers, Relations>> =>
+): DescParse<PositionStart<Layers, Written>> =>
   readDesc(desc, (r) => {
     const position: Record<string, Int32Array> = {};
     const dealt: Record<string, number[][]> = {};
+    const { w, h } = board;
     const size = w * h;
     let par: number | null = null;
     for (const s of id) {
@@ -251,6 +270,12 @@ export const decodePosition = (
           used.add(layer[c]);
         }
         position[s.list] = layer;
+        continue;
+      }
+      if ("network" in s) {
+        const { wires, across } = readNetwork(r, s, board);
+        position[s.network] = wires;
+        dealt[s.across] = across;
         continue;
       }
       if ("pieces" in s) {

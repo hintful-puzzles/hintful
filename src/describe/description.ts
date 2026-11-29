@@ -38,10 +38,21 @@ type PlanningOnly =
  * game: its techniques as `load.ts` leaves them, each kind of rule expanded
  * and each `{broke}` said. */
 export type DescriptionJson = Stated<
-  Omit<Game, PlanningOnly | "techniques" | "variations" | "steps" | "settings" | "id">,
+  Omit<
+    Game,
+    | PlanningOnly
+    | "network"
+    | "techniques"
+    | "variations"
+    | "steps"
+    | "settings"
+    | "id"
+    | "play"
+  >,
   "produces" | "sizes" | "answer" | "freedom"
 > & {
   id?: Exclude<SegmentJson, PositionSegmentJson>[];
+  play?: PlayJson;
   space: Stated<Schema.Space, "units">;
   settings?: Record<string, SettingJson>;
   techniques?: TechniqueJson[];
@@ -49,12 +60,17 @@ export type DescriptionJson = Stated<
   variations?: Record<string, VariationJson>;
 };
 
-export type PlayJson = NonNullable<Game["play"]>;
+type AnyPlayJson = NonNullable<Game["play"]>;
+
+/** A fill game's `play`, whose boards the schema holds to one list. */
+export type PlayJson = Omit<AnyPlayJson, "boards"> & {
+  boards?: Extract<AnyPlayJson["boards"], readonly string[]>;
+};
 
 /** A planning game's `play`: the keys of it the schema allows there. */
 export type PositionPlayJson = Stated<
   Pick<
-    PlayJson,
+    AnyPlayJson,
     | "gestures"
     | "weighs"
     | "draw"
@@ -81,6 +97,7 @@ export type PositionSegmentJson = Extract<
   SegmentJson,
   | { bits: string }
   | { list: string }
+  | { network: string }
   | { pieces: string }
   | { paths: string }
   | { blank: string }
@@ -362,6 +379,7 @@ export type PlanningJson = Stated<
     | "given"
     | "define"
     | "freedom"
+    | "network"
     | "deal"
     | "steps"
     | "variations"

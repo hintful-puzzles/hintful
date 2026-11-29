@@ -39,6 +39,7 @@ import {
   type Shuffle,
   scrambled,
   shuffled,
+  shuffledTree,
   shufflesOf,
 } from "./deal.ts";
 import { decodePosition, encodePosition, type PositionSegment } from "./desc.ts";
@@ -46,6 +47,7 @@ import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
 import { type PositionGesture, type PositionUi, tapInput } from "./input.ts";
 import { lookOf, type PositionDraw } from "./look.ts";
+import type { Across } from "./network.ts";
 import { type PositionParams, type PositionPreset, positionParams } from "./params.ts";
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
@@ -177,6 +179,13 @@ export function positionParts<
   const { rulesOf, spaceOf, executeMove, status } = on;
   type State = PositionState<P, B>;
   const { paramsOf, ...params } = positionParams(play);
+  const titles = new Map(
+    play.boards.flatMap((b) =>
+      b.named === undefined
+        ? []
+        : [[params.encodeParams(paramsOf(b), true), `${b.w}x${b.h} ${b.named}`]],
+    ),
+  );
   const { gesture } = play;
   type Input = Pick<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>,
@@ -284,14 +293,21 @@ export function positionParts<
   return {
     id,
     ...params,
-    menu: { boards: play.boards.map(paramsOf) },
+    menu: {
+      boards: play.boards.map(paramsOf),
+      ...(titles.size === 0
+        ? {}
+        : {
+            title: (p: BoardParams) => titles.get(params.encodeParams(p, true)) ?? null,
+          }),
+    },
     ...(gated ? {} : { transposeParams: transposeDimensions<BoardParams>() }),
     newState(p, desc): State {
       const { w, h, sizes } = p;
       const shuffles = play.shuffles === undefined ? 0 : shufflesOf(play.shuffles, p);
       // The compiler holds `id` to write each of the position's layers, and
       // all the board deals; a setting gives each size beyond the grid's.
-      const start = descValue(decodePosition(play.id, { w, h }, desc));
+      const start = descValue(decodePosition(play.id, p, desc));
       const position = start.position as P;
       return {
         board: {
@@ -394,6 +410,18 @@ export function positionGame<
       const sp = describedSpace(module.units, w, h);
       const relations = dealRelations(module.relations(sp), play, p, w * h, rng);
       const dealt = { ...p.sizes, ...relations } as B;
+      if ("times" in start && start.tree !== null) {
+        const { tree } = start;
+        const dealtOf = (across: Across) => ({ ...dealt, [tree.across]: across }) as B;
+        const on = (across: Across) => {
+          const own = dealtOf(across);
+          return { rules: module.rules(sp, own, []), dealt: own };
+        };
+        const made = shuffledTree(start, tree, p, on, sp, rng);
+        const { position, across, wires } = made;
+        const board = { position, dealt: dealtOf(across) as object, par: null };
+        return { desc: encodePosition(play.id, w, board), aux: wires.join() };
+      }
       const rules = module.rules(sp, dealt, []);
       const startOf = (): { position: P; par: number | null } => {
         if ("starts" in start) {
@@ -419,7 +447,7 @@ export function positionGame<
         return { position: scrambled(start, finished, rules, rng), par: null };
       };
       return {
-        desc: encodePosition(play.id, w, { ...startOf(), dealt: relations }),
+        desc: encodePosition(play.id, w, { ...startOf(), dealt: dealt as object }),
       };
     },
     finishesByDeduction: nothingToDeduce,

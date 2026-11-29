@@ -2,8 +2,8 @@
  * one the deal reads. */
 
 import { noSuchTier } from "../../contract/difficulty.ts";
-import { parseConfigInt } from "../params.ts";
-import { num } from "../params-codec.ts";
+import { atof, formatG, parseConfigInt, parseLeadingFloat } from "../params.ts";
+import { num, type ParamsSegment } from "../params-codec.ts";
 import { isFlag, variationsOf } from "./flag.ts";
 import {
   type AnySetting,
@@ -27,8 +27,13 @@ export interface NumberSetting extends SettingBase, SettingField {
   /** Absent where there is no most, as beside `none`. A size has one. */
   readonly max?: number;
   readonly default: number;
-  /** What a board's name says of it, `{n}` the number. */
+  /** What a board's name says of it, `{n}` the number and `{percent}` a
+   * hundred times it, rounded. */
   readonly words?: string;
+  /** It may be any number in its range, not a whole one alone, written as C's
+   * `%g` writes it and read as `atof` does (upstream net.c's share of
+   * barriers). Only the deal reads it. */
+  readonly decimal?: true;
   /** It may be no number at all, {@link NONE}: written as this letter in
    * place of its own and the number, typed as any negative number, and what
    * a board's name then says. */
@@ -69,7 +74,11 @@ export const isNumber = (s: AnySetting): s is NumberSetting => s.kind === "numbe
 
 /** What a board's name says of `s` at `v`, or `null` where it says nothing. */
 const wordsOf = (s: NumberSetting, v: number): string | null =>
-  (v === NONE ? s.none?.words : s.words?.replace("{n}", String(v))) ?? null;
+  (v === NONE
+    ? s.none?.words
+    : s.words
+        ?.replace("{n}", String(v))
+        .replace("{percent}", String(Math.round(v * 100)))) ?? null;
 
 /** The value `s` has on board `p`. */
 const numberOf = (s: NumberSetting, p: BoardParams): number =>
@@ -128,6 +137,25 @@ export function numberRefusal(
 const absentOf = (s: NumberSetting, p: BoardParams): number =>
   s.onePer === undefined ? s.default : Math.floor((p.w * p.h) / s.onePer);
 
+/** The segment of `s`, a decimal. */
+const decimalSegment = (s: NumberSetting): ParamsSegment<BoardParams> => ({
+  encode(p, full) {
+    const v = numberOf(s, p);
+    if ((!full && s.brief !== true) || (s.omitted === true && v === s.default))
+      return "";
+    return `${s.letter}${formatG(v)}`;
+  },
+  decode(text, i, p) {
+    if (text[i] !== s.letter) {
+      setNumber(s, p, s.default);
+      return i;
+    }
+    const { value, next } = parseLeadingFloat(text, i + s.letter.length);
+    setNumber(s, p, value);
+    return next;
+  },
+});
+
 export const number: SettingKind<NumberSetting> = {
   items(s, cx) {
     return [
@@ -146,17 +174,19 @@ export const number: SettingKind<NumberSetting> = {
               ? null
               : wordsOf(s, numberOf(s, p)),
         },
-        get: (p) => String(numberOf(s, p)),
-        set: (p, v) =>
-          setNumber(
-            s,
-            p,
-            s.none !== undefined && v.trim().startsWith("-") ? NONE : parseConfigInt(v),
-          ),
+        get: (p) =>
+          s.decimal === true ? formatG(numberOf(s, p)) : String(numberOf(s, p)),
+        set(p, v) {
+          if (s.decimal === true) setNumber(s, p, atof(v));
+          else if (s.none !== undefined && v.trim().startsWith("-"))
+            setNumber(s, p, NONE);
+          else setNumber(s, p, parseConfigInt(v));
+        },
       },
     ];
   },
   segments(s, config) {
+    if (s.decimal === true) return { here: [decimalSegment(s)] };
     const access = {
       get: (p: BoardParams) => numberOf(s, p),
       set: (p: BoardParams, v: number) => setNumber(s, p, v),
