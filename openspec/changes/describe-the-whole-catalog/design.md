@@ -85,6 +85,11 @@ against how ready the engine is:
 
 A group's change may reorder what follows it, saying why.
 
+**Moving pieces goes ahead of regions and lines** (2026-11-29), while the
+candidate group's last two games wait on the owner: regions' change is not
+filed until that group's is archived, and moving pieces' is filed already
+and needs nothing from candidate notes or from an answer on edges.
+
 ## What every group does
 
 As `born-plain-cell-family` did, with what the review of 2026-11-23 added:

@@ -1,7 +1,9 @@
 ## Next
 
-1.2.2, `born-candidate-note-family-last`, whose rest waits on the owner's
-answers to its design.md § "Decisions" 7 and 15. § 0 and 1.1 are done.
+1.5, `one-model-for-moving-pieces`, its re-plan first, ahead of 1.3 and
+1.4 (design.md § "The order"). 1.2.2, `born-candidate-note-family-last`,
+waits on the owner's answers to its design.md § "Decisions" 7 and 15, and
+is taken up again once they come. § 0 and 1.1 are done.
 
 ## 0. The refactor first
 
