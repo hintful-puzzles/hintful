@@ -1,13 +1,12 @@
 ## Next
 
-1.1, then 1.2. Nothing waits on the owner. Once archived, take up
+1.2, the two drafts, before any engine code. Nothing waits on the owner. Once archived, take up
 `one-model-for-moving-pieces`, a draft built on this board.
 
 ## 1. The shape of a born planning game
 
-- [ ] 1.1 List what `engine/fill/` lends (design.md decision 5), each
-      module by its readers (`npm run refs`) and whether it reads an answer.
-      Done when design.md holds the list, with what moves and where to.
+- [x] 1.1 What `engine/fill/` lends: its params settings alone (design.md
+      decision 5).
 - [ ] 1.2 Write Flip's and Fifteen's whole descriptions as drafts in
       design.md: gestures, painters, deal, planner, how a step is picked,
       ID and menu. Done when every item in both gap lists has a key, and
@@ -15,8 +14,10 @@
 
 ## 2. The board
 
-- [ ] 2.1 Move what 1.1 lists out of `engine/fill/`. Done when the fill
-      games' tests pass with no snapshot changed.
+- [ ] 2.1 Move the params settings to `engine/game-id/settings/` and split
+      `FillParams` (decision 5). Done when nothing there imports from
+      `engine/fill/`, types included, and the fill games' tests pass with no
+      snapshot changed.
 - [ ] 2.2 `engine/position/`: the state, the move and Solve's line, status,
       count and callouts, on a small description of the tests' own. Done
       when tests show an illegal saved move refused and a line played a

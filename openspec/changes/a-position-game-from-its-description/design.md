@@ -80,11 +80,37 @@ and no answer, ladder or notes.
    planner gives facts and the description's `steps:` give the words. How
    a description picks the step from those facts is decided in task 1.2,
    against both games' hints, before either planner is written.
-5. **What the fill board lends is imported, and moved out of
-   `engine/fill/` where it does not read an answer**: the params settings,
-   the codec's segments, the frame and the tile. Nothing is copied. A
-   module that moves keeps its one definition, and the fill games' tests
-   and snapshots are unchanged by the move.
+5. **The fill board lends its params settings; its ID segments and its
+   renderer stay its own.** This is task 1.1's answer, and it is less than
+   `gaps.md` expected ("What the fill engine lends"). Nothing is copied.
+   Read at `d1bb89727`, by each module's imports within `engine/fill/`,
+   followed through and with type-only ones told apart, and by its readers:
+   - **`params/` moves to `engine/game-id/settings/`.** None of its modules
+     reaches the board or the answer at run time. Each reaches them by type
+     alone, through `FillParams` and `FillDeal` in `game-id.ts`. The only
+     fields found by searching for `deal.<field>` are `settings` and
+     `square`; a destructured read would not show there, so the move checks
+     `set`, `settings`, `tally`, `tiers` and `under`, which import
+     `FillDeal` too. `FillParams` (158 references in 33 files, none in a
+     game) splits into what any born game's params hold, which moves with
+     the settings, and the fill board's own. A setting that only a fill
+     deal can use stays behind. Outside `params/`, its readers are the
+     fill engine, the compiler's `fill/settings.ts` and `fill/under.ts`,
+     and `testing/every-answer.ts`.
+   - **`segments/` stays.** Most of its modules also reach the board by
+     type alone, but the contract itself (`segment.ts`) encodes and decodes
+     a board's clues (`Clues`, `clueMax`, the deal's universes). A
+     position's segments write layers and relations, on
+     `game-id/desc-reader.ts`, which both share already.
+   - **The frame, the palette, the tile, `setup.ts` and nearly every layer
+     and site stay.** They run the board's or the answer's code, and
+     `setup.ts` is built from the clues. `parts-geometry.ts` and
+     `parts-bands.ts` reach neither, but draw a board of parts, which no
+     planning game has. The position board draws with what is already
+     outside `engine/fill/`: `render/pieces/`, `render/piece.ts`,
+     `numbered-tile.ts`, `tile-cache.ts`, `hint-mark.ts` and `win-wave.ts`.
+
+   The fill games' tests and snapshots are unchanged by the move.
 6. **Two games, in this order.** Flip has no moving piece, so the board is
    built before animation. Fifteen then adds to it. Slide is not used as
    the pilot: its search, its held block and its drawing would shape the

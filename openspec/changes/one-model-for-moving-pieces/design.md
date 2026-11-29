@@ -72,13 +72,74 @@ The arrow game's analysis, recorded at filing (2026-11-21):
 
 ## Open, for the session that takes this up
 
-- Prior art, by a subagent: the arrow-exit genre's rules and generators,
-  one-axis sliding-block generators and solvers, and any engine that models
-  pieces and move rules declaratively. Credit what is taken.
+- What § "Prior art" leaves to decide: whether an arrow's own body blocks
+  it, and what "needs the one-axis rule" means for a dealt board.
 - How a dependency mark is made with touch, mouse and keyboard, and drawn
   on a large board without clutter: player-visible, so the session brings
   options to the owner where it is unsure.
 - The arrow game's name, which must not be an existing app's.
+
+## Prior art
+
+Searched 2026-11-29 by a subagent. *Read* means it read the source or the
+paper's text. *Seen* means it had only a page's summary or a search
+extract, to be read before anything rests on it. It played no apps. What is
+taken is credited in the code, `CREDITS.md` and About.
+
+**Licenses.** Only ideas may come from
+[snek](https://defnull.de/snek/snek.js) (AGPL-3.0-or-later),
+[ArrowEscape](https://github.com/sidhant947/ArrowEscape) (GPL-3.0) and
+[Ludii](https://github.com/Ludeme/Ludii) (CC BY-NC-ND): their code is
+neither copied nor ported. [goarrows](https://github.com/sergev/goarrows),
+[Fogleman's `rush`](https://github.com/fogleman/rush) and PuzzleScript are
+MIT. No license was found for Fogleman's database, so it is not used.
+
+**Arrows.**
+- Read: goarrows' solver notes that a clear ray stays clear, so any greedy
+  order works, and runs on a work-list; its generator refuses a board with
+  over half its heads clear at the start. snek places arrows in the order
+  they will leave, and ArrowEscape in the reverse order.
+- Read: they disagree on self-blocking. snek and goarrows count an arrow's
+  own body as a blocker; ArrowEscape's solver does not (its play code was
+  not checked). All three keep the main tail growth off the arrow's own ray.
+- Reasoned, not found: an arrow's own body could block only where it still
+  lies when the head arrives. Any of these rules depends on that arrow
+  alone, so any order still works, but one that can never leave makes the
+  board unsolvable, however acyclic "waits on" is. Dealing none whose ray
+  meets its own body makes the rules agree on dealt boards; a desc typed by
+  hand may still hold one, so the rule is stated all the same.
+- Nothing was found on complexity (one search), or on how commercial apps
+  behave.
+- **Names** (from store results, not a trademark search): avoid Snek,
+  goarrows, and "Arrow" or "Arrows" with Out, Escape, Exit, Go, Flow, Jam,
+  Maze, Tap, Puzzle, Logic or Game. A chosen name is searched again.
+
+**One axis.**
+- Seen: [Fogleman](https://www.michaelfogleman.com/rush/) keeps one board
+  for each set of mutually reachable positions, the furthest from a goal,
+  where taking any piece away changes the solution. The largest set
+  (541,934 positions) needs only 15 moves, so size is not difficulty.
+- Read: his generator anneals, then searches for the hardest reachable
+  position.
+- Seen: Rush Hour is PSPACE-complete, even with cars of size 2
+  ([Tromp and Cilibrasi](https://ar5iv.labs.arxiv.org/html/cs/0502068)).
+- No one was found who tells boards that need the rule from boards that do
+  not (one targeted search, so not proof). Reasoned: on one board, with one
+  goal and one way of counting moves, freeing the blocks only adds moves, so
+  the free shortest line is never longer. A test is to solve the board both
+  ways and ask that the free one be strictly shorter. Equal lengths do not
+  show that the solutions are the same.
+
+**Engines.**
+- Seen: PuzzleScript moves each object apart, so a body of several cells
+  can split, and its own documentation calls code that uses the `rigid` fix
+  "messy/hacky". Read: Ludii makes a large piece an anchor, a walk and an
+  orientation. No vocabulary was found for a piece leaving the board
+  gradually.
+- Taken from this: a move is of the whole piece or not at all, and leaving
+  is the outcome of the whole move, so the animation cannot change what is
+  legal. An arrow keeps its cells in order, since following changes its
+  shape.
 
 ## Risks / Trade-offs
 
