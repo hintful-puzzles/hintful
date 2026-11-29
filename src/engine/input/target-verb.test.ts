@@ -30,6 +30,7 @@ import {
   targetPoints,
 } from "../testing/input-probe.ts";
 import {
+  CURSOR_LEFT,
   CURSOR_RIGHT,
   CURSOR_SELECT,
   CURSOR_SELECT2,
@@ -111,6 +112,32 @@ describe("the model", () => {
     const ui = { cursor: newCursor() };
     expect(run(ui, CURSOR_RIGHT)).toBe(UI_UPDATE);
     expect(ui.cursor).toEqual({ x: 1, y: 0, visible: true });
+  });
+
+  it("arrows that act make the left button's verb, with no cursor", () => {
+    const acting: TargetVerbs<S, TargetVerbUi, typeof ds, Point, M> = {
+      ...verbs,
+      secondary: undefined,
+      arrows: {
+        does: "fill the square to the right",
+        target: (_s, button) => (button === CURSOR_RIGHT ? { x: 1, y: 0 } : null),
+      },
+    };
+    const ui: TargetVerbUi = {};
+    const act = (button: number, p: Point = { x: 0, y: 0 }) =>
+      interpretTargetVerbs(acting, state, ui, ds, p, button);
+    expect(act(CURSOR_RIGHT)).toEqual({ verb: "fill", at: { x: 1, y: 0 } });
+    expect(act(CURSOR_LEFT)).toBeNull();
+    expect(act(CURSOR_SELECT)).toBeNull();
+    expect(act(LEFT_BUTTON, { x: 16, y: 16 })).toEqual({
+      verb: "fill",
+      at: { x: 1, y: 1 },
+    });
+    expect(ui).toEqual({});
+    expect(controlsMarkdown(acting)).toBe(
+      "Click a square to fill it.\n\nWith the keyboard, the arrow keys fill the " +
+        "square to the right.",
+    );
   });
 
   it("a ruling-out verb goes on the right button and nowhere else", () => {
@@ -462,7 +489,7 @@ describe("a game's declared verbs are what its buttons and keys do", () => {
     // paragraph speaks for: a hidden cursor's first key only shows it, and a
     // rest on none is an arm's (Subsets' tally band).
     const pairAt = (s: unknown, ui: unknown, ds: unknown) => {
-      if (!(ui as TargetVerbUi).cursor.visible) return null;
+      if ((ui as TargetVerbUi).cursor?.visible !== true) return null;
       const t = geometry.cursorTarget(s, ui);
       return t === null ? null : geometry.pointAt(s, ds, t, ui);
     };

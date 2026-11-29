@@ -900,7 +900,10 @@ names the one it applies.
   ([`engine/render/pieces/pair.ts`](../src/engine/render/pieces/pair.ts)),
   which [`unruly.description.yaml`](../src/games/unruly/unruly.description.yaml)
   paints with. A planning game's `draw:` names its layer as a `pair`
-  ([`engine/position/render.ts`](../src/engine/position/render.ts)).
+  ([`engine/position/render.ts`](../src/engine/position/render.ts)), or an
+  arrangement as `tiles`
+  ([`engine/position/tiles.ts`](../src/engine/position/tiles.ts)), which are
+  followed and marked by their value and not by their cell.
 - **Shaded or not is the `SHADED` piece alone** ("Shaded or not is the
   pair's first member alone"): a cell ruled out is quiet surface with a
   cross, and an undecided one is plain surface. The words are `SHADED_NAME`

@@ -151,7 +151,7 @@ and no answer, ladder or notes.
    typecheck holds it to `StepsById` as well. Only the last entry may lack
    a `when`, as none after one without would be said. A ring or mark must
    be a set of its step's sort, so a ring of sort `tile` (Fifteen's) is
-   refused until `tiles` says what it is (4.1). A fact named as the move's
+   refused until 4.2 (decision 19). A fact named as the move's
    binder is refused.
    Considered: the planner naming the step, which puts one game's
    sentences in the planner's code.
@@ -187,7 +187,7 @@ and no answer, ladder or notes.
     once, or the compiler refuses it, so no board starts from a value
     nothing states. Its reader refuses a board where a `once` layer holds
     its value on any number of cells but one, since decision 9 rests on it;
-    `list` (4.2) owes the same for `arranged`.
+    `list` refuses a repeated value for `arranged`.
 
 13. **A menu's board names its ruleset by its code**, `5x6r`, as a fill
     game's does, so `boards` has one grammar and no form of its own for
@@ -206,6 +206,28 @@ and no answer, ladder or notes.
 16. **`positionParts` is `positionGame` without its deal, hint and Solve**,
     so `positionGame` takes only a whole game's module, and a fixture with
     neither is still played.
+17. **Acting arrows are the target-verb model's, not this board's.**
+    `TargetVerbs.arrows` gives each arrow a target, so the hint still clicks
+    its `targets` and the Controls paragraph is still generated. The `Ui`
+    then holds no cursor, since one never shown fails
+    `cursor-vocabulary.test.ts`. The draft's `arrows: g` has no words for
+    that paragraph, so the key is `arrows: { beside: g, does: … }`.
+    Fifteen's `controls` becomes `{{controls}}` and what it adds.
+    `target-verb.test.ts` walks a cursor, so 4.3, which registers the first
+    game with acting arrows, has it compare each arrow with a press at its
+    target instead, and adds that to the `engine-input` delta.
+18. **What a move adds to the count is `weighs`.** The draft's `counts` is
+    already a fill game's key in the same `play:` block (decision 12), for
+    another thing.
+19. **A board of tiles is drawn by `tiles` alone, and marks nothing but
+    tiles.** `look.ts` picks between it and the pair, so neither painter
+    asks about the other. A callout's cell is the value that stands there,
+    the hole's included, whose outline is drawn in the well. A tile has no
+    stripes, so a callout that has them is refused. `hint.say` still takes
+    marks of sort `cell` alone: only a planner of an arranged layer can give
+    a tile, so 4.2 admits `tiles`' sort there, its ring and outline, with
+    `homing`. `list` came forward from 4.2, as no board of tiles loads
+    without it.
 
 ## The drafts
 
@@ -299,8 +321,13 @@ id:
   - { list: value }
 play:
   gestures:
-    slide: { tap: t, arrows: g, does: slide it towards the hole }
-  counts: { slide: "dist(g, t)" }
+    slide:
+      tap: t
+      does: slide it towards the hole
+      arrows:
+        beside: g
+        does: slide the tile next to the hole in the direction of the arrow
+  weighs: { slide: "dist(g, t)" }
   draw:
     - { tiles: value, hole: 0, sort: tile }
   boards: [3x3, 4x4, 4x5, 5x5, 5x6]
@@ -354,14 +381,14 @@ hint:
   between them. One given twice is refused as repeated.
 - **`gestures`, by move**: `tap` names the binder that the pressed cell
   gives, and `does` is the verb's words. With `tap` alone, the keyboard is
-  the cursor and the select keys. `arrows` names a binder the position
-  gives. There is then no cursor: an arrow makes the move of a press on
+  the cursor and the select keys. `arrows` names, as `beside`, a binder the
+  position gives, and has its own `does`. There is then no cursor: an arrow makes the move of a press on
   the cell beside that binder's, on the side the arrow points away from,
   so the piece there moves the way the arrow points. `keysActAt` is that
   binder's cell. The controls' words, a hint's gesture and target,
   `keepTrack` (the same move completes the step, any other drops the plan)
   and the ignored secondary button all come from the gestures.
-- **`counts`, by move**: what a move adds to the count, a formula of the
+- **`weighs`, by move**: what a move adds to the count, a formula of the
   position before it and its binders; 1 where absent. Each move of a Solve
   adds its own.
 - **`pair`**: a layer of two values drawn as the two-state pair, on a
@@ -439,7 +466,7 @@ A game with neither has none, as the contract allows.
 | a separated list of values | `list` |
 | animation by piece | `tiles` |
 | a mark on a piece, filling its face | `tiles`' `sort` |
-| a weighed count | `counts` |
+| a weighed count | `weighs` |
 | the planner that brings pieces home | `homing`, decision 11 |
 
 The gap lists missed three needs, which have keys above: a ruleset only

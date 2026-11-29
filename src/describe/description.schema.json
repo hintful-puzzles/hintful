@@ -1239,6 +1239,7 @@
               "propertyNames": {
                 "enum": [
                   "gestures",
+                  "weighs",
                   "draw",
                   "noMistakes",
                   "boards",
@@ -1251,7 +1252,7 @@
               "type": "array",
               "items": {
                 "type": "object",
-                "required": ["bits"]
+                "anyOf": [{ "required": ["bits"] }, { "required": ["list"] }]
               }
             }
           }
@@ -1262,7 +1263,7 @@
               "type": "object",
               "propertyNames": {
                 "not": {
-                  "enum": ["gestures", "draw", "noMistakes"]
+                  "enum": ["gestures", "weighs", "draw", "noMistakes"]
                 }
               }
             },
@@ -1280,7 +1281,7 @@
                 "type": "object",
                 "propertyNames": {
                   "not": {
-                    "const": "bits"
+                    "enum": ["bits", "list"]
                   }
                 }
               }
@@ -1547,7 +1548,7 @@
         },
         "play": {
           "type": "object",
-          "description": "How the player plays, for a game the engine plays. A fill game's (`engine/fill/play.ts`): each value they place, the two buttons' values, the drag, and the link drawn as the one cell mark. A planning game's (`engine/position/game.ts`): its `gestures`, `draw`, `noMistakes`, and the menu's `boards`, `default` and `hintMarks`.",
+          "description": "How the player plays, for a game the engine plays. A fill game's (`engine/fill/play.ts`): each value they place, the two buttons' values, the drag, and the link drawn as the one cell mark. A planning game's (`engine/position/game.ts`): its `gestures`, `weighs`, `draw`, `noMistakes`, and the menu's `boards`, `default` and `hintMarks`.",
           "oneOf": [
             {
               "required": ["gestures"]
@@ -1579,7 +1580,7 @@
           "properties": {
             "gestures": {
               "type": "object",
-              "description": "A planning game's gesture for each of its moves, by the move's name: `tap`, the binder the pressed cell gives, and `does`, what the press does, as the controls say it after \"Click a square to\". The position gives a binder `g in cells where L(g) = v` whose layer `L` is `arranged: \"1\"` or has `v` as its `once`. A free binder neither gives is refused, and so is a second move, which the one click could not tell from the first.",
+              "description": "A planning game's gesture for each of its moves, by the move's name: `tap`, the binder the pressed cell gives, and `does`, what the press does, as the controls say it after \"Click a square to\". Without `arrows` the arrow keys move a cursor. `arrows` has them make the move instead: each presses the cell beside the one the position gives its binder `beside`, on the side the arrow points away from, so the piece there moves the way the arrow points, and `does` is what they do, as the controls say it after \"the arrow keys\". The position gives a binder `g in cells where L(g) = v` whose layer `L` is `arranged: \"1\"` or has `v` as its `once`. A free binder neither gives is refused, and so is a second move, which the one click could not tell from the first.",
               "minProperties": 1,
               "additionalProperties": {
                 "type": "object",
@@ -1591,16 +1592,55 @@
                   },
                   "does": {
                     "type": "string"
+                  },
+                  "arrows": {
+                    "type": "object",
+                    "required": ["beside", "does"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "beside": {
+                        "type": "string"
+                      },
+                      "does": {
+                        "type": "string"
+                      }
+                    }
                   }
                 }
               }
             },
+            "weighs": {
+              "type": "object",
+              "description": "What a planning game's move adds to its move count, by the move's name: a number, read on the position before the move and its binders. 1 for a move not named. Each move of a Solve adds its own.",
+              "minProperties": 1,
+              "additionalProperties": {
+                "$ref": "#/$defs/formula"
+              }
+            },
             "draw": {
               "type": "array",
-              "description": "What a planning game draws (`engine/position/render.ts`), one `pair` and at most one `diagram`.",
+              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, or `tiles` alone.",
               "minItems": 1,
               "items": {
                 "oneOf": [
+                  {
+                    "type": "object",
+                    "required": ["tiles", "sort"],
+                    "additionalProperties": false,
+                    "description": "A layer that is `arranged: \"1\"`, drawn as raised numbered tiles in a recessed well. Each is followed from its cell before a move to its cell after it, so a move's tiles pass only over cells the move changes. `hole` is the value that is no tile: it is never animated and never lit. `sort` names a tile as marks do, by its value: a callout's cell is drawn as the tile that stands there. A tile carries a ring or an outline, and no stripes. The text format is the numbers in columns, the hole blank.",
+                    "properties": {
+                      "tiles": {
+                        "type": "string"
+                      },
+                      "hole": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "sort": {
+                        "type": "string"
+                      }
+                    }
+                  },
                   {
                     "type": "object",
                     "required": ["pair", "first", "glyphs"],
@@ -2311,7 +2351,7 @@
         },
         "id": {
           "type": "array",
-          "description": "A game's game ID, its segments in order. A planning game's (`engine/position/desc.ts`) write each layer of its position, and each relation its board deals, once, as `bits`. A fill game's (`engine/fill/segments/`): `runs: <kind>`, the cells a clue kind sits at as upstream's run code (`_`, `a`-`y`, `z`); `numbers: <kind>`, the kind's values, the first after `before` (nothing by default) and each other after a comma, an absent clue written as nothing, in the space's order or with `order: columns` the columns first. Absent, `numbers` of every clue kind in turn, a comma between them.",
+          "description": "A game's game ID, its segments in order. A planning game's (`engine/position/desc.ts`) write each layer of its position, and each relation its board deals, once, as `bits` or a `list`. A fill game's (`engine/fill/segments/`): `runs: <kind>`, the cells a clue kind sits at as upstream's run code (`_`, `a`-`y`, `z`); `numbers: <kind>`, the kind's values, the first after `before` (nothing by default) and each other after a comma, an absent clue written as nothing, in the space's order or with `order: columns` the columns first. Absent, `numbers` of every clue kind in turn, a comma between them.",
           "minItems": 1,
           "items": {
             "oneOf": [
@@ -2322,6 +2362,20 @@
                 "description": "A layer of a planning game's position, a value of 0 or 1 a cell, or a relation its board deals, as a bitmap in lowercase hex: a layer's is a bit a cell in reading order, set where it is 1, and a relation's a bit for each pair of cells, set where the second is in the first's set, the first cell's set first. The first bit is the highest of its digit and the last digit's unused bits are clear. `before` is written before it.",
                 "properties": {
                   "bits": {
+                    "type": "string"
+                  },
+                  "before": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["list"],
+                "additionalProperties": false,
+                "description": "A layer of a planning game's position that is `arranged: \"1\"` over 0 to one less than the cells: its values in reading order with commas between them, one given twice refused. `before` is written before it.",
+                "properties": {
+                  "list": {
                     "type": "string"
                   },
                   "before": {

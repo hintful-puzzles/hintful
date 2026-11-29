@@ -55,7 +55,7 @@ export type PlayJson = NonNullable<Game["play"]>;
 export type PositionPlayJson = Stated<
   Pick<
     PlayJson,
-    "gestures" | "draw" | "noMistakes" | "boards" | "default" | "hintMarks"
+    "gestures" | "weighs" | "draw" | "noMistakes" | "boards" | "default" | "hintMarks"
   >,
   "gestures"
 >;
@@ -67,7 +67,10 @@ export type HintJson = NonNullable<Game["hint"]>;
 type SegmentJson = NonNullable<Game["id"]>[number];
 
 /** An entry of a planning game's `id:`. */
-export type PositionSegmentJson = Extract<SegmentJson, { bits: string }>;
+export type PositionSegmentJson = Extract<
+  SegmentJson,
+  { bits: string } | { list: string }
+>;
 
 /** Bounds on a board's two sides together: their sum, their product, the
  * shorter and the longer. */

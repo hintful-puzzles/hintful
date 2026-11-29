@@ -1,8 +1,11 @@
 ## Next
 
-4.1, not begun. Fifteen's draft is in design.md (§ "The drafts"); read
-decisions 3 and 7 to 12 first, and § "What each new key means". Flip is the
-game to copy: `flip.description.yaml`, and `flip.cases.yaml` for its tests.
+4.2, not begun. Fifteen's draft is in design.md (§ "The drafts"); read
+decisions 3, 7 to 12 and 17 to 19 first, and § "What each new key means". Its
+board of tiles is tested on the `shunting` fixture, which has no deal or
+planner yet. Flip is the game to copy: `flip.description.yaml`, and
+`flip.cases.yaml` for its tests. Edit files with Edit and Write alone: a
+script run from the shell gets round the mutation guard.
 Before deleting a game's code, record its hint on fixed boards, marks
 included (`stepMarks(...).of` takes `CELL`, not a string), and compare the
 born game with that. In the browser, "Show solution" is Solve and "Auto-solve
@@ -43,17 +46,19 @@ waits on the owner.
 
 ## 4. Fifteen
 
-- [ ] 4.1 A binder the position gives, `arrows`, `counts`, and `tiles` with
-      its animation and its marks on a piece, each tested on a description
-      of its own. Update the input and rendering guides.
-- [ ] 4.2 `arrange`, `list`, and the `homing` planner with its corner
-      searched (decision 11). Update the guides. Done when every menu board
+- [x] 4.1 `arrows`, `weighs`, `list`, and `tiles` with its animation and
+      its marks on a piece, tested on the `shunting` fixture; a planted
+      defect in each failed there (decisions 17 to 19).
+- [ ] 4.2 `arrange`, a `say` that marks `tiles`' sort (decision 19), and the
+      `homing` planner with its corner searched (decision 11). Update the
+      guides. Done when every menu board
       dealt on 100 seeds is finished by the planner's line, and its steps
       are compared with the table's on the same boards.
 - [ ] 4.3 Fifteen flipped, checked as 3.3 is, with a slide of several tiles
       seen to animate, its claim checked again (decision 10), design.md
       decision 2's Solve count recorded, and the `fifteen` spec's delta
-      (its move and its Solve both change).
+      (its move and its Solve both change). `target-verb.test.ts` holds
+      acting arrows to a press (decision 17).
 
 ## 5. Judged
 

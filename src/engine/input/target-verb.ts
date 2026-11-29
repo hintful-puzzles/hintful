@@ -190,6 +190,18 @@ export function isRulingOut(verb?: object): boolean {
   return verb !== undefined && RULING_OUT in verb;
 }
 
+/** Arrow keys that each make the left button's verb at a target the position
+ * gives, for a game whose keys move a piece: its `Ui` holds no cursor, the
+ * select keys do nothing, and `Game.keysActAt` says where the piece is. Only
+ * for a game whose one verb is the left button's. */
+export interface ArrowKeys<State, Target> {
+  /** What an arrow does, as the Controls paragraph completes "With the
+   * keyboard, the arrow keys …". */
+  readonly does: string;
+  /** The target arrow `button` presses, or `null` for none. */
+  target(state: State, button: number): Target | null;
+}
+
 /** A game's whole target-verb input: its geometry and the verbs by button. */
 export interface TargetVerbs<State, Ui, DrawState, Target, Move> {
   readonly geometry: TargetGeometry<State, Ui, DrawState, Target>;
@@ -211,6 +223,8 @@ export interface TargetVerbs<State, Ui, DrawState, Target, Move> {
   /** The Controls paragraph's sentence about a drag the game's own arm makes,
    * where it declares no `sweep`. */
   readonly drags?: string;
+  /** What the arrows do in place of moving a cursor. */
+  readonly arrows?: ArrowKeys<State, Target>;
 }
 
 /** A button, by the verb slot it applies. */
@@ -246,9 +260,9 @@ export interface KeyOnlyVerb<State, Ui, Target, Move>
 
 /** The `Ui` this model reads: only whether the cursor shows. Where the cursor
  * is belongs to the geometry — a square for most games, a dot and an edge for
- * Loopy. */
+ * Loopy. A game has none exactly where it declares {@link ArrowKeys}. */
 export interface TargetVerbUi {
-  cursor: { visible: boolean };
+  cursor?: { visible: boolean };
 }
 
 /**
@@ -390,6 +404,7 @@ export function pressTarget<S, U extends TargetVerbUi, D, T, M>(
   ui: U,
   target: T,
 ): void {
+  if (ui.cursor === undefined) return;
   v.geometry.parkCursor(ui, target);
   ui.cursor.visible = false;
 }
@@ -693,7 +708,7 @@ export function interpretTargetVerbs<S, U extends TargetVerbUi, D, T, M>(
     if (target === null) return null;
     // Parking a hidden cursor changes nothing on screen, so only hiding a
     // shown one makes a press that applies nothing worth a repaint.
-    const wasShown = ui.cursor.visible;
+    const wasShown = ui.cursor?.visible === true;
     pressTarget(verbs, ui, target);
     const made = pressed.apply(state, target, ui);
     // A drag carries on from a press that marked something.
@@ -709,11 +724,15 @@ export function interpretTargetVerbs<S, U extends TargetVerbUi, D, T, M>(
     return null;
   }
 
+  if (verbs.arrows) {
+    const target = isCursorMove(button) ? verbs.arrows.target(state, button) : null;
+    return target === null ? null : verbs.primary.apply(state, target, ui);
+  }
   if (isCursorMove(button))
     return geometry.moveCursor(state, ui, button) ? UI_UPDATE : null;
 
   const keyed = keyVerb(verbs, button);
-  if (keyed) {
+  if (keyed && ui.cursor) {
     if (!ui.cursor.visible) {
       ui.cursor.visible = true;
       return UI_UPDATE;
@@ -946,6 +965,11 @@ export function controlsMarkdown<S, U, D, T, M>(verbs: Verbs<S, U, D, T, M>): st
   const a = /^[aeiou]/i.test(noun) ? "an" : "a";
   const pointer = [`Click ${a} ${noun} to ${verbs.primary.does}.`];
   if (verbs.secondary) pointer.push(`Right-click it to ${verbs.secondary.does}.`);
+  if (verbs.arrows)
+    return (
+      `${pointer.join(" ")}${sweepWords(verbs)}\n\n` +
+      `With the keyboard, the arrow keys ${verbs.arrows.does}.`
+    );
 
   const keyboard = verbs.secondary
     ? `${keyNames("Enter", verbs.primary)} does what a click does to the ${noun} ` +

@@ -10,7 +10,7 @@ import { descValue } from "../contract/desc-error.ts";
 import type { Game, HintMarkLegend } from "../contract/game.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
-import { newCursor } from "../input/pointer.ts";
+import { drawnAs, positionCallouts } from "../hint/callouts.ts";
 import { playedByTargetVerbs } from "../input/target-verb.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
@@ -24,19 +24,12 @@ import {
 import { dealRelations, type Scramble, scrambled } from "./deal.ts";
 import { decodePosition, encodePosition, type PositionSegment } from "./desc.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
-import { type PositionGesture, type PositionUi, positionVerbs } from "./input.ts";
+import { type PositionGesture, type PositionUi, positionInput } from "./input.ts";
+import { lookOf, type PositionDraw } from "./look.ts";
 import { type PositionParams, type PositionPreset, positionParams } from "./params.ts";
-import {
-  CHANGE_TIME,
-  newPositionDrawState,
-  type PositionDraw,
-  type PositionDrawState,
-  PREFERRED_TILE_SIZE,
-  positionColors,
-  positionSize,
-  redrawPosition,
-} from "./render.ts";
+import { type PositionDrawState, PREFERRED_TILE_SIZE, positionSize } from "./render.ts";
 import { positionText } from "./text.ts";
+import { pieceKind, type TilesDraw } from "./tiles.ts";
 
 /** What a planning game's compiled module holds of how it is played. */
 export interface PlayedPosition<P extends Layers, M, B, D extends string>
@@ -69,6 +62,13 @@ export interface BornPosition<
   readonly scramble: Scramble;
 }
 
+/** A callout's cell on a board of tiles: the tile that stands there. */
+const onTiles = (draw: TilesDraw) =>
+  drawnAs(
+    pieceKind(draw),
+    (c, s: PositionState<Layers, unknown>) => s.position[draw.tiles.layer][c],
+  );
+
 /** The parts of a planning game that need no deal and no planner. */
 export function positionParts<
   P extends Layers,
@@ -78,12 +78,16 @@ export function positionParts<
 >(
   id: string,
   module: PlayedPosition<P, M, B, D>,
-  { rulesOf, executeMove, status, callouts } = positionPlay(id, module),
+  { rulesOf, executeMove, status } = positionPlay(id, module),
 ) {
   const { play } = module;
   type State = PositionState<P, B>;
   const { paramsOf, ...params } = positionParams(play);
-  const verbs = positionVerbs<P, M, B, D, PositionDrawState>(play.gesture, rulesOf);
+  const { verbs, ...keys } = positionInput<P, M, B, D, PositionDrawState>(
+    play.gesture,
+    rulesOf,
+  );
+  const look = lookOf(play.draw);
   return {
     id,
     ...params,
@@ -99,23 +103,28 @@ export function positionParts<
         count: 0,
       };
     },
-    newUi: (): PositionUi => ({ cursor: newCursor() }),
+    ...keys,
     // A tap is the one gesture, so a held press must not become the other
     // button's.
     ignoresSecondaryButton: true,
     ...playedByTargetVerbs(verbs),
     executeMove,
     status,
-    callouts,
+    callouts: positionCallouts(
+      rulesOf,
+      (s: State) => s.position,
+      "tiles" in play.draw ? { cell: onTiles(play.draw) } : {},
+    ),
     notApplicable: { findMistakes: play.noMistakes },
     statusbarText: (s) => `Moves: ${s.count}`,
     textFormat: (s) => positionText(play.draw, s),
     preferredTileSize: PREFERRED_TILE_SIZE,
-    colors: positionColors,
+    colors: look.colors,
+    paletteScheme: look.paletteScheme,
     computeSize: positionSize,
-    newDrawState: (s, tileSize) => newPositionDrawState(s.board, tileSize),
-    redraw: (dr, ds, frame) => redrawPosition(play.draw, dr, ds, frame),
-    animLength: () => CHANGE_TIME,
+    newDrawState: (s, tileSize) => look.newDrawState(s.board, tileSize),
+    redraw: look.redraw,
+    animLength: () => look.moveTime,
   } satisfies Partial<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>
   >;

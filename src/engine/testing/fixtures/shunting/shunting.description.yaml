@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: numbered trucks that shunt along their row into the
+# empty bay, or one at a time down a column, for the tests of a board of
+# tiles. The finished board has the bay first, and a truck's number is its
+# cell's index, so a tile drawn by its place and not its value would show only
+# off the finish.
+game: shunting
+help:
+  rules: Put the trucks in order, after the empty bay.
+  controls: A shunt brings trucks towards the empty bay.
+  callouts:
+    - for: "a = cell(0, 0), b = cell(w - 1, h - 1)"
+      marks: { outline: { bay: "{a}", last: "{b}" } }
+      says: "{outline bay: the empty bay} is first and {outline last: the highest truck} is last"
+produces: position
+sizes:
+  w: { min: 2 }
+  h: { min: 2 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  truck: { domain: "range(0, w * h - 1)", arranged: "1" }
+freedom: { kind: transition }
+define:
+  apart(a, b): "abs(x(a) - x(b)) + abs(y(a) - y(b))"
+moves:
+  # The bay goes from e to t, and each truck between them shifts one cell.
+  shunt:
+    for: "e in cells where truck(e) = 0, t in cells where t != e and (y(t) = y(e) or t in adj4(e))"
+    set:
+      - for: "c = t"
+        truck: "0"
+      - for: "c in cells where c != t and apart(e, c) + apart(c, t) = apart(e, t)"
+        truck: "truck(the(d in adj4(c) where apart(d, t) < apart(c, t)))"
+finish:
+  - "forall c in cells: truck(c) = index(c, cells)"
+id:
+  - { list: truck }
+play:
+  gestures:
+    shunt:
+      tap: t
+      does: shunt it towards the empty bay
+      arrows: { beside: e, does: shunt the truck beside the empty bay }
+  weighs: { shunt: "apart(e, t)" }
+  draw:
+    - { tiles: truck, hole: 0, sort: truck }
+  boards: [3x2]
+  noMistakes: A shunt can be taken back.

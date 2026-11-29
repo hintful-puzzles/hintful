@@ -1,11 +1,13 @@
 /**
  * What the engine's position board (`engine/position/game.ts`) reads of a
  * planning game's description beside its rules (`play:` and `id:`): a gesture
- * checked to give its move's binders, what is drawn, the menu's boards, and
- * the game ID's segments.
+ * checked to give its move's binders, what a move counts, what is drawn, the
+ * menu's boards, and the game ID's segments.
  */
 
-import { CompileError, type Env, type Sort, show } from "./compile-sorts.ts";
+import { compileExpr } from "./compile-expr.ts";
+import { body, bound, param, parsed } from "./compile-position-code.ts";
+import { CompileError, type Env, expect, type Sort, show } from "./compile-sorts.ts";
 import type { LayerJson, PlanningJson, PositionPlayJson } from "./description.ts";
 import { type Binder, conjuncts, type Expr, names, parse } from "./expr.ts";
 import { Letters } from "./fill/letters.ts";
@@ -67,13 +69,11 @@ function checkGestures(
     const where = `play gestures ${name}`;
     if (!Object.hasOwn(gestures, name))
       throw new CompileError(`${where}: the move has no gesture`);
-    const { tap } = gestures[name];
+    const { tap, arrows } = gestures[name];
+    const given = (b: Binder): boolean =>
+      [json, applied].every(({ position }) => positionGives(b, position));
     // A name for a term is given with what the term reads.
-    const free = binders.filter(
-      (b) =>
-        b.kind !== "let" &&
-        ![json, applied].every(({ position }) => positionGives(b, position)),
-    );
+    const free = binders.filter((b) => b.kind !== "let" && !given(b));
     if (!free.some((b) => b.name === tap))
       throw new CompileError(`${where}: the tap gives ${tap}, no free binder of it`);
     const sort = sorts.get(tap);
@@ -86,6 +86,13 @@ function checkGestures(
         throw new CompileError(
           `${where}: neither the gesture nor the position gives ${b.name}`,
         );
+    if (
+      arrows !== undefined &&
+      !binders.some((b) => b.name === arrows.beside && given(b))
+    )
+      throw new CompileError(
+        `${where}: the arrows act beside ${arrows.beside}, no binder the position gives`,
+      );
   }
 }
 
@@ -97,13 +104,71 @@ function gestureOf(gestures: PositionPlayJson["gestures"]) {
     throw new CompileError(
       `play gestures: a tap makes both ${first[0]} and ${second[0]}`,
     );
-  const [move, { tap, does }] = first;
-  return { move, tap, does };
+  const [move, { tap, does, arrows }] = first;
+  return { move, tap, does, ...(arrows === undefined ? {} : { arrows }) };
 }
 
-/** What the engine draws: one pair, of a layer of two values, and at most one
- * diagram, of a dealt relation. */
+/** `weighs`, what each move adds to the count, or nothing where the
+ * description weighs none. */
+export function positionWeighsBlock(
+  { game, play }: PlanningJson,
+  moves: readonly MoveBinders[],
+  env: Env,
+): string[] {
+  const weighs = play?.weighs;
+  if (weighs === undefined) return [];
+  const lines = Object.entries(weighs).flatMap(([name, src]) => {
+    const where = `play weighs ${name}`;
+    const move = moves.find((m) => m.name === name);
+    if (move === undefined) throw new CompileError(`play weighs: no move ${name}`);
+    const scope = new Map(
+      [...move.sorts].map(([b, sort]) => [b, { code: `v_${b}`, sort }]),
+    );
+    const weighed = body(env, 2, (out) => {
+      const v = compileExpr(parsed(game, where, src), scope, env, out);
+      expect(v, "num", where);
+      out.emit(`return ${v.code};`);
+    });
+    return [
+      `  if (m.move === ${JSON.stringify(name)}) {`,
+      ...bound([...move.sorts.keys()], weighed, "    "),
+      "  }",
+    ];
+  });
+  const text = lines.join("\n");
+  return [
+    "/** What the move `m`, played from `p`, adds to the count. */",
+    `export function weighs(${param("p", text)}: Position, m: Move, ${param("sp", text)}: GridSpace, ${param("cl", text)}: Dealt): number {`,
+    ...lines,
+    "  return 1;",
+    "}",
+    "",
+  ];
+}
+
+/** Whether a layer is an arrangement of each of its values on one cell. */
+const isArranged = (layer?: LayerJson): boolean =>
+  layer !== undefined && layer.over === undefined && layer.arranged?.trim() === "1";
+
+/** What the engine draws: an arranged layer's tiles alone, or one pair, of a
+ * layer of two values, and at most one diagram, of a dealt relation. */
 function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJson) {
+  const tiles = draw.flatMap((d) => ("tiles" in d ? [d] : []));
+  if (tiles.length > 0) {
+    if (draw.length > 1) throw new CompileError("play draw: tiles are drawn alone");
+    const [{ tiles: layer, hole, sort }] = tiles;
+    if (!Object.hasOwn(applied.position, layer) || !isArranged(applied.position[layer]))
+      throw new CompileError(`play draw: ${layer} is no layer arranged one a cell`);
+    if (sort === "cell")
+      throw new CompileError("play draw: a tile's sort is its own, not cell");
+    for (const { marks } of applied.help?.callouts ?? [])
+      for (const role of Object.keys(marks))
+        if (role !== "outline" && role !== "ring")
+          throw new CompileError(
+            `play draw: a callout's ${role}, which no tile carries`,
+          );
+    return { tiles: { layer, ...(hole === undefined ? {} : { hole }), sort } };
+  }
   const pairs = draw.flatMap((d) => ("pair" in d ? [d] : []));
   const diagrams = draw.flatMap((d) => ("diagram" in d ? [d.diagram] : []));
   if (pairs.length !== 1 || diagrams.length > 1)
@@ -161,7 +226,22 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
   const id = json.id ?? [];
   const isRelation = (name: string): boolean =>
     Object.hasOwn(applied.space.relations ?? {}, name);
-  for (const { bits } of id) {
+  const nameOf = (s: (typeof id)[number]): string => ("list" in s ? s.list : s.bits);
+  const { grid } = applied.space;
+  const everyCell = `range(0,${grid?.w}*${grid?.h}-1)`;
+  for (const s of id) {
+    const name = nameOf(s);
+    if (id.filter((t) => nameOf(t) === name).length > 1)
+      throw new CompileError(`id: ${name} is written twice`);
+    if ("list" in s) {
+      const layer = Object.hasOwn(applied.position, name)
+        ? applied.position[name]
+        : undefined;
+      if (!isArranged(layer) || layer?.domain.replaceAll(" ", "") !== everyCell)
+        throw new CompileError(`id: list of ${name}, no arrangement of ${everyCell}`);
+      continue;
+    }
+    const { bits } = s;
     const layer = Object.hasOwn(applied.position, bits) ? applied.position[bits] : null;
     if (layer === null && !isRelation(bits))
       throw new CompileError(`id: no layer or relation ${bits}`);
@@ -169,8 +249,6 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
       throw new CompileError(`id: ${bits} is both a layer and a relation`);
     if (layer !== null && !isBit(layer))
       throw new CompileError(`id: bits of ${bits}, not a 0 or 1 a cell`);
-    if (id.filter((s) => s.bits === bits).length > 1)
-      throw new CompileError(`id: ${bits} is written twice`);
   }
   const dealt = [
     ...Object.keys(applied.position),
@@ -178,10 +256,11 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
     ...Object.keys(applied.space.tables ?? {}),
   ];
   for (const name of dealt)
-    if (!id.some((s) => s.bits === name))
+    if (!id.some((s) => nameOf(s) === name))
       throw new CompileError(`id: no segment writes ${name}`);
   // A value a layer holds once, which the ID's reader holds it to.
   return id.map((s) => {
+    if ("list" in s) return s;
     if (isRelation(s.bits)) return { ...s, relation: true };
     const { once } = applied.position[s.bits];
     const value = once === undefined ? null : parse(once);

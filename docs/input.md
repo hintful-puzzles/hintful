@@ -66,6 +66,7 @@ values, keys of its own, pixel coordinates in its state.
 | The puzzle screen's three panels | you work on the app shell, not on a game, and add a command, a control or a panel; or you ask which hook of a game puts a control on the screen |
 | Targets and verbs | your game is "aim at a target, and each button does something there" |
 | – A key-only verb and its pointer route | a key does something no single click does |
+| – Arrows that make the move | an arrow moves a piece, and there is no cursor |
 | – A target that is not a grid square | the player aims at an edge, a clue, a block or a scrolled tile |
 | – A move picked in parts | a move takes several presses, each picking one part of it |
 | – A drag game declares its click half | your game has a drag of its own and a click beside it |
@@ -406,6 +407,16 @@ does at the same target, comparing boards as the player sees them
 `pointAt`, so a `notes` route's `where` is that point. Exemplars:
 [`net/index.ts`](../src/games/net/index.ts) (`repeat` and `notes`); the
 skeleton's `index.ts` (`cycle`).
+
+### Arrows that make the move
+
+**Where an arrow makes the click's move at a target the position gives,
+declare `arrows` and hold no `ui.cursor`.** A cursor the arrows never show
+fails `cursor-vocabulary.test.ts`. The select keys then do nothing, so only
+a game with the left button's verb alone declares it, and it declares
+`keysActAt` too. A planning game's description states it (`arrows` in
+`play.gestures`), and
+[`engine/position/input.ts`](../src/engine/position/input.ts) makes both.
 
 ### A target that is not a grid square
 

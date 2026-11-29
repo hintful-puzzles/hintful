@@ -1,6 +1,6 @@
 /**
- * A planning game's drawing, from what its description draws: a layer of two
- * values as the two-state pair on a quiet surface (`render/piece.ts`), a
+ * A planning game's drawing where its description draws a `pair`: a layer of
+ * two values as the two-state pair on a quiet surface (`render/piece.ts`), a
  * relation as a diagram on each piece, the cursor, the win flash and the
  * hint's marks.
  */
@@ -32,8 +32,8 @@ import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 
-/** What a planning game draws. */
-export interface PositionDraw {
+/** What a board of the pair draws. */
+export interface PairDraw {
   /** The layer of 0 and 1 drawn as the pair, `first` being the value its
    * first piece shows, and each value's character in the text format. */
   readonly pair: {
@@ -123,7 +123,7 @@ const drawnKey = (t: Tile, sides: number): number =>
 
 /** Paint the board `draw` describes. */
 export function redrawPosition<P extends Layers, B, M>(
-  draw: PositionDraw,
+  draw: PairDraw,
   dr: GameDrawing,
   ds: PositionDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M>,
@@ -150,7 +150,7 @@ export function redrawPosition<P extends Layers, B, M>(
     const tile: Tile = {
       piece: values[c] === first ? 0 : 1,
       changing: values[c] === was[c] ? null : animTime / CHANGE_TIME,
-      cursor: ui.cursor.visible && ui.cursor.x === x && ui.cursor.y === y,
+      cursor: ui.cursor?.visible === true && ui.cursor.x === x && ui.cursor.y === y,
       stripes: striped.has(c),
       tone: flash.win(sweepStep(x, y)),
     };

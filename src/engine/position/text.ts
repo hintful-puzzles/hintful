@@ -3,19 +3,31 @@
 import { gridText } from "../board/grid-text.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
-import { membersOf, type PositionDraw } from "./render.ts";
+import type { PositionDraw } from "./look.ts";
+import { membersOf } from "./render.ts";
 
 /** How many characters a cell that shows its diagram takes each way, the rule
  * on its top or left among them. */
 const PITCH = 4;
 
-/** The glyph of each cell's value; or, with a `diagram`, each cell three
- * characters square between rules, its glyph at each member within a step. */
+/** Each tile's number, in columns, the hole blank. Of a pair, the glyph of
+ * each cell's value; or, with a `diagram`, each cell three characters square
+ * between rules, its glyph at each member within a step. */
 export function positionText<P extends Layers, B>(
-  { pair, diagram }: PositionDraw,
+  draw: PositionDraw,
   { board, position }: PositionState<P, B>,
 ): string {
   const { w, h } = board;
+  if ("tiles" in draw) {
+    const { layer, hole } = draw.tiles;
+    const text = Array.from(position[layer], (v) => (v === hole ? "" : String(v)));
+    const wide = Math.max(...text.map((t) => t.length));
+    return gridText(w, h, (x, y) => text[y * w + x].padStart(wide), {
+      across: " ",
+      finalNewline: false,
+    });
+  }
+  const { pair, diagram } = draw;
   const glyph = (c: number): string => pair.glyphs[position[pair.layer][c] ? 1 : 0];
   if (diagram === undefined) return gridText(w, h, (x, y) => glyph(y * w + x));
   return gridText(w * PITCH + 1, h * PITCH + 1, (tx, ty) => {

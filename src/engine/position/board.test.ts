@@ -7,6 +7,7 @@
 import { describe, expect, it } from "vitest";
 import * as stepping from "../../generated/engine/testing/fixtures/stepping/stepping.compiled.ts";
 import { type PositionMove, type PositionState, positionPlay } from "./board.ts";
+import { positionParts } from "./game.ts";
 
 type State = PositionState<stepping.Position, stepping.Dealt>;
 
@@ -94,7 +95,8 @@ describe("what the position board says of a state", () => {
     const end = game.executeMove(start, {
       line: [step(0, 3), step(3, 4), step(4, 5)],
     });
-    expect(game.callouts(end).map((c) => c?.text)).toEqual([
+    const { callouts } = positionParts("stepping", stepping);
+    expect(callouts(end).map((c) => c?.text)).toEqual([
       "The piece is on the last square.",
     ]);
   });

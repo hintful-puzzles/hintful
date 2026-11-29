@@ -1,11 +1,10 @@
 /**
  * The board of a planning game built from its description's compiled module:
- * its state, the moves played on it, and what the compiled rules say of it.
+ * its state, the moves played on it, and whether it is finished or lost.
  */
 
 import { rejectMove } from "../contract/assert-never.ts";
 import type { GameStatus } from "../contract/types.ts";
-import { positionCallouts } from "../hint/callouts.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 
@@ -14,6 +13,8 @@ import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 export interface PositionModule<P extends Layers, M, B, D extends string> {
   readonly units: readonly string[];
   rules(sp: GridSpace, dealt: B, variations: readonly string[]): PositionRules<P, M, D>;
+  /** What `m`, played from `p`, adds to the count: 1, where absent. */
+  weighs?(p: P, m: M, sp: GridSpace, dealt: B): number;
 }
 
 /** What stays the same through a game: one object, which every state of the
@@ -59,10 +60,11 @@ export function positionPlay<
   /** Plays one move. A save's moves are read as they come, so what is no
    * move at all is refused here as an illegal one is. */
   const playOne = (s: State, m: M): State => {
-    const rules = rulesOf(s);
+    const { sp, rules } = builtOf(s);
     if (typeof m !== "object" || m === null || !rules.legal(s.position, m))
       rejectMove(m, `${game}: executeMove`);
-    return { ...s, position: rules.play(s.position, m), count: s.count + 1 };
+    const weight = module.weighs?.(s.position, m, sp, s.board.dealt) ?? 1;
+    return { ...s, position: rules.play(s.position, m), count: s.count + weight };
   };
 
   return {
@@ -78,6 +80,5 @@ export function positionPlay<
       if (rules.finished(s.position)) return "solved";
       return rules.lost(s.position) ? "lost" : "ongoing";
     },
-    callouts: positionCallouts(rulesOf, (s: State) => s.position),
   };
 }

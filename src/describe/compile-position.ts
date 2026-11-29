@@ -22,6 +22,7 @@ import {
   type MoveBinders,
   positionPlayBlock,
   positionSettings,
+  positionWeighsBlock,
 } from "./compile-position-play.ts";
 import {
   CompileError,
@@ -526,6 +527,7 @@ export function compilePlanning(
     ...positionHintBlock(applied, moves, steps, env, stepVoice),
   ];
   const dealing = positionDealBlock(applied, moves, settings, env);
+  const weighed = positionWeighsBlock(d, moves, env);
   const viewTypes = viewNames.map((name) => {
     const n = (env.defs.get(name)?.params.length ?? 1) - 1;
     const args = Array.from({ length: n }, (_, i) => `, a${i}: number`).join("");
@@ -674,6 +676,7 @@ export function compilePlanning(
         ]),
     ...pointed,
     ...positionPlayBlock(json, d, moves, settings),
+    ...weighed,
     "/** The rules on one board: its grid, what it deals, and the variations it",
     " * has on. */",
     `export function rules(${param("sp", inner.join("\n"))}: GridSpace, ${param("cl", inner.join("\n"))}: Dealt, ${param("variations", inner.join("\n"))}: readonly string[]): PositionRules<Position, Move, DeadEndId> {`,

@@ -233,6 +233,106 @@ describe("the position compiler refuses an ill-formed move", () => {
     ])("%s", (_, d, message) => {
       expect(() => compile(d)).toThrow(message);
     });
+
+    /** A game of tiles, its `value` an arrangement, with `play` over its own. */
+    const tiled = (
+      play: Partial<NonNullable<PlanningJson["play"]>> = {},
+      over: Partial<PlanningJson> = {},
+    ): PlanningJson => {
+      const d = played({ arranged: "1", domain: "range(0, w * h - 1)" }, tap("b"));
+      return {
+        ...d,
+        id: [{ list: "value" }],
+        play: {
+          gestures: tap("b"),
+          ...d.play,
+          draw: [{ tiles: "value", hole: 0, sort: "tile" }],
+          ...play,
+        },
+        ...over,
+      };
+    };
+    const arrows = (beside: string) => ({
+      gestures: { flip: { ...tap("b").flip, arrows: { beside, does: "move it" } } },
+    });
+
+    it("not a game of tiles, with arrows and a weighed move", () => {
+      const code = compile(tiled({ ...arrows("a"), weighs: { flip: "|adj4(b)|" } }));
+      expect(code).toContain('"arrows":{"beside":"a","does":"move it"}');
+      expect(code).toContain("export function weighs(");
+      expect(compile(tiled())).not.toContain("export function weighs(");
+    });
+
+    it.each<[string, PlanningJson, string]>([
+      [
+        "arrows beside a binder the tap gives",
+        tiled(arrows("b")),
+        "flip: the arrows act beside b, no binder the position gives",
+      ],
+      [
+        "a weight for no move",
+        tiled({ weighs: { jump: "1" } }),
+        "weighs: no move jump",
+      ],
+      [
+        "a weight that is no number",
+        tiled({ weighs: { flip: "a = b" } }),
+        "expected num",
+      ],
+      [
+        "tiles beside a pair",
+        tiled({ draw: [{ tiles: "value", sort: "tile" }, pair] }),
+        "tiles are drawn alone",
+      ],
+      [
+        "tiles of a layer not arranged",
+        tiled(
+          {},
+          {
+            position: { value: { domain: "range(0, 1)", once: "1" } },
+            id: [{ bits: "value" }],
+          },
+        ),
+        "value is no layer arranged one a cell",
+      ],
+      [
+        "tiles marked as cells",
+        tiled({ draw: [{ tiles: "value", sort: "cell" }] }),
+        "a tile's sort is its own, not cell",
+      ],
+      [
+        "tiles a callout stripes",
+        tiled(
+          {},
+          {
+            help: {
+              rules: "",
+              controls: "",
+              callouts: [
+                {
+                  for: "c in cells",
+                  marks: { stripes: { one: "{c}" } },
+                  says: "{stripes one: it}",
+                },
+              ],
+            },
+          },
+        ),
+        "a callout's stripes, which no tile carries",
+      ],
+      [
+        "a list of a layer not arranged over the cells",
+        tiled({}, { position: { value: { domain: "range(0, 3)", arranged: "1" } } }),
+        "id: list of value, no arrangement of range(0,w*h-1)",
+      ],
+      [
+        "a list written twice",
+        tiled({}, { id: [{ list: "value" }, { list: "value" }] }),
+        "id: value is written twice",
+      ],
+    ])("%s", (_, d, message) => {
+      expect(() => compile(d)).toThrow(message);
+    });
   });
 
   describe("and, of a game an engine planner hints,", () => {
