@@ -38,6 +38,12 @@ help:
     The search looks only so far ahead. When it cannot find a way to finish
     from your position, the hint says so rather than guessing: play a few
     moves of your own and ask again, or use *Show solution…*.
+  callouts:
+    - for: "a = cell(0, 0), b = cell(w - 1, h - 1)"
+      marks: { outline: { first: "{a}", last: "{b}" } }
+      says: >-
+        the numbers run in order, row by row, from {outline first: the top left}
+        to {outline last: the bottom right}
 produces: tiles in order
 sizes:
   # The game bounds neither side above; 99 stands for no bound.

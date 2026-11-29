@@ -18,8 +18,10 @@ import {
   UI_UPDATE,
   type UiUpdate,
 } from "../../engine/contract/game.ts";
+import { SQUARE } from "../../engine/contract/hint-words.ts";
 import type { GameStatus, Point } from "../../engine/contract/types.ts";
 import { transposeDimensions } from "../../engine/game-id/params.ts";
+import { byIndex, positionCallouts } from "../../engine/hint/callouts.ts";
 import { drag } from "../../engine/input/hint-gesture.ts";
 import {
   cursorDelta,
@@ -270,6 +272,11 @@ export const inertiaGame: Game<
   statusbarText,
 
   hasNoSolution,
+  callouts: positionCallouts(
+    (s: InertiaState) => rulesOf(s.board),
+    (s) => positionOf(s.board, s.px, s.py),
+    { cell: byIndex(SQUARE) },
+  ),
   hint: {
     // A nudge, not Solve: one slide at a time, and the midend does not count it
     // as using the solver.
@@ -279,7 +286,7 @@ export const inertiaGame: Game<
       roles: {
         ring: "the way to slide: an arrow on the ball, ringed with it. The words name it by the way it points: north, north-east, east, south-east, south, south-west, west or north-west.",
         outline:
-          "the gem the hint is working on, circled in a second color: *the outlined gem*, in its words. It stays circled through every slide the hint spends working toward it. When the ball can no longer reach some gems and there is no hint to give, those are circled instead (*the outlined gems*).",
+          "the gem the hint is working on: *the outlined gem*, in its words. It stays outlined through every slide the hint spends working toward it. When the ball can no longer reach some gems and there is no hint to give, those are outlined instead (*the outlined gems*).",
       },
     },
     keepTrack: hintKeepTrack,

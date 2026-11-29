@@ -23,7 +23,6 @@ import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
 import { SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import type {
   Color,
-  DrawTextOptions,
   PaletteScheme,
   Point,
   Rect,
@@ -31,11 +30,13 @@ import type {
 } from "../../engine/contract/types.ts";
 import {
   drawRecessedBorder as drawBevel,
-  drawRaisedTile,
-  glyphFont,
   raisedBevelWidth,
 } from "../../engine/render/draw.ts";
-import { textBox } from "../../engine/render/ring.ts";
+import {
+  drawNumberedTile,
+  outlineTileFace,
+  ringTileFace,
+} from "../../engine/render/numbered-tile.ts";
 import { TileCache } from "../../engine/render/tile-cache.ts";
 import { sweepStep, winSlot } from "../../engine/render/win-wave.ts";
 import { TILE } from "./kinds.ts";
@@ -105,7 +106,7 @@ export interface SixteenDrawState {
   w: number;
   h: number;
   /** Per cell, the tile it shows (-1 while it animates), and the win flash's
-   * tone with the keyboard cursor's lowlight. */
+   * tone with the keyboard cursor's lowlight and the hint's outline. */
   tiles: TileCache;
   tileSize: number;
   curX: number;
@@ -187,6 +188,7 @@ export function redraw(
   // legs.
   const marks = stepMarks(activeHint);
   const hintTile = marks.of("ring", TILE)[0] ?? null;
+  const outlined = new Set(marks.of("outline", TILE));
   const [hintTarget = null, hintUltimate = null] = marks.of("ring", SQUARE);
 
   // Hint arrow highlight: the click that moves the ringed tile, so it is drawn
@@ -291,7 +293,8 @@ export function redraw(
     const lit = flash.win(sweepStep(i % state.w, Math.floor(i / state.w)));
     const bgcolor = lit ? winSlot(lit) : COL_TILE;
     const cursorOn = tileCursor(i, state, curX, curY) ? 1 : 0;
-    const changed = ds.tiles.changed(i, t, lit | (cursorOn << 2));
+    const outline = outlined.has(state.tiles[i]) ? 8 : 0;
+    const changed = ds.tiles.changed(i, t, lit | (cursorOn << 2) | outline);
 
     const isDraggedNow = !!(
       ui.dragging &&
@@ -401,11 +404,13 @@ export function redraw(
       const tileBg =
         drawX2 === -1 && tileCursor(i, state, curX, curY) ? COL_LOWLIGHT : bgcolor;
       const ringed = hintTile !== null && t === hintTile;
-      drawTile(dr, ts, drawX, drawY, t, tileBg, ringed);
-
-      if (drawX2 !== -1 || drawY2 !== -1) {
-        drawTile(dr, ts, drawX2, drawY2, t, bgcolor, ringed);
-      }
+      const draw = (x: number, y: number, face: number): void => {
+        drawNumberedTile(dr, ts, { x, y }, t, face, INKS, ringed);
+        if (outlined.has(t)) outlineTileFace(dr, ts, { x, y });
+        dr.drawUpdate({ x, y, w: ts, h: ts });
+      };
+      draw(drawX, drawY, tileBg);
+      if (drawX2 !== -1 || drawY2 !== -1) draw(drawX2, drawY2, bgcolor);
     }
   }
 
@@ -426,37 +431,7 @@ function tileCursor(i: number, state: SixteenState, cx: number, cy: number): boo
   return i === cy * state.w + cx;
 }
 
-/** Where a tile's number is drawn, for the tile and for a ring round it. */
-function numberText(
-  ts: number,
-  x: number,
-  y: number,
-): { origin: Point; options: DrawTextOptions } {
-  return { origin: { x: x + ts / 2, y: y + ts / 2 }, options: glyphFont(ts / 3) };
-}
-
-/** A tile at (`x`, `y`); the hinted tile's ring is drawn with it, so it rides
- * the slide. */
-function drawTile(
-  dr: GameDrawing,
-  ts: number,
-  x: number,
-  y: number,
-  tile: number,
-  bgColor: number,
-  ringed: boolean,
-): void {
-  drawRaisedTile(dr, { x, y, w: ts, h: ts }, ts, bgColor, COL_HIGHLIGHT, COL_LOWLIGHT);
-  const { origin, options } = numberText(ts, x, y);
-  dr.drawText(origin, options, COL_TEXT, String(tile));
-  if (ringed)
-    dr.drawRing(
-      faceBox(ts, x, y),
-      { enclose: [textBox(origin, options, String(tile))], avoid: [] },
-      ringThickness(ts),
-    );
-  dr.drawUpdate({ x, y, w: ts, h: ts });
-}
+const INKS = { text: COL_TEXT, highlight: COL_HIGHLIGHT, lowlight: COL_LOWLIGHT };
 
 function drawArrow(
   dr: GameDrawing,
@@ -487,11 +462,6 @@ function drawArrow(
 
   if (fill === HINTED) dr.drawRingInkPolygon(coords, COL_TEXT);
   else dr.drawPolygon(coords, fill, COL_TEXT);
-}
-
-/** The stroke of every hint ring Sixteen draws. */
-function ringThickness(ts: number): number {
-  return Math.max(2, Math.floor(ts / 16));
 }
 
 /** The gutter arrow at (`ax`, `ay`), filled `fill`. Its square is cleared
@@ -530,12 +500,6 @@ function drawArrowAt(
   dr.drawUpdate({ x: coord(ax, ts), y: coord(ay, ts), w: ts, h: ts });
 }
 
-/** A tile's face inside its bevel, where its ring and a target square's go. */
-function faceBox(ts: number, x: number, y: number): Rect {
-  const hw = raisedBevelWidth(ts);
-  return { x: x + hw, y: y + hw, w: ts - 2 * hw, h: ts - 2 * hw };
-}
-
 /** Ring square `pos`, round the number of the tile that stands in it. */
 function drawHintSquare(
   dr: GameDrawing,
@@ -545,12 +509,7 @@ function drawHintSquare(
 ): void {
   const x = coord(pos % state.w, ts);
   const y = coord(Math.floor(pos / state.w), ts);
-  const { origin, options } = numberText(ts, x, y);
-  dr.drawRing(
-    faceBox(ts, x, y),
-    { enclose: [textBox(origin, options, String(state.tiles[pos]))], avoid: [] },
-    ringThickness(ts),
-  );
+  ringTileFace(dr, ts, { x, y }, state.tiles[pos]);
   dr.drawUpdate({ x, y, w: ts, h: ts });
 }
 
@@ -577,16 +536,13 @@ function drawRecessedBorder(
   ts: number,
   hw: number,
 ): void {
-  const w = state.w;
-  const h = state.h;
-
   drawBevel(
     dr,
     {
       left: coord(0, ts) - hw,
       top: coord(0, ts) - hw,
-      right: coord(w, ts) + hw - 1,
-      bottom: coord(h, ts) + hw - 1,
+      right: coord(state.w, ts) + hw - 1,
+      bottom: coord(state.h, ts) + hw - 1,
     },
     ts,
     COL_HIGHLIGHT,

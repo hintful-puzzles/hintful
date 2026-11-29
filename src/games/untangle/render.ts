@@ -244,9 +244,15 @@ export function redrawUntangle(
   }
 
   // Ring each crossing the move removes, so the count the hint states is
-  // one the player can see. Unfilled, so the crossing stays visible inside.
-  for (const c of marks.of("outline", CROSSING)) {
-    const center = { x: Math.trunc(c.x * ts), y: Math.trunc(c.y * ts) };
+  // one the player can see, and each point a callout names. Unfilled, so what
+  // it goes round stays visible inside.
+  const outlined = [
+    ...marks.of("outline", VERTEX).map((v) => ({ x: ds.x[v], y: ds.y[v] })),
+    ...marks
+      .of("outline", CROSSING)
+      .map((c) => ({ x: Math.trunc(c.x * ts), y: Math.trunc(c.y * ts) })),
+  ];
+  for (const center of outlined) {
     dr.drawCircle(center, CROSSING_RING, -1, COL_HINT_OUTLINE);
     dr.drawCircle(center, CROSSING_RING + 1, -1, COL_HINT_OUTLINE);
   }

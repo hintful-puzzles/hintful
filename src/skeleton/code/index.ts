@@ -36,6 +36,7 @@ import {
 } from "../../engine/mechanics/code-rows.ts";
 import { nothingToDeduce } from "../../engine/solve/hint-finishes.ts";
 import {
+  callouts,
   codesFitting,
   SKELETON_RUNGS,
   type SkeletonHighlights,
@@ -418,6 +419,7 @@ export const skeletonGame: Game<
   solve(_orig, curr) {
     return { ok: true, move: { type: "guess", digits: curr.code.slice() } };
   },
+  callouts,
   hint: {
     plan: (state) => skeletonHint(state),
     rungs: SKELETON_RUNGS,

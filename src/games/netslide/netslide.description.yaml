@@ -45,7 +45,10 @@ help:
     The search looks only so far ahead. When it cannot find a way to finish
     from your position, the hint says so rather than guessing: play a few
     slides of your own and ask again, or use *Show solution…*.
-
+  callouts:
+    - for: "c = source"
+      marks: { outline: { source: "{c}" } }
+      says: "every square is joined to {outline source: the source} and lit up"
 produces: position
 sizes:
   # A board of any size its desc gives; 99 stands for no bound.

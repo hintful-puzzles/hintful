@@ -17,6 +17,7 @@
 
 import { type SquareEdges, squareEdges } from "../../engine/board/square-edges.ts";
 import type { DifficultyVerdict } from "../../engine/contract/difficulty.ts";
+import { rulesCallouts } from "../../engine/hint/callouts.ts";
 import {
   CROSS,
   type EdgeMark,
@@ -31,6 +32,7 @@ import {
   type GridSpace,
   rangeMask,
 } from "../../engine/solve/describe-runtime.ts";
+import { describedRules } from "../../engine/solve/described-rules.ts";
 import {
   describedLadder,
   type Ladder,
@@ -135,15 +137,26 @@ function writeBack(d: Deduction, board: SkeletonBoard): void {
   }
 }
 
-/** Whether the lines make one loop through every square, crossing no wall,
- * by the rules the description compiles to. A cross and an open edge are the
- * same here, so a player need cross nothing out to finish. */
+/** The rules the description compiles to, read off a board. A cross and an
+ * open edge are the same here, so a player need cross nothing out to finish. */
+const rules = describedRules(skeleton, {
+  grid: (b: SkeletonBoard) => {
+    const geo = geometryOf(b.w, b.h);
+    const g = new Uint8Array(geo.sp.edges.length).fill(NONE);
+    for (let e = 0; e < geo.g.edgeCount; e++)
+      if (b.edges[e] === LINE) g[geo.toSp[e]] = LINED;
+    return g;
+  },
+  space: (b) => geometryOf(b.w, b.h).sp,
+  deals: (b): [skeleton.Dealt] => [dealtOf(b, geometryOf(b.w, b.h))],
+});
+
+/** The parts of a solved board the description points out. */
+export const callouts = rulesCallouts(rules);
+
+/** Whether the lines make one loop through every square, crossing no wall. */
 export function isComplete(board: SkeletonBoard): boolean {
-  const geo = geometryOf(board.w, board.h);
-  const g = new Uint8Array(geo.sp.edges.length).fill(NONE);
-  for (let e = 0; e < geo.g.edgeCount; e++)
-    if (board.edges[e] === LINE) g[geo.toSp[e]] = LINED;
-  return skeleton.isAnswer(g, geo.sp, dealtOf(board, geo));
+  return rules.isAnswer(board, rules.grid(board));
 }
 
 /**

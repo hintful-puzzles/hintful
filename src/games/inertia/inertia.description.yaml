@@ -44,13 +44,22 @@ help:
 
     The hint refuses when there is nothing it can do from here: if the ball
     is dead, or has already left a gem where it can never be reached, it
-    asks you to undo back to a position where it can, and circles the gems
+    asks you to undo back to a position where it can, and outlines the gems
     it can no longer reach. When every gem can still be reached but no route
     collects them all, it says that no solution can be found from this
-    position, and circles nothing.
+    position, and outlines nothing.
 
     **Check & save** asks the hint the same thing, and won't save a position
     it would ask you to undo from.
+  callouts:
+    - for: "c in cells where ball(c) = 1"
+      marks: { outline: { ball: "{c}" } }
+      says: >-
+        every gem is picked up, and {outline ball: the ball} may finish
+        wherever it stops
+    - for: "c in cells where kind(c) = 3 and ball(c) = 0"
+      marks: { outline: { stop: "{c}" } }
+      says: "{outline stop: a stop square} stops the ball, as a wall does"
 produces: position
 sizes:
   # The game deals six squares at the least; 99 stands for no bound.

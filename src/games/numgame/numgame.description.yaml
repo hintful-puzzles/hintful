@@ -22,7 +22,12 @@ help:
     {{hint-marks}}
 
     If the numbers you have left can no longer make the target, the hint says so, and Undo takes you back to where they could.
-
+  callouts:
+    - for: "c in cells where value(c) = target"
+      marks: { outline: { number: "{c}" } }
+      says: >-
+        {outline number: one of the numbers} is the target, and says beneath it
+        how it was made
 produces: position
 sizes:
   # The places the board deals a number on.

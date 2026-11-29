@@ -445,7 +445,7 @@ describe("inertia hint is a nudge; only Solve is a commitment", () => {
     expect(res.error).toBe(
       "The ball can no longer reach the outlined gem. Undo to a position where it can.",
     );
-    // The stranded gem, which is the one left, is the one circled.
+    // The stranded gem, which is the one left, is the one outlined.
     const gems = s.board.gemSquares();
     expect([...stepMarks(res).of("outline", GEM_MARK)]).toEqual(gems);
     expect(deadEndBindingDefects(inertiaGame, s, inertiaGame.newUi(s), res)).toEqual(
@@ -535,7 +535,7 @@ describe("inertia hint tracking", () => {
 // --- rendering (tier 2.5) --------------------------------------------
 
 describe("inertia hint rendering", () => {
-  it("rings the marked gem and points the arrow the hint's way", () => {
+  it("outlines the marked gem and points the arrow the hint's way", () => {
     const rows = ["Sbbbb", "wwwwb", "gbbbb"];
     const result = renderScenario({
       game: inertiaGame,
@@ -543,14 +543,14 @@ describe("inertia hint rendering", () => {
       showHint: true,
     });
 
-    // The ring: Inertia's gems are anonymous, so "the outlined gem" has to
+    // The outline: Inertia's gems are anonymous, so "the outlined gem" has to
     // *be* marked. It is drawn on a tile, so it also has to survive the per-tile
-    // cache — a ring that never repaints is the classic overlay-cache trap.
+    // cache — a mark that never repaints is the classic overlay-cache trap.
     expect(
-      result.recording.ops.some(
-        (o) => o.op === "circle" && o.outline === COL_HINT_OUTLINE,
+      result.recording.ops.filter(
+        (o) => o.op === "rect" && o.color === COL_HINT_OUTLINE,
       ),
-    ).toBe(true);
+    ).toHaveLength(4);
 
     // The arrow: the route arrow's own shape, ringed with the ball and drawn
     // in the ring's ink inside it.
@@ -564,15 +564,13 @@ describe("inertia hint rendering", () => {
     expect(result.recording.ops).toMatchSnapshot();
   });
 
-  it("rings nothing when no hint is showing", () => {
+  it("outlines nothing when no hint is showing", () => {
     const result = renderScenario({
       game: inertiaGame,
       id: idOf(["Sbbbb", "wwwwb", "gbbbb"]),
     });
     expect(
-      result.recording.ops.some(
-        (o) => o.op === "circle" && o.outline === COL_HINT_OUTLINE,
-      ),
+      result.recording.ops.some((o) => o.op === "rect" && o.color === COL_HINT_OUTLINE),
     ).toBe(false);
   });
 });

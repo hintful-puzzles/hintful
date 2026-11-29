@@ -39,6 +39,10 @@ help:
     If you are already in a dead end, the hint says so; apply it to go back
     to the last position that can still be sorted. **Check & save** asks the
     same question: it won't save a dead end.
+  callouts:
+    - for: "c in cells where ball(c) != 0 and y(c) = h - 1"
+      marks: { stripes: { balls: "{d in cells where x(d) = x(c) and ball(d) != 0}" } }
+      says: "{stripes balls: the balls in a tube} are all of one color"
 produces: position
 sizes:
   # Tubes across, slots up; a desc loads any count, and 99 stands for no

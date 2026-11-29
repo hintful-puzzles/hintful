@@ -55,6 +55,10 @@ help:
     thin. A square with no line and three open edges left takes lines on two of
     them, and takes the third if lines on the other two would break the board:
     leave a square a dead end or cut off, or close a loop too soon.
+  callouts:
+    - for: "c in cells"
+      marks: { outline: { square: "{c}" } }
+      says: "{outline square: a square} has two lines, one in and one out, as every square of the one loop does"
 produces: lines
 sizes:
   # Each side even.

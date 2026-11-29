@@ -22,6 +22,7 @@ import {
   transposeDimensions,
 } from "../../engine/game-id/params.ts";
 import { wrappingRulesetItem } from "../../engine/game-id/ruleset.ts";
+import { byIndex, positionCallouts } from "../../engine/hint/callouts.ts";
 import {
   playedByTargetVerbs,
   type TargetVerbs,
@@ -40,6 +41,7 @@ import {
   type NetslideRung,
   parseAux,
 } from "./hint.ts";
+import { TILE } from "./kinds.ts";
 import { reconstructSolution } from "./reconstruct.ts";
 import {
   ANIM_TIME,
@@ -293,6 +295,9 @@ export const netslideGame: Game<
     return { ok: true, move: { type: "solve", tiles: Array.from(tiles) } };
   },
   hasNoSolution,
+  callouts: positionCallouts(rulesOf, (s: NetslideState) => positionOf(s.tiles), {
+    cell: byIndex(TILE),
+  }),
   hint: {
     plan: hint,
     rungs: NETSLIDE_RUNGS,

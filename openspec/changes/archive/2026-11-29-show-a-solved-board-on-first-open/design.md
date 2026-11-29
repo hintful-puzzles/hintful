@@ -154,7 +154,10 @@ on. Neither finds the part:
 **Two guards, both deriving their population from the descriptions:** a
 callout finds an instance on finished examples, and showing it changes the
 frame the renderer draws. The second catches a role or sort the renderer does
-not paint, which the compiler cannot see (Map stripes no region).
+not paint, which the compiler cannot see (Map stripes no region). With 2.4
+every game states a callout, and the first guard refuses a description
+without one. It reads the skeletons' too, so that `new-game.sh` makes a game
+that has one.
 
 **A part may be missing from a board, and the view leaves its callout out**
 (settled 2026-11-29; this was the open question of a fixed-board fallback).
@@ -227,6 +230,18 @@ over the Menu is a command chosen from it.
 
 None of these is a close call to bring to the owner now. 3.1 looks at them
 in the app.
+
+### What each kind's example teaches (3.1, judged in Chrome 2026-11-29)
+
+- **A fill game** (Solo): the rule, on a finished block whose numbers can be
+  counted. Enough to start.
+- **A lines game** (Pearl): what each circle asks of the loop, beside the loop
+  itself. That the line is one loop is shown and not said.
+- **A moving-pieces game** (Pegs, and 2.4's last ten): where it ends, and not
+  how a piece moves.
+- **Mines**: a number beside the mines it counts. Enough to start.
+- **Guess**: how a row is scored and what a won one looks like, on the rows of
+  a whole game.
 
 ## Open
 

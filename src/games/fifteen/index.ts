@@ -10,6 +10,7 @@ import { NO_MOVE_WORTH_MAKING } from "../../engine/contract/hint-refusal.ts";
 import type { Sentence } from "../../engine/contract/hint-words.ts";
 import type { Point } from "../../engine/contract/types.ts";
 import { transposeDimensions } from "../../engine/game-id/params.ts";
+import { drawnAs, positionCallouts } from "../../engine/hint/callouts.ts";
 import { click } from "../../engine/input/hint-gesture.ts";
 import {
   CURSOR_DOWN,
@@ -295,6 +296,9 @@ export const fifteenGame: Game<
   executeMove,
   finishesByDeduction: nothingToDeduce,
   hasNoSolution,
+  callouts: positionCallouts(rulesOf, (s: FifteenState) => positionOf(s), {
+    cell: drawnAs(TILE, (i, s) => s.tiles[i]),
+  }),
   status,
   notApplicable: {
     findMistakes:

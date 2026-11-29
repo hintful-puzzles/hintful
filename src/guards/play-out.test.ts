@@ -1,7 +1,8 @@
 /*
  * Cross-game guarantee: **a dealt board plays out to its solved end**, which
  * is the example a game's first open offers (`example-view.ts`), **and it
- * shows a callout its description states, each one shown being drawn**.
+ * shows a callout its description states, as every game's does, each one
+ * shown being drawn**.
  *
  * The hint plays it, so that a game of questions ends with its questions on
  * the board; Solve finishes only a tier that allows search, the one place a
@@ -69,11 +70,10 @@ function checkCallouts(
   expect(callouts, title).toEqual(
     owed.map(({ says }, i) => (callouts[i] === null ? null : says)),
   );
-  if (owed.length > 0)
-    expect(
-      callouts.some((words) => words !== null),
-      `${title} shows no callout`,
-    ).toBe(true);
+  expect(
+    callouts.some((words) => words !== null),
+    `${title} shows no callout`,
+  ).toBe(true);
   const plain = frame();
   for (const [i, words] of callouts.entries()) {
     if (words === null) continue;
@@ -94,8 +94,24 @@ function checkCallouts(
   }
 }
 
-it("the descriptions state callouts", () => {
-  expect([...stated.values()].flat().length).toBeGreaterThan(0);
+/** What `scripts/new-game.sh` copies, so that a new game is born with one. */
+const skeletons = import.meta.glob<string>("../skeleton/*/*.description.yaml", {
+  eager: true,
+  query: "?raw",
+  import: "default",
+});
+
+it("every game's description states a callout, a skeleton's too", () => {
+  expect(stated.size).toBeGreaterThan(0);
+  const none = [...stated].filter(([, callouts]) => callouts.length === 0);
+  expect(none.map(([id]) => id)).toEqual([]);
+
+  expect(Object.keys(skeletons).length).toBeGreaterThan(0);
+  const bare = Object.entries(skeletons).filter(([path, text]) => {
+    const file = loadDescriptionFile(text, path);
+    return !isLibrary(file) && (file.help?.callouts ?? []).length === 0;
+  });
+  expect(bare.map(([path]) => path)).toEqual([]);
 });
 
 for (const [id, game] of HINT_GAMES) {

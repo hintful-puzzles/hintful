@@ -12,6 +12,7 @@ import type { DifficultyContract } from "../../engine/contract/difficulty.ts";
 import type { Game, HintStep, SolveResult } from "../../engine/contract/game.ts";
 import { UI_UPDATE, type UiUpdate } from "../../engine/contract/game.ts";
 import type { GameStatus, Point } from "../../engine/contract/types.ts";
+import { byIndex, positionCallouts } from "../../engine/hint/callouts.ts";
 import { solveBySearch } from "../../engine/hint/search-outcome.ts";
 import { click, type PointerAction } from "../../engine/input/hint-gesture.ts";
 import {
@@ -34,7 +35,7 @@ import {
   numgameHint,
   numgameKeepTrack,
 } from "./hint.ts";
-import { HINT_MARKS } from "./kinds.ts";
+import { HINT_MARKS, TILE } from "./kinds.ts";
 import {
   colors,
   computeSize,
@@ -64,8 +65,10 @@ import {
   OPS_AT_EASIEST,
   PLACES,
   paramConfig,
+  positionOf,
   ROW,
   reachesTarget,
+  rulesOf,
   textFormat,
 } from "./state.ts";
 
@@ -294,6 +297,9 @@ export const numgameGame: Game<
 
   solve,
   hasNoSolution,
+  callouts: positionCallouts(rulesOf, (s: NumgameState) => positionOf(s.slots), {
+    cell: byIndex(TILE),
+  }),
   difficulty,
   textFormat,
   hint: {

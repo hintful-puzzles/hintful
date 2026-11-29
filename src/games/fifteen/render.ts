@@ -15,20 +15,12 @@ import { cellSurface, givenSurface, INK } from "../../engine/color/palette.ts";
 import { FIRST_GAME_SLOT, rolePalette } from "../../engine/color/roles.ts";
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
 import { stepMarks } from "../../engine/contract/hint-words.ts";
-import type {
-  Color,
-  DrawTextOptions,
-  PaletteScheme,
-  Point,
-  Size,
-} from "../../engine/contract/types.ts";
+import type { Color, PaletteScheme, Size } from "../../engine/contract/types.ts";
+import { drawRecessedBorder, raisedBevelWidth } from "../../engine/render/draw.ts";
 import {
-  drawRaisedTile,
-  drawRecessedBorder,
-  glyphFont,
-  raisedBevelWidth,
-} from "../../engine/render/draw.ts";
-import { textBox } from "../../engine/render/ring.ts";
+  drawNumberedTile,
+  outlineTileFace,
+} from "../../engine/render/numbered-tile.ts";
 import { TileCache } from "../../engine/render/tile-cache.ts";
 import {
   sweepStep,
@@ -83,7 +75,7 @@ export function cellCenter(pos: number, ts: number): number {
 
 export interface FifteenDrawState {
   /** Per cell, the tile it shows (-1 while it animates), and the win flash's
-   * tone with the hint's ring on it. */
+   * tone with the hint's ring and outline on it. */
   tiles: TileCache;
   tileSize: number;
 }
@@ -108,17 +100,7 @@ export function colors(defaultBackground: Color): Color[] {
   return out;
 }
 
-/** Where a tile's number is drawn, for the tile and for the ring round it. */
-function numberText(
-  ts: number,
-  x: number,
-  y: number,
-): { origin: Point; options: DrawTextOptions } {
-  return {
-    origin: { x: x + Math.floor(ts / 2), y: y + Math.floor(ts / 2) },
-    options: glyphFont(ts / 3),
-  };
-}
+const INKS = { text: COL_TEXT, highlight: COL_HIGHLIGHT, lowlight: COL_LOWLIGHT };
 
 function drawTile(
   dr: GameDrawing,
@@ -128,24 +110,11 @@ function drawTile(
   tile: number,
   face: number,
   ringed: boolean,
+  outlined: boolean,
 ): void {
-  if (tile === 0) {
-    dr.drawRect({ x, y, w: ts, h: ts }, COL_WELL);
-  } else {
-    drawRaisedTile(dr, { x, y, w: ts, h: ts }, ts, face, COL_HIGHLIGHT, COL_LOWLIGHT);
-    const { origin, options } = numberText(ts, x, y);
-    dr.drawText(origin, options, COL_TEXT, String(tile));
-    // The hinted tile's ring sits on its face, inside the bevel, and is drawn
-    // with the tile so it rides the slide.
-    if (ringed) {
-      const hw = raisedBevelWidth(ts);
-      dr.drawRing(
-        { x: x + hw, y: y + hw, w: ts - 2 * hw, h: ts - 2 * hw },
-        { enclose: [textBox(origin, options, String(tile))], avoid: [] },
-        Math.max(2, Math.floor(ts / 16)),
-      );
-    }
-  }
+  if (tile === 0) dr.drawRect({ x, y, w: ts, h: ts }, COL_WELL);
+  else drawNumberedTile(dr, ts, { x, y }, tile, face, INKS, ringed);
+  if (outlined) outlineTileFace(dr, ts, { x, y });
   dr.drawUpdate({ x, y, w: ts, h: ts });
 }
 
@@ -182,7 +151,9 @@ export function redraw(
 
   if (ds.tiles.firstFrame()) drawPlayfieldBorder(dr, w, h, ts, hw);
 
-  const hintTile = stepMarks(activeHint).of("ring", TILE)[0] ?? null;
+  const marks = stepMarks(activeHint);
+  const hintTile = marks.of("ring", TILE)[0] ?? null;
+  const outlined = new Set(marks.of("outline", TILE));
 
   // Which tiles the win flash is on, asked once a tile before the two passes
   // below. The gap is no tile, and never lights.
@@ -203,7 +174,7 @@ export function redraw(
     const changed = ds.tiles.changed(
       i,
       animating(i) ? -1 : t,
-      lights[i] | (ringed << 2),
+      lights[i] | (ringed << 2) | (outlined.has(t) ? 8 : 0),
     );
     return changed || animating(i);
   });
@@ -250,7 +221,7 @@ export function redraw(
         }
 
         const face = lit ? winSlot(lit) : COL_TILE;
-        drawTile(dr, ts, x, y, t, face, t !== 0 && t === hintTile);
+        drawTile(dr, ts, x, y, t, face, t === hintTile, outlined.has(t));
       }
     }
   }

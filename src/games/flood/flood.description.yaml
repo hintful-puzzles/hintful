@@ -19,7 +19,12 @@ help:
     does not promise the shortest way to finish. The move limit is set by
     the same planner playing from the start, plus the extra moves the game
     allows, so following the hint from the first move finishes in time.
-
+  callouts:
+    - for: "c = corner"
+      marks: { outline: { corner: "{c}" } }
+      says: >-
+        fills from {outline corner: the top left corner} have made the whole
+        grid one color
 produces: position
 sizes:
   # A board of any size its desc gives; 99 stands for no bound.

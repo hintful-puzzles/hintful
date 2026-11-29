@@ -35,7 +35,12 @@ A callout SHALL be stated once, in its game's description, as where its part is,
 
 ### Requirement: A solved example shows its game's callouts
 
-On a finished example of every board of the gate's slice, a game whose description states callouts SHALL show at least one, and each reference of the words of each one shown SHALL change the frame the game draws. Each callout SHALL be found on more than half of its game's boards of the slice, but one stated for a variation's boards alone, which SHALL be found on at least one.
+Every game's description SHALL state at least one callout. On a finished example of every board of the gate's slice, a game SHALL show at least one, and each reference of the words of each one shown SHALL change the frame the game draws. Each callout SHALL be found on more than half of its game's boards of the slice, but one stated for a variation's boards alone, which SHALL be found on at least one.
+
+#### Scenario: A game with no callout
+
+- **WHEN** a game's description states no callout
+- **THEN** the play-out guard fails, naming the game
 
 #### Scenario: A deal that leaves a part out
 

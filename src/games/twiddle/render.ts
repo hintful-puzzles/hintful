@@ -23,6 +23,11 @@ import type { Color, Point, Rect, Size } from "../../engine/contract/types.ts";
 import { drawRecessedBorder, glyphFont } from "../../engine/render/draw.ts";
 import { hatchPeriod } from "../../engine/render/hatch.ts";
 import {
+  drawMarkSides,
+  MARK_ALL,
+  outlineSides,
+} from "../../engine/render/hint-mark.ts";
+import {
   MARK_EDGE_PX,
   type RingClear,
   type RingShape,
@@ -62,12 +67,6 @@ const COL_WELL = FIRST_GAME_SLOT + 6;
  * click acts. */
 export const COL_PIVOT = COL_CURSOR;
 
-// --- cursor edge flags ------------------------------------------------
-
-const CUR_TOP = 1;
-const CUR_RIGHT = 2;
-const CUR_BOTTOM = 4;
-const CUR_LEFT = 8;
 // --- hint mark flags --------------------------------------------------
 
 /** Under the hint's ring round the turning block's pivot. */
@@ -272,26 +271,17 @@ function drawTile(
 
   dr.drawText(center, NUMBER_FONT(ts), COL_TEXT, String(num));
 
-  const band = (r: Rect, c: number) => dr.drawRect(r, c);
   // The block the keyboard cursor is on, or the mouse would turn: a band on
   // the bevel of the block's outer edge in the cursor color, so either reads
   // as one thing and neither as a move made.
-  if (cedges) {
-    if (cedges & CUR_TOP) band({ x: px, y: py, w: ts, h: hw }, COL_CURSOR);
-    if (cedges & CUR_LEFT) band({ x: px, y: py, w: hw, h: ts }, COL_CURSOR);
-    if (cedges & CUR_BOTTOM) band({ x: px, y: py + ts - hw, w: ts, h: hw }, COL_CURSOR);
-    if (cedges & CUR_RIGHT) band({ x: px + ts - hw, y: py, w: hw, h: ts }, COL_CURSOR);
-  }
+  const tile = { x: px, y: py, w: ts, h: ts };
+  drawMarkSides(dr, { box: tile, outer: 0, inner: hw }, cedges, COL_CURSOR);
 
   // The hint's outline sits just inside the bevel, never on the number; its
   // ring goes on the block's pivot, after the tiles (`redraw`).
   if (marks & MARK_OUTLINE) {
-    const i = hw;
-    const s = ts - 2 * hw;
-    band({ x: px + i, y: py + i, w: s, h: hw }, COL_HINT_OUTLINE);
-    band({ x: px + i, y: py + i + s - hw, w: s, h: hw }, COL_HINT_OUTLINE);
-    band({ x: px + i, y: py + i, w: hw, h: s }, COL_HINT_OUTLINE);
-    band({ x: px + i + s - hw, y: py + i, w: hw, h: s }, COL_HINT_OUTLINE);
+    const box = { x: px + hw, y: py + hw, w: ts - 2 * hw, h: ts - 2 * hw };
+    drawMarkSides(dr, { box, outer: 0, inner: hw }, MARK_ALL, COL_HINT_OUTLINE);
   }
 
   if (rot) dr.unclip();
@@ -453,11 +443,9 @@ export function redraw(
   const cursorAt = (tx: number, ty: number): number => {
     let e = 0;
     for (const b of outlinedBlocks) {
-      if (tx < b.x || tx >= b.x + n || ty < b.y || ty >= b.y + n) continue;
-      if (tx === b.x) e |= CUR_LEFT;
-      if (ty === b.y) e |= CUR_TOP;
-      if (tx === b.x + n - 1) e |= CUR_RIGHT;
-      if (ty === b.y + n - 1) e |= CUR_BOTTOM;
+      const inBlock = (x: number, y: number): boolean =>
+        x >= b.x && x < b.x + n && y >= b.y && y < b.y + n;
+      if (inBlock(tx, ty)) e |= outlineSides(tx, ty, inBlock);
     }
     return e;
   };

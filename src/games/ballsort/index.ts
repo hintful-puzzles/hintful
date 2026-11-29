@@ -12,6 +12,7 @@
 import type { SolveResult } from "../../engine/contract/game.ts";
 import { type Game, UI_UPDATE, type UiUpdate } from "../../engine/contract/game.ts";
 import type { Point } from "../../engine/contract/types.ts";
+import { byIndex, positionCallouts } from "../../engine/hint/callouts.ts";
 import { solveBySearch } from "../../engine/hint/search-outcome.ts";
 import { drag } from "../../engine/input/hint-gesture.ts";
 import {
@@ -38,7 +39,7 @@ import {
   hint,
   hintKeepTrack,
 } from "./hint.ts";
-import { HINT_MARKS } from "./kinds.ts";
+import { BALL, HINT_MARKS } from "./kinds.ts";
 import {
   type BallsortDrawState,
   colors,
@@ -69,7 +70,9 @@ import {
   newState,
   newUi,
   paramConfig,
+  positionOf,
   poured,
+  rulesOf,
   serializeMove,
   sortedBoard,
   status,
@@ -303,6 +306,7 @@ export const ballsortGame: Game<
 
   solve,
   hasNoSolution,
+  callouts: positionCallouts(rulesOf, positionOf, { cell: byIndex(BALL) }),
   hint: {
     plan: hint,
     marks: HINT_MARKS,

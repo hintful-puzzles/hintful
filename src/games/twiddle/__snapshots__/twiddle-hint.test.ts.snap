@@ -871,20 +871,20 @@ exports[`the frames a hint draws > rings the block's pivot round the turn's arro
     "y": 122,
   },
   {
-    "h": 2,
-    "op": "rect",
-    "rgb": "rgb(40, 132, 32)",
-    "w": 44,
-    "x": 26,
-    "y": 164,
-  },
-  {
     "h": 44,
     "op": "rect",
     "rgb": "rgb(40, 132, 32)",
     "w": 2,
     "x": 26,
     "y": 122,
+  },
+  {
+    "h": 2,
+    "op": "rect",
+    "rgb": "rgb(40, 132, 32)",
+    "w": 44,
+    "x": 26,
+    "y": 164,
   },
   {
     "h": 44,

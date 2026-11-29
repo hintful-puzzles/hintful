@@ -1,6 +1,6 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`inertia hint rendering > rings the marked gem and points the arrow the hint's way 1`] = `
+exports[`inertia hint rendering > outlines the marked gem and points the arrow the hint's way 1`] = `
 [
   {
     "h": 99,
@@ -399,20 +399,36 @@ exports[`inertia hint rendering > rings the marked gem and points the arrow the 
     ],
   },
   {
-    "cx": 17,
-    "cy": 81,
-    "fillRgb": "none",
-    "op": "circle",
-    "outlineRgb": "rgb(40, 132, 32)",
-    "r": 14,
+    "h": 2,
+    "op": "rect",
+    "rgb": "rgb(40, 132, 32)",
+    "w": 31,
+    "x": 2,
+    "y": 66,
   },
   {
-    "cx": 17,
-    "cy": 81,
-    "fillRgb": "none",
-    "op": "circle",
-    "outlineRgb": "rgb(40, 132, 32)",
-    "r": 13,
+    "h": 31,
+    "op": "rect",
+    "rgb": "rgb(40, 132, 32)",
+    "w": 2,
+    "x": 2,
+    "y": 66,
+  },
+  {
+    "h": 2,
+    "op": "rect",
+    "rgb": "rgb(40, 132, 32)",
+    "w": 31,
+    "x": 2,
+    "y": 95,
+  },
+  {
+    "h": 31,
+    "op": "rect",
+    "rgb": "rgb(40, 132, 32)",
+    "w": 2,
+    "x": 31,
+    "y": 66,
   },
   {
     "op": "unclip",

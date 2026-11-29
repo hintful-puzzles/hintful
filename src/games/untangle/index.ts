@@ -26,6 +26,7 @@ import { NO_SOLUTION } from "../../engine/contract/solve-failure.ts";
 import type { Point, Size } from "../../engine/contract/types.ts";
 import { numberItem } from "../../engine/game-id/params.ts";
 import { paramsCodec, size } from "../../engine/game-id/params-codec.ts";
+import { byIndex, positionCallouts } from "../../engine/hint/callouts.ts";
 import { drag } from "../../engine/input/hint-gesture.ts";
 import {
   CURSOR_DOWN,
@@ -51,6 +52,7 @@ import {
   type UntangleRung,
   untangleKeepTrack,
 } from "./hint.ts";
+import { VERTEX } from "./hint-marks.ts";
 import { COL_PLAY_AREA, colors, redrawUntangle } from "./render.ts";
 import { closestOrientation, solvedLayout } from "./solution.ts";
 import {
@@ -389,6 +391,9 @@ export const untangleGame: Game<
   // The layout comes from a planarity test and is kept for the hint and
   // Solve, which need it next.
   hasNoSolution: (s) => solvedLayout(s.n, s.w, s.edges) === null,
+  callouts: positionCallouts(rulesOf, (s: UntangleState) => positionOf(s.pts), {
+    cell: byIndex(VERTEX),
+  }),
   status: (s) => (isUntangled(s, s.pts) ? "solved" : "ongoing"),
   notApplicable: {
     findMistakes:

@@ -340,7 +340,7 @@ function firstLegOf(s: InertiaState, route: readonly number[]): number[] | null 
 /**
  * Inertia's one provable verdict, and a much better answer than the route
  * solver's shrug: a gem the ball can never reach again means the game is lost,
- * and the move to make is undo. The gems are anonymous, so they are circled.
+ * and the move to make is undo. The gems are anonymous, so they are outlined.
  *
  * A dead ball is not this proof's to name: the board draws it and the status
  * says lost, so {@link hint} words it.

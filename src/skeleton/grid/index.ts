@@ -34,6 +34,7 @@ import {
 } from "./render.ts";
 import {
   answerOf,
+  callouts,
   isComplete,
   SKELETON_RUNGS,
   type SkeletonRung,
@@ -204,6 +205,7 @@ export const skeletonGame: Game<
     },
   ],
   textFormat,
+  callouts,
   hint: {
     ...skeletonHint,
     rungs: SKELETON_RUNGS,

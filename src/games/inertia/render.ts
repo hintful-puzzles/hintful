@@ -29,8 +29,9 @@ import {
   rolePalette,
 } from "../../engine/color/roles.ts";
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
-import { stepMarks } from "../../engine/contract/hint-words.ts";
+import { SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Point, Size } from "../../engine/contract/types.ts";
+import { drawMarkSides, MARK_ALL } from "../../engine/render/hint-mark.ts";
 import { NOTHING_TO_CLEAR } from "../../engine/render/ring.ts";
 import { TileCache } from "../../engine/render/tile-cache.ts";
 import {
@@ -112,8 +113,8 @@ const FLASH_DEAD = 0x100;
 /** Bits 11–12: the tone of the win flash on the square. */
 const WIN_SHIFT = 11;
 const WIN_MASK = 3 << WIN_SHIFT;
-/** Likewise the hint's ring. Unlike the arrow — which rides the ball sprite and
- * so is repainted every frame — the ring is drawn *on a tile*, so it has to be
+/** Likewise the hint's outline. Unlike the arrow — which rides the ball sprite and
+ * so is repainted every frame — the outline is drawn *on a tile*, so it has to be
  * part of that tile's diff key or it would never be painted, and never erased
  * (docs/rendering.md § "The tile cache and the diff key"). */
 const HINT_GOAL = 0x400;
@@ -226,14 +227,12 @@ function drawTile(
     );
   }
 
-  // The gem a hint is going for. Inertia's gems are anonymous, so the narration
-  // says "the outlined gem" and this is the mark it means.
+  // The gem a hint is going for, or a square a callout names. Inertia's gems
+  // are anonymous, so the narration says "the outlined gem", which is this.
+  // On the square's edge, clear of a stop square's own circle.
   if (v & HINT_GOAL) {
-    const center = { x: tx + Math.floor(ts / 2), y: ty + Math.floor(ts / 2) };
-    const r = Math.floor(ts / 2) - 2;
-    // Two circles: one pixel of ring is too thin to read at any tile size.
-    dr.drawCircle(center, r, -1, COL_HINT_OUTLINE);
-    dr.drawCircle(center, r - 1, -1, COL_HINT_OUTLINE);
+    const box = { x: tx + 1, y: ty + 1, w: ts - 1, h: ts - 1 };
+    drawMarkSides(dr, { box, outer: 0, inner: 2 }, MARK_ALL, COL_HINT_OUTLINE);
   }
 
   dr.unclip();
@@ -357,6 +356,7 @@ export function redraw(
   const ts = ds.tileSize;
   const marks = stepMarks(hint ?? deadEnd);
   const goals = new Set(marks.of("outline", GEM_MARK));
+  const squares = new Set(marks.of("outline", SQUARE));
 
   // The death flash blinks over its length: on for the first and third of
   // three phases, off for the middle one.
@@ -412,7 +412,7 @@ export function redraw(
       // it — but only once the move has finished playing out.
       if (v === MINE && !prev && s.dead && x === s.px && y === s.py) v = BLANK;
 
-      if (v === GEM && goals.has(y * w + x)) v |= HINT_GOAL;
+      if ((v === GEM && goals.has(y * w + x)) || squares.has(y * w + x)) v |= HINT_GOAL;
 
       if (dying) v |= FLASH_DEAD;
       // The win lights the squares the ball can be on: a wall's block covers

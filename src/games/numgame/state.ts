@@ -168,7 +168,7 @@ const MOVE_OF: Readonly<Record<Op, numgame.Move["move"]>> = {
 const byTarget = new Map<number, ReturnType<typeof numgame.rules>>();
 
 /** The description's rules on a board with this target. */
-function rulesOf({ target }: { readonly target: number }) {
+export function rulesOf({ target }: { readonly target: number }) {
   let rules = byTarget.get(target);
   if (rules === undefined) {
     rules = numgame.rules(describedSpace(numgame.units, PLACES, 1), { target }, []);
@@ -179,7 +179,7 @@ function rulesOf({ target }: { readonly target: number }) {
 
 /** The board as the description's layer: each place's number, 0 where it is
  * empty. */
-const positionOf = (slots: readonly (Tile | null)[]): numgame.Position => ({
+export const positionOf = (slots: readonly (Tile | null)[]): numgame.Position => ({
   value: Float64Array.from(slots, (t) => t?.value ?? 0),
 });
 

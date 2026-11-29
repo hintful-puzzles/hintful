@@ -37,6 +37,7 @@ import {
 } from "./render.ts";
 import {
   answerOf,
+  callouts,
   isComplete,
   SKELETON_RUNGS,
   type SkeletonRung,
@@ -139,6 +140,7 @@ export const skeletonGame: Game<
       mistakes.map((m) => m.edge),
     ),
   textFormat,
+  callouts,
   hint: {
     plan: skeletonHint,
     judgeMove: skeletonJudgeMove,

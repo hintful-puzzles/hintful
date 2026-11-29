@@ -25,11 +25,11 @@ import {
 // --- the description's rules ---------------------------------------------
 
 /** The description's rules on a board of this size. */
-const rulesOf = boardRules(slide);
+export const rulesOf = boardRules(slide);
 
 /** The board as the description's layers: each block numbered in the order
  * its first square comes, the main block 1. */
-function positionOf(s: SlideState): slide.Position {
+export function positionOf(s: SlideState): slide.Position {
   const n = s.w * s.h;
   const goal = new Int32Array(n);
   goal[s.ty * s.w + s.tx] = 1;

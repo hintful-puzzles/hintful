@@ -14,6 +14,7 @@ import {
   numberItem,
   transposeDimensions,
 } from "../../engine/game-id/params.ts";
+import { positionCallouts } from "../../engine/hint/callouts.ts";
 import { newCursor } from "../../engine/input/pointer.ts";
 import {
   playedByTargetVerbs,
@@ -254,6 +255,7 @@ export const floodGame: Game<
   },
   // A bare verdict, so the hint is still asked: it leads home past the limit.
   hasNoSolution,
+  callouts: positionCallouts(rulesOf, positionOf),
   hint: {
     plan: hint,
     rungs: FLOOD_RUNGS,

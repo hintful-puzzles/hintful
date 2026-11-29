@@ -412,7 +412,7 @@ arrow, being what the ball will actually do next.
 - **WHEN** a frame is drawn with a hint step on display and a swipe aimed in
   another direction
 - **THEN** the one arrow on the ball is the swipe's, and the step's gem keeps
-  its circle
+  its outline
 
 ### Requirement: Hint: Inertia's hint refuses in Solve's words where no route is found
 

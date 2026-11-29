@@ -36,7 +36,10 @@ help:
 
     If no way to clear the board is left, the hint says so, and the thing to do
     is undo. **Show solution** clears the board for you.
-
+  callouts:
+    - for: "c = cell(0, 0)"
+      marks: { outline: { area: "{d in cells where tile(d) = tile(c)}" } }
+      says: "{outline area: the playing area} is empty: every group is removed"
 produces: position
 sizes:
   # A board of any size its desc gives; 99 stands for no bound.

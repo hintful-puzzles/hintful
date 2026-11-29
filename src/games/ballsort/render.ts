@@ -394,7 +394,14 @@ function drawTube(
     if (v !== 0) drawBall(dr, slot(y), v, held(y));
   }
 
-  for (const y of l.striped) dr.drawHatch(slot(y), hatchPeriod(ts));
+  // Stripes keep this far in from the walls and the foot, so that none falls
+  // outside the glass where its bottom is round.
+  const rim = Math.ceil(ts * 0.15);
+  for (const y of l.striped) {
+    const { x, y: top } = slot(y);
+    const h = y === s.h - 1 ? ts - rim : ts;
+    dr.drawHatch({ x: x + rim, y: top, w: ts - 2 * rim, h }, hatchPeriod(ts));
+  }
   // One ring round each unbroken span of rows, so a ring never claims a slot
   // between two it names.
   for (const rows of [l.ringRun, l.ringLand]) {
@@ -585,11 +592,12 @@ export function redraw(
           : [],
       ),
   );
-  const striped = new Set(
-    marks
+  const striped = new Set([
+    ...marks.of("stripes", RUN),
+    ...marks
       .of("stripes", POUR)
       .flatMap((m) => [...movingBalls(s, m), ...landingSlots(s, m)]),
-  );
+  ]);
 
   for (let t = 0; t < s.w; t++) {
     const { col, row } = tubeAt(s, ts, t);

@@ -1065,7 +1065,8 @@ in a game's frames that no call to these helpers drew.
 - `drawRecessedBorder`: the playfield bevel.
 - `drawRaisedTile`: a raised tile, bevel and face in one call.
   `raisedBevelWidth(ts)` is the one thickness of its border, and
-  `drawRaisedBevel` the two triangles alone.
+  `drawRaisedBevel` the two triangles alone. **`numbered-tile.ts` for one
+  with its number on it**, and the hint's ring and outline on its face.
 - `drawMistake`: Check & Save's outline on a square it found wrong.
 - `drawRectOutline`, and `drawThickRectOutline` for any other frame of filled
   sides.

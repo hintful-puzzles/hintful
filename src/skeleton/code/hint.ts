@@ -23,6 +23,7 @@ import type {
 } from "../../engine/contract/game.ts";
 import { GAME_OVER } from "../../engine/contract/hint-refusal.ts";
 import type { MarkKind, Relation, Sentence } from "../../engine/contract/hint-words.ts";
+import { byIndex, rulesCallouts } from "../../engine/hint/callouts.ts";
 import { claimRelation, judgeRivals } from "../../engine/hint/rival-judging.ts";
 import {
   pendingRuleOuts,
@@ -31,6 +32,7 @@ import {
 } from "../../engine/mechanics/code-rows.ts";
 import { CellMarks } from "../../engine/solve/cell-marks.ts";
 import { describedSpace, type GridSpace } from "../../engine/solve/describe-runtime.ts";
+import { describedRules } from "../../engine/solve/described-rules.ts";
 import {
   compiledRung,
   describedLadder,
@@ -125,6 +127,16 @@ function dealtOf(state: SkeletonState): skeleton.Dealt {
 /** The answer row as the description's space: a slot a cell. */
 const spaceOf = (p: SkeletonParams): GridSpace =>
   describedSpace(skeleton.units, p.len, 1);
+
+/** The parts of a won board the description points out. */
+export const callouts = rulesCallouts(
+  describedRules(skeleton, {
+    grid: (s: SkeletonState) => Uint8Array.from(s.code),
+    space: (s) => spaceOf(s.params),
+    deals: (s): [skeleton.Dealt] => [dealtOf(s)],
+  }),
+  { "clue score": byIndex(ROW) },
+);
 
 /** What a firing reads, and why it rules its digits out. */
 interface Firing {

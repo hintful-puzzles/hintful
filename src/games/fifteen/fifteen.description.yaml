@@ -31,6 +31,12 @@ help:
 
     Follow it or go your own way: when you make a different slide, the next
     hint plans again from there.
+  callouts:
+    - for: "a = cell(0, 0), b = cell(w - 1, h - 1)"
+      marks: { outline: { first: "{a}", hole: "{b}" } }
+      says: >-
+        the numbers run in order, row by row, from {outline first: the top left},
+        and {outline hole: the hole} is in the bottom right corner
 produces: tiles in order
 sizes:
   # The game bounds neither side above; 99 stands for no bound.

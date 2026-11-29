@@ -32,6 +32,7 @@ import {
   COL_CURSOR,
   COL_FLASH,
   COL_FLASH_LEAD,
+  COL_HINT_OUTLINE,
   FIRST_GAME_SLOT,
   rolePalette,
 } from "../../engine/color/roles.ts";
@@ -39,6 +40,7 @@ import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
 import { stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Point, Rect, Size } from "../../engine/contract/types.ts";
 import { wireDistance } from "../../engine/mechanics/wires.ts";
+import { drawMarkSides, MARK_ALL } from "../../engine/render/hint-mark.ts";
 import { NOTHING_TO_CLEAR } from "../../engine/render/ring.ts";
 import { TileCache } from "../../engine/render/tile-cache.ts";
 import { WIN_LEAD } from "../../engine/render/win-wave.ts";
@@ -114,6 +116,8 @@ export function colors(defaultBackground: Color): Color[] {
 const HINT_TILE = 0x40;
 /** With `FLASHING`: the highlight on this tile is its leading edge. */
 const FLASHING_LEAD = 0x400;
+/** An outlined tile. */
+const HINT_OUTLINE = 0x800;
 
 /** Takes anything carrying the grid dimensions, so `redraw` can size the
  * background from the state without conjuring a params object. */
@@ -351,14 +355,12 @@ function drawTile(
   // the shifted origin, it rides with the tile through the slide. On the face,
   // inside the borders shared with the neighbors: a neighbor repaints its
   // border without this tile.
-  if (tile & HINT_TILE) dr.drawRing(face, NOTHING_TO_CLEAR, ringThickness(ts));
+  const inner = Math.max(2, Math.round(ts / 16));
+  if (tile & HINT_TILE) dr.drawRing(face, NOTHING_TO_CLEAR, inner);
+  if (tile & HINT_OUTLINE)
+    drawMarkSides(dr, { box: face, outer: 0, inner }, MARK_ALL, COL_HINT_OUTLINE);
 
   dr.drawUpdate({ x: bx, y: by, w: ts + TILE_BORDER, h: ts + TILE_BORDER });
-}
-
-/** The stroke of every hint ring Netslide draws. */
-function ringThickness(ts: number): number {
-  return Math.max(2, Math.round(ts / 16));
 }
 
 /** The quarter of a barrier junction that belongs to tile `(x, y)`. Phase 0
@@ -614,6 +616,7 @@ export function redraw(
   const plan = hint?.highlights;
   const words = stepMarks(hint);
   const [named] = words.of("ring", TILE);
+  const outlined = new Set(words.of("outline", TILE));
   const tiled = plan !== undefined && named !== undefined;
   const hintArrowX = tiled ? plan.arrowX : -2;
   const hintArrowY = tiled ? plan.arrowY : -2;
@@ -707,6 +710,7 @@ export function redraw(
 
       // The hint overlay goes into the cache word (see the HINT_* bits).
       if (i === hintTile) c |= HINT_TILE;
+      if (outlined.has(i)) c |= HINT_OUTLINE;
 
       if (reach !== null && reach[i] >= 0) {
         const tone = flash.win(reach[i]);

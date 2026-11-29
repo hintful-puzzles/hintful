@@ -27,7 +27,12 @@ help:
     The hint picks only spots where its counts hold however your drop lands
     on the marked spot, and with **Snap points to a grid** on, only grid
     points.
-
+  callouts:
+    - for: "p in cells where |joined(p)| = max(q in cells of |joined(q)|)"
+      marks: { outline: { point: "{p}", ends: "joined(p)" } }
+      says: >-
+        no line from {outline point: a point} to {outline ends: the points it
+        is joined to} crosses another
 produces: position
 sizes:
   # The points on the board.

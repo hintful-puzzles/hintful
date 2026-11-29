@@ -204,6 +204,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "ballsort",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "finishesByDeduction",
       "hasNoSolution",
@@ -555,6 +556,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "fifteen",
     "members": [
       "animLength",
+      "callouts",
       "finishesByDeduction",
       "hasNoSolution",
       "hint",
@@ -633,6 +635,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "flood",
     "members": [
+      "callouts",
       "finishesByDeduction",
       "flashLength",
       "hasNoSolution",
@@ -822,6 +825,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "inertia",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "finishesByDeduction",
       "flashLength",
@@ -1354,6 +1358,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "netslide",
     "members": [
       "animLength",
+      "callouts",
       "finishesByDeduction",
       "hasNoSolution",
       "hint",
@@ -1432,6 +1437,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "numgame",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "difficulty",
       "hasNoSolution",
@@ -1845,6 +1851,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "samegame",
     "members": [
+      "callouts",
       "changedState",
       "finishesByDeduction",
       "flashLength",
@@ -2063,6 +2070,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "sixteen",
     "members": [
       "animLength",
+      "callouts",
       "finishesByDeduction",
       "hasNoSolution",
       "hint",
@@ -2118,6 +2126,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "slide",
     "members": [
+      "callouts",
       "changedState",
       "finishesByDeduction",
       "hint",
@@ -2802,6 +2811,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "untangle",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "finishesByDeduction",
       "hasNoSolution",

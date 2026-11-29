@@ -54,6 +54,13 @@ help:
     code, and the hint tells you how many codes still fit and the most that
     could be left after it. That part is a suggestion rather than a
     deduction, and the hint says so by counting rather than arguing.
+  callouts:
+    - for: "k in clues(score)"
+      marks: { stripes: { guess: "{k}" } }
+      says: "{stripes guess: a guess} shows a digit in its place on a filled square, a digit that belongs elsewhere on a disc, and any other in faint ink"
+    - for: "k in clues(score) where forall s in cells: mark(k, s) = 2"
+      marks: { stripes: { guess: "{k}" } }
+      says: "{stripes guess: the last guess} has every digit in its place, so it is the code"
 produces: code
 sizes:
   len: { min: 3, max: 6 }

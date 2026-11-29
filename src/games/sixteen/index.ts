@@ -11,6 +11,7 @@ import { SEARCH_OUT_OF_REACH } from "../../engine/contract/hint-refusal.ts";
 import { type Sentence, SQUARE } from "../../engine/contract/hint-words.ts";
 import type { Point } from "../../engine/contract/types.ts";
 import { transposeDimensions } from "../../engine/game-id/params.ts";
+import { drawnAs, positionCallouts } from "../../engine/hint/callouts.ts";
 import {
   planSlides,
   type SlideMove,
@@ -739,6 +740,9 @@ export const sixteenGame: Game<
   executeMove,
   finishesByDeduction: nothingToDeduce,
   hasNoSolution,
+  callouts: positionCallouts(rulesOf, positionOf, {
+    cell: drawnAs(TILE, (i, s: SixteenState) => s.tiles[i]),
+  }),
   status,
   notApplicable: {
     findMistakes:

@@ -20,6 +20,7 @@ import {
 import {
   COL_BACKGROUND,
   COL_CURSOR,
+  COL_HINT_OUTLINE,
   FIRST_GAME_SLOT,
   rolePalette,
 } from "../../engine/color/roles.ts";
@@ -182,8 +183,9 @@ const F_SELECTED = 1 << 2;
 const F_DIM = 1 << 3;
 const F_CURSOR = 1 << 4;
 const F_RING = 1 << 5;
-const K_TONE = 6;
-const K_OP = 8;
+const F_OUTLINE = 1 << 6;
+const K_TONE = 7;
+const K_OP = 9;
 
 export interface NumgameDrawState {
   started: boolean;
@@ -353,6 +355,8 @@ function drawElement(
   // The ring may reach into the gap round the element, which is the
   // element's own to repaint; the cursor sits on its rim.
   const band = Math.max(2, ts >> 4);
+  if (look.flags & F_OUTLINE)
+    drawMarkSides(dr, { box: r, outer: 0, inner: band }, MARK_ALL, COL_HINT_OUTLINE);
   if (look.flags & F_RING)
     dr.drawRing(
       r,
@@ -407,6 +411,7 @@ export function redraw(
   // is being left, its first number in flight, so they wait for the slide.
   const marks = stepMarks(moving ? undefined : hint);
   const ringedTiles = new Set(marks.of("ring", TILE));
+  const outlined = new Set(marks.of("outline", TILE));
   const ringedSigns = new Set(marks.of("ring", SIGN));
   const legal = (place: number): boolean =>
     ui.selected === null ||
@@ -429,7 +434,8 @@ export function redraw(
         (t ? F_PRESENT : 0) |
         (t && ui.selected === place ? F_SELECTED : 0) |
         (t && !legal(place) ? F_DIM : 0) |
-        (ringedTiles.has(place) ? F_RING : 0),
+        (ringedTiles.has(place) ? F_RING : 0) |
+        (outlined.has(place) ? F_OUTLINE : 0),
       tone: flash.win(ds.sweep[place]),
     });
   });

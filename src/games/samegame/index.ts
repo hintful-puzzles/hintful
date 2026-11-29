@@ -6,6 +6,7 @@ import {
   type UiUpdate,
 } from "../../engine/contract/game.ts";
 import type { Point } from "../../engine/contract/types.ts";
+import { positionCallouts } from "../../engine/hint/callouts.ts";
 import { solveBySearch } from "../../engine/hint/search-outcome.ts";
 import { newCursor } from "../../engine/input/pointer.ts";
 import {
@@ -244,6 +245,7 @@ export const samegameGame: Game<
   },
   solve,
   hasNoSolution,
+  callouts: positionCallouts(rulesOf, (s: SamegameState) => positionOf(s.tiles)),
   hint: {
     plan: hint,
     marks: HINT_MARKS,

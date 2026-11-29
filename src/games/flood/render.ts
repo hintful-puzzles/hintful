@@ -1,10 +1,15 @@
 import { BLACK, FREE, FREE_NAMES } from "../../engine/color/colors.ts";
 import { surfaceGrid } from "../../engine/color/palette.ts";
-import { FIRST_GAME_SLOT, rolePalette } from "../../engine/color/roles.ts";
+import {
+  COL_HINT_OUTLINE,
+  FIRST_GAME_SLOT,
+  rolePalette,
+} from "../../engine/color/roles.ts";
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
 import { CELL, stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Size } from "../../engine/contract/types.ts";
 import { drawRectOutline } from "../../engine/render/draw.ts";
+import { drawMarkSides, MARK_ALL } from "../../engine/render/hint-mark.ts";
 import { NOTHING_TO_CLEAR } from "../../engine/render/ring.ts";
 import { TileCache } from "../../engine/render/tile-cache.ts";
 import { WIN_BODY, WIN_LEAD, winSlot } from "../../engine/render/win-wave.ts";
@@ -80,7 +85,8 @@ const SOLNNEXT = 0x400;
 const LIT = 0x800;
 /** With {@link LIT}: the highlight on this tile is its leading edge. */
 const LIT_LEAD = 0x1000;
-const COLOR_SHIFT = 13;
+const OUTLINED = 0x2000;
+const COLOR_SHIFT = 14;
 
 export interface FloodDrawState {
   tileSize: number;
@@ -143,14 +149,13 @@ function drawTile(
     );
   }
 
-  // Inside the separators, which this tile draws too, so the ring never
+  // Inside the separators, which this tile draws too, so a mark never
   // covers the line between two regions.
-  if (tile & SOLNNEXT)
-    dr.drawRing(
-      { x: tx + sep, y: ty + sep, w: ts - 2 * sep, h: ts - 2 * sep },
-      NOTHING_TO_CLEAR,
-      Math.max(2, Math.floor(ts / 16)),
-    );
+  const box = { x: tx + sep, y: ty + sep, w: ts - 2 * sep, h: ts - 2 * sep };
+  const inner = Math.max(2, Math.floor(ts / 16));
+  if (tile & SOLNNEXT) dr.drawRing(box, NOTHING_TO_CLEAR, inner);
+  if (tile & OUTLINED)
+    drawMarkSides(dr, { box, outer: 0, inner }, MARK_ALL, COL_HINT_OUTLINE);
 
   dr.drawUpdate({ x: tx, y: ty, w: ts, h: ts });
 }
@@ -213,11 +218,12 @@ export function redraw(
   // region (upstream's SOLNNEXT) with the out-of-range sentinel `ncolors`.
   let hintColor = 0;
   const next = activeHint?.move;
+  const marks = stepMarks(activeHint);
   if (next?.type === "fill" && !completed(state.grid)) {
     hintColor = next.color;
-    for (const p of stepMarks(activeHint).of("ring", CELL))
-      grid[p.y * w + p.x] = ncolors;
+    for (const p of marks.of("ring", CELL)) grid[p.y * w + p.x] = ncolors;
   }
+  const outlined = new Set(marks.of("outline", CELL).map((p) => p.y * w + p.x));
 
   for (let x = 0; x < w; x++) {
     for (let y = 0; y < h; y++) {
@@ -236,6 +242,7 @@ export function redraw(
       if (x === w - 1 || y === h - 1 || grid[pos + w + 1] !== grid[pos])
         tile |= CORNER_DR;
       if (ui.cursor.visible && ui.cursor.x === x && ui.cursor.y === y) tile |= CURSOR;
+      if (outlined.has(pos)) tile |= OUTLINED;
       if (blink) tile |= BADFLASH;
       // The win flash spreads from the corner the fill starts in. A won board
       // is one region, so a tile's distance through it is the count of

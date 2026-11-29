@@ -14,9 +14,11 @@
  */
 
 import type { DifficultyVerdict } from "../../engine/contract/difficulty.ts";
+import { rulesCallouts } from "../../engine/hint/callouts.ts";
 import { CellMarks } from "../../engine/solve/cell-marks.ts";
 import type { FiringTally } from "../../engine/solve/deduction-fixpoint.ts";
 import { cluesWhere, describedSpace } from "../../engine/solve/describe-runtime.ts";
+import { describedRules } from "../../engine/solve/described-rules.ts";
 import {
   describedLadder,
   type LadderEntry,
@@ -66,16 +68,20 @@ function marksOf(board: SkeletonBoard): CellMarks {
   return m;
 }
 
-/** Whether every number counts the shaded squares beside it, by the rules
- * the description compiles to. A blank square counts as clear, so a player
- * need cross nothing out to finish. */
+/** The rules the description compiles to, read off a board. A blank square
+ * counts as clear, so a player need cross nothing out to finish. */
+const rules = describedRules(skeleton, {
+  grid: (b: SkeletonBoard) => b.grid.map((m) => (m === FILLED ? FILLED : CROSSED)),
+  size: (b) => [b.w, b.h],
+  deals: (b): [skeleton.Dealt] => [dealtOf(b)],
+});
+
+/** The parts of a solved board the description points out. */
+export const callouts = rulesCallouts(rules);
+
+/** Whether every number counts the shaded squares beside it. */
 export function isComplete(board: SkeletonBoard): boolean {
-  const grid = board.grid.map((mark) => (mark === FILLED ? FILLED : CROSSED));
-  return skeleton.isAnswer(
-    grid,
-    describedSpace(skeleton.units, board.w, board.h),
-    dealtOf(board),
-  );
+  return rules.isAnswer(board, rules.grid(board));
 }
 
 /**
