@@ -289,6 +289,24 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "positionParts",
+        why: "Solve takes off the paths of the board as dealt, not those left",
+        find: "leavingLine(gesture.move, paths, rulesOf(s), s.position)",
+        replace: "leavingLine(gesture.move, paths, rulesOf(s), s.start)",
+      },
+      {
+        within: "positionGame",
+        why: "a board of paths is solved by its planner, not by its moves",
+        find: "solve: parts.solve ?? planned.solve,",
+        replace: "",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/path-deal.ts",
     cases: [
       {

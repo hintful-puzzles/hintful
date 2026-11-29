@@ -542,7 +542,9 @@ another thread's square, and `way` alone would join the two.
      path it began on is the click (§ "A drag game declares its click half").
 6. **A planner that follows a relation to a piece with none** (4.4). The deal
    of paths on which that relation has no circle was built in 4.3. Solve's
-   line is `leavingLine`.
+   line is `leavingLine`, built in 4.4c in `positionParts`, so it is there
+   with no planner and wins over one. The midend never asks for it on a lost
+   board. The planner itself is 4.4d's, as it reads the marks.
 7. **A status bar that counts the pieces left** (4.4a), in place of the
    moves. Built as `play.left`, the paths' name, which is refused where the
    ID writes no paths. The count is of heads, as `leavingLine`'s is

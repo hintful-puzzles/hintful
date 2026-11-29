@@ -2102,7 +2102,8 @@ moves never listed).
   outcome of a move and never of its animation. Where the tapped cell is
   bound to a head, a press anywhere on the path gives it, so no key says so.
 - **A board whose paths cannot all leave does not load**, and the moves
-  alone say so (`leavingLine`), so no rule is written twice. **`deal.lay`
+  alone say so (`leavingLine`), so no rule is written twice. Solve plays the
+  same line from where the player is, whatever the planner. **`deal.lay`
   names the definition of the way out that the moves' guards use**, since it
   asks of every place a path could go
   ([`path-deal.ts`](../src/engine/position/path-deal.ts)). It throws where
@@ -2169,8 +2170,8 @@ moves never listed).
   pieces, since nothing else of a planning game reads one. A menu's board names a ruleset by its code, as a fill
   game's does (`5x6r`).
 - **`positionGame` is the whole game, and needs `hint:` and a dealt start.**
-  `positionParts` is all of it but the deal, the hint and Solve, which is how
-  a fixture without them is tested.
+  `positionParts` is all of it but the deal, the hint and a planner's Solve, which
+  is how a fixture without them is tested.
 - **The domain, `arranged` and `once` say which positions a board can
   hold.** The checker reads them all, and no compiled rule does. `once: v`
   is a token, one cell holding `v` (Inertia's ball). `on: P` says where a

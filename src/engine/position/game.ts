@@ -7,8 +7,14 @@
  */
 
 import { descValue } from "../contract/desc-error.ts";
-import { type Game, type HintMarkLegend, UI_UPDATE } from "../contract/game.ts";
+import {
+  type Game,
+  type HintMarkLegend,
+  type SolveResult,
+  UI_UPDATE,
+} from "../contract/game.ts";
 import { GATED } from "../contract/sections.ts";
+import { NO_SOLUTION } from "../contract/solve-failure.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
 import { drawnAs, positionCallouts } from "../hint/callouts.ts";
@@ -117,7 +123,8 @@ const playOf = <
 const pathsOf = ({ id }: { readonly id: readonly PositionSegment[] }) =>
   id.flatMap((s) => ("paths" in s ? [s] : []))[0] ?? null;
 
-/** The parts of a planning game that need no deal and no planner. */
+/** The parts of a planning game that need no deal and no planner. A board of
+ * paths has its Solve here, since its moves alone give the line. */
 export function positionParts<
   P extends Layers,
   M extends { readonly move: string },
@@ -159,13 +166,21 @@ export function positionParts<
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
   const paths = pathsOf(play);
   /** On a board of paths, whether they cannot all leave, as it was dealt: so
-   * a lost board, which Undo brings back, is not one with no solution. */
-  const stuck =
+   * a lost board, which Undo brings back, is not one with no solution. Solve
+   * takes off those that are left. A path that leaves blocks nothing, so only
+   * a board that began with no solution has none in play. */
+  const leaving =
     paths === null || !("along" in gesture)
       ? {}
       : {
           hasNoSolution: (s: State): boolean =>
             leavingLine(gesture.move, paths, rulesOf(s), s.start) === null,
+          solve(_start: State, s: State): SolveResult<PositionMove<M>> {
+            const line = leavingLine(gesture.move, paths, rulesOf(s), s.position);
+            return line === null
+              ? { ok: false, error: NO_SOLUTION }
+              : { ok: true, move: { line } };
+          },
         };
   /** How far the player is, as the status bar says it. */
   const progress = ({ board: { par }, count, position }: State): string =>
@@ -202,7 +217,7 @@ export function positionParts<
     ignoresSecondaryButton: true,
     executeMove,
     status,
-    ...stuck,
+    ...leaving,
     callouts: positionCallouts(
       rulesOf,
       (s: State) => s.position,
@@ -290,6 +305,7 @@ export function positionGame<
     },
     finishesByDeduction: nothingToDeduce,
     ...planned,
+    solve: parts.solve ?? planned.solve,
     ...(proofs.length === 0
       ? {}
       : { hasNoSolution: (s) => proofs.some((proof) => proof(s)) }),

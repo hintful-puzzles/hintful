@@ -69,6 +69,18 @@ SHALL hold beside any proof a planner or a dead-end claim has.
   that can leave
 - **THEN** it is refused as a puzzle with no solution
 
+### Requirement: Solve takes off the paths that are left
+
+On a board of paths that a press takes off by their heads, Solve SHALL take
+off every path left, from the player's position and by the description's own
+moves, each legal when it is made. It SHALL need no search and no planner.
+
+#### Scenario: Solve part of the way through
+
+- **WHEN** one of three paths has left, and the player asks for the solution
+- **THEN** the other two are taken off, each once it can leave, and the board
+  is solved
+
 ### Requirement: Laid paths can leave in any order that is legal
 
 A deal that lays paths SHALL lay none on its own way out, and none that would

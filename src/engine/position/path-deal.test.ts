@@ -146,6 +146,17 @@ describe("a desc of paths that cannot all leave", () => {
     expect(loadVerdict(whole, whole.decodeParams("4x2"), "rRLl4")).toBe(
       DESC_NO_SOLUTION,
     );
+    // The planner's Solve would give journeys, which no path makes.
+    const s = whole.newState(whole.decodeParams("4x2"), "rRrR4");
+    expect(whole.solve(s, s)).toEqual({
+      ok: true,
+      move: {
+        line: [
+          { move: "send", a: 3 },
+          { move: "send", a: 1 },
+        ],
+      },
+    });
   });
 
   it("has no line, where one that can has each of its paths once", () => {

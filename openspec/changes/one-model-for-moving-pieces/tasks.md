@@ -1,8 +1,7 @@
 ## Next
 
-Solve's half of 4.4c, then 4.4b, which needs it: design.md § "The gaps, by
-concept", gap 5, says why, and what else was found for the marks. Then the
-rest of 4.4c, each its own commit, and 4.4, Thrums itself. It takes its
+4.4b: design.md § "The gaps, by concept", gap 5, says what was found for the
+marks. Then 4.4d, each its own commit, and 4.4, Thrums itself. It takes its
 genre's mechanics only: its name, look and boards are its own.
 
 Read first: `specs/thrums/spec.md`, and design.md § "The arrow game is
@@ -63,9 +62,11 @@ its `snag` is `{ blank: snag }` in the `id`.
       pull on the release, the mistakes, and the knots and lines. Verify:
       their tests, with `npm run probe` planting them, and the fixture's
       frames looked at.
-- [ ] 4.4c The planner that follows the relation, and Solve's line (gap 6),
-      on the `departing` fixture. Verify: its tests, with `npm run probe`
-      planting it.
+- [x] 4.4c Solve's line (gap 6), on the `departing` fixture
+      (`paths.test.ts`; `npm run probe` plants it).
+- [ ] 4.4d The planner that follows the relation (gap 6), on the `departing`
+      fixture, once 4.4b has its marks. Verify: its tests, with
+      `npm run probe` planting it.
 - [ ] 4.4 Its description, compiled, with its look (a snag's included, which
       nothing draws yet), mark, hint, help page and credits.
       Verify: `npm run game -- thrums`, and played on a large board with

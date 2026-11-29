@@ -1,6 +1,7 @@
 /**
  * A board of paths, on the `departing` fixture: its game ID, a press anywhere
- * on a path, a path that leaves whole, and a blocked one that loses the board.
+ * on a path, a path that leaves whole, a blocked one that loses the board, and
+ * Solve.
  */
 
 import { describe, expect, it } from "vitest";
@@ -131,6 +132,32 @@ describe("a press on a board of paths", () => {
 
   it("makes none on an empty cell", () => {
     expect(press(0, 1)).toBeNull();
+  });
+});
+
+describe("Solve on a board of paths", () => {
+  const solved = (s: ReturnType<typeof started>) => game.solve?.(s, s);
+
+  it("takes off the paths left, each once it can leave, whatever has left", () => {
+    // Each of three trains in a row waits on those to its right.
+    const s = started("rRrRrR", "6x1");
+    expect(solved(s)).toEqual({
+      ok: true,
+      move: { line: [send(5), send(3), send(1)] },
+    });
+    const after = game.executeMove(s, send(5));
+    const result = game.solve?.(s, after);
+    expect(result).toEqual({ ok: true, move: { line: [send(3), send(1)] } });
+    if (!result?.ok) return;
+    expect(game.status(game.executeMove(after, result.move))).toBe("solved");
+  });
+
+  it("says that a board whose paths cannot all leave has no solution", () => {
+    const s = started("rRLlrR2", "4x2");
+    expect(solved(s)).toEqual({ ok: false, error: NO_SOLUTION });
+    // Nor is there one once the train that can leave has left.
+    const after = game.executeMove(s, send(5));
+    expect(game.solve?.(s, after)).toEqual({ ok: false, error: NO_SOLUTION });
   });
 });
 
