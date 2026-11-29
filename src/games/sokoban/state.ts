@@ -22,7 +22,7 @@ import { isDigit } from "../../engine/game-id/decimal.ts";
 import { readDesc } from "../../engine/game-id/desc-reader.ts";
 import { dimensionParamConfig } from "../../engine/game-id/params.ts";
 import { dims, paramsCodec } from "../../engine/game-id/params-codec.ts";
-import { describedSpace } from "../../engine/solve/describe-runtime.ts";
+import { boardRules } from "../../engine/solve/position-runtime.ts";
 import * as sokoban from "../../generated/games/sokoban/sokoban.compiled.ts";
 
 // --- the cell alphabet (char codes) -----------------------------------
@@ -180,9 +180,7 @@ export type SokobanMove = SokobanStep | SokobanWalk | SokobanPush | SokobanSolve
 // --- the description's rules ---------------------------------------------
 
 /** The description's rules on a board of this size. */
-export function rulesOf(s: { w: number; h: number }) {
-  return sokoban.rules(describedSpace(sokoban.units, s.w, s.h), {}, []);
-}
+export const rulesOf = boardRules(sokoban);
 
 /** The board as the description's layers. */
 export function positionOf(s: SokobanState): sokoban.Position {

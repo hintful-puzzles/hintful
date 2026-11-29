@@ -83,6 +83,10 @@ help:
     **Check & save** asks the same question, since Sokoban has no single
     answer to check your pushes against: it won't save a position the hint
     would ask you to undo from, and outlines the stuck barrel.
+  callouts:
+    - for: "c in cells where barrel(c) = 1 and target(c) = 1"
+      marks: { outline: { barrel: "{c}" } }
+      says: "{outline barrel: a barrel} has been pushed into a target"
 produces: position
 sizes:
   # The game deals sides of four at the least, and loads a board of any size

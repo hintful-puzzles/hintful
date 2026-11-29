@@ -12,7 +12,7 @@ import { SQUARE } from "../../engine/contract/hint-words.ts";
 import { NO_SOLUTION } from "../../engine/contract/solve-failure.ts";
 import type { Point } from "../../engine/contract/types.ts";
 import { transposeDimensions } from "../../engine/game-id/params.ts";
-import { drawnAs, rulesCallouts } from "../../engine/hint/callouts.ts";
+import { byIndex, rulesCallouts } from "../../engine/hint/callouts.ts";
 import { gridCursorMove, newCursor } from "../../engine/input/pointer.ts";
 import {
   dragMarkVerbs,
@@ -306,7 +306,7 @@ export const magnetsGame: Game<
 
   solve,
   rules,
-  callouts: rulesCallouts(rules, { cell: drawnAs(SQUARE, (i) => i) }),
+  callouts: rulesCallouts(rules, { cell: byIndex(SQUARE) }),
   findMistakes,
   clearMistakes,
   hint: {

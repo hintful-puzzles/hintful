@@ -9,6 +9,7 @@
 import { assertNever } from "../../engine/contract/assert-never.ts";
 import type { GameStatus } from "../../engine/contract/types.ts";
 import { describedSpace } from "../../engine/solve/describe-runtime.ts";
+import { boardRules } from "../../engine/solve/position-runtime.ts";
 import * as slide from "../../generated/games/slide/slide.compiled.ts";
 import {
   ANCHOR,
@@ -24,9 +25,7 @@ import {
 // --- the description's rules ---------------------------------------------
 
 /** The description's rules on a board of this size. */
-function rulesOf(s: { w: number; h: number }) {
-  return slide.rules(describedSpace(slide.units, s.w, s.h), {}, []);
-}
+const rulesOf = boardRules(slide);
 
 /** The board as the description's layers: each block numbered in the order
  * its first square comes, the main block 1. */

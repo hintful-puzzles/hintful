@@ -13,8 +13,10 @@
 
 import type { Game, SolveResult, UiUpdate } from "../../engine/contract/game.ts";
 import { PUZZLE_NOT_REASONABLE } from "../../engine/contract/hint-refusal.ts";
+import { SQUARE } from "../../engine/contract/hint-words.ts";
 import type { GameStatus, Point } from "../../engine/contract/types.ts";
 import { MAX_BOARD_AREA, numberItem } from "../../engine/game-id/params.ts";
+import { byIndex, positionCallouts } from "../../engine/hint/callouts.ts";
 import { click } from "../../engine/input/hint-gesture.ts";
 import {
   cursorDelta,
@@ -227,6 +229,7 @@ export const cubeGame: Game<CubeParams, CubeState, CubeMove, CubeUi, CubeDrawSta
   executeMove,
   finishesByDeduction: nothingToDeduce,
   hasNoSolution,
+  callouts: positionCallouts(rulesOf, positionOf, { cell: byIndex(SQUARE) }),
   status,
   notApplicable: {
     findMistakes:

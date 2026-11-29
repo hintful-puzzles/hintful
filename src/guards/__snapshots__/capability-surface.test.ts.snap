@@ -501,6 +501,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "cube",
     "members": [
       "animLength",
+      "callouts",
       "finishesByDeduction",
       "hasNoSolution",
       "hint",
@@ -609,6 +610,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "flip",
     "members": [
       "animLength",
+      "callouts",
       "finishesByDeduction",
       "hasNoSolution",
       "hint",
@@ -2146,6 +2148,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "sokoban",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "finishesByDeduction",
       "hasNoSolution",
@@ -2588,6 +2591,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "twiddle",
     "members": [
       "animLength",
+      "callouts",
       "finishesByDeduction",
       "hasNoSolution",
       "hint",

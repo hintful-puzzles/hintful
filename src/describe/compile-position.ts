@@ -615,6 +615,9 @@ export function compilePlanning(
     ids.length === 0
       ? "    witnesses: () => [],"
       : "    witnesses: (id, p) => at[id](p),",
+    pointed.length === 0
+      ? "    callouts: () => ({ w: 0, stated: [], found: [] }),"
+      : "    callouts: (p) => ({ w: sp.w, stated: CALLOUTS, found: callouts(p, sp, cl, variations) }),",
     "  };",
   ];
   const runtimeNames = [

@@ -152,14 +152,15 @@ export function calloutsBlock(
       "    },",
     );
   }
-  // A module deals nothing where nothing reads it, so a last parameter no
-  // finder reads may have no type to name.
+  // An answer game's module deals nothing where nothing reads it, so a last
+  // parameter no finder reads may have no type to name. A planning game's
+  // always names its deal, and its `rules` passes every parameter.
   const text = finders.join("\n");
   const read = params.map((p) =>
     new RegExp(`\\b${p.slice(0, p.indexOf(":"))}\\b`).test(text),
   );
   const named = params
-    .slice(0, read.lastIndexOf(true) + 1)
+    .slice(0, env.position ? params.length : read.lastIndexOf(true) + 1)
     .map((p, i) => (read[i] ? p : `_${p}`));
   return [
     "/** Each callout's words, and the sort of each element it marks, by role",

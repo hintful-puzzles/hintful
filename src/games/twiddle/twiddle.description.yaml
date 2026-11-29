@@ -79,6 +79,16 @@ help:
     plans again from there. If you stop partway through a run, the next hint
     reads the turns left as a technique of their own and puts the moved tiles
     back as it goes on.
+  callouts:
+    - for: "a = cell(0, 0), b = cell(w - 1, h - 1)"
+      marks: { outline: { first: "{a}", last: "{b}" } }
+      says: >-
+        the numbers run in order, row by row, from {outline first: the top left}
+        to {outline last: the bottom right}
+    - for: "c = cell(0, 0)"
+      on: orientable
+      marks: { outline: { tile: "{c}" } }
+      says: "{outline tile: a tile} stands upright, as every tile must"
 produces: tiles in order
 sizes:
   # The game bounds neither side above; 99 stands for no bound.

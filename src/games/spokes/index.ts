@@ -30,7 +30,7 @@ import {
 } from "../../engine/contract/game.ts";
 import type { GameStatus, Point } from "../../engine/contract/types.ts";
 import { transposeDimensions } from "../../engine/game-id/params.ts";
-import { drawnAs, rulesCallouts } from "../../engine/hint/callouts.ts";
+import { byIndex, rulesCallouts } from "../../engine/hint/callouts.ts";
 import {
   LEFT_BUTTON,
   LEFT_DRAG,
@@ -474,7 +474,7 @@ export const spokesGame: Game<
   executeMove,
   status: (s): GameStatus => (spokesSolved(s) ? "solved" : "ongoing"),
   rules,
-  callouts: rulesCallouts(rules, { cell: drawnAs(HUB, (i) => i) }),
+  callouts: rulesCallouts(rules, { cell: byIndex(HUB) }),
 
   solve,
   difficulty,

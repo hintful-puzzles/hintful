@@ -42,6 +42,12 @@ help:
     presses lights the board at all, it says so instead. And the last press
     says that it is the last: *"Press this square: that lights the outlined
     squares and finishes the board."*
+  callouts:
+    - for: "c in cells where |flips(c)| = max(d in cells of |flips(d)|)"
+      marks: { outline: { square: "{c}" }, stripes: { flipped: "flips(c)" } }
+      says: >-
+        the diagram on {outline square: a square} shows
+        {stripes flipped: the squares} a press on it flips
 produces: position
 sizes:
   # The game bounds neither side above; 99 stands for no bound.

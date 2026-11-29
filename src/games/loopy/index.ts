@@ -43,7 +43,7 @@ import {
   type UiUpdate,
 } from "../../engine/contract/game.ts";
 import type { Point } from "../../engine/contract/types.ts";
-import { drawnAs, rulesCallouts } from "../../engine/hint/callouts.ts";
+import { byIndex, rulesCallouts } from "../../engine/hint/callouts.ts";
 import {
   click,
   drag,
@@ -901,8 +901,8 @@ export const loopyGame: Game<
   status: (s) => (loopySolved(s) ? "solved" : "ongoing"),
   rules,
   callouts: rulesCallouts(rules, {
-    edge: drawnAs(EDGE, (i) => i),
-    face: drawnAs(FACE, (i) => i),
+    edge: byIndex(EDGE),
+    face: byIndex(FACE),
   }),
   solve,
   difficulty,

@@ -16,7 +16,7 @@ import type {
 import { GAME_OVER } from "../../engine/contract/hint-refusal.ts";
 import type { Relation, Sentence } from "../../engine/contract/hint-words.ts";
 import { answerWords, guessWords } from "../../engine/generate/word-list/index.ts";
-import { drawnAs, rulesCallouts } from "../../engine/hint/callouts.ts";
+import { byIndex, rulesCallouts } from "../../engine/hint/callouts.ts";
 import { claimRelation, judgeRivals } from "../../engine/hint/rival-judging.ts";
 import { describedRules } from "../../engine/solve/described-rules.ts";
 import * as wordguess from "../../generated/games/wordguess/wordguess.compiled.ts";
@@ -72,7 +72,7 @@ export const callouts = rulesCallouts<WordguessState>(
       },
     ],
   }),
-  { "clue score": drawnAs(ROW, (k) => k) },
+  { "clue score": byIndex(ROW) },
 );
 
 /** A step's sentence. Only the one word that fits is argued, as the judging

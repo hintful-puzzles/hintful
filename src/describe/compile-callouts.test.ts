@@ -30,7 +30,11 @@ describe("the callout compiler", () => {
     expect(module).toContain(
       '"sorts":{"outline":{"lamp":"cell"},"stripes":{"near":"cell"}}',
     );
-    expect(module).toContain("export function callouts(p: Position, sp: GridSpace)");
+    // Every parameter, read or not, as the module's own `rules` passes them.
+    expect(module).toContain(
+      "export function callouts(p: Position, sp: GridSpace, _cl: Dealt, _variations: readonly string[])",
+    );
+    expect(module).toContain("found: callouts(p, sp, cl, variations)");
   });
 
   it.each<[string, Partial<CalloutJson>, RegExp]>([

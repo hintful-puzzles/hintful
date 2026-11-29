@@ -20,7 +20,7 @@ import { readDesc } from "../../engine/game-id/desc-reader.ts";
 import { numberItem } from "../../engine/game-id/params.ts";
 import { num, paramsCodec, size } from "../../engine/game-id/params-codec.ts";
 import { type GridCursor, newCursor } from "../../engine/input/pointer.ts";
-import { describedSpace } from "../../engine/solve/describe-runtime.ts";
+import { boardRules } from "../../engine/solve/position-runtime.ts";
 import * as ballsort from "../../generated/games/ballsort/ballsort.compiled.ts";
 
 // --- types ------------------------------------------------------------------
@@ -255,9 +255,7 @@ export function isSorted(s: BallsortState, t: number): boolean {
 // --- rules ------------------------------------------------------------------
 
 /** The description's rules on a board of this size. */
-export function rulesOf(s: { readonly w: number; readonly h: number }) {
-  return ballsort.rules(describedSpace(ballsort.units, s.w, s.h), {}, []);
-}
+export const rulesOf = boardRules(ballsort);
 
 /** A board's balls as the description's layer. */
 export const positionOf = (s: BallsortState): ballsort.Position => ({ ball: s.ball });

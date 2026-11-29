@@ -15,7 +15,8 @@
  * also answers for its reach. An animation the midend armed must have been
  * painted part-way at least once, which is what failed while the run ticked
  * its clock in whole seconds. A game with a hint must have painted every mark
- * its renderer can paint: each `role|kind` the renderer asks the displayed
+ * its renderer can paint, in a hint or in a callout on its played-out board:
+ * each `role|kind` the renderer asks the displayed
  * marks for (`StepMarks.of`), in a role the game's legend lists. A mark the run
  * never shows passes the comparison whatever its tile key gets wrong, which is
  * how Pegs' stripes and arrows went unchecked. Where the seeded deal does not

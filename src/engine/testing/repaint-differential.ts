@@ -355,9 +355,9 @@ export interface RepaintReach {
   /** Frames painted with a non-empty mistake overlay. */
   mistaken: number;
   /** Every mark a painted frame carried, as `role|kind`: the references of
-   * the displayed hint step's words and of a marked dead end's. A bound game
-   * paints its hint marks from those words and from nowhere else
-   * (`hint-words.ts`'s `stepMarks`), so this is what the frames drew. */
+   * the displayed hint step's or callout's words and of a marked dead end's.
+   * A bound game paints its hint marks from those words and from nowhere
+   * else (`hint-words.ts`'s `stepMarks`), so this is what the frames drew. */
   marks: Set<string>;
   /** Every `role|kind` the renderer asked the displayed marks for
    * (`StepMarks.of`), whether or not the frame had any: what the game can
@@ -428,6 +428,8 @@ export function repaintDifferential(
   };
   const read = StepMarks.prototype.of;
   let moving = false;
+  /** Whether what is shown is a callout. */
+  let pointing = false;
 
   const spy: AnyGame = {
     ...game,
@@ -436,7 +438,7 @@ export function repaintDifferential(
       const { state: s, animTime: anim, flash, hint, mistakes, deadEnd } = frame;
       moving = anim > 0 || flash.time > 0 || flash.winning;
       if (moving) reached.animated++;
-      if (hint) reached.hinted++;
+      if (hint && !pointing) reached.hinted++;
       if (mistakes && mistakes.length > 0) reached.mistaken++;
       for (const r of [...(hint?.words?.refs ?? []), ...(deadEnd?.words.refs ?? [])])
         reached.marks.add(`${r.role}|${r.kind.name}`);
@@ -672,6 +674,18 @@ export function repaintDifferential(
     lastEvent = "walk: check";
     walk.m.check();
     walk.jump();
+    // Then the example's callouts, whose marks no hint may draw: the board
+    // played out, each callout shown over the one before, and the last taken
+    // off. They are not hints, so `reached.hinted` leaves them out.
+    lastEvent = "walk: play out";
+    walk.m.playOut();
+    walk.jump();
+    pointing = true;
+    for (const i of [...walk.m.callouts().keys(), null]) {
+      lastEvent = `walk: callout ${i}`;
+      walk.m.showCallout(i);
+      walk.paint();
+    }
   }
   return { frames, mismatch, reached };
 }

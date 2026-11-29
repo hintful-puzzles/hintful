@@ -17,7 +17,7 @@ import type { ParamConfigItem } from "../../engine/contract/game.ts";
 import { readDesc } from "../../engine/game-id/desc-reader.ts";
 import { dimensionParamConfig } from "../../engine/game-id/params.ts";
 import { dims, paramsCodec } from "../../engine/game-id/params-codec.ts";
-import { describedSpace } from "../../engine/solve/describe-runtime.ts";
+import { boardRules } from "../../engine/solve/position-runtime.ts";
 import * as inertia from "../../generated/games/inertia/inertia.compiled.ts";
 
 // --- cells -----------------------------------------------------------
@@ -249,9 +249,7 @@ export function slidePath(
 }
 
 /** The description's rules on a board of this size. */
-export function rulesOf(board: Board) {
-  return inertia.rules(describedSpace(inertia.units, board.w, board.h), {}, []);
-}
+export const rulesOf = boardRules(inertia);
 
 /** The description's position: the board's cells, and the ball. */
 export function positionOf(board: Board, px: number, py: number): inertia.Position {

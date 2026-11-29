@@ -17,12 +17,7 @@ import {
 } from "../contract/hint-words.ts";
 import type { RulesOf } from "../contract/rules.ts";
 import type { Point } from "../contract/types.ts";
-import {
-  type CalloutRole,
-  describedSpace,
-  type FoundCallouts,
-  type GridSpace,
-} from "../solve/describe-runtime.ts";
+import type { CalloutRole, FoundCallouts } from "../solve/describe-runtime.ts";
 import { calloutPieces } from "./stated-clauses.ts";
 
 /** The words of a reference to the elements of one sort that `indices` name
@@ -48,6 +43,10 @@ export const drawnAs =
       indices.map((i) => at(i, state)),
       words,
     );
+
+/** {@link drawnAs} for a `kind` whose element is the description's index. */
+export const byIndex = <State>(kind: MarkKind<number>): DrawnAs<State> =>
+  drawnAs(kind, (i) => i);
 
 /** The square of a board `w` wide that index `i` names, for {@link drawnAs}. */
 export const squareAt = (i: number, { w }: { readonly w: number }): Point => ({
@@ -91,22 +90,10 @@ export const rulesCallouts =
     return spoken(found, state, { cell, ...drawn });
   };
 
-/** A planning game's `Game.callouts`: `module`'s finders read its position,
- * and `cell` is the kind its renderer paints a cell on, by index. */
-export const positionCallouts =
-  <Position>(
-    module: {
-      readonly units: readonly string[];
-      readonly CALLOUTS: FoundCallouts["stated"];
-      callouts(p: Position, sp: GridSpace): FoundCallouts["found"];
-    },
-    cell: MarkKind<number>,
-  ) =>
-  (
-    s: Position & { readonly w: number; readonly h: number },
-  ): readonly (Sentence | null)[] => {
-    const found = module.callouts(s, describedSpace(module.units, s.w, s.h));
-    return spoken({ w: s.w, stated: module.CALLOUTS, found }, s, {
-      cell: drawnAs(cell, (i) => i),
-    });
-  };
+/** A planning game's `Game.callouts`: {@link rulesCallouts}, its rules' finders
+ * reading the position `positionOf` makes of a state. */
+export const positionCallouts = <State, Position>(
+  rulesOf: (s: State) => { callouts(p: Position): FoundCallouts },
+  positionOf: (s: State) => Position,
+  drawn?: Drawn<State>,
+) => rulesCallouts({ callouts: (s) => rulesOf(s).callouts(positionOf(s)) }, drawn);

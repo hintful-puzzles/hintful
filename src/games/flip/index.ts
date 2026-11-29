@@ -22,6 +22,7 @@ import {
 } from "../../engine/game-id/params.ts";
 import { dims, letters, paramsCodec } from "../../engine/game-id/params-codec.ts";
 import { RULESET_KW, rulesetItem } from "../../engine/game-id/ruleset.ts";
+import { positionCallouts } from "../../engine/hint/callouts.ts";
 import { newCursor } from "../../engine/input/pointer.ts";
 import {
   interpretTargetVerbs,
@@ -249,6 +250,7 @@ export const flipGame: Game<
 
   finishesByDeduction: nothingToDeduce,
   hasNoSolution: (s) => !hasAnswer(s),
+  callouts: positionCallouts(rulesOf, (s: FlipState) => s),
   status(s) {
     return rulesOf(s).finished(s) ? "solved" : "ongoing";
   },

@@ -20,7 +20,7 @@ import {
   dimensionParamConfig,
   transposeDimensions,
 } from "../../engine/game-id/params.ts";
-import { positionCallouts } from "../../engine/hint/callouts.ts";
+import { byIndex, positionCallouts } from "../../engine/hint/callouts.ts";
 import { solveBySearch } from "../../engine/hint/search-outcome.ts";
 import { drag } from "../../engine/input/hint-gesture.ts";
 import {
@@ -33,7 +33,7 @@ import {
 } from "../../engine/input/pointer.ts";
 import { registerGame } from "../../engine/midend/registry.ts";
 import { nothingToDeduce } from "../../engine/solve/hint-finishes.ts";
-import * as pegs from "../../generated/games/pegs/pegs.compiled.ts";
+import type * as pegs from "../../generated/games/pegs/pegs.compiled.ts";
 import { newDesc } from "./generator.ts";
 import {
   hasNoSolution,
@@ -305,7 +305,7 @@ export const pegsGame: Game<
 
   solve,
   hasNoSolution,
-  callouts: positionCallouts(pegs, PEG),
+  callouts: positionCallouts(rulesOf, (s: PegsState) => s, { cell: byIndex(PEG) }),
   hint: {
     plan: hint,
     marks: HINT_MARKS,

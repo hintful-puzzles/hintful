@@ -56,6 +56,12 @@ help:
       dealt whichever way round [fits your screen](features#board-shape). A
       grid of triangles is always dealt the way you chose it: its two numbers
       swapped give the same patch upside down, not on its side.
+  callouts:
+    - for: "s in cells where at(s) = 1"
+      marks: { outline: { square: "{s}" } }
+      says: >-
+        the solid has paint on every face, and may finish on
+        {outline square: any square}
 produces: position
 sizes:
   # The arena's squares, or triangles, and the solid's faces: 4, 6, 8 or 20.

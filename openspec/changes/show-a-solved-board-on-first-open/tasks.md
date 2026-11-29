@@ -1,14 +1,12 @@
 ## Next
 
-2.4. Callouts are written for every game but the planning games, of which
-Pegs alone has them. `grep -L '^  callouts:' src/games/*/*.description.yaml`
-lists what is left. Read on 2026-11-29: each of them builds its board's rules
-once, as `module.rules(sp, dealt, variations)`, so `callouts` on what that
-returns would have `cl` and the variations bound, and `positionCallouts`
-could take a game's `rulesOf` and `positionOf` rather than its module and
-position. Ten of them write the same `rulesOf`, which an engine helper
-would shorten to pay for the wiring. Few of their renderers paint an outline
-or stripes. Where a batch binds with a filter, count its misses over some
+2.4. `grep -L '^  callouts:' src/games/*/*.description.yaml` lists the
+planning games left. `positionCallouts(rulesOf, positionOf, drawn)` wires
+one. Most of them need their renderer to paint an outline or stripes first
+(read 2026-11-29): Ball Sort paints stripes alone (`POUR`), Inertia and
+Same Game an outline (and Same Game's solved board is empty), Untangle one
+on `CROSSING`, and the rest only a ring. Twiddle's first callout would suit
+Fifteen and Sixteen. Where a batch binds with a filter, count its misses over
 forty deals of each type, not the guard's one (`docs/help-pages.md`): a
 temporary `src/scratch-*.test.ts` that calls
 `beginDealt(midend, game, params, n)` over `gatePresets`, then `playOut()`
@@ -55,9 +53,7 @@ Read from the code on 2026-11-23:
 - [ ] 2.4 Callouts written for every game, in batches of a kind at a
       time; a cross-game guard that every game has at least one, reading
       its population from the descriptions. Mines and Guess first, as the
-      owner named them. A planning game whose callout reads `cl` or the
-      variations needs `positionCallouts` to pass them: it passes the
-      position and space alone. Any wiring's lines are made up for under
+      owner named them. Any wiring's lines are made up for under
       `game-lines`.
 
 ## 3. In the app
@@ -76,4 +72,5 @@ Read from the code on 2026-11-23:
       wide window, each callout of each of their 42 games, on one board a
       game, and Ascent's Edges and a wrapping Net. Of Blackbox, Galaxies,
       Rectangles (and its Patches) and Wordguess, the same way, some of
-      each game's callouts.
+      each game's callouts. Of Flip, Sokoban, Twiddle (and an orientable
+      board) and Cube, the same way, each callout.

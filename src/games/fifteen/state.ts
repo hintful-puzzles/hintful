@@ -10,7 +10,7 @@ import { readDesc } from "../../engine/game-id/desc-reader.ts";
 import { dimensionParamConfig } from "../../engine/game-id/params.ts";
 import { dims, paramsCodec } from "../../engine/game-id/params-codec.ts";
 import { type RandomState, randomUpto } from "../../engine/random/index.ts";
-import { describedSpace } from "../../engine/solve/describe-runtime.ts";
+import { boardRules } from "../../engine/solve/position-runtime.ts";
 import * as fifteen from "../../generated/games/fifteen/fifteen.compiled.ts";
 
 // --- types -----------------------------------------------------------
@@ -79,9 +79,7 @@ export const menu: PresetBoards<FifteenParams> = {
 // --- completion / parity ----------------------------------------------
 
 /** The description's rules on a board of this size. */
-export function rulesOf(s: { readonly w: number; readonly h: number }) {
-  return fifteen.rules(describedSpace(fifteen.units, s.w, s.h), {}, []);
-}
+export const rulesOf = boardRules(fifteen);
 
 export const positionOf = (s: { readonly tiles: Int32Array }): fifteen.Position => ({
   value: s.tiles,

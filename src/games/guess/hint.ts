@@ -23,7 +23,7 @@ import type {
 } from "../../engine/contract/game.ts";
 import { GAME_OVER, SEARCH_OUT_OF_REACH } from "../../engine/contract/hint-refusal.ts";
 import type { MarkKind, Relation, Sentence } from "../../engine/contract/hint-words.ts";
-import { drawnAs, rulesCallouts } from "../../engine/hint/callouts.ts";
+import { byIndex, rulesCallouts } from "../../engine/hint/callouts.ts";
 import { claimRelation, judgeRivals } from "../../engine/hint/rival-judging.ts";
 import {
   pendingRuleOuts,
@@ -225,7 +225,7 @@ export const callouts = rulesCallouts(
       variationsOf(s.params),
     ],
   }),
-  { "clue score": drawnAs(ROW, (k) => k) },
+  { "clue score": byIndex(ROW) },
 );
 
 /** Whether `answer` fits every row of `dealt`, by the rules the description

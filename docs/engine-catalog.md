@@ -1561,7 +1561,9 @@ notes, one firing a call, the next chosen through `hint-frontier.ts`.
 Reach for `PositionRules` when a game's moves and finish are stated in a
 description: the module `npm run describe` writes builds one for a board,
 and the game asks it which moves are legal, what one does, and whether a
-position is finished, lost or a dead end. `moveEffect` reads a move that
+position is finished, lost or a dead end. `boardRules(module)` is the
+game's `rulesOf` where its rules read nothing the board deals but its size
+(Pegs). `moveEffect` reads a move that
 moves pieces the same way on every board as the `Effect`
 `permutation-planner.ts` takes. Exemplars: `fifteen/state.ts`,
 `twiddle/solver.ts`; the guide is [`descriptions.md`](./descriptions.md)
@@ -1971,10 +1973,12 @@ a game whose callouts mark cells its renderer paints on `CELL` wires nothing.
 One that draws a sort its own way declares
 `callouts: rulesCallouts(rules, drawn)`, `drawn` giving each such sort a
 `drawnAs(kind, at)`, `at` being `squareAt` where the kind's element is the
-square's place (Net's tiling is not as wide as its board). One with no
-`Game.rules` passes a
-`describedRules` made for it alone (Guess). A planning game declares
-`callouts: positionCallouts(module, kind)` (Pegs). See
+square's place (Net's tiling is not as wide as its board), or a
+`byIndex(kind)` where it is the index itself. One with no `Game.rules` passes
+a `describedRules` made for it alone (Guess). A planning game declares
+`callouts: positionCallouts(rulesOf, positionOf, drawn)`, from its board's
+rules and its state as a position, and leaves out `drawn` where its renderer
+paints on `CELL` (Flip). See
 [`help-pages.md`](./help-pages.md) § "A game's page".
 
 ### `hint-text.ts` — the sentences several games share

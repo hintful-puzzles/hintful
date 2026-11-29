@@ -18,6 +18,7 @@ import {
   transposeDimensions,
 } from "../../engine/game-id/params.ts";
 import { rulesetItem } from "../../engine/game-id/ruleset.ts";
+import { byIndex, positionCallouts } from "../../engine/hint/callouts.ts";
 import { MOD_MASK, MOD_NUM_KEYPAD, newCursor } from "../../engine/input/pointer.ts";
 import {
   interpretTargetVerbs,
@@ -27,6 +28,7 @@ import {
 import { registerGame } from "../../engine/midend/registry.ts";
 import { nothingToDeduce } from "../../engine/solve/hint-finishes.ts";
 import { hint, hintKeepTrack, TWIDDLE_RUNGS, type TwiddleRung } from "./hint.ts";
+import { TILE } from "./kinds.ts";
 import {
   animLength,
   border,
@@ -342,6 +344,7 @@ export const twiddleGame: Game<
 
   solve: () => ({ ok: true, move: { type: "solve" } }),
   hasNoSolution,
+  callouts: positionCallouts(rulesOf, positionOf, { cell: byIndex(TILE) }),
   hint: {
     plan: hint,
     rungs: TWIDDLE_RUNGS,

@@ -10,7 +10,7 @@ import { dimensionParamConfig, numberItem } from "../../engine/game-id/params.ts
 import { dims, num, paramsCodec } from "../../engine/game-id/params-codec.ts";
 import type { GridCursor } from "../../engine/input/pointer.ts";
 import { type RandomState, randomUpto } from "../../engine/random/index.ts";
-import { describedSpace } from "../../engine/solve/describe-runtime.ts";
+import { boardRules } from "../../engine/solve/position-runtime.ts";
 import * as sixteen from "../../generated/games/sixteen/sixteen.compiled.ts";
 
 // --- types -----------------------------------------------------------
@@ -150,9 +150,7 @@ export function newState(p: SixteenParams, desc: string): SixteenState {
 // --- completion -------------------------------------------------------
 
 /** The description's rules on a board of this size. */
-export function rulesOf(s: { readonly w: number; readonly h: number }) {
-  return sixteen.rules(describedSpace(sixteen.units, s.w, s.h), {}, []);
-}
+export const rulesOf = boardRules(sixteen);
 
 export const positionOf = (s: SixteenState): sixteen.Position => ({ value: s.tiles });
 

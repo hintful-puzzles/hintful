@@ -136,7 +136,9 @@ on. Neither finds the part:
   may want neither. **Settled 2026-11-29: a reading of its own**, a
   `describedRules` given to `rulesCallouts` and not to `Game.rules` (Guess,
   whose rows include a won board's last). A planning game's reading is its
-  position.
+  position, and its compiled rules find the callouts, so what the board
+  deals and its variations are the ones its moves read (Flip's `flips`,
+  Twiddle's `orientable`).
 - *What a sort is drawn on.* A cell is the engine's `CELL`. Any other sort
   needs the renderer's own `MarkKind` and the element it is drawn as (Guess'
   scored row is `ROW`, by index). A voice's `kinds` maps a sort to a kind,

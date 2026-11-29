@@ -14,6 +14,7 @@ import type { Game, SolveResult } from "../../engine/contract/game.ts";
 import { UI_UPDATE, type UiUpdate } from "../../engine/contract/game.ts";
 import type { Point } from "../../engine/contract/types.ts";
 import { transposeDimensions } from "../../engine/game-id/params.ts";
+import { byIndex, positionCallouts } from "../../engine/hint/callouts.ts";
 import { solveBySearch } from "../../engine/hint/search-outcome.ts";
 import { drag } from "../../engine/input/hint-gesture.ts";
 import {
@@ -36,7 +37,7 @@ import {
   SOKOBAN_RUNGS,
   type SokobanRung,
 } from "./hint.ts";
-import { HINT_MARKS } from "./hint-marks.ts";
+import { BARREL, HINT_MARKS } from "./hint-marks.ts";
 import { motionFor, motionLength } from "./motion.ts";
 import {
   colors,
@@ -61,8 +62,10 @@ import {
   newState,
   paramConfig,
   played,
+  positionOf,
   pushed,
   pushReach,
+  rulesOf,
   type SokobanMove,
   type SokobanParams,
   type SokobanPush,
@@ -320,6 +323,7 @@ export const sokobanGame: Game<
 
   solve,
   hasNoSolution,
+  callouts: positionCallouts(rulesOf, positionOf, { cell: byIndex(BARREL) }),
   hint: {
     plan: hint,
     marks: HINT_MARKS,

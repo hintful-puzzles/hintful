@@ -14,6 +14,7 @@ import {
 import type { GridCursor } from "../../engine/input/pointer.ts";
 import { type RandomState, randomUpto } from "../../engine/random/index.ts";
 import { describedSpace } from "../../engine/solve/describe-runtime.ts";
+import { boardRules } from "../../engine/solve/position-runtime.ts";
 import * as samegame from "../../generated/games/samegame/samegame.compiled.ts";
 
 // --- types ------------------------------------------------------------
@@ -406,9 +407,7 @@ export function newState(p: SamegameParams, desc: string): SamegameState {
 // --- the description's rules -----------------------------------------
 
 /** The description's rules on a board of this size. */
-export function rulesOf(s: { readonly w: number; readonly h: number }) {
-  return samegame.rules(describedSpace(samegame.units, s.w, s.h), {}, []);
-}
+export const rulesOf = boardRules(samegame);
 
 /** A board's tiles as the description's layer. */
 export const positionOf = (tiles: Int32Array): samegame.Position => ({ tile: tiles });

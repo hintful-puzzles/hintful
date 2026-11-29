@@ -7,6 +7,11 @@
  * not know the game reads that.
  */
 
+import {
+  describedSpace,
+  type FoundCallouts,
+  type GridSpace,
+} from "./describe-runtime.ts";
 import type { Effect } from "./permutation-planner.ts";
 
 /** A position: one value a cell in each of its layers, by name, a
@@ -28,7 +33,23 @@ export interface PositionRules<P extends Layers, M, D extends string = string> {
   /** The cells claim `id` holds of in `p`, which a banner outlines: empty
    * where it does not hold, or its statement names no cell. */
   witnesses(id: D, p: P): number[];
+  /** The description's callouts, and what each marks on the solved `p`. */
+  callouts(p: P): FoundCallouts;
 }
+
+/** The rules on a board, for a game that deals nothing they read but the size
+ * of its grid, and has no variations. */
+export const boardRules =
+  <Rules>(module: {
+    readonly units: readonly string[];
+    rules(
+      sp: GridSpace,
+      cl: Readonly<Record<string, never>>,
+      variations: readonly string[],
+    ): Rules;
+  }) =>
+  (s: { readonly w: number; readonly h: number }): Rules =>
+    module.rules(describedSpace(module.units, s.w, s.h), {}, []);
 
 /**
  * What a move that moves pieces the same way on every position does, as

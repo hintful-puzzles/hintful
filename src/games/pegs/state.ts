@@ -15,7 +15,7 @@ import type { GameStatus } from "../../engine/contract/types.ts";
 import { readDesc } from "../../engine/game-id/desc-reader.ts";
 import { parseDimensions, unreadParams } from "../../engine/game-id/params.ts";
 import { type GridCursor, newCursor } from "../../engine/input/pointer.ts";
-import { describedSpace } from "../../engine/solve/describe-runtime.ts";
+import { boardRules } from "../../engine/solve/position-runtime.ts";
 import * as pegs from "../../generated/games/pegs/pegs.compiled.ts";
 
 // --- grid cell values ------------------------------------------------
@@ -179,9 +179,7 @@ export function newUi(state: PegsState): PegsUi {
 // --- status ----------------------------------------------------------
 
 /** The description's rules on a board of this size. */
-export function rulesOf(s: { readonly w: number; readonly h: number }) {
-  return pegs.rules(describedSpace(pegs.units, s.w, s.h), {}, []);
-}
+export const rulesOf = boardRules(pegs);
 
 export function status(s: PegsState): GameStatus {
   return rulesOf(s).finished(s) ? "solved" : "ongoing";

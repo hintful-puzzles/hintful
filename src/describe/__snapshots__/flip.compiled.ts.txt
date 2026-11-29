@@ -1,6 +1,6 @@
 // Compiled by `npm run describe` from src/games/flip/flip.description.yaml: edit that, not this.
 
-import { type GridSpace } from "../../../engine/solve/describe-runtime.ts";
+import { type CalloutMarks, type GridSpace, setOf } from "../../../engine/solve/describe-runtime.ts";
 import type { PositionRules } from "../../../engine/solve/position-runtime.ts";
 
 /** The space's units, for `describedSpace`: the description's. */
@@ -100,9 +100,41 @@ export function claimWitnesses(_sp: GridSpace, _cl: Dealt, _variations: readonly
   };
 }
 
+/** Each callout's words, and the sort of each element it marks, by role
+ * and name. */
+export const CALLOUTS = [
+  {"says":"the diagram on {outline square: a square} shows {stripes flipped: the squares} a press on it flips","sorts":{"outline":{"square":"cell"},"stripes":{"flipped":"cell"}}},
+] as const;
+
+/** What each callout marks on a solved board, at the first binding that
+ * holds; `null` where none does. */
+export function callouts(_p: Position, sp: GridSpace, cl: Dealt, _variations: readonly string[]): (CalloutMarks | null)[] {
+  const finders: (() => CalloutMarks | null)[] = [
+    () => {
+      const _a1 = sp.cells;
+      for (let _i2 = 0; _i2 < _a1.length; _i2++) {
+        const v_c = _a1[_i2];
+        let _g3 = -1;
+        G4: {
+          const _a5 = sp.cells;
+          for (let _i6 = 0; _i6 < _a5.length; _i6++) {
+            const v_d = _a5[_i6];
+            const _t7 = cl.flips[v_d].length;
+            if (_g3 === -1 || _t7 > _g3) _g3 = _t7;
+          }
+        }
+        if (!((cl.flips[v_c].length === _g3))) continue;
+        return { outline: { "square": setOf(v_c) }, stripes: { "flipped": cl.flips[v_c] } };
+      }
+      return null;
+    },
+  ];
+  return finders.map((find) => find());
+}
+
 /** The rules on one board: its grid, what it deals, and the variations it
  * has on. */
-export function rules(sp: GridSpace, cl: Dealt, _variations: readonly string[]): PositionRules<Position, Move, DeadEndId> {
+export function rules(sp: GridSpace, cl: Dealt, variations: readonly string[]): PositionRules<Position, Move, DeadEndId> {
   function pressMoves(_p: Position, into: Move[]): void {
     const _a1 = sp.cells;
     for (let _i2 = 0; _i2 < _a1.length; _i2++) {
@@ -177,5 +209,6 @@ export function rules(sp: GridSpace, cl: Dealt, _variations: readonly string[]):
     lost,
     deadEnd,
     witnesses: () => [],
+    callouts: (p) => ({ w: sp.w, stated: CALLOUTS, found: callouts(p, sp, cl, variations) }),
   };
 }

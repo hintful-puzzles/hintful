@@ -27,7 +27,7 @@ import { PUZZLE_NOT_REASONABLE } from "../../engine/contract/hint-refusal.ts";
 import { SQUARE } from "../../engine/contract/hint-words.ts";
 import { c2nUpper } from "../../engine/game-id/desc-alphabet.ts";
 import { transposeDimensions } from "../../engine/game-id/params.ts";
-import { drawnAs, rulesCallouts } from "../../engine/hint/callouts.ts";
+import { byIndex, rulesCallouts } from "../../engine/hint/callouts.ts";
 import { click, type PointerAction } from "../../engine/input/hint-gesture.ts";
 import { newCursor } from "../../engine/input/pointer.ts";
 import {
@@ -247,7 +247,7 @@ export const pearlGame: Game<
   executeMove,
   status,
   rules,
-  callouts: rulesCallouts(rules, { cell: drawnAs(SQUARE, (i) => i) }),
+  callouts: rulesCallouts(rules, { cell: byIndex(SQUARE) }),
 
   solve,
   difficulty,

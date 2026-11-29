@@ -29,7 +29,7 @@ import {
   transposeDimensions,
 } from "../../engine/game-id/params.ts";
 import { type Ruleset, rulesetItem } from "../../engine/game-id/ruleset.ts";
-import { drawnAs, rulesCallouts } from "../../engine/hint/callouts.ts";
+import { byIndex, rulesCallouts } from "../../engine/hint/callouts.ts";
 import type { PointerAction } from "../../engine/input/hint-gesture.ts";
 import { clearKey, numberKeys } from "../../engine/input/key-labels.ts";
 import { LEFT_BUTTON, LEFT_RELEASE } from "../../engine/input/pointer.ts";
@@ -615,7 +615,7 @@ export const ascentGame: Game<
 
   solve,
   rules,
-  callouts: rulesCallouts(rules, { cell: drawnAs(SQUARE, (i) => i) }),
+  callouts: rulesCallouts(rules, { cell: byIndex(SQUARE) }),
   findMistakes,
   clearMistakes: (_state, mistakes) =>
     mistakes.map(({ cell }) => ({ kind: "clear", cell })),
