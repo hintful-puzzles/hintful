@@ -62,7 +62,14 @@ help:
     tidying to the placement rather than spelling it out as a step of its
     own. On an Unreasonable board, deduction can run out before the grid is
     full; the hint says so rather than guessing.
-
+  callouts:
+    - for: "k in clues(greater)"
+      marks: { outline: { larger: "{v(k)}" }, stripes: { smaller: "{lesser(k)}" } }
+      says: "a sign opens toward {outline larger: the larger number} and points at {stripes smaller: the smaller one}"
+    # A board may be dealt with no sign.
+    - for: "L in rows"
+      marks: { stripes: { row: "cells(L)" } }
+      says: "{stripes row: a row} holds every number once, as each column does"
 produces: latin
 words:
   cell: cell

@@ -39,7 +39,14 @@ help:
     {{wing:cell}}
 
     If you've turned on the preference that removes a number from pencil marks in its row and column when you place it, the hint leaves that tidying to the placement rather than spelling it out as a step of its own. On an Unreasonable board, deduction can run out before the grid is full; the hint says so rather than guessing.
-
+  callouts:
+    - for: "k in corners where arithmetic(k), c in cells(k)"
+      marks: { outline: { pair: "{c, across(k, c)}" }, stripes: { four: "cells(k)" } }
+      says: "a clue with a sign, in the middle of {stripes four: four squares}, holds for {outline pair: one diagonal pair} and for the other"
+    # A board may be dealt with no such clue.
+    - for: "L in rows"
+      marks: { stripes: { row: "cells(L)" } }
+      says: "{stripes row: a row} holds every digit once, as each column does"
 produces: latin
 words:
   cell: cell

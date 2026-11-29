@@ -93,6 +93,10 @@ help:
     A hint is refused while a color or a set of dots on the board
     contradicts the solution; those regions light up instead, exactly as
     they do for **Check & save**.
+  callouts:
+    - for: "a in cells, b in borders(a)"
+      marks: { outline: { pair: "{a, b}" } }
+      says: "{outline pair: two regions that share a border} have different colors"
 words:
   # A cell is a region, which is colored, and a color it might be is a dot.
   # A color is said bare, as what a region is and not a thing it holds:

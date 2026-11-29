@@ -58,6 +58,10 @@ help:
     position and try a line in a square beside a number: if it is wrong, a
     few forced squares later some number has no way left to be met. The hint
     carries on from whatever you decide.
+  callouts:
+    - for: "k in clues(length), c = at(k) where |stick(c)| > 1"
+      marks: { outline: { number: "{c}" }, stripes: { line: "stick(c)" } }
+      says: "{outline number: a number} on {stripes line: a line} is the line's length"
 produces: links
 sizes:
   # Unbounded but by the time a board takes to deal.

@@ -26,7 +26,26 @@ file and the field.
 
 ### Requirement: The help page and the example say a callout in the same words
 
-A callout SHALL be stated once, in its game's description, as where its part is, what it marks and its words. The help page SHALL say the same sentence as the example view, its references as plain text. On a finished example of every board of the gate's slice, each callout a description states SHALL be found, but one stated for a variation's boards alone, which SHALL be found on at least one board of the slice, and each reference of its words SHALL change the frame the game draws.
+A callout SHALL be stated once, in its game's description, as where its part is, what it marks and its words. The help page SHALL say the same sentence as the example view, its references as plain text.
+
+#### Scenario: A game that does not hand its callouts to the engine
+
+- **WHEN** a description states a callout and its game declares no `callouts`
+- **THEN** the play-out guard fails, since it reads what is owed from the description
+
+### Requirement: A solved example shows its game's callouts
+
+On a finished example of every board of the gate's slice, a game whose description states callouts SHALL show at least one, and each reference of the words of each one shown SHALL change the frame the game draws. Each callout SHALL be found on more than half of its game's boards of the slice, but one stated for a variation's boards alone, which SHALL be found on at least one.
+
+#### Scenario: A deal that leaves a part out
+
+- **WHEN** an Unequal board is dealt with no sign
+- **THEN** its example leaves out the callout for a sign, and shows the one for a row
+
+#### Scenario: A callout few boards show
+
+- **WHEN** a callout of no variation binds on fewer than half of its game's boards
+- **THEN** the play-out guard fails, naming the sentence
 
 #### Scenario: A callout the game does not draw
 
@@ -37,8 +56,3 @@ A callout SHALL be stated once, in its game's description, as where its part is,
 
 - **WHEN** a callout stated for Killer boards binds on none of the slice's boards
 - **THEN** the play-out guard fails, naming the sentence
-
-#### Scenario: A game that does not hand its callouts to the engine
-
-- **WHEN** a description states a callout and its game declares no `callouts`
-- **THEN** the play-out guard fails, since it reads what is owed from the description

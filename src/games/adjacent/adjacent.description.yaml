@@ -62,7 +62,10 @@ help:
     tidying to the placement rather than spelling it out as a step of its
     own. On an Unreasonable board, deduction can run out before the grid is
     full; the hint says so rather than guessing.
-
+  callouts:
+    - for: "e in edges where clue(bar, e) = 1"
+      marks: { outline: { pair: "{end1(e), end2(e)}" } }
+      says: "{outline pair: two numbers with a bar between them} differ by exactly one"
 produces: latin
 words:
   cell: cell

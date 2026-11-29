@@ -62,6 +62,11 @@ help:
     numbers settles no square either, and the hint says that nothing further
     follows by deduction instead of choosing for you. Save your position and try a square beside a number with few
     squares left. The hint carries on from whatever you mark.
+  callouts:
+    # The largest number: a small board may shade nothing at all.
+    - for: "k in clues(count), c = at(k) where v(k) = max(j in clues(count) of v(j))"
+      marks: { outline: { number: "{c}" }, stripes: { block: "block(c)" } }
+      says: "{outline number: a number} counts the shaded squares in {stripes block: the 3×3 square around it}, its own square included"
 catalog:
   name: Mosaic
   aliases: [Fill-a-Pix]

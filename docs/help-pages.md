@@ -85,8 +85,13 @@ game has a `hint()`.
 - **A callout (`help.callouts`) is said twice from one statement**: on the
   solved example, with its parts marked, and on the page, with no board. So a
   reference's words read without its mark ("a number", never "this number").
-  Bind it so that it holds on every board the game deals, and so that the
-  first binding is one worth showing (Mines asks for two mines or more).
+  Say only what the solved board shows (a shaded Singles square hides its
+  number). Bind one so that it holds on every board the game deals, and so
+  that the first binding is worth showing: **a filter that picks a better
+  instance can leave a small board with none**. Prefer a superlative (Mosaic's
+  largest number) to a threshold, and where a deal may leave the part out, add
+  a rule every board has (Unequal's row). The guard plays one deal of a type,
+  so count a filter's misses over some forty deals of the smallest types.
   A part only a variation's boards have says so (`on: Killer`, Solo's cage).
   `src/engine/hint/callouts.ts` says which games wire anything;
   `src/guards/play-out.test.ts` holds the rest.

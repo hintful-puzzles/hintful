@@ -40,6 +40,13 @@ help:
     - On Tricky boards, a star is tried in a square where it would complete its own row, column or region. If the squares that rules out leave another row, column or region without room for its stars, the square is empty.
 
     If a square you marked is wrong, the hint asks you to fix the highlighted mistakes first.
+  callouts:
+    - for: "r in region where |cells(r)| > 1"
+      marks: { outline: { stars: "{c in cells(r) where value(c) = 1}" }, stripes: { region: "cells(r)" } }
+      says: "{stripes region: a region} holds as many {outline stars: stars} as each row and column does"
+    - for: "c in cells where value(c) = 1"
+      marks: { outline: { star: "{c}" }, stripes: { around: "adj8(c)" } }
+      says: "{outline star: a star} has no other star in {stripes around: the squares around it}"
 produces: shading
 sizes:
   w: { min: 4, max: 26 }

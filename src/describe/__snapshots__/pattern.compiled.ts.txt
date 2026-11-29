@@ -1,6 +1,6 @@
 // Compiled by `npm run describe` from src/games/pattern/pattern.description.yaml: edit that, not this.
 
-import { type ClueList, type ListClues, type Fire, type GridSpace, type Marks, type Violation, PLACE, clueList, freshBinding, heldIn, listAt, listClues, listLength, nth, overDomain, rangeMask, runFits, runStart, runsOf, sameList, sameSet, staleChecking, stoppedAt, stretch, undecided } from "../../../engine/solve/describe-runtime.ts";
+import { type ClueList, type ListClues, type Fire, type GridSpace, type Marks, type Violation, type CalloutMarks, PLACE, clueList, freshBinding, heldIn, listAt, listClues, listLength, nth, overDomain, rangeMask, runFits, runStart, runsOf, sameList, sameSet, staleChecking, stoppedAt, stretch, undecided } from "../../../engine/solve/describe-runtime.ts";
 
 const DEV = import.meta.env.DEV;
 
@@ -250,6 +250,42 @@ export const clueMax = {
     return Number(2);
   },
 };
+
+/** Each callout's words, and the sort of each element it marks, by role
+ * and name. */
+export const CALLOUTS = [
+  {"says":"the numbers of {stripes line: a row or column} are the lengths of its runs of {outline shaded: shaded squares}, in order","sorts":{"outline":{"shaded":"cell"},"stripes":{"line":"cell"}}},
+] as const;
+
+/** What each callout marks on a solved board, at the first binding that
+ * holds; `null` where none does. */
+export function callouts(g: ArrayLike<number>, sp: GridSpace): (CalloutMarks | null)[] {
+  const finders: (() => CalloutMarks | null)[] = [
+    () => {
+      const _g3: number[] = [];
+      const _a1 = sp.lines;
+      for (let _i2 = 0; _i2 < _a1.length; _i2++) {
+        const v_L = _a1[_i2];
+        _g3.length = 0;
+        G4: {
+          const _a7 = sp.lineCells[v_L];
+          for (let _i8 = 0; _i8 < _a7.length; _i8++) {
+            const v_c = _a7[_i8];
+            if (!(((g[v_c] || -1) === 1))) continue;
+            _g3.push(v_c);
+          }
+        }
+        L9: {
+          const v_S = _g3;
+          if (!((v_S.length > 1))) break L9;
+          return { outline: { "shaded": v_S }, stripes: { "line": sp.lineCells[v_L] } };
+        }
+      }
+      return null;
+    },
+  ];
+  return finders.map((find) => find());
+}
 
 /** The statements a violation names, so a game that draws one its own
  * way names it by a name the description has. */

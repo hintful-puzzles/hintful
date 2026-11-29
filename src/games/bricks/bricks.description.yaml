@@ -36,6 +36,13 @@ help:
     Each step is one of the rules at work on a single cell: shading it would make three in a row, leave it with nothing shaded beneath it to rest on, or give a number too many shaded neighbors; or clearing it would leave a shaded brick above with nothing to rest on, or leave a number unable to reach its count.
 
     If a brick or a cross is wrong, the hint asks you to fix the highlighted mistakes first, and the wrong one turns red, as it does for **Check & save**, whether or not it breaks a rule yet. A broken rule is marked as well: a bar over three in a row, a brick with nothing to rest on in red, a number in red. On an Unreasonable board it may stop and say that nothing further follows by deduction.
+  callouts:
+    - for: "k in clues(number), c = at(k), S = {p in around(c) where value(p) = 1} where |S| > 1"
+      marks: { outline: { number: "{c}" }, stripes: { shaded: "S" } }
+      says: "{outline number: a number} counts {stripes shaded: the shaded cells} around it"
+    - for: "c in cells where value(c) = 1, S = {p in below(c) where value(p) = 1} where |S| > 0"
+      marks: { outline: { top: "{c}" }, stripes: { under: "S" } }
+      says: "{outline top: a shaded cell} above the bottom row rests on {stripes under: shading} below it"
 produces: shading
 sizes:
   # The hexagon is stored as a parallelogram half its height wider, its two

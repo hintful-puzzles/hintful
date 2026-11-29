@@ -68,6 +68,13 @@ help:
     * On harder boards: **wherever a row's tents go**, some squares in the
       rows beside it are always touched by one of them, so they must be
       grass.
+  callouts:
+    - for: "q in clues(tree), c = at(q), T = {x in adj4(c) where value(x) = 1} where |T| = 1"
+      marks: { outline: { tree: "{c}" }, stripes: { tent: "T" } }
+      says: "{outline tree: a tree} has {stripes tent: its own tent} beside it"
+    - for: "L in lines, T = {c in cells(L) where value(c) = 1} where |T| > 0"
+      marks: { outline: { tents: "T" }, stripes: { line: "cells(L)" } }
+      says: "the number at the edge of {stripes line: a row or column} counts {outline tents: its tents}"
 catalog:
   name: Tents
   aliases: [Tents and Trees]

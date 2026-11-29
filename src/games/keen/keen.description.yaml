@@ -67,7 +67,10 @@ help:
     tidying to the placement rather than spelling it out as a step of its
     own. On an Unreasonable board, deduction can run out before the grid is
     full; the hint says so rather than guessing.
-
+  callouts:
+    - for: "r in cage where |cells(r)| > 1"
+      marks: { stripes: { cage: "cells(r)" } }
+      says: "the digits in {stripes cage: a cage} make its clue's number, by its sign"
 produces: latin
 words:
   cell: cell

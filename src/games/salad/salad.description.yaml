@@ -37,6 +37,10 @@ help:
     The hint speaks of *squares*, and a clue *sees* the first letter along its line. The pencil-mark 'X', the note that a square might be empty, is crossed out like any other pencil mark: a square left with only that mark must be empty. Each row and column has a fixed number of empty squares, so counting them is half the game: once a line has room for only as many empty squares as it still needs, they must all be empty. In {{choice:ruleset:1}}, where every symbol is a number, the hint says "number" wherever this says "letter".
 
     {{wing}}
+  callouts:
+    - for: "L in rows"
+      marks: { outline: { empty: "{c in cells(L) where value(c) = n + 1}" }, stripes: { row: "cells(L)" } }
+      says: "{stripes row: a row} holds each character once and leaves {outline empty: its other squares} empty, as a column does"
 produces: latin
 sizes:
   w: { min: 3, max: 10 }

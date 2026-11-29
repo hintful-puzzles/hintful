@@ -36,6 +36,13 @@ help:
     - On Tricky boards, a square is tried shaded: where it would complete a domino or its region, the squares beside it, or the rest of its region, would be clear. If that would leave a region without room for the shaded squares it needs, the square is clear.
 
     If a square you marked is wrong, the hint asks you to fix the highlighted mistakes first.
+  callouts:
+    - for: "r in region where |cells(r)| > 2"
+      marks: { outline: { shaded: "{c in cells(r) where value(c) = 1}" }, stripes: { region: "cells(r)" } }
+      says: "{stripes region: a region} holds exactly {outline shaded: two shaded squares}"
+    - for: "c in cells where value(c) = 1, D = {c} + {d in adj4(c) where value(d) = 1}"
+      marks: { outline: { domino: "D" }, stripes: { clear: "set(p over x in D, p in adj4(x)) - D" } }
+      says: "{outline domino: a domino} is two shaded squares side by side, with {stripes clear: clear squares} along its sides"
 produces: shading
 sizes:
   w: { min: 4, max: 20 }

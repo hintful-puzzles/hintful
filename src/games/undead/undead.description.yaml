@@ -70,6 +70,14 @@ help:
     that is what [the difficulty name means](features#difficulty). The hint
     says so rather than guessing for you: save your position, try it, and
     undo if it breaks.
+  callouts:
+    - for: >-
+        k in clues(sees), s = at(k),
+        S = {x in sight_direct(s, mirror) where value(x) != 1}
+        + {x in sight_bent(s, mirror) where value(x) != 2}
+        where |S| > 0 and |S| = v(k)
+      marks: { outline: { seen: "S" }, stripes: { path: "sight(s, mirror)" } }
+      says: "a clue counts {outline seen: the monsters} you see from it along {stripes path: its line of sight}, which mirrors turn"
 words:
   cell: square
   value: monster

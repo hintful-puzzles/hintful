@@ -48,6 +48,10 @@ help:
 
     When one idea settles several squares at once, the hint rings them all
     in one step.
+  callouts:
+    - for: "L in rows"
+      marks: { outline: { half: "{c in cells(L) where value(c) = 1}" }, stripes: { row: "cells(L)" } }
+      says: "{outline half: half the squares} of {stripes row: a row} hold one piece and the rest the other, as in a column"
 catalog:
   name: Unruly
   description: Two-piece grid puzzle

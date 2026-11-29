@@ -68,6 +68,12 @@ help:
     wrong, a few forced squares later some number can no longer see enough, or
     sees too much, and shows in red. The hint carries on from whatever you
     decide.
+  callouts:
+    - for: "k in clues(number), c = at(k)"
+      marks:
+        outline: { number: "{c}" }
+        stripes: { seen: "{c} + set(x over a in adj4(c), x in ray(c, a) where index(x, ray(c, a)) < seen(ray(c, a)))" }
+      says: "{outline number: a number} counts {stripes seen: the clear squares} it sees along its row and column, itself included"
 produces: shading
 sizes:
   # A number is at most the width and the height less one, which the desc

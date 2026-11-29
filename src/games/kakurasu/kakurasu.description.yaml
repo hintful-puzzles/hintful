@@ -41,6 +41,13 @@ help:
       no way shades is clear.
 
     Each step reads a column the same way, by its row numbers.
+  callouts:
+    - for: "L in rows, S = {c in cells(L) where value(c) = 1} where |S| > 1"
+      marks: { outline: { shaded: "S" }, stripes: { row: "cells(L)" } }
+      says: "the column numbers of {outline shaded: the shaded squares} in {stripes row: a row} add up to the number past its end"
+    - for: "L in cols, S = {c in cells(L) where value(c) = 1} where |S| > 1"
+      marks: { outline: { shaded: "S" }, stripes: { column: "cells(L)" } }
+      says: "the row numbers of {outline shaded: the shaded squares} in {stripes column: a column} add up to the number below it"
 catalog:
   name: Kakurasu
   description: Weighted shading puzzle

@@ -35,6 +35,13 @@ help:
   parameters:
     after: |-
       Normal needs a board with room for the deeper reasoning, so it is not offered on very small grids.
+  callouts:
+    - for: "k in clues(dot), c = at(k)"
+      marks: { outline: { dot: "{c}" }, stripes: { same: "{m in adj4(c) where value(m) = value(c)}" } }
+      says: "{outline dot: a tile with a dot} is beside just {stripes same: one tile} of its kind"
+    - for: "c in cells where clue(dot, c) = none"
+      marks: { outline: { tile: "{c}" }, stripes: { same: "{m in adj4(c) where value(m) = value(c)}" } }
+      says: "{outline tile: a tile without a dot} is beside {stripes same: two or more tiles} of its kind"
 produces: shading
 sizes:
   # At most 10,000 squares, every board's bound, and at least two.

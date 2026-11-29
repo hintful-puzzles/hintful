@@ -77,7 +77,12 @@ help:
     that tidying to the placement rather than spelling it out as a step of
     its own. On an Unreasonable board, deduction can run out before the
     grid is full; the hint says so rather than guessing.
-
+  callouts:
+    - for: "k in clues(sees), L = sight(at(k))"
+      marks:
+        outline: { seen: "{c in L where forall d in before(c, L): value(d) < value(c)}" }
+        stripes: { line: "L" }
+      says: "a clue counts {outline seen: the towers} you see from it along {stripes line: its row or column}, where taller towers hide shorter ones behind them"
 produces: latin
 words:
   cell: cell

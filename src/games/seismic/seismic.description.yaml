@@ -32,6 +32,10 @@ help:
     {{hint-marks}}
 
     Most steps are the plain rules at work: a cell with only one pencil mark left, or a number with only one cell left to go in within its area. On Normal boards one more idea appears. When every cell an area has left for some number is close enough to a cell outside it to clash, that cell cannot hold the number: whichever cell the area uses, the two would break the keep-apart rule.
+  callouts:
+    - for: "r in area where |cells(r)| > 1"
+      marks: { stripes: { area: "cells(r)" } }
+      says: "{stripes area: an area} holds each number once, from 1 up to how many squares it has"
 produces: numbers
 words:
   cell: cell

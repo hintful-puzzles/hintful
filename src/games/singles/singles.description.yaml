@@ -61,6 +61,14 @@ help:
     * **Keeping the clear squares joined.** A square that would cut the
       clear squares in two if shaded, or seal a clear square off, must
       be clear.
+  callouts:
+    # A shaded square hides its number, so no words compare it.
+    - for: "L in rows"
+      marks: { outline: { clear: "{c in cells(L) where value(c) = 2}" }, stripes: { row: "cells(L)" } }
+      says: "{outline clear: the clear squares} of {stripes row: a row} all have different numbers, as a column's do"
+    - for: "c in cells where value(c) = 1"
+      marks: { outline: { shaded: "{c}" }, stripes: { beside: "adj4(c)" } }
+      says: "{outline shaded: a shaded square} has only {stripes beside: clear squares} beside it"
 produces: shading
 sizes:
   # A number is one character of the desc alphabet.

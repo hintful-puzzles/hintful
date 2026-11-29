@@ -49,8 +49,7 @@ has nothing to show; its hint opens the middle and deduces the rest. Guess's
 hint makes the guesses that find the code, so the rows are there to point
 at. A fill game's hint ends at the same board Solve gives. A moving-pieces
 game's hint ends at its goal. So one rule serves every kind, and no game
-names a fixed board. A fixed board stays the fallback for a game whose
-callout target is not guaranteed on a played board; none is known yet.
+names a fixed board.
 
 The method is `Midend.playOut`. It asks through `askHint`, not
 `computeHintPlan`, which marks the board helped and throws where the tier
@@ -150,10 +149,27 @@ on. Neither finds the part:
   `null`, as for no instance, and the view leaves it out. So the guard lets
   such a callout be missing from a board, and needs one board that shows it.
 
-**Two guards, both deriving their population from the descriptions:** every
-callout finds an instance on finished examples of every preset, and showing
-it changes the frame the renderer draws. The second catches a role or sort
-the renderer does not paint, which the compiler cannot see.
+**Two guards, both deriving their population from the descriptions:** a
+callout finds an instance on finished examples, and showing it changes the
+frame the renderer draws. The second catches a role or sort the renderer does
+not paint, which the compiler cannot see (Map stripes no region).
+
+**A part may be missing from a board, and the view leaves its callout out**
+(settled 2026-11-29; this was the open question of a fixed-board fallback).
+A fixed board would not be of the size being opened, and some sizes never
+have the part: none of 40 deals of Unequal's 5x5 Easy had a sign. So the
+first guard asks for a callout on every board, and for each callout on more
+than half of its game's boards, or on one where it is a variation's. A game
+whose part can be missing states a rule every board has as well. What is
+given up is that every callout shows on every board; a flag for the ones
+that may be missing would be read by the guard alone.
+
+**One deal of a type does not show that a filter always binds.** Over up to
+40 deals of each type (2026-11-29), Mosaic's "two shaded squares or more"
+left 5 of 40 3x3 boards with no callout, where the guard had passed. ABCD
+(1 of 40) and Mathrax (2 and 3) lost theirs too, and are fixed the same day.
+The other games that had callouts then showed one on every board, though the
+dearest types dealt fewer than 40 (Group's as few as one).
 
 `help-pages` owns the callouts and their words, `build-pipeline` the
 compiler's refusals, and `app-shell` the view that shows them. 2.3 writes
@@ -212,5 +228,4 @@ in the app.
 
 ## Open
 
-- Whether a part with no instance on a played board (a Guess color never
-  guessed) needs the fixed-board fallback.
+None.

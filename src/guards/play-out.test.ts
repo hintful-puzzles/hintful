@@ -1,7 +1,7 @@
 /*
  * Cross-game guarantee: **a dealt board plays out to its solved end**, which
- * is the example a game's first open offers (`example-view.ts`), **and every
- * callout its description states is found and drawn on it**.
+ * is the example a game's first open offers (`example-view.ts`), **and it
+ * shows a callout its description states, each one shown being drawn**.
  *
  * The hint plays it, so that a game of questions ends with its questions on
  * the board; Solve finishes only a tier that allows search, the one place a
@@ -51,11 +51,12 @@ const stated = new Map(
   ),
 );
 
-/** Checks each callout on one board, and adds those found there to `found`. */
+/** Checks each callout on one board, and counts those found there in
+ * `found`. */
 function checkCallouts(
   game: AnyGame,
   { title, midend }: WalkBoard,
-  found: Set<string>,
+  found: Map<string, number>,
 ): void {
   const frame = (): string => {
     const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
@@ -63,17 +64,20 @@ function checkCallouts(
     return JSON.stringify(dr.ops);
   };
   const callouts = midend.callouts();
-  // One it has no instance of is `null`, and equals no page's words. A
-  // variation's is `null` on a board without it.
+  const owed = stated.get(game.id) ?? [];
+  // One it has no instance of is `null`, which the view leaves out.
   expect(callouts, title).toEqual(
-    (stated.get(game.id) ?? []).map(({ says, varies }, i) =>
-      varies && callouts[i] === null ? null : says,
-    ),
+    owed.map(({ says }, i) => (callouts[i] === null ? null : says)),
   );
+  if (owed.length > 0)
+    expect(
+      callouts.some((words) => words !== null),
+      `${title} shows no callout`,
+    ).toBe(true);
   const plain = frame();
   for (const [i, words] of callouts.entries()) {
     if (words === null) continue;
-    found.add(words);
+    found.set(words, (found.get(words) ?? 0) + 1);
     midend.showCallout(i);
     const shown = frame();
     const refs = midend.hintReferenceRoles().length;
@@ -96,8 +100,10 @@ it("the descriptions state callouts", () => {
 
 for (const [id, game] of HINT_GAMES) {
   it(`${id}: a dealt board plays out to its solved end, its callouts drawn`, () => {
-    const found = new Set<string>();
+    const found = new Map<string, number>();
+    let boards = 0;
     for (const board of walkBoards(game)) {
+      boards++;
       const { title, params, midend, observed } = board;
       expect(midend.playOut(), title).toBeNull();
       const status = observed.last("game-state-change")?.status;
@@ -107,7 +113,12 @@ for (const [id, game] of HINT_GAMES) {
       expect(midend.currentAnimationMs(), title).toBe(0);
       checkCallouts(game, board, found);
     }
-    for (const { says } of stated.get(id) ?? [])
-      expect(found.has(says), `no board shows "${says}"`).toBe(true);
+    // A deal may leave a part out (Unequal's signs), but not as a rule. A
+    // variation's part is on its own boards alone.
+    for (const { says, varies } of stated.get(id) ?? [])
+      expect(
+        found.get(says) ?? 0,
+        `boards of ${boards} that show "${says}"`,
+      ).toBeGreaterThan(varies ? 0 : boards / 2);
   });
 }

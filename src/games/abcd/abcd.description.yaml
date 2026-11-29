@@ -41,6 +41,13 @@ help:
     another cell, and the hint says that nothing further follows by deduction
     instead of choosing for you. On some boards that is the very first step.
     Save your position, try a letter, and it carries on from whatever you enter.
+  callouts:
+    - for: "q in clues(count), L = at(q), S = {c in cells(L) where value(c) = per(q)} where |S| > 1"
+      marks: { outline: { same: "S" }, stripes: { line: "cells(L)" } }
+      says: "{outline same: a letter} appears in {stripes line: its row or column} as often as its number on the edge says"
+    - for: "c in cells"
+      marks: { outline: { letter: "{c}" }, stripes: { beside: "adj4(c)" } }
+      says: "{outline letter: a letter} is different from {stripes beside: every letter beside it}"
 produces: numbers
 words:
   cell: cell

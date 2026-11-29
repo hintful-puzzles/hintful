@@ -47,6 +47,10 @@ help:
     settles another square on its own, and the hint says that nothing further
     follows by deduction instead of choosing for you. Save your position,
     try a square, and it carries on from whatever you mark.
+  callouts:
+    - for: "L in lines, S = {c in cells(L) where value(c) = 1} where |S| > 1"
+      marks: { outline: { shaded: "S" }, stripes: { line: "cells(L)" } }
+      says: "the numbers of {stripes line: a row or column} are the lengths of its runs of {outline shaded: shaded squares}, in order"
 produces: shading
 sizes:
   # Unbounded but by the time a board takes to deal.
