@@ -140,6 +140,7 @@ describe("what a planned journey is for", () => {
       board: { w: sp.w, h: sp.h, dealt: {}, variations: [], par: null },
       position,
       count: 0,
+      carried: null,
       start: position,
     };
     const positions = [s.position];

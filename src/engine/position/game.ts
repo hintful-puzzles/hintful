@@ -137,6 +137,7 @@ export function positionParts<
         },
         position,
         count: 0,
+        carried: null,
         start: position,
       };
     },

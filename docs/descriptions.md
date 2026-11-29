@@ -2093,7 +2093,8 @@ moves never listed).
   comes from the compiled move alone, so a rule that restricts the move
   restricts the journey, and is stated once. A move that splits a piece, or
   changes another, throws. Such a move's gesture is a `hold`, whose pieces
-  are the one layer the move assigns, so no key names them.
+  are the one layer the move assigns, so no key names them. A piece's
+  journeys in a row count as one move, because the par counts them so.
 - **A step on a board drawn as `pieces` marks the sort named for their
   layer** (`block`), each mark a set of cells: a whole piece, or the floor
   it goes to (`markedOn` in `compile-position-play.ts`).

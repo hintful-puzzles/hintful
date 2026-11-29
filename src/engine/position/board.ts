@@ -35,6 +35,10 @@ export interface PositionState<P extends Layers, B> {
   readonly board: PositionBoard<B>;
   readonly position: P;
   readonly count: number;
+  /** The piece the last move took on a journey: where its first cell is, and
+   * where that was before its journeys in a row. `null` where the last move
+   * was no journey, or took the piece back there. */
+  readonly carried: { readonly from: number; readonly at: number } | null;
   /** The position the board was dealt in, which every state of a game
    * shares. */
   readonly start: P;
@@ -75,8 +79,10 @@ export function positionPlay<
   };
   const rulesOf = (s: State): PositionRules<P, M, D> => builtOf(s).rules;
 
-  /** Plays a journey, which counts as one move. One that ends where it began
-   * is no move. */
+  /** Plays a journey. One that ends where it began is no move. A piece's
+   * journeys in a row could be made as one, so they count as one, as a
+   * planner and a board's par count them, and as none once they take the
+   * piece back. */
   const playJourney = (s: State, m: Journey): State => {
     const { sp, rules } = builtOf(s);
     const position =
@@ -84,7 +90,18 @@ export function positionPlay<
         ? undefined
         : reachOf(carrying, rules, sp, s.position, m.hold).get(m.to);
     if (position === undefined) return rejectMove(m, `${game}: executeMove`);
-    return { ...s, position, count: s.count + 1 };
+    const { carried, count } = s;
+    // Nothing else has moved since, so the piece there is the same one.
+    if (carried?.at !== m.hold)
+      return {
+        ...s,
+        position,
+        count: count + 1,
+        carried: { from: m.hold, at: m.to },
+      };
+    if (carried.from === m.to)
+      return { ...s, position, count: count - 1, carried: null };
+    return { ...s, position, carried: { from: carried.from, at: m.to } };
   };
 
   /** Plays one move. A save's moves are read as they come, so what is no
@@ -96,7 +113,12 @@ export function positionPlay<
     if (!("move" in m)) return playJourney(s, m);
     if (!rules.legal(s.position, m)) rejectMove(m, `${game}: executeMove`);
     const weight = module.weighs?.(s.position, m, sp, s.board.dealt) ?? 1;
-    return { ...s, position: rules.play(s.position, m), count: s.count + weight };
+    return {
+      ...s,
+      position: rules.play(s.position, m),
+      count: s.count + weight,
+      carried: null,
+    };
   };
 
   return {
@@ -105,7 +127,8 @@ export function positionPlay<
     executeMove(s: State, m: PositionMove<M>): State {
       if (typeof m !== "object" || m === null || !("line" in m)) return playOne(s, m);
       if (!Array.isArray(m.line)) rejectMove(m, `${game}: executeMove`);
-      const from = m.restart === true ? { ...s, position: s.start, count: 0 } : s;
+      const from =
+        m.restart === true ? { ...s, position: s.start, count: 0, carried: null } : s;
       return m.line.reduce(playOne, from);
     },
     status(s: State): GameStatus {

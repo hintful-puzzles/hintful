@@ -36,6 +36,7 @@ function board(...rows: string[]): State {
     board: { w: rows[0].length, h: rows.length, dealt: {}, variations: [], par: null },
     position,
     count: 0,
+    carried: null,
     start: position,
   };
 }
@@ -140,6 +141,48 @@ describe("a journey on the position board", () => {
     expect(game.status(end)).toBe("solved");
     // Crate 2's place is crate 1's until the first is played.
     expect(() => game.executeMove(out, line[1])).toThrow(/unrecognized/);
+  });
+
+  it("counts a piece's journeys in a row once, and not at all once it is back", () => {
+    const s = board("1..", "2..");
+    const counts = (...line: PositionMove<hauling.Move>[]): number[] => {
+      let at = s;
+      return line.map((m) => {
+        at = game.executeMove(at, m);
+        return at.count;
+      });
+    };
+    const on = { hold: 0, to: 1 };
+    const further = { hold: 1, to: 2 };
+    expect(counts(on, further, { hold: 2, to: 0 })).toEqual([1, 1, 0]);
+    // Back, it begins again.
+    expect(counts(on, { hold: 1, to: 0 }, on)).toEqual([1, 0, 1]);
+    // Another piece's journey in between ends the row.
+    expect(counts(on, { hold: 3, to: 4 }, further)).toEqual([1, 2, 3]);
+    expect(counts(on, { hold: 3, to: 4 }, { hold: 4, to: 3 })).toEqual([1, 2, 1]);
+  });
+
+  it("counts a line's journeys as it counts them one by one", () => {
+    const s = board("1..", "2..");
+    const line = [
+      { hold: 0, to: 1 },
+      { hold: 1, to: 2 },
+    ];
+    expect(game.executeMove(s, { line }).count).toBe(1);
+    const gone = game.executeMove(s, line[0]);
+    expect(game.executeMove(gone, { line: [line[1]] }).count).toBe(1);
+    // Crate 2 is last taken to where crate 1 is at the start, and is not the
+    // crate taken from there.
+    const swapped = game.executeMove(gone, { hold: 3, to: 0 });
+    const again = game.executeMove(swapped, { line: [line[0]], restart: true });
+    expect([again.count, again.carried]).toEqual([1, { from: 0, at: 1 }]);
+  });
+
+  it("counts a move that is no journey apart from one", () => {
+    const s = game.executeMove(board("1..", "2.."), { hold: 0, to: 1 });
+    const moved = game.executeMove(s, haul(1, 2));
+    expect([moved.count, moved.carried]).toEqual([2, null]);
+    expect(game.executeMove(moved, { hold: 2, to: 0 }).count).toBe(3);
   });
 
   it.each([

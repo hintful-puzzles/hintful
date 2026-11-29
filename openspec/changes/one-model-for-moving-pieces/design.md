@@ -115,8 +115,8 @@ of cost, so 3.2 counts it.
 ## Slide's draft (task 1.1)
 
 Written at `34f683632`, every module of `src/games/slide/` read whole.
-The YAML is what 2.4 built, but for `limit`'s form (gap 9) and `counts`
-(gap 3), which are not built. Only what is new is shown: `help`, `space`,
+The YAML is what 2.4 built, but for `limit`'s form (gap 9), which is not
+built. Only what is new is shown: `help`, `space`,
 `position`, `define`, `moves`, `finish` and `steps` stay as they are, the
 catalog is `catalog.ts`'s, and each key's schema description becomes its
 record once it is built.
@@ -132,7 +132,6 @@ id:
 play:
   gestures:
     shift: { hold: a, toward: n }
-  counts: journeys
   draw:
     - { pieces: block, main: 1, wall: ground, gate: field, goal: goal }
 deal:
@@ -180,9 +179,14 @@ Each is a capability another game could adopt.
    controls are its own words. And a drag always goes to the nearest place,
    where `nearestReachable` gives up once the pointer is far enough past the
    top left of the board.
-3. **`counts: journeys`**: a piece's journeys in a row count once, and one
-   that takes it back where it began takes that off. `weighs` adds a number
-   a move and cannot say this. The state holds the piece and where it began.
+3. **A piece's journeys in a row count once**, and one that takes it back
+   where it began takes that off. `weighs` adds a number a move and cannot
+   say this. The state holds where the piece is and where it began. Built in
+   2.5 (`board.ts`, `carried`), and with no key, where the draft had
+   `counts: journeys`: nothing else moves between them, so such journeys
+   could always be made as one, and the planner and the par count them so. A
+   game that counted each would show a count its own minimum is not measured
+   in.
 4. **`pieces`, `at` and `number` are segments.** `pieces` (built in 2.2)
    reads and writes upstream's run-length squares as they are today, so
    today's IDs load.

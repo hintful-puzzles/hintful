@@ -1,8 +1,8 @@
 ## Next
 
-2.5, flip Slide. Two gaps are built first (design.md § "Slide's draft"):
-`counts: journeys` (gap 3), and Slide's settings (gap 9: a limit of none,
-and a width and height with bounds of their own and an `area`). The
+2.5, flip Slide. Gap 3 is built (design.md § "Slide's draft"). Slide's
+settings are built before the flip (gap 9: a limit of none, and a width and
+height with bounds of their own and an `area`). The
 `hauling` fixture is a whole game, with a carved deal, a hint and a Solve,
 so Slide's description has an example of every other key. 2.5 compares the
 two looks (gap 5's list), and the deals (gap 8). It also makes

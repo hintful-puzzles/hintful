@@ -24,6 +24,20 @@ the same place SHALL make the same move.
   another piece
 - **THEN** the place is not one the held piece can be put down on
 
+### Requirement: A piece's journeys in a row count as one move
+
+Journeys of one piece with no move of anything else between them SHALL count
+as one move, and as none once they take the piece back to where the first of
+them began. A Solve that plays from the board as dealt SHALL count from
+there.
+
+#### Scenario: A piece is nudged twice and then put back
+
+- **WHEN** a piece is taken on a journey, then on another, and then back to
+  where it began, and nothing else has moved
+- **THEN** the count is one after each of the first two journeys, and zero
+  after the third
+
 ### Requirement: A planned line of journeys is a shortest one by the description's moves
 
 Where a description's planner is `journeys`, the hint's line SHALL be of the

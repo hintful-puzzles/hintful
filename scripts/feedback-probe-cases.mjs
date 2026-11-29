@@ -150,6 +150,42 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/board.ts",
+    cases: [
+      {
+        within: "positionPlay",
+        why: "a piece's second journey in a row counts again",
+        find: "if (carried?.at !== m.hold)",
+        replace: "if (carried?.at !== m.to)",
+      },
+      {
+        within: "positionPlay",
+        why: "a piece taken back to where it began still counts",
+        find: "count: count - 1, carried: null",
+        replace: "carried: null",
+      },
+      {
+        within: "positionPlay",
+        why: "a piece's row of journeys is taken to begin at its last one",
+        find: "carried: { from: carried.from, at: m.to }",
+        replace: "carried: { from: m.hold, at: m.to }",
+      },
+      {
+        within: "positionPlay",
+        why: "a line from the start goes on with the piece the player last took",
+        find: "count: 0, carried: null } : s",
+        replace: "count: 0 } : s",
+      },
+      {
+        within: "positionPlay",
+        why: "a move that is no journey leaves the row of journeys going",
+        find: "      count: s.count + weight,\n      carried: null,",
+        replace: "      count: s.count + weight,",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/journey.ts",
     cases: [
       {

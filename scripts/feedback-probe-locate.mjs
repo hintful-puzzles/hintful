@@ -212,7 +212,13 @@ function skipTemplate(text, i) {
  * whichever comes first.
  */
 export function declarationEnd(text, start) {
-  let j = start;
+  // A generic function's type parameters may hold a brace block that ends its
+  // line (`M extends { x: T },`), as a body's does, so they are passed whole.
+  const generic =
+    /^(?:export\s+)?(?:default\s+)?(?:async\s+)?function\*?\s+[\w$]+\s*(?=<)/.exec(
+      text.slice(start, start + 200),
+    );
+  let j = generic === null ? start : matchFrom(text, start + generic[0].length);
   while (j < text.length) {
     j = skipInert(text, j);
     const c = text[j];
