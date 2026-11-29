@@ -101,6 +101,7 @@ const made: State = {
   position,
   count: 0,
   carried: null,
+  slid: null,
   waits: [],
   start: position,
 };
@@ -354,7 +355,7 @@ describe("a piece held on the fixture", () => {
 
   /** A settled board, what a player does on it, and what each frame paints. */
   function played() {
-    const ui = game.newUi();
+    const ui = game.newUi(s);
     const ds = game.newDrawState(s, TS);
     const paint = (): DrawOp[] => {
       const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));

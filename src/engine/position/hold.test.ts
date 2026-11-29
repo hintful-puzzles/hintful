@@ -39,7 +39,7 @@ const CORNER = "md1e2w2e2w2ea";
 /** A board the player has touched nothing of, and what a player does. */
 function play(desc = CORNER, params = "4x3") {
   const s = game.newState(game.decodeParams(params), desc);
-  const ui = game.newUi();
+  const ui = game.newUi(s);
   const ds = game.newDrawState(s, TS);
   return {
     s,
@@ -204,11 +204,11 @@ describe("a piece held at the cursor", () => {
 
 describe("a held piece when the board changes", () => {
   it("is dropped by an undo, and the cursor stays", () => {
-    let ui = game.newUi();
+    let ui: ReturnType<typeof game.newUi> = {};
     const { midend } = driveMidend({
       ...game,
-      newUi: () => {
-        ui = game.newUi();
+      newUi: (s: ReturnType<typeof game.newState>) => {
+        ui = game.newUi(s);
         return ui;
       },
       newDesc: () => ({ desc: CORNER }),

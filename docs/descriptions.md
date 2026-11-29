@@ -2096,6 +2096,15 @@ moves never listed).
   changes another, throws. Such a move's gesture is a `hold`, whose pieces
   are the one layer the move assigns, so no key names them. A piece's
   journeys in a row count as one move, because the par counts them so.
+- **A line's slide names the line and a distance with a way**, since the
+  compiled move takes its distance round the line and so has no way
+  ([`line-slide.ts`](../src/engine/position/line-slide.ts)). Its gesture
+  states the move's three binders, and the arrows and every control come from
+  it and the legal moves. A move that does not turn its line whole throws.
+  Only `freedom: permute` has such a gesture, so a line has its arrows for a
+  whole game. **`squares: true` is stated and never read off the distances
+  the move allows**: on a line of three squares, a game that slides one
+  square allows every distance.
 - **A piece that is a path keeps its cells in order by `way`**, and `head`
   marks its last cell, since a path may point at another's cell
   ([`paths.ts`](../src/engine/position/paths.ts)). A move takes one path off

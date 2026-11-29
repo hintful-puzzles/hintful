@@ -15,6 +15,7 @@ import {
   type PositionPlayJson,
   type PositionSegmentJson,
   piecesStarts,
+  type SlideJson,
 } from "./description.ts";
 import { type Binder, conjuncts, type Expr, names, parse } from "./expr.ts";
 import { Letters } from "./fill/letters.ts";
@@ -91,6 +92,10 @@ function checkGestures(
       checkHold(where, gesture, binders, sorts);
       continue;
     }
+    if ("line" in gesture) {
+      checkSlide(where, gesture, binders, applied);
+      continue;
+    }
     const { tap, arrows } = gesture;
     const given = (b: Binder): boolean =>
       [json, applied].every(({ position }) => positionGives(b, position));
@@ -143,6 +148,43 @@ function checkHold(
   for (const b of binders)
     if (b !== held && b !== to)
       throw new CompileError(`${where}: the hold does not give ${b.name}`);
+}
+
+/** Refuses a slide whose binders are not its move's whole binding: a line of
+ * the grid, a cell of it, and that cell's place along it, which the engine
+ * makes the move from. The arrows are drawn for a whole game, so its moves are
+ * legal on every position or on none. */
+function checkSlide(
+  where: string,
+  { line, to, by }: SlideJson,
+  binders: readonly Binder[],
+  { freedom }: PlanningJson,
+): void {
+  if (freedom.kind !== "permute")
+    throw new CompileError(`${where}: a line slides, and freedom is not permute`);
+  const [slid, cell, place] = [line, to, by].map((b) =>
+    binders.find((x) => x.name === b),
+  );
+  const is = (name: string, e?: Expr): boolean => e?.k === "name" && e.name === name;
+  const isCells = (e?: Expr): boolean =>
+    e?.k === "call" && e.fn === "cells" && e.args.length === 1 && is(line, e.args[0]);
+  if (slid?.kind !== "in" || !is("lines", slid.of))
+    throw new CompileError(`${where}: the slide's line is ${line}, not in lines`);
+  if (cell?.kind !== "in" || !isCells(cell.of))
+    throw new CompileError(`${where}: the slide goes to ${to}, not in cells(${line})`);
+  const along =
+    place?.kind === "let" &&
+    place.of.k === "call" &&
+    place.of.fn === "index" &&
+    is(to, place.of.args[0]) &&
+    isCells(place.of.args[1]);
+  if (!along)
+    throw new CompileError(
+      `${where}: the slide goes by ${by}, not index(${to}, cells(${line}))`,
+    );
+  for (const b of binders)
+    if (b !== slid && b !== cell && b !== place)
+      throw new CompileError(`${where}: the slide does not give ${b.name}`);
 }
 
 /** The layer of pieces that move `name` takes: the one it assigns, on every
@@ -214,6 +256,7 @@ export function gestureOf(
     );
   const [move, gesture] = first;
   if ("hold" in gesture) return carryingOf(move, gesture, applied);
+  if ("line" in gesture) return { slides: move, ...gesture };
   const { tap, does, otherwise, arrows } = gesture;
   const made = otherwise === undefined ? [move] : [move, otherwise];
   const along = pathsAlong(tap, made, applied, moves);

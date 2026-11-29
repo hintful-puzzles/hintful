@@ -43,7 +43,7 @@ function play(...moves: PositionMove<departing.Move>[]) {
     game.executeMove,
     game.newState(game.decodeParams(PARAMS), DESC),
   );
-  const ui = game.newUi();
+  const ui = game.newUi(s);
   const ds = game.newDrawState(s, TS);
   const at = (x: number, y: number, button: number) =>
     game.interpretMove(s, ui, ds, middle(x, y), button);

@@ -8,7 +8,9 @@ import { squareGrid, type TargetVerbs } from "../input/target-verb.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import type { CarryingMove, HeldPiece } from "./journey.ts";
+import type { SlidingMove } from "./line-slide.ts";
 import { border } from "./render.ts";
+import type { LineDrag } from "./slide-input.ts";
 
 /** The gesture that makes the move named `move`: a press gives its binder
  * `tap` the pressed cell. `does` is what it does, as the controls say it. */
@@ -29,8 +31,9 @@ export interface TapGesture {
   readonly arrows?: { readonly beside: string; readonly does: string };
 }
 
-/** How a planning game is played: by taps, or by holding a piece. */
-export type PositionGesture = TapGesture | CarryingMove;
+/** How a planning game is played: by taps, by holding a piece, or by sliding a
+ * line. */
+export type PositionGesture = TapGesture | CarryingMove | SlidingMove;
 
 export interface PositionUi {
   /** The cursor, in a game whose arrow keys move one. */
@@ -43,6 +46,15 @@ export interface PositionUi {
   /** The path the pointer's press is on, and whether the pointer has been off
    * it since, in a game whose player marks paths. */
   pressed?: { readonly path: number; readonly dragged: boolean } | null;
+  /** What the plain arrow keys do on a square, in a game whose squares slide
+   * their lines: slide and take the cursor with its piece, slide and leave it,
+   * or, where `null`, move it. */
+  lock?: "tile" | "place" | null;
+  /** The line dragged, in a game whose squares slide their lines. */
+  dragged?: LineDrag | null;
+  /** Whether the last change of the board was a drag let go of, whose line
+   * was there already. */
+  settled?: boolean;
   /** How many boards the player's own move lost, in a game that has a lost
    * position. */
   deaths?: number;

@@ -44,6 +44,15 @@ settings:
     words: "{n} rolls"
     brief: true
     omitted: true
+play:
+  gestures:
+    roll: { line: L, to: t, by: k, squares: true }
+  draw:
+    - { tiles: drum, sort: drum }
+  boards: [3x3, 4x3]
+  noMistakes: Every roll can be rolled back.
+id:
+  - { list: drum }
 deal:
   start: some rolls from the finish, or a random order the rolls can finish
   arrange: { layer: drum, mend: parity, swap: "true" }

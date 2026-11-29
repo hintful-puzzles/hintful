@@ -22,6 +22,7 @@ import {
   redrawPieces,
 } from "./pieces.ts";
 import {
+  border,
   CHANGE_TIME,
   newPositionDrawState,
   type PairDraw,
@@ -56,14 +57,16 @@ interface PositionLook {
   ): void;
 }
 
-export function lookOf(draw: PositionDraw): PositionLook {
+/** How `draw` looks on a board whose inset is `inset`, which a board of
+ * anything but tiles does not change. */
+export function lookOf(draw: PositionDraw, inset = border): PositionLook {
   if ("tiles" in draw)
     return {
       moveTime: SLIDE_TIME,
       paletteScheme: tilesScheme,
       colors: tilesColors,
       newDrawState: newTilesDrawState,
-      redraw: (dr, ds, frame) => redrawTiles(draw, dr, ds, frame),
+      redraw: (dr, ds, frame) => redrawTiles(draw, dr, ds, frame, inset),
     };
   if ("pieces" in draw)
     return {

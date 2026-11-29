@@ -546,6 +546,61 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(() => compile(laid(over))).toThrow(message);
     });
 
+    /** A game whose lines slide, its move bound by `binders`. */
+    const slid = (
+      binders = "L in lines, t in cells(L), k = index(t, cells(L))",
+      over: Partial<PlanningJson> = {},
+    ): PlanningJson => ({
+      ...played({}, {}),
+      freedom: { kind: "permute" },
+      moves: {
+        flip: { for: binders, set: [{ for: "c in cells", value: "value(c)" }] },
+      },
+      play: {
+        gestures: { flip: { line: "L", to: "t", by: "k", squares: true } },
+        draw: [pair],
+        boards: ["3x3"],
+        noMistakes: "None can be.",
+      },
+      ...over,
+    });
+
+    it("not a line's slide, whose binders are the whole move", () => {
+      expect(compile(slid())).toContain(
+        '"gesture":{"slides":"flip","line":"L","to":"t","by":"k","squares":true}',
+      );
+    });
+
+    it.each<[string, PlanningJson, string]>([
+      [
+        "a slide of a move that is not always legal",
+        slid(undefined, { freedom: { kind: "transition" } }),
+        "flip: a line slides, and freedom is not permute",
+      ],
+      [
+        "a slide of no line of the grid",
+        slid("L in rows, t in cells(L), k = index(t, cells(L))"),
+        "flip: the slide's line is L, not in lines",
+      ],
+      [
+        "a slide to a cell off its line",
+        slid("L in lines, t in cells, k = index(t, cells(L))"),
+        "flip: the slide goes to t, not in cells(L)",
+      ],
+      [
+        "a slide by another distance",
+        slid("L in lines, t in cells(L), k = index(t, cells)"),
+        "flip: the slide goes by k, not index(t, cells(L))",
+      ],
+      [
+        "a slide of a move with a fourth binder",
+        slid("L in lines, t in cells(L), k = index(t, cells(L)), d in cells"),
+        "flip: the slide does not give d",
+      ],
+    ])("%s", (_, d, message) => {
+      expect(() => compile(d)).toThrow(message);
+    });
+
     /** A game whose pieces are held, with `over` in place of its own. */
     const held = (
       over: Partial<PlanningJson> = {},

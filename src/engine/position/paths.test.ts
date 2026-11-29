@@ -118,7 +118,7 @@ describe("a press on a board of paths whose player marks nothing", () => {
     };
     return unmarked.interpretMove(
       s,
-      unmarked.newUi(),
+      unmarked.newUi(s),
       unmarked.newDrawState(s, TS),
       at,
       LEFT_BUTTON,
@@ -213,8 +213,8 @@ describe("a lost board", () => {
 
   it("is not counted by a move that does not lose it", () => {
     const s = started(BLOCKED, "3x2");
-    expect(game.statusbarText(s, game.newUi())).toBe("Trains left: 2");
-    expect(game.statusbarText(game.executeMove(s, send(5)), game.newUi())).toBe(
+    expect(game.statusbarText(s, game.newUi(s))).toBe("Trains left: 2");
+    expect(game.statusbarText(game.executeMove(s, send(5)), game.newUi(s))).toBe(
       "Trains left: 1",
     );
   });

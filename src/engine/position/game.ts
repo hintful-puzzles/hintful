@@ -15,6 +15,7 @@ import {
 } from "../contract/game.ts";
 import { GATED } from "../contract/sections.ts";
 import { NO_SOLUTION } from "../contract/solve-failure.ts";
+import type { Size } from "../contract/types.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
 import { drawnAs, positionCallouts } from "../hint/callouts.ts";
@@ -48,8 +49,14 @@ import { lookOf, type PositionDraw } from "./look.ts";
 import { type PositionParams, type PositionPreset, positionParams } from "./params.ts";
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
-import { type PositionDrawState, PREFERRED_TILE_SIZE, positionSize } from "./render.ts";
+import {
+  borderOf,
+  type PositionDrawState,
+  PREFERRED_TILE_SIZE,
+  positionSize,
+} from "./render.ts";
 import { type Scatter, scatteredStart } from "./scatter.ts";
+import { slideInput } from "./slide-input.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
 import { waitInput } from "./wait-input.ts";
@@ -142,6 +149,7 @@ const playOf = <
     carrying,
     pathsOf(module.play),
     module.play.waits !== undefined,
+    "slides" in gesture ? gesture : null,
   );
 };
 
@@ -166,10 +174,12 @@ export function positionParts<
   type Input = Pick<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>,
     "interpretMove" | "changedState" | "targetVerbs" | "keysActAt" | "uiCodec"
-  > & { newUi(): PositionUi };
-  /** A tap's input is target verbs, and a held piece's is its own. */
+  > & { newUi(s: State): PositionUi };
+  /** A tap's input is target verbs, and a held piece's and a line's are their
+   * own. */
   const input = (): Input => {
     if ("carries" in gesture) return holdInput(gesture, on);
+    if ("slides" in gesture) return slideInput(gesture, on);
     const { verbs, ...keys } = tapInput<P, M, B, D, PositionDrawState>(
       gesture,
       rulesOf,
@@ -184,7 +194,7 @@ export function positionParts<
    * and Redo make no move, so neither changes the count. */
   const countingLosses = (own: Input): Input => ({
     ...own,
-    newUi: () => ({ ...own.newUi(), deaths: 0 }),
+    newUi: (s) => ({ ...own.newUi(s), deaths: 0 }),
     interpretMove(s, ui, ds, p, button) {
       const made = own.interpretMove(s, ui, ds, p, button);
       if (made !== null && made !== UI_UPDATE)
@@ -193,7 +203,8 @@ export function positionParts<
     },
     uiCodec: lossCodec,
   });
-  const { moveTime, newDrawState, ...painted } = lookOf(play.draw);
+  const inset = borderOf(gesture);
+  const { moveTime, newDrawState, ...painted } = lookOf(play.draw, inset);
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
   const paths = pathsOf(play);
   /** On a board of paths, whether they cannot all leave, as it was dealt: so
@@ -268,14 +279,17 @@ export function positionParts<
         position,
         count: 0,
         carried: null,
+        slid: null,
         start: position,
         waits: [],
       };
     },
     ...(play.losses === undefined ? input() : countingLosses(input())),
-    // But for marks, a press has one meaning, so a finger held still must not
-    // become the other button's.
-    ...(play.waits === undefined ? { ignoresSecondaryButton: true } : {}),
+    // But for marks and arrows, a press has one meaning, so a finger held
+    // still must not become the other button's.
+    ...(play.waits === undefined && !("slides" in gesture)
+      ? { ignoresSecondaryButton: true }
+      : {}),
     executeMove,
     status,
     ...leaving,
@@ -294,9 +308,9 @@ export function positionParts<
     textFormat: (s) => positionText(play.draw, s),
     preferredTileSize: PREFERRED_TILE_SIZE,
     ...painted,
-    computeSize: positionSize,
+    computeSize: (p: Size, tileSize: number) => positionSize(p, tileSize, inset),
     newDrawState: (s, tileSize) => newDrawState(s.board, tileSize),
-    animLength: () => moveTime,
+    animLength: (_from, _to, _dir, { settled }) => (settled === true ? 0 : moveTime),
   } satisfies Partial<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>
   >;

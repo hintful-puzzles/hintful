@@ -242,7 +242,7 @@ describe("a planning game from its description", () => {
     ])
       s = game.executeMove(s, { move: "step", a, b });
     expect(game.status(s)).toBe("solved");
-    expect(game.statusbarText(s, game.newUi())).toBe("Moves: 3");
+    expect(game.statusbarText(s, game.newUi(s))).toBe("Moves: 3");
   });
 });
 
@@ -413,7 +413,7 @@ describe("the status bar of a board shuffled by a number of moves", () => {
     ["3x2b2", "Moves: 0"],
   ])("gives the number as the target, and nothing for none: %s", (id, said) => {
     const s = mixed.newState(mixed.decodeParams(id), "80,00");
-    expect(mixed.statusbarText(s, mixed.newUi())).toBe(said);
+    expect(mixed.statusbarText(s, mixed.newUi(s))).toBe(said);
   });
 });
 

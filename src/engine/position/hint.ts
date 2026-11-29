@@ -48,7 +48,7 @@ import { journeySearch } from "./journey-search.ts";
 import type { PositionDraw } from "./look.ts";
 import type { PathLayers } from "./paths.ts";
 import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
-import { border, membersOf, type PositionDrawState } from "./render.ts";
+import { borderOf, membersOf, type PositionDrawState } from "./render.ts";
 import { pieceKind } from "./tiles.ts";
 import { canToggle, fewestToggles, type Toggling } from "./toggles.ts";
 import { type FollowsMove, followWaits } from "./wait-plan.ts";
@@ -165,6 +165,12 @@ export function positionHint<
   waiting: Waiting<PositionState<P, B>, M> | null,
 ) {
   type State = PositionState<P, B>;
+
+  /** The binder a tap gives. */
+  const tapOf = (): string => {
+    if (!("tap" in gesture)) throw new Error("position: a hint's tap, and no tap");
+    return gesture.tap;
+  };
 
   /** Binder `name` of `m`, a cell. */
   const cellOf = (m: M, name: string): number =>
@@ -378,7 +384,7 @@ export function positionHint<
   const middle = (s: State, tileSize: number, cell: number): Point => {
     const { x, y } = squareAt(cell, s.board);
     const half = Math.floor(tileSize / 2);
-    const inset = border(tileSize);
+    const inset = borderOf(gesture)(tileSize);
     return {
       x: coord(x, tileSize, inset) + half,
       y: coord(y, tileSize, inset) + half,
@@ -435,8 +441,7 @@ export function positionHint<
         ? {
             // A drag makes a mark whatever path the player has picked.
             gesture(s, _ui, { tileSize }, m) {
-              if ("move" in m)
-                return [click(middle(s, tileSize, cellOf(m, gesture.tap)))];
+              if ("move" in m) return [click(middle(s, tileSize, cellOf(m, tapOf())))];
               if (!("wait" in m))
                 throw new Error("position: a hint makes one mark or one tap");
               const on = (path: number): Point =>
@@ -449,7 +454,7 @@ export function positionHint<
               // A tap makes neither a line nor a journey.
               if (!("move" in m))
                 throw new Error("position: a hint makes one tap at a time");
-              return [squareAt(cellOf(m, gesture.tap), s.board)];
+              return [squareAt(cellOf(m, tapOf()), s.board)];
             },
           }),
   };

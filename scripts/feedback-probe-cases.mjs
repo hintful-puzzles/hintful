@@ -47,6 +47,90 @@
 
 export const MODULES = [
   {
+    module: "src/engine/position/slide-input.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "slideInput",
+        why: "the right button slides a line the way its arrow points",
+        find: "m !== null && back",
+        replace: "m !== null && false",
+      },
+      {
+        within: "slideInput",
+        why: "the cursor rests where there is no arrow",
+        find: "if (arrowAt(s, next) !== null) return next;",
+        replace: "return next;",
+      },
+      {
+        within: "slideInput",
+        why: "a drag of most of a line goes the long way round",
+        find: "2 * ahead > length ? ahead - length : ahead",
+        replace: "ahead",
+      },
+      {
+        within: "changedState",
+        why: "the undo after a drag has no animation",
+        find: "ui.settled = ui.dragged?.released === true;",
+        replace: "ui.settled = ui.settled || ui.dragged?.released === true;",
+      },
+      {
+        within: "interpretMove",
+        why: "a drag changes its line part of the way",
+        find: "dragged.line ??",
+        replace: "null ??",
+      },
+      {
+        within: "interpretMove",
+        why: "a square is dragged on a board whose squares slide nothing",
+        find: "squares && onGrid(at, board)",
+        replace: "onGrid(at, board)",
+      },
+      {
+        within: "interpretMove",
+        why: "the cursor goes on without its piece where the line stays",
+        find: "made !== null && (carries",
+        replace: "(carries",
+      },
+      {
+        within: "interpretMove",
+        why: "Shift takes the cursor with the piece where it is locked to it",
+        find: '(!stays && lock === "tile")',
+        replace: 'lock === "tile"',
+      },
+      {
+        within: "interpretMove",
+        why: "a hidden cursor's line slides before the player sees it",
+        find: "if (showCursor(cursor)) return UI_UPDATE;\n        if (!onGrid",
+        replace: "showCursor(cursor);\n        if (!onGrid",
+      },
+    ],
+  },
+  {
+    module: "src/engine/position/line-slide.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "compiledSlide",
+        why: "a saved slide of a whole turn is played",
+        find: "Math.abs(by) >= cells.length",
+        replace: "Math.abs(by) > cells.length",
+      },
+      {
+        within: "compiledSlide",
+        why: "a line no move slides is slid",
+        find: "rules.legal(p, move) ? move : null",
+        replace: "move",
+      },
+      {
+        within: "slidWhole",
+        why: "a move that slides its line the other way is played",
+        find: "return now.every((v, c) => v === expected[c]);",
+        replace: "return true;",
+      },
+    ],
+  },
+  {
     module: "src/engine/position/hold.ts",
     testedVia: "src/engine/position/game.ts",
     cases: [
@@ -173,8 +257,8 @@ export const MODULES = [
       {
         within: "positionPlay",
         why: "a line from the start goes on with the piece the player last took",
-        find: "count: 0, carried: null, waits: [] }",
-        replace: "count: 0, waits: [] }",
+        find: "count: 0, carried: null, slid: null, waits: [] }",
+        replace: "count: 0, slid: null, waits: [] }",
       },
       {
         within: "positionPlay",

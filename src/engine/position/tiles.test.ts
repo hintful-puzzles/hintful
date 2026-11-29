@@ -79,7 +79,7 @@ describe("a weighed move", () => {
 describe("arrows beside a cell the position gives", () => {
   /** The bay is in the middle of the top row. */
   const s = at("1,0,2,3,4,5");
-  const ui = game.newUi();
+  const ui = game.newUi(s);
   const ds = game.newDrawState(s, TS);
   const press = (button: number, p = { x: -1, y: -1 }) =>
     game.interpretMove(s, ui, ds, p, button);
@@ -127,7 +127,7 @@ describe("a board of tiles", () => {
       prev,
       state,
       dir: 1,
-      ui: game.newUi(),
+      ui: game.newUi(state),
       animTime,
       flash,
       ...(words === null

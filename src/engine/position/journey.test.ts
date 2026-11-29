@@ -44,6 +44,7 @@ function board(...rows: string[]): State {
     position,
     count: 0,
     carried: null,
+    slid: null,
     waits: [],
     start: position,
   };

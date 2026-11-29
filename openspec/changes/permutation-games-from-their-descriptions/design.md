@@ -128,7 +128,7 @@ id:
   - { list: value }
 play:
   gestures:
-    slide: { line: L, to: t, by: k, walks: squares } # new
+    slide: { line: L, to: t, by: k, squares: true } # new
   draw:
     - { tiles: value, sort: tile }
   boards: [3x3, 3x4, 4x4, 4x5, 5x5]
@@ -191,9 +191,15 @@ hint:
   not 0.
 - `line`, `to` and `by`: the binders that are the line, the square and the
   distance. The compiler holds `to` to be a cell of the line and `by` its
-  place along it, which together are the whole move. `walks: squares` has
-  the cursor walk the squares as well as the arrows; Netslide leaves it
-  out. As with `hold`, there is no `does`: the target verbs do not play it,
+  place along it, which together are the whole move. `squares: true` has
+  the squares slide their lines too: the drag, the cursor over the squares,
+  its locks, and Ctrl and Shift with an arrow. Netslide leaves it out.
+  Built in 1.3 for `freedom: permute`, so an arrow is there for a whole
+  game: where its line may slide one square toward it. A move that does not
+  turn its line whole throws. A drag goes on by either button, since a held
+  finger becomes the right one (`docs/input.md`). Sixteen's is the left
+  button's alone, which is a difference at its flip.
+  As with `hold`, there is no `does`: the target verbs do not play it,
   so its controls stay written.
 - `slides`: the line and the distance are the gesture's, as `journeys`
   reads its hold. `distance` is the pieces' travel round the edges, and
@@ -332,10 +338,12 @@ Flood and the rest of the moving pieces.
    names the move and which of its binders are the line, the square and the
    distance. The arrows drawn, a click on one, the drag, the keys, the
    cursor and the hint's own gesture all come from that and from the legal
-   moves. A distance the rules do not allow is given by no input, so a
-   description whose slides are one square has no drag. The description
-   says whether the cursor also walks the squares. Every control stays, so
-   there is nothing to ask the owner.
+   moves. A distance the rules do not allow is given by no input. The
+   description says whether the squares slide their lines too, by the drag
+   and the keys. That was to be read off the distances (no drag where every
+   slide is one square), but on Netslide's 3x3 board one square either way
+   is every distance, so it would have had a drag there and none on 4x4.
+   Every control stays, so there is nothing to ask the owner.
 4. **A planner keeps its search and gives facts.** `slides` and `stages`
    join `PLANNER_FACTS`, and the description says each step from them, as
    the archived pilot's decision 8 has it. The budgets are the

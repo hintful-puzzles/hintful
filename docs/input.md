@@ -589,7 +589,9 @@ the same two functions the pointer arm calls. A planning game's description
 states a `hold` in `play.gestures`, and the engine does all of this. It is the
 exemplar for any other game:
 [`engine/position/hold.ts`](../src/engine/position/hold.ts), `pickUp` and
-`putDown`.
+`putDown`. A game whose whole lines slide states a `line` there instead, and
+[`engine/position/slide-input.ts`](../src/engine/position/slide-input.ts) is
+its arrows, its drag and its keys.
 
 - **Name the drag state for what it now is**: `grabbed`, not a `dragging` that
   a keypress sets, and the flags and colors named after it likewise.
@@ -645,7 +647,7 @@ split, the blitter and canceling a dangling drag in `changedState` are in
 | the piece picked up | § "A sprite drag" |
 | one end of a pair, or the origin of a direction | § "The aim drag" |
 
-A slide-follow drag ([`sixteen/index.ts`](../src/games/sixteen/index.ts),
+A slide-follow drag ([`position/slide-input.ts`](../src/engine/position/slide-input.ts),
 [`position/hold.ts`](../src/engine/position/hold.ts)) keeps a lifecycle of
 its own.
 

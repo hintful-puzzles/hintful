@@ -1381,9 +1381,11 @@ and with it the guides' exemplars.
 A planning game's state and moves on its compiled rules, with no copy of
 either. `board.ts`'s `positionPlay` gives `executeMove` and `status`,
 `journey.ts` says where a held piece of several cells can be taken,
+`line-slide.ts` which compiled move a line's slide is,
 `paths.ts` reads pieces that are paths, holds each move to take one whole
 or none and finds the line that takes them all off, `desc.ts` reads and writes its game ID, `input.ts` makes a tap a target
 verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
+`slide-input.ts` the one that slides a line, by its arrows, a drag and the keys,
 `look.ts` picks how its `draw:` is drawn (`render.ts` a pair,
 `tiles.ts` numbered tiles, `pieces.ts` pieces of several cells, `path-draw.ts`
 paths, and their leaving, each in an art of `path-art.ts`), `text.ts` writes it, `params.ts` makes its params of its size and settings,

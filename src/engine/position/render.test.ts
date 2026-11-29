@@ -30,7 +30,7 @@ const start = toggle.newState(toggle.decodeParams("2x2"), "c631,a");
 
 describe("a press on a planning game's board", () => {
   it("is the move whose tapped binder is its square", () => {
-    const ui = toggle.newUi();
+    const ui = toggle.newUi(start);
     const ds = toggle.newDrawState(start, TS);
     expect(toggle.interpretMove(start, ui, ds, middle(1, 1), LEFT_BUTTON)).toEqual({
       move: "press",
@@ -40,7 +40,7 @@ describe("a press on a planning game's board", () => {
 
   it("takes the binder the tap does not give from the position", () => {
     const s = step.newState(step.decodeParams("3x2"), "80,40");
-    const ui = step.newUi();
+    const ui = step.newUi(s);
     const ds = step.newDrawState(s, TS);
     const press = (x: number, y: number) =>
       step.interpretMove(s, ui, ds, middle(x, y), LEFT_BUTTON);
@@ -55,12 +55,12 @@ describe("a press on a planning game's board", () => {
     const s = toggle.newState(toggle.decodeParams("2x2"), "0631,a");
     const ds = toggle.newDrawState(s, TS);
     expect(
-      toggle.interpretMove(s, toggle.newUi(), ds, middle(0, 0), LEFT_BUTTON),
+      toggle.interpretMove(s, toggle.newUi(s), ds, middle(0, 0), LEFT_BUTTON),
     ).toBeNull();
   });
 
   it("is made by the keyboard at its cursor", () => {
-    const ui = toggle.newUi();
+    const ui = toggle.newUi(start);
     const ds = toggle.newDrawState(start, TS);
     const key = (button: number) =>
       toggle.interpretMove(start, ui, ds, NOWHERE, button);
@@ -84,7 +84,7 @@ describe("a planning game's drawing", () => {
       prev,
       state,
       dir: 1,
-      ui: toggle.newUi(),
+      ui: toggle.newUi(state),
       animTime,
       flash: NO_FLASH,
     });

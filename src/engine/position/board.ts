@@ -8,6 +8,12 @@ import type { GameStatus } from "../contract/types.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import { type CarryingMove, type Journey, reachOf } from "./journey.ts";
+import {
+  compiledSlide,
+  type LineSlide,
+  type SlidingMove,
+  slidWhole,
+} from "./line-slide.ts";
 import { leavesWhole, type PathLayers } from "./paths.ts";
 import { toggleWait, type Wait, waitsLeft } from "./waits.ts";
 
@@ -44,6 +50,8 @@ export interface PositionState<P extends Layers, B> {
    * where that was before its journeys in a row. `null` where the last move
    * was no journey, or took the piece back there. */
   readonly carried: { readonly from: number; readonly at: number } | null;
+  /** The slide the last move was, or `null` where it was none. */
+  readonly slid: LineSlide | null;
   /** The position the board was dealt in, which every state of a game
    * shares. */
   readonly start: P;
@@ -51,9 +59,9 @@ export interface PositionState<P extends Layers, B> {
   readonly waits: readonly Wait[];
 }
 
-/** A move the player makes: the compiled one, a piece's journey, or a mark
- * between two paths, which is not counted. */
-export type PlayedMove<M> = M | Journey | Wait;
+/** A move the player makes: the compiled one, a piece's journey, a line's
+ * slide, or a mark between two paths, which is not counted. */
+export type PlayedMove<M> = M | Journey | LineSlide | Wait;
 
 /** A move: one the player makes, or the line of them Solve plays, from the
  * position the board was dealt in where it says `restart`. */
@@ -62,7 +70,8 @@ export type PositionMove<M> =
   | { readonly line: readonly PlayedMove<M>[]; readonly restart?: true };
 
 /** The engine's half of a planning game on `module`'s rules, whose pieces
- * `carrying` takes on journeys, where it has any. A move on a board of
+ * `carrying` takes on journeys, where it has any, and whose lines `sliding`
+ * slides, where they slide. A move on a board of
  * `paths` takes one whole path off it, or none; any other throws. Where the
  * player `marks` the paths, a mark goes when either of its two does. */
 export function positionPlay<
@@ -76,6 +85,7 @@ export function positionPlay<
   carrying: CarryingMove | null = null,
   paths: PathLayers | null = null,
   marks = false,
+  sliding: SlidingMove | null = null,
 ) {
   type State = PositionState<P, B>;
   type Built = { readonly sp: GridSpace; readonly rules: PositionRules<P, M, D> };
@@ -125,13 +135,29 @@ export function positionPlay<
     return waits === null ? rejectMove(m, `${game}: executeMove`) : { ...s, waits };
   };
 
+  /** Plays a slide as the compiled move it is, and keeps which way it
+   * went. */
+  const playSlide = (s: State, m: LineSlide): State => {
+    const { sp, rules } = builtOf(s);
+    const move =
+      sliding === null ? null : compiledSlide(sliding, rules, sp, s.position, m);
+    if (move === null) return rejectMove(m, `${game}: executeMove`);
+    const next = playOne(s, move);
+    if (!slidWhole(s.position, next.position, sp.lineCells[m.slide], m.by))
+      throw new Error(`${game}: ${move.move} does not slide one line whole`);
+    return { ...next, slid: { slide: m.slide, by: m.by } };
+  };
+
   /** Plays one move. A save's moves are read as they come, so what is no
    * move at all is refused here as an illegal one is. */
   const playOne = (s: State, m: PlayedMove<M>): State => {
     const { sp, rules } = builtOf(s);
     if (typeof m !== "object" || m === null) rejectMove(m, `${game}: executeMove`);
     // Only a compiled move has a name, whatever its binders are called.
-    if (!("move" in m)) return "wait" in m ? playWait(s, m) : playJourney(s, m);
+    if (!("move" in m)) {
+      if ("slide" in m) return playSlide(s, m);
+      return "wait" in m ? playWait(s, m) : playJourney(s, m);
+    }
     if (!rules.legal(s.position, m)) rejectMove(m, `${game}: executeMove`);
     const weight = module.weighs?.(s.position, m, sp, s.board.dealt) ?? 1;
     const position = rules.play(s.position, m);
@@ -142,6 +168,7 @@ export function positionPlay<
       position,
       count: s.count + weight,
       carried: null,
+      slid: null,
       waits: paths === null ? s.waits : waitsLeft(paths, position, s.waits),
     };
   };
@@ -154,7 +181,7 @@ export function positionPlay<
       if (!Array.isArray(m.line)) rejectMove(m, `${game}: executeMove`);
       const from =
         m.restart === true
-          ? { ...s, position: s.start, count: 0, carried: null, waits: [] }
+          ? { ...s, position: s.start, count: 0, carried: null, slid: null, waits: [] }
           : s;
       return m.line.reduce(playOne, from);
     },

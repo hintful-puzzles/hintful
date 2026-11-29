@@ -25,6 +25,7 @@ const start: State = {
   position,
   count: 0,
   carried: null,
+  slid: null,
   waits: [],
   start: position,
 };

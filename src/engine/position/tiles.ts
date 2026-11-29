@@ -18,7 +18,7 @@ import { sweepStep, WIN_NONE, type WinTone, winSlot } from "../render/win-wave.t
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
-import { border, type PositionDrawState } from "./render.ts";
+import type { border, PositionDrawState } from "./render.ts";
 
 /** What a board of tiles draws. */
 export interface TilesDraw {
@@ -106,11 +106,12 @@ export function redrawTiles<P extends Layers, B, M>(
   dr: GameDrawing,
   ds: PositionDrawState,
   { prev, state, animTime, flash, hint }: Frame<PositionState<P, B>, PositionUi, M>,
+  inset: typeof border,
 ): void {
   const { layer, hole } = draw.tiles;
   const { w, h } = state.board;
   const ts = ds.tileSize;
-  const b = border(ts);
+  const b = inset(ts);
   if (ds.tiles.firstFrame()) {
     const hw = raisedBevelWidth(ts);
     const edge = { left: b - hw, top: b - hw };

@@ -1,11 +1,16 @@
 ## Next
 
-1.3, on the `rolling` fixture, whose second row no move rolls and which has
-no `play:`, `id:` or `hint:` yet. It starts with the engine's own move for a
-slide, which keeps the way it goes. `positionGame`'s call of `shuffled` is
-run by no test until the fixture has a planner (1.6). The order is Sixteen, Netslide, Twiddle
-(design.md § "Context"). No question is open for the
-owner: saves may break, game IDs and controls may not.
+1.4, on the `rolling` fixture, which has its `play:` and `id:` but no `hint:`
+yet. The input is `engine/position/slide-input.ts`: `ui.dragged` is the drag
+to draw, in pixels, and the state's `slid` is the way the last slide went,
+which an undo's animation reads off the state it leaves. The tiles' inset
+is already a tile there (`borderOf`), with nothing drawn in it, nor any
+cursor. Sixteen's arrow is in its own `render.ts`, and Netslide is to draw
+the same one. `positionGame`'s call of `shuffled` is run by no test until
+the fixture has a planner (1.6), and a hint's gesture knows no slide until
+then. The order is Sixteen, Netslide, Twiddle (design.md § "Context"). No
+question is open for the owner: saves may break, game IDs and controls may
+not.
 
 ## 1. Sixteen
 
@@ -18,7 +23,7 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 1.2 The start made by a number of random moves, the arrangement from
       1, and the target in the status bar. Verify: the fixture's deals are
       unfinished, and the planted defects fail its tests.
-- [ ] 1.3 The gesture that slides a line: the arrows, the drag, the keys and
+- [x] 1.3 The gesture that slides a line: the arrows, the drag, the keys and
       the cursor (design.md decision 3). Verify: its tests slide a line by
       each control, and a line with no legal slide has no arrow.
 - [ ] 1.4 The arrows, and tiles that go round the edge, drawn. Verify: the
