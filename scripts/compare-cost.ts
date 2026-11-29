@@ -68,8 +68,10 @@
  * marking a board whose median passes it where the baseline's does not: the
  * bar of `docs/descriptions.md` § "Judging a family moved onto its
  * description", 4. Past the bar where the intervals settle it, unsettled
- * where they overlap the bar, for a run on more seeds to settle. It needs no
- * rounds, so `--quick --times 12` is the usual call.
+ * where they overlap the bar, for a run on more seeds to settle. Each board
+ * is a process of its own in each tree, and its line is printed as it ends.
+ * It needs no rounds, so `--quick --times 12` is the usual call, and
+ * `--board <params>`, once a board, times only the boards it left unsettled.
  */
 import { spawn, spawnSync } from "node:child_process";
 import {
@@ -115,7 +117,7 @@ const KILL_MS = 600_000;
 function usage(why: string): never {
   console.error(`compare-cost: ${why}`);
   console.error(
-    "usage: npm run compare-cost -- (--base <commit> | --baseline <dir>) [--quick | --rounds <n>] [--times <seeds>] <game…>",
+    "usage: npm run compare-cost -- (--base <commit> | --baseline <dir>) [--quick | --rounds <n>] [--times <seeds> [--board <params>]…] <game…>",
   );
   process.exit(2);
 }
@@ -128,6 +130,8 @@ interface Args {
   boards: number;
   /** Seeds each menu board's deal is timed on; 0 times none. */
   times: number;
+  /** The menu boards timed, as their params encode; every one where empty. */
+  only: string[];
   games: string[];
 }
 
@@ -136,6 +140,7 @@ function parseArgs(argv: readonly string[]): Args {
   let rounds: number | null = null;
   let times = 0;
   let quick = false;
+  const only: string[] = [];
   const games: string[] = [];
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
@@ -148,6 +153,8 @@ function parseArgs(argv: readonly string[]): Args {
     else if (arg === "--rounds") rounds = Number(argv[++i]);
     else if (arg === "--quick") quick = true;
     else if (arg === "--times") times = Number(argv[++i]);
+    else if (arg === "--board")
+      only.push(argv[++i] ?? usage("--board needs a menu board's params"));
     else if (arg.startsWith("-")) usage(`no option ${arg}`);
     else games.push(arg);
   }
@@ -157,12 +164,15 @@ function parseArgs(argv: readonly string[]): Args {
     usage("--rounds is a whole number of 2 or more");
   if (!Number.isInteger(times) || times < 0)
     usage("--times is a whole number of seeds");
+  if (only.length > 0 && (times === 0 || games.length !== 1))
+    usage("--board names the boards --times times, of one game");
   if (games.length === 0) usage("name the games to compare");
   return {
     baseline,
     rounds: quick ? 1 : (rounds ?? 5),
     boards: quick ? 1 : 4,
     times,
+    only,
     games,
   };
 }
@@ -325,8 +335,8 @@ function medianInterval(xs: readonly number[]): [number, number] {
 
 /** A line for each menu board's deal, both trees' median with its interval,
  * slowest ms and how many seeds pass {@link NOTICED_MS}; marked past the bar
- * where the working tree's median passes it and the baseline's does not, and
- * the intervals say so, or as unsettled where only the medians do. */
+ * where the intervals put the working tree's median over it and the
+ * baseline's not, and as unsettled where they leave that possible. */
 function timeLines(
   base: Record<string, number[]>,
   work: Record<string, number[]>,
@@ -338,8 +348,10 @@ function timeLines(
     const over = (xs: readonly number[]) => xs.filter((x) => x > NOTICED_MS).length;
     const [bLow, bHigh] = medianInterval(b);
     const [wLow, wHigh] = medianInterval(w);
+    // Ruled out only where an interval says so: a median under the bar whose
+    // interval crosses it may be over it on more seeds.
     const verdict =
-      median(w) <= NOTICED_MS || median(b) > NOTICED_MS
+      wHigh <= NOTICED_MS || bLow > NOTICED_MS
         ? ""
         : wLow > NOTICED_MS && bHigh <= NOTICED_MS
           ? "  ← past the bar"
@@ -478,18 +490,30 @@ async function main(): Promise<void> {
       }
     }
     const { baseline: b, working: w } = sides;
-    let times: string[] = [];
+    const times: string[] = [];
     if (args.times > 0) {
-      const menu = path.join(scratch, `${game}-menu.json`);
-      writeFileSync(
-        menu,
-        JSON.stringify((dealt.out.menu?.[game] ?? []).map((encoded) => `${encoded}:`)),
+      const one = path.join(scratch, `${game}-menu.json`);
+      const env = { COST_GAME: game, COST_LIST: one, COST_SEEDS: String(args.times) };
+      const all = [...new Set(dealt.out.menu?.[game] ?? [])];
+      const unknown = args.only.filter((encoded) => !all.includes(encoded));
+      if (unknown.length > 0)
+        usage(`${game} has no menu board ${unknown.join(", ")}: ${all.join(", ")}`);
+      const menu = args.only.length > 0 ? args.only : all;
+      console.error(
+        `${game}: timing ${menu.length} menu boards' deals on ${args.times} seeds`,
       );
-      const env = { COST_GAME: game, COST_LIST: menu, COST_SEEDS: String(args.times) };
-      console.error(`${game}: timing each menu board's deal on ${args.times} seeds`);
-      const base = await timed(trees.baseline, env);
-      const work = await timed(trees.working, env);
-      times = timeLines(base.times ?? {}, work.times ?? {});
+      // A process a board, so that each reports as it ends, the kill is one
+      // board's and not the menu's, and the trees meet the same load.
+      for (const [k, encoded] of menu.entries()) {
+        writeFileSync(one, JSON.stringify([`${encoded}:`]));
+        const base = await timed(trees.baseline, env);
+        const work = await timed(trees.working, env);
+        const timedLines = timeLines(base.times ?? {}, work.times ?? {});
+        console.error(
+          `${game}: board ${k + 1} of ${menu.length}\n${timedLines.join("\n")}`,
+        );
+        times.push(...timedLines);
+      }
     }
     const tries = (n: number | null) => (n === null ? "–" : String(n));
     lines.push(

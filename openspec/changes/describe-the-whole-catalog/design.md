@@ -128,6 +128,42 @@ As `born-plain-cell-family` did, with what the review of 2026-11-23 added:
   shape gets the capability it needs, or moves to a later group that
   builds it.
 
+## The plain-cell family's deals, board by board (1.1.2)
+
+Taken 2026-11-29 at `dfcdee40d` against `294a20616`, by `compare-cost
+--baseline --quick --times`, on every menu board of the nine games
+`born-plain-cell-family` moved. **No board is past the bar**, so nothing
+was fixed in the engine. Each ran on 12 seeds (Star Battle on 20), and
+the boards that left unsettled on 100, with Sticks, Pattern and Clusters
+whole. Medians in ms with their 95% interval, baseline / working tree:
+
+| Board | Seeds | Median | 95% |
+| --- | --- | --- | --- |
+| Clusters 9x9 Unreasonable | 100 | 39 / 35 | 15–59 / 22–44 |
+| Pattern 10x15 Unreasonable | 100 | 43 / 49 | 28–64 / 28–67 |
+| Pattern 20x25 Unreasonable | 100 | 50 / 54 | 37–65 / 36–68 |
+| Pattern 30x30 Unreasonable | 100 | 68 / 72 | 51–92 / 56–99 |
+| Sticks 7x7 Unreasonable | 100 | 89 / 77 | 70–107 / 61–99 |
+| Sticks 8x10 Unreasonable | 100 | 209 / 187 | 171–260 / 142–237 |
+| Star Battle 8 one-star Normal | 400 | 119 / 112 | 106–132 / 100–128 |
+| Star Battle 8 one-star Tricky | 100 | 455 / 443 | 295–575 / 324–556 |
+| Star Battle 8 two-star Normal | 100 | 52 / 50 | 31–69 / 30–69 |
+| Star Battle 9 two-star Easy | 100 | 62 / 53 | 45–106 / 41–85 |
+| Star Battle 9 two-star Normal | 100 | 136 / 122 | 105–162 / 88–159 |
+| Star Battle 9 two-star Tricky | 20 | 392 / 342 | 273–731 / 173–829 |
+| Star Battle 10 two-star Easy | 20 | 512 / 300 | 279–860 / 178–599 |
+| Star Battle 10 two-star Normal | 20 | 371 / 454 | 176–823 / 249–723 |
+| Star Battle 10 two-star Tricky | 20 | 1,238 / 1,867 | 725–2,301 / 615–2,550 |
+
+Every other board's interval stays under 100 ms in the working tree. The
+boards over it were over it at the baseline: they are slow deals the flips
+kept, not ones they made. The four on 20 seeds would show only a large
+change, but their baselines are over the bar whatever more seeds say.
+
+Two rises were luck. Sticks' +84% of deal instructions is one deal a menu
+board, and no board's median rises by more than 2 ms on 100 seeds. Star
+Battle's 8 one-star Tricky read 378 / 681 ms on 20.
+
 ## Risks / Trade-offs
 
 - [A group too large for one change] → it splits by the gap list's
