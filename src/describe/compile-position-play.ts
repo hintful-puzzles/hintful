@@ -647,6 +647,9 @@ export function positionPlayBlock(
   const shuffles = json.deal?.shuffle?.times;
   if (left !== undefined && !id.some((s) => "paths" in s))
     throw new CompileError("play left: a count of paths, and the id writes none");
+  const gesture = gestureOf(play.gestures, applied, moves);
+  if ("slides" in gesture && !draw.some((d) => "tiles" in d))
+    throw new CompileError("play draw: a line slides, and only tiles show it");
   const boardOf = sizeOf(boardJson(json));
   const out = {
     size: { w, h },
@@ -654,7 +657,7 @@ export function positionPlayBlock(
     settings,
     boards: boards.map(boardOf),
     default: boardOf(byDefault ?? boards[0] ?? ""),
-    gesture: gestureOf(play.gestures, applied, moves),
+    gesture,
     draw: drawOf(draw, applied),
     ...(noMistakes === undefined ? {} : { noMistakes }),
     ...(waits === undefined ? {} : { waits }),

@@ -41,6 +41,7 @@ import { stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Point, Rect, Size } from "../../engine/contract/types.ts";
 import { wireDistance } from "../../engine/mechanics/wires.ts";
 import { drawMarkSides, MARK_ALL } from "../../engine/render/hint-mark.ts";
+import { drawLineArrow, type LineArrowFill } from "../../engine/render/line-arrow.ts";
 import { NOTHING_TO_CLEAR } from "../../engine/render/ring.ts";
 import { TileCache } from "../../engine/render/tile-cache.ts";
 import { WIN_LEAD } from "../../engine/render/win-wave.ts";
@@ -82,9 +83,6 @@ export const COL_BARRIER = FIRST_GAME_SLOT + 4;
 export const COL_LOWLIGHT = FIRST_GAME_SLOT + 5;
 const COL_TEXT = FIRST_GAME_SLOT + 6;
 const COL_CELL = FIRST_GAME_SLOT + 7; // a tile's face
-/** An arrow fill: the hint's ring ink, which the engine owns, so the arrow the
- * hint says to press turns blue. */
-const HINTED = "hinted";
 
 export function colors(defaultBackground: Color): Color[] {
   // The board is the background as handed in: `resolvePalette` has already
@@ -483,51 +481,15 @@ function drawArrow(
   gy: number,
   xdx: number,
   xdy: number,
-  fill: number | typeof HINTED,
+  fill: LineArrowFill,
 ): void {
-  const b = border(ds.tileSize);
-  drawArrowFrom(
-    dr,
-    ds.tileSize,
-    gx * ds.tileSize + b,
-    gy * ds.tileSize + b,
-    xdx,
-    xdy,
-    fill,
-  );
-}
-
-/** {@link drawArrow} with the corner of its full-tile footprint at pixel
- * (`ox`, `oy`). */
-function drawArrowFrom(
-  dr: GameDrawing,
-  ts: number,
-  ox: number,
-  oy: number,
-  xdx: number,
-  xdy: number,
-  fill: number | typeof HINTED,
-): void {
-  const ydy = -xdx;
-  const ydx = xdy;
-
-  const point = (xx: number, yy: number): Point => ({
-    x: ox + xx * xdx + yy * ydx,
-    y: oy + xx * xdy + yy * ydy,
-  });
-
-  const coords: Point[] = [
-    point(ts / 2, (3 * ts) / 4), // tip
-    point((3 * ts) / 4, ts / 2), // right corner
-    point((5 * ts) / 8, ts / 2), // right concave
-    point((5 * ts) / 8, ts / 4), // bottom right
-    point((3 * ts) / 8, ts / 4), // bottom left
-    point((3 * ts) / 8, ts / 2), // left concave
-    point(ts / 4, ts / 2), // left corner
-  ];
-
-  if (fill === HINTED) dr.drawRingInkPolygon(coords, COL_TEXT);
-  else dr.drawPolygon(coords, fill, COL_TEXT);
+  const ts = ds.tileSize;
+  const b = border(ts);
+  const middle = {
+    x: gx * ts + b + ((xdx + xdy) * ts) / 2,
+    y: gy * ts + b + ((xdy - xdx) * ts) / 2,
+  };
+  drawLineArrow(dr, ts, middle, { x: xdy, y: -xdx }, fill, COL_TEXT);
 }
 
 /**
@@ -535,15 +497,14 @@ function drawArrowFrom(
  *
  * Its slot in the gutter is cleared first, so what the arrow last wore goes
  * with it: the gutter's width by the line's, short of the pixel beside the
- * grid that an exterior barrier takes. The hint's arrow is the same shape in
- * the hint's color and wears no ring: the color alone says which to press.
+ * grid that an exterior barrier takes.
  */
 function drawArrowAt(
   dr: GameDrawing,
   ds: NetslideDrawState,
   cx: number,
   cy: number,
-  fill: number | typeof HINTED,
+  fill: LineArrowFill,
 ): void {
   if (cx === -1 && cy === -1) return; // no arrow here
 
@@ -584,9 +545,9 @@ function arrowFill(
   curY: number,
   hintX: number,
   hintY: number,
-): number | typeof HINTED {
+): LineArrowFill {
   if (cx === curX && cy === curY) return COL_CURSOR;
-  if (cx === hintX && cy === hintY) return HINTED;
+  if (cx === hintX && cy === hintY) return "hinted";
   return COL_LOWLIGHT;
 }
 

@@ -1112,6 +1112,8 @@ in a game's frames that no call to these helpers drew.
   for a cell that is not a square, where `hint-mark.ts`'s bands cannot go.
 - `drawMoveArrow`: a hint's arrow from one tile to another, drawn by each
   tile it crosses under its own clip.
+- **`line-arrow.ts` for the arrow beside a line that slides it**: plain, the
+  cursor's, or in the hint's ink.
 - **`path-arrow.ts` for which way a path runs between squares**: the
   one arrowhead (`drawArrowHead`, which `drawMoveArrow` wears too), a
   link's whole arrow, a thin shaft and the head filling the gap between the
@@ -1381,7 +1383,8 @@ and with it the guides' exemplars.
 A planning game's state and moves on its compiled rules, with no copy of
 either. `board.ts`'s `positionPlay` gives `executeMove` and `status`,
 `journey.ts` says where a held piece of several cells can be taken,
-`line-slide.ts` which compiled move a line's slide is,
+`line-slide.ts` which compiled move a line's slide is, and which slide a
+change of the board was,
 `paths.ts` reads pieces that are paths, holds each move to take one whole
 or none and finds the line that takes them all off, `desc.ts` reads and writes its game ID, `input.ts` makes a tap a target
 verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,

@@ -107,9 +107,57 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/position/tiles.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "motionOf",
+        why: "a line no move slides follows the pointer",
+        find: "dragged.line !== null && sliding.slides(state, dragged.line)",
+        replace: "dragged.line !== null",
+      },
+      {
+        within: "redrawTiles",
+        why: "a tile over a line's end is missing from its other end",
+        find: "along > span - ts ? [along, along - span] : [along]",
+        replace: "[along]",
+      },
+      {
+        within: "redrawTiles",
+        why: "a move still on its way shows under a drag",
+        find: "prev === null || motion !== null ? values",
+        replace: "prev === null ? values",
+      },
+      {
+        within: "drawArrows",
+        why: "the hint's arrow is the one at the line's other end",
+        find: "Math.sign(hinted.by) === slide.by",
+        replace: "Math.sign(hinted.by) !== slide.by",
+      },
+      {
+        within: "redrawTiles",
+        why: "the cursor stays on a square it has left",
+        find: "tone | (marked << 2) | (under ? 16 : 0)",
+        replace: "tone | (marked << 2)",
+      },
+    ],
+  },
+  {
     module: "src/engine/position/line-slide.ts",
     testedVia: "src/engine/position/game.ts",
     cases: [
+      {
+        within: "slideBetween",
+        why: "an undo slides its line on the way it went",
+        find: "back ? -slid.by : slid.by",
+        replace: "slid.by",
+      },
+      {
+        within: "slideBetween",
+        why: "a Solve is drawn as its last slide alone",
+        find: "return slidWhole(before.position, after.position, sp.lineCells[slid.slide], by)",
+        replace: "return by !== 0",
+      },
       {
         within: "compiledSlide",
         why: "a saved slide of a whole turn is played",

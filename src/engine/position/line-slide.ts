@@ -27,6 +27,13 @@ export interface LineSlide {
   readonly by: number;
 }
 
+/** `m`, where it is a line's slide and no other move. Only a compiled move has
+ * a name, whatever its binders are called. */
+export const asLineSlide = (m: unknown): LineSlide | null =>
+  typeof m === "object" && m !== null && !("move" in m) && "slide" in m
+    ? (m as LineSlide)
+    : null;
+
 /** The compiled move that `m` is, or `null` where `m` is no slide of a line of
  * the grid, or the rules refuse it. A save's moves are read as they come, so
  * `m` may hold anything. */
@@ -71,10 +78,40 @@ export function slidWhole(
   });
 }
 
+/** The slide that took `before` to `after`, where `slid` did: it is the last
+ * move of one of them, and something else, such as a Solve, may have changed
+ * the board between the two. An undo's is the other way. */
+export function slideBetween(
+  before: { readonly position: Layers; readonly slid: LineSlide | null },
+  after: { readonly position: Layers; readonly slid: LineSlide | null },
+  back: boolean,
+  sp: GridSpace,
+): LineSlide | null {
+  const { slid } = back ? before : after;
+  if (slid === null) return null;
+  const by = back ? -slid.by : slid.by;
+  return slidWhole(before.position, after.position, sp.lineCells[slid.slide], by)
+    ? { slide: slid.slide, by }
+    : null;
+}
+
 /** The line through the square `at` that a step of `(dx, dy)` goes along:
  * `describedSpace` numbers the rows and then the columns. */
 export const lineAlong = (at: Point, dx: number, { h }: Size): number =>
   dx === 0 ? h + at.x : at.y;
+
+/** Every place off the grid where an arrow may be, clockwise from above the
+ * first column. */
+export function arrowPlaces({ w, h }: Size): Point[] {
+  const across = Array.from({ length: w }, (_, x) => x);
+  const down = Array.from({ length: h }, (_, y) => y);
+  return [
+    ...across.map((x) => ({ x, y: -1 })),
+    ...down.map((y) => ({ x: w, y })),
+    ...across.map((x) => ({ x: w - 1 - x, y: h })),
+    ...down.map((y) => ({ x: -1, y: h - 1 - y })),
+  ];
+}
 
 /** The slide that the arrow at `at` points, one square off the grid: its line
  * one square toward it. `null` where no line ends there. */

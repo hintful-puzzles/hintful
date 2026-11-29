@@ -1694,7 +1694,7 @@
                     "type": "object",
                     "required": ["tiles", "sort"],
                     "additionalProperties": false,
-                    "description": "A layer that is `arranged: \"1\"`, drawn as raised numbered tiles in a recessed well. Each is followed from its cell before a move to its cell after it, so a move's tiles pass only over cells the move changes. `hole` is the value that is no tile: it is never animated and never lit. `sort` names a tile as marks do, by its value: a callout's cell is drawn as the tile that stands there. A tile carries a ring or an outline, and no stripes. The text format is the numbers in columns, the hole blank.",
+                    "description": "A layer that is `arranged: \"1\"`, drawn as raised numbered tiles in a recessed well. Each is followed from its cell before a move to its cell after it, so a move's tiles pass only over cells the move changes. A line that slides goes off one end of itself and on at the other, the way the move or the drag takes it, with its arrows in a border a tile wide. Only tiles are drawn so, and a game whose lines slide draws them. The cursor is the face of its tile. `hole` is the value that is no tile: it is never animated and never lit. `sort` names a tile as marks do, by its value: a callout's cell is drawn as the tile that stands there. A tile carries a ring or an outline, and no stripes. The text format is the numbers in columns, the hole blank.",
                     "properties": {
                       "tiles": {
                         "type": "string"

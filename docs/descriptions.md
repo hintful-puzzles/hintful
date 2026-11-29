@@ -2101,6 +2101,8 @@ moves never listed).
   ([`line-slide.ts`](../src/engine/position/line-slide.ts)). Its gesture
   states the move's three binders, and the arrows and every control come from
   it and the legal moves. A move that does not turn its line whole throws.
+  A change of the board is drawn as a slide only where that slide accounts for
+  all of it (`slideBetween`), since a Solve also ends with a last slide.
   Only `freedom: permute` has such a gesture, so a line has its arrows for a
   whole game. **`squares: true` is stated and never read off the distances
   the move allows**: on a line of three squares, a game that slides one

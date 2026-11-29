@@ -22,7 +22,6 @@ import {
   redrawPieces,
 } from "./pieces.ts";
 import {
-  border,
   CHANGE_TIME,
   newPositionDrawState,
   type PairDraw,
@@ -34,6 +33,7 @@ import {
   newTilesDrawState,
   redrawTiles,
   SLIDE_TIME,
+  type SlidingLines,
   type TilesDraw,
   tilesColors,
   tilesScheme,
@@ -57,16 +57,19 @@ interface PositionLook {
   ): void;
 }
 
-/** How `draw` looks on a board whose inset is `inset`, which a board of
- * anything but tiles does not change. */
-export function lookOf(draw: PositionDraw, inset = border): PositionLook {
+/** How `draw` looks, on a board whose lines `sliding` says slide, where they
+ * do: they are drawn on a board of tiles alone. */
+export function lookOf(
+  draw: PositionDraw,
+  sliding: SlidingLines | null = null,
+): PositionLook {
   if ("tiles" in draw)
     return {
       moveTime: SLIDE_TIME,
       paletteScheme: tilesScheme,
       colors: tilesColors,
       newDrawState: newTilesDrawState,
-      redraw: (dr, ds, frame) => redrawTiles(draw, dr, ds, frame, inset),
+      redraw: (dr, ds, frame) => redrawTiles(draw, dr, ds, frame, sliding),
     };
   if ("pieces" in draw)
     return {

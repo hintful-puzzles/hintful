@@ -21,17 +21,12 @@ import {
 } from "../../engine/color/roles.ts";
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
 import { SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
-import type {
-  Color,
-  PaletteScheme,
-  Point,
-  Rect,
-  Size,
-} from "../../engine/contract/types.ts";
+import type { Color, PaletteScheme, Rect, Size } from "../../engine/contract/types.ts";
 import {
   drawRecessedBorder as drawBevel,
   raisedBevelWidth,
 } from "../../engine/render/draw.ts";
+import { drawLineArrow, type LineArrowFill } from "../../engine/render/line-arrow.ts";
 import {
   drawNumberedTile,
   outlineTileFace,
@@ -65,9 +60,6 @@ const COL_TILE = FIRST_GAME_SLOT + 3;
  * bevel's dark-scheme swap leaves it alone and the arrows are the gray
  * Netslide's are in both schemes. */
 export const COL_ARROW = FIRST_GAME_SLOT + 4;
-/** An arrow fill: the hint's ring ink, which the engine owns, so the arrow the
- * hint says to click turns blue. */
-const HINTED = "hinted";
 
 // --- hint highlights --------------------------------------------------
 
@@ -250,7 +242,7 @@ export function redraw(
     }
     // Draw new arrow highlight.
     if (hintArrowX !== null && hintArrowY !== null) {
-      drawArrowAt(dr, ts, state.w, state.h, hintArrowX, hintArrowY, HINTED);
+      drawArrowAt(dr, ts, state.w, state.h, hintArrowX, hintArrowY, "hinted");
     }
     ds.hintArrowX = hintArrowX;
     ds.hintArrowY = hintArrowY;
@@ -440,34 +432,17 @@ function drawArrow(
   y: number,
   xdx: number,
   xdy: number,
-  fill: number | typeof HINTED,
+  fill: LineArrowFill,
 ): void {
-  const ydy = -xdx;
-  const ydx = xdy;
-
-  const point = (xx: number, yy: number): Point => ({
-    x: x + xx * xdx + yy * ydx,
-    y: y + xx * xdy + yy * ydy,
-  });
-
-  const coords: Point[] = [
-    point(ts / 2, (3 * ts) / 4), // top of arrow
-    point((3 * ts) / 4, ts / 2), // right corner
-    point((5 * ts) / 8, ts / 2), // right concave
-    point((5 * ts) / 8, ts / 4), // bottom right
-    point((3 * ts) / 8, ts / 4), // bottom left
-    point((3 * ts) / 8, ts / 2), // left concave
-    point(ts / 4, ts / 2), // left corner
-  ];
-
-  if (fill === HINTED) dr.drawRingInkPolygon(coords, COL_TEXT);
-  else dr.drawPolygon(coords, fill, COL_TEXT);
+  const middle = {
+    x: x + ((xdx + xdy) * ts) / 2,
+    y: y + ((xdy - xdx) * ts) / 2,
+  };
+  drawLineArrow(dr, ts, middle, { x: xdy, y: -xdx }, fill, COL_TEXT);
 }
 
 /** The gutter arrow at (`ax`, `ay`), filled `fill`. Its square is cleared
- * first, inside the playfield bevel that runs along its inner side. The hint's
- * arrow is the same shape in the hint's color and wears no ring: the color
- * alone says which to click. */
+ * first, inside the playfield bevel that runs along its inner side. */
 function drawArrowAt(
   dr: GameDrawing,
   ts: number,
@@ -475,9 +450,9 @@ function drawArrowAt(
   h: number,
   ax: number,
   ay: number,
-  fill: number | typeof HINTED,
+  fill: LineArrowFill,
 ): void {
-  let arrow: (ink: number | typeof HINTED) => void;
+  let arrow: (ink: LineArrowFill) => void;
   if (ax === -1) {
     arrow = (ink) => drawArrow(dr, ts, coord(0, ts), coord(ay + 1, ts), 0, -1, ink);
   } else if (ax === w) {
@@ -525,7 +500,7 @@ function drawArrowForCursor(
   const fill = cur
     ? COL_CURSOR
     : curX === ds.hintArrowX && curY === ds.hintArrowY
-      ? HINTED
+      ? "hinted"
       : COL_ARROW;
   drawArrowAt(dr, ts, ds.w, ds.h, curX, curY, fill);
 }

@@ -56,7 +56,7 @@ import {
   positionSize,
 } from "./render.ts";
 import { type Scatter, scatteredStart } from "./scatter.ts";
-import { slideInput } from "./slide-input.ts";
+import { allowedSlides, slideInput } from "./slide-input.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
 import { waitInput } from "./wait-input.ts";
@@ -204,7 +204,10 @@ export function positionParts<
     uiCodec: lossCodec,
   });
   const inset = borderOf(gesture);
-  const { moveTime, newDrawState, ...painted } = lookOf(play.draw, inset);
+  const { moveTime, newDrawState, ...painted } = lookOf(
+    play.draw,
+    "slides" in gesture ? { ...allowedSlides(gesture, on), spaceOf } : null,
+  );
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
   const paths = pathsOf(play);
   /** On a board of paths, whether they cannot all leave, as it was dealt: so

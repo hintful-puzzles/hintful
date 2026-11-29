@@ -199,6 +199,14 @@ hint:
   turn its line whole throws. A drag goes on by either button, since a held
   finger becomes the right one (`docs/input.md`). Sixteen's is the left
   button's alone, which is a difference at its flip.
+  Drawn in 1.4 on a board of tiles alone, and the compiler refuses the
+  gesture on any other, whose arrows nothing would draw. A change is drawn
+  as a slide where `slideBetween` finds that the last slide accounts for all
+  of it, so a Solve's tiles and its undo's go straight. Three things differ
+  from Sixteen at its flip: a slide takes 0.13 s, as Fifteen's and
+  Netslide's do, and not 0.4; the cursor's fill wins on the hint's arrow,
+  as Netslide's does; and a drag begun over a moving slide ends what is
+  shown of it.
   As with `hold`, there is no `does`: the target verbs do not play it,
   so its controls stay written.
 - `slides`: the line and the distance are the gesture's, as `journeys`

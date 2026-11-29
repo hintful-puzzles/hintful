@@ -29,6 +29,7 @@ import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import {
+  arrowPlaces,
   arrowSlide,
   compiledSlide,
   type LineSlide,
@@ -53,21 +54,48 @@ export interface LineDrag {
 /** How far a drag goes, in pixels, before it takes a line. */
 const DRAG_THRESHOLD = 5;
 
-/** Every place off the grid where an arrow may be, clockwise from above the
- * first column. */
-function ring({ w, h }: Size): Point[] {
-  const across = Array.from({ length: w }, (_, x) => x);
-  const down = Array.from({ length: h }, (_, y) => y);
-  return [
-    ...across.map((x) => ({ x, y: -1 })),
-    ...down.map((y) => ({ x: w, y })),
-    ...across.map((x) => ({ x: w - 1 - x, y: h })),
-    ...down.map((y) => ({ x: -1, y: h - 1 - y })),
-  ];
-}
-
 const onGrid = ({ x, y }: Point, { w, h }: Size): boolean =>
   x >= 0 && y >= 0 && x < w && y < h;
+
+/** How far a drag has its line, in pixels along it. */
+export const draggedBy = (
+  { line, from, at }: Pick<LineDrag, "from" | "at"> & { readonly line: number },
+  { h }: Size,
+): number => (line < h ? at.x - from.x : at.y - from.y);
+
+/** The rules a board's lines slide by. */
+interface SlidingRules<P extends Layers, M, B, D extends string> {
+  rulesOf(s: PositionState<P, B>): PositionRules<P, M, D>;
+  spaceOf(s: PositionState<P, B>): GridSpace;
+}
+
+/** The slides the rules allow of a game whose lines `sliding` slides, which
+ * its input makes and its drawing has arrows for. */
+export function allowedSlides<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(sliding: SlidingMove, on: SlidingRules<P, M, B, D>) {
+  type State = PositionState<P, B>;
+  /** `m`, where the rules allow it. */
+  const allowed = (s: State, m: LineSlide): LineSlide | null =>
+    compiledSlide(sliding, on.rulesOf(s), on.spaceOf(s), s.position, m) && m;
+  return {
+    allowed,
+    /** What the arrow at `at` does, the way it points: `null` where there is
+     * no arrow, its line not sliding that way. */
+    arrowAt(s: State, at: Point): LineSlide | null {
+      const m = arrowSlide(at, s.board);
+      return m && allowed(s, m);
+    },
+    /** Whether the line `slide` slides at all. */
+    slides: (s: State, slide: number): boolean =>
+      on
+        .spaceOf(s)
+        .lineCells[slide].some((_, by) => allowed(s, { slide, by }) !== null),
+  };
+}
 
 /** The input of a game whose lines `sliding` slides. */
 export function slideInput<
@@ -75,26 +103,10 @@ export function slideInput<
   M extends { readonly move: string },
   B,
   D extends string,
->(
-  sliding: SlidingMove,
-  on: {
-    rulesOf(s: PositionState<P, B>): PositionRules<P, M, D>;
-    spaceOf(s: PositionState<P, B>): GridSpace;
-  },
-) {
+>(sliding: SlidingMove, on: SlidingRules<P, M, B, D>) {
   type State = PositionState<P, B>;
   const squares = sliding.squares === true;
-
-  /** `m`, where the rules allow it. */
-  const allowed = (s: State, m: LineSlide): LineSlide | null =>
-    compiledSlide(sliding, on.rulesOf(s), on.spaceOf(s), s.position, m) && m;
-
-  /** What the arrow at `at` does, the way it points: `null` where there is no
-   * arrow, its line not sliding that way. */
-  const arrowAt = (s: State, at: Point): LineSlide | null => {
-    const m = arrowSlide(at, s.board);
-    return m && allowed(s, m);
-  };
+  const { allowed, arrowAt } = allowedSlides(sliding, on);
 
   /** Presses the arrow at `at`, or its opposite where it is `back`. */
   const press = (s: State, at: Point, back: boolean): LineSlide | null => {
@@ -113,7 +125,7 @@ export function slideInput<
     if (squares && onGrid(to, board)) return to;
     if (onGrid(at, board)) return arrowAt(s, to) === null ? at : to;
 
-    const places = ring(board);
+    const places = arrowPlaces(board);
     const n = places.length;
     const i = places.findIndex((p) => p.x === at.x && p.y === at.y);
     const beside = (way: number): Point => places[(i + way + n) % n];
@@ -143,7 +155,7 @@ export function slideInput<
   ): LineSlide | null => {
     if (line === null) return null;
     const { length } = on.spaceOf(s).lineCells[line];
-    const pixels = line < s.board.h ? at.x - from.x : at.y - from.y;
+    const pixels = draggedBy({ line, from, at }, s.board);
     const turned = Math.round(pixels / tileSize) % length;
     const ahead = (turned + length) % length;
     return allowed(s, { slide: line, by: 2 * ahead > length ? ahead - length : ahead });
@@ -152,7 +164,9 @@ export function slideInput<
   return {
     /** The cursor starts on the first square, or the first arrow. */
     newUi: (s: State): PositionUi => {
-      const first = squares ? undefined : ring(s.board).find((p) => arrowAt(s, p));
+      const first = squares
+        ? undefined
+        : arrowPlaces(s.board).find((p) => arrowAt(s, p));
       return {
         cursor: newCursor(first?.x ?? 0, first?.y ?? 0),
         lock: null,

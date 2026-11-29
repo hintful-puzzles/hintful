@@ -546,19 +546,23 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(() => compile(laid(over))).toThrow(message);
     });
 
+    const slide = {
+      flip: { line: "L", to: "t", by: "k", squares: true as const },
+    };
     /** A game whose lines slide, its move bound by `binders`. */
     const slid = (
       binders = "L in lines, t in cells(L), k = index(t, cells(L))",
       over: Partial<PlanningJson> = {},
     ): PlanningJson => ({
-      ...played({}, {}),
+      ...played({ arranged: "1", domain: "range(0, w * h - 1)" }, {}),
       freedom: { kind: "permute" },
+      id: [{ list: "value" }],
       moves: {
         flip: { for: binders, set: [{ for: "c in cells", value: "value(c)" }] },
       },
       play: {
-        gestures: { flip: { line: "L", to: "t", by: "k", squares: true } },
-        draw: [pair],
+        gestures: slide,
+        draw: [{ tiles: "value", sort: "tile" }],
         boards: ["3x3"],
         noMistakes: "None can be.",
       },
@@ -596,6 +600,21 @@ describe("the position compiler refuses an ill-formed move", () => {
         "a slide of a move with a fourth binder",
         slid("L in lines, t in cells(L), k = index(t, cells(L)), d in cells"),
         "flip: the slide does not give d",
+      ],
+      [
+        "a slide of what is no board of tiles",
+        slid(undefined, {
+          ...played({}, {}),
+          freedom: { kind: "permute" },
+          moves: slid().moves,
+          play: {
+            gestures: slide,
+            draw: [pair],
+            boards: ["3x3"],
+            noMistakes: "None can be.",
+          },
+        }),
+        "play draw: a line slides, and only tiles show it",
       ],
     ])("%s", (_, d, message) => {
       expect(() => compile(d)).toThrow(message);

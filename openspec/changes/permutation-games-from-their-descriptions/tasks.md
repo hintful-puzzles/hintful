@@ -1,14 +1,16 @@
 ## Next
 
-1.4, on the `rolling` fixture, which has its `play:` and `id:` but no `hint:`
-yet. The input is `engine/position/slide-input.ts`: `ui.dragged` is the drag
-to draw, in pixels, and the state's `slid` is the way the last slide went,
-which an undo's animation reads off the state it leaves. The tiles' inset
-is already a tile there (`borderOf`), with nothing drawn in it, nor any
-cursor. Sixteen's arrow is in its own `render.ts`, and Netslide is to draw
-the same one. `positionGame`'s call of `shuffled` is run by no test until
-the fixture has a planner (1.6), and a hint's gesture knows no slide until
-then. The order is Sixteen, Netslide, Twiddle (design.md § "Context"). No
+1.5, on the `rolling` fixture, which has its `play:` and `id:` but no `hint:`
+yet. `slideBetween` (`engine/position/line-slide.ts`) says a change was a
+slide only where the last slide accounts for all of it, so a Solve that
+places a board is drawn straight; its state's `slid` is to be `null`.
+`tiles.ts` fills the arrow of a hint whose move is a line's slide. It marks
+tiles, not squares, which 1.6 needs. `positionGame`'s call of `shuffled` is
+run by no test until the fixture has a planner (1.6), and a hint's gesture
+knows no slide until then. A fixture is looked at in the browser by
+registering its `positionParts` in a game's place, for the look alone.
+`engine/render/line-arrow.ts` is the arrow Sixteen, Netslide and the engine
+draw. The order is Sixteen, Netslide, Twiddle (design.md § "Context"). No
 question is open for the owner: saves may break, game IDs and controls may
 not.
 
@@ -26,7 +28,7 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 1.3 The gesture that slides a line: the arrows, the drag, the keys and
       the cursor (design.md decision 3). Verify: its tests slide a line by
       each control, and a line with no legal slide has no arrow.
-- [ ] 1.4 The arrows, and tiles that go round the edge, drawn. Verify: the
+- [x] 1.4 The arrows, and tiles that go round the edge, drawn. Verify: the
       render tests, and a slide and its undo looked at in the browser.
 - [ ] 1.5 Solve placing the finished board (decision 1). Verify: a test for
       each scenario of its requirement.
