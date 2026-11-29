@@ -115,8 +115,8 @@ of cost, so 3.2 counts it.
 ## Slide's draft (task 1.1)
 
 Written at `34f683632`, every module of `src/games/slide/` read whole.
-The YAML is what 2.4 built, but for `limit`'s form (gap 9), which is not
-built. Only what is new is shown: `help`, `space`,
+The YAML is what 2.4 and 2.5 built, with `limit`'s form in gap 9. Only what
+is new is shown: `help`, `space`,
 `position`, `define`, `moves`, `finish` and `steps` stay as they are, the
 catalog is `catalog.ts`'s, and each key's schema description becomes its
 record once it is built.
@@ -270,10 +270,23 @@ Each is a capability another game could adopt.
    flipped game.
 9. **A setting may be read by the deal alone** (`limit`). A number with no
    `gives` is one already, and 2.4 lets a planning game have it where its
-   carve reads it. What is left is Slide's form of it: a negative one means
-   none. Its code is `m` and a number, or `u`. A string with neither reads as 40.
-   Width and height have different bounds and an `area`, which `positionParams`
-   does not take yet. Both are the settings' to learn.
+   carve reads it. Slide's form of it was built in 2.5 (`settings/number.ts`,
+   `position/params.ts`):
+   - `none: { letter, words }` lets a number be none, typed as any negative
+     number. Such a number needs no `max`, as Slide's limit has none.
+   - `brief: true` has a brief ID write it. Slide's IDs always carry their
+     limit, and one that did not would open as a board of limit 40.
+   - Each side has the range of its own size, and `play.bounds`, a fill
+     game's key, takes `area: { max }`. It is the Custom dialog's own area
+     bound, so its sentence and the help's stay as they are. Slide's `sizes`
+     become its dialog's bounds: 5 to 251, and 4 up.
+
+   Two things the flip changes, as the engine does them for every game:
+   - A board's name leaves out a setting at its default, so a limit of 40 is
+     no longer named.
+   - The default is one of the menu's boards, so it is `6x7m25`, where today
+     it is `6x7m40`, which the menu does not offer. A string with no limit
+     still reads as 40.
 
 ### Where each module goes
 

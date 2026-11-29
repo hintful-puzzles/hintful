@@ -333,13 +333,22 @@ export function numberOut(
   letters: Letters,
 ): SettingOut {
   const letter = letterOf(id, s, letters);
-  const { min, max } = s;
-  if (min === undefined || max === undefined)
+  const { min, none } = s;
+  const size = s.gives === "size";
+  if (none !== undefined) {
+    // `NONE` is below every number, so it is not past any bound on one.
+    if (size || Object.keys({ ...s.least, ...s.tiers }).length > 0)
+      throw new CompileError(`settings ${id}: none, of a number something bounds`);
+    letters.claim(none.letter, `settings ${id}`);
+  }
+  if (size && s.brief === true)
+    throw new CompileError(`settings ${id}: brief, as every size is`);
+  if (min === undefined || (s.max === undefined && none === undefined))
     throw new CompileError(`settings ${id}: no min and max`);
+  const max = s.max ?? Number.POSITIVE_INFINITY;
   const byDefault = s.default ?? min;
   if (byDefault < min || byDefault > max)
     throw new CompileError(`settings ${id}: the default is out of range`);
-  const size = s.gives === "size";
   if (size) {
     const range = json.sizes[id];
     if (range === undefined || !env.sizes.names.has(id))
@@ -384,9 +393,11 @@ export function numberOut(
     ...(s.after === undefined ? {} : { after: s.after }),
     ...fieldOf(id, s),
     min,
-    max,
+    ...(s.max === undefined ? {} : { max: s.max }),
     default: byDefault,
     ...(typeof s.words === "string" ? { words: s.words } : {}),
+    ...(none === undefined ? {} : { none }),
+    ...(s.brief === true ? { brief: true } : {}),
     ...(s.least === undefined ? {} : { least: s.least }),
     ...(under === undefined ? {} : { under }),
     ...(atMost === undefined ? {} : { atMost }),

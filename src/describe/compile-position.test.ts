@@ -382,7 +382,62 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(code).not.toContain("finishedLayers");
     });
 
+    /** `carving` with its limit as `over` has it, on `boards`. */
+    const limited = (over: object, play: object = {}): PlanningJson => {
+      const d = carving({}, { ...walled, limit: "most" });
+      const { most } = limit().settings;
+      return {
+        ...d,
+        settings: { most: { ...most, ...over } },
+        play: { ...d.play, ...play },
+      } as PlanningJson;
+    };
+    const none = { letter: "u", words: "no limit" };
+
+    it("not a limit that may be none, a side's own range, or a largest area", () => {
+      const d = limited(
+        { none, brief: true, max: undefined },
+        { boards: ["3x4m7", "3x3u"], bounds: { area: { max: 48 } } },
+      );
+      const code = compile({ ...d, sizes: { w: { min: 2, max: 9 }, h: { min: 3 } } });
+      expect(code).toContain('"size":{"w":{"min":2,"max":9},"h":{"min":3}}');
+      expect(code).toContain('"maxArea":48');
+      expect(code).toContain('"none":{"letter":"u","words":"no limit"},"brief":true');
+      expect(code).toContain('{"w":3,"h":3,"settings":{"most":-1}}');
+      expect(code).not.toContain('"max":null');
+    });
+
     it.each<[string, PlanningJson, string]>([
+      [
+        "a limit with no most, and not none",
+        limited({ max: undefined }),
+        "no min and max",
+      ],
+      [
+        "none by a letter taken",
+        limited({ none: { ...none, letter: "m" } }),
+        "the letter m is taken",
+      ],
+      [
+        "a size that may be none",
+        { ...limited({ none, gives: "size" }) },
+        "none, of a number something bounds",
+      ],
+      [
+        "a size that is brief",
+        { ...limited({ brief: true, gives: "size" }) },
+        "brief, as every size is",
+      ],
+      [
+        "a bound on the shorter side",
+        limited({}, { bounds: { shorter: { max: 4 } } }),
+        "the largest area alone",
+      ],
+      [
+        "a smallest area",
+        limited({}, { bounds: { area: { min: 4 } } }),
+        "the largest area alone",
+      ],
       [
         "journeys of a move no hold makes",
         carving({

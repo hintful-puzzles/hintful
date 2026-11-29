@@ -1,0 +1,106 @@
+/** A planning game's params: each side's own range, the most squares, and a
+ * limit that may be none. */
+
+import { describe, expect, it } from "vitest";
+import { describeParams } from "../game-id/param-label.ts";
+import { paramsError } from "../game-id/params.ts";
+import { NONE } from "../game-id/settings/number.ts";
+import { type PositionParams, positionParams } from "./params.ts";
+
+const limit = {
+  kind: "number",
+  id: "limit",
+  letter: "m",
+  kw: "limit",
+  name: "Limit",
+  doc: "The most moves.",
+  min: 1,
+  default: 40,
+  words: "max {n} moves",
+  none: { letter: "u", words: "no move limit" },
+  brief: true,
+} as const;
+
+const play: PositionParams = {
+  size: { w: { min: 5, max: 251 }, h: { min: 4 } },
+  maxArea: 48,
+  settings: [limit],
+  default: { w: 6, h: 7, settings: { limit: 25 } },
+};
+
+const game = positionParams(play);
+const refusal = (id: string, full = true) =>
+  paramsError(game, game.decodeParams(id), full);
+
+describe("a planning game's size", () => {
+  it.each([
+    ["4x6u", "Width must be at least 5."],
+    ["300x6u", "Width must be at most 251."],
+    ["7x3u", "Height must be at least 4."],
+    ["9x6u", "Width times height must be at most 48."],
+    ["8x6u", null],
+    ["5x4u", null],
+  ])("holds each side to its own range, and both to the most squares: %s", (id, said) => {
+    expect(refusal(id)).toBe(said);
+    expect(refusal(id, false)).toBe(said);
+  });
+});
+
+describe("a limit that may be none", () => {
+  const limitOf = (id: string) => game.decodeParams(id).settings?.["limit"];
+
+  it("is written by its own letter, in a brief ID too", () => {
+    for (const id of ["6x7m25", "6x7u", "6x7m40"])
+      for (const full of [true, false])
+        expect(game.encodeParams(game.decodeParams(id), full)).toBe(id);
+    expect(limitOf("6x7u")).toBe(NONE);
+  });
+
+  it("is its setting's default where the ID leaves it out, not the board's", () => {
+    expect(game.encodeParams(game.defaultParams(), true)).toBe("6x7m25");
+    expect(limitOf("6x7")).toBe(40);
+  });
+
+  it("is refused below its least, with no most, and never as none", () => {
+    expect(refusal("6x7m0")).toBe("Limit must be at least 1.");
+    expect(refusal("6x7m0", false)).toBe("Limit must be at least 1.");
+    expect(refusal("6x7m1")).toBeNull();
+    expect(refusal("6x7m123456789")).toBeNull();
+    expect(refusal("6x7u")).toBeNull();
+  });
+
+  it("is typed as any negative number, and a blank is refused", () => {
+    const item = game.paramConfig.find((i) => i.kw === "limit");
+    if (item?.type !== "string") throw new Error("no limit field");
+    const typed = (v: string) => {
+      const p = game.defaultParams();
+      item.set(p, v);
+      return p;
+    };
+    for (const v of ["-1", " -7"]) {
+      expect(typed(v).settings).toEqual({ limit: NONE });
+      expect(paramsError(game, typed(v), true)).toBeNull();
+    }
+    expect(item.get(typed("-7"))).toBe("-1");
+    expect(paramsError(game, typed(""), true)).toBe("Limit must be at least 1.");
+  });
+
+  it("is named by its own words", () => {
+    const named = (id: string) => describeParams(game, game.decodeParams(id));
+    expect(named("7x6m25")).toBe("7x6, max 25 moves");
+    expect(named("6x8u")).toBe("6x8, no move limit");
+  });
+
+  it("is written in a full ID alone, and read there as none, where it is not brief", () => {
+    const { brief: _brief, ...full } = limit;
+    const on = positionParams({ ...play, settings: [full] });
+    const p = on.decodeParams("6x7u");
+    expect([on.encodeParams(p, true), on.encodeParams(p, false)]).toEqual([
+      "6x7u",
+      "6x7",
+    ]);
+    const none = on.decodeParams("6x7m0");
+    expect(paramsError(on, none, false)).toBeNull();
+    expect(paramsError(on, none, true)).toBe("Limit must be at least 1.");
+  });
+});

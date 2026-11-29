@@ -1,8 +1,10 @@
 ## Next
 
-2.5, flip Slide. Gap 3 is built (design.md § "Slide's draft"). Slide's
-settings are built before the flip (gap 9: a limit of none, and a width and
-height with bounds of their own and an `area`). The
+2.5, flip Slide. Every gap is built (design.md § "Slide's draft"), gaps 3
+and 9 the last: gap 9 lists Slide's keys for its settings, and the two things
+a player sees change. What is left is the flip itself, and what it retires
+(`params-codec.ts`'s note on Slide's `u`, the guides' links into
+`src/games/slide/`, and the lists that name it). The
 `hauling` fixture is a whole game, with a carved deal, a hint and a Solve,
 so Slide's description has an example of every other key. 2.5 compares the
 two looks (gap 5's list), and the deals (gap 8). It also makes

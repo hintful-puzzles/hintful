@@ -4,6 +4,7 @@
  * variant boards, and the bounds the sizes alone cannot say.
  */
 
+import { NONE } from "../../engine/game-id/settings/number.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { DescriptionJson, PlayJson } from "../description.ts";
 import { present } from "./emit.ts";
@@ -61,6 +62,11 @@ export const sizeOf =
     for (const [, letter, n] of m[3].matchAll(/([A-Za-z])(\d*)/g)) {
       // A bare letter is a choice written by its code (`6x6T`, Tectonic).
       if (n === "") {
+        const none = named.find(([, s]) => s.none?.letter === letter);
+        if (none !== undefined) {
+          settings[none[0]] = NONE;
+          continue;
+        }
         const coded = named.find(([, s]) => s.choices?.some((c) => c.code === letter));
         if (coded === undefined)
           throw new CompileError(`play boards: ${b}: ${letter} is no choice's code`);

@@ -170,6 +170,8 @@ export interface DimensionOptions<P> {
   doc: string;
   /** The range each must fall in. */
   bounds?: ParamBounds;
+  /** The height's range, where it is not the width's. */
+  heightBounds?: ParamBounds;
   /** The most width times height may be, where the game's own logic needs
    * less than {@link MAX_BOARD_AREA}; the declaration says why. */
   maxArea?: number;
@@ -208,6 +210,7 @@ export function dimensionParamConfig<P>(
 ): ParamConfigItem<P>[] {
   const fields = opts.fields ?? (DEFAULT_DIMENSION_FIELDS as DimensionFields<P>);
   const bounds = opts.bounds ? { bounds: opts.bounds } : {};
+  const height = opts.heightBounds ? { bounds: opts.heightBounds } : bounds;
   return [
     numberItem<P>("width", "Width", fields.w, {
       doc: opts.doc,
@@ -218,7 +221,7 @@ export function dimensionParamConfig<P>(
         words: opts.size ?? ((p) => `${p[fields.w]}x${p[fields.h]}`),
       },
     }),
-    numberItem<P>("height", "Height", fields.h, { doc: { with: "width" }, ...bounds }),
+    numberItem<P>("height", "Height", fields.h, { doc: { with: "width" }, ...height }),
   ];
 }
 

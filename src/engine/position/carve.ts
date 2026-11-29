@@ -6,6 +6,7 @@
  */
 
 import { shuffle } from "../board/shuffle.ts";
+import { NONE } from "../game-id/settings/number.ts";
 import type { BoardParams, SettingDeal } from "../game-id/settings/setting.ts";
 import { settingOf } from "../game-id/settings/settings.ts";
 import type { RandomState } from "../random/index.ts";
@@ -56,10 +57,8 @@ export function carvedStart<P extends Layers, M extends { readonly move: string 
   const empty = withPieces(new Int32Array(sp.cells.length));
   // The search asks the rules once of each shape, for every board it is given.
   const search = journeySearch(journeys, main, rules, sp, empty);
-  const bounds = {
-    budget,
-    ...(limit === null ? {} : { limit: settingOf(deal, p, limit) }),
-  };
+  const most = limit === null ? NONE : settingOf(deal, p, limit);
+  const bounds = { budget, ...(most === NONE ? {} : { limit: most }) };
   const { pieces, fewest } = carved(
     sp,
     main,

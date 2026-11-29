@@ -11,7 +11,8 @@ export const sizeSettings = (
   settings.flatMap((s) =>
     s.kind === "choice" && s.gives === "size"
       ? [{ id: s.id, from: s.from, values: s.choices.length }]
-      : s.kind === "number" && s.gives === "size"
+      : // One that gives a size always has a `max`.
+        s.kind === "number" && s.gives === "size" && s.max !== undefined
         ? [{ id: s.id, from: s.min, values: s.max - s.min + 1 }]
         : [],
   );

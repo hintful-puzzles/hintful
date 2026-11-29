@@ -24,10 +24,18 @@ export interface NumberSetting extends SettingBase, SettingField {
   readonly letter: string;
   readonly gives?: "size";
   readonly min: number;
-  readonly max: number;
+  /** Absent only beside `none`, which no largest number comes before. */
+  readonly max?: number;
   readonly default: number;
   /** What a board's name says of it, `{n}` the number. */
   readonly words?: string;
+  /** It may be no number at all, {@link NONE}: written as this letter in
+   * place of its own and the number, typed as any negative number, and what
+   * a board's name then says. */
+  readonly none?: { readonly letter: string; readonly words: string };
+  /** Written in a brief ID too, though only the deal reads it (upstream
+   * slide.c's limit). */
+  readonly brief?: true;
   /** By a variation's id, the least it may be with the variation on. */
   readonly least?: Readonly<Record<string, number>>;
   /** The side of the grid it is less than (Salad's symbols, fewer than a
@@ -51,7 +59,14 @@ export interface NumberSetting extends SettingBase, SettingField {
   }[];
 }
 
+/** The value of a number setting that is no number. */
+export const NONE = -1;
+
 export const isNumber = (s: AnySetting): s is NumberSetting => s.kind === "number";
+
+/** What a board's name says of `s` at `v`, or `null` where it says nothing. */
+const wordsOf = (s: NumberSetting, v: number): string | null =>
+  (v === NONE ? s.none?.words : s.words?.replace("{n}", String(v))) ?? null;
 
 /** The value `s` has on board `p`. */
 const numberOf = (s: NumberSetting, p: BoardParams): number =>
@@ -72,9 +87,13 @@ export function numberRefusal(
   full: boolean,
   cx: SettingContext,
 ): string | null {
-  if (!full && s.gives !== "size") return null;
+  if (!full && s.gives !== "size" && s.brief !== true) return null;
   const v = numberOf(s, p);
-  if (v < s.min || v > s.max) return `${s.name} must be between ${s.min} and ${s.max}.`;
+  if (s.none !== undefined && v === NONE) return null;
+  if (s.max === undefined) {
+    if (v < s.min) return `${s.name} must be at least ${s.min}.`;
+  } else if (v < s.min || v > s.max)
+    return `${s.name} must be between ${s.min} and ${s.max}.`;
   if (s.under !== undefined && v >= p[s.under])
     return cx.deal.square === true
       ? `${s.name} must be less than the grid size.`
@@ -96,7 +115,7 @@ export function numberRefusal(
         ((t.min !== undefined && v < t.min) || (t.under === "area" && v >= area))
       )
         return noSuchTier(
-          `${p.w}x${p.h} puzzle with ${s.words?.replace("{n}", String(v)) ?? `${s.name} ${v}`}`,
+          `${p.w}x${p.h} puzzle with ${wordsOf(s, v) ?? `${s.name} ${v}`}`,
           cx.tiers[t.tier],
         );
   return null;
@@ -114,16 +133,23 @@ export const number: SettingKind<NumberSetting> = {
         name: s.name,
         type: "string",
         doc: s.doc,
-        bounds: { min: s.min, max: s.max },
+        // The dialog's bounds would refuse a negative number, which is `NONE`;
+        // `numberRefusal` holds the others to the range.
+        ...(s.none === undefined ? { bounds: { min: s.min, max: s.max } } : {}),
         label: {
           slot: "tail",
           words: (p) =>
             s.gives !== "size" && numberOf(s, p) === cx.usual(p, s.id)
               ? null
-              : (s.words?.replace("{n}", String(numberOf(s, p))) ?? null),
+              : wordsOf(s, numberOf(s, p)),
         },
         get: (p) => String(numberOf(s, p)),
-        set: (p, v) => setNumber(s, p, parseConfigInt(v)),
+        set: (p, v) =>
+          setNumber(
+            s,
+            p,
+            s.none !== undefined && v.trim().startsWith("-") ? NONE : parseConfigInt(v),
+          ),
       },
     ];
   },
@@ -136,11 +162,25 @@ export const number: SettingKind<NumberSetting> = {
       whenAbsent: (p: BoardParams) => setNumber(s, p, absentOf(s, p)),
       ...(s.fraction === true ? { fraction: true } : {}),
     };
+    const numbered =
+      s.gives === "size" || s.brief === true
+        ? num(config, s.letter, access, read)
+        : num(config, s.letter, access, { full: true, ...read });
+    const { none } = s;
+    if (none === undefined) return { here: [numbered] };
     return {
       here: [
-        s.gives === "size"
-          ? num(config, s.letter, access, read)
-          : num(config, s.letter, access, { full: true, ...read }),
+        {
+          encode(p, full) {
+            const written = numbered.encode(p, full);
+            return written !== "" && numberOf(s, p) === NONE ? none.letter : written;
+          },
+          decode(text, i, p) {
+            if (text[i] !== none.letter) return numbered.decode(text, i, p);
+            setNumber(s, p, NONE);
+            return i + none.letter.length;
+          },
+        },
       ],
     };
   },

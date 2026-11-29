@@ -55,7 +55,14 @@ export type PlayJson = NonNullable<Game["play"]>;
 export type PositionPlayJson = Stated<
   Pick<
     PlayJson,
-    "gestures" | "weighs" | "draw" | "noMistakes" | "boards" | "default" | "hintMarks"
+    | "gestures"
+    | "weighs"
+    | "draw"
+    | "noMistakes"
+    | "boards"
+    | "bounds"
+    | "default"
+    | "hintMarks"
   >,
   "gestures"
 >;

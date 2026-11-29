@@ -300,8 +300,50 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/game-id/settings/number.ts",
+    cases: [
+      {
+        within: "numberRefusal",
+        why: "a limit of none is refused as a number below the least",
+        find: "if (s.none !== undefined && v === NONE) return null;",
+        replace: "",
+      },
+      {
+        within: "numberRefusal",
+        why: "a brief ID's limit is held to no range",
+        find: " && s.brief !== true) return null;",
+        replace: ") return null;",
+      },
+      {
+        within: "number",
+        why: "a limit of none is written as its letter and -1",
+        find: "numberOf(s, p) === NONE ? none.letter : written",
+        replace: "written",
+      },
+      {
+        within: "number",
+        why: "a brief ID leaves out a limit it should write, so a shared link names another",
+        find: 's.gives === "size" || s.brief === true',
+        replace: 's.gives === "size"',
+      },
+      {
+        within: "number",
+        why: "the Custom dialog refuses the negative number that means none",
+        find: "...(s.none === undefined ? { bounds: { min: s.min, max: s.max } } : {}),",
+        replace: "bounds: { min: s.min, max: s.max },",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/carve.ts",
     cases: [
+      {
+        within: "carvedStart",
+        why: "a limit of none is searched to as a limit below nothing, so no board is dealt",
+        find: "most === NONE ? {} : { limit: most }",
+        replace: "{ limit: most }",
+      },
       {
         within: "carved",
         why: "the main piece is merged with its neighbors",

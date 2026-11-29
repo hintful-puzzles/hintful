@@ -1243,6 +1243,7 @@
                   "draw",
                   "noMistakes",
                   "boards",
+                  "bounds",
                   "default",
                   "hintMarks"
                 ]
@@ -2209,7 +2210,7 @@
             },
             "bounds": {
               "type": "object",
-              "description": "What the size alone cannot say of a board: bounds on its two sides together, `sum` (w + h), `area` (w × h), `shorter` and `longer`; and in `tiers`, by a tier's name, further bounds on a board of that tier. A board outside them is refused, a tier's as having no such tier.",
+              "description": "A planning game's has `area`'s `max` alone, the most squares its Custom dialog takes. What the size alone cannot say of a board: bounds on its two sides together, `sum` (w + h), `area` (w × h), `shorter` and `longer`; and in `tiers`, by a tier's name, further bounds on a board of that tier. A board outside them is refused, a tier's as having no such tier.",
               "additionalProperties": false,
               "properties": {
                 "sum": {
@@ -4225,11 +4226,31 @@
           }
         },
         {
-          "required": ["letter", "kw", "name", "doc", "min", "max", "default"],
+          "required": ["letter", "kw", "name", "doc", "min", "default"],
+          "anyOf": [{ "required": ["max"] }, { "required": ["none"] }],
           "additionalProperties": false,
           "properties": {
             "kind": {
               "const": "number"
+            },
+            "none": {
+              "type": "object",
+              "description": "Of a number only the deal reads, that it may be no number, as a limit may be none: the `letter` the params write in place of its own and the number, and the `words` a board's name then says. Typed as any negative number, which `doc` says. Such a number needs no `max`.",
+              "required": ["letter", "words"],
+              "additionalProperties": false,
+              "properties": {
+                "letter": {
+                  "type": "string",
+                  "pattern": "^[a-zA-Z]$"
+                },
+                "words": {
+                  "type": "string"
+                }
+              }
+            },
+            "brief": {
+              "const": true,
+              "description": "Of a number only the deal reads, that a brief ID writes it too (upstream slide.c's limit), and holds it to its range."
             },
             "gives": {
               "const": "size",

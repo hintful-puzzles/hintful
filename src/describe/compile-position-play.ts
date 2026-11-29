@@ -456,12 +456,13 @@ export function positionPlayBlock(
   const { grid } = json.space;
   if (grid === undefined || grid.w === grid.h)
     throw new CompileError("play: a grid with a width and a height of its own");
-  const size = json.sizes[grid.w];
-  const high = json.sizes[grid.h];
-  if (size === undefined || high === undefined || size.step !== undefined)
+  const w = json.sizes[grid.w];
+  const h = json.sizes[grid.h];
+  if (w === undefined || h === undefined || (w.step ?? h.step) !== undefined)
     throw new CompileError("play: a width and height in steps of 1");
-  if (size.min !== high.min || size.max !== high.max || high.step !== undefined)
-    throw new CompileError("play: the width and height have one range");
+  const { area, ...together } = play.bounds ?? {};
+  if (Object.keys(together).length > 0 || area?.min !== undefined)
+    throw new CompileError("play bounds: of a planning game, the largest area alone");
   const { boards, default: byDefault, draw, noMistakes } = play;
   if (boards === undefined || draw === undefined || noMistakes === undefined)
     throw new CompileError(
@@ -472,7 +473,8 @@ export function positionPlayBlock(
   const id = segmentsOf(json, applied);
   const boardOf = sizeOf(boardJson(json));
   const out = {
-    size,
+    size: { w, h },
+    ...(area?.max === undefined ? {} : { maxArea: area.max }),
     settings,
     boards: boards.map(boardOf),
     default: boardOf(byDefault ?? boards[0] ?? ""),

@@ -1,7 +1,7 @@
 /** A planning game's params: the grid's size, then the settings its
  * description gives, each a kind any board may have. */
 
-import type { ParamConfigItem } from "../contract/game.ts";
+import type { ParamBounds, ParamConfigItem } from "../contract/game.ts";
 import { dimensionParamConfig } from "../game-id/params.ts";
 import { dims, paramsCodec } from "../game-id/params-codec.ts";
 import { leastWords } from "../game-id/settings/choice.ts";
@@ -26,8 +26,11 @@ export interface PositionPreset extends PresetSettings {
 
 /** What the params are made from. */
 export interface PositionParams {
-  /** The range of the width and of the height. */
-  readonly size: { readonly min: number; readonly max?: number };
+  /** The range of the width, and of the height. */
+  readonly size: { readonly w: ParamBounds; readonly h: ParamBounds };
+  /** The most squares a board may have, where that is fewer than any
+   * game's. */
+  readonly maxArea?: number;
   readonly settings: readonly Setting[];
   readonly default: PositionPreset;
 }
@@ -57,7 +60,9 @@ export function positionParams(play: PositionParams) {
   const paramConfig: ParamConfigItem<BoardParams>[] = [
     ...dimensionParamConfig<BoardParams>({
       doc: `Size of the grid in squares.${leastWords(rulesetChoices(deal))}`,
-      bounds: play.size,
+      bounds: play.size.w,
+      heightBounds: play.size.h,
+      ...(play.maxArea === undefined ? {} : { maxArea: play.maxArea }),
     }),
     ...settings.flatMap((s) => kindOf(s).items(s, cx)),
   ];

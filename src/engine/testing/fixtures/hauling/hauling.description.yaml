@@ -26,7 +26,14 @@ position:
 freedom: { kind: transition }
 settings:
   limit:
-    { kind: number, letter: m, kw: limit, name: Limit, doc: The most journeys., min: 1, max: 99, default: 99 }
+    kind: number
+    letter: m
+    kw: limit
+    name: Limit
+    doc: The most journeys, or a negative number for any.
+    min: 1
+    default: 99
+    none: { letter: u, words: no limit }
 define:
   # The squares of the crate on square a.
   load(a): "set(c over c in cells where crate(c) = crate(a))"

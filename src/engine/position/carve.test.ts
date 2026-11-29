@@ -1,9 +1,11 @@
 /** The start a deal carves, with a stand-in for the search that judges it. */
 
 import { describe, expect, it } from "vitest";
+import * as hauling from "../../generated/engine/testing/fixtures/hauling/hauling.compiled.ts";
+import { NONE } from "../game-id/settings/number.ts";
 import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
-import { carved } from "./carve.ts";
+import { carved, carvedStart } from "./carve.ts";
 
 const sp = describedSpace([], 4, 3);
 // The main piece on the first two cells, and every other cell open.
@@ -89,6 +91,22 @@ describe("a carved start", () => {
       }, `refused ${seed}`);
     }
     expect(refusals).toBeGreaterThan(40);
+  });
+
+  it("is bound by no limit where the limit is none", () => {
+    const parOf = (limit: number): number =>
+      carvedStart(
+        hauling.start,
+        hauling.play,
+        { w: 4, h: 3, diff: 0, settings: { limit } },
+        hauling.rules(sp, {}, []),
+        sp,
+        randomNew("none"),
+      ).par;
+    const free = parOf(NONE);
+    // More journeys than any board here takes.
+    expect(free).toBe(parOf(99));
+    expect(parOf(free - 1)).toBeLessThan(free);
   });
 
   it("is merged in an order of the seed's", () => {
