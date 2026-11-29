@@ -359,6 +359,12 @@ export const MODULES = [
     cases: [
       {
         within: "positionParts",
+        why: "a board that was not shuffled has a target of 0",
+        find: "shuffles === 0 ? null : shuffles",
+        replace: "shuffles",
+      },
+      {
+        within: "positionParts",
         why: "Solve takes off the paths of the board as dealt, not those left",
         find: "leavingLine(gesture.move, paths, rulesOf(s), s.position)",
         replace: "leavingLine(gesture.move, paths, rulesOf(s), s.start)",
@@ -709,6 +715,12 @@ export const MODULES = [
     module: "src/engine/game-id/settings/number.ts",
     cases: [
       {
+        within: "number",
+        why: "a number left out at its default is written there",
+        find: "numberOf(s, p) === s.default",
+        replace: "false",
+      },
+      {
         within: "numberRefusal",
         why: "a limit of none is refused as a number below the least",
         find: "if (s.none !== undefined && v === NONE) return null;",
@@ -749,6 +761,66 @@ export const MODULES = [
         why: "a limit of none is searched to as a limit below nothing, so no board is dealt",
         find: "most === NONE ? {} : { limit: most }",
         replace: "{ limit: most }",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/deal.ts",
+    cases: [
+      {
+        within: "shuffledBy",
+        why: "a shuffle takes back the move before it",
+        find: "(counts[inverse] ?? 0) === 0 && ",
+        replace: "",
+      },
+      {
+        within: "shuffledBy",
+        why: "a shuffle goes further round a line than the other way would",
+        find: " && 2 * (counts[i] + 1) <= order",
+        replace: "",
+      },
+      {
+        within: "shuffledBy",
+        why: "a shuffle stops short of half of the way round a line",
+        find: "2 * (counts[i] + 1) <= order",
+        replace: "2 * (counts[i] + 1) < order",
+      },
+      {
+        within: "shuffledBy",
+        why: "a move crossed by another is never taken back",
+        find: "for (const j of moves[i].crossed) counts[j] = 0;",
+        replace: "",
+      },
+      {
+        within: "shuffledBy",
+        why: "a shuffle that comes back to the finish is dealt",
+        find: "if (!rules.finished(p)) return p;",
+        replace: "return p;",
+      },
+      {
+        within: "shuffledBy",
+        why: "a shuffle plays moves the deal leaves out",
+        find: "rules.moves(finished).filter((m) => start.only(m, sp, dealt))",
+        replace: "rules.moves(finished)",
+      },
+      {
+        within: "shuffledBy",
+        why: "a shuffle with no move left to it throws",
+        find: "open.length === 0 ? every : open",
+        replace: "open",
+      },
+      {
+        within: "shuffled",
+        why: "a board of no shuffles is the finished one, dealt for ever",
+        find: "times === 0 && unshuffled !== null",
+        replace: "times < 0 && unshuffled !== null",
+      },
+      {
+        within: "arranged",
+        why: "an arrangement of values from 1 is dealt from 0",
+        find: "start.from + i",
+        replace: "i",
       },
     ],
   },

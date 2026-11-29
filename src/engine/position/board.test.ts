@@ -21,7 +21,7 @@ const position: stepping.Position = {
 };
 
 const start: State = {
-  board: { w: 3, h: 2, dealt: { back: 1 }, variations: [], par: null },
+  board: { w: 3, h: 2, dealt: { back: 1 }, variations: [], par: null, target: null },
   position,
   count: 0,
   carried: null,

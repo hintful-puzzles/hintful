@@ -2147,7 +2147,7 @@ moves never listed).
   their layer** (`block`), each mark a set of cells: a whole piece, or the floor
   it goes to (`markedOn` in `compile-position-play.ts`).
 - **The finished board is read off `finish`, never stated again.** What
-  reads it (`toggles`, `homing` or a scramble) needs one formula `forall c in cells: L(c) = t` for
+  reads it (`toggles`, `homing`, a scramble or a shuffle) needs one formula `forall c in cells: L(c) = t` for
   each layer a move assigns, its `t` reading no layer; the compiler refuses
   a `finish` of another shape there, and nowhere else.
 - **A planner gives facts, and `hint.say` picks the step**, so no game's
@@ -2181,15 +2181,19 @@ moves never listed).
   which is right only where every journey can be taken back, so the deal
   searches the board again and throws where the two differ.
 - **The start is the finished board scrambled by a move**
-  (`deal.scramble`), which can always be finished, **or a layer in a random
-  order** (`deal.arrange`), which a dead-end claim says whether to mend. The
-  second deals a board nothing finishes wherever the claim misses one, so
+  (`deal.scramble`), **or by a number of random moves that a setting gives**
+  (`deal.shuffle`), and both can always be finished; **or a layer in a random
+  order** (`deal.arrange`), which a dead-end claim says whether to mend. A
+  shuffle needs `freedom.kind: permute`, and takes the moves to play from
+  their effects, so it names no line or block. Where its setting may be 0,
+  the `arrange` beside it is the start there. An arrangement deals a board nothing finishes wherever the claim misses one, so
   give it only a claim the checker finds misses none (its results' "claimed
   by none" is 0). The compiler refuses a deal that leaves anything the board
   holds unmade. A relation's source is read before there is a board, so it
   reads the grid's geometry alone.
 - **A setting gives a size or a ruleset**, or is the limit of a deal of
-  pieces, since nothing else of a planning game reads one. A menu's board names a ruleset by its code, as a fill
+  pieces or a shuffle's number of moves, since nothing else of a planning
+  game reads one. A shuffle's number is also the status bar's target. A menu's board names a ruleset by its code, as a fill
   game's does (`5x6r`).
 - **`positionGame` is the whole game, and needs `hint:` and a dealt start.**
   `positionParts` is all of it but the deal, the hint and a planner's Solve, which

@@ -33,7 +33,14 @@ function board(...rows: string[]): State {
     crate: Int32Array.from(squares, (c) => (c === "#" || c === "." ? 0 : Number(c))),
   };
   return {
-    board: { w: rows[0].length, h: rows.length, dealt: {}, variations: [], par: null },
+    board: {
+      w: rows[0].length,
+      h: rows.length,
+      dealt: {},
+      variations: [],
+      par: null,
+      target: null,
+    },
     position,
     count: 0,
     carried: null,

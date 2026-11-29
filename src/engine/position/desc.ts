@@ -52,10 +52,11 @@ interface NumberSegment {
  * bounds its par cheaply. */
 const MOST = 1_000_000;
 
-/** The values of layer `list`, an arrangement of 0 to one less than the
- * cells, in reading order with commas between them. */
+/** The values of layer `list`, an arrangement of as many as the cells, from
+ * `from` up, in reading order with commas between them. */
 interface ListSegment {
   readonly list: string;
+  readonly from: number;
   readonly before?: string;
 }
 
@@ -245,7 +246,7 @@ export const decodePosition = (
         const used = new Set<number>();
         for (let c = 0; c < size; c++) {
           if (c > 0) r.expect(",");
-          layer[c] = r.int(0, size - 1);
+          layer[c] = r.int(s.from, s.from + size - 1);
           if (used.has(layer[c])) r.fail(DESC_REPEATED);
           used.add(layer[c]);
         }

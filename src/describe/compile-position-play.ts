@@ -272,17 +272,22 @@ export function positionWeighsBlock(
 export const isArranged = (layer?: LayerJson): boolean =>
   layer !== undefined && layer.over === undefined && layer.arranged?.trim() === "1";
 
-/** Refuses `name` unless it is a layer that is an arrangement of 0 to one
- * less than the cells of the grid. */
-export function expectEveryCell(
+/** The least value of layer `name`, refused unless it is an arrangement of as
+ * many as the cells of the grid, from 0 or from 1. */
+export function everyCellFrom(
   where: string,
   name: string,
   { position, space: { grid } }: PlanningJson,
-): void {
-  const everyCell = `range(0,${grid?.w}*${grid?.h}-1)`;
+): number {
+  const area = `${grid?.w}*${grid?.h}`;
+  const everyCell = [`range(0,${area}-1)`, `range(1,${area})`];
   const layer = Object.hasOwn(position, name) ? position[name] : undefined;
-  if (!isArranged(layer) || layer?.domain.replaceAll(" ", "") !== everyCell)
-    throw new CompileError(`${where} ${name}, no arrangement of ${everyCell}`);
+  const from = everyCell.indexOf(layer?.domain.replaceAll(" ", "") ?? "");
+  if (!isArranged(layer) || from < 0)
+    throw new CompileError(
+      `${where} ${name}, no arrangement of ${everyCell.join(" or ")}`,
+    );
+  return from;
 }
 
 /** What the board draws that a mark is on: the sort a step's marks name it
@@ -372,8 +377,8 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
 }
 
 /** A planning game's settings, each a number or a choice that gives a size or
- * a ruleset, or the limit its deal carves to: nothing of such a game reads
- * another. A size no setting gives, or a second ruleset field, is refused. */
+ * a ruleset, or one its deal reads: the limit it carves to, or how many moves
+ * it shuffles by. Nothing of such a game reads another. A size no setting gives, or a second ruleset field, is refused. */
 export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
   const letters = new Letters();
   const board = boardJson(json);
@@ -381,7 +386,7 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
     (s) => ("carve" in s ? s.carve : s.scatter).limit,
   );
   const out = Object.entries(json.settings ?? {}).map(([id, s]) => {
-    const read = limits.includes(id);
+    const read = limits.includes(id) || json.deal?.shuffle?.times === id;
     if (s.gives !== "size" && s.gives !== "ruleset" && !read)
       throw new CompileError(`settings ${id}: gives no size or ruleset`);
     if (s.after !== undefined)
@@ -519,7 +524,7 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
       continue;
     }
     if ("list" in s) {
-      expectEveryCell("id: list of", s.list, applied);
+      everyCellFrom("id: list of", s.list, applied);
       continue;
     }
     const { bits } = s;
@@ -542,6 +547,8 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
   // A value a layer holds once, which the ID's reader holds it to.
   return id.map((s) => {
     if ("at" in s) return { ...s, once: 1 };
+    if ("list" in s)
+      return { ...s, from: everyCellFrom("id: list of", s.list, applied) };
     if (!("bits" in s)) return s;
     if (isRelation(s.bits)) return { ...s, relation: true };
     const { once } = applied.position[s.bits];
@@ -594,6 +601,7 @@ export function positionPlayBlock(
   if (byDefault !== undefined && !boards.includes(byDefault))
     throw new CompileError(`play default: ${byDefault} is not in boards`);
   const id = segmentsOf(json, applied);
+  const shuffles = json.deal?.shuffle?.times;
   if (left !== undefined && !id.some((s) => "paths" in s))
     throw new CompileError("play left: a count of paths, and the id writes none");
   const boardOf = sizeOf(boardJson(json));
@@ -609,6 +617,7 @@ export function positionPlayBlock(
     ...(waits === undefined ? {} : { waits }),
     ...(losses === undefined ? {} : { losses }),
     ...(left === undefined ? {} : { left }),
+    ...(shuffles === undefined ? {} : { shuffles }),
     id,
     ...(play.hintMarks === undefined ? {} : { hintMarks: play.hintMarks }),
   };

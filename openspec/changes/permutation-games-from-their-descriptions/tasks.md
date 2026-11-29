@@ -1,8 +1,9 @@
 ## Next
 
-1.2, from the keys in design.md § "Sixteen's draft (1.1)"; it includes the
-setting `shuffle.times` reads. 1.3 starts with the engine's own move for a
-slide, which keeps the way it goes. The order is Sixteen, Netslide, Twiddle
+1.3, on the `rolling` fixture, whose second row no move rolls and which has
+no `play:`, `id:` or `hint:` yet. It starts with the engine's own move for a
+slide, which keeps the way it goes. `positionGame`'s call of `shuffled` is
+run by no test until the fixture has a planner (1.6). The order is Sixteen, Netslide, Twiddle
 (design.md § "Context"). No question is open for the
 owner: saves may break, game IDs and controls may not.
 
@@ -14,7 +15,7 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 1.1 Draft Sixteen's `play:`, `id:`, `deal:` and `hint:` in design.md,
       after checking its gap list against the compiler. Verify: every gap
       has a key, and every formula parses.
-- [ ] 1.2 The start made by a number of random moves, the arrangement from
+- [x] 1.2 The start made by a number of random moves, the arrangement from
       1, and the target in the status bar. Verify: the fixture's deals are
       unfinished, and the planted defects fail its tests.
 - [ ] 1.3 The gesture that slides a line: the arrows, the drag, the keys and

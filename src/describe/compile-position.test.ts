@@ -774,9 +774,14 @@ describe("the position compiler refuses an ill-formed move", () => {
 
     it.each<[string, PlanningJson, string]>([
       [
-        "a limit with no most, and not none",
-        limited({ max: undefined }),
+        "a size with no most",
+        limited({ max: undefined, gives: "size" }),
         "no min and max",
+      ],
+      [
+        "a number omitted at its default, and read as another",
+        limited({ omitted: true, onePer: 2 }),
+        "omitted at its default, and read as one per 2",
       ],
       [
         "none by a letter taken",
@@ -1531,7 +1536,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a start both scrambled and arranged",
         { scramble, arrange: { layer: "value", mend: "odd", swap: "true" } },
-        "scrambled, arranged, carved or laid, one of them",
+        "scrambled, shuffled, arranged, carved or laid, one of them",
       ],
       [
         "a scramble by no move",
@@ -1613,7 +1618,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         [
           "a layer of other values",
           arranging({}, { position: { value: { ...value, domain: "range(0, 3)" } } }),
-          "deal arrange: value, no arrangement of range(0,w*h-1)",
+          "deal arrange: value, no arrangement of range(0,w*h-1) or range(1,w*h)",
         ],
         [
           "a layer left unmade",
@@ -1639,6 +1644,106 @@ describe("the position compiler refuses an ill-formed move", () => {
           "a swap that is no truth",
           arranging({ swap: "value(c)" }),
           "deal arrange swap",
+        ],
+      ])("refuses %s", (_, d, message) => {
+        expect(() => compile(d)).toThrow(message);
+      });
+    });
+
+    describe("a shuffled one,", () => {
+      const value = { domain: "range(1, w * h)", arranged: "1" };
+      const arrange = { layer: "value", mend: "odd", swap: "true" };
+      const times = {
+        kind: "number",
+        letter: "m",
+        kw: "mixes",
+        name: "Mixes",
+        doc: "How many moves mix the board.",
+        min: 0,
+        default: 0,
+        omitted: true,
+      };
+      const shuffling = (
+        deal: object = {},
+        setting: object = {},
+        more: Partial<PlanningJson> = {},
+      ): PlanningJson =>
+        ({
+          ...game(
+            { for: "c in cells", set: [{ for: "d = c", value: "value(d)" }] },
+            "forall c in cells: value(c) = index(c, cells) + 1",
+          ),
+          freedom: { kind: "permute" },
+          position: { value },
+          deadEnds: { odd: "exists c in cells: value(c) = 1" },
+          settings: { mixes: { ...times, ...setting } },
+          deal: { shuffle: { times: "mixes" }, arrange, ...deal },
+          ...more,
+        }) as PlanningJson;
+
+      it("compiles one that may be arranged, and reads the finished board", () => {
+        const code = compile(
+          shuffling({ shuffle: { times: "mixes", only: { flip: "x(c) = 0" } } }),
+        );
+        expect(code).toContain("const arranged = {");
+        expect(code).not.toContain("export const arranged");
+        expect(code).toContain("from: 1,");
+        expect(code).toContain("unshuffled: arranged,");
+        expect(code).toContain('if (m.move === "flip")');
+        expect(code).toContain("export function finishedLayers(");
+      });
+
+      it("compiles one that is always shuffled, with no arrangement", () => {
+        const code = compile(shuffling({ arrange: undefined }, { min: 1, default: 1 }));
+        expect(code).toContain("unshuffled: null,");
+        expect(code).not.toContain("const arranged");
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "moves that do not permute",
+          shuffling({}, {}, { freedom: { kind: "transition" } }),
+          "freedom is not permute",
+        ],
+        [
+          "a second layer",
+          shuffling({}, {}, { position: { value, wall: { domain: "range(0, 1)" } } }),
+          "the moves move no one layer of pieces",
+        ],
+        [
+          "a number no setting gives",
+          shuffling({ shuffle: { times: "rolls" } }, { gives: "size" }),
+          "mixes",
+        ],
+        [
+          "a number that may be none",
+          shuffling({}, { none: { letter: "u", words: "none" } }),
+          "mixes is no number only the deal reads",
+        ],
+        [
+          "no arrangement where the number may be 0",
+          shuffling({ arrange: undefined }),
+          "mixes may be 0, and no start is arranged",
+        ],
+        [
+          "an arrangement where it is never 0",
+          shuffling({}, { min: 1, default: 1 }),
+          "mixes is never 0, and a start is arranged",
+        ],
+        [
+          "only some of no move",
+          shuffling({ shuffle: { times: "mixes", only: { jump: "true" } } }),
+          "deal shuffle only: no move jump",
+        ],
+        [
+          "some that are no truth",
+          shuffling({ shuffle: { times: "mixes", only: { flip: "x(c)" } } }),
+          "deal shuffle only flip",
+        ],
+        [
+          "some by the position",
+          shuffling({ shuffle: { times: "mixes", only: { flip: "value(c) = 1" } } }),
+          "value",
         ],
       ])("refuses %s", (_, d, message) => {
         expect(() => compile(d)).toThrow(message);

@@ -24,7 +24,7 @@ export interface NumberSetting extends SettingBase, SettingField {
   readonly letter: string;
   readonly gives?: "size";
   readonly min: number;
-  /** Absent only beside `none`, which no largest number comes before. */
+  /** Absent where there is no most, as beside `none`. A size has one. */
   readonly max?: number;
   readonly default: number;
   /** What a board's name says of it, `{n}` the number. */
@@ -36,6 +36,9 @@ export interface NumberSetting extends SettingBase, SettingField {
   /** Written in a brief ID too, though only the deal reads it (upstream
    * slide.c's limit). */
   readonly brief?: true;
+  /** Left out of every ID where it is its default, which an ID without it
+   * is read as (upstream sixteen.c's number of shuffles). */
+  readonly omitted?: true;
   /** By a variation's id, the least it may be with the variation on. */
   readonly least?: Readonly<Record<string, number>>;
   /** The side of the grid it is less than (Salad's symbols, fewer than a
@@ -161,6 +164,9 @@ export const number: SettingKind<NumberSetting> = {
     const read = {
       whenAbsent: (p: BoardParams) => setNumber(s, p, absentOf(s, p)),
       ...(s.fraction === true ? { fraction: true } : {}),
+      ...(s.omitted === true
+        ? { omitWhen: (p: BoardParams) => numberOf(s, p) === s.default }
+        : {}),
     };
     const numbered =
       s.gives === "size" || s.brief === true

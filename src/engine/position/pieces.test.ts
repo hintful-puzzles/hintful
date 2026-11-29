@@ -97,7 +97,7 @@ const position: State["position"] = {
 };
 
 const made: State = {
-  board: { w: W, h: 3, dealt: {}, variations: [], par: null },
+  board: { w: W, h: 3, dealt: {}, variations: [], par: null, target: null },
   position,
   count: 0,
   carried: null,

@@ -1291,7 +1291,15 @@
               "type": "object",
               "propertyNames": {
                 "not": {
-                  "enum": ["relations", "scramble", "arrange", "carve", "lay", "starts"]
+                  "enum": [
+                    "relations",
+                    "scramble",
+                    "shuffle",
+                    "arrange",
+                    "carve",
+                    "lay",
+                    "starts"
+                  ]
                 }
               }
             },
@@ -2894,7 +2902,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations`, and its `scramble`, its `arrange`, its `carve`, its `lay` or its `starts`.",
+          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations`, and its `scramble`, its `shuffle`, its `arrange`, its `carve`, its `lay` or its `starts`.",
           "properties": {
             "relations": {
               "type": "object",
@@ -2934,6 +2942,24 @@
                 "type": "number",
                 "exclusiveMinimum": 0,
                 "exclusiveMaximum": 1
+              }
+            },
+            "shuffle": {
+              "type": "object",
+              "description": "A planning game's start, where its `freedom` is `permute` and it has one layer, its pieces: as many random moves from the finished board, read off `finish` as a planner reads it, as the number setting `times` says. The status bar gives that number as the target. `only` is by a move's name a formula of its binders, and the ones it holds of are played; a move it does not name is played whatever its binders. A move is not played where the one that undoes it has been, or where fewer moves the other way would do the same, unless a move since has changed a cell it changes; where that leaves no move, any is played. Moves that do the same are one. Dealt again while the board is finished. Where `times` is 0, the start is the `arrange` beside it, which is stated only where it may be 0.",
+              "required": ["times"],
+              "additionalProperties": false,
+              "properties": {
+                "times": {
+                  "type": "string"
+                },
+                "only": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": {
+                    "$ref": "#/$defs/formula"
+                  }
+                }
               }
             },
             "carve": {
@@ -2995,7 +3021,7 @@
             },
             "arrange": {
               "type": "object",
-              "description": "A planning game's start: the values of `layer`, its one layer, an arrangement of 0 to one less than the cells, in a random order, each as likely as any other. Where the dead-end claim `mend` holds, two random cells `c` that `swap` holds of exchange their values, which must leave the claim false: the deal throws where it does not. Dealt again while the board is finished. A claim that misses a board no moves finish lets it be dealt.",
+              "description": "A planning game's start: the values of `layer`, its one layer, an arrangement of as many as the cells, from 0 or from 1, in a random order, each as likely as any other. Where the dead-end claim `mend` holds, two random cells `c` that `swap` holds of exchange their values, which must leave the claim false: the deal throws where it does not. Dealt again while the board is finished. A claim that misses a board no moves finish lets it be dealt.",
               "required": ["layer", "mend", "swap"],
               "additionalProperties": false,
               "properties": {
@@ -4430,7 +4456,7 @@
         },
         {
           "required": ["letter", "kw", "name", "doc", "min", "default"],
-          "anyOf": [{ "required": ["max"] }, { "required": ["none"] }],
+          "anyOf": [{ "required": ["max"] }, { "not": { "required": ["gives"] } }],
           "additionalProperties": false,
           "properties": {
             "kind": {
@@ -4438,7 +4464,7 @@
             },
             "none": {
               "type": "object",
-              "description": "Of a number only the deal reads, that it may be no number, as a limit may be none: the `letter` the params write in place of its own and the number, and the `words` a board's name then says. Typed as any negative number, which `doc` says. Such a number needs no `max`.",
+              "description": "Of a number only the deal reads, that it may be no number, as a limit may be none: the `letter` the params write in place of its own and the number, and the `words` a board's name then says. Typed as any negative number, which `doc` says.",
               "required": ["letter", "words"],
               "additionalProperties": false,
               "properties": {
@@ -4454,6 +4480,10 @@
             "brief": {
               "const": true,
               "description": "Of a number only the deal reads, that a brief ID writes it too (upstream slide.c's limit), and holds it to its range."
+            },
+            "omitted": {
+              "const": true,
+              "description": "Left out of every ID where it is its default, which an ID without it is read as (upstream sixteen.c's number of shuffles)."
             },
             "gives": {
               "const": "size",

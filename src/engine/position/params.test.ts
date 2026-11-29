@@ -1,5 +1,5 @@
-/** A planning game's params: each side's own range, the most squares, and a
- * limit that may be none. */
+/** A planning game's params: each side's own range, the most squares, a
+ * limit that may be none, and a number left out at its default. */
 
 import { describe, expect, it } from "vitest";
 import { describeParams } from "../game-id/param-label.ts";
@@ -43,6 +43,31 @@ describe("a planning game's size", () => {
   ])("holds each side to its own range, and both to the most squares: %s", (id, said) => {
     expect(refusal(id)).toBe(said);
     expect(refusal(id, false)).toBe(said);
+  });
+});
+
+describe("a number left out at its default", () => {
+  const { none: _none, words: _words, ...plain } = limit;
+  const shuffles = { ...plain, min: 0, default: 0, omitted: true } as const;
+  const on = positionParams({
+    ...play,
+    settings: [shuffles],
+    default: { w: 6, h: 7 },
+  });
+
+  it("is written in both IDs at any other number, and in neither there", () => {
+    for (const [id, written] of [
+      ["6x7", "6x7"],
+      ["6x7m0", "6x7"],
+      ["6x7m12", "6x7m12"],
+      ["6x7m1234567", "6x7m1234567"],
+    ])
+      for (const full of [true, false]) {
+        const p = on.decodeParams(id);
+        expect(paramsError(on, p, full)).toBeNull();
+        expect(on.encodeParams(p, full)).toBe(written);
+        expect(on.decodeParams(written)).toEqual(p);
+      }
   });
 });
 

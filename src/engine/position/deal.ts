@@ -1,17 +1,23 @@
 /** A planning game's deal: the relations its board deals, and the starting
- * position, scrambled from the finished one or arranged at random. */
+ * position, scrambled or shuffled from the finished one or arranged at
+ * random. */
 
 import { shuffle } from "../board/shuffle.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
-import type { BoardParams, SettingDeal } from "../game-id/settings/setting.ts";
+import {
+  type BoardParams,
+  dealValue,
+  type SettingDeal,
+} from "../game-id/settings/setting.ts";
 import { settingOf } from "../game-id/settings/settings.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type {
-  Layers,
-  PositionRules,
-  RelationDeal,
-  RelationSource,
+import {
+  type Layers,
+  moveEffect,
+  type PositionRules,
+  type RelationDeal,
+  type RelationSource,
 } from "../solve/position-runtime.ts";
 
 /** The start a deal scrambles: each legal move named `move` is played with
@@ -21,11 +27,23 @@ export interface Scramble {
   readonly odds: number;
 }
 
+/** The start a deal shuffles: as many random moves as the setting `times`
+ * says, of those `only` holds of, played from the finished position, whose
+ * only layer is `pieces`. Where that is none, the start is `unshuffled`,
+ * which is `null` only where the setting is never 0. */
+export interface Shuffle<P extends Layers, M, B> {
+  readonly times: string;
+  readonly pieces: string;
+  only(m: M, sp: GridSpace, dealt: B): boolean;
+  readonly unshuffled: Arrange<P, B> | null;
+}
+
 /** The start a deal arranges: the values of layer `arrange`, the position's
- * only one, in a random order. Where it is `broken`, two random cells of
+ * only one, from `from` up, in a random order. Where it is `broken`, two random cells of
  * `swaps` are exchanged, which mends it. */
 export interface Arrange<P extends Layers, B> {
   readonly arrange: string;
+  readonly from: number;
   broken(p: P, sp: GridSpace, dealt: B): boolean;
   swaps(p: P, sp: GridSpace, dealt: B): number[];
 }
@@ -128,8 +146,120 @@ export function scrambled<P extends Layers, M extends { readonly move: string }>
   }
 }
 
+/** A move a shuffle may play, among the others it may. */
+interface ShuffleMove<M> {
+  readonly move: M;
+  /** How many times in a row it is played to change nothing. */
+  readonly order: number;
+  /** The index of the move that undoes it, its own where it undoes itself, or
+   * -1 where none does. */
+  readonly inverse: number;
+  /** The others, but its inverse, that change a cell it changes. */
+  readonly crossed: readonly number[];
+}
+
+/** Each of `moves` that changes something, by where each cell's piece comes
+ * from (`srcOf`): of two that do the same, the first. */
+function shuffleMoves<M>(
+  moves: readonly M[],
+  srcOf: (m: M) => Int32Array,
+): ShuffleMove<M>[] {
+  const bySrc = new Map<string, { readonly move: M; readonly src: Int32Array }>();
+  for (const move of moves) {
+    const src = srcOf(move);
+    const key = src.join();
+    if (!bySrc.has(key) && src.some((from, c) => from !== c))
+      bySrc.set(key, { move, src });
+  }
+  const keys = [...bySrc.keys()];
+  const all = [...bySrc.values()];
+  return all.map(({ move, src }, i) => {
+    const back = new Int32Array(src.length);
+    src.forEach((from, c) => {
+      back[from] = c;
+    });
+    let order = 1;
+    for (let at = src; at.some((from, c) => from !== c); order++)
+      at = at.map((from) => src[from]);
+    const inverse = keys.indexOf(back.join());
+    const crosses = (other: Int32Array): boolean =>
+      src.some((from, c) => from !== c && other[c] !== c);
+    const crossed = all.flatMap((other, j) =>
+      j !== i && j !== inverse && crosses(other.src) ? [j] : [],
+    );
+    return { move, order, inverse, crossed };
+  });
+}
+
+/**
+ * An unfinished position `times` random moves from `finished`. A move is not
+ * played where that would undo one before it, or where fewer moves the other
+ * way would do the same, as upstream's `twiddle.c` has it:
+ * each move has a count, which a move that changes a cell it changes sets
+ * back to none. Where that leaves no move, any is played. The compiler holds
+ * each move to be legal, and to do the same, on every position.
+ */
+function shuffledBy<P extends Layers, M, B>(
+  start: Shuffle<P, M, B>,
+  times: number,
+  finished: P,
+  rules: PositionRules<P, M>,
+  sp: GridSpace,
+  dealt: B,
+  rng: RandomState,
+): P {
+  const layers = Object.keys(finished);
+  const size = finished[start.pieces].length;
+  const moves = shuffleMoves(
+    rules.moves(finished).filter((m) => start.only(m, sp, dealt)),
+    (m) => moveEffect(rules, layers, size, m, start.pieces).src,
+  );
+  if (moves.length === 0) throw new Error("position: no move to shuffle by");
+  const every = moves.map((_, i) => i);
+  const attempt = retryLimit("position: an unfinished shuffle");
+  for (;;) {
+    attempt();
+    const counts = moves.map(() => 0);
+    let p = finished;
+    for (let n = 0; n < times; n++) {
+      const open = every.filter((i) => {
+        const { order, inverse } = moves[i];
+        return (counts[inverse] ?? 0) === 0 && 2 * (counts[i] + 1) <= order;
+      });
+      const from = open.length === 0 ? every : open;
+      const i = from[randomUpto(rng, from.length)];
+      p = rules.play(p, moves[i].move);
+      counts[i]++;
+      for (const j of moves[i].crossed) counts[j] = 0;
+    }
+    if (!rules.finished(p)) return p;
+  }
+}
+
+/** How many moves `times`, a number setting's id, says for board `p`. */
+export const shufflesOf = (times: string, p: BoardParams): number =>
+  dealValue(p, times, 0);
+
+/** The start `start` deals on board `p`: shuffled, or where its moves are
+ * none, arranged. */
+export function shuffled<P extends Layers, M, B>(
+  start: Shuffle<P, M, B>,
+  p: BoardParams,
+  finished: P,
+  rules: PositionRules<P, M>,
+  sp: GridSpace,
+  dealt: B,
+  rng: RandomState,
+): P {
+  const { unshuffled } = start;
+  const times = shufflesOf(start.times, p);
+  return times === 0 && unshuffled !== null
+    ? arranged(unshuffled, rules, sp, dealt, p.w * p.h, rng)
+    : shuffledBy(start, times, finished, rules, sp, dealt, rng);
+}
+
 /** An unfinished position `start` arranges on a board of `size` cells, whose
- * values the compiler holds to be 0 to one less than that, each once. */
+ * values the compiler holds to be that many from `start.from`, each once. */
 export function arranged<P extends Layers, M, B>(
   start: Arrange<P, B>,
   rules: PositionRules<P, M>,
@@ -138,7 +268,7 @@ export function arranged<P extends Layers, M, B>(
   size: number,
   rng: RandomState,
 ): P {
-  const order = Array.from({ length: size }, (_, value) => value);
+  const order = Array.from({ length: size }, (_, i) => start.from + i);
   const attempt = retryLimit("position: an unfinished arrangement");
   for (;;) {
     attempt();

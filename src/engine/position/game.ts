@@ -35,7 +35,10 @@ import {
   arranged,
   dealRelations,
   type Scramble,
+  type Shuffle,
   scrambled,
+  shuffled,
+  shufflesOf,
 } from "./deal.ts";
 import { decodePosition, encodePosition, type PositionSegment } from "./desc.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
@@ -71,6 +74,9 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     /** What the status bar calls the paths it counts in place of the moves,
      * in a game that counts them. */
     readonly left?: string;
+    /** The number setting that says how many moves shuffle the start, in a
+     * game whose deal shuffles it. */
+    readonly shuffles?: string;
     readonly id: readonly PositionSegment[];
   };
   /** The way out of the path whose head is on `head`, where a deal lays
@@ -94,7 +100,13 @@ export type BornPosition<
     /** How the deal makes each relation the board deals. */
     relations(sp: GridSpace): Readonly<Record<string, RelationDeal>>;
     /** How the deal makes the starting position. */
-    readonly start: Scramble | Arrange<P, B> | Carve | Lay<P, B> | RulesetStarts;
+    readonly start:
+      | Scramble
+      | Shuffle<P, M, B>
+      | Arrange<P, B>
+      | Carve
+      | Lay<P, B>
+      | RulesetStarts;
   };
 
 /** How the deal makes the start under each value of the size `by`, the
@@ -226,16 +238,20 @@ export function positionParts<
           clearMistakes: (_s: State, mistakes: readonly Wait[]) => mistakes,
         };
   /** How far the player is, as the status bar says it. */
-  const progress = ({ board: { par }, count, position }: State): string =>
-    play.left !== undefined && paths !== null
-      ? `${play.left} left: ${pathsLeft(paths, position)}`
-      : `Moves: ${count}${par === null ? "" : ` (min ${par})`}`;
+  const progress = ({ board: { par, target }, count, position }: State): string => {
+    if (play.left !== undefined && paths !== null)
+      return `${play.left} left: ${pathsLeft(paths, position)}`;
+    const least = par === null ? "" : ` (min ${par})`;
+    return `Moves: ${count}${least}${target === null ? "" : ` (target ${target})`}`;
+  };
   return {
     id,
     ...params,
     menu: { boards: play.boards.map(paramsOf) },
     ...(gated ? {} : { transposeParams: transposeDimensions<BoardParams>() }),
-    newState({ w, h, sizes }, desc): State {
+    newState(p, desc): State {
+      const { w, h, sizes } = p;
+      const shuffles = play.shuffles === undefined ? 0 : shufflesOf(play.shuffles, p);
       // The compiler holds `id` to write each of the position's layers, and
       // all the board deals; a setting gives each size beyond the grid's.
       const start = descValue(decodePosition(play.id, { w, h }, desc));
@@ -247,6 +263,7 @@ export function positionParts<
           dealt: { ...sizes, ...start.dealt } as B,
           variations: [],
           par: start.par,
+          target: shuffles === 0 ? null : shuffles,
         },
         position,
         count: 0,
@@ -349,9 +366,14 @@ export function positionGame<
           return { position: laidStart(start, rules, sp, dealt, rng), par: null };
         if ("arrange" in start)
           return { position: arranged(start, rules, sp, dealt, w * h, rng), par: null };
-        // The compiler holds a scrambled game's moves to assign every layer,
-        // so the finished layers, which it compiles, are a whole position.
+        // The compiler holds a scrambled or shuffled game's moves to assign
+        // every layer, so the finished layers, which it compiles, are a whole
+        // position.
         const finished = module.finishedLayers?.(sp, dealt) as P;
+        if ("times" in start) {
+          const position = shuffled(start, p, finished, rules, sp, dealt, rng);
+          return { position, par: null };
+        }
         return { position: scrambled(start, finished, rules, rng), par: null };
       };
       return {

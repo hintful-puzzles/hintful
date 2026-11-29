@@ -343,7 +343,7 @@ export function numberOut(
   }
   if (size && s.brief === true)
     throw new CompileError(`settings ${id}: brief, as every size is`);
-  if (min === undefined || (s.max === undefined && none === undefined))
+  if (min === undefined || (size && s.max === undefined))
     throw new CompileError(`settings ${id}: no min and max`);
   const max = s.max ?? Number.POSITIVE_INFINITY;
   const byDefault = s.default ?? min;
@@ -371,6 +371,10 @@ export function numberOut(
   if (under !== undefined && under !== "w" && under !== "h")
     throw new CompileError(`settings ${id}: under ${under}, not a side of the grid`);
   const { atMost, onePer } = s;
+  if (s.omitted === true && onePer !== undefined)
+    throw new CompileError(
+      `settings ${id}: omitted at its default, and read as one per ${onePer}`,
+    );
   if (atMost !== undefined && atMost !== "area")
     throw new CompileError(`settings ${id}: at most ${atMost}, not area`);
   if (onePer !== undefined && (!Number.isInteger(onePer) || onePer < 1))
@@ -398,6 +402,7 @@ export function numberOut(
     ...(typeof s.words === "string" ? { words: s.words } : {}),
     ...(none === undefined ? {} : { none }),
     ...(s.brief === true ? { brief: true } : {}),
+    ...(s.omitted === true ? { omitted: true } : {}),
     ...(s.least === undefined ? {} : { least: s.least }),
     ...(under === undefined ? {} : { under }),
     ...(atMost === undefined ? {} : { atMost }),

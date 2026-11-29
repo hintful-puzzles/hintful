@@ -30,6 +30,9 @@ export interface PositionBoard<B> {
   /** The fewest moves the deal found finish it, or `null` where its desc does
    * not say. */
   readonly par: number | null;
+  /** The moves its deal shuffled it by, or `null` where it was not shuffled:
+   * the status bar's target. */
+  readonly target: number | null;
 }
 
 /** A state: its board, the compiled position itself, and the moves counted. */

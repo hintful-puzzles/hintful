@@ -137,7 +137,7 @@ describe("what a planned journey is for", () => {
       crate: Int32Array.from(squares, (c) => (/\d/.test(c) ? Number(c) : 0)),
     };
     let s: State = {
-      board: { w: sp.w, h: sp.h, dealt: {}, variations: [], par: null },
+      board: { w: sp.w, h: sp.h, dealt: {}, variations: [], par: null, target: null },
       position,
       count: 0,
       carried: null,

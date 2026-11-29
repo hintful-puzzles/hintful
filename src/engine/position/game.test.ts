@@ -386,6 +386,53 @@ describe("a cell and a number in a planning game's desc", () => {
   });
 });
 
+describe("the status bar of a board shuffled by a number of moves", () => {
+  const shuffles = {
+    kind: "number",
+    id: "shuffles",
+    letter: "m",
+    kw: "shuffles",
+    name: "Shuffles",
+    doc: "How many moves mix the board.",
+    min: 0,
+    default: 0,
+    brief: true,
+    omitted: true,
+  } as const;
+  const mixed = positionParts("stepping", {
+    ...stepping,
+    play: {
+      ...stepping.play,
+      settings: [...stepping.play.settings, shuffles],
+      shuffles: "shuffles",
+    },
+  });
+
+  it.each([
+    ["3x2b2m7", "Moves: 0 (target 7)"],
+    ["3x2b2", "Moves: 0"],
+  ])("gives the number as the target, and nothing for none: %s", (id, said) => {
+    const s = mixed.newState(mixed.decodeParams(id), "80,00");
+    expect(mixed.statusbarText(s, mixed.newUi())).toBe(said);
+  });
+});
+
+describe("a list of values from 1", () => {
+  const segments = [{ list: "drum", from: 1 }] as const;
+  const size = { w: 2, h: 2 };
+
+  it("is read and written back", () => {
+    const start = decodePosition(segments, size, "4,1,3,2");
+    if (!start.ok) throw new Error(start.error);
+    expect([...start.value.position["drum"]]).toEqual([4, 1, 3, 2]);
+    expect(encodePosition(segments, size.w, start.value)).toBe("4,1,3,2");
+  });
+
+  it.each(["0,1,2,3", "5,1,2,3", "1,1,2,3"])("is refused as %s", (desc) => {
+    expect(decodePosition(segments, size, desc).ok).toBe(false);
+  });
+});
+
 describe("a planning game's desc", () => {
   it.each([
     ["cut short", "80,4", DESC_TOO_SHORT],

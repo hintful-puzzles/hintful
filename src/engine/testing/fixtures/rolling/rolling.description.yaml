@@ -1,0 +1,52 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: numbered drums that roll round a line of the grid,
+# the second row apart, for the tests of a board whose moves permute its
+# pieces. The drums are numbered from 1.
+game: rolling
+help:
+  rules: Put the drums in order.
+  controls: A roll takes each drum of a line on, and those past its end to its start.
+produces: drums in order
+sizes:
+  w: { min: 2 }
+  h: { min: 2 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  drum: { domain: "range(1, w * h)", arranged: "1" }
+freedom: { kind: permute }
+moves:
+  # The line rolls on by k cells, as far as its cell t is from its first.
+  roll:
+    for: "L in lines where not (cell(0, 1) in cells(L) and cell(1, 1) in cells(L)), t in cells(L) where index(t, cells(L)) > 0, k = index(t, cells(L))"
+    set:
+      - for: "c in cells(L)"
+        drum: "drum(nth(cells(L), (index(c, cells(L)) - k + |cells(L)|) mod |cells(L)|))"
+finish:
+  - "forall c in cells: drum(c) = index(c, cells) + 1"
+deadEnds:
+  # A roll of an odd line is an even permutation.
+  parity: >-
+    w mod 2 = 1 and h mod 2 = 1
+    and count(a in cells, b in cells where index(a, cells) < index(b, cells)
+    and drum(a) > drum(b)) mod 2 = 1
+settings:
+  rolls:
+    kind: number
+    letter: m
+    kw: rolls
+    name: Rolls
+    doc: How many rolls mix the drums. At 0, they are put in a random order.
+    min: 0
+    default: 0
+    words: "{n} rolls"
+    brief: true
+    omitted: true
+deal:
+  start: some rolls from the finish, or a random order the rolls can finish
+  arrange: { layer: drum, mend: parity, swap: "true" }
+  shuffle:
+    times: rolls
+    only: { roll: "k = 1 or k = |cells(L)| - 1" }

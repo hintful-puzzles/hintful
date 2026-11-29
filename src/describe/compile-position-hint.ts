@@ -55,14 +55,15 @@ function readsLayer(e: Expr, env: Env, seen: ReadonlySet<string> = new Set()): b
  * `finishedLayers`, the one value each layer a move assigns holds on every
  * finished position. Refused unless `finish` is, for each of them and no
  * other layer, one formula `forall c in cells: L(c) = t` whose `t` reads no
- * layer, with none a variation adds. Nothing where neither a planner of it
- * nor a scramble reads it.
+ * layer, with none a variation adds. Nothing where no planner of it, scramble
+ * or shuffle reads it.
  */
 export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
   const { game, hint, deal } = applied.json;
   const planned =
     hint !== undefined && ("toggles" in hint.planner || "homing" in hint.planner);
-  if (!planned && deal?.scramble === undefined) return [];
+  if (!planned && deal?.scramble === undefined && deal?.shuffle === undefined)
+    return [];
   const refuse = (why: string): never => {
     throw new CompileError(
       `finish: ${why}, and the finished board is read off one "forall c in cells: L(c) = t" for each layer a move assigns, whose t reads no layer`,

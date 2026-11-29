@@ -177,6 +177,10 @@ hint:
     changes, but its own and its inverse's;
   - where that leaves no move, any is played (Twiddle's one-block board).
 
+  Built in 1.2 for `freedom: permute` and one layer, its pieces, since only
+  such a move does the same on every position. Moves that do the same are
+  one. Twiddle's second layer is for its own draft.
+
   For Sixteen this refuses the same slides as now: every row crosses every
   column, and parallel lines share no square. It draws among moves and not
   among lines and ways, so a line of two squares, whose two ways are one
