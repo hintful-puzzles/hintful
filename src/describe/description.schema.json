@@ -1271,7 +1271,7 @@
               "type": "object",
               "propertyNames": {
                 "not": {
-                  "enum": ["relations", "scramble"]
+                  "enum": ["relations", "scramble", "arrange"]
                 }
               }
             },
@@ -2714,7 +2714,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations` and its `scramble`.",
+          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations`, and its `scramble` or its `arrange`.",
           "properties": {
             "relations": {
               "type": "object",
@@ -2754,6 +2754,23 @@
                 "type": "number",
                 "exclusiveMinimum": 0,
                 "exclusiveMaximum": 1
+              }
+            },
+            "arrange": {
+              "type": "object",
+              "description": "A planning game's start: the values of `layer`, its one layer, an arrangement of 0 to one less than the cells, in a random order, each as likely as any other. Where the dead-end claim `mend` holds, two random cells `c` that `swap` holds of exchange their values, which must leave the claim false: the deal throws where it does not. Dealt again while the board is finished. A claim that misses a board no moves finish lets it be dealt.",
+              "required": ["layer", "mend", "swap"],
+              "additionalProperties": false,
+              "properties": {
+                "layer": {
+                  "type": "string"
+                },
+                "mend": {
+                  "type": "string"
+                },
+                "swap": {
+                  "$ref": "#/$defs/formula"
+                }
               }
             },
             "never": {
@@ -3564,21 +3581,46 @@
           "additionalProperties": false,
           "properties": {
             "planner": {
-              "type": "object",
-              "description": "The planner, by the key that names its move. `toggles: M`: `M` flips `layer`, which holds 0 or 1 a cell, on the cells `relation` gives its cell, and does nothing else: it is the game's only move, `for: c in cells`, its legality reads no layer, and the game has no `lose`. It plans the fewest presses, in reading order. Its facts are `left`, how many presses the position still takes, and `only`, whether no other set of presses finishes it. It reads the finished board, so each formula of `finish` is `forall c in cells: L(c) = t`, one for each layer a move assigns, whose `t` reads no layer.",
-              "required": ["toggles", "layer", "relation"],
-              "additionalProperties": false,
-              "properties": {
-                "toggles": {
-                  "type": "string"
+              "description": "The planner, by the key that names its move. It reads the finished board, so each formula of `finish` is `forall c in cells: L(c) = t`, one for each layer a move assigns, whose `t` reads no layer.",
+              "oneOf": [
+                {
+                  "type": "object",
+                  "description": "`toggles: M`: `M` flips `layer`, which holds 0 or 1 a cell, on the cells `relation` gives its cell, and does nothing else: it is the game's only move, `for: c in cells`, its legality reads no layer, and the game has no `lose`. It plans the fewest presses, in reading order. Its facts are `left`, how many presses the position still takes, and `only`, whether no other set of presses finishes it.",
+                  "required": ["toggles", "layer", "relation"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "toggles": {
+                      "type": "string"
+                    },
+                    "layer": {
+                      "type": "string"
+                    },
+                    "relation": {
+                      "type": "string"
+                    }
+                  }
                 },
-                "layer": {
-                  "type": "string"
-                },
-                "relation": {
-                  "type": "string"
+                {
+                  "type": "object",
+                  "description": "`homing: M`: on a grid, `M` takes the hole of `layer` from its binder `hole`, which `layer` gives, to its binder `to`, a cell. To any cell beside the hole, it exchanges the two cells' values and is always legal; the planner makes only these moves, and throws where one does anything else. `layer` is `arranged: \"1\"` and the one layer a move assigns, and the game has no `lose`. It brings the pieces home one at a time, a side of what is left of the grid at a time: a row, or a column where that is shorter, on a side the hole does not finish on. It does not find the fewest moves. Its facts are `goal`, the piece being brought home, held until it is home while others move aside for it; `home`, its cell on the finished board; and `stays`, whether no later move of the plan moves the piece this one does.",
+                  "required": ["homing", "layer", "hole", "to"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "homing": {
+                      "type": "string"
+                    },
+                    "layer": {
+                      "type": "string"
+                    },
+                    "hole": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string"
+                    }
+                  }
                 }
-              }
+              ]
             },
             "say": {
               "type": "array",
@@ -3598,7 +3640,7 @@
                   },
                   "ring": {
                     "$ref": "#/$defs/formula",
-                    "description": "The set of elements the step decides, of its `ring` sort."
+                    "description": "The set of cells the step decides. Its step's `ring` sort, and that of each mark, is what the board draws: `cell`, or on a board of `tiles` their `sort`, the mark then being on the tile that stands on the cell and moving with it. A tile carries no stripes."
                   },
                   "marks": {
                     "type": "object",

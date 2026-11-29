@@ -1,16 +1,25 @@
 /**
- * What the engine deals a planning game's board from (`deal.relations` and
- * `deal.scramble`, `engine/position/deal.ts`): where each dealt relation's
- * sets come from, and the moves that scramble the finished board.
+ * What the engine deals a planning game's board from (`deal`,
+ * `engine/position/deal.ts`): where each dealt relation's sets come from, and
+ * the start, the finished board scrambled by a move (`scramble`) or a layer
+ * arranged at random (`arrange`).
  */
 
-import { compileExpr } from "./compile-expr.ts";
+import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { body, param, parsed } from "./compile-position-code.ts";
-import type { MoveBinders } from "./compile-position-play.ts";
-import { CompileError, type Env, expect, type Sort, show } from "./compile-sorts.ts";
+import { expectEveryCell, type MoveBinders } from "./compile-position-play.ts";
+import {
+  CompileError,
+  type Env,
+  expect,
+  type Sort,
+  show,
+  type Val,
+} from "./compile-sorts.ts";
 import {
   assignedLayers,
   type PlanningApplied,
+  parseBinders,
   type RelationSourceJson,
 } from "./description.ts";
 import type { SettingOut } from "./fill/settings.ts";
@@ -43,10 +52,72 @@ function sourcesOf(
   };
 }
 
+type DealJson = NonNullable<PlanningApplied["json"]["deal"]>;
+
+/** `start` of a scramble. Refused where a layer no move assigns is left
+ * unmade. */
+function scrambleBlock(
+  applied: PlanningApplied,
+  scramble: NonNullable<DealJson["scramble"]>,
+  moves: readonly MoveBinders[],
+): string[] {
+  const [[move, odds]] = Object.entries(scramble);
+  if (!moves.some((m) => m.name === move))
+    throw new CompileError(`deal scramble: no move ${move}`);
+  const assigned = assignedLayers(applied);
+  for (const layer of Object.keys(applied.json.position))
+    if (!assigned.has(layer))
+      throw new CompileError(`deal scramble: ${layer}, which no move assigns`);
+  return [
+    "/** The start the engine deals: its move, played with these odds. */",
+    `export const start = ${JSON.stringify({ move, odds })} as const;`,
+    "",
+  ];
+}
+
+/** `start` of an arrangement. Refused where another layer is left unmade, or
+ * its claim is not one every board has. */
+function arrangeBlock(
+  applied: PlanningApplied,
+  { layer, mend, swap }: NonNullable<DealJson["arrange"]>,
+  env: Env,
+): string[] {
+  const { json, deadEnds } = applied;
+  expectEveryCell("deal arrange:", layer, json);
+  for (const other of Object.keys(json.position))
+    if (other !== layer)
+      throw new CompileError(`deal arrange: ${other}, which nothing makes`);
+  if (!deadEnds.some(({ id, on }) => id === mend && on === null))
+    throw new CompileError(`deal arrange: no claim ${mend} of every board`);
+  const where = "deal arrange swap";
+  const lines = body(env, 2, (out) => {
+    out.emit("const out: number[] = [];");
+    bindingLoops(parseBinders("c in cells"), new Map(), env, out, (scope) => {
+      const holds = compileExpr(parsed(json.game, where, swap), scope, env, out);
+      expect(holds, "bool", where);
+      out.emit(`if (${holds.code}) out.push(${(scope.get("c") as Val).code});`);
+    });
+    out.emit("return out;");
+  });
+  const text = lines.join("\n");
+  return [
+    "/** The start the engine deals: its layer in a random order, where it is",
+    " * broken mended by exchanging two of the cells it swaps. */",
+    "export const start = {",
+    `  arrange: ${JSON.stringify(layer)},`,
+    `  broken: (p: Position, sp: GridSpace, cl: Dealt): boolean => claims(sp, cl, []).${mend}(p),`,
+    `  swaps: (${param("p", text)}: Position, ${param("sp", text)}: GridSpace, ${param("cl", text)}: Dealt): number[] => {`,
+    ...lines,
+    "  },",
+    "};",
+    "",
+  ];
+}
+
 /**
- * `scramble` and `relations`, or nothing where the description has no
- * `deal.scramble`. Refused where the deal leaves anything the board holds
- * unmade: a relation with no source, a table, or a layer no move assigns.
+ * `start` and `relations`, or nothing where the description deals no start.
+ * Refused where the deal leaves anything the board holds unmade: a layer, a
+ * relation with no source, or a table.
  */
 export function positionDealBlock(
   applied: PlanningApplied,
@@ -54,20 +125,21 @@ export function positionDealBlock(
   settings: readonly SettingOut[],
   env: Env,
 ): string[] {
-  const { game, deal, position, space } = applied.json;
+  const { game, deal, space } = applied.json;
   const made = deal?.relations ?? {};
-  if (deal?.scramble === undefined) {
+  if (deal?.scramble !== undefined && deal.arrange !== undefined)
+    throw new CompileError("deal: a start is scrambled or arranged, not both");
+  const start =
+    deal?.scramble !== undefined
+      ? scrambleBlock(applied, deal.scramble, moves)
+      : deal?.arrange !== undefined
+        ? arrangeBlock(applied, deal.arrange, env)
+        : null;
+  if (start === null) {
     if (deal?.relations !== undefined)
-      throw new CompileError("deal relations: and no scramble deals the start");
+      throw new CompileError("deal relations: and nothing deals the start");
     return [];
   }
-  const [[move, odds]] = Object.entries(deal.scramble);
-  if (!moves.some((m) => m.name === move))
-    throw new CompileError(`deal scramble: no move ${move}`);
-  const assigned = assignedLayers(applied);
-  for (const layer of Object.keys(position))
-    if (!assigned.has(layer))
-      throw new CompileError(`deal scramble: ${layer}, which no move assigns`);
   for (const table of Object.keys(space.tables ?? {}))
     throw new CompileError(`deal: nothing makes the table ${table}`);
   const dealt = Object.keys(space.relations ?? {});
@@ -123,9 +195,7 @@ export function positionDealBlock(
     out.emit(`return { ${entries.join(", ")} };`);
   });
   return [
-    "/** The start the engine deals: its move, played with these odds. */",
-    `export const scramble = ${JSON.stringify({ move, odds })} as const;`,
-    "",
+    ...start,
     "/** How the engine makes each relation the board deals. */",
     `export function relations(${param("sp", lines.join("\n"))}: GridSpace): Readonly<Record<string, RelationDeal>> {`,
     ...lines,

@@ -21,7 +21,13 @@ import {
   type PositionState,
   positionPlay,
 } from "./board.ts";
-import { dealRelations, type Scramble, scrambled } from "./deal.ts";
+import {
+  type Arrange,
+  arranged,
+  dealRelations,
+  type Scramble,
+  scrambled,
+} from "./deal.ts";
 import { decodePosition, encodePosition, type PositionSegment } from "./desc.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import { type PositionGesture, type PositionUi, positionInput } from "./input.ts";
@@ -45,22 +51,23 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
 }
 
 /** What a planning game born from its description's compiled module holds. */
-export interface BornPosition<
+export type BornPosition<
   P extends Layers,
   M,
   B,
   D extends string,
   R extends string,
-> extends PlayedPosition<P, M, B, D>,
-    PlannedModule<P, M, B, R> {
-  readonly play: PlayedPosition<P, M, B, D>["play"] & {
-    /** What each mark of the hint means. */
-    readonly hintMarks: HintMarkLegend["roles"];
+> = PlayedPosition<P, M, B, D> &
+  PlannedModule<P, M, B, R> & {
+    readonly play: {
+      /** What each mark of the hint means. */
+      readonly hintMarks: HintMarkLegend["roles"];
+    };
+    /** How the deal makes each relation the board deals. */
+    relations(sp: GridSpace): Readonly<Record<string, RelationDeal>>;
+    /** How the deal makes the starting position. */
+    readonly start: Scramble | Arrange<P, B>;
   };
-  /** How the deal makes each relation the board deals. */
-  relations(sp: GridSpace): Readonly<Record<string, RelationDeal>>;
-  readonly scramble: Scramble;
-}
 
 /** A callout's cell on a board of tiles: the tile that stands there. */
 const onTiles = (draw: TilesDraw) =>
@@ -148,7 +155,7 @@ export function positionGame<
   unknown,
   R
 > {
-  const { play, scramble } = module;
+  const { play, start } = module;
   const on = positionPlay(id, module);
   return {
     ...positionParts(id, module, on),
@@ -157,11 +164,13 @@ export function positionGame<
       const sp = describedSpace(module.units, w, h);
       const relations = dealRelations(module.relations(sp), play, p, w * h, rng);
       const dealt = { ...p.sizes, ...relations } as B;
-      // The compiler holds a scrambled game's moves to assign every layer, so
-      // the finished layers are a whole position.
-      const finished = module.finishedLayers(sp, dealt) as P;
       const rules = module.rules(sp, dealt, []);
-      const position = scrambled(scramble, finished, rules, rng);
+      const position =
+        "arrange" in start
+          ? arranged(start, rules, sp, dealt, w * h, rng)
+          : // The compiler holds a scrambled game's moves to assign every
+            // layer, so the finished layers are a whole position.
+            scrambled(start, module.finishedLayers(sp, dealt) as P, rules, rng);
       return { desc: encodePosition(play.id, { position, dealt: relations }) };
     },
     finishesByDeduction: nothingToDeduce,
@@ -170,6 +179,7 @@ export function positionGame<
       on.rulesOf,
       on.spaceOf,
       play.gesture,
+      play.draw,
       play.hintMarks,
     ),
   };

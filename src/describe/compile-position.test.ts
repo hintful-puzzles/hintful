@@ -570,6 +570,119 @@ describe("the position compiler refuses an ill-formed move", () => {
         compile(hinted([{ ...plain, ring: "lines" }], { steps } as never)),
       ).toThrow("the board marks cells, and no line");
     });
+
+    describe("by homing,", () => {
+      const move: MoveJson = {
+        for: "g in cells where value(g) = 0, t in adj4(g)",
+        set: [
+          { for: "c = t", value: "0" },
+          { for: "c = g", value: "value(t)" },
+        ],
+      };
+      const value = { domain: "range(0, w * h - 1)", arranged: "1" };
+      const planner = { homing: "flip", layer: "value", hole: "g", to: "t" };
+      const said = { step: "to", ring: "{t}", terms: { goal: "goal" } };
+      const step = {
+        ring: "tile",
+        terms: { goal: "number" },
+        move: "slide {ring: tile {goal}}",
+      };
+      const homing = (
+        over: Partial<PlanningJson> = {},
+        by: MoveJson = move,
+        how: Partial<typeof planner> = {},
+      ): PlanningJson =>
+        ({
+          ...game(by, "forall c in cells: value(c) = index(c, cells)"),
+          position: { value },
+          steps: { to: step },
+          id: [{ list: "value" }],
+          play: {
+            gestures: { flip: { tap: "t", does: "slide it" } },
+            draw: [{ tiles: "value", hole: 0, sort: "tile" }],
+            boards: ["3x3"],
+            noMistakes: "None can be.",
+          },
+          hint: { planner: { ...planner, ...how }, say: [said] },
+          ...over,
+        }) as PlanningJson;
+      /** A step whose tiles carry `marks`. */
+      const marked = (role: "outline" | "stripes") =>
+        homing({
+          steps: {
+            to: {
+              ...step,
+              marks: { [role]: ["tile"] },
+              look: `{${role} tile: the other tile} is beside it`,
+            },
+          } as PlanningJson["steps"],
+          hint: {
+            planner,
+            say: [{ ...said, marks: { [role]: { tile: "{g}" } } }],
+          },
+        });
+
+      it("compiles a well-formed one, whose facts may be cells and marks tiles", () => {
+        const facts = { when: "dist(t, home) > 0 and stays" };
+        const d = homing({
+          define: { "dist(a, b)": "abs(x(a) - x(b)) + abs(y(a) - y(b))" },
+          hint: { planner, say: [{ ...said, ...facts }, said] },
+        });
+        expect(compile(d)).toContain("readonly home: number;");
+        expect(compile(marked("outline"))).toContain("outline: { tile: ");
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        ["a tile's stripes", marked("stripes"), "stripes, which no tile carries"],
+        [
+          "a step that marks cells on a board of tiles",
+          homing({ steps: { to: { ...step, ring: "cell" } } as PlanningJson["steps"] }),
+          "the board marks tiles, and no cell",
+        ],
+        ["no such move", homing({}, move, { homing: "jump" }), "no move jump"],
+        [
+          "a layer not arranged",
+          homing({}, move, { layer: "wall" }),
+          "wall is no layer arranged one a cell",
+        ],
+        [
+          "a second layer a move assigns",
+          homing(
+            {
+              position: { value, turn: { domain: "range(0, 1)" } },
+              finish: [
+                "forall c in cells: value(c) = index(c, cells)",
+                "forall c in cells: turn(c) = 0",
+              ],
+            },
+            { ...move, set: [...move.set, { for: "c = t", turn: "1" }] } as MoveJson,
+          ),
+          "the moves assign other than value",
+        ],
+        [
+          "a hole the layer does not give",
+          homing({}, move, { hole: "t" }),
+          "value does not give t",
+        ],
+        [
+          "a move to no binder of it",
+          homing({}, move, { to: "s" }),
+          "flip binds otherwise",
+        ],
+        [
+          "another free binder",
+          homing({}, { ...move, for: `${move.for}, s in cells` }),
+          "flip binds otherwise",
+        ],
+        [
+          "a lost position",
+          homing({ lose: ["exists c in cells: value(c) = 1"] }),
+          "a lost position has no moves",
+        ],
+      ])("refuses %s", (_, d, message) => {
+        expect(() => compile(d)).toThrow(message);
+      });
+    });
   });
 
   describe("and, of a game the engine deals,", () => {
@@ -611,7 +724,7 @@ describe("the position compiler refuses an ill-formed move", () => {
     ])("not a relation from %s", (_, deal) => {
       const code = compile(dealing(deal));
       expect(code).toContain("export function relations(");
-      expect(code).toContain("export const scramble = ");
+      expect(code).toContain("export const start = ");
       expect(code).toContain("export function finishedLayers(");
     });
 
@@ -624,7 +737,16 @@ describe("the position compiler refuses an ill-formed move", () => {
     });
 
     it.each<[string, PlanningJson["deal"], string]>([
-      ["a relation and no scramble", { relations: { r: "{c}" } }, "no scramble deals"],
+      [
+        "a relation and no start",
+        { relations: { r: "{c}" } },
+        "nothing deals the start",
+      ],
+      [
+        "a start both scrambled and arranged",
+        { scramble, arrange: { layer: "value", mend: "odd", swap: "true" } },
+        "scrambled or arranged, not both",
+      ],
       [
         "a scramble by no move",
         { scramble: { jump: 0.5 }, relations: { r: "{c}" } },
@@ -679,6 +801,62 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(() =>
         compile(dealing({ scramble, relations: { r: "{c}" } }, { position })),
       ).toThrow("deal scramble: wall, which no move assigns");
+    });
+
+    describe("an arranged one,", () => {
+      const value = { domain: "range(0, w * h - 1)", arranged: "1" };
+      const arrange = { layer: "value", mend: "odd", swap: "value(c) != 0" };
+      const arranging = (
+        over: Partial<typeof arrange> = {},
+        more: Partial<PlanningJson> = {},
+      ): PlanningJson => ({
+        ...game({ for: "c in cells", set: [{ for: "d = c", value: "value(d)" }] }),
+        position: { value },
+        deadEnds: { odd: "exists c in cells: value(c) = 1" },
+        deal: { arrange: { ...arrange, ...over } },
+        ...more,
+      });
+
+      it("compiles a well-formed one, with no finished board to read", () => {
+        const code = compile(arranging());
+        expect(code).toContain("export const start = {");
+        expect(code).not.toContain("finishedLayers");
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "a layer of other values",
+          arranging({}, { position: { value: { ...value, domain: "range(0, 3)" } } }),
+          "deal arrange: value, no arrangement of range(0,w*h-1)",
+        ],
+        [
+          "a layer left unmade",
+          arranging({}, { position: { value, wall: { domain: "range(0, 1)" } } }),
+          "deal arrange: wall, which nothing makes",
+        ],
+        ["no such claim", arranging({ mend: "even" }), "no claim even of every board"],
+        [
+          "a claim only a variation adds",
+          arranging(
+            { mend: "late" },
+            {
+              variations: {
+                edged: {
+                  add: { deadEnds: { late: "exists c in cells: value(c) = 1" } },
+                },
+              } as PlanningJson["variations"],
+            },
+          ),
+          "no claim late of every board",
+        ],
+        [
+          "a swap that is no truth",
+          arranging({ swap: "value(c)" }),
+          "deal arrange swap",
+        ],
+      ])("refuses %s", (_, d, message) => {
+        expect(() => compile(d)).toThrow(message);
+      });
     });
 
     it.each<[string, PlanningJson["settings"], string]>([

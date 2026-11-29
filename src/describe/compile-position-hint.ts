@@ -8,11 +8,18 @@
 import { PLANNER_FACTS } from "../engine/position/planners.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { body, bound, param, parsed } from "./compile-position-code.ts";
-import { isBit, type MoveBinders } from "./compile-position-play.ts";
+import {
+  isArranged,
+  isBit,
+  type MoveBinders,
+  markedSort,
+  positionGives,
+} from "./compile-position-play.ts";
 import {
   BOOL,
   CompileError,
   type Env,
+  elem,
   expect,
   NUM,
   type Out,
@@ -113,6 +120,16 @@ export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
 }
 
 type SayJson = HintJson["say"][number];
+type PlannerJson = HintJson["planner"];
+type TogglesJson = Extract<PlannerJson, { toggles: string }>;
+type HomingJson = Extract<PlannerJson, { homing: string }>;
+
+/** The move `name`, which a planner plans. */
+function plannedMove(moves: readonly MoveBinders[], name: string): MoveBinders {
+  const move = moves.find((m) => m.name === name);
+  if (move === undefined) throw new CompileError(`hint planner: no move ${name}`);
+  return move;
+}
 
 /** Refuses a `given` that leaves out one of the step's `declared` names, or
  * states one it does not declare. */
@@ -139,9 +156,14 @@ function sameNames(
 function toggledBy(
   applied: PlanningApplied,
   { name, binders }: MoveBinders,
-  { layer, relation }: HintJson["planner"],
+  { layer, relation }: TogglesJson,
   env: Env,
 ): string {
+  const { position, space } = applied.json;
+  if (!Object.hasOwn(position, layer) || !isBit(position[layer]))
+    throw new CompileError(`hint planner: ${layer} is no layer of 0 or 1 a cell`);
+  if (!Object.hasOwn(space.relations ?? {}, relation))
+    throw new CompileError(`hint planner: no relation ${relation}`);
   const refuse = (why: string): never => {
     throw new CompileError(
       `hint planner: ${why}, and toggles plans one move, "for: c in cells", legal on every position, that sets ${layer} to 1 - ${layer}(d) for d in ${relation}(c)`,
@@ -193,32 +215,77 @@ function toggledBy(
   return c.name;
 }
 
-/** The step `entry` gives, as `step-voice.ts` is told it. */
+/**
+ * Refuses the move `homing` plans unless `layer` is arranged, the one layer a
+ * move assigns, and gives the move's `hole`, and its one other free binder is
+ * the cell `to`. What the move does to a cell beside the hole is for the
+ * planner to check, since it plays each move it plans.
+ */
+function checkHoming(
+  applied: PlanningApplied,
+  { name, binders, sorts }: MoveBinders,
+  { layer, hole, to }: HomingJson,
+): void {
+  const refuse = (why: string): never => {
+    throw new CompileError(
+      `hint planner: ${why}, and homing plans a move on a grid that takes the hole of ${layer}, the one layer a move assigns, from ${hole} to the cell ${to}`,
+    );
+  };
+  const { position, space, lose } = applied.json;
+  if (space.grid === undefined) refuse("the board is no grid");
+  if ((lose ?? []).length > 0) refuse("a lost position has no moves");
+  if (!Object.hasOwn(position, layer) || !isArranged(position[layer]))
+    refuse(`${layer} is no layer arranged one a cell`);
+  if ([...assignedLayers(applied)].join() !== layer)
+    refuse(`the moves assign other than ${layer}`);
+  const given = binders.find((b) => b.name === hole);
+  if (given === undefined || !positionGives(given, { [layer]: position[layer] }))
+    refuse(`${layer} does not give ${hole}`);
+  const free = binders.filter((b) => b !== given && b.kind !== "let");
+  const sort = sorts.get(to);
+  if (
+    free.length !== 1 ||
+    free[0].name !== to ||
+    sort?.k !== "elem" ||
+    sort.e !== "cell"
+  )
+    refuse(`${name} binds otherwise`);
+}
+
+/** The step `entry` gives, as `step-voice.ts` is told it, its marks on what
+ * stands on each cell, of sort `marked`. */
 function spoken(
   entry: SayJson,
   step: Step,
   where: string,
   game: string,
+  marked: string,
   scope: Scope,
   env: Env,
   out: Out,
 ): string {
   const term = (part: string, src: string): Val =>
     compileExpr(parsed(game, `${where} ${part}`, src), scope, env, out);
-  const set = (part: string, sort: string, src: string): string => {
+  const set = (part: string, src: string): string => {
     const v = term(part, src);
-    if (v.sort.k !== "set" || v.sort.of.k !== "elem" || v.sort.of.e !== sort)
+    if (v.sort.k !== "set" || v.sort.of.k !== "elem" || v.sort.of.e !== "cell")
       throw new CompileError(
-        `${where} ${part}: its step marks a set of ${sort}s, and this is ${show(v.sort)}`,
+        `${where} ${part}: its step marks a set of cells, and this is ${show(v.sort)}`,
       );
     return v.code;
   };
   if (typeof step.ring !== "string")
     throw new CompileError(`${where} ring: its step decides several sorts`);
   for (const sort of [step.ring, ...step.marks.map((m) => m.sort)])
-    if (sort !== "cell")
-      throw new CompileError(`${where}: the board marks cells, and no ${sort}`);
-  const said = [`ring: ${set("ring", step.ring, entry.ring)}`];
+    if (sort !== marked)
+      throw new CompileError(`${where}: the board marks ${marked}s, and no ${sort}`);
+  if (marked !== "cell")
+    for (const { role } of step.marks)
+      if (role !== "outline")
+        throw new CompileError(
+          `${where}: its step's ${role}, which no ${marked} carries`,
+        );
+  const said = [`ring: ${set("ring", entry.ring)}`];
 
   const given = Object.entries(entry.marks ?? {}).flatMap(([role, sets]) =>
     Object.entries(sets ?? {}).map(([sort, src]) => ({ role, sort, src })),
@@ -228,7 +295,7 @@ function spoken(
   const roles = [...new Set(given.map((m) => m.role))].map((role) => {
     const sets = given
       .filter((m) => m.role === role)
-      .map((m) => `${m.sort}: ${set(`marks ${named(m)}`, m.sort, m.src)}`);
+      .map((m) => `${m.sort}: ${set(`marks ${named(m)}`, m.src)}`);
     return `${role}: { ${sets.join(", ")} }`;
   });
   if (roles.length > 0) said.push(`marks: { ${roles.join(", ")} }`);
@@ -264,31 +331,31 @@ export function positionHintBlock(
   env: Env,
   stepVoice: string,
 ): string[] {
-  const { game, hint, position, space } = applied.json;
+  const { game, hint } = applied.json;
   if (hint === undefined) return [];
   const { planner, say } = hint;
-  const move = moves.find((m) => m.name === planner.toggles);
-  if (move === undefined)
-    throw new CompileError(`hint planner: no move ${planner.toggles}`);
-  if (!Object.hasOwn(position, planner.layer) || !isBit(position[planner.layer]))
-    throw new CompileError(
-      `hint planner: ${planner.layer} is no layer of 0 or 1 a cell`,
-    );
-  if (!Object.hasOwn(space.relations ?? {}, planner.relation))
-    throw new CompileError(`hint planner: no relation ${planner.relation}`);
+  const marked = markedSort(applied.json);
+  const kind = "toggles" in planner ? "toggles" : "homing";
+  const move = plannedMove(
+    moves,
+    "toggles" in planner ? planner.toggles : planner.homing,
+  );
+  let told: object = planner;
+  if ("toggles" in planner)
+    told = { ...planner, cell: toggledBy(applied, move, planner, env) };
+  else checkHoming(applied, move, planner);
 
-  const cell = toggledBy(applied, move, planner, env);
-
-  const facts = Object.entries(PLANNER_FACTS.toggles);
+  const facts = Object.entries(PLANNER_FACTS[kind]);
   const scope: Map<string, Val> = new Map(
     [...move.sorts].map(([name, sort]) => [name, { code: `v_${name}`, sort }]),
   );
-  for (const [name, kind] of facts) {
+  const sorts = { number: NUM, flag: BOOL, cell: elem("cell") };
+  for (const [name, of] of facts) {
     if (scope.has(name))
       throw new CompileError(
         `hint planner: ${name} is both a binder of ${move.name} and a fact`,
       );
-    scope.set(name, { code: `f_${name}`, sort: kind === "flag" ? BOOL : NUM });
+    scope.set(name, { code: `f_${name}`, sort: sorts[of] });
   }
 
   const lines = body(env, 1, (out) => {
@@ -306,14 +373,14 @@ export function positionHintBlock(
       const step = steps.find((s) => s.id === entry.step);
       if (step === undefined) throw new CompileError(`${where}: no such step`);
       if (entry.when === undefined) {
-        out.emit(spoken(entry, step, where, game, scope, env, out));
+        out.emit(spoken(entry, step, where, game, marked, scope, env, out));
         return;
       }
       const when = parsed(game, `${where} when`, entry.when);
       const holds = compileExpr(when, scope, env, out);
       expect(holds, "bool", `${where} when`);
       out.open(`if (${holds.code}) {`);
-      out.emit(spoken(entry, step, where, game, scope, env, out));
+      out.emit(spoken(entry, step, where, game, marked, scope, env, out));
       out.close();
     });
   });
@@ -327,8 +394,8 @@ export function positionHintBlock(
   const rungs = [...new Set(say.map((s) => JSON.stringify(s.step)))];
   const said = rungs.join(" | ");
   return [
-    "/** The planner the engine runs for the hint, and its move's cell. */",
-    `export const planner = ${JSON.stringify({ ...planner, cell })} as const;`,
+    "/** The planner the engine runs for the hint, and what it reads. */",
+    `export const planner = ${JSON.stringify(told)} as const;`,
     "",
     "/** The steps `say` gives, each a rung. */",
     `export const rungs = [${rungs.join(", ")}] as const;`,
@@ -336,8 +403,7 @@ export function positionHintBlock(
     "/** What the planner says of each move. */",
     "export interface PlannerFacts {",
     ...facts.map(
-      ([name, kind]) =>
-        `  readonly ${name}: ${kind === "flag" ? "boolean" : "number"};`,
+      ([name, of]) => `  readonly ${name}: ${of === "flag" ? "boolean" : "number"};`,
     ),
     "}",
     "",

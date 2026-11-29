@@ -2095,18 +2095,26 @@ moves never listed).
   [`planners.ts`](../src/engine/position/planners.ts), which the compiler
   takes its name and sort from. Each entry gives its step's whole ring,
   marks and terms ([`compile-position-hint.ts`](../src/describe/compile-position-hint.ts)).
-- **A planner solves its move's shape and never plays the move**, so the
-  compiler refuses a move of any other shape (`toggledBy` in
-  `compile-position-hint.ts`). A planner added brings its own check, and a
-  test that finishes boards by playing its plan with the compiled moves.
-- **The start is the finished board, scrambled by a move**
-  (`deal.scramble`), so it can always be finished. The compiler refuses a
-  scramble that leaves anything the board holds unmade. A relation's source
-  is read before there is a board, so it reads the grid's geometry alone.
+- **What holds a planner to its move depends on whether it plays it.**
+  `toggles` solves a system and never plays the move, so the compiler
+  refuses a move of any other shape (`toggledBy` in
+  `compile-position-hint.ts`). `homing` takes each move from the compiled
+  rules and plays it, and throws where it is not the exchange it planned, so
+  the compiler checks its layer and binders alone. A planner added does one
+  or the other, and has a test that finishes boards by playing its plan with
+  the compiled moves.
+- **The start is the finished board scrambled by a move**
+  (`deal.scramble`), which can always be finished, **or a layer in a random
+  order** (`deal.arrange`), which a dead-end claim says whether to mend. The
+  second deals a board nothing finishes wherever the claim misses one, so
+  give it only a claim the checker finds misses none (its results' "claimed
+  by none" is 0). The compiler refuses a deal that leaves anything the board
+  holds unmade. A relation's source is read before there is a board, so it
+  reads the grid's geometry alone.
 - **A setting gives a size or a ruleset**, since nothing else of a planning
   game reads one. A menu's board names a ruleset by its code, as a fill
   game's does (`5x6r`).
-- **`positionGame` is the whole game, and needs `hint:` and `deal.scramble`.**
+- **`positionGame` is the whole game, and needs `hint:` and a dealt start.**
   `positionParts` is all of it but the deal, the hint and Solve, which is how
   a fixture without them is tested.
 - **The domain, `arranged` and `once` say which positions a board can

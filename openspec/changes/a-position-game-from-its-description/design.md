@@ -227,7 +227,32 @@ and no answer, ladder or notes.
     marks of sort `cell` alone: only a planner of an arranged layer can give
     a tile, so 4.2 admits `tiles`' sort there, its ring and outline, with
     `homing`. `list` came forward from 4.2, as no board of tiles loads
-    without it.
+    without it. Built so in 4.2: `say`'s formulas still give cells, and the
+    engine turns each into the tile that stands there.
+20. **`homing` plays each move it plans**, unlike `toggles` (decision 15).
+    It takes each move from the rules' own list and throws where the move is
+    missing, or does anything but exchange the hole and the piece beside it.
+    So no shape of the move's formulas is refused, and the compiler checks
+    the layer and the binders. It does not need the hole to finish in a
+    corner: each side it finishes is one the hole does not finish on, which
+    a test holds for every cell of seven sizes of board. `shunting`'s hole
+    finishes first, where Fifteen's is last.
+
+    Compared with the table on 2026-11-29, before it replaced any code:
+    the same line, move for move, on 100 boards of each menu size (the
+    longest 392 moves, on 5x6) and on 282 boards of eight other sizes from
+    2x2 to 7x4, all finished. With the search's directions tried in the
+    reverse order, 218 of the 500 menu boards' lines differed, so the
+    comparison can fail. The order kept is the table's.
+21. **A module exports one `start`**, a scramble or an arrangement, so a
+    game with neither does not typecheck. `arrange` shuffles the whole layer
+    and then mends it, so each order that can finish is as likely as any
+    other. A claim that missed a board nothing finishes would let it be
+    dealt. The checker finds Fifteen's and `shunting`'s claims miss none, at
+    the sizes it searches. `shunting` is the first fixture with a claim, and
+    the checker read the games' descriptions alone: `GAMES=shunting` matched
+    nothing and passed. It now reads every description, and fails on a name
+    it does not match.
 
 ## The drafts
 

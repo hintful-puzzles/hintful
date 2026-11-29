@@ -1,5 +1,5 @@
 /**
- * Every dead-end claim the app compiles, checked sound by searching every
+ * Every dead-end claim a description states, checked sound by searching every
  * position of small boards (`dead-end-check.ts`), and a planted defect beside
  * each that must come out unsound. Records each claim found sound, and that
  * fired on some board, in `src/describe/soundness.json`; writes
@@ -42,7 +42,7 @@ function planting(d: PlanningJson, id: string, src: string): PlanningJson {
 
 it("checks every dead-end claim sound, and finds every planted one unsound", async () => {
   const only = process.env["GAMES"]?.split(/[ ,]+/).filter(Boolean) ?? null;
-  const sources = globSync("src/games/*/*.description.yaml", { cwd: ROOT }).sort();
+  const sources = globSync("src/**/*.description.yaml", { cwd: ROOT }).sort();
   const resultsPath = fileURLToPath(new URL("results-dead-end.txt", import.meta.url));
   // A narrowed run keeps the other games' lines, as it keeps their verdicts.
   const blocks = new Map<string, string[]>();
@@ -58,10 +58,13 @@ it("checks every dead-end claim sound, and finds every planted one unsound", asy
   const verdicts: Record<string, string> = {};
   const bad: string[] = [];
   const checked: string[] = [];
+  // A name that is no planning game's would otherwise pass, checking nothing.
+  const unmatched = new Set(only);
   for (const source of sources) {
     const d = loadDescriptionFile(readFileSync(`${ROOT}${source}`, "utf8"), source);
     if (!isPlanning(d) || (only !== null && !only.includes(d.game))) continue;
     checked.push(`${source}#`);
+    unmatched.delete(d.game);
     lines = [];
     blocks.set(d.game, lines);
     const claims = planningWith(d, Object.keys(d.variations ?? {})).deadEnds;
@@ -131,6 +134,7 @@ it("checks every dead-end claim sound, and finds every planted one unsound", asy
       if (!caught) bad.push(`${d.game} ${id}: the planted defect is not caught`);
     }
   }
+  expect([...unmatched], "GAMES that name no planning game").toEqual([]);
   const games = [...blocks.keys()].sort();
   writeFileSync(
     resultsPath,

@@ -36,6 +36,38 @@ moves:
         truck: "truck(the(d in adj4(c) where apart(d, t) < apart(c, t)))"
 finish:
   - "forall c in cells: truck(c) = index(c, cells)"
+deadEnds:
+  # Each cell the bay moves changes the order's parity and its own distance's.
+  parity: >-
+    exists e in cells where truck(e) = 0:
+    (count(a in cells, b in cells where index(a, cells) < index(b, cells)
+    and truck(a) > truck(b)) + x(e) + y(e)) mod 2 != 0
+steps:
+  parked:
+    ring: truck
+    marks: { outline: [truck] }
+    terms: { truck: number }
+    look: "{outline truck: the empty bay} is the place of {ring: truck {truck}}"
+    move: "shunt it into place"
+  aside:
+    ring: truck
+    terms: { goal: number, stays: flag }
+    aim: "truck {goal}"
+    move: "shunt {ring: this truck}{if stays: | aside}"
+deal:
+  start: a random order the shunts can finish
+  arrange: { layer: truck, mend: parity, swap: "truck(c) != 0" }
+hint:
+  planner: { homing: shunt, layer: truck, hole: e, to: t }
+  say:
+    - step: parked
+      when: "truck(t) = goal and e = home"
+      ring: "{t}"
+      marks: { outline: { truck: "{e}" } }
+      terms: { truck: "truck(t)" }
+    - step: aside
+      ring: "{t}"
+      terms: { goal: goal, stays: stays }
 id:
   - { list: truck }
 play:
@@ -49,3 +81,6 @@ play:
     - { tiles: truck, hole: 0, sort: truck }
   boards: [3x2]
   noMistakes: A shunt can be taken back.
+  hintMarks:
+    ring: the truck to shunt.
+    outline: the empty bay it goes to.

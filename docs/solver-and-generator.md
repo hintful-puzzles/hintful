@@ -1163,6 +1163,12 @@ can always be finished and no solver need pass it. A described game's
 ([`position/deal.ts`](../src/engine/position/deal.ts)). What a relation is
 grown by is a formula; how it stays even is the engine's.
 
+Where few moves scramble poorly, as a hole's slides do, a random arrangement
+is dealt instead and mended where a claim says it cannot finish
+(`deal.arrange`). The claim must then miss no such board
+([`descriptions.md`](./descriptions.md) § "A planning game's position and
+moves").
+
 ### A division into regions is the engine's
 
 **A generator that divides its grid into regions takes the division from

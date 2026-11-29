@@ -1372,11 +1372,13 @@ either. `board.ts`'s `positionPlay` gives `executeMove` and `status`,
 `desc.ts` reads and writes its game ID, `input.ts` makes its gesture a
 target verb, `look.ts` picks how its `draw:` is drawn (`render.ts` a pair,
 `tiles.ts` numbered tiles), `text.ts` writes it, `params.ts` makes its params of its size and settings,
-`deal.ts` deals its relations and scrambles its finished board, and
-`game.ts`'s `positionGame` builds the game from the compiled module.
-`planners.ts` states the facts each planner gives with a move, `toggles.ts`
-is the planner for presses that each flip a set of cells, and `hint.ts`
-makes the hint and Solve of a planner's line.
+`deal.ts` deals its relations, and its start by a scramble of the finished
+board or a random arrangement, and `game.ts`'s `positionGame` builds the
+game from the compiled module. `planners.ts` states the facts each planner
+gives with a move, `toggles.ts` is the planner for presses that each flip a
+set of cells, `homing.ts` the one for pieces brought home one at a time
+through one hole, and `hint.ts` makes the hint and Solve of a planner's
+line.
 
 - **Every move passes the compiled `legal`**, a saved one and each move of
   Solve's line included, so nothing reaches a position the rules do not.

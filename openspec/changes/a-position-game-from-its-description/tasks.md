@@ -1,9 +1,9 @@
 ## Next
 
-4.2, not begun. Fifteen's draft is in design.md (§ "The drafts"); read
-decisions 3, 7 to 12 and 17 to 19 first, and § "What each new key means". Its
-board of tiles is tested on the `shunting` fixture, which has no deal or
-planner yet. Flip is the game to copy: `flip.description.yaml`, and
+4.3, not begun. Fifteen's draft is in design.md (§ "The drafts"); read
+decisions 2, 3, 7 to 12 and 17 to 21 first, and § "What each new key means".
+Every key it uses is tested on the `shunting` fixture. Flip is the game to
+copy: `flip.description.yaml`, and
 `flip.cases.yaml` for its tests. Edit files with Edit and Write alone: a
 script run from the shell gets round the mutation guard.
 Before deleting a game's code, record its hint on fixed boards, marks
@@ -49,11 +49,9 @@ waits on the owner.
 - [x] 4.1 `arrows`, `weighs`, `list`, and `tiles` with its animation and
       its marks on a piece, tested on the `shunting` fixture; a planted
       defect in each failed there (decisions 17 to 19).
-- [ ] 4.2 `arrange`, a `say` that marks `tiles`' sort (decision 19), and the
-      `homing` planner with its corner searched (decision 11). Update the
-      guides. Done when every menu board
-      dealt on 100 seeds is finished by the planner's line, and its steps
-      are compared with the table's on the same boards.
+- [x] 4.2 `arrange`, a `say` that marks tiles, and `homing`, tested on
+      `shunting`, where a planted defect in each failed. `homing`'s line is
+      the table's on 100 boards of each menu size (decisions 19 to 21).
 - [ ] 4.3 Fifteen flipped, checked as 3.3 is, with a slide of several tiles
       seen to animate, its claim checked again (decision 10), design.md
       decision 2's Solve count recorded, and the `fifteen` spec's delta

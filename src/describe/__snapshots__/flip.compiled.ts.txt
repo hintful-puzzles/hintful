@@ -91,7 +91,7 @@ export function finishedLayers(sp: GridSpace, _cl: Dealt): Pick<Position, "grid"
   return { grid };
 }
 
-/** The planner the engine runs for the hint, and its move's cell. */
+/** The planner the engine runs for the hint, and what it reads. */
 export const planner = {"toggles":"press","layer":"grid","relation":"flips","cell":"c"} as const;
 
 /** The steps `say` gives, each a rung. */
@@ -204,7 +204,7 @@ export function say(p: Position, m: Extract<Move, { move: "press" }>, f: Planner
 }
 
 /** The start the engine deals: its move, played with these odds. */
-export const scramble = {"move":"press","odds":0.5} as const;
+export const start = {"move":"press","odds":0.5} as const;
 
 /** How the engine makes each relation the board deals. */
 export function relations(sp: GridSpace): Readonly<Record<string, RelationDeal>> {

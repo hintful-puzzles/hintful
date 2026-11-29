@@ -31,7 +31,7 @@ type Layers = Readonly<Record<string, LayerJson>>;
 /** Whether `b` is `g in cells where L(g) = v`, whose layer `L` holds `v` on
  * one cell of any position: an arrangement of each value once, or the value
  * `L` holds `once`. */
-function positionGives(b: Binder, layers: Layers): boolean {
+export function positionGives(b: Binder, layers: Layers): boolean {
   if (b.kind !== "in" || b.of.k !== "name" || b.of.name !== "cells") return false;
   if (b.where === null) return false;
   const holdsOnce = (read: Expr, v: Expr): boolean => {
@@ -147,8 +147,25 @@ export function positionWeighsBlock(
 }
 
 /** Whether a layer is an arrangement of each of its values on one cell. */
-const isArranged = (layer?: LayerJson): boolean =>
+export const isArranged = (layer?: LayerJson): boolean =>
   layer !== undefined && layer.over === undefined && layer.arranged?.trim() === "1";
+
+/** Refuses `name` unless it is a layer that is an arrangement of 0 to one
+ * less than the cells of the grid. */
+export function expectEveryCell(
+  where: string,
+  name: string,
+  { position, space: { grid } }: PlanningJson,
+): void {
+  const everyCell = `range(0,${grid?.w}*${grid?.h}-1)`;
+  const layer = Object.hasOwn(position, name) ? position[name] : undefined;
+  if (!isArranged(layer) || layer?.domain.replaceAll(" ", "") !== everyCell)
+    throw new CompileError(`${where} ${name}, no arrangement of ${everyCell}`);
+}
+
+/** The sort of what the board draws, which a mark is on. */
+export const markedSort = ({ play }: PlanningJson): string =>
+  (play?.draw ?? []).flatMap((d) => ("tiles" in d ? [d.sort] : []))[0] ?? "cell";
 
 /** What the engine draws: an arranged layer's tiles alone, or one pair, of a
  * layer of two values, and at most one diagram, of a dealt relation. */
@@ -227,18 +244,12 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
   const isRelation = (name: string): boolean =>
     Object.hasOwn(applied.space.relations ?? {}, name);
   const nameOf = (s: (typeof id)[number]): string => ("list" in s ? s.list : s.bits);
-  const { grid } = applied.space;
-  const everyCell = `range(0,${grid?.w}*${grid?.h}-1)`;
   for (const s of id) {
     const name = nameOf(s);
     if (id.filter((t) => nameOf(t) === name).length > 1)
       throw new CompileError(`id: ${name} is written twice`);
     if ("list" in s) {
-      const layer = Object.hasOwn(applied.position, name)
-        ? applied.position[name]
-        : undefined;
-      if (!isArranged(layer) || layer?.domain.replaceAll(" ", "") !== everyCell)
-        throw new CompileError(`id: list of ${name}, no arrangement of ${everyCell}`);
+      expectEveryCell("id: list of", name, applied);
       continue;
     }
     const { bits } = s;
