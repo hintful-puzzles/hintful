@@ -96,6 +96,60 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/pieces.ts",
+    cases: [
+      {
+        within: "redrawPieces",
+        why: "a held piece is drawn where it was picked up, not where it would land",
+        find: "held?.reach.get(held.at) ?? state.position",
+        replace: "state.position",
+      },
+      {
+        within: "redrawPieces",
+        why: "the goal tints one cell, whatever the main piece's shape",
+        find: "c >= 0; c = pieces.indexOf(draw.main, c + 1)",
+        replace: "c >= 0; c = -1",
+      },
+      {
+        within: "redrawPieces",
+        why: "each cell of a straight piece is ringed apart",
+        find: "      evidenceColor: COL_HINT_OUTLINE,\n      joinTargets: samePiece,",
+        replace: "      evidenceColor: COL_HINT_OUTLINE,",
+      },
+      {
+        within: "redrawPieces",
+        why: "a piece is outlined as if its neighbors were part of it",
+        find: "edgesAt(x, y, (n) => pieces[n] === piece)",
+        replace: "edgesAt(x, y, (n) => pieces[n] !== 0)",
+      },
+      {
+        within: "flagsKey",
+        why: "a hint's stripes stay on the board when the hint goes",
+        find: "(c.stripes ? 4 : 0) |",
+        replace: "",
+      },
+      {
+        within: "flagsKey",
+        why: "a hint's ring and outline stay on the board when the hint goes",
+        find: "(sides << 5)",
+        replace: "0",
+      },
+      {
+        within: "pieceTones",
+        why: "the win flash crosses a piece as if its middle were its first column",
+        find: "sum.x += c % w;",
+        replace: "",
+      },
+      {
+        within: "faceOf",
+        why: "the main piece is not lit up while it is held",
+        find: "held ? COL_MAIN_GRABBED : COL_MAIN",
+        replace: "COL_MAIN",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/journey.ts",
     cases: [
       {

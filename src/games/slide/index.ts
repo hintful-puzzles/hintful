@@ -49,6 +49,7 @@ import {
   stripModifiers,
 } from "../../engine/input/pointer.ts";
 import { registerGame } from "../../engine/midend/registry.ts";
+import { piecesColors, piecesScheme } from "../../engine/position/pieces.ts";
 import { nothingToDeduce } from "../../engine/solve/hint-finishes.ts";
 import { newSlideDesc } from "./generator.ts";
 import { hint, hintKeepTrack, SLIDE_RUNGS } from "./hint.ts";
@@ -62,11 +63,9 @@ import {
 } from "./moves.ts";
 import {
   BORDER,
-  colors,
   computeSize,
   newDrawState,
   PREFERRED_TILE_SIZE,
-  paletteScheme,
   redraw,
   type SlideDrawState,
 } from "./render.ts";
@@ -362,8 +361,8 @@ export const slideGame: Game<
   textFormat,
   statusbarText,
 
-  colors,
-  paletteScheme,
+  colors: piecesColors,
+  paletteScheme: piecesScheme,
   preferredTileSize: PREFERRED_TILE_SIZE,
   computeSize,
   newDrawState,

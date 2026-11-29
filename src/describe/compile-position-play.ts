@@ -225,12 +225,39 @@ export function expectEveryCell(
     throw new CompileError(`${where} ${name}, no arrangement of ${everyCell}`);
 }
 
-/** The sort of what the board draws, which a mark is on. */
-export const markedSort = ({ play }: PlanningJson): string =>
-  (play?.draw ?? []).flatMap((d) => ("tiles" in d ? [d.sort] : []))[0] ?? "cell";
+/** What the board draws that a mark is on: the sort a step's marks name it
+ * by, and whether it carries stripes. A piece is named by its layer. */
+export function markedOn({ play }: PlanningJson): {
+  readonly sort: string;
+  readonly striped: boolean;
+} {
+  for (const d of play?.draw ?? []) {
+    if ("tiles" in d) return { sort: d.sort, striped: false };
+    if ("pieces" in d) return { sort: d.pieces, striped: true };
+  }
+  return { sort: "cell", striped: true };
+}
 
-/** What the engine draws: an arranged layer's tiles alone, or one pair, of a
- * layer of two values, and at most one diagram, of a dealt relation. */
+type DrawJson = NonNullable<PositionPlayJson["draw"]>[number];
+
+/** The pieces the engine draws, refused unless their layer numbers them,
+ * each layer beside them is a bit a cell, and a goal is one cell that a main
+ * piece is to reach. */
+function drawnPieces(drawn: Extract<DrawJson, { pieces: string }>, json: PlanningJson) {
+  const { pieces: layer, main, wall, gate, goal } = drawn;
+  checkPieces("play draw", drawn, json);
+  if (goal !== undefined && main === undefined)
+    throw new CompileError(`play draw: ${goal} is a goal, and no piece is main`);
+  if (goal !== undefined && json.position[goal].once?.trim() !== "1")
+    throw new CompileError(`play draw: ${goal} is a goal, and not 1 once`);
+  const beside = { main, wall, gate, goal };
+  const stated = Object.entries(beside).filter(([, v]) => v !== undefined);
+  return { pieces: { layer, ...Object.fromEntries(stated) } };
+}
+
+/** What the engine draws: an arranged layer's tiles alone, a layer's pieces
+ * alone, or one pair, of a layer of two values, and at most one diagram, of a
+ * dealt relation. */
 function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJson) {
   const tiles = draw.flatMap((d) => ("tiles" in d ? [d] : []));
   if (tiles.length > 0) {
@@ -247,6 +274,11 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
             `play draw: a callout's ${role}, which no tile carries`,
           );
     return { tiles: { layer, ...(hole === undefined ? {} : { hole }), sort } };
+  }
+  const [pieces] = draw.flatMap((d) => ("pieces" in d ? [d] : []));
+  if (pieces !== undefined) {
+    if (draw.length > 1) throw new CompileError("play draw: pieces are drawn alone");
+    return drawnPieces(pieces, applied);
   }
   const pairs = draw.flatMap((d) => ("pair" in d ? [d] : []));
   const diagrams = draw.flatMap((d) => ("diagram" in d ? [d.diagram] : []));
@@ -299,22 +331,32 @@ export const isBit = (layer: LayerJson): boolean =>
   layer.over === undefined &&
   ["{0,1}", "range(0,1)"].includes(layer.domain.replaceAll(" ", ""));
 
-/** Refuses a `pieces` segment unless its layer holds up to a number a cell of
- * the grid, which its reader gives the pieces, and its other layers a bit. */
+/** Refuses `pieces` at `where` unless its layer holds up to a number a cell
+ * of the grid, which the ID's reader gives the pieces, and each layer beside
+ * it a bit. */
 function checkPieces(
-  { pieces, wall, gate }: PiecesJson,
+  where: string,
+  {
+    pieces,
+    wall,
+    gate,
+    goal,
+  }: {
+    readonly pieces: string;
+    readonly wall?: string;
+    readonly gate?: string;
+    readonly goal?: string;
+  },
   { position, space: { grid } }: PlanningJson,
 ): void {
   const numbers = `range(0,${grid?.w}*${grid?.h})`;
   const layer = Object.hasOwn(position, pieces) ? position[pieces] : undefined;
   if (layer?.over !== undefined || layer?.domain.replaceAll(" ", "") !== numbers)
-    throw new CompileError(`id: pieces of ${pieces}, no layer of ${numbers}`);
-  for (const bits of [wall, gate])
+    throw new CompileError(`${where}: pieces of ${pieces}, no layer of ${numbers}`);
+  for (const bits of [wall, gate, goal])
     if (bits !== undefined && !(Object.hasOwn(position, bits) && isBit(position[bits])))
-      throw new CompileError(`id: ${bits} beside pieces, not a 0 or 1 a cell`);
+      throw new CompileError(`${where}: ${bits} beside pieces, not a 0 or 1 a cell`);
 }
-
-type PiecesJson = Extract<PositionSegmentJson, { pieces: string }>;
 
 /** What a segment writes: layers, or a relation. */
 function writtenBy(s: PositionSegmentJson): readonly string[] {
@@ -335,7 +377,7 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
       throw new CompileError(`id: ${name} is written twice`);
   for (const s of id) {
     if ("pieces" in s) {
-      checkPieces(s, applied);
+      checkPieces("id", s, applied);
       continue;
     }
     if ("list" in s) {

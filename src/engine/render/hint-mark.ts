@@ -362,6 +362,22 @@ function drawPieceRing(
 }
 
 /**
+ * The rings round `targets`, one round each straight piece `style` joins and
+ * one round each other cell: what {@link HintMarks} draws after the tile loop,
+ * for a game whose outline is part of its tiles and whose rings cross them. It
+ * keys each cell on its ring's sides ({@link MarkOutlines}), and calls this
+ * when a ringed cell repaints.
+ */
+export function drawRings(
+  dr: GameDrawing,
+  targets: readonly MarkCell[],
+  style: HintMarkStyle,
+): void {
+  for (const piece of ringPieces(targets, style.joinTargets ?? never))
+    drawPieceRing(dr, piece, style);
+}
+
+/**
  * The ring round one cell, drawn from inside the cell's own tile: the ring
  * {@link HintMarks} draws after the tile loop, on the band's box, as thick as
  * the band, in the band's room. For a game whose marks are part of the tile,
@@ -486,8 +502,7 @@ export class HintMarks {
         style.evidenceColor,
       );
     // The rings last, so they lie over any outline they cross.
-    for (const piece of ringPieces(targets, style.joinTargets ?? never))
-      drawPieceRing(dr, piece, style);
+    drawRings(dr, targets, style);
     this.signature = signature;
     this.painted = [...evidence, ...targets];
   }

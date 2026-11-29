@@ -1640,7 +1640,7 @@
             },
             "draw": {
               "type": "array",
-              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, or `tiles` alone.",
+              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, or `pieces` alone.",
               "minItems": 1,
               "items": {
                 "oneOf": [
@@ -1658,6 +1658,29 @@
                         "minimum": 0
                       },
                       "sort": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["pieces"],
+                    "additionalProperties": false,
+                    "description": "A layer that numbers its pieces, its domain 0 to the number of cells, each piece drawn as one beveled block on a floor. `main: 1` draws piece 1 as the one that matters. `wall` and `gate` are layers of 0 and 1: walls join into one mass, and a gate is dashed round its edge. `goal` is a layer that is 1 `once`, where the main piece's first cell is to be: the cells the whole piece would then cover are tinted. A held piece is drawn lit up where it would be put down. A step's marks name a piece by the layer, as a set of cells taken as one thing, and stripes may be on any cells. The text format fills each cell, `*` the main piece, `%` another and `#` a wall, with rules where two of them meet.",
+                    "properties": {
+                      "pieces": {
+                        "type": "string"
+                      },
+                      "main": {
+                        "const": 1
+                      },
+                      "wall": {
+                        "type": "string"
+                      },
+                      "gate": {
+                        "type": "string"
+                      },
+                      "goal": {
                         "type": "string"
                       }
                     }

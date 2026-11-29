@@ -839,6 +839,8 @@ decision:
 - [`engine/color/palette-games.ts`](../src/engine/color/palette-games.ts)
   holds colors a game defines **relative to its own board**, prefixed with
   its id (`slantGrounded`). Functions, not values.
+- [`engine/color/materials.ts`](../src/engine/color/materials.ts) holds
+  those of a board of beveled blocks, which no one game owns. Also functions.
 
 A token has no `COL_` prefix, which here means a palette index, so a game's
 index constants and the tokens never collide. Nothing outside a game
@@ -905,7 +907,11 @@ names the one it applies.
   ([`engine/position/render.ts`](../src/engine/position/render.ts)), or an
   arrangement as `tiles`
   ([`engine/position/tiles.ts`](../src/engine/position/tiles.ts)), which are
-  followed and marked by their value and not by their cell.
+  followed and marked by their value and not by their cell, or its pieces of
+  several cells as `pieces`
+  ([`engine/position/pieces.ts`](../src/engine/position/pieces.ts)), which
+  are drawn and lit whole, and marked by their cells under the name of their
+  layer.
 - **Shaded or not is the `SHADED` piece alone** ("Shaded or not is the
   pair's first member alone"): a cell ruled out is quiet surface with a
   cross, and an undecided one is plain surface. The words are `SHADED_NAME`

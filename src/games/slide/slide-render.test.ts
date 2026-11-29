@@ -27,6 +27,17 @@ import {
 } from "../../engine/input/pointer.ts";
 import { Midend } from "../../engine/midend/midend.ts";
 import {
+  COL_BLOCK,
+  COL_FLOOR,
+  COL_GRABBED,
+  COL_MAIN,
+  COL_MAIN_GRABBED,
+  COL_PIECES_CURSOR,
+  COL_TARGET,
+  COL_WALL,
+} from "../../engine/position/pieces.ts";
+import { materialAt } from "../../engine/render/blocks.ts";
+import {
   type Flash,
   NO_FLASH,
   sweepStep,
@@ -37,19 +48,7 @@ import { RecordingDrawing } from "../../engine/testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../../engine/testing/render-scenario.ts";
 import { expectWinFlashTravels, winFlashRun } from "../../engine/testing/win-flash.ts";
 import { slideGame } from "./index.ts";
-import {
-  COL_BLOCK,
-  COL_FLOOR,
-  COL_GRABBED,
-  COL_MAIN,
-  COL_MAIN_GRABBED,
-  COL_RED_CURSOR,
-  COL_TARGET,
-  COL_WALL,
-  COL_WALL_HIGHLIGHT,
-  COL_WALL_LOWLIGHT,
-  PREFERRED_TILE_SIZE as TS,
-} from "./render.ts";
+import { PREFERRED_TILE_SIZE as TS } from "./render.ts";
 import {
   ANCHOR,
   EMPTY,
@@ -219,9 +218,10 @@ describe("slide opening frame", () => {
     expect(pieceFillColor(ops, 3, 1)).toBe(COL_BLOCK);
 
     // Walls are beveled, and their mitered corners are drawn as polygons.
+    const wall = materialAt(COL_WALL);
     expect(
       rectsInTile(ops, 0, 0).some(
-        (o) => o.color === COL_WALL_HIGHLIGHT || o.color === COL_WALL_LOWLIGHT,
+        (o) => o.color === wall.highlight || o.color === wall.lowlight,
       ),
     ).toBe(true);
     expect(ops.some((o) => o.op === "polygon")).toBe(true);
@@ -331,7 +331,7 @@ describe("slide keyboard frame", () => {
     return ops.filter(
       (o) =>
         o.op === "line" &&
-        o.color === COL_RED_CURSOR &&
+        o.color === COL_PIECES_CURSOR &&
         o.x1 >= x0 &&
         o.x1 < x0 + TS &&
         o.y1 >= y0 &&
@@ -353,7 +353,7 @@ describe("slide keyboard frame", () => {
   it("draws nothing until the first cursor key", () => {
     const ops = capture(newBoard());
     expect(
-      ops.filter((o) => o.op === "line" && o.color === COL_RED_CURSOR),
+      ops.filter((o) => o.op === "line" && o.color === COL_PIECES_CURSOR),
     ).toHaveLength(0);
   });
 
@@ -363,7 +363,7 @@ describe("slide keyboard frame", () => {
     // A vacuity guard: count every cursor stroke in the frame, so "no cursor
     // drawn anywhere" cannot pass as "drawn in one place".
     expect(
-      ops.filter((o) => o.op === "line" && o.color === COL_RED_CURSOR),
+      ops.filter((o) => o.op === "line" && o.color === COL_PIECES_CURSOR),
     ).toHaveLength(8);
   });
 
@@ -388,7 +388,7 @@ describe("slide keyboard frame", () => {
     me.processInput(...at(4, 3), LEFT_BUTTON);
     me.processInput(...at(4, 3), LEFT_RELEASE);
     expect(
-      capture(me).filter((o) => o.op === "line" && o.color === COL_RED_CURSOR),
+      capture(me).filter((o) => o.op === "line" && o.color === COL_PIECES_CURSOR),
     ).toHaveLength(0);
   });
 

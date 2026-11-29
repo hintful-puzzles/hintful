@@ -329,6 +329,66 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(() => compile(d)).toThrow(message);
     });
 
+    /** A game whose pieces are held and drawn, `goal` a third layer. */
+    const pieced = (
+      over: object = {},
+      goal: PlanningJson["position"][string] = { domain: "{0, 1}", once: "1" },
+    ): PlanningJson => {
+      const d = held();
+      return {
+        ...d,
+        position: { ...d.position, goal },
+        id: [{ pieces: "value", main: 1, wall: "shade" }, { bits: "goal" }],
+        play: {
+          gestures: { flip: { hold: "a", toward: "b" } },
+          ...d.play,
+          draw: [{ pieces: "value", main: 1, wall: "shade", goal: "goal", ...over }],
+        },
+      };
+    };
+
+    it("not drawn pieces, with what stands beside them", () => {
+      expect(compile(pieced())).toContain(
+        '"draw":{"pieces":{"layer":"value","main":1,"wall":"shade","goal":"goal"}}',
+      );
+    });
+
+    it.each<[string, PlanningJson, string]>([
+      [
+        "drawn pieces of a layer with no number for each cell",
+        pieced({ pieces: "shade" }),
+        "play draw: pieces of shade, no layer of range(0,w*h)",
+      ],
+      [
+        "a drawn gate that is no bit",
+        pieced({ gate: "value" }),
+        "play draw: value beside pieces, not a 0 or 1 a cell",
+      ],
+      [
+        "a goal no piece is to reach",
+        pieced({ main: undefined }),
+        "goal is a goal, and no piece is main",
+      ],
+      [
+        "a goal on several cells",
+        pieced({}, { domain: "{0, 1}" }),
+        "goal is a goal, and not 1 once",
+      ],
+      [
+        "pieces beside a pair",
+        held({
+          play: {
+            gestures: { flip: { hold: "a", toward: "b" } },
+            ...held().play,
+            draw: [{ pieces: "value" }, { ...pair, pair: "shade" }],
+          },
+        }),
+        "pieces are drawn alone",
+      ],
+    ])("%s", (_, d, message) => {
+      expect(() => compile(d)).toThrow(message);
+    });
+
     /** A game of tiles, its `value` an arrangement, with `play` over its own. */
     const tiled = (
       play: Partial<NonNullable<PlanningJson["play"]>> = {},
@@ -664,6 +724,36 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(() =>
         compile(hinted([{ ...plain, ring: "lines" }], { steps } as never)),
       ).toThrow("the board marks cells, and no line");
+    });
+
+    it("a step that marks cells on a board of pieces, and not one that marks a piece", () => {
+      /** A toggling game that draws the pieces of `block`, its step's marks
+       * on `sort`. */
+      const marking = (sort: string): PlanningJson =>
+        hinted([{ step: "to", ring: "{c}", marks: { stripes: { [sort]: "r(c)" } } }], {
+          position: {
+            value: { domain: "range(0, 1)" },
+            block: { domain: "range(0, w * h)" },
+          },
+          id: [{ pieces: "block" }, { bits: "value" }, { bits: "r" }],
+          play: {
+            gestures: { flip: { tap: "c", does: "press it" } },
+            draw: [{ pieces: "block" }],
+            boards: ["3x3"],
+            noMistakes: "None can be.",
+          },
+          steps: {
+            to: {
+              ring: sort,
+              marks: { stripes: [sort] },
+              move: `press {ring: this one} for {stripes ${sort}: the striped space}`,
+            },
+          } as PlanningJson["steps"],
+        });
+      expect(compile(marking("block"))).toContain("stripes: { block: ");
+      expect(() => compile(marking("cell"))).toThrow(
+        "the board marks blocks, and no cell",
+      );
     });
 
     describe("by homing,", () => {

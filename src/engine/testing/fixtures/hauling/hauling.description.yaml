@@ -52,8 +52,7 @@ id:
 play:
   gestures:
     haul: { hold: a, toward: n }
-  # The walls alone: the position board does not draw pieces yet.
   draw:
-    - { pair: wall, first: 0, glyphs: { 0: ".", 1: "#" } }
+    - { pieces: crate, main: 1, wall: wall }
   boards: [4x3]
   noMistakes: A haul can be taken back.

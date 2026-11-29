@@ -12,7 +12,7 @@ import {
   isArranged,
   isBit,
   type MoveBinders,
-  markedSort,
+  markedOn,
   positionGives,
 } from "./compile-position-play.ts";
 import {
@@ -253,13 +253,13 @@ function checkHoming(
 }
 
 /** The step `entry` gives, as `step-voice.ts` is told it, its marks on what
- * stands on each cell, of sort `marked`. */
+ * stands on each cell, as `marked` says. */
 function spoken(
   entry: SayJson,
   step: Step,
   where: string,
   game: string,
-  marked: string,
+  marked: ReturnType<typeof markedOn>,
   scope: Scope,
   env: Env,
   out: Out,
@@ -277,13 +277,15 @@ function spoken(
   if (typeof step.ring !== "string")
     throw new CompileError(`${where} ring: its step decides several sorts`);
   for (const sort of [step.ring, ...step.marks.map((m) => m.sort)])
-    if (sort !== marked)
-      throw new CompileError(`${where}: the board marks ${marked}s, and no ${sort}`);
-  if (marked !== "cell")
+    if (sort !== marked.sort)
+      throw new CompileError(
+        `${where}: the board marks ${marked.sort}s, and no ${sort}`,
+      );
+  if (!marked.striped)
     for (const { role } of step.marks)
       if (role !== "outline")
         throw new CompileError(
-          `${where}: its step's ${role}, which no ${marked} carries`,
+          `${where}: its step's ${role}, which no ${marked.sort} carries`,
         );
   const said = [`ring: ${set("ring", entry.ring)}`];
 
@@ -334,7 +336,7 @@ export function positionHintBlock(
   const { game, hint } = applied.json;
   if (hint === undefined) return [];
   const { planner, say } = hint;
-  const marked = markedSort(applied.json);
+  const marked = markedOn(applied.json);
   const kind = "toggles" in planner ? "toggles" : "homing";
   const move = plannedMove(
     moves,

@@ -1,0 +1,364 @@
+/**
+ * A planning game's pieces, drawn: on the `hauling` fixture where its own
+ * input holds one, and on a board made here for what the fixture has none of,
+ * a gate and a goal. The palette is `puzzle/dark-palette.test.ts`'s, in both
+ * schemes.
+ */
+
+import { describe, expect, it } from "vitest";
+import * as hauling from "../../generated/engine/testing/fixtures/hauling/hauling.compiled.ts";
+import { COL_HINT_OUTLINE } from "../color/roles.ts";
+import {
+  CELL,
+  mark,
+  phrase,
+  type Sentence,
+  unshaped,
+  whole,
+} from "../contract/hint-words.ts";
+import type { Point } from "../contract/types.ts";
+import {
+  CURSOR_RIGHT,
+  CURSOR_SELECT,
+  ESCAPE,
+  LEFT_BUTTON,
+  LEFT_DRAG,
+} from "../input/pointer.ts";
+import { type Flash, NO_FLASH, sweepStep, WIN_NONE } from "../render/win-wave.ts";
+import {
+  type DrawOp,
+  opsOfKind,
+  paintsWith,
+  RecordingDrawing,
+} from "../testing/recording-drawing.ts";
+import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import type { PositionState } from "./board.ts";
+import { positionParts } from "./game.ts";
+import type { PositionUi } from "./input.ts";
+import { lookOf } from "./look.ts";
+import {
+  COL_BLOCK,
+  COL_GRABBED,
+  COL_MAIN,
+  COL_MAIN_GRABBED,
+  COL_PIECES_CURSOR,
+  COL_TARGET,
+  COL_WALL,
+} from "./pieces.ts";
+import { border, type PositionDrawState } from "./render.ts";
+import { positionText } from "./text.ts";
+
+type Layers = Record<string, Int32Array>;
+type State = PositionState<Layers, unknown>;
+
+/** The preferred size, and what a board of 31 cells gets across a phone 320
+ * pixels wide. */
+const SIZES = [48, 10];
+
+const draw = {
+  pieces: {
+    layer: "block",
+    main: 1,
+    wall: "ground",
+    gate: "field",
+    goal: "goal",
+  },
+} as const;
+const look = lookOf(draw);
+
+const W = 5;
+/** The main piece is two cells, piece 2 an L round a corner and piece 3 one
+ * cell. The gate is the last column's two cells under its top one, and the
+ * main piece's first cell is to reach the fourth cell of the second row, so
+ * the gate's first cell is in the goal. */
+const made: State = {
+  board: { w: W, h: 3, dealt: {}, variations: [] },
+  count: 0,
+  // biome-ignore format: a row a line
+  position: {
+    block: Int32Array.of(
+      2, 0, 3, 0, 0,
+      2, 2, 0, 0, 0,
+      1, 1, 0, 0, 0,
+    ),
+    ground: Int32Array.of(
+      0, 0, 0, 1, 1,
+      0, 0, 0, 0, 0,
+      0, 0, 0, 0, 0,
+    ),
+    field: Int32Array.of(
+      0, 0, 0, 0, 0,
+      0, 0, 0, 0, 1,
+      0, 0, 0, 0, 1,
+    ),
+    goal: Int32Array.of(
+      0, 0, 0, 0, 0,
+      0, 0, 0, 1, 0,
+      0, 0, 0, 0, 0,
+    ),
+  },
+};
+
+interface Shown {
+  ui?: PositionUi;
+  flash?: Flash;
+  words?: Sentence | null;
+}
+
+/** What a frame of `state` paints on `ds`. */
+function frame(
+  ds: PositionDrawState,
+  state: State,
+  { ui = {}, flash = NO_FLASH, words = null }: Shown = {},
+): DrawOp[] {
+  const dr = new RecordingDrawing(look.colors(DEFAULT_BACKGROUND));
+  look.redraw(dr, ds, {
+    prev: null,
+    state,
+    dir: 1,
+    ui,
+    animTime: 0,
+    flash,
+    ...(words === null
+      ? {}
+      : {
+          hint: {
+            move: { hold: 0, to: 1 },
+            rung: "test",
+            explanation: words.text,
+            words,
+          },
+        }),
+  });
+  return dr.ops;
+}
+
+/** The cells, as `x,y`, where an op of `color` starts. */
+function cellsOf(ops: readonly DrawOp[], color: number, ts: number): string[] {
+  const at = (px: number): number => Math.floor((px - border(ts)) / ts);
+  const cells = ops.flatMap((o) =>
+    o.op === "rect" && o.color === color ? [`${at(o.x)},${at(o.y)}`] : [],
+  );
+  return [...new Set(cells)].sort();
+}
+
+const point = (c: number): Point => ({ x: c % W, y: Math.floor(c / W) });
+const BLOCK = whole(CELL);
+
+describe.each(SIZES)("a board of pieces at %i pixels a cell", (ts) => {
+  const fresh = () => look.newDrawState(made.board, ts);
+
+  it("draws each piece and the wall in its own material, and once", () => {
+    const ds = fresh();
+    const ops = frame(ds, made);
+    expect(cellsOf(ops, COL_MAIN, ts)).toEqual(["0,2", "1,2"]);
+    expect(cellsOf(ops, COL_BLOCK, ts)).toEqual(["0,0", "0,1", "1,1", "2,0"]);
+    expect(frame(ds, made)).toEqual([]);
+  });
+
+  it("draws two pieces that touch as two blocks, and one piece as one", () => {
+    /** The board with a piece on the third cell of the last row, and `next`
+     * on the cell beside it. */
+    const beside = (next: number): State => ({
+      ...made,
+      position: {
+        ...made.position,
+        block: made.position["block"].map((v, c) =>
+          c === 12 ? 4 : c === 13 ? next : v,
+        ),
+      },
+    });
+    /** The cells painted when a piece `next` comes to stand there. */
+    const painted = (next: number): string[] => {
+      const ds = fresh();
+      frame(ds, beside(0));
+      return cellsOf(frame(ds, beside(next)), COL_BLOCK, ts);
+    };
+    // Another piece leaves the first one's edges as they were.
+    expect(painted(5)).toEqual(["3,2"]);
+    expect(painted(4)).toEqual(["2,2", "3,2"]);
+  });
+
+  it("tints where the main piece would stand, under the gate's dashes", () => {
+    const ops = frame(fresh(), made);
+    expect(cellsOf(ops, COL_TARGET, ts)).toEqual(["3,1", "4,1"]);
+    // The wall's two cells, and the gate's two.
+    expect(cellsOf(ops, COL_WALL, ts)).toEqual(["3,0", "4,0", "4,1", "4,2"]);
+  });
+
+  it("dashes the gate round its edge, and not between its cells", () => {
+    const dashes = opsOfKind(frame(fresh(), made), "rect").filter(
+      (o) => o.color === COL_WALL && o.w < ts && o.h < ts,
+    );
+    // Four a side, on the six sides round its two cells.
+    expect(dashes).toHaveLength(4 * 6);
+  });
+
+  it("draws a held piece lit up where it would land, and puts it back", () => {
+    const ds = fresh();
+    frame(ds, made);
+    const there = made.position["block"].map((v, c) =>
+      c === 11 || c === 12 ? 1 : v === 1 ? 0 : v,
+    );
+    const ui: PositionUi = {
+      held: {
+        from: 10,
+        at: 11,
+        grip: { x: 0, y: 0 },
+        reach: new Map([
+          [10, made.position],
+          [11, { ...made.position, block: there }],
+        ]),
+      },
+    };
+    const ops = frame(ds, made, { ui });
+    expect(cellsOf(ops, COL_MAIN_GRABBED, ts)).toEqual(["1,2", "2,2"]);
+    expect(cellsOf(ops, COL_MAIN, ts)).toEqual([]);
+    // The tint does not move with the piece, so its cells are not painted.
+    expect(cellsOf(ops, COL_TARGET, ts)).toEqual([]);
+    expect(frame(ds, made, { ui })).toEqual([]);
+
+    const back = frame(ds, made, { ui: { held: null } });
+    expect(cellsOf(back, COL_MAIN, ts)).toEqual(["0,2", "1,2"]);
+    expect(cellsOf(back, COL_MAIN_GRABBED, ts)).toEqual([]);
+  });
+
+  it("marks a whole piece: one ring if straight, one outline round it", () => {
+    const words = unshaped(
+      phrase`${mark.as("ring", BLOCK, [10, 11].map(point), "the ringed block")} and ${mark.as("outline", BLOCK, [0, 5, 6].map(point), "the outlined block")}, ${mark.as("stripes", BLOCK, [11, 12].map(point), "the striped space")}.`,
+      "callout",
+    );
+    const ds = fresh();
+    frame(ds, made);
+    const ops = frame(ds, made, { words });
+    const [ring, ...more] = opsOfKind(ops, "ring");
+    expect(more).toEqual([]);
+    // Along the main piece's two cells, and no further.
+    expect(ring.w).toBeGreaterThan(ts);
+    expect(ring.x).toBeGreaterThanOrEqual(border(ts));
+    expect(ring.x + ring.w).toBeLessThanOrEqual(border(ts) + 2 * ts);
+    // An L of three cells has eight sides a cell long, none inside it.
+    expect(ops.filter((o) => paintsWith(o, COL_HINT_OUTLINE))).toHaveLength(8);
+    expect(opsOfKind(ops, "hatch")).toHaveLength(2);
+
+    // Taken away, every marked cell is painted without its mark.
+    const after = frame(ds, made);
+    expect(opsOfKind(after, "ring")).toEqual([]);
+    expect(after.some((o) => paintsWith(o, COL_HINT_OUTLINE))).toBe(false);
+    expect(cellsOf(after, COL_MAIN, ts)).toEqual(["0,2", "1,2"]);
+    expect(cellsOf(after, COL_BLOCK, ts)).toEqual(["0,0", "0,1", "1,1"]);
+  });
+
+  it("rings each cell of a bent piece, which one ring would enclose more than", () => {
+    const words = unshaped(
+      phrase`${mark.as("ring", BLOCK, [0, 5, 6].map(point), "the ringed block")}.`,
+      "callout",
+    );
+    expect(opsOfKind(frame(fresh(), made, { words }), "ring")).toHaveLength(3);
+  });
+});
+
+describe("a board of pieces", () => {
+  it("asks the win flash about each piece at its middle, and never the wall", () => {
+    const asked: number[] = [];
+    const flash: Flash = {
+      ...NO_FLASH,
+      winning: true,
+      win: (position) => {
+        asked.push(position);
+        return WIN_NONE;
+      },
+    };
+    frame(look.newDrawState(made.board, 48), made, { flash });
+    const floor = [1, 7, 8, 9, 12, 13, 14].map(point);
+    const middles = [
+      { x: 1 / 3, y: 2 / 3 },
+      { x: 2, y: 0 },
+      { x: 0.5, y: 2 },
+    ];
+    expect(asked).toEqual([...middles, ...floor].map(({ x, y }) => sweepStep(x, y)));
+  });
+
+  it("is drawn with rules where two things meet in the text format", () => {
+    expect(positionText(draw, made)).toBe(
+      [
+        "+-+-+-+---+",
+        "|%| |%|###|",
+        "|%+-+-+---+",
+        "|%%%|     |",
+        "+---+     |",
+        "|***|     |",
+        "+---+-----+",
+        "",
+      ].join("\n"),
+    );
+  });
+});
+
+describe("a piece held on the fixture", () => {
+  const game = positionParts("hauling", hauling);
+  const TS = game.preferredTileSize;
+  const middle = (x: number, y: number) => ({
+    x: border(TS) + x * TS + TS / 2,
+    y: border(TS) + y * TS + TS / 2,
+  });
+  /** `11..`, `##..`, `##.2`. */
+  const s = game.newState(game.decodeParams("4x3"), "md1e2w2e2w2ea");
+
+  /** A settled board, what a player does on it, and what each frame paints. */
+  function played() {
+    const ui = game.newUi();
+    const ds = game.newDrawState(s, TS);
+    const paint = (): DrawOp[] => {
+      const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
+      game.redraw(dr, ds, {
+        prev: null,
+        state: s,
+        dir: 1,
+        ui,
+        animTime: 0,
+        flash: NO_FLASH,
+      });
+      return dr.ops;
+    };
+    paint();
+    return {
+      paint,
+      press: (button: number, p = { x: 0, y: 0 }) =>
+        game.interpretMove(s, ui, ds, p, button),
+    };
+  }
+  const cursorIn = (ops: readonly DrawOp[]): string[] => {
+    const at = (px: number) => Math.floor((px - border(TS)) / TS);
+    const lines = opsOfKind(ops, "line").filter((o) => o.color === COL_PIECES_CURSOR);
+    return [...new Set(lines.map((o) => `${at(o.x1)},${at(o.y1)}`))];
+  };
+
+  it("is drawn the same by a drag and by the keyboard, but for the cursor", () => {
+    const drag = played();
+    drag.press(LEFT_BUTTON, middle(0, 0));
+    drag.press(LEFT_DRAG, middle(2, 0));
+    const dragged = drag.paint();
+    expect(cellsOf(dragged, COL_MAIN_GRABBED, TS)).toEqual(["2,0", "3,0"]);
+    expect(cursorIn(dragged)).toEqual([]);
+
+    const keys = played();
+    for (const k of [CURSOR_SELECT, CURSOR_RIGHT, CURSOR_RIGHT]) keys.press(k);
+    const walked = keys.paint();
+    expect(cellsOf(walked, COL_MAIN_GRABBED, TS)).toEqual(["2,0", "3,0"]);
+    // The cursor is on the cell the piece was picked up by.
+    expect(cursorIn(walked)).toEqual(["2,0"]);
+    expect(walked.filter((o) => !paintsWith(o, COL_PIECES_CURSOR))).toEqual(dragged);
+
+    keys.press(ESCAPE);
+    const canceled = keys.paint();
+    expect(cellsOf(canceled, COL_MAIN, TS)).toEqual(["0,0", "1,0"]);
+    expect(cursorIn(canceled)).toEqual(["0,0"]);
+  });
+
+  it("is lit up in its own material where it is not the main one", () => {
+    const { press, paint } = played();
+    press(LEFT_BUTTON, middle(3, 2));
+    expect(cellsOf(paint(), COL_GRABBED, TS)).toEqual(["3,2"]);
+  });
+});

@@ -31,8 +31,8 @@ import {
 } from "../engine/color/palette.ts";
 import type { Color, PuzzleId } from "../engine/contract/types.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
+import * as pieces from "../engine/position/pieces.ts";
 import { REGISTERED_IDS } from "../engine/testing/enrollment.ts";
-import * as slide from "../games/slide/render.ts";
 import {
   colorToOKLCH,
   darkModeColor,
@@ -193,19 +193,19 @@ describe("a finished region", () => {
 describe("slide's board", () => {
   /**
    * Slide's palette is `base, highlight, lowlight` per material, five materials
-   * deep, and its layout is stated in `slide/render.ts`. That is what makes the
+   * deep, and its layout is stated in `engine/position/pieces.ts`. That is what makes the
    * bevel assertion below possible here and not in the collection-wide block
    * above: **the invariant is about roles, and an index only names a role once
    * you know the layout.** The other games with swaps state no layout, so they
    * get only the collection-wide checks.
    */
   const TRIOS = [
-    ["floor", slide.COL_FLOOR],
-    ["dragged block", slide.COL_GRABBED],
-    ["key block", slide.COL_MAIN],
-    ["dragged key block", slide.COL_MAIN_GRABBED],
-    ["wall", slide.COL_WALL],
-    ["ordinary block", slide.COL_BLOCK],
+    ["floor", pieces.COL_FLOOR],
+    ["dragged block", pieces.COL_GRABBED],
+    ["key block", pieces.COL_MAIN],
+    ["dragged key block", pieces.COL_MAIN_GRABBED],
+    ["wall", pieces.COL_WALL],
+    ["ordinary block", pieces.COL_BLOCK],
   ] as const;
 
   it.each(
@@ -235,7 +235,7 @@ describe("slide's board", () => {
       COL_TARGET: TARGET,
       COL_WALL: WALL,
       COL_BLOCK: BLOCK,
-    } = slide;
+    } = pieces;
 
     // Light: exit palest, then floor, then block, then wall.
     for (const [a, b] of [

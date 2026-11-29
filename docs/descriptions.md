@@ -2094,6 +2094,9 @@ moves never listed).
   restricts the journey, and is stated once. A move that splits a piece, or
   changes another, throws. Such a move's gesture is a `hold`, whose pieces
   are the one layer the move assigns, so no key names them.
+- **A step on a board drawn as `pieces` marks the sort named for their
+  layer** (`block`), each mark a set of cells: a whole piece, or the floor
+  it goes to (`markedOn` in `compile-position-play.ts`).
 - **The finished board is read off `finish`, never stated again.** What
   reads it (a planner) needs one formula `forall c in cells: L(c) = t` for
   each layer a move assigns, its `t` reading no layer; the compiler refuses

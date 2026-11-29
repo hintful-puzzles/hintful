@@ -14,8 +14,10 @@ import {
 import {
   CELL,
   type MarkKind,
+  type Noun,
   type Relation,
   type Sentence,
+  whole,
 } from "../contract/hint-words.ts";
 import { NO_SOLUTION } from "../contract/solve-failure.ts";
 import { squareAt } from "../hint/callouts.ts";
@@ -154,9 +156,18 @@ export function positionHint<
   const { plan: planOf, canFinish } =
     "toggles" in module.planner ? toggles(module.planner) : homing(module.planner);
 
-  /** Says a step with its cells as `placeOf` gives them, marked as `kind`. */
-  const speaker = <E>(kind: MarkKind<E>, placeOf: (s: State, c: number) => E) => {
-    const voice = module.voice<E>({ kind, value: String });
+  /** Says a step with its cells as `placeOf` gives them, marked as `kind` and
+   * called `noun`, where they are not the game's cell. */
+  const speaker = <E>(
+    kind: MarkKind<E>,
+    placeOf: (s: State, c: number) => E,
+    noun?: Noun,
+  ) => {
+    const voice = module.voice<E>({
+      kind,
+      value: String,
+      ...(noun === undefined ? {} : { noun }),
+    });
     return (s: State, step: R, said: Said): Sentence => {
       const at = (cells: readonly number[]): E[] => cells.map((c) => placeOf(s, c));
       const marks = Object.fromEntries(
@@ -172,10 +183,14 @@ export function positionHint<
       return voice.sentence(step as never, told as never);
     };
   };
+  const squareOf = (s: State, c: number) => squareAt(c, s.board);
   const speak =
     "tiles" in draw
       ? speaker(pieceKind(draw), (s, c) => s.position[draw.tiles.layer][c])
-      : speaker(CELL, (s, c) => squareAt(c, s.board));
+      : "pieces" in draw
+        ? // A reference names one piece, over all its cells.
+          speaker(whole(CELL), squareOf, draw.pieces.layer)
+        : speaker(CELL, squareOf);
 
   const hint: GameHint<
     State,

@@ -1,16 +1,18 @@
 /** A planning game's plain-text board, from what its description draws. */
 
-import { gridText } from "../board/grid-text.ts";
+import { boxedGridText, gridText } from "../board/grid-text.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
 import type { PositionDraw } from "./look.ts";
+import type { PiecesDraw } from "./pieces.ts";
 import { membersOf } from "./render.ts";
 
 /** How many characters a cell that shows its diagram takes each way, the rule
  * on its top or left among them. */
 const PITCH = 4;
 
-/** Each tile's number, in columns, the hole blank. Of a pair, the glyph of
+/** Each tile's number, in columns, the hole blank. Pieces are
+ * {@link piecesText}. Of a pair, the glyph of
  * each cell's value; or, with a `diagram`, each cell three characters square
  * between rules, its glyph at each member within a step. */
 export function positionText<P extends Layers, B>(
@@ -27,6 +29,7 @@ export function positionText<P extends Layers, B>(
       finalNewline: false,
     });
   }
+  if ("pieces" in draw) return piecesText(draw, w, h, position);
   const { pair, diagram } = draw;
   const glyph = (c: number): string => pair.glyphs[position[pair.layer][c] ? 1 : 0];
   if (diagram === undefined) return gridText(w, h, (x, y) => glyph(y * w + x));
@@ -38,6 +41,40 @@ export function positionText<P extends Layers, B>(
     const x = (tx - inX) / PITCH;
     const y = (ty - inY) / PITCH;
     return marked(board, diagram, x, y, inX - 2, inY - 2) ? glyph(y * w + x) : " ";
+  });
+}
+
+/** Each cell filled as what stands on it, `*` the main piece, `%` another,
+ * `#` a wall, with a rule wherever two pieces, or a piece, the wall and the
+ * floor, meet (upstream slide.c's `board_text_format`). */
+function piecesText(
+  { pieces: { layer, main, wall } }: PiecesDraw,
+  w: number,
+  h: number,
+  position: Layers,
+): string {
+  const FLOOR = 0;
+  const WALL = -1;
+  const OUTSIDE = -2;
+  /** The piece at `(x, y)`, or which of the others is there. */
+  const at = (x: number, y: number): number => {
+    if (x < 0 || y < 0 || x >= w || y >= h) return OUTSIDE;
+    const c = y * w + x;
+    if (position[layer][c] !== 0) return position[layer][c];
+    return wall !== undefined && position[wall][c] === 1 ? WALL : FLOOR;
+  };
+  const fill = (v: number): string =>
+    v === FLOOR ? " " : v === WALL ? "#" : v === main ? "*" : "%";
+  return boxedGridText(w, h, {
+    cell: (x, y) => fill(at(x, y)),
+    left: (x, y) => (at(x - 1, y) === at(x, y) ? fill(at(x, y)) : "|"),
+    top: (x, y) => (at(x, y - 1) === at(x, y) ? fill(at(x, y)) : "-"),
+    corner: (x, y) => {
+      const [nw, sw] = [at(x - 1, y - 1), at(x - 1, y)];
+      const [ne, se] = [at(x, y - 1), at(x, y)];
+      if (nw === sw && ne === se) return nw === ne ? fill(nw) : "|";
+      return nw === ne && sw === se ? "-" : "+";
+    },
   });
 }
 

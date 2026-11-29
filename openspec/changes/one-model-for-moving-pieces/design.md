@@ -188,7 +188,27 @@ Each is a capability another game could adopt.
 5. **`pieces` is a way to draw**, third beside the pair and `tiles`:
    `render.ts`'s bevels, joined walls, gate, goal tint, whole-piece flash,
    ring, stripes and outline, with its `textFormat`. `marks` of sort `block`
-   take a whole piece. The held piece is drawn where it would land.
+   take a whole piece. The held piece is drawn where it would land. Built
+   in 2.3 (`position/pieces.ts`, its painters in `render/blocks.ts` and its
+   colors in `color/materials.ts`, which Slide's own renderer draws with
+   until 2.5). On 2026-11-29 it painted 9 dealt boards (three sizes of
+   board, three tile sizes) op for op as Slide's own renderer does, but
+   for the border, and wrote the same text. That was at rest, with no
+   hint, hold, cursor or flash. The hold was also played in Chrome on
+   Slide's boards, on a stand-in not kept: by mouse, by keyboard and by
+   touch on a phone 320 pixels wide, in the light scheme. In the dark one
+   a piece held in place and a hint's marks were looked at. The flash was
+   not seen in the browser. Four things differ from the line above or
+   from Slide:
+   - The border is the position board's half a tile, where Slide has none,
+     and the preferred tile is 48, not 32. A board with no wall has
+     nothing else to frame it. 2.5 looks at this on Slide.
+   - `drawRings` centers a ring and keeps it in its cells, which Slide's
+     own ring code does not ask for. 2.5 compares the two.
+   - A mark's sort is the name of the pieces' layer, whatever it is, and
+     the mark is a set of cells, since stripes go on the floor.
+   - The goal is a cell for the main piece's first cell, so the tint is
+     that piece's shape moved there. The compiler asks that it be `once`.
 6. **`journeys` is a planner**: a breadth-first search over positions, a
    journey a step, within a budget of positions. Pieces of one shape are
    interchangeable in it, except `main`. A position past the budget is

@@ -2,8 +2,9 @@
  * How a color is **declared** and how two colors are **combined** — the
  * mechanism behind the collection's color table.
  *
- * The table itself is [`colors.ts`](./colors.ts), [`palette.ts`](./palette.ts)
- * and [`palette-games.ts`](./palette-games.ts). Neither the declaration helper
+ * The table itself is [`colors.ts`](./colors.ts), [`palette.ts`](./palette.ts),
+ * [`palette-games.ts`](./palette-games.ts) and
+ * [`materials.ts`](./materials.ts). Neither the declaration helper
  * nor the combinators live there, because a wildcard import of the table must
  * see *the vocabulary and nothing else* — that is how the palette tests
  * enumerate it without a hand-maintained list of which exports are colors.

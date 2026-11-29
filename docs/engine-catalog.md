@@ -1088,6 +1088,10 @@ in a game's frames that no call to these helpers drew.
   `raisedBevelWidth(ts)` is the one thickness of its border, and
   `drawRaisedBevel` the two triangles alone. **`numbered-tile.ts` for one
   with its number on it**, and the hint's ring and outline on its face.
+- **`blocks.ts` for a raised block of several squares**: `drawBlockSquare`,
+  `drawWallSquare` for walls joined into one mass, and `drawGateSquare`.
+  Each paints one square, whose sides and corners at its shape's edge
+  `shapeEdges` gives. Their colors are `color/materials.ts`'s.
 - `drawMistake`: Check & Save's outline on a square it found wrong.
 - `drawRectOutline`, and `drawThickRectOutline` for any other frame of filled
   sides.
@@ -1371,7 +1375,7 @@ either. `board.ts`'s `positionPlay` gives `executeMove` and `status`,
 `desc.ts` reads and writes its game ID, `input.ts` makes a tap a target
 verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 `look.ts` picks how its `draw:` is drawn (`render.ts` a pair,
-`tiles.ts` numbered tiles), `text.ts` writes it, `params.ts` makes its params of its size and settings,
+`tiles.ts` numbered tiles, `pieces.ts` pieces of several cells), `text.ts` writes it, `params.ts` makes its params of its size and settings,
 `deal.ts` deals its relations, and its start by a scramble of the finished
 board or a random arrangement, and `game.ts`'s `positionGame` builds the
 game from the compiled module. `planners.ts` states the facts each planner
@@ -2122,7 +2126,7 @@ helper made of parts, cataloged by its directory.
 
 When you need a color, import `palette.ts`, the meanings. Beneath it
 `colors.ts` holds the named colors, and beside it `palette-games.ts` the board-relative colors of
-single games; `color-token.ts` is how a color is declared and combined, and
+single games and `materials.ts` those of beveled blocks, their walls and their goal; `color-token.ts` is how a color is declared and combined, and
 `color-mkhighlight.ts` derives a bevel's highlight and lowlight. The rules:
 [`rendering.md`](./rendering.md) § "The palette: three layers, meaning
 first".

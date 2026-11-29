@@ -1,12 +1,12 @@
 ## Next
 
-2.3, pieces drawn (design.md § "Slide's draft", gap 5). `ui.held` (`HeldPiece`
-in `journey.ts`) has the position at each place the piece can reach, so
-`held.reach.get(held.at)` is the board to draw it on. The `hauling` fixture
-draws its walls alone as a `pair` until there is a way to draw `pieces`. A
-game that holds its pieces does not typecheck as a whole game yet
-(`BornPosition`'s `gesture`): 2.4's planner lifts that, and its hint gives
-the drag as its `gesture`. Nothing waits on the owner until 4.1, whose
+2.4, the `at` and `number` segments, the deal and the full search (design.md
+§ "Slide's draft", gaps 4 and 6 to 8; `counts: journeys`, gap 3, and the
+settings, gap 9, are built before 2.5 too). Pieces are held and drawn, so a
+game of them has its whole board in `positionParts`. A game that holds its
+pieces does not typecheck as a whole game yet (`BornPosition`'s `gesture`):
+2.4's planner lifts that, and its hint gives the drag as its `gesture`. 2.5
+also compares the two looks (gap 5's list). Nothing waits on the owner until 4.1, whose
 dependency-mark options may go to them (design.md § "Open, for task 4.1").
 
 Read first: design.md § "Decisions" 1 to 5 and § "Slide's draft" here, and
@@ -27,10 +27,9 @@ before anything rests on it.
 - [x] 2.2 The hold gesture, by drag and by keyboard, one move a journey, with
       a cancel (`hold.ts`, on the `hauling` fixture; `npm run probe` plants
       it); and the `pieces` segment, which the fixture's `play:` needs.
-- [ ] 2.3 Pieces drawn, with a held piece shown where it would land, and
-      the hint's marks on a whole piece. Verify: render tests in both
-      schemes at the smallest tile, and a look in the browser, where 2.2's
-      hold is played for the first time.
+- [x] 2.3 Pieces drawn, with a held piece shown where it would land, and
+      the hint's marks on a whole piece (`position/pieces.ts`;
+      `npm run probe` plants it; gap 5 says what was played).
 - [ ] 2.4 The `at` and `number` segments, the deal and the full search, as
       capabilities.
       Verify: Slide's existing game IDs load, and the search is held to the

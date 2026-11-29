@@ -356,7 +356,6 @@ export const QUOTATIONS = {
     "src/games/loopy/render.ts",
     "src/games/pearl/render.ts",
     "src/games/signpost/render.ts",
-    "src/games/slide/render.ts",
     "src/games/slide/slide-render.test.ts",
     "src/games/sokoban/render.ts",
   ],
