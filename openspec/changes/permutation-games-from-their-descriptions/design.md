@@ -1112,6 +1112,252 @@ point numbers shown, or Copy image during a move.
   Copy image during one, and `wiring`, Fifteen, Inertia and Ball Sort in
   Chrome. A hinted slide was looked at partway, and not as it landed.
 
+## The sizes judged, and Twiddle's draft (4.1, 2026-11-29, on `057d51214`)
+
+**Twiddle goes ahead, and these three games will miss two to one.** Sixteen
+and Netslide took 4,459 lines from `src/games/` and added 2,842. Twiddle's
+1,921 make 6,380, so 348 may still be added, and this draft guesses about
+1,350: Twiddle removes more than it adds, and the three come to about 1.5 to
+1. The reasons to go on:
+
+- `describe-the-whole-catalog` has no game stay hand-written. A game that does
+  not fit may move to a later group that builds what it needs, and `gaps.md`
+  has no such group for a block that turns.
+- The archived `a-position-game-from-its-description` (§ "The two together")
+  missed it too, and judges two to one when the planning games are done. 5.1
+  gives both figures, the three games' and the planning games' so far.
+- About 340 of the guess is `hint.ts`'s reading of the planner's roles, which
+  moves to the engine nearly as it is.
+
+Where a choice below was between a key and a rule with no key, it is the one
+that adds less.
+
+**The guess**, not measured: the parts and the plan's facts 340, with 70 to
+join them to the hint; the drawing 400; the block's input 130; variations, the
+finished board, the shuffle, Solve and the desc 150; the settings 60; and the
+compiler and schema 200. Each of 4.2 to 4.5 records its own net lines. If 4.2
+and 4.3 together pass 500, say so in design.md before 4.4.
+
+What the draft adds to `twiddle.description.yaml`, its `catalog:` and help
+aside. The moves, `define`, claims, phrases, steps and callouts stay. The
+variation `Rows only` goes, as a ruleset is a size here, as Netslide's wrap
+is. `orientable` stays a variation, since it only adds.
+
+```yaml
+sizes:
+  w: { min: 2 }
+  h: { min: 2 }
+  n: { min: 2 }
+  # 1 where the squares of a row all carry the row's number.
+  single: { min: 0, max: 1 }
+position:
+  value:
+    domain: "range(1, (1 - single) * w * h + single * h)"
+    arranged: "1 + single * (w - 1)"
+finish:
+  - >-
+    forall c in cells: value(c) =
+    (1 - single) * (index(c, cells) + 1) + single * (y(c) + 1)
+settings:
+  n:
+    kind: number
+    gives: size
+    letter: n
+    (kw, name and doc as now)
+    min: 2
+    default: 2
+    atMost: side # new
+    zero: default # new
+    words: "rotating {n}x{n} blocks"
+    unsaid: default # new
+  single:
+    kind: choice
+    gives: size
+    choices:
+      - { name: Standard, code: "", rule: (as now) }
+      - { name: Rows only, code: r, rule: (as now) }
+  orientable:
+    kind: flag # new here
+    gives: variation
+    letter: o
+    (kw, name, words and rule as now)
+  shuffles:
+    (as Sixteen's, with its own doc)
+deal:
+  start: (as now)
+  shuffle: { times: shuffles, unset: "2 * w * h * n * n" }
+id:
+  - { list: value, turned: { layer: turn, letters: uldr } } # new
+play:
+  gestures:
+    anticlockwise: # new
+      block: b
+      side: n
+      does: rotate it anticlockwise
+      back: { move: clockwise, does: rotate it clockwise }
+  draw:
+    - { tiles: value, sort: tile, turned: turn } # new
+  boards: (the nine of now)
+  default: 3x3n2
+  noMistakes: (as now)
+  hintMarks: (the three of now)
+hint:
+  planner: { stages: anticlockwise, layer: value, turned: turn } # new
+  say:
+    - step: home
+      when: "free and lands"
+      ring: "{b}"
+      marks: &served { outline: { tile: "{at}" } }
+      terms: &free
+        n: "value(at)"
+        rowsOnly: "single = 1"
+        clockwise: inverse
+    - { step: carry, when: free, ring: "{b}", marks: *served, terms: *free }
+    - step: tuckLift
+      part: tuckLift # new
+      ring: "{b}"
+      marks: &run
+        outline: { tile: "{at}" }
+        stripes: { lifted: lifts, returned: returns }
+      terms: &fx
+        n: "value(at)"
+        rowsOnly: "single = 1"
+        clockwise: inverse
+        lifting: "|lifts| > 0"
+        lifts: "|lifts|"
+        returning: "|returns| > 0"
+        returns: "|returns|"
+        lands: lands
+    # One such entry for each other part, named as its step is, with the
+    # terms its step adds: lineUp (inner, undone), tuckMiddle (bringsIn),
+    # small (which, back), twist (back). The last is plain (carries,
+    # searched), with no part.
+```
+
+**What each new key means, and who else could use it:**
+
+- `atMost: side`: a number no more than the shorter side of the grid, beside
+  today's `area`. A position's number that gives a size may have no `max`, as
+  its sides may.
+- `zero: default`: 0, or a letter with no digits after it, is read as the
+  default, as upstream's `atoi` and its check for 0 have it. Any setting
+  ported from such a decoder.
+- `unsaid: default`: a board's name leaves a size out where it is its default.
+  A size is always named today. Any game with a usual size of its own.
+- `flag` with `gives: variation`: `flag.ts` as it is. `positionSettings` takes
+  it, and `newState`, `newDesc` and the shuffle pass on `variationsOf(p)`,
+  where three places pass none today. Any planning game with a variation.
+- `turned`, in all three places, is one layer: how far each piece is turned,
+  of `range(0, k - 1)`, so a piece has `k` ways to face. A move that moves
+  pieces moves it with them, so the compiler holds each move to assign both
+  layers or neither, and `moveEffect` takes both. It may be a layer that a
+  variation adds. In the desc, `letters` has one for each way to face, which
+  follows each number in place of the commas while the variation is on.
+- `block`: the binder that is the first cell of a square block of `side`
+  cells, and `back`, the move that undoes it. The compiler holds both moves to
+  the one binder and to the cells where the block fits. The select keys and
+  the two buttons are its target verbs, so `{{controls}}` works, as it does
+  not for `line`. Any game that turns or flips a block.
+- `stages`: `planByStage`, with the move named as a generator and its `back`
+  as the inverse. Any permutation game with no search of its own.
+- `part`: an entry is said of a step whose `part` fact is this word. Formulas
+  have no words, and 14 flags in their place would say the same thing less
+  clearly. The compiler holds it to a word of that fact. An entry has `part`
+  or `when`, and the last has neither.
+- A fact of one of several words, which the facts have no kind for. A term
+  with the same words takes it by name: `inner: inner`.
+
+**The facts of `stages`**, every one about the planner's sequences or the
+effect of the moves, and none about a block:
+
+| Fact | Kind | What it says |
+| --- | --- | --- |
+| `at` | cell | where the piece being put in place stands |
+| `free` | flag | the move leaves every finished piece alone, and is no run's |
+| `lands`, `carries` | flag | it puts that piece in place for good; moves it only |
+| `lifts` | cells | finished pieces a run first takes out, where they stand |
+| `returns` | cells | those it puts back for good, where they stand before it |
+| `inverse` | flag | it is the generator's inverse |
+| `part` | words | its part, one of `hint.ts`'s 14 `Part` kinds |
+| `inner` | words | what a lining up is for, read of `lineUp` alone |
+| `undone`, `bringsIn`, `second`, `back`, `searched` | flag | what `Part` holds beside its kind, false for any other |
+
+`which` is two words, `second: second` and then `first: "true"`.
+The parts come from `partsOf`, `bracketParts`, `linedUp` and `matesOf`, which
+go beside `permutation-planner.ts`. Where a move's piece goes comes from its
+effect, and `clear` becomes a test of the effect, whether it changes a cell
+before the stage.
+
+**What has no key, and comes from what is stated:**
+
+- *The block's other ways in* (decision 3): the press that turns the block
+  whose center is nearest, the hover's outline, a cursor over the blocks, A to
+  D with their capitals, and the keypad's nine digits.
+- *The finished board.* `finishedLayers` also takes a formula that a
+  variation adds, for a layer that the same variation adds. With the variation
+  off the layer is 0, as the position holds it.
+- *Pieces that repeat.* The desc's reader, Solve and the planner take the
+  pieces from the finished board and hold the desc to them, so `list` needs no
+  count of copies. Its two refusals stay: a number past the largest, and one
+  given too often. `arranged` may be any number for `list` and the tiles. The
+  deal's `arrange` still needs each value once.
+- *Solve's turns.* `{ place }` places the pieces, and every other layer is
+  the finished board's. The rules check the whole position, as now.
+- *The shuffle* takes both layers. `unset` reads the sizes beyond the grid's
+  too.
+- *One more move, or not.* Where `unset` gives the number, every game's
+  shuffle plays that many or one more, at random. Twiddle does this today. A
+  turn of a 2x2 block is an odd permutation, so without it a fixed even
+  number would never deal half the arrangements. It moves Netslide's deals,
+  and so its walk snapshots.
+- *Settings in any order.* Twiddle reads `r`, `o` and `m` in any order, and a
+  letter given twice as its last. `positionParams` reads every game's
+  settings so, after the size. No two settings share a first letter, so a
+  string has one reading. It is for planning games alone. It would read
+  strings that are refused today, `4x4rn3` among them. 4.2 compares what the
+  other planning games read before and after, and checks their specs for a
+  promise to refuse.
+- *Marks.* Where pieces may repeat, a mark names a cell, as a network's does.
+  The ring's `block` is the gesture's, drawn at the pivot with its arrow. The
+  tiles of such a game carry stripes, under any of the step's sorts.
+- *A sentence too long* is said again with `returns` empty, as `hint.ts` does.
+- *The run* sets `continuesPrevious` on each step after its first.
+
+**Differences at the flip**, beside saves and the generator:
+
+- A rung is its step's name, so `run` and `fill` become the parts' names.
+- The refusal of a block too large has the setting's words and not "Width
+  must be at least the rotating block size.", and 4.2 writes its delta. Sides
+  less than 2 are refused as the sizes are.
+- On a board that is one block, a shuffle follows the engine's rule (any move
+  where none is open), where today's has no rule there.
+- The shuffle's rule is otherwise the one Twiddle has. The border, the
+  turn's time, the text's arrows and the tiles' palette are to be compared
+  with `tiles.ts` in 4.4. No frame has been compared.
+
+**Checked:** a temporary test, deleted since, put the sizes, `value`, `finish`
+and no `Rows only` in the real description, which compiled. So did `unset`'s
+formula compared with 0, `value(at)` with `at` bound by a `forall`,
+`single = 1`, and `|lifts|` and `|returns|` with each bound to a set of cells,
+each joined to `finish`. An unknown name, a set given for a cell and an
+unclosed bracket were each refused, for those reasons. The size was first
+called `rows`, which did not compile, as that name is already a set of lines.
+`free`, `lands`, `inverse` and the other facts need the planner, and the new
+keys are not in the schema, so neither was compiled. No compiled formula was
+run, and the claims were not checked sound again: their text stays, but what
+they are checked on changes, so 4.6 does that.
+
+The same test read 15 params strings with today's decoder. These load:
+`4x4n2or`, `4x4n2m5ro` and `4x4n2om5r` (any order), `4x4n2rr` and `4x4n2m5m6`
+(the last counts), `4x4n0` and `4x4n` (a block of 2), `4x4n2m` (no number),
+and `120x3n2`. `4x4rn3` and `4x4n2x` are refused. Repeats were in no gap list.
+
+**What cites Twiddle, for 4.6**, beside `npm run flip -- twiddle`:
+`hint-resume.test.ts` excuses it by its own tests' walks, `hint-quality.test.ts`
+has it as the one `JOURNEY` game, and `retry-bound.test.ts` names its
+`newDesc`. `palette-games.ts` has its gentle bevels, which the engine's
+turning tiles take under a name of their own.
+
 ## Measured
 
 A throwaway probe, deleted since, at `aac9d6c71` on 2026-11-29. It asked

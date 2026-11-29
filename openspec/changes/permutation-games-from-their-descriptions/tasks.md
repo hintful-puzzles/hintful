@@ -1,15 +1,14 @@
 ## Next
 
-4.1, Twiddle's draft. First judge Netslide's size with Twiddle's: Netslide
-took 1,418 net lines, and 348 of the 1,766 are left (design.md § "Netslide's
-flip (3.5)", which also has what was not checked). § "After Sixteen (2.1)" has
-the lines the engine may still gain, and what Twiddle still needs, which
-replaces its gap list. To compare a hint (decision 5), record the hand-written
-game through the `Game` contract before it goes, and run the same test on the
-born one. `hint-gesture.test.ts` is near its CI budget (§ "Marks a move carries
-off (3.4a)", its end). The order is Sixteen, Netslide, Twiddle (design.md
-§ "Context"). No question is open for the owner: saves may break, game IDs and
-controls may not.
+4.2, on a fixture of its own, from design.md § "The sizes judged, and
+Twiddle's draft (4.1)", which replaces Twiddle's earlier gap lists. It says
+why Twiddle goes ahead though the three games will miss two to one, and that
+each of 4.2 to 4.5 records its net lines. Start with the settings. To compare
+a hint (decision 5), record the hand-written game through the `Game` contract
+before it goes, and run the same test on the born one. `hint-gesture.test.ts`
+is near its CI budget (§ "Marks a move carries off (3.4a)", its end), and
+§ "Netslide's flip (3.5)" has what was not checked there. No question is open
+for the owner: saves may break, game IDs and controls may not.
 
 ## 1. Sixteen
 
@@ -70,10 +69,14 @@ Each capability lands on a fixture of its own, with a plant for
 
 ## 4. Twiddle
 
-- [ ] 4.1 Draft Twiddle. Verify: as 1.1.
+- [x] 4.1 Judge Netslide's size with Twiddle's, and draft Twiddle. Verify: as
+      1.1.
 - [ ] 4.2 Variations from a board's settings, the finished board where
-      values repeat, the block's size and the desc. Verify: the fixture is
-      played with each variation on and off, and old descs load unchanged.
+      values repeat, the shuffle and Solve with turns, the block's size and
+      the desc. Verify: the fixture is played with each variation on and off,
+      old descs load unchanged, and every params string the old decoder reads,
+      in any order and with repeats, is read the same. No other planning
+      game's string that is read today is refused or read otherwise.
 - [ ] 4.3 A block as the target, a move on each button, the hover and the
       fixed keys. Verify: a test of each on the fixture.
 - [ ] 4.4 Tiles that turn with their block, with the pivots and the hint's
