@@ -24,7 +24,8 @@ export interface NumberSetting extends SettingBase, SettingField {
   readonly letter: string;
   readonly gives?: "size";
   readonly min: number;
-  /** Absent where there is no most, as beside `none`. A size has one. */
+  /** Absent where there is no most, as beside `none`. A fill game's size has
+   * one. */
   readonly max?: number;
   readonly default: number;
   /** What a board's name says of it, `{n}` the number and `{percent}` a
@@ -49,8 +50,14 @@ export interface NumberSetting extends SettingBase, SettingField {
   /** The side of the grid it is less than (Salad's symbols, fewer than a
    * line's squares). */
   readonly under?: "w" | "h";
-  /** Never more than the board's squares (Map's regions). */
-  readonly atMost?: "area";
+  /** Never more than the board's squares (Map's regions), or than its shorter
+   * side (a block that fits the grid). */
+  readonly atMost?: "area" | "side";
+  /** An ID's 0, or its letter with no number after it, is the default
+   * (upstream twiddle.c's block). */
+  readonly zero?: "default";
+  /** Of a size, a board's name leaves it out where it is its default. */
+  readonly unsaid?: "default";
   /** Where an ID leaves it out, one for every this many squares, rounded
    * down, in place of `default` (upstream map.c's regions, one in 8). */
   readonly onePer?: number;
@@ -77,7 +84,7 @@ const wordsOf = (s: NumberSetting, v: number): string | null =>
   (v === NONE
     ? s.none?.words
     : s.words
-        ?.replace("{n}", String(v))
+        ?.replaceAll("{n}", String(v))
         .replace("{percent}", String(Math.round(v * 100)))) ?? null;
 
 /** The value `s` has on board `p`. */
@@ -113,6 +120,9 @@ export function numberRefusal(
   const area = p.w * p.h;
   if (s.atMost === "area" && v > area)
     return `${s.name} must be at most the number of squares, ${area}.`;
+  const side = Math.min(p.w, p.h);
+  if (s.atMost === "side" && v > side)
+    return `${s.name} must be at most the shorter side, ${side}.`;
   for (const [variation, least] of Object.entries(s.least ?? {}))
     if (variationsOf(p).includes(variation) && v < least) {
       const by = cx.deal.settings.filter(isFlag).find((x) => x.id === variation);
@@ -169,10 +179,16 @@ export const number: SettingKind<NumberSetting> = {
         ...(s.none === undefined ? { bounds: { min: s.min, max: s.max } } : {}),
         label: {
           slot: "tail",
-          words: (p) =>
-            s.gives !== "size" && numberOf(s, p) === cx.usual(p, s.id)
-              ? null
-              : wordsOf(s, numberOf(s, p)),
+          words(p) {
+            const usual =
+              s.gives !== "size"
+                ? cx.usual(p, s.id)
+                : s.unsaid === "default"
+                  ? s.default
+                  : null;
+            const v = numberOf(s, p);
+            return v === usual ? null : wordsOf(s, v);
+          },
         },
         get: (p) =>
           s.decimal === true ? formatG(numberOf(s, p)) : String(numberOf(s, p)),
@@ -189,7 +205,8 @@ export const number: SettingKind<NumberSetting> = {
     if (s.decimal === true) return { here: [decimalSegment(s)] };
     const access = {
       get: (p: BoardParams) => numberOf(s, p),
-      set: (p: BoardParams, v: number) => setNumber(s, p, v),
+      set: (p: BoardParams, v: number) =>
+        setNumber(s, p, v === 0 && s.zero === "default" ? s.default : v),
     };
     const read = {
       whenAbsent: (p: BoardParams) => setNumber(s, p, absentOf(s, p)),

@@ -41,8 +41,8 @@
  * ## What it does not do
  *
  * Float-valued params (Rectangles' expansion factor, Net's barrier
- * probability), a leading letter before the dimensions (Cube) and a tail read
- * in any order (Guess, Mines) are **not** expressible by these factories, and
+ * probability) and a leading letter before the dimensions (Cube) are **not**
+ * expressible by these factories, and
  * those games keep hand-written codecs as first-class citizens. A grammar that
  * swallowed them would have to grow an escape hatch per game, which is two
  * ways plus a seam rather than one obvious way.
@@ -332,20 +332,40 @@ export function unusedLetter<P>(letter: string): ParamsSegment<P> {
  * Decoding walks the segments in order, each consuming its piece or declining,
  * and refuses a string with anything left over: a letter no segment reads, or
  * one written out of the order the segments stand in.
+ *
+ * Those of `anyOrder` are written last, in their order, and read in any, one
+ * given again as its last (upstream twiddle.c). No two begin with the same
+ * letter. Each sets a field of `P` anew, and never changes what one holds.
  */
 export function paramsCodec<P>(
   defaults: () => P,
   segments: readonly ParamsSegment<P>[],
+  anyOrder: readonly ParamsSegment<P>[] = [],
 ): {
   encodeParams(p: P, full: boolean): string;
   decodeParams(s: string): P;
 } {
+  const written = [...segments, ...anyOrder];
   return {
-    encodeParams: (p, full) => segments.map((seg) => seg.encode(p, full)).join(""),
+    encodeParams: (p, full) => written.map((seg) => seg.encode(p, full)).join(""),
     decodeParams: (s) => {
-      const p = defaults();
+      let p = defaults();
       let i = 0;
       for (const seg of segments) i = seg.decode(s, i, p);
+      // Each field starts as its segment leaves it where it is absent, so one
+      // that reads nothing is tried on a copy: it would set that again.
+      for (const seg of anyOrder) seg.decode("", 0, p);
+      const readOne = (): boolean =>
+        anyOrder.some((seg) => {
+          const tried = { ...p };
+          const next = seg.decode(s, i, tried);
+          if (next === i) return false;
+          p = tried;
+          i = next;
+          return true;
+        });
+      let reading = true;
+      while (reading) reading = readOne();
       endParams(s, i);
       return p;
     },

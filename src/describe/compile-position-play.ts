@@ -11,6 +11,7 @@ import { CompileError, type Env, expect, type Sort, show } from "./compile-sorts
 import {
   type HoldJson,
   type LayerJson,
+  type PlanningApplied,
   type PlanningJson,
   type PositionPlayJson,
   type PositionSegmentJson,
@@ -22,6 +23,7 @@ import { Letters } from "./fill/letters.ts";
 import { sizeOf } from "./fill/menu.ts";
 import {
   choiceOut,
+  flagOut,
   numberOut,
   type SettingOut,
   type SettingsJson,
@@ -315,6 +317,52 @@ export function positionWeighsBlock(
 export const isArranged = (layer?: LayerJson): boolean =>
   layer !== undefined && layer.over === undefined && layer.arranged?.trim() === "1";
 
+/** Whether a layer is an arrangement of values, some maybe on several cells. */
+export const mayRepeat = (layer?: LayerJson): boolean =>
+  layer?.arranged !== undefined && layer.over === undefined && !isArranged(layer);
+
+/** The layer that says how far each piece of another is turned (`turns`). */
+export interface Turning {
+  readonly layer: string;
+  readonly pieces: string;
+  /** How many ways a piece may face. */
+  readonly ways: number;
+  /** The variation that adds it, or `null` where none does. */
+  readonly on: string | null;
+}
+
+/** The game's {@link Turning}, or `null` where it has none. Refused unless the
+ * pieces are an arrangement that moves permute, and each move that assigns one
+ * of the two layers assigns the other. */
+export function turningOf({ json, moves }: PlanningApplied): Turning | null {
+  const { position, freedom, variations } = json;
+  const [first, second] = Object.entries(position).filter(
+    ([, l]) => l.turns !== undefined,
+  );
+  if (first === undefined) return null;
+  const [layer, { turns = "", domain, over }] = first;
+  const refuse = (why: string): never => {
+    throw new CompileError(`position ${layer}: turns ${turns}, and ${why}`);
+  };
+  if (second !== undefined) refuse(`${second[0]} turns pieces too`);
+  if (freedom.kind !== "permute") refuse("freedom is not permute");
+  const pieces = Object.hasOwn(position, turns) ? position[turns] : undefined;
+  if (!isArranged(pieces) && !mayRepeat(pieces)) refuse("that is no arrangement");
+  const last = /^range\(0,(\d+)\)$/.exec(domain.replaceAll(" ", ""))?.[1];
+  if (over !== undefined || last === undefined || last === "0")
+    return refuse("it is no range of ways to face, from 0");
+  for (const { name, set } of moves) {
+    const assigns = (l: string): boolean =>
+      set.some(({ assign }) => Object.hasOwn(assign, l));
+    if (assigns(turns) !== assigns(layer))
+      refuse(`move ${name} assigns one of them alone`);
+  }
+  const by = Object.entries(variations ?? {}).find(([, v]) =>
+    Object.hasOwn(v.add?.position ?? {}, layer),
+  );
+  return { layer, pieces: turns, ways: Number(last) + 1, on: by?.[0] ?? null };
+}
+
 /** The least value of layer `name`, refused unless it is an arrangement of as
  * many as the cells of the grid, from 0 or from 1. */
 export function everyCellFrom(
@@ -388,8 +436,11 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
   if (tiles.length > 0) {
     if (draw.length > 1) throw new CompileError("play draw: tiles are drawn alone");
     const [{ tiles: layer, hole, sort }] = tiles;
-    if (!Object.hasOwn(applied.position, layer) || !isArranged(applied.position[layer]))
-      throw new CompileError(`play draw: ${layer} is no layer arranged one a cell`);
+    const held = Object.hasOwn(applied.position, layer)
+      ? applied.position[layer]
+      : undefined;
+    if (!isArranged(held) && !mayRepeat(held))
+      throw new CompileError(`play draw: ${layer} is no arranged layer`);
     checkPieceMarks("tile", sort, applied);
     return { tiles: { layer, ...(hole === undefined ? {} : { hole }), sort } };
   }
@@ -436,8 +487,8 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
   return { pair: { layer, first, glyphs }, diagram };
 }
 
-/** A planning game's settings, each a number or a choice that gives a size or
- * a ruleset, or one its deal reads: the limit it carves to, how many moves
+/** A planning game's settings, each one that gives a size, a ruleset or a
+ * variation, or a number its deal reads: the limit it carves to, how many moves
  * it shuffles by, or the share of barriers. Nothing of such a game reads another. A size no setting gives, or a second ruleset field, is refused. */
 export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
   const letters = new Letters();
@@ -451,10 +502,11 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
       limits.includes(id) || shuffle?.times === id || network?.barriers === id;
     if (s.decimal === true && network?.barriers !== id)
       throw new CompileError(`settings ${id}: a decimal, and no share of barriers`);
-    if (s.gives !== "size" && s.gives !== "ruleset" && !read)
-      throw new CompileError(`settings ${id}: gives no size or ruleset`);
+    if (s.gives === undefined && !read)
+      throw new CompileError(`settings ${id}: gives no size, ruleset or variation`);
     if (s.after !== undefined)
       throw new CompileError(`settings ${id}: after a tier, and there is none`);
+    if (s.kind === "flag") return flagOut(board, id, s, [], letters);
     return s.kind === "number"
       ? numberOut(board, env, id, s, [], letters)
       : choiceOut(board, env, id, s, [], letters);
@@ -469,9 +521,15 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
 }
 
 /** What a setting or a menu's board reads of `json`. */
-const boardJson = ({ sizes, space, settings }: PlanningJson): SettingsJson => ({
+const boardJson = ({
   sizes,
   space,
+  settings,
+  variations,
+}: PlanningJson): SettingsJson => ({
+  sizes,
+  space,
+  ...(variations === undefined ? {} : { variations }),
   ...(settings === undefined ? {} : { settings }),
 });
 
@@ -559,24 +617,50 @@ export function networkOf({ network, position, space, sizes, settings }: Plannin
 
 /** What a segment accounts for: the layers it writes or leaves blank, a
  * relation, or a network's layer and table. */
-function writtenBy(s: PositionSegmentJson, json: PlanningJson): readonly string[] {
+function writtenBy(
+  s: PositionSegmentJson,
+  json: PlanningJson,
+  turning: Turning | null,
+): readonly string[] {
   if ("network" in s) return [s.network, networkOf(json).across];
   if ("paths" in s) return [s.paths, s.way, s.head];
   if ("blank" in s) return [s.blank];
-  if ("list" in s) return [s.list];
+  if ("list" in s)
+    return s.turned === undefined || turning === null
+      ? [s.list]
+      : [s.list, turning.layer];
   if ("bits" in s) return [s.bits];
   if ("at" in s) return [s.at];
   if ("number" in s) return [s.number];
   return [s.pieces, s.wall, s.gate].filter((n) => n !== undefined);
 }
 
+/** Refuses letters for how pieces are turned unless `list` is of the pieces
+ * a layer turns, with one for each way to face. */
+function checkTurned(
+  { list, turned }: Extract<PositionSegmentJson, { list: string }>,
+  turning: Turning | null,
+): void {
+  if (turned === undefined) return;
+  if (turning?.pieces !== list)
+    throw new CompileError(`id: list of ${list}, turned, and no layer turns it`);
+  if (turned.length !== turning.ways || new Set(turned).size !== turned.length)
+    throw new CompileError(
+      `id: list of ${list}, turned by ${turned}, not a letter for each of ${turning.ways} ways`,
+    );
+}
+
 /** The game ID's segments, refused unless they write each layer once, and
  * nothing the board deals is left unwritten. */
-function segmentsOf(json: PlanningJson, applied: PlanningJson) {
+function segmentsOf(
+  json: PlanningJson,
+  applied: PlanningJson,
+  turning: Turning | null,
+) {
   const id = json.id ?? [];
   const isRelation = (name: string): boolean =>
     Object.hasOwn(applied.space.relations ?? {}, name);
-  const written = id.flatMap((s) => writtenBy(s, applied));
+  const written = id.flatMap((s) => writtenBy(s, applied, turning));
   for (const name of written)
     if (written.indexOf(name) !== written.lastIndexOf(name))
       throw new CompileError(`id: ${name} is written twice`);
@@ -623,7 +707,15 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
       continue;
     }
     if ("list" in s) {
-      everyCellFrom("id: list of", s.list, applied);
+      const { relations = {}, tables = {} } = applied.space;
+      if (!mayRepeat(applied.position[s.list]))
+        everyCellFrom("id: list of", s.list, applied);
+      else if (Object.keys({ ...relations, ...tables }).length > 0)
+        // The reader has only the sizes to build the finished board from.
+        throw new CompileError(
+          `id: list of ${s.list}, which may repeat, and the board deals more`,
+        );
+      checkTurned(s, turning);
       continue;
     }
     const { bits } = s;
@@ -646,8 +738,18 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
   // A value a layer holds once, which the ID's reader holds it to.
   return id.map((s) => {
     if ("at" in s) return { ...s, once: 1 };
-    if ("list" in s)
-      return { ...s, from: everyCellFrom("id: list of", s.list, applied) };
+    if ("list" in s) {
+      const { turned: letters, ...list } = s;
+      return {
+        ...list,
+        ...(mayRepeat(applied.position[s.list])
+          ? {}
+          : { from: everyCellFrom("id: list of", s.list, applied) }),
+        ...(letters === undefined || turning === null
+          ? {}
+          : { turned: { layer: turning.layer, letters, on: turning.on } }),
+      };
+    }
     if ("network" in s) {
       const { across, wraps } = networkOf(applied);
       return { ...s, across, wraps };
@@ -685,6 +787,7 @@ export function positionPlayBlock(
   applied: PlanningJson,
   moves: readonly MoveBinders[],
   settings: readonly SettingOut[],
+  turning: Turning | null,
 ): string[] {
   const { play } = json;
   if (play === undefined) return [];
@@ -719,7 +822,7 @@ export function positionPlayBlock(
     );
   if (byDefault !== undefined && !offered.some(({ board }) => board === byDefault))
     throw new CompileError(`play default: ${byDefault} is not in boards`);
-  const id = segmentsOf(json, applied);
+  const id = segmentsOf(json, applied, turning);
   const shuffles = json.deal?.shuffle?.times;
   if (left !== undefined && !id.some((s) => "paths" in s))
     throw new CompileError("play left: a count of paths, and the id writes none");
@@ -737,7 +840,7 @@ export function positionPlayBlock(
   const planner = json.hint?.planner;
   const places =
     planner !== undefined && "slides" in planner ? planner.layer : undefined;
-  const boardOf = sizeOf(boardJson(json));
+  const boardOf = sizeOf(boardJson(json), true);
   const out = {
     size: { w, h },
     ...(area?.max === undefined ? {} : { maxArea: area.max }),

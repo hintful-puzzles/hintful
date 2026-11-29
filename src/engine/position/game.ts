@@ -17,6 +17,7 @@ import { GATED } from "../contract/sections.ts";
 import { NO_SOLUTION, SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import type { Size } from "../contract/types.ts";
 import { transposeDimensions } from "../game-id/params.ts";
+import { variationsOf } from "../game-id/settings/flag.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
 import { byIndex, drawnAs, positionCallouts } from "../hint/callouts.ts";
 import { lossCodec } from "../input/loss-count.ts";
@@ -53,7 +54,6 @@ import { wiredKind } from "./network-draw.ts";
 import { type PositionParams, type PositionPreset, positionParams } from "./params.ts";
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
-import { placedBoard } from "./place.ts";
 import {
   borderOf,
   type PositionDrawState,
@@ -94,9 +94,6 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     readonly places?: string;
     readonly id: readonly PositionSegment[];
   };
-  /** Compiled where something reads it: `places`, `toggles`, `homing`,
-   * `slides`, a scramble or a shuffle. */
-  finishedLayers?(sp: GridSpace, dealt: B): Layers;
   /** The board's wires, where its description has a network. */
   readonly network?: PoweredNetwork<P, B>;
   /** The way out of the path whose head is on `head`, where a deal lays
@@ -275,7 +272,7 @@ export function positionParts<
             const layers = finished.of(s, aux);
             if (layers === null) return { ok: false, error: SOLUTION_UNKNOWN };
             const place = Array.from(layers[places]);
-            return placedBoard(places, rulesOf(s), s.position, place) === null
+            return on.placed(s, place) === null
               ? { ok: false, error: NO_SOLUTION }
               : { ok: true, move: { place } };
           },
@@ -323,17 +320,21 @@ export function positionParts<
     ...(gated ? {} : { transposeParams: transposeDimensions<BoardParams>() }),
     newState(p, desc): State {
       const { w, h, sizes } = p;
+      const variations = variationsOf(p);
+      const sp = describedSpace(module.units, w, h);
       const shuffles = play.shuffles === undefined ? 0 : shufflesOf(play.shuffles, p);
       // The compiler holds `id` to write each of the position's layers, and
       // all the board deals; a setting gives each size beyond the grid's.
-      const start = descValue(decodePosition(play.id, p, desc));
+      const finished = () =>
+        module.finishedLayers?.(sp, { ...sizes } as B, variations) ?? {};
+      const start = descValue(decodePosition(play.id, p, desc, finished));
       const position = start.position as P;
       return {
         board: {
           w,
           h,
           dealt: { ...sizes, ...start.dealt } as B,
-          variations: [],
+          variations,
           par: start.par,
           target: shuffles === 0 ? null : shuffles,
         },
@@ -435,6 +436,7 @@ export function positionGame<
     ...parts,
     newDesc(p, rng) {
       const { w, h } = p;
+      const variations = variationsOf(p);
       const sp = describedSpace(module.units, w, h);
       const relations = dealRelations(module.relations(sp), play, p, w * h, rng);
       const dealt = { ...p.sizes, ...relations } as B;
@@ -443,20 +445,21 @@ export function positionGame<
         const dealtOf = (across: Across) => ({ ...dealt, [tree.across]: across }) as B;
         const on = (across: Across) => {
           const own = dealtOf(across);
-          return { rules: module.rules(sp, own, []), dealt: own };
+          return { rules: module.rules(sp, own, variations), dealt: own };
         };
         const made = shuffledTree(start, tree, p, on, sp, rng);
         const { position, across, wires } = made;
-        const board = { position, dealt: dealtOf(across) as object, par: null };
+        const own = dealtOf(across) as object;
+        const board = { position, dealt: own, par: null, variations };
         return { desc: encodePosition(play.id, w, board), aux: wires.join() };
       }
-      const rules = module.rules(sp, dealt, []);
+      const rules = module.rules(sp, dealt, variations);
       const startOf = (): { position: P; par: number | null } => {
         if ("starts" in start) {
           const { by, from, starts } = start;
           const own = starts[(p.sizes?.[by] ?? from) - from];
           if ("carve" in own) return carvedStart(own, play, p, rules, sp, rng);
-          const easier = module.rules(sp, { ...dealt, [by]: own.harder }, []);
+          const easier = module.rules(sp, { ...dealt, [by]: own.harder }, variations);
           return scatteredStart(own, play, p, rules, easier, sp, rng);
         }
         if ("carve" in start) return carvedStart(start, play, p, rules, sp, rng);
@@ -467,16 +470,15 @@ export function positionGame<
         // The compiler holds a scrambled or shuffled game's moves to assign
         // every layer, so the finished layers, which it compiles, are a whole
         // position.
-        const finished = module.finishedLayers?.(sp, dealt) as P;
+        const finished = module.finishedLayers?.(sp, dealt, variations) as P;
         if ("times" in start) {
           const position = shuffled(start, p, finished, rules, sp, dealt, rng);
           return { position, par: null };
         }
         return { position: scrambled(start, finished, rules, rng), par: null };
       };
-      return {
-        desc: encodePosition(play.id, w, { ...startOf(), dealt: dealt as object }),
-      };
+      const board = { ...startOf(), dealt: dealt as object, variations };
+      return { desc: encodePosition(play.id, w, board) };
     },
     finishesByDeduction: nothingToDeduce,
     ...planned,

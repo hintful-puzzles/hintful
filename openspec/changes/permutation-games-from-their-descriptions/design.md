@@ -1358,6 +1358,94 @@ has it as the one `JOURNEY` game, and `retry-bound.test.ts` names its
 `newDesc`. `palette-games.ts` has its gentle bevels, which the engine's
 turning tiles take under a name of their own.
 
+## Settings, turns and pieces that are alike (4.2, 2026-11-29)
+
+**Lines**: `src/engine/` and `src/describe/` gain 281 net (+421 −140), counted
+as § "After Sixteen (2.1)" counts them. The draft put no figure on this part
+alone. 4.3 has 219 before the two pass the 500 that is to be said here before
+4.4.
+
+The fixture is `whirling`, which has Twiddle's letters, so its decoder and
+desc reader could be compared with Twiddle's. Its tests are
+`position/turned.test.ts`. It has no planner until 4.5, so they give it one
+that is never asked, and `variations.test.ts`, which shows a hint, leaves out
+a planning fixture without one.
+
+**Where it differs from the draft:**
+
+- *Which layer turns the pieces is stated once*, on the layer (`turns: value`),
+  and the ID gives its letters alone (`turned: uldr`). The draft named the
+  layer in the ID, the drawing and the planner too. 4.4 and 4.5 read it off
+  the layer, so they need no `turned` of their own.
+- *Any order is an option of `paramsCodec`*, and not `positionParams`' own
+  loop. A segment that reads nothing is tried on a copy of the params, since
+  it would set its field to what its absence means.
+- *`list` reads the finished board's pieces only where they may be alike.* A
+  list of each value once is as it was. The reader has the sizes and nothing
+  the board deals, so a board that deals a relation or table is refused.
+- *`zero: default` is refused where the number may be 0*, and `unsaid` on all
+  but a size.
+- *`{n}` more than once in a setting's words* was filled in once, in
+  `number.ts` and `choice.ts`. `{n}x{n}` needs both, and now gets them.
+
+**Promises changed**, each by a delta, since the settings of every planning
+game are now read alike: Netslide's spec refused `w`, `b` and `m` out of their
+order, `engine-params` read every segment in order, and Twiddle's read `nN`
+only after the size. A search of the params requirements of Slide, Sixteen,
+Flip, Fifteen and Thrums found no such promise. They were searched, not read
+through. No ID read before is refused, so the owner was not asked.
+
+**Compared**, by throwaway tests, deleted since. The strings are a size and up
+to four tokens of 22, 178,480 in all, with all the deeper ones only after
+`4x4`: a large sample, and not every string.
+
+| Decoder | Read before | Read otherwise now | Read only now |
+| --- | --- | --- | --- |
+| Fifteen, Thrums | 37 each | 0 | 0 |
+| Flip | 89 | 0 | 144 |
+| Netslide | 1,399 | 0 | 10,599 |
+| Sixteen | 226 | 0 | 1,036 |
+| Slide | 394 | 0 | 3,214 |
+
+Of those read only now, the first eight of each game were looked at, and all
+repeat a setting or have it out of order.
+
+Twiddle's own decoder reads 6,105 of the strings. The fixture's reads every
+one as the same board, and writes each back as Twiddle does. Strings the
+fixture reads and Twiddle does not, such as `4x4rn3`, were not counted. 280
+descs dealt by Twiddle's code, 40 for each of seven params with each variation
+on and off, load on the fixture and are written back unchanged. No saved game
+was loaded.
+
+**Differences at the flip**, beside § "The sizes judged"'s:
+
+- A board's name has a comma before a variation's words: `4x4, orientable`
+  where today's is `4x4 orientable`. It is how every flag's words are said.
+- A board with a side less than 2, or a block too large, is refused in other
+  words.
+
+**Planted**: 23 defects, 11 in the engine's position code (the shuffle's
+among them), 4 in the number setting, 2 in the codec and 6 in the compiler. Two
+got through
+at first: a shuffle's key without the turns, and an inverse without them. The
+deal plays again where it comes out finished, which hid a move taken straight
+back. The tests now play one whirl and three, and both plants are caught.
+The engine's are in `npm run probe`'s cases where they change what a game
+does, and all 38 cases of the five modules it probed were caught. Two of the
+number setting's were caught only by `turned.test.ts` at first, which is not
+one of its own tests, so `params.test.ts` now has a test of each.
+
+**In Chrome**: *Show solution* was pressed on a new 3x3 Netslide board and a
+new Sixteen board, at each game's default. Each finished in one move, and
+Netslide's frame was looked at. No more was tried there, and no reordered ID
+was opened in it.
+
+**Not done here**: the
+tiles of a game whose pieces repeat compile and are not drawn or marked by
+cell until 4.4. Netslide's deals moved, as the draft said, and with them its
+walk snapshots and a `wiring` test's seed, whose board no longer had the
+third kind of piece it names.
+
 ## Measured
 
 A throwaway probe, deleted since, at `aac9d6c71` on 2026-11-29. It asked

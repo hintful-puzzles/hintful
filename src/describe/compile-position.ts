@@ -23,6 +23,7 @@ import {
   positionPlayBlock,
   positionSettings,
   positionWeighsBlock,
+  turningOf,
 } from "./compile-position-play.ts";
 import {
   CompileError,
@@ -524,13 +525,14 @@ export function compilePlanning(
   );
   const steps = stepsOf(d.steps ?? {}, (part, src) => parsed(json.game, part, src));
   const settings = positionSettings(json, env);
+  const turning = turningOf(applied);
   const planned = [
     ...finishedBlock(applied, env),
     ...positionHintBlock(applied, moves, steps, env, stepVoice),
   ];
   const dealing = [
     ...networkBlock(applied, env),
-    ...positionDealBlock(applied, moves, settings, env),
+    ...positionDealBlock(applied, moves, settings, turning, env),
   ];
   const weighed = positionWeighsBlock(d, moves, env);
   const viewTypes = viewNames.map((name) => {
@@ -680,7 +682,7 @@ export function compilePlanning(
           "",
         ]),
     ...pointed,
-    ...positionPlayBlock(json, d, moves, settings),
+    ...positionPlayBlock(json, d, moves, settings, turning),
     ...weighed,
     "/** The rules on one board: its grid, what it deals, and the variations it",
     " * has on. */",

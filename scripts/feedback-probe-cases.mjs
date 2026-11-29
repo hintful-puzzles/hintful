@@ -420,6 +420,12 @@ export const MODULES = [
     cases: [
       {
         within: "placedBoard",
+        why: "Solve leaves every turn as it was",
+        find: "{ ...p, ...finished, [pieces]",
+        replace: "{ ...p, [pieces]",
+      },
+      {
+        within: "placedBoard",
         why: "a saved Solve that finishes nothing is played",
         find: "return rules.finished(placed) ? placed : null;",
         replace: "return placed;",
@@ -1119,6 +1125,18 @@ export const MODULES = [
     module: "src/engine/game-id/settings/number.ts",
     cases: [
       {
+        within: "number",
+        why: "a 0 in an ID is read as 0 where it is the default",
+        find: 'v === 0 && s.zero === "default" ? s.default : v',
+        replace: "v",
+      },
+      {
+        within: "numberRefusal",
+        why: "a block wider than the shorter side by one is dealt",
+        find: 's.atMost === "side" && v > side',
+        replace: 's.atMost === "side" && v > side + 1',
+      },
+      {
         within: "decimalSegment",
         why: "a decimal only the deal reads is in a brief ID",
         find: "(!full && s.brief !== true) || ",
@@ -1236,6 +1254,36 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/desc.ts",
+    cases: [
+      {
+        within: "decodePosition",
+        why: "a piece is taken any number of times",
+        find: "left.set(layer[c], more - 1);",
+        replace: "",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/game-id/params-codec.ts",
+    cases: [
+      {
+        within: "paramsCodec",
+        why: "a setting not read is set again to what its absence means",
+        find: "const tried = { ...p };",
+        replace: "const tried = p;",
+      },
+      {
+        within: "paramsCodec",
+        why: "a setting left out keeps the default board's",
+        find: 'for (const seg of anyOrder) seg.decode("", 0, p);',
+        replace: "",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/deal.ts",
     cases: [
       {
@@ -1289,8 +1337,39 @@ export const MODULES = [
       {
         within: "timesOf",
         why: "a board whose number of moves is 0 is shuffled by none",
-        find: "stated === 0 && unset !== null ? unset(sp) : stated",
-        replace: "stated",
+        find: "unset(sp, { ...p.sizes } as B) + randomUpto(rng, 2)",
+        replace: "0",
+      },
+      {
+        within: "timesOf",
+        why: "a number the size says is always played exactly, so one parity is dealt",
+        find: " + randomUpto(rng, 2)",
+        replace: "",
+      },
+      {
+        within: "timesOf",
+        why: "the number of moves is worked out without the board's sizes",
+        find: "{ ...p.sizes } as B",
+        replace: "{} as B",
+      },
+      {
+        within: "shuffleMoves",
+        why: "two moves that turn the pieces differently are one",
+        find: "`${src.join()} ${spin.join()}`",
+        replace: "`${src.join()}`",
+      },
+      {
+        within: "shuffleMoves",
+        why: "a move that only turns its pieces is left out",
+        find: "src[c] !== c || spin[c] !== 0",
+        replace: "src[c] !== c",
+      },
+      {
+        within: "shuffleMoves",
+        why: "a move is undone by one that leaves its turns",
+        find: "inverse(effect, ways)",
+        replace:
+          "inverse({ ...effect, spin: new Uint8Array(effect.spin.length) }, ways)",
       },
       {
         within: "timesOf",

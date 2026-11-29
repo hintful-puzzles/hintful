@@ -2238,6 +2238,29 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/deal hide: numbers last, a clue at the board's fields/);
   });
 
+  it("refuses a fill game's size with no most, and a board that names a flag", () => {
+    const abcd = "src/games/abcd/abcd.description.yaml";
+    type Sized = { settings: Record<string, { gives?: string; max?: number }> };
+    expect(() =>
+      compileEdited(abcd, (j: Sized) => {
+        for (const s of Object.values(j.settings)) if (s.gives === "size") delete s.max;
+        return j;
+      }),
+    ).toThrow(/a fill game's size has a max/);
+    const turning = "src/engine/testing/fixtures/turning/turning.description.yaml";
+    type Flagged = {
+      settings: Record<string, { kind: string; gives?: string; letter: string }>;
+      play: { boards: string[] };
+    };
+    expect(() =>
+      compileEdited(turning, (j: Flagged) => {
+        const flag = Object.values(j.settings).find((s) => s.gives === "variation");
+        j.play.boards = [`4x4${flag?.letter}`];
+        return j;
+      }),
+    ).toThrow(/ is no choice's code/);
+  });
+
   it("refuses a breach label of no statement, off a square, or of a text no number", () => {
     const grouping = "src/engine/testing/fixtures/grouping/grouping.description.yaml";
     type Label = { at: string; says: string; place: string };

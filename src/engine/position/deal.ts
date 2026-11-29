@@ -12,6 +12,7 @@ import {
 import { settingOf } from "../game-id/settings/settings.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
+import { compose, type Effect, inverse } from "../solve/permutation-planner.ts";
 import {
   type Layers,
   moveEffect,
@@ -30,16 +31,19 @@ export interface Scramble {
 
 /** The start a deal shuffles: as many random moves as the setting `times`
  * says, of those `only` holds of, played from the finished position, whose
- * only layer is `pieces`. Where that is none, the start is `unshuffled`, or
- * as many moves as `unset` says: one of the two is `null`, and both are
- * where the setting is never 0. The finished position is the one `finish`
+ * only layers are `pieces` and how far each is `turned`, one of so many
+ * `ways`. Where that is none, the start is `unshuffled`, or as many moves as
+ * `unset` says or one more: one of the two is `null`, and both are where the
+ * setting is never 0. The finished position is the one `finish`
  * states, or a `tree` the deal grows. */
 export interface Shuffle<P extends Layers, M, B> {
   readonly times: string;
   readonly pieces: string;
+  readonly turned: { readonly layer: string; readonly ways: number } | null;
   only(m: M, sp: GridSpace, dealt: B): boolean;
   readonly unshuffled: Arrange<P, B> | null;
-  readonly unset: ((sp: GridSpace) => number) | null;
+  /** It reads the sizes alone of what the board deals. */
+  readonly unset: ((sp: GridSpace, sizes: B) => number) | null;
   readonly tree: Tree | null;
 }
 
@@ -163,36 +167,35 @@ interface ShuffleMove<M> {
   readonly crossed: readonly number[];
 }
 
-/** Each of `moves` that changes something, by where each cell's piece comes
- * from (`srcOf`): of two that do the same, the first. */
+/** Each of `moves` that changes something, by its effect (`effectOf`) on
+ * pieces that face `ways` ways: of two that do the same, the first. */
 function shuffleMoves<M>(
   moves: readonly M[],
-  srcOf: (m: M) => Int32Array,
+  effectOf: (m: M) => Effect,
+  ways: number,
 ): ShuffleMove<M>[] {
-  const bySrc = new Map<string, { readonly move: M; readonly src: Int32Array }>();
+  const keyOf = ({ src, spin }: Effect): string => `${src.join()} ${spin.join()}`;
+  /** The cells whose piece `e` moves or turns. */
+  const changed = ({ src, spin }: Effect): number[] =>
+    [...src.keys()].filter((c) => src[c] !== c || spin[c] !== 0);
+  const byKey = new Map<string, { readonly move: M; readonly effect: Effect }>();
   for (const move of moves) {
-    const src = srcOf(move);
-    const key = src.join();
-    if (!bySrc.has(key) && src.some((from, c) => from !== c))
-      bySrc.set(key, { move, src });
+    const effect = effectOf(move);
+    const key = keyOf(effect);
+    if (!byKey.has(key) && changed(effect).length > 0) byKey.set(key, { move, effect });
   }
-  const keys = [...bySrc.keys()];
-  const all = [...bySrc.values()];
-  return all.map(({ move, src }, i) => {
-    const back = new Int32Array(src.length);
-    src.forEach((from, c) => {
-      back[from] = c;
-    });
+  const keys = [...byKey.keys()];
+  const all = [...byKey.values()].map((m) => ({ ...m, cells: changed(m.effect) }));
+  return all.map(({ move, effect, cells }, i) => {
     let order = 1;
-    for (let at = src; at.some((from, c) => from !== c); order++)
-      at = at.map((from) => src[from]);
-    const inverse = keys.indexOf(back.join());
-    const crosses = (other: Int32Array): boolean =>
-      src.some((from, c) => from !== c && other[c] !== c);
+    for (let at = effect; changed(at).length > 0; order++)
+      at = compose(at, effect, ways);
+    const back = keys.indexOf(keyOf(inverse(effect, ways)));
+    const own = new Set(cells);
     const crossed = all.flatMap((other, j) =>
-      j !== i && j !== inverse && crosses(other.src) ? [j] : [],
+      j !== i && j !== back && other.cells.some((c) => own.has(c)) ? [j] : [],
     );
-    return { move, order, inverse, crossed };
+    return { move, order, inverse: back, crossed };
   });
 }
 
@@ -221,10 +224,13 @@ function shuffler<P extends Layers, M, B>(
   rng: RandomState,
 ): (tried: number) => P {
   const layers = Object.keys(finished);
-  const size = finished[start.pieces].length;
+  const { pieces, turned } = start;
+  const size = finished[pieces].length;
+  const ways = turned?.ways ?? 1;
   const moves = shuffleMoves(
     rules.moves(finished).filter((m) => start.only(m, sp, dealt)),
-    (m) => moveEffect(rules, layers, size, m, start.pieces).src,
+    (m) => moveEffect(rules, layers, size, m, pieces, turned?.layer, ways),
+    ways,
   );
   if (moves.length === 0) throw new Error("position: no move to shuffle by");
   const every = moves.map((_, i) => i);
@@ -262,7 +268,7 @@ export function shuffled<P extends Layers, M, B>(
   rng: RandomState,
 ): P {
   const { unshuffled } = start;
-  const times = timesOf(start, p, sp);
+  const times = timesOf(start, p, sp, rng);
   if (times === 0 && unshuffled !== null)
     return arranged(unshuffled, rules, sp, dealt, p.w * p.h, rng);
   const shuffle = shuffler(start, times, finished, rules, sp, dealt, rng);
@@ -274,14 +280,20 @@ export function shuffled<P extends Layers, M, B>(
   }
 }
 
-/** How many moves `start` shuffles board `p` by. */
+/** How many moves `start` shuffles board `p` by. Where each is an odd
+ * permutation, a fixed number of them deals only half of the arrangements, so
+ * a number the player did not choose is at random one more, as upstream's
+ * `twiddle.c` has it. */
 function timesOf<P extends Layers, M, B>(
   { times, unset }: Shuffle<P, M, B>,
   p: BoardParams,
   sp: GridSpace,
+  rng: RandomState,
 ): number {
   const stated = shufflesOf(times, p);
-  return stated === 0 && unset !== null ? unset(sp) : stated;
+  return stated === 0 && unset !== null
+    ? unset(sp, { ...p.sizes } as B) + randomUpto(rng, 2)
+    : stated;
 }
 
 /**
@@ -302,7 +314,7 @@ export function shuffledTree<P extends Layers, M, B>(
   sp: GridSpace,
   rng: RandomState,
 ): { readonly position: P; readonly wires: Int32Array; readonly across: Across } {
-  const times = timesOf(start, p, sp);
+  const times = timesOf(start, p, sp, rng);
   const attempt = retryLimit("position: a tree with an unfinished shuffle");
   for (let tried = 0; ; tried++) {
     attempt();

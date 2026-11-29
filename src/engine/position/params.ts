@@ -1,5 +1,5 @@
 /** A planning game's params: the grid's size, then the settings its
- * description gives, each a kind any board may have. */
+ * description gives, each a kind any board may have, read in any order. */
 
 import type { ParamBounds, ParamConfigItem } from "../contract/game.ts";
 import { dimensionParamConfig } from "../game-id/params.ts";
@@ -22,6 +22,8 @@ import {
 export interface PositionPreset extends PresetSettings {
   readonly w: number;
   readonly h: number;
+  /** The variations it has on, where it has any. */
+  readonly variations?: readonly string[];
   /** What the menu calls it after its size, where its settings do not. */
   readonly named?: string;
 }
@@ -54,7 +56,13 @@ export function positionParams(play: PositionParams) {
   };
   /** The params of a menu's board. */
   const paramsOf = (board: PositionPreset): BoardParams => {
-    const p: BoardParams = { w: board.w, h: board.h, diff: 0 };
+    const { w, h, variations } = board;
+    const p: BoardParams = {
+      w,
+      h,
+      diff: 0,
+      ...(variations === undefined ? {} : { variations }),
+    };
     for (const s of settings) kindOf(s).start(s, p, board);
     return p;
   };
@@ -72,10 +80,11 @@ export function positionParams(play: PositionParams) {
     paramsOf,
     defaultParams,
     paramConfig,
-    ...paramsCodec(defaultParams, [
-      dims(paramConfig),
-      ...settings.flatMap((s) => kindOf(s).segments(s, paramConfig, cx).here),
-    ]),
+    ...paramsCodec(
+      defaultParams,
+      [dims(paramConfig)],
+      settings.flatMap((s) => kindOf(s).segments(s, paramConfig, cx).here),
+    ),
     validateParams(p: BoardParams, full: boolean): string | null {
       // Returned as the call, so the refusal scan reads its sentences; the
       // second call is made only on a refusal.

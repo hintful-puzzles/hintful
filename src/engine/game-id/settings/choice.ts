@@ -171,7 +171,7 @@ export function choiceRefusal(
 function sizeWords(cx: SettingContext, id: string, n: number): string {
   const s = cx.deal.settings.find((x) => x.id === id);
   if (s === undefined || !isNumber(s)) return `${id} ${n}`;
-  return s.words?.replace("{n}", String(n)) ?? `${s.name} ${n}`;
+  return s.words?.replaceAll("{n}", String(n)) ?? `${s.name} ${n}`;
 }
 
 export const choice: SettingKind<ChoiceSetting> = {

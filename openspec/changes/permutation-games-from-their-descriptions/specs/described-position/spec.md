@@ -88,6 +88,63 @@ deal SHALL throw where they do not.
   is to play six
 - **THEN** the start dealt is unfinished
 
+### Requirement: A planning game's settings are read in any order
+
+A born planning game's params SHALL be written as the grid's size and then its
+settings in the order its description gives them. They SHALL be read after the
+size in any order, one given again as its last, and one not given SHALL be
+what its own letter's absence means.
+
+#### Scenario: Letters out of order, and one given twice
+
+- **WHEN** a game's settings are written `n`, `r`, `o` and `m` in that order, and
+  `4x4n2m5rom6` is decoded and encoded
+- **THEN** the result is `4x4n2rom6`
+
+### Requirement: Pieces listed in a desc are the finished board's
+
+Where a born planning game's desc lists pieces that may be alike, its reader
+SHALL refuse a piece beyond the range of the finished board's, or given more
+often than it is there.
+
+#### Scenario: One piece too many
+
+- **WHEN** the finished board has three of each piece, and a desc lists one of
+  them four times
+- **THEN** the desc is refused as repeating
+
+### Requirement: Pieces that turn are dealt, written and solved with their turns
+
+Where a layer says how far each piece of another is turned, each move SHALL
+assign both layers or neither, and a shuffle SHALL count a move's turns as part
+of what it does. A Solve that places the pieces SHALL leave every other layer
+as the finished board has it. Where a variation adds the layer, a board without
+it SHALL be dealt, read and written with no turns.
+
+#### Scenario: A Solve of turned pieces
+
+- **WHEN** Solve places the pieces of a board whose pieces also stand turned
+- **THEN** each is in its place and turned as on the finished board, and the
+  board is solved
+
+#### Scenario: The variation is off
+
+- **WHEN** a desc that gives each piece a turn is read on a board without the
+  variation
+- **THEN** it is refused
+
+### Requirement: A shuffle by the board's size deals either parity
+
+Where no number of moves is chosen and a deal shuffles by a number its
+description works out, it SHALL play that many moves or one more, at random. A
+number the player chose SHALL be played exactly.
+
+#### Scenario: Moves that are odd permutations
+
+- **WHEN** every move is an odd permutation, the number worked out is six, and
+  none is chosen
+- **THEN** some deals are odd permutations of the finished board and some even
+
 ### Requirement: A drawn network is lit by the description's own view
 
 Where a planning game's description draws a network, the squares drawn lit

@@ -15,6 +15,7 @@ import {
   isBit,
   type MoveBinders,
   markedOn,
+  mayRepeat,
   positionGives,
 } from "./compile-position-play.ts";
 import {
@@ -55,7 +56,8 @@ function readsLayer(e: Expr, env: Env, seen: ReadonlySet<string> = new Set()): b
  * `finishedLayers`, the one value each layer a move assigns holds on every
  * finished position. Refused unless `finish` is, for each of them and no
  * other layer, one formula `forall c in cells: L(c) = t` whose `t` reads no
- * layer, with none a variation adds. Nothing where no planner of it, scramble
+ * layer. One that a variation adds is of a layer it adds too, which is 0
+ * without it. Nothing where no planner of it, scramble
  * or shuffle reads it: a tree the deal grows is what its shuffle starts from
  * and its slides go to.
  */
@@ -68,16 +70,22 @@ export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
       (kind) => kind in hint.planner,
     );
   const shuffled = deal?.shuffle !== undefined && !grown;
-  if (!planned && deal?.scramble === undefined && !shuffled) return [];
+  // Its reader takes the pieces from it.
+  const listed = (applied.json.id ?? []).some(
+    (s) => "list" in s && mayRepeat(applied.json.position[s.list]),
+  );
+  if (!planned && deal?.scramble === undefined && !shuffled && !listed) return [];
   const refuse = (why: string): never => {
     throw new CompileError(
       `finish: ${why}, and the finished board is read off one "forall c in cells: L(c) = t" for each layer a move assigns, whose t reads no layer`,
     );
   };
   const assigned = assignedLayers(applied);
-  const terms = new Map<string, { e: Extract<Expr, { k: "quant" }>; t: Expr }>();
+  const terms = new Map<
+    string,
+    { e: Extract<Expr, { k: "quant" }>; t: Expr; on: string | null }
+  >();
   for (const { src, on } of applied.finish) {
-    if (on !== null) refuse(`${on} adds "${src}"`);
     const e = parsed(game, `finish ${src}`, src);
     if (e.k !== "quant" || e.q !== "forall" || e.binders.length !== 1)
       return refuse(`"${src}" is of another shape`);
@@ -97,32 +105,38 @@ export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
     )
       return refuse(`"${src}" is of another shape`);
     const layer = eq.a.fn;
+    const adds = on === null ? {} : applied.json.variations?.[on]?.add?.position;
+    if (on !== null && !Object.hasOwn(adds ?? {}, layer))
+      refuse(`${on} adds "${src}", of a layer it does not add`);
     if (!assigned.has(layer)) refuse(`"${src}" sets no layer a move assigns`);
     if (terms.has(layer)) refuse(`two formulas set ${layer}`);
     if (readsLayer(eq.b, env)) refuse(`"${src}" reads a layer in its term`);
-    terms.set(layer, { e, t: eq.b });
+    terms.set(layer, { e, t: eq.b, on });
   }
   for (const layer of assigned)
     if (!terms.has(layer)) refuse(`no formula sets ${layer}`);
   const lines = body(env, 1, (out) => {
-    for (const [layer, { e, t }] of terms) {
+    for (const [layer, { e, t, on }] of terms) {
       const { open } = env.position?.get(layer) as { open: boolean };
       out.emit(
         `const ${layer} = new ${open ? "Float64Array" : "Int32Array"}(sp.cells.length);`,
       );
+      if (on !== null) out.open(`if (variations.includes(${JSON.stringify(on)})) {`);
       bindingLoops(e.binders, new Map(), env, out, (sc) => {
         const v = compileExpr(t, sc, env, out);
         expect(v, "num", `finish ${layer}`);
         out.emit(`${layer}[${(sc.get(e.binders[0].name) as Val).code}] = ${v.code};`);
       });
+      if (on !== null) out.close();
     }
     out.emit(`return { ${[...terms.keys()].join(", ")} };`);
   });
   const text = lines.join("\n");
+  const varied = /\bvariations\b/.test(text) ? ", variations: readonly string[]" : "";
   const layers = [...terms.keys()].map((l) => JSON.stringify(l)).join(" | ");
   return [
     "/** Each layer a move assigns, as every finished position holds it. */",
-    `export function finishedLayers(${param("sp", text)}: GridSpace, ${param("cl", text)}: Dealt): Pick<Position, ${layers}> {`,
+    `export function finishedLayers(${param("sp", text)}: GridSpace, ${param("cl", text)}: Dealt${varied}): Pick<Position, ${layers}> {`,
     ...lines,
     "}",
     "",

@@ -17,6 +17,7 @@ import {
   isBit,
   type MoveBinders,
   networkOf,
+  type Turning,
 } from "./compile-position-play.ts";
 import {
   CompileError,
@@ -97,7 +98,8 @@ const bareOf = (env: Env): Env => ({
   sizes: { names: new Set(), read: new Set() },
 });
 
-/** `src`, of the grid alone, as a function of it. */
+/** `src`, of the grid, and of the sizes where `bare` has them, as a function
+ * of what it reads. */
 function ofGrid(
   game: string,
   bare: Env,
@@ -113,7 +115,8 @@ function ofGrid(
     out.emit(`return ${v.code};`);
   });
   const text = lines.join("\n");
-  return `(${param("sp", text)}: GridSpace): number => {\n${text}\n    }`;
+  const cl = param("cl", text) === "cl" ? ", cl: Dealt" : "";
+  return `(${param("sp", text)}: GridSpace${cl}): number => {\n${text}\n    }`;
 }
 
 /** `network`, or nothing where the description has none. Its `lit` is one of
@@ -135,7 +138,8 @@ export function networkBlock({ json }: PlanningApplied, env: Env): string[] {
 }
 
 /** `start` of a shuffle. Refused unless every move is legal, and does the
- * same, on every position, the one layer is the pieces they move, `times` is
+ * same, on every position, the layers are the pieces they move and how far
+ * each is turned, `times` is
  * a number only the deal reads, and one that may be 0 has a start for it, or
  * a number of moves. `bare` reads the grid's geometry alone. */
 function shuffleBlock(
@@ -143,6 +147,7 @@ function shuffleBlock(
   { shuffle, arrange, network }: DealJson,
   moves: readonly MoveBinders[],
   settings: readonly SettingOut[],
+  turning: Turning | null,
   env: Env,
   bare: Env,
 ): string[] {
@@ -151,9 +156,14 @@ function shuffleBlock(
   const where = "deal shuffle";
   if (json.freedom.kind !== "permute")
     throw new CompileError(`${where}: the game's freedom is not permute`);
-  const [pieces, other] = Object.keys(json.position);
-  if (other !== undefined || [...assignedLayers(applied)].join() !== pieces)
+  const layers = Object.keys(json.position);
+  const pieces = turning?.pieces ?? layers[0];
+  const own = turning === null ? [pieces] : [pieces, turning.layer];
+  const assigned = assignedLayers(applied);
+  if (layers.length !== own.length || own.some((l) => !assigned.has(l)))
     throw new CompileError(`${where}: the moves move no one layer of pieces`);
+  if (turning !== null && network !== undefined)
+    throw new CompileError(`${where}: a tree, and its pieces turn`);
   const s = settings.find((x) => x.id === times);
   if (
     s?.kind !== "number" ||
@@ -215,12 +225,13 @@ function shuffleBlock(
     "export const start = {",
     `  times: ${JSON.stringify(times)},`,
     `  pieces: ${JSON.stringify(pieces)},`,
+    `  turned: ${turning === null ? "null" : JSON.stringify({ layer: turning.layer, ways: turning.ways })},`,
     `  only: (${param("m", text)}: Move, ${param("sp", text)}: GridSpace, ${param("cl", text)}: Dealt): boolean => {`,
     ...lines,
     "    return true;",
     "  },",
     `  unshuffled: ${arrange === undefined ? "null" : "arranged"},`,
-    `  unset: ${unset === undefined ? "null" : ofGrid(json.game, bare, `${where} unset`, unset, "num")},`,
+    `  unset: ${unset === undefined ? "null" : ofGrid(json.game, { ...bare, sizes: env.sizes }, `${where} unset`, unset, "num")},`,
     `  tree: ${grown()},`,
     "};",
     "",
@@ -426,6 +437,7 @@ export function positionDealBlock(
   applied: PlanningApplied,
   moves: readonly MoveBinders[],
   settings: readonly SettingOut[],
+  turning: Turning | null,
   env: Env,
 ): string[] {
   const { game, deal, space } = applied.json;
@@ -488,7 +500,7 @@ export function positionDealBlock(
     if (deal.scramble !== undefined)
       return scrambleBlock(applied, deal.scramble, moves);
     if (deal.shuffle !== undefined)
-      return shuffleBlock(applied, deal, moves, settings, env, bare);
+      return shuffleBlock(applied, deal, moves, settings, turning, env, bare);
     if (deal.arrange !== undefined) return arrangeBlock(applied, deal.arrange, env);
     if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves, env);
     return piecesBlock(applied, deal, settings, cellsOfGrid);

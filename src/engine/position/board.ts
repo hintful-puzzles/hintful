@@ -25,6 +25,9 @@ export interface PositionModule<P extends Layers, M, B, D extends string> {
   rules(sp: GridSpace, dealt: B, variations: readonly string[]): PositionRules<P, M, D>;
   /** What `m`, played from `p`, adds to the count: 1, where absent. */
   weighs?(p: P, m: M, sp: GridSpace, dealt: B): number;
+  /** Each layer a move assigns, as every finished position holds it: compiled
+   * where something reads it. */
+  finishedLayers?(sp: GridSpace, dealt: B, variations: readonly string[]): Layers;
 }
 
 /** What stays the same through a game: one object, which every state of the
@@ -166,10 +169,19 @@ export function positionPlay<
     return { ...next, slid: { slide: m.slide, by: m.by } };
   };
 
+  /** `s`'s position with its pieces placed as `place` has them, or `null`
+   * where that is no board Solve places. */
+  const placed = (s: State, place: unknown): P | null => {
+    if (places === null) return null;
+    const { dealt, variations } = s.board;
+    const { sp, rules } = builtOf(s);
+    const finished = module.finishedLayers?.(sp, dealt, variations) ?? {};
+    return placedBoard(places, rules, s.position, place, finished);
+  };
+
   /** Places the finished board, which counts as one move and is no slide. */
   const playPlacing = (s: State, m: Placing): State => {
-    const position =
-      places === null ? null : placedBoard(places, rulesOf(s), s.position, m.place);
+    const position = placed(s, m.place);
     if (position === null) return rejectMove(m, `${game}: executeMove`);
     return { ...s, position, count: s.count + 1, carried: null, slid: null };
   };
@@ -201,6 +213,7 @@ export function positionPlay<
 
   return {
     rulesOf,
+    placed,
     spaceOf: (s: State): GridSpace => builtOf(s).sp,
     executeMove(s: State, m: PositionMove<M>): State {
       // A compiled move may have a binder of either name.

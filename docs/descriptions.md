@@ -2079,7 +2079,21 @@ moves never listed).
 - **A variation adds layers, assignments, finish formulas and claims, or
   replaces layers.** What it adds runs only where it is on, and a layer it
   adds is all zeros on a board without it, so a game keeps the layer in its
-  state whatever its board.
+  state whatever its board. A finish formula it adds is part of the finished
+  board only where it is of a layer it adds too. A `flag` setting that
+  `gives: variation` turns it on, and a menu board names it by that flag's
+  letter. A ruleset is a size in its place: a variation that replaces has no
+  setting here.
+- **A layer says whose pieces it turns** (`turns`), and nothing else does: the
+  ID and the shuffle read it there. The ID gives only its letters
+  (`turned`). Exemplar: the
+  [`whirling`](../src/engine/testing/fixtures/whirling/whirling.description.yaml)
+  fixture.
+- **Pieces that may be alike are `arranged` by how many of each there are**
+  (`arranged: "1 + alike * (w - 1)"`). A `list` of them is held to the
+  finished board's, so the number of copies is stated once, in `finish`.
+- **A planning game's settings are read in any order**, so no two may begin
+  with the same letter, which the compiler checks.
 - **A gesture gives every free binder the position does not**
   (`play.gestures`). The position gives one its own `where` fixes to a
   single cell, by a layer's `arranged: "1"` or `once`, so the compiler
@@ -2229,7 +2243,8 @@ moves never listed).
   shuffle needs `freedom.kind: permute`, and takes the moves to play from
   their effects, so it names no line or block. Where its setting may be 0,
   the `arrange` beside it is the start there, or as many moves as `unset`
-  says from the size. An arrangement deals a board nothing finishes wherever the claim misses one, so
+  says from the sizes, or one more at random: where each move is an odd
+  permutation, a fixed number would deal half of the boards. An arrangement deals a board nothing finishes wherever the claim misses one, so
   give it only a claim the checker finds misses none (its results' "claimed
   by none" is 0). The compiler refuses a deal that leaves anything the board
   holds unmade. A relation's source is read before there is a board, so it

@@ -1,3 +1,3 @@
-3x3 easy #0: 5 steps, solved, 434b09b2d3d8573c [besideSource:1 working:4]
-3x3 medium #0: 7 steps, solved, 0f9901310546cadf [besideSource:1 next:1 working:5]
-3x3 hard #0: 6 steps, solved, 731494ea00853424 [besideSource:1 next:1 working:4]
+3x3 easy #0: 7 steps, solved, 9a1bc5959ae912d7 [besideSource:3 next:2 working:2]
+3x3 medium #0: 6 steps, solved, 99478f92eef6f938 [besideSource:1 next:1 working:4]
+3x3 hard #0: 6 steps, solved, 3aff7348f181b280 [next:2 working:4]

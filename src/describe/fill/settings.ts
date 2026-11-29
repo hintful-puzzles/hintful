@@ -86,6 +86,7 @@ function choicesOut(
 
 /** What a setting any board may have reads of its description. */
 export type SettingsJson = Pick<PlanningJson, "sizes" | "space" | "settings"> & {
+  readonly variations?: Readonly<Record<string, { readonly replace?: unknown }>>;
   readonly play?: Pick<PlayJson, "numbers">;
 };
 
@@ -190,8 +191,8 @@ export function choiceOut(
 }
 
 /** A flag: a variation of its name, which only adds, or the deal's. */
-function flagOut(
-  json: DescriptionJson,
+export function flagOut(
+  json: SettingsJson,
   id: string,
   s: SettingJson,
   tiers: readonly string[],
@@ -212,12 +213,6 @@ function flagOut(
       );
     if (s.rule === undefined || typeof s.words !== "string")
       throw new CompileError(`settings ${id}: a variation has its rule and words`);
-    // The board passes the variations after its clues, which an answer
-    // check takes only where it reads one.
-    if (Object.keys(json.clues ?? {}).length === 0)
-      throw new CompileError(
-        `settings ${id}: a fill game with variations deals a clue`,
-      );
   }
   // A variation's field says its rule in place of a doc.
   const field = fieldOf(id, gives === "variation" ? { ...s, doc: "" } : s);
@@ -341,15 +336,15 @@ export function numberOut(
       throw new CompileError(`settings ${id}: none, of a number something bounds`);
     letters.claim(none.letter, `settings ${id}`);
   }
-  const whole = [s.gives, none, s.least, s.under, s.atMost, s.onePer, s.fraction];
+  const { least, under: below, fraction, zero } = s;
+  const whole = [s.gives, none, least, below, s.atMost, s.onePer, fraction, zero];
   if (s.decimal === true && [...whole, s.tiers].some((x) => x !== undefined))
     throw new CompileError(
       `settings ${id}: a decimal has a range, a default and words alone`,
     );
   if (size && s.brief === true)
     throw new CompileError(`settings ${id}: brief, as every size is`);
-  if (min === undefined || (size && s.max === undefined))
-    throw new CompileError(`settings ${id}: no min and max`);
+  if (min === undefined) throw new CompileError(`settings ${id}: no min`);
   const max = s.max ?? Number.POSITIVE_INFINITY;
   const byDefault = s.default ?? min;
   if (byDefault < min || byDefault > max)
@@ -380,8 +375,12 @@ export function numberOut(
     throw new CompileError(
       `settings ${id}: omitted at its default, and read as one per ${onePer}`,
     );
-  if (atMost !== undefined && atMost !== "area")
-    throw new CompileError(`settings ${id}: at most ${atMost}, not area`);
+  if (s.unsaid !== undefined && !size)
+    throw new CompileError(
+      `settings ${id}: unsaid at its default, as all but a size are`,
+    );
+  if (s.zero !== undefined && min === 0)
+    throw new CompileError(`settings ${id}: zero is its default, and it may be 0`);
   if (onePer !== undefined && (!Number.isInteger(onePer) || onePer < 1))
     throw new CompileError(`settings ${id}: one per ${onePer} squares`);
   // A tier's least is within the range, and only above the lowest tier
@@ -412,6 +411,8 @@ export function numberOut(
     ...(s.least === undefined ? {} : { least: s.least }),
     ...(under === undefined ? {} : { under }),
     ...(atMost === undefined ? {} : { atMost }),
+    ...(s.zero === undefined ? {} : { zero: s.zero }),
+    ...(s.unsaid === undefined ? {} : { unsaid: s.unsaid }),
     ...(onePer === undefined ? {} : { onePer }),
     ...(s.fraction === true ? { fraction: true } : {}),
     ...(byTier.length === 0 ? {} : { tiers: byTier }),
@@ -432,8 +433,16 @@ function settingOut(
     throw new CompileError(`settings ${id}: a variation is a flag`);
   switch (s.kind) {
     case "flag":
+      // The board passes the variations after its clues, which an answer
+      // check takes only where it reads one.
+      if (s.gives === "variation" && Object.keys(json.clues ?? {}).length === 0)
+        throw new CompileError(
+          `settings ${id}: a fill game with variations deals a clue`,
+        );
       return flagOut(json, id, s, tiers, letters);
     case "number":
+      if (s.gives === "size" && s.max === undefined)
+        throw new CompileError(`settings ${id}: a fill game's size has a max`);
       if (s.decimal === true)
         throw new CompileError(`settings ${id}: a decimal, which no fill deal reads`);
       return numberOut(json, env, id, s, tiers, letters);

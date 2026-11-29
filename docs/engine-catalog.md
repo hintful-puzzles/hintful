@@ -762,8 +762,9 @@ advance on a non-digit, which is how a caller tells "no number here" from
 segment list, so the two cannot drift. A segment names a `paramConfig`
 field by its `kw` and reuses that item's accessors. A choices field written
 as its stored number goes through `num` with an `IntAccess` pair; one
-written as a letter per choice is `letters`. Exemplar:
-`src/skeleton/grid/state.ts`.
+written as a letter per choice is `letters`. Segments a player may have
+typed in any order are its third argument, read so and written in theirs.
+Exemplar: `src/skeleton/grid/state.ts`.
 
 - **Prove a move to the codec by a differential**, old decoder against
   new, over the corpus truncated, with junk appended and with every legacy

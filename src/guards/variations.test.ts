@@ -69,7 +69,10 @@ const varied = Object.entries(texts).flatMap(([path, text]) => {
   const d = loadDescriptionFile(text, path);
   if (isLibrary(d) || !(isFormal(d) || isPlanning(d)) || d.variations === undefined)
     return [];
-  const settings = isFormal(d) ? (d.settings ?? {}) : {};
+  // A planning fixture with no planner is no whole game, and its own tests
+  // play it.
+  if (isPlanning(d) && d.hint === undefined && getTsGame(d.game) === null) return [];
+  const settings = d.settings ?? {};
   const wordOf = (name: string): string => {
     const s = settings[name];
     return s !== undefined && "words" in s && typeof s.words === "string"

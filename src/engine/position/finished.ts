@@ -7,7 +7,7 @@ import {
   moveEffect,
   type PositionRules,
 } from "../solve/position-runtime.ts";
-import type { PositionBoard, PositionState } from "./board.ts";
+import type { PositionBoard, PositionModule, PositionState } from "./board.ts";
 import type { Across, Tree } from "./network.ts";
 import { networkTree, parityAllows, reachOfMoves } from "./network-finish.ts";
 import { placedBoard } from "./place.ts";
@@ -23,12 +23,15 @@ export interface Finished<S> {
 
 /** The one board `finish` states, or `null` where none is compiled. */
 export function statedFinish<P extends Layers, B>(
-  { finishedLayers }: { finishedLayers?(sp: GridSpace, dealt: B): Layers },
+  { finishedLayers }: Pick<PositionModule<P, never, B, never>, "finishedLayers">,
   spaceOf: (s: PositionState<P, B>) => GridSpace,
 ): Finished<PositionState<P, B>> | null {
   return finishedLayers === undefined
     ? null
-    : { stated: true, of: (s) => finishedLayers(spaceOf(s), s.board.dealt) };
+    : {
+        stated: true,
+        of: (s) => finishedLayers(spaceOf(s), s.board.dealt, s.board.variations),
+      };
 }
 
 /**
@@ -70,7 +73,7 @@ export function grownFinish<P extends Layers, M, B>(
       const grown =
         aux === undefined
           ? null
-          : placedBoard(wires, rulesOf(s), s.position, aux.split(",").map(Number));
+          : placedBoard(wires, rulesOf(s), s.position, aux.split(",").map(Number), {});
       if (grown !== null) return grown;
       const had = found.get(s.board);
       if (had !== undefined) return had.tree;

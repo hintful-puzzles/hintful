@@ -6,6 +6,7 @@ import {
   dims,
   letters,
   num,
+  type ParamsSegment,
   paramsCodec,
   unusedLetter,
 } from "./params-codec.ts";
@@ -110,5 +111,24 @@ describe("a string the segments do not read whole", () => {
     const p = codec.decodeParams("5x5mwn");
     expect(p.mode).toBe(2);
     expect(codec.encodeParams(p, true)).toBe("5x5mw");
+  });
+
+  it("reads segments of any order so, the last of one given again, and writes them in theirs", () => {
+    type Q = { a: number; b: number };
+    const letter = (key: keyof Q): ParamsSegment<Q> => ({
+      encode: (p) => (p[key] === 0 ? "" : `${key}${p[key]}`),
+      decode(s, i, p) {
+        const n = s[i] === key ? Number(s[i + 1]) : 0;
+        p[key] = n;
+        return s[i] === key ? i + 2 : i;
+      },
+    });
+    const any = paramsCodec<Q>(() => ({ a: 7, b: 7 }), [], [letter("a"), letter("b")]);
+    for (const s of ["a1b2", "b2a1", "a3b2a1"])
+      expect(any.decodeParams(s)).toEqual({ a: 1, b: 2 });
+    expect(any.encodeParams(any.decodeParams("b2a1"), true)).toBe("a1b2");
+    // Absent is what its segment leaves, and not the default.
+    expect(any.decodeParams("b2")).toEqual({ a: 0, b: 2 });
+    expect(() => any.decodeParams("a1c")).toThrow(UnreadableParams);
   });
 });

@@ -54,11 +54,19 @@ interface NumberSegment {
  * bounds its par cheaply. */
 const MOST = 1_000_000;
 
-/** The values of layer `list`, an arrangement of as many as the cells, from
- * `from` up, in reading order with commas between them. */
+/** The values of layer `list` in reading order with commas between them: as
+ * many as the cells, from `from` up, each once, or where that is absent the
+ * finished board's. While the variation `on`, where there is one, is on, the
+ * letter of how far each is turned, by layer `turned`, follows it in place
+ * of the comma. */
 interface ListSegment {
   readonly list: string;
-  readonly from: number;
+  readonly from?: number;
+  readonly turned?: {
+    readonly layer: string;
+    readonly letters: string;
+    readonly on: string | null;
+  };
   readonly before?: string;
 }
 
@@ -105,6 +113,13 @@ interface BitsSegment {
   readonly once?: number;
   readonly relation?: true;
 }
+
+/** How the pieces `s` lists are turned on a board with these variations, or
+ * `null` where it does not say. */
+const turnedOn = ({ turned }: ListSegment, variations: readonly string[]) =>
+  turned !== undefined && (turned.on === null || variations.includes(turned.on))
+    ? turned
+    : null;
 
 /** Relations a board deals, by name: a set of cells for each cell. */
 type Relations = Readonly<Record<string, readonly (readonly number[])[]>>;
@@ -192,11 +207,17 @@ function readPieces(
   };
 }
 
-/** The desc of a board `w` wide that starts so, `dealt` with its sizes. */
+/** The desc of a board `w` wide that starts so, `dealt` with its sizes, with
+ * these `variations` on. */
 export function encodePosition(
   id: readonly PositionSegment[],
   w: number,
-  { position, dealt, par }: PositionStart<Layers, object>,
+  {
+    position,
+    dealt,
+    par,
+    variations = [],
+  }: PositionStart<Layers, object> & { readonly variations?: readonly string[] },
 ): string {
   const bitsOf = ({ bits, relation }: BitsSegment): ArrayLike<number> => {
     if (relation !== true) return position[bits];
@@ -215,7 +236,17 @@ export function encodePosition(
         const c = position[s.at].indexOf(s.once);
         return `${s.before ?? ""}${c % w},${Math.floor(c / w)}`;
       }
-      if ("list" in s) return `${s.before ?? ""}${position[s.list].join(",")}`;
+      if ("list" in s) {
+        const turned = turnedOn(s, variations);
+        const values = Array.from(position[s.list]);
+        const list =
+          turned === null
+            ? values.join(",")
+            : values
+                .map((v, c) => `${v}${turned.letters[position[turned.layer][c]]}`)
+                .join("");
+        return `${s.before ?? ""}${list}`;
+      }
       if ("network" in s) {
         // A network's layer is of 0 to 15, so it is no `Float64Array`.
         const wires = position[s.network] as Int32Array;
@@ -229,16 +260,18 @@ export function encodePosition(
     .join("");
 }
 
-/** What `desc` starts a board of these sizes from. */
+/** What `desc` starts a board of these sizes and variations from, whose
+ * finished layers `finished` gives where a list's pieces are theirs. */
 export const decodePosition = (
   id: readonly PositionSegment[],
-  board: Pick<BoardParams, "w" | "h" | "sizes">,
+  board: Pick<BoardParams, "w" | "h" | "sizes" | "variations">,
   desc: string,
+  finished: () => Layers = () => ({}),
 ): DescParse<PositionStart<Layers, Written>> =>
   readDesc(desc, (r) => {
     const position: Record<string, Int32Array> = {};
     const dealt: Record<string, number[][]> = {};
-    const { w, h } = board;
+    const { w, h, variations = [] } = board;
     const size = w * h;
     let par: number | null = null;
     for (const s of id) {
@@ -261,15 +294,32 @@ export const decodePosition = (
         continue;
       }
       if ("list" in s) {
+        const { list, from } = s;
+        const turned = turnedOn(s, variations);
+        const pieces =
+          from === undefined
+            ? finished()[list]
+            : Array.from({ length: size }, (_, c) => from + c);
+        // How many of each piece are still to be read.
+        const left = new Map<number, number>();
+        for (const v of pieces) left.set(v, (left.get(v) ?? 0) + 1);
+        const least = Math.min(...left.keys());
+        const most = Math.max(...left.keys());
         const layer = new Int32Array(size);
-        const used = new Set<number>();
+        const turns = new Int32Array(size);
         for (let c = 0; c < size; c++) {
-          if (c > 0) r.expect(",");
-          layer[c] = r.int(s.from, s.from + size - 1);
-          if (used.has(layer[c])) r.fail(DESC_REPEATED);
-          used.add(layer[c]);
+          if (c > 0 && turned === null) r.expect(",");
+          layer[c] = r.int(least, most);
+          const more = left.get(layer[c]) ?? 0;
+          if (more === 0) r.fail(DESC_REPEATED);
+          left.set(layer[c], more - 1);
+          if (turned !== null)
+            turns[c] = turned.letters.indexOf(
+              r.char((l) => turned.letters.includes(l)),
+            );
         }
-        position[s.list] = layer;
+        position[list] = layer;
+        if (s.turned !== undefined) position[s.turned.layer] = turns;
         continue;
       }
       if ("network" in s) {

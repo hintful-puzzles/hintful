@@ -279,7 +279,7 @@ const game = positionGame("wiring", wiring);
 
 describe("a game whose deal grows its finished board", () => {
   const p = game.decodeParams("4x3");
-  const { desc, aux } = game.newDesc(p, randomNew("game"));
+  const { desc, aux } = game.newDesc(p, randomNew("game-1"));
 
   it("deals a board its desc gives back, and its tree as aux", () => {
     const s = game.newState(p, desc);

@@ -1057,6 +1057,10 @@
           "$ref": "#/$defs/formula",
           "description": "The layer is an arrangement: each value of its domain on this many cells. Read by the dead-end checker, and, where it is `1`, by `play.gestures`."
         },
+        "turns": {
+          "type": "string",
+          "description": "The arranged layer whose pieces this one says how far each is turned: `range(0, k - 1)`, `k` the ways a piece may face, with `freedom` `permute`. A move assigns both layers or neither, and moves a piece with its turn. A game has one such layer at most, and a variation may add it. Read by `id` and `deal.shuffle`."
+        },
         "once": {
           "$ref": "#/$defs/formula",
           "description": "Exactly one cell holds this value, and every other another of the domain: a token, such as a ball. Read by the dead-end checker, by `play.gestures`, and by the game ID's reader, which refuses a board that does not."
@@ -2467,7 +2471,7 @@
               }
             },
             "boards": {
-              "description": "The sizes the preset menu offers, `WxH` (or as `blocks` writes them), each followed by the sizes beyond the grid's it gives by their letters (`8x8s2`, two stars; a size it does not name is at its `min`), smallest first, each at every tier unless `boardTiers` says otherwise; the first at the easiest tier is the default board unless `default` names another. A game born from its description (`catalog:`) states them. A planning game may state several lists, by name: the menu then calls a board its size and its list's name (`3x3 easy`), and offers the boards smallest first, those of one size in the order of their lists.",
+              "description": "The sizes the preset menu offers, `WxH` (or as `blocks` writes them), each followed by the sizes beyond the grid's it gives by their letters (`8x8s2`, two stars; a size it does not name is at its `min`), a planning game's with the letter of each variation it has on, smallest first, each at every tier unless `boardTiers` says otherwise; the first at the easiest tier is the default board unless `default` names another. A game born from its description (`catalog:`) states them. A planning game may state several lists, by name: the menu then calls a board its size and its list's name (`3x3 easy`), and offers the boards smallest first, those of one size in the order of their lists.",
               "oneOf": [
                 {
                   "$ref": "#/$defs/boardList"
@@ -2567,10 +2571,14 @@
                 "type": "object",
                 "required": ["list"],
                 "additionalProperties": false,
-                "description": "A layer of a planning game's position that is `arranged: \"1\"` over 0 to one less than the cells: its values in reading order with commas between them, one given twice refused. `before` is written before it.",
+                "description": "An `arranged` layer of a planning game's position: its values in reading order with commas between them. Where it is `arranged: \"1\"`, they are as many as the cells, from 0 or from 1. Any other's are the finished board's, read off `finish`, on a board that deals no relation or table. One past the largest, or given more often than it is there, is refused. `turned` is a letter for each way its pieces may face, where a layer `turns` it: each number's follows it in place of the comma, while the variation that adds that layer is on. `before` is written before it.",
                 "properties": {
                   "list": {
                     "type": "string"
+                  },
+                  "turned": {
+                    "type": "string",
+                    "pattern": "^[a-z]{2,}$"
                   },
                   "before": {
                     "type": "string"
@@ -3051,7 +3059,7 @@
             },
             "shuffle": {
               "type": "object",
-              "description": "A planning game's start, where its `freedom` is `permute` and it has one layer, its pieces: as many random moves from the finished board, read off `finish` as a planner reads it, as the number setting `times` says. The status bar gives that number as the target. `only` is by a move's name a formula of its binders, and the ones it holds of are played; a move it does not name is played whatever its binders. A move is not played where the one that undoes it has been, or where fewer moves the other way would do the same, unless a move since has changed a cell it changes; where that leaves no move, any is played. Moves that do the same are one. Dealt again while the board is finished; after 100 finished starts its moves may take each other back, since a board with few moves may have no other start. Where `times` is 0, the start is the `arrange` beside it, or as many moves as `unset` says, a number that reads the grid's geometry alone. One of the two is stated where it may be 0, and neither elsewhere.",
+              "description": "A planning game's start, where its `freedom` is `permute` and its layers are its pieces and, where one `turns` them, that one: as many random moves from the finished board, read off `finish` as a planner reads it, as the number setting `times` says. The status bar gives that number as the target. `only` is by a move's name a formula of its binders, and the ones it holds of are played; a move it does not name is played whatever its binders. A move is not played where the one that undoes it has been, or where fewer moves the other way would do the same, unless a move since has changed a cell it changes; where that leaves no move, any is played. Moves that do the same are one. Dealt again while the board is finished; after 100 finished starts its moves may take each other back, since a board with few moves may have no other start. Where `times` is 0, the start is the `arrange` beside it, or as many moves as `unset` says, or at random one more, so that moves that are odd permutations can deal every arrangement they reach. `unset` is a number that reads the grid's geometry and the sizes alone. One of the two is stated where it may be 0, and neither elsewhere.",
               "required": ["times"],
               "additionalProperties": false,
               "properties": {
@@ -4523,7 +4531,7 @@
     },
     "setting": {
       "type": "object",
-      "description": "A setting the params give (`engine/game-id/settings/`, and `engine/fill/params/` for a `set`, `tally` or `blocks`), by its `kind`. It `gives` a variation of its name (a flag) or a size of its name (a number, or a choice, each choice a ruleset), written in a brief ID; without, or where a choice gives a `ruleset`, only the deal reads it, by its name, and only a full ID writes it. A planning game's is a number or choice that gives one of these. Its Custom field is `kw`, `name` and `doc`, and `words` what a board's name says of it where it is not the usual.",
+      "description": "A setting the params give (`engine/game-id/settings/`, and `engine/fill/params/` for a `set`, `tally` or `blocks`), by its `kind`. It `gives` a variation of its name (a flag) or a size of its name (a number, or a choice, each choice a ruleset), written in a brief ID; without, or where a choice gives a `ruleset`, only the deal reads it, by its name, and only a full ID writes it. A planning game's gives one of these, and is written after the size and read in any order, one given again as its last. Its Custom field is `kw`, `name` and `doc`, and `words` what a board's name says of it where it is not the usual.",
       "required": ["kind"],
       "oneOf": [
         {
@@ -4649,7 +4657,6 @@
         },
         {
           "required": ["letter", "kw", "name", "doc", "min", "default"],
-          "anyOf": [{ "required": ["max"] }, { "not": { "required": ["gives"] } }],
           "additionalProperties": false,
           "properties": {
             "kind": {
@@ -4684,7 +4691,7 @@
             },
             "gives": {
               "const": "size",
-              "description": "The size of its name, which the rules read (ABCD's letters): its `min` and `max` are the size's."
+              "description": "The size of its name, which the rules read (ABCD's letters): its `min` and `max` are the size's. A planning game's may have no `max`."
             },
             "after": {
               "const": "tier",
@@ -4732,8 +4739,16 @@
               "description": "The side of the grid it must be less than (Salad's symbols, fewer than a line's squares)."
             },
             "atMost": {
-              "const": "area",
-              "description": "Never more than the board's squares (Map's regions)."
+              "enum": ["area", "side"],
+              "description": "Never more than the board's squares (Map's regions), or than its shorter side, as the side of a block that fits the grid."
+            },
+            "zero": {
+              "const": "default",
+              "description": "An ID's 0, or its letter with no number after it, is read as the default, where the number is never 0 (upstream twiddle.c's block)."
+            },
+            "unsaid": {
+              "const": "default",
+              "description": "Of a size, that a board's name leaves it out where it is its default; it says any other size it has `words` for."
             },
             "onePer": {
               "type": "integer",

@@ -847,11 +847,7 @@ describe("the position compiler refuses an ill-formed move", () => {
     });
 
     it.each<[string, PlanningJson, string]>([
-      [
-        "a size with no most",
-        limited({ max: undefined, gives: "size" }),
-        "no min and max",
-      ],
+      ["a number with no least", limited({ min: undefined }), "settings most: no min"],
       [
         "a number omitted at its default, and read as another",
         limited({ omitted: true, onePer: 2 }),
@@ -871,6 +867,16 @@ describe("the position compiler refuses an ill-formed move", () => {
         "a size that is brief",
         { ...limited({ brief: true, gives: "size" }) },
         "brief, as every size is",
+      ],
+      [
+        "a number unsaid that is no size",
+        limited({ unsaid: "default" }),
+        "unsaid at its default, as all but a size are",
+      ],
+      [
+        "a 0 read as the default where it may be 0",
+        limited({ min: 0, zero: "default" }),
+        "zero is its default, and it may be 0",
       ],
       [
         "a bound on the shorter side",
@@ -978,7 +984,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a number nothing reads",
         carving(limit(), walled),
-        "settings most: gives no size or ruleset",
+        "settings most: gives no size, ruleset or variation",
       ],
       [
         "a number segment, optional, before another",
@@ -1128,7 +1134,7 @@ describe("the position compiler refuses an ill-formed move", () => {
             id: [{ bits: "value" }],
           },
         ),
-        "value is no layer arranged one a cell",
+        "value is no arranged layer",
       ],
       [
         "tiles marked as cells",
@@ -1309,7 +1315,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(() => compile(d)).toThrow(/^finish: no formula sets turn/);
     });
 
-    it("a finish a variation adds", () => {
+    it("a finish a variation adds, of a layer it does not add", () => {
       const variations = {
         edged: { add: { finish: ["forall c in cells: value(c) = 0"] } },
       } as PlanningJson["variations"];
@@ -2009,6 +2015,174 @@ describe("the position compiler refuses an ill-formed move", () => {
       });
     });
 
+    describe("one whose pieces turn and may be alike,", () => {
+      const tile = {
+        domain: "range(1, (1 - alike) * w * h + alike * h)",
+        arranged: "1 + alike * (w - 1)",
+      };
+      const lean = { domain: "range(0, 3)", turns: "tile" };
+      const upright = {
+        position: { lean },
+        moves: {
+          flip: { set: [{ for: "d = c", lean: "(lean(d) + 1) mod 4" }] },
+        },
+        finish: ["forall c in cells: lean(c) = 0"],
+      };
+      const list = { list: "tile", turned: "uldr" };
+      const settings = {
+        alike: {
+          kind: "choice",
+          gives: "size",
+          choices: [
+            { name: "Apart", code: "", rule: "Each its own." },
+            { name: "Alike", code: "r", rule: "Alike by row." },
+          ],
+        },
+        upright: {
+          kind: "flag",
+          gives: "variation",
+          letter: "o",
+          kw: "upright",
+          name: "Upright",
+          words: "upright",
+          rule: "each ends upright.",
+        },
+        mixes: {
+          kind: "number",
+          letter: "m",
+          kw: "mixes",
+          name: "Mixes",
+          doc: "How many moves mix the board.",
+          min: 1,
+          omitted: true,
+        },
+      };
+      const whirl = (
+        more: object = {},
+        add: object = upright,
+        id: object = list,
+      ): PlanningJson => {
+        const sizes = { w: { min: 2 }, h: { min: 2 }, alike: { min: 0, max: 1 } };
+        return {
+          ...game(
+            { for: "c in cells", set: [{ for: "d = c", tile: "tile(d)" }] },
+            "forall c in cells: tile(c) = (1 - alike) * (index(c, cells) + 1) + alike * (y(c) + 1)",
+          ),
+          sizes,
+          freedom: { kind: "permute" },
+          position: { tile },
+          variations: { upright: { add } },
+          settings,
+          play: {
+            gestures: { flip: { tap: "c", does: "turn it" } },
+            draw: [{ tiles: "tile", sort: "tile" }],
+            boards: ["3x3", "3x3ro"],
+            noMistakes: "Every move can be taken back.",
+          },
+          id: [id],
+          deal: { start: "some moves", shuffle: { times: "mixes" } },
+          ...more,
+        } as unknown as PlanningJson;
+      };
+      /** Both layers always there, and each move assigning `set`. */
+      const always = (set: object, layers: object = { lean }): PlanningJson =>
+        whirl({
+          variations: undefined,
+          settings: { alike: settings.alike, mixes: settings.mixes },
+          play: { ...whirl().play, boards: ["3x3"] },
+          position: { tile, ...layers },
+          moves: { flip: { for: "c in cells", set: [{ for: "d = c", ...set }] } },
+        });
+
+      it("reads which layer turns them, and the variation that adds it", () => {
+        const code = compile(whirl());
+        expect(code).toContain(
+          '"id":[{"list":"tile","turned":{"layer":"lean","letters":"uldr","on":"upright"}}]',
+        );
+        expect(code).toContain('turned: {"layer":"lean","ways":4},');
+        expect(code).toContain('if (variations.includes("upright")) {');
+        expect(code).toContain(
+          '{"w":3,"h":3,"sizes":{"alike":1},"variations":["upright"]}',
+        );
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "a move that moves a piece and not its turn",
+          always({ tile: "tile(d)" }),
+          "position lean: turns tile, and move flip assigns one of them alone",
+        ],
+        [
+          "a move that turns a piece it does not move",
+          always({ lean: "lean(d)" }),
+          "move flip assigns one of them alone",
+        ],
+        [
+          "two layers that turn pieces",
+          always({ tile: "tile(d)", lean: "lean(d)" }, { lean, tilt: lean }),
+          "tilt turns pieces too",
+        ],
+        [
+          "turns of a layer not arranged",
+          whirl({}, { ...upright, position: { lean: { ...lean, turns: "lean" } } }),
+          "that is no arrangement",
+        ],
+        [
+          "turns that are no ways to face",
+          whirl(
+            {},
+            { ...upright, position: { lean: { ...lean, domain: "range(1, 4)" } } },
+          ),
+          "it is no range of ways to face, from 0",
+        ],
+        [
+          "turns in a game whose moves do not permute",
+          whirl({ freedom: { kind: "transition" } }),
+          "freedom is not permute",
+        ],
+        [
+          "letters for pieces no layer turns",
+          always({ tile: "tile(d)" }, {}),
+          "id: list of tile, turned, and no layer turns it",
+        ],
+        [
+          "too few letters",
+          whirl({}, upright, { list: "tile", turned: "ul" }),
+          "turned by ul, not a letter for each of 4 ways",
+        ],
+        [
+          "a letter twice",
+          whirl({}, upright, { list: "tile", turned: "ulur" }),
+          "turned by ulur, not a letter for each of 4 ways",
+        ],
+        [
+          "no letters for pieces that turn",
+          whirl({}, upright, { list: "tile" }),
+          "lean",
+        ],
+        [
+          "a finish of the variation's layer it does not add",
+          whirl({}, { ...upright, finish: ["forall c in cells: tile(c) = 1"] }),
+          "of a layer it does not add",
+        ],
+        [
+          "a list that may repeat on a board that deals a relation",
+          whirl({
+            space: {
+              grid: { w: "w", h: "h" },
+              units: [],
+              relations: { r: "cell -> set(cell)" },
+            },
+            id: [list, { bits: "r", before: "," }],
+            deal: { ...whirl().deal, relations: { r: "adj4(c)" } },
+          }),
+          "which may repeat, and the board deals more",
+        ],
+      ])("refuses %s", (_, d, message) => {
+        expect(() => compile(d)).toThrow(message);
+      });
+    });
+
     describe("a network of wires,", () => {
       const wire = { domain: "range(0, 15)" };
       const round = {
@@ -2352,7 +2526,11 @@ describe("the position compiler refuses an ill-formed move", () => {
     });
 
     it.each<[string, PlanningJson["settings"], string]>([
-      ["nothing reads", way({ gives: undefined }), "way: gives no size or ruleset"],
+      [
+        "nothing reads",
+        way({ gives: undefined }),
+        "way: gives no size, ruleset or variation",
+      ],
       ["after a tier", way({ after: "tier" }), "way: after a tier"],
       [
         "beside another ruleset field",

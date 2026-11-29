@@ -1,5 +1,6 @@
 /** A planning game's params: each side's own range, the most squares, a
- * limit that may be none, a number left out at its default, and a decimal. */
+ * limit that may be none, a number left out at its default, a size no more
+ * than the shorter side, and a decimal. */
 
 import { describe, expect, it } from "vitest";
 import { describeParams } from "../game-id/param-label.ts";
@@ -68,6 +69,30 @@ describe("a number left out at its default", () => {
         expect(on.encodeParams(p, full)).toBe(written);
         expect(on.decodeParams(written)).toEqual(p);
       }
+  });
+});
+
+describe("a size no more than the shorter side, whose 0 is its default", () => {
+  const { none: _none, brief: _brief, ...plain } = limit;
+  const block = { ...plain, gives: "size", min: 2, default: 3 } as const;
+  const on = positionParams({
+    ...play,
+    settings: [{ ...block, atMost: "side", zero: "default" }],
+    default: { w: 6, h: 7 },
+  });
+
+  it("is held to it, whichever side that is", () => {
+    for (const id of ["5x8m5", "8x5m5"])
+      expect(paramsError(on, on.decodeParams(id), false)).toBeNull();
+    for (const id of ["5x8m6", "8x5m6"])
+      expect(paramsError(on, on.decodeParams(id), false)).toBe(
+        "Limit must be at most the shorter side, 5.",
+      );
+  });
+
+  it("is read as its default at 0, with no number and where it is absent", () => {
+    for (const id of ["6x7m0", "6x7m", "6x7"])
+      expect(on.decodeParams(id).sizes).toEqual({ limit: 3 });
   });
 });
 

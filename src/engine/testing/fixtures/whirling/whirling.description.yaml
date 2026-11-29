@@ -1,0 +1,113 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: plates that whirl round in square blocks of them, for
+# the tests of pieces that may be alike and that turn as they move. The plates
+# of a row may all carry its number, and which way up each stands may count.
+game: whirling
+help:
+  rules: Put the plates in order.
+  controls: A whirl takes the plates of a block a quarter of the way round.
+produces: plates in order
+sizes:
+  w: { min: 2 }
+  h: { min: 2 }
+  # The side of the block that whirls.
+  n: { min: 2 }
+  # 1 where the plates of a row all carry its number.
+  alike: { min: 0, max: 1 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  plate:
+    domain: "range(1, (1 - alike) * w * h + alike * h)"
+    arranged: "1 + alike * (w - 1)"
+freedom: { kind: permute }
+define:
+  inBlock(c, b): "x(c) >= x(b) and x(c) < x(b) + n and y(c) >= y(b) and y(c) < y(b) + n"
+  # Where the plate a whirl of block b takes to c comes from, each way.
+  leftward(c, b): "cell(x(b) + n - 1 - (y(c) - y(b)), y(b) + x(c) - x(b))"
+  rightward(c, b): "cell(x(b) + y(c) - y(b), y(b) + n - 1 - (x(c) - x(b)))"
+moves:
+  left:
+    for: "b in cells where x(b) <= w - n and y(b) <= h - n"
+    set:
+      - for: "c in cells where inBlock(c, b)"
+        plate: "plate(leftward(c, b))"
+  right:
+    for: "b in cells where x(b) <= w - n and y(b) <= h - n"
+    set:
+      - for: "c in cells where inBlock(c, b)"
+        plate: "plate(rightward(c, b))"
+finish:
+  - >-
+    forall c in cells: plate(c) =
+    (1 - alike) * (index(c, cells) + 1) + alike * (y(c) + 1)
+variations:
+  upright:
+    add:
+      position:
+        # Each plate's quarter turns to the left.
+        lean: { domain: "range(0, 3)", turns: plate }
+      moves:
+        left:
+          set:
+            - for: "c in cells where inBlock(c, b)"
+              lean: "(lean(leftward(c, b)) + 1) mod 4"
+        right:
+          set:
+            - for: "c in cells where inBlock(c, b)"
+              lean: "(lean(rightward(c, b)) + 3) mod 4"
+      finish:
+        - "forall c in cells: lean(c) = 0"
+settings:
+  n:
+    kind: number
+    gives: size
+    letter: n
+    kw: block
+    name: Block
+    doc: How many squares wide the block that whirls is.
+    min: 2
+    default: 2
+    atMost: side
+    zero: default
+    words: "{n}x{n} blocks"
+    unsaid: default
+  alike:
+    kind: choice
+    gives: size
+    choices:
+      - { name: Apart, code: "", rule: Every plate has a number of its own. }
+      - { name: Alike, code: r, rule: The plates of a row all carry its number. }
+  upright:
+    kind: flag
+    gives: variation
+    letter: o
+    kw: upright
+    name: Upright
+    words: upright
+    rule: each plate turns with its block, and must end upright.
+  whirls:
+    kind: number
+    letter: m
+    kw: whirls
+    name: Whirls
+    doc: How many whirls mix the plates. At 0, the number goes by the size.
+    min: 0
+    default: 0
+    words: "{n} whirls"
+    brief: true
+    omitted: true
+play:
+  gestures:
+    left: { tap: b, does: whirl it, otherwise: right }
+  draw:
+    - { tiles: plate, sort: plate }
+  boards: [3x3n2, 3x3n2r, 3x3n2o, 4x3n3ro]
+  noMistakes: Every whirl can be whirled back.
+id:
+  - { list: plate, turned: uldr }
+deal:
+  start: some whirls from the finish
+  shuffle: { times: whirls, unset: "2 * w * h * n * n" }

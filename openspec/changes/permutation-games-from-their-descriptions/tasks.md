@@ -1,9 +1,11 @@
 ## Next
 
-4.2, on a fixture of its own, from design.md § "The sizes judged, and
-Twiddle's draft (4.1)", which replaces Twiddle's earlier gap lists. It says
-why Twiddle goes ahead though the three games will miss two to one, and that
-each of 4.2 to 4.5 records its net lines. Start with the settings. To compare
+4.3, on the `whirling` fixture, from design.md § "The sizes judged, and
+Twiddle's draft (4.1)", which replaces Twiddle's earlier gap lists, and then
+§ "Settings, turns and pieces that are alike (4.2)", which corrects it. They
+say why Twiddle goes ahead though the three games will miss two to one, and
+that each of 4.3 to 4.5 records its net lines: if 4.3 adds more than 219, say
+so in design.md before 4.4. To compare
 a hint (decision 5), record the hand-written game through the `Game` contract
 before it goes, and run the same test on the born one. `hint-gesture.test.ts`
 is near its CI budget (§ "Marks a move carries off (3.4a)", its end), and
@@ -71,12 +73,9 @@ Each capability lands on a fixture of its own, with a plant for
 
 - [x] 4.1 Judge Netslide's size with Twiddle's, and draft Twiddle. Verify: as
       1.1.
-- [ ] 4.2 Variations from a board's settings, the finished board where
-      values repeat, the shuffle and Solve with turns, the block's size and
-      the desc. Verify: the fixture is played with each variation on and off,
-      old descs load unchanged, and every params string the old decoder reads,
-      in any order and with repeats, is read the same. No other planning
-      game's string that is read today is refused or read otherwise.
+- [x] 4.2 Variations, the finished board, the shuffle and Solve with turns,
+      the settings and the desc, on the `whirling` fixture: compared with
+      Twiddle's as design.md's section on it says.
 - [ ] 4.3 A block as the target, a move on each button, the hover and the
       fixed keys. Verify: a test of each on the fixture.
 - [ ] 4.4 Tiles that turn with their block, with the pivots and the hint's

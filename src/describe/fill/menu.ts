@@ -12,10 +12,11 @@ import { blocksOf } from "./partitions.ts";
 import type { SettingsJson } from "./settings.ts";
 
 /** A board's `WxH` as its size, and each setting it names after it by its
- * letter and number (`8x8s2`, two stars) or by a choice's code (`6x6T`); a
- * size it does not name at its least. A letter no setting's is refused. */
+ * letter and number (`8x8s2`, two stars), by a choice's code (`6x6T`) or,
+ * where the menu `switches` variations, by a flag's letter; a size it does
+ * not name at its least. A letter no setting's is refused. */
 export const sizeOf =
-  (json: SettingsJson) =>
+  (json: SettingsJson, switches = false) =>
   (
     b: string,
   ): {
@@ -23,6 +24,7 @@ export const sizeOf =
     h: number;
     sizes?: Record<string, number>;
     settings?: Record<string, number>;
+    variations?: string[];
     tally?: number;
   } => {
     const named = Object.entries(json.settings ?? {});
@@ -58,6 +60,7 @@ export const sizeOf =
       m[2] = String(side);
     }
     const settings: Record<string, number> = {};
+    const variations: string[] = [];
     let tally: number | null = null;
     for (const [, letter, n] of m[3].matchAll(/([A-Za-z])(\d*)/g)) {
       // A bare letter is a choice written by its code (`6x6T`, Tectonic).
@@ -65,6 +68,13 @@ export const sizeOf =
         const none = named.find(([, s]) => s.none?.letter === letter);
         if (none !== undefined) {
           settings[none[0]] = NONE;
+          continue;
+        }
+        const flag = named.find(
+          ([, s]) => s.gives === "variation" && s.letter === letter,
+        );
+        if (switches && flag !== undefined) {
+          variations.push(flag[0]);
           continue;
         }
         const coded = named.find(([, s]) => s.choices?.some((c) => c.code === letter));
@@ -89,6 +99,7 @@ export const sizeOf =
       h: Number(m[2]),
       ...(Object.keys(sizes).length === 0 ? {} : { sizes }),
       ...(Object.keys(settings).length === 0 ? {} : { settings }),
+      ...(variations.length === 0 ? {} : { variations }),
       ...present("tally", tally),
     };
   };

@@ -43,10 +43,9 @@ because the target move count is part of the puzzle.
 ### Requirement: Params: A Netslide params string with no `b` asks for no barriers
 
 Decoding SHALL read a string with no `b` as a barrier probability of 0,
-though the default params have 1. The letters SHALL be read once each in the
-order `w`, `b`, `m`, one out of that order being refused, and a bare `{n}`
-SHALL be a square grid, which the letters may follow as they follow
-`{w}x{h}`.
+though the default params have 1. The letters SHALL be read in any order, one
+given again as its last, and a bare `{n}` SHALL be a square grid, which the
+letters may follow as they follow `{w}x{h}`.
 
 #### Scenario: The default and the preset beside it
 

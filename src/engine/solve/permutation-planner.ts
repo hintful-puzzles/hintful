@@ -196,7 +196,8 @@ const ODD_FACTORS = 48;
  * twists of four made 5×5 n3 orientable's library twenty times larger. */
 const TWIST_CELLS = 2;
 
-function compose(g: Effect, h: Effect, spins: number): Effect {
+/** `g` and then `h`. */
+export function compose(g: Effect, h: Effect, spins: number): Effect {
   const size = g.src.length;
   const src = new Int32Array(size);
   const spin = new Uint8Array(size);
@@ -235,7 +236,8 @@ function conjugateInto(
   }
 }
 
-function inverse(e: Effect, spins: number): Effect {
+/** What undoes `e`. */
+export function inverse(e: Effect, spins: number): Effect {
   const size = e.src.length;
   const src = new Int32Array(size);
   const spin = new Uint8Array(size);
