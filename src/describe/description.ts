@@ -344,7 +344,14 @@ export type PlanningJson = Stated<
     | PlanningOnly
   >,
   "produces" | "sizes" | "space" | "position" | "freedom" | "moves" | "finish"
-> & { play?: PositionPlayJson; id?: PositionSegmentJson[] };
+> & {
+  play?: PositionPlayJson;
+  id?: PositionSegmentJson[];
+  settings?: Record<string, SettingJson>;
+};
+
+/** Where a dealt relation's sets come from (`deal.relations`). */
+export type RelationSourceJson = Schema.RelationSource;
 
 /** A planning description with the named variations applied, in order: an
  * added finish, claim or assignment marked with the variation it needs. */
@@ -359,6 +366,14 @@ export interface PlanningApplied {
     set: { assign: AssignJson; on: string | null }[];
   }[];
 }
+
+/** The layers a move assigns. */
+export const assignedLayers = ({ moves }: PlanningApplied): ReadonlySet<string> =>
+  new Set(
+    moves.flatMap((m) =>
+      m.set.flatMap(({ assign }) => Object.keys(assign).filter((l) => l !== "for")),
+    ),
+  );
 
 /** The planning description with `names` applied, each variation's
  * additions kept apart, so the compiled rules run them only where it is on. */

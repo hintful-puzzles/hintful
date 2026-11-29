@@ -42,13 +42,38 @@ steps:
   due:
     ring: cell
     marks: { outline: [cell], stripes: [cell] }
-    look: "only {ring: this square} can still change {outline cell: the outlined square | the outlined squares}, and it changes {stripes cell: the striped square | the striped squares} too"
-    move: "it must be pressed"
+    wordings:
+      - when: "|stripesCell| = 0"
+        look: &only "only {ring: this square} can still change {outline cell: the outlined square | the outlined squares}"
+        move: "it must be pressed"
+      - look: *only
+        move: "it must be pressed. It changes {stripes cell: the striped square | the striped squares} too"
   planned:
     ring: cell
     terms: { left: number, only: flag }
     look: "{if only: the one answer takes {left} presses | an answer takes {left} presses}"
     move: "press {ring: this square}"
+settings:
+  way:
+    kind: choice
+    gives: ruleset
+    choices:
+      - { name: Across, code: a, rule: A press changes its square and the next. }
+      - { name: Grown, code: g, rule: A press changes a set grown at random. }
+deal:
+  start: random presses from the checkerboard
+  relations:
+    changes:
+      by: way
+      from:
+        Across: "{d in cells where y(d) = y(c) and (x(d) = x(c) or x(d) = x(c) + 1)}"
+        Grown:
+          grow: "{c}"
+          beside: "adj4(d)"
+          within: "adj8(c)"
+          add: "2 * |cells|"
+          distinct: true
+  scramble: { press: 0.5 }
 id:
   - { bits: changes }
   - { bits: shade, before: "," }
@@ -58,8 +83,12 @@ play:
   draw:
     - { pair: shade, first: 0, glyphs: { 0: "o", 1: "x" } }
     - { diagram: changes }
-  boards: [2x2, 3x1]
+  boards: [2x2, 3x1, 3x3g]
   noMistakes: A press can be taken back by another.
+  hintMarks:
+    ring: the square to press.
+    outline: the squares only it can still change.
+    stripes: the other squares it changes.
 hint:
   planner: { toggles: press, layer: shade, relation: changes }
   say:

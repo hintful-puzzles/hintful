@@ -16,8 +16,13 @@ import { HEADER } from "./compile.ts";
 import { calloutsBlock } from "./compile-callouts.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { body, bound, param, parsed } from "./compile-position-code.ts";
-import { positionHintBlock } from "./compile-position-hint.ts";
-import { type MoveBinders, positionPlayBlock } from "./compile-position-play.ts";
+import { positionDealBlock } from "./compile-position-deal.ts";
+import { finishedBlock, positionHintBlock } from "./compile-position-hint.ts";
+import {
+  type MoveBinders,
+  positionPlayBlock,
+  positionSettings,
+} from "./compile-position-play.ts";
 import {
   CompileError,
   type Env,
@@ -515,7 +520,12 @@ export function compilePlanning(
     (e) => e,
   );
   const steps = stepsOf(d.steps ?? {}, (part, src) => parsed(json.game, part, src));
-  const hinted = positionHintBlock(applied, moves, steps, env, stepVoice);
+  const settings = positionSettings(json, env);
+  const planned = [
+    ...finishedBlock(applied, env),
+    ...positionHintBlock(applied, moves, steps, env, stepVoice),
+  ];
+  const dealing = positionDealBlock(applied, moves, settings, env);
   const viewTypes = viewNames.map((name) => {
     const n = (env.defs.get(name)?.params.length ?? 1) - 1;
     const args = Array.from({ length: n }, (_, i) => `, a${i}: number`).join("");
@@ -587,7 +597,7 @@ export function compilePlanning(
     HEADER(source),
     "",
     `import { ${runtimeNames.join(", ")} } from "${runtime}";`,
-    `import type { PositionRules } from "${positionRuntime}";`,
+    `import type { PositionRules${dealing.length === 0 ? "" : ", RelationDeal"} } from "${positionRuntime}";`,
     "",
     "/** The space's units, for `describedSpace`: the description's. */",
     `export const units: readonly string[] = ${JSON.stringify(d.space.units)};`,
@@ -624,7 +634,8 @@ export function compilePlanning(
     `export type Move = ${moves.map((m) => `${capitalized(m.name)}Move`).join(" | ")};`,
     "",
     ...stepsBlock(steps, [], null, stepVoice),
-    ...hinted,
+    ...planned,
+    ...dealing,
     "/** The description's dead-end claims, by id. */",
     `export type DeadEndId = ${ids.length === 0 ? "never" : ids.join(" | ")};`,
     "",
@@ -662,7 +673,7 @@ export function compilePlanning(
           "",
         ]),
     ...pointed,
-    ...positionPlayBlock(json, d, moves, [...env.sizes.names]),
+    ...positionPlayBlock(json, d, moves, settings),
     "/** The rules on one board: its grid, what it deals, and the variations it",
     " * has on. */",
     `export function rules(${param("sp", inner.join("\n"))}: GridSpace, ${param("cl", inner.join("\n"))}: Dealt, ${param("variations", inner.join("\n"))}: readonly string[]): PositionRules<Position, Move, DeadEndId> {`,

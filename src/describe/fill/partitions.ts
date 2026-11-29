@@ -10,6 +10,7 @@ import type {
   DivideJson,
   GrowJson,
   MergeJson,
+  PlanningJson,
   SampleJson,
   SettingJson,
 } from "../description.ts";
@@ -175,7 +176,7 @@ export function growByOf(grow: GrowJson, env: Env): string[] {
  * unit, is refused: nothing builds it.
  */
 export function blocksOf(
-  json: DescriptionJson,
+  json: Pick<PlanningJson, "space" | "sizes">,
   boxes: string | null,
 ): [number | string, number | string] | null {
   let out: [number | string, number | string] | null = null;

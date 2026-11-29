@@ -1,0 +1,81 @@
+/** A planning game's params: the grid's size, then the settings its
+ * description gives, each a kind any board may have. */
+
+import type { ParamConfigItem } from "../contract/game.ts";
+import { dimensionParamConfig } from "../game-id/params.ts";
+import { dims, paramsCodec } from "../game-id/params-codec.ts";
+import { leastWords } from "../game-id/settings/choice.ts";
+import type {
+  BoardParams,
+  PresetSettings,
+  SettingContext,
+  SettingKind,
+} from "../game-id/settings/setting.ts";
+import {
+  rulesetChoices,
+  SETTING_KINDS,
+  type Setting,
+  settingRefusal,
+} from "../game-id/settings/settings.ts";
+
+/** A board the menu offers: its size, and the settings it names. */
+export interface PositionPreset extends PresetSettings {
+  readonly w: number;
+  readonly h: number;
+}
+
+/** What the params are made from. */
+export interface PositionParams {
+  /** The range of the width and of the height. */
+  readonly size: { readonly min: number; readonly max?: number };
+  readonly settings: readonly Setting[];
+  readonly default: PositionPreset;
+}
+
+const kindOf = (s: Setting): SettingKind<Setting> =>
+  // `s.kind` names the kind whose entry `s` is.
+  SETTING_KINDS[s.kind] as SettingKind<Setting>;
+
+export function positionParams(play: PositionParams) {
+  const { settings } = play;
+  const deal = { settings };
+  const cx: SettingContext = {
+    deal,
+    tiers: [],
+    usual(_p, id) {
+      const s = settings.find((x) => x.id === id);
+      return s !== undefined && "default" in s ? s.default : 0;
+    },
+  };
+  /** The params of a menu's board. */
+  const paramsOf = (board: PositionPreset): BoardParams => {
+    const p: BoardParams = { w: board.w, h: board.h, diff: 0 };
+    for (const s of settings) kindOf(s).start(s, p, board);
+    return p;
+  };
+  const defaultParams = (): BoardParams => paramsOf(play.default);
+  const paramConfig: ParamConfigItem<BoardParams>[] = [
+    ...dimensionParamConfig<BoardParams>({
+      doc: `Size of the grid in squares.${leastWords(rulesetChoices(deal))}`,
+      bounds: play.size,
+    }),
+    ...settings.flatMap((s) => kindOf(s).items(s, cx)),
+  ];
+  return {
+    paramsOf,
+    defaultParams,
+    paramConfig,
+    ...paramsCodec(defaultParams, [
+      dims(paramConfig),
+      ...settings.flatMap((s) => kindOf(s).segments(s, paramConfig, cx).here),
+    ]),
+    validateParams(p: BoardParams, full: boolean): string | null {
+      // Returned as the call, so the refusal scan reads its sentences; the
+      // second call is made only on a refusal.
+      for (const s of settings)
+        if (settingRefusal(s, p, full, cx) !== null)
+          return settingRefusal(s, p, full, cx);
+      return null;
+    },
+  };
+}

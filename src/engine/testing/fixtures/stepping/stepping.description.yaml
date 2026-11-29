@@ -16,6 +16,8 @@ produces: position
 sizes:
   w: { min: 2 }
   h: { min: 2 }
+  # How many squares from the end the finish is, the last being 1.
+  back: { min: 1, max: 2 }
 space:
   grid: { w: "w", h: "h" }
   units: []
@@ -32,7 +34,10 @@ moves:
       - for: "c = b"
         piece: "1"
 finish:
-  - "forall c in cells where piece(c) = 1: index(c, cells) = |cells| - 1"
+  - "forall c in cells where piece(c) = 1: index(c, cells) = |cells| - back"
+settings:
+  back:
+    { kind: number, gives: size, letter: b, kw: back, name: Back, doc: Back., min: 1, max: 2, default: 1 }
 lose:
   - "exists c in cells: piece(c) = 1 and pit(c) = 1"
 id:

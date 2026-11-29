@@ -12,11 +12,11 @@ import { CURSOR_RIGHT, CURSOR_SELECT, LEFT_BUTTON } from "../input/pointer.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
-import { positionGame } from "./game.ts";
+import { positionParts } from "./game.ts";
 import { border, CHANGE_TIME } from "./render.ts";
 
-const toggle = positionGame("toggling", toggling);
-const step = positionGame("stepping", stepping);
+const toggle = positionParts("toggling", toggling);
+const step = positionParts("stepping", stepping);
 
 const TS = 48;
 const middle = (x: number, y: number) => ({

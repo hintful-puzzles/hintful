@@ -5,9 +5,17 @@
  * the game ID's segments.
  */
 
-import { CompileError, type Sort, show } from "./compile-sorts.ts";
+import { CompileError, type Env, type Sort, show } from "./compile-sorts.ts";
 import type { LayerJson, PlanningJson, PositionPlayJson } from "./description.ts";
 import { type Binder, conjuncts, type Expr, names, parse } from "./expr.ts";
+import { Letters } from "./fill/letters.ts";
+import { sizeOf } from "./fill/menu.ts";
+import {
+  choiceOut,
+  numberOut,
+  type SettingOut,
+  type SettingsJson,
+} from "./fill/settings.ts";
 
 /** A compiled move's binders, and the sort of each. */
 export interface MoveBinders {
@@ -111,12 +119,36 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
   return { pair: { layer, first, glyphs }, diagram };
 }
 
-/** A planning game's `boards:` entry, its width and height alone. */
-function boardOf(b: string): { w: number; h: number } {
-  const m = /^(\d+)x(\d+)$/.exec(b);
-  if (m === null) throw new CompileError(`play boards: ${b} is not WxH`);
-  return { w: Number(m[1]), h: Number(m[2]) };
+/** A planning game's settings, each a number or a choice that gives a size or
+ * a ruleset: nothing of such a game reads another. A size no setting gives,
+ * or a second ruleset field, is refused. */
+export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
+  const letters = new Letters();
+  const board = boardJson(json);
+  const out = Object.entries(json.settings ?? {}).map(([id, s]) => {
+    if (s.gives !== "size" && s.gives !== "ruleset")
+      throw new CompileError(`settings ${id}: gives no size or ruleset`);
+    if (s.after !== undefined)
+      throw new CompileError(`settings ${id}: after a tier, and there is none`);
+    return s.kind === "number"
+      ? numberOut(board, env, id, s, [], letters)
+      : choiceOut(board, env, id, s, [], letters);
+  });
+  if (out.filter((s) => s.kind === "choice").length > 1)
+    throw new CompileError("settings: a game has one field of rulesets");
+  if (json.play !== undefined)
+    for (const n of env.sizes.names)
+      if (!out.some((s) => s.id === n && "gives" in s && s.gives === "size"))
+        throw new CompileError(`play: no setting gives the size ${n}`);
+  return out;
 }
+
+/** What a setting or a menu's board reads of `json`. */
+const boardJson = ({ sizes, space, settings }: PlanningJson): SettingsJson => ({
+  sizes,
+  space,
+  ...(settings === undefined ? {} : { settings }),
+});
 
 /** Whether a layer holds a value of 0 or 1 a cell. */
 export const isBit = (layer: LayerJson): boolean =>
@@ -166,7 +198,7 @@ export function positionPlayBlock(
   json: PlanningJson,
   applied: PlanningJson,
   moves: readonly MoveBinders[],
-  sizesBeyondGrid: readonly string[],
+  settings: readonly SettingOut[],
 ): string[] {
   const { play } = json;
   if (play === undefined) return [];
@@ -174,8 +206,6 @@ export function positionPlayBlock(
   const { grid } = json.space;
   if (grid === undefined || grid.w === grid.h)
     throw new CompileError("play: a grid with a width and a height of its own");
-  if (sizesBeyondGrid.length > 0)
-    throw new CompileError(`play: no setting gives the size ${sizesBeyondGrid[0]}`);
   const size = json.sizes[grid.w];
   const high = json.sizes[grid.h];
   if (size === undefined || high === undefined || size.step !== undefined)
@@ -190,14 +220,17 @@ export function positionPlayBlock(
   if (byDefault !== undefined && !boards.includes(byDefault))
     throw new CompileError(`play default: ${byDefault} is not in boards`);
   const id = segmentsOf(json, applied);
+  const boardOf = sizeOf(boardJson(json));
   const out = {
     size,
+    settings,
     boards: boards.map(boardOf),
     default: boardOf(byDefault ?? boards[0] ?? ""),
     gesture: gestureOf(play.gestures),
     draw: drawOf(draw, applied),
     noMistakes,
     id,
+    ...(play.hintMarks === undefined ? {} : { hintMarks: play.hintMarks }),
   };
   return [
     "/** What the engine builds the game from, beside its rules. */",

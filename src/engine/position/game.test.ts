@@ -1,25 +1,200 @@
 /**
- * A planning game built from its compiled description, on the `stepping`
- * fixture: its params, its menu and its game ID.
+ * A planning game built from its compiled description: its params, its menu
+ * and its game ID on the `stepping` fixture, which has no deal or planner,
+ * and on `toggling` its rulesets, its deal, its hint and its Solve.
  */
 
 import { describe, expect, it } from "vitest";
 import * as stepping from "../../generated/engine/testing/fixtures/stepping/stepping.compiled.ts";
 import * as toggling from "../../generated/engine/testing/fixtures/toggling/toggling.compiled.ts";
 import { DESC_MALFORMED, DESC_TOO_SHORT } from "../contract/desc-error.ts";
+import { PUZZLE_NOT_REASONABLE } from "../contract/hint-refusal.ts";
+import { NO_SOLUTION } from "../contract/solve-failure.ts";
+import { rulesetField } from "../game-id/ruleset.ts";
+import { randomNew } from "../random/index.ts";
+import { describedSpace } from "../solve/describe-runtime.ts";
+import { bindingDefects } from "../testing/hint-binding.ts";
+import type { PositionState } from "./board.ts";
 import { decodePosition, encodePosition } from "./desc.ts";
-import { positionGame } from "./game.ts";
+import { positionGame, positionParts } from "./game.ts";
 
-const game = positionGame("stepping", stepping);
+const game = positionParts("stepping", stepping);
 const { id } = stepping.play;
+
+describe("a size a planning game's setting gives", () => {
+  it("is in its params, and is what the rules read", () => {
+    const p = game.decodeParams("3x2b2");
+    expect(p.sizes).toEqual({ back: 2 });
+    expect(game.encodeParams(p, false)).toBe("3x2b2");
+    expect(game.validateParams(game.decodeParams("3x2b3"), false)).not.toBeNull();
+    // The piece on the last square but one.
+    expect(game.status(game.newState(p, "08,00"))).toBe("solved");
+    expect(game.status(game.newState(game.decodeParams("3x2b1"), "08,00"))).toBe(
+      "ongoing",
+    );
+  });
+});
+
+describe("a whole planning game", () => {
+  const toggle = positionGame("toggling", toggling);
+  type State = PositionState<toggling.Position, toggling.Dealt>;
+  const boards = toggle.menu?.boards ?? [];
+
+  /** The fewest presses that finish `s`, and how many sets of presses do, by
+   * trying every set with the compiled moves. */
+  const byTrying = (s: State) => {
+    const rules = toggling.rules(
+      describedSpace(toggling.units, s.board.w, s.board.h),
+      s.board.dealt,
+      [],
+    );
+    const moves = rules.moves(s.position);
+    let fewest = Number.POSITIVE_INFINITY;
+    let sets = 0;
+    for (let set = 0; set < 1 << moves.length; set++) {
+      const made = moves.filter((_, i) => (set & (1 << i)) !== 0);
+      if (!rules.finished(made.reduce((p, m) => rules.play(p, m), s.position)))
+        continue;
+      sets++;
+      fewest = Math.min(fewest, made.length);
+    }
+    return { fewest, sets };
+  };
+
+  it("offers its rulesets, which a full ID alone writes, the default's too", () => {
+    expect(rulesetField(toggle)).not.toBeNull();
+    expect(boards.map((p) => toggle.encodeParams(p, true))).toEqual([
+      "2x2a",
+      "3x1a",
+      "3x3g",
+    ]);
+    expect(boards.map((p) => toggle.encodeParams(p, false))).toEqual([
+      "2x2",
+      "3x1",
+      "3x3",
+    ]);
+    expect(toggle.decodeParams("4x4")).toEqual(toggle.decodeParams("4x4a"));
+    expect(toggle.decodeParams("4x4g")).not.toEqual(toggle.decodeParams("4x4a"));
+  });
+
+  it("deals the relation its ruleset's formula gives", () => {
+    const { desc } = toggle.newDesc(toggle.decodeParams("2x2a"), randomNew("a"));
+    const s = toggle.newState(toggle.decodeParams("2x2a"), desc);
+    expect(s.board.dealt.changes).toEqual([[0, 1], [1], [2, 3], [3]]);
+  });
+
+  it("grows a relation that is even, in bounds, joined up and all different", () => {
+    const p = toggle.decodeParams("4x4g");
+    const seen = new Set<string>();
+    for (let n = 0; n < 20; n++) {
+      const { changes } = toggle.newState(
+        p,
+        toggle.newDesc(p, randomNew(`grown-${n}`)).desc,
+      ).board.dealt;
+      seen.add(JSON.stringify(changes));
+      expect(new Set(changes.map(String)).size).toBe(16);
+      // A member each to start, then `add` more.
+      expect(changes.flat().length).toBe(16 + 2 * 16);
+      const holders = changes.map(
+        (_, d) => changes.filter((s) => s.includes(d)).length,
+      );
+      expect(Math.max(...holders) - Math.min(...holders)).toBeLessThanOrEqual(1);
+      changes.forEach((set, c) => {
+        const near = (a: number, b: number) => [
+          Math.abs((a % 4) - (b % 4)),
+          Math.abs(Math.floor(a / 4) - Math.floor(b / 4)),
+        ];
+        for (const d of set) expect(Math.max(...near(c, d))).toBeLessThanOrEqual(1);
+        const joined = new Set([c]);
+        for (let grew = true; grew; ) {
+          grew = false;
+          for (const d of set)
+            if (
+              !joined.has(d) &&
+              [...joined].some((e) => near(d, e)[0] + near(d, e)[1] === 1)
+            ) {
+              joined.add(d);
+              grew = true;
+            }
+        }
+        expect([...joined].sort((a, b) => a - b)).toEqual(set);
+      });
+    }
+    expect(seen.size).toBe(20);
+  });
+
+  it("deals an unfinished board, and plans the fewest compiled moves to its finish", () => {
+    let only = 0;
+    let several = 0;
+    for (const p of [...boards, ...["3x3a", "3x2g"].map((q) => toggle.decodeParams(q))])
+      for (let n = 0; n < 12; n++) {
+        const { desc } = toggle.newDesc(p, randomNew(`deal-${n}`));
+        const start = toggle.newState(p, desc);
+        expect(toggle.status(start)).toBe("ongoing");
+        expect(toggle.hasNoSolution?.(start)).toBe(false);
+        const { fewest, sets } = byTrying(start);
+        const plan = toggle.hint.plan(start);
+        if (!plan.ok) throw new Error(plan.error.toString());
+        expect(plan.steps.length).toBe(fewest);
+        let s = start;
+        plan.steps.forEach((step, i) => {
+          expect(bindingDefects(toggle, s, toggle.newUi(s), step)).toEqual([]);
+          if (step.rung === "planned") {
+            expect(step.explanation).toContain(`${fewest - i} presses`);
+            expect(/the one answer/i.test(step.explanation)).toBe(sets === 1);
+            if (sets === 1) only++;
+            else several++;
+          }
+          // Refused unless the compiled rules call it legal.
+          s = toggle.executeMove(s, step.move);
+          const rest = toggle.hint.plan(s);
+          if (rest.ok)
+            expect(rest.steps.map((t) => t.move)).toEqual(
+              plan.steps.slice(i + 1).map((t) => t.move),
+            );
+        });
+        expect(toggle.status(s)).toBe("solved");
+
+        const solved = toggle.solve(start, start);
+        if (!solved.ok) throw new Error("no solution");
+        expect(toggle.executeMove(start, solved.move)).toEqual(s);
+      }
+    // Vacuity: both claims of a planned step were held to the count of sets.
+    expect(only).toBeGreaterThan(0);
+    expect(several).toBeGreaterThan(0);
+  });
+
+  it("keeps a plan only through the move it asks for, made at its square", () => {
+    const start = toggle.newState(toggle.decodeParams("2x2a"), "c631,a");
+    const plan = toggle.hint.plan(start);
+    if (!plan.ok) throw new Error(plan.error.toString());
+    const [step] = plan.steps;
+    const { c } = step.move as toggling.PressMove;
+    const track = (at: number) =>
+      toggle.hint.keepTrack({ move: "press", c: at }, step, start);
+    expect(track(c)).toBe("completed");
+    expect(track((c + 1) % 4)).toBe("off");
+    expect(toggle.hint.targets?.(start, step.move, step)).toEqual([
+      { x: c % 2, y: Math.floor(c / 2) },
+    ]);
+  });
+
+  it("says where no presses finish a board", () => {
+    // No square's set has square 0, which is wrong.
+    const s = toggle.newState(toggle.decodeParams("2x2a"), "0631,e");
+    expect(toggle.hasNoSolution?.(s)).toBe(true);
+    expect(toggle.hint.plan(s)).toEqual({ ok: false, error: PUZZLE_NOT_REASONABLE });
+    expect(toggle.solve(s, s)).toEqual({ ok: false, error: NO_SOLUTION });
+  });
+});
 
 describe("a planning game from its description", () => {
   it("has the menu's boards, and the default it names", () => {
     expect(game.menu.boards.map((p) => game.encodeParams(p, true))).toEqual([
-      "3x2",
-      "3x4",
+      "3x2b1",
+      "3x4b1",
     ]);
-    expect(game.encodeParams(game.defaultParams(), true)).toBe("3x4");
+    expect(game.encodeParams(game.defaultParams(), true)).toBe("3x4b1");
     expect(game.decodeParams("5x7")).toMatchObject({ w: 5, h: 7 });
   });
 

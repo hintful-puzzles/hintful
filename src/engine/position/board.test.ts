@@ -15,7 +15,7 @@ const game = positionPlay("stepping", stepping);
 const step = (a: number, b: number): stepping.Move => ({ move: "step", a, b });
 
 const start: State = {
-  board: { w: 3, h: 2, dealt: {}, variations: [] },
+  board: { w: 3, h: 2, dealt: { back: 1 }, variations: [] },
   position: {
     piece: Int32Array.of(1, 0, 0, 0, 0, 0),
     pit: Int32Array.of(0, 1, 0, 0, 0, 0),

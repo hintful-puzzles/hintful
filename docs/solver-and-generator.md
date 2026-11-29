@@ -75,6 +75,7 @@ In this order, each step as the skeleton
 | – Every retry loop is bounded | your generator has a loop that draws from the RNG until something works |
 | – Unlucky, impossible, and load-bearing validation | a generator fails on some params, or `validateParams` does more than check bounds |
 | – A draw that fails often is mended, not retried | most of a generator's tries are thrown away, and more so as the board grows |
+| – A board scrambled from its finish | your game is won by moves, and its start is its finished board with moves played on it |
 | – A division into regions is the engine's | your board is divided into regions, of one size or of several |
 | – Bound a generator by its tail, not its median | you pick the sizes of a preset menu, or set a memory bound |
 | – A Custom size is not refused for its wait | a large or rare Custom size deals slowly, or not at all, and you are about to refuse it |
@@ -1153,6 +1154,14 @@ Rules for any of them:
 - **Measure and say which boards the change deals.**
 - **Time a generator as the browser runs it, not under vitest**
   ([`testing.md`](./testing.md) § "Timing anything under vitest").
+
+### A board scrambled from its finish
+
+A planning game's start is its finished board with moves played on it, so it
+can always be finished and no solver need pass it. A described game's
+`deal.scramble` does this, and its `deal.relations` makes what its moves read
+([`position/deal.ts`](../src/engine/position/deal.ts)). What a relation is
+grown by is a formula; how it stays even is the engine's.
 
 ### A division into regions is the engine's
 

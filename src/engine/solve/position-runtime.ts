@@ -18,6 +18,29 @@ import type { Effect } from "./permutation-planner.ts";
  * `Float64Array` where the layer's domain is not finite. */
 export type Layers = Readonly<Record<string, Int32Array | Float64Array>>;
 
+/** Where a dealt relation's set for each cell comes from: `each` gives it, or
+ * it grows at random from `grow`'s (`engine/position/deal.ts`). */
+export type RelationSource =
+  | { readonly each: (c: number) => readonly number[] }
+  | {
+      readonly grow: (c: number) => readonly number[];
+      /** The cells that may join a set beside its member `d`. */
+      readonly beside: (d: number) => readonly number[];
+      /** The cells that may join `c`'s set. */
+      readonly within: (c: number) => readonly number[];
+      /** How many times a set gains a cell, at most. */
+      readonly add: number;
+      /** Grown again while two cells have the same set. */
+      readonly distinct: boolean;
+    };
+
+/** How a deal makes a relation: from its one source, or from the one at the
+ * index of the choice that the ruleset setting `by` has. */
+export interface RelationDeal {
+  readonly by: string | null;
+  readonly sources: readonly RelationSource[];
+}
+
 export interface PositionRules<P extends Layers, M, D extends string = string> {
   /** Every legal move from `p`, in the order the description binds them. */
   moves(p: P): M[];

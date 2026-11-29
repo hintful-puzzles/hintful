@@ -20,7 +20,13 @@ import {
   show,
   type Val,
 } from "./compile-sorts.ts";
-import type { HintJson, PlanningApplied, Step } from "./description.ts";
+import {
+  assignedLayers,
+  type HintJson,
+  type PlanningApplied,
+  parseBinders,
+  type Step,
+} from "./description.ts";
 import { children, type Expr } from "./expr.ts";
 
 /** Whether `e` reads a layer of the position, itself or through a
@@ -40,20 +46,18 @@ function readsLayer(e: Expr, env: Env, seen: ReadonlySet<string> = new Set()): b
  * `finishedLayers`, the one value each layer a move assigns holds on every
  * finished position. Refused unless `finish` is, for each of them and no
  * other layer, one formula `forall c in cells: L(c) = t` whose `t` reads no
- * layer, with none a variation adds.
+ * layer, with none a variation adds. Nothing where neither a planner nor a
+ * scramble reads it.
  */
-function finishedBlock(applied: PlanningApplied, env: Env): string[] {
-  const { game } = applied.json;
+export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
+  const { game, hint, deal } = applied.json;
+  if (hint === undefined && deal?.scramble === undefined) return [];
   const refuse = (why: string): never => {
     throw new CompileError(
       `finish: ${why}, and the finished board is read off one "forall c in cells: L(c) = t" for each layer a move assigns, whose t reads no layer`,
     );
   };
-  const assigned = new Set(
-    applied.moves.flatMap((m) =>
-      m.set.flatMap(({ assign }) => Object.keys(assign).filter((l) => l !== "for")),
-    ),
-  );
+  const assigned = assignedLayers(applied);
   const terms = new Map<string, { e: Extract<Expr, { k: "quant" }>; t: Expr }>();
   for (const { src, on } of applied.finish) {
     if (on !== null) refuse(`${on} adds "${src}"`);
@@ -126,6 +130,69 @@ function sameNames(
       throw new CompileError(`${where}: its step's ${what} ${n} is not given`);
 }
 
+/**
+ * The binder that is the pressed cell of the move `toggles` plans. Refused
+ * unless the move is the game's only one, is `c in cells`, legal whatever the
+ * position, and does nothing but flip `layer` on `relation(c)`: the planner
+ * solves for that and never plays the move.
+ */
+function toggledBy(
+  applied: PlanningApplied,
+  { name, binders }: MoveBinders,
+  { layer, relation }: HintJson["planner"],
+  env: Env,
+): string {
+  const refuse = (why: string): never => {
+    throw new CompileError(
+      `hint planner: ${why}, and toggles plans one move, "for: c in cells", legal on every position, that sets ${layer} to 1 - ${layer}(d) for d in ${relation}(c)`,
+    );
+  };
+  const [move, other] = applied.moves;
+  if (other !== undefined) refuse(`${other.name} is another move`);
+  if ((applied.json.lose ?? []).length > 0) refuse("a lost position has no moves");
+  const [c, more] = binders;
+  if (
+    more !== undefined ||
+    c.kind !== "in" ||
+    c.of.k !== "name" ||
+    c.of.name !== "cells"
+  )
+    return refuse(`${name} binds otherwise`);
+  const { game } = applied.json;
+  const guards = [
+    c.where,
+    move.when === null ? null : parsed(game, `move ${name} when`, move.when),
+  ];
+  if (guards.some((e) => e !== null && readsLayer(e, env)))
+    refuse(`${name}'s legality reads a layer`);
+  const [set, also] = move.set;
+  const { for: over, ...terms } = set.assign;
+  if (also !== undefined || set.on !== null || Object.keys(terms).join() !== layer)
+    refuse(`${name} sets something else`);
+  const [d, beyond] = over === undefined ? [] : parseBinders(over);
+  const to = parsed(game, `move ${name} ${layer}`, terms[layer] ?? "");
+  const reads = (e: Expr, fn: string, arg: string): boolean =>
+    e.k === "call" &&
+    e.fn === fn &&
+    e.args.length === 1 &&
+    e.args[0].k === "name" &&
+    e.args[0].name === arg;
+  if (
+    d === undefined ||
+    beyond !== undefined ||
+    d.kind !== "in" ||
+    d.where !== null ||
+    !reads(d.of, relation, c.name) ||
+    to.k !== "bin" ||
+    to.op !== "-" ||
+    to.a.k !== "num" ||
+    to.a.v !== 1 ||
+    !reads(to.b, layer, d.name)
+  )
+    refuse(`${name} sets ${layer} otherwise`);
+  return c.name;
+}
+
 /** The step `entry` gives, as `step-voice.ts` is told it. */
 function spoken(
   entry: SayJson,
@@ -148,6 +215,9 @@ function spoken(
   };
   if (typeof step.ring !== "string")
     throw new CompileError(`${where} ring: its step decides several sorts`);
+  for (const sort of [step.ring, ...step.marks.map((m) => m.sort)])
+    if (sort !== "cell")
+      throw new CompileError(`${where}: the board marks cells, and no ${sort}`);
   const said = [`ring: ${set("ring", step.ring, entry.ring)}`];
 
   const given = Object.entries(entry.marks ?? {}).flatMap(([role, sets]) =>
@@ -184,8 +254,8 @@ function spoken(
   return `return { step: ${JSON.stringify(step.id)}, said: { ${said.join(", ")} } };`;
 }
 
-/** `hint`, `finishedLayers` and `say`, or nothing where the description has
- * no `hint:`. `stepVoice` is the specifier the module imports
+/** `planner`, `rungs` and `say`, or nothing where the description has no
+ * `hint:`. `stepVoice` is the specifier the module imports
  * `step-voice.ts` by. */
 export function positionHintBlock(
   applied: PlanningApplied,
@@ -206,6 +276,8 @@ export function positionHintBlock(
     );
   if (!Object.hasOwn(space.relations ?? {}, planner.relation))
     throw new CompileError(`hint planner: no relation ${planner.relation}`);
+
+  const cell = toggledBy(applied, move, planner, env);
 
   const facts = Object.entries(PLANNER_FACTS.toggles);
   const scope: Map<string, Val> = new Map(
@@ -252,11 +324,14 @@ export function positionHintBlock(
     "  ",
   );
   const text = read.join("\n");
-  const said = [...new Set(say.map((s) => JSON.stringify(s.step)))].join(" | ");
+  const rungs = [...new Set(say.map((s) => JSON.stringify(s.step)))];
+  const said = rungs.join(" | ");
   return [
-    ...finishedBlock(applied, env),
-    "/** The planner the engine runs for the hint. */",
-    `export const planner = ${JSON.stringify(planner)} as const;`,
+    "/** The planner the engine runs for the hint, and its move's cell. */",
+    `export const planner = ${JSON.stringify({ ...planner, cell })} as const;`,
+    "",
+    "/** The steps `say` gives, each a rung. */",
+    `export const rungs = [${rungs.join(", ")}] as const;`,
     "",
     "/** What the planner says of each move. */",
     "export interface PlannerFacts {",

@@ -189,6 +189,24 @@ and no answer, ladder or notes.
     its value on any number of cells but one, since decision 9 rests on it;
     `list` (4.2) owes the same for `arranged`.
 
+13. **A menu's board names its ruleset by its code**, `5x6r`, as a fill
+    game's does, so `boards` has one grammar and no form of its own for
+    planning games. A relation's sources by ruleset are under `from`, apart
+    from `by`, so no choice's name can be read as a key.
+14. **A planning game's setting gives a size or a ruleset**, or the
+    compiler refuses it, since nothing there reads another. A relation's
+    source reads the grid's geometry alone. A size reaches the rules with
+    what the board deals.
+15. **A planner's move is checked by its shape, and its plan by playing
+    it.** `toggles` solves a system and never plays the move, so the compiler
+    refuses a move of another shape, and a test finishes dealt boards with
+    the compiled moves and compares each plan's length with trying every set
+    of presses. The presses are the moves the rules allow, so a cell whose
+    set is empty is none, and it does not make an answer one of several.
+16. **`positionParts` is `positionGame` without its deal, hint and Solve**,
+    so `positionGame` takes only a whole game's module, and a fixture with
+    neither is still played.
+
 ## The drafts
 
 Written at `bac869152`. Only what is new or changed is shown: `help`,
@@ -227,9 +245,7 @@ play:
   draw:
     - { pair: grid, first: 1, glyphs: { 0: ".", 1: "#" } }
     - { diagram: flips }
-  boards:
-    Crosses: [3x3, 4x4, 5x5]
-    Random: [3x4, 4x5, 5x6]
+  boards: [3x3, 4x4, 5x5, 3x4r, 4x5r, 5x6r]
   default: 5x5
   noMistakes: >-
     Pressing a square twice undoes it, and the order of presses never
@@ -248,13 +264,14 @@ deal:
   relations:
     flips:
       by: ruleset
-      Crosses: "{c} + adj4(c)"
-      Random:
-        grow: "{c}"
-        beside: "adj4(d)"
-        within: "adj8(c)"
-        add: "sum(c in cells of |adj4(c)|)"
-        distinct: true
+      from:
+        Crosses: "{c} + adj4(c)"
+        Random:
+          grow: "{c}"
+          beside: "adj4(d)"
+          within: "adj8(c)"
+          add: "sum(c in cells of |adj4(c)|)"
+          distinct: true
   scramble: { press: 0.5 }
 hint:
   planner: { toggles: press, layer: grid, relation: flips }
@@ -362,12 +379,12 @@ hint:
   the pieces as marks do. A formula gives the cell, and the mark is on the
   piece that stands there and moves with it. A callout's cell is drawn the
   same way.
-- **`boards`, by ruleset**: the menu's boards for each choice, where they
-  differ. `default` is one of the first choice's.
+- **`boards`**: the menu's boards, each with its ruleset's code where that
+  is not the default (decision 13).
 - **`noMistakes`**: why no move can be a mistake, the game's reason for
   having no `findMistakes` (`notApplicable`), without which it is a draft.
 - **`relations`, by relation**: how the deal makes it. One formula of `c`
-  gives its set. `by` a setting gives each choice its own source. `grow`
+  gives its set. `by` a setting, `from` gives each choice its own source. `grow`
   starts each cell's set at that formula. It then adds a member `add`
   times, or until none can be added, each a cell `beside` a member `d` of
   the set and `within` its bound. Each time it adds to the pair whose new

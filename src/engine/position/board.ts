@@ -42,16 +42,18 @@ export function positionPlay<
   D extends string,
 >(game: string, module: PositionModule<P, M, B, D>) {
   type State = PositionState<P, B>;
-  const built = new WeakMap<PositionBoard<B>, PositionRules<P, M, D>>();
+  type Built = { readonly sp: GridSpace; readonly rules: PositionRules<P, M, D> };
+  const built = new WeakMap<PositionBoard<B>, Built>();
 
-  const rulesOf = ({ board }: State): PositionRules<P, M, D> => {
+  const builtOf = ({ board }: State): Built => {
     const had = built.get(board);
     if (had !== undefined) return had;
     const sp = describedSpace(module.units, board.w, board.h);
-    const rules = module.rules(sp, board.dealt, board.variations);
-    built.set(board, rules);
-    return rules;
+    const made = { sp, rules: module.rules(sp, board.dealt, board.variations) };
+    built.set(board, made);
+    return made;
   };
+  const rulesOf = (s: State): PositionRules<P, M, D> => builtOf(s).rules;
 
   /** Plays one move. A save's moves are read as they come, so what is no
    * move at all is refused here as an illegal one is. */
@@ -64,6 +66,7 @@ export function positionPlay<
 
   return {
     rulesOf,
+    spaceOf: (s: State): GridSpace => builtOf(s).sp,
     executeMove(s: State, m: PositionMove<M>): State {
       if (typeof m !== "object" || m === null || !("line" in m)) return playOne(s, m);
       if (!Array.isArray(m.line))

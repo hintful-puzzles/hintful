@@ -25,7 +25,7 @@ import type {
   SettingContext,
   SettingDeal,
 } from "../game-id/settings/setting.ts";
-import { sizeChoices } from "../game-id/settings/settings.ts";
+import { rulesetChoices } from "../game-id/settings/settings.ts";
 import {
   type TierAliases,
   type TierFlag,
@@ -349,7 +349,7 @@ export function fillParams(
     w === undefined
       ? {}
       : { bounds: { min: w.min, ...(w.max === undefined ? {} : { max: w.max }) } };
-  const least = leastWords(sizeChoices(deal));
+  const least = leastWords(rulesetChoices(deal));
   const itemsOf = (after: "size" | "tier") =>
     placed(after).flatMap((s) => kindOf(s).items(s, cx));
   const paramConfig: ParamConfigItem<FillParams>[] = [

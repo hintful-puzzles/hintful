@@ -1266,6 +1266,14 @@
                 }
               }
             },
+            "deal": {
+              "type": "object",
+              "propertyNames": {
+                "not": {
+                  "enum": ["relations", "scramble"]
+                }
+              }
+            },
             "id": {
               "type": "array",
               "items": {
@@ -2652,8 +2660,48 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues.",
+          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations` and its `scramble`.",
           "properties": {
+            "relations": {
+              "type": "object",
+              "description": "A planning game's: how the deal makes each relation of `space.relations`, by its name: from one source, or `by` a ruleset setting, from the source under each choice's name. A source reads the grid's geometry alone: no layer, dealt relation, table or size beyond the grid's.",
+              "minProperties": 1,
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/relationSource"
+                  },
+                  {
+                    "type": "object",
+                    "required": ["by", "from"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "by": {
+                        "type": "string"
+                      },
+                      "from": {
+                        "type": "object",
+                        "minProperties": 2,
+                        "additionalProperties": {
+                          "$ref": "#/$defs/relationSource"
+                        }
+                      }
+                    }
+                  }
+                ]
+              }
+            },
+            "scramble": {
+              "type": "object",
+              "description": "A planning game's start, by the name of its one move: from the finished board, read off `finish` as a planner reads it, each move legal there is played with these odds, in the order the rules list them, where it is still legal; dealt again while the board is finished. Where moves commute and undo themselves, odds of a half make each board they reach as likely as any other.",
+              "minProperties": 1,
+              "maxProperties": 1,
+              "additionalProperties": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "exclusiveMaximum": 1
+              }
+            },
             "never": {
               "oneOf": [
                 {
@@ -3463,7 +3511,7 @@
           "properties": {
             "planner": {
               "type": "object",
-              "description": "The planner, by the key that names its move. `toggles: M`: `M` flips `layer`, which holds 0 or 1 a cell, on the cells `relation` gives its cell. It plans the fewest presses, in reading order. Its facts are `left`, how many presses the position still takes, and `only`, whether no other set of presses finishes it. It reads the finished board, so each formula of `finish` is `forall c in cells: L(c) = t`, one for each layer a move assigns, whose `t` reads no layer.",
+              "description": "The planner, by the key that names its move. `toggles: M`: `M` flips `layer`, which holds 0 or 1 a cell, on the cells `relation` gives its cell, and does nothing else: it is the game's only move, `for: c in cells`, its legality reads no layer, and the game has no `lose`. It plans the fewest presses, in reading order. Its facts are `left`, how many presses the position still takes, and `only`, whether no other set of presses finishes it. It reads the finished board, so each formula of `finish` is `forall c in cells: L(c) = t`, one for each layer a move assigns, whose `t` reads no layer.",
               "required": ["toggles", "layer", "relation"],
               "additionalProperties": false,
               "properties": {
@@ -3786,9 +3834,39 @@
         }
       }
     },
+    "relationSource": {
+      "description": "A dealt relation's set for each cell `c`: a formula of `c`; or grown at random. `grow`, a formula of `c`, starts each cell's set. Then `add` times, or until none can be added, a set gains a cell that is `within` its bound (a formula of `c`) and `beside` a member `d` of it (a formula of `d`): one in the fewest sets, then one for the smallest set, at random among equals, so the sets stay even. With `distinct`, dealt again while two cells have the same set.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/formula"
+        },
+        {
+          "type": "object",
+          "required": ["grow", "beside", "within", "add"],
+          "additionalProperties": false,
+          "properties": {
+            "grow": {
+              "$ref": "#/$defs/formula"
+            },
+            "beside": {
+              "$ref": "#/$defs/formula"
+            },
+            "within": {
+              "$ref": "#/$defs/formula"
+            },
+            "add": {
+              "$ref": "#/$defs/formula"
+            },
+            "distinct": {
+              "const": true
+            }
+          }
+        }
+      ]
+    },
     "setting": {
       "type": "object",
-      "description": "A setting the params give (`engine/game-id/settings/`, and `engine/fill/params/` for a `set`, `tally` or `blocks`), by its `kind`. It `gives` a variation of its name (a flag) or a size of its name (a number, or a choice, each choice a ruleset), written in a brief ID; without, only the deal reads it, by its name, and only a full ID writes it. Its Custom field is `kw`, `name` and `doc`, and `words` what a board's name says of it where it is not the usual.",
+      "description": "A setting the params give (`engine/game-id/settings/`, and `engine/fill/params/` for a `set`, `tally` or `blocks`), by its `kind`. It `gives` a variation of its name (a flag) or a size of its name (a number, or a choice, each choice a ruleset), written in a brief ID; without, or where a choice gives a `ruleset`, only the deal reads it, by its name, and only a full ID writes it. A planning game's is a number or choice that gives one of these. Its Custom field is `kw`, `name` and `doc`, and `words` what a board's name says of it where it is not the usual.",
       "required": ["kind"],
       "oneOf": [
         {
@@ -4009,7 +4087,8 @@
               "const": "choice"
             },
             "gives": {
-              "const": "size"
+              "enum": ["size", "ruleset"],
+              "description": "`size`, the size of its name, each value a ruleset; or `ruleset`, each choice a ruleset only the deal reads, since the game ID carries what it dealt (Flip's patterns)."
             },
             "after": {
               "const": "tier",
@@ -4052,7 +4131,7 @@
                   "code": {
                     "type": "string",
                     "pattern": "^[A-Za-z0-9]*$",
-                    "description": "What the params write for the choice, in a setting with no `letter`; `\"\"`, the default's alone, is written as nothing. A ruleset (a choice that gives a size) is written at its default too (Salad's `L`), a choice of the deal never (upstream solo.c's `m4`, Seismic's `T`)."
+                    "description": "What the params write for the choice, in a setting with no `letter`; `\"\"`, the default's alone, is written as nothing. A ruleset (a choice that gives a size or a ruleset) is written at its default too (Salad's `L`), any other choice never (upstream solo.c's `m4`, Seismic's `T`)."
                   },
                   "deals": {
                     "type": "array",

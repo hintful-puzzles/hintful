@@ -24,6 +24,8 @@ import { type BornModule, fillGame } from "../engine/fill/game.ts";
 import { paramsError } from "../engine/game-id/params.ts";
 import { rulesetField } from "../engine/game-id/ruleset.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
+import { type BornPosition, positionGame } from "../engine/position/game.ts";
+import type { Layers } from "../engine/solve/position-runtime.ts";
 import { dealsPromptly, dealt } from "../engine/testing/dealt.ts";
 import type { AnyGame } from "../engine/testing/enrollment.ts";
 import { leafPresets } from "../engine/testing/presets.ts";
@@ -36,14 +38,15 @@ const texts = import.meta.glob<string>("../**/*.description.yaml", {
   import: "default",
 });
 
-// A fixture is no registered game: it is built as its tests build it, a
-// fill game's as one. A planning game's is not built: the position board
-// does not yet give the whole game this guard plays, so a planning fixture
-// that states a variation fails here as no game.
+// A fixture is no registered game: it is built as its tests build it, as a
+// planning game where its description is one, and as a fill game otherwise.
 const fixtures = import.meta.glob<BornModule<Record<string, never>>>(
   "../generated/engine/testing/fixtures/*/*.compiled.ts",
   { eager: true },
 );
+const planningFixtures = import.meta.glob<
+  BornPosition<Layers, { readonly move: string }, unknown, string, string>
+>("../generated/engine/testing/fixtures/*/*.compiled.ts", { eager: true });
 const planning = new Set(
   Object.entries(texts).flatMap(([path, text]) => {
     const d = loadDescriptionFile(text, path);
@@ -51,12 +54,12 @@ const planning = new Set(
   }),
 );
 const gameOf = (id: string): AnyGame | null => {
-  const module =
-    fixtures[`../generated/engine/testing/fixtures/${id}/${id}.compiled.ts`];
-  return (
-    getTsGame(id) ??
-    (module === undefined || planning.has(id) ? null : fillGame(id, module))
-  );
+  const registered = getTsGame(id);
+  const path = `../generated/engine/testing/fixtures/${id}/${id}.compiled.ts`;
+  if (registered !== null || !Object.hasOwn(fixtures, path)) return registered;
+  return planning.has(id)
+    ? positionGame(id, planningFixtures[path])
+    : fillGame(id, fixtures[path]);
 };
 
 // A born game's variation is switched by the setting of its name, which

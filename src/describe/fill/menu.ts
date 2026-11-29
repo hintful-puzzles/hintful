@@ -8,12 +8,13 @@ import { CompileError } from "../compile-sorts.ts";
 import type { DescriptionJson, PlayJson } from "../description.ts";
 import { present } from "./emit.ts";
 import { blocksOf } from "./partitions.ts";
+import type { SettingsJson } from "./settings.ts";
 
 /** A board's `WxH` as its size, and each setting it names after it by its
  * letter and number (`8x8s2`, two stars) or by a choice's code (`6x6T`); a
  * size it does not name at its least. A letter no setting's is refused. */
 export const sizeOf =
-  (json: DescriptionJson) =>
+  (json: SettingsJson) =>
   (
     b: string,
   ): {
@@ -33,7 +34,7 @@ export const sizeOf =
         : blocksOf(
             json,
             Object.keys(json.space.regions ?? {}).find((r) =>
-              json.space.units.includes(r),
+              json.space.units?.includes(r),
             ) ?? null,
           );
     const dealtAt =

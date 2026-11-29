@@ -58,13 +58,14 @@ export interface Choice {
 
 /** A choice, its index from `from`. Where it `gives` a size, the size of its
  * id, each choice a ruleset with the Custom dialog's ruleset field, written
- * in a brief ID; else only the deal reads it, and a full ID alone writes it,
- * never at its default. Either is written as its letter and the value, or
- * with no letter as its choice's code. */
+ * in a brief ID. Else only the deal reads it, and a full ID alone writes it:
+ * where it `gives` a ruleset, its choices are rulesets too, and its codes are
+ * written at its default as well. Each is written as its letter and the
+ * value, or with no letter as its choice's code. */
 export interface ChoiceSetting extends SettingBase, Partial<SettingField> {
   readonly kind: "choice";
   readonly letter?: string;
-  readonly gives?: "size";
+  readonly gives?: "size" | "ruleset";
   readonly from: number;
   readonly default: number;
   readonly choices: readonly Choice[];
@@ -100,7 +101,7 @@ export function leastWords(settings: readonly ChoiceSetting[]): string {
 /** A setting written by its choices' codes, longest first where one begins
  * another; absent, its default. A ruleset is written at its default too,
  * unless its code is `""` (Salad's `L`, upstream writing its mode always);
- * a choice of the deal never is. */
+ * any other choice never is. */
 function codesSegment(s: ChoiceSetting): ParamsSegment<BoardParams> {
   const codes = s.choices.map((c, i) => {
     if (c.code === undefined) throw new Error(`settings: ${s.id} has no letter`);
@@ -112,8 +113,8 @@ function codesSegment(s: ChoiceSetting): ParamsSegment<BoardParams> {
   return {
     encode: (p, full) => {
       const v = choiceOf(s, p);
-      if (s.gives === "size") return codes[v]?.[0] ?? "";
-      return !full || v === s.default ? "" : (codes[v]?.[0] ?? "");
+      if (s.gives !== "size" && !full) return "";
+      return s.gives === undefined && v === s.default ? "" : (codes[v]?.[0] ?? "");
     },
     decode: (str, i, p) => {
       const found = longestFirst.find(([code]) => str.startsWith(code, i));
@@ -134,14 +135,15 @@ export function choiceRefusal(
 ): string | null {
   const v = choiceOf(s, p);
   const c = s.choices[v];
-  const ruleset = s.gives === "size";
+  if (s.gives !== "size" && !full) return null;
+  const ruleset = s.gives !== undefined;
   if (ruleset) {
     if (c === undefined) return "There is no such game mode.";
     if (c.least !== undefined && Math.min(p.w, p.h) < c.least)
       return cx.deal.square === true
         ? `${c.name}: the grid size must be at least ${c.least}.`
         : `${c.name}: width and height must both be at least ${c.least}.`;
-  } else if (!full) return null;
+  }
   const what = (s.name ?? s.id).toLowerCase();
   if (c === undefined) return `There is no such ${what}.`;
   const b = c.bounds;
@@ -178,7 +180,7 @@ export const choice: SettingKind<ChoiceSetting> = {
     const set = (p: BoardParams, v: number) => setChoice(s, p, v);
     const onlyOf = (c: Choice) =>
       c.tiers === undefined ? null : { [DIFFICULTY_KW]: c.tiers };
-    if (s.gives === "size")
+    if (s.gives !== undefined)
       return [
         rulesetItem<BoardParams>(
           s.choices.map((c) => {

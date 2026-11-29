@@ -12,6 +12,8 @@ import type {
   ChoiceJson,
   Description,
   DescriptionJson,
+  PlanningJson,
+  PlayJson,
   SettingJson,
 } from "../description.ts";
 import { tierIndex } from "./emit.ts";
@@ -43,7 +45,7 @@ function letterOf(id: string, s: SettingJson, letters: Letters): string {
  * bounds, a tier's by its index, the sizes a tier's are kept on each a
  * number setting's that gives a size. */
 function choicesOut(
-  json: DescriptionJson,
+  json: SettingsJson,
   id: string,
   cs: readonly ChoiceJson[],
   tiers: readonly string[],
@@ -82,11 +84,16 @@ function choicesOut(
   });
 }
 
+/** What a setting any board may have reads of its description. */
+export type SettingsJson = Pick<PlanningJson, "sizes" | "space" | "settings"> & {
+  readonly play?: Pick<PlayJson, "numbers">;
+};
+
 /** A choice: of a size, each a ruleset from the size's least, or of the
- * deal; written by its letter, or by its choices' codes, `""` the default's
- * alone. */
-function choiceOut(
-  json: DescriptionJson,
+ * deal, each a ruleset where it gives one; written by its letter, or by its
+ * choices' codes, `""` the default's alone. */
+export function choiceOut(
+  json: SettingsJson,
   env: Env,
   id: string,
   s: SettingJson,
@@ -173,7 +180,9 @@ function choiceOut(
     id,
     ...(s.after === undefined ? {} : { after: s.after }),
     ...(s.letter === undefined ? {} : { letter: s.letter }),
-    ...(size ? { gives: "size" as const } : fieldOf(id, s)),
+    ...(s.gives === "size" || s.gives === "ruleset"
+      ? { gives: s.gives }
+      : fieldOf(id, s)),
     from: size ? (range?.min ?? 0) : 0,
     default: byDefault,
     choices: choicesOut(json, id, choices, tiers),
@@ -314,6 +323,79 @@ export function ruledKinds(
   return out;
 }
 
+/** A number: a size, within the size's range, or the deal's. */
+export function numberOut(
+  json: SettingsJson,
+  env: Env,
+  id: string,
+  s: SettingJson,
+  tiers: readonly string[],
+  letters: Letters,
+): SettingOut {
+  const letter = letterOf(id, s, letters);
+  const { min, max } = s;
+  if (min === undefined || max === undefined)
+    throw new CompileError(`settings ${id}: no min and max`);
+  const byDefault = s.default ?? min;
+  if (byDefault < min || byDefault > max)
+    throw new CompileError(`settings ${id}: the default is out of range`);
+  const size = s.gives === "size";
+  if (size) {
+    const range = json.sizes[id];
+    if (range === undefined || !env.sizes.names.has(id))
+      throw new CompileError(`settings ${id}: gives no size beyond the grid's`);
+    // The rules are checked sound on the size's range, so the params give
+    // no value past it.
+    if (min < range.min || (range.max !== undefined && max > range.max))
+      throw new CompileError(`settings ${id}: a range past the size's`);
+  }
+  // A least under a variation is one a flag setting gives, within the
+  // range.
+  for (const [v, least] of Object.entries(s.least ?? {})) {
+    const by = json.settings?.[v];
+    if (by?.kind !== "flag" || by.gives !== "variation")
+      throw new CompileError(`settings ${id}: least under ${v}, which no flag gives`);
+    if (least <= min || least > max)
+      throw new CompileError(`settings ${id}: least under ${v} is past its range`);
+  }
+  const { under } = s;
+  if (under !== undefined && under !== "w" && under !== "h")
+    throw new CompileError(`settings ${id}: under ${under}, not a side of the grid`);
+  const { atMost, onePer } = s;
+  if (atMost !== undefined && atMost !== "area")
+    throw new CompileError(`settings ${id}: at most ${atMost}, not area`);
+  if (onePer !== undefined && (!Number.isInteger(onePer) || onePer < 1))
+    throw new CompileError(`settings ${id}: one per ${onePer} squares`);
+  // A tier's least is within the range, and only above the lowest tier
+  // is a tier's bound not the range's own.
+  const byTier = Object.entries(s.tiers ?? {}).map(([t, b]) => {
+    const tier = tierIndex(tiers, t, `settings ${id}`);
+    if (tier === 0)
+      throw new CompileError(`settings ${id}: bounds at the lowest tier, the range's`);
+    if (b.min !== undefined && (b.min <= min || b.min > max))
+      throw new CompileError(`settings ${id}: ${t}'s least is past its range`);
+    return { tier, ...b };
+  });
+  return {
+    kind: "number",
+    id,
+    ...(size ? { gives: "size" as const } : {}),
+    letter,
+    ...(s.after === undefined ? {} : { after: s.after }),
+    ...fieldOf(id, s),
+    min,
+    max,
+    default: byDefault,
+    ...(typeof s.words === "string" ? { words: s.words } : {}),
+    ...(s.least === undefined ? {} : { least: s.least }),
+    ...(under === undefined ? {} : { under }),
+    ...(atMost === undefined ? {} : { atMost }),
+    ...(onePer === undefined ? {} : { onePer }),
+    ...(s.fraction === true ? { fraction: true } : {}),
+    ...(byTier.length === 0 ? {} : { tiers: byTier }),
+  };
+}
+
 /** Setting `id` of the description, `s`, as the deal holds it, by its kind. */
 function settingOut(
   json: DescriptionJson,
@@ -329,76 +411,8 @@ function settingOut(
   switch (s.kind) {
     case "flag":
       return flagOut(json, id, s, tiers, letters);
-    case "number": {
-      const letter = letterOf(id, s, letters);
-      const { min, max } = s;
-      if (min === undefined || max === undefined)
-        throw new CompileError(`settings ${id}: no min and max`);
-      const byDefault = s.default ?? min;
-      if (byDefault < min || byDefault > max)
-        throw new CompileError(`settings ${id}: the default is out of range`);
-      const size = s.gives === "size";
-      if (size) {
-        const range = json.sizes[id];
-        if (range === undefined || !env.sizes.names.has(id))
-          throw new CompileError(`settings ${id}: gives no size beyond the grid's`);
-        // The rules are checked sound on the size's range, so the params give
-        // no value past it.
-        if (min < range.min || (range.max !== undefined && max > range.max))
-          throw new CompileError(`settings ${id}: a range past the size's`);
-      }
-      // A least under a variation is one a flag setting gives, within the
-      // range.
-      for (const [v, least] of Object.entries(s.least ?? {})) {
-        const by = json.settings?.[v];
-        if (by?.kind !== "flag" || by.gives !== "variation")
-          throw new CompileError(
-            `settings ${id}: least under ${v}, which no flag gives`,
-          );
-        if (least <= min || least > max)
-          throw new CompileError(`settings ${id}: least under ${v} is past its range`);
-      }
-      const { under } = s;
-      if (under !== undefined && under !== "w" && under !== "h")
-        throw new CompileError(
-          `settings ${id}: under ${under}, not a side of the grid`,
-        );
-      const { atMost, onePer } = s;
-      if (atMost !== undefined && atMost !== "area")
-        throw new CompileError(`settings ${id}: at most ${atMost}, not area`);
-      if (onePer !== undefined && (!Number.isInteger(onePer) || onePer < 1))
-        throw new CompileError(`settings ${id}: one per ${onePer} squares`);
-      // A tier's least is within the range, and only above the lowest tier
-      // is a tier's bound not the range's own.
-      const byTier = Object.entries(s.tiers ?? {}).map(([t, b]) => {
-        const tier = tierIndex(tiers, t, `settings ${id}`);
-        if (tier === 0)
-          throw new CompileError(
-            `settings ${id}: bounds at the lowest tier, the range's`,
-          );
-        if (b.min !== undefined && (b.min <= min || b.min > max))
-          throw new CompileError(`settings ${id}: ${t}'s least is past its range`);
-        return { tier, ...b };
-      });
-      return {
-        kind: "number",
-        id,
-        ...(size ? { gives: "size" as const } : {}),
-        letter,
-        ...(s.after === undefined ? {} : { after: s.after }),
-        ...fieldOf(id, s),
-        min,
-        max,
-        default: byDefault,
-        ...(typeof s.words === "string" ? { words: s.words } : {}),
-        ...(s.least === undefined ? {} : { least: s.least }),
-        ...(under === undefined ? {} : { under }),
-        ...(atMost === undefined ? {} : { atMost }),
-        ...(onePer === undefined ? {} : { onePer }),
-        ...(s.fraction === true ? { fraction: true } : {}),
-        ...(byTier.length === 0 ? {} : { tiers: byTier }),
-      };
-    }
+    case "number":
+      return numberOut(json, env, id, s, tiers, letters);
     case "choice":
       return choiceOut(json, env, id, s, tiers, letters);
     case "set":
@@ -437,7 +451,7 @@ export function settingsOf(
       throw new CompileError(`settings: ${n} is a size the params must give`);
   // The Custom dialog has one ruleset field.
   const rulesets = out.filter(
-    (s) => s.kind === "blocks" || (s.kind === "choice" && s.gives === "size"),
+    (s) => s.kind === "blocks" || (s.kind === "choice" && s.gives !== undefined),
   );
   if (rulesets.length > 1)
     throw new CompileError("settings: a game has one field of rulesets");

@@ -406,6 +406,201 @@ describe("the position compiler refuses an ill-formed move", () => {
         message,
       );
     });
+
+    const flips = { for: "d in r(c)", value: "1 - value(d)" };
+    it.each<[string, MoveJson, string]>([
+      [
+        "a second binder",
+        { for: "c in cells, b in adj4(c)", set: [flips] },
+        "flip binds otherwise",
+      ],
+      [
+        "a binder that reads a layer",
+        { for: "c in cells where value(c) = 0", set: [flips] },
+        "flip's legality reads a layer",
+      ],
+      [
+        "a guard that reads one",
+        { for: "c in cells", when: "value(c) = 0", set: [flips] },
+        "flip's legality reads a layer",
+      ],
+      [
+        "a second assignment",
+        { for: "c in cells", set: [flips, { for: "d = c", value: "0" }] },
+        "flip sets something else",
+      ],
+      [
+        "another set of cells",
+        { for: "c in cells", set: [{ ...flips, for: "d in adj4(c)" }] },
+        "flip sets value otherwise",
+      ],
+      [
+        "part of the relation",
+        { for: "c in cells", set: [{ ...flips, for: "d in r(c) where d != c" }] },
+        "flip sets value otherwise",
+      ],
+      [
+        "a value not flipped",
+        { for: "c in cells", set: [{ ...flips, value: "1" }] },
+        "flip sets value otherwise",
+      ],
+      [
+        "another cell's value",
+        { for: "c in cells", set: [{ ...flips, value: "1 - value(c)" }] },
+        "flip sets value otherwise",
+      ],
+    ])("a toggles planner's move with %s", (_, move, message) => {
+      expect(() => compile(hinted([plain], {}, move))).toThrow(message);
+    });
+
+    it("a toggles planner beside another move, or a lost position", () => {
+      const d = hinted([plain]);
+      const jump: MoveJson = { for: "c in cells", set: [{ for: "d = c", value: "1" }] };
+      expect(() => compile({ ...d, moves: { ...d.moves, jump } })).toThrow(
+        "jump is another move",
+      );
+      expect(() =>
+        compile({ ...d, lose: ["exists c in cells: value(c) = 1"] }),
+      ).toThrow("a lost position has no moves");
+    });
+
+    it("a step that marks what the board does not", () => {
+      const steps = { plain: { ring: "line", move: "press {ring: this row}" } };
+      expect(() =>
+        compile(hinted([{ ...plain, ring: "lines" }], { steps } as never)),
+      ).toThrow("the board marks cells, and no line");
+    });
+  });
+
+  describe("and, of a game the engine deals,", () => {
+    const way = (over: object = {}): PlanningJson["settings"] =>
+      ({
+        way: {
+          kind: "choice",
+          gives: "ruleset",
+          choices: [
+            { name: "Near", code: "n", rule: "Near." },
+            { name: "Far", code: "f", rule: "Far." },
+          ],
+          ...over,
+        },
+      }) as PlanningJson["settings"];
+    /** A toggling game dealt by `deal`. */
+    const dealing = (
+      deal: PlanningJson["deal"],
+      over: Partial<PlanningJson> = {},
+    ): PlanningJson => ({
+      ...game({
+        for: "c in cells",
+        set: [{ for: "d in r(c)", value: "1 - value(d)" }],
+      }),
+      space: { grid: { w: "w", h: "h" }, units: [], relations: { r: "dealt" } },
+      settings: way(),
+      deal,
+      ...over,
+    });
+    const scramble = { flip: 0.5 };
+    const grow = { grow: "{c}", beside: "adj4(d)", within: "adj8(c)", add: "|cells|" };
+
+    it.each<[string, PlanningJson["deal"]]>([
+      ["a formula", { scramble, relations: { r: "{c} + adj4(c)" } }],
+      [
+        "a source by ruleset",
+        { scramble, relations: { r: { by: "way", from: { Far: grow, Near: "{c}" } } } },
+      ],
+    ])("not a relation from %s", (_, deal) => {
+      const code = compile(dealing(deal));
+      expect(code).toContain("export function relations(");
+      expect(code).toContain("export const scramble = ");
+      expect(code).toContain("export function finishedLayers(");
+    });
+
+    it("the sources in the order of the choices", () => {
+      const from = { Far: grow, Near: "{c}" };
+      const code = compile(
+        dealing({ scramble, relations: { r: { by: "way", from } } }),
+      );
+      expect(code.indexOf("{ each: ")).toBeLessThan(code.indexOf("grow: "));
+    });
+
+    it.each<[string, PlanningJson["deal"], string]>([
+      ["a relation and no scramble", { relations: { r: "{c}" } }, "no scramble deals"],
+      [
+        "a scramble by no move",
+        { scramble: { jump: 0.5 }, relations: { r: "{c}" } },
+        "deal scramble: no move jump",
+      ],
+      ["no source", { scramble }, "deal relations: nothing makes r"],
+      [
+        "a source for no relation",
+        { scramble, relations: { r: "{c}", s: "{c}" } },
+        "deal relations: no relation s",
+      ],
+      [
+        "a setting that gives no ruleset",
+        {
+          scramble,
+          relations: { r: { by: "how", from: { Near: "{c}", Far: "{c}" } } },
+        },
+        "how gives no ruleset",
+      ],
+      [
+        "a ruleset with no source",
+        { scramble, relations: { r: { by: "way", from: { Near: "{c}" } } } },
+        "no source for Far",
+      ],
+      [
+        "a source for no ruleset",
+        {
+          scramble,
+          relations: { r: { by: "way", from: { Near: "{c}", Far: "{c}", Up: "{c}" } } },
+        },
+        "way has no choice Up",
+      ],
+      [
+        "a source that is no set of cells",
+        { scramble, relations: { r: "lines" } },
+        "deal relations r: a set of cells",
+      ],
+      [
+        "a source that reads a layer",
+        { scramble, relations: { r: "{d in cells where value(d) = 0}" } },
+        "value",
+      ],
+    ])("%s", (_, deal, message) => {
+      expect(() => compile(dealing(deal))).toThrow(message);
+    });
+
+    it("a layer the scramble leaves unmade", () => {
+      const position = {
+        value: { domain: "range(0, 1)" },
+        wall: { domain: "range(0, 1)" },
+      };
+      expect(() =>
+        compile(dealing({ scramble, relations: { r: "{c}" } }, { position })),
+      ).toThrow("deal scramble: wall, which no move assigns");
+    });
+
+    it.each<[string, PlanningJson["settings"], string]>([
+      ["nothing reads", way({ gives: undefined }), "way: gives no size or ruleset"],
+      ["after a tier", way({ after: "tier" }), "way: after a tier"],
+      [
+        "beside another ruleset field",
+        {
+          ...way(),
+          how: {
+            ...way()?.["way"],
+            choices: [
+              { name: "Up", code: "u" },
+              { name: "Down", code: "v" },
+            ],
+          },
+        } as PlanningJson["settings"],
+        "one field of rulesets",
+      ],
+    ])("a setting %s", (_, settings, message) => {
+      expect(() => compile(dealing(undefined, { settings }))).toThrow(message);
+    });
   });
 
   it("registers a born one as the engine's planning game", () => {
