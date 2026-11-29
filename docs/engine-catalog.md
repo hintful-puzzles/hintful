@@ -154,6 +154,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `latin-hint.ts` — regions and the reasons of a single |
 | – `latin-notes.ts` — a Latin ladder run on the player's notes |
 | – `stated.ts` — a step's words as its description states them |
+| – `callouts.ts` — the parts pointed out on a solved example |
 | – `hint-text.ts` — the sentences several games share |
 | – `slide-planner.ts` — sliding-permutation search |
 | – `position-store.ts` — the positions a breadth-first search reached |
@@ -1960,6 +1961,14 @@ what a firing says into `hint-words.ts` references. A step a description
 declares under `steps` is spoken through `step-voice.ts`, which the compiled
 module binds as `voice`. See [`descriptions.md`](./descriptions.md) § "A
 firing's reason is built from its binding".
+
+### `callouts.ts` — the parts pointed out on a solved example
+
+Speaks a description's `help.callouts` as sentences whose references mark the
+board. The midend speaks those a game's `rules` find, each cell on `CELL`, so
+such a game wires nothing. A planning game declares
+`callouts: positionCallouts(module, kind)`. Exemplar: Pegs. See
+[`help-pages.md`](./help-pages.md) § "A game's page".
 
 ### `hint-text.ts` — the sentences several games share
 

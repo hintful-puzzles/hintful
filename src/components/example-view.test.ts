@@ -89,6 +89,45 @@ describe("the example view", () => {
     expect(play?.hasAttribute("autofocus")).toBe(true);
   });
 
+  it("lists the callouts it has, the first picked, and clears one picked again", async () => {
+    const { puzzle } = fakePuzzle();
+    const shown: (number | null)[] = [];
+    Object.assign(puzzle, {
+      callouts: async () => [null, "A number.", "A flag."],
+      showCallout: async (index: number | null) => void shown.push(index),
+      activeHintSpansIn: () => [],
+      hintReferenceColorsIn: () => [],
+    });
+    vi.spyOn(Puzzle, "create").mockResolvedValue(puzzle);
+    const { view } = openView();
+    // The board's own view would draw on a canvas the fake does not have.
+    vi.spyOn(
+      view as unknown as { renderBoard(): unknown },
+      "renderBoard",
+    ).mockReturnValue(null);
+    void view.show("mines", "Mines", "9x9n10");
+    await view.updateComplete;
+    view.shadowRoot
+      ?.querySelector("wa-dialog")
+      ?.dispatchEvent(new Event("wa-after-show"));
+    const buttons = () => [
+      ...(view.shadowRoot?.querySelectorAll<HTMLButtonElement>(".callout") ?? []),
+    ];
+    const pressed = () => buttons().map((b) => b.getAttribute("aria-pressed"));
+    await vi.waitFor(() => expect(shown).toEqual([1]));
+    await view.updateComplete;
+    expect(buttons().map((b) => b.textContent)).toEqual(["A number.", "A flag."]);
+    expect(pressed()).toEqual(["true", "false"]);
+
+    buttons()[1].click();
+    await view.updateComplete;
+    expect(pressed()).toEqual(["false", "true"]);
+    buttons()[1].click();
+    await view.updateComplete;
+    expect(pressed()).toEqual(["false", "false"]);
+    expect(shown).toEqual([1, 2, null]);
+  });
+
   it("ends a puzzle that starts only after the view has gone", async () => {
     const { puzzle, calls, deleted } = fakePuzzle();
     let started: (puzzle: Puzzle) => void = () => {};

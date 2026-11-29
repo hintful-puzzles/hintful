@@ -15,6 +15,7 @@
  * modules beside it compile the techniques and terms that go in it.
  */
 
+import { calloutsBlock } from "./compile-callouts.ts";
 import { compileExpr } from "./compile-expr.ts";
 import { fillOf } from "./compile-fill.ts";
 import {
@@ -86,6 +87,7 @@ function runtimeImport(
     "type Marks",
     "type Violation",
     "type BreachLabel",
+    "type CalloutMarks",
     ...(regions ? ["type Partition", "type Squares"] : []),
     ...[...used].sort(),
   ].filter(named);
@@ -434,6 +436,13 @@ export function compileGame(
   const broken = Out.own("violations", () => violationsOf(json, d, env));
   const measured = grid === null ? (e: Expr) => e : measuredBy(grid);
   const fill = Out.own("", () => fillOf(json, d, env, measured));
+  const pointed = calloutsBlock(
+    json.game,
+    json.help?.callouts ?? [],
+    { ...env, answer: { repeats: d.repeat !== null } },
+    ["g: ArrayLike<number>", "sp: GridSpace", "cl: Dealt"],
+    measured,
+  );
   // Kept by a technique or by the rules alone (Signpost's `nextGiven`).
   const kept = env.kept?.defs ?? new Map();
   for (const fn of kept.keys())
@@ -730,6 +739,7 @@ export function compileGame(
     ...broken,
     ...fill,
     "",
+    ...pointed,
     "/** The statements a violation names, so a game that draws one its own",
     " * way names it by a name the description has. */",
     `export type RuleName = ${quoted([

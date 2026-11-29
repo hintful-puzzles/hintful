@@ -555,8 +555,10 @@ export interface Said {
  *   candidate in, clear the easy ones). Its words name no outline or stripes.
  * - `evident`: a look alone, whose ringed squares and the board say what to do.
  *   Its words name a ring.
+ * - `callout`: no step, but a part of a solved board named. The compiler holds
+ *   it to outlines and stripes, and a hint's step is never one.
  */
-export type Unshaped = "bare" | "setup" | "evident";
+export type Unshaped = "bare" | "setup" | "evident" | "callout";
 
 /** What a {@link Sentence} was built as. */
 export type Form =

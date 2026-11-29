@@ -712,6 +712,11 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
     kind: "internal",
     why: "where the live error marks are drawn from; what each game marks is its own page's",
   },
+  callouts: {
+    kind: "features",
+    anchor: "first-open",
+    why: "the parts pointed out on the solved example",
+  },
   changedState: { kind: "internal", why: "a game's own bookkeeping across a move" },
   "hint.gesture": {
     kind: "internal",

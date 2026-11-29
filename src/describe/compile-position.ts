@@ -13,6 +13,7 @@
  */
 
 import { HEADER } from "./compile.ts";
+import { calloutsBlock } from "./compile-callouts.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import {
   CompileError,
@@ -551,6 +552,13 @@ export function compilePlanning(
   const viewNames = d.views ?? [];
   const views = viewFunctions(viewNames, json.game, env);
   const viewText = views.join("\n");
+  const pointed = calloutsBlock(
+    json.game,
+    json.help?.callouts ?? [],
+    env,
+    ["p: Position", "sp: GridSpace", "cl: Dealt"],
+    (e) => e,
+  );
   const viewTypes = viewNames.map((name) => {
     const n = (env.defs.get(name)?.params.length ?? 1) - 1;
     const args = Array.from({ length: n }, (_, i) => `, a${i}: number`).join("");
@@ -610,7 +618,11 @@ export function compilePlanning(
       : "    witnesses: (id, p) => at[id](p),",
     "  };",
   ];
-  const runtimeNames = ["type GridSpace", ...[...used].sort()];
+  const runtimeNames = [
+    ...(pointed.length === 0 ? [] : ["type CalloutMarks"]),
+    "type GridSpace",
+    ...[...used].sort(),
+  ];
   return `${[
     HEADER(source),
     "",
@@ -693,6 +705,7 @@ export function compilePlanning(
           "}",
           "",
         ]),
+    ...pointed,
     "/** The rules on one board: its grid, what it deals, and the variations it",
     " * has on. */",
     `export function rules(${param("sp", inner.join("\n"))}: GridSpace, ${param("cl", inner.join("\n"))}: Dealt, ${param("variations", inner.join("\n"))}: readonly string[]): PositionRules<Position, Move, DeadEndId> {`,

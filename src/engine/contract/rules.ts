@@ -4,7 +4,7 @@
  * builds it with `describedRules` (`engine/solve/described-rules.ts`).
  */
 
-import type { Violation } from "../solve/describe-runtime.ts";
+import type { FoundCallouts, Violation } from "../solve/describe-runtime.ts";
 
 export interface RulesOf<State> {
   /** The answer's elements' values as the description reads them, 0 where
@@ -22,4 +22,7 @@ export interface RulesOf<State> {
    * square marked track counts as track): whether those marks hold of `g`,
    * a whole board, which the violation guard asks of the answer. */
   marksHold?(state: State, g: ArrayLike<number>): boolean;
+  /** The description's callouts, found on `state`, a solved board: the
+   * compiled module's, none where it states none. */
+  callouts(state: State): FoundCallouts;
 }

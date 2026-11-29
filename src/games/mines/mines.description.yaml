@@ -44,6 +44,10 @@ help:
     * **Counting the mines left.** Near the end, numbers whose squares do not overlap may account for every mine still to find, so every other unopened square is safe.
 
     The first step of a new board opens a square in the middle: no mine is ever laid in the first square you open or beside it.
+  callouts:
+    - for: "k in clues(count), c = at(k), M = {d in adj8(c) where value(d) = 1} where |M| > 1"
+      marks: { outline: { number: "{c}" }, stripes: { mines: "M" } }
+      says: "{outline number: a number} counts {stripes mines: the mines} around it"
 produces: shading
 sizes:
   w: { min: 3, max: 9999 }

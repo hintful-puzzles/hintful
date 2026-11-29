@@ -82,6 +82,14 @@ game has a `hint()`.
 - **A link to a site-level help page is its bare name** (`features#hints`),
   and `../x` is the game `x`. Every page is served from `/help/`, so a link
   written to the source tree's shape renders and leads nowhere.
+- **A callout (`help.callouts`) is said twice from one statement**: on the
+  solved example, with its parts marked, and on the page, with no board. So a
+  reference's words read without its mark ("a number", never "this number").
+  Bind it so that it holds on every board the game deals, and so that the
+  first binding is one worth showing (Mines asks for two mines or more).
+  A game whose `rules` are its whole module's wires nothing, and a planning
+  game declares `positionCallouts` (`src/engine/hint/callouts.ts`);
+  `src/guards/play-out.test.ts` holds the rest.
 - **The Hints section is checked for presence, not content.** It says what
   the hint's marks mean in that game, which are the player's own notation,
   and the words its sentences use for them

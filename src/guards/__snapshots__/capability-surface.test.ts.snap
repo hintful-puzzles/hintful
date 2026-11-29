@@ -1583,6 +1583,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "pegs",
     "members": [
+      "callouts",
       "changedState",
       "finishesByDeduction",
       "hasNoSolution",

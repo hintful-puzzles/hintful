@@ -269,6 +269,41 @@ function splitForms(words: string, most = 2): string[] {
   return forms;
 }
 
+/** One piece of a callout's words: literal, or the words of a reference to
+ * what it marks under a name. */
+interface CalloutPiece {
+  readonly text: string;
+  readonly ref: { readonly role: "outline" | "stripes"; readonly name: string } | null;
+}
+
+/**
+ * A callout's words (`help.callouts`), which are literal words and
+ * `{role name: words}` references alone: the help page says them with no
+ * board to read a term or a count from. Throws on any other slot.
+ */
+export function calloutPieces(says: string): CalloutPiece[] {
+  return parseClause(says).map((p) => {
+    if ("text" in p) return { text: p.text, ref: null };
+    const { role, name, words } = p;
+    const [only, ...more] = words ?? [];
+    if (
+      (role !== "outline" && role !== "stripes") ||
+      name === "" ||
+      only === undefined ||
+      more.length > 0 ||
+      p.derived !== undefined ||
+      only.some((q) => "name" in q)
+    )
+      throw new Error(
+        `a callout says literal words and {outline name: words} or {stripes name: words}, in "${says}"`,
+      );
+    return {
+      text: only.map((q) => ("text" in q ? q.text : "")).join(""),
+      ref: { role, name },
+    };
+  });
+}
+
 /** A clause's slot, as the compiler checks it. */
 export interface Slot {
   /** A word or term; with `role`, the term a reference is over, `null` for

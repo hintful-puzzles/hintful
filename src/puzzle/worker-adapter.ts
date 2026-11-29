@@ -124,6 +124,12 @@ export class TsWorkerPuzzle implements PuzzleEngineSurface {
   playOut(): string | null {
     return this.engine.playOut();
   }
+  callouts(): readonly (string | null)[] {
+    return this.engine.callouts();
+  }
+  showCallout(index: number | null): void {
+    this.engine.showCallout(index);
+  }
   hint(look = false): string | null {
     return this.engine.hint(look);
   }

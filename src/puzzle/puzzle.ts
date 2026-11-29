@@ -826,6 +826,17 @@ export class Puzzle {
     return this.enqueueInput(async () => (await this.board()).playOut());
   }
 
+  /** The words of each callout of a solved board (`EngineCore.callouts`). */
+  public async callouts(): Promise<readonly (string | null)[]> {
+    return (await this.board()).callouts();
+  }
+
+  /** Mark the callout at `index` on the board, or none. Its words are then
+   * the hint's (`activeHintSpansIn`). */
+  public async showCallout(index: number | null): Promise<void> {
+    await (await this.board()).showCallout(index);
+  }
+
   public async hint(): Promise<string | null> {
     if (this._hintInFlight) return null;
     this._hintInFlight = true;

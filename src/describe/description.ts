@@ -16,6 +16,9 @@ type Stated<T, K extends keyof T> = Omit<T, K> & { [P in K]-?: NonNullable<T[P]>
 
 export type HelpJson = Schema.Help;
 
+/** A part of a solved board the help names (`help.callouts`). */
+export type CalloutJson = Schema.Callout;
+
 /** A game's description that is its help page and no formal rules yet. */
 export type HelpOnlyJson = Stated<Pick<Game, "game" | "help">, "help">;
 

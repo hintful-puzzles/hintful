@@ -1,9 +1,8 @@
 ## Next
 
-2.3, Mines first and then Pegs, before any other game's callouts are
-written. The example view has the place for them: `.beside` in
-`src/components/example-view.ts`, which holds Play alone. Open: design.md
-§ "Open".
+The rest of 2.3, which is listed under it. Mines and Pegs have a callout
+each, from the description to the example view and the help page, so both
+of design.md's readings compile and draw. Open: design.md § "Open".
 
 ## 1. Design
 
@@ -41,6 +40,20 @@ Read from the code on 2026-11-23:
       `Game.rules`, the map from an index to its drawn element, the
       marks, the help page showing the same words, design.md's two
       guards, and the `help-pages` and `build-pipeline` deltas.
+      Done (2026-11-29): all of it for Mines and Pegs. The guards are
+      `src/guards/play-out.test.ts`, seen to fail on a binding that never
+      holds, a kind the renderer does not paint, and a game that hands
+      over none. The view was looked at in Chrome, light mode only: Mines
+      wide and at a phone width, Pegs wide, picked by mouse and by Space.
+      Left:
+      - Fill games: `rulesOf` (`engine/fill/answer.ts`) passes on named
+        members of the module, and drops `CALLOUTS` and `callouts`. Their
+        marks move to where the board draws them (`Narration.drawnAt`).
+      - The reading for the games with no `Game.rules`.
+      - A sort that is not a cell, tried on one game: `rulesCallouts`
+        draws cells alone, and throws on any other sort.
+      - A callout on a part only a variation has: a finder is not passed
+        the variations, so it cannot be stated for those boards alone.
 - [ ] 2.4 Callouts written for every game, in batches of a kind at a
       time; a cross-game guard that every game has at least one, reading
       its population from the descriptions. Mines and Guess first, as the

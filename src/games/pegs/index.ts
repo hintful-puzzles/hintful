@@ -20,6 +20,7 @@ import {
   dimensionParamConfig,
   transposeDimensions,
 } from "../../engine/game-id/params.ts";
+import { positionCallouts } from "../../engine/hint/callouts.ts";
 import { solveBySearch } from "../../engine/hint/search-outcome.ts";
 import { drag } from "../../engine/input/hint-gesture.ts";
 import {
@@ -32,7 +33,7 @@ import {
 } from "../../engine/input/pointer.ts";
 import { registerGame } from "../../engine/midend/registry.ts";
 import { nothingToDeduce } from "../../engine/solve/hint-finishes.ts";
-import type * as pegs from "../../generated/games/pegs/pegs.compiled.ts";
+import * as pegs from "../../generated/games/pegs/pegs.compiled.ts";
 import { newDesc } from "./generator.ts";
 import {
   hasNoSolution,
@@ -41,7 +42,7 @@ import {
   PEGS_RUNGS,
   type PegsRung,
 } from "./hint.ts";
-import { HINT_MARKS } from "./kinds.ts";
+import { HINT_MARKS, PEG } from "./kinds.ts";
 import {
   colors,
   computeSize,
@@ -204,13 +205,11 @@ function interpretMove(
 
 function executeMove(s: PegsState, m: PegsMove): PegsState {
   if (m.type === "solve") {
-    const { w, h } = s;
-    if (s.grid[m.finish] === undefined || s.grid[m.finish] === GRID_OBST) {
+    if (s.grid[m.finish] === undefined || s.grid[m.finish] === GRID_OBST)
       throw new Error("pegs: the finishing square is off the board");
-    }
     const grid = s.grid.map((v) => (v === GRID_OBST ? GRID_OBST : GRID_HOLE));
     grid[m.finish] = GRID_PEG;
-    return { w, h, grid };
+    return { ...s, grid };
   }
   if (m.type !== "jump") return assertNever(m, "pegs: executeMove");
   const j = legalJump(s, m);
@@ -306,6 +305,7 @@ export const pegsGame: Game<
 
   solve,
   hasNoSolution,
+  callouts: positionCallouts(pegs, PEG),
   hint: {
     plan: hint,
     marks: HINT_MARKS,

@@ -30,6 +30,11 @@ export {
   sightTurn,
   traceBeam,
 } from "./describe-runtime/beams.ts";
+export type {
+  CalloutMarks,
+  FoundCallouts,
+  StatedCallout,
+} from "./describe-runtime/callouts.ts";
 export {
   freshBinding,
   setKeptCheck,

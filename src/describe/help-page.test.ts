@@ -14,6 +14,13 @@ const facts = {
 const help: HelpJson = {
   rules: "Play it.",
   controls: "Click.\n\n### Keyboard\n\nType.",
+  callouts: [
+    {
+      for: "c in cells",
+      marks: { outline: { number: "{c}" } },
+      says: "{outline number: a number} counts its mines",
+    },
+  ],
   sections: [{ heading: "Notes", body: "A note." }],
   origins: "Invented by someone.",
   hints: "Hint words.",
@@ -29,6 +36,8 @@ describe("a help page rendered from its description", () => {
         "## Controls",
         TOUCH_PLACEHOLDER,
         "Click.\n\n### Keyboard\n\nType.",
+        "## On a solved board",
+        "* A number counts its mines.",
         "## Notes",
         "A note.",
         "## Where the puzzle comes from",

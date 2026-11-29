@@ -24,6 +24,13 @@ export interface PageFacts {
   touch: string;
 }
 
+/** A callout's words as the page says them, each reference its words alone:
+ * the sentence the example view says (`play-out.test.ts` compares them). */
+export function calloutText(says: string): string {
+  const words = says.replace(/\{\w+ \w+:\s*([^{}]*?)\s*\}/g, "$1");
+  return `${words.charAt(0).toUpperCase()}${words.slice(1)}.`;
+}
+
 /**
  * The page `help` renders to. A heading or the parameter list is the
  * renderer's, so a prose field that writes one is refused; a `###`
@@ -59,6 +66,11 @@ export function renderHelpPage(
     facts.touch,
     prose(help.controls, "controls"),
   ];
+  if (help.callouts !== undefined)
+    parts.push(
+      "## On a solved board",
+      help.callouts.map((c) => `* ${calloutText(c.says)}`).join("\n"),
+    );
   for (const [i, s] of (help.sections ?? []).entries())
     parts.push(`## ${s.heading}`, prose(s.body, `sections[${i}]`));
   if (help.origins !== undefined)

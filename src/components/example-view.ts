@@ -4,6 +4,7 @@ import { SignalWatcher } from "@lit-labs/signals";
 import { css, html, LitElement, nothing } from "lit";
 import { query } from "lit/decorators/query.js";
 import { customElement, property, state } from "lit/decorators.js";
+import { currentColorScheme } from "../color-scheme.ts";
 import { puzzleContext } from "../puzzle/contexts.ts";
 import { dealFirstPreset } from "../puzzle/deal-actions.ts";
 import { type WindowShape, windowShape } from "../puzzle/layout.ts";
@@ -56,6 +57,14 @@ export class ExampleView extends SignalWatcher(LitElement) {
   @state()
   private ready = false;
 
+  /** Each callout's words, `null` for one the example has no instance of. */
+  @state()
+  private callouts: readonly (string | null)[] = [];
+
+  /** The callout marked on the board. */
+  @state()
+  private picked: number | null = null;
+
   @state()
   private name = "";
 
@@ -106,8 +115,21 @@ export class ExampleView extends SignalWatcher(LitElement) {
       if (turn !== this.turn) return;
       throw error;
     }
+    const callouts = await puzzle.callouts();
     await covered;
-    if (turn === this.turn) this.ready = true;
+    if (turn !== this.turn) return;
+    this.callouts = callouts;
+    this.ready = true;
+    // The first is picked, so the player sees what picking one does.
+    const first = callouts.findIndex((words) => words !== null);
+    if (first >= 0) await this.pick(first);
+  }
+
+  /** Mark the callout at `index` in place of the last one, or clear it where
+   * it is the one picked. */
+  private async pick(index: number): Promise<void> {
+    this.picked = this.picked === index ? null : index;
+    await this.puzzle?.showCallout(this.picked);
   }
 
   private close = () => {
@@ -125,6 +147,8 @@ export class ExampleView extends SignalWatcher(LitElement) {
     const { puzzle } = this;
     this.puzzle = undefined;
     this.ready = false;
+    this.callouts = [];
+    this.picked = null;
     void puzzle?.delete();
   }
 
@@ -147,6 +171,7 @@ export class ExampleView extends SignalWatcher(LitElement) {
             ${this.ready ? this.renderBoard() : this.renderWait()}
           </div>
           <div class="beside">
+            ${this.ready ? this.renderCallouts() : nothing}
             <wa-button variant="brand" autofocus @click=${this.close}>Play</wa-button>
           </div>
         </div>
@@ -162,6 +187,39 @@ export class ExampleView extends SignalWatcher(LitElement) {
           max-scale=${settings.maxScale}
       ></puzzle-view>
     `;
+  }
+
+  private renderCallouts() {
+    if (this.callouts.every((words) => words === null)) return nothing;
+    return html`
+      <ul class="callouts">
+        ${this.callouts.map((words, i) =>
+          words === null
+            ? nothing
+            : html`<li><button
+                  type="button"
+                  class="callout"
+                  aria-pressed=${this.picked === i ? "true" : "false"}
+                  @click=${() => this.pick(i)}
+              >${this.picked === i ? this.renderPicked(words) : words}</button></li>`,
+        )}
+      </ul>
+    `;
+  }
+
+  /** The picked callout's words, each reference in its marks' color. The
+   * last one's are said until the engine says these. */
+  private renderPicked(words: string) {
+    const scheme = currentColorScheme.get();
+    const spans = this.puzzle?.activeHintSpansIn(scheme) ?? [];
+    if (spans.map((s) => s.text).join("") !== words) return words;
+    const colors = this.puzzle?.hintReferenceColorsIn(scheme) ?? [];
+    return spans.map(({ text, ref }) => {
+      const color = ref === null ? null : colors[ref];
+      return color
+        ? html`<span class="named" style="--ref-color: ${color}">${text}</span>`
+        : text;
+    });
   }
 
   private renderWait() {
@@ -249,6 +307,54 @@ export class ExampleView extends SignalWatcher(LitElement) {
         display: flex;
         flex-direction: column;
         justify-content: flex-end;
+        gap: var(--wa-space-m);
+        min-height: 0;
+      }
+      /* They scroll in their own area, so the board and Play stay in view. */
+      .callouts {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: var(--wa-space-xs);
+        min-height: 0;
+        overflow-y: auto;
+      }
+      :host([shape="tall"]) .callouts {
+        max-height: 30vh;
+      }
+      :host(:not([shape="tall"])) .callouts {
+        flex: 1 1 auto;
+        width: 18rem;
+        max-width: 35vw;
+      }
+      .callout {
+        box-sizing: border-box;
+        width: 100%;
+        min-height: 2.75rem;
+        padding: var(--wa-space-xs) var(--wa-space-s);
+        border: 1px solid var(--wa-color-surface-border);
+        border-radius: var(--app-radius-container);
+        background-color: var(--wa-color-surface-default);
+        color: var(--wa-color-text-normal);
+        font: inherit;
+        text-align: start;
+        cursor: pointer;
+      }
+      .callout[aria-pressed="true"] {
+        border-color: var(--wa-color-brand-border-loud);
+        background-color: var(--wa-color-brand-fill-quiet);
+      }
+      .callout:focus-visible {
+        outline: var(--wa-focus-ring);
+        outline-offset: calc(-1 * var(--wa-focus-ring-width));
+      }
+      .named {
+        padding: 0 0.2em;
+        border-radius: 0.3em;
+        background-color: color-mix(in srgb, var(--ref-color) 18%, transparent);
+        box-shadow: inset 0 0 0 1.5px var(--ref-color);
       }
     `,
   ];

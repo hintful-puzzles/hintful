@@ -1091,6 +1091,45 @@
         "$ref": "#/$defs/formula"
       }
     },
+    "callout": {
+      "type": "object",
+      "description": "One part of a solved board: where it is, the marks on it, and the words that name them.",
+      "required": ["for", "marks", "says"],
+      "additionalProperties": false,
+      "properties": {
+        "for": {
+          "$ref": "#/$defs/formula",
+          "description": "Binders, as a technique's: the first binding that holds on the solved board is the one shown."
+        },
+        "marks": {
+          "type": "object",
+          "description": "The elements marked, by role and then by the name the words call them by. No ring, which is what a step decides.",
+          "minProperties": 1,
+          "additionalProperties": false,
+          "properties": {
+            "outline": {
+              "$ref": "#/$defs/calloutMarks"
+            },
+            "stripes": {
+              "$ref": "#/$defs/calloutMarks"
+            }
+          }
+        },
+        "says": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Literal words and `{role name: words}` references, with no full stop. The help page shows the same words with no board beside them, so a reference's words read without its mark."
+        }
+      }
+    },
+    "calloutMarks": {
+      "type": "object",
+      "description": "A set of elements by name.",
+      "minProperties": 1,
+      "additionalProperties": {
+        "$ref": "#/$defs/formula"
+      }
+    },
     "help": {
       "type": "object",
       "description": "The game's help page, which `src/describe/help-page.ts` renders in this order: the title is the catalog's name, and every `#` and `##` heading and `{{parameters}}` are the renderer's.",
@@ -1130,6 +1169,14 @@
         "hints": {
           "$ref": "#/$defs/prose",
           "description": "Under `## Hints`: what the hint's marks mean here, and its words for them. Present exactly when the game has a hint."
+        },
+        "callouts": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The parts of a solved board, each pointed at on the example a game's first open offers and named on the help page.",
+          "items": {
+            "$ref": "#/$defs/callout"
+          }
         },
         "parameters": {
           "type": "object",

@@ -111,9 +111,17 @@ help:
 role and sort, or `null` where no binding holds. An answer game's finder
 reads the whole grid, in the answer check's environment (`answerCheck`,
 `bindingLoops`), so it may read `value` and the deal but not `cand`. A
-planning game's reads its position, as `claimWitnesses` does. This was read
-from the code and has not been compiled yet. 2.3 tries Mines first, then
-Pegs, before any other game's callouts are written.
+planning game's reads its position, as `claimWitnesses` does. Both compile
+and draw (Mines and Pegs, 2026-11-29). **A game with `Game.rules` wires
+nothing**: `describedRules` runs the finders, and the midend speaks them
+with each cell on `CELL` (`rulesCallouts`, `engine/hint/callouts.ts`). Any
+other game declares `Game.callouts`, a planning game with
+`positionCallouts`. A line of wiring in every game would go over the
+`game-lines` ceiling, which only goes down. **The midend shows one with
+the last move as its move**, as a check's verdict has, so a renderer that
+reads a step's move finds one. **The help page unwraps the references
+itself** (`calloutText`), since the build configuration imports nothing of
+the engine; the guard holds its sentence to the one the midend says.
 
 **What a game supplies** is how its state reads, and what each sort is drawn
 on. Neither finds the part:

@@ -842,6 +842,13 @@ export interface Game<
    * error marks draw (`docs/rendering.md` § "Live errors are the rules'"). */
   rules?: RulesOf<State>;
 
+  /** The parts of a solved board its description points out
+   * (`help.callouts`), each a sentence whose references mark them, in the
+   * description's order; `null` for one this board has none of. The midend
+   * speaks those `rules` finds, so only a game without `rules`, or one that
+   * does not mark them on `CELL`, declares it (`positionCallouts`). */
+  callouts?(state: State): readonly (Sentence | null)[];
+
   /** Whether this board is proved to have no solution: no moves from it reach
    * a solved one. `loadDesc` refuses a board that is, so nobody is handed one
    * that cannot be finished.

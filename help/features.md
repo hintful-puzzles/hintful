@@ -16,6 +16,11 @@ rules and controls** opens the puzzle's whole page. The card is shown once
 for each puzzle and does not come back; the page is always in the Menu, as
 *How to play*.
 
+**Examine a solved example** shows another board of the same puzzle, already
+solved. Where parts of it are listed, pick one to mark it on the board, and
+pick it again to clear the marks. **Play** goes back to your own board, which
+is as it was: the example counts for nothing, and your timer waits for you.
+
 ## On-screen keyboard {#virtual-keyboard}
 
 Puzzles you solve by typing, such as Solo and Keen, show an on-screen keypad

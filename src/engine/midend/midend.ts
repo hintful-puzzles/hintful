@@ -48,7 +48,7 @@ import {
   SEARCH_OUT_OF_REACH,
   type WayForward,
 } from "../contract/hint-refusal.ts";
-import { type MarkRole, markKeys } from "../contract/hint-words.ts";
+import { type MarkRole, markKeys, type Sentence } from "../contract/hint-words.ts";
 import { NO_SOLUTION_FROM_HERE } from "../contract/solve-failure.ts";
 import type {
   ChangeNotification,
@@ -71,6 +71,7 @@ import type {
   TimerReadout,
 } from "../contract/types.ts";
 import { paramsError, UnreadableParams } from "../game-id/params.ts";
+import { rulesCallouts } from "../hint/callouts.ts";
 import { pencilModeKey, takesNotes } from "../input/key-labels.ts";
 import {
   cancelDrags,
@@ -220,6 +221,12 @@ export interface EngineCore {
    * on the board. It is left at rest, with no win flash, and the app is told
    * of the end alone. Returns Solve's refusal where the board is not solved. */
   playOut(): string | null;
+  /** The words of each callout of the board, a solved one, in the
+   * description's order; `null` for one it has no instance of. */
+  callouts(): readonly (string | null)[];
+  /** Mark and narrate the callout at `index`, in place of the last one, or
+   * none. */
+  showCallout(index: number | null): void;
   /** Show the current step; with `look`, at first only where to look for it
    * ({@link Narration.whereToLook}), unless it continues a journey the player
    * is already looking at. */
@@ -413,6 +420,9 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   /** A check's verdict on the last move, painted and narrated as a displayed
    * hint step is while no hint is displayed, until the next transition. */
   private activeCheck: { step: HintStep<Move>; followed: boolean } | null = null;
+  /** The callout picked on a solved example, painted and narrated as a step
+   * is, until another is picked or the board changes. */
+  private activeCallout: HintStep<Move> | null = null;
   /** The boards this one replaced, the last of them the one Undo at this
    * board's first position brings back. Never serialized: another board is no
    * part of this one's save. Kept in the engine because every way a board is
@@ -1452,7 +1462,32 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   /** What the words under the board narrate: the displayed hint step, or
    * where none is, a check's verdict on the last move. */
   private get narratedStep(): HintStep<Move> | null {
-    return this.displayedHintStep ?? this.activeCheck?.step ?? null;
+    return (
+      this.displayedHintStep ?? this.activeCheck?.step ?? this.activeCallout ?? null
+    );
+  }
+
+  private spokenCallouts(): readonly (Sentence | null)[] {
+    const { callouts, rules } = this.game;
+    if (callouts) return callouts(this.state);
+    return rules ? rulesCallouts(rules.callouts(this.state)) : [];
+  }
+
+  callouts(): readonly (string | null)[] {
+    return this.spokenCallouts().map((c) => c?.text ?? null);
+  }
+
+  showCallout(index: number | null): void {
+    const words = index === null ? null : (this.spokenCallouts()[index] ?? null);
+    // Narrated and drawn as a check's verdict is, with the last move as its
+    // own. An example has been played out, so it has one.
+    const move = this.moveLog[this.pos - 1];
+    this.activeCallout =
+      words === null || move === undefined || move instanceof Restart
+        ? null
+        : { move, rung: "callout", explanation: words.text, words };
+    this.requestRedraw();
+    this.emitStatusBar();
   }
 
   hintLooking(): boolean {
@@ -1554,6 +1589,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     this.activeMistakes = null;
     this.activeDeadEnd = null;
     this.activeCheck = null;
+    this.activeCallout = null;
     this.wayForward = null;
   }
 

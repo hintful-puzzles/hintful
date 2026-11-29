@@ -7,9 +7,11 @@
 
 import type { RulesOf } from "../contract/rules.ts";
 import {
+  type CalloutMarks,
   describedSpace,
   type EdgeGeometry,
   type GridSpace,
+  type StatedCallout,
   type Violation,
 } from "./describe-runtime.ts";
 
@@ -26,6 +28,14 @@ export interface RulesModule<Deals extends readonly unknown[]> {
   /** Where the checks read the player's marks, the last of `Deals`: whether
    * they hold of a whole board. */
   marksHold?(g: ArrayLike<number>, sp: GridSpace, ...deals: Deals): boolean;
+  /** Where the description states callouts, each as stated, and what each
+   * marks. */
+  readonly CALLOUTS?: readonly StatedCallout[];
+  callouts?(
+    g: ArrayLike<number>,
+    sp: GridSpace,
+    ...deals: Deals
+  ): (CalloutMarks | null)[];
 }
 
 /** How a game's state reads as its description's board. */
@@ -147,6 +157,11 @@ export function describedRules<State, Deals extends readonly unknown[]>(
     grid: read.grid,
     violations: (s, g) => module.violations(g, space(s), ...read.deals(s)),
     isAnswer: (s, g) => module.isAnswer(g, space(s), ...read.deals(s)),
+    callouts: (s) => {
+      const sp = space(s);
+      const found = module.callouts?.(read.grid(s), sp, ...read.deals(s)) ?? [];
+      return { w: sp.w, stated: module.CALLOUTS ?? [], found };
+    },
     ...(marksHold === undefined
       ? {}
       : {

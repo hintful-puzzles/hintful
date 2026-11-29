@@ -66,6 +66,10 @@ export interface BoardSurface {
   solve(): string | null;
   /** See `EngineCore.playOut`. */
   playOut(): string | null;
+  /** See `EngineCore.callouts`. */
+  callouts(): readonly (string | null)[];
+  /** See `EngineCore.showCallout`. */
+  showCallout(index: number | null): void;
   /** Show the current step; with `look`, at first only where to look for it. */
   hint(look?: boolean): string | null;
   /** Whether the displayed step shows only where to look. */
