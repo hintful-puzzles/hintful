@@ -21,7 +21,7 @@ population such a model needs.
 - **First new member: Slide with each block moving in one dimension**, as a
   ruleset of Slide (a parameter, with its own presets), not a new game
   (owner, 2026-11-21).
-- **Then the arrow game** (working name only): each piece is an arrow drawn
+- **Then the arrow game**, Thrums, whose arrows are threads: each piece is an arrow drawn
   as a path; tapped, it travels straight out of its head, its body following
   snake-fashion, and leaves the board if its path is clear. A tap on a
   blocked arrow is a loss the player can undo, as in Mines and Inertia
@@ -41,7 +41,7 @@ population such a model needs.
 
 - `moving-pieces`: the engine's model of pieces on a grid and its move
   rules, as a description declares them.
-- The arrow game's own spec, named when the game is.
+- `thrums`: the arrow game.
 
 ### Modified Capabilities
 

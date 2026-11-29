@@ -77,11 +77,11 @@ The arrow game's analysis, recorded at filing (2026-11-21):
    credited with the code in 3.2; none of his code or boards is used. Slide
    keeps its own walls, gate, shapes and look. 3.2 chooses the sizes, the
    fill and the shapes, and holds the deal's search to a budget.
-6. **The arrow game's generator guarantees an acyclic "waits on" relation**
-   and grades difficulty by what the hint's ladder needs; size is the main
-   difficulty parameter. It deals no arrow whose ray meets its own body, so
-   the rules § "Prior art" found agree on every dealt board. 4.1 says which
-   one a desc typed by hand follows.
+6. **The arrow game's generator guarantees an acyclic "waits on" relation.**
+   Size is the one difficulty parameter: the hint has no ladder to grade by,
+   as each of its steps is the same look along one ray. It deals no arrow
+   whose ray meets its own body, so the rules § "Prior art" found agree on
+   every dealt board, and a desc typed by hand that holds one is refused.
 7. **The dependency mark is the arrow game's note**: drawn between two
    arrows, toggled by the player, and shared with the hint.
 
@@ -399,12 +399,110 @@ trees have, read the deals 0.4% down and the hint walks 1.6% up, in the same
 154 steps: one round, which settles no difference that small. The eight
 fingerprinted boards' hint walks are unchanged but for their names.
 
-## Open, for task 4.1
+## The arrow game is Thrums (task 4.1)
 
-- How a dependency mark is made with touch, mouse and keyboard, and drawn
-  on a large board without clutter: player-visible, so the session brings
-  options to the owner where it is unsure.
-- The arrow game's name, which must not be an existing app's.
+Thrums are the ends of thread left on a loom. A piece is a thread stitched
+into cloth, with a needle at its head, and pulling it draws it out over the
+edge. The genre gives the mechanic alone. The theme, the look, the boards and
+the marks are this game's own: no thin arrows on a plain ground, no
+picture-shaped boards, no hearts and no levels.
+
+**The name**, searched on 2026-11-29, on the web and not for trademarks. Two
+searches for Thrums (one extended, over the stores by name) found no game or
+app. Turned down: Selvage (a game on itch.io has the name), Drawnwork (a
+puzzle game there is "Drawn Work"), Unweave ("Unweave Puzzle" on the App
+Store), Unpick (none found, but among many apps about pulling threads) and
+Hemstitch (none found, but near "stitch.").
+
+### What was decided, and why
+
+1. **A false mark is allowed.** Refusing one would tell the player whether a
+   thread is on another's way out, which is the whole of the puzzle. Check &
+   Save says so when asked, as it does for any game's marks.
+2. **A mark is made by a drag, or by two presses of the right button.** A
+   drag is the quick way, and cannot reach a thread off the screen of a
+   zoomed board, since two fingers cancel it. The thread picked by a right
+   press stays picked while the board is panned. So a pull is made on the
+   release, as a press may begin a drag.
+3. **Every waiting thread has a knot, and lines are drawn for one thread at
+   a time.** Lines for every mark would cross the whole of a large board.
+   The knot says which threads need no second look, which is what a player
+   scans for.
+4. **A thread on its own way out is refused in a typed desc**, and so is a
+   circle of threads. This settles decision 6's open rule: no board that
+   loads holds a thread its own body could block, so no rule for it is
+   needed. A circle can never be emptied, and checking for one is a pass over
+   the threads, as cheap as reading them.
+5. **A snag is a position, so Undo takes it back, and the count of snags is
+   the `Ui`'s**, as Mines and Inertia keep their deaths.
+6. **The hint goes on from the player's marks.** A clear thread is always
+   there to pull, so a hint that only pulled one would never show what a mark
+   is for.
+
+### Its draft
+
+Only the rules are drafted, and nothing here has been compiled. The
+keys for the gaps are named in the task that builds each.
+
+```yaml
+game: thrums
+produces: position
+sizes: { w: { min: 5 }, h: { min: 5 } }   # 4.3 measures the bounds
+space: { grid: { w: "w", h: "h" }, units: [] }
+position:
+  thread: { domain: "range(0, w * h)" }   # its number, 0 where there is none
+  way: { domain: "{0, 1, 2, 3, 4}" }      # 1 up, 2 down, 3 left, 4 right, as `step` has them
+  needle: { domain: "{0, 1}" }            # 1 on a thread's last square
+  snag: { domain: "{0, 1}" }              # 1 on the needle of the thread snagged
+freedom: { kind: transition }
+define:
+  # c is on the way out of the thread whose needle is on a.
+  out(a, c): >-
+    (way(a) = 1 and x(c) = x(a) and y(c) < y(a))
+    or (way(a) = 2 and x(c) = x(a) and y(c) > y(a))
+    or (way(a) = 3 and y(c) = y(a) and x(c) < x(a))
+    or (way(a) = 4 and y(c) = y(a) and x(c) > x(a))
+  clear(a): "forall c in cells where out(a, c): thread(c) = 0"
+moves:
+  pull:
+    for: "a in cells where needle(a) = 1"
+    when: "clear(a)"
+    set:
+      - { for: "c in cells where thread(c) = thread(a)", thread: "0", way: "0", needle: "0" }
+  catch:
+    for: "a in cells where needle(a) = 1"
+    when: "not clear(a)"
+    set:
+      - { for: "c = a", snag: "1" }
+finish: ["forall c in cells: thread(c) = 0"]
+lose: ["exists c in cells: snag(c) = 1"]
+```
+
+`out` is stated by coordinates because `ray(c, n)` needs a neighbor, and a
+needle at the edge that points off the cloth has none. `way` follows a
+thread's squares to its needle, so `needle` is a layer: a needle may point at
+another thread's square, and `way` alone would join the two.
+
+### The gaps, by concept
+
+1. **Paths** (4.2): a segment that reads and writes `way` and `needle`,
+   numbers the threads, and refuses what is no path. A path's cells are kept
+   in order by `way`, which is what drawing it leave needs.
+2. **One gesture for two moves** (4.2): a press anywhere on a thread gives
+   its needle, and the move made is whichever is legal, `pull` or `catch`.
+   Today a tap names one move and gives it the pressed cell.
+3. **A piece that leaves** (4.2): the move ends with the whole piece gone,
+   and its drawing follows its cells out, over the edge.
+4. **A count of losses kept in the `Ui`** (4.2), and saved with it. Mines and
+   Inertia each write their own today, and could adopt it.
+5. **Marks between two pieces** (4.4): kept in the state beside the position
+   and changed by moves of their own, which are not counted, with the drag,
+   the two presses, and the mistakes. The relation a mark claims is a formula
+   of the description, which Check, the hint and the refusal of a circle all
+   read.
+6. **A planner that follows a relation to a piece with none** (4.4), and a
+   deal of paths on which that relation has no circle (4.3).
+7. **A status bar that counts the pieces left** (4.4), in place of the moves.
 
 ## Prior art
 

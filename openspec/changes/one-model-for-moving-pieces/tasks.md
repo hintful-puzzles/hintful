@@ -1,15 +1,12 @@
 ## Next
 
-4.1, the arrow game: its spec, description and dependency mark. Slide and
-its Lengthwise ruleset are done. The game takes its genre's mechanics only:
-its name, its look and its boards are its own, as Lengthwise's layout is
-(design.md § "The Lengthwise ruleset"). The mark's options go to the owner
-only where the better one is unclear (design.md § "Open, for task 4.1").
+4.2, paths and leaving at the edge, for the arrow game, which is Thrums. It
+takes its genre's mechanics only: its name, look and boards are its own.
 
-Read first: design.md § "Decisions" 1 to 5, § "Measured", and gaps 7 to 9
-of § "Slide's draft" here, and the archived
-`a-position-game-from-its-description` design.md § "Decisions", whose board
-this adds to.
+Read first: `specs/thrums/spec.md`, and design.md § "The arrow game is
+Thrums", whose gaps 1 to 4 are this task's. Its draft has not been compiled.
+Then the archived `a-position-game-from-its-description` design.md
+§ "Decisions", whose board this adds to.
 
 ## 1. The shape of a game of pieces
 
@@ -44,17 +41,19 @@ this adds to.
 
 ## 4. The arrow game
 
-- [ ] 4.1 Its spec, its description and its dependency mark. Search the
-      chosen name for existing apps. Options for the mark go to the owner
-      only where the better one is unclear. Verify: the spec validates.
-- [ ] 4.2 Paths, and leaving at the edge, as engine capabilities. Verify:
+- [x] 4.1 Its name, its spec, its mark decided, and its rules drafted with
+      the gaps by concept (design.md § "The arrow game is Thrums"). The
+      description's file is 4.4's, which has all it names.
+- [ ] 4.2 Paths, and leaving at the edge, as engine capabilities (gaps 1 to
+      4), with their `moving-pieces` delta. Verify:
       engine tests on a fixture: a blocked piece loses, undo takes it back,
       and a piece leaves whole or not at all.
 - [ ] 4.3 Its deal: an acyclic "waits on", and no ray that meets its own
       body. Verify: a seeded sample is cleared in any clear order, and a
       planted cycle fails the check.
-- [ ] 4.4 Its look, mark, hint, help page and credits. Verify: played on a
-      large board with zoom, by touch, mouse and keyboard.
+- [ ] 4.4 Its description, compiled, with its look, mark, hint (gaps 5 to
+      7), help page and credits. Verify: `npm run game -- thrums`, and
+      played on a large board with zoom, by touch, mouse and keyboard.
 
 ## 5. Judged
 
