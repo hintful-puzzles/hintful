@@ -1377,12 +1377,14 @@ verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 `look.ts` picks how its `draw:` is drawn (`render.ts` a pair,
 `tiles.ts` numbered tiles, `pieces.ts` pieces of several cells), `text.ts` writes it, `params.ts` makes its params of its size and settings,
 `deal.ts` deals its relations, and its start by a scramble of the finished
-board or a random arrangement, and `game.ts`'s `positionGame` builds the
+board or a random arrangement, `carve.ts` deals pieces taken away and merged
+while its planner still finishes the board, and `game.ts`'s `positionGame` builds the
 game from the compiled module. `planners.ts` states the facts each planner
 gives with a move, `toggles.ts` is the planner for presses that each flip a
 set of cells, `homing.ts` the one for pieces brought home one at a time
-through one hole, and `hint.ts` makes the hint and Solve of a planner's
-line.
+through one hole, `journey-search.ts` the search for the fewest journeys of
+held pieces, `journey-plan.ts` what each of those journeys is for, and
+`hint.ts` makes the hint and Solve of a planner's line.
 
 - **Every move passes the compiled `legal`**, a saved one and each move of
   Solve's line included, so nothing reaches a position the rules do not.

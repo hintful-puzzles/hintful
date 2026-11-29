@@ -886,7 +886,7 @@ export function writtenBack(
   if (!read.ok) return `nothing: ${read.error}`;
   if (deal === undefined) {
     const { position, board } = read.value as PositionState<Layers, object>;
-    return encodePosition(id ?? [], { position, dealt: board.dealt });
+    return encodePosition(id ?? [], board.w, { position, ...board });
   }
   const b = read.value as FillBoard<Clues<object>>;
   const module = compiled as unknown as FillModule<Clues<object>>;

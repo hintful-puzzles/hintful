@@ -15,13 +15,16 @@ const game = positionPlay("stepping", stepping);
 
 const step = (a: number, b: number): stepping.Move => ({ move: "step", a, b });
 
+const position: stepping.Position = {
+  piece: Int32Array.of(1, 0, 0, 0, 0, 0),
+  pit: Int32Array.of(0, 1, 0, 0, 0, 0),
+};
+
 const start: State = {
-  board: { w: 3, h: 2, dealt: { back: 1 }, variations: [] },
-  position: {
-    piece: Int32Array.of(1, 0, 0, 0, 0, 0),
-    pit: Int32Array.of(0, 1, 0, 0, 0, 0),
-  },
+  board: { w: 3, h: 2, dealt: { back: 1 }, variations: [], par: null },
+  position,
   count: 0,
+  start: position,
 };
 
 /** A move as a save holds it, which nothing has checked. */

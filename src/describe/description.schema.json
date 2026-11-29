@@ -1255,7 +1255,9 @@
                 "anyOf": [
                   { "required": ["bits"] },
                   { "required": ["list"] },
-                  { "required": ["pieces"] }
+                  { "required": ["pieces"] },
+                  { "required": ["at"] },
+                  { "required": ["number"] }
                 ]
               }
             }
@@ -1275,7 +1277,7 @@
               "type": "object",
               "propertyNames": {
                 "not": {
-                  "enum": ["relations", "scramble", "arrange"]
+                  "enum": ["relations", "scramble", "arrange", "carve"]
                 }
               }
             },
@@ -1285,7 +1287,7 @@
                 "type": "object",
                 "propertyNames": {
                   "not": {
-                    "enum": ["bits", "list", "pieces"]
+                    "enum": ["bits", "list", "pieces", "at", "number"]
                   }
                 }
               }
@@ -2452,6 +2454,37 @@
               },
               {
                 "type": "object",
+                "required": ["at"],
+                "additionalProperties": false,
+                "description": "The cell where a layer of a planning game's position, of 0 and 1 a cell and 1 `once`, is 1: its column, a comma and its row. `before` is written before it.",
+                "properties": {
+                  "at": {
+                    "type": "string"
+                  },
+                  "before": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["number"],
+                "additionalProperties": false,
+                "description": "A number of a planning game's board. `par` is the fewest moves the deal found finish it (`deal.carve`), which the status bar says beside the count. One that is `optional` is the last segment, and an ID that ends before its `before` is of a board whose number is not known.",
+                "properties": {
+                  "number": {
+                    "const": "par"
+                  },
+                  "before": {
+                    "type": "string"
+                  },
+                  "optional": {
+                    "const": true
+                  }
+                }
+              },
+              {
+                "type": "object",
                 "required": ["runs"],
                 "additionalProperties": false,
                 "properties": {
@@ -2781,7 +2814,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations`, and its `scramble` or its `arrange`.",
+          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations`, and its `scramble`, its `arrange` or its `carve`.",
           "properties": {
             "relations": {
               "type": "object",
@@ -2821,6 +2854,29 @@
                 "type": "number",
                 "exclusiveMinimum": 0,
                 "exclusiveMaximum": 1
+              }
+            },
+            "carve": {
+              "type": "object",
+              "description": "A planning game's start, of pieces that the planner `journeys` plans (`engine/position/carve.ts`). The main piece stands on `main`, and each of `singles` is under a piece of one cell. Those are taken away, from the last cell of the last column up, until the planner finishes the board; then neighbors but the main piece are merged, in a random order of the edges between cells, each pair only where the planner still finishes it. `limit` is a number setting that only the deal reads, the most journeys a board may take. `layers` is each other layer, of 0 and 1 a cell, as the set of cells where it is 1. Each set reads the grid's geometry alone. The fewest journeys of the board dealt is its `par`, where `id` has one.",
+              "required": ["main", "singles", "layers"],
+              "additionalProperties": false,
+              "properties": {
+                "main": {
+                  "$ref": "#/$defs/formula"
+                },
+                "singles": {
+                  "$ref": "#/$defs/formula"
+                },
+                "layers": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "$ref": "#/$defs/formula"
+                  }
+                },
+                "limit": {
+                  "type": "string"
+                }
               }
             },
             "arrange": {
@@ -3648,7 +3704,7 @@
           "additionalProperties": false,
           "properties": {
             "planner": {
-              "description": "The planner, by the key that names its move. It reads the finished board, so each formula of `finish` is `forall c in cells: L(c) = t`, one for each layer a move assigns, whose `t` reads no layer.",
+              "description": "The planner, by the key that names its move. `toggles` and `homing` read the finished board, so with them each formula of `finish` is `forall c in cells: L(c) = t`, one for each layer a move assigns, whose `t` reads no layer.",
               "oneOf": [
                 {
                   "type": "object",
@@ -3684,6 +3740,21 @@
                     },
                     "to": {
                       "type": "string"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "`journeys: M`: `M` takes a held piece (`play.gestures`) a cell, and the main piece of the `pieces` segment of `id` is where the board is finished from. It searches for a line of the fewest journeys, keeping at most `budget` positions, where pieces of one shape but the main one are alike; past that the hint says the position is out of its reach, and Solve plays from the board as dealt. Whether a piece may step is asked of it alone on the board, and so is whether the main piece finishes it, so other pieces may do nothing but stand in the way: the game has no `lose`, and a test compares its search with its moves on whole positions (`engine/testing/journey-rules.ts`). A plan ends with the main piece's next journey. `hold`'s binder is bound in `say`, and `toward`'s is not. Its facts are `left`, how many journeys are left after this one; `lands`, the cells the piece then covers; `onward`, whether the same piece goes on again before any other needs the room this one leaves; and `waits`, the first cell of the piece that needs it, the moved piece's own where none does.",
+                  "required": ["journeys", "budget"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "journeys": {
+                      "type": "string"
+                    },
+                    "budget": {
+                      "type": "integer",
+                      "minimum": 1
                     }
                   }
                 }

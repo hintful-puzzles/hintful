@@ -28,13 +28,15 @@ const game = positionPlay("hauling", hauling, CARRYING);
 /** A board of rows: a crate's digit, `#` a wall and `.` an empty square. */
 function board(...rows: string[]): State {
   const squares = [...rows.join("")];
+  const position: hauling.Position = {
+    wall: Int32Array.from(squares, (c) => (c === "#" ? 1 : 0)),
+    crate: Int32Array.from(squares, (c) => (c === "#" || c === "." ? 0 : Number(c))),
+  };
   return {
-    board: { w: rows[0].length, h: rows.length, dealt: {}, variations: [] },
-    position: {
-      wall: Int32Array.from(squares, (c) => (c === "#" ? 1 : 0)),
-      crate: Int32Array.from(squares, (c) => (c === "#" || c === "." ? 0 : Number(c))),
-    },
+    board: { w: rows[0].length, h: rows.length, dealt: {}, variations: [], par: null },
+    position,
     count: 0,
+    start: position,
   };
 }
 

@@ -150,6 +150,15 @@ function carriedLayer(name: string, { moves, position }: PlanningJson): string {
   return layer;
 }
 
+/** A held piece's move, as the engine takes it. */
+export function carryingOf(
+  move: string,
+  { hold, toward }: HoldJson,
+  applied: PlanningJson,
+) {
+  return { carries: move, pieces: carriedLayer(move, applied), hold, toward };
+}
+
 /** The one gesture, which the engine plays. A press on a cell makes one move,
  * so it could not tell a second from the first. */
 function gestureOf(gestures: PositionPlayJson["gestures"], applied: PlanningJson) {
@@ -159,10 +168,7 @@ function gestureOf(gestures: PositionPlayJson["gestures"], applied: PlanningJson
       `play gestures: a press makes both ${first[0]} and ${second[0]}`,
     );
   const [move, gesture] = first;
-  if ("hold" in gesture) {
-    const { hold, toward } = gesture;
-    return { carries: move, pieces: carriedLayer(move, applied), hold, toward };
-  }
+  if ("hold" in gesture) return carryingOf(move, gesture, applied);
   const { tap, does, arrows } = gesture;
   return { move, tap, does, ...(arrows === undefined ? {} : { arrows }) };
 }
@@ -296,13 +302,14 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
 }
 
 /** A planning game's settings, each a number or a choice that gives a size or
- * a ruleset: nothing of such a game reads another. A size no setting gives,
- * or a second ruleset field, is refused. */
+ * a ruleset, or the limit its deal carves to: nothing of such a game reads
+ * another. A size no setting gives, or a second ruleset field, is refused. */
 export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
   const letters = new Letters();
   const board = boardJson(json);
   const out = Object.entries(json.settings ?? {}).map(([id, s]) => {
-    if (s.gives !== "size" && s.gives !== "ruleset")
+    const read = id === json.deal?.carve?.limit;
+    if (s.gives !== "size" && s.gives !== "ruleset" && !read)
       throw new CompileError(`settings ${id}: gives no size or ruleset`);
     if (s.after !== undefined)
       throw new CompileError(`settings ${id}: after a tier, and there is none`);
@@ -362,6 +369,8 @@ function checkPieces(
 function writtenBy(s: PositionSegmentJson): readonly string[] {
   if ("list" in s) return [s.list];
   if ("bits" in s) return [s.bits];
+  if ("at" in s) return [s.at];
+  if ("number" in s) return [s.number];
   return [s.pieces, s.wall, s.gate].filter((n) => n !== undefined);
 }
 
@@ -375,7 +384,25 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
   for (const name of written)
     if (written.indexOf(name) !== written.lastIndexOf(name))
       throw new CompileError(`id: ${name} is written twice`);
-  for (const s of id) {
+  for (const [i, s] of id.entries()) {
+    if ("number" in s) {
+      const { number, before, optional } = s;
+      if (Object.hasOwn(applied.position, number) || isRelation(number))
+        throw new CompileError(`id: ${number} is a number and what the board holds`);
+      if (optional === true && (i < id.length - 1 || (before ?? "") === ""))
+        throw new CompileError(
+          `id: an optional ${number} is the last segment, after something`,
+        );
+      continue;
+    }
+    if ("at" in s) {
+      const layer = Object.hasOwn(applied.position, s.at)
+        ? applied.position[s.at]
+        : null;
+      if (layer === null || !isBit(layer) || layer.once?.trim() !== "1")
+        throw new CompileError(`id: at ${s.at}, no layer of 0 and 1 that is 1 once`);
+      continue;
+    }
     if ("pieces" in s) {
       checkPieces("id", s, applied);
       continue;
@@ -403,6 +430,7 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
       throw new CompileError(`id: no segment writes ${name}`);
   // A value a layer holds once, which the ID's reader holds it to.
   return id.map((s) => {
+    if ("at" in s) return { ...s, once: 1 };
     if (!("bits" in s)) return s;
     if (isRelation(s.bits)) return { ...s, relation: true };
     const { once } = applied.position[s.bits];

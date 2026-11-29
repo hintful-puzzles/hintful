@@ -5,11 +5,13 @@
  * takes a fact's name and sort from here, and writes `say`'s type from them.
  */
 
-/** A fact's value by its kind, a cell as its index. */
+/** A fact's value by its kind, a cell as its index and a set of them as
+ * theirs in order. */
 interface FactKinds {
   readonly number: number;
   readonly flag: boolean;
   readonly cell: number;
+  readonly cells: readonly number[];
 }
 
 export const PLANNER_FACTS = {
@@ -22,6 +24,12 @@ export const PLANNER_FACTS = {
    * others move aside for it; its place; and whether no later move of the
    * plan moves the piece this one does. */
   homing: { goal: "number", home: "cell", stays: "flag" },
+  /** A held piece's journey, on a shortest line to where the main piece
+   * finishes the board: how many journeys are left after it; the cells the
+   * piece then covers; whether the same piece goes on again before any other
+   * needs the room; and the first cell, before the journey, of the piece that
+   * needs it, the moved piece's own where none does. */
+  journeys: { left: "number", lands: "cells", onward: "flag", waits: "cell" },
 } as const satisfies Record<string, Readonly<Record<string, keyof FactKinds>>>;
 
 /** The planners, by the key that names each one's move. */

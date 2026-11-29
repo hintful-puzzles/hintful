@@ -48,7 +48,7 @@ describe("a list in a planning game's ID", () => {
   it("is read and written back", () => {
     expect([...start.position.truck]).toEqual([1, 2, 0, 3, 4, 5]);
     const { position } = start;
-    expect(encodePosition(id, { position, dealt: {} })).toBe("1,2,0,3,4,5");
+    expect(encodePosition(id, 3, { position, ...start.board })).toBe("1,2,0,3,4,5");
   });
 
   it.each([
@@ -57,11 +57,11 @@ describe("a list in a planning game's ID", () => {
     "1,2,0,3,4,6",
     "1,2,0,3,4,5,",
   ])("refuses %s", (desc) => {
-    expect(decodePosition(id, 6, desc).ok).toBe(false);
+    expect(decodePosition(id, { w: 3, h: 2 }, desc).ok).toBe(false);
   });
 
   it("says a value given twice is repeated", () => {
-    expect(decodePosition(id, 6, "1,2,0,3,4,4")).toMatchObject({
+    expect(decodePosition(id, { w: 3, h: 2 }, "1,2,0,3,4,4")).toMatchObject({
       error: DESC_REPEATED,
     });
   });

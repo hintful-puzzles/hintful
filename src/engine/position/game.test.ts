@@ -207,7 +207,7 @@ describe("a planning game from its description", () => {
     let s = game.newState(game.decodeParams("3x2"), "80,40");
     expect([...s.position.piece]).toEqual([1, 0, 0, 0, 0, 0]);
     expect([...s.position.pit]).toEqual([0, 1, 0, 0, 0, 0]);
-    expect(encodePosition(id, { position: s.position, dealt: {} })).toBe("80,40");
+    expect(encodePosition(id, 3, { position: s.position, ...s.board })).toBe("80,40");
     for (const [a, b] of [
       [0, 3],
       [3, 4],
@@ -231,7 +231,7 @@ describe("a relation in a planning game's desc", () => {
     const { board, position } = toggle.newState(toggle.decodeParams(params), desc);
     expect(board.dealt).toEqual({ changes });
     expect([...position.shade]).toEqual(shade);
-    expect(encodePosition(toggling.play.id, { position, dealt: board.dealt })).toBe(
+    expect(encodePosition(toggling.play.id, board.w, { position, ...board })).toBe(
       desc,
     );
   });
@@ -243,18 +243,19 @@ describe("a relation in a planning game's desc", () => {
   });
 
   it("is refused cut short, or with a bit past its last pair", () => {
-    expect(decodePosition(toggling.play.id, 4, "c63,a").ok).toBe(false);
-    expect(decodePosition(toggling.play.id, 3, "ab1,6").ok).toBe(false);
+    expect(decodePosition(toggling.play.id, { w: 2, h: 2 }, "c63,a").ok).toBe(false);
+    expect(decodePosition(toggling.play.id, { w: 3, h: 1 }, "ab1,6").ok).toBe(false);
   });
 });
 
 describe("numbered pieces in a planning game's desc", () => {
   const pieces = [{ pieces: "block", main: 1, wall: "ground", gate: "field" }] as const;
-  const read = (desc: string, size: number) => decodePosition(pieces, size, desc);
+  const read = (desc: string, w: number, h = 1) =>
+    decodePosition(pieces, { w, h }, desc);
 
   it("are read as upstream wrote a board of Slide's, and written back", () => {
     const desc = "w7md1a2w2d5d1a2w2a4w2d6ad6efewd6d6aefew6";
-    const board = read(desc, 42);
+    const board = read(desc, 6, 7);
     if (!board.ok) throw new Error(board.error);
     const { position } = board.value;
     const rows = (layer: Int32Array | Float64Array) =>
@@ -279,7 +280,7 @@ describe("numbered pieces in a planning game's desc", () => {
     ]);
     const gate = [...position["field"]].flatMap((v, c) => (v === 1 ? [c] : []));
     expect(gate).toEqual([29, 35]);
-    expect(encodePosition(pieces, { position, dealt: {} })).toBe(desc);
+    expect(encodePosition(pieces, 6, board.value)).toBe(desc);
   });
 
   it("are read whether a run is counted or written out", () => {
@@ -304,8 +305,57 @@ describe("numbered pieces in a planning game's desc", () => {
 
   it("are refused with a letter the description gives no layer", () => {
     for (const desc of ["mae2", "awe2", "fae3"])
-      expect(decodePosition([{ pieces: "block" }], 4, desc).ok).toBe(false);
-    expect(decodePosition([{ pieces: "block" }], 4, "ad1ae").ok).toBe(true);
+      expect(decodePosition([{ pieces: "block" }], { w: 4, h: 1 }, desc).ok).toBe(
+        false,
+      );
+    expect(decodePosition([{ pieces: "block" }], { w: 4, h: 1 }, "ad1ae").ok).toBe(
+      true,
+    );
+  });
+});
+
+describe("a cell and a number in a planning game's desc", () => {
+  const segments = [
+    { bits: "wall" },
+    { at: "goal", before: ",", once: 1 },
+    { number: "par", before: ",", optional: true },
+  ] as const;
+  const size = { w: 3, h: 2 };
+  const read = (desc: string) => decodePosition(segments, size, desc);
+
+  it.each([
+    ["80,2,1,14", 5, 14],
+    ["80,1,0,0", 1, 0],
+    ["80,0,1", 3, null],
+  ])("are read from %s, and written back", (desc, cell, par) => {
+    const start = read(desc);
+    if (!start.ok) throw new Error(start.error);
+    expect(start.value.position["goal"].indexOf(1)).toBe(cell);
+    expect(start.value.position["goal"].filter((v) => v !== 0)).toHaveLength(1);
+    expect(start.value.par).toBe(par);
+    expect(encodePosition(segments, size.w, start.value)).toBe(desc);
+  });
+
+  it.each([
+    ["a column past the last", "80,3,0"],
+    ["a row past the last", "80,0,2"],
+    ["no row", "80,1"],
+    ["nothing after the number's comma", "80,1,1,"],
+    ["a number past the most", "80,1,1,1000001"],
+    ["more after the number", "80,1,1,4,"],
+  ])("are refused with %s", (_, desc) => {
+    expect(read(desc).ok).toBe(false);
+  });
+
+  it("are refused without the number, where it is not optional", () => {
+    const [bits, at] = segments;
+    const always = [bits, at, { number: "par", before: "," }] as const;
+    expect(decodePosition(always, size, "80,1,1").ok).toBe(false);
+    const start = decodePosition(always, size, "80,1,1,6");
+    if (!start.ok) throw new Error(start.error);
+    expect(() => encodePosition(always, 3, { ...start.value, par: null })).toThrow(
+      "no par",
+    );
   });
 });
 
@@ -315,7 +365,7 @@ describe("a planning game's desc", () => {
     ["with no piece", "00,40", DESC_MALFORMED],
     ["with two pieces, where the layer holds one", "c0,40", DESC_MALFORMED],
   ])("is refused %s", (_, desc, error) => {
-    expect(decodePosition(id, 6, desc)).toEqual({ ok: false, error });
+    expect(decodePosition(id, { w: 3, h: 2 }, desc)).toEqual({ ok: false, error });
   });
 
   it.each([
@@ -324,6 +374,6 @@ describe("a planning game's desc", () => {
     ["more after the board", "80,400"],
     ["an uppercase digit", "80,4A"],
   ])("is refused with %s", (_, desc) => {
-    expect(decodePosition(id, 6, desc).ok).toBe(false);
+    expect(decodePosition(id, { w: 3, h: 2 }, desc).ok).toBe(false);
   });
 });

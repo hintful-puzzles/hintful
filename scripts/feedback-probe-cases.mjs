@@ -186,6 +186,120 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/journey-search.ts",
+    cases: [
+      {
+        within: "journeySearch",
+        why: "a piece goes through the others",
+        find: "if (other !== 0 && other !== a + 1) continue next;",
+        replace: "",
+      },
+      {
+        within: "journeySearch",
+        why: "a piece is blocked by the squares it leaves",
+        find: "if (other !== 0 && other !== a + 1) continue next;",
+        replace: "if (other !== 0) continue next;",
+      },
+      {
+        within: "journeySearch",
+        why: "the main piece is taken for another of its shape",
+        find: '`${piece === main ? "main " : ""}${cells.join(" ")}`',
+        replace: 'cells.join(" ")',
+      },
+      {
+        within: "journeySearch",
+        why: "a journey is one cell long",
+        find: "queue[tail++] = at;",
+        replace: "",
+      },
+      {
+        within: "journeySearch",
+        why: "a limit allows one journey fewer",
+        find: "if (depth[i] >= limit)",
+        replace: "if (depth[i] + 1 >= limit)",
+      },
+      {
+        within: "journeySearch",
+        why: "a search that kept its whole budget has no answer, though it settled it",
+        find: "if (hashes.length >= budget)",
+        replace: "if (hashes.length + 1 >= budget)",
+      },
+      {
+        within: "journeySearch",
+        why: "the rules are asked again of every step",
+        find: "shape.steps[at] = steps;",
+        replace: "",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/journey-plan.ts",
+    cases: [
+      {
+        within: "journeyChain",
+        why: "a journey is for the next piece moved, whether or not it needs the room",
+        find: "if (madeWith(j, filled)) continue;",
+        replace: "",
+      },
+      {
+        within: "journeyChain",
+        why: "a piece that goes on again is taken for one that makes room",
+        find: "if (line[j].hold === to) return { ...alone, onward: true };",
+        replace: "",
+      },
+      {
+        within: "journeyChain",
+        why: "the piece that waits is marked where it will stand, not where it stands",
+        find: "if (line[k].to === waits) waits = line[k].hold;",
+        replace: "",
+      },
+      {
+        within: "journeyChain",
+        why: "a plan goes on past the main piece's next journey",
+        find: "line.slice(0, next + 1)",
+        replace: "line",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/carve.ts",
+    cases: [
+      {
+        within: "carved",
+        why: "the main piece is merged with its neighbors",
+        find: " || a === main || b === main",
+        replace: "",
+      },
+      {
+        within: "carved",
+        why: "two pieces found not to merge are tried again along another edge",
+        find: "if (refusedBy(a).has(b)) continue;",
+        replace: "",
+      },
+      {
+        within: "carved",
+        why: "a merge that stops the board finishing is kept",
+        find: "    if (now === null) {",
+        replace: "    if (now === null) {\n      pieces = merged;",
+      },
+      {
+        within: "carved",
+        why: "the fewest given is the board's before its pieces were merged",
+        find: "    best = now;",
+        replace: "",
+      },
+      {
+        within: "carved",
+        why: "a merged piece forgets what its second part was refused with",
+        find: "for (const other of refusedBy(b)) {",
+        replace: "for (const other of new Set<number>()) {",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/solve/latin.ts",
     cases: [
       {

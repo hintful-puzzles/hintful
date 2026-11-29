@@ -24,7 +24,12 @@ position:
   # The number of the crate on each of its squares; 0 where none stands.
   crate: { domain: "range(0, w * h)" }
 freedom: { kind: transition }
+settings:
+  limit:
+    { kind: number, letter: m, kw: limit, name: Limit, doc: The most journeys., min: 1, max: 99, default: 99 }
 define:
+  # The squares of the crate on square a.
+  load(a): "set(c over c in cells where crate(c) = crate(a))"
   # Square a is the first of its crate, in reading order.
   lead(a): "crate(a) != 0 and first(set(c over c in cells where crate(c) = crate(a))) = a"
   # Crate k could stand on square (x, y).
@@ -47,12 +52,54 @@ moves:
         crate: "crate(a)"
 finish:
   - "exists c in cells where crate(c) = 1: index(c, cells) = |cells| - 1"
+steps:
+  first:
+    ring: crate
+    terms: { left: number }
+    marks: { stripes: [crate] }
+    move: "haul {ring: crate 1} to {stripes crate: the striped squares}"
+    effect: "that leaves {left: 1 journey | {left} journeys}"
+  onward:
+    ring: crate
+    marks: { stripes: [crate] }
+    move: &haul "haul {ring: the ringed crate} to {stripes crate: the striped squares}"
+    effect: "it goes on later"
+  room:
+    ring: crate
+    marks: { outline: [crate], stripes: [crate] }
+    move: *haul
+    effect: "that makes room for {outline crate: the outlined crate}"
+deal:
+  start: crates taken away and joined while crate 1 can still be hauled out
+  # A wall of one square, in the last row.
+  carve:
+    main: "{cell(0, 0)}"
+    singles: "set(c over c in cells where x(c) + y(c) != 0 and not (x(c) = 1 and y(c) = h - 1))"
+    layers: { wall: "{cell(1, h - 1)}" }
+    limit: limit
+hint:
+  planner: { journeys: haul, budget: 20000 }
+  say:
+    - step: first
+      when: "crate(a) = 1"
+      ring: "load(a)"
+      terms: { left: left }
+      marks: { stripes: { crate: lands } }
+    - { step: onward, when: onward, ring: "load(a)", marks: { stripes: { crate: lands } } }
+    - step: room
+      ring: "load(a)"
+      marks: { outline: { crate: "load(waits)" }, stripes: { crate: lands } }
 id:
   - { pieces: crate, main: 1, wall: wall }
+  - { number: par, before: ",", optional: true }
 play:
   gestures:
     haul: { hold: a, toward: n }
   draw:
     - { pieces: crate, main: 1, wall: wall }
-  boards: [4x3]
+  boards: [4x3, 4x4]
   noMistakes: A haul can be taken back.
+  hintMarks:
+    ring: the crate to haul.
+    outline: the crate it makes room for.
+    stripes: the squares it goes to.

@@ -115,7 +115,8 @@ of cost, so 3.2 counts it.
 ## Slide's draft (task 1.1)
 
 Written at `34f683632`, every module of `src/games/slide/` read whole.
-Nothing here is built. Only what is new is shown: `help`, `space`,
+The YAML is what 2.4 built, but for `limit`'s form (gap 9) and `counts`
+(gap 3), which are not built. Only what is new is shown: `help`, `space`,
 `position`, `define`, `moves`, `finish` and `steps` stay as they are, the
 catalog is `catalog.ts`'s, and each key's schema description becomes its
 record once it is built.
@@ -123,38 +124,40 @@ record once it is built.
 ```yaml
 settings:
   limit:
-    kind: number
-    gives: deal          # new: read by the deal alone
+    kind: number         # with no `gives`, read by the deal alone
 id:
   - { pieces: block, main: 1, wall: ground, gate: field }
   - { at: goal, before: "," }
-  - { number: fewest, before: ",", optional: true }
+  - { number: par, before: ",", optional: true }
 play:
   gestures:
     shift: { hold: a, toward: n }
   counts: journeys
-  par: fewest
   draw:
     - { pieces: block, main: 1, wall: ground, gate: field, goal: goal }
 deal:
-  carve: { pieces: block, main: 1, limit: limit }
+  carve:
+    main: "set(c over c in cells where x(c) >= 1 and x(c) <= 2 and y(c) >= 1 and y(c) <= 2)"
+    singles: the open interior
+    layers: { ground: the wall, field: the gate's two cells, goal: "{cell(w - 2, h - 3)}" }
+    limit: limit
 hint:
-  planner: { journeys: shift, pieces: block }
+  planner: { journeys: shift, budget: 600000 }
   say:
     - { step: keyOut, when: "block(a) = 1 and left = 0", ring: "piece(a)", marks: { stripes: { block: "lands" } } }
     - { step: keyBlock, when: "block(a) = 1", ring: "piece(a)", terms: { left: left }, marks: { stripes: { block: "lands" } } }
     - { step: movesOn, when: "onward", ring: "piece(a)", marks: { stripes: { block: "lands" } } }
-    - { step: makesRoomForKey, when: "block(for) = 1", ring: "piece(a)", marks: { stripes: { block: "lands" } } }
-    - { step: makesRoom, ring: "piece(a)", marks: { outline: { block: "piece(for)" }, stripes: { block: "lands" } } }
+    - { step: makesRoomForKey, when: "block(waits) = 1", ring: "piece(a)", marks: { stripes: { block: "lands" } } }
+    - { step: makesRoom, ring: "piece(a)", marks: { outline: { block: "piece(waits)" }, stripes: { block: "lands" } } }
 ```
 
 `piece(c)` is a definition, the cells whose `block` is `c`'s. The planner's
 facts are `left`, the journeys still to make after this one; `lands`, the
 cells the piece then covers; `onward`, whether the same piece moves again
-before any other needs the room; and `for`, the first cell, on the board the
-step is shown on, of the piece that needs it. `for` is the moved piece's own
-first cell where nothing else needs the room. `lands` is a set of cells, a
-kind of fact `planners.ts` does not have yet. The first entry whose `when`
+before any other needs the room; and `waits`, the first cell, on the board
+the step is shown on, of the piece that needs it. `waits` is the moved
+piece's own first cell where nothing else needs the room. `say` binds the
+hold's cell (`a`) and not `n`, since a journey has no one direction. The first entry whose `when`
 holds is said, so their order is `hint.ts`'s.
 
 ### The gaps, by concept
@@ -183,8 +186,11 @@ Each is a capability another game could adopt.
 4. **`pieces`, `at` and `number` are segments.** `pieces` (built in 2.2)
    reads and writes upstream's run-length squares as they are today, so
    today's IDs load.
-   `at` is the cell of a `once` layer, as `x,y`. `number` is one number the
-   board deals, and `par` shows it beside the count.
+   `at` is the cell of a `once` layer, as `x,y`. `number: par` is the fewest
+   moves the deal found, which the status bar shows beside the count, so no
+   other key names it. Built in 2.4: nine dealt boards' IDs, with and
+   without the number, start the same positions as Slide's own reader does,
+   and the full ones are written back the same (`slide.test.ts`).
 5. **`pieces` is a way to draw**, third beside the pair and `tiles`:
    `render.ts`'s bevels, joined walls, gate, goal tint, whole-piece flash,
    ring, stripes and outline, with its `textFormat`. `marks` of sort `block`
@@ -215,27 +221,53 @@ Each is a capability another game could adopt.
    refused as it is today, and Solve starts over from the deal, which a line
    cannot say: its move carries `restart`, as today's does. The line last
    found is kept, so a player on it is given the rest of it (`lineFrom`).
+   Built in 2.4 (`journey-search.ts`, `journey-plan.ts`). The pieces' layer
+   is the hold's and the main piece the `pieces` segment's, so the planner
+   names neither. Its `budget` is the game's. The state holds the position
+   it was dealt in, which `restart` plays from.
 7. **The search takes its steps from the compiled rules.** For each piece,
    alone on the board, the engine asks `legal` for each place it could stand
    and each neighbor, and keeps the answers as a table, one for each shape
    and for `main`. The search then checks only that no other piece is on a
    cell the piece would cover. So no rule is written twice: the gate, the
    one-axis rule and the blocks it holds still all come from the description.
-   - This is right only where other pieces do nothing but block. Task 2.4
-     compares the table's steps with `legal` on whole positions, both ways,
-     and plants a rule that reads another piece, which must fail there.
-   - The table is built on every board the deal tries, so it is kept by
-     shape through a deal. Its cost is not measured. 2.4 counts it against
-     today's search, and a game's own fast move stays the fallback
-     (`docs/descriptions.md` § "A planning game's position and moves").
+   - This is right only where other pieces do nothing but block, and where
+     the main piece alone finishes the board: `finished` is asked of it alone
+     too. `engine/testing/journey-rules.ts` compares the search with the
+     rules on whole positions: the fewest journeys, and how many positions
+     they reach, which a step too many or too few changes. A planted rule
+     that reads another piece fails there. It holds on the fixture and on
+     six of Slide's boards (`slide.test.ts`).
+   - The table is kept by shape through a deal, which asks for each step
+     once. On 2026-11-29 a whole deal cost less than today's, counted in
+     instructions retired, less a run that only loads (a rolldown bundle,
+     Node with `--predictable`, one run each, so no spread is known):
+
+     | Board, limit | Deals | Today's | The table's | Ratio |
+     | --- | --- | --- | --- | --- |
+     | 5×5, none | 20 | 0.175 G | 0.149 G | 0.85 |
+     | 6×7, 25 | 4 | 7.68 G | 6.91 G | 0.90 |
+     | 6×8, none | 2 | 28.3 G | 21.4 G | 0.76 |
+     | 8×6, none | 2 | 45.7 G | 33.4 G | 0.73 |
+
+     The peak memory of the 8×6 run fell from 522 MB to 249 MB. The first
+     row's difference is small beside the 0.43 G that loading costs, so only
+     the last three rows say much. Slide needs no fast move of its own.
 8. **`carve` is a deal**: `generator.ts`'s singles taken away and neighbors
    merged, each kept only while the planner still finishes the board within
    the limit. Where the key block and the exit go is the part that is
-   Slide's today. 2.4 states it in the description, as 3.2's layout is
-   another choice of it.
-9. **A setting may be read by the deal alone** (`limit`), which
-   `gives: ruleset` is not: it is a number, and a negative one means none.
-   Its code is `m` and a number, or `u`. A string with neither reads as 40.
+   Slide's today. The description states it, as sets of cells read off the
+   grid, as 3.2's layout is another choice of it. Built in 2.4
+   (`carve.ts`), with the planner's search and budget. On 25 seeds over six
+   combinations of size and limit (5×4 to 6×7), it dealt the board Slide's
+   generator does, with the same fewest moves, and the search kept as many
+   positions from that board. That comparison gave `carved` its cells in
+   code, not from a description, and was not kept. 2.5 repeats it on the
+   flipped game.
+9. **A setting may be read by the deal alone** (`limit`). A number with no
+   `gives` is one already, and 2.4 lets a planning game have it where its
+   carve reads it. What is left is Slide's form of it: a negative one means
+   none. Its code is `m` and a number, or `u`. A string with neither reads as 40.
    Width and height have different bounds and an `area`, which `positionParams`
    does not take yet. Both are the settings' to learn.
 

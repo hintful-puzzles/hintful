@@ -329,6 +329,157 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(() => compile(d)).toThrow(message);
     });
 
+    /** A game whose held pieces `journeys` plans and a deal carves. */
+    const carving = (
+      over: Partial<PlanningJson> = {},
+      carve: object = {},
+    ): PlanningJson => {
+      const d = held();
+      return {
+        ...d,
+        steps: { go: { ring: "value", move: "take {ring: this piece} on" } },
+        hint: {
+          planner: { journeys: "flip", budget: 100 },
+          say: [{ step: "go", ring: "lands + {a, waits}" }],
+        },
+        play: {
+          ...d.play,
+          gestures: { flip: { hold: "a", toward: "b" } },
+          draw: [{ pieces: "value", main: 1, wall: "shade" }],
+        },
+        deal: {
+          carve: { main: "{cell(0, 0)}", singles: "cells", layers: {}, ...carve },
+        },
+        ...over,
+      };
+    };
+    const walled = { layers: { shade: "{cell(w - 1, h - 1)}" } };
+    const limit = (gives?: "size") => ({
+      settings: {
+        most: {
+          kind: "number" as const,
+          letter: "m",
+          kw: "most",
+          name: "Most",
+          doc: "Most.",
+          min: 1,
+          max: 9,
+          default: 5,
+          ...(gives === undefined ? {} : { gives }),
+        },
+      },
+    });
+
+    it("not journeys and what is carved for them, with the hold's move", () => {
+      const code = compile(carving(limit(), { ...walled, limit: "most" }));
+      const how =
+        '{"journeys":{"carries":"flip","pieces":"value","hold":"a","toward":"b"},"main":1,"budget":100}';
+      expect(code).toContain(`export const planner = ${how}`);
+      expect(code).toContain(`carve: ${how}`);
+      expect(code).toContain('limit: "most"');
+      expect(code).toContain("const v_hold = m.hold;");
+      // Nothing reads the finished board off such a game's finish.
+      expect(code).not.toContain("finishedLayers");
+    });
+
+    it.each<[string, PlanningJson, string]>([
+      [
+        "journeys of a move no hold makes",
+        carving({
+          hint: {
+            planner: { journeys: "jump", budget: 1 },
+            say: [{ step: "go", ring: "{a}" }],
+          },
+        }),
+        "no move jump",
+      ],
+      [
+        "journeys where no piece is main",
+        carving({ id: [{ pieces: "value", wall: "shade" }] }, walled),
+        "no main piece of value in id",
+      ],
+      [
+        "journeys of a game that can be lost",
+        carving({ lose: ["exists c in cells: value(c) = 2"] }, walled),
+        "a lost position has no moves",
+      ],
+      [
+        "a journey's say that reads where the hold goes toward",
+        carving(
+          {
+            hint: {
+              planner: { journeys: "flip", budget: 1 },
+              say: [{ step: "go", ring: "{b}" }],
+            },
+          },
+          walled,
+        ),
+        "b",
+      ],
+      [
+        "a carve that leaves a layer unmade",
+        carving(),
+        "deal carve: shade, which nothing makes",
+      ],
+      [
+        "a carve that makes the pieces as a layer",
+        carving({}, { layers: { value: "cells", shade: "cells" } }),
+        "value is no layer of 0 or 1 a cell beside the pieces",
+      ],
+      [
+        "a carve to a limit that is no setting",
+        carving({}, { ...walled, limit: "most" }),
+        "the limit most is no number only the deal reads",
+      ],
+      [
+        "a carve that reads a layer",
+        carving({}, { layers: { shade: "set(c over c in cells where value(c) = 0)" } }),
+        "value",
+      ],
+      [
+        "a deal both carved and scrambled",
+        carving({
+          deal: {
+            scramble: { flip: 0.5 },
+            carve: { main: "{cell(0, 0)}", singles: "cells", ...walled },
+          },
+        }),
+        "one of them",
+      ],
+      [
+        "a number nothing reads",
+        carving(limit(), walled),
+        "settings most: gives no size or ruleset",
+      ],
+      [
+        "a number segment, optional, before another",
+        held({
+          id: [
+            { number: "par", before: ",", optional: true },
+            { pieces: "value", wall: "shade" },
+          ],
+        }),
+        "an optional par is the last segment",
+      ],
+      [
+        "a number segment, optional, with nothing before it",
+        held({
+          id: [
+            { pieces: "value", wall: "shade" },
+            { number: "par", optional: true },
+          ],
+        }),
+        "an optional par is the last segment",
+      ],
+      [
+        "the cell of a layer that is not 1 once",
+        held({ id: [{ pieces: "value" }, { at: "shade", before: "," }] }),
+        "at shade, no layer of 0 and 1 that is 1 once",
+      ],
+    ])("%s", (_, d, message) => {
+      expect(() => compile(d)).toThrow(message);
+    });
+
     /** A game whose pieces are held and drawn, `goal` a third layer. */
     const pieced = (
       over: object = {},
@@ -930,7 +1081,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a start both scrambled and arranged",
         { scramble, arrange: { layer: "value", mend: "odd", swap: "true" } },
-        "scrambled or arranged, not both",
+        "scrambled, arranged or carved, one of them",
       ],
       [
         "a scramble by no move",

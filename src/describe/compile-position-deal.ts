@@ -1,17 +1,19 @@
 /**
  * What the engine deals a planning game's board from (`deal`,
  * `engine/position/deal.ts`): where each dealt relation's sets come from, and
- * the start, the finished board scrambled by a move (`scramble`) or a layer
- * arranged at random (`arrange`).
+ * the start, the finished board scrambled by a move (`scramble`), a layer
+ * arranged at random (`arrange`) or pieces carved (`carve`).
  */
 
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { body, param, parsed } from "./compile-position-code.ts";
-import { expectEveryCell, type MoveBinders } from "./compile-position-play.ts";
+import { journeysMove } from "./compile-position-hint.ts";
+import { expectEveryCell, isBit, type MoveBinders } from "./compile-position-play.ts";
 import {
   CompileError,
   type Env,
   expect,
+  type Scope,
   type Sort,
   show,
   type Val,
@@ -114,6 +116,49 @@ function arrangeBlock(
   ];
 }
 
+/** `start` of pieces carved. Refused where another layer is left unmade, or
+ * the limit is no number that only the deal reads. `cells` compiles a set of
+ * cells of the bare grid. */
+function carveBlock(
+  applied: PlanningApplied,
+  { main, singles, layers, limit }: NonNullable<DealJson["carve"]>,
+  settings: readonly SettingOut[],
+  cells: (where: string, src: string) => string,
+): string[] {
+  const how = journeysMove(applied);
+  const { pieces } = how.journeys;
+  const { position } = applied.json;
+  if (limit !== undefined) {
+    const s = settings.find((x) => x.id === limit);
+    if (s?.kind !== "number" || s.gives !== undefined)
+      throw new CompileError(
+        `deal carve: the limit ${limit} is no number only the deal reads`,
+      );
+  }
+  for (const name of Object.keys(layers))
+    if (name === pieces || !Object.hasOwn(position, name) || !isBit(position[name]))
+      throw new CompileError(
+        `deal carve: ${name} is no layer of 0 or 1 a cell beside the pieces`,
+      );
+  for (const name of Object.keys(position))
+    if (name !== pieces && !Object.hasOwn(layers, name))
+      throw new CompileError(`deal carve: ${name}, which nothing makes`);
+  const made = Object.entries(layers).map(
+    ([name, src]) => `${name}: ${cells(`deal carve ${name}`, src)}`,
+  );
+  return [
+    "/** The start the engine deals: its pieces carved for its planner. */",
+    "export const start = {",
+    `  carve: ${JSON.stringify(how)},`,
+    `  limit: ${JSON.stringify(limit ?? null)},`,
+    `  main: ${cells("deal carve main", main)},`,
+    `  singles: ${cells("deal carve singles", singles)},`,
+    `  layers: { ${made.join(", ")} },`,
+    "};",
+    "",
+  ];
+}
+
 /**
  * `start` and `relations`, or nothing where the description deals no start.
  * Refused where the deal leaves anything the board holds unmade: a layer, a
@@ -127,15 +172,13 @@ export function positionDealBlock(
 ): string[] {
   const { game, deal, space } = applied.json;
   const made = deal?.relations ?? {};
-  if (deal?.scramble !== undefined && deal.arrange !== undefined)
-    throw new CompileError("deal: a start is scrambled or arranged, not both");
-  const start =
-    deal?.scramble !== undefined
-      ? scrambleBlock(applied, deal.scramble, moves)
-      : deal?.arrange !== undefined
-        ? arrangeBlock(applied, deal.arrange, env)
-        : null;
-  if (start === null) {
+  const starts = [deal?.scramble, deal?.arrange, deal?.carve];
+  const stated = starts.filter((s) => s !== undefined).length;
+  if (stated > 1)
+    throw new CompileError(
+      "deal: a start is scrambled, arranged or carved, one of them",
+    );
+  if (deal === undefined || stated === 0) {
     if (deal?.relations !== undefined)
       throw new CompileError("deal relations: and nothing deals the start");
     return [];
@@ -158,16 +201,35 @@ export function positionDealBlock(
     tables: new Map(),
     sizes: { names: new Set(), read: new Set() },
   };
-  /** `src` as a function of cell `over` to a set of cells. */
-  const cells = (where: string, src: string, over: string): string => {
-    const lines = body(bare, 3, (out) => {
-      const scope = new Map([[over, { code: `v_${over}`, sort: CELL }]]);
+  /** `src`, a set of cells, as a function's lines. */
+  const setLines = (where: string, src: string, scope: Scope): string[] =>
+    body(bare, 3, (out) => {
       const v = compileExpr(parsed(game, where, src), scope, bare, out);
       if (v.sort.k !== "set" || v.sort.of.k !== "elem" || v.sort.of.e !== "cell")
         throw new CompileError(`${where}: a set of cells, and this is ${show(v.sort)}`);
       out.emit(`return ${v.code};`);
     });
+  /** `src` as a function of cell `over` to a set of cells. */
+  const cells = (where: string, src: string, over: string): string => {
+    const lines = setLines(
+      where,
+      src,
+      new Map([[over, { code: `v_${over}`, sort: CELL }]]),
+    );
     return `(${param(`v_${over}`, lines.join("\n"))}: number) => {\n${lines.join("\n")}\n    }`;
+  };
+  /** `src` as a function of the grid to a set of cells. */
+  const ofGrid = (where: string, src: string): string => {
+    const text = setLines(where, src, new Map()).join("\n");
+    return `(${param("sp", text)}: GridSpace): readonly number[] => {\n${text}\n    }`;
+  };
+  const startOf = (): string[] => {
+    if (deal.scramble !== undefined)
+      return scrambleBlock(applied, deal.scramble, moves);
+    if (deal.arrange !== undefined) return arrangeBlock(applied, deal.arrange, env);
+    return deal.carve === undefined
+      ? []
+      : carveBlock(applied, deal.carve, settings, ofGrid);
   };
   const lines = body(bare, 1, (out) => {
     const entries = Object.entries(made).map(([name, how]) => {
@@ -195,7 +257,7 @@ export function positionDealBlock(
     out.emit(`return { ${entries.join(", ")} };`);
   });
   return [
-    ...start,
+    ...startOf(),
     "/** How the engine makes each relation the board deals. */",
     `export function relations(${param("sp", lines.join("\n"))}: GridSpace): Readonly<Record<string, RelationDeal>> {`,
     ...lines,

@@ -69,7 +69,11 @@ type SegmentJson = NonNullable<Game["id"]>[number];
 /** An entry of a planning game's `id:`. */
 export type PositionSegmentJson = Extract<
   SegmentJson,
-  { bits: string } | { list: string } | { pieces: string }
+  | { bits: string }
+  | { list: string }
+  | { pieces: string }
+  | { at: string }
+  | { number: string }
 >;
 
 /** A gesture that holds a piece. */

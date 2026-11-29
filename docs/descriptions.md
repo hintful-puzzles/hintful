@@ -2098,7 +2098,7 @@ moves never listed).
   layer** (`block`), each mark a set of cells: a whole piece, or the floor
   it goes to (`markedOn` in `compile-position-play.ts`).
 - **The finished board is read off `finish`, never stated again.** What
-  reads it (a planner) needs one formula `forall c in cells: L(c) = t` for
+  reads it (`toggles`, `homing` or a scramble) needs one formula `forall c in cells: L(c) = t` for
   each layer a move assigns, its `t` reading no layer; the compiler refuses
   a `finish` of another shape there, and nowhere else.
 - **A planner gives facts, and `hint.say` picks the step**, so no game's
@@ -2114,6 +2114,15 @@ moves never listed).
   the compiler checks its layer and binders alone. A planner added does one
   or the other, and has a test that finishes boards by playing its plan with
   the compiled moves.
+- **`journeys` asks the rules of one piece at a time**, once a shape and
+  place, so no rule is written twice, and a rule added to the move is the
+  search's too ([`journey-search.ts`](../src/engine/position/journey-search.ts)).
+  That is right only where other pieces do nothing but stand in the way, and
+  the main piece alone finishes the board. The compiler cannot tell, so a
+  game that plans by it compares the search with its moves on whole
+  positions ([`journey-rules.ts`](../src/engine/testing/journey-rules.ts)).
+- **A deal that carves pieces (`deal.carve`) takes the planner's own search
+  and budget**, so the hint can search every board dealt from its opening.
 - **The start is the finished board scrambled by a move**
   (`deal.scramble`), which can always be finished, **or a layer in a random
   order** (`deal.arrange`), which a dead-end claim says whether to mend. The
@@ -2122,8 +2131,8 @@ moves never listed).
   by none" is 0). The compiler refuses a deal that leaves anything the board
   holds unmade. A relation's source is read before there is a board, so it
   reads the grid's geometry alone.
-- **A setting gives a size or a ruleset**, since nothing else of a planning
-  game reads one. A menu's board names a ruleset by its code, as a fill
+- **A setting gives a size or a ruleset**, or is the limit a deal carves
+  to, since nothing else of a planning game reads one. A menu's board names a ruleset by its code, as a fill
   game's does (`5x6r`).
 - **`positionGame` is the whole game, and needs `hint:` and a dealt start.**
   `positionParts` is all of it but the deal, the hint and Solve, which is how

@@ -25,6 +25,9 @@ export interface PositionBoard<B> {
   readonly h: number;
   readonly dealt: B;
   readonly variations: readonly string[];
+  /** The fewest moves the deal found finish it, or `null` where its desc does
+   * not say. */
+  readonly par: number | null;
 }
 
 /** A state: its board, the compiled position itself, and the moves counted. */
@@ -32,15 +35,19 @@ export interface PositionState<P extends Layers, B> {
   readonly board: PositionBoard<B>;
   readonly position: P;
   readonly count: number;
+  /** The position the board was dealt in, which every state of a game
+   * shares. */
+  readonly start: P;
 }
 
 /** A move the player makes: the compiled one, or a piece's journey. */
-type PlayedMove<M> = M | Journey;
+export type PlayedMove<M> = M | Journey;
 
-/** A move: one the player makes, or the line of them Solve plays. */
+/** A move: one the player makes, or the line of them Solve plays, from the
+ * position the board was dealt in where it says `restart`. */
 export type PositionMove<M> =
   | PlayedMove<M>
-  | { readonly line: readonly PlayedMove<M>[] };
+  | { readonly line: readonly PlayedMove<M>[]; readonly restart?: true };
 
 /** The engine's half of a planning game on `module`'s rules, whose pieces
  * `carrying` takes on journeys, where it has any. */
@@ -98,7 +105,8 @@ export function positionPlay<
     executeMove(s: State, m: PositionMove<M>): State {
       if (typeof m !== "object" || m === null || !("line" in m)) return playOne(s, m);
       if (!Array.isArray(m.line)) rejectMove(m, `${game}: executeMove`);
-      return m.line.reduce(playOne, s);
+      const from = m.restart === true ? { ...s, position: s.start, count: 0 } : s;
+      return m.line.reduce(playOne, from);
     },
     status(s: State): GameStatus {
       const rules = rulesOf(s);

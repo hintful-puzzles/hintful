@@ -21,6 +21,7 @@ import {
   type PositionState,
   positionPlay,
 } from "./board.ts";
+import { type Carve, carvedStart } from "./carve.ts";
 import {
   type Arrange,
   arranged,
@@ -31,12 +32,7 @@ import {
 import { decodePosition, encodePosition, type PositionSegment } from "./desc.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
-import {
-  type PositionGesture,
-  type PositionUi,
-  type TapGesture,
-  tapInput,
-} from "./input.ts";
+import { type PositionGesture, type PositionUi, tapInput } from "./input.ts";
 import { lookOf, type PositionDraw } from "./look.ts";
 import { type PositionParams, type PositionPreset, positionParams } from "./params.ts";
 import { type PositionDrawState, PREFERRED_TILE_SIZE, positionSize } from "./render.ts";
@@ -66,15 +62,13 @@ export type BornPosition<
 > = PlayedPosition<P, M, B, D> &
   PlannedModule<P, M, B, R> & {
     readonly play: {
-      /** No planner plans a held piece's journeys. */
-      readonly gesture: TapGesture;
       /** What each mark of the hint means. */
       readonly hintMarks: HintMarkLegend["roles"];
     };
     /** How the deal makes each relation the board deals. */
     relations(sp: GridSpace): Readonly<Record<string, RelationDeal>>;
     /** How the deal makes the starting position. */
-    readonly start: Scramble | Arrange<P, B>;
+    readonly start: Scramble | Arrange<P, B> | Carve;
   };
 
 /** A callout's cell on a board of tiles: the tile that stands there. */
@@ -131,11 +125,19 @@ export function positionParts<
     newState({ w, h, sizes }, desc): State {
       // The compiler holds `id` to write each of the position's layers, and
       // all the board deals; a setting gives each size beyond the grid's.
-      const start = descValue(decodePosition(play.id, w * h, desc));
+      const start = descValue(decodePosition(play.id, { w, h }, desc));
+      const position = start.position as P;
       return {
-        board: { w, h, dealt: { ...sizes, ...start.dealt } as B, variations: [] },
-        position: start.position as P,
+        board: {
+          w,
+          h,
+          dealt: { ...sizes, ...start.dealt } as B,
+          variations: [],
+          par: start.par,
+        },
+        position,
         count: 0,
+        start: position,
       };
     },
     ...input(),
@@ -150,7 +152,8 @@ export function positionParts<
       "tiles" in play.draw ? { cell: onTiles(play.draw) } : {},
     ),
     notApplicable: { findMistakes: play.noMistakes },
-    statusbarText: (s) => `Moves: ${s.count}`,
+    statusbarText: ({ board: { par }, count }) =>
+      `Moves: ${count}${par === null ? "" : ` (min ${par})`}`,
     textFormat: (s) => positionText(play.draw, s),
     preferredTileSize: PREFERRED_TILE_SIZE,
     ...painted,
@@ -192,22 +195,20 @@ export function positionGame<
       const relations = dealRelations(module.relations(sp), play, p, w * h, rng);
       const dealt = { ...p.sizes, ...relations } as B;
       const rules = module.rules(sp, dealt, []);
-      const position =
-        "arrange" in start
-          ? arranged(start, rules, sp, dealt, w * h, rng)
-          : // The compiler holds a scrambled game's moves to assign every
-            // layer, so the finished layers are a whole position.
-            scrambled(start, module.finishedLayers(sp, dealt) as P, rules, rng);
-      return { desc: encodePosition(play.id, { position, dealt: relations }) };
+      const startOf = (): { position: P; par: number | null } => {
+        if ("carve" in start) return carvedStart(start, play, p, rules, sp, rng);
+        if ("arrange" in start)
+          return { position: arranged(start, rules, sp, dealt, w * h, rng), par: null };
+        // The compiler holds a scrambled game's moves to assign every layer,
+        // so the finished layers, which it compiles, are a whole position.
+        const finished = module.finishedLayers?.(sp, dealt) as P;
+        return { position: scrambled(start, finished, rules, rng), par: null };
+      };
+      return {
+        desc: encodePosition(play.id, w, { ...startOf(), dealt: relations }),
+      };
     },
     finishesByDeduction: nothingToDeduce,
-    ...positionHint<P, M, B, D, R>(
-      module,
-      on.rulesOf,
-      on.spaceOf,
-      play.gesture,
-      play.draw,
-      play.hintMarks,
-    ),
+    ...positionHint<P, M, B, D, R>(module, on, play.gesture, play.draw, play.hintMarks),
   };
 }

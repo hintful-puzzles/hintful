@@ -24,6 +24,41 @@ the same place SHALL make the same move.
   another piece
 - **THEN** the place is not one the held piece can be put down on
 
+### Requirement: A planned line of journeys is a shortest one by the description's moves
+
+Where a description's planner is `journeys`, the hint's line SHALL be of the
+fewest journeys that finish the board, each made of the description's moves,
+and its steps SHALL come from those moves and no second statement of them. A
+search past its budget, counted in positions, SHALL be refused as out of
+reach, never as a board nothing finishes, and Solve SHALL then play from the
+board as dealt.
+
+#### Scenario: A rule that restricts a piece
+
+- **WHEN** a description's move is given a guard that keeps a piece from
+  stepping onto some cell
+- **THEN** no planned journey takes the piece over that cell, with no change
+  to the planner
+
+#### Scenario: The player is past the search
+
+- **WHEN** the search gives up on the player's position, finishes the board as
+  dealt, and the player asks for the solution
+- **THEN** the solution is played from the board as dealt
+
+### Requirement: A carved board is one its hint can finish
+
+A deal that carves its pieces SHALL keep a change to the board only where the
+planner, within the same budget the hint has and within the deal's limit,
+still finishes it. The board's par SHALL be the fewest journeys that finish
+the board dealt.
+
+#### Scenario: A merge that blocks the main piece
+
+- **WHEN** merging two pieces would leave no line that finishes the board
+  within the limit
+- **THEN** the two pieces stay apart on the board dealt
+
 ### Requirement: A held piece is shown where it would be put down
 
 While a piece is held, the board SHALL be drawn as putting the piece down

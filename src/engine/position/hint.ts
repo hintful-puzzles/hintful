@@ -1,9 +1,11 @@
 /** A planning game's hint and Solve, from the planner its description names
  * and the step it says each planned move as. */
 
+import { coord } from "../board/geometry.ts";
 import type {
   GameHint,
   HintMarkLegend,
+  HintResult,
   HintStep,
   SolveResult,
 } from "../contract/game.ts";
@@ -20,16 +22,31 @@ import {
   whole,
 } from "../contract/hint-words.ts";
 import { NO_SOLUTION } from "../contract/solve-failure.ts";
+import type { Point } from "../contract/types.ts";
 import { squareAt } from "../hint/callouts.ts";
+import {
+  type SearchOutcome,
+  searchRefusal,
+  solveBySearch,
+} from "../hint/search-outcome.ts";
 import type { Voice } from "../hint/step-voice.ts";
+import { drag } from "../input/hint-gesture.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
-import type { PositionMove, PositionState } from "./board.ts";
+import type {
+  PlayedMove,
+  PositionBoard,
+  PositionMove,
+  PositionState,
+} from "./board.ts";
 import { type HomingMove, homingLine } from "./homing.ts";
-import type { PositionUi, TapGesture } from "./input.ts";
+import type { PositionGesture, PositionUi } from "./input.ts";
+import type { Journey } from "./journey.ts";
+import { type JourneysMove, journeyChain } from "./journey-plan.ts";
+import { journeySearch } from "./journey-search.ts";
 import type { PositionDraw } from "./look.ts";
 import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
-import { membersOf, type PositionDrawState } from "./render.ts";
+import { border, membersOf, type PositionDrawState } from "./render.ts";
 import { pieceKind } from "./tiles.ts";
 import { canToggle, fewestToggles, type Toggling } from "./toggles.ts";
 
@@ -56,7 +73,11 @@ interface TogglesMove {
 interface PlannerMoves {
   readonly toggles: TogglesMove;
   readonly homing: HomingMove;
+  readonly journeys: JourneysMove;
 }
+
+/** The moves a planner plans: the compiled ones, or journeys. */
+type MoveOf<M, K extends PlannerName> = K extends "journeys" ? Journey : M;
 
 /** A planner, and the step each move it plans is said as. */
 type PlannedBy<P extends Layers, M, B, R extends string> = {
@@ -64,7 +85,7 @@ type PlannedBy<P extends Layers, M, B, R extends string> = {
     readonly planner: PlannerMoves[K];
     say(
       p: P,
-      m: M,
+      m: MoveOf<M, K>,
       facts: PlannerFacts<K>,
       sp: GridSpace,
       dealt: B,
@@ -79,16 +100,23 @@ export type PlannedModule<P extends Layers, M, B, R extends string> = PlannedBy<
   B,
   R
 > & {
-  finishedLayers(sp: GridSpace, dealt: B): Layers;
+  /** Compiled where something reads it: `toggles`, `homing` or a scramble. */
+  finishedLayers?(sp: GridSpace, dealt: B): Layers;
   /** Every step `say` may give, each a rung. */
   readonly rungs: readonly R[];
   voice<E>(v: Voice<E>): { sentence(step: never, said: never): Sentence };
 };
 
-/** The moves that finish a state, in order, or `null` where none do; and
- * whether some do, where that is known without a search. */
+/** What plans a game's moves: the line its hint shows, or why there is none;
+ * Solve's whole line; and whether a state can be finished, where that is known
+ * without a search. */
 interface Planner<S, M> {
-  plan(s: S): readonly Planned<M, PlannerName>[] | null;
+  plan(
+    s: S,
+  ):
+    | readonly Planned<PlayedMove<M>, PlannerName>[]
+    | Extract<HintResult<PositionMove<M>>, { ok: false }>;
+  solve(start: S, s: S): SolveResult<PositionMove<M>>;
   canFinish(s: S): boolean;
 }
 
@@ -102,9 +130,16 @@ export function positionHint<
   R extends string,
 >(
   module: PlannedModule<P, M, B, R>,
-  rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
-  spaceOf: (s: PositionState<P, B>) => GridSpace,
-  gesture: TapGesture,
+  {
+    rulesOf,
+    spaceOf,
+    executeMove,
+  }: {
+    rulesOf(s: PositionState<P, B>): PositionRules<P, M, D>;
+    spaceOf(s: PositionState<P, B>): GridSpace;
+    executeMove(s: PositionState<P, B>, m: PositionMove<M>): PositionState<P, B>;
+  },
+  gesture: PositionGesture,
   draw: PositionDraw,
   roles: HintMarkLegend["roles"],
 ) {
@@ -114,8 +149,28 @@ export function positionHint<
   const cellOf = (m: M, name: string): number =>
     (m as Readonly<Record<string, unknown>>)[name] as number;
 
-  const finishedOf = (s: State, layer: string): Layers[string] =>
-    module.finishedLayers(spaceOf(s), s.board.dealt)[layer];
+  const finishedOf = (s: State, layer: string): Layers[string] => {
+    if (module.finishedLayers === undefined)
+      throw new Error("position: a planner of a finished board, with none compiled");
+    return module.finishedLayers(spaceOf(s), s.board.dealt)[layer];
+  };
+
+  /** A planner whose hint shows its whole line. */
+  const whollyShown = (
+    line: (s: State) => readonly Planned<M, PlannerName>[] | null,
+    canFinish: (s: State) => boolean,
+  ): Planner<State, M> => ({
+    // No board that loads has none: one nothing finishes is refused at load,
+    // and every move can be taken back.
+    plan: (s) => line(s) ?? { ok: false, error: PUZZLE_NOT_REASONABLE },
+    solve(_start, s) {
+      const planned = line(s);
+      return planned === null
+        ? { ok: false, error: NO_SOLUTION }
+        : { ok: true, move: { line: planned.map(({ move }) => move) } };
+    },
+    canFinish,
+  });
 
   const toggles = ({ cell, layer, relation }: TogglesMove): Planner<State, M> => {
     /** The presses `s` allows, and what they must put right. The compiler
@@ -131,8 +186,8 @@ export function positionHint<
         },
       };
     };
-    return {
-      plan(s) {
+    return whollyShown(
+      (s) => {
         const { moves, toggling } = togglingOf(s);
         const answer = fewestToggles(toggling);
         if (answer === null) return null;
@@ -142,19 +197,81 @@ export function positionHint<
           facts: { left: presses.length - made, only },
         }));
       },
-      canFinish: (s) => canToggle(togglingOf(s).toggling),
+      (s) => canToggle(togglingOf(s).toggling),
+    );
+  };
+
+  const homing = (how: HomingMove): Planner<State, M> =>
+    whollyShown(
+      (s) => homingLine(how, rulesOf(s), finishedOf(s, how.layer), s.board, s.position),
+      // A dead-end claim alone says where it cannot.
+      () => true,
+    );
+
+  const journeys = (how: JourneysMove): Planner<State, M> => {
+    const { pieces } = how.journeys;
+    const find = (s: State): SearchOutcome<Journey> =>
+      journeySearch(
+        how.journeys,
+        how.main,
+        rulesOf(s),
+        spaceOf(s),
+        s.position,
+      )(s.position, { budget: how.budget });
+
+    /** The last line found, and each position on it. */
+    let last: {
+      readonly board: PositionBoard<B>;
+      readonly positions: readonly P[];
+      readonly line: readonly Journey[];
+    } | null = null;
+
+    /** The rest of the last line where `s` is on it, which is a shortest one
+     * too, so a player who follows the hint is told of one line throughout;
+     * otherwise a line newly found. */
+    const lineFrom = (s: State) => {
+      if (last !== null && last.board === s.board) {
+        const { positions, line } = last;
+        const k = positions.findIndex((p) =>
+          p[pieces].every((v, c) => v === s.position[pieces][c]),
+        );
+        if (k >= 0) return { positions: positions.slice(k), line: line.slice(k) };
+      }
+      const found = find(s);
+      if (found.kind !== "found") return found;
+      const positions = [s.position];
+      let at = s;
+      for (const m of found.line) {
+        at = executeMove(at, m);
+        positions.push(at.position);
+      }
+      if (!rulesOf(at).finished(at.position))
+        throw new Error("position: the journeys planned do not finish the board");
+      last = { board: s.board, positions, line: found.line };
+      return last;
+    };
+    return {
+      plan(s) {
+        const planned = lineFrom(s);
+        return "kind" in planned
+          ? searchRefusal(planned)
+          : journeyChain(how, rulesOf(s), spaceOf(s), planned.positions, planned.line);
+      },
+      solve: (start, s) =>
+        solveBySearch(start, s, find, (from, line) =>
+          from === s ? { line } : { line, restart: true },
+        ),
+      // A search alone says where it cannot.
+      canFinish: () => true,
     };
   };
 
-  const homing = (how: HomingMove): Planner<State, M> => ({
-    plan: (s) =>
-      homingLine(how, rulesOf(s), finishedOf(s, how.layer), s.board, s.position),
-    // A dead-end claim alone says where it cannot.
-    canFinish: () => true,
-  });
-
-  const { plan: planOf, canFinish } =
-    "toggles" in module.planner ? toggles(module.planner) : homing(module.planner);
+  const plannerOf = (): Planner<State, M> => {
+    const { planner } = module;
+    if ("toggles" in planner) return toggles(planner);
+    return "homing" in planner ? homing(planner) : journeys(planner);
+  };
+  const { plan: planOf, solve, canFinish } = plannerOf();
 
   /** Says a step with its cells as `placeOf` gives them, marked as `kind` and
    * called `noun`, where they are not the game's cell. */
@@ -202,23 +319,22 @@ export function positionHint<
   > = {
     plan(start) {
       const plan = planOf(start);
-      // No board that loads: one nothing finishes is refused at load, and
-      // every move can be taken back.
-      if (plan === null) return { ok: false, error: PUZZLE_NOT_REASONABLE };
+      if ("ok" in plan) return plan;
       let s = start;
       const steps = plan.map(
         ({ move, facts }): HintStep<PositionMove<M>, unknown, R> => {
           const { step, said } = module.say(
             s.position,
-            move,
             // `PlannedBy` pairs the planner with the `say` that takes its
-            // facts, which the choice of planner above does not narrow.
+            // moves and facts, which the choice of planner above does not
+            // narrow.
+            move as never,
             facts as never,
             spaceOf(s),
             s.board.dealt,
           );
           const words = speak(s, step, said);
-          s = { ...s, position: rulesOf(s).play(s.position, move) };
+          s = executeMove(s, move);
           return { move, rung: step, explanation: words.text, words };
         },
       );
@@ -230,23 +346,39 @@ export function positionHint<
     marks: { roles },
     // Any other move changes what is left to do.
     keepTrack: (m, { move }) => (sameMove(m, move) ? "completed" : "off"),
-    targets: (s, m) => {
-      // A tap makes neither a line nor a journey.
-      if (!("move" in m)) throw new Error("position: a hint makes one tap at a time");
-      return [squareAt(cellOf(m, gesture.tap), s.board)];
-    },
+    ...("carries" in gesture
+      ? {
+          // The press is on the piece's first cell, so the pointer lets go
+          // where that cell lands.
+          gesture(s, _ui, { tileSize }, m) {
+            if (!("hold" in m)) throw new Error("position: a hint makes one journey");
+            const middle = (cell: number): Point => {
+              const { x, y } = squareAt(cell, s.board);
+              const half = Math.floor(tileSize / 2);
+              const inset = border(tileSize);
+              return {
+                x: coord(x, tileSize, inset) + half,
+                y: coord(y, tileSize, inset) + half,
+              };
+            };
+            return [drag(middle(m.hold), middle(m.to))];
+          },
+        }
+      : {
+          targets(s, m) {
+            // A tap makes neither a line nor a journey.
+            if (!("move" in m))
+              throw new Error("position: a hint makes one tap at a time");
+            return [squareAt(cellOf(m, gesture.tap), s.board)];
+          },
+        }),
   };
 
   return {
     hint,
     hasNoSolution: (s: State): boolean =>
       rulesOf(s).deadEnd(s.position) !== null || !canFinish(s),
-    solve(_start: State, s: State): SolveResult<PositionMove<M>> {
-      const plan = planOf(s);
-      return plan === null
-        ? { ok: false, error: NO_SOLUTION }
-        : { ok: true, move: { line: plan.map(({ move }) => move) } };
-    },
+    solve,
   };
 }
 

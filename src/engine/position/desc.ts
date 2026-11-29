@@ -8,13 +8,40 @@ import {
   type DescParse,
   descNeedsOne,
 } from "../contract/desc-error.ts";
+import type { Size } from "../contract/types.ts";
 import { encodeBitmap, readBitmap } from "../game-id/bitmap.ts";
 import { isDigit } from "../game-id/decimal.ts";
 import { type DescReader, readDesc } from "../game-id/desc-reader.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 
 /** A segment of the desc, after `before`. */
-export type PositionSegment = BitsSegment | ListSegment | PiecesSegment;
+export type PositionSegment =
+  | AtSegment
+  | BitsSegment
+  | ListSegment
+  | NumberSegment
+  | PiecesSegment;
+
+/** The one cell where layer `at` holds `once`, as its column, a comma and
+ * its row. Every other cell holds 0. */
+interface AtSegment {
+  readonly at: string;
+  readonly before?: string;
+  readonly once: number;
+}
+
+/** A number: `par`, the fewest moves the deal found finish the board. One
+ * that is `optional` is left out, `before` with it, where it is not
+ * known. */
+interface NumberSegment {
+  readonly number: "par";
+  readonly before?: string;
+  readonly optional?: true;
+}
+
+/** The largest number read, which only keeps it exact: nothing about a board
+ * bounds its par cheaply. */
+const MOST = 1_000_000;
 
 /** The values of layer `list`, an arrangement of 0 to one less than the
  * cells, in reading order with commas between them. */
@@ -58,6 +85,9 @@ type Relations = Readonly<Record<string, readonly (readonly number[])[]>>;
 export interface PositionStart<P, B> {
   readonly position: P;
   readonly dealt: B;
+  /** The fewest moves the deal found finish it, or `null` where the desc does
+   * not say. */
+  readonly par: number | null;
 }
 
 function writePieces(
@@ -131,10 +161,11 @@ function readPieces(
   };
 }
 
-/** The desc that starts from `position` on a board that deals `dealt`. */
+/** The desc of a board `w` wide that starts so. */
 export function encodePosition(
   id: readonly PositionSegment[],
-  { position, dealt }: PositionStart<Layers, object>,
+  w: number,
+  { position, dealt, par }: PositionStart<Layers, object>,
 ): string {
   const bitsOf = ({ bits, relation }: BitsSegment): ArrayLike<number> => {
     if (relation !== true) return position[bits];
@@ -143,6 +174,15 @@ export function encodePosition(
   };
   return id
     .map((s) => {
+      if ("number" in s) {
+        if (par !== null) return `${s.before ?? ""}${par}`;
+        if (s.optional === true) return "";
+        throw new Error("position: a board with no par, which its desc states");
+      }
+      if ("at" in s) {
+        const c = position[s.at].indexOf(s.once);
+        return `${s.before ?? ""}${c % w},${Math.floor(c / w)}`;
+      }
       if ("list" in s) return `${s.before ?? ""}${position[s.list].join(",")}`;
       if ("pieces" in s) return `${s.before ?? ""}${writePieces(s, position)}`;
       const bits = bitsOf(s);
@@ -151,17 +191,32 @@ export function encodePosition(
     .join("");
 }
 
-/** What `desc` starts a board of `size` cells from. */
+/** What `desc` starts a board of this size from. */
 export const decodePosition = (
   id: readonly PositionSegment[],
-  size: number,
+  { w, h }: Size,
   desc: string,
 ): DescParse<PositionStart<Layers, Relations>> =>
   readDesc(desc, (r) => {
     const position: Record<string, Int32Array> = {};
     const dealt: Record<string, number[][]> = {};
+    const size = w * h;
+    let par: number | null = null;
     for (const s of id) {
+      if ("number" in s && s.optional === true && r.peek() === null) continue;
       r.expect(s.before ?? "");
+      if ("number" in s) {
+        par = r.int(0, MOST);
+        continue;
+      }
+      if ("at" in s) {
+        const x = r.int(0, w - 1);
+        r.expect(",");
+        const layer = new Int32Array(size);
+        layer[r.int(0, h - 1) * w + x] = s.once;
+        position[s.at] = layer;
+        continue;
+      }
       if ("list" in s) {
         const layer = new Int32Array(size);
         const used = new Set<number>();
@@ -192,5 +247,5 @@ export const decodePosition = (
       position[bits] = layer;
     }
     r.end();
-    return { position, dealt };
+    return { position, dealt, par };
   });

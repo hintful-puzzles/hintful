@@ -1,18 +1,21 @@
 ## Next
 
-2.4, the `at` and `number` segments, the deal and the full search (design.md
-§ "Slide's draft", gaps 4 and 6 to 8; `counts: journeys`, gap 3, and the
-settings, gap 9, are built before 2.5 too). Pieces are held and drawn, so a
-game of them has its whole board in `positionParts`. A game that holds its
-pieces does not typecheck as a whole game yet (`BornPosition`'s `gesture`):
-2.4's planner lifts that, and its hint gives the drag as its `gesture`. 2.5
-also compares the two looks (gap 5's list). Nothing waits on the owner until 4.1, whose
-dependency-mark options may go to them (design.md § "Open, for task 4.1").
+2.5, flip Slide. Two gaps are built first (design.md § "Slide's draft"):
+`counts: journeys` (gap 3), and Slide's settings (gap 9: a limit of none,
+and a width and height with bounds of their own and an `area`). The
+`hauling` fixture is a whole game, with a carved deal, a hint and a Solve,
+so Slide's description has an example of every other key. 2.5 compares the
+two looks (gap 5's list), and the deals (gap 8). It also makes
+`notApplicable.transposeParams` follow from a `gate` (§ "Where each module
+goes"). `slide.test.ts` compares the engine's search with the rules on
+whole positions: keep that test through the flip. Nothing waits on the owner
+until 4.1, whose dependency-mark options may go to them (design.md
+§ "Open, for task 4.1").
 
 Read first: design.md § "Decisions" 1 to 5 and § "Slide's draft" here, and
 the archived `a-position-game-from-its-description` design.md § "Decisions",
-whose board this adds to. Gap 7's table is not measured; 2.4 counts it
-before anything rests on it.
+whose board this adds to. Gap 7's table is counted there: it costs less
+than Slide's own search, so Slide keeps no fast move.
 
 ## 1. The shape of a game of pieces
 
@@ -30,10 +33,9 @@ before anything rests on it.
 - [x] 2.3 Pieces drawn, with a held piece shown where it would land, and
       the hint's marks on a whole piece (`position/pieces.ts`;
       `npm run probe` plants it; gap 5 says what was played).
-- [ ] 2.4 The `at` and `number` segments, the deal and the full search, as
-      capabilities.
-      Verify: Slide's existing game IDs load, and the search is held to the
-      compiled move, with its cost counted against today's.
+- [x] 2.4 The `at` and `number` segments, the deal and the full search, as
+      capabilities, on the `hauling` fixture (`npm run probe` plants them;
+      gaps 4 and 6 to 8 say what was compared and counted).
 - [ ] 2.5 Flip Slide, with its `slide` delta. Verify: compared with the
       hand-written game on the same boards, played in the browser by touch,
       mouse and keyboard, and the gate.

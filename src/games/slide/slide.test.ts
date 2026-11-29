@@ -31,12 +31,24 @@ import {
   LEFT_RELEASE,
 } from "../../engine/input/pointer.ts";
 import { Midend } from "../../engine/midend/midend.ts";
+import { decodePosition, encodePosition } from "../../engine/position/desc.ts";
+import type { CarryingMove } from "../../engine/position/journey.ts";
 import { randomNew } from "../../engine/random/index.ts";
+import { describedSpace } from "../../engine/solve/describe-runtime.ts";
 import { driveMidend } from "../../engine/testing/drive-midend.ts";
+import { byRules, bySearch } from "../../engine/testing/journey-rules.ts";
 import { preferredDrawState } from "../../engine/testing/preferred-draw-state.ts";
+import * as slide from "../../generated/games/slide/slide.compiled.ts";
 import { newSlideDesc } from "./generator.ts";
 import { slideGame } from "./index.ts";
-import { computeReachable, executeMove, slid, status } from "./moves.ts";
+import {
+  computeReachable,
+  executeMove,
+  positionOf,
+  rulesOf,
+  slid,
+  status,
+} from "./moves.ts";
 import { PREFERRED_TILE_SIZE } from "./render.ts";
 import { solveBoard } from "./solver.ts";
 import {
@@ -458,6 +470,63 @@ describe("slide solver", () => {
       let cur = s;
       for (const step of path ?? []) cur = executeMove(cur, { kind: "move", ...step });
       expect(status(cur)).toBe(moves < 0 ? "ongoing" : "solved");
+    }
+  });
+});
+
+/** The engine's search asks the rules of one piece at a time. */
+describe("the engine's search of slide's boards", () => {
+  const how: CarryingMove = {
+    carries: "shift",
+    pieces: "block",
+    hold: "a",
+    toward: "n",
+  };
+  const boards: SlideState[] = [
+    fixtureState(),
+    fixtureState(2, 1, 2, (_, ff) => {
+      ff[idx(4, 1)] = 1;
+      ff[idx(3, 2)] = 1;
+    }),
+    ...[0, 1, 2, 3].map((k) => {
+      const p = P(5, 5, -1);
+      return newState(p, newSlideDesc(p, randomNew(`held ${k}`)).desc);
+    }),
+  ];
+
+  it("starts from the boards the game's IDs do, and writes them alike", () => {
+    const id = [
+      { pieces: "block", main: 1, wall: "ground", gate: "field" },
+      { at: "goal", before: ",", once: 1 },
+      { number: "par", before: ",", optional: true },
+    ] as const;
+    const ids = [P(5, 4, -1), P(6, 5, 12), P(6, 6, 25)].flatMap((p) =>
+      [0, 1, 2].map((k) => ({ p, desc: newSlideDesc(p, randomNew(`id ${k}`)).desc })),
+    );
+    for (const { p, desc } of ids) {
+      const read = decodePosition(id, p, desc);
+      if (!read.ok) throw new Error(read.error);
+      const s = newState(p, desc);
+      expect(read.value.position).toEqual(positionOf(s));
+      expect(read.value.par).toBe(s.minmoves);
+      expect(encodePosition(id, p.w, read.value)).toBe(desc);
+      // An ID from before the fewest moves were written.
+      const bare = desc.slice(0, desc.lastIndexOf(","));
+      const old = decodePosition(id, p, bare);
+      if (!old.ok) throw new Error(old.error);
+      expect(old.value).toEqual({ ...read.value, par: null });
+      expect(newState(p, bare).minmoves).toBe(-1);
+    }
+  });
+
+  it("finds what the description's shifts and the game's search find", () => {
+    for (const s of boards) {
+      const sp = describedSpace(slide.units, s.w, s.h);
+      const start = positionOf(s);
+      const found = bySearch(how, 1, rulesOf(s), sp, start);
+      expect(found).toEqual(byRules(how, 1, rulesOf(s), sp, start));
+      const { moves } = solveBoard(s.w, s.h, s.board, s.forcefield, s.tx, s.ty, -1);
+      expect(found.fewest ?? -1).toBe(moves);
     }
   });
 });

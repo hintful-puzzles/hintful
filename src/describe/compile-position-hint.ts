@@ -9,6 +9,7 @@ import { PLANNER_FACTS } from "../engine/position/planners.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { body, bound, param, parsed } from "./compile-position-code.ts";
 import {
+  carryingOf,
   isArranged,
   isBit,
   type MoveBinders,
@@ -53,12 +54,13 @@ function readsLayer(e: Expr, env: Env, seen: ReadonlySet<string> = new Set()): b
  * `finishedLayers`, the one value each layer a move assigns holds on every
  * finished position. Refused unless `finish` is, for each of them and no
  * other layer, one formula `forall c in cells: L(c) = t` whose `t` reads no
- * layer, with none a variation adds. Nothing where neither a planner nor a
- * scramble reads it.
+ * layer, with none a variation adds. Nothing where neither a planner of it
+ * nor a scramble reads it.
  */
 export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
   const { game, hint, deal } = applied.json;
-  if (hint === undefined && deal?.scramble === undefined) return [];
+  const planned = hint !== undefined && !("journeys" in hint.planner);
+  if (!planned && deal?.scramble === undefined) return [];
   const refuse = (why: string): never => {
     throw new CompileError(
       `finish: ${why}, and the finished board is read off one "forall c in cells: L(c) = t" for each layer a move assigns, whose t reads no layer`,
@@ -118,6 +120,14 @@ export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
     "",
   ];
 }
+
+/** What a fact of each kind is typed as. */
+const TYPES = {
+  number: "number",
+  flag: "boolean",
+  cell: "number",
+  cells: "readonly number[]",
+} as const;
 
 type SayJson = HintJson["say"][number];
 type PlannerJson = HintJson["planner"];
@@ -252,6 +262,31 @@ function checkHoming(
     refuse(`${name} binds otherwise`);
 }
 
+/** What the planner `journeys`, and a deal that carves for it, read: the
+ * held piece's move, the main piece and the budget. Refused unless the move is
+ * one a `hold` makes, and the ID's pieces have a main one. */
+export function journeysMove({ json }: PlanningApplied): {
+  readonly journeys: ReturnType<typeof carryingOf>;
+  readonly main: number;
+  readonly budget: number;
+} {
+  const planner = json.hint?.planner;
+  if (planner === undefined || !("journeys" in planner))
+    throw new CompileError("deal carve: and the planner is not journeys");
+  const { journeys: move, budget } = planner;
+  const gestures = json.play?.gestures ?? {};
+  const gesture = Object.hasOwn(gestures, move) ? gestures[move] : undefined;
+  if (gesture === undefined || !("hold" in gesture))
+    throw new CompileError(`hint planner: no hold makes ${move}`);
+  if ((json.lose ?? []).length > 0)
+    throw new CompileError("hint planner: journeys, and a lost position has no moves");
+  const journeys = carryingOf(move, gesture, json);
+  for (const s of json.id ?? [])
+    if ("pieces" in s && s.pieces === journeys.pieces && s.main !== undefined)
+      return { journeys, main: s.main, budget };
+  throw new CompileError(`hint planner: no main piece of ${journeys.pieces} in id`);
+}
+
 /** The step `entry` gives, as `step-voice.ts` is told it, its marks on what
  * stands on each cell, as `marked` says. */
 function spoken(
@@ -337,21 +372,41 @@ export function positionHintBlock(
   if (hint === undefined) return [];
   const { planner, say } = hint;
   const marked = markedOn(applied.json);
-  const kind = "toggles" in planner ? "toggles" : "homing";
-  const move = plannedMove(
-    moves,
-    "toggles" in planner ? planner.toggles : planner.homing,
-  );
+  const [kind, named] =
+    "toggles" in planner
+      ? (["toggles", planner.toggles] as const)
+      : "homing" in planner
+        ? (["homing", planner.homing] as const)
+        : (["journeys", planner.journeys] as const);
+  const move = plannedMove(moves, named);
   let told: object = planner;
+  // The fields of the planned move that `say` reads, by the binder each gives,
+  // and its type.
+  let binds = [...move.sorts].map(([name, sort]) => ({ name, field: name, sort }));
+  let type = `Extract<Move, { move: ${JSON.stringify(move.name)} }>`;
   if ("toggles" in planner)
     told = { ...planner, cell: toggledBy(applied, move, planner, env) };
-  else checkHoming(applied, move, planner);
+  else if ("homing" in planner) checkHoming(applied, move, planner);
+  else {
+    const how = journeysMove(applied);
+    told = how;
+    binds = binds
+      .filter(({ name }) => name === how.journeys.hold)
+      .map((b) => ({ ...b, field: "hold" }));
+    type = "{ readonly hold: number; readonly to: number }";
+  }
 
   const facts = Object.entries(PLANNER_FACTS[kind]);
   const scope: Map<string, Val> = new Map(
-    [...move.sorts].map(([name, sort]) => [name, { code: `v_${name}`, sort }]),
+    binds.map(({ name, field, sort }) => [name, { code: `v_${field}`, sort }]),
   );
-  const sorts = { number: NUM, flag: BOOL, cell: elem("cell") };
+  const cell = elem("cell");
+  const sorts = {
+    number: NUM,
+    flag: BOOL,
+    cell,
+    cells: { k: "set", of: cell },
+  } as const;
   for (const [name, of] of facts) {
     if (scope.has(name))
       throw new CompileError(
@@ -388,7 +443,7 @@ export function positionHintBlock(
   });
   const factNames = facts.map(([name]) => name);
   const read = bound(
-    [...move.sorts.keys()],
+    binds.map(({ field }) => field),
     bound(factNames, lines, "  ", "f", "f_"),
     "  ",
   );
@@ -404,9 +459,7 @@ export function positionHintBlock(
     "",
     "/** What the planner says of each move. */",
     "export interface PlannerFacts {",
-    ...facts.map(
-      ([name, of]) => `  readonly ${name}: ${of === "flag" ? "boolean" : "number"};`,
-    ),
+    ...facts.map(([name, of]) => `  readonly ${name}: ${TYPES[of]};`),
     "}",
     "",
     `import type { StepClause as SaidStep } from "${stepVoice}";`,
@@ -414,7 +467,7 @@ export function positionHintBlock(
     "/** The step the planner's move `m` is said as, on the position before it. */",
     `export function say(${[
       ["p", "Position"],
-      ["m", `Extract<Move, { move: ${JSON.stringify(move.name)} }>`],
+      ["m", type],
       ["f", "PlannerFacts"],
       ["sp", "GridSpace"],
       ["cl", "Dealt"],

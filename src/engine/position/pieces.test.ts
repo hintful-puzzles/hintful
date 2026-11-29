@@ -71,11 +71,8 @@ const W = 5;
  * cell. The gate is the last column's two cells under its top one, and the
  * main piece's first cell is to reach the fourth cell of the second row, so
  * the gate's first cell is in the goal. */
-const made: State = {
-  board: { w: W, h: 3, dealt: {}, variations: [] },
-  count: 0,
-  // biome-ignore format: a row a line
-  position: {
+// biome-ignore format: a row a line
+const position: State["position"] = {
     block: Int32Array.of(
       2, 0, 3, 0, 0,
       2, 2, 0, 0, 0,
@@ -96,7 +93,13 @@ const made: State = {
       0, 0, 0, 1, 0,
       0, 0, 0, 0, 0,
     ),
-  },
+};
+
+const made: State = {
+  board: { w: W, h: 3, dealt: {}, variations: [], par: null },
+  position,
+  count: 0,
+  start: position,
 };
 
 interface Shown {
