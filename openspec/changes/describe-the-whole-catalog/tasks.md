@@ -1,7 +1,8 @@
 ## Next
 
-1.5, ahead of 1.3 and 1.4 (design.md § "The order"): its first change is
-archived, and `one-model-for-moving-pieces` is next. 1.2.2, `born-candidate-note-family-last`,
+1.5, ahead of 1.3 and 1.4 (design.md § "The order"): its first two changes
+are archived. Next is to file the change for Sixteen, Twiddle and Netslide
+(gaps.md § "Moving pieces", its last paragraphs), and take it on. 1.2.2, `born-candidate-note-family-last`,
 waits on the owner's answers to its design.md § "Decisions" 7 and 15, and
 is taken up again once they come. § 0 and 1.1 are done.
 
@@ -53,7 +54,7 @@ is archived, with its figures recorded in its own design.md.
 - [ ] 1.4 Lines and loops.
 - [ ] 1.5 Moving pieces: `a-position-game-from-its-description` (the board,
       Flip and Fifteen; archived), then `one-model-for-moving-pieces`
-      (pieces, Slide and the arrow game), then the group's other games, in
+      (pieces, Slide and Thrums; archived), then the group's other games, in
       the order gaps.md § "Moving pieces" gives.
 - [ ] 1.6 Hidden information.
 - [ ] 1.7 The query in design.md § "Context" finds no hand-written game,

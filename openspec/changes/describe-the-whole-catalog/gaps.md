@@ -202,6 +202,17 @@ its own proposal's pieces as sets of cells with move rules (one axis, run
 until blocked, leave at the edge) as a pieces layer and move modules on
 that board, with Slide.
 
+**What Slide and Thrums showed (2026-11-29):** a move rule needs no module:
+each is the description's own guarded move, and the engine asks the compiled
+rules. Slide's one axis is a guard, and leaving at the edge is a move that
+empties a path's cells. What the engine holds is what no rule says: the
+gesture, the drawing, the deal and the planner. Thrums took no TypeScript of
+its own, but its path capabilities have no other game yet. Met for later
+games: a hold gesture and a full search (Slide), losses counted in the `Ui`
+and a layer that shows a loss (Inertia), and a press that makes one of two
+moves. Run until blocked is stated in Inertia's description, and has no
+drawing or planner here.
+
 ## Regions and partitions
 
 All eight hand-written. **Met for the group:** an edge answer dealt,

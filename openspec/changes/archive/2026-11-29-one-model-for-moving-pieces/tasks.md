@@ -1,6 +1,6 @@
 ## Next
 
-5.1: record both games, run the wide checks, and archive.
+Nothing is left but the archive.
 
 ## 1. The shape of a game of pieces
 
@@ -68,7 +68,7 @@
 
 ## 5. Judged
 
-- [ ] 5.1 Record both games in `docs/descriptions.md` and in
+- [x] 5.1 Record both games in `docs/descriptions.md` and in
       `describe-the-whole-catalog`. Verify: `npm run test:hint-sweeps`,
       then the gate, pass.
 
