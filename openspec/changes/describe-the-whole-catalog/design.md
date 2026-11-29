@@ -62,8 +62,9 @@ Netslide, Twiddle, Cube, Flip, Flood, Numgame, Pegs, Samegame, Untangle.
 Their `moves:` are described and compiled already (`describe/
 compile-position.ts`). Needs: a position board, input and drawing built
 from the moves, and planner hints (`engine/hint/slide-planner`).
-`one-model-for-moving-pieces` is this group's first change, re-planned
-against what the fill board taught before it starts.
+`a-position-game-from-its-description` is this group's first change: the
+position board, proved on Flip and Fifteen. `one-model-for-moving-pieces`
+follows, with pieces of several cells on that board.
 
 **Hidden information.** Mines, Blackbox, Guess, Wordguess. Needs: a model
 of what the player has and has not found out. Furthest from what exists.

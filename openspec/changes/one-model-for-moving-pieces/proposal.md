@@ -1,10 +1,10 @@
 ## Why
 
 Our games of moving pieces are each written by hand: Slide, Sixteen,
-Fifteen, Netslide, Inertia, Sokoban, Ballsort and Twiddle. The open
-`a-game-from-its-description-alone` gives fill games one engine board;
-nothing gives movement games a shared model, so every new one is a game's
-own code, against `docs/doctrine.md` § "Where the engine is heading: a game
+Fifteen, Netslide, Inertia, Sokoban, Ballsort and Twiddle.
+`a-position-game-from-its-description`, which comes first, gives planning
+games one engine board; nothing yet gives that board pieces of several
+cells, so every game of them is its own code, against `docs/doctrine.md` § "Where the engine is heading: a game
 is its description". The owner wants a family of games whose pieces move
 only horizontally or vertically (2026-11-21), and a family is the
 population such a model needs.

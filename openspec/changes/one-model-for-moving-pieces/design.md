@@ -1,9 +1,25 @@
 # Design
 
-A draft (no `tasks.md`): it starts after `a-game-from-its-description-alone`
-has shown what an engine board and a description-built game look like, so
-that this model is written in the same vocabulary. Writing `tasks.md` from
-this plan is how a session takes it up.
+A draft (no `tasks.md`), re-planned 2026-11-29: it starts once
+`a-position-game-from-its-description` is archived. That change builds the
+planning games' engine board and proves it on Flip and Fifteen; this one
+adds pieces of several cells and their move rules to that board, as a
+pieces layer and gestures, with Slide as the first game. Writing `tasks.md`
+from this plan is how a session takes it up.
+
+Read at `672bb8556`, for that session:
+
+- Slide's `shift` moves a block one square, and a player's move is a line
+  of shifts of one block (`slides` in `moves.ts`). The one-axis rule
+  restricts `shift`, so the reach, the drag and the keyboard follow from it.
+- Slide's search keeps its own copy of the move, 20× as fast as the
+  compiled one (`docs/descriptions.md` § "A planning game's position and
+  moves"). It has to learn the one-axis rule too, held to the compiled
+  shift as it is now.
+- Slide's generator merges neighbors in any direction, so its blocks take
+  any shape. A block as long as it is wide has no length to move along, so
+  where a block's axis comes from has to be settled before the ruleset's
+  deal, and the desc may have to carry it.
 
 ## Context
 
@@ -55,12 +71,6 @@ The arrow game's analysis, recorded at filing (2026-11-21):
   toggled by the player, and shared with the hint.
 
 ## Open, for the session that takes this up
-
-- Re-plan against the fill board before starting
-  (`describe-the-whole-catalog`, task 1.5): this draft predates it.
-  Slide's moves are already described and compiled
-  (`describe/compile-position.ts`), so the model starts from that
-  declaration, not from Slide's code.
 
 - Prior art, by a subagent: the arrow-exit genre's rules and generators,
   one-axis sliding-block generators and solvers, and any engine that models
