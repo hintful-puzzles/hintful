@@ -1227,7 +1227,8 @@
         "space": ["produces", "sizes", "freedom"],
         "position": ["space", "moves", "finish"],
         "moves": ["position"],
-        "techniques": ["space", "answer"]
+        "techniques": ["space", "answer"],
+        "hint": ["position", "steps"]
       },
       "dependentSchemas": {
         "position": {
@@ -3395,6 +3396,93 @@
         },
         "techniques": {
           "$ref": "#/$defs/techniques"
+        },
+        "hint": {
+          "type": "object",
+          "description": "A planning game's hint: the engine's planner that plans its moves, and the step each move is said as.",
+          "required": ["planner", "say"],
+          "additionalProperties": false,
+          "properties": {
+            "planner": {
+              "type": "object",
+              "description": "The planner, by the key that names its move. `toggles: M`: `M` flips `layer`, which holds 0 or 1 a cell, on the cells `relation` gives its cell. It plans the fewest presses, in reading order. Its facts are `left`, how many presses the position still takes, and `only`, whether no other set of presses finishes it. It reads the finished board, so each formula of `finish` is `forall c in cells: L(c) = t`, one for each layer a move assigns, whose `t` reads no layer.",
+              "required": ["toggles", "layer", "relation"],
+              "additionalProperties": false,
+              "properties": {
+                "toggles": {
+                  "type": "string"
+                },
+                "layer": {
+                  "type": "string"
+                },
+                "relation": {
+                  "type": "string"
+                }
+              }
+            },
+            "say": {
+              "type": "array",
+              "minItems": 1,
+              "description": "The step a planned move is said as: the first entry whose `when` holds. Every entry but the last has one, so every move has a step. Its formulas read the position the step is shown on, the move's binders and the planner's facts. The step's name is its rung.",
+              "items": {
+                "type": "object",
+                "required": ["step", "ring"],
+                "additionalProperties": false,
+                "properties": {
+                  "step": {
+                    "type": "string",
+                    "description": "One of `steps`, which says the words."
+                  },
+                  "when": {
+                    "$ref": "#/$defs/formula"
+                  },
+                  "ring": {
+                    "$ref": "#/$defs/formula",
+                    "description": "The set of elements the step decides, of its `ring` sort."
+                  },
+                  "marks": {
+                    "type": "object",
+                    "description": "The set marked in each of the step's roles, by sort, every one it declares.",
+                    "additionalProperties": false,
+                    "properties": {
+                      "outline": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "additionalProperties": {
+                          "$ref": "#/$defs/formula"
+                        }
+                      },
+                      "stripes": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "additionalProperties": {
+                          "$ref": "#/$defs/formula"
+                        }
+                      },
+                      "strand": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "additionalProperties": {
+                          "$ref": "#/$defs/formula"
+                        }
+                      }
+                    }
+                  },
+                  "terms": {
+                    "type": "object",
+                    "description": "Each of the step's terms, a `number` or a `flag`, every one it declares.",
+                    "additionalProperties": {
+                      "$ref": "#/$defs/formula"
+                    }
+                  },
+                  "relation": {
+                    "const": "oneOf",
+                    "description": "The move is one of several as good (`Relation` in `engine/contract/hint-words.ts`)."
+                  }
+                }
+              }
+            }
+          }
         },
         "steps": {
           "type": "object",

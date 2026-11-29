@@ -15,6 +15,8 @@
 import { HEADER } from "./compile.ts";
 import { calloutsBlock } from "./compile-callouts.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
+import { body, bound, param, parsed } from "./compile-position-code.ts";
+import { positionHintBlock } from "./compile-position-hint.ts";
 import { type MoveBinders, positionPlayBlock } from "./compile-position-play.ts";
 import {
   CompileError,
@@ -37,7 +39,7 @@ import {
   planningWith,
   stepsOf,
 } from "./description.ts";
-import { type Binder, conjuncts, type Expr, parse } from "./expr.ts";
+import { type Binder, conjuncts, type Expr } from "./expr.ts";
 
 const capitalized = (id: string): string => id[0].toUpperCase() + id.slice(1);
 
@@ -48,14 +50,6 @@ const isOpen = (layer: LayerJson): boolean => layer.domain.trim() === OPEN_DOMAI
 const unlisted = (b: Binder): boolean =>
   b.kind === "in" && b.of.k === "name" && b.of.name === OPEN_DOMAIN;
 
-function parsed(game: string, where: string, src: string): Expr {
-  try {
-    return parse(src);
-  } catch (e) {
-    throw new SyntaxError(`${game} ${where}: ${(e as Error).message}`);
-  }
-}
-
 function binders(game: string, where: string, src: string): Binder[] {
   try {
     return parseBinders(src);
@@ -63,22 +57,6 @@ function binders(game: string, where: string, src: string): Binder[] {
     throw new SyntaxError(`${game} ${where}: ${(e as Error).message}`);
   }
 }
-
-/** A function's lines, `indent` deep, with the statements at its top that
- * bind a move's fields to the names its body reads (`v_x = m.x`). */
-function bound(fields: readonly string[], body: string[], indent: string): string[] {
-  const text = body.join("\n");
-  return [
-    ...fields
-      .filter((f) => new RegExp(`\\bv_${f}\\b`).test(text))
-      .map((f) => `${indent}const v_${f} = m.${f};`),
-    ...body,
-  ];
-}
-
-/** `name` where `text` reads it, `_name` where it does not, as a parameter. */
-const param = (name: string, text: string): string =>
-  new RegExp(`\\b${name}\\b`).test(text) ? name : `_${name}`;
 
 /** The code a variation's addition runs under, or none. */
 function under(on: string | null, out: Out, body: () => void): void {
@@ -91,25 +69,6 @@ function under(on: string | null, out: Out, body: () => void): void {
   out.open(`if (variations.includes(${JSON.stringify(on)})) {`);
   body();
   out.close();
-}
-
-/** A function's body, `depth` deep: what `write` emits, after the least
- * fixed points it reads, each computed once at its top. */
-function body(env: Env, depth: number, write: (out: Out) => void): string[] {
-  const prelude = {
-    out: new Out(depth),
-    fixed: new Map<string, string>(),
-    fixing: null,
-  };
-  const outer = env.prelude;
-  env.prelude = prelude;
-  const out = new Out(depth);
-  try {
-    Out.own("", () => write(out));
-  } finally {
-    env.prelude = outer;
-  }
-  return [...prelude.out.text(), ...out.text()];
 }
 
 interface CompiledMove extends MoveBinders {
@@ -555,6 +514,8 @@ export function compilePlanning(
     ["p: Position", "sp: GridSpace", "cl: Dealt"],
     (e) => e,
   );
+  const steps = stepsOf(d.steps ?? {}, (part, src) => parsed(json.game, part, src));
+  const hinted = positionHintBlock(applied, moves, steps, env, stepVoice);
   const viewTypes = viewNames.map((name) => {
     const n = (env.defs.get(name)?.params.length ?? 1) - 1;
     const args = Array.from({ length: n }, (_, i) => `, a${i}: number`).join("");
@@ -662,12 +623,8 @@ export function compilePlanning(
     "/** A move: its name and its binding. */",
     `export type Move = ${moves.map((m) => `${capitalized(m.name)}Move`).join(" | ")};`,
     "",
-    ...stepsBlock(
-      stepsOf(d.steps ?? {}, (part, src) => parsed(json.game, part, src)),
-      [],
-      null,
-      stepVoice,
-    ),
+    ...stepsBlock(steps, [], null, stepVoice),
+    ...hinted,
     "/** The description's dead-end claims, by id. */",
     `export type DeadEndId = ${ids.length === 0 ? "never" : ids.join(" | ")};`,
     "",

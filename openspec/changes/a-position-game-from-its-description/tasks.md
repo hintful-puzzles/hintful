@@ -1,19 +1,22 @@
 ## Next
 
-2.4, not begun. Both drafts are in design.md (§ "The drafts"); read
+3.1, not begun. Both drafts are in design.md (§ "The drafts"); read
 decisions 3, 5 and 7 to 12 first. `positionGame`
 (`engine/position/game.ts`) gives the params, the menu, `newState`, the
 moves and the status. Still to come, each with the task that brings its
 first kind: input (3.1), drawing and text (3.1), the deal (3.2), and the
-hint, Solve and `hasNoSolution` (3.2, on 2.4). It is `Partial<Game>` until
-then, so 3.3 cannot register Flip before it is whole. Its params take no
-`settings:` yet: 3.2 adds them, on `engine/game-id/settings/`, and the
-compiler refuses a size beyond the grid's until then. Compiled `play`
-leaves out `gestures` and `hintMarks`, which the checker and `bornFiles`
-read but nothing runs: 3.1 and 3.2 emit them.
+hint, Solve and `hasNoSolution` (3.2). For 3.2, a module with `hint:`
+exports `planner`, `PlannerFacts`, `say` and `finishedLayers`, which only
+tests read so far; `planners.ts` holds the facts of `toggles`, and
+`hint.planner` takes that planner alone. The `toggling` fixture has a
+dealt relation and a hint, and no `play:` until `bits` writes a relation
+(3.1). `positionGame` is `Partial<Game>` until whole, so 3.3 cannot
+register Flip before then. Its params take no `settings:` yet: 3.2 adds
+them, on `engine/game-id/settings/`, and the compiler refuses a size
+beyond the grid's until then. Compiled `play` leaves out `gestures` and
+`hintMarks`, which nothing runs yet: 3.1 and 3.2 emit them.
 `guards/variations.test.ts` builds no planning fixture: build it with
-`positionGame` once that is whole. Nothing waits on the owner. Once archived, take up
-`one-model-for-moving-pieces`, a draft built on this board.
+`positionGame` once that is whole. Nothing waits on the owner.
 
 ## 1. The shape of a born planning game
 
@@ -31,13 +34,9 @@ read but nothing runs: 3.1 and 3.2 emit them.
 - [x] 2.3 The planning description's `catalog:`, `play:` and `id:` (`bits`
       of a layer, from 3.1), and `bornFiles` choosing `positionGame`; a
       gesture that leaves a binder unbound is refused (decisions 9 and 12).
-- [ ] 2.4 The finished position read off `finish` (decision 7), and
-      `hint.say` (decision 8). Done when the compiler refuses, each in a
-      test: a `finish` of another shape where the finished board is read; a
-      `say` whose formula reads a name that is not the position's, the
-      move's or a fact; one whose ring, marks or terms are not its step's;
-      and a list whose last entry has a `when`. Update
-      `docs/descriptions.md`.
+- [x] 2.4 The finished position read off `finish` (decision 7), and
+      `hint.say` (decision 8), run on the `toggling` fixture. Each refusal
+      has a test, seen to fail with its check dropped.
 
 ## 3. Flip
 

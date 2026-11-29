@@ -1370,7 +1370,8 @@ and with it the guides' exemplars.
 A planning game's state and moves on its compiled rules, with no copy of
 either. `board.ts`'s `positionPlay` gives `executeMove`, `status` and the
 callouts, `desc.ts` reads and writes its game ID, and `game.ts`'s
-`positionGame` builds the game from the compiled module.
+`positionGame` builds the game from the compiled module. `planners.ts`
+states the facts each planner gives with a move.
 
 - **Every move passes the compiled `legal`**, a saved one and each move of
   Solve's line included, so nothing reaches a position the rules do not.

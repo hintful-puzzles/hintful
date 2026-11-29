@@ -25,7 +25,14 @@ export type HelpOnlyJson = Stated<Pick<Game, "game" | "help">, "help">;
 export type SizeRange = NonNullable<Game["sizes"]>[string];
 
 /** The fields only a planning game's description states. */
-type PlanningOnly = "position" | "moves" | "finish" | "lose" | "deadEnds" | "views";
+type PlanningOnly =
+  | "position"
+  | "moves"
+  | "finish"
+  | "lose"
+  | "deadEnds"
+  | "views"
+  | "hint";
 
 /** A description with its formal rules, and the help page of a cataloged
  * game: its techniques as `load.ts` leaves them, each kind of rule expanded
@@ -49,6 +56,9 @@ export type PositionPlayJson = Stated<
   Pick<PlayJson, "gestures" | "noMistakes" | "boards" | "default" | "hintMarks">,
   "gestures"
 >;
+
+/** A planning game's `hint`: its planner, and the step each move is said as. */
+export type HintJson = NonNullable<Game["hint"]>;
 
 /** An entry of `id:`, a fill game's or a planning game's. */
 type SegmentJson = NonNullable<Game["id"]>[number];

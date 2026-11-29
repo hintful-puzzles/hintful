@@ -134,7 +134,11 @@ and no answer, ladder or notes.
    `forall c in cells: layer(c) = t` whose `t` reads no layer, the module
    exports the finished position. A deal played from it and a planner that
    brings pieces home read it there. The compiler refuses either on a
-   description whose `finish` has another shape.
+   description whose `finish` has another shape. Built so in 2.4, as
+   `finishedLayers(sp, cl)`: only the layers a move assigns, since a layer
+   none assigns (Pegs' holes) is the board's, and the same before and
+   after. A formula that sets any other layer, or that a variation adds, is
+   another shape. `toggles` reads it too, as the board its presses reach.
 8. **A planner gives facts, and the description picks the step.** This is
    task 1.2's answer to decision 4. Each planner declares its facts, by
    name and sort. `hint.say` is a list, and the first entry whose `when`
@@ -143,6 +147,12 @@ and no answer, ladder or notes.
    a callout's do. Each entry gives its step's ring, marks and terms, and
    the compiler holds these to what `steps:` declares. The last entry has
    no `when`, so every move has a sentence. The step's name is its rung.
+   Built so in 2.4: `say` gives what `step-voice.ts` is told, so the
+   typecheck holds it to `StepsById` as well. Only the last entry may lack
+   a `when`, as none after one without would be said. A ring or mark must
+   be a set of its step's sort, so a ring of sort `tile` (Fifteen's) is
+   refused until `tiles` says what it is (4.1). A fact named as the move's
+   binder is refused.
    Considered: the planner naming the step, which puts one game's
    sentences in the planner's code.
 9. **A binder the position gives is one its own `where` fixes to a single

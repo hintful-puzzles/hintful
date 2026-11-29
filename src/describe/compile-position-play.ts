@@ -89,7 +89,7 @@ function boardOf(b: string): { w: number; h: number } {
 }
 
 /** Whether a layer holds a value of 0 or 1 a cell. */
-const isBit = (layer: LayerJson): boolean =>
+export const isBit = (layer: LayerJson): boolean =>
   layer.over === undefined &&
   ["{0,1}", "range(0,1)"].includes(layer.domain.replaceAll(" ", ""));
 

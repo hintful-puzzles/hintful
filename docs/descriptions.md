@@ -2086,9 +2086,19 @@ moves never listed).
   the engine's position board reads (`play:`, `id:`) is its schema
   description, compiled by
   [`compile-position-play.ts`](../src/describe/compile-position-play.ts).
+- **The finished board is read off `finish`, never stated again.** What
+  reads it (a planner) needs one formula `forall c in cells: L(c) = t` for
+  each layer a move assigns, its `t` reading no layer; the compiler refuses
+  a `finish` of another shape there, and nowhere else.
+- **A planner gives facts, and `hint.say` picks the step**, so no game's
+  sentence is in a planner's code. A fact is declared in
+  [`planners.ts`](../src/engine/position/planners.ts), which the compiler
+  takes its name and sort from. Each entry gives its step's whole ring,
+  marks and terms ([`compile-position-hint.ts`](../src/describe/compile-position-hint.ts)).
 - **`positionGame` is not the whole game yet**: it has no deal, input,
   drawing, hint or Solve, so a planning game given `catalog:` does not
-  typecheck. A description with `play:` alone is how a part is tested.
+  typecheck. A description with `play:` or `hint:` and no `catalog:` is how
+  a part is tested.
 - **The domain, `arranged` and `once` say which positions a board can
   hold.** The checker reads them all, and no compiled rule does. `once: v`
   is a token, one cell holding `v` (Inertia's ball). `on: P` says where a

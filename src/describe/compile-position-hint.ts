@@ -1,0 +1,285 @@
+/**
+ * What an engine planner reads of a planning game's description beside its
+ * rules (`hint:`): the finished position, read off `finish`, and the step a
+ * planned move is said as, which the description picks by the facts the
+ * planner gives.
+ */
+
+import { PLANNER_FACTS } from "../engine/position/planners.ts";
+import { bindingLoops, compileExpr } from "./compile-expr.ts";
+import { body, bound, param, parsed } from "./compile-position-code.ts";
+import { isBit, type MoveBinders } from "./compile-position-play.ts";
+import {
+  BOOL,
+  CompileError,
+  type Env,
+  expect,
+  NUM,
+  type Out,
+  type Scope,
+  show,
+  type Val,
+} from "./compile-sorts.ts";
+import type { HintJson, PlanningApplied, Step } from "./description.ts";
+import { children, type Expr } from "./expr.ts";
+
+/** Whether `e` reads a layer of the position, itself or through a
+ * definition. */
+function readsLayer(e: Expr, env: Env, seen: ReadonlySet<string> = new Set()): boolean {
+  const named = e.k === "call" ? e.fn : e.k === "name" ? e.name : null;
+  if (named !== null && env.position?.has(named)) return true;
+  const def = named === null || seen.has(named) ? undefined : env.defs.get(named);
+  return (
+    (def !== undefined &&
+      readsLayer(def.body, env, new Set([...seen, named as string]))) ||
+    children(e).some((x) => readsLayer(x, env, seen))
+  );
+}
+
+/**
+ * `finishedLayers`, the one value each layer a move assigns holds on every
+ * finished position. Refused unless `finish` is, for each of them and no
+ * other layer, one formula `forall c in cells: L(c) = t` whose `t` reads no
+ * layer, with none a variation adds.
+ */
+function finishedBlock(applied: PlanningApplied, env: Env): string[] {
+  const { game } = applied.json;
+  const refuse = (why: string): never => {
+    throw new CompileError(
+      `finish: ${why}, and the finished board is read off one "forall c in cells: L(c) = t" for each layer a move assigns, whose t reads no layer`,
+    );
+  };
+  const assigned = new Set(
+    applied.moves.flatMap((m) =>
+      m.set.flatMap(({ assign }) => Object.keys(assign).filter((l) => l !== "for")),
+    ),
+  );
+  const terms = new Map<string, { e: Extract<Expr, { k: "quant" }>; t: Expr }>();
+  for (const { src, on } of applied.finish) {
+    if (on !== null) refuse(`${on} adds "${src}"`);
+    const e = parsed(game, `finish ${src}`, src);
+    if (e.k !== "quant" || e.q !== "forall" || e.binders.length !== 1)
+      return refuse(`"${src}" is of another shape`);
+    const [c] = e.binders;
+    const { body: eq } = e;
+    if (
+      c.kind !== "in" ||
+      c.of.k !== "name" ||
+      c.of.name !== "cells" ||
+      c.where !== null ||
+      eq.k !== "bin" ||
+      eq.op !== "=" ||
+      eq.a.k !== "call" ||
+      eq.a.args.length !== 1 ||
+      eq.a.args[0].k !== "name" ||
+      eq.a.args[0].name !== c.name
+    )
+      return refuse(`"${src}" is of another shape`);
+    const layer = eq.a.fn;
+    if (!assigned.has(layer)) refuse(`"${src}" sets no layer a move assigns`);
+    if (terms.has(layer)) refuse(`two formulas set ${layer}`);
+    if (readsLayer(eq.b, env)) refuse(`"${src}" reads a layer in its term`);
+    terms.set(layer, { e, t: eq.b });
+  }
+  for (const layer of assigned)
+    if (!terms.has(layer)) refuse(`no formula sets ${layer}`);
+  const lines = body(env, 1, (out) => {
+    for (const [layer, { e, t }] of terms) {
+      const { open } = env.position?.get(layer) as { open: boolean };
+      out.emit(
+        `const ${layer} = new ${open ? "Float64Array" : "Int32Array"}(sp.cells.length);`,
+      );
+      bindingLoops(e.binders, new Map(), env, out, (sc) => {
+        const v = compileExpr(t, sc, env, out);
+        expect(v, "num", `finish ${layer}`);
+        out.emit(`${layer}[${(sc.get(e.binders[0].name) as Val).code}] = ${v.code};`);
+      });
+    }
+    out.emit(`return { ${[...terms.keys()].join(", ")} };`);
+  });
+  const text = lines.join("\n");
+  const layers = [...terms.keys()].map((l) => JSON.stringify(l)).join(" | ");
+  return [
+    "/** Each layer a move assigns, as every finished position holds it. */",
+    `export function finishedLayers(${param("sp", text)}: GridSpace, ${param("cl", text)}: Dealt): Pick<Position, ${layers}> {`,
+    ...lines,
+    "}",
+    "",
+  ];
+}
+
+type SayJson = HintJson["say"][number];
+
+/** Refuses a `given` that leaves out one of the step's `declared` names, or
+ * states one it does not declare. */
+function sameNames(
+  where: string,
+  what: string,
+  given: readonly string[],
+  declared: readonly string[],
+): void {
+  for (const n of given)
+    if (!declared.includes(n))
+      throw new CompileError(`${where}: its step has no ${what} ${n}`);
+  for (const n of declared)
+    if (!given.includes(n))
+      throw new CompileError(`${where}: its step's ${what} ${n} is not given`);
+}
+
+/** The step `entry` gives, as `step-voice.ts` is told it. */
+function spoken(
+  entry: SayJson,
+  step: Step,
+  where: string,
+  game: string,
+  scope: Scope,
+  env: Env,
+  out: Out,
+): string {
+  const term = (part: string, src: string): Val =>
+    compileExpr(parsed(game, `${where} ${part}`, src), scope, env, out);
+  const set = (part: string, sort: string, src: string): string => {
+    const v = term(part, src);
+    if (v.sort.k !== "set" || v.sort.of.k !== "elem" || v.sort.of.e !== sort)
+      throw new CompileError(
+        `${where} ${part}: its step marks a set of ${sort}s, and this is ${show(v.sort)}`,
+      );
+    return v.code;
+  };
+  if (typeof step.ring !== "string")
+    throw new CompileError(`${where} ring: its step decides several sorts`);
+  const said = [`ring: ${set("ring", step.ring, entry.ring)}`];
+
+  const given = Object.entries(entry.marks ?? {}).flatMap(([role, sets]) =>
+    Object.entries(sets ?? {}).map(([sort, src]) => ({ role, sort, src })),
+  );
+  const named = (m: { role: string; sort: string }) => `${m.role} ${m.sort}`;
+  sameNames(where, "mark", given.map(named), step.marks.map(named));
+  const roles = [...new Set(given.map((m) => m.role))].map((role) => {
+    const sets = given
+      .filter((m) => m.role === role)
+      .map((m) => `${m.sort}: ${set(`marks ${named(m)}`, m.sort, m.src)}`);
+    return `${role}: { ${sets.join(", ")} }`;
+  });
+  if (roles.length > 0) said.push(`marks: { ${roles.join(", ")} }`);
+
+  const terms = entry.terms ?? {};
+  sameNames(
+    where,
+    "term",
+    Object.keys(terms),
+    step.terms.map((t) => t.name),
+  );
+  const values = step.terms.map(({ name, kind }) => {
+    if (kind !== "number" && kind !== "flag")
+      throw new CompileError(`${where}: no formula gives its step's term ${name}`);
+    const v = term(`terms ${name}`, terms[name]);
+    expect(v, kind === "flag" ? "bool" : "num", `${where} terms ${name}`);
+    return `${name}: ${v.code}`;
+  });
+  if (values.length > 0) said.push(`terms: { ${values.join(", ")} }`);
+
+  if (entry.relation !== undefined)
+    said.push(`relation: { kind: ${JSON.stringify(entry.relation)} }`);
+  return `return { step: ${JSON.stringify(step.id)}, said: { ${said.join(", ")} } };`;
+}
+
+/** `hint`, `finishedLayers` and `say`, or nothing where the description has
+ * no `hint:`. `stepVoice` is the specifier the module imports
+ * `step-voice.ts` by. */
+export function positionHintBlock(
+  applied: PlanningApplied,
+  moves: readonly MoveBinders[],
+  steps: readonly Step[],
+  env: Env,
+  stepVoice: string,
+): string[] {
+  const { game, hint, position, space } = applied.json;
+  if (hint === undefined) return [];
+  const { planner, say } = hint;
+  const move = moves.find((m) => m.name === planner.toggles);
+  if (move === undefined)
+    throw new CompileError(`hint planner: no move ${planner.toggles}`);
+  if (!Object.hasOwn(position, planner.layer) || !isBit(position[planner.layer]))
+    throw new CompileError(
+      `hint planner: ${planner.layer} is no layer of 0 or 1 a cell`,
+    );
+  if (!Object.hasOwn(space.relations ?? {}, planner.relation))
+    throw new CompileError(`hint planner: no relation ${planner.relation}`);
+
+  const facts = Object.entries(PLANNER_FACTS.toggles);
+  const scope: Map<string, Val> = new Map(
+    [...move.sorts].map(([name, sort]) => [name, { code: `v_${name}`, sort }]),
+  );
+  for (const [name, kind] of facts) {
+    if (scope.has(name))
+      throw new CompileError(
+        `hint planner: ${name} is both a binder of ${move.name} and a fact`,
+      );
+    scope.set(name, { code: `f_${name}`, sort: kind === "flag" ? BOOL : NUM });
+  }
+
+  const lines = body(env, 1, (out) => {
+    say.forEach((entry, i) => {
+      const where = `hint say ${i} (${entry.step})`;
+      const last = i === say.length - 1;
+      if (last && entry.when !== undefined)
+        throw new CompileError(
+          `${where}: the last entry has no when, so every move has a step`,
+        );
+      if (!last && entry.when === undefined)
+        throw new CompileError(
+          `${where}: only the last entry has no when, or none after it is said`,
+        );
+      const step = steps.find((s) => s.id === entry.step);
+      if (step === undefined) throw new CompileError(`${where}: no such step`);
+      if (entry.when === undefined) {
+        out.emit(spoken(entry, step, where, game, scope, env, out));
+        return;
+      }
+      const when = parsed(game, `${where} when`, entry.when);
+      const holds = compileExpr(when, scope, env, out);
+      expect(holds, "bool", `${where} when`);
+      out.open(`if (${holds.code}) {`);
+      out.emit(spoken(entry, step, where, game, scope, env, out));
+      out.close();
+    });
+  });
+  const factNames = facts.map(([name]) => name);
+  const read = bound(
+    [...move.sorts.keys()],
+    bound(factNames, lines, "  ", "f", "f_"),
+    "  ",
+  );
+  const text = read.join("\n");
+  const said = [...new Set(say.map((s) => JSON.stringify(s.step)))].join(" | ");
+  return [
+    ...finishedBlock(applied, env),
+    "/** The planner the engine runs for the hint. */",
+    `export const planner = ${JSON.stringify(planner)} as const;`,
+    "",
+    "/** What the planner says of each move. */",
+    "export interface PlannerFacts {",
+    ...facts.map(
+      ([name, kind]) =>
+        `  readonly ${name}: ${kind === "flag" ? "boolean" : "number"};`,
+    ),
+    "}",
+    "",
+    `import type { StepClause as SaidStep } from "${stepVoice}";`,
+    "",
+    "/** The step the planner's move `m` is said as, on the position before it. */",
+    `export function say(${[
+      ["p", "Position"],
+      ["m", `Extract<Move, { move: ${JSON.stringify(move.name)} }>`],
+      ["f", "PlannerFacts"],
+      ["sp", "GridSpace"],
+      ["cl", "Dealt"],
+    ]
+      .map(([name, type]) => `${param(name, text)}: ${type}`)
+      .join(", ")}): SaidStep<StepsById<number>, ${said}, number> {`,
+    ...read,
+    "}",
+    "",
+  ];
+}

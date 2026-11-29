@@ -193,6 +193,179 @@ describe("the position compiler refuses an ill-formed move", () => {
     });
   });
 
+  describe("and, of a game an engine planner hints,", () => {
+    type Say = NonNullable<PlanningJson["hint"]>["say"];
+    const due = {
+      step: "due",
+      ring: "{c}",
+      marks: { outline: { cell: "r(c)" } },
+      terms: { left: "left" },
+    };
+    /** A toggling game, its hint said by `say`. */
+    const hinted = (
+      say: Say,
+      over: Partial<PlanningJson> = {},
+      move: MoveJson = {
+        for: "c in cells",
+        set: [{ for: "d in r(c)", value: "1 - value(d)" }],
+      },
+    ): PlanningJson => ({
+      ...game(move),
+      space: { grid: { w: "w", h: "h" }, units: [], relations: { r: "dealt" } },
+      steps: {
+        due: {
+          ring: "cell",
+          marks: { outline: ["cell"] },
+          terms: { left: "number" },
+          look: "{outline cell: the outlined squares} need {left} presses",
+          move: "press {ring: this square}",
+        },
+        plain: { ring: "cell", move: "press {ring: this square}" },
+      },
+      hint: { planner: { toggles: "flip", layer: "value", relation: "r" }, say },
+      ...over,
+    });
+    const plain = { step: "plain", ring: "{c}" };
+
+    it("compiles a well-formed one", () => {
+      const code = compile(hinted([{ ...due, when: "only and value(c) = 1" }, plain]));
+      expect(code).toContain("export function say(");
+      expect(code).toContain("export function finishedLayers(");
+    });
+
+    it.each<[string, string[]]>([
+      ["is no forall", ["exists c in cells: value(c) = 0"]],
+      ["narrows its cells", ["forall c in cells where x(c) = 0: value(c) = 0"]],
+      ["compares otherwise", ["forall c in cells: value(c) < 1"]],
+      ["reads another cell", ["forall c in cells: value(the(d in {c})) = 0"]],
+      ["reads a layer in its term", ["forall c in cells: value(c) = value(c)"]],
+      ["reads one through a definition", ["forall c in cells: value(c) = same(c)"]],
+      [
+        "sets a layer twice",
+        ["forall c in cells: value(c) = 0", "forall d in cells: value(d) = 0"],
+      ],
+      [
+        "sets a layer no move assigns",
+        ["forall c in cells: value(c) = 0", "forall c in cells: wall(c) = 0"],
+      ],
+    ])("a finish that %s", (_, finish) => {
+      const d = hinted([plain], {
+        finish,
+        define: { "same(c)": "value(c)" },
+        position: {
+          value: { domain: "range(0, 1)" },
+          wall: { domain: "range(0, 1)" },
+        },
+      });
+      expect(() => compile(d)).toThrow(/^finish: .*the finished board is read off/);
+      // Where nothing reads the finished board, it compiles.
+      expect(compile({ ...d, hint: undefined })).not.toContain("finishedLayers");
+    });
+
+    it("a finish that leaves a layer a move assigns unset", () => {
+      const position = {
+        value: { domain: "range(0, 1)" },
+        turn: { domain: "range(0, 1)" },
+      };
+      const d = hinted([plain], { position }, {
+        for: "c in cells",
+        set: [{ for: "d in r(c)", value: "1 - value(d)", turn: "1" }],
+      } as MoveJson);
+      expect(() => compile(d)).toThrow(/^finish: no formula sets turn/);
+    });
+
+    it("a finish a variation adds", () => {
+      const variations = {
+        edged: { add: { finish: ["forall c in cells: value(c) = 0"] } },
+      } as PlanningJson["variations"];
+      expect(() => compile(hinted([plain], { variations }))).toThrow(
+        /^finish: edged adds/,
+      );
+    });
+
+    it.each<[string, Say, string]>([
+      [
+        "a name that is no fact",
+        [{ ...plain, when: "right = 1" }, plain],
+        'unknown name "right"',
+      ],
+      ["a binder of no move", [{ ...plain, ring: "{d}" }], 'unknown name "d"'],
+      [
+        "a ring that is no set",
+        [{ ...plain, ring: "c" }],
+        "say 0 (plain) ring: its step marks a set of cells",
+      ],
+      [
+        "a ring of another sort",
+        [{ ...plain, ring: "lines" }],
+        "say 0 (plain) ring: its step marks a set of cells",
+      ],
+      [
+        "a mark its step lacks",
+        [{ ...plain, marks: { stripes: { cell: "r(c)" } } }],
+        "its step has no mark stripes cell",
+      ],
+      [
+        "a mark of another sort",
+        [{ ...due, marks: { outline: { cell: "lines" } } }],
+        "marks outline cell: its step marks a set of cells",
+      ],
+      [
+        "no mark where its step has one",
+        [{ ...due, marks: undefined }],
+        "its step's mark outline cell is not given",
+      ],
+      [
+        "a term its step lacks",
+        [{ ...plain, terms: { left: "left" } }],
+        "its step has no term left",
+      ],
+      [
+        "a term of another sort",
+        [{ ...due, terms: { left: "only" } }],
+        "terms left: expected num",
+      ],
+      [
+        "no term where its step has one",
+        [{ ...due, terms: undefined }],
+        "its step's term left is not given",
+      ],
+      ["a step it lacks", [{ ...plain, step: "other" }], "no such step"],
+      [
+        "a last entry with a when",
+        [{ ...plain, when: "only" }],
+        "the last entry has no when",
+      ],
+      ["an earlier one without", [plain, plain], "only the last entry has no when"],
+    ])("%s", (_, say, message) => {
+      expect(() => compile(hinted(say))).toThrow(message);
+    });
+
+    it("a binder named as a fact", () => {
+      const move: MoveJson = {
+        for: "left in cells",
+        set: [{ for: "d in r(left)", value: "1 - value(d)" }],
+      };
+      expect(() => compile(hinted([{ ...plain, ring: "{left}" }], {}, move))).toThrow(
+        "left is both a binder of flip and a fact",
+      );
+    });
+
+    it.each([
+      ["move", { toggles: "jump", layer: "value", relation: "r" }, "no move jump"],
+      [
+        "layer",
+        { toggles: "flip", layer: "shade", relation: "r" },
+        "shade is no layer",
+      ],
+      ["relation", { toggles: "flip", layer: "value", relation: "s" }, "no relation s"],
+    ])("a planner's %s it lacks", (_, planner, message) => {
+      expect(() => compile(hinted([], { hint: { planner, say: [plain] } }))).toThrow(
+        message,
+      );
+    });
+  });
+
   it("registers a born one as the engine's planning game", () => {
     const born: PlanningJson = {
       ...game({ for: "c in cells", set: [{ for: "d = c", value: "1" }] }),
