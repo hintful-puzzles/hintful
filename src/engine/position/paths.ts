@@ -140,6 +140,10 @@ export function readPaths(
   return { [paths]: numbers, [way]: ways, [head]: heads };
 }
 
+/** How many paths are on the board: each has one head. */
+export const pathsLeft = ({ head }: PathLayers, position: Layers): number =>
+  position[head].filter((v: number) => v === 1).length;
+
 /** Whether `after` is `before`, or `before` with every cell of one path
  * emptied, in each of the paths' layers. */
 export function leavesWhole(
@@ -165,21 +169,20 @@ export function leavesWhole(
  */
 export function leavingLine<P extends Layers, M extends { readonly move: string }>(
   leaves: string,
-  { head }: PathLayers,
+  layers: PathLayers,
   rules: PositionRules<P, M>,
   start: P,
 ): readonly M[] | null {
-  const headsOn = (p: P): number => p[head].filter((v: number) => v === 1).length;
   const line: M[] = [];
   let p = start;
   while (!rules.finished(p)) {
-    const before = headsOn(p);
+    const before = pathsLeft(layers, p);
     for (const m of rules.moves(p)) {
       if (m.move !== leaves || !rules.legal(p, m)) continue;
       p = rules.play(p, m);
       line.push(m);
     }
-    if (headsOn(p) === before) return null;
+    if (pathsLeft(layers, p) === before) return null;
   }
   return line;
 }

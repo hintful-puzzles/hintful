@@ -158,30 +158,30 @@ describe("a lost board", () => {
     key(CURSOR_SELECT);
     key(CURSOR_SELECT);
     expect(status()).toBe("lost");
-    expect(bar()).toBe("Moves: 1   Crashes: 1");
+    expect(bar()).toBe("Trains left: 2   Crashes: 1");
     // Nothing more can be played on it.
     key(CURSOR_RIGHT);
     key(CURSOR_SELECT);
-    expect(bar()).toBe("Moves: 1   Crashes: 1");
+    expect(bar()).toBe("Trains left: 2   Crashes: 1");
 
     midend.undo();
     expect(status()).toBe("ongoing");
-    expect(bar()).toBe("Moves: 0   Crashes: 1");
+    expect(bar()).toBe("Trains left: 2   Crashes: 1");
     midend.redo();
     expect(status()).toBe("lost");
-    expect(bar()).toBe("Moves: 1   Crashes: 1");
+    expect(bar()).toBe("Trains left: 2   Crashes: 1");
 
     const loaded = playing();
     expect(loaded.midend.loadGame(midend.saveGame())).toBeNull();
     expect(loaded.status()).toBe("lost");
-    expect(loaded.bar()).toBe("Moves: 1   Crashes: 1");
+    expect(loaded.bar()).toBe("Trains left: 2   Crashes: 1");
   });
 
   it("is not counted by a move that does not lose it", () => {
     const s = started(BLOCKED, "3x2");
-    expect(game.statusbarText(s, game.newUi())).toBe("Moves: 0");
+    expect(game.statusbarText(s, game.newUi())).toBe("Trains left: 2");
     expect(game.statusbarText(game.executeMove(s, send(5)), game.newUi())).toBe(
-      "Moves: 1",
+      "Trains left: 1",
     );
   });
 });

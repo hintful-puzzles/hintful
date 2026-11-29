@@ -126,6 +126,18 @@ SHALL keep it.
 - **WHEN** the player's move loses the board, and it is undone and then redone
 - **THEN** the board is lost again, and the count is one
 
+### Requirement: A status bar can count the paths left
+
+A planning game of paths SHALL be able to name them for the status bar,
+which then SHALL give how many are on the board in place of the moves. The
+compiler SHALL refuse the name where the desc writes no paths.
+
+#### Scenario: A path leaves
+
+- **WHEN** one of two paths leaves a board whose paths are named for the
+  status bar
+- **THEN** the status bar says that one is left, and gives no count of moves
+
 ### Requirement: A piece's journey is made of its description's moves
 
 A held piece SHALL reach exactly the places that a line of its description's

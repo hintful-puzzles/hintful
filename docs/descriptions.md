@@ -2118,6 +2118,9 @@ moves never listed).
   moves are counted in the `Ui`
   ([`loss-count.ts`](../src/engine/input/loss-count.ts)), so Undo and Redo
   leave the count alone.
+- **A game of paths that is done when they are gone states `left`**, what
+  the status bar calls them. It counts them in place of the moves, where
+  the number of moves is the same however the board is played.
 - **A step on a board drawn as `pieces` or `paths` marks the sort named for
   their layer** (`block`), each mark a set of cells: a whole piece, or the floor
   it goes to (`markedOn` in `compile-position-play.ts`).

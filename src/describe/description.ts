@@ -59,6 +59,7 @@ export type PositionPlayJson = Stated<
     | "weighs"
     | "draw"
     | "losses"
+    | "left"
     | "noMistakes"
     | "boards"
     | "bounds"

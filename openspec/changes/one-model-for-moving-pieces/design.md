@@ -525,7 +525,10 @@ another thread's square, and `way` alone would join the two.
 6. **A planner that follows a relation to a piece with none** (4.4). The deal
    of paths on which that relation has no circle was built in 4.3. Solve's
    line is `leavingLine`.
-7. **A status bar that counts the pieces left** (4.4), in place of the moves.
+7. **A status bar that counts the pieces left** (4.4a), in place of the
+   moves. Built as `play.left`, the paths' name, which is refused where the
+   ID writes no paths. The count is of heads, as `leavingLine`'s is
+   (`pathsLeft`).
 
 ### The deal of paths (task 4.3)
 

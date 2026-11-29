@@ -1,9 +1,8 @@
 ## Next
 
 4.4, Thrums itself. It takes its genre's mechanics only: its name, look and
-boards are its own. It is several sessions' work: build the engine's gaps 5,
-6 and 7 on the `departing` fixture first, each its own commit, and split the
-task as each lands.
+boards are its own. It is several sessions' work: 4.4b and 4.4c, the
+engine's gaps 5 and 6, come first, each its own commit.
 
 Read first: `specs/thrums/spec.md`, and design.md § "The arrow game is
 Thrums", with § "The deal of paths" for what 4.3 built: `deal.lay` names the
@@ -56,8 +55,18 @@ its `snag` is `{ blank: snag }` in the `id`.
 - [x] 4.3 Its deal, the refusal of a board that cannot be emptied, and a
       `blank` segment, on the `departing` fixture (`npm run probe` plants
       the deal; design.md § "The deal of paths").
+- [x] 4.4a The status bar's count of the paths left (gap 7), on the
+      `departing` fixture (`paths.test.ts`; `npm run probe` plants it).
+- [ ] 4.4b Marks between two paths (gap 5), on the `departing` fixture:
+      kept in the state, with their moves, the drag, the two presses, the
+      pull on the release, the mistakes, and the knots and lines. Verify:
+      their tests, with `npm run probe` planting them, and the fixture's
+      frames looked at.
+- [ ] 4.4c The planner that follows the relation, and Solve's line (gap 6),
+      on the `departing` fixture. Verify: its tests, with `npm run probe`
+      planting it.
 - [ ] 4.4 Its description, compiled, with its look (a snag's included, which
-      nothing draws yet), mark, hint (gaps 5 to 7), help page and credits.
+      nothing draws yet), mark, hint, help page and credits.
       Verify: `npm run game -- thrums`, and played on a large board with
       zoom, by touch, mouse and keyboard, in the light and dark schemes.
 

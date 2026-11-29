@@ -38,7 +38,7 @@ import { type PositionGesture, type PositionUi, tapInput } from "./input.ts";
 import { lookOf, type PositionDraw } from "./look.ts";
 import { type PositionParams, type PositionPreset, positionParams } from "./params.ts";
 import { type Lay, laidStart } from "./path-deal.ts";
-import { leavingLine } from "./paths.ts";
+import { leavingLine, pathsLeft } from "./paths.ts";
 import { type PositionDrawState, PREFERRED_TILE_SIZE, positionSize } from "./render.ts";
 import { type Scatter, scatteredStart } from "./scatter.ts";
 import { positionText } from "./text.ts";
@@ -56,6 +56,9 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     /** What the status bar calls the boards the player lost, in a game that
      * has a lost position. */
     readonly losses?: string;
+    /** What the status bar calls the paths it counts in place of the moves,
+     * in a game that counts them. */
+    readonly left?: string;
     readonly id: readonly PositionSegment[];
   };
 }
@@ -164,6 +167,11 @@ export function positionParts<
           hasNoSolution: (s: State): boolean =>
             leavingLine(gesture.move, paths, rulesOf(s), s.start) === null,
         };
+  /** How far the player is, as the status bar says it. */
+  const progress = ({ board: { par }, count, position }: State): string =>
+    play.left !== undefined && paths !== null
+      ? `${play.left} left: ${pathsLeft(paths, position)}`
+      : `Moves: ${count}${par === null ? "" : ` (min ${par})`}`;
   return {
     id,
     ...params,
@@ -204,8 +212,8 @@ export function positionParts<
       findMistakes: play.noMistakes,
       ...(gated ? { transposeParams: GATED } : {}),
     },
-    statusbarText: ({ board: { par }, count }, { deaths }) =>
-      `Moves: ${count}${par === null ? "" : ` (min ${par})`}${deaths ? `   ${play.losses}: ${deaths}` : ""}`,
+    statusbarText: (s, { deaths }) =>
+      `${progress(s)}${deaths ? `   ${play.losses}: ${deaths}` : ""}`,
     textFormat: (s) => positionText(play.draw, s),
     preferredTileSize: PREFERRED_TILE_SIZE,
     ...painted,

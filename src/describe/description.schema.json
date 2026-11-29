@@ -1242,6 +1242,7 @@
                   "weighs",
                   "draw",
                   "losses",
+                  "left",
                   "noMistakes",
                   "boards",
                   "bounds",
@@ -1273,7 +1274,7 @@
               "type": "object",
               "propertyNames": {
                 "not": {
-                  "enum": ["gestures", "weighs", "draw", "losses", "noMistakes"]
+                  "enum": ["gestures", "weighs", "draw", "losses", "left", "noMistakes"]
                 }
               }
             },
@@ -1558,7 +1559,7 @@
         },
         "play": {
           "type": "object",
-          "description": "How the player plays, for a game the engine plays. A fill game's (`engine/fill/play.ts`): each value they place, the two buttons' values, the drag, and the link drawn as the one cell mark. A planning game's (`engine/position/game.ts`): its `gestures`, `weighs`, `draw`, `losses`, `noMistakes`, and the menu's `boards`, `default` and `hintMarks`.",
+          "description": "How the player plays, for a game the engine plays. A fill game's (`engine/fill/play.ts`): each value they place, the two buttons' values, the drag, and the link drawn as the one cell mark. A planning game's (`engine/position/game.ts`): its `gestures`, `weighs`, `draw`, `losses`, `left`, `noMistakes`, and the menu's `boards`, `default` and `hintMarks`.",
           "oneOf": [
             {
               "required": ["gestures"]
@@ -1754,6 +1755,11 @@
               "type": "string",
               "minLength": 1,
               "description": "What the status bar of a planning game calls the boards the player's own moves have lost, with how many, from the first one on (`Snags`). Undo and Redo do not change the count, and a save keeps it. Stated where the game has a `lose`, and only there."
+            },
+            "left": {
+              "type": "string",
+              "minLength": 1,
+              "description": "What the status bar of a planning game of paths calls them, with how many are left (`Threads`, for `Threads left: 12`), in place of the moves. Only where the `id` writes paths."
             },
             "noMistakes": {
               "type": "string",

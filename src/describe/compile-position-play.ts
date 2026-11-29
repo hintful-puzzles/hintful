@@ -569,7 +569,7 @@ export function positionPlayBlock(
   const { area, ...together } = play.bounds ?? {};
   if (Object.keys(together).length > 0 || area?.min !== undefined)
     throw new CompileError("play bounds: of a planning game, the largest area alone");
-  const { boards, default: byDefault, draw, losses, noMistakes } = play;
+  const { boards, default: byDefault, draw, losses, left, noMistakes } = play;
   if ((losses === undefined) !== ((applied.lose ?? []).length === 0))
     throw new CompileError(
       "play losses: what the status bar counts where there is a lose, and only there",
@@ -581,6 +581,8 @@ export function positionPlayBlock(
   if (byDefault !== undefined && !boards.includes(byDefault))
     throw new CompileError(`play default: ${byDefault} is not in boards`);
   const id = segmentsOf(json, applied);
+  if (left !== undefined && !id.some((s) => "paths" in s))
+    throw new CompileError("play left: a count of paths, and the id writes none");
   const boardOf = sizeOf(boardJson(json));
   const out = {
     size: { w, h },
@@ -592,6 +594,7 @@ export function positionPlayBlock(
     draw: drawOf(draw, applied),
     noMistakes,
     ...(losses === undefined ? {} : { losses }),
+    ...(left === undefined ? {} : { left }),
     id,
     ...(play.hintMarks === undefined ? {} : { hintMarks: play.hintMarks }),
   };

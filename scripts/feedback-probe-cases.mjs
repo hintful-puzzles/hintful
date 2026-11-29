@@ -268,6 +268,12 @@ export const MODULES = [
         replace: "",
       },
       {
+        within: "pathsLeft",
+        why: "the status bar counts the cells with no head in place of the paths",
+        find: "v === 1",
+        replace: "v === 0",
+      },
+      {
         within: "leavesWhole",
         why: "a path may leave its ways and its head behind",
         find: "return [paths, way, head].every(",

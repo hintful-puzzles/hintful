@@ -292,6 +292,21 @@ describe("the position compiler refuses an ill-formed move", () => {
       );
     });
 
+    it("nor the paths left, counted where the ID writes them", () => {
+      const { play } = onPaths();
+      const { play: none } = played({ once: "1" }, tap("b"));
+      if (play === undefined || none === undefined) throw new Error("no play");
+      expect(compile(onPaths({ play: { ...play, left: "Trains" } }))).toContain(
+        '"left":"Trains"',
+      );
+      expect(() =>
+        compile({
+          ...played({ once: "1" }, tap("b")),
+          play: { ...none, left: "Trains" },
+        }),
+      ).toThrow("play left: a count of paths, and the id writes none");
+    });
+
     it("nor a lost position, with what its losses are called", () => {
       const { play } = onPaths();
       const lose = ["exists c in cells: value(c) = 2"];
