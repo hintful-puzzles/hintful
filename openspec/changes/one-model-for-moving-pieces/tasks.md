@@ -1,9 +1,11 @@
 ## Next
 
-2.1, starting with the journey move (design.md § "Slide's draft", gap 1):
-`board.ts` plays it, on a fixture of pieces. Nothing waits on the owner
-until 4.1, whose dependency-mark options may go to them (design.md § "Open,
-for task 4.1").
+2.2, the hold gesture (design.md § "Slide's draft", gap 2). `board.ts` plays
+a journey, given a `CarryingMove` (`journey.ts`), and the `hauling` fixture
+has no `play:` yet, so its tests give one by hand. The compiler is to write
+it from `hold`, and `positionParts` and `positionGame` to pass it on. Nothing
+waits on the owner until 4.1, whose dependency-mark options may go to them
+(design.md § "Open, for task 4.1").
 
 Read first: design.md § "Decisions" 1 to 5 and § "Slide's draft" here, and
 the archived `a-position-game-from-its-description` design.md § "Decisions",
@@ -17,10 +19,9 @@ before anything rests on it.
 
 ## 2. Slide, on the model
 
-- [ ] 2.1 A layer of pieces: a piece is the cells that hold its number, a
-      move takes it whole, and its reach is a line of one compiled move.
-      Verify: engine tests on a small fixture description, where a planted
-      defect in the reach fails.
+- [x] 2.1 A layer of pieces: a piece is the cells that hold its number, a
+      move takes it whole, and its reach is a line of one compiled move
+      (`journey.ts`, on the `hauling` fixture; `npm run probe` plants it).
 - [ ] 2.2 The hold gesture (drag, and the keyboard's pick up, walk and put
       down), making one move for a whole journey, with a cancel. Verify:
       on the fixture, a drag and the same journey by keyboard give equal

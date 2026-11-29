@@ -1367,6 +1367,7 @@ and with it the guides' exemplars.
 
 A planning game's state and moves on its compiled rules, with no copy of
 either. `board.ts`'s `positionPlay` gives `executeMove` and `status`,
+`journey.ts` says where a held piece of several cells can be taken,
 `desc.ts` reads and writes its game ID, `input.ts` makes its gesture a
 target verb, `look.ts` picks how its `draw:` is drawn (`render.ts` a pair,
 `tiles.ts` numbered tiles), `text.ts` writes it, `params.ts` makes its params of its size and settings,

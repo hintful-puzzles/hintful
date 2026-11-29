@@ -216,7 +216,8 @@ export function positionHint<
     // Any other move changes what is left to do.
     keepTrack: (m, { move }) => (sameMove(m, move) ? "completed" : "off"),
     targets: (s, m) => {
-      if ("line" in m) throw new Error("position: a hint makes one move at a time");
+      // A tap makes neither a line nor a journey.
+      if (!("move" in m)) throw new Error("position: a hint makes one tap at a time");
       return [squareAt(cellOf(m, gesture.tap), s.board)];
     },
   };

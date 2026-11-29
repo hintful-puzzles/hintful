@@ -7,6 +7,7 @@ import { rejectMove } from "../contract/assert-never.ts";
 import type { GameStatus } from "../contract/types.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import { type CarryingMove, type Journey, reachOf } from "./journey.ts";
 
 /** What the board reads of a compiled planning module: positions `P`, moves
  * `M`, what a board deals `B`, and dead-end claims `D`. */
@@ -33,16 +34,26 @@ export interface PositionState<P extends Layers, B> {
   readonly count: number;
 }
 
-/** A move: the compiled one, or the line of them Solve plays. */
-export type PositionMove<M> = M | { readonly line: readonly M[] };
+/** A move the player makes: the compiled one, or a piece's journey. */
+type PlayedMove<M> = M | Journey;
 
-/** The engine's half of a planning game on `module`'s rules. */
+/** A move: one the player makes, or the line of them Solve plays. */
+export type PositionMove<M> =
+  | PlayedMove<M>
+  | { readonly line: readonly PlayedMove<M>[] };
+
+/** The engine's half of a planning game on `module`'s rules, whose pieces
+ * `carrying` takes on journeys, where it has any. */
 export function positionPlay<
   P extends Layers,
   M extends { readonly move: string },
   B,
   D extends string,
->(game: string, module: PositionModule<P, M, B, D>) {
+>(
+  game: string,
+  module: PositionModule<P, M, B, D>,
+  carrying: CarryingMove | null = null,
+) {
   type State = PositionState<P, B>;
   type Built = { readonly sp: GridSpace; readonly rules: PositionRules<P, M, D> };
   const built = new WeakMap<PositionBoard<B>, Built>();
@@ -57,12 +68,26 @@ export function positionPlay<
   };
   const rulesOf = (s: State): PositionRules<P, M, D> => builtOf(s).rules;
 
+  /** Plays a journey, which counts as one move. One that ends where it began
+   * is no move. */
+  const playJourney = (s: State, m: Journey): State => {
+    const { sp, rules } = builtOf(s);
+    const position =
+      carrying === null || m.to === m.hold
+        ? undefined
+        : reachOf(carrying, rules, sp, s.position, m.hold).get(m.to);
+    if (position === undefined) return rejectMove(m, `${game}: executeMove`);
+    return { ...s, position, count: s.count + 1 };
+  };
+
   /** Plays one move. A save's moves are read as they come, so what is no
    * move at all is refused here as an illegal one is. */
-  const playOne = (s: State, m: M): State => {
+  const playOne = (s: State, m: PlayedMove<M>): State => {
     const { sp, rules } = builtOf(s);
-    if (typeof m !== "object" || m === null || !rules.legal(s.position, m))
-      rejectMove(m, `${game}: executeMove`);
+    if (typeof m !== "object" || m === null) rejectMove(m, `${game}: executeMove`);
+    // Only a compiled move has a name, whatever its binders are called.
+    if (!("move" in m)) return playJourney(s, m);
+    if (!rules.legal(s.position, m)) rejectMove(m, `${game}: executeMove`);
     const weight = module.weighs?.(s.position, m, sp, s.board.dealt) ?? 1;
     return { ...s, position: rules.play(s.position, m), count: s.count + weight };
   };

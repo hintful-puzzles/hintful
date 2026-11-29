@@ -47,6 +47,42 @@
 
 export const MODULES = [
   {
+    module: "src/engine/position/journey.ts",
+    cases: [
+      {
+        within: "reachOf",
+        why: "a held piece goes through walls and other pieces",
+        find: "if (!rules.legal(p, move)) continue;",
+        replace: "",
+      },
+      {
+        within: "reachOf",
+        why: "every step is asked of the board the hold began on, so a piece cannot go on from a place it was taken to",
+        find: "rules.legal(p, move)",
+        replace: "rules.legal(start, move)",
+      },
+      {
+        within: "reachOf",
+        why: "a piece is held by any of its cells, so a place is not its first cell's",
+        find: " || start[pieces].indexOf(piece) !== hold",
+        replace: "",
+      },
+      {
+        within: "reachOf",
+        why: "a held piece goes one cell and no further",
+        find: "  for (const [from, p] of reached) {",
+        replace: "  for (const [from, p] of [...reached]) {",
+      },
+      {
+        within: "takenWhole",
+        why: "a move that changes another piece as well is taken for a journey",
+        find: "return expected.every((v, c) => after[c] === v);",
+        replace: "return expected.every((v, c) => v !== piece || after[c] === v);",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/solve/latin.ts",
     cases: [
       {
