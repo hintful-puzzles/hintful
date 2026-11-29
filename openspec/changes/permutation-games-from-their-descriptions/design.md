@@ -839,6 +839,70 @@ finds tests of `src/engine` alone, so three defects in
 `compile-position-hint.ts` were planted by hand, and
 `compile-position.test.ts` caught each.
 
+## Netslide's drawing (3.4, 2026-11-29, on `dd22061bc`)
+
+`network-draw.ts` draws the board, and `line-draw.ts` holds what it shares with
+`tiles.ts`: a line on its way, and the arrows. `wiring` now states its own
+`play:` and `hint:`, and `network-finish.test.ts` runs on them.
+
+**Where it differs from the draft, or settles what that left open:**
+
+- `network` gained `lit`, the view of a cell alone that the drawing lights and
+  the status bar counts. The draft had the drawing ask `lit` with no key for it.
+- A drawn network takes arrows alone. The compiler refuses `squares`, and any
+  gesture that is no line slide.
+- A planned slide there is one square, as Netslide's are, and the hint throws
+  on any other. No test makes it throw.
+- A mark may be a ring or an outline of a piece, and a callout's as well.
+
+**Differences at the flip**, beside § "Netslide's draft (3.1)"'s:
+
+- The status bar has three spaces before its count, as for losses (one today).
+- The arrows' gray is `mkhighlight`'s lowlight.
+- A wall runs one pixel past both its ends, with no corner pieces of its own.
+- With the wider border, a square is smaller in the same window: 81 pixels
+  for 88, on 4x4 at 1100 by 800.
+
+**Looked at** in Chrome, in a throwaway copy where `wiring` had its source in
+the middle and was registered as Netslide, beside the hand-written game:
+
+- At rest, light scheme: one 4x4 board with every barrier, and one 4x4 that
+  wraps, beside the hand-written game. The wires, light, ends, source and walls
+  look the same. By eye, not by pixel.
+- A slide of the top row of the wrapping board and its undo, partway (with
+  `SLIDE_TIME` at 2 seconds) and landed. After the undo no pixel differed.
+- A hint's ring and filled arrow, and the ring during its slide, beside the
+  hand-written game's. The two plan different first slides there, as their
+  finished boards are found or their searches go differently; which was not
+  looked into. 3.3's plans were compared with `aux`, and this board had none.
+- Dark scheme, the new drawing alone: the barrier board with a hint, and its
+  win flash in one frame. The hand-written flash was not looked at, nor a drag
+  of a line.
+
+**Two defects it found**, neither in this drawing, and each its own task: a
+ring seen twice during a hinted slide (3.4a), and the 3 pixels 1.7 left open
+(3.4b), whose cause is now known.
+
+**Its size:** 422 net lines (+617 −195) of `src/engine` and `src/describe`,
+counted as § "After Sixteen (2.1)" counts them. With 3.2's 406 and 3.3's 548
+that is 1376, which is 76 more than the 1,300 guessed, before 3.5's terms of
+words. So Netslide and Twiddle are judged together before Twiddle's draft, as
+§ "Netslide's draft (3.1)" says: of the 1,766 the two may gain, 390 is left.
+
+**Probes:** on its first run `npm run probe` caught 3 of 3 in `tiles.ts`, 4 of
+4 in `line-draw.ts`, 5 of 5 in `network.ts` and 6 of 10 in `network-draw.ts`.
+Three of the four that survived got a test: power across a moving line, whose
+first test could not fail, as its line landed joined to nothing; a moving
+square met by its neighbors; and a square that only its light changes. The
+fourth took the neighbors' arms out of a square's cache key, which changes
+nothing drawn, so they are out of it. A second run caught 9 of 9 there. It did
+not run on `hint.ts`, `game.ts`, `look.ts` or `text.ts`. Seven defects were
+planted by hand in the compiler's refusals of what is drawn and lit, and `compile-position.test.ts` caught each.
+
+**What 3.5 owes:** the terms of words, the flip, `compare-cost`, and a look at
+what this one left out: the hand-written flash, a drag, and why the two hints
+began differently.
+
 ## Measured
 
 A throwaway probe, deleted since, at `aac9d6c71` on 2026-11-29. It asked

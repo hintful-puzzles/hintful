@@ -614,7 +614,7 @@ describe("the position compiler refuses an ill-formed move", () => {
             noMistakes: "None can be.",
           },
         }),
-        "play draw: a line slides, and only tiles show it",
+        "play draw: a line slides, and only tiles and a network show it",
       ],
     ])("%s", (_, d, message) => {
       expect(() => compile(d)).toThrow(message);
@@ -1964,7 +1964,12 @@ describe("the position compiler refuses an ill-formed move", () => {
       const field = { kind: "number", kw: "k", name: "N", doc: "D.", min: 0 };
       const walls = { ...field, letter: "b", decimal: true, max: 1, default: 0 };
       const turns = { ...field, letter: "m", default: 0 };
-      const network = { wires: "value", across: "beside", source: "cell(0, 0)" };
+      const network = {
+        wires: "value",
+        across: "beside",
+        source: "cell(0, 0)",
+        lit: "armed",
+      };
       const deal = {
         network: { barriers: "walls" },
         shuffle: { times: "turns", unset: "w * h" },
@@ -1987,6 +1992,8 @@ describe("the position compiler refuses an ill-formed move", () => {
           },
           position: { value: wire },
           freedom: { kind: "permute" },
+          define: { "armed(c)": "value(c) > 0" },
+          views: ["armed"],
           network: { ...network, wraps: "round" },
           settings: { round, walls, turns, ...settings },
           deal: { ...deal, ...toDeal },
@@ -1997,8 +2004,10 @@ describe("the position compiler refuses an ill-formed move", () => {
         const code = compile(wired());
         expect(code).not.toContain("finishedLayers");
         expect(code).toContain(
-          '"wires":"value","across":"beside","wraps":"round","barriers":"walls"',
+          '...{"wires":"value","across":"beside","wraps":"round"},',
         );
+        expect(code).toContain("views(sp, cl, []).armed(p)");
+        expect(code).toContain('tree: { ...network, barriers: "walls" },');
         expect(code).toContain("unshuffled: null,");
         expect(code).toContain("return (sp.w * sp.h);");
       });
@@ -2016,7 +2025,7 @@ describe("the position compiler refuses an ill-formed move", () => {
             id: [{ network: "value" }],
             play: {
               gestures: { flip: { line: "L", to: "t", by: "k" } },
-              draw: [{ tiles: "value", sort: "tile" }],
+              draw: [{ network: "value", sort: "piece", count: "Lit" }],
               boards: ["3x3"],
               noMistakes: "None can be.",
             },
@@ -2053,7 +2062,97 @@ describe("the position compiler refuses an ill-formed move", () => {
         });
       });
 
+      describe("drawn,", () => {
+        const drawing = { network: "value", sort: "piece", count: "Lit" };
+        const slide = { line: "L", to: "t", by: "k" };
+        const drawn = (draw: object[], gesture: object = slide, over: object = {}) =>
+          wired({
+            moves: {
+              flip: {
+                for: "L in lines, t in cells(L) where index(t, cells(L)) > 0, k = index(t, cells(L))",
+                set: [{ for: "c in cells(L)", value: "value(c)" }],
+              },
+            },
+            id: [{ network: "value" }],
+            play: {
+              gestures: { flip: gesture },
+              draw,
+              boards: ["3x3"],
+              noMistakes: "None can be.",
+            },
+            ...over,
+          });
+
+        it("is its layer, what a piece is called and what is counted", () => {
+          expect(compile(drawn([drawing]))).toContain(
+            '"draw":{"network":{"layer":"value","sort":"piece","count":"Lit"}}',
+          );
+        });
+
+        const tapped = {
+          moves: {
+            flip: { for: "c in cells", set: [{ for: "d = c", value: "value(d)" }] },
+          },
+        };
+        it.each<[string, PlanningJson, string]>([
+          [
+            "another layer",
+            drawn([{ ...drawing, network: "other" }]),
+            "play draw: other, not the network's wires",
+          ],
+          [
+            "beside something else",
+            drawn([drawing, { diagram: "beside" }]),
+            "play draw: a network is drawn alone",
+          ],
+          [
+            "a piece called a square",
+            drawn([{ ...drawing, sort: "square" }]),
+            "play draw: a piece's sort is its own, not square",
+          ],
+          [
+            "a piece a callout stripes",
+            drawn([drawing], slide, {
+              help: {
+                rules: "",
+                controls: "",
+                callouts: [
+                  {
+                    for: "c in cells",
+                    marks: { stripes: { one: "{c}" } },
+                    says: "{stripes one: it}",
+                  },
+                ],
+              },
+            }),
+            "play draw: a callout's stripes, which no piece carries",
+          ],
+          [
+            "lines its squares slide too",
+            drawn([drawing], { ...slide, squares: true }),
+            "play draw: a network's lines slide, by their arrows alone",
+          ],
+          [
+            "a press on its squares",
+            drawn([drawing], { tap: "c", does: "flip it" }, tapped),
+            "play draw: a network's lines slide, by their arrows alone",
+          ],
+        ])("refuses %s", (_, d, message) => {
+          expect(() => compile(d)).toThrow(message);
+        });
+      });
+
       it.each<[string, PlanningJson, string]>([
+        [
+          "light by what is no view",
+          wired({ views: [] }),
+          "network: lit by armed, no view of a cell alone",
+        ],
+        [
+          "light by a view of two cells",
+          wired({ define: { "armed(a, c)": "value(a) > value(c)" } }),
+          "network: lit by armed, no view of a cell alone",
+        ],
         ["none stated", wired({ network: undefined }), "network: the game states none"],
         [
           "wires of other values",

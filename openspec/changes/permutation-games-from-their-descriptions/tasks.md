@@ -1,13 +1,15 @@
 ## Next
 
-3.4. Netslide's settings, desc and deal are built on the `wiring` fixture
-(design.md § "Netslide's settings, desc and deal (3.2)"), and so are its
-finished board, distance and facts (§ "Netslide's finished board, distance and
-facts (3.3)"). Each has what differs from the draft, what was compared, its net
-lines and what is still owed. 3.3's is the fixture's `hint:`, which needs the
-drawing, and the word terms, which 3.5 needs. Netslide is drafted in
-§ "Netslide's draft (3.1)", with each new key, what comes from what is stated
-and the differences at its flip.
+3.4a and 3.4b, two defects 3.4's look in the browser found, each in shared
+code and its own commit; then 3.5. All that Netslide needs but the terms of
+words is built on the `wiring` fixture: its settings, desc and deal
+(design.md § "Netslide's settings, desc and deal (3.2)"), its finished board,
+distance and facts (§ "Netslide's finished board, distance and facts (3.3)")
+and its drawing (§ "Netslide's drawing (3.4)"). Each has what differs from the
+draft, what was compared and what was not, and its net lines, which have
+passed the 1,300 guessed: judge Netslide and Twiddle together before
+Twiddle's draft. Netslide is drafted in § "Netslide's draft (3.1)", with each
+new key, what comes from what is stated and the differences at its flip.
 § "After Sixteen (2.1)" has the lines the engine may still gain, and what
 Twiddle still needs, which replaces its gap list. To compare
 a hint (decision 5), record the hand-written game through the `Game` contract
@@ -54,10 +56,23 @@ Each capability lands on a fixture of its own, with a plant for
       strings from before the flip are read and written back unchanged.
 - [x] 3.3 Its distance, and its facts for `slides`. Verify: the fixture's
       hint finishes boards that hold identical pieces.
-- [ ] 3.4 Wires, barriers, the source and power, drawn from the layer, the
-      table and the view. Verify: the render tests, a board looked at in
-      the browser beside the hand-written game, and the fixture's own
-      `play:` and `hint:` in place of those `network-finish.test.ts` states.
+- [x] 3.4 Wires, barriers, the source and power, drawn from the layer, the
+      table and the view. Verify: the render tests, the fixture's own
+      `play:` and `hint:`, and a look beside the hand-written game.
+- [ ] 3.4a The app's overlay of a hint's marks (`hint-presentation.ts`,
+      `view.ts` `showHintColors`) is measured at rest and stays where it was
+      while the hinted move plays, so a ring that rides its piece is seen
+      twice. Seen in the hand-written Netslide and on `wiring`; read from the
+      code, it is every game whose marks ride (`docs/hints-marks.md` § "Marks
+      on tiles vs marks on cells"). The words' colors must not change while
+      it is away. Verify: frames of a hinted slide in the browser.
+- [ ] 3.4b `drawRaisedTile` paints its tile opaque and inside its body. Its
+      two antialiased triangles have no ground under them, so a repaint
+      blends onto the last one: 1.7's 3 pixels, which every row slide of
+      Sixteen and its undo leave (12 of 12, at 4 window sizes; 0 of 8 column
+      slides). In a scratch copy, a clip to `body` and a rect of `lowlight`
+      under the bevel left none (10 slides, 2 sizes, with 6 of 10 differing
+      before). Verify: the same slides, and the other games' tiles looked at.
 - [ ] 3.5 Netslide flipped, with the terms of words its steps need (3.1).
       Verify: as 1.7, for Netslide.
 

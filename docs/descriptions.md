@@ -2238,6 +2238,12 @@ moves never listed).
   needs the board's sizes to be read. With `deal.network` the shuffle starts
   from a tree the deal grows, so `finish` may be of any shape, and the tree
   is the deal's `aux`. The rules must call it finished, or the deal throws.
+  Its `lit` names the view the drawing lights and the status bar counts, so
+  no second flood says what has power. The drawing asks it of the board with
+  a moving line's squares at 0, so the view has to read 0 as no arms. Drawn
+  (`draw: network`), its lines slide by their arrows alone. Like pieces have
+  no names, so a mark names a cell and rides with that cell's piece, and a
+  planned slide there is one square.
 - **A shuffle is dealt again while it is finished**, from another tree where
   the deal grows one. After so many, its moves may take each other back:
   on a board with few moves, the ones that may not can all lead back to the

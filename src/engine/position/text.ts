@@ -12,16 +12,16 @@ import { membersOf } from "./render.ts";
  * on its top or left among them. */
 const PITCH = 4;
 
-/** Each tile's number, in columns, the hole blank. Pieces are
- * {@link piecesText}, and a path's cells are the letters its desc has. Of a
- * pair, the glyph of
- * each cell's value; or, with a `diagram`, each cell three characters square
+/** Each tile's number, in columns, the hole blank, and nothing for a network.
+ * Pieces are {@link piecesText}, and a path's cells are the letters its desc
+ * has. Of a pair, the glyph of each cell's value; or, with a `diagram`, each cell three characters square
  * between rules, its glyph at each member within a step. */
 export function positionText<P extends Layers, B>(
   draw: PositionDraw,
   { board, position }: PositionState<P, B>,
-): string {
+): string | null {
   const { w, h } = board;
+  if ("network" in draw) return null;
   if ("tiles" in draw) {
     const { layer, hole } = draw.tiles;
     const text = Array.from(position[layer], (v) => (v === hole ? "" : String(v)));

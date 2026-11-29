@@ -16,7 +16,7 @@ import { HEADER } from "./compile.ts";
 import { calloutsBlock } from "./compile-callouts.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { body, bound, param, parsed } from "./compile-position-code.ts";
-import { positionDealBlock } from "./compile-position-deal.ts";
+import { networkBlock, positionDealBlock } from "./compile-position-deal.ts";
 import { finishedBlock, positionHintBlock } from "./compile-position-hint.ts";
 import {
   type MoveBinders,
@@ -528,7 +528,10 @@ export function compilePlanning(
     ...finishedBlock(applied, env),
     ...positionHintBlock(applied, moves, steps, env, stepVoice),
   ];
-  const dealing = positionDealBlock(applied, moves, settings, env);
+  const dealing = [
+    ...networkBlock(applied, env),
+    ...positionDealBlock(applied, moves, settings, env),
+  ];
   const weighed = positionWeighsBlock(d, moves, env);
   const viewTypes = viewNames.map((name) => {
     const n = (env.defs.get(name)?.params.length ?? 1) - 1;

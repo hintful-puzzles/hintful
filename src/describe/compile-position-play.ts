@@ -344,6 +344,7 @@ export function markedOn({ play }: PlanningJson): {
 } {
   for (const d of play?.draw ?? []) {
     if ("tiles" in d) return { sort: d.sort, striped: false, squares: true };
+    if ("network" in d) return { sort: d.sort, striped: false, squares: null };
     if ("pieces" in d) return { sort: d.pieces, striped: true, squares: null };
     if ("paths" in d) return { sort: d.paths, striped: true, squares: null };
   }
@@ -367,8 +368,20 @@ function drawnPieces(drawn: Extract<DrawJson, { pieces: string }>, json: Plannin
   return { pieces: { layer, ...Object.fromEntries(stated) } };
 }
 
-/** What the engine draws: an arranged layer's tiles alone, a layer's pieces
- * or paths alone, or one pair, of a layer of two values, and at most one diagram, of a
+/** Refuses what no piece of one cell, called `sort`, can be marked as. */
+function checkPieceMarks(what: string, sort: string, { help }: PlanningJson): void {
+  if (sort === "cell" || sort === "square")
+    throw new CompileError(`play draw: a ${what}'s sort is its own, not ${sort}`);
+  for (const { marks } of help?.callouts ?? [])
+    for (const role of Object.keys(marks))
+      if (role !== "outline" && role !== "ring")
+        throw new CompileError(
+          `play draw: a callout's ${role}, which no ${what} carries`,
+        );
+}
+
+/** What the engine draws: an arranged layer's tiles alone, the network's wires
+ * alone, a layer's pieces or paths alone, or one pair, of a layer of two values, and at most one diagram, of a
  * dealt relation. */
 function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJson) {
   const tiles = draw.flatMap((d) => ("tiles" in d ? [d] : []));
@@ -377,15 +390,17 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
     const [{ tiles: layer, hole, sort }] = tiles;
     if (!Object.hasOwn(applied.position, layer) || !isArranged(applied.position[layer]))
       throw new CompileError(`play draw: ${layer} is no layer arranged one a cell`);
-    if (sort === "cell" || sort === "square")
-      throw new CompileError(`play draw: a tile's sort is its own, not ${sort}`);
-    for (const { marks } of applied.help?.callouts ?? [])
-      for (const role of Object.keys(marks))
-        if (role !== "outline" && role !== "ring")
-          throw new CompileError(
-            `play draw: a callout's ${role}, which no tile carries`,
-          );
+    checkPieceMarks("tile", sort, applied);
     return { tiles: { layer, ...(hole === undefined ? {} : { hole }), sort } };
+  }
+  const [wired] = draw.flatMap((d) => ("network" in d ? [d] : []));
+  if (wired !== undefined) {
+    if (draw.length > 1) throw new CompileError("play draw: a network is drawn alone");
+    const { network: layer, sort, count } = wired;
+    if (layer !== networkOf(applied).wires)
+      throw new CompileError(`play draw: ${layer}, not the network's wires`);
+    checkPieceMarks("piece", sort, applied);
+    return { network: { layer, sort, count } };
   }
   const [pieces] = draw.flatMap((d) => ("pieces" in d ? [d] : []));
   if (pieces !== undefined) {
@@ -539,7 +554,7 @@ export function networkOf({ network, position, space, sizes, settings }: Plannin
     throw new CompileError(
       `network: wraps by ${wraps}, no size of 0 and 1 that a choice gives`,
     );
-  return { across, wraps };
+  return { wires, across, wraps };
 }
 
 /** What a segment accounts for: the layers it writes or leaves blank, a
@@ -633,7 +648,10 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
     if ("at" in s) return { ...s, once: 1 };
     if ("list" in s)
       return { ...s, from: everyCellFrom("id: list of", s.list, applied) };
-    if ("network" in s) return { ...s, ...networkOf(applied) };
+    if ("network" in s) {
+      const { across, wraps } = networkOf(applied);
+      return { ...s, across, wraps };
+    }
     if (!("bits" in s)) return s;
     if (isRelation(s.bits)) return { ...s, relation: true };
     const { once } = applied.position[s.bits];
@@ -706,8 +724,15 @@ export function positionPlayBlock(
   if (left !== undefined && !id.some((s) => "paths" in s))
     throw new CompileError("play left: a count of paths, and the id writes none");
   const gesture = gestureOf(play.gestures, applied, moves);
-  if ("slides" in gesture && !draw.some((d) => "tiles" in d))
-    throw new CompileError("play draw: a line slides, and only tiles show it");
+  const wired = draw.some((d) => "network" in d);
+  if ("slides" in gesture && !wired && !draw.some((d) => "tiles" in d))
+    throw new CompileError(
+      "play draw: a line slides, and only tiles and a network show it",
+    );
+  if (wired && (!("slides" in gesture) || gesture.squares === true))
+    throw new CompileError(
+      "play draw: a network's lines slide, by their arrows alone, and its squares take no press or cursor",
+    );
   // A line this planner finds may stop short, so Solve places the board.
   const planner = json.hint?.planner;
   const places =

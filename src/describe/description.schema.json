@@ -1488,8 +1488,8 @@
         },
         "network": {
           "type": "object",
-          "description": "A planning game's wires, which join across the sides of its cells (`engine/position/network.ts`): what `deal.network` grows, and what the ID's `network` writes. `wires` is a layer of `range(0, 15)`, the bits of the sides a cell has an arm on (1 right, 2 up, 4 left, 8 down). `across` is the one table of `space.tables`, from a cell and a side's bit to the cell across that side, none at a barrier. `wraps` is a size of 0 and 1 that a choice gives: at 1 the sides meet round the edge of the grid, and at 0 a barrier runs all round it. `source` is the cell a tree is grown from, and reads the grid's geometry alone.",
-          "required": ["wires", "across", "source", "wraps"],
+          "description": "A planning game's wires, which join across the sides of its cells (`engine/position/network.ts`): what `deal.network` grows, the ID's `network` writes and `draw`'s `network` draws. `wires` is a layer of `range(0, 15)`, the bits of the sides a cell has an arm on (1 right, 2 up, 4 left, 8 down). `across` is the one table of `space.tables`, from a cell and a side's bit to the cell across that side, none at a barrier. `wraps` is a size of 0 and 1 that a choice gives: at 1 the sides meet round the edge of the grid, and at 0 a barrier runs all round it. `source` is the cell a tree is grown from, and reads the grid's geometry alone. `lit` is the one of the `views`, of a cell alone, that holds of the squares joined to the source, which are drawn lit.",
+          "required": ["wires", "across", "source", "lit", "wraps"],
           "additionalProperties": false,
           "properties": {
             "wires": {
@@ -1500,6 +1500,9 @@
             },
             "source": {
               "$ref": "#/$defs/formula"
+            },
+            "lit": {
+              "type": "string"
             },
             "wraps": {
               "type": "string"
@@ -1731,7 +1734,7 @@
             },
             "draw": {
               "type": "array",
-              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, `pieces` alone, or `paths` alone.",
+              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, the `network` alone, `pieces` alone, or `paths` alone.",
               "minItems": 1,
               "items": {
                 "oneOf": [
@@ -1739,7 +1742,7 @@
                     "type": "object",
                     "required": ["tiles", "sort"],
                     "additionalProperties": false,
-                    "description": "A layer that is `arranged: \"1\"`, drawn as raised numbered tiles in a recessed well. Each is followed from its cell before a move to its cell after it, so a move's tiles pass only over cells the move changes. A line that slides goes off one end of itself and on at the other, the way the move or the drag takes it, with its arrows in a border a tile wide. Only tiles are drawn so, and a game whose lines slide draws them. The cursor is the face of its tile. `hole` is the value that is no tile: it is never animated and never lit. `sort` names a tile as marks do, by its value: a callout's cell is drawn as the tile that stands there. A tile carries a ring or an outline, and no stripes. The text format is the numbers in columns, the hole blank.",
+                    "description": "A layer that is `arranged: \"1\"`, drawn as raised numbered tiles in a recessed well. Each is followed from its cell before a move to its cell after it, so a move's tiles pass only over cells the move changes. A line that slides goes off one end of itself and on at the other, the way the move or the drag takes it, with its arrows in a border a tile wide. A game whose lines slide draws tiles or its `network`. The cursor is the face of its tile. `hole` is the value that is no tile: it is never animated and never lit. `sort` names a tile as marks do, by its value: a callout's cell is drawn as the tile that stands there. A tile carries a ring or an outline, and no stripes. The text format is the numbers in columns, the hole blank.",
                     "properties": {
                       "tiles": {
                         "type": "string"
@@ -1750,6 +1753,24 @@
                       },
                       "sort": {
                         "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["network", "sort", "count"],
+                    "additionalProperties": false,
+                    "description": "The wires of the game's `network`, by their layer, in a game whose lines slide by their arrows alone. Each square's wires run to its sides. The ones its `lit` holds of are lit, and the win flash runs along them from the source, which is a solid box. A square with one arm has a box too, and a barrier is a thick wall. A line that slides goes round the edge as a line of tiles does, and joins nothing on its way. `sort` names a square's piece as marks do, by its cell: it carries a ring or an outline, and no stripes. A ring rides with its piece, so each slide the hint plans is one square. `count` is what the status bar calls the lit squares, with how many of all of them are (`Lit`, for `Lit: 5/9`). There is no text format.",
+                    "properties": {
+                      "network": {
+                        "type": "string"
+                      },
+                      "sort": {
+                        "type": "string"
+                      },
+                      "count": {
+                        "type": "string",
+                        "minLength": 1
                       }
                     }
                   },

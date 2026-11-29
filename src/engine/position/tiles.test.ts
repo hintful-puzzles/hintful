@@ -27,8 +27,9 @@ import {
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { decodePosition, encodePosition } from "./desc.ts";
 import { positionParts } from "./game.ts";
+import { SLIDE_TIME } from "./line-draw.ts";
 import { border } from "./render.ts";
-import { pieceKind, SLIDE_TIME } from "./tiles.ts";
+import { pieceKind } from "./tiles.ts";
 
 const game = positionParts("shunting", shunting);
 const TS = 48;

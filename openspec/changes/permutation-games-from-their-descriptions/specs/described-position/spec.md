@@ -87,3 +87,16 @@ deal SHALL throw where they do not.
 - **WHEN** a board has two moves, each of which undoes itself, and its deal
   is to play six
 - **THEN** the start dealt is unfinished
+
+### Requirement: A drawn network is lit by the description's own view
+
+Where a planning game's description draws a network, the squares drawn lit
+and the count of them in the status bar SHALL come from the view the
+description names. While a line of the network moves, the drawing SHALL ask
+that view of a board on which the moving squares have no arms, so no power
+crosses the line.
+
+#### Scenario: A slide that joins the source
+
+- **WHEN** a slide brings a wire to a lit one
+- **THEN** the wire stays dark until the line has landed, and is then lit

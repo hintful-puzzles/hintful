@@ -30,6 +30,16 @@ export interface Network {
   readonly wraps: string;
 }
 
+/** A description's network: where a board holds it, and what its drawing
+ * asks. */
+export interface PoweredNetwork<P, B> extends Network {
+  /** The layer of its wires. */
+  readonly wires: string;
+  source(sp: GridSpace): number;
+  /** The cells joined to the source, which the drawing lights. */
+  lit(p: P, sp: GridSpace, dealt: B): readonly number[];
+}
+
 /** A finished board the deal grows: a spanning tree of layer `wires` from the
  * cell `source`, with barriers on the share of the sides it leaves bare that
  * the setting `barriers` says. */
@@ -66,6 +76,16 @@ function acrossOf(
   });
 }
 
+/** The sides of each cell that `across` has a barrier on. */
+export const barriersOf = (across: Across): Uint8Array =>
+  Uint8Array.from(across, (to) =>
+    DIRECTIONS.reduce((walls, d) => (to[d] < 0 ? walls | d : walls), 0),
+  );
+
+/** The table of `network` in what a board deals. */
+export const acrossIn = (network: Network, dealt: unknown): Across =>
+  (dealt as Readonly<Record<string, Across>>)[network.across];
+
 const wrapsOf = (sizes: BoardParams["sizes"], { wraps }: Network): boolean =>
   sizes?.[wraps] === 1;
 
@@ -88,10 +108,7 @@ export function writeNetwork(
   wires: Int32Array,
   dealt: object,
 ): string {
-  const across = (dealt as Readonly<Record<string, Across>>)[network.across];
-  const barriers = Uint8Array.from(across, (to) =>
-    DIRECTIONS.reduce((walls, d) => (to[d] < 0 ? walls | d : walls), 0),
-  );
+  const barriers = barriersOf(acrossIn(network, dealt));
   const wraps = wrapsOf(dealt as Readonly<Record<string, number>>, network);
   return encodeWireDesc(Uint8Array.from(wires), barriers, w, wires.length / w, wraps);
 }

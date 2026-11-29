@@ -88,6 +88,52 @@ function scrambleBlock(
   ];
 }
 
+/** What is read before there is a board: the grid's geometry alone. */
+const bareOf = (env: Env): Env => ({
+  ...env,
+  position: new Map(),
+  relations: new Set(),
+  tables: new Map(),
+  sizes: { names: new Set(), read: new Set() },
+});
+
+/** `src`, of the grid alone, as a function of it. */
+function ofGrid(
+  game: string,
+  bare: Env,
+  at: string,
+  src: string,
+  sort: "cell" | "num",
+): string {
+  const lines = body(bare, 3, (out) => {
+    const v = compileExpr(parsed(game, at, src), new Map(), bare, out);
+    if (sort === "num") expect(v, "num", at);
+    else if (v.sort.k !== "elem" || v.sort.e !== "cell")
+      throw new CompileError(`${at}: a cell, and this is ${show(v.sort)}`);
+    out.emit(`return ${v.code};`);
+  });
+  const text = lines.join("\n");
+  return `(${param("sp", text)}: GridSpace): number => {\n${text}\n    }`;
+}
+
+/** `network`, or nothing where the description has none. Its `lit` is one of
+ * the `views`, of a cell alone. */
+export function networkBlock({ json }: PlanningApplied, env: Env): string[] {
+  if (json.network === undefined) return [];
+  const { source, lit } = json.network;
+  if (!(json.views ?? []).includes(lit) || env.defs.get(lit)?.params.length !== 1)
+    throw new CompileError(`network: lit by ${lit}, no view of a cell alone`);
+  return [
+    "/** The board's wires, as the engine deals, finds and draws them. */",
+    "export const network = {",
+    `  ...${JSON.stringify(networkOf(json))},`,
+    `  source: ${ofGrid(json.game, bareOf(env), "network source", source, "cell")},`,
+    `  lit: (p: Position, sp: GridSpace, cl: Dealt): readonly number[] => views(sp, cl, []).${lit}(p),`,
+    "};",
+    "",
+  ];
+}
+
 /** `start` of a shuffle. Refused unless every move is legal, and does the
  * same, on every position, the one layer is the pieces they move, `times` is
  * a number only the deal reads, and one that may be 0 has a start for it, or
@@ -126,31 +172,16 @@ function shuffleBlock(
     throw new CompileError(`${where}: ${times} is never 0, and a start is arranged`);
   if (s.min > 0 && unset !== undefined)
     throw new CompileError(`${where}: ${times} is never 0, and unset`);
-  /** `src`, of the grid alone, as a function of it. */
-  const ofGrid = (at: string, src: string, sort: "cell" | "num"): string => {
-    const lines = body(bare, 3, (out) => {
-      const v = compileExpr(parsed(json.game, at, src), new Map(), bare, out);
-      if (sort === "num") expect(v, "num", at);
-      else if (v.sort.k !== "elem" || v.sort.e !== "cell")
-        throw new CompileError(`${at}: a cell, and this is ${show(v.sort)}`);
-      out.emit(`return ${v.code};`);
-    });
-    const text = lines.join("\n");
-    return `(${param("sp", text)}: GridSpace): number => {\n${text}\n    }`;
-  };
   /** The tree the engine grows, whose wires the moves are to move. */
   const grown = (): string => {
     if (network === undefined) return "null";
-    const { wires, source } = json.network ?? {};
-    const { across, wraps } = networkOf(json);
-    if (wires !== pieces || source === undefined)
+    if (networkOf(json).wires !== pieces)
       throw new CompileError(`deal network: ${pieces}, not the network's wires`);
     const { barriers } = network;
     const share = settings.find((x) => x.id === barriers);
     if (share?.kind !== "number" || share.decimal !== true || share.max !== 1)
       throw new CompileError(`deal network: ${barriers} is no decimal from 0 to 1`);
-    const named = JSON.stringify({ wires, across, wraps, barriers });
-    return `{ ...${named}, source: ${ofGrid("network source", source, "cell")} }`;
+    return `{ ...network, barriers: ${JSON.stringify(barriers)} }`;
   };
   // It is read before there is a position.
   const unplayed: Env = { ...env, position: new Map() };
@@ -189,7 +220,7 @@ function shuffleBlock(
     "    return true;",
     "  },",
     `  unshuffled: ${arrange === undefined ? "null" : "arranged"},`,
-    `  unset: ${unset === undefined ? "null" : ofGrid(`${where} unset`, unset, "num")},`,
+    `  unset: ${unset === undefined ? "null" : ofGrid(json.game, bare, `${where} unset`, unset, "num")},`,
     `  tree: ${grown()},`,
     "};",
     "",
@@ -430,14 +461,7 @@ export function positionDealBlock(
     if (!dealt.includes(name))
       throw new CompileError(`deal relations: no relation ${name}`);
 
-  // A source is read before there is a board: the grid's geometry alone.
-  const bare: Env = {
-    ...env,
-    position: new Map(),
-    relations: new Set(),
-    tables: new Map(),
-    sizes: { names: new Set(), read: new Set() },
-  };
+  const bare = bareOf(env);
   /** `src`, a set of cells, as a function's lines. */
   const setLines = (where: string, src: string, scope: Scope): string[] =>
     body(bare, 3, (out) => {
@@ -456,7 +480,7 @@ export function positionDealBlock(
     return `(${param(`v_${over}`, lines.join("\n"))}: number) => {\n${lines.join("\n")}\n    }`;
   };
   /** `src` as a function of the grid to a set of cells. */
-  const ofGrid = (where: string, src: string): string => {
+  const cellsOfGrid = (where: string, src: string): string => {
     const text = setLines(where, src, new Map()).join("\n");
     return `(${param("sp", text)}: GridSpace): readonly number[] => {\n${text}\n    }`;
   };
@@ -467,7 +491,7 @@ export function positionDealBlock(
       return shuffleBlock(applied, deal, moves, settings, env, bare);
     if (deal.arrange !== undefined) return arrangeBlock(applied, deal.arrange, env);
     if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves, env);
-    return piecesBlock(applied, deal, settings, ofGrid);
+    return piecesBlock(applied, deal, settings, cellsOfGrid);
   };
   const lines = body(bare, 1, (out) => {
     const entries = Object.entries(made).map(([name, how]) => {

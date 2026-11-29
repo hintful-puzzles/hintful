@@ -17,7 +17,8 @@ import {
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { PositionMove } from "./board.ts";
 import { positionParts } from "./game.ts";
-import { pieceKind, SLIDE_TIME } from "./tiles.ts";
+import { SLIDE_TIME } from "./line-draw.ts";
+import { pieceKind } from "./tiles.ts";
 
 const game = positionParts("rolling", rolling);
 const TS = 48;

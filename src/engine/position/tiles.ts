@@ -8,17 +8,11 @@
 
 import { mkhighlight } from "../color/color-mkhighlight.ts";
 import { cellSurface, givenSurface, INK } from "../color/palette.ts";
-import {
-  COL_BACKGROUND,
-  COL_CURSOR,
-  FIRST_GAME_SLOT,
-  rolePalette,
-} from "../color/roles.ts";
+import { FIRST_GAME_SLOT, rolePalette } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { type MarkKind, SQUARE, stepMarks } from "../contract/hint-words.ts";
 import type { Color, PaletteScheme, Point, Size } from "../contract/types.ts";
 import { drawRecessedBorder, raisedBevelWidth } from "../render/draw.ts";
-import { drawLineArrow, type LineArrowFill } from "../render/line-arrow.ts";
 import {
   drawNumberedTile,
   outlineTileFace,
@@ -26,18 +20,19 @@ import {
 } from "../render/numbered-tile.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, WIN_NONE, type WinTone, winSlot } from "../render/win-wave.ts";
-import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import {
-  arrowPlaces,
-  asLineSlide,
-  type LineSlide,
-  slideBetween,
-} from "./line-slide.ts";
+  drawArrows,
+  drawMovingLine,
+  MOVING,
+  motionOf,
+  progressOf,
+  type SlidingLines,
+} from "./line-draw.ts";
+import { arrowPlaces } from "./line-slide.ts";
 import { arrowBorder, border, type PositionDrawState } from "./render.ts";
-import { draggedBy } from "./slide-input.ts";
 
 /** What a board of tiles draws. */
 export interface TilesDraw {
@@ -49,15 +44,6 @@ export interface TilesDraw {
     /** What a tile's marks name it as. */
     readonly sort: string;
   };
-}
-
-/** What drawing a board whose lines slide asks of its rules. */
-export interface SlidingLines {
-  spaceOf(s: PositionState<Layers, unknown>): GridSpace;
-  /** The slide of the arrow at `at`, or `null` where there is no arrow. */
-  arrowAt(s: PositionState<Layers, unknown>, at: Point): LineSlide | null;
-  /** Whether the line `line` slides at all. */
-  slides(s: PositionState<Layers, unknown>, line: number): boolean;
 }
 
 /** A tile by its number, wherever it stands: what a mark on it names. */
@@ -78,9 +64,6 @@ const COL_WELL = FIRST_GAME_SLOT + 4;
 export const COL_ARROW = FIRST_GAME_SLOT + 5;
 
 const INKS = { text: COL_TEXT, highlight: COL_HIGHLIGHT, lowlight: COL_LOWLIGHT };
-
-/** How long a move's tiles take to reach their cells. */
-export const SLIDE_TIME = 0.13;
 
 export const tilesScheme: Partial<PaletteScheme> = {
   darkSwaps: [[COL_HIGHLIGHT, COL_LOWLIGHT]],
@@ -107,11 +90,6 @@ export const newTilesDrawState = (
   tiles: new TileCache(w * h + arrowPlaces({ w, h }).length, { words: 2 }),
 });
 
-/** The cache key of a cell whose tile is on its way to it, or that a moving
- * tile may be over. No value is negative, so the first settled frame paints
- * the cell again. */
-const MOVING = -2;
-
 /**
  * Every cell a tile may be over on its way from its cell in `was` to its cell
  * in `values`: each one touching the straight line between them is in the
@@ -134,79 +112,6 @@ function crossedCells(
       for (let x = x0; x <= x1; x++) crossed.add(y * w + x);
   }
   return crossed;
-}
-
-/** A line partly along, where its tiles are `offset` pixels on from their
- * cells and go round its ends. */
-interface LineMotion {
-  readonly cells: readonly number[];
-  readonly offset: number;
-}
-
-const progressOf = (animTime: number): number =>
-  Math.max(0, Math.min(1, animTime / SLIDE_TIME));
-
-/** The line on its way: the one the player drags, else the one the move being
- * shown slid. */
-function motionOf<P extends Layers, B, M>(
-  sliding: SlidingLines,
-  {
-    prev,
-    state,
-    dir,
-    ui: { dragged },
-    animTime,
-  }: Frame<PositionState<P, B>, PositionUi, M>,
-  ts: number,
-): LineMotion | null {
-  const sp = sliding.spaceOf(state);
-  if (dragged && dragged.line !== null && sliding.slides(state, dragged.line)) {
-    const { line, from, at } = dragged;
-    const offset = draggedBy({ line, from, at }, state.board);
-    return { cells: sp.lineCells[line], offset };
-  }
-  const slid = prev && slideBetween(prev, state, dir < 0, sp);
-  if (slid === null) return null;
-  const offset = Math.round((progressOf(animTime) - 1) * slid.by * ts);
-  return { cells: sp.lineCells[slid.slide], offset };
-}
-
-/** Paint the arrows that changed: each that is there, the cursor's and the
- * hint's filled. The cursor's is where the player is looking, so it wins. The
- * hint's is the click that moves the piece it rings, so it goes with that
- * ring. */
-function drawArrows<P extends Layers, B, M>(
-  sliding: SlidingLines,
-  dr: GameDrawing,
-  ds: PositionDrawState,
-  { state, ui: { cursor }, hint }: Frame<PositionState<P, B>, PositionUi, M>,
-  ringsTile: boolean,
-): void {
-  const { w, h } = state.board;
-  const ts = ds.tileSize;
-  const b = arrowBorder(ts);
-  const hw = raisedBevelWidth(ts);
-  const hinted = ringsTile ? asLineSlide(hint?.move) : null;
-  arrowPlaces(state.board).forEach((at, i) => {
-    const slide = sliding.arrowAt(state, at);
-    if (slide === null) return;
-    let fill: LineArrowFill = COL_ARROW;
-    if (hinted?.slide === slide.slide && Math.sign(hinted.by) === slide.by)
-      fill = "hinted";
-    if (cursor?.visible === true && cursor.x === at.x && cursor.y === at.y)
-      fill = COL_CURSOR;
-    if (!ds.tiles.changed(w * h + i, fill === "hinted" ? 0 : fill)) return;
-    const x = b + at.x * ts;
-    const y = b + at.y * ts;
-    // Its square, but for the well's bevel along one side.
-    const box = { x: x + hw, y: y + hw, w: ts - 2 * hw, h: ts - 2 * hw };
-    dr.drawRect(box, COL_BACKGROUND);
-    const middle = { x: x + ts / 2, y: y + ts / 2 };
-    const inRow = at.y >= 0 && at.y < h;
-    const way = inRow ? { x: slide.by, y: 0 } : { x: 0, y: slide.by };
-    drawLineArrow(dr, ts, middle, way, fill, COL_TEXT);
-    dr.drawUpdate(box);
-  });
 }
 
 /** Paint the board of tiles `draw` describes, whose lines `sliding` says
@@ -305,32 +210,16 @@ export function redrawTiles<P extends Layers, B, M>(
     if (moving) dr.drawUpdate({ ...to, w: ts, h: ts });
   }
 
-  if (motion !== null) {
-    const { cells, offset } = motion;
-    const start = cornerOf(cells[0]);
-    const span = cells.length * ts;
-    const across = cornerOf(cells[1]).x > start.x;
-    const line = { ...start, w: across ? span : ts, h: across ? ts : span };
-    dr.clip(line);
-    dr.drawRect(line, COL_WELL);
-    cells.forEach((c, i) => {
-      const along = (((i * ts + offset) % span) + span) % span;
-      // A tile over the line's end is at both of its ends.
-      for (const on of along > span - ts ? [along, along - span] : [along]) {
-        const at = across
-          ? { x: start.x + on, y: start.y }
-          : { x: start.x, y: start.y + on };
-        drawTile(at, values[c], tones[c], false);
-      }
-    });
-    dr.unclip();
-    dr.drawUpdate(line);
-  }
+  if (motion !== null)
+    drawMovingLine(dr, motion, ts, COL_WELL, cornerOf, (at, c) =>
+      drawTile(at, values[c], tones[c], false),
+    );
   // A square's ring stays where it is, and a tile on its way goes under it.
   for (const c of ringedSquares) {
     const at = cornerOf(c);
     ringTileFace(dr, ts, at, values[c] === hole ? null : values[c]);
     dr.drawUpdate({ ...at, w: ts, h: ts });
   }
-  if (sliding !== null) drawArrows(sliding, dr, ds, frame, ringed.size > 0);
+  if (sliding !== null)
+    drawArrows(sliding, dr, ds, frame, ringed.size > 0, COL_ARROW, COL_TEXT);
 }

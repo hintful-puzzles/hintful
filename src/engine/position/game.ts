@@ -18,7 +18,7 @@ import { NO_SOLUTION, SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import type { Size } from "../contract/types.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
-import { drawnAs, positionCallouts } from "../hint/callouts.ts";
+import { byIndex, drawnAs, positionCallouts } from "../hint/callouts.ts";
 import { lossCodec } from "../input/loss-count.ts";
 import { playedByTargetVerbs } from "../input/target-verb.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
@@ -48,7 +48,8 @@ import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
 import { type PositionGesture, type PositionUi, tapInput } from "./input.ts";
 import { lookOf, type PositionDraw } from "./look.ts";
-import type { Across } from "./network.ts";
+import type { Across, PoweredNetwork } from "./network.ts";
+import { wiredKind } from "./network-draw.ts";
 import { type PositionParams, type PositionPreset, positionParams } from "./params.ts";
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
@@ -96,6 +97,8 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
   /** Compiled where something reads it: `places`, `toggles`, `homing`,
    * `slides`, a scramble or a shuffle. */
   finishedLayers?(sp: GridSpace, dealt: B): Layers;
+  /** The board's wires, where its description has a network. */
+  readonly network?: PoweredNetwork<P, B>;
   /** The way out of the path whose head is on `head`, where a deal lays
    * paths. */
   wayOut?(p: P, sp: GridSpace, dealt: B, head: number): readonly number[];
@@ -229,6 +232,7 @@ export function positionParts<
   const { moveTime, newDrawState, ...painted } = lookOf(
     play.draw,
     "slides" in gesture ? { ...allowedSlides(gesture, on), spaceOf } : null,
+    module.network,
   );
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
   const paths = pathsOf(play);
@@ -299,6 +303,12 @@ export function positionParts<
     const least = par === null ? "" : ` (min ${par})`;
     return `Moves: ${count}${least}${target === null ? "" : ` (target ${target})`}`;
   };
+  /** How much of a network is lit, as the status bar says it. */
+  const powered = (s: State): string => {
+    if (!("network" in play.draw) || module.network === undefined) return "";
+    const lit = module.network.lit(s.position, spaceOf(s), s.board.dealt);
+    return `   ${play.draw.network.count}: ${lit.length}/${s.board.w * s.board.h}`;
+  };
   return {
     id,
     ...params,
@@ -349,14 +359,18 @@ export function positionParts<
     callouts: positionCallouts(
       rulesOf,
       (s: State) => s.position,
-      "tiles" in play.draw ? { cell: onTiles(play.draw) } : {},
+      "tiles" in play.draw
+        ? { cell: onTiles(play.draw) }
+        : "network" in play.draw
+          ? { cell: byIndex(wiredKind(play.draw)) }
+          : {},
     ),
     notApplicable: {
       ...(play.noMistakes === undefined ? {} : { findMistakes: play.noMistakes }),
       ...(gated ? { transposeParams: GATED } : {}),
     },
     statusbarText: (s, { deaths }) =>
-      `${progress(s)}${deaths ? `   ${play.losses}: ${deaths}` : ""}`,
+      `${progress(s)}${powered(s)}${deaths ? `   ${play.losses}: ${deaths}` : ""}`,
     textFormat: (s) => positionText(play.draw, s),
     preferredTileSize: PREFERRED_TILE_SIZE,
     ...painted,

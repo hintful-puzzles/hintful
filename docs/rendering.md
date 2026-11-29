@@ -911,9 +911,11 @@ names the one it applies.
   several cells as `pieces`
   ([`engine/position/pieces.ts`](../src/engine/position/pieces.ts)), which
   are drawn and lit whole, and marked by their cells under the name of their
-  layer, or as `paths`
+  layer, or as a `network`
+  ([`engine/position/network-draw.ts`](../src/engine/position/network-draw.ts)),
+  marked by its cells, or as `paths`
   ([`engine/position/path-draw.ts`](../src/engine/position/path-draw.ts)),
-  marked the same way and lit as lines. How a path looks is its art's
+  marked as pieces of several cells are and lit as lines. How a path looks is its art's
   ([`engine/position/path-art.ts`](../src/engine/position/path-art.ts)), which
   draws it at rest, clipped to each cell, and on its way out. A line for a player's mark takes its route from the cells
   alone, never from the rules, or drawing it would check the mark.

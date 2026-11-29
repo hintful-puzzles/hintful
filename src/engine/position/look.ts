@@ -1,12 +1,15 @@
 /** How a planning game looks, by what its description draws: a pair
- * (`render.ts`), tiles (`tiles.ts`), pieces (`pieces.ts`) or paths
- * (`path-draw.ts`). */
+ * (`render.ts`), tiles (`tiles.ts`), a network (`network-draw.ts`), pieces
+ * (`pieces.ts`) or paths (`path-draw.ts`). */
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, PaletteScheme, Size } from "../contract/types.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import { SLIDE_TIME, type SlidingLines } from "./line-draw.ts";
+import type { PoweredNetwork } from "./network.ts";
+import { type NetworkDraw, networkColors, redrawNetwork } from "./network-draw.ts";
 import { pathsColors } from "./path-art.ts";
 import {
   LEAVE_TIME,
@@ -32,8 +35,6 @@ import {
 import {
   newTilesDrawState,
   redrawTiles,
-  SLIDE_TIME,
-  type SlidingLines,
   type TilesDraw,
   tilesColors,
   tilesScheme,
@@ -41,7 +42,7 @@ import {
 import type { Wait } from "./waits.ts";
 
 /** What a planning game draws. */
-export type PositionDraw = PairDraw | TilesDraw | PiecesDraw | PathsDraw;
+export type PositionDraw = PairDraw | TilesDraw | NetworkDraw | PiecesDraw | PathsDraw;
 
 /** What differs between the ways a planning game is drawn. */
 interface PositionLook {
@@ -58,11 +59,23 @@ interface PositionLook {
 }
 
 /** How `draw` looks, on a board whose lines `sliding` says slide, where they
- * do: they are drawn on a board of tiles alone. */
+ * do, as tiles or as the wires of `network`. */
 export function lookOf(
   draw: PositionDraw,
   sliding: SlidingLines | null = null,
+  network?: PoweredNetwork<never, never>,
 ): PositionLook {
+  if ("network" in draw) {
+    // The compiler holds a drawn network to both.
+    if (sliding === null || network === undefined)
+      throw new Error("position: a network drawn, and none that slides");
+    return {
+      moveTime: SLIDE_TIME,
+      colors: networkColors,
+      newDrawState: newTilesDrawState,
+      redraw: (dr, ds, frame) => redrawNetwork(draw, network, sliding, dr, ds, frame),
+    };
+  }
   if ("tiles" in draw)
     return {
       moveTime: SLIDE_TIME,

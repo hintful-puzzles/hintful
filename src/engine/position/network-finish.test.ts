@@ -5,7 +5,6 @@
  */
 
 import { describe, expect, it } from "vitest";
-import * as toggling from "../../generated/engine/testing/fixtures/toggling/toggling.compiled.ts";
 import * as wiring from "../../generated/engine/testing/fixtures/wiring/wiring.compiled.ts";
 import { SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import { randomNew } from "../random/index.ts";
@@ -16,10 +15,10 @@ import { shuffledTree } from "./deal.ts";
 import { grownFinish } from "./finished.ts";
 import { positionGame } from "./game.ts";
 import { networkTree, parityAllows, reachOfMoves } from "./network-finish.ts";
-import { plannedSlides, type SlidesMove } from "./slide-plan.ts";
+import { plannedSlides } from "./slide-plan.ts";
 
 const { tree } = wiring.start;
-const gesture = { slides: "turn", line: "L", to: "t", by: "k" } as const;
+const { gesture } = wiring.play;
 const on = positionPlay("wiring", wiring, { sliding: gesture, places: "wire" });
 type State = Parameters<typeof on.rulesOf>[0];
 
@@ -221,15 +220,9 @@ describe("the finished board of a game whose deal grows it", () => {
 });
 
 describe("slides to a finished board that holds like pieces", () => {
-  const how: SlidesMove = {
-    slides: "turn",
-    layer: "wire",
-    distance: "travel",
-    budget: { states: 2000, exact: { depth: 12, states: 200000 } },
-  };
   const planOf = (s: State, goal: Int32Array) =>
     plannedSlides(
-      how,
+      wiring.planner,
       gesture,
       on.rulesOf(s),
       on.spaceOf(s),
@@ -280,34 +273,7 @@ describe("slides to a finished board that holds like pieces", () => {
   });
 });
 
-/** The fixture as a whole game. It draws nothing it can play yet, so its
- * play and its words are stated here, the words another fixture's. */
-const game = positionGame("wiring", {
-  ...wiring,
-  play: {
-    size: { w: { min: 2 }, h: { min: 2 } },
-    settings: [],
-    boards: [{ w: 4, h: 3 }],
-    default: { w: 4, h: 3 },
-    gesture,
-    draw: { pair: { ...toggling.play.draw.pair, layer: "wire" } },
-    places: "wire",
-    id: [{ network: "wire", across: "beside", wraps: "round" }],
-    hintMarks: {},
-  },
-  planner: {
-    slides: "turn",
-    layer: "wire",
-    distance: "travel",
-    budget: { states: 2000, exact: { depth: 12, states: 200000 } },
-  },
-  rungs: ["final"],
-  say: (_p: wiring.Position, _m: unknown, { moved }: { readonly moved: number }) => ({
-    step: "final" as const,
-    said: { ring: [moved] },
-  }),
-  voice: toggling.voice,
-});
+const game = positionGame("wiring", wiring);
 
 describe("a game whose deal grows its finished board", () => {
   const p = game.decodeParams("4x3");

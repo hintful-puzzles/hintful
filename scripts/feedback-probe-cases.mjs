@@ -111,28 +111,10 @@ export const MODULES = [
     testedVia: "src/engine/position/game.ts",
     cases: [
       {
-        within: "drawArrows",
-        why: "the hint's arrow is filled though the step rings no tile",
-        find: "ringsTile ? asLineSlide(hint?.move) : null",
-        replace: "asLineSlide(hint?.move)",
-      },
-      {
         within: "redrawTiles",
         why: "a ringed square's ring is left behind when its step goes",
         find: " | (squares.has(c) ? 32 : 0)",
         replace: "",
-      },
-      {
-        within: "motionOf",
-        why: "a line no move slides follows the pointer",
-        find: "dragged.line !== null && sliding.slides(state, dragged.line)",
-        replace: "dragged.line !== null",
-      },
-      {
-        within: "redrawTiles",
-        why: "a tile over a line's end is missing from its other end",
-        find: "along > span - ts ? [along, along - span] : [along]",
-        replace: "[along]",
       },
       {
         within: "redrawTiles",
@@ -141,16 +123,99 @@ export const MODULES = [
         replace: "prev === null ? values",
       },
       {
+        within: "redrawTiles",
+        why: "the cursor stays on a square it has left",
+        find: "tone | (marked << 2) | (under ? 16 : 0)",
+        replace: "tone | (marked << 2)",
+      },
+    ],
+  },
+  {
+    module: "src/engine/position/line-draw.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "drawArrows",
+        why: "the hint's arrow is filled though the step rings no tile",
+        find: "ringsTile ? asLineSlide(hint?.move) : null",
+        replace: "asLineSlide(hint?.move)",
+      },
+      {
+        within: "motionOf",
+        why: "a line no move slides follows the pointer",
+        find: "dragged.line !== null && sliding.slides(state, dragged.line)",
+        replace: "dragged.line !== null",
+      },
+      {
+        within: "drawMovingLine",
+        why: "a tile over a line's end is missing from its other end",
+        find: "along > span - ts ? [along, along - span] : [along]",
+        replace: "[along]",
+      },
+      {
         within: "drawArrows",
         why: "the hint's arrow is the one at the line's other end",
         find: "Math.sign(hinted.by) === slide.by",
         replace: "Math.sign(hinted.by) !== slide.by",
       },
+    ],
+  },
+  {
+    module: "src/engine/position/network-draw.ts",
+    cases: [
       {
-        within: "redrawTiles",
-        why: "the cursor stays on a square it has left",
-        find: "tone | (marked << 2) | (under ? 16 : 0)",
-        replace: "tone | (marked << 2)",
+        within: "redrawNetwork",
+        why: "power crosses a line on its way",
+        find: "onLine.has(c) ? 0 : v",
+        replace: "v",
+      },
+      {
+        within: "redrawNetwork",
+        why: "a square on its way meets the squares it passes",
+        find: "!onLine.has(c) && there &&",
+        replace: "there &&",
+      },
+      {
+        within: "redrawNetwork",
+        why: "the ring stays on the cell its piece is leaving",
+        find: "asked.by === slid.by ? slid.by : 0",
+        replace: "asked.by === slid.by ? 0 : 0",
+      },
+      {
+        within: "redrawNetwork",
+        why: "the ring rides a slide the step did not ask for",
+        find: "slid && asked?.slide === slid.slide && asked.by === slid.by ?",
+        replace: "slid ?",
+      },
+      {
+        within: "redrawNetwork",
+        why: "a square the wires do not reach flashes",
+        find: "reach !== null && reach[c] >= 0 ?",
+        replace: "reach !== null ?",
+      },
+      {
+        within: "redrawNetwork",
+        why: "a square repainted beside a wall paints over it",
+        find: "    painted = true;\n",
+        replace: "    painted = false;\n",
+      },
+      {
+        within: "keyOf",
+        why: "a square stays dark when power reaches it",
+        find: "(s.lit ? 1 << 4 : 0)",
+        replace: "0",
+      },
+      {
+        within: "drawWired",
+        why: "the line two lit wires cross is ink",
+        find: "s.arms & s.met & d && s.lit ? COL_LIT : COL_WIRE",
+        replace: "COL_WIRE",
+      },
+      {
+        within: "drawWired",
+        why: "a neighbor's arm is cut short at the line",
+        find: "(s.arms | s.met) & d",
+        replace: "s.arms & d",
       },
     ],
   },
@@ -1156,7 +1221,7 @@ export const MODULES = [
         replace: "sizes?.[wraps] === 2",
       },
       {
-        within: "writeNetwork",
+        within: "barriersOf",
         why: "no barrier is written",
         find: "to[d] < 0 ? walls | d : walls",
         replace: "walls",

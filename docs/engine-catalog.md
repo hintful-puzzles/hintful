@@ -1390,8 +1390,11 @@ or none and finds the line that takes them all off, `desc.ts` reads and writes i
 verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 `slide-input.ts` the one that slides a line, by its arrows, a drag and the keys,
 `look.ts` picks how its `draw:` is drawn (`render.ts` a pair,
-`tiles.ts` numbered tiles, `pieces.ts` pieces of several cells, `path-draw.ts`
-paths, and their leaving, each in an art of `path-art.ts`), `text.ts` writes it, `params.ts` makes its params of its size and settings,
+`tiles.ts` numbered tiles, `network-draw.ts` wires with their barriers and
+light, `pieces.ts` pieces of several cells, `path-draw.ts`
+paths, and their leaving, each in an art of `path-art.ts`), `line-draw.ts`
+draws a sliding line on its way and the arrows, whatever is on the squares,
+`text.ts` writes it, `params.ts` makes its params of its size and settings,
 `deal.ts` deals its relations, and its start by a scramble or a shuffle of the
 finished board or a random arrangement, `network.ts` reads and writes wires
 and their barriers and grows the tree a shuffle starts from,

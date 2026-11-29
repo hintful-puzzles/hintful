@@ -55,6 +55,7 @@ import {
   type SlidingMove,
 } from "./line-slide.ts";
 import type { PositionDraw } from "./look.ts";
+import { wiredKind } from "./network-draw.ts";
 import type { PathLayers } from "./paths.ts";
 import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
 import { borderOf, membersOf, type PositionDrawState } from "./render.ts";
@@ -442,12 +443,14 @@ export function positionHint<
   const speak =
     "tiles" in draw
       ? speaker(pieceKind(draw), (s, c) => s.position[draw.tiles.layer][c])
-      : "pieces" in draw
-        ? // A reference names one piece, over all its cells.
-          speaker(whole(CELL), squareOf, draw.pieces.layer)
-        : "paths" in draw
-          ? speaker(whole(CELL), squareOf, draw.paths.paths)
-          : speaker(CELL, squareOf);
+      : "network" in draw
+        ? speaker(wiredKind(draw), (_s, c) => c)
+        : "pieces" in draw
+          ? // A reference names one piece, over all its cells.
+            speaker(whole(CELL), squareOf, draw.pieces.layer)
+          : "paths" in draw
+            ? speaker(whole(CELL), squareOf, draw.paths.paths)
+            : speaker(CELL, squareOf);
 
   /** The middle of the square at `at`, which may be off the grid, in
    * pixels. */
@@ -486,6 +489,9 @@ export function positionHint<
             spaceOf(s),
             s.board.dealt,
           );
+          const slide = asLineSlide(move);
+          if ("network" in draw && slide !== null && Math.abs(slide.by) !== 1)
+            throw new Error("position: a mark on a cell, and a slide made in parts");
           const words = speak(s, step, said);
           s = executeMove(s, move);
           return {

@@ -64,7 +64,7 @@ describe("a path's cells", () => {
 
 describe("a board of paths in the text format", () => {
   it("is the letters of its desc, and dots", () => {
-    expect(game.textFormat(bent).replaceAll(" ", "").trim()).toBe("rd..\n.L.U\n...u");
+    expect(game.textFormat(bent)?.replaceAll(" ", "").trim()).toBe("rd..\n.L.U\n...u");
   });
 });
 

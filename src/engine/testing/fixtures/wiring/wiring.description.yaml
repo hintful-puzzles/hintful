@@ -26,6 +26,7 @@ define:
   joined(c): >-
     c = root or exists k in {1, 2, 4, 8}, n = beside(c, k)
     where n != none and arm(c, k) and arm(n, (4 * k) mod 15): joined(n)
+views: [joined]
 moves:
   turn:
     for: >-
@@ -37,7 +38,33 @@ moves:
         wire: "wire(nth(cells(L), (index(c, cells(L)) - k + |cells(L)|) mod |cells(L)|))"
 finish:
   - "forall c in cells: joined(c)"
-network: { wires: wire, across: beside, source: root, wraps: round }
+network: { wires: wire, across: beside, source: root, lit: joined, wraps: round }
+steps:
+  home:
+    ring: piece
+    move: "turn {ring: this piece} to its place"
+  onward:
+    ring: piece
+    move: "turn {ring: this piece} on its way"
+hint:
+  planner:
+    slides: turn
+    layer: wire
+    distance: travel
+    budget:
+      states: 2000
+      exact: { depth: 12, states: 200000 }
+  say:
+    - { step: home, when: belongs and lands = ends, ring: "{moved}" }
+    - { step: onward, ring: "{moved}" }
+play:
+  gestures:
+    turn: { line: L, to: t, by: k }
+  draw:
+    - { network: wire, sort: piece, count: Lit }
+  boards: [4x3, 3x3r]
+  noMistakes: Every turn can be turned back.
+  hintMarks: { ring: the piece to turn }
 settings:
   round:
     kind: choice
