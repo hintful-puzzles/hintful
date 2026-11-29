@@ -369,8 +369,90 @@ describe("the position compiler refuses an ill-formed move", () => {
         pathsDrawn([{ paths: "value" }, { ...pair, pair: "head" }]),
         "play draw: paths are drawn alone",
       ],
+      [
+        "a blank layer that is 1 once",
+        {
+          position: { ...onPaths().position, mark: { domain: "{0, 1}", once: "1" } },
+          id: [...(onPaths().id ?? []), { blank: "mark" }],
+        },
+        "id: blank mark, no layer that can be all 0",
+      ],
+      [
+        "a layer both blank and written",
+        { id: [...(onPaths().id ?? []), { blank: "head" }] },
+        "id: head is written twice",
+      ],
     ])("%s", (_, over, message) => {
       expect(() => compile(onPaths(over))).toThrow(message);
+    });
+
+    /** The game of paths, which its deal lays, with `over` in place of its
+     * own. */
+    const laid = (over: Partial<PlanningJson> = {}): PlanningJson =>
+      onPaths({
+        define: { "out(a, c)": "way(a) = 1 and y(c) < y(a)" },
+        deal: { lay: { out: "out", longest: 4 } },
+        ...over,
+      });
+
+    it("nor paths laid, with their way out compiled and the rest blank", () => {
+      const text = compile(
+        laid({
+          position: { ...onPaths().position, mark: { domain: "{0, 1}" } },
+          id: [...(onPaths().id ?? []), { blank: "mark" }],
+        }),
+      );
+      expect(text).toContain('"longest":4,"leaves":"go","blank":["mark"]');
+      expect(text).toContain("views(sp, cl, []).out(p, head)");
+      expect(text).toContain("readonly out: (p: Position, a0: number) => number[];");
+    });
+
+    it.each<[string, Partial<PlanningJson>, string]>([
+      [
+        "paths laid that the ID does not write",
+        {
+          id: [{ bits: "head" }],
+          position: { head: { domain: "{0, 1}" } },
+          moves: {
+            go: {
+              for: "a in cells where head(a) = 1",
+              set: [{ for: "c = a", head: "0" }],
+            },
+            stop: {
+              for: "a in cells where head(a) = 1",
+              set: [{ for: "c = a", head: "1" }],
+            },
+          },
+          define: { "out(a, c)": "y(c) < y(a)" },
+          finish: ["forall c in cells: head(c) = 0"],
+        },
+        "deal lay: the id has no paths",
+      ],
+      [
+        "paths laid that no press takes off by their heads",
+        {
+          moves: {
+            ...goes,
+            go: { for: "a in cells", set: [{ for: "c = a", value: "0" }] },
+          },
+        },
+        "deal lay: no press gives a move its path's head",
+      ],
+      [
+        "a layer beside the paths laid that is not blank",
+        {
+          position: { ...onPaths().position, mark: { domain: "{0, 1}" } },
+          id: [...(onPaths().id ?? []), { bits: "mark", before: "," }],
+        },
+        "deal lay: mark, which nothing makes",
+      ],
+      [
+        "a way out that is no definition of a head and a cell",
+        { deal: { lay: { out: "far", longest: 4 } }, define: { "far(c)": "x(c) = 0" } },
+        "deal lay: out far, no definition of a head and a cell",
+      ],
+    ])("%s", (_, over, message) => {
+      expect(() => compile(laid(over))).toThrow(message);
     });
 
     /** A game whose pieces are held, with `over` in place of its own. */
@@ -1358,7 +1440,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a start both scrambled and arranged",
         { scramble, arrange: { layer: "value", mend: "odd", swap: "true" } },
-        "scrambled, arranged or carved, one of them",
+        "scrambled, arranged, carved or laid, one of them",
       ],
       [
         "a scramble by no move",

@@ -1,14 +1,15 @@
 ## Next
 
-4.3, the deal of a board of paths, for the arrow game, which is Thrums. It
-takes its genre's mechanics only: its name, look and boards are its own.
+4.4, Thrums itself. It takes its genre's mechanics only: its name, look and
+boards are its own. It is several sessions' work: build the engine's gaps 5,
+6 and 7 on the `departing` fixture first, each its own commit, and split the
+task as each lands.
 
-Read first: `specs/thrums/spec.md` § "Generation" and its description's
-refusals, and design.md § "The arrow game is Thrums" (gaps 1, 5 and 6: the
-relation the refusals and the deal both read is not built) and § "Prior art"
-(**Arrows**, with the licenses nothing may be copied from). Thrums' draft has
-not been compiled; `departing` is the fixture. `deal.ts`, `carve.ts` and
-`scatter.ts` are the deals there are.
+Read first: `specs/thrums/spec.md`, and design.md § "The arrow game is
+Thrums", with § "The deal of paths" for what 4.3 built: `deal.lay` names the
+definition of the way out, which is the relation a mark claims, and
+`leavingLine` is the line Solve plays. Thrums' draft has not been compiled;
+its `snag` is `{ blank: snag }` in the `id`.
 
 ## 1. The shape of a game of pieces
 
@@ -52,9 +53,9 @@ not been compiled; `departing` is the fixture. `deal.ts`, `carve.ts` and
 - [x] 4.2a The drawing of gap 3: a `draw` of paths, each followed whole out
       over the edge and back on an undo (`path-draw.ts`, on the `departing`
       fixture; `npm run probe` plants it; gap 3 says what was looked at).
-- [ ] 4.3 Its deal: an acyclic "waits on", and no ray that meets its own
-      body. Verify: a seeded sample is cleared in any clear order, and a
-      planted cycle fails the check.
+- [x] 4.3 Its deal, the refusal of a board that cannot be emptied, and a
+      `blank` segment, on the `departing` fixture (`npm run probe` plants
+      the deal; design.md § "The deal of paths").
 - [ ] 4.4 Its description, compiled, with its look (a snag's included, which
       nothing draws yet), mark, hint (gaps 5 to 7), help page and credits.
       Verify: `npm run game -- thrums`, and played on a large board with

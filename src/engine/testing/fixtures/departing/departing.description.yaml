@@ -50,9 +50,11 @@ finish:
   - "forall c in cells: train(c) = 0"
 lose:
   - "exists c in cells: crash(c) = 1"
+deal:
+  lay: { out: line, longest: 6 }
 id:
   - { paths: train, way: way, head: engine }
-  - { bits: crash, before: "," }
+  - { blank: crash }
 play:
   gestures:
     send: { tap: a, does: send its train, otherwise: collide }

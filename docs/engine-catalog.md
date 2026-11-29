@@ -1381,15 +1381,16 @@ and with it the guides' exemplars.
 A planning game's state and moves on its compiled rules, with no copy of
 either. `board.ts`'s `positionPlay` gives `executeMove` and `status`,
 `journey.ts` says where a held piece of several cells can be taken,
-`paths.ts` reads pieces that are paths and holds each move to take one whole
-or none, `desc.ts` reads and writes its game ID, `input.ts` makes a tap a target
+`paths.ts` reads pieces that are paths, holds each move to take one whole
+or none and finds the line that takes them all off, `desc.ts` reads and writes its game ID, `input.ts` makes a tap a target
 verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 `look.ts` picks how its `draw:` is drawn (`render.ts` a pair,
 `tiles.ts` numbered tiles, `pieces.ts` pieces of several cells, `path-draw.ts`
 paths, and their leaving), `text.ts` writes it, `params.ts` makes its params of its size and settings,
 `deal.ts` deals its relations, and its start by a scramble of the finished
 board or a random arrangement, `carve.ts` deals pieces taken away and merged
-while its planner still finishes the board, `scatter.ts` deals pieces put
+while its planner still finishes the board, `path-deal.ts` deals paths laid
+so that each can leave, `scatter.ts` deals pieces put
 down at random and started furthest from the finish, on a board that needs
 its ruleset, and `game.ts`'s `positionGame` builds the
 game from the compiled module. `planners.ts` states the facts each planner

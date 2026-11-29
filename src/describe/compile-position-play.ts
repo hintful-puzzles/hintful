@@ -202,7 +202,7 @@ function pathsAlong(
 
 /** The one gesture, which the engine plays. A press on a cell makes one move,
  * or the one it makes `otherwise`, so it could not tell another from it. */
-function gestureOf(
+export function gestureOf(
   gestures: PositionPlayJson["gestures"],
   applied: PlanningJson,
   moves: readonly MoveBinders[],
@@ -454,9 +454,11 @@ function checkPaths(
     throw new CompileError(`id: the paths' head ${head}, not a 0 or 1 a cell`);
 }
 
-/** What a segment writes: layers, or a relation. */
+/** What a segment accounts for: the layers it writes or leaves blank, or a
+ * relation. */
 function writtenBy(s: PositionSegmentJson): readonly string[] {
   if ("paths" in s) return [s.paths, s.way, s.head];
+  if ("blank" in s) return [s.blank];
   if ("list" in s) return [s.list];
   if ("bits" in s) return [s.bits];
   if ("at" in s) return [s.at];
@@ -479,6 +481,14 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
   for (const [i, s] of id.entries()) {
     if ("paths" in s) {
       checkPaths(s, applied);
+      continue;
+    }
+    if ("blank" in s) {
+      const layer = Object.hasOwn(applied.position, s.blank)
+        ? applied.position[s.blank]
+        : null;
+      if (layer === null || !isBit(layer) || layer.once !== undefined)
+        throw new CompileError(`id: blank ${s.blank}, no layer that can be all 0`);
       continue;
     }
     if ("number" in s) {

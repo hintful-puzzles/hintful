@@ -19,6 +19,7 @@ import { type PathLayers, readPaths, writePaths } from "./paths.ts";
 export type PositionSegment =
   | AtSegment
   | BitsSegment
+  | BlankSegment
   | ListSegment
   | NumberSegment
   | PathsSegment
@@ -30,6 +31,12 @@ interface AtSegment {
   readonly at: string;
   readonly before?: string;
   readonly once: number;
+}
+
+/** Layer `blank`, which the desc does not write: it starts at 0 on every
+ * cell. */
+interface BlankSegment {
+  readonly blank: string;
 }
 
 /** A number: `par`, the fewest moves the deal found finish the board. One
@@ -184,6 +191,7 @@ export function encodePosition(
   };
   return id
     .map((s) => {
+      if ("blank" in s) return "";
       if ("number" in s) {
         if (par !== null) return `${s.before ?? ""}${par}`;
         if (s.optional === true) return "";
@@ -214,6 +222,10 @@ export const decodePosition = (
     const size = w * h;
     let par: number | null = null;
     for (const s of id) {
+      if ("blank" in s) {
+        position[s.blank] = new Int32Array(size);
+        continue;
+      }
       if ("number" in s && s.optional === true && r.peek() === null) continue;
       r.expect(s.before ?? "");
       if ("number" in s) {

@@ -37,6 +37,8 @@ import { holdInput } from "./hold.ts";
 import { type PositionGesture, type PositionUi, tapInput } from "./input.ts";
 import { lookOf, type PositionDraw } from "./look.ts";
 import { type PositionParams, type PositionPreset, positionParams } from "./params.ts";
+import { type Lay, laidStart } from "./path-deal.ts";
+import { leavingLine } from "./paths.ts";
 import { type PositionDrawState, PREFERRED_TILE_SIZE, positionSize } from "./render.ts";
 import { type Scatter, scatteredStart } from "./scatter.ts";
 import { positionText } from "./text.ts";
@@ -74,7 +76,7 @@ export type BornPosition<
     /** How the deal makes each relation the board deals. */
     relations(sp: GridSpace): Readonly<Record<string, RelationDeal>>;
     /** How the deal makes the starting position. */
-    readonly start: Scramble | Arrange<P, B> | Carve | RulesetStarts;
+    readonly start: Scramble | Arrange<P, B> | Carve | Lay<P, B> | RulesetStarts;
   };
 
 /** How the deal makes the start under each value of the size `by`, the
@@ -102,11 +104,15 @@ const playOf = <
   id: string,
   module: PlayedPosition<P, M, B, D>,
 ) => {
-  const { gesture, id: segments } = module.play;
-  // The compiler refuses a second segment of paths.
-  const [paths = null] = segments.flatMap((s) => ("paths" in s ? [s] : []));
-  return positionPlay(id, module, "carries" in gesture ? gesture : null, paths);
+  const { gesture } = module.play;
+  const carrying = "carries" in gesture ? gesture : null;
+  return positionPlay(id, module, carrying, pathsOf(module.play));
 };
+
+/** The layers of the board's paths, where it has any: the compiler refuses a
+ * second segment of them. */
+const pathsOf = ({ id }: { readonly id: readonly PositionSegment[] }) =>
+  id.flatMap((s) => ("paths" in s ? [s] : []))[0] ?? null;
 
 /** The parts of a planning game that need no deal and no planner. */
 export function positionParts<
@@ -148,6 +154,16 @@ export function positionParts<
   });
   const { moveTime, newDrawState, ...painted } = lookOf(play.draw);
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
+  const paths = pathsOf(play);
+  /** On a board of paths, whether they cannot all leave, as it was dealt: so
+   * a lost board, which Undo brings back, is not one with no solution. */
+  const stuck =
+    paths === null || !("along" in gesture)
+      ? {}
+      : {
+          hasNoSolution: (s: State): boolean =>
+            leavingLine(gesture.move, paths, rulesOf(s), s.start) === null,
+        };
   return {
     id,
     ...params,
@@ -178,6 +194,7 @@ export function positionParts<
     ignoresSecondaryButton: true,
     executeMove,
     status,
+    ...stuck,
     callouts: positionCallouts(
       rulesOf,
       (s: State) => s.position,
@@ -222,8 +239,19 @@ export function positionGame<
 > {
   const { play, start } = module;
   const on = playOf(id, module);
+  const parts = positionParts(id, module, on);
+  const planned = positionHint<P, M, B, D, R>(
+    module,
+    on,
+    play.gesture,
+    play.draw,
+    play.hintMarks,
+  );
+  const proofs = [parts.hasNoSolution, planned.hasNoSolution].filter(
+    (proof) => proof !== undefined,
+  );
   return {
-    ...positionParts(id, module, on),
+    ...parts,
     newDesc(p, rng) {
       const { w, h } = p;
       const sp = describedSpace(module.units, w, h);
@@ -239,6 +267,8 @@ export function positionGame<
           return scatteredStart(own, play, p, rules, easier, sp, rng);
         }
         if ("carve" in start) return carvedStart(start, play, p, rules, sp, rng);
+        if ("lay" in start)
+          return { position: laidStart(start, rules, sp, dealt, rng), par: null };
         if ("arrange" in start)
           return { position: arranged(start, rules, sp, dealt, w * h, rng), par: null };
         // The compiler holds a scrambled game's moves to assign every layer,
@@ -251,6 +281,9 @@ export function positionGame<
       };
     },
     finishesByDeduction: nothingToDeduce,
-    ...positionHint<P, M, B, D, R>(module, on, play.gesture, play.draw, play.hintMarks),
+    ...planned,
+    ...(proofs.length === 0
+      ? {}
+      : { hasNoSolution: (s) => proofs.some((proof) => proof(s)) }),
   };
 }

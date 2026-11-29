@@ -511,7 +511,9 @@ export function compilePlanning(
   const claimText = claims.join("\n");
   const witnesses = claimWitnesses(applied.deadEnds, json.game, env);
   const witnessText = witnesses.join("\n");
-  const viewNames = d.views ?? [];
+  // A deal that lays paths reads their way out as a view.
+  const wayOut = json.deal?.lay === undefined ? [] : [json.deal.lay.out];
+  const viewNames = [...new Set([...(d.views ?? []), ...wayOut])];
   const views = viewFunctions(viewNames, json.game, env);
   const viewText = views.join("\n");
   const pointed = calloutsBlock(

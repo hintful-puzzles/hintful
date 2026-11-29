@@ -2,14 +2,19 @@
  * What the engine deals a planning game's board from (`deal`,
  * `engine/position/deal.ts`): where each dealt relation's sets come from, and
  * the start, the finished board scrambled by a move (`scramble`), a layer
- * arranged at random (`arrange`), pieces carved (`carve`), or pieces carved
- * or scattered as the ruleset says (`starts`).
+ * arranged at random (`arrange`), pieces carved (`carve`), paths laid
+ * (`lay`), or pieces carved or scattered as the ruleset says (`starts`).
  */
 
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { body, param, parsed } from "./compile-position-code.ts";
 import { journeysMove } from "./compile-position-hint.ts";
-import { expectEveryCell, isBit, type MoveBinders } from "./compile-position-play.ts";
+import {
+  expectEveryCell,
+  gestureOf,
+  isBit,
+  type MoveBinders,
+} from "./compile-position-play.ts";
 import {
   CompileError,
   type Env,
@@ -235,6 +240,39 @@ function piecesBlock(
   ];
 }
 
+/** `start` of paths laid. Refused where a press does not take a path off by
+ * its head, a layer beside the paths is not blank, or `out` is no definition
+ * of a head and a cell. */
+function layBlock(
+  applied: PlanningApplied,
+  { out, longest }: NonNullable<DealJson["lay"]>,
+  moves: readonly MoveBinders[],
+  env: Env,
+): string[] {
+  const { id, play, position } = applied.json;
+  const [segment] = (id ?? []).flatMap((s) => ("paths" in s ? [s] : []));
+  if (segment === undefined) throw new CompileError("deal lay: the id has no paths");
+  const gesture = gestureOf(play?.gestures ?? {}, applied.json, moves);
+  if (!("along" in gesture))
+    throw new CompileError("deal lay: no press gives a move its path's head");
+  const { paths, way, head } = segment;
+  const blank = (id ?? []).flatMap((s) => ("blank" in s ? [s.blank] : []));
+  for (const layer of Object.keys(position))
+    if (![paths, way, head, ...blank].includes(layer))
+      throw new CompileError(`deal lay: ${layer}, which nothing makes`);
+  if (env.defs.get(out)?.params.length !== 2)
+    throw new CompileError(`deal lay: out ${out}, no definition of a head and a cell`);
+  const start = { lay: { paths, way, head }, longest, leaves: gesture.move, blank };
+  return [
+    "/** The start the engine deals: paths laid so that each can leave. */",
+    "export const start = {",
+    `  ...${JSON.stringify(start)},`,
+    `  out: (p: Position, sp: GridSpace, cl: Dealt, head: number): number[] => views(sp, cl, []).${out}(p, head),`,
+    "};",
+    "",
+  ];
+}
+
 /**
  * `start` and `relations`, or nothing where the description deals no start.
  * Refused where the deal leaves anything the board holds unmade: a layer, a
@@ -248,11 +286,11 @@ export function positionDealBlock(
 ): string[] {
   const { game, deal, space } = applied.json;
   const made = deal?.relations ?? {};
-  const starts = [deal?.scramble, deal?.arrange, deal?.carve, deal?.starts];
+  const starts = [deal?.scramble, deal?.arrange, deal?.carve, deal?.lay, deal?.starts];
   const stated = starts.filter((s) => s !== undefined).length;
   if (stated > 1)
     throw new CompileError(
-      "deal: a start is one a ruleset, or scrambled, arranged or carved, one of them",
+      "deal: a start is one a ruleset, or scrambled, arranged, carved or laid, one of them",
     );
   if (deal === undefined || stated === 0) {
     if (deal?.relations !== undefined)
@@ -303,6 +341,7 @@ export function positionDealBlock(
     if (deal.scramble !== undefined)
       return scrambleBlock(applied, deal.scramble, moves);
     if (deal.arrange !== undefined) return arrangeBlock(applied, deal.arrange, env);
+    if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves, env);
     return piecesBlock(applied, deal, settings, ofGrid);
   };
   const lines = body(bare, 1, (out) => {

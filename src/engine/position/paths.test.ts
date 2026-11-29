@@ -27,14 +27,14 @@ const started = (desc: string, params: string) =>
 
 /** Train 1 is blocked by train 2, whose engine points off the board:
  * `1 1 2`, `. . 2`. */
-const BLOCKED = "rRd2D,00";
+const BLOCKED = "rRd2D";
 
 const send = (a: number): departing.Move => ({ move: "send", a });
 
 describe("the paths of a planning game's desc", () => {
   it("are read as numbered cells, ways and heads, and written back", () => {
     // A bent train beside a straight one, and a run of empty squares.
-    const desc = "rd3L1U3u,000";
+    const desc = "rd3L1U3u";
     const { position, board } = started(desc, "4x3");
     expect([...position.train]).toEqual([1, 1, 0, 0, 0, 1, 0, 2, 0, 0, 0, 2]);
     expect([...position.way]).toEqual([4, 2, 0, 0, 0, 3, 0, 1, 0, 0, 0, 1]);
@@ -43,15 +43,15 @@ describe("the paths of a planning game's desc", () => {
   });
 
   it.each([
-    ["a path of one cell", "R5,00", DESC_MALFORMED],
-    ["a way to an empty cell", "r5,00", DESC_MALFORMED],
-    ["a way off the top", "uL4,00", DESC_MALFORMED],
-    ["a way off one side, and not round to the other", "2rrR1,00", DESC_MALFORMED],
-    ["two ways to one cell", "rRl3,00", DESC_MALFORMED],
-    ["a loop", "rd1ul1,00", DESC_MALFORMED],
-    ["a run past the end", "rR5,00", DESC_TOO_LONG],
+    ["a path of one cell", "R5", DESC_MALFORMED],
+    ["a way to an empty cell", "r5", DESC_MALFORMED],
+    ["a way off the top", "uL4", DESC_MALFORMED],
+    ["a way off one side, and not round to the other", "2rrR1", DESC_MALFORMED],
+    ["two ways to one cell", "rRl3", DESC_MALFORMED],
+    ["a loop", "rd1ul1", DESC_MALFORMED],
+    ["a run past the end", "rR5", DESC_TOO_LONG],
     ["too few cells", "rR", DESC_TOO_SHORT],
-    ["another letter", "rX4,00", descBadCharacter("X")],
+    ["another letter", "rX4", descBadCharacter("X")],
   ])("are refused: %s", (_, desc, error) => {
     expect(decodePosition(id, { w: 3, h: 2 }, desc)).toEqual({ ok: false, error });
   });

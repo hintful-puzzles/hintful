@@ -1259,6 +1259,7 @@
                   { "required": ["list"] },
                   { "required": ["pieces"] },
                   { "required": ["paths"] },
+                  { "required": ["blank"] },
                   { "required": ["at"] },
                   { "required": ["number"] }
                 ]
@@ -1280,7 +1281,7 @@
               "type": "object",
               "propertyNames": {
                 "not": {
-                  "enum": ["relations", "scramble", "arrange", "carve", "starts"]
+                  "enum": ["relations", "scramble", "arrange", "carve", "lay", "starts"]
                 }
               }
             },
@@ -1290,7 +1291,7 @@
                 "type": "object",
                 "propertyNames": {
                   "not": {
-                    "enum": ["bits", "list", "pieces", "paths", "at", "number"]
+                    "enum": ["bits", "list", "pieces", "paths", "blank", "at", "number"]
                   }
                 }
               }
@@ -2496,6 +2497,17 @@
               },
               {
                 "type": "object",
+                "required": ["blank"],
+                "additionalProperties": false,
+                "description": "A layer of a planning game's position, of 0 and 1 a cell, that the ID does not write: it is 0 on every cell of the start.",
+                "properties": {
+                  "blank": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
                 "required": ["at"],
                 "additionalProperties": false,
                 "description": "The cell where a layer of a planning game's position, of 0 and 1 a cell and 1 `once`, is 1: its column, a comma and its row. `before` is written before it.",
@@ -2856,7 +2868,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations`, and its `scramble`, its `arrange` or its `carve`.",
+          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations`, and its `scramble`, its `arrange`, its `carve`, its `lay` or its `starts`.",
           "properties": {
             "relations": {
               "type": "object",
@@ -2900,6 +2912,21 @@
             },
             "carve": {
               "$ref": "#/$defs/carve"
+            },
+            "lay": {
+              "type": "object",
+              "description": "A planning game's start, of the ID's paths (`engine/position/path-deal.ts`), which a press takes off by their heads. Paths of 2 to `longest` cells are laid at random until no other fits, none on its own way out, and none that would have paths wait on each other in a circle: a path waits on each one on its way out. `out` is the definition of the way out, of a head and a cell of it. Of the position it reads the way that head points, and nothing else. The deal throws where the rules cannot empty the board it laid. Every other layer is `blank` in the `id`.",
+              "required": ["out", "longest"],
+              "additionalProperties": false,
+              "properties": {
+                "out": {
+                  "type": "string"
+                },
+                "longest": {
+                  "type": "integer",
+                  "minimum": 2
+                }
+              }
             },
             "starts": {
               "type": "object",

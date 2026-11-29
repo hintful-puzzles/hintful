@@ -7,7 +7,7 @@
 import { DESC_MALFORMED, DESC_TOO_LONG } from "../contract/desc-error.ts";
 import { isDigit } from "../game-id/decimal.ts";
 import type { DescReader } from "../game-id/desc-reader.ts";
-import type { Layers } from "../solve/position-runtime.ts";
+import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 
 /** The layers of a board's paths. */
 export interface PathLayers {
@@ -63,7 +63,12 @@ export function pathCells(
 }
 
 /** The cell one step along `way` from `c`, or `null` off the grid. */
-function nextCell(c: number, way: number, w: number, size: number): number | null {
+export function nextCell(
+  c: number,
+  way: number,
+  w: number,
+  size: number,
+): number | null {
   const step = WAY_STEPS[way];
   const x = (c % w) + step.x;
   const next = c + step.y * w + step.x;
@@ -150,4 +155,31 @@ export function leavesWhole(
         after[layer][c] === (left !== 0 && numbers[c] === left ? 0 : v),
     ),
   );
+}
+
+/**
+ * Moves named `leaves` that take every path off from `start`, each legal when
+ * it is made, or `null` where they come to a position that has none and is not
+ * finished. Each takes off any path that can leave, which is right only where
+ * a path that has left never keeps another from leaving.
+ */
+export function leavingLine<P extends Layers, M extends { readonly move: string }>(
+  leaves: string,
+  { head }: PathLayers,
+  rules: PositionRules<P, M>,
+  start: P,
+): readonly M[] | null {
+  const headsOn = (p: P): number => p[head].filter((v: number) => v === 1).length;
+  const line: M[] = [];
+  let p = start;
+  while (!rules.finished(p)) {
+    const before = headsOn(p);
+    for (const m of rules.moves(p)) {
+      if (m.move !== leaves || !rules.legal(p, m)) continue;
+      p = rules.play(p, m);
+      line.push(m);
+    }
+    if (headsOn(p) === before) return null;
+  }
+  return line;
 }

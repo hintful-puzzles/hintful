@@ -2101,6 +2101,17 @@ moves never listed).
   the board whole or changes none, and any other throws, so leaving is the
   outcome of a move and never of its animation. Where the tapped cell is
   bound to a head, a press anywhere on the path gives it, so no key says so.
+- **A board whose paths cannot all leave does not load**, and the moves
+  alone say so (`leavingLine`), so no rule is written twice. **`deal.lay`
+  names the definition of the way out that the moves' guards use**, since it
+  asks of every place a path could go
+  ([`path-deal.ts`](../src/engine/position/path-deal.ts)). It throws where
+  the moves cannot empty what it laid. Both are right only where a path that
+  has left never blocks another, and the second only where the way out reads
+  nothing of the position but the way its head points. The compiler can tell
+  neither.
+- **A layer the desc does not write is `blank` in `id:`**, and starts at 0
+  (a layer only a losing move sets).
 - **One press makes one move, or the one it makes `otherwise`**: the second
   is tried only where the first is not legal.
 - **A game that can be lost names its `losses`.** The player's own losing

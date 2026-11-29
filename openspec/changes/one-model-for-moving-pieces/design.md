@@ -489,8 +489,8 @@ another thread's square, and `way` alone would join the two.
    numbers the threads, and refuses what is no path. A path's cells are kept
    in order by `way`, which is what drawing it leave needs. Built in 4.2
    (`paths.ts`), as `{ paths, way, head }`, on the `departing` fixture. A
-   path on its own way out, and a circle of them, are not refused yet: that
-   reads the relation of gap 5.
+   path on its own way out, and a circle of them, are refused since 4.3
+   (§ "The deal of paths").
 2. **One gesture for two moves** (4.2): a press anywhere on a thread gives
    its needle, and the move made is whichever is legal, `pull` or `catch`.
    Built in 4.2 as a tap's `otherwise`. That a press anywhere on a path
@@ -518,12 +518,64 @@ another thread's square, and `way` alone would join the two.
    and its slide's animation reads the same fields.
 5. **Marks between two pieces** (4.4): kept in the state beside the position
    and changed by moves of their own, which are not counted, with the drag,
-   the two presses, and the mistakes. The relation a mark claims is a formula
-   of the description, which Check, the hint and the refusal of a circle all
-   read.
-6. **A planner that follows a relation to a piece with none** (4.4), and a
-   deal of paths on which that relation has no circle (4.3).
+   the two presses, and the mistakes. The relation a mark claims is the
+   definition that `deal.lay` names as `out`, compiled as a view, which Check
+   and the hint read too. The refusal of a circle does not (§ "The deal of
+   paths").
+6. **A planner that follows a relation to a piece with none** (4.4). The deal
+   of paths on which that relation has no circle was built in 4.3. Solve's
+   line is `leavingLine`.
 7. **A status bar that counts the pieces left** (4.4), in place of the moves.
+
+### The deal of paths (task 4.3)
+
+- **The refusal asks the rules, and no relation.** `leavingLine`
+  (`paths.ts`) makes every legal move that takes a path off until the board
+  is finished or none is left. That covers a path on its own way out and a
+  circle alike, and cannot differ from the moves. It is the game's
+  `hasNoSolution`, so such an ID is refused as a puzzle with no solution,
+  not as a malformed one. It is asked of the board as dealt. It is right only where a path that has left
+  never blocks another, which the compiler cannot tell.
+- **The deal reads the relation**, since it asks about every place a path
+  could go. `deal.lay` (`path-deal.ts`) names the definition of the way out
+  that the moves' guards use, so nothing is stated twice. It reads each way
+  out once, from a board with that head alone, and throws where
+  `leavingLine` cannot empty what it laid.
+- **How it lays them.** Heads are tried in a random order, each pointing the
+  ways in a random order. A path may not cover its own way out, nor the way
+  out of any path it waits on, at however many removes: either would close a
+  circle. It grows from its head at random, to a random length up to
+  `longest`. At the end each path takes what empty cells it can at its tail.
+  No path is laid in the order it will leave, so one may wait on paths laid
+  before it and after it. No code was taken from the games in § "Prior art".
+- **A layer no desc writes is `{ blank: crash }`** in the `id`, as Thrums'
+  desc does not write `snag`. The fixture's descs lost their bitmap.
+
+**Measured** on 2026-11-29 by a throwaway test of `layPaths` alone, with the
+way out written by hand: 40 boards a row, 10 from 20×26 up, from one set of
+seeds, at a `longest` of 9. Lengths of 4, 6 and 14 were run too. *Rounds* is
+how many times every clear path is taken off at once before the board is
+empty. All but the least covered are medians.
+
+| Board | Covered: least, median | Clear at the start | Paths | Rounds |
+| --- | --- | --- | --- | --- |
+| 5×5 | 0.88, 0.96 | 0.40 | 6 | 3 |
+| 6×8 | 0.92, 0.98 | 0.27 | 11 | 6 |
+| 8×10 | 0.94, 0.97 | 0.21 | 19 | 10 |
+| 12×16 | 0.95, 0.97 | 0.17 | 44 | 18 |
+| 20×26 | 0.97, 0.98 | 0.11 | 119 | 47 |
+| 30×40 | 0.96, 0.97 | 0.09 | 274 | 103 |
+
+No board of any length was stuck. At every length, the rules too emptied each
+of the three boards a row they were asked about. Paths averaged 3 to 5 cells. So there is no least
+cover and no most clear, and nothing is dealt again. Of the boards of 6×8
+and up, the most clear at the start was 0.71 of one 6×8's paths, at a length
+of 14; at 9 it was 0.60. goarrows' bound of a half would refuse some of the
+small boards. If one plays as too easy in 4.4, a bound goes here. The
+slowest row took 75 ms a board on a busy machine, the test's own checks
+included. 4.4 counts the cost of the game's own deal and load, and chooses
+`longest`, the sizes and their bounds. The fixture's deal was tested up to
+12×10, and no laid board has been looked at yet.
 
 ## Prior art
 

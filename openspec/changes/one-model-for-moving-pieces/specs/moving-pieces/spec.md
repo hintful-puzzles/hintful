@@ -56,6 +56,50 @@ cell.
   next row is on a path
 - **THEN** the desc is refused, since a way does not go round the board
 
+### Requirement: A board whose paths cannot all leave does not load
+
+Where a press takes a path off by its head, a board SHALL load only if the
+description's own moves can take every path off it. The verdict SHALL be on
+the board as dealt, so a board lost in play is not one with no solution. It
+SHALL hold beside any proof a planner or a dead-end claim has.
+
+#### Scenario: Two paths that face each other
+
+- **WHEN** a desc holds two paths, each on the other's way out, and others
+  that can leave
+- **THEN** it is refused as a puzzle with no solution
+
+### Requirement: Laid paths can leave in any order that is legal
+
+A deal that lays paths SHALL lay none on its own way out, and none that would
+have paths wait on each other in a circle, where a path waits on each path on
+its way out. The way out SHALL be a definition of the description. The deal
+SHALL throw where the description's own moves cannot take every path off the
+board it laid.
+
+#### Scenario: Any path that can leave does
+
+- **WHEN** the paths of a dealt board that can leave are taken off one at a
+  time, each chosen at random
+- **THEN** one can always leave, until the board is empty
+
+#### Scenario: A way out that is not the moves' own
+
+- **WHEN** the definition a deal is given leaves out squares the move looks
+  at, and the paths laid wait on each other in a circle
+- **THEN** the deal throws, and the board is not dealt
+
+### Requirement: A layer the desc does not write starts blank
+
+A description SHALL be able to name a layer of 0 and 1 that its desc does not
+write, which is 0 on every cell of the start. The compiler SHALL refuse one
+that must be 1 somewhere, and a layer the description says nothing of.
+
+#### Scenario: A layer that marks where the board was lost
+
+- **WHEN** a layer that only a losing move sets is named as blank
+- **THEN** the desc is as long without it, and no board starts lost
+
 ### Requirement: A press on a path makes the first of its moves that is legal
 
 Where a tapped move's cell is a path's head, a press on any cell of the path

@@ -41,10 +41,10 @@ const send = (a: number): departing.Move => ({ move: "send", a });
 
 /** `1 1 2`, `. . 2`: train 1 points right at train 2, which points down off
  * the board. */
-const two = started("rRd2D,00", "3x2");
+const two = started("rRd2D", "3x2");
 /** Train 1 goes right, down, and then points left along an empty cell; train
  * 2 goes up the last column, and is clear too. */
-const bent = started("rd3L1U3u,000", "4x3");
+const bent = started("rd3L1U3u", "4x3");
 
 describe("a path's cells", () => {
   it("are in order from its tail, whichever way it turns", () => {
@@ -138,7 +138,7 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
   });
 
   it("draws a path straight through a cell as one stroke, and a turn as two", () => {
-    const long = started("rrR3,00", "3x2");
+    const long = started("rrR3", "3x2");
     const middle = [at(0, 0), at(2, 0)];
     expect(strokes(frame(fresh(long), long))).toContainEqual(middle);
     // The turn is in the second cell.
@@ -149,7 +149,7 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
 
   it("draws a head whole where the path turns in its cell", () => {
     // Down, and then left in its last cell.
-    const s = started("1d2L1,00", "3x2");
+    const s = started("1d2L1", "3x2");
     const ops = frame(fresh(s), s);
     const [x] = at(1, 1);
     const [body] = opsOfKind(ops, "line").filter((o) => o.color === COL_PATH);

@@ -283,6 +283,42 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/path-deal.ts",
+    cases: [
+      {
+        within: "layPaths",
+        why: "a path waits on one that waits on it, through another",
+        find: "for (const d of path.out) cells.add(d);",
+        replace: "",
+      },
+      {
+        within: "layPaths",
+        why: "a path is laid on its own way out, or in a circle",
+        find: "!bars.has(c) && !cells.includes(c)",
+        replace: "!cells.includes(c)",
+      },
+      {
+        within: "layPaths",
+        why: "a head is laid on the way out of a path it waits on",
+        find: "if (bars.has(head)) continue;",
+        replace: "",
+      },
+      {
+        within: "layPaths",
+        why: "a path is made longer where that closes a circle",
+        find: "grow(path.cells, barred(path.out), longest);",
+        replace: "grow(path.cells, new Set(), longest);",
+      },
+      {
+        within: "laidStart",
+        why: "a board its rules cannot empty is dealt",
+        find: "if (leavingLine(start.leaves, start.lay, rules, position) === null)",
+        replace: "if (position === null)",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/input.ts",
     testedVia: "src/engine/position/game.ts",
     cases: [
