@@ -420,7 +420,7 @@ A game on a toroidal grid whose move slides a whole line plans with
 which owns the searches (its header lists them). The game supplies the board,
 the heuristic and the budgets, and never decides when the exact search
 (`exactSearch`) runs. Exemplar:
-[`netslide/hint.ts`](../src/games/netslide/hint.ts).
+[`position/slide-plan.ts`](../src/engine/position/slide-plan.ts).
 
 The other planner for moves that permute cells is
 [`engine/solve/permutation-planner.ts`](../src/engine/solve/permutation-planner.ts), which
@@ -455,7 +455,7 @@ Twiddle's large blocks, and a game a search finishes stays on `planSlides`.
   enforce the budget inside a level; prune commuting same-axis moves to one
   order; compare a stored hash in the signedness it was stored in. The
   comments at each site say why.
-- **Test it both ways**: a followed-plan test (`netslide-hint.test.ts`) for how
+- **Test it both ways**: a followed-plan test (`slide-plan.test.ts`) for how
   the midend plays, and the strict walk of `hint-resume.test.ts`, the only one
   that sees a cycle (§ "Recompute-stable plans").
 
@@ -469,8 +469,8 @@ derived answer with the game's own exact test before a player sees it.
 Exemplars:
 [`untangle/solution.ts`](../src/games/untangle/solution.ts) over
 [`planar.ts`](../src/games/untangle/planar.ts), and
-[`netslide/reconstruct.ts`](../src/games/netslide/reconstruct.ts) with
-`isReachable`.
+[`position/finished.ts`](../src/engine/position/finished.ts), which keeps to
+boards the moves reach.
 
 - **Walking the player to the solution is a legitimate fallback** where a
   local objective stalls at a local minimum.

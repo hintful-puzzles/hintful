@@ -361,7 +361,6 @@ export const QUOTATIONS = {
   frontend_default_colour: [
     "src/engine/color/color-mkhighlight.ts",
     "src/engine/contract/game.ts",
-    "src/games/netslide/render.ts",
     "src/puzzle/board-background.test.ts",
   ],
   midend_serialise: ["openspec/specs/ts-engine/spec.md", "src/engine/midend/save.ts"],

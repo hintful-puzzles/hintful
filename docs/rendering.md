@@ -147,7 +147,7 @@ never holds a bare cache array or a `started` flag.
 - **A tile that moves keys as no tile at rest does and is forced while it
   moves**, by a term of its own after `changed` (`|| moving`), so the
   frame after the move, which keys it at rest, repaints it too. Exemplars:
-  [`netslide/render.ts`](../src/games/netslide/render.ts),
+  [`engine/position/network-draw.ts`](../src/engine/position/network-draw.ts),
   [`engine/position/tiles.ts`](../src/engine/position/tiles.ts).
   **So is every tile at rest that a moving one may pass over**, painted under
   it: a move's own tiles seldom cross one, and Solve's and its undo's do.

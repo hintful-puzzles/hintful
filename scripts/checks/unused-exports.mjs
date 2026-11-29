@@ -147,8 +147,6 @@ const KEPT_UNUSED = {
     "read by research/technique-check/describe-check.ts, which walks a sightline a step at a time with the game's own turn",
   "src/engine/solve/describe-runtime.ts::sightSets":
     "read by research/technique-check/sightline.guard.test.ts, which holds the checker's sightline equal to it on every small layout",
-  "src/games/netslide/state.ts::dealtOf":
-    "read by research/technique-check/boards/netslide.ts, which deals the dead-end checker its boards as the game does",
 };
 
 /** Files whose exports are reached from outside the TypeScript graph. */

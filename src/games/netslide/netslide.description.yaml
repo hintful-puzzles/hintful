@@ -1,6 +1,12 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: netslide
+catalog:
+  name: Netslide
+  description: Toroidal sliding network puzzle
+  objective: Slide a row at a time to reassemble the network.
+  collection: original
+  family: rearranging
 help:
   rules: |-
     Slide the grid squares around so that they all join up into a single
@@ -14,12 +20,15 @@ help:
 
     {{rulesets}}
   controls: |-
-    {{controls}}
+    Click on the arrows at the edges of the grid to slide a row or column
+    left, right, up or down. The square that falls off the end of the line
+    comes back on the other end. Right-click an arrow to slide the line the
+    opposite way.
 
-    The arrows sit at the edges of the grid, and slide a row or column left,
-    right, up or down. The square that falls off the end of the line comes
-    back on the other end. The source's row and column have no arrows, and
-    the cursor walks round the arrows skipping them.
+    On the keyboard, the arrow keys move a cursor round the arrows. Enter
+    presses the arrow the cursor is on, and Space presses it in reverse.
+
+    The source's row and column have no arrows, and the cursor skips them.
   sections:
     - heading: The source and the barriers
       body: |-
@@ -51,9 +60,10 @@ help:
       says: "every square is joined to {outline source: the source} and lit up"
 produces: position
 sizes:
-  # A board of any size its desc gives; 99 stands for no bound.
-  w: { min: 1, max: 99 }
-  h: { min: 1, max: 99 }
+  w: { min: 2 }
+  h: { min: 2 }
+  # 1 where the edges meet, and 0 where a barrier runs round them.
+  wrap: { min: 0, max: 1 }
 space:
   grid: { w: "w", h: "h" }
   units: []
@@ -81,8 +91,9 @@ define:
   # How many arms tile c has.
   arms(c): "count(k in {1, 2, 4, 8} where arm(c, k))"
 views:
-  # The tiles the status line counts as active.
+  # The tiles drawn lit, which the status bar counts as active.
   - powered
+network: { wires: tile, across: beyond, source: source, lit: powered, wraps: wrap }
 moves:
   # Slide a line other than the source's one square either way, as far as its
   # square t is from its first: 1 on, or one less than its length, which is
@@ -148,7 +159,107 @@ steps:
         effect: "that's where it belongs"
       - move: "slide {ring: this {shape}} {heading}"
         effect: "that sets it up"
+settings:
+  wrap:
+    kind: choice
+    gives: size
+    choices:
+      - { name: Bordered, code: "", rule: The network stays inside the grid. }
+      - name: Wrapping
+        code: w
+        rule: The network may run off one edge of the grid and come back on the opposite one.
+  # An ID with no `b` has no barriers, though the default board has them all.
+  barriers:
+    kind: number
+    decimal: true
+    letter: b
+    kw: barrier-probability
+    name: Barrier probability
+    doc: The share of the places where the finished network has no wire that get a barrier drawn across them. At 0 there are no barriers inside the grid; at 1 every such place has one, which gives away a lot about the solution.
+    min: 0
+    max: 1
+    default: 0
+    omitted: true
+    words: "{percent}% barriers"
+  shuffles:
+    kind: number
+    letter: m
+    kw: number-of-shuffling-moves
+    name: Number of shuffling moves
+    doc: How many random slides scramble the finished network. At 0, the number is chosen from the size of the grid.
+    min: 0
+    default: 0
+    words: "{n} shuffles"
+    brief: true
+    omitted: true
 deal:
   start: >-
     a spanning tree grown from the source, barriers drawn on the walls it
     leaves as the barrier probability says, then shuffled by slides
+  network: { barriers: barriers }
+  shuffle:
+    times: shuffles
+    unset: "2 * (w - 1) * (h - 1)"
+id:
+  - { network: tile }
+play:
+  gestures:
+    slide: { line: L, to: t, by: k }
+  draw:
+    - { network: tile, sort: tile, count: Active }
+  boards:
+    easy: [3x3b1, 4x4b1, 4x6b1]
+    medium: [3x3, 4x4, 4x6]
+    hard: [3x3w, 4x4w, 4x6w]
+  default: 3x3b1
+  noMistakes: >-
+    Every arrangement of the tiles is a step on the way to the answer, so no
+    move can be wrong, only longer.
+  hintMarks:
+    ring: "what the step decides: the piece to slide, and the arrow to click, which is filled blue. The words give the way it slides (left, right, up or down), say whether the piece then belongs there or is being set up for a later move, and name the piece by its shape: a *loose end*, a *straight*, a *corner*, a *T-piece* or a *cross*."
+hint:
+  planner:
+    slides: slide
+    layer: tile
+    distance: travel
+    budget:
+      # At 6,000, whole plans led to boards this search could not better and
+      # the exact one could not finish (2 of 36 walks of dealt 4x6 boards), and
+      # the hint refused there. At 24,000, none of 186 did.
+      states: 24000
+      # Two tiles in each other's cells read as two cells from finished, are
+      # ten slides away, and every slide from there looks worse. Held back
+      # until then, this search left longer plans (a 4x4 in 20 slides, not 12).
+      exact: { depth: 14, states: 1200000 }
+  say:
+    - step: next
+      when: continues
+      ring: "{moved}"
+      terms: &piece
+        shape:
+          loose end: "arms(moved) = 1"
+          T-piece: "arms(moved) = 3"
+          cross: "arms(moved) = 4"
+          straight: >-
+            (arm(moved, 1) and arm(moved, 4)) or (arm(moved, 2) and arm(moved, 8))
+          corner: "true"
+        # On a line of two both ways land the same, and it is said as on.
+        heading:
+          right: >-
+            L = row(moved) and
+            index(lands, cells(L)) = (index(moved, cells(L)) + 1) mod |cells(L)|
+          left: "L = row(moved)"
+          down: >-
+            index(lands, cells(L)) = (index(moved, cells(L)) + 1) mod |cells(L)|
+          up: "true"
+        home: "belongs and lands = ends"
+    # A tile on a line of the source gets the plain words.
+    - step: besideSource
+      when: >-
+        belongs and ends in adj4(source)
+        and not exists M in lines: moved in cells(M) and source in cells(M)
+      ring: "{moved}"
+      terms: *piece
+    - step: working
+      ring: "{moved}"
+      terms: *piece

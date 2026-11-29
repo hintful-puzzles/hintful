@@ -2175,6 +2175,9 @@ moves never listed).
   [`planners.ts`](../src/engine/position/planners.ts), which the compiler
   takes its name and sort from. Each entry gives its step's whole ring,
   marks and terms ([`compile-position-hint.ts`](../src/describe/compile-position-hint.ts)).
+  A number or a flag takes a formula. A term that is one of several words
+  takes a formula for each word, and says the first word whose formula holds;
+  the last one's is `"true"`.
 - **What holds a planner to its move depends on whether it plays it.**
   `toggles` solves a system and never plays the move, so the compiler
   refuses a move of any other shape (`toggledBy` in

@@ -42,10 +42,12 @@ network: { wires: wire, across: beside, source: root, lit: joined, wraps: round 
 steps:
   home:
     ring: piece
-    move: "turn {ring: this piece} to its place"
+    terms: &piece { shape: [end, bar, piece] }
+    move: "turn {ring: this {shape}} to its place"
   onward:
     ring: piece
-    move: "turn {ring: this piece} on its way"
+    terms: *piece
+    move: "turn {ring: this {shape}} on its way"
 hint:
   planner:
     slides: turn
@@ -55,8 +57,16 @@ hint:
       states: 2000
       exact: { depth: 12, states: 200000 }
   say:
-    - { step: home, when: belongs and lands = ends, ring: "{moved}" }
-    - { step: onward, ring: "{moved}" }
+    - step: home
+      when: belongs and lands = ends
+      ring: "{moved}"
+      # Of an end, the first two hold, and the first of them is said.
+      terms: &shape
+        shape:
+          end: "count(k in {1, 2, 4, 8} where arm(moved, k)) = 1"
+          bar: "count(k in {1, 2, 4, 8} where arm(moved, k)) <= 2"
+          piece: "true"
+    - { step: onward, ring: "{moved}", terms: *shape }
 play:
   gestures:
     turn: { line: L, to: t, by: k }

@@ -159,7 +159,7 @@ the code cannot, and a name answers its own question".
   state, so a move copies only what moves. The type is the whole guarantee:
   `Object.freeze` throws on a populated typed array, so do not freeze at
   runtime and do not downgrade to a plain `Array` to get a freeze. Exemplar:
-  [`netslide/state.ts`](../src/games/netslide/state.ts).
+  [`filling/state.ts`](../src/games/filling/state.ts).
 
 ## The params codec and validation
 
@@ -180,7 +180,7 @@ compatibility decision for the owner.
 - **Grow the grammar for an encoding the segments do not fit**, with a
   segment or option named for the shape, even if one game uses it
   (`engine-params`, "A params encoding the grammar does not fit grows the
-  grammar"). Games still hand-written this way: a float (Netslide), a
+  grammar"). Games still hand-written this way: a float (Net), a
   letter before the dimensions (Cube), a loop over the tail (Mines).
 - **A params string is read whole or refused** (`engine-params`, "A params
   string is read whole or refused"): a letter the game does not read where
@@ -222,7 +222,7 @@ probability moves by one for one ulp.
   stores.
 
 The three functions are in [`engine/game-id/params.ts`](../src/engine/game-id/params.ts).
-Exemplar: [`netslide/state.ts`](../src/games/netslide/state.ts).
+Exemplar: [`settings/number.ts`](../src/engine/game-id/settings/number.ts).
 
 ## Portrait boards, and turning them to fit
 

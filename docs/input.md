@@ -434,9 +434,7 @@ Exemplars: `borderGridGeometry` in
 [`engine/mechanics/border-grid.ts`](../src/engine/mechanics/border-grid.ts) (an edge between two
 cells); [`magnets/index.ts`](../src/games/magnets/index.ts) (tiles and the
 clues round them); `net/index.ts` (a scrolled origin);
-[`numgame/index.ts`](../src/games/numgame/index.ts) (a board that is no grid);
-[`netslide/index.ts`](../src/games/netslide/index.ts) (arrows in the gutter
-round the grid, the cursor walking their ring).
+[`numgame/index.ts`](../src/games/numgame/index.ts) (a board that is no grid).
 
 ### A move picked in parts
 

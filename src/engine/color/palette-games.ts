@@ -131,12 +131,6 @@ export const guessAnswerWell = (defaultBackground: Color): Color =>
  * of the board so a black region reads as filled without becoming ink. */
 export const galaxiesBlackRegion = (background: Color): Color => scale(background, 0.3);
 
-// --- netslide -----------------------------------------------------------
-
-/** Netslide's bevel lowlight — it takes the host background as-is rather than
- * through `mkhighlight`, so it derives its own. */
-export const netslideLowlight = (background: Color): Color => scale(background, 0.8);
-
 // --- slant --------------------------------------------------------------
 
 /** **This end of the line is anchored** — a segment already connected to a

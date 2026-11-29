@@ -4143,9 +4143,20 @@
                   },
                   "terms": {
                     "type": "object",
-                    "description": "Each of the step's terms, a `number` or a `flag`, every one it declares.",
+                    "description": "Each of the step's terms, every one it declares: a `number` or a `flag` by its formula, and a list of words by a formula for each word. The first word whose formula holds is said, and the last one's is `\"true\"`, so one always is.",
                     "additionalProperties": {
-                      "$ref": "#/$defs/formula"
+                      "oneOf": [
+                        {
+                          "$ref": "#/$defs/formula"
+                        },
+                        {
+                          "type": "object",
+                          "minProperties": 2,
+                          "additionalProperties": {
+                            "$ref": "#/$defs/formula"
+                          }
+                        }
+                      ]
                     }
                   },
                   "relation": {

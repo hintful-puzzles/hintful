@@ -1210,6 +1210,64 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(code).toContain("export function finishedLayers(");
     });
 
+    describe("a term of several words", () => {
+      /** The hint's one step, `several` told by `terms`. */
+      const worded = (terms: Say[number]["terms"]): PlanningJson => {
+        const d = hinted([{ step: "several", ring: "{c}", terms }]);
+        const several = {
+          ring: "cell",
+          terms: { much: ["none", "some", "all"] },
+          move: "press {ring: this square}, with {much}",
+        };
+        return { ...d, steps: { several } } as PlanningJson;
+      };
+      const full = { none: "left = 0", some: "left < 3", all: "true" };
+
+      it("is the first whose formula holds, in the order given", () => {
+        const code = compile(worded({ much: full }));
+        const said = [...code.matchAll(/(_w\d+) = "(\w+)";/g)];
+        expect(said.map((m) => m[2])).toEqual(["none", "some", "all"]);
+        expect(new Set(said.map((m) => m[1])).size).toBe(1);
+        const { all, some, none } = full;
+        const turned = compile(worded({ much: { some, none, all } }));
+        expect([...turned.matchAll(/_w\d+ = "(\w+)";/g)].map((m) => m[1])).toEqual([
+          "some",
+          "none",
+          "all",
+        ]);
+      });
+
+      it.each<[string, Say[number]["terms"], string]>([
+        ["one formula", { much: "left" }, "its step says one of several words"],
+        ["a word it lacks", { much: { ...full, most: "left = 1" } }, "most"],
+        ["a word left out", { much: { none: "left = 0", all: "true" } }, "some"],
+        [
+          "no word that is said of the rest",
+          { much: { ...full, all: "left = 4" } },
+          "its last word's formula is true, and only its",
+        ],
+        [
+          "words after one always said",
+          { much: { none: "true", some: "left < 3", all: "true" } },
+          "its last word's formula is true, and only its",
+        ],
+        [
+          "a formula that says nothing true or false",
+          { much: { ...full, some: "left" } },
+          "terms much some: expected bool",
+        ],
+      ])("is refused with %s", (_, terms, message) => {
+        expect(() => compile(worded(terms))).toThrow(message);
+      });
+
+      it("is given for no number", () => {
+        const say = [{ ...due, terms: { left: { none: "left = 0", some: "true" } } }];
+        expect(() => compile(hinted(say))).toThrow(
+          "no formula gives its step's term left",
+        );
+      });
+    });
+
     it.each<[string, string[]]>([
       ["is no forall", ["exists c in cells: value(c) = 0"]],
       ["narrows its cells", ["forall c in cells where x(c) = 0: value(c) = 0"]],

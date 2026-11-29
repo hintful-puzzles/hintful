@@ -981,8 +981,11 @@ and push hooks had both passed. After a change to what the midend draws, run
 that guard whole.
 
 **CI then failed on its cost** (3.4d, on `e45da0157`): `hint-gesture.test.ts`
-took 191 s of 120, where it took 46 s before 3.4a. 3.4a's own run had stopped
-at the failure above. Nearly all of it was Mosaic, which a player paid for
+took 191 s of CPU against its 120. 3.4a's own run had stopped at the failure
+above. (The fix's commit message says it took 46 s before. That was wall time,
+which this is not to be compared with.) On the fix, `c66cdcc2b`, it took
+119 s, 37 s of them dealing boards that other files deal too. That is near its
+budget, and what is left was not profiled. Nearly all of it was Mosaic, which a player paid for
 too: 1,294 hinted moves at 42 ms each, each drawn whole about six times at
 12,000 calls. Now the board is drawn whole once at each point and not logged.
 Each reference is left out and put back on that draw state, which draws only
@@ -1030,6 +1033,84 @@ left on landing. In Untangle the spot was the third ring in one move and the
 second in the other. The carried marks have no edge of their own, as before.
 Not looked at: a move of the player's own, a press on the words during a move,
 point numbers shown, or Copy image during a move.
+
+## Netslide's flip (3.5, 2026-11-29, against `c66cdcc2b`)
+
+- **Lines**: `game-lines` falls by 2,733, from 94,259 to 91,526. The terms of
+  words are 42 net lines of compiler and schema, so Netslide's are 1,418 and
+  348 of the 1,766 are left. Judge it with Twiddle before Twiddle's draft.
+- **Terms of words**: a term that its step says is one of several words takes
+  a formula for each, and says the first that holds. The last one's is
+  `"true"`. The compiler's tests and the `wiring` fixture's hint cover them.
+  Eight defects were planted by hand, one of them in the throw on a network's
+  slide of more than one square, which now has a test. Seven failed the
+  tests. The eighth, words tried in the step's order and not the entry's,
+  stopped vitest before any test ran, so it shows nothing of them.
+- **The same hint** (decision 5), with the budget both games had, 6,000
+  states: one test, which read the game through the `Game` contract, recorded
+  the hand-written game and then compared the born one. It is deleted. There
+  were 117 cases: 54 dealt boards on 16 params strings, each with and without
+  its `aux`, and nine typed boards without. Each was asked at its start, after
+  the first step and after a slide of the player's, and again where a plan
+  stopped short: 375 plans, 3,932 steps (580 a journey's later leg) and 96
+  sentences. It compared the moves, rungs, words, `continues`, each
+  reference's role, kind and cells, the status, status bar, callout, claim,
+  Solve and text, and, in one more test, ten params strings and the menu. It
+  took the rungs' new names as the old, and any run of spaces in the status
+  bar as one. 103 cases matched as they were. The other 14 have a side of two,
+  where a slide either way is the same. The born game always says right or
+  down there, and the old one said either. With that alone taken as the same,
+  all matched. A T-piece formula of two arms made 105 of the 118 tests fail.
+  No frame was compared there. `4x4w:83b245462cb59da5`, without `aux`, has the
+  same hint in both. Why the fixture's differed (3.4) was not looked into.
+- **A refusal that both games had**: `compare-cost` found
+  `4x6:9d813a54e3bc6d3d68e68122` unsolved in both. Each plan followed to its
+  end, as the midend plays it, led to a board where the hint refused, 40 moves
+  in. Asked after each move, it finished in 39. On 18 boards dealt on the
+  three 4x6 menu boards, each with and without `aux`, 2 of 36 such walks were
+  refused, one of them with its `aux`. With 24,000 states, 0 of 36 were, 0 of
+  150 on 25 more seeds of each, and none of three boards asked without `aux`,
+  two of which 6,000 refuses. A board's two walks are not independent. The
+  slowest hint's CPU time, one run on a busy machine, was 1.0 s before, and
+  1.8 s and 1.6 s in the two runs after. Two of the positions refused are
+  cases now, one on every commit. That one is refused at 12,000 states too. No
+  5x5 was walked so, but for one slow case asked after each move.
+- **What differs**, besides those and § "Netslide's draft (3.1)"'s list: the
+  status bar's count comes after three spaces, which the page shows as one.
+  The help's Controls are written out, as Sixteen's are: the paragraph a game
+  with `targetVerbs` has built for it needs those, and a line's gesture has
+  none. The dev server had not shown that, and the gate's build did.
+  Saves break. The corpus's strings are unchanged, its fields have new names
+  and it gains `bump:diff`. The generator is new, so the two hint-walk
+  snapshots moved. They did not move again with the budget.
+- **The claims** are sound, and both planted defects unsound, on 2x2 boards
+  alone: the sides are from 2, and 2x3 has more positions than the checker
+  searches. They used to be checked on boards one square wide too.
+- **Its tests as data**: 38 cases, the slow ones included. Every commit walks
+  one 4x6 position to the end, where the old test walked two boards of each of
+  the nine on the menu. The slow cases walk three dealt 4x6 boards and a 5x5.
+- **CI**: the Gate failed on `c66cdcc2b`, as Netslide's own tests took 32 s of
+  a game's 25. They had taken 25 to 29 s on the runs since `74f96d7aa` that
+  passed. They are deleted here. The run on this commit is to confirm it.
+- **Cost**, `compare-cost --quick`, one round with no spread, at 6,000 states:
+  the walk's instructions +0.1% and its cycles -17.3%, with 177 steps on each
+  side; the deal's instructions +166%, 0.031 to 0.082 G for all nine boards.
+  It was not run again at 24,000, where a hint costs more, as above.
+- **The hint sweeps**, with the guards the flip touches and `warm-repaint`
+  whole, gave 2,042 passed and 67 skipped, at 6,000 states.
+- **Played** in Chrome at 6,000 states. On a 4x4 in light: an arrow by each
+  button and a column's, the source's row and column, a tile, the cursor over
+  the source's column and round a corner, and Enter and Space. A slide's undo
+  gave the first frame to the pixel. By touch on a 3x3: two arrows tapped, the
+  source's row, a drag along the tiles, which does nothing, and an arrow held,
+  which slides the other way. Then, at 24,000, a 3x3 was finished by hints
+  beside the hand-written game in both schemes. At rest, with the marks,
+  partway through the first slide, and in the win flash, they looked the same
+  by eye on reduced frames, but for the border. Solve was not pressed, and no
+  console log was read beyond the touch page's errors (none).
+- **Still not looked at**, from 3.4a to 3.4b: the words pressed during a move,
+  Copy image during one, and `wiring`, Fifteen, Inertia and Ball Sort in
+  Chrome. A hinted slide was looked at partway, and not as it landed.
 
 ## Measured
 

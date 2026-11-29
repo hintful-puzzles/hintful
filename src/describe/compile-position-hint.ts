@@ -24,7 +24,7 @@ import {
   elem,
   expect,
   NUM,
-  type Out,
+  Out,
   type Scope,
   show,
   type Val,
@@ -426,10 +426,41 @@ function spoken(
     Object.keys(terms),
     step.terms.map((t) => t.name),
   );
+  /** The first of a term's words whose formula holds, as a name. Each formula
+   * is computed only where none before it holds. */
+  const word = (name: string, words: readonly string[]): string => {
+    const at = `${where} terms ${name}`;
+    const given = terms[name];
+    if (typeof given === "string")
+      throw new CompileError(`${at}: its step says one of several words`);
+    const each = Object.entries(given);
+    sameNames(at, "word", Object.keys(given), words);
+    if (each.findIndex(([, src]) => src === "true") !== each.length - 1)
+      throw new CompileError(`${at}: its last word's formula is true, and only its`);
+    const said = Out.fresh("_w");
+    out.emit(`let ${said}: ${words.map((w) => JSON.stringify(w)).join(" | ")};`);
+    each.forEach(([w, src], i) => {
+      const says = `${said} = ${JSON.stringify(w)};`;
+      if (i === each.length - 1) {
+        out.emit(says);
+        return;
+      }
+      const holds = term(`terms ${name} ${w}`, src);
+      expect(holds, "bool", `${at} ${w}`);
+      out.open(`if (${holds.code}) {`);
+      out.emit(says);
+      out.close();
+      out.open("else {");
+    });
+    for (let i = 1; i < each.length; i++) out.close();
+    return said;
+  };
   const values = step.terms.map(({ name, kind }) => {
-    if (kind !== "number" && kind !== "flag")
+    if (Array.isArray(kind)) return `${name}: ${word(name, kind)}`;
+    const given = terms[name];
+    if ((kind !== "number" && kind !== "flag") || typeof given !== "string")
       throw new CompileError(`${where}: no formula gives its step's term ${name}`);
-    const v = term(`terms ${name}`, terms[name]);
+    const v = term(`terms ${name}`, given);
     expect(v, kind === "flag" ? "bool" : "num", `${where} terms ${name}`);
     return `${name}: ${v.code}`;
   });

@@ -1,20 +1,15 @@
 ## Next
 
-3.5. All that Netslide needs but the terms of
-words is built on the `wiring` fixture: its settings, desc and deal
-(design.md § "Netslide's settings, desc and deal (3.2)"), its finished board,
-distance and facts (§ "Netslide's finished board, distance and facts (3.3)")
-and its drawing (§ "Netslide's drawing (3.4)"). Each has what differs from the
-draft, what was compared and what was not, and its net lines, which have
-passed the 1,300 guessed: judge Netslide and Twiddle together before
-Twiddle's draft. Netslide is drafted in § "Netslide's draft (3.1)", with each
-new key, what comes from what is stated and the differences at its flip.
-§ "After Sixteen (2.1)" has the lines the engine may still gain, and what
-Twiddle still needs, which replaces its gap list. To compare
-a hint (decision 5), record the hand-written game through the `Game` contract
-before it goes, and run the same test on the born one. The order is
-Sixteen, Netslide, Twiddle (design.md § "Context"). No question is open for
-the owner: saves may break, game IDs and controls may not.
+4.1, Twiddle's draft. First judge Netslide's size with Twiddle's: Netslide
+took 1,418 net lines, and 348 of the 1,766 are left (design.md § "Netslide's
+flip (3.5)", which also has what was not checked). § "After Sixteen (2.1)" has
+the lines the engine may still gain, and what Twiddle still needs, which
+replaces its gap list. To compare a hint (decision 5), record the hand-written
+game through the `Game` contract before it goes, and run the same test on the
+born one. `hint-gesture.test.ts` is near its CI budget (§ "Marks a move carries
+off (3.4a)", its end). The order is Sixteen, Netslide, Twiddle (design.md
+§ "Context"). No question is open for the owner: saves may break, game IDs and
+controls may not.
 
 ## 1. Sixteen
 
@@ -70,8 +65,8 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 3.4d `movedMarks` draws the board whole twice a move (design.md § "Marks
       a move carries off (3.4a)", its end). Verify: the old way agrees on every
       game, and `hint-gesture.test.ts` is back in its budget.
-- [ ] 3.5 Netslide flipped, with the terms of words its steps need (3.1).
-      Verify: as 1.7, for Netslide.
+- [x] 3.5 Netslide flipped, with the terms of words its steps need: compared,
+      counted and played as design.md § "Netslide's flip (3.5)" says.
 
 ## 4. Twiddle
 

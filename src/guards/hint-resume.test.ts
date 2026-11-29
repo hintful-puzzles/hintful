@@ -232,11 +232,12 @@ const SEARCH_REACH: Record<string, string> = {
     "this walk, which the gate does not slice for Slide, and 6x8 is the " +
     "largest board Slide allows.",
   netslide:
-    "Plans by searching for an arrangement that powers the grid. Has not been " +
-    "seen refusing — its finish condition is weak, so its distances are short — " +
-    "but it is the same planner and the same bound. Largest board on every " +
-    "commit: netslide-reconstruct.test.ts walks EVERY preset to completion " +
-    "on recomputed hints, with no aux at all.",
+    "Plans by searching for an arrangement that powers the grid, and refuses " +
+    "where neither of its searches reaches one nor finds a nearer board. It did " +
+    "so where its whole plans led on dealt 4x6 boards, until its budget was " +
+    "raised. Largest board on every commit: netslide.cases.yaml asks the hint " +
+    "afresh after each move from one of those positions, with no aux. Its slow " +
+    "cases walk dealt 4x6 boards of every mode and a 5x5.",
   twiddle:
     "Puts the tiles in place in reading order from a library of turn " +
     "sequences built for the board's shape, and refuses only where that " +
@@ -280,8 +281,8 @@ const SEARCH_REACH: Record<string, string> = {
  * **A game that plans by *searching* walks no large board in any run but the
  * slow tier's**, and what still covers it on every commit is recorded per
  * member in `SEARCH_REACH` above: Sixteen's hand-picked 5×5 endgames in
- * `sixteen.cases.yaml`, Netslide's every-preset walk in
- * `netslide-reconstruct.test.ts`. The hand-picked boards are sharper than a
+ * `sixteen.cases.yaml`, and Netslide's wrapping 4×6 in
+ * `netslide.cases.yaml`. The hand-picked boards are sharper than a
  * random one: they are the positions the hint actually gave up on.
  */
 /** The hinting games whose single-plan sweeps this share walks. The walk to

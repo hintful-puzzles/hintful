@@ -453,9 +453,10 @@ preset:Wrapping/4x4 hard  full=4x4w
 preset:Wrapping/4x6 hard  full=4x6w
 bump:w  full=4x3b1  brief=4x3
 bump:h  full=3x4b1  brief=3x4
-flip:wrapping  full=3x3wb1  brief=3x3w
-bump:barrierProbability  full=3x3b2  brief=3x3
-bump:movetarget  full=3x3b1m1  brief=3x3m1"
+bump:diff  full=3x3b1  brief=3x3
+bump:sizes.wrap  full=3x3wb1  brief=3x3w
+bump:settings.barriers  full=3x3b2  brief=3x3
+bump:settings.shuffles  full=3x3b1m1  brief=3x3m1"
 `;
 
 exports[`encoded params are byte-stable > norinori 1`] = `

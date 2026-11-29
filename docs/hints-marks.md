@@ -723,8 +723,8 @@ below are for anonymous pieces, where the hint must name a cell index.
   mark's drawn coordinates. The still frames either side are correct, so a
   snapshot of them cannot catch this.
 
-Exemplar: [`netslide/render.ts`](../src/games/netslide/render.ts) and
-[`netslide-hint.test.ts`](../src/games/netslide/netslide-hint.test.ts);
+Exemplar: [`position/network-draw.ts`](../src/engine/position/network-draw.ts) and
+[`network-draw.test.ts`](../src/engine/position/network-draw.test.ts);
 requirements "The tile mark travels with the tile during a slide" and "The
 destination mark stays on its cell during a slide" in its spec.
 

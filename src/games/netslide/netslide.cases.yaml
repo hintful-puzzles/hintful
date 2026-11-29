@@ -1,0 +1,109 @@
+# Netslide's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the hand-written port's IDs, params and
+# refusals, its slides, its count, and its hint's words on boards it gave them
+# on. The finished board and the choice of piece are tested on the `wiring`
+# fixture (network-finish.test.ts, slide-follow.test.ts).
+
+ids:
+  - id: "3x3b1:26dh2vhb49cv1"
+    holds: {position.tile: [2, 6, 13, 2, 11, 4, 9, 12, 1]}
+    writesBack: true
+  - {id: "4x4w:83b245462cb59da5", writesBack: true}
+  - {id: "5x5wb0.5:9hcv2h1h1h4186d84e4bv3veh9v7bav6h7vaah", writesBack: true}
+  - {id: "4x4wm5:61e329488ae8b7aa", opens: 4x4wm5, writesBack: true}
+  - {id: "2x2:123", refused: DESC_TOO_SHORT}
+  - {id: "2x2:12345", refused: DESC_TOO_LONG}
+  - {id: "2x2:12z4", refused: '/"z"/'}
+  # Three joins make one network of four tiles, and take six arm ends.
+  - {id: "2x2:1111", refused: DESC_NO_SOLUTION}
+  - {id: "2x2:1113", refused: DESC_NO_SOLUTION}
+  # Arms enough, and a tile nothing can join.
+  - {id: "2x2:0fff", refused: DESC_NO_SOLUTION}
+
+params:
+  - {read: "6", full: 6x6, brief: 6x6}
+  # No `b` is no barriers, though the default board has them all.
+  - {read: 3x3, full: 3x3, brief: 3x3, label: "Bordered: 3x3"}
+  - {read: 3x3b1, full: 3x3b1, brief: 3x3}
+  - {read: 5x5wb0.5m20, full: 5x5wb0.5m20, brief: 5x5wm20, refused: false}
+  - {read: 4x4b1m7, full: 4x4b1m7, brief: 4x4m7}
+  - {read: 4x5wb0.5m12, label: "Wrapping: 4x5, 50% barriers, 12 shuffles"}
+  - {read: 1x5, refused: Width must be at least 2.}
+  - {read: 5x1, refused: Height must be at least 2.}
+  - {read: 5x5b1.5, refused: Barrier probability must be at most 1.}
+
+positions:
+  - id: "3x3b1:26dh2vhb49cv1"
+    statusbar: "Moves: 0   Active: 2/9"
+    status: ongoing
+  - id: "3x3b1m7:26dh2vhb49cv1"
+    statusbar: "Moves: 0 (target 7)   Active: 2/9"
+  # A row goes right, and its last tile comes back on the left.
+  - id: "3x3b1:26dh2vhb49cv1"
+    moves: [{slide: 0, by: 1}]
+    holds: {position.tile: [13, 2, 6, 2, 11, 4, 9, 12, 1], count: 1}
+  # A column goes up, and its first tile comes back at the foot.
+  - id: "3x3b1:26dh2vhb49cv1"
+    moves: [{slide: 3, by: -1}]
+    holds: {position.tile: [2, 6, 13, 9, 11, 4, 2, 12, 1]}
+
+  # An ID has no answer with it, so Solve and the hint find the board they
+  # go to. This one's hint, and Solve, were once refused.
+  - id: "3x3b1:52h9hbd4h4v34"
+    solve: true
+    status: solved
+  - id: "3x3b1:52h9hbd4h4v34"
+    within: 4
+
+  # The hand-written game's words. The first tile is in the source's column,
+  # and goes along its row.
+  - id: "4x4:chb4h2h8v9v43h1ah7h457dv5"
+    steps:
+      - {rung: working, says: "Slide this loose end right: that's where it belongs."}
+      - {rung: besideSource, says: "Slide this corner right: it belongs beside the source."}
+      - {rung: working, says: "Slide this straight up: that's where it belongs."}
+      - {rung: working, says: "Slide this T-piece left: that sets it up."}
+      - {rung: working, says: "Slide this straight down: that sets it up."}
+    within: 12
+  - id: "4x4:1h8v9eh4v7h4v83hcvb1h3c67"
+    steps:
+      - {rung: besideSource, says: "This T-piece belongs beside the source. Slide it down: that sets it up."}
+      - {step: 5, rung: next, says: "Working on this loose end: slide it left, where it belongs."}
+    within: 12
+  - id: "3x3b1:26dh2vhb49cv1"
+    steps:
+      - {rung: working, says: "Slide this loose end up: that sets it up."}
+      - {rung: next, says: "Working on this loose end: slide it left."}
+  - id: "4x4w:83b245462cb59da5"
+    within: 12
+  # Where the edges meet, the first board that fits is one no slides reach.
+  - {id: "3x3w:814cb9726", within: 12}
+  - {id: "3x3w:3219ec847", within: 12}
+
+  # Where whole plans led on two dealt boards of the menu's largest size, and
+  # a search of 6,000 states then refused. One of 12,000 refuses the second.
+  - {id: "4x6w:a29e7417d415455b68758b1c", within: 18}
+  - {id: "4x6:9d1c225e888ab6363dde1634", slow: true, within: 17}
+
+  # Dealt boards of that size and a larger, whose plans are in parts. Each
+  # takes 15 seconds or more, so they run in the slow tier alone:
+  # `npm run test:slow -- src/guards/born-game-cases.test.ts`.
+  - {id: "4x6w:67cc119377c5ae7c11a18784", slow: true, within: 45}
+  - {id: "4x6b1:1h7v94cv4vdvhc1h4ha9h6h77hdh72h3ahdv281", slow: true, within: 45}
+  - {id: "4x6:1794c4dc14a9677d723ad281", slow: true, within: 45}
+  - {id: "5x5wb0.5:9hcv2h1h1h4186d84e4bv3veh9v7bav6h7vaah", slow: true, within: 45}
+
+input:
+  # The cursor starts on the arrow above the first column, and steps over the
+  # source's. Enter slides the way the arrow points, and Space the other.
+  - id: "3x3b1:26dh2vhb49cv1"
+    events:
+      - {click: margin, returns: none, holds: {count: 0}}
+      - {key: select, returns: ui, holds: {count: 0}}
+      - key: select
+        returns: move
+        holds: {position.tile: [2, 6, 13, 9, 11, 4, 2, 12, 1], count: 1}
+      - {key: right, returns: ui}
+      - key: select2
+        returns: move
+        holds: {position.tile: [2, 6, 1, 9, 11, 13, 2, 12, 4], count: 2}

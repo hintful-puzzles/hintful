@@ -91,10 +91,7 @@ if (FIRST_SHARE)
 
     // The params at which a generator was measured writing solved boards
     // (`MAX_DEALT_SOLVED`), asked directly so that nothing deals again.
-    const WRITTEN: readonly [string, string][] = [
-      ["rect", "3x3"],
-      ["netslide", "3x3m1"],
-    ];
+    const WRITTEN: readonly [string, string][] = [["rect", "3x3"]];
 
     it.each(
       WRITTEN,

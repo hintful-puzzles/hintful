@@ -6,6 +6,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as wiring from "../../generated/engine/testing/fixtures/wiring/wiring.compiled.ts";
+import { stepMarks } from "../contract/hint-words.ts";
 import { SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
@@ -14,6 +15,7 @@ import { positionPlay } from "./board.ts";
 import { shuffledTree } from "./deal.ts";
 import { grownFinish } from "./finished.ts";
 import { positionGame } from "./game.ts";
+import { wiredKind } from "./network-draw.ts";
 import { networkTree, parityAllows, reachOfMoves } from "./network-finish.ts";
 import { plannedSlides } from "./slide-plan.ts";
 
@@ -300,6 +302,47 @@ describe("a game whose deal grows its finished board", () => {
         s = game.executeMove(s, plan.steps[0].move);
       }
     }
+  });
+
+  it("names the piece each step moves, by the first of its words that holds", () => {
+    const named = new Map<string, number>();
+    let s = game.newState(p, desc);
+    const plan = game.hint.plan(s, aux);
+    if (!plan.ok) throw new Error(plan.error);
+    for (const step of plan.steps) {
+      const [piece] = stepMarks(step).of("ring", wiredKind(wiring.play.draw));
+      const wire = s.position.wire[piece];
+      const arms = [1, 2, 4, 8].filter((k) => (wire & k) !== 0).length;
+      const name = arms === 1 ? "end" : arms === 2 ? "bar" : "piece";
+      expect(step.explanation).toContain(`this ${name} `);
+      named.set(name, (named.get(name) ?? 0) + 1);
+      s = game.executeMove(s, step.move);
+    }
+    expect(game.status(s)).toBe("solved");
+    // An end is a bar too, by the second word's formula, and is not called one.
+    expect([...named.keys()].sort()).toEqual(["bar", "end", "piece"]);
+  });
+
+  it("throws where a step slides a line more than one square", () => {
+    const far = positionGame("wiring", {
+      ...wiring,
+      rules: (...args: Parameters<typeof wiring.rules>) => {
+        const { lineCells } = args[0];
+        const rules = wiring.rules(...args);
+        return {
+          ...rules,
+          legal: () => true,
+          moves: (position: wiring.Position) =>
+            rules
+              .moves(position)
+              .filter(({ L, k }) => lineCells[L].length === 5 && k === 1)
+              .map((m) => ({ ...m, t: lineCells[m.L][2], k: 2 })),
+        };
+      },
+    });
+    // The second row is three slides of two squares from a finished board.
+    const s = far.newState(far.decodeParams("5x2"), "1555c" + "55561");
+    expect(() => far.hint.plan(s)).toThrow("a slide made in parts");
   });
 
   it("says its solution is unknown where there is none to find", () => {
