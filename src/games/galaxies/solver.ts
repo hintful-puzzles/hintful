@@ -14,7 +14,9 @@
  * A hint walks the same ladder, one firing at a time ({@link hintWalk}).
  */
 
+import { CELL } from "../../engine/contract/hint-words.ts";
 import type { Point } from "../../engine/contract/types.ts";
+import { drawnAs, rulesCallouts } from "../../engine/hint/callouts.ts";
 import {
   type AnswerSearch,
   type Deduced,
@@ -30,6 +32,7 @@ import {
   opp,
   rangeMask,
 } from "../../engine/solve/describe-runtime.ts";
+import { describedRules } from "../../engine/solve/described-rules.ts";
 import {
   describedLadder,
   type Ladder,
@@ -40,6 +43,7 @@ import {
 } from "../../engine/solve/ladder-runtime.ts";
 import type { Taken } from "../../engine/solve/ladder-walk.ts";
 import * as galaxies from "../../generated/games/galaxies/galaxies.compiled.ts";
+import { DOT } from "./hint-marks.ts";
 import {
   addAssoc,
   F_DOT,
@@ -116,6 +120,30 @@ function dealtOf(s: GalaxiesState, sp: GridSpace): galaxies.Dealt {
     ),
   };
 }
+
+/** The lines `s` holds as the description reads them, `none` on every other
+ * edge. */
+const drawnLines = (s: GalaxiesState, sp: GridSpace, none: number): Uint8Array =>
+  Uint8Array.from(sp.edges, (e) => {
+    const { x, y } = edgePoint(sp, e);
+    return s.flags[idx(s, x, y)] & F_EDGE_SET ? WALL : none;
+  });
+
+const spaceOf = (s: GalaxiesState): GridSpace =>
+  describedSpace(galaxies.units, s.w, s.h);
+
+/** The parts of a finished board the description points out. */
+export const callouts = rulesCallouts<GalaxiesState>(
+  describedRules(galaxies, {
+    grid: (s) => drawnLines(s, spaceOf(s), OPEN),
+    space: spaceOf,
+    deals: (s): [galaxies.Dealt] => [dealtOf(s, spaceOf(s))],
+  }),
+  {
+    cell: drawnAs(CELL, (c, s: GalaxiesState) => cellPoint(spaceOf(s), c)),
+    center: drawnAs(DOT, (p, s: GalaxiesState) => centerPoint(spaceOf(s), p)),
+  },
+);
 
 // --- why a firing set what it set --------------------------------------------
 
@@ -278,13 +306,9 @@ interface Deduction {
 /** The marks `s` holds as the description reads them: each line inside the
  * grid, and each square's arrow to a dot. */
 function deduction(s: GalaxiesState): Deduction {
-  const sp = describedSpace(galaxies.units, s.w, s.h);
+  const sp = spaceOf(s);
   const dl = dealtOf(s, sp);
-  const g = new Uint8Array(sp.edges.length);
-  for (const e of sp.edges) {
-    const { x, y } = edgePoint(sp, e);
-    if (s.flags[idx(s, x, y)] & F_EDGE_SET) g[e] = WALL;
-  }
+  const g = drawnLines(s, sp, 0);
   const m = new CellMarks(sp, rangeMask(WALL, OPEN), g, null, "edge");
   m.seed(g);
   const dotOf = new Map(s.dots.map((d, q) => [idx(s, d.x, d.y), q]));
@@ -296,14 +320,6 @@ function deduction(s: GalaxiesState): Deduction {
     if (q !== undefined) m.markAt(c, q);
   }
   return { m, ladder: galaxiesLadder(dl), dl };
-}
-
-/** A copy of `d` that shares no marks with it, for a search to assume on. */
-function copied(d: Deduction): Deduction {
-  const m = new CellMarks(d.m.sp, d.m.domain, d.m.grid.slice(), null, "edge");
-  m.cands.set(d.m.cands);
-  m.marked.set(d.m.marked);
-  return { ...d, m };
 }
 
 /** The lines of the answer the arrows draw, every square having one: a line
@@ -369,7 +385,7 @@ function assumeDot(d: Deduction): Deduction[] {
   for (const q of K) {
     const o = opp(m.sp, c, dl.dot.at[q]);
     if (o < 0 || (m.markOf(o) >= 0 && m.markOf(o) !== q)) continue;
-    const next = copied(d);
+    const next = { ...d, m: d.m.fork() };
     next.m.markAt(c, q);
     next.m.markAt(o, q);
     out.push(next);

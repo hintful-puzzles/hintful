@@ -166,13 +166,6 @@ function deduction(puzzle: PathPuzzle, edges: ArrayLike<number>): Deduction {
   return { puzzle, geo, dl, m, ladder: describedLadder(path, dl) };
 }
 
-/** A copy of `d` that shares no marks with it, for a search to assume on. */
-function copied(d: Deduction): Deduction {
-  const m = new CellMarks(d.m.sp, d.m.domain, d.m.grid.slice(), null, "edge");
-  m.cands.set(d.m.cands);
-  return { ...d, m };
-}
-
 /** The edges the marks hold, as the game's marks: a line, a cross where the
  * marks say none, and open where they say nothing. */
 function edgesOf(d: Deduction): Uint8Array {
@@ -330,7 +323,7 @@ function assumeEdge(d: Deduction): Deduction[] {
     if (d.m.known(e) || !spare(sp.edgeEnds[2 * e]) || !spare(sp.edgeEnds[2 * e + 1]))
       continue;
     return [LINED, NONE].map((v) => {
-      const next = copied(d);
+      const next = { ...d, m: d.m.fork() };
       next.m.place(e, v);
       return next;
     });

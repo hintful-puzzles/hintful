@@ -66,6 +66,12 @@ help:
     A hint is refused while anything on the board contradicts the solution.
     The offending squares and lines light up instead, exactly as they do
     for **Check & save**.
+  callouts:
+    - for: >-
+        k in clues(dot), R = through(nth(cells(at(k)), 0), joined)
+        where |R| = max(j in clues(dot) of |through(nth(cells(at(j)), 0), joined)|)
+      marks: { outline: { dot: "{at(k)}" }, stripes: { region: "R" } }
+      says: "{stripes region: a region} looks the same turned half a turn about {outline dot: its dot}"
 produces: regions
 sizes:
   w: { min: 3, max: 100 }

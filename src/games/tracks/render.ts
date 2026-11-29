@@ -55,7 +55,7 @@ import {
   type EdgeHint,
   edgeHintWords,
 } from "../../engine/mechanics/edge-hint.ts";
-import { glyphFont } from "../../engine/render/draw.ts";
+import { drawMistake, glyphFont } from "../../engine/render/draw.ts";
 import { hatchPeriod } from "../../engine/render/hatch.ts";
 import {
   drawCellRing,
@@ -681,17 +681,7 @@ function drawSquare(
   drawHintMarks(dr, m, x, y, hint);
 
   // findMistakes overlay: an inset red outline (the fork's mistake styling).
-  if (wrong) {
-    const t = Math.max(1, Math.floor(m.tile / 16));
-    const inset = Math.max(2, Math.floor(m.tile / 8));
-    const sx = ox + inset;
-    const sy = oy + inset;
-    const span = m.tile - 2 * inset;
-    dr.drawRect({ x: sx, y: sy, w: span, h: t }, COL_ERROR);
-    dr.drawRect({ x: sx, y: sy + span - t, w: span, h: t }, COL_ERROR);
-    dr.drawRect({ x: sx, y: sy, w: t, h: span }, COL_ERROR);
-    dr.drawRect({ x: sx + span - t, y: sy, w: t, h: span }, COL_ERROR);
-  }
+  if (wrong) drawMistake(dr, m.tile, ox, oy);
 
   dr.unclip();
   dr.drawUpdate({ x: ox, y: oy, w: m.tile, h: m.tile });

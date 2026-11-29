@@ -27,7 +27,13 @@ import {
 import { registerGame } from "../../engine/midend/registry.ts";
 import { nothingToDeduce } from "../../engine/solve/hint-finishes.ts";
 import { answerCount, newDesc } from "./answer.ts";
-import { BLACKBOX_RUNGS, type BlackboxRung, hint, hintKeepTrack } from "./hint.ts";
+import {
+  BLACKBOX_RUNGS,
+  type BlackboxRung,
+  callouts,
+  hint,
+  hintKeepTrack,
+} from "./hint.ts";
 import { HINT_MARKS } from "./hint-marks.ts";
 import {
   animLength,
@@ -439,6 +445,7 @@ export const blackboxGame: Game<
   executeMove,
   finishesByDeduction: nothingToDeduce,
   status,
+  callouts,
   findMistakes,
   clearMistakes,
   revealOne,

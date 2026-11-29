@@ -40,6 +40,7 @@ import {
   type Sentence,
 } from "../../engine/contract/hint-words.ts";
 import type { Point } from "../../engine/contract/types.ts";
+import { drawnAs, rulesCallouts } from "../../engine/hint/callouts.ts";
 import { claimRelation, judgeRivals } from "../../engine/hint/rival-judging.ts";
 import { CellMarks } from "../../engine/solve/cell-marks.ts";
 import {
@@ -47,6 +48,7 @@ import {
   describedSpace,
   traceBeam,
 } from "../../engine/solve/describe-runtime.ts";
+import { describedRules } from "../../engine/solve/described-rules.ts";
 import {
   compiledRung,
   describedLadder,
@@ -58,6 +60,7 @@ import { stepBudget } from "../../engine/solve/step-budget.ts";
 import * as blackbox from "../../generated/games/blackbox/blackbox.compiled.ts";
 import { BUTTON, LASER } from "./hint-marks.ts";
 import {
+  BALL_CORRECT,
   BALL_GUESS,
   BALL_LOCK,
   type BlackboxMove,
@@ -194,6 +197,23 @@ function dealtOf(state: BlackboxState): blackbox.Dealt {
     maxballs: state.maxballs,
   };
 }
+
+/** The parts of a finished board the description points out. */
+export const callouts = rulesCallouts<BlackboxState>(
+  describedRules(blackbox, {
+    grid: (s) =>
+      Uint8Array.from({ length: s.w * s.h }, (_, c) => {
+        const { x, y } = pointOf(s, c);
+        return gridGet(s, x, y) & BALL_CORRECT ? BALL : EMPTY;
+      }),
+    size: (s) => [s.w, s.h],
+    deals: (s): [blackbox.Dealt] => [dealtOf(s)],
+  }),
+  {
+    cell: drawnAs(CELL, (c, s: BlackboxState) => pointOf(s, c)),
+    slot: drawnAs(LASER, (i, s: BlackboxState) => rangeOf(s.w, s.h, i)),
+  },
+);
 
 /** What a fired laser was seen to do, from the end at range index `i`. */
 function seenOf(state: BlackboxState, i: number): Seen {

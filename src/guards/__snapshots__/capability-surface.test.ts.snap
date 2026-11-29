@@ -235,6 +235,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "blackbox",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "findMistakes",
@@ -660,6 +661,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "galaxies",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -1676,6 +1678,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "rect",
     "members": [
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -2826,6 +2829,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "wordguess",
     "members": [
+      "callouts",
       "changedState",
       "finishesByDeduction",
       "hint",

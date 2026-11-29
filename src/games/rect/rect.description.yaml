@@ -102,6 +102,19 @@ help:
   origins: |-
     {{choice:ruleset:0}} is Nikoli's *Shikaku*. {{choice:ruleset:1}} is the
     puzzle LinkedIn publishes daily under that name.
+  callouts:
+    - for: >-
+        k in clues(number), R = through(at(k), joined)
+        where |R| = max(j in clues(number) of |through(at(j), joined)|)
+      marks: { outline: { clue: "{at(k)}" }, stripes: { rectangle: "R" } }
+      says: "{stripes rectangle: a rectangle} holds exactly {outline clue: one clue}"
+    - for: "k in clues(number) where v(k) > 0 and v(k) = max(j in clues(number) of v(j))"
+      marks: { outline: { number: "{at(k)}" }, stripes: { rectangle: "through(at(k), joined)" } }
+      says: "{outline number: a number} is how many squares {stripes rectangle: its rectangle} has"
+    - for: "k in clues(shape)"
+      on: Patches
+      marks: { outline: { frame: "{at(k)}" }, stripes: { rectangle: "through(at(k), joined)" } }
+      says: "{outline frame: a frame} names the shape of {stripes rectangle: its rectangle}: square, tall or wide"
 produces: regions
 sizes:
   # The rules set no bound; a board holds at most 10,000 squares.

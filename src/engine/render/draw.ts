@@ -1,4 +1,5 @@
 /** Shared `GameDrawing` primitives. */
+import { COL_ERROR } from "../color/roles.ts";
 import type { GameDrawing } from "../contract/game.ts";
 import type { DrawTextOptions, Point, Rect } from "../contract/types.ts";
 import { drawArrowHead } from "./path-arrow.ts";
@@ -255,6 +256,15 @@ export function drawThickRectOutline(
   dr.drawRect({ x, y, w: thickness, h }, color);
   dr.drawRect({ x, y: y + h - thickness, w, h: thickness }, color);
   dr.drawRect({ x: x + w - thickness, y, w: thickness, h }, color);
+}
+
+/** Check & Save's mark on a cell it found wrong: a red outline inset from the
+ * edges of its face, `ts` wide at `(tx, ty)`. */
+export function drawMistake(dr: GameDrawing, ts: number, tx: number, ty: number): void {
+  const thick = Math.max(1, Math.floor(ts / 16));
+  const inset = Math.max(2, Math.floor(ts / 8));
+  const span = ts - 2 * inset;
+  drawThickRectOutline(dr, tx + inset, ty + inset, span, span, thick, COL_ERROR);
 }
 
 /**

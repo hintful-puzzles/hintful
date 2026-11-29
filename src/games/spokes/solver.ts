@@ -179,13 +179,6 @@ function deduction(board: SpokesBoard): Deduction {
   return { board, geo, dl, m, ladder: describedLadder(spokes, dl) };
 }
 
-/** A copy of `d` that shares no marks with it, for a search to assume on. */
-function copied(d: Deduction): Deduction {
-  const m = new CellMarks(d.m.sp, d.m.domain, d.m.grid.slice(), null, "edge");
-  m.cands.set(d.m.cands);
-  return { ...d, m };
-}
-
 /** How many lines each square has on `grid`. */
 function linesOf(sp: GridSpace, grid: ArrayLike<number>, c: number): number {
   let n = 0;
@@ -261,7 +254,7 @@ function assumeLink(d: Deduction): Deduction[] {
     )
       continue;
     return [LINED, NONE].map((v) => {
-      const next = copied(d);
+      const next = { ...d, m: d.m.fork() };
       next.m.place(e, v);
       return next;
     });

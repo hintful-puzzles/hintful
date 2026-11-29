@@ -16,9 +16,11 @@ import type {
 import { GAME_OVER } from "../../engine/contract/hint-refusal.ts";
 import type { Relation, Sentence } from "../../engine/contract/hint-words.ts";
 import { answerWords, guessWords } from "../../engine/generate/word-list/index.ts";
+import { drawnAs, rulesCallouts } from "../../engine/hint/callouts.ts";
 import { claimRelation, judgeRivals } from "../../engine/hint/rival-judging.ts";
+import { describedRules } from "../../engine/solve/described-rules.ts";
 import * as wordguess from "../../generated/games/wordguess/wordguess.compiled.ts";
-import { SQUARE } from "./hint-marks.ts";
+import { ROW, SQUARE } from "./hint-marks.ts";
 import {
   IN_PLACE,
   NLETTERS,
@@ -54,6 +56,24 @@ export interface WordguessHighlights {
 }
 
 const speak = wordguess.voice<number>({ kind: SQUARE, value: (n) => String(n) });
+
+/** The parts of a won board the description points out. */
+export const callouts = rulesCallouts<WordguessState>(
+  describedRules(wordguess, {
+    grid: (s) => Uint8Array.from(s.answer),
+    size: (s) => [s.params.len, 1],
+    deals: ({ rows }): [wordguess.Dealt] => [
+      {
+        score: {
+          n: rows.length,
+          peg: rows.map((r) => r.letters),
+          mark: rows.map((r) => r.marks),
+        },
+      },
+    ],
+  }),
+  { "clue score": drawnAs(ROW, (k) => k) },
+);
 
 /** A step's sentence. Only the one word that fits is argued, as the judging
  * that found every rival lost allows (`judged`); a probe counts. */

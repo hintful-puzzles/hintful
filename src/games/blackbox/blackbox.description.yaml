@@ -60,6 +60,19 @@ help:
     one run of moves. A square no laser ever reaches is settled by the count
     alone: when the box must hold more balls than the lasers account for,
     every such square holds one, and the hint asks you to put them on.
+  callouts:
+    - for: "B = {c in cells where value(c) = 1} where |B| > 0"
+      marks: { outline: { balls: "B" } }
+      says: "{outline balls: the balls} send every beam where its result says it went"
+    - for: "k in clues(laser) where v(k) = hit"
+      marks: { outline: { beam: "{at(k)}" } }
+      says: "{outline beam: a beam marked H} met a ball head-on"
+    - for: "k in clues(laser) where v(k) = index(at(k), slots)"
+      marks: { outline: { beam: "{at(k)}" } }
+      says: "{outline beam: a beam marked R} was reflected back to where it went in"
+    - for: "k in clues(laser), j in clues(laser) where j != k and v(k) = index(at(j), slots)"
+      marks: { outline: { ends: "{at(k), at(j)}" } }
+      says: "{outline ends: two equal numbers} are where one beam went in and came out"
 produces: shading
 sizes:
   w: { min: 2, max: 255 }

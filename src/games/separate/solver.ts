@@ -149,13 +149,6 @@ export function redealt(
   return { m: d.m, ladder: describedLadder(separate, dl), dl };
 }
 
-/** A copy of `d` that shares no marks with it, for a search to assume on. */
-function copied(d: Deduction): Deduction {
-  const m = new CellMarks(d.m.sp, d.m.domain, d.m.grid.slice(), null, "edge");
-  m.cands.set(d.m.cands);
-  return { ...d, m };
-}
-
 /** The squares the edges known to have no wall join. */
 export function groupsOf(m: CellMarks): Dsf {
   const { sp } = m;
@@ -311,7 +304,7 @@ function assumeNeighbor(d: Deduction): Deduction[] {
   const s = first[at];
   const theirs = groups.canonify(s);
   return [OPEN, WALL].map((value) => {
-    const sub = copied(d);
+    const sub = { ...d, m: d.m.fork() };
     for (const c of sp.cells) {
       if (groups.canonify(c) !== at) continue;
       for (const q of sp.adj4[c])

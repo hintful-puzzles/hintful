@@ -33,6 +33,7 @@ import { enterValue, restCursor, rubOut } from "../../engine/mechanics/code-rows
 import { registerGame } from "../../engine/midend/registry.ts";
 import { nothingToDeduce } from "../../engine/solve/hint-finishes.ts";
 import {
+  callouts,
   dictionaryWords,
   WORDGUESS_RUNGS,
   wordguessHint,
@@ -361,6 +362,7 @@ export const wordguessGame: Game<
   executeMove,
   finishesByDeduction: nothingToDeduce,
   status,
+  callouts,
   requestKeys,
   keyStatus,
   statusbarText,

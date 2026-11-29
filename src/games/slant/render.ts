@@ -44,7 +44,7 @@ import type {
   Rect,
   Size,
 } from "../../engine/contract/types.ts";
-import { glyphFont } from "../../engine/render/draw.ts";
+import { drawMistake, glyphFont } from "../../engine/render/draw.ts";
 import {
   drawCellRing,
   drawMarkSides,
@@ -398,17 +398,7 @@ function drawTile(
 
   // findMistakes overlay: an inset red outline (the fork's cross-game
   // mistake styling), distinct from the live loop-error red slash.
-  if (v & MISTAKE) {
-    const t = Math.max(1, Math.floor(ts / 16));
-    const inset = Math.max(2, Math.floor(ts / 8));
-    const sx = coord(x, ts) + inset;
-    const sy = coord(y, ts) + inset;
-    const span = ts - 2 * inset;
-    dr.drawRect({ x: sx, y: sy, w: span, h: t }, COL_ERROR);
-    dr.drawRect({ x: sx, y: sy + span - t, w: span, h: t }, COL_ERROR);
-    dr.drawRect({ x: sx, y: sy, w: t, h: span }, COL_ERROR);
-    dr.drawRect({ x: sx + span - t, y: sy, w: t, h: span }, COL_ERROR);
-  }
+  if (v & MISTAKE) drawMistake(dr, ts, coord(x, ts), coord(y, ts));
 
   if (marks & PIN) {
     const band = {

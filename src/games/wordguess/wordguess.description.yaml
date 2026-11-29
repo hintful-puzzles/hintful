@@ -76,6 +76,16 @@ help:
     deduction, and says so by counting rather than arguing. On every
     preset, followed from the first guess, the suggestions find every
     common word within the six rows.
+  callouts:
+    - for: >-
+        k in clues(score)
+        where count(m in range(0, 2) where exists s in cells: mark(k, s) = m)
+        = max(j in clues(score) of count(m in range(0, 2) where exists s in cells: mark(j, s) = m))
+      marks: { stripes: { guess: "{k}" } }
+      says: "{stripes guess: a guess} shows a letter in its place on a filled square, a letter that belongs elsewhere on a disc, and any other in faint ink"
+    - for: "k in clues(score) where forall s in cells: mark(k, s) = 2"
+      marks: { stripes: { guess: "{k}" } }
+      says: "{stripes guess: the last guess} has every letter in its place, so it is the hidden word"
 produces: code
 sizes:
   len: { min: 3, max: 8 }

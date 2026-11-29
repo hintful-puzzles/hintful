@@ -83,9 +83,8 @@ function deduction(
 
 /** A copy of `d` that shares no marks with it, for a search to assume on. */
 function copied(d: Deduction): Deduction {
-  const m = new CellMarks(d.m.sp, d.m.domain, d.m.grid.slice(), null, "edge");
+  const m = d.m.fork();
   m.placing = d.ladder.placing;
-  m.cands.set(d.m.cands);
   return { ...d, m };
 }
 

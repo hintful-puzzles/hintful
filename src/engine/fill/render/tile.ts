@@ -7,7 +7,7 @@
 import { COL_CURSOR } from "../../color/roles.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import { HIGHLIGHT_NONE } from "../../mechanics/note-taking-cell.ts";
-import { drawRectCorners } from "../../render/draw.ts";
+import { drawMistake, drawRectCorners } from "../../render/draw.ts";
 import { JOINED_OPEN } from "../../render/piece.ts";
 import { wallHalf } from "../../render/region-walls.ts";
 import { sweepStep } from "../../render/win-wave.ts";
@@ -31,7 +31,6 @@ import { paintFeatures } from "./layers/features.ts";
 import type { TileFrame } from "./layers/layer.ts";
 import { paintLinkHalves } from "./layers/links.ts";
 import { paintBars, paintDiamonds } from "./layers/live-errors.ts";
-import { drawMistake } from "./layers/mistakes.ts";
 import { noteKey, notesIn, paintNotes } from "./layers/notes.ts";
 import {
   numberStates,

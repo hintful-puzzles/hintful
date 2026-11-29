@@ -33,7 +33,7 @@ import {
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
 import { SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Size } from "../../engine/contract/types.ts";
-import { drawThickRectOutline, glyphFont } from "../../engine/render/draw.ts";
+import { drawMistake, glyphFont } from "../../engine/render/draw.ts";
 import { hatchPeriod } from "../../engine/render/hatch.ts";
 import {
   type HintMarkStyle,
@@ -374,14 +374,7 @@ function drawTile(
   );
 
   // Fork findMistakes overlay: an inset red outline (distinct from symbol red).
-  if (flags & DS_MISTAKE) {
-    const thick = Math.max(1, Math.floor(ts / 16));
-    const inset = Math.max(2, Math.floor(ts / 8));
-    const sx = cx + inset;
-    const sy = cy + inset;
-    const span = ts - 2 * inset;
-    drawThickRectOutline(dr, sx, sy, span, span, thick, COL_ERROR);
-  }
+  if (flags & DS_MISTAKE) drawMistake(dr, ts, cx, cy);
 
   dr.drawUpdate({ x: cx, y: cy, w: ts, h: ts });
 }

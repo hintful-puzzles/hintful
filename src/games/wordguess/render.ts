@@ -27,11 +27,12 @@ import {
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
 import { stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Point, Rect, Size } from "../../engine/contract/types.ts";
-import { glyphFont } from "../../engine/render/draw.ts";
+import { drawThickRectOutline, glyphFont } from "../../engine/render/draw.ts";
+import { hatchPeriod } from "../../engine/render/hatch.ts";
 import { textBox } from "../../engine/render/ring.ts";
 import { TileCache } from "../../engine/render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../../engine/render/win-wave.ts";
-import { SQUARE } from "./hint-marks.ts";
+import { ROW, SQUARE } from "./hint-marks.ts";
 import {
   ELSEWHERE,
   IN_PLACE,
@@ -149,6 +150,8 @@ const K_TONE = 9;
 const F_REFUSED = 1 << 11;
 /** A hint's guess goes in the square: a ring. */
 const F_RINGED = 1 << 13;
+/** In a row a callout names. */
+const F_STRIPED = 1 << 14;
 
 interface Tile {
   letter: number;
@@ -157,6 +160,7 @@ interface Tile {
   submit: boolean;
   refused: boolean;
   ringed: boolean;
+  striped: boolean;
   tone: WinTone;
 }
 
@@ -167,14 +171,8 @@ const tileKey = (t: Tile): number =>
   (t.submit ? F_SUBMIT : 0) |
   (t.refused ? F_REFUSED : 0) |
   (t.ringed ? F_RINGED : 0) |
+  (t.striped ? F_STRIPED : 0) |
   (t.tone << K_TONE);
-
-function frame(dr: GameDrawing, r: Rect, thickness: number, color: number): void {
-  dr.drawRect({ x: r.x, y: r.y, w: r.w, h: thickness }, color);
-  dr.drawRect({ x: r.x, y: r.y + r.h - thickness, w: r.w, h: thickness }, color);
-  dr.drawRect({ x: r.x, y: r.y, w: thickness, h: r.h }, color);
-  dr.drawRect({ x: r.x + r.w - thickness, y: r.y, w: thickness, h: r.h }, color);
-}
 
 function drawTile(dr: GameDrawing, ts: number, r: Rect, t: Tile): void {
   const gap = gapOf(ts);
@@ -199,6 +197,7 @@ function drawTile(dr: GameDrawing, ts: number, r: Rect, t: Tile): void {
   } else if (t.mark !== UNSCORED && !t.tone) {
     ink = COL_ABSENT_TEXT;
   }
+  if (t.striped) dr.drawHatch(room, hatchPeriod(ts));
   const font = glyphFont(Math.floor(ts * 0.6));
   const text = letterOf(t.letter).toUpperCase();
   if (t.letter > 0) dr.drawText(centerOf(r), font, ink, text);
@@ -206,10 +205,11 @@ function drawTile(dr: GameDrawing, ts: number, r: Rect, t: Tile): void {
     const enclose = t.letter > 0 ? [textBox(centerOf(r), font, text)] : [];
     dr.drawRing(r, { enclose, avoid: [] }, 1, { room });
   }
-  const line = Math.max(2, ts >> 4);
-  if (t.refused) frame(dr, room, line, COL_ERROR);
-  else if (t.submit) frame(dr, room, line, COL_CURSOR);
-  else if (t.cursor) frame(dr, r, line, COL_CURSOR);
+  if (t.refused || t.submit || t.cursor) {
+    const { x, y, w, h } = t.refused || t.submit ? room : r;
+    const color = t.refused ? COL_ERROR : COL_CURSOR;
+    drawThickRectOutline(dr, x, y, w, h, Math.max(2, ts >> 4), color);
+  }
   dr.drawUpdate(room);
 }
 
@@ -227,6 +227,7 @@ export function redraw(
   const working = o !== 0 ? -1 : state.rows.length;
   const winRow = o > 0 ? state.rows.length - 1 : -1;
   const ringed = new Set(stepMarks(hint).of("ring", SQUARE));
+  const striped = new Set(stepMarks(hint).of("stripes", ROW));
 
   for (let row = 0; row < nguesses; row++) {
     for (let pos = 0; pos < len; pos++) {
@@ -239,6 +240,7 @@ export function redraw(
         submit: onWorking && ui.cursor.visible && ui.ready && ui.cursor.x === len,
         refused: onWorking && ui.refused,
         ringed: onWorking && ringed.has(pos),
+        striped: striped.has(row),
         tone: row === winRow ? flash.win(sweepStep(pos, 0)) : 0,
       };
       if (ds.tiles.changed(row * len + pos, tileKey(tile)))

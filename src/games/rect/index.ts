@@ -19,6 +19,7 @@ import {
   formatG,
   transposeDimensions,
 } from "../../engine/game-id/params.ts";
+import { rulesCallouts } from "../../engine/hint/callouts.ts";
 import { click, drag, type PointerAction } from "../../engine/input/hint-gesture.ts";
 import {
   CURSOR_SELECT,
@@ -69,7 +70,13 @@ import {
   PREFERRED_TILE_SIZE,
   redraw,
 } from "./render.ts";
-import { answerOf, ladderFinishes, RECT_RUNGS, type RectRung } from "./solver.ts";
+import {
+  answerOf,
+  finished,
+  ladderFinishes,
+  RECT_RUNGS,
+  type RectRung,
+} from "./solver.ts";
 import {
   BOARDS,
   DIFF_NORMAL,
@@ -606,6 +613,7 @@ export const rectGame: Game<
   interpretMove,
   executeMove,
   status,
+  callouts: rulesCallouts(finished),
 
   solve,
   findMistakes,

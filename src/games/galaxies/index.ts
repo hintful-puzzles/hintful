@@ -84,7 +84,7 @@ import {
   PREFERRED_TILE_SIZE,
   redraw,
 } from "./render.ts";
-import { clearForSolve, GalaxiesDiff, solverState } from "./solver.ts";
+import { callouts, clearForSolve, GalaxiesDiff, solverState } from "./solver.ts";
 import {
   addAssoc,
   checkComplete,
@@ -1188,6 +1188,7 @@ export const galaxiesGame: Game<
     return checkComplete(s, false).complete ? "solved" : "ongoing";
   },
 
+  callouts,
   solve: solveGalaxies,
   findMistakes,
   clearMistakes,

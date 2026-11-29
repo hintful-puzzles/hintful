@@ -151,13 +151,6 @@ export function deduction(
   return { m, ladder: describedLadder(palisade, dl), dl };
 }
 
-/** A copy of `d` that shares no marks with it, for a search to assume on. */
-function copied(d: Deduction): Deduction {
-  const m = new CellMarks(d.m.sp, d.m.domain, d.m.grid.slice(), null, "edge");
-  m.cands.set(d.m.cands);
-  return { ...d, m };
-}
-
 /** The squares the edges known to have no wall join. */
 function groupsOf(m: CellMarks): Dsf {
   const { sp } = m;
@@ -324,9 +317,9 @@ function assumeEdge(d: Deduction): Deduction[] {
     to = first;
   }
   if (at < 0) return [];
-  const walled = copied(d);
+  const walled = { ...d, m: d.m.fork() };
   walled.m.place(sp.edgeOf(at, to), WALL);
-  const joined = copied(d);
+  const joined = { ...d, m: d.m.fork() };
   const groups = groupsOf(m);
   const ours = groups.canonify(at);
   const theirs = groups.canonify(to);

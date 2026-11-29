@@ -9,7 +9,7 @@ import { boxedGridText } from "../../engine/board/grid-text.ts";
 import { assertNever } from "../../engine/contract/assert-never.ts";
 import { descValue } from "../../engine/contract/desc-error.ts";
 import type { GameStatus, Rect } from "../../engine/contract/types.ts";
-import { linesAnswer } from "./solver.ts";
+import { finished } from "./solver.ts";
 import {
   clueAllows,
   clueDimensions,
@@ -396,7 +396,7 @@ export function executeMove(from: RectState, move: RectMove): RectState {
 /** Solved: the lines are an answer by the rules `rect.description.yaml`
  * states. */
 export function isSolved(s: RectState): boolean {
-  return linesAnswer(s.w, s.h, s, s.hedge, s.vedge);
+  return finished.isAnswer(s, finished.grid(s));
 }
 
 export function status(s: RectState): GameStatus {

@@ -40,6 +40,7 @@ import {
   rectRim,
   through,
 } from "../../engine/solve/describe-runtime.ts";
+import { describedRules } from "../../engine/solve/described-rules.ts";
 import {
   describedLadder,
   type Ladder,
@@ -49,7 +50,7 @@ import {
 } from "../../engine/solve/ladder-runtime.ts";
 import * as rect from "../../generated/games/rect/rect.compiled.ts";
 import type { RectEdge } from "./hint-marks.ts";
-import { clueDimensions, HIDDEN, type RectClues } from "./state.ts";
+import { clueDimensions, HIDDEN, type RectClues, type RectState } from "./state.ts";
 
 /** What the description reads an edge as holding. */
 export const WALL = 1;
@@ -85,24 +86,19 @@ export function lineOf(sp: GridSpace, e: number): RectEdge {
   return { edge: down ? "h" : "v", x: q % sp.w, y: (q / sp.w) | 0 };
 }
 
-/** Whether the lines `hedge` and `vedge` divide the board `clues` into
- * rectangles each holding one clue of its size and shape: every edge with no
- * line is read as none. */
-export function linesAnswer(
-  w: number,
-  h: number,
-  clues: RectClues,
-  hedge: Uint8Array,
-  vedge: Uint8Array,
-): boolean {
-  const sp = describedSpace(rect.units, w, h);
-  const g = new Uint8Array(sp.edges.length);
-  for (const e of sp.edges) {
-    const { edge, x, y } = lineOf(sp, e);
-    g[e] = (edge === "h" ? hedge : vedge)[y * w + x] ? WALL : OPEN;
-  }
-  return rect.isAnswer(g, sp, dealtOf(clues));
-}
+/** The board as the description's rules read it, every edge with no line
+ * read as none. */
+export const finished = describedRules<RectState, [rect.Dealt, string[]]>(rect, {
+  grid({ w, h, hedge, vedge }) {
+    const sp = describedSpace(rect.units, w, h);
+    return Uint8Array.from(sp.edges, (e) => {
+      const { edge, x, y } = lineOf(sp, e);
+      return (edge === "h" ? hedge : vedge)[y * w + x] ? WALL : OPEN;
+    });
+  },
+  size: (s) => [s.w, s.h],
+  deals: (s) => [dealtOf(s), s.shapes.some((shape) => shape !== 0) ? ["Patches"] : []],
+});
 
 /** The rectangle the description numbers `r`. */
 function rectOf(sp: GridSpace, r: number): Rect {
@@ -305,13 +301,6 @@ export function deduction(
   return { m, ladder: describedLadder(rect, dl), dl };
 }
 
-/** A copy of `d` that shares no marks with it, for a search to assume on. */
-function copied(d: Deduction): Deduction {
-  const m = new CellMarks(d.m.sp, d.m.domain, d.m.grid.slice(), null, "edge");
-  m.cands.set(d.m.cands);
-  return { ...d, m };
-}
-
 /** Where the ladder left the marks, it having found nothing inconsistent:
  * solved where every edge is decided and the rules hold, inconsistent where
  * every edge is decided and they do not. */
@@ -378,7 +367,7 @@ function linesOf(m: CellMarks): RectSolution {
 
 /** Draw the rectangle `r` into the marks: a line round it, none inside. */
 function drawn(d: Deduction, r: number): Deduction {
-  const next = copied(d);
+  const next = { ...d, m: d.m.fork() };
   const { m } = next;
   for (const e of rectInner(m.sp, r)) if (m.grid[e] === 0) m.place(e, OPEN);
   for (const e of rectRim(m.sp, r)) if (m.grid[e] === 0) m.place(e, WALL);

@@ -25,7 +25,6 @@ import {
 } from "../../engine/color/palette.ts";
 import {
   COL_CURSOR,
-  COL_ERROR,
   COL_HINT_OUTLINE,
   FIRST_GAME_SLOT,
   rolePalette,
@@ -33,7 +32,7 @@ import {
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
 import { CELL, type StepMarks, stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Point, Size } from "../../engine/contract/types.ts";
-import { glyphFont } from "../../engine/render/draw.ts";
+import { drawMistake, glyphFont } from "../../engine/render/draw.ts";
 import { hatchPeriod } from "../../engine/render/hatch.ts";
 import { HintMarks, type MarkBand } from "../../engine/render/hint-mark.ts";
 import { liveErrors } from "../../engine/render/live-errors.ts";
@@ -249,17 +248,7 @@ function drawSquare(
     dr.drawRect({ x: px + ts - bw, y: py + ts - bw, w: bw, h: bw }, COL_INK);
 
   // Mistake overlay (Check & Save): an inset error outline.
-  if (flags & FF_MISTAKE) {
-    const t = Math.max(1, Math.floor(ts / 16));
-    const inset = Math.max(1, Math.floor(ts / 8));
-    const sx = px + inset;
-    const sy = py + inset;
-    const span = ts - 1 - 2 * inset;
-    dr.drawRect({ x: sx, y: sy, w: span, h: t }, COL_ERROR);
-    dr.drawRect({ x: sx, y: sy + span - t, w: span, h: t }, COL_ERROR);
-    dr.drawRect({ x: sx, y: sy, w: t, h: span }, COL_ERROR);
-    dr.drawRect({ x: sx + span - t, y: sy, w: t, h: span }, COL_ERROR);
-  }
+  if (flags & FF_MISTAKE) drawMistake(dr, ts - 1, px, py);
 
   if (flags & CURSOR_SQ) {
     const coff = Math.floor(ts / 8);

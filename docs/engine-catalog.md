@@ -1066,8 +1066,9 @@ in a game's frames that no call to these helpers drew.
 - `drawRaisedTile`: a raised tile, bevel and face in one call.
   `raisedBevelWidth(ts)` is the one thickness of its border, and
   `drawRaisedBevel` the two triangles alone.
-- `drawRectOutline`, and `drawThickRectOutline` for the "this is wrong"
-  frame.
+- `drawMistake`: Check & Save's outline on a square it found wrong.
+- `drawRectOutline`, and `drawThickRectOutline` for any other frame of filled
+  sides.
 - `drawRectCorners`: the four corner brackets of a keyboard cursor.
 - **`glyphFont(size)` for a digit or letter centered in a tile.** It takes
   only the size; a game drawing fixed-width or non-centered text writes its

@@ -24,7 +24,7 @@ import {
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
 import { CELL, stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Size } from "../../engine/contract/types.ts";
-import { drawRectCorners, glyphFont } from "../../engine/render/draw.ts";
+import { drawMistake, drawRectCorners, glyphFont } from "../../engine/render/draw.ts";
 import {
   type HintMarkStyle,
   HintMarks,
@@ -389,17 +389,7 @@ function drawTile(
   }
 
   // Fork findMistakes overlay: an inset red outline over the wrong domino.
-  if (flags & DF_MISTAKE) {
-    const t = Math.max(1, Math.floor(ts / 16));
-    const inset = Math.max(2, Math.floor(ts / 8));
-    const sx = cx + inset;
-    const sy = cy + inset;
-    const span = ts - 2 * inset;
-    dr.drawRect({ x: sx, y: sy, w: span, h: t }, COL_ERROR);
-    dr.drawRect({ x: sx, y: sy + span - t, w: span, h: t }, COL_ERROR);
-    dr.drawRect({ x: sx, y: sy, w: t, h: span }, COL_ERROR);
-    dr.drawRect({ x: sx + span - t, y: sy, w: t, h: span }, COL_ERROR);
-  }
+  if (flags & DF_MISTAKE) drawMistake(dr, ts, cx, cy);
 
   // Reference spotlight: a box hugging the square edge in COL_REFERENCE, marking
   // it as a candidate placement for the selected domino. A small inset so two

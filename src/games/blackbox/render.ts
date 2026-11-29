@@ -189,15 +189,16 @@ function hintFlags(
     const i = gridIdx(state.w, x, y);
     out.set(i, (out.get(i) ?? 0) | flag);
   };
-  for (const p of marks.of("ring", CELL)) add(p.x, p.y, TILE_RING);
   for (const [role, flag] of [
     ["ring", TILE_RING],
     ["outline", TILE_OUTLINE],
-  ] as const)
+  ] as const) {
+    for (const p of marks.of(role, CELL)) add(p.x, p.y, flag);
     for (const l of marks.of(role, LASER)) {
       const rc = range2grid(state.w, state.h, l);
       if (rc) add(rc.x, rc.y, flag);
     }
+  }
   if (marks.of("ring", BUTTON).length > 0) add(0, 0, TILE_RING);
   return out;
 }
