@@ -422,6 +422,27 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(text).toContain("readonly out: (p: Position, a0: number) => number[];");
     });
 
+    it("nor the player's marks between paths, in place of noMistakes", () => {
+      const { play } = laid();
+      if (play === undefined) throw new Error("no play");
+      const { noMistakes, ...rest } = play;
+      const marked = { ...rest, waits: true as const };
+      expect(compile(laid({ play: marked }))).toContain('"waits":true');
+      const refused: [PlanningJson, string][] = [
+        [laid({ play: { ...marked, noMistakes } }), "and not both"],
+        [laid({ play: rest }), "and not both"],
+        [onPaths({ play: marked }), "the deal lays no paths"],
+        [
+          laid({
+            play: marked,
+            deadEnds: { stuck: "forall c in cells: value(c) = 0" },
+          }),
+          "and a dead-end claim",
+        ],
+      ];
+      for (const [d, message] of refused) expect(() => compile(d)).toThrow(message);
+    });
+
     it.each<[string, Partial<PlanningJson>, string]>([
       [
         "paths laid that the ID does not write",

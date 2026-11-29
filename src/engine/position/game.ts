@@ -49,6 +49,7 @@ import { type PositionDrawState, PREFERRED_TILE_SIZE, positionSize } from "./ren
 import { type Scatter, scatteredStart } from "./scatter.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
+import { falseWaits, type Wait } from "./waits.ts";
 
 /** What a planning game's compiled module holds of how it is played. */
 export interface PlayedPosition<P extends Layers, M, B, D extends string>
@@ -57,8 +58,11 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     readonly boards: readonly PositionPreset[];
     readonly gesture: PositionGesture;
     readonly draw: PositionDraw;
-    /** Why no move can be a mistake. */
-    readonly noMistakes: string;
+    /** Why no move can be a mistake, in a game whose player marks nothing. */
+    readonly noMistakes?: string;
+    /** Whether the player marks that one path waits on another: that it is on
+     * `wayOut`, which Check compares the marks with. */
+    readonly waits?: boolean;
     /** What the status bar calls the boards the player lost, in a game that
      * has a lost position. */
     readonly losses?: string;
@@ -67,6 +71,9 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     readonly left?: string;
     readonly id: readonly PositionSegment[];
   };
+  /** The way out of the path whose head is on `head`, where a deal lays
+   * paths. */
+  wayOut?(p: P, sp: GridSpace, dealt: B, head: number): readonly number[];
 }
 
 /** What a planning game born from its description's compiled module holds. */
@@ -115,7 +122,13 @@ const playOf = <
 ) => {
   const { gesture } = module.play;
   const carrying = "carries" in gesture ? gesture : null;
-  return positionPlay(id, module, carrying, pathsOf(module.play));
+  return positionPlay(
+    id,
+    module,
+    carrying,
+    pathsOf(module.play),
+    module.play.waits === true,
+  );
 };
 
 /** The layers of the board's paths, where it has any: the compiler refuses a
@@ -132,7 +145,7 @@ export function positionParts<
   D extends string,
 >(id: string, module: PlayedPosition<P, M, B, D>, on = playOf(id, module)) {
   const { play } = module;
-  const { rulesOf, executeMove, status } = on;
+  const { rulesOf, spaceOf, executeMove, status } = on;
   type State = PositionState<P, B>;
   const { paramsOf, ...params } = positionParams(play);
   const { gesture } = play;
@@ -169,18 +182,42 @@ export function positionParts<
    * a lost board, which Undo brings back, is not one with no solution. Solve
    * takes off those that are left. A path that leaves blocks nothing, so only
    * a board that began with no solution has none in play. */
-  const leaving =
+  const leaving: {
+    hasNoSolution?(s: State): boolean;
+    solve?(start: State, s: State): SolveResult<PositionMove<M>>;
+  } =
     paths === null || !("along" in gesture)
       ? {}
       : {
-          hasNoSolution: (s: State): boolean =>
-            leavingLine(gesture.move, paths, rulesOf(s), s.start) === null,
+          // With a mistake check, the load asks Solve instead.
+          ...(play.waits === true
+            ? {}
+            : {
+                hasNoSolution: (s: State): boolean =>
+                  leavingLine(gesture.move, paths, rulesOf(s), s.start) === null,
+              }),
           solve(_start: State, s: State): SolveResult<PositionMove<M>> {
             const line = leavingLine(gesture.move, paths, rulesOf(s), s.position);
             return line === null
               ? { ok: false, error: NO_SOLUTION }
               : { ok: true, move: { line } };
           },
+        };
+  const { wayOut } = module;
+  /** The mistakes are the marks that are not so, and the move that made one
+   * takes it off. */
+  const checked: {
+    findMistakes?(s: State): readonly Wait[];
+    clearMistakes?(s: State, mistakes: readonly Wait[]): readonly Wait[];
+  } =
+    play.waits !== true || paths === null || wayOut === undefined
+      ? {}
+      : {
+          findMistakes: (s: State): readonly Wait[] =>
+            falseWaits(paths, s.position, s.waits, (head) =>
+              wayOut(s.position, spaceOf(s), s.board.dealt, head),
+            ),
+          clearMistakes: (_s: State, mistakes: readonly Wait[]) => mistakes,
         };
   /** How far the player is, as the status bar says it. */
   const progress = ({ board: { par }, count, position }: State): string =>
@@ -209,6 +246,7 @@ export function positionParts<
         count: 0,
         carried: null,
         start: position,
+        waits: [],
       };
     },
     ...(play.losses === undefined ? input() : countingLosses(input())),
@@ -218,13 +256,14 @@ export function positionParts<
     executeMove,
     status,
     ...leaving,
+    ...checked,
     callouts: positionCallouts(
       rulesOf,
       (s: State) => s.position,
       "tiles" in play.draw ? { cell: onTiles(play.draw) } : {},
     ),
     notApplicable: {
-      findMistakes: play.noMistakes,
+      ...(play.noMistakes === undefined ? {} : { findMistakes: play.noMistakes }),
       ...(gated ? { transposeParams: GATED } : {}),
     },
     statusbarText: (s, { deaths }) =>

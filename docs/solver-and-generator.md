@@ -1541,7 +1541,8 @@ between the refusal and the banner is in [hints.md](./hints.md).
 engine enforces it at load.** On a board with two answers Check & Save would
 call a mark that fits the other a mistake. `loadDesc` asks the game's own
 `solve` about every board it loads and refuses one the solver proves has
-several answers (`DESC_NOT_UNIQUE`) or none (`DESC_CONTRADICTORY`)
+several answers (`DESC_NOT_UNIQUE`) or none (`DESC_CONTRADICTORY`, or
+`DESC_NO_SOLUTION` in a game with no tiers, which has no clues to blame)
 ([`engine/contract/desc-error.ts`](../src/engine/contract/desc-error.ts)).
 
 - **The game joins by having a `solve` that says `MULTIPLE_SOLUTIONS` or

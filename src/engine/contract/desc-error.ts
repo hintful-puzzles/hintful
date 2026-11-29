@@ -245,7 +245,9 @@ function answerVerdict<P, S>(game: Loadable<P, S>, state: S): DescError | null {
   const solved = game.solve(state, state);
   if (solved.ok) return null;
   if (solved.error === MULTIPLE_SOLUTIONS) return DESC_NOT_UNIQUE;
-  if (solved.error === NO_SOLUTION) return DESC_CONTRADICTORY;
+  // What a game without tiers is worked by is its moves, not clues.
+  if (solved.error === NO_SOLUTION)
+    return game.difficulty === undefined ? DESC_NO_SOLUTION : DESC_CONTRADICTORY;
   return null;
 }
 

@@ -81,6 +81,26 @@ moves, each legal when it is made. It SHALL need no search and no planner.
 - **THEN** the other two are taken off, each once it can leave, and the board
   is solved
 
+### Requirement: A player's mark says that one path waits on another
+
+A game whose deal lays paths SHALL be able to let the player mark that one
+path waits on another, whether or not it does. The mark's move SHALL make it
+or take it off, uncounted, and change nothing else. A mark SHALL go when
+either path leaves. The mistakes SHALL be the marks whose second path is not
+on the first one's way out, as the deal reads it. The compiler SHALL refuse
+such a game that states `noMistakes` or a dead-end claim.
+
+#### Scenario: A false mark
+
+- **WHEN** a path is marked as waiting on one that is not on its way out
+- **THEN** the mark is made, and it alone is a mistake, which the same move
+  takes off
+
+#### Scenario: A marked path leaves
+
+- **WHEN** one of a mark's two paths leaves
+- **THEN** the mark goes, and every mark between two paths still there stays
+
 ### Requirement: Laid paths can leave in any order that is legal
 
 A deal that lays paths SHALL lay none on its own way out, and none that would

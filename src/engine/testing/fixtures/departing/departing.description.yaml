@@ -63,4 +63,4 @@ play:
   boards: [3x2, 4x3]
   losses: Crashes
   left: Trains
-  noMistakes: A crash is undone.
+  waits: true

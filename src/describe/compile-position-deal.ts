@@ -264,11 +264,11 @@ function layBlock(
     throw new CompileError(`deal lay: out ${out}, no definition of a head and a cell`);
   const start = { lay: { paths, way, head }, longest, leaves: gesture.move, blank };
   return [
+    "/** The way out of the path whose head is on `head`. */",
+    `export const wayOut = (p: Position, sp: GridSpace, cl: Dealt, head: number): number[] => views(sp, cl, []).${out}(p, head);`,
+    "",
     "/** The start the engine deals: paths laid so that each can leave. */",
-    "export const start = {",
-    `  ...${JSON.stringify(start)},`,
-    `  out: (p: Position, sp: GridSpace, cl: Dealt, head: number): number[] => views(sp, cl, []).${out}(p, head),`,
-    "};",
+    `export const start = { ...${JSON.stringify(start)}, out: wayOut };`,
     "",
   ];
 }

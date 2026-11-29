@@ -569,14 +569,22 @@ export function positionPlayBlock(
   const { area, ...together } = play.bounds ?? {};
   if (Object.keys(together).length > 0 || area?.min !== undefined)
     throw new CompileError("play bounds: of a planning game, the largest area alone");
-  const { boards, default: byDefault, draw, losses, left, noMistakes } = play;
+  const { boards, default: byDefault, draw, losses, left, noMistakes, waits } = play;
   if ((losses === undefined) !== ((applied.lose ?? []).length === 0))
     throw new CompileError(
       "play losses: what the status bar counts where there is a lose, and only there",
     );
-  if (boards === undefined || draw === undefined || noMistakes === undefined)
+  if (boards === undefined || draw === undefined)
+    throw new CompileError("play: a planning game states its boards and draw");
+  if ((waits === undefined) === (noMistakes === undefined))
     throw new CompileError(
-      "play: a planning game states its boards, draw and noMistakes",
+      "play: the marks a mistake is found among (waits), or why there are none (noMistakes), and not both",
+    );
+  if (waits !== undefined && json.deal?.lay === undefined)
+    throw new CompileError("play waits: the deal lays no paths, so none has a way out");
+  if (waits !== undefined && Object.keys(applied.deadEnds ?? {}).length > 0)
+    throw new CompileError(
+      "play waits: and a dead-end claim, where a game with a mistake check proves no solution by Solve",
     );
   if (byDefault !== undefined && !boards.includes(byDefault))
     throw new CompileError(`play default: ${byDefault} is not in boards`);
@@ -592,7 +600,8 @@ export function positionPlayBlock(
     default: boardOf(byDefault ?? boards[0] ?? ""),
     gesture: gestureOf(play.gestures, applied, moves),
     draw: drawOf(draw, applied),
-    noMistakes,
+    ...(noMistakes === undefined ? {} : { noMistakes }),
+    ...(waits === undefined ? {} : { waits }),
     ...(losses === undefined ? {} : { losses }),
     ...(left === undefined ? {} : { left }),
     id,

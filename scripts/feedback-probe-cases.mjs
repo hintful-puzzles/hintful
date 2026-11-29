@@ -173,8 +173,8 @@ export const MODULES = [
       {
         within: "positionPlay",
         why: "a line from the start goes on with the piece the player last took",
-        find: "count: 0, carried: null } : s",
-        replace: "count: 0 } : s",
+        find: "count: 0, carried: null, waits: [] }",
+        replace: "count: 0, waits: [] }",
       },
       {
         within: "positionPlay",
@@ -302,6 +302,36 @@ export const MODULES = [
         why: "a board of paths is solved by its planner, not by its moves",
         find: "solve: parts.solve ?? planned.solve,",
         replace: "",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/waits.ts",
+    cases: [
+      {
+        within: "toggleWait",
+        why: "a path is marked as waiting on itself",
+        find: "wait === on || ",
+        replace: "",
+      },
+      {
+        within: "toggleWait",
+        why: "the order the marks were made in makes two boards differ",
+        find: ".sort((a, b) => a.wait - b.wait || a.on - b.on)",
+        replace: "",
+      },
+      {
+        within: "waitsLeft",
+        why: "a mark stays when the path it waits on has left",
+        find: "on.has(m.wait) && on.has(m.on)",
+        replace: "on.has(m.wait)",
+      },
+      {
+        within: "falseWaits",
+        why: "the way out is read the wrong way round",
+        find: "outOf(headOf(wait)).some((c) => numbers[c] === on)",
+        replace: "outOf(headOf(on)).some((c) => numbers[c] === wait)",
       },
     ],
   },

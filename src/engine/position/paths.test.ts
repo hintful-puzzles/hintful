@@ -164,11 +164,13 @@ describe("Solve on a board of paths", () => {
 describe("a lost board", () => {
   /** A midend on the blocked board, its cursor on the blocked path. */
   const playing = () => {
+    const { solve } = game;
+    if (solve === undefined) throw new Error("no Solve");
     const driven = driveMidend({
       ...game,
+      solve,
       newDesc: () => ({ desc: BLOCKED }),
       hint: DRAFT_HINT,
-      solve: () => ({ ok: false, error: NO_SOLUTION }),
     });
     expect(driven.midend.newGameFromId(`3x2:${BLOCKED}`)).toBeNull();
     driven.midend.size({ w: 1000, h: 1000 });

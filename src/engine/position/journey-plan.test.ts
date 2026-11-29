@@ -141,6 +141,7 @@ describe("what a planned journey is for", () => {
       position,
       count: 0,
       carried: null,
+      waits: [],
       start: position,
     };
     const positions = [s.position];

@@ -9,6 +9,7 @@ import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import { type CarryingMove, type Journey, reachOf } from "./journey.ts";
 import { leavesWhole, type PathLayers } from "./paths.ts";
+import { toggleWait, type Wait, waitsLeft } from "./waits.ts";
 
 /** What the board reads of a compiled planning module: positions `P`, moves
  * `M`, what a board deals `B`, and dead-end claims `D`. */
@@ -43,10 +44,13 @@ export interface PositionState<P extends Layers, B> {
   /** The position the board was dealt in, which every state of a game
    * shares. */
   readonly start: P;
+  /** The player's marks between two paths, in a game that has them. */
+  readonly waits: readonly Wait[];
 }
 
-/** A move the player makes: the compiled one, or a piece's journey. */
-export type PlayedMove<M> = M | Journey;
+/** A move the player makes: the compiled one, a piece's journey, or a mark
+ * between two paths, which is not counted. */
+export type PlayedMove<M> = M | Journey | Wait;
 
 /** A move: one the player makes, or the line of them Solve plays, from the
  * position the board was dealt in where it says `restart`. */
@@ -56,7 +60,8 @@ export type PositionMove<M> =
 
 /** The engine's half of a planning game on `module`'s rules, whose pieces
  * `carrying` takes on journeys, where it has any. A move on a board of
- * `paths` takes one whole path off it, or none; any other throws. */
+ * `paths` takes one whole path off it, or none; any other throws. Where the
+ * player `marks` the paths, a mark goes when either of its two does. */
 export function positionPlay<
   P extends Layers,
   M extends { readonly move: string },
@@ -67,6 +72,7 @@ export function positionPlay<
   module: PositionModule<P, M, B, D>,
   carrying: CarryingMove | null = null,
   paths: PathLayers | null = null,
+  marks = false,
 ) {
   type State = PositionState<P, B>;
   type Built = { readonly sp: GridSpace; readonly rules: PositionRules<P, M, D> };
@@ -107,13 +113,22 @@ export function positionPlay<
     return { ...s, position, carried: { from: carried.from, at: m.to } };
   };
 
+  /** Makes or takes off a mark, which changes nothing else. */
+  const playWait = (s: State, m: Wait): State => {
+    const waits =
+      !marks || paths === null || rulesOf(s).lost(s.position)
+        ? null
+        : toggleWait(paths, s.position, s.waits, m);
+    return waits === null ? rejectMove(m, `${game}: executeMove`) : { ...s, waits };
+  };
+
   /** Plays one move. A save's moves are read as they come, so what is no
    * move at all is refused here as an illegal one is. */
   const playOne = (s: State, m: PlayedMove<M>): State => {
     const { sp, rules } = builtOf(s);
     if (typeof m !== "object" || m === null) rejectMove(m, `${game}: executeMove`);
     // Only a compiled move has a name, whatever its binders are called.
-    if (!("move" in m)) return playJourney(s, m);
+    if (!("move" in m)) return "wait" in m ? playWait(s, m) : playJourney(s, m);
     if (!rules.legal(s.position, m)) rejectMove(m, `${game}: executeMove`);
     const weight = module.weighs?.(s.position, m, sp, s.board.dealt) ?? 1;
     const position = rules.play(s.position, m);
@@ -124,6 +139,7 @@ export function positionPlay<
       position,
       count: s.count + weight,
       carried: null,
+      waits: paths === null ? s.waits : waitsLeft(paths, position, s.waits),
     };
   };
 
@@ -134,7 +150,9 @@ export function positionPlay<
       if (typeof m !== "object" || m === null || !("line" in m)) return playOne(s, m);
       if (!Array.isArray(m.line)) rejectMove(m, `${game}: executeMove`);
       const from =
-        m.restart === true ? { ...s, position: s.start, count: 0, carried: null } : s;
+        m.restart === true
+          ? { ...s, position: s.start, count: 0, carried: null, waits: [] }
+          : s;
       return m.line.reduce(playOne, from);
     },
     status(s: State): GameStatus {

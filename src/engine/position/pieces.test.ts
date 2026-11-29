@@ -101,6 +101,7 @@ const made: State = {
   position,
   count: 0,
   carried: null,
+  waits: [],
   start: position,
 };
 

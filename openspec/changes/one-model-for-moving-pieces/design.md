@@ -531,9 +531,17 @@ another thread's square, and `way` alone would join the two.
    - Through `solve`, `answerVerdict` refuses such a board with
      `DESC_CONTRADICTORY`, whose words are about clues. A board of paths has
      none, and `moving-pieces` has it refused as a puzzle with no solution.
-     So the words for it are 4.4b's to settle.
+     So the words for it are 4.4b's to settle. Settled: a game with no
+     tiers is refused with `DESC_NO_SOLUTION`. It changes no shipped game's
+     words: on 2026-11-29 the only untiered game whose own source named
+     `NO_SOLUTION` was Untangle, which has no mistake check.
    - `clearMistakes` is required with `findMistakes`, and takes the false
      marks off. The midend itself refuses a hint while there is a mistake.
+   - Built in 4.4b: `play.waits: true`, with no name for the relation, since
+     the compiler emits `deal.lay`'s as `wayOut` for the deal and Check both.
+     A mark is a pair of path numbers, which a path keeps while it is on the
+     board, and is itself the move that toggles it, so `clearMistakes` gives
+     the mistakes back. A lost board refuses it.
    - The right button gains a meaning, so a game with marks leaves
      `ignoresSecondaryButton` out, and a touch hold is a right press.
    - The path a right press picks is kept in the `Ui` until the second press,

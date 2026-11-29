@@ -14,6 +14,12 @@ import { leavingLine, pathCells } from "./paths.ts";
 
 const { start, play } = departing;
 const game = positionParts("departing", departing);
+/** The fixture as a game whose player marks nothing. */
+const { waits: _, ...unmarkedPlay } = play;
+const unmarked = {
+  ...departing,
+  play: { ...unmarkedPlay, noMistakes: "None can be." },
+};
 type Position = departing.Position;
 
 const boardOf = (w: number, h: number) => {
@@ -98,11 +104,14 @@ describe("paths laid", () => {
   });
 });
 
-describe("a desc of paths that cannot all leave", () => {
+describe.each([
+  ["with marks", game],
+  ["with none", positionParts("unmarked", unmarked)],
+])("a desc of paths that cannot all leave, in a game %s", (_, on) => {
   const verdict = (desc: string, params: string) =>
     loadVerdict(
-      { ...game, finishesByDeduction: () => true },
-      game.decodeParams(params),
+      { ...on, finishesByDeduction: () => true },
+      on.decodeParams(params),
       desc,
     );
 
@@ -120,25 +129,33 @@ describe("a desc of paths that cannot all leave", () => {
   it("is not one whose paths wait in a line", () => {
     expect(verdict("rRrR4", "4x2")).toBeNull();
   });
+});
 
-  it("is not a board lost since it was dealt", () => {
-    const s = game.newState(game.decodeParams("4x2"), "rRrR4");
-    const lost = game.executeMove(s, { move: "collide", a: 1 });
-    expect(game.status(lost)).toBe("lost");
-    expect(game.hasNoSolution?.(lost)).toBe(false);
+describe("a board of paths", () => {
+  it("says it has no solution in one way: by Solve, where the player marks it", () => {
+    expect(game.hasNoSolution).toBeUndefined();
+    expect(game.findMistakes).toBeDefined();
+  });
+
+  it("is not one with no solution for being lost since it was dealt", () => {
+    const on = positionParts("unmarked", unmarked);
+    const s = on.newState(on.decodeParams("4x2"), "rRrR4");
+    const lost = on.executeMove(s, { move: "collide", a: 1 });
+    expect(on.status(lost)).toBe("lost");
+    expect(on.hasNoSolution?.(lost)).toBe(false);
   });
 
   it("is refused in a whole game, whose own deals load, with a planner's proof too", () => {
     // The fixture has no planner. This one is never asked for a line: its game
     // has a claim, so its planner has a proof of its own, which never holds.
     const planned = {
-      ...departing,
+      ...unmarked,
       planner: hauling.planner,
       say: hauling.say,
       voice: hauling.voice,
       rungs: hauling.rungs,
       deadEnds: ["jammed"],
-      play: { ...play, hintMarks: {} },
+      play: { ...unmarked.play, hintMarks: {} },
     };
     const whole = positionGame("departing", planned as never);
     const p = whole.decodeParams("6x9");

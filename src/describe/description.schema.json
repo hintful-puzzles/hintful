@@ -1244,6 +1244,7 @@
                   "losses",
                   "left",
                   "noMistakes",
+                  "waits",
                   "boards",
                   "bounds",
                   "default",
@@ -1274,7 +1275,15 @@
               "type": "object",
               "propertyNames": {
                 "not": {
-                  "enum": ["gestures", "weighs", "draw", "losses", "left", "noMistakes"]
+                  "enum": [
+                    "gestures",
+                    "weighs",
+                    "draw",
+                    "losses",
+                    "left",
+                    "noMistakes",
+                    "waits"
+                  ]
                 }
               }
             },
@@ -1559,7 +1568,7 @@
         },
         "play": {
           "type": "object",
-          "description": "How the player plays, for a game the engine plays. A fill game's (`engine/fill/play.ts`): each value they place, the two buttons' values, the drag, and the link drawn as the one cell mark. A planning game's (`engine/position/game.ts`): its `gestures`, `weighs`, `draw`, `losses`, `left`, `noMistakes`, and the menu's `boards`, `default` and `hintMarks`.",
+          "description": "How the player plays, for a game the engine plays. A fill game's (`engine/fill/play.ts`): each value they place, the two buttons' values, the drag, and the link drawn as the one cell mark. A planning game's (`engine/position/game.ts`): its `gestures`, `weighs`, `draw`, `losses`, `left`, `noMistakes`, `waits`, and the menu's `boards`, `default` and `hintMarks`.",
           "oneOf": [
             {
               "required": ["gestures"]
@@ -1763,7 +1772,11 @@
             },
             "noMistakes": {
               "type": "string",
-              "description": "Why no move of a planning game can be a mistake: its reason for having no mistake check (`Game.notApplicable`). A planning game born from its description (`catalog:`) states it."
+              "description": "Why no move of a planning game can be a mistake: its reason for having no mistake check (`Game.notApplicable`). A planning game with no `waits` states it."
+            },
+            "waits": {
+              "const": true,
+              "description": "The player of a planning game of paths marks that one path waits on another (`engine/position/waits.ts`), whether or not it is so. A mark says that the second is on the first one's way out, the definition `deal.lay` names as `out`, so it is stated only there. Check compares the marks with it, so the game has no `noMistakes` and no `deadEnds`. A mark is not counted as a move, and goes when either path does."
             },
             "numbers": {
               "type": "object",

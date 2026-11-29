@@ -1,7 +1,8 @@
 ## Next
 
-4.4b: design.md § "The gaps, by concept", gap 5, says what was found for the
-marks. Then 4.4d, each its own commit, and 4.4, Thrums itself. It takes its
+4.4b2, then 4.4b3: design.md § "The gaps, by concept", gap 5, says what was
+found for the marks, and what 4.4b built (`waits.ts`, the move `{ wait, on }`).
+Then 4.4d, each its own commit, and 4.4, Thrums itself. It takes its
 genre's mechanics only: its name, look and boards are its own.
 
 Read first: `specs/thrums/spec.md`, and design.md § "The arrow game is
@@ -57,11 +58,15 @@ its `snag` is `{ blank: snag }` in the `id`.
       the deal; design.md § "The deal of paths").
 - [x] 4.4a The status bar's count of the paths left (gap 7), on the
       `departing` fixture (`paths.test.ts`; `npm run probe` plants it).
-- [ ] 4.4b Marks between two paths (gap 5), on the `departing` fixture:
-      kept in the state, with their moves, the drag, the two presses, the
-      pull on the release, the mistakes, and the knots and lines. Verify:
-      their tests, with `npm run probe` planting them, and the fixture's
-      frames looked at.
+- [x] 4.4b Marks between two paths (gap 5), on the `departing` fixture: in
+      the state, with their moves and mistakes, and a board with no solution
+      refused in its words (`waits.test.ts`; `npm run probe` plants it).
+- [ ] 4.4b2 Their input: the drag, the two presses of the right button or
+      Space, the pull on the release, and `ignoresSecondaryButton` left out.
+      Verify: its tests, with `npm run probe` planting it.
+- [ ] 4.4b3 Their drawing: the knots, and the lines of one path, a hint or a
+      mistake. Verify: its tests, with `npm run probe` planting it, and the
+      fixture's frames looked at.
 - [x] 4.4c Solve's line (gap 6), on the `departing` fixture
       (`paths.test.ts`; `npm run probe` plants it).
 - [ ] 4.4d The planner that follows the relation (gap 6), on the `departing`
