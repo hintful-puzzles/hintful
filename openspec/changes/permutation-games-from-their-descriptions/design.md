@@ -337,6 +337,156 @@ yet.
   exited 1 for six font requests alone, which Vite refused because that
   checkout's `node_modules` was a link out of it.
 
+## After Sixteen (2.1, 2026-11-29, against `1f4a74973`)
+
+**Lines**, from `8ec008141`, tests, JSON, YAML and `testing/` excluded:
+
+- `src/engine/` and `src/describe/` gain 1,424 net (+1,610 −186): 255 in
+  1.2, 465 in 1.3, 243 in 1.4, 84 in 1.5, 377 in 1.6 and none in 1.7.
+- `game-lines` falls by 1,726, from 95,985 to 94,259: Sixteen's 1,687 (25 of
+  them in 1.4, when its arrow became the engine's, and 1,662 at its flip) and
+  39 net of Netslide's renderer, which draws the same arrow since 1.4.
+- So Sixteen removes more than it adds, by 1.2 to 1, and is not the family's
+  2 to 1. Netslide has 2,733 such lines left and Twiddle 1,921. If both go
+  whole, 6,380 go in all, the engine may gain 3,190, and 1,766 of that is
+  left for the two.
+
+**What Sixteen used of what was built before it**: `tiles`, `arrange` mended
+by a claim, the `list` segment, the number setting with `brief`,
+`finishedLayers`, `moveEffect` (the shuffle's), the callouts on tiles and the
+step's words, beside the compiled rules. **What it added**, each with its
+concept and who else has it in their list:
+
+| Added | Concept | Next |
+| --- | --- | --- |
+| `deal.shuffle`, its target | a start some random moves from finished | both |
+| `omitted` | a number an ID leaves out at its default | both |
+| a layer arranged from 1 | values numbered as the player reads them | Twiddle |
+| the `line` gesture, its arrows, input and drawing | a line that slides | Netslide |
+| `play.places` | a Solve that places the board | both |
+| `slides` and its facts | a planner of slides | Netslide |
+| a ring of several sorts | squares ringed beside tiles | none yet |
+| a step kept by part of its slide | a slide made in parts | none: Netslide's are one square |
+| `within` and `slow` in a case | a hint that finishes in so many; a slow case | any |
+
+**Its cost** is in § "Sixteen's flip (1.7)".
+
+**The lists read again.** *Met* is by code that is there at `1f4a74973`, read
+and not run. *New* is the rest. Where this differs from § "The gap lists",
+this is right.
+
+*Netslide.* Met:
+
+- the arrows' input, only where a line may slide, and the cursor on the
+  arrows alone, which skips the source's lines and turns the corners: the
+  gesture without `squares`;
+- the slide as a move, with its way, and the planner not taking back the last
+  one;
+- the shuffle and its target for a number that is given, and its one layer;
+- the wrap as a choice that gives a size, with the codes `""` and `w`;
+- `{ place }`, whose check compares the pieces as a multiset, so identical
+  ones need nothing;
+- the moves, finish, claims and callout's formula, as before.
+
+New:
+
+- the arrows' drawing: the compiler refuses the gesture without `tiles`;
+- `beyond`: a deal refuses any table, and no segment writes one. Reading it
+  needs the wrap as well as the desc;
+- the barriers' probability: no setting is a decimal, and none is read as
+  something other than its default where it is absent;
+- a menu's own names: `positionParts` gives the menu its boards alone;
+- the spanning tree and its barriers as the finished board a deal shuffles;
+- a number of moves from the size where the setting is 0: a shuffle that may
+  be 0 must have an `arrange`;
+- a finished board from elsewhere than `finish`. `slides`, `shuffle` and
+  `places` all read `finishedLayers`, which refuses this finish;
+- `slides` on identical pieces: the compiler wants an arranged layer, and
+  `homesOf` keeps one home a value, so a distance, a goal of `finished` and
+  the choice of the piece a step is told by are all new. Netslide picks that
+  piece by where the plan leaves it, and Sixteen by whose home is first;
+- *not in the list*: a term that is one of several words. `say` takes a
+  number or a flag, and the step's `shape` and `heading` are words;
+- a fact for whether the piece arrives where it is wanted. With word terms,
+  its shape and its way may be formulas over `tile(moved)`, `moved` and
+  `lands`, which the draft is to check, rather than facts;
+- the board's drawing, as listed, and the powered count: the rules compile
+  the `powered` view, and the status bar reads none.
+
+*Twiddle.* Met:
+
+- the turns, finish, claims, callouts and words, and `moveEffect` with its
+  turn layer;
+- the shuffle's rule, which is Twiddle's own, and its target, for one layer
+  and a number that is given;
+- the block's side as a number that gives a size, which a position's rules
+  read as dealt.
+
+New:
+
+- *listed as met, and not*: a flag. The engine has the kind
+  (`flag.ts`), and `positionSettings` compiles only a number and a choice;
+- *not in the list*: `r`, `o` and `m` read in any order. `paramsCodec` reads
+  its segments in one order and refuses the rest, so an ID that loads today
+  would not, which the change may not do;
+- *not in the list*: a side with no `max`, since a number that gives a size
+  has one, and a side refused only where it is less than the block's
+  (`under` refuses an equal one too);
+- variations from the settings (`variations: []`, still), which the deal's
+  own rules need too;
+- a finished board where values repeat, which `finishedLayers`, the `list`
+  segment and `arrange` each refuse;
+- a second layer in `shuffle`, `places` and the desc, with its letters;
+- a number of moves from the size: new for Netslide first, so met here if
+  that is built as one rule;
+- the block as a target, the hover, a move on each button, the fixed keys,
+  the turning tiles with their pivots, `stages` with its facts, word terms
+  (from Netslide) and the shorter sentence.
+
+**Where that leaves the order**: Netslide stays next. Two of its new needs, the
+number of moves from the size and the word terms, are Twiddle's too. Its
+finished board from elsewhere is the largest, and three parts wait on
+it, so task 3.1 decides it first, as it says.
+
+## Netslide's finished board (3.1, 2026-11-29, against `1f4a74973`)
+
+**The deal's board is kept as `aux`, and a board without one is recovered.**
+A throwaway test, deleted since, dealt 100 boards (seeds `finish-0` to
+`finish-99`) of each of the nine menu boards and compared
+`reconstructSolution`'s with the deal's. On all 900 it found a board, the
+rules call it finished, and `isReachable` accepts the deal's. *First out of
+reach* is where `findSolutions`' first board fails `isReachable`, so the
+recovery passes over it. The times are CPU time for one recovery each,
+under vitest, in one run: they show the size of the cost and no more.
+
+| Board | The deal's own | First out of reach | Median, 90th, most, ms | Over 100 ms |
+| --- | --- | --- | --- | --- |
+| 3x3, barriers | 100 | 0 | 0.04, 0.30, 1.40 | 0 |
+| 3x3 | 99 | 0 | 0.03, 0.19, 0.99 | 0 |
+| 3x3, wrapping | 48 | 4 | 0.04, 0.12, 0.99 | 0 |
+| 4x4, barriers | 100 | 0 | 0.17, 0.51, 2.14 | 0 |
+| 4x4 | 69 | 0 | 0.87, 2.93, 5.76 | 0 |
+| 4x4, wrapping | 3 | 0 | 0.26, 1.68, 7.86 | 0 |
+| 4x6, barriers | 100 | 0 | 0.69, 1.61, 9.29 | 0 |
+| 4x6 | 10 | 0 | 6.17, 22.91, 106.86 | 1 |
+| 4x6, wrapping | 0 | 0 | 1.73, 55.33, 2,966.85 | 7 |
+
+- Either board would do as a goal, so what differs is the cost. With no
+  `aux`, the 8 boards over 100 ms would pay it on a dealt board, which pays
+  nothing today, and `docs/descriptions.md` § "Judging a family moved onto its
+  description" forbids that. A pasted board pays it today.
+- The check for what moves can reach is still needed, for the 4 boards on
+  wrapping 3x3.
+- The recovered board is the same for a whole game, so it can be held once a
+  board rather than found again by each hint, as now. Whether its search can
+  be made quick enough to drop `aux` was not looked into.
+- **A guard that checked nothing.** `netslide-reconstruct.test.ts` took its
+  boards from the menu's top level, whose entries are the rulesets' sections,
+  so it had none: two of its tests looped over nothing, and a third had only
+  its two typed boards. It now takes `leafPresets`, and passes on all nine.
+  The first run of the comparison above copied the same lines and compared
+  nothing too, which its printed count of boards showed.
+
 ## Measured
 
 A throwaway probe, deleted since, at `aac9d6c71` on 2026-11-29. It asked

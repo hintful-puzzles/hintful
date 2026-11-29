@@ -1,9 +1,11 @@
 ## Next
 
-2.1. Sixteen is flipped, and design.md § "Sixteen's flip (1.7)" has its game
-lines, its cost, how its hint was compared, and what differs. Still to record
-are the engine's lines since `8ec008141` and what Sixteen used of what was
-built, and then the Netslide and Twiddle gap lists are read again. To compare
+3.1. Sixteen is flipped (design.md § "Sixteen's flip (1.7)"), and
+§ "After Sixteen (2.1)" has its lines, what the engine may still gain, and
+what Netslide and Twiddle each still need, which replaces their gap lists.
+3.1's decision is made, with its counts (§ "Netslide's finished board (3.1)"):
+the deal's board is kept as `aux`, and one without it is recovered. Its draft
+is still to write. To compare
 a hint (decision 5), record the hand-written game through the `Game` contract
 before it goes, and run the same test on the born one. The order is
 Sixteen, Netslide, Twiddle (design.md § "Context"). No question is open for
@@ -35,7 +37,7 @@ Each capability lands on a fixture of its own, with a plant for
 
 ## 2. The change so far
 
-- [ ] 2.1 Record Sixteen's lines, what it used and its cost in design.md,
+- [x] 2.1 Record Sixteen's lines, what it used and its cost in design.md,
       and read the Netslide and Twiddle gap lists again against the engine
       it left. Verify: each gap is marked met or new at that commit.
 

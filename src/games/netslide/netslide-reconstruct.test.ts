@@ -5,9 +5,9 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { presetMenu } from "../../engine/game-id/param-label.ts";
 import { randomNew } from "../../engine/random/index.ts";
 import { walkHint, walkPlan } from "../../engine/testing/plan-walk.ts";
+import { leafPresets } from "../../engine/testing/presets.ts";
 import { parseAux } from "./hint.ts";
 import { netslideGame } from "./index.ts";
 import { findSolutions, isReachable, reconstructSolution } from "./reconstruct.ts";
@@ -29,9 +29,7 @@ const REPORTED_PARAMS: NetslideParams = {
   movetarget: 0,
 };
 
-const PRESETS = (presetMenu(netslideGame).submenu ?? [])
-  .map((p) => p.params)
-  .filter((p): p is NetslideParams => p !== undefined);
+const PRESETS = leafPresets(netslideGame).map((p) => p.params);
 
 /** Every slide the player may legally make. */
 function legalMoves(w: number, h: number, cx: number, cy: number): NetslideMove[] {
