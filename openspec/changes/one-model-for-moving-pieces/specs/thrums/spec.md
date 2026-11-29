@@ -189,7 +189,8 @@ its head, and the game SHALL take no other game's art, boards or name. Each
 thread marked as waiting SHALL have a knot by its needle. A mark's line, from
 the waiting thread to the one it waits on, SHALL be drawn only where one of
 the two is at the cursor, under the pointer's press or picked for a mark, or
-where the mark is a hint's or a mistake.
+where the mark is a hint's or a mistake. A thread picked for a mark, or
+dragged from, SHALL be drawn as held.
 
 #### Scenario: Many marks on a large board
 

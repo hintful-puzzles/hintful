@@ -558,6 +558,17 @@ another thread's square, and `way` alone would join the two.
      No refusal of `arrows` is needed: they need a layer that gives a cell,
      and beside laid paths every layer is blank. It was not played in a
      browser, as no game has marks yet; 4.4 plays it.
+   - Built in 4.4b3 (`path-draw.ts`). A line is the engine's `drawMoveArrow`,
+     from the waiting path's head to the nearest cell of the other. It is not
+     drawn by the way out, which would show whether the mark is so (decision
+     1). Each tile's key names the lines across it, as Pegs' does. A hint's
+     line is an outline of the kind `WAIT` (`waits.ts`), which 4.4d's words
+     name, so the app colors it as it does any reference. A path picked or
+     dragged from is drawn in `HELD`, as with no marks yet a right press
+     showed nothing. Frames of the fixture were looked at as SVG, at 48 and
+     14 pixels a cell in the light scheme: knots, also where a path turns in
+     its head's cell, and the lines of a picked path, the cursor, a mistake
+     and a hint. The dark scheme and the app's canvas are 4.4's.
 6. **A planner that follows a relation to a piece with none** (4.4). The deal
    of paths on which that relation has no circle was built in 4.3. Solve's
    line is `leavingLine`, built in 4.4c in `positionParts`, so it is there

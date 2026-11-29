@@ -49,6 +49,9 @@ export interface PositionDrawState {
   readonly tileSize: number;
   /** Per cell, the bits {@link drawnKey} packs. */
   readonly tiles: TileCache;
+  /** Per tile, the lines of marks across it, which no word holds, on a board
+   * of paths. */
+  readonly lines?: string[];
 }
 
 const COL_SURFACE = FIRST_GAME_SLOT;

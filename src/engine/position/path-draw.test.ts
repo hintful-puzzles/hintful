@@ -1,6 +1,7 @@
 /**
  * A planning game's paths, drawn, on the `departing` fixture: at rest, on
- * their way out over the edge, settled, and brought back by an undo.
+ * their way out over the edge, settled, and brought back by an undo; and the
+ * marks that one waits on another.
  */
 
 import { describe, expect, it } from "vitest";
@@ -8,6 +9,7 @@ import * as departing from "../../generated/engine/testing/fixtures/departing/de
 import {
   COL_BACKGROUND,
   COL_CURSOR,
+  COL_ERROR,
   COL_FLASH,
   COL_HINT_OUTLINE,
 } from "../color/roles.ts";
@@ -29,9 +31,11 @@ import {
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { positionParts } from "./game.ts";
-import { COL_PATH, LEAVE_TIME } from "./path-draw.ts";
+import type { PositionUi } from "./input.ts";
+import { COL_HELD, COL_PATH, COL_WAIT, LEAVE_TIME } from "./path-draw.ts";
 import { pathCells } from "./paths.ts";
 import { border } from "./render.ts";
+import { WAIT, type Wait } from "./waits.ts";
 
 const game = positionParts("departing", departing);
 const started = (desc: string, params: string) =>
@@ -71,6 +75,8 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
     readonly flash?: Flash;
     readonly words?: Sentence;
     readonly cursor?: Point;
+    readonly ui?: PositionUi;
+    readonly mistakes?: readonly Wait[];
   }
   const b = border(ts);
   const half = Math.floor(ts / 2);
@@ -87,16 +93,17 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
   function frame(
     ds: ReturnType<typeof fresh>,
     state: State,
-    { prev, part = 0, flash = NO_FLASH, words, cursor }: Shown = {},
+    { prev, part = 0, flash = NO_FLASH, words, cursor, ui = {}, mistakes }: Shown = {},
   ): DrawOp[] {
     const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
     game.redraw(dr, ds, {
       prev: prev ?? null,
       state,
       dir: 1,
-      ui: cursor === undefined ? {} : { cursor: { ...cursor, visible: true } },
+      ui: cursor === undefined ? ui : { ...ui, cursor: { ...cursor, visible: true } },
       animTime: part * LEAVE_TIME,
       flash,
+      ...(mistakes === undefined ? {} : { mistakes }),
       ...(words === undefined
         ? {}
         : { hint: { move: send(5), rung: "test", explanation: words.text, words } }),
@@ -272,5 +279,142 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
     expect(after.some((o) => paintsWith(o, COL_CURSOR))).toBe(false);
     const [x, y] = at(1, 0);
     expect(tips(after)).toEqual([[x + reach, y]]);
+  });
+
+  describe("with marks that one path waits on another", () => {
+    /** `1 1 . 2 2`, an empty row, and `. . . 3 3`: 1 waits on 2. */
+    const three = started("rR1rR8rR", "5x3");
+    const onTwo: Wait = { wait: 1, on: 2 };
+    /** Not so: 3 is not on the way out of 1. */
+    const onThree: Wait = { wait: 1, on: 3 };
+    const marked = [onTwo, onThree].reduce(game.executeMove, three);
+
+    /** Where the knots in `ops` are. */
+    const knots = (ops: readonly DrawOp[]) =>
+      opsOfKind(ops, "circle")
+        .filter((o) => o.fill === COL_WAIT)
+        .map((o) => [o.cx, o.cy]);
+    /** The cells the arrows of `color` are drawn in, one op in each. */
+    const arrows = (ops: readonly DrawOp[], color: number) =>
+      opsOfKind(ops, "line").filter((o) => o.color === color);
+    /** Each different line among `arrows`, as its ends. */
+    const ends = (ops: readonly DrawOp[], color: number) => [
+      ...new Set(arrows(ops, color).map((o) => [o.x1, o.y1, o.x2, o.y2].join())),
+    ];
+
+    it("draws one knot on each path that waits, and no line", () => {
+      const ds = fresh(three);
+      frame(ds, three);
+      const shown = frame(ds, marked);
+      expect(knots(shown)).toEqual([at(1, 0)]);
+      expect(shown.some((o) => paintsWith(o, COL_ERROR))).toBe(false);
+      expect(arrows(shown, COL_WAIT)).toEqual([]);
+      expect(frame(ds, marked)).toEqual([]);
+
+      // With its last mark taken off, the head is drawn again without it.
+      const after = frame(ds, three);
+      expect(knots(after)).toEqual([]);
+      expect(tips(after)).toHaveLength(1);
+    });
+
+    it.each<[string, Shown, number]>([
+      ["the waiting path at the cursor", { cursor: { x: 0, y: 0 } }, 2],
+      ["a path waited on at the cursor", { cursor: { x: 4, y: 0 } }, 1],
+      ["an empty cell at the cursor", { cursor: { x: 2, y: 0 } }, 0],
+      ["the waiting path picked", { ui: { picked: 1 } }, 2],
+      ["a path waited on pressed", { ui: { pressed: { path: 3, dragged: false } } }, 1],
+    ])("draws the lines of %s, and takes them off", (_, shown, count) => {
+      const ds = fresh(marked);
+      frame(ds, marked);
+      expect(ends(frame(ds, marked, shown), COL_WAIT)).toHaveLength(count);
+      expect(frame(ds, marked, shown)).toEqual([]);
+      const after = frame(ds, marked);
+      expect(after.some((o) => paintsWith(o, COL_WAIT) && o.op !== "circle")).toBe(
+        false,
+      );
+      expect(frame(ds, marked)).toEqual([]);
+    });
+
+    it("draws a line whole over each cell it crosses, and over no other", () => {
+      const ds = fresh(marked);
+      frame(ds, marked);
+      const shown = frame(ds, marked, { mistakes: [onTwo] });
+      // From the head of 1 to the nearest cell of 2.
+      expect(arrows(shown, COL_ERROR)).toHaveLength(3);
+      const [line] = arrows(shown, COL_ERROR);
+      const [x1, y1] = at(1, 0);
+      const [x2] = at(3, 0);
+      expect([line.y1, line.y2]).toEqual([y1, y1]);
+      expect(line.x1).toBeGreaterThan(x1);
+      expect(line.x2).toBeLessThan(x2);
+    });
+
+    it("draws a line to the nearest cell of a path, which may be its last", () => {
+      // From the head of 2, in the last column, back to the head of 1.
+      const back: Wait = { wait: 2, on: 1 };
+      const shown = frame(fresh(three), three, { mistakes: [back] });
+      const [x1] = at(1, 0);
+      expect(arrows(shown, COL_ERROR).length).toBeGreaterThan(0);
+      for (const line of arrows(shown, COL_ERROR)) expect(line.x2).toBeGreaterThan(x1);
+    });
+
+    it("draws a mark's line alike whether or not it is so", () => {
+      // Only the way the head of 1 points differs: pointing down, 1 does not
+      // wait on 2.
+      const bentTo = (way: string) =>
+        game.executeMove(started(`r${way}1rR8rR`, "5x3"), onTwo);
+      const lineOf = (s: State) =>
+        ends(frame(fresh(s), s, { ui: { picked: 1 } }), COL_WAIT);
+      expect(lineOf(bentTo("D"))).toEqual(lineOf(bentTo("R")));
+    });
+
+    it("draws a mistake's line in the error's color, whatever path is near", () => {
+      const ds = fresh(marked);
+      frame(ds, marked, { ui: { picked: 1 } });
+      const shown = frame(ds, marked, { ui: { picked: 1 }, mistakes: [onThree] });
+      expect(ends(shown, COL_ERROR)).toHaveLength(1);
+      const after = frame(ds, marked, { ui: { picked: 1 } });
+      expect(after.some((o) => paintsWith(o, COL_ERROR))).toBe(false);
+      expect(ends(after, COL_WAIT)).not.toHaveLength(0);
+    });
+
+    it("draws the line of a hint's mark, made or not, in the hint's color", () => {
+      const words = unshaped(
+        phrase`${mark.as("outline", WAIT, [onTwo], "the arrow")}.`,
+        "callout",
+      );
+      const ds = fresh(three);
+      frame(ds, three);
+      const shown = frame(ds, three, { words });
+      expect(ends(shown, COL_HINT_OUTLINE)).toHaveLength(1);
+      expect(knots(shown)).toEqual([]);
+      const after = frame(ds, three);
+      expect(after.some((o) => paintsWith(o, COL_HINT_OUTLINE))).toBe(false);
+    });
+
+    it.each<[string, PositionUi, boolean]>([
+      ["picked", { picked: 1 }, true],
+      ["dragged from", { pressed: { path: 1, dragged: true } }, true],
+      ["only pressed", { pressed: { path: 1, dragged: false } }, false],
+    ])("shows whether a path is held: %s", (_, ui, held) => {
+      const ds = fresh(three);
+      frame(ds, three);
+      const lit = frame(ds, three, { ui });
+      expect(opsOfKind(lit, "polygon").map((o) => o.fill)).toEqual(
+        held ? [COL_HELD] : [],
+      );
+      expect(frame(ds, three).some((o) => paintsWith(o, COL_HELD))).toBe(false);
+    });
+
+    it("draws no knot and no line of a path that is coming back", () => {
+      const s = game.executeMove(three, onThree);
+      const gone = game.executeMove(s, { move: "send", a: 14 });
+      const during = frame(fresh(gone), s, {
+        prev: gone,
+        part: 0.5,
+        ui: { picked: 1 },
+      });
+      expect(arrows(during, COL_WAIT)).toEqual([]);
+    });
   });
 });

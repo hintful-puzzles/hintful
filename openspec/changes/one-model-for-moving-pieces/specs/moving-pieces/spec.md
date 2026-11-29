@@ -129,6 +129,40 @@ the description's word for a path. Such a game SHALL NOT declare
   is let go
 - **THEN** no move is made, and the board is not lost
 
+### Requirement: A mark between paths is drawn as a knot, and as a line where it is asked about
+
+Each path the player has marked as waiting SHALL have one knot on its head's
+cell. A mark's line, from that head to the nearest cell of the path waited
+on, SHALL be drawn only where one of its two paths is at the cursor, pressed
+or picked, or where the mark is a mistake or a hint's. A hint's SHALL be
+drawn whether or not the player has made it.
+
+#### Scenario: No path is asked about
+
+- **WHEN** a path is marked as waiting on two others, and none of the three
+  is at the cursor, pressed or picked
+- **THEN** it has one knot, and no line is drawn
+
+### Requirement: A path picked for a mark is drawn as held
+
+A path picked, or dragged from, SHALL be drawn as held. No knot or line of a
+mark SHALL be drawn for a path on its way out or back.
+
+#### Scenario: A path with no marks is picked
+
+- **WHEN** a path that no mark names is picked
+- **THEN** it is drawn as held until the mark is made or called off
+
+### Requirement: A mark's line does not show whether it is so
+
+The route of a mark's line SHALL NOT depend on any path's way out.
+
+#### Scenario: A false mark and a true one
+
+- **WHEN** two boards differ only in the way one path's head points, so that
+  the same mark is so on one and not on the other
+- **THEN** its line is drawn the same on both, until Check & Save reports it
+
 ### Requirement: Laid paths can leave in any order that is legal
 
 A deal that lays paths SHALL lay none on its own way out, and none that would

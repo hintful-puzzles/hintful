@@ -37,6 +37,7 @@ import {
   tilesColors,
   tilesScheme,
 } from "./tiles.ts";
+import type { Wait } from "./waits.ts";
 
 /** What a planning game draws. */
 export type PositionDraw = PairDraw | TilesDraw | PiecesDraw | PathsDraw;
@@ -51,7 +52,7 @@ interface PositionLook {
   redraw<P extends Layers, B, M>(
     dr: GameDrawing,
     ds: PositionDrawState,
-    frame: Frame<PositionState<P, B>, PositionUi, M>,
+    frame: Frame<PositionState<P, B>, PositionUi, M, unknown, Wait>,
   ): void;
 }
 

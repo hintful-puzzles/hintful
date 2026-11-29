@@ -4,6 +4,7 @@
  * it is so, so making one tells the player nothing about the board.
  */
 
+import type { MarkKind } from "../contract/hint-words.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PathLayers } from "./paths.ts";
 
@@ -14,6 +15,12 @@ export interface Wait {
   readonly wait: number;
   readonly on: number;
 }
+
+/** A mark as a hint's words name it, whether or not the player has made it. */
+export const WAIT: MarkKind<Wait> = {
+  name: "wait",
+  key: ({ wait, on }) => `${wait}>${on}`,
+};
 
 const same = (a: Wait, b: Wait): boolean => a.wait === b.wait && a.on === b.on;
 

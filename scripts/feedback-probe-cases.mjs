@@ -231,6 +231,48 @@ export const MODULES = [
         replace: "0",
       },
       {
+        within: "waitLines",
+        why: "a mark's line goes to the first cell of a path, not the nearest",
+        find: "(far(p) < far(best) ? p : best)",
+        replace: "best",
+      },
+      {
+        within: "crosses",
+        why: "a mark's line is drawn in every cell of the box round it",
+        find: "return first <= last;",
+        replace: "return true;",
+      },
+      {
+        within: "redrawPaths",
+        why: "every mark's line is drawn, whatever path the player is at",
+        find: "near.has(m.wait) || near.has(m.on)",
+        replace: "true",
+      },
+      {
+        within: "redrawPaths",
+        why: "a mark's line stays on the board when it is no longer shown",
+        find: "const linesMoved = shownLines[tile] !== lineKey;",
+        replace: "const linesMoved = false;",
+      },
+      {
+        within: "redrawPaths",
+        why: "a knot stays when the path's last mark is taken off",
+        find: "(isHead && waiting.has(path) ? 1 << 19 : 0)",
+        replace: "0",
+      },
+      {
+        within: "redrawPaths",
+        why: "a picked path is drawn as any other",
+        find: "(path !== 0 && path === held ? 1 << 20 : 0)",
+        replace: "0",
+      },
+      {
+        within: "redrawPaths",
+        why: "a mark's line is drawn to a path that is still coming back",
+        find: "filter(([path]) => !moving.has(path))",
+        replace: "filter(() => true)",
+      },
+      {
         within: "paintPath",
         why: "a line that turns in its head's cell covers half of the head",
         find: "const neck = Math.ceil(thick / 2) + 1;",
