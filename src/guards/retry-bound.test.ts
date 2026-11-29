@@ -110,6 +110,9 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/mechanics/wires.ts › growSpanningTree": [
     "removes a possibility each pass, and a tile adds its arms once",
   ],
+  "engine/position/path-deal.ts › grow": [
+    "a path takes an empty cell each pass, or it stops",
+  ],
   "games/ascent/generator.ts › ascentAddEdges": ["counts `attempts` to MAX_ATTEMPTS"],
   "games/ascent/generator.ts › generateHamiltonianPath": [
     "rejection sampling over cells, and no mode walls every cell",
