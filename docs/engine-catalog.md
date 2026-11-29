@@ -96,6 +96,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `overlay-sidecar.ts` — the overlay diff-key rule as a type |
 | – `draw.ts` — shared drawing primitives |
 | – `drawing-rules.ts` — what a drawing accepts |
+| – `call-log.ts` — what two frames draw differently |
 | – `win-wave.ts` — the win flash |
 | – `easing.ts` — the curve a move animates along |
 | – `pencil-indicator.ts` — the pencil-mode indicator |
@@ -1131,6 +1132,12 @@ game also draws".
 The canvas drawing and the test recorder both call it, so a test fails on a
 color the app would refuse, and records nothing the canvas would not paint.
 A new `GameDrawing` calls it too.
+
+### `call-log.ts` — what two frames draw differently
+
+A `GameDrawing` that paints nothing and keeps each call, for the midend to
+find a step's marks by (`Midend.movedMarks`). A game has no use for it, and a
+test reads `RecordingDrawing`.
 
 ### `win-wave.ts` — the win flash
 

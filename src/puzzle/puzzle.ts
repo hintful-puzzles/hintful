@@ -552,6 +552,12 @@ export class Puzzle {
     return this.hintPresentation.marks;
   }
 
+  /** The references whose {@link hintMarks} a move is carrying off. They
+   * keep their colors. */
+  public get hintMovedMarks(): readonly number[] {
+    return this.hintPresentation.movedMarks;
+  }
+
   /** The color of each reference of the hint's words in `scheme`, that its
    * marks are repainted in and its pill is tinted with; `null` for a
    * reference that names no marks. */

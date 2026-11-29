@@ -1769,6 +1769,56 @@ describe("Midend hint plan lifecycle", () => {
     expect(after.activeHintMarks).toEqual(["outline|cell|0,0", "ring|cell|2,0"]);
   });
 
+  it("says which marks a move carries off or takes down, until it lands", () => {
+    const at = (x: number) => ({ x, y: 0 });
+    const g = twoMarkGame(
+      phrase`From ${mark.as("outline", CELL, [at(0)], "the left cell")}, by ${mark.as("stripes", CELL, [at(2)], "the row")}, fill ${mark.as("ring", CELL, [at(1)], "the right one")}.`,
+    );
+    h = harness({
+      ...g.game,
+      animLength: () => 1,
+      flashLength: () => 3,
+      redraw: (dr, _ds, { hint, prev, animTime }) => {
+        const marks = stepMarks(hint);
+        const box = { x: 0, y: 0, w: 9, h: 9 };
+        // Stays, rides, and is taken down while the move plays.
+        if (marks.of("outline", CELL).length > 0) dr.drawRect(box, 0);
+        if (marks.of("ring", CELL).length > 0)
+          dr.drawRect({ ...box, x: 10 * animTime }, 0);
+        // As a rect the canvas paints nothing for, which is no mark.
+        if (marks.of("stripes", CELL).length > 0)
+          dr.drawRect(prev ? { ...box, w: 0 } : box, 1);
+      },
+    });
+    const moved = () => h.sent("status-bar-change").movedMarks;
+    h.m.newGame();
+    h.m.hint();
+    expect(moved()).toEqual([]);
+    h.m.executeHint();
+    expect(moved()).toEqual([1, 2]);
+    h.m.timer(1.1); // landed, its flash still to play
+    expect(moved()).toEqual([]);
+  });
+
+  it("says a move has landed when the step shown stays", () => {
+    const g = twoMarkGame();
+    h = harness({
+      ...g.game,
+      hint: { ...g.game.hint, keepTrack: () => "onTrack" },
+      animLength: () => 1,
+      redraw: (dr, _ds, { animTime }) => {
+        dr.drawRect({ x: 10 * animTime, y: 0, w: 9, h: 9 }, 0);
+      },
+    });
+    h.m.newGame();
+    h.m.hint();
+    h.m.processInput(0, 0, LEFT_BUTTON);
+    expect(h.sent("status-bar-change").movedMarks).toEqual([0, 1]);
+    h.m.timer(1.1);
+    expect(h.sent("status-bar-change").activeHintSpans).toBeDefined();
+    expect(h.sent("status-bar-change").movedMarks).toEqual([]);
+  });
+
   it("ends a hidden reference with the step it was set on", () => {
     const g = twoMarkGame();
     h = harness(g.game);

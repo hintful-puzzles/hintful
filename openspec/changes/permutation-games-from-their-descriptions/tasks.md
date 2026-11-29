@@ -1,7 +1,7 @@
 ## Next
 
-3.4a, a defect in shared code that 3.4's look in the browser found, in its
-own commit; then 3.5. All that Netslide needs but the terms of
+3.4c, what 3.4a left of a defect in shared code, in its own commit; then
+3.5. All that Netslide needs but the terms of
 words is built on the `wiring` fixture: its settings, desc and deal
 (design.md § "Netslide's settings, desc and deal (3.2)"), its finished board,
 distance and facts (§ "Netslide's finished board, distance and facts (3.3)")
@@ -59,20 +59,17 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 3.4 Wires, barriers, the source and power, drawn from the layer, the
       table and the view. Verify: the render tests, the fixture's own
       `play:` and `hint:`, and a look beside the hand-written game.
-- [ ] 3.4a The app's overlay of a hint's marks (`hint-presentation.ts`,
-      `view.ts` `showHintColors`) is measured at rest and stays where it was
-      while the hinted move plays, so a ring that rides its piece is seen
-      twice. Seen in the hand-written Netslide and on `wiring`; read from the
-      code, it is every game whose marks ride (`docs/hints-marks.md` § "Marks
-      on tiles vs marks on cells"). The words' colors must not change while
-      it is away: the pills read the same marks, so dropping the marks
-      changes them, and hiding the canvas alone shows the board's plain inks,
-      in every game, for the second a hinted move takes. Weigh both, and the
-      marks of games whose marks stay put, before choosing. Verify: frames of
-      a hinted slide in the browser.
+- [x] 3.4a The app's overlay leaves out the marks a move carries off or
+      takes down (design.md § "Marks a move carries off (3.4a)"). Verify:
+      frames of a hinted slide in the browser.
 - [x] 3.4b `drawRaisedTile` paints its body opaque and nothing past it (1.7's
       3 pixels). Verify: row slides and their undos compared in Chrome, and
       Fifteen's and Sixteen's tiles looked at.
+- [ ] 3.4c A carried mark shows in its role's ink, so one that is its role's
+      second reference or later is not the color of its words while the move
+      plays: Untangle's point and spot, and no other in 3.4a's census. The
+      same section has an untried way. Verify: frames of a hinted move of
+      Untangle in the browser, both schemes, beside Sixteen's.
 - [ ] 3.5 Netslide flipped, with the terms of words its steps need (3.1).
       Verify: as 1.7, for Netslide.
 

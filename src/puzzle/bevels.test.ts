@@ -13,7 +13,7 @@
 import { describe, expect, it, vi } from "vitest";
 import "../games/index.ts";
 import * as draw from "../engine/render/draw.ts";
-import type { DrawOp } from "../engine/testing/recording-drawing.ts";
+import { type DrawOp, RecordingDrawing } from "../engine/testing/recording-drawing.ts";
 import { colorToOKLCH } from "../utils/color.ts";
 import { puzzleIds } from "./catalog.ts";
 import { sampleFrames } from "./neighbor-contrast.ts";
@@ -80,8 +80,8 @@ const HELPERS = {
 } as const;
 
 /**
- * Each game's bevels, and how many times it called each shared helper while
- * drawing them. The spies stand only while the frames are taken: vitest reads
+ * Each game's bevels, and how many times it called each shared helper on a
+ * recorded frame (the midend draws others apart, to find a hint's marks). The spies stand only while the frames are taken: vitest reads
  * an import at the call, so a spy on the module's own export sees every
  * game's calls.
  */
@@ -94,7 +94,10 @@ const GAMES = (() => {
       for (const { spy } of spies) spy.mockClear();
       const bevels = bevelsOn(sampleFrames(id).frames);
       const calls = new Map(
-        spies.map(({ name, spy }) => [name, spy.mock.calls.length]),
+        spies.map(({ name, spy }) => [
+          name,
+          spy.mock.calls.filter(([dr]) => dr instanceof RecordingDrawing).length,
+        ]),
       );
       return { id, bevels, calls };
     });

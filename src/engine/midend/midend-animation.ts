@@ -143,6 +143,16 @@ export class MoveAnimation<State> {
     return easeOut(this.time / this.length) * this.length;
   }
 
+  /** The move's frame when `part` (0 to 1) of its way is done, with no
+   * flash. */
+  public frameAt(part: number): Pick<AnimationFrame<State>, "prev" | "dir" | "time"> {
+    return {
+      prev: this.prev,
+      dir: this.dir,
+      time: (part * this.length) / this.scale,
+    };
+  }
+
   public frame(): AnimationFrame<State> {
     // The win's highlight is not shown its board until the move that won has
     // come to rest: it would cross a tile that is still sliding.

@@ -83,6 +83,9 @@ export class PuzzleView extends SignalWatcher(LitElement) {
   @state()
   protected renderedKeysTaken = 0;
 
+  @state()
+  protected renderedHintMoved: readonly number[] = [];
+
   /** The marks of a flashing reference of the hint's words, over the board. */
   private flashCanvas: HTMLCanvasElement | null = null;
   /** Every reference's marks in its own color (`hintReferenceColorsIn`). */
@@ -114,11 +117,13 @@ export class PuzzleView extends SignalWatcher(LitElement) {
     this.renderedHintMarks = this.puzzle?.hintMarks ?? null;
     this.renderedHintShown = this.puzzle?.hintShown ?? null;
     this.renderedKeysTaken = this.puzzle?.keysTaken ?? 0;
+    this.renderedHintMoved = this.puzzle?.hintMovedMarks ?? [];
   }
 
   protected override async updated(changedProperties: Map<string, unknown>) {
     if (
       changedProperties.has("renderedHintMarks") ||
+      changedProperties.has("renderedHintMoved") ||
       changedProperties.has("renderedColorScheme")
     )
       this.showHintColors();
@@ -127,6 +132,8 @@ export class PuzzleView extends SignalWatcher(LitElement) {
       (changedProperties.has("renderedHintMarks") && this.renderedHintFlashing !== null)
     )
       this.showHintFlash();
+    if (this.flashCanvas)
+      this.flashCanvas.style.visibility = this.flashMoved() ? "hidden" : "";
     if (changedProperties.has("renderedKeysTaken")) void this.bringIntoView("keys");
     if (changedProperties.has("renderedHintShown") && this.renderedHintShown !== null)
       void this.bringIntoView("hint");
@@ -597,6 +604,12 @@ export class PuzzleView extends SignalWatcher(LitElement) {
     overlay.getContext("2d")?.putImageData(image, 0, 0);
     canvas.before(overlay);
     return overlay;
+  }
+
+  /** Whether a move is carrying the flashing reference's marks off. */
+  private flashMoved(): boolean {
+    const ref = this.renderedHintFlashing;
+    return ref !== null && this.renderedHintMoved.includes(ref);
   }
 
   /** Lay the flashing reference's marks over the board, white or black, and

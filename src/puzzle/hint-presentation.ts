@@ -50,6 +50,7 @@ export class HintPresentation {
   private readonly _flashing = signal<number | null>(null);
   private flashTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly _marks = signal<HintReferenceMarks | null>(null);
+  private readonly _movedMarks = signal<readonly number[]>([]);
   private marksToken = 0;
   /** The hint's words and marks the status bar last said, as compared. */
   private said = NOTHING_SAID;
@@ -61,9 +62,12 @@ export class HintPresentation {
   public heard(
     message: Pick<
       NotifyStatusBarChange,
-      "activeHintExplanation" | "activeHintSpans" | "activeHintMarks"
+      "activeHintExplanation" | "activeHintSpans" | "activeHintMarks" | "movedMarks"
     >,
   ): void {
+    // Kept while equal: the engine sends a fresh list each time.
+    if (message.movedMarks.join() !== this._movedMarks.get().join())
+      this._movedMarks.set(message.movedMarks);
     const explanation = message.activeHintExplanation ?? "";
     if (this._explanation.get() !== explanation) this._explanation.set(explanation);
     // Compared by value: the engine sends fresh runs each time. Other
@@ -106,6 +110,12 @@ export class HintPresentation {
    * rest; `null` with no hint, or until they are. */
   public get marks(): HintReferenceMarks | null {
     return this._marks.get();
+  }
+
+  /** The references whose marks a move is carrying off from where
+   * {@link marks} has them; empty at rest. */
+  public get movedMarks(): readonly number[] {
+    return this._movedMarks.get();
   }
 
   /** The color of each reference of the hint's words in `scheme`, from its
@@ -177,6 +187,7 @@ export class HintPresentation {
   public clear(): void {
     this._explanation.set("");
     this._spans.set(null);
+    this._movedMarks.set([]);
     this.said = NOTHING_SAID;
     this.stopFlash();
     // With the words gone, the engine's wordless message that follows reads as
@@ -186,13 +197,19 @@ export class HintPresentation {
 
   /** The marks repainted in each reference's color over the canvas
    * (`repainted`), as RGBA at the canvas's size; `null` until they are
-   * measured. Or `marks`, those of another canvas at the same `dpr`. */
+   * measured. Or `marks`, those of another canvas at the same `dpr`. Those a
+   * move carries off are left to the board, whose ink is the color of its
+   * role's first reference. */
   public repaintIn(
     scheme: Scheme,
     marks: HintReferenceMarks | null = this._marks.get(),
   ): Uint8ClampedArray<ArrayBuffer> | null {
     if (!marks) return null;
     const reach = Math.max(1, Math.round(MARK_EDGE_PX * this.dpr));
-    return repainted(marks, this.referenceColorsIn(scheme, marks), reach);
+    const moved = this._movedMarks.get();
+    const colors = this.referenceColorsIn(scheme, marks).map((color, i) =>
+      moved.includes(i) ? null : color,
+    );
+    return repainted(marks, colors, reach);
   }
 }

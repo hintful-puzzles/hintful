@@ -712,6 +712,11 @@ below are for anonymous pieces, where the hint must name a cell index.
   stops a sliding tile covering them. Keep the mark's bit in the tile's cache
   word all the same, so the tile under a stale outline repaints when the hint
   moves on.
+- **The app's repaint needs nothing of a game.** It is measured at rest, so
+  during a move it leaves out each reference whose marks the game draws
+  elsewhere or not at all. The midend finds those by drawing the move apart
+  at two points (`Midend.movedMarks`), so a mark that stays put must be drawn
+  by the same calls throughout the move. A mark left out shows in its ink.
 - **Test at a mid-animation frame**: `redraw` with the state before the move
   as `prev`, the state after it, and half the animation time, asserting each
   mark's drawn coordinates. The still frames either side are correct, so a

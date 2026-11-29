@@ -541,9 +541,12 @@ export class PuzzleScreen extends SignalWatcher(Screen) {
         : (puzzle?.hintJourney ?? "");
     const flashing = puzzle?.hintFlashing ?? null;
     const colors = puzzle?.hintReferenceColorsIn(scheme) ?? [];
-    // Read here, so the leader is drawn again when the marks are measured.
+    // Read here, so the leader is drawn again when the marks are measured, and
+    // taken away while a move carries them off.
     this.leaderFor =
-      flashing === null ? null : { ref: flashing, marks: puzzle?.hintMarks ?? null };
+      flashing === null || puzzle?.hintMovedMarks.includes(flashing)
+        ? null
+        : { ref: flashing, marks: puzzle?.hintMarks ?? null };
     const wantsStatus = puzzle?.wantsStatusbar ?? false;
     const status = wantsStatus ? puzzle?.statusbarText : null;
     return html`

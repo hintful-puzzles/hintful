@@ -914,6 +914,73 @@ planted by hand in the compiler's refusals of what is drawn and lit, and `compil
 what this one left out: the hand-written flash, a drag, and why the two hints
 began differently.
 
+## Marks a move carries off (3.4a, 2026-11-29, on `1796fba04`)
+
+The app repaints a hint's marks where it measured them at rest, so a ring that
+rides its piece was seen twice. Now `movedMarks`, in the status bar's message,
+names the references whose marks the move carries off or takes down. The
+repaint, the flash and the leader leave those out. The pills read all the
+marks, as before, so their colors stay.
+
+**How it is found:** as a move starts with a step shown, the midend draws the
+board apart at a third and at two thirds of the move, whole and without each
+reference, into `CallLog`. A reference is still where its calls are the same
+at both points, and there are some. A message goes out at each landing too,
+whether or not the step shown changes.
+
+**What was weighed:**
+
+- Hiding the whole overlay for the move. Built first, and dropped on a frame
+  of Sixteen: the target's ring went from teal to blue under a teal pill. Each
+  role's ink is its first reference's color, so only later ones change.
+- A flag on the mark's kind. Ball Sort's tube mark stays in some steps and
+  goes in others, and Untangle's spot includes a line from the point that
+  moves, so a kind cannot say, and each new game would have to.
+- Measuring again each frame: 3(n+1)+1 reads of the canvas for n references.
+
+**A census**, by a scratch test since deleted: up to 8 steps on each board of
+the gate slice, of every game with a hint. It compared recorded frames at 0.15
+and 0.3 seconds. 23 games had animated steps with references.
+
+- Riding: the first ring in Fifteen, Netslide, Sixteen and Untangle, where a
+  second point and the spot also did, and the outline of one Inertia gem.
+- Not drawn: all of Target's (`numgame`), Inertia's arrow, and 9 of Ball
+  Sort's 16 tubes.
+- `movedMarks` agreed on all of these, and called every other one still. Two
+  Mosaic references seemed to differ. Those steps had lost a reference to the
+  move, and the census still counted it.
+- Some still marks are drawn by other calls than at rest (Mosaic, Light Up,
+  Pattern, Kakurasu, Singles, 7 Ball Sort tubes). Their repaint stays as
+  measured, as before.
+
+**Its cost** is once a move. The worst of one timing a step in that census, on
+a busy machine, was 37 ms in Mosaic and under 5 ms in every other game.
+
+**Planted:** six defects by hand, in the midend and `hint-presentation.ts`. The
+two test files failed on each and passed unplanted. Which test failed was read
+for one only, the message on landing. Nothing was planted in `view.ts` or
+`puzzle-screen.ts`, which only the browser checked. `bevels.test.ts` now
+counts only the helper calls made on a recorded frame, since frames drawn
+apart call the helpers too.
+
+**Looked at** in Chrome at 1100 by 800, one frame partway through each move:
+Sixteen (3x3) in both schemes, and Netslide, Target and Untangle in light. In
+Sixteen, pressing the tile's words during the slide gave a hidden flash and no
+line, and pressing the square's gave both. No landing frame was looked at with
+the final code, nor `wiring`, Fifteen, Inertia or Ball Sort, nor a move of the
+player's own.
+
+**After all of that**, `CallLog` was made to keep no call the canvas paints
+nothing for (`drawing-rules.ts`). A plant of it, in rects, failed its test.
+The census, the timing and the look in Chrome were not run again.
+
+**What it leaves (3.4c):** Untangle's point and spot show in the ring's blue
+for the move, under pills of other colors. A way not tried: while `movedMarks`
+is not empty, tell each frame's calls for a carried reference as `CallLog`
+does, and have the worker's `Drawing` paint those in its color. The worker
+would need the references' colors in the scheme in force, which only the page
+has.
+
 ## Measured
 
 A throwaway probe, deleted since, at `aac9d6c71` on 2026-11-29. It asked

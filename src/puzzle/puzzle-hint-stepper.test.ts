@@ -486,6 +486,7 @@ describe("a hint's measured marks", () => {
       )({
         type: "status-bar-change",
         statusBarText: "",
+        movedMarks: [],
         activeHintSpans: spans,
       });
     const words = [{ text: "this square", ref: 0 }];
@@ -524,6 +525,55 @@ describe("a hint's measured marks", () => {
     expect(colors(true, false, true, false)).toEqual([here, there, again, none]);
   });
 
+  // A ring that rides its piece would be seen twice; its pill keeps its color.
+  it("leave those a move carries off to the board, in their own colors", async () => {
+    const ref = (p: number) => ({
+      alpha: new Uint8ClampedArray([0, 0, 0].with(p, 255)),
+      box: { x: p, y: 0, w: 1, h: 1 },
+    });
+    const { puzzle } = makePuzzle({
+      currentAnimationMs: vi.fn(async () => 0),
+      hintReferenceMarks: vi.fn(async () => ({
+        width: 3,
+        height: 1,
+        refs: [ref(0), ref(2)],
+        roles: ["ring", "ring"],
+        names: ["ring|tile|3", "ring|square|2"],
+        covered: new Uint8ClampedArray(3),
+      })),
+    });
+    const words = [
+      { text: "tile 3", ref: 0 },
+      { text: "the square", ref: 1 },
+    ];
+    const notify = (movedMarks: number[]) =>
+      Reflect.get(
+        puzzle,
+        "notifyChange",
+      )({
+        type: "status-bar-change",
+        statusBarText: "",
+        movedMarks,
+        activeHintSpans: { light: words, dark: words },
+      });
+    const painted = () => {
+      const pixels = puzzle.hintRepaintIn("light");
+      return [0, 2].map((p) => [...(pixels?.subarray(p * 4, p * 4 + 4) ?? [])]);
+    };
+    notify([]);
+    await vi.waitFor(() => expect(puzzle.hintMarks).not.toBeNull());
+    const colors = puzzle.hintReferenceColorsIn("light");
+    const [tile, square] = painted();
+    expect(tile[3]).toBe(255);
+
+    notify([0]);
+    expect(painted()).toEqual([[0, 0, 0, 0], square]);
+    expect(puzzle.hintReferenceColorsIn("light")).toEqual(colors);
+
+    notify([]);
+    expect(painted()).toEqual([tile, square]);
+  });
+
   // A move that makes part of a step keeps its sentence and drops a ring
   // (Tents' grass); marks measured before it would paint that ring on.
   it("are measured again when the same words mark other squares", async () => {
@@ -546,6 +596,7 @@ describe("a hint's measured marks", () => {
       )({
         type: "status-bar-change",
         statusBarText: "",
+        movedMarks: [],
         activeHintSpans: { light: words, dark: words },
         activeHintMarks: marks,
       });

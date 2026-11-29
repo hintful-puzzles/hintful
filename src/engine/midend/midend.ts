@@ -96,10 +96,11 @@ import {
   sweepPending,
 } from "../input/target-verb.ts";
 import { type RandomState, randomNew } from "../random/index.ts";
+import { CallLog } from "../render/call-log.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { completionStatus } from "./completion-status.ts";
 import { freshSeed, generate } from "./deal.ts";
-import { MoveAnimation } from "./midend-animation.ts";
+import { type AnimationFrame, MoveAnimation } from "./midend-animation.ts";
 import { ChosenParams, largestTile } from "./midend-params.ts";
 import { Preferences } from "./midend-prefs.ts";
 import { Restart, type RunRecord, readSave, writeSave } from "./midend-save.ts";
@@ -2569,9 +2570,13 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       this.emitTimer();
     }
     if (this.animating) {
+      const wasMoving = !this.moveAtRest;
       this.animation.advance(tplus);
       // The move has landed, whatever flash is still to play.
-      if (this.moveAtRest) this.settleHint();
+      if (this.moveAtRest) {
+        this.settleHint();
+        if (wasMoving) this.emitStatusBar();
+      }
       if (this.animating) {
         this.requestRedraw();
       } else {
@@ -2621,6 +2626,15 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   }
 
   drawApart(dr: GameDrawing, hidden: "cursor" | number | null): void {
+    this.drawFrameApart(dr, hidden, { prev: null, dir: 1, time: 0 });
+  }
+
+  /** {@link drawApart}, at `at` in the move. */
+  private drawFrameApart(
+    dr: GameDrawing,
+    hidden: "cursor" | number | null,
+    at: Pick<AnimationFrame<State>, "prev" | "dir" | "time">,
+  ): void {
     if (this.drawState === null) return; // no board yet
     const step = this.drawnHintStep;
     const hint =
@@ -2638,16 +2652,37 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     const ds = this.game.newDrawState(this.state, this.currentTileSize);
     this.game.redraw(dr, ds, {
       state: this.state,
-      prev: null,
-      dir: 1,
+      prev: at.prev,
+      dir: at.dir,
       ui,
-      animTime: 0,
+      animTime: at.time,
       flash: NO_FLASH,
       hint: hint ?? undefined,
       mistakes: this.activeMistakes ?? undefined,
       deadEnd: this.activeDeadEnd ?? undefined,
     });
     dr.endDraw();
+  }
+
+  /** See {@link NotifyStatusBarChange.movedMarks}. Read off what the game
+   * draws, so no game says which of its marks ride: a reference's marks are
+   * still where the same calls draw them at two points of the move. */
+  private movedMarks(): number[] {
+    const refs = this.hintLooking() ? [] : (this.narratedStep?.words?.refs ?? []);
+    if (this.moveAtRest || this.drawState === null || refs.length === 0) return [];
+    const marksAt = (part: number): string[] => {
+      const at = this.animation.frameAt(part);
+      const drawn = (hidden: number | null) => {
+        const log = new CallLog();
+        this.drawFrameApart(log, hidden, at);
+        return log;
+      };
+      const shown = drawn(null);
+      return refs.map((_, i) => shown.without(drawn(i)).join());
+    };
+    const early = marksAt(1 / 3);
+    const late = marksAt(2 / 3);
+    return [...refs.keys()].filter((i) => early[i] === "" || early[i] !== late[i]);
   }
 
   drawnSize(): Size {
@@ -2807,6 +2842,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       },
       activeHintMarks: words && [...this.hintReferenceNames()],
       hintShown: this.hintShown(),
+      movedMarks: this.movedMarks(),
       hintJourney: this.hintJourney(),
     });
   }

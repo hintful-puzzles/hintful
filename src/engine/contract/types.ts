@@ -202,6 +202,10 @@ export interface NotifyStatusBarChange {
   /** Which hint step shows, and whether whole or at where to look
    * (`EngineCore.hintShown`); `null` with none. */
   hintShown: number | null;
+  /** The references of the sentence whose marks the move now animating
+   * carries along or takes down, so they are not where they were measured at
+   * rest. Sent as the move starts and as it lands; empty at rest. */
+  movedMarks: number[];
   /**
    * The words shown are a check's verdict on the last move (`Game.hint.judgeMove`)
    * and not a hint step: whether a deduction reached it. Absent for a hint.
