@@ -292,6 +292,11 @@ describe("the position compiler refuses an ill-formed move", () => {
       );
     });
 
+    it("nor how drawn paths look, and the layer of the one that lost", () => {
+      const drawn = pathsDrawn([{ paths: "value", stitched: true, lost: "head" }]);
+      expect(compile(onPaths(drawn))).toContain('"stitched":true,"lost":"head"}');
+    });
+
     it("nor the paths left, counted where the ID writes them", () => {
       const { play } = onPaths();
       const { play: none } = played({ once: "1" }, tap("b"));
@@ -378,6 +383,11 @@ describe("the position compiler refuses an ill-formed move", () => {
         "drawn paths the ID does not write",
         pathsDrawn([{ paths: "way" }]),
         "play draw: way, no paths the id writes",
+      ],
+      [
+        "a lost path marked by a layer that is not a bit",
+        pathsDrawn([{ paths: "value", lost: "way" }]),
+        "play draw: way is no layer of 0 or 1 a cell",
       ],
       [
         "paths beside a pair",

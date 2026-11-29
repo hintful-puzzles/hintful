@@ -1,0 +1,147 @@
+# yaml-language-server: $schema=../../describe/description.schema.json
+
+game: thrums
+catalog:
+  name: Thrums
+  description: Thread pulling puzzle
+  objective: Pull every thread out of the cloth without a snag.
+  collection: own
+  family: moves
+help:
+  rules: |-
+    Threads are stitched into a cloth, each with a needle at one end. Pull
+    them all out.
+
+    A pulled thread comes out whole, however much it bends, straight on from
+    its needle to the edge of the cloth. The squares from its needle to the
+    edge are its *way out*. If another thread is on them, the pulled thread
+    snags, and the puzzle is lost until you undo.
+
+    Every puzzle can be finished.
+  controls: |-
+    {{controls}}
+
+    A mark is a note that one thread waits for another to come out first.
+    It can be made between any two threads, whether or not it is right, and
+    it does not change what can be pulled. A thread that waits has a knot by
+    its needle. Its marks are drawn as arrows while it, or the thread it
+    waits for, is at the cursor, pressed or picked. A mark goes when either
+    of its threads comes out. **Check & save** points out any mark whose
+    second thread is not on the first one's way out.
+
+    On a large board, zoom in. To mark two threads that are far apart, pick
+    the first one, move the board, and then pick the second.
+  sections:
+    - heading: The order to pull in
+      body: |-
+        Pulling a thread moves no other thread, so it can only clear the way
+        for others. A thread that can come out now still can later, and it
+        does not matter which of those you pull first.
+  hints: |-
+    **Hint** explains the next step rather than simply making it. It goes on
+    from your marks: it takes a thread you have marked as waited for, and
+    follows what that one waits for, a mark at a time, to a thread that can
+    come out. With no marks, it shows you a thread that can come out now.
+
+    {{hint-marks}}
+
+    If one of your marks is wrong, the hint asks you to fix the highlighted
+    mistakes first. After a snag, it asks you to undo.
+  callouts:
+    - for: "c = cell(0, 0)"
+      marks: { outline: { cloth: "{d in cells where thread(d) = thread(c)}" } }
+      says: "{outline cloth: the cloth} is empty: every thread has been pulled"
+produces: position
+sizes:
+  w: { min: 5 }
+  h: { min: 5 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  # The number of the thread on each of its squares; 0 where there is none.
+  thread: { domain: "range(0, w * h)" }
+  # The way a thread goes on from a square, or its needle points: 1 up,
+  # 2 down, 3 left, 4 right.
+  way: { domain: "{0, 1, 2, 3, 4}" }
+  # 1 on the square of a thread's needle. A needle may point at a square of
+  # another thread, which `way` alone would join to it.
+  needle: { domain: "{0, 1}" }
+  # 1 on the needle of the thread that snagged.
+  snag: { domain: "{0, 1}" }
+freedom: { kind: transition }
+define:
+  # Square c is on the way out of the thread whose needle is on a. A needle at
+  # the edge may point off the cloth, at no neighbor, so this is no `ray`.
+  out(a, c): >-
+    (way(a) = 1 and x(c) = x(a) and y(c) < y(a))
+    or (way(a) = 2 and x(c) = x(a) and y(c) > y(a))
+    or (way(a) = 3 and y(c) = y(a) and x(c) < x(a))
+    or (way(a) = 4 and y(c) = y(a) and x(c) > x(a))
+  clear(a): "forall c in cells where out(a, c): thread(c) = 0"
+  # The squares of the thread on square a.
+  stitches(a): "set(c over c in cells where thread(c) = thread(a))"
+moves:
+  pull:
+    for: "a in cells where needle(a) = 1"
+    when: "clear(a)"
+    set:
+      - for: "c in cells where thread(c) = thread(a)"
+        thread: "0"
+        way: "0"
+        needle: "0"
+  catch:
+    for: "a in cells where needle(a) = 1"
+    when: "not clear(a)"
+    set:
+      - for: "c = a"
+        snag: "1"
+finish:
+  - "forall c in cells: thread(c) = 0"
+lose:
+  - "exists c in cells: snag(c) = 1"
+steps:
+  waits:
+    ring: thread
+    marks: { outline: [thread, wait] }
+    look: "{ring: the ringed thread} must wait for {outline thread: the outlined thread} on its way out"
+    move: "add {outline wait: the outlined mark}"
+  comesOut:
+    ring: thread
+    look: "with nothing on its way out, {ring: the ringed thread} cannot snag"
+    move: "pull it"
+hint:
+  planner: { follows: pull }
+  say:
+    - step: waits
+      when: "on != head"
+      ring: "stitches(head)"
+      marks: { outline: { thread: "stitches(on)", wait: "{on}" } }
+    - { step: comesOut, ring: "stitches(head)" }
+deal:
+  start: >-
+    threads laid one at a time in random places, none on its own way out and
+    none that closes a circle of threads waiting for each other, each then
+    grown at its tail into the empty squares beside it
+  lay: { out: out, longest: 9 }
+id:
+  - { paths: thread, way: way, head: needle }
+  - { blank: snag }
+play:
+  gestures:
+    pull: { tap: a, does: pull its thread, otherwise: catch }
+  draw:
+    - { paths: thread, stitched: true, lost: snag }
+  # The largest board measured (2026-11-29, 5 deals): the worst took 0.16 s to
+  # deal, and 0.05 s to load and solve.
+  bounds: { area: { max: 1200 } }
+  boards: [6x8, 8x10, 12x16, 20x26, 30x40]
+  default: 8x10
+  losses: Snags
+  left: Threads
+  waits: thread
+  hintMarks:
+    ring: the thread to mark or pull (*the ringed thread*).
+    outline: >-
+      the thread it waits for (*the outlined thread*), and the mark to add
+      between them (*the outlined mark*).

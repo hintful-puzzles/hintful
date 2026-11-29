@@ -88,6 +88,10 @@ code that uses it and listed here.
   as [Michael Fogleman](https://www.michaelfogleman.com/rush/) picks the
   boards of his sliding-block database. The idea only. In
   `src/engine/position/scatter.ts`.
+- **A board of paths is emptied by taking off any path that can leave**: no
+  search is needed, since a clear way out stays clear, as
+  [goarrows](https://github.com/sergev/goarrows) (MIT) notes of its solver.
+  The idea only. In `src/engine/position/paths.ts`.
 
 ## This project
 

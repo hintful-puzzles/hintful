@@ -44,6 +44,30 @@ and its border SHALL be as if nothing had passed over them.
 - **THEN** the path comes back in over the edge, and is then drawn at rest on
   its cells
 
+### Requirement: A description picks how its paths look
+
+Paths SHALL be drawn as plain lines with an arrow's head, or, where the
+description says they are stitched, as threads. A thread at rest SHALL be a
+run of stitches with a needle for its head, and one on its way SHALL be drawn
+whole. A thread's color SHALL stay the same as others leave.
+
+#### Scenario: A thread is pulled
+
+- **WHEN** a stitched thread's leaving is part of the way through
+- **THEN** it is one unbroken line behind its needle, in the color it had at
+  rest
+
+### Requirement: The path that lost the board is shown
+
+Where the description names the layer that marks the path that lost the
+board, that path SHALL be drawn as an error, with a cross on its head, until
+the loss is undone.
+
+#### Scenario: A loss is undone
+
+- **WHEN** a path loses the board, and that is undone
+- **THEN** it is drawn as an error with a cross, and then as it was before
+
 ### Requirement: A desc of paths holds nothing but paths
 
 A desc's segment of paths SHALL be refused where a cell's way leads to no

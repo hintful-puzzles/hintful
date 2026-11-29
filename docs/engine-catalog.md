@@ -1386,7 +1386,7 @@ or none and finds the line that takes them all off, `desc.ts` reads and writes i
 verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 `look.ts` picks how its `draw:` is drawn (`render.ts` a pair,
 `tiles.ts` numbered tiles, `pieces.ts` pieces of several cells, `path-draw.ts`
-paths, and their leaving), `text.ts` writes it, `params.ts` makes its params of its size and settings,
+paths, and their leaving, each in an art of `path-art.ts`), `text.ts` writes it, `params.ts` makes its params of its size and settings,
 `deal.ts` deals its relations, and its start by a scramble of the finished
 board or a random arrangement, `carve.ts` deals pieces taken away and merged
 while its planner still finishes the board, `path-deal.ts` deals paths laid

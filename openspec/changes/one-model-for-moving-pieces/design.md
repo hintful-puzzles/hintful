@@ -644,6 +644,31 @@ included. 4.4 counts the cost of the game's own deal and load, and chooses
 `longest`, the sizes and their bounds. The fixture's deal was tested up to
 12×10, and no laid board has been looked at yet.
 
+### The game (task 4.4)
+
+- **The look is `stitched` and `lost`, two keys of a `draw` of paths.** Both
+  arts are in `path-art.ts`, and `path-draw.ts` draws where each path is and
+  what is marked on it. A thread is stitched at rest and whole on its way,
+  since a pulled thread is no longer in the cloth. Its color is by its number
+  from `REGION_LINES`, a quiet set with no red, so it means nothing and takes
+  no mark's color. The weave is left out below 36 pixels a cell: at 19 it was
+  noise between the needles.
+- **A hint says what is forced.** A thread with a clear way out *cannot* snag,
+  and a blocked one *must* wait. So Thrums needs no exemption from the rule
+  that a hint says a necessity.
+- **`longest` is 9**, as measured in 4.3, and there is no bound on how many
+  threads are clear at the start. Nobody has judged how hard a board plays.
+- **Boards have at most 1,200 squares.** On 2026-11-29, on a busy machine,
+  five boards a size took at most: 20×26, 23 ms to deal, and 6 ms to load and
+  solve; 30×40, 159 and 53 ms. A hint's plan took at most 3 ms.
+- **Played in Chrome**, with a mouse: a mark by drag and by two right presses,
+  a pull, a snag and its undo (the count stays), a false mark found by Check,
+  and on a zoomed 20×26, a mark with a pan between its two presses. With the
+  keyboard: a mark, in the dark scheme, and a pull. A chained hint was
+  followed to its pull. By touch, in a phone's window: a mark by two holds and
+  by a drag, a pull, and a pinch, which zooms and makes no move. A 30×40 was
+  looked at in the dark scheme, and a 20×26 in the light.
+
 ## Prior art
 
 Searched 2026-11-29 by a subagent. *Read* means it read the source or the

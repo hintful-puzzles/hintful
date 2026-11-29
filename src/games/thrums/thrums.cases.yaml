@@ -1,0 +1,68 @@
+# Thrums' cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts). Each expectation is worked out from the
+# rules by hand.
+#
+# The board most cases are played on. Thread 1 points right at 2, and 3 down
+# at 4. 2 and 4 point right, at nothing.
+#
+#   1 1 . 2 2 .
+#   . . . . . .
+#   . . . 3 . .
+#   . . . 3 . .
+#   . . 4 4 . .
+
+hint:
+  params:
+    - {w: 6, h: 8}
+    - {w: 8, h: 10}
+  seeds: 4
+  # By hand: a walk by hints alone makes no mark, so it never meets `waits`.
+  # 1, 2 and 3 are in a row, each pointing right, and 1 is marked as waiting
+  # for 2.
+  pins:
+    waits: {id: "7x5:rRrRrR29", moves: [{wait: 1, on: 2}]}
+    comesOut: "6x5:rR1rR10d5D4rR2"
+
+ids:
+  - id: "6x5:rR1rR10d5D4rR2"
+    holds:
+      position.thread: [1, 1, 0, 2, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 4, 4, 0, 0]
+    writesBack: true
+  # A needle at the edge, pointing off the cloth.
+  - {id: "5x5:3rR20", writesBack: true}
+  # Two needles that face each other, and a thread on its own way out.
+  - {id: "5x5:rR1Ll20", refused: DESC_NO_SOLUTION}
+  - {id: "5x5:R1d2ull17", refused: DESC_NO_SOLUTION}
+  # A square whose way leads to no thread, and a thread of one square.
+  - {id: "5x5:r24", refused: DESC_MALFORMED}
+  - {id: "5x5:R24", refused: DESC_MALFORMED}
+  - {id: "5x5:rR24", refused: DESC_TOO_LONG}
+  - {id: "5x5:rR22", refused: DESC_TOO_SHORT}
+
+params:
+  - {read: "8", full: 8x8, refused: false}
+  - {read: 8x10, full: 8x10, refused: false}
+  - {read: 4x8, refused: Width must be at least 5.}
+
+positions:
+  - id: "6x5:rR1rR10d5D4rR2"
+    solve: true
+    status: solved
+  # 1 is blocked by 2.
+  - id: "6x5:rR1rR10d5D4rR2"
+    moves: [{move: catch, a: 1}]
+    status: lost
+  # A mark that is so, and one that is not.
+  - id: "6x5:rR1rR10d5D4rR2"
+    moves: [{wait: 1, on: 2}, {wait: 1, on: 4}]
+    mistakes: 1
+  # The thread waited for is itself blocked, and then one that is clear.
+  - id: "7x5:rRrRrR29"
+    moves: [{wait: 1, on: 2}]
+    steps:
+      - {rung: waits, says: /must wait for/}
+      - {rung: comesOut, step: 2, says: /cannot snag/}
+  - id: "6x5:rR1rR10d5D4rR2"
+    moves: [{wait: 1, on: 2}]
+    steps:
+      - {rung: comesOut, says: /cannot snag/}

@@ -1708,9 +1708,15 @@
                     "type": "object",
                     "required": ["paths"],
                     "additionalProperties": false,
-                    "description": "The layer of the ID's `paths` segment, whose `way` and `head` it takes: each path drawn as one line through its cells in order, with its head at the end. A path that leaves is followed along its own line and straight on from its head, out over the edge, and Undo brings it back the same way. A step's marks name a path by the layer, as a set of cells taken as one thing, and stripes may be on any cells. The text format is the ID's letter on each of a path's cells, and `.` on every other.",
+                    "description": "The layer of the ID's `paths` segment, whose `way` and `head` it takes: each path drawn as one line through its cells in order, with its head at the end. A path that leaves is followed along its own line and straight on from its head, out over the edge, and Undo brings it back the same way. `stitched` draws each as a colored thread stitched into woven cloth, with a needle for its head; a thread on its way out is drawn whole. `lost` is a layer of 0 and 1 a cell, 1 on the head of the path that lost the board, which is drawn as an error with a cross on its head. A step's marks name a path by the layer, as a set of cells taken as one thing, and stripes may be on any cells. The text format is the ID's letter on each of a path's cells, and `.` on every other.",
                     "properties": {
                       "paths": {
+                        "type": "string"
+                      },
+                      "stitched": {
+                        "const": true
+                      },
+                      "lost": {
                         "type": "string"
                       }
                     }

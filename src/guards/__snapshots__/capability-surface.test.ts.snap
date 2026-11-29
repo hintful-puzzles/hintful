@@ -2492,6 +2492,35 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
   },
   {
     "drawState": [
+      "lines",
+      "tileSize",
+      "tiles",
+    ],
+    "id": "thrums",
+    "members": [
+      "animLength",
+      "callouts",
+      "changedState",
+      "clearMistakes",
+      "findMistakes",
+      "finishesByDeduction",
+      "hint",
+      "hint.gesture",
+      "notApplicable",
+      "statusbarText",
+      "targetVerbs",
+      "textFormat",
+      "transposeParams",
+      "uiCodec",
+      "validateParams",
+    ],
+    "ui": [
+      "cursor",
+      "deaths",
+    ],
+  },
+  {
+    "drawState": [
       "badges",
       "band",
       "breaches",

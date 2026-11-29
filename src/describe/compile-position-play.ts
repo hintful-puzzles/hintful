@@ -345,10 +345,15 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
   const [drawn] = draw.flatMap((d) => ("paths" in d ? [d] : []));
   if (drawn !== undefined) {
     if (draw.length > 1) throw new CompileError("play draw: paths are drawn alone");
+    const { paths, ...look } = drawn;
+    const { lost } = look;
+    const { position } = applied;
+    if (lost !== undefined && !(Object.hasOwn(position, lost) && isBit(position[lost])))
+      throw new CompileError(`play draw: ${lost} is no layer of 0 or 1 a cell`);
     // The ID says which layers are a path's way and head.
     for (const s of applied.id ?? [])
-      if ("paths" in s && s.paths === drawn.paths)
-        return { paths: { paths: s.paths, way: s.way, head: s.head } };
+      if ("paths" in s && s.paths === paths)
+        return { paths: { paths, way: s.way, head: s.head }, ...look };
     throw new CompileError(`play draw: ${drawn.paths}, no paths the id writes`);
   }
   const pairs = draw.flatMap((d) => ("pair" in d ? [d] : []));

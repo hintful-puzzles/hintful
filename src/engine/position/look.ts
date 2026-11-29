@@ -7,11 +7,11 @@ import type { Color, PaletteScheme, Size } from "../contract/types.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import { pathsColors } from "./path-art.ts";
 import {
   LEAVE_TIME,
   newPathsDrawState,
   type PathsDraw,
-  pathsColors,
   redrawPaths,
 } from "./path-draw.ts";
 import {

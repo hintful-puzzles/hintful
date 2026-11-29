@@ -1,0 +1,1 @@
+6x8 #0: 12 steps, solved, ccdb7cb8c112b8cc [comesOut:12]

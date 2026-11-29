@@ -8,21 +8,19 @@
  * mark's line is drawn only for the paths the player is at, a hint and a
  * mistake, since every mark's would cover a large board.
  *
- * `paintPath` draws every path, at rest or on its way.
+ * How a path itself looks, at rest or on its way, is its art's
+ * (`path-art.ts`).
  */
 
-import { cellSurface, HELD, INK, pencilColor, surfaceGrid } from "../color/palette.ts";
 import {
   COL_BACKGROUND,
   COL_CURSOR,
   COL_ERROR,
   COL_HINT_OUTLINE,
-  FIRST_GAME_SLOT,
-  rolePalette,
 } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { stepMarks } from "../contract/hint-words.ts";
-import type { Color, Point, Rect, Size } from "../contract/types.ts";
+import type { Point, Rect, Size } from "../contract/types.ts";
 import { drawMoveArrow, drawRectCorners } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawMarkSides, type MarkBand } from "../render/hint-mark.ts";
@@ -31,6 +29,14 @@ import { sweepStep, WIN_NONE, winSlot } from "../render/win-wave.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import {
+  artOf,
+  COL_GRID,
+  COL_HELD,
+  COL_SURFACE,
+  COL_WAIT,
+  paintCross,
+} from "./path-art.ts";
 import { type PathLayers, pathCells, WAY_STEPS } from "./paths.ts";
 import { pieceMarks, pieceTones } from "./pieces.ts";
 import { border, type PositionDrawState } from "./render.ts";
@@ -39,28 +45,14 @@ import { WAIT, type Wait } from "./waits.ts";
 /** What a board of paths draws. */
 export interface PathsDraw {
   readonly paths: PathLayers;
+  /** Whether each path is a thread stitched into cloth. */
+  readonly stitched?: boolean;
+  /** The layer that is 1 on the head of the path that lost the board. */
+  readonly lost?: string;
 }
-
-const COL_SURFACE = FIRST_GAME_SLOT;
-const COL_GRID = FIRST_GAME_SLOT + 1;
-export const COL_PATH = FIRST_GAME_SLOT + 2;
-/** The player's marks: the knots, and the lines of the paths they are at. */
-export const COL_WAIT = FIRST_GAME_SLOT + 3;
-/** A path picked, or dragged from, to be marked as waiting. */
-export const COL_HELD = FIRST_GAME_SLOT + 4;
 
 /** How long a path takes to leave. */
 export const LEAVE_TIME = 0.4;
-
-export function pathsColors(background: Color): Color[] {
-  const out = rolePalette(background);
-  out[COL_SURFACE] = cellSurface(background);
-  out[COL_GRID] = surfaceGrid(background);
-  out[COL_PATH] = INK;
-  out[COL_WAIT] = pencilColor(background);
-  out[COL_HELD] = HELD;
-  return out;
-}
 
 /** The cache has a tile for each cell, and one for each part of the border
  * beside a cell or a corner, which a path that leaves goes over. */
@@ -210,9 +202,35 @@ function crosses({ from, to }: WaitLine, x: number, y: number, reach: number): b
   return first <= last;
 }
 
+/** The path held for a mark, and the paths whose marks' lines are drawn: those
+ * the player has picked, is pressing or is at with the cursor. */
+function askedAbout(
+  { cursor, picked = null, pressed = null }: PositionUi,
+  numbers: ArrayLike<number>,
+  w: number,
+) {
+  return {
+    held: pressed?.dragged ? pressed.path : picked,
+    near: new Set([
+      picked,
+      pressed?.path,
+      cursor?.visible ? numbers[cursor.y * w + cursor.x] : null,
+    ]),
+  };
+}
+
+/** Paint the part of the border at `box`, beside the cell or corner at `at`. */
+function paintMargin(dr: GameDrawing, box: Rect, at: Point, { w, h }: Size): void {
+  dr.drawRect(box, COL_BACKGROUND);
+  // Each cell draws the grid on its top and left, so the last ones' other
+  // sides are here.
+  if (at.x === w && at.y >= 0 && at.y < h) dr.drawRect({ ...box, w: 1 }, COL_GRID);
+  if (at.y === h && at.x >= 0 && at.x < w) dr.drawRect({ ...box, h: 1 }, COL_GRID);
+}
+
 /** Paint the board of paths `draw` describes. */
 export function redrawPaths<P extends Layers, B, M>(
-  { paths: layers }: PathsDraw,
+  { paths: layers, stitched = false, lost }: PathsDraw,
   dr: GameDrawing,
   ds: PositionDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M, unknown, Wait>,
@@ -250,13 +268,7 @@ export function redrawPaths<P extends Layers, B, M>(
     for (let i = 1; i < cells.length; i++)
       wayIn[cells[i]] = position[layers.way][cells[i - 1]];
 
-  const { cursor: at, picked = null, pressed = null } = ui;
-  const held = pressed?.dragged ? pressed.path : picked;
-  const near = new Set([
-    picked,
-    pressed?.path,
-    at?.visible ? numbers[at.y * w + at.x] : null,
-  ]);
+  const { held, near } = askedAbout(ui, numbers, w);
   const lines = waitLines(
     resting,
     [
@@ -266,6 +278,9 @@ export function redrawPaths<P extends Layers, B, M>(
     ],
     w,
   );
+  const art = artOf(stitched);
+  const lostAt = lost === undefined ? -1 : position[lost].indexOf(1);
+  const caught = lostAt < 0 ? null : numbers[lostAt];
   const waiting = new Set(state.waits.map((m) => m.wait));
   // Half the arrow's head, and a pixel for its soft edge.
   const reach = (Math.max(2, ts / 8) + 1) / ts;
@@ -299,11 +314,7 @@ export function redrawPaths<P extends Layers, B, M>(
       const box = boxAt(x, y);
       if (x < 0 || y < 0 || x >= w || y >= h) {
         if (!ds.tiles.changed(tile, over ? MOVING : 0) && !over) continue;
-        dr.drawRect(box, COL_BACKGROUND);
-        // Each cell draws the grid on its top and left, so the last ones'
-        // other sides are here.
-        if (x === w && y >= 0 && y < h) dr.drawRect({ ...box, w: 1 }, COL_GRID);
-        if (y === h && x >= 0 && x < w) dr.drawRect({ ...box, h: 1 }, COL_GRID);
+        paintMargin(dr, box, { x, y }, { w, h });
         painted.push(box);
         continue;
       }
@@ -327,7 +338,9 @@ export function redrawPaths<P extends Layers, B, M>(
         (tone << 9) |
         (marks.packed(x, y) << 11) |
         (isHead && waiting.has(path) ? 1 << 19 : 0) |
-        (path !== 0 && path === held ? 1 << 20 : 0);
+        (path !== 0 && path === held ? 1 << 20 : 0) |
+        (path !== 0 && path === caught ? 1 << 21 : 0) |
+        ((path === 0 ? 0 : art.color(path)) << 22);
       const across = lines.filter((line) => crosses(line, x, y, reach));
       const lineKey = across.map((line) => line.key).join();
       const linesMoved = shownLines[tile] !== lineKey;
@@ -342,6 +355,7 @@ export function redrawPaths<P extends Layers, B, M>(
         { x: box.x + 1, y: box.y + 1, w: ts - 1, h: ts - 1 },
         path === 0 && lit !== null ? lit : COL_SURFACE,
       );
+      if (path !== 0 || lit === null) art.ground(dr, box);
       // Under the path, which stays whole.
       if (stripes) dr.drawHatch(box, hatchPeriod(ts));
       if (path !== 0) {
@@ -355,8 +369,9 @@ export function redrawPaths<P extends Layers, B, M>(
           { x: x + to.x, y: y + to.y },
         ];
         const head = isHead ? WAY_STEPS[way] : null;
-        const color = path === held ? COL_HELD : COL_PATH;
-        paintPath(dr, ts, line.map(pixel), head, lit ?? color);
+        const said = path === caught ? COL_ERROR : path === held ? COL_HELD : null;
+        art.rest(dr, ts, line.map(pixel), head, lit ?? said ?? art.color(path), lit);
+        if (c === lostAt) paintCross(dr, ts, pixel({ x, y }));
         if (isHead && waiting.has(path))
           dr.drawCircle(
             pixel({ x, y }),
@@ -385,62 +400,8 @@ export function redrawPaths<P extends Layers, B, M>(
     }
 
   // Over every tile they cross, which are all painted on each of their frames.
-  for (const route of moving.values())
-    paintPath(dr, ts, stretch(route).map(pixel), route.way, COL_PATH);
+  for (const [path, route] of moving)
+    art.moving(dr, ts, stretch(route).map(pixel), route.way, art.color(path));
   if (ringRepainted) rings(dr, bandAt);
   for (const box of painted) dr.drawUpdate(box);
-}
-
-/** `line` without the points it goes straight through or stays at, so each
- * straight run is one stroke. */
-function corners(line: readonly Point[]): Point[] {
-  const out: Point[] = [];
-  for (const p of line) {
-    const last = out[out.length - 1];
-    if (last !== undefined && last.x === p.x && last.y === p.y) continue;
-    const before = out[out.length - 2];
-    const straight =
-      before !== undefined &&
-      ((before.x === last.x && last.x === p.x) ||
-        (before.y === last.y && last.y === p.y));
-    if (straight) out.pop();
-    out.push(p);
-  }
-  return out;
-}
-
-/** A path's line through `line`, in pixels from its tail's end, with its head
- * at the end of it pointing `head`, or no head where that end is not the
- * path's. All of it is less than a cell wide, so it stays on its route. */
-function paintPath(
-  dr: GameDrawing,
-  ts: number,
-  line: readonly Point[],
-  head: Point | null,
-  color: number,
-): void {
-  const thick = Math.max(2, Math.round(ts / 5));
-  const end = line[line.length - 1];
-  const past = (d: number, way: Point): Point => ({
-    x: end.x + d * way.x,
-    y: end.y + d * way.y,
-  });
-  // The head starts clear of a line that turns in its cell, which would cover
-  // one side of it.
-  const neck = Math.ceil(thick / 2) + 1;
-  const turns = corners(head === null ? line : [...line, past(neck, head)]);
-  for (let i = 1; i < turns.length; i++)
-    dr.drawLine(turns[i - 1], turns[i], color, thick);
-  if (head === null) return;
-  const { x, y } = past(neck, head);
-  const side = Math.round(ts * 0.28);
-  dr.drawPolygon(
-    [
-      past(Math.floor(ts * 0.46), head),
-      { x: x - head.y * side, y: y + head.x * side },
-      { x: x + head.y * side, y: y - head.x * side },
-    ],
-    color,
-    color,
-  );
 }

@@ -43,6 +43,7 @@ const iOSAppLink = "https://apps.apple.com/in/app/puzzles-reloaded/id6504365885"
 const leafletLink = "https://leafletjs.com/";
 const norinoriLink = "https://github.com/sen-ltd/norinori";
 const foglemanLink = "https://www.michaelfogleman.com/rush/";
+const goarrowsLink = "https://github.com/sergev/goarrows";
 const scowlLink = "https://github.com/en-wl/wordlist";
 const twelveDictsLink = "http://wordlist.aspell.net/12dicts/";
 const ldnoobwLink =
@@ -309,6 +310,8 @@ export function credits() {
       <li>${offsiteLink(foglemanLink, html`<span translate="no">Michael Fogleman</span>`)},
         whose idea of starting a board as far from its finish as its blocks
         can get deals Slide’s Lengthwise boards</li>
+      <li>${offsiteLink(goarrowsLink, html`<span translate="no">goarrows</span>`)},
+        whose note that a clear way out stays clear is how Thrums is solved</li>
       <li><span translate="no">Kevin Atkinson</span>’s
         ${offsiteLink(scowlLink, html`<span translate="no">SCOWL</span>`)},
         <span translate="no">Alan Beale</span>’s

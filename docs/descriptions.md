@@ -2056,7 +2056,8 @@ and the module's `rules(sp, cl, variations)` is the engine's
 (a run until stopped, a token, a lose state),
 [`sokoban`](../src/games/sokoban/sokoban.description.yaml) (a walk as a
 reach, `on`, a carried layer), [`slide`](../src/games/slide/slide.description.yaml)
-(a block shifted whole), [`cube`](../src/games/cube/cube.description.yaml)
+(a block shifted whole), [`thrums`](../src/games/thrums/thrums.description.yaml)
+(paths that leave, and marks between them), [`cube`](../src/games/cube/cube.description.yaml)
 (a board of cells alone, faces, dealt tables),
 [`samegame`](../src/games/samegame/samegame.description.yaml) (a component,
 a view), [`flood`](../src/games/flood/flood.description.yaml) (a board layer,
@@ -2127,6 +2128,10 @@ moves never listed).
   plan that only sent one would never show what a mark is for. Each mark it
   makes is a link of its one chain, so a plan made again part of the way goes
   on along it. A step outlines the mark itself as the sort `wait`.
+- **How paths look is a key of their `draw`** (`stitched`), and each look is
+  an art in [`path-art.ts`](../src/engine/position/path-art.ts): a game that
+  needs another adds an art there. `lost` names the layer that marks the path
+  that lost the board.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
   (a layer only a losing move sets).
 - **One press makes one move, or the one it makes `otherwise`**: the second

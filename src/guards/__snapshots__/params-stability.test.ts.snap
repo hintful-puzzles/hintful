@@ -870,6 +870,17 @@ bump:w  full=9x8de  brief=9x8
 bump:h  full=8x9de  brief=8x9"
 `;
 
+exports[`encoded params are byte-stable > thrums 1`] = `
+"default  full=8x10
+preset:6x8  full=6x8
+preset:12x16  full=12x16
+preset:20x26  full=20x26
+preset:30x40  full=30x40
+bump:w  full=9x10
+bump:h  full=8x11
+bump:diff  full=8x10"
+`;
+
 exports[`encoded params are byte-stable > towers 1`] = `
 "default  full=5de  brief=5
 preset:4x4 Easy  full=4de  brief=4

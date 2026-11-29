@@ -913,9 +913,9 @@ names the one it applies.
   are drawn and lit whole, and marked by their cells under the name of their
   layer, or as `paths`
   ([`engine/position/path-draw.ts`](../src/engine/position/path-draw.ts)),
-  marked the same way and lit as lines. A path's one painter draws it at
-  rest, clipped to each cell, and on its way out, so a look given to one is
-  the other's. A line for a player's mark takes its route from the cells
+  marked the same way and lit as lines. How a path looks is its art's
+  ([`engine/position/path-art.ts`](../src/engine/position/path-art.ts)), which
+  draws it at rest, clipped to each cell, and on its way out. A line for a player's mark takes its route from the cells
   alone, never from the rules, or drawing it would check the mark.
 - **Shaded or not is the `SHADED` piece alone** ("Shaded or not is the
   pair's first member alone"): a cell ruled out is quiet surface with a

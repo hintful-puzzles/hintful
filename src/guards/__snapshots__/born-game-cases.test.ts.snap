@@ -350,6 +350,13 @@ exports[`tents: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`thrums: pinned hint positions > says, at each pin 1`] = `
+{
+  "comesOut": "With nothing on its way out, the ringed thread cannot snag, so pull it.",
+  "waits": "The ringed thread must wait for the outlined thread on its way out, so add the outlined mark.",
+}
+`;
+
 exports[`towers: pinned hint positions > says, at each pin 1`] = `
 {
   "arrangement": "No way for clue 2 to show exactly 2 towers along its line puts height 3 in this cell, so the 3 must go.",

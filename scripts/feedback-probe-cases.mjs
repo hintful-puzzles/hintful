@@ -268,10 +268,22 @@ export const MODULES = [
       },
       {
         within: "redrawPaths",
+        why: "the path that lost the board is drawn as any other until it is drawn again",
+        find: "(path !== 0 && path === caught ? 1 << 21 : 0)",
+        replace: "0",
+      },
+      {
+        within: "redrawPaths",
         why: "a mark's line is drawn to a path that is still coming back",
         find: "filter(([path]) => !moving.has(path))",
         replace: "filter(() => true)",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/position/path-art.ts",
+    cases: [
       {
         within: "paintPath",
         why: "a line that turns in its head's cell covers half of the head",
@@ -282,6 +294,18 @@ export const MODULES = [
         within: "corners",
         why: "a straight line is drawn as a stroke a cell, with a knob at each",
         find: "if (straight) out.pop();",
+        replace: "",
+      },
+      {
+        within: "STITCHES",
+        why: "every thread is one color, so threads side by side run together",
+        find: "COL_THREAD + (path % REGION_LINES.length)",
+        replace: "COL_THREAD",
+      },
+      {
+        within: "paintStitches",
+        why: "a thread at rest has no stitches, only the line under the cloth",
+        find: "dr.drawLine(part(0.24), part(0.76), color, over);",
         replace: "",
       },
     ],

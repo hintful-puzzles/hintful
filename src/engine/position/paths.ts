@@ -165,7 +165,8 @@ export function leavesWhole(
  * Moves named `leaves` that take every path off from `start`, each legal when
  * it is made, or `null` where they come to a position that has none and is not
  * finished. Each takes off any path that can leave, which is right only where
- * a path that has left never keeps another from leaving.
+ * a path that has left never keeps another from leaving. That any order then
+ * works is what goarrows notes of its solver (`CREDITS.md`).
  */
 export function leavingLine<P extends Layers, M extends { readonly move: string }>(
   leaves: string,

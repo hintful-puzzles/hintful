@@ -75,6 +75,7 @@ const UNBREAKABLE: Record<string, string> = {
   net: "Solve locks every tile, a locked tile does not turn, and unlocking is a notes-mode tap",
   pegs: "a solved board has one peg left, and one peg has nothing to jump over",
   samegame: "a solved board is empty, and an empty board has no group to remove",
+  thrums: "a solved board is empty, and an empty cloth has no thread to pull",
 };
 
 describe("a game's status is judged from the board alone", () => {

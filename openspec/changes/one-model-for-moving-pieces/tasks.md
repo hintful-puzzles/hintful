@@ -1,16 +1,6 @@
 ## Next
 
-4.4, Thrums itself: every capability its draft needs is built, and the
-`departing` fixture uses them all, its `hint:` included. What is left to the
-engine is the look (`path-draw.ts`: stitches on woven cloth, a needle and a
-snag). It takes its genre's mechanics only: its name, look and boards are its
-own.
-
-Read first: `specs/thrums/spec.md`, and design.md § "The arrow game is
-Thrums", with § "The deal of paths" for what 4.3 built: `deal.lay` names the
-definition of the way out, which is the relation a mark claims, and
-`leavingLine` is the line Solve plays. Thrums' draft has not been compiled;
-its `snag` is `{ blank: snag }` in the `id`.
+5.1: record both games, run the wide checks, and archive.
 
 ## 1. The shape of a game of pieces
 
@@ -72,10 +62,9 @@ its `snag` is `{ blank: snag }` in the `id`.
       (`paths.test.ts`; `npm run probe` plants it).
 - [x] 4.4d The planner that follows the relation (gap 6), on the `departing`
       fixture (`wait-plan.test.ts`; `npm run probe` plants it).
-- [ ] 4.4 Its description, compiled, with its look (a snag's included, which
-      nothing draws yet), mark, hint, help page and credits.
-      Verify: `npm run game -- thrums`, and played on a large board with
-      zoom, by touch, mouse and keyboard, in the light and dark schemes.
+- [x] 4.4 Its description, compiled, with its look, mark, hint, help page and
+      credits (`thrums.cases.yaml`; `path-art.ts`, which `npm run probe`
+      plants; design.md § "The game" says what was measured and played).
 
 ## 5. Judged
 

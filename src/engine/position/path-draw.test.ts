@@ -31,8 +31,10 @@ import {
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { positionParts } from "./game.ts";
+
 import type { PositionUi } from "./input.ts";
-import { COL_HELD, COL_PATH, COL_WAIT, LEAVE_TIME } from "./path-draw.ts";
+import { COL_HELD, COL_PATH, COL_THREAD, COL_WAIT } from "./path-art.ts";
+import { LEAVE_TIME, redrawPaths } from "./path-draw.ts";
 import { pathCells } from "./paths.ts";
 import { border } from "./render.ts";
 import { WAIT, type Wait } from "./waits.ts";
@@ -279,6 +281,65 @@ describe.each([48, 10])("a board of paths at %i pixels a cell", (ts) => {
     expect(after.some((o) => paintsWith(o, COL_CURSOR))).toBe(false);
     const [x, y] = at(1, 0);
     expect(tips(after)).toEqual([[x + reach, y]]);
+  });
+
+  describe("stitched into cloth", () => {
+    const { paths } = departing.play.draw;
+    const stitch = (ds: ReturnType<typeof fresh>, state: State, prev?: State) => {
+      const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
+      redrawPaths({ paths, stitched: true, lost: "crash" }, dr, ds, {
+        prev: prev ?? null,
+        state,
+        dir: 1,
+        ui: {},
+        animTime: prev === undefined ? 0 : LEAVE_TIME / 2,
+        flash: NO_FLASH,
+      });
+      return dr.ops;
+    };
+
+    it("draws each thread in a color of its own, with stitches and a needle", () => {
+      const ops = stitch(fresh(two), two);
+      const colors = new Set(opsOfKind(ops, "line").map((o) => o.color));
+      expect(colors).toEqual(new Set([COL_THREAD + 1, COL_THREAD + 2]));
+      expect(opsOfKind(ops, "polygon").map((o) => o.fill)).toEqual([
+        COL_PATH,
+        COL_PATH,
+      ]);
+      // Each half of a stitch is thicker than the line under the cloth.
+      const widths = new Set(opsOfKind(ops, "line").map((o) => o.thickness));
+      expect(widths.size).toBe(2);
+    });
+
+    it("draws a thread on its way out whole, in its own color", () => {
+      const ds = fresh(two);
+      stitch(ds, two);
+      const during = stitch(ds, game.executeMove(two, send(5)), two);
+      const own = opsOfKind(during, "line").filter((o) => o.color === COL_THREAD + 2);
+      expect(own).toHaveLength(1);
+    });
+
+    it("draws the path that lost the board as an error, crossed, until an undo", () => {
+      const ds = fresh(two);
+      stitch(ds, two);
+      const lost = stitch(ds, game.executeMove(two, { move: "collide", a: 1 }));
+      const [x, y] = at(1, 0);
+      const diagonal = opsOfKind(lost, "line").filter(
+        (o) => o.color === COL_ERROR && o.x1 !== o.x2 && o.y1 !== o.y2,
+      );
+      expect(diagonal.map((o) => [(o.x1 + o.x2) / 2, (o.y1 + o.y2) / 2])).toEqual([
+        [x, y],
+        [x, y],
+      ]);
+      // Its tail's cell too, and not train 2's.
+      expect(lost.some((o) => paintsWith(o, COL_THREAD + 1))).toBe(false);
+      expect(
+        opsOfKind(lost, "line").some(
+          (o) => o.color === COL_ERROR && o.x1 < at(0, 0)[0] + half,
+        ),
+      ).toBe(true);
+      expect(stitch(ds, two).some((o) => paintsWith(o, COL_ERROR))).toBe(false);
+    });
   });
 
   describe("with marks that one path waits on another", () => {
