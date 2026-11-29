@@ -186,9 +186,11 @@ they remove (the archived `a-position-game-from-its-description`'s
 design.md § "The two together"), so what comes next should use what they
 built. After `one-model-for-moving-pieces`, permutation goes before the rest
 of a tap: Sixteen, whose tiles, list and arranged deal are met and whose
-`permutation-planner` and edge arrows are to be named; then Twiddle and
-Netslide; then Samegame and Flood, whose tap is met and whose planners and
-painters are new. This is read from the descriptions, not tried. A planner
+`slide-planner` and edge arrows are to be named; then Netslide, which shares
+both; then Twiddle, the one game on `permutation-planner`
+(`permutation-games-from-their-descriptions`, whose design.md has their gap
+lists); then Samegame and Flood, whose tap is met and whose planners and
+painters are new. A planner
 that does not play its move is held to it by the compiler, and one that does
 needs no such refusal, which makes it the cheaper to add. Solve's line takes
 pieces further than a move does, so a painter that follows them is looked

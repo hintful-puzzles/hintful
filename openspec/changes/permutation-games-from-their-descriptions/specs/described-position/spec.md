@@ -1,0 +1,54 @@
+## MODIFIED Requirements
+
+### Requirement: A planning game is born from its description
+
+A planning game MAY be born from its description: `positionGame` of its
+compiled module SHALL be the whole game, and its directory SHALL hold no
+TypeScript but its tests. Every move made, a saved move and each move of a
+Solve's line included, SHALL be one the compiled rules call legal.
+
+#### Scenario: Flip and Fifteen are their descriptions
+
+- **WHEN** the catalog and the registry are read
+- **THEN** Flip and Fifteen are in both, and neither directory holds a
+  TypeScript file that is not a test
+
+#### Scenario: A saved move the rules refuse
+
+- **WHEN** a born planning game is given a saved move its rules call illegal
+- **THEN** the move is refused and the position is unchanged
+
+## ADDED Requirements
+
+### Requirement: A Solve that places the finished board is checked
+
+A born planning game whose moves only permute its pieces MAY have a Solve
+that places the finished board as one move, in place of a line of moves.
+The board placed SHALL be one the compiled rules call finished, and SHALL
+hold the same pieces as the position it replaces. A saved move that places
+any other board SHALL be refused.
+
+#### Scenario: A saved Solve that changes a piece
+
+- **WHEN** a saved move places a finished board that holds a piece the
+  position does not
+- **THEN** the move is refused and the position is unchanged
+
+#### Scenario: A saved Solve that finishes nothing
+
+- **WHEN** a saved move places the position's own pieces in an order the
+  rules do not call finished
+- **THEN** the move is refused and the position is unchanged
+
+### Requirement: A line is slid only by the distances the rules allow
+
+Where a born planning game's move slides a line of the grid, its description
+SHALL state one gesture for that move. Every control that slides a line, and
+the arrows drawn at the lines' ends, SHALL come from that gesture and the
+legal moves, so a line that no legal move slides SHALL have no arrow.
+
+#### Scenario: A line that never slides
+
+- **WHEN** a board is drawn on which no legal move slides the middle row
+- **THEN** neither end of that row has an arrow, and a click there makes no
+  move
