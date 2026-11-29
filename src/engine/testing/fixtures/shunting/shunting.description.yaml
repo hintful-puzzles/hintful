@@ -13,7 +13,7 @@ help:
     - for: "a = cell(0, 0), b = cell(w - 1, h - 1)"
       marks: { outline: { bay: "{a}", last: "{b}" } }
       says: "{outline bay: the empty bay} is first and {outline last: the highest truck} is last"
-produces: position
+produces: tiles in order
 sizes:
   w: { min: 2 }
   h: { min: 2 }
