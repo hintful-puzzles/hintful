@@ -1,14 +1,14 @@
 ## Next
 
-4.2a, the drawing of a path and of its leaving, for the arrow game, which is
-Thrums. It takes its genre's mechanics only: its name, look and boards are
-its own.
+4.3, the deal of a board of paths, for the arrow game, which is Thrums. It
+takes its genre's mechanics only: its name, look and boards are its own.
 
-Read first: `specs/thrums/spec.md` § "Look", and design.md § "The arrow game
-is Thrums", whose gap 3 says what is built and what is not. Thrums' draft has
-not been compiled. `look.ts` picks how a board is drawn, and `tiles.ts` is
-the one way that follows a piece through a move. 4.4 gives the look, so draw
-with what it can dress: one painter, not one to be replaced.
+Read first: `specs/thrums/spec.md` § "Generation" and its description's
+refusals, and design.md § "The arrow game is Thrums" (gaps 1, 5 and 6: the
+relation the refusals and the deal both read is not built) and § "Prior art"
+(**Arrows**, with the licenses nothing may be copied from). Thrums' draft has
+not been compiled; `departing` is the fixture. `deal.ts`, `carve.ts` and
+`scatter.ts` are the deals there are.
 
 ## 1. The shape of a game of pieces
 
@@ -49,16 +49,16 @@ with what it can dress: one painter, not one to be replaced.
 - [x] 4.2 Paths, and leaving at the edge, as engine capabilities (gaps 1, 2
       and 4, and the rule of gap 3), with their `moving-pieces` delta, on the
       `departing` fixture (`paths.test.ts`; `npm run probe` plants it).
-- [ ] 4.2a The drawing of gap 3: a `draw` of paths, whose cells are drawn in
-      the order of `way`, and a path that leaves followed out over the edge,
-      whole. Verify: engine tests on `departing` of the frames part way and
-      settled, and of the frame after an undo.
+- [x] 4.2a The drawing of gap 3: a `draw` of paths, each followed whole out
+      over the edge and back on an undo (`path-draw.ts`, on the `departing`
+      fixture; `npm run probe` plants it; gap 3 says what was looked at).
 - [ ] 4.3 Its deal: an acyclic "waits on", and no ray that meets its own
       body. Verify: a seeded sample is cleared in any clear order, and a
       planted cycle fails the check.
-- [ ] 4.4 Its description, compiled, with its look, mark, hint (gaps 5 to
-      7), help page and credits. Verify: `npm run game -- thrums`, and
-      played on a large board with zoom, by touch, mouse and keyboard.
+- [ ] 4.4 Its description, compiled, with its look (a snag's included, which
+      nothing draws yet), mark, hint (gaps 5 to 7), help page and credits.
+      Verify: `npm run game -- thrums`, and played on a large board with
+      zoom, by touch, mouse and keyboard, in the light and dark schemes.
 
 ## 5. Judged
 

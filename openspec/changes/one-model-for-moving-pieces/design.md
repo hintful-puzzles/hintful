@@ -500,9 +500,16 @@ another thread's square, and `way` alone would join the two.
 3. **A piece that leaves**: the move ends with the whole piece gone, and its
    drawing follows its cells out, over the edge. The first half was built in
    4.2: on a board of paths every move is checked as it is played
-   (`leavesWhole`), so a move that breaks this throws. The drawing is 4.2a.
-   The `departing` fixture is drawn as `pieces` until then, where nothing
-   moves between two cells.
+   (`leavesWhole`), so a move that breaks this throws. The drawing was built
+   in 4.2a (`path-draw.ts`) and is a `draw` of `paths`, whose way and head
+   are the ID's, so `draw` names the one layer. A path is on its way where
+   only one of the two positions holds its number, so an undo, and every
+   path of a Solve, need no case of their own. `paintPath` is the one
+   painter, at rest and on the way, and is what 4.4 dresses. The fixture's
+   frames were looked at in Chrome at 48 and 14 pixels a cell, in the light
+   scheme alone; a turn in a head's cell hid half the head, so a head now
+   starts past it. A snag is not
+   drawn yet: nothing on the board shows which path lost it, which is 4.4's.
 4. **A count of losses kept in the `Ui`** (4.2), and saved with it. Built in
    4.2 (`loss-count.ts`), and named by `play.losses`, which a game with a
    `lose` must have. It counts where the move is made, for a tap and a hold

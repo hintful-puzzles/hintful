@@ -277,6 +277,21 @@ describe("the position compiler refuses an ill-formed move", () => {
       );
     });
 
+    /** The game of paths, drawing `draw`. */
+    const pathsDrawn = (
+      draw: NonNullable<PlanningJson["play"]>["draw"],
+    ): Partial<PlanningJson> => {
+      const { play } = onPaths();
+      if (play === undefined || draw === undefined) throw new Error("no play");
+      return { play: { ...play, draw } };
+    };
+
+    it("nor drawn paths, whose way and head are the ID's", () => {
+      expect(compile(onPaths(pathsDrawn([{ paths: "value" }])))).toContain(
+        '"draw":{"paths":{"paths":"value","way":"way","head":"head"}}',
+      );
+    });
+
     it("nor a lost position, with what its losses are called", () => {
       const { play } = onPaths();
       const lose = ["exists c in cells: value(c) = 2"];
@@ -343,6 +358,16 @@ describe("the position compiler refuses an ill-formed move", () => {
           ],
         },
         "id: a board has one segment of paths",
+      ],
+      [
+        "drawn paths the ID does not write",
+        pathsDrawn([{ paths: "way" }]),
+        "play draw: way, no paths the id writes",
+      ],
+      [
+        "paths beside a pair",
+        pathsDrawn([{ paths: "value" }, { ...pair, pair: "head" }]),
+        "play draw: paths are drawn alone",
       ],
     ])("%s", (_, over, message) => {
       expect(() => compile(onPaths(over))).toThrow(message);

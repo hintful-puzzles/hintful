@@ -1385,7 +1385,8 @@ either. `board.ts`'s `positionPlay` gives `executeMove` and `status`,
 or none, `desc.ts` reads and writes its game ID, `input.ts` makes a tap a target
 verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 `look.ts` picks how its `draw:` is drawn (`render.ts` a pair,
-`tiles.ts` numbered tiles, `pieces.ts` pieces of several cells), `text.ts` writes it, `params.ts` makes its params of its size and settings,
+`tiles.ts` numbered tiles, `pieces.ts` pieces of several cells, `path-draw.ts`
+paths, and their leaving), `text.ts` writes it, `params.ts` makes its params of its size and settings,
 `deal.ts` deals its relations, and its start by a scramble of the finished
 board or a random arrangement, `carve.ts` deals pieces taken away and merged
 while its planner still finishes the board, `scatter.ts` deals pieces put

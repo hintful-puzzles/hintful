@@ -23,22 +23,61 @@ export interface PathLayers {
 /** The letter of each way, from 1; a head's is its capital. */
 const WAYS = "udlr";
 
+/** The step each way takes, from 1; 0 takes none. */
+export const WAY_STEPS = [
+  { x: 0, y: 0 },
+  { x: 0, y: -1 },
+  { x: 0, y: 1 },
+  { x: -1, y: 0 },
+  { x: 1, y: 0 },
+] as const;
+
+/** Cell `c` of a path as its letter, a capital where it is the head. */
+export function pathLetter({ way, head }: PathLayers, position: Layers, c: number) {
+  const letter = WAYS[position[way][c] - 1];
+  return position[head][c] === 1 ? letter.toUpperCase() : letter;
+}
+
+/** Each path's cells by its number, from its tail to its head. */
+export function pathCells(
+  { paths, way, head }: PathLayers,
+  position: Layers,
+  w: number,
+): ReadonlyMap<number, readonly number[]> {
+  const numbers = position[paths];
+  const before = new Map<number, number>();
+  for (let c = 0; c < numbers.length; c++) {
+    if (numbers[c] === 0 || position[head][c] === 1) continue;
+    const next = nextCell(c, position[way][c], w, numbers.length);
+    if (next !== null) before.set(next, c);
+  }
+  const out = new Map<number, readonly number[]>();
+  for (let c = 0; c < numbers.length; c++) {
+    if (position[head][c] !== 1) continue;
+    const cells: number[] = [];
+    for (let at: number | null = c; at !== null; at = before.get(at) ?? null)
+      cells.push(at);
+    out.set(numbers[c], cells.reverse());
+  }
+  return out;
+}
+
 /** The cell one step along `way` from `c`, or `null` off the grid. */
 function nextCell(c: number, way: number, w: number, size: number): number | null {
-  const x = (c % w) + (way === 3 ? -1 : way === 4 ? 1 : 0);
-  const next = c + (way === 1 ? -w : way === 2 ? w : way === 3 ? -1 : 1);
+  const step = WAY_STEPS[way];
+  const x = (c % w) + step.x;
+  const next = c + step.y * w + step.x;
   return x < 0 || x >= w || next < 0 || next >= size ? null : next;
 }
 
 /** A letter for each cell of a path, and a number for a run of empty cells,
  * in reading order. */
-export function writePaths({ paths, way, head }: PathLayers, position: Layers): string {
-  const layer = position[paths];
+export function writePaths(layers: PathLayers, position: Layers): string {
+  const layer = position[layers.paths];
   let out = "";
   for (let c = 0; c < layer.length; ) {
     if (layer[c] !== 0) {
-      const letter = WAYS[position[way][c] - 1];
-      out += position[head][c] === 1 ? letter.toUpperCase() : letter;
+      out += pathLetter(layers, position, c);
       c++;
       continue;
     }

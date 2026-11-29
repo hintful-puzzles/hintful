@@ -57,7 +57,7 @@ play:
   gestures:
     send: { tap: a, does: send its train, otherwise: collide }
   draw:
-    - { pieces: train }
+    - { paths: train }
   boards: [3x2, 4x3]
   losses: Crashes
   noMistakes: A crash is undone.

@@ -111,10 +111,10 @@ export const MODULES = [
         replace: "c >= 0; c = -1",
       },
       {
-        within: "redrawPieces",
+        within: "pieceMarks",
         why: "each cell of a straight piece is ringed apart",
-        find: "      evidenceColor: COL_HINT_OUTLINE,\n      joinTargets: samePiece,",
-        replace: "      evidenceColor: COL_HINT_OUTLINE,",
+        find: "        evidenceColor: COL_HINT_OUTLINE,\n        joinTargets,",
+        replace: "        evidenceColor: COL_HINT_OUTLINE,",
       },
       {
         within: "redrawPieces",
@@ -181,6 +181,66 @@ export const MODULES = [
         why: "a move that is no journey leaves the row of journeys going",
         find: "      count: s.count + weight,\n      carried: null,",
         replace: "      count: s.count + weight,",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/path-draw.ts",
+    cases: [
+      {
+        within: "movingPaths",
+        why: "a path an undo brings back is there at once",
+        find: "add(after, before, now, 1 - progress);",
+        replace: "",
+      },
+      {
+        within: "movingPaths",
+        why: "a path that leaves stops with its tail on the canvas",
+        find: "cells.length - 1 + ahead + PAST",
+        replace: "cells.length - 1 + ahead",
+      },
+      {
+        within: "stretch",
+        why: "a bent path cuts its corners as it leaves",
+        find: "...cells.slice(Math.floor(gone) + 1), ",
+        replace: "",
+      },
+      {
+        within: "redrawPaths",
+        why: "a path that leaves stays drawn on the border it went over",
+        find: "k <= ahead + 1",
+        replace: "k <= ahead",
+      },
+      {
+        within: "redrawPaths",
+        why: "a path on its way is drawn at rest too",
+        find: "moving.has(numbers[c]) ? 0 : numbers[c]",
+        replace: "numbers[c]",
+      },
+      {
+        within: "redrawPaths",
+        why: "the win flash lights the cells a path is on",
+        find: "path === 0 && lit !== null ? lit : COL_SURFACE",
+        replace: "lit !== null ? lit : COL_SURFACE",
+      },
+      {
+        within: "redrawPaths",
+        why: "a hint's ring and outline stay on the board when the hint goes",
+        find: "(marks.packed(x, y) << 11)",
+        replace: "0",
+      },
+      {
+        within: "paintPath",
+        why: "a line that turns in its head's cell covers half of the head",
+        find: "const neck = Math.ceil(thick / 2) + 1;",
+        replace: "const neck = 0;",
+      },
+      {
+        within: "corners",
+        why: "a straight line is drawn as a stroke a cell, with a knob at each",
+        find: "if (straight) out.pop();",
+        replace: "",
       },
     ],
   },

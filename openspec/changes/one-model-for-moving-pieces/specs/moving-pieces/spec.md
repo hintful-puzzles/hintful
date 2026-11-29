@@ -24,6 +24,26 @@ that does anything else SHALL throw, and SHALL NOT be played in part.
 - **WHEN** a description's move empties all but one cell of a path
 - **THEN** playing it throws, and the board is as it was
 
+### Requirement: A path that leaves is followed out over the edge
+
+A drawn path SHALL be one line through its cells in order, with its head at
+the end. A path that a move takes off SHALL be followed along its own line
+and straight on from its head, at its whole length, until all of it is past
+the canvas. An undo SHALL bring it back the same way. Once settled, the board
+and its border SHALL be as if nothing had passed over them.
+
+#### Scenario: A bent path leaves
+
+- **WHEN** a bent path's leaving is part of the way through
+- **THEN** its tail is still on its own line, going round each turn left, and
+  its head is straight on from where it was
+
+#### Scenario: A leaving is undone
+
+- **WHEN** a path has left, and the move is undone
+- **THEN** the path comes back in over the edge, and is then drawn at rest on
+  its cells
+
 ### Requirement: A desc of paths holds nothing but paths
 
 A desc's segment of paths SHALL be refused where a cell's way leads to no

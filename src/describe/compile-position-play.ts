@@ -286,7 +286,8 @@ export function expectEveryCell(
 }
 
 /** What the board draws that a mark is on: the sort a step's marks name it
- * by, and whether it carries stripes. A piece is named by its layer. */
+ * by, and whether it carries stripes. A piece or a path is named by its
+ * layer. */
 export function markedOn({ play }: PlanningJson): {
   readonly sort: string;
   readonly striped: boolean;
@@ -294,6 +295,7 @@ export function markedOn({ play }: PlanningJson): {
   for (const d of play?.draw ?? []) {
     if ("tiles" in d) return { sort: d.sort, striped: false };
     if ("pieces" in d) return { sort: d.pieces, striped: true };
+    if ("paths" in d) return { sort: d.paths, striped: true };
   }
   return { sort: "cell", striped: true };
 }
@@ -316,7 +318,7 @@ function drawnPieces(drawn: Extract<DrawJson, { pieces: string }>, json: Plannin
 }
 
 /** What the engine draws: an arranged layer's tiles alone, a layer's pieces
- * alone, or one pair, of a layer of two values, and at most one diagram, of a
+ * or paths alone, or one pair, of a layer of two values, and at most one diagram, of a
  * dealt relation. */
 function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJson) {
   const tiles = draw.flatMap((d) => ("tiles" in d ? [d] : []));
@@ -339,6 +341,15 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
   if (pieces !== undefined) {
     if (draw.length > 1) throw new CompileError("play draw: pieces are drawn alone");
     return drawnPieces(pieces, applied);
+  }
+  const [drawn] = draw.flatMap((d) => ("paths" in d ? [d] : []));
+  if (drawn !== undefined) {
+    if (draw.length > 1) throw new CompileError("play draw: paths are drawn alone");
+    // The ID says which layers are a path's way and head.
+    for (const s of applied.id ?? [])
+      if ("paths" in s && s.paths === drawn.paths)
+        return { paths: { paths: s.paths, way: s.way, head: s.head } };
+    throw new CompileError(`play draw: ${drawn.paths}, no paths the id writes`);
   }
   const pairs = draw.flatMap((d) => ("pair" in d ? [d] : []));
   const diagrams = draw.flatMap((d) => ("diagram" in d ? [d.diagram] : []));

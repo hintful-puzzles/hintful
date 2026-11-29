@@ -4,6 +4,7 @@ import { boxedGridText, gridText } from "../board/grid-text.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
 import type { PositionDraw } from "./look.ts";
+import { pathLetter } from "./paths.ts";
 import type { PiecesDraw } from "./pieces.ts";
 import { membersOf } from "./render.ts";
 
@@ -12,7 +13,8 @@ import { membersOf } from "./render.ts";
 const PITCH = 4;
 
 /** Each tile's number, in columns, the hole blank. Pieces are
- * {@link piecesText}. Of a pair, the glyph of
+ * {@link piecesText}, and a path's cells are the letters its desc has. Of a
+ * pair, the glyph of
  * each cell's value; or, with a `diagram`, each cell three characters square
  * between rules, its glyph at each member within a step. */
 export function positionText<P extends Layers, B>(
@@ -30,6 +32,13 @@ export function positionText<P extends Layers, B>(
     });
   }
   if ("pieces" in draw) return piecesText(draw, w, h, position);
+  if ("paths" in draw) {
+    const { paths } = draw;
+    return gridText(w, h, (x, y) => {
+      const c = y * w + x;
+      return position[paths.paths][c] === 0 ? "." : pathLetter(paths, position, c);
+    });
+  }
   const { pair, diagram } = draw;
   const glyph = (c: number): string => pair.glyphs[position[pair.layer][c] ? 1 : 0];
   if (diagram === undefined) return gridText(w, h, (x, y) => glyph(y * w + x));

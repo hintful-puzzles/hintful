@@ -300,7 +300,9 @@ export function positionHint<
       : "pieces" in draw
         ? // A reference names one piece, over all its cells.
           speaker(whole(CELL), squareOf, draw.pieces.layer)
-        : speaker(CELL, squareOf);
+        : "paths" in draw
+          ? speaker(whole(CELL), squareOf, draw.paths.paths)
+          : speaker(CELL, squareOf);
 
   const hint: GameHint<
     State,

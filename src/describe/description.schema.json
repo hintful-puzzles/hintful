@@ -1648,7 +1648,7 @@
             },
             "draw": {
               "type": "array",
-              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, or `pieces` alone.",
+              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, `pieces` alone, or `paths` alone.",
               "minItems": 1,
               "items": {
                 "oneOf": [
@@ -1689,6 +1689,17 @@
                         "type": "string"
                       },
                       "goal": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["paths"],
+                    "additionalProperties": false,
+                    "description": "The layer of the ID's `paths` segment, whose `way` and `head` it takes: each path drawn as one line through its cells in order, with its head at the end. A path that leaves is followed along its own line and straight on from its head, out over the edge, and Undo brings it back the same way. A step's marks name a path by the layer, as a set of cells taken as one thing, and stripes may be on any cells. The text format is the ID's letter on each of a path's cells, and `.` on every other.",
+                    "properties": {
+                      "paths": {
                         "type": "string"
                       }
                     }

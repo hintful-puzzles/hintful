@@ -2107,8 +2107,8 @@ moves never listed).
   moves are counted in the `Ui`
   ([`loss-count.ts`](../src/engine/input/loss-count.ts)), so Undo and Redo
   leave the count alone.
-- **A step on a board drawn as `pieces` marks the sort named for their
-  layer** (`block`), each mark a set of cells: a whole piece, or the floor
+- **A step on a board drawn as `pieces` or `paths` marks the sort named for
+  their layer** (`block`), each mark a set of cells: a whole piece, or the floor
   it goes to (`markedOn` in `compile-position-play.ts`).
 - **The finished board is read off `finish`, never stated again.** What
   reads it (`toggles`, `homing` or a scramble) needs one formula `forall c in cells: L(c) = t` for

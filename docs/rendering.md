@@ -911,7 +911,11 @@ names the one it applies.
   several cells as `pieces`
   ([`engine/position/pieces.ts`](../src/engine/position/pieces.ts)), which
   are drawn and lit whole, and marked by their cells under the name of their
-  layer.
+  layer, or as `paths`
+  ([`engine/position/path-draw.ts`](../src/engine/position/path-draw.ts)),
+  marked the same way and lit as lines. A path's one painter draws it at
+  rest, clipped to each cell, and on its way out, so a look given to one is
+  the other's.
 - **Shaded or not is the `SHADED` piece alone** ("Shaded or not is the
   pair's first member alone"): a cell ruled out is quiet surface with a
   cross, and an undecided one is plain surface. The words are `SHADED_NAME`

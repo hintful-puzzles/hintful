@@ -19,7 +19,7 @@ import {
 import { COL_HINT_OUTLINE, FIRST_GAME_SLOT, rolePalette } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { CELL, stepMarks } from "../contract/hint-words.ts";
-import type { Color, PaletteScheme, Rect, Size } from "../contract/types.ts";
+import type { Color, PaletteScheme, Point, Rect, Size } from "../contract/types.ts";
 import {
   blockBevelWidth,
   drawBlockSquare,
@@ -169,7 +169,7 @@ const flagsKey = (c: Cell, sides: number): number =>
   (sides << 5);
 
 /** When the win flash reaches each piece: as it reaches the piece's middle. */
-function pieceTones(
+export function pieceTones(
   pieces: Layers[string],
   w: number,
   flash: Flash,
@@ -189,6 +189,31 @@ function pieceTones(
       flash.win(sweepStep(x / n, y / n)),
     ]),
   );
+}
+
+/** A step's marks on the cells of `pieces`, each piece marked whole: the
+ * sides its rings and outlines have, the striped cells, and the rings. */
+export function pieceMarks(
+  hint: Parameters<typeof stepMarks>[0],
+  pieces: Layers[string],
+  w: number,
+) {
+  const words = stepMarks(hint);
+  const ringed = words.of("ring", CELL);
+  const joinTargets = (a: Point, b: Point): boolean =>
+    pieces[a.y * w + a.x] === pieces[b.y * w + b.x];
+  return {
+    marks: new MarkOutlines(ringed, words.of("outline", CELL), { words, joinTargets }),
+    striped: new Set(words.of("stripes", CELL).map((p) => p.y * w + p.x)),
+    rings: (dr: GameDrawing, band: (x: number, y: number) => MarkBand): void =>
+      drawRings(dr, ringed, {
+        words,
+        band,
+        text: () => NOTHING_TO_CLEAR,
+        evidenceColor: COL_HINT_OUTLINE,
+        joinTargets,
+      }),
+  };
 }
 
 /** Paint the board of pieces `draw` describes. */
@@ -230,18 +255,7 @@ export function redrawPieces<P extends Layers, B, M>(
       }
   }
 
-  const named = stepMarks(hint);
-  const ringed = named.of("ring", CELL);
-  const samePiece = (
-    a: { readonly x: number; readonly y: number },
-    b: { readonly x: number; readonly y: number },
-  ): boolean => pieces[a.y * w + a.x] === pieces[b.y * w + b.x];
-  const marks = new MarkOutlines(ringed, named.of("outline", CELL), {
-    words: named,
-    joinTargets: samePiece,
-  });
-  const striped = new Set(named.of("stripes", CELL).map((p) => p.y * w + p.x));
-
+  const { marks, striped, rings } = pieceMarks(hint, pieces, w);
   const tones = pieceTones(pieces, w, flash);
   const boxAt = (x: number, y: number): Rect => ({
     x: coord(x, ts, border(ts)),
@@ -294,14 +308,7 @@ export function redrawPieces<P extends Layers, B, M>(
 
   // A ring lies on its piece's cells alone, which key on it, so it is drawn
   // again whenever one of them repaints.
-  if (ringRepainted)
-    drawRings(dr, ringed, {
-      words: named,
-      band: bandAt,
-      text: () => NOTHING_TO_CLEAR,
-      evidenceColor: COL_HINT_OUTLINE,
-      joinTargets: samePiece,
-    });
+  if (ringRepainted) rings(dr, bandAt);
 }
 
 /** The slot of the face of what stands on a cell, or `null` where nothing

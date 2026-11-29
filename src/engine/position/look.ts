@@ -1,11 +1,19 @@
 /** How a planning game looks, by what its description draws: a pair
- * (`render.ts`), tiles (`tiles.ts`) or pieces (`pieces.ts`). */
+ * (`render.ts`), tiles (`tiles.ts`), pieces (`pieces.ts`) or paths
+ * (`path-draw.ts`). */
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, PaletteScheme, Size } from "../contract/types.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
+import {
+  LEAVE_TIME,
+  newPathsDrawState,
+  type PathsDraw,
+  pathsColors,
+  redrawPaths,
+} from "./path-draw.ts";
 import {
   newPiecesDrawState,
   type PiecesDraw,
@@ -31,7 +39,7 @@ import {
 } from "./tiles.ts";
 
 /** What a planning game draws. */
-export type PositionDraw = PairDraw | TilesDraw | PiecesDraw;
+export type PositionDraw = PairDraw | TilesDraw | PiecesDraw | PathsDraw;
 
 /** What differs between the ways a planning game is drawn. */
 interface PositionLook {
@@ -64,6 +72,13 @@ export function lookOf(draw: PositionDraw): PositionLook {
       colors: piecesColors,
       newDrawState: newPiecesDrawState,
       redraw: (dr, ds, frame) => redrawPieces(draw, dr, ds, frame),
+    };
+  if ("paths" in draw)
+    return {
+      moveTime: LEAVE_TIME,
+      colors: pathsColors,
+      newDrawState: newPathsDrawState,
+      redraw: (dr, ds, frame) => redrawPaths(draw, dr, ds, frame),
     };
   return {
     moveTime: CHANGE_TIME,
