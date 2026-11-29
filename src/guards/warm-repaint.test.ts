@@ -87,6 +87,11 @@ function* searchBoards(game: AnyGame): Generator<string> {
  * may name it (`testing/hint-binding.ts`).
  */
 const UNREACHED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  fifteen: {
+    "ring|square":
+      "Its hint rings the tile to slide and no square; the engine's board of " +
+      "tiles reads ringed squares for every game.",
+  },
   wordtrail: {
     "outline|edge":
       "Every technique reasons from a letter, so its hint outlines letters; " +

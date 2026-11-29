@@ -306,6 +306,11 @@ yet.
   other way drops the plan. Saves break. The generator is new, so a seed deals
   another board, and the two hint-walk snapshots moved. The params corpus
   gains `bump:diff`, as Fifteen's did, and every string in it is unchanged.
+- **Descs**: each of the 59 boards' is written back byte for byte, and a
+  planted `03` is not.
+- **A guard 1.6 had broken**: its renderer reads ringed squares on every board
+  of tiles, and Fifteen's hint rings none, so `warm-repaint` failed on CI for
+  Fifteen. It is now excused there, as Wordtrail's unused edges are.
 - **The claim** is sound again without the 99s, and its planted defect is
   unsound.
 - **Its tests as data** needed two things of the engine: `within`, the hint
@@ -323,7 +328,12 @@ yet.
   and let go short, Ctrl and Shift with an arrow from a hidden cursor and a
   shown one, Enter's lock on and off, an arrow touched and a column dragged by
   touch, in light. A hint's marks were looked at in light and dark, and its
-  words in light. `play-smoke` finished a 3x3 by hints. It
+  words in light. Solve placed the finished board as one move, and undo
+  brought the deal back. A slide's undo, shot twice, gave the frame before it:
+  exactly the second time, where the slide itself changes 580 pixels, and the
+  first time, on the page's first frame, but for 3 pixels by up to 19 of 255
+  on the seam of two rows, whose cause was not looked for.
+  `play-smoke` finished a 3x3 by hints. It
   exited 1 for six font requests alone, which Vite refused because that
   checkout's `node_modules` was a link out of it.
 
