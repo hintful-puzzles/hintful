@@ -34,6 +34,12 @@ export const PLANNER_FACTS = {
    * leave: the head of the path that waits or leaves, and the nearest cell on
    * its way out that a path is on, its head's own where there is none. */
   follows: { head: "cell", on: "cell" },
+  /** A slide of a line, told by one piece on it: where that piece is, where
+   * the slide takes it, and where the next one does, where that crosses this
+   * one and takes it on (else where this one does); and whether the slide
+   * before took the same piece here, its journey then one the engine counts
+   * the steps of. */
+  slides: { moved: "cell", lands: "cell", ends: "cell", continues: "flag" },
 } as const satisfies Record<string, Readonly<Record<string, keyof FactKinds>>>;
 
 /** The planners, by the key that names each one's move. */

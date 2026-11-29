@@ -3863,7 +3863,7 @@
           "additionalProperties": false,
           "properties": {
             "planner": {
-              "description": "The planner, by the key that names its move. `toggles` and `homing` read the finished board, so with them each formula of `finish` is `forall c in cells: L(c) = t`, one for each layer a move assigns, whose `t` reads no layer.",
+              "description": "The planner, by the key that names its move. `toggles`, `homing` and `slides` read the finished board, so with them each formula of `finish` is `forall c in cells: L(c) = t`, one for each layer a move assigns, whose `t` reads no layer.",
               "oneOf": [
                 {
                   "type": "object",
@@ -3927,6 +3927,62 @@
                       "type": "string"
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "description": "`slides: M`: `M` slides a line (`play.gestures`), and `layer`, the game's one layer, is `arranged: \"1\"` and the one a move assigns; the game has no `lose`. It searches for slides to the finished board (`engine/hint/slide-planner.ts`), a shortest line first. Where that is out of reach its plan may stop at a nearer board, or the hint says the position is out of its reach. Solve places the finished board. `say` binds `M`'s line, and neither of its other binders. Its facts are `moved`, the cell of the piece the step follows: the one the last slide brought on its way, else, of the pieces on the line that are out of place (or of all, where none is), the one whose own place is first; `lands`, the cell this slide takes it to; `ends`, the cell the next slide takes it on to, where that slide crosses this one, else `lands`; and `continues`, whether the step goes on with the last one's journey, which the engine counts as one.",
+                  "required": ["slides", "layer", "distance", "budget"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "slides": {
+                      "type": "string"
+                    },
+                    "layer": {
+                      "type": "string"
+                    },
+                    "distance": {
+                      "description": "How far a board is from finished, which steers the search that is not exact: the pieces' travel round the edges (`travel`), and `tangles` more for each cycle of misplaced pieces beyond the first `past`. Price only the tangles the exact searches cannot unwind.",
+                      "oneOf": [
+                        { "const": "travel" },
+                        {
+                          "type": "object",
+                          "required": ["tangles", "past"],
+                          "additionalProperties": false,
+                          "properties": {
+                            "tangles": { "type": "integer", "minimum": 1 },
+                            "past": { "type": "integer", "minimum": 0 }
+                          }
+                        }
+                      ]
+                    },
+                    "budget": {
+                      "type": "object",
+                      "description": "What each search may spend: `states`, the boards the steered one opens; `exact`, the depth and boards of the shortest-line search, which runs on every position; and `deep`, the slides walked forward and the slides back from the finish that are kept, which together reach one slide further than `exact`.",
+                      "required": ["states", "exact"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "states": { "type": "integer", "minimum": 1 },
+                        "exact": {
+                          "type": "object",
+                          "required": ["depth", "states"],
+                          "additionalProperties": false,
+                          "properties": {
+                            "depth": { "type": "integer", "minimum": 1 },
+                            "states": { "type": "integer", "minimum": 1 }
+                          }
+                        },
+                        "deep": {
+                          "type": "object",
+                          "required": ["forward", "back"],
+                          "additionalProperties": false,
+                          "properties": {
+                            "forward": { "type": "integer", "minimum": 1 },
+                            "back": { "type": "integer", "minimum": 1 }
+                          }
+                        }
+                      }
+                    }
+                  }
                 }
               ]
             },
@@ -3947,8 +4003,15 @@
                     "$ref": "#/$defs/formula"
                   },
                   "ring": {
-                    "$ref": "#/$defs/formula",
-                    "description": "The set of cells the step decides. Its step's `ring` sort, and that of each mark, is what the board draws: `cell`, or on a board of `tiles` their `sort`, the mark then being on the tile that stands on the cell and moving with it. A tile carries no stripes."
+                    "oneOf": [
+                      { "$ref": "#/$defs/formula" },
+                      {
+                        "type": "object",
+                        "minProperties": 1,
+                        "additionalProperties": { "$ref": "#/$defs/formula" }
+                      }
+                    ],
+                    "description": "The set of cells the step decides, or on a board of `tiles`, where its step's `ring` lists several sorts, the set of each: the tiles' `sort` is the tile on the cell, and any other sort is the square, which stays as tiles move. Its step's `ring` sort, and that of each mark, is what the board draws: `cell`, or on a board of `tiles` their `sort`, the mark then being on the tile that stands on the cell and moving with it. A tile carries no stripes."
                   },
                   "marks": {
                     "type": "object",

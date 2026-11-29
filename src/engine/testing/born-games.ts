@@ -8,6 +8,7 @@
  */
 
 import { parse } from "yaml";
+import type { PlannerName } from "../position/planners.ts";
 import { type AnyGame, REGISTERED_GAMES } from "./enrollment.ts";
 import { casesPath } from "./game-cases.ts";
 
@@ -85,16 +86,16 @@ export const BORN_GAMES: readonly BornGame[] = Object.entries(descriptions).flat
 );
 
 /**
- * Whether game `id` is a born planning game whose planner is no search (its
- * compiled `planner` has no `journeys`). Its code is the position board's,
- * which holds every planner, so a guard asking which games' code searches
- * leaves such a game out: it never runs the one that does.
+ * Whether game `id` is a born planning game whose planner (its compiled
+ * `planner`) is none of `kinds`. Its code is the position board's, which holds
+ * every planner, so a guard asking which games' code runs one leaves such a
+ * game out: it never runs it.
  */
-export function bornWithoutSearch(id: string): boolean {
+export function bornWithoutPlanner(id: string, kinds: readonly PlannerName[]): boolean {
   const born = BORN_GAMES.find((b) => b.id === id);
   if (born === undefined || !born.planning) return false;
   const planner = born.compiled["planner"] as object | undefined;
-  return planner === undefined || !("journeys" in planner);
+  return planner === undefined || !kinds.some((kind) => kind in planner);
 }
 
 /**

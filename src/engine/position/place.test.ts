@@ -11,8 +11,7 @@ import { type PositionMove, type PositionState, positionPlay } from "./board.ts"
 import { positionParts } from "./game.ts";
 import { slideBetween } from "./line-slide.ts";
 
-const placing = { ...rolling, play: { ...rolling.play, places: "drum" } };
-const game = positionParts("rolling", placing);
+const game = positionParts("rolling", rolling);
 
 const START = "4,1,3,2,8,6,5,7,9";
 const FINISHED = [1, 2, 3, 4, 5, 6, 7, 8, 9];
@@ -53,7 +52,9 @@ describe("a Solve that places the finished board", () => {
   });
 
   it("is there only where the game says so", () => {
-    expect(positionParts("rolling", rolling).solve).toBeUndefined();
+    const { places, ...play } = rolling.play;
+    expect(places).toBe("drum");
+    expect(positionParts("rolling", { ...rolling, play }).solve).toBeUndefined();
     const own = positionPlay("rolling", rolling);
     expect(() => own.executeMove(start, { place: FINISHED })).toThrow(
       /^rolling: executeMove: unrecognized /,

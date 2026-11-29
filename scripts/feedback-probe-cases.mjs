@@ -111,6 +111,18 @@ export const MODULES = [
     testedVia: "src/engine/position/game.ts",
     cases: [
       {
+        within: "drawArrows",
+        why: "the hint's arrow is filled though the step rings no tile",
+        find: "ringsTile ? asLineSlide(hint?.move) : null",
+        replace: "asLineSlide(hint?.move)",
+      },
+      {
+        within: "redrawTiles",
+        why: "a ringed square's ring is left behind when its step goes",
+        find: " | (squares.has(c) ? 32 : 0)",
+        replace: "",
+      },
+      {
         within: "motionOf",
         why: "a line no move slides follows the pointer",
         find: "dragged.line !== null && sliding.slides(state, dragged.line)",
@@ -175,6 +187,60 @@ export const MODULES = [
         why: "a move that slides its line the other way is played",
         find: "return now.every((v, c) => v === expected[c]);",
         replace: "return true;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/position/slide-plan.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "slideDistance",
+        why: "every tangle is priced, the ones the exact searches unwind too",
+        find: "Math.max(0, cycles - past)",
+        replace: "cycles",
+      },
+      {
+        within: "slideDistance",
+        why: "travel does not go round the edges",
+        find: "toroidalDist(from % w, to % w, w)",
+        replace: "Math.abs((from % w) - (to % w))",
+      },
+      {
+        within: "plannedSlides",
+        why: "a plan opens by taking back the player's last slide",
+        find: "lineOf(m) === slid.slide &&",
+        replace: "false &&",
+      },
+      {
+        within: "plannedSlides",
+        why: "a step drops the piece whose journey the last step said it goes on with",
+        find: "before !== undefined && before.ends !== before.lands",
+        replace: "false",
+      },
+      {
+        within: "plannedSlides",
+        why: "a step follows a piece that is home while others are not",
+        find: "astray.length > 0 ? astray : cells",
+        replace: "cells",
+      },
+      {
+        within: "plannedSlides",
+        why: "a slide goes the search's way, which may take its piece round the edge",
+        find: "cells.indexOf(lands) - cells.indexOf(moved)",
+        replace: "slide.on",
+      },
+      {
+        within: "slideLeft",
+        why: "a slide past the hinted one, or the other way, keeps its step",
+        find: "return short ? left : null;",
+        replace: "return left;",
+      },
+      {
+        within: "slideLeft",
+        why: "the hinted slide made the other way round does not complete its step",
+        find: "left % n === 0",
+        replace: "left === 0",
       },
     ],
   },
@@ -534,8 +600,8 @@ export const MODULES = [
       {
         within: "positionGame",
         why: "a board of paths is solved by its planner, not by its moves",
-        find: "solve: parts.solve ?? planned.solve,",
-        replace: "",
+        find: "parts.solve ?? planned.solve;",
+        replace: "planned.solve ?? parts.solve;",
       },
     ],
   },

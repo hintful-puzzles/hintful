@@ -334,18 +334,20 @@ export function everyCellFrom(
 }
 
 /** What the board draws that a mark is on: the sort a step's marks name it
- * by, and whether it carries stripes. A piece or a path is named by its
- * layer. */
+ * by, whether it carries stripes, and whether a ring of several sorts may
+ * name squares by any other (`null` where not). A piece or a path is named by
+ * its layer. */
 export function markedOn({ play }: PlanningJson): {
   readonly sort: string;
   readonly striped: boolean;
+  readonly squares: true | null;
 } {
   for (const d of play?.draw ?? []) {
-    if ("tiles" in d) return { sort: d.sort, striped: false };
-    if ("pieces" in d) return { sort: d.pieces, striped: true };
-    if ("paths" in d) return { sort: d.paths, striped: true };
+    if ("tiles" in d) return { sort: d.sort, striped: false, squares: true };
+    if ("pieces" in d) return { sort: d.pieces, striped: true, squares: null };
+    if ("paths" in d) return { sort: d.paths, striped: true, squares: null };
   }
-  return { sort: "cell", striped: true };
+  return { sort: "cell", striped: true, squares: null };
 }
 
 type DrawJson = NonNullable<PositionPlayJson["draw"]>[number];
@@ -375,8 +377,8 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
     const [{ tiles: layer, hole, sort }] = tiles;
     if (!Object.hasOwn(applied.position, layer) || !isArranged(applied.position[layer]))
       throw new CompileError(`play draw: ${layer} is no layer arranged one a cell`);
-    if (sort === "cell")
-      throw new CompileError("play draw: a tile's sort is its own, not cell");
+    if (sort === "cell" || sort === "square")
+      throw new CompileError(`play draw: a tile's sort is its own, not ${sort}`);
     for (const { marks } of applied.help?.callouts ?? [])
       for (const role of Object.keys(marks))
         if (role !== "outline" && role !== "ring")
@@ -650,6 +652,10 @@ export function positionPlayBlock(
   const gesture = gestureOf(play.gestures, applied, moves);
   if ("slides" in gesture && !draw.some((d) => "tiles" in d))
     throw new CompileError("play draw: a line slides, and only tiles show it");
+  // A line this planner finds may stop short, so Solve places the board.
+  const planner = json.hint?.planner;
+  const places =
+    planner !== undefined && "slides" in planner ? planner.layer : undefined;
   const boardOf = sizeOf(boardJson(json));
   const out = {
     size: { w, h },
@@ -664,6 +670,7 @@ export function positionPlayBlock(
     ...(losses === undefined ? {} : { losses }),
     ...(left === undefined ? {} : { left }),
     ...(shuffles === undefined ? {} : { shuffles }),
+    ...(places === undefined ? {} : { places }),
     id,
     ...(play.hintMarks === undefined ? {} : { hintMarks: play.hintMarks }),
   };

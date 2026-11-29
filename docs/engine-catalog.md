@@ -1403,7 +1403,8 @@ gives with a move, `toggles.ts` is the planner for presses that each flip a
 set of cells, `homing.ts` the one for pieces brought home one at a time
 through one hole, `journey-search.ts` the search for the fewest journeys of
 held pieces, `journey-plan.ts` what each of those journeys is for, `wait-plan.ts` the
-planner that follows what a path waits on to one that can leave, and
+planner that follows what a path waits on to one that can leave,
+`slide-plan.ts` the one for lines slid to the finished board, and
 `hint.ts` makes the hint and Solve of a planner's line.
 
 - **Every move passes the compiled `legal`**, a saved one and each move of

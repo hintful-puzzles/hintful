@@ -7,7 +7,7 @@
 import { describe, expect, it } from "vitest";
 import * as rolling from "../../generated/engine/testing/fixtures/rolling/rolling.compiled.ts";
 import { COL_CURSOR } from "../color/roles.ts";
-import { mark, unshaped } from "../contract/hint-words.ts";
+import { mark, phrase, SQUARE, unshaped } from "../contract/hint-words.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import {
   type DrawOp,
@@ -262,6 +262,69 @@ describe("a line that is dragged", () => {
     // The row's other two are at rest where the move took them.
     expect(during).toContainEqual({ text: "4", ...middle(1, 0) });
     expect(during).toContainEqual({ text: "1", ...middle(2, 0) });
+  });
+});
+
+describe("a square the hint rings", () => {
+  const ringing = (tile: boolean) => {
+    const words = unshaped(
+      phrase`${
+        tile ? mark.as("ring", pieceKind(rolling.play.draw), [4], "Drum 4") : "Go"
+      } to ${mark.as("ring", SQUARE, [1], "the ringed square")}`,
+      "callout",
+    );
+    const move = { slide: 0, by: 1 };
+    return { move, rung: "test", explanation: words.text, words };
+  };
+  const rings = (ops: readonly DrawOp[]) =>
+    opsOfKind(ops, "ring").map(({ x, y }) => [
+      Math.floor(x / TS) - 1,
+      Math.floor(y / TS) - 1,
+    ]);
+  const draw = (
+    ds: ReturnType<typeof game.newDrawState>,
+    state: State,
+    over: { prev?: State; hint?: ReturnType<typeof ringing>; animTime?: number },
+  ) => {
+    const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
+    const still = { prev: null, dir: 1, ui: game.newUi(state), animTime: 0 };
+    game.redraw(dr, ds, { ...still, state, flash: NO_FLASH, ...over });
+    return dr.ops;
+  };
+
+  it("stays while a line slides under it", () => {
+    const ds = game.newDrawState(start, TS);
+    const hint = ringing(true);
+    expect(rings(draw(ds, start, { hint }))).toEqual([
+      [0, 0],
+      [1, 0],
+    ]);
+    const end = game.executeMove(start, hint.move);
+    const ops = draw(ds, end, { prev: start, hint, animTime: SLIDE_TIME / 2 });
+    expect(rings(ops).at(-1)).toEqual([1, 0]);
+    expect(ops.findLastIndex(({ op }) => op === "ring")).toBeGreaterThan(
+      ops.findLastIndex(({ op }) => op === "unclip"),
+    );
+  });
+
+  it("is painted over when its step goes, whichever tile is there", () => {
+    const ds = game.newDrawState(start, TS);
+    draw(ds, start, { hint: ringing(true) });
+    const after = draw(ds, start, {});
+    expect(rings(after)).toEqual([]);
+    // The ringed tile, and the one on the ringed square.
+    expect(numbers(after)).toEqual([
+      { text: "4", ...middle(0, 0) },
+      { text: "1", ...middle(1, 0) },
+    ]);
+  });
+
+  it("fills no arrow without the tile its click moves", () => {
+    const filled = (tile: boolean) =>
+      arrows(draw(game.newDrawState(start, TS), start, { hint: ringing(tile) })).filter(
+        ({ fill }) => fill === "hinted",
+      ).length;
+    expect([filled(true), filled(false)]).toEqual([1, 0]);
   });
 });
 

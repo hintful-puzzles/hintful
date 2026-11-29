@@ -13,6 +13,7 @@ import {
   GAME_OVER,
   NO_MOVE_WORTH_MAKING,
   PUZZLE_NOT_REASONABLE,
+  SEARCH_OUT_OF_REACH,
 } from "../contract/hint-refusal.ts";
 import {
   CELL,
@@ -20,6 +21,7 @@ import {
   type Noun,
   type Relation,
   type Sentence,
+  SQUARE,
   whole,
 } from "../contract/hint-words.ts";
 import { NO_SOLUTION } from "../contract/solve-failure.ts";
@@ -45,18 +47,26 @@ import type { PositionGesture, PositionUi } from "./input.ts";
 import type { Journey } from "./journey.ts";
 import { type JourneysMove, journeyChain } from "./journey-plan.ts";
 import { journeySearch } from "./journey-search.ts";
+import {
+  arrowOf,
+  asLineSlide,
+  type LineSlide,
+  type SlidingMove,
+} from "./line-slide.ts";
 import type { PositionDraw } from "./look.ts";
 import type { PathLayers } from "./paths.ts";
 import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
 import { borderOf, membersOf, type PositionDrawState } from "./render.ts";
+import { plannedSlides, type SlidesMove, slideLeft } from "./slide-plan.ts";
 import { pieceKind } from "./tiles.ts";
 import { canToggle, fewestToggles, type Toggling } from "./toggles.ts";
 import { type FollowsMove, followWaits } from "./wait-plan.ts";
 import { WAIT, type Wait } from "./waits.ts";
 
-/** What a step is told by, its elements the cells' indices. */
+/** What a step is told by, its elements the cells' indices, and its ring by
+ * sort where it decides several. */
 interface Said {
-  readonly ring?: readonly number[];
+  readonly ring?: readonly number[] | Readonly<Record<string, readonly number[]>>;
   readonly marks?: Readonly<
     Record<string, Readonly<Record<string, readonly number[]>>>
   >;
@@ -79,22 +89,24 @@ interface PlannerMoves {
   readonly homing: HomingMove;
   readonly journeys: JourneysMove;
   readonly follows: FollowsMove;
+  readonly slides: SlidesMove;
 }
 
-/** The moves a planner plans: the compiled ones, journeys, or marks between
- * paths and the compiled ones. */
+/** The moves a planner plans: the compiled ones, journeys, slides, or marks
+ * between paths and the compiled ones. */
 type MoveOf<M, K extends PlannerName> = K extends "journeys"
   ? Journey
   : K extends "follows"
     ? M | Wait
-    : M;
+    : K extends "slides"
+      ? LineSlide
+      : M;
 
 /** What the planner `follows` reads of a board of paths beside its module. */
-interface Waiting<S, M> {
+interface Waiting<S> {
   readonly paths: PathLayers;
   /** The way out of the path whose head is on `head`. */
   outOf(s: S, head: number): readonly number[];
-  solve(start: S, s: S): SolveResult<PositionMove<M>>;
 }
 
 /** A planner, and the step each move it plans is said as. */
@@ -124,19 +136,22 @@ export type PlannedModule<P extends Layers, M, B, R extends string> = PlannedBy<
   readonly deadEnds: readonly string[];
   /** Every step `say` may give, each a rung. */
   readonly rungs: readonly R[];
+  /** The sorts of a step's ring that are squares, on a board whose other
+   * marks are on its tiles. */
+  readonly squareSorts?: readonly string[];
   voice<E>(v: Voice<E>): { sentence(step: never, said: never): Sentence };
 };
 
 /** What plans a game's moves: the line its hint shows, or why there is none;
- * Solve's whole line; and whether a state can be finished, from a planner that
- * knows it without a search. */
+ * Solve's whole line, from a planner that gives Solve one; and whether a state
+ * can be finished, from a planner that knows it without a search. */
 interface Planner<S, M> {
   plan(
     s: S,
   ):
     | readonly Planned<PlayedMove<M>, PlannerName>[]
     | Extract<HintResult<PositionMove<M>>, { ok: false }>;
-  solve(start: S, s: S): SolveResult<PositionMove<M>>;
+  solve?(start: S, s: S): SolveResult<PositionMove<M>>;
   canFinish?(s: S): boolean;
 }
 
@@ -162,7 +177,7 @@ export function positionHint<
   gesture: PositionGesture,
   draw: PositionDraw,
   roles: HintMarkLegend["roles"],
-  waiting: Waiting<PositionState<P, B>, M> | null,
+  waiting: Waiting<PositionState<P, B>> | null,
 ) {
   type State = PositionState<P, B>;
 
@@ -286,7 +301,7 @@ export function positionHint<
 
   const follows = ({ follows: name, head }: FollowsMove): Planner<State, M> => {
     if (waiting === null) throw new Error("position: follows, and no paths' way out");
-    const { paths, outOf, solve } = waiting;
+    const { paths, outOf } = waiting;
     return {
       plan(s) {
         const rules = rulesOf(s);
@@ -310,14 +325,34 @@ export function positionHint<
           ) ?? { ok: false, error: PUZZLE_NOT_REASONABLE }
         );
       },
-      solve,
     };
   };
+
+  const slidingOf = (): SlidingMove => {
+    if (!("slides" in gesture))
+      throw new Error("position: a hint's slide, and no line slides");
+    return gesture;
+  };
+
+  const slides = (how: SlidesMove): Planner<State, M> => ({
+    plan: (s) =>
+      plannedSlides(
+        how,
+        slidingOf(),
+        rulesOf(s),
+        spaceOf(s),
+        finishedOf(s, how.layer),
+        s.board,
+        s.position,
+        s.slid,
+      ) ?? { ok: false, error: SEARCH_OUT_OF_REACH },
+  });
 
   const plannerOf = (): Planner<State, M> => {
     const { planner } = module;
     if ("follows" in planner) return follows(planner);
     if ("toggles" in planner) return toggles(planner);
+    if ("slides" in planner) return slides(planner);
     return "homing" in planner ? homing(planner) : journeys(planner);
   };
   const { plan: planOf, solve, canFinish } = plannerOf();
@@ -329,6 +364,11 @@ export function positionHint<
     placeOf: (s: State, c: number) => E,
     noun?: Noun,
   ) => {
+    const { squareSorts = [] } = module;
+    const onSquares = squareSorts.map((sort) => [
+      sort,
+      SQUARE as MarkKind<unknown> as MarkKind<E>,
+    ]);
     const voice = module.voice<E>({
       kind,
       value: String,
@@ -336,7 +376,9 @@ export function positionHint<
       // The compiler has a step mark this sort only where `follows` plans.
       ...("follows" in module.planner
         ? { kinds: { [WAIT.name]: WAIT as MarkKind<unknown> as MarkKind<E> } }
-        : {}),
+        : onSquares.length > 0
+          ? { kinds: Object.fromEntries(onSquares) }
+          : {}),
     });
     /** The mark that the path `ring` is on waits on the one on `on`. */
     const waitOf = (s: State, [from]: readonly number[], on: number): Wait => {
@@ -348,6 +390,16 @@ export function positionHint<
     };
     return (s: State, step: R, said: Said): Sentence => {
       const at = (cells: readonly number[]): E[] => cells.map((c) => placeOf(s, c));
+      const { ring = [] } = said;
+      const ringed = isCells(ring)
+        ? at(ring)
+        : Object.fromEntries(
+            Object.entries(ring).map(([sort, cells]) => [
+              sort,
+              // `kinds` draws a square by its index.
+              squareSorts.includes(sort) ? cells : at(cells),
+            ]),
+          );
       const marks = Object.fromEntries(
         Object.entries(said.marks ?? {}).map(([role, sets]) => [
           role,
@@ -356,13 +408,15 @@ export function positionHint<
               sort,
               sort === WAIT.name && "follows" in module.planner
                 ? // `kinds` draws these, and nothing else reads them.
-                  (cells.map((c) => waitOf(s, said.ring ?? [], c)) as unknown as E[])
+                  (cells.map((c) =>
+                    waitOf(s, isCells(ring) ? ring : [], c),
+                  ) as unknown as E[])
                 : at(cells),
             ]),
           ),
         ]),
       );
-      const told = { ...said, ring: at(said.ring ?? []), marks };
+      const told = { ...said, ring: ringed, marks };
       // The module's `say` gives what its own `voice` takes, which it is
       // typechecked to; only the cells' indices are something else here. The
       // compiler holds every mark to the one sort `draw` draws.
@@ -380,9 +434,9 @@ export function positionHint<
           ? speaker(whole(CELL), squareOf, draw.paths.paths)
           : speaker(CELL, squareOf);
 
-  /** The middle of `cell`, in pixels. */
-  const middle = (s: State, tileSize: number, cell: number): Point => {
-    const { x, y } = squareAt(cell, s.board);
+  /** The middle of the square at `at`, which may be off the grid, in
+   * pixels. */
+  const middleAt = (tileSize: number, { x, y }: Point): Point => {
     const half = Math.floor(tileSize / 2);
     const inset = borderOf(gesture)(tileSize);
     return {
@@ -390,6 +444,8 @@ export function positionHint<
       y: coord(y, tileSize, inset) + half,
     };
   };
+  const middle = (s: State, tileSize: number, cell: number): Point =>
+    middleAt(tileSize, squareAt(cell, s.board));
 
   const hint: GameHint<
     State,
@@ -417,7 +473,15 @@ export function positionHint<
           );
           const words = speak(s, step, said);
           s = executeMove(s, move);
-          return { move, rung: step, explanation: words.text, words };
+          return {
+            move,
+            rung: step,
+            explanation: words.text,
+            words,
+            ...("continues" in facts && facts.continues
+              ? { continuesPrevious: true }
+              : {}),
+          };
         },
       );
       // A finished board, which the midend answers before asking.
@@ -426,8 +490,18 @@ export function positionHint<
     },
     rungs: module.rungs,
     marks: { roles },
-    // Any other move changes what is left to do.
-    keepTrack: (m, { move }) => (sameMove(m, move) ? "completed" : "off"),
+    keepTrack(m, step, s) {
+      const [made, asked] = [asLineSlide(m), asLineSlide(step.move)];
+      // Any other move changes what is left to do.
+      if (made === null || asked === null)
+        return sameMove(m, step.move) ? "completed" : "off";
+      const n = spaceOf(s).lineCells[asked.slide].length;
+      const left = slideLeft(made, asked, n);
+      if (left === null) return "off";
+      if (left === 0) return "completed";
+      step.move = { slide: asked.slide, by: left };
+      return "onTrack";
+    },
     ...("carries" in gesture
       ? {
           // The press is on the piece's first cell, so the pointer lets go
@@ -437,26 +511,37 @@ export function positionHint<
             return [drag(middle(s, tileSize, m.hold), middle(s, tileSize, m.to))];
           },
         }
-      : waiting !== null && "follows" in module.planner
+      : "slides" in gesture
         ? {
-            // A drag makes a mark whatever path the player has picked.
+            // Each click of the arrow the step fills is one square.
             gesture(s, _ui, { tileSize }, m) {
-              if ("move" in m) return [click(middle(s, tileSize, cellOf(m, tapOf())))];
-              if (!("wait" in m))
-                throw new Error("position: a hint makes one mark or one tap");
-              const on = (path: number): Point =>
-                middle(s, tileSize, s.position[waiting.paths.paths].indexOf(path));
-              return [drag(on(m.wait), on(m.on))];
+              const slide = asLineSlide(m);
+              if (slide === null) throw new Error("position: a hint slides one line");
+              const at = middleAt(tileSize, arrowOf(slide, s.board));
+              return Array.from({ length: Math.abs(slide.by) }, () => click(at));
             },
           }
-        : {
-            targets(s, m) {
-              // A tap makes neither a line nor a journey.
-              if (!("move" in m))
-                throw new Error("position: a hint makes one tap at a time");
-              return [squareAt(cellOf(m, tapOf()), s.board)];
-            },
-          }),
+        : waiting !== null && "follows" in module.planner
+          ? {
+              // A drag makes a mark whatever path the player has picked.
+              gesture(s, _ui, { tileSize }, m) {
+                if ("move" in m)
+                  return [click(middle(s, tileSize, cellOf(m, tapOf())))];
+                if (!("wait" in m))
+                  throw new Error("position: a hint makes one mark or one tap");
+                const on = (path: number): Point =>
+                  middle(s, tileSize, s.position[waiting.paths.paths].indexOf(path));
+                return [drag(on(m.wait), on(m.on))];
+              },
+            }
+          : {
+              targets(s, m) {
+                // A tap makes neither a line nor a journey.
+                if (!("move" in m))
+                  throw new Error("position: a hint makes one tap at a time");
+                return [squareAt(cellOf(m, tapOf()), s.board)];
+              },
+            }),
   };
 
   // A game with no dead-end claim, whose planner only searches, proves nothing.
@@ -469,9 +554,13 @@ export function positionHint<
             rulesOf(s).deadEnd(s.position) !== null || canFinish?.(s) === false,
         }
       : {}),
-    solve,
+    ...(solve === undefined ? {} : { solve }),
   };
 }
+
+/** Whether a step's ring is one set of cells, and not one for each sort. */
+const isCells = (ring: NonNullable<Said["ring"]>): ring is readonly number[] =>
+  Array.isArray(ring);
 
 /** Whether `a` and `b` have the same name and the same binding. */
 function sameMove(a: object, b: object): boolean {

@@ -100,6 +100,11 @@ export function slideBetween(
 export const lineAlong = (at: Point, dx: number, { h }: Size): number =>
   dx === 0 ? h + at.x : at.y;
 
+/** Where the arrow is that points the way `slide` goes: `arrowSlide`'s
+ * inverse. */
+export const arrowOf = ({ slide, by }: LineSlide, { w, h }: Size): Point =>
+  slide < h ? { x: by < 0 ? -1 : w, y: slide } : { x: slide - h, y: by < 0 ? -1 : h };
+
 /** Every place off the grid where an arrow may be, clockwise from above the
  * first column. */
 export function arrowPlaces({ w, h }: Size): Point[] {

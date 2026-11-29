@@ -225,9 +225,20 @@ hint:
   out of place and whose own place is first, else the one on it whose own
   place is first. The engine gives the step its `continuesPrevious` from
   `continues`.
+
+  Built in 1.6. A slide that crosses this one never takes the piece back to
+  `moved` or leaves it on `lands`, so `ends` needs no such test. `say` binds
+  the move's line alone. `budget.deep` may be left out, as Netslide has none.
+  `layer` is the game's one layer, as for `shuffle`, and Solve places it
+  (`play.places`). Two things differ from Sixteen at its flip: a slide of the
+  hinted line that goes past it, or the other way, drops the plan, where
+  Sixteen keeps the step with a new distance; and a step asked for again
+  after part of a journey starts a new one, as Sixteen's does.
 - A `ring` given by sort, which `say` takes as a mark's sets are given. On a
   board of tiles the tiles' own sort marks the tile on the cell, and any
-  other sort the square.
+  other sort the square. Built in 1.6 for a step's ring of several sorts
+  alone; its other marks stay on tiles. The hint's arrow is filled only where
+  a tile is ringed, as Sixteen's is, so it goes with the words.
 
 **What the check changed in the gap list:**
 

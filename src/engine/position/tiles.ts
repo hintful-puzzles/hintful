@@ -2,7 +2,7 @@
  * A planning game's arranged layer drawn as raised numbered tiles in a
  * recessed well (`render/numbered-tile.ts`), each followed from its cell
  * before a move to its cell after it, with the cursor, the win flash and the
- * hint's marks on the tiles they name. Where the board's lines slide, a line
+ * hint's marks on the tiles they name and the squares it rings. Where the board's lines slide, a line
  * that does goes round the edge, and each has its arrows at its ends.
  */
 
@@ -15,11 +15,15 @@ import {
   rolePalette,
 } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
-import { type MarkKind, stepMarks } from "../contract/hint-words.ts";
+import { type MarkKind, SQUARE, stepMarks } from "../contract/hint-words.ts";
 import type { Color, PaletteScheme, Point, Size } from "../contract/types.ts";
 import { drawRecessedBorder, raisedBevelWidth } from "../render/draw.ts";
 import { drawLineArrow, type LineArrowFill } from "../render/line-arrow.ts";
-import { drawNumberedTile, outlineTileFace } from "../render/numbered-tile.ts";
+import {
+  drawNumberedTile,
+  outlineTileFace,
+  ringTileFace,
+} from "../render/numbered-tile.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, WIN_NONE, type WinTone, winSlot } from "../render/win-wave.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
@@ -168,18 +172,21 @@ function motionOf<P extends Layers, B, M>(
 }
 
 /** Paint the arrows that changed: each that is there, the cursor's and the
- * hint's filled. The cursor's is where the player is looking, so it wins. */
+ * hint's filled. The cursor's is where the player is looking, so it wins. The
+ * hint's is the click that moves the piece it rings, so it goes with that
+ * ring. */
 function drawArrows<P extends Layers, B, M>(
   sliding: SlidingLines,
   dr: GameDrawing,
   ds: PositionDrawState,
   { state, ui: { cursor }, hint }: Frame<PositionState<P, B>, PositionUi, M>,
+  ringsTile: boolean,
 ): void {
   const { w, h } = state.board;
   const ts = ds.tileSize;
   const b = arrowBorder(ts);
   const hw = raisedBevelWidth(ts);
-  const hinted = asLineSlide(hint?.move);
+  const hinted = ringsTile ? asLineSlide(hint?.move) : null;
   arrowPlaces(state.board).forEach((at, i) => {
     const slide = sliding.arrowAt(state, at);
     if (slide === null) return;
@@ -231,6 +238,7 @@ export function redrawTiles<P extends Layers, B, M>(
   const marks = stepMarks(hint);
   const ringed = new Set(marks.of("ring", kind));
   const outlined = new Set(marks.of("outline", kind));
+  const squares = new Set(marks.of("ring", SQUARE));
   const cornerOf = (c: number): Point => ({
     x: b + (c % w) * ts,
     y: b + Math.floor(c / w) * ts,
@@ -251,6 +259,7 @@ export function redrawTiles<P extends Layers, B, M>(
   const crossed = crossedCells(was, values, w, hole);
   const onLine = new Set(motion?.cells);
   const tones: WinTone[] = [];
+  const ringedSquares: number[] = [];
   const painted: { c: number; value: number; moving: boolean; under: boolean }[] = [];
   for (let c = 0; c < w * h; c++) {
     const value = values[c];
@@ -265,8 +274,9 @@ export function redrawTiles<P extends Layers, B, M>(
     const changed = ds.tiles.changed(
       c,
       disturbed ? MOVING : value,
-      tone | (marked << 2) | (under ? 16 : 0),
+      tone | (marked << 2) | (under ? 16 : 0) | (squares.has(c) ? 32 : 0),
     );
+    if ((changed || disturbed) && squares.has(c)) ringedSquares.push(c);
     if ((changed || disturbed) && !onLine.has(c))
       painted.push({ c, value, moving, under });
   }
@@ -316,5 +326,11 @@ export function redrawTiles<P extends Layers, B, M>(
     dr.unclip();
     dr.drawUpdate(line);
   }
-  if (sliding !== null) drawArrows(sliding, dr, ds, frame);
+  // A square's ring stays where it is, and a tile on its way goes under it.
+  for (const c of ringedSquares) {
+    const at = cornerOf(c);
+    ringTileFace(dr, ts, at, values[c] === hole ? null : values[c]);
+    dr.drawUpdate({ ...at, w: ts, h: ts });
+  }
+  if (sliding !== null) drawArrows(sliding, dr, ds, frame, ringed.size > 0);
 }

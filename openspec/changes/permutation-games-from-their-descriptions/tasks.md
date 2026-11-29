@@ -1,20 +1,16 @@
 ## Next
 
-1.6, on the `rolling` fixture, which has its `play:` and `id:` but no `hint:`
-yet. 1.5 built the Solve that places a board, and nothing compiles it yet:
-the compiler is to write `play.places`, the planner's layer, where the
-planner is `slides`, and `finishedLayers` with it. `positionParts` then has
-the Solve, which `positionGame` takes before a planner's. The compiler is to
-hold that layer to be the one a move assigns, as `shuffleBlock` does.
-`tiles.ts` fills the arrow of a hint whose move is a line's slide. It marks
-tiles, not squares, which 1.6 needs. `positionGame`'s call of `shuffled` is
-run by no test until the fixture has a planner (1.6), and a hint's gesture
-knows no slide until then. A fixture is looked at in the browser by
-registering its `positionParts` in a game's place, for the look alone.
-`engine/render/line-arrow.ts` is the arrow Sixteen, Netslide and the engine
-draw. The order is Sixteen, Netslide, Twiddle (design.md § "Context"). No
-question is open for the owner: saves may break, game IDs and controls may
-not.
+1.7, Sixteen's flip. Every key of its draft (design.md § "Sixteen's draft
+(1.1)") is built, and the `rolling` fixture uses each but `budget.deep`. The
+differences to list with the flip are in that section, where each part says
+what it built: the drag's button, the slide's time, the cursor's fill on the
+hint's arrow, a drag begun over a moving slide, a plan dropped by a slide past
+the hinted one or the other way, and the rung `next`. Compare the hints
+(decision 5) before the hand-written game goes. `SEARCH_PLANNING_GAMES` and
+`SEARCH_REACH_GAMES` (`testing/hint-games.ts`) take a born game by its
+compiled planner, so check that Sixteen is still in both. The order is
+Sixteen, Netslide, Twiddle (design.md § "Context"). No question is open for
+the owner: saves may break, game IDs and controls may not.
 
 ## 1. Sixteen
 
@@ -34,7 +30,7 @@ Each capability lands on a fixture of its own, with a plant for
       render tests, and a slide and its undo looked at in the browser.
 - [x] 1.5 Solve placing the finished board (decision 1). Verify: a test for
       each scenario of its requirement.
-- [ ] 1.6 `slides`, with its distance and facts, the journeys its steps go
+- [x] 1.6 `slides`, with its distance and facts, the journeys its steps go
       on with, and a step kept by part of its slide. Verify: the fixture's
       hint, asked again after each move, finishes its boards.
 - [ ] 1.7 Sixteen flipped, its tests as data, its help and any spec delta.

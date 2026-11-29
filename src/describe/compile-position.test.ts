@@ -1550,6 +1550,133 @@ describe("the position compiler refuses an ill-formed move", () => {
     });
   });
 
+  describe("and, of a game whose lines are slid by a planner,", () => {
+    const planner = {
+      slides: "roll",
+      layer: "value",
+      distance: "travel",
+      budget: { states: 10, exact: { depth: 2, states: 10 } },
+    };
+    const ring = { tile: "{moved}", target: "{lands}" };
+    const sliding = (over: Partial<PlanningJson> = {}): PlanningJson =>
+      ({
+        ...game({ for: "c in cells", set: [{ for: "d = c", value: "1" }] }),
+        finish: ["forall c in cells: value(c) = index(c, cells) + 1"],
+        position: { value: { domain: "range(1, w * h)", arranged: "1" } },
+        freedom: { kind: "permute" },
+        moves: {
+          roll: {
+            for: "L in lines, t in cells(L) where index(t, cells(L)) > 0, k = index(t, cells(L))",
+            set: [
+              {
+                for: "c in cells(L)",
+                value:
+                  "value(nth(cells(L), (index(c, cells(L)) - k + |cells(L)|) mod |cells(L)|))",
+              },
+            ],
+          },
+        },
+        steps: {
+          to: {
+            ring: ["tile", "target"],
+            move: "slide {ring tile: this tile} to {ring target: the ringed square}",
+          },
+        },
+        id: [{ list: "value" }],
+        play: {
+          gestures: { roll: { line: "L", to: "t", by: "k" } },
+          draw: [{ tiles: "value", sort: "tile" }],
+          boards: ["3x3"],
+          noMistakes: "None can be.",
+        },
+        hint: { planner, say: [{ step: "to", ring }] },
+        ...over,
+      }) as PlanningJson;
+    const said = (entry: object, steps?: object) =>
+      sliding({
+        hint: { planner, say: [{ step: "to", ring, ...entry }] },
+        ...(steps === undefined ? {} : { steps }),
+      } as Partial<PlanningJson>);
+
+    it("compiles its planner, its squares, its finish and what Solve places", () => {
+      const code = compile(sliding());
+      expect(code).toContain('export const squareSorts = ["target"] as const;');
+      expect(code).toContain("export function finishedLayers(");
+      expect(code).toContain('"places":"value"');
+      expect(code).toContain("m: { readonly slide: number; readonly by: number }");
+      expect(compile(sliding({ hint: undefined }))).not.toContain('"places"');
+    });
+
+    it("binds its move's line, and no distance", () => {
+      expect(compile(said({ ring: { ...ring, target: "cells(L)" } }))).toContain(
+        "const v_slide = m.slide;",
+      );
+      expect(() => compile(said({ ring: { ...ring, target: "{t}" } }))).toThrow(
+        'unknown name "t"',
+      );
+    });
+
+    it.each<[string, PlanningJson, string]>([
+      [
+        "a lost position",
+        sliding({ lose: ["exists c in cells: value(c) = 1"] }),
+        "slides, and a lost position has no moves",
+      ],
+      [
+        "a second layer",
+        sliding({
+          position: {
+            value: { domain: "range(1, w * h)", arranged: "1" },
+            wall: { domain: "{0, 1}" },
+          },
+          id: [{ list: "value" }, { bits: "wall" }],
+        }),
+        "slides, and value is not the one layer",
+      ],
+      [
+        "another layer than the pieces",
+        sliding({
+          hint: {
+            planner: { ...planner, layer: "other" },
+            say: [{ step: "to", ring }],
+          },
+        } as Partial<PlanningJson>),
+        "slides, and other is not the one layer",
+      ],
+      ["no set for a sort", said({ ring: { tile: "{moved}" } }), "ring target is not"],
+      [
+        "a set for a sort its step lacks",
+        said({ ring: { ...ring, more: "{ends}" } }),
+        "its step has no ring more",
+      ],
+      [
+        "one set for several sorts",
+        said({ ring: "{moved}" }),
+        "its step decides several sorts",
+      ],
+      [
+        "sets by sort for one sort",
+        said(
+          { ring: { tile: "{moved}" } },
+          { to: { ring: "tile", move: "slide {ring: this tile}" } },
+        ),
+        "its step decides one sort",
+      ],
+      [
+        "a tile called a square",
+        sliding({
+          play: {
+            ...(sliding().play as NonNullable<PlanningJson["play"]>),
+            draw: [{ tiles: "value", sort: "square" }],
+          },
+        }),
+        "a tile's sort is its own, not square",
+      ],
+    ])("refuses %s", (_, d, message) => {
+      expect(() => compile(d)).toThrow(message);
+    });
+  });
+
   describe("and, of a game the engine deals,", () => {
     const way = (over: object = {}): PlanningJson["settings"] =>
       ({

@@ -34,19 +34,17 @@ function numberText(
   return { origin: { x: x + ts / 2, y: y + ts / 2 }, options: glyphFont(ts / 3) };
 }
 
-/** The hint's ring on the face of the tile at `at`, round its number. */
+/** The hint's ring on the face of the tile at `at`, round its number, or in
+ * an empty square, where `tile` is `null`. */
 export function ringTileFace(
   dr: GameDrawing,
   ts: number,
   at: Point,
-  tile: number,
+  tile: number | null,
 ): void {
   const { origin, options } = numberText(ts, at);
-  dr.drawRing(
-    faceBox(ts, at),
-    { enclose: [textBox(origin, options, String(tile))], avoid: [] },
-    markWidth(ts),
-  );
+  const enclose = tile === null ? [] : [textBox(origin, options, String(tile))];
+  dr.drawRing(faceBox(ts, at), { enclose, avoid: [] }, markWidth(ts));
 }
 
 /** The hint's outline on the face of the tile at `at`, or in an empty square

@@ -90,8 +90,8 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     readonly places?: string;
     readonly id: readonly PositionSegment[];
   };
-  /** Compiled where something reads it: `places`, `toggles`, `homing`, a
-   * scramble or a shuffle. */
+  /** Compiled where something reads it: `places`, `toggles`, `homing`,
+   * `slides`, a scramble or a shuffle. */
   finishedLayers?(sp: GridSpace, dealt: B): Layers;
   /** The way out of the path whose head is on `head`, where a deal lays
    * paths. */
@@ -369,11 +369,10 @@ export function positionGame<
   const waitingOf = () => {
     const paths = pathsOf(play);
     const { wayOut } = module;
-    const { solve } = parts;
-    if (paths === null || wayOut === undefined || solve === undefined) return null;
+    if (paths === null || wayOut === undefined) return null;
     const outOf = (s: PositionState<P, B>, head: number) =>
       wayOut(s.position, on.spaceOf(s), s.board.dealt, head);
-    return { paths, outOf, solve };
+    return { paths, outOf };
   };
   const planned = positionHint<P, M, B, D, R>(
     module,
@@ -383,6 +382,8 @@ export function positionGame<
     play.hintMarks,
     waitingOf(),
   );
+  const solve = parts.solve ?? planned.solve;
+  if (solve === undefined) throw new Error(`${id}: nothing solves it`);
   const proofs = [parts.hasNoSolution, planned.hasNoSolution].filter(
     (proof) => proof !== undefined,
   );
@@ -423,7 +424,7 @@ export function positionGame<
     },
     finishesByDeduction: nothingToDeduce,
     ...planned,
-    solve: parts.solve ?? planned.solve,
+    solve,
     ...(proofs.length === 0
       ? {}
       : { hasNoSolution: (s) => proofs.some((proof) => proof(s)) }),

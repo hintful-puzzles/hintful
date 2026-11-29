@@ -32,6 +32,44 @@ deadEnds:
     w mod 2 = 1 and h mod 2 = 1
     and count(a in cells, b in cells where index(a, cells) < index(b, cells)
     and drum(a) > drum(b)) mod 2 = 1
+steps:
+  onward:
+    ring: [drum, target, onward]
+    terms: { drum: number }
+    wordings:
+      - when: "|ringOnward| = 0"
+        aim: "{ring drum: drum {drum}}"
+        move: "roll it on to {ring target: the ringed square}"
+      - aim: "{ring drum: drum {drum}}"
+        move: "roll it on to {ring target: the nearer ringed square}, then {ring onward: the other ringed square}"
+  roll:
+    ring: [drum, target, onward]
+    terms: { drum: number }
+    wordings:
+      - when: "|ringOnward| = 0"
+        aim: "{ring drum: drum {drum}}"
+        move: "roll it to {ring target: the ringed square}"
+      - aim: "{ring drum: drum {drum}}"
+        move: "roll it to {ring target: the nearer ringed square}, then {ring onward: the other ringed square}"
+hint:
+  planner:
+    slides: roll
+    layer: drum
+    distance: { tangles: 4, past: 2 }
+    budget:
+      states: 2000
+      exact: { depth: 10, states: 200000 }
+  say:
+    - step: onward
+      when: continues
+      ring: &journey
+        drum: "{moved}"
+        target: "{lands}"
+        onward: "{c in cells where c = ends and c != lands}"
+      terms: { drum: "drum(moved)" }
+    - step: roll
+      ring: *journey
+      terms: { drum: "drum(moved)" }
 settings:
   rolls:
     kind: number
@@ -51,6 +89,7 @@ play:
     - { tiles: drum, sort: drum }
   boards: [3x3, 4x3]
   noMistakes: Every roll can be rolled back.
+  hintMarks: { ring: the drum to roll and the squares it goes to }
 id:
   - { list: drum }
 deal:

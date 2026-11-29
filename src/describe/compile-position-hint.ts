@@ -61,7 +61,8 @@ function readsLayer(e: Expr, env: Env, seen: ReadonlySet<string> = new Set()): b
 export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
   const { game, hint, deal } = applied.json;
   const planned =
-    hint !== undefined && ("toggles" in hint.planner || "homing" in hint.planner);
+    hint !== undefined &&
+    ["toggles", "homing", "slides"].some((kind) => kind in hint.planner);
   if (!planned && deal?.scramble === undefined && deal?.shuffle === undefined)
     return [];
   const refuse = (why: string): never => {
@@ -290,6 +291,30 @@ export function journeysMove({ json }: PlanningApplied): {
   throw new CompileError(`hint planner: no main piece of ${journeys.pieces} in id`);
 }
 
+/** The binder of the line that `slides` slides. Refused unless a gesture slides
+ * it by the move, and `layer` is the one layer, its pieces, each of them
+ * once: the planner tells them apart, and Solve places them. */
+function slidLine(applied: PlanningApplied, name: string, layer: string): string {
+  const { position, play, lose } = applied.json;
+  const refuse = (why: string): never => {
+    throw new CompileError(`hint planner: slides, and ${why}`);
+  };
+  if ((lose ?? []).length > 0) refuse("a lost position has no moves");
+  const [pieces, other] = Object.keys(position);
+  if (
+    other !== undefined ||
+    pieces !== layer ||
+    [...assignedLayers(applied)].join() !== layer ||
+    !isArranged(position[layer])
+  )
+    refuse(`${layer} is not the one layer, arranged one a cell, that a move assigns`);
+  const gestures = play?.gestures ?? {};
+  const gesture = Object.hasOwn(gestures, name) ? gestures[name] : undefined;
+  if (gesture === undefined || !("line" in gesture))
+    return refuse(`no gesture slides a line by ${name}`);
+  return gesture.line;
+}
+
 /** The binder `follows` gives the head of the path that leaves. Refused unless
  * the player marks paths, and the move is the press's own. */
 function followsHead({ json }: PlanningApplied, name: string): string {
@@ -332,13 +357,16 @@ function spoken(
       );
     return v.code;
   };
-  if (typeof step.ring !== "string")
+  // On a board of tiles, a ring of several sorts may hold squares beside them.
+  const ringSorts = typeof step.ring === "string" ? null : step.ring;
+  if (ringSorts !== null && marked.squares === null)
     throw new CompileError(`${where} ring: its step decides several sorts`);
   // The board draws one only as an outline.
   const drawn = step.marks.filter(
     ({ role, sort }) => !(waiting && role === "outline" && sort === WAIT.name),
   );
-  for (const sort of [step.ring, ...drawn.map((m) => m.sort)])
+  const ringOwn = typeof step.ring === "string" ? [step.ring] : [];
+  for (const sort of [...ringOwn, ...drawn.map((m) => m.sort)])
     if (sort !== marked.sort)
       throw new CompileError(
         `${where}: the board marks ${marked.sort}s, and no ${sort}`,
@@ -349,7 +377,20 @@ function spoken(
         throw new CompileError(
           `${where}: its step's ${role}, which no ${marked.sort} carries`,
         );
-  const said = [`ring: ${set("ring", entry.ring)}`];
+  const ringOf = (): string => {
+    const { ring } = entry;
+    if (ringSorts === null) {
+      if (typeof ring !== "string")
+        throw new CompileError(`${where} ring: its step decides one sort`);
+      return set("ring", ring);
+    }
+    if (typeof ring === "string")
+      throw new CompileError(`${where} ring: its step decides several sorts`);
+    sameNames(where, "ring", Object.keys(ring), ringSorts);
+    const sets = ringSorts.map((s) => `${s}: ${set(`ring ${s}`, ring[s])}`);
+    return `{ ${sets.join(", ")} }`;
+  };
+  const said = [`ring: ${ringOf()}`];
 
   const given = Object.entries(entry.marks ?? {}).flatMap(([role, sets]) =>
     Object.entries(sets ?? {}).map(([sort, src]) => ({ role, sort, src })),
@@ -406,7 +447,9 @@ export function positionHintBlock(
         ? (["homing", planner.homing] as const)
         : "follows" in planner
           ? (["follows", planner.follows] as const)
-          : (["journeys", planner.journeys] as const);
+          : "slides" in planner
+            ? (["slides", planner.slides] as const)
+            : (["journeys", planner.journeys] as const);
   const waiting = kind === "follows";
   const move = plannedMove(moves, named);
   let told: object = planner;
@@ -422,6 +465,13 @@ export function positionHintBlock(
     // A mark has none of them, and the facts say what both moves are of.
     binds = [];
     type = `${type} | { readonly wait: number; readonly on: number }`;
+  } else if ("slides" in planner) {
+    const line = slidLine(applied, planner.slides, planner.layer);
+    // The player's slide has a way, which the compiled distance has not.
+    binds = binds
+      .filter(({ name }) => name === line)
+      .map((b) => ({ ...b, field: "slide" }));
+    type = "{ readonly slide: number; readonly by: number }";
   } else {
     const how = journeysMove(applied);
     told = how;
@@ -485,7 +535,18 @@ export function positionHintBlock(
   const text = read.join("\n");
   const rungs = [...new Set(say.map((s) => JSON.stringify(s.step)))];
   const said = rungs.join(" | ");
+  const ringed = say.flatMap(
+    ({ step }) => steps.find((s) => s.id === step)?.ring ?? [],
+  );
+  const squares = [...new Set(ringed)].filter((sort) => sort !== marked.sort);
   return [
+    ...(squares.length === 0
+      ? []
+      : [
+          "/** The sorts of a step's ring that are squares, and not tiles. */",
+          `export const squareSorts = ${JSON.stringify(squares)} as const;`,
+          "",
+        ]),
     "/** The planner the engine runs for the hint, and what it reads. */",
     `export const planner = ${JSON.stringify(told)} as const;`,
     "",
