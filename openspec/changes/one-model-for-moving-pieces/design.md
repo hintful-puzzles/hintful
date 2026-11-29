@@ -573,7 +573,22 @@ another thread's square, and `way` alone would join the two.
    of paths on which that relation has no circle was built in 4.3. Solve's
    line is `leavingLine`, built in 4.4c in `positionParts`, so it is there
    with no planner and wins over one. The midend never asks for it on a lost
-   board. The planner itself is 4.4d's, as it reads the marks.
+   board. The planner is built in 4.4d (`wait-plan.ts`), as `{ follows: M }`:
+   - It starts from the first mark's second path. Every mark it makes is a
+     link of the chain it is on, so whichever mark is first when it is asked
+     again, it goes on along the same one. Where a player's mark is not of
+     the nearest path, the chain still goes by the nearest.
+   - `say` binds nothing of the move, as a mark has no binders. The facts
+     `head` and `on` say what both kinds of move are of.
+   - A step outlines its mark as the sort `wait`, given as cells. The engine
+     makes the pair, as the formulas have no sort of pairs.
+   - A hint's mark is played as a drag, which is right whatever path is
+     picked, where two clicks would not be. So such a hint has a `gesture`
+     and no `targets`.
+   - A lost board is refused with `GAME_OVER`, which says to undo. Thrums
+     needs no words of its own for it.
+   - It was tested by its own gestures, and no hint was looked at in a
+     browser, as no game has this planner yet; 4.4 plays it.
 7. **A status bar that counts the pieces left** (4.4a), in place of the
    moves. Built as `play.left`, the paths' name, which is refused where the
    ID writes no paths. The count is of heads, as `leavingLine`'s is

@@ -31,6 +31,7 @@ define:
     or (way(a) = 3 and y(c) = y(a) and x(c) < x(a))
     or (way(a) = 4 and y(c) = y(a) and x(c) > x(a))
   clear(a): "forall c in cells where line(a, c): train(c) = 0"
+  cars(a): "set(c over c in cells where train(c) = train(a))"
 moves:
   send:
     for: "a in cells where engine(a) = 1"
@@ -50,7 +51,26 @@ finish:
   - "forall c in cells: train(c) = 0"
 lose:
   - "exists c in cells: crash(c) = 1"
+steps:
+  waits:
+    ring: train
+    marks: { outline: [train, wait] }
+    look: "{outline train: the outlined train} is on the line out of {ring: the ringed train}"
+    move: "mark that {outline wait: one waits on the other}"
+  leaves:
+    ring: train
+    look: "nothing is on the line out of {ring: the ringed train}"
+    move: "send it"
+hint:
+  planner: { follows: send }
+  say:
+    - step: waits
+      when: "on != head"
+      ring: "cars(head)"
+      marks: { outline: { train: "cars(on)", wait: "{on}" } }
+    - { step: leaves, ring: "cars(head)" }
 deal:
+  start: trains laid one at a time, each able to leave
   lay: { out: line, longest: 6 }
 id:
   - { paths: train, way: way, head: engine }
@@ -64,3 +84,6 @@ play:
   losses: Crashes
   left: Trains
   waits: train
+  hintMarks:
+    ring: the train to mark or send.
+    outline: the train it waits on, and the mark between them.

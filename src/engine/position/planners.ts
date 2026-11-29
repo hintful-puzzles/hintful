@@ -30,6 +30,10 @@ export const PLANNER_FACTS = {
    * needs the room; and the first cell, before the journey, of the piece that
    * needs it, the moved piece's own where none does. */
   journeys: { left: "number", lands: "cells", onward: "flag", waits: "cell" },
+  /** A mark that one path waits on another, or the move of a path that can
+   * leave: the head of the path that waits or leaves, and the nearest cell on
+   * its way out that a path is on, its head's own where there is none. */
+  follows: { head: "cell", on: "cell" },
 } as const satisfies Record<string, Readonly<Record<string, keyof FactKinds>>>;
 
 /** The planners, by the key that names each one's move. */

@@ -308,12 +308,22 @@ export function positionGame<
   const { play, start } = module;
   const on = playOf(id, module);
   const parts = positionParts(id, module, on);
+  const waitingOf = () => {
+    const paths = pathsOf(play);
+    const { wayOut } = module;
+    const { solve } = parts;
+    if (paths === null || wayOut === undefined || solve === undefined) return null;
+    const outOf = (s: PositionState<P, B>, head: number) =>
+      wayOut(s.position, on.spaceOf(s), s.board.dealt, head);
+    return { paths, outOf, solve };
+  };
   const planned = positionHint<P, M, B, D, R>(
     module,
     on,
     play.gesture,
     play.draw,
     play.hintMarks,
+    waitingOf(),
   );
   const proofs = [parts.hasNoSolution, planned.hasNoSolution].filter(
     (proof) => proof !== undefined,

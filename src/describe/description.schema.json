@@ -3865,13 +3865,24 @@
                       "minimum": 1
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "description": "`follows: M`: in a game whose player marks that one path waits on another (`play.waits`), `M` is the press's move that takes off a path with nothing on its way out (`engine/position/wait-plan.ts`). From a path that one of the player's marks says is waited on, it marks that path as waiting on the nearest one on its way out, then that one, and so on to a path with none there, which `M` takes off; a mark already made is not made again. With no mark, it takes off a path that can leave. `say` binds none of `M`'s binders. Its facts are `head`, the head of the path that waits or leaves, and `on`, the nearest cell on its way out that a path is on, `head` itself where there is none. A step may outline the sort `wait`, given as cells: the mark that the path its ring is on waits on the path on each.",
+                  "required": ["follows"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "follows": {
+                      "type": "string"
+                    }
+                  }
                 }
               ]
             },
             "say": {
               "type": "array",
               "minItems": 1,
-              "description": "The step a planned move is said as: the first entry whose `when` holds. Every entry but the last has one, so every move has a step. Its formulas read the position the step is shown on, the move's binders and the planner's facts. The step's name is its rung.",
+              "description": "The step a planned move is said as: the first entry whose `when` holds. Every entry but the last has one, so every move has a step. Its formulas read the position the step is shown on, the move's binders (but as the planner says) and the planner's facts. The step's name is its rung.",
               "items": {
                 "type": "object",
                 "required": ["step", "ring"],

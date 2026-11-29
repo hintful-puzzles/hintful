@@ -443,6 +443,51 @@ describe("the position compiler refuses an ill-formed move", () => {
       for (const [d, message] of refused) expect(() => compile(d)).toThrow(message);
     });
 
+    it("nor follows, with the press's binder, and a step's mark between paths", () => {
+      const following = (over: Partial<PlanningJson> = {}, role = "outline") => {
+        const { play } = laid();
+        if (play === undefined) throw new Error("no play");
+        const { noMistakes: _, ...rest } = play;
+        return laid({
+          steps: {
+            go: {
+              ring: "value",
+              marks: { [role]: ["wait"] },
+              move: `mark that {ring: this path} {${role} wait: waits}`,
+            },
+          },
+          hint: {
+            planner: { follows: "go" },
+            say: [{ step: "go", ring: "{head}", marks: { [role]: { wait: "{on}" } } }],
+          },
+          play: { ...rest, waits: "thread", draw: [{ paths: "value" }] },
+          ...over,
+        });
+      };
+      const code = compile(following());
+      expect(code).toContain('export const planner = {"follows":"go","head":"a"}');
+      expect(code).toContain("{ outline: { wait: ");
+      // Nothing reads the finished board off such a game's finish.
+      expect(code).not.toContain("finishedLayers");
+
+      const { play } = following();
+      if (play === undefined) throw new Error("no play");
+      const { waits: _, ...unmarked } = play;
+      const { say } = following().hint ?? { say: [] };
+      const refused: [PlanningJson, string][] = [
+        [
+          following({ play: { ...unmarked, noMistakes: "None can be." } }),
+          "the player marks no paths",
+        ],
+        [
+          following({ hint: { planner: { follows: "stop" }, say } }),
+          "no press makes stop",
+        ],
+        [following({}, "stripes"), "the board marks values, and no wait"],
+      ];
+      for (const [d, message] of refused) expect(() => compile(d)).toThrow(message);
+    });
+
     it.each<[string, Partial<PlanningJson>, string]>([
       [
         "paths laid that the ID does not write",

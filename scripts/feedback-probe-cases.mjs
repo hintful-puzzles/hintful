@@ -379,6 +379,37 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/wait-plan.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "followWaits",
+        why: "the first path on the way out in reading order is followed, not the nearest",
+        find: "best === null || far(c) < far(best) ? c : best",
+        replace: "best ?? c",
+      },
+      {
+        within: "followWaits",
+        why: "the plan begins with the path that waits, not the one waited on",
+        find: "headOf(waits[0].on)",
+        replace: "headOf(waits[0].wait)",
+      },
+      {
+        within: "followWaits",
+        why: "a mark the player has made is planned again, which takes it off",
+        find: "if (!waits.some((m) => m.wait === mark.wait && m.on === mark.on))",
+        replace: "",
+      },
+      {
+        within: "followWaits",
+        why: "with no marks, a path is sent whether or not it can leave",
+        find: "heads.find((c) => nearest(c) === null)",
+        replace: "heads[0]",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/wait-input.ts",
     testedVia: "src/engine/position/game.ts",
     cases: [

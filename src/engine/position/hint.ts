@@ -10,6 +10,7 @@ import type {
   SolveResult,
 } from "../contract/game.ts";
 import {
+  GAME_OVER,
   NO_MOVE_WORTH_MAKING,
   PUZZLE_NOT_REASONABLE,
 } from "../contract/hint-refusal.ts";
@@ -30,7 +31,7 @@ import {
   solveBySearch,
 } from "../hint/search-outcome.ts";
 import type { Voice } from "../hint/step-voice.ts";
-import { drag } from "../input/hint-gesture.ts";
+import { click, drag } from "../input/hint-gesture.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type {
@@ -45,10 +46,13 @@ import type { Journey } from "./journey.ts";
 import { type JourneysMove, journeyChain } from "./journey-plan.ts";
 import { journeySearch } from "./journey-search.ts";
 import type { PositionDraw } from "./look.ts";
+import type { PathLayers } from "./paths.ts";
 import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
 import { border, membersOf, type PositionDrawState } from "./render.ts";
 import { pieceKind } from "./tiles.ts";
 import { canToggle, fewestToggles, type Toggling } from "./toggles.ts";
+import { type FollowsMove, followWaits } from "./wait-plan.ts";
+import { WAIT, type Wait } from "./waits.ts";
 
 /** What a step is told by, its elements the cells' indices. */
 interface Said {
@@ -74,10 +78,24 @@ interface PlannerMoves {
   readonly toggles: TogglesMove;
   readonly homing: HomingMove;
   readonly journeys: JourneysMove;
+  readonly follows: FollowsMove;
 }
 
-/** The moves a planner plans: the compiled ones, or journeys. */
-type MoveOf<M, K extends PlannerName> = K extends "journeys" ? Journey : M;
+/** The moves a planner plans: the compiled ones, journeys, or marks between
+ * paths and the compiled ones. */
+type MoveOf<M, K extends PlannerName> = K extends "journeys"
+  ? Journey
+  : K extends "follows"
+    ? M | Wait
+    : M;
+
+/** What the planner `follows` reads of a board of paths beside its module. */
+interface Waiting<S, M> {
+  readonly paths: PathLayers;
+  /** The way out of the path whose head is on `head`. */
+  outOf(s: S, head: number): readonly number[];
+  solve(start: S, s: S): SolveResult<PositionMove<M>>;
+}
 
 /** A planner, and the step each move it plans is said as. */
 type PlannedBy<P extends Layers, M, B, R extends string> = {
@@ -144,6 +162,7 @@ export function positionHint<
   gesture: PositionGesture,
   draw: PositionDraw,
   roles: HintMarkLegend["roles"],
+  waiting: Waiting<PositionState<P, B>, M> | null,
 ) {
   type State = PositionState<P, B>;
 
@@ -259,8 +278,39 @@ export function positionHint<
     };
   };
 
+  const follows = ({ follows: name, head }: FollowsMove): Planner<State, M> => {
+    if (waiting === null) throw new Error("position: follows, and no paths' way out");
+    const { paths, outOf, solve } = waiting;
+    return {
+      plan(s) {
+        const rules = rulesOf(s);
+        if (rules.lost(s.position)) return { ok: false, error: GAME_OVER };
+        const leave = (from: number): M => {
+          const found = rules
+            .moves(s.position)
+            .find((m) => m.move === name && cellOf(m, head) === from);
+          if (found === undefined)
+            throw new Error(`position: nothing is on the way out, and no ${name}`);
+          return found;
+        };
+        return (
+          followWaits(
+            paths,
+            s.position,
+            s.waits,
+            s.board.w,
+            (from) => outOf(s, from),
+            leave,
+          ) ?? { ok: false, error: PUZZLE_NOT_REASONABLE }
+        );
+      },
+      solve,
+    };
+  };
+
   const plannerOf = (): Planner<State, M> => {
     const { planner } = module;
+    if ("follows" in planner) return follows(planner);
     if ("toggles" in planner) return toggles(planner);
     return "homing" in planner ? homing(planner) : journeys(planner);
   };
@@ -277,13 +327,33 @@ export function positionHint<
       kind,
       value: String,
       ...(noun === undefined ? {} : { noun }),
+      // The compiler has a step mark this sort only where `follows` plans.
+      ...("follows" in module.planner
+        ? { kinds: { [WAIT.name]: WAIT as MarkKind<unknown> as MarkKind<E> } }
+        : {}),
     });
+    /** The mark that the path `ring` is on waits on the one on `on`. */
+    const waitOf = (s: State, [from]: readonly number[], on: number): Wait => {
+      const numbers = waiting === null ? [] : s.position[waiting.paths.paths];
+      const m = { wait: numbers[from], on: numbers[on] };
+      if (!m.wait || !m.on || m.wait === m.on)
+        throw new Error("position: a step marks a wait that is not between two paths");
+      return m;
+    };
     return (s: State, step: R, said: Said): Sentence => {
       const at = (cells: readonly number[]): E[] => cells.map((c) => placeOf(s, c));
       const marks = Object.fromEntries(
         Object.entries(said.marks ?? {}).map(([role, sets]) => [
           role,
-          Object.fromEntries(Object.entries(sets).map(([sort, c]) => [sort, at(c)])),
+          Object.fromEntries(
+            Object.entries(sets).map(([sort, cells]) => [
+              sort,
+              sort === WAIT.name && "follows" in module.planner
+                ? // `kinds` draws these, and nothing else reads them.
+                  (cells.map((c) => waitOf(s, said.ring ?? [], c)) as unknown as E[])
+                : at(cells),
+            ]),
+          ),
         ]),
       );
       const told = { ...said, ring: at(said.ring ?? []), marks };
@@ -303,6 +373,17 @@ export function positionHint<
         : "paths" in draw
           ? speaker(whole(CELL), squareOf, draw.paths.paths)
           : speaker(CELL, squareOf);
+
+  /** The middle of `cell`, in pixels. */
+  const middle = (s: State, tileSize: number, cell: number): Point => {
+    const { x, y } = squareAt(cell, s.board);
+    const half = Math.floor(tileSize / 2);
+    const inset = border(tileSize);
+    return {
+      x: coord(x, tileSize, inset) + half,
+      y: coord(y, tileSize, inset) + half,
+    };
+  };
 
   const hint: GameHint<
     State,
@@ -347,26 +428,30 @@ export function positionHint<
           // where that cell lands.
           gesture(s, _ui, { tileSize }, m) {
             if (!("hold" in m)) throw new Error("position: a hint makes one journey");
-            const middle = (cell: number): Point => {
-              const { x, y } = squareAt(cell, s.board);
-              const half = Math.floor(tileSize / 2);
-              const inset = border(tileSize);
-              return {
-                x: coord(x, tileSize, inset) + half,
-                y: coord(y, tileSize, inset) + half,
-              };
-            };
-            return [drag(middle(m.hold), middle(m.to))];
+            return [drag(middle(s, tileSize, m.hold), middle(s, tileSize, m.to))];
           },
         }
-      : {
-          targets(s, m) {
-            // A tap makes neither a line nor a journey.
-            if (!("move" in m))
-              throw new Error("position: a hint makes one tap at a time");
-            return [squareAt(cellOf(m, gesture.tap), s.board)];
-          },
-        }),
+      : waiting !== null && "follows" in module.planner
+        ? {
+            // A drag makes a mark whatever path the player has picked.
+            gesture(s, _ui, { tileSize }, m) {
+              if ("move" in m)
+                return [click(middle(s, tileSize, cellOf(m, gesture.tap)))];
+              if (!("wait" in m))
+                throw new Error("position: a hint makes one mark or one tap");
+              const on = (path: number): Point =>
+                middle(s, tileSize, s.position[waiting.paths.paths].indexOf(path));
+              return [drag(on(m.wait), on(m.on))];
+            },
+          }
+        : {
+            targets(s, m) {
+              // A tap makes neither a line nor a journey.
+              if (!("move" in m))
+                throw new Error("position: a hint makes one tap at a time");
+              return [squareAt(cellOf(m, gesture.tap), s.board)];
+            },
+          }),
   };
 
   // A game with no dead-end claim, whose planner only searches, proves nothing.

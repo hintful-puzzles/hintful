@@ -2121,6 +2121,12 @@ moves never listed).
   and toggled by a move of its own. It claims what `deal.lay` names as the
   way out, so no key says it again, and Check compares the marks with it. Such a game has a mistake check, so it
   proves a board has no solution by Solve and not by `hasNoSolution`.
+- **`follows` plans the marks a path's leaving takes**, and then the leaving
+  ([`wait-plan.ts`](../src/engine/position/wait-plan.ts)). It goes on from
+  the player's own marks, since a path that can leave is always there, and a
+  plan that only sent one would never show what a mark is for. Each mark it
+  makes is a link of its one chain, so a plan made again part of the way goes
+  on along it. A step outlines the mark itself as the sort `wait`.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
   (a layer only a losing move sets).
 - **One press makes one move, or the one it makes `otherwise`**: the second
@@ -2149,7 +2155,8 @@ moves never listed).
   refuses a move of any other shape (`toggledBy` in
   `compile-position-hint.ts`). `homing` takes each move from the compiled
   rules and plays it, and throws where it is not the exchange it planned, so
-  the compiler checks its layer and binders alone. A planner added does one
+  the compiler checks its layer and binders alone. `follows` takes its leaving
+  from them too, and throws where none is legal. A planner added does one
   or the other, and has a test that finishes boards by playing its plan with
   the compiled moves.
 - **`journeys` asks the rules of one piece at a time**, once a shape and

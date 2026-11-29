@@ -6,6 +6,7 @@
  */
 
 import { PLANNER_FACTS } from "../engine/position/planners.ts";
+import { WAIT } from "../engine/position/waits.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { body, bound, param, parsed } from "./compile-position-code.ts";
 import {
@@ -59,7 +60,8 @@ function readsLayer(e: Expr, env: Env, seen: ReadonlySet<string> = new Set()): b
  */
 export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
   const { game, hint, deal } = applied.json;
-  const planned = hint !== undefined && !("journeys" in hint.planner);
+  const planned =
+    hint !== undefined && ("toggles" in hint.planner || "homing" in hint.planner);
   if (!planned && deal?.scramble === undefined) return [];
   const refuse = (why: string): never => {
     throw new CompileError(
@@ -287,14 +289,34 @@ export function journeysMove({ json }: PlanningApplied): {
   throw new CompileError(`hint planner: no main piece of ${journeys.pieces} in id`);
 }
 
+/** The binder `follows` gives the head of the path that leaves. Refused unless
+ * the player marks paths, and the move is the press's own. */
+function followsHead({ json }: PlanningApplied, name: string): string {
+  const refuse = (why: string): never => {
+    throw new CompileError(`hint planner: follows, and ${why}`);
+  };
+  // `play.waits` is refused where no deal names a way out, and that deal where
+  // no press gives its move a path's head.
+  if (json.play?.waits === undefined) refuse("the player marks no paths (play.waits)");
+  if (markedOn(json).sort === WAIT.name)
+    refuse(`the paths are called ${WAIT.name}, as the marks between them are`);
+  const gestures = json.play?.gestures ?? {};
+  const gesture = Object.hasOwn(gestures, name) ? gestures[name] : undefined;
+  if (gesture === undefined || !("tap" in gesture))
+    return refuse(`no press makes ${name}`);
+  return gesture.tap;
+}
+
 /** The step `entry` gives, as `step-voice.ts` is told it, its marks on what
- * stands on each cell, as `marked` says. */
+ * stands on each cell, as `marked` says, or, where it is `waiting`, between
+ * the path its ring is on and the one on each cell. */
 function spoken(
   entry: SayJson,
   step: Step,
   where: string,
   game: string,
   marked: ReturnType<typeof markedOn>,
+  waiting: boolean,
   scope: Scope,
   env: Env,
   out: Out,
@@ -311,7 +333,11 @@ function spoken(
   };
   if (typeof step.ring !== "string")
     throw new CompileError(`${where} ring: its step decides several sorts`);
-  for (const sort of [step.ring, ...step.marks.map((m) => m.sort)])
+  // The board draws one only as an outline.
+  const drawn = step.marks.filter(
+    ({ role, sort }) => !(waiting && role === "outline" && sort === WAIT.name),
+  );
+  for (const sort of [step.ring, ...drawn.map((m) => m.sort)])
     if (sort !== marked.sort)
       throw new CompileError(
         `${where}: the board marks ${marked.sort}s, and no ${sort}`,
@@ -377,7 +403,10 @@ export function positionHintBlock(
       ? (["toggles", planner.toggles] as const)
       : "homing" in planner
         ? (["homing", planner.homing] as const)
-        : (["journeys", planner.journeys] as const);
+        : "follows" in planner
+          ? (["follows", planner.follows] as const)
+          : (["journeys", planner.journeys] as const);
+  const waiting = kind === "follows";
   const move = plannedMove(moves, named);
   let told: object = planner;
   // The fields of the planned move that `say` reads, by the binder each gives,
@@ -387,7 +416,12 @@ export function positionHintBlock(
   if ("toggles" in planner)
     told = { ...planner, cell: toggledBy(applied, move, planner, env) };
   else if ("homing" in planner) checkHoming(applied, move, planner);
-  else {
+  else if ("follows" in planner) {
+    told = { ...planner, head: followsHead(applied, planner.follows) };
+    // A mark has none of them, and the facts say what both moves are of.
+    binds = [];
+    type = `${type} | { readonly wait: number; readonly on: number }`;
+  } else {
     const how = journeysMove(applied);
     told = how;
     binds = binds
@@ -430,14 +464,14 @@ export function positionHintBlock(
       const step = steps.find((s) => s.id === entry.step);
       if (step === undefined) throw new CompileError(`${where}: no such step`);
       if (entry.when === undefined) {
-        out.emit(spoken(entry, step, where, game, marked, scope, env, out));
+        out.emit(spoken(entry, step, where, game, marked, waiting, scope, env, out));
         return;
       }
       const when = parsed(game, `${where} when`, entry.when);
       const holds = compileExpr(when, scope, env, out);
       expect(holds, "bool", `${where} when`);
       out.open(`if (${holds.code}) {`);
-      out.emit(spoken(entry, step, where, game, marked, scope, env, out));
+      out.emit(spoken(entry, step, where, game, marked, waiting, scope, env, out));
       out.close();
     });
   });

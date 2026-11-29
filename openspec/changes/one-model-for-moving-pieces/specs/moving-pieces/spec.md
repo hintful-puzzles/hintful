@@ -163,6 +163,40 @@ The route of a mark's line SHALL NOT depend on any path's way out.
   the same mark is so on one and not on the other
 - **THEN** its line is drawn the same on both, until Check & Save reports it
 
+### Requirement: A planner follows what a path waits on to one that can leave
+
+Where a description's planner is `follows`, a plan SHALL go from a path that
+one of the player's marks says is waited on, to the nearest path on its way
+out, and so on to one with nothing there. It SHALL make each mark on the way
+that the player has not made, and then the move that takes the last path off.
+With no marks, it SHALL take off a path that can leave.
+
+#### Scenario: A mark is already made
+
+- **WHEN** the player has marked that A waits on B and that B waits on C, the
+  nearest path on B's way out, and D alone is on C's
+- **THEN** the plan marks that C waits on D, and then takes D off
+- **AND** it makes neither of the player's marks again, which would take it
+  off
+
+#### Scenario: There are no marks
+
+- **WHEN** a hint is asked for on a board with no marks
+- **THEN** the plan is one move, which takes off a path that can leave
+
+### Requirement: A plan of marks goes on along one chain
+
+Where the planner is `follows`, a plan made again part of the way SHALL be
+the rest of the first, and a step SHALL be able to show the mark it makes. A
+lost board SHALL be refused as one that is over. The compiler SHALL refuse
+the planner where the player marks no paths.
+
+#### Scenario: A hint is asked for again after its first mark
+
+- **WHEN** a plan makes two marks and then takes a path off, and a hint is
+  asked for again once the first mark is made
+- **THEN** the new plan is the second mark, and then the same path
+
 ### Requirement: Laid paths can leave in any order that is legal
 
 A deal that lays paths SHALL lay none on its own way out, and none that would

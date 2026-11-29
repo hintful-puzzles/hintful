@@ -1,10 +1,10 @@
 ## Next
 
-4.4d: design.md § "The gaps, by concept", gap 6, and gap 5 for the marks it
-reads and makes (`waits.ts`, the move `{ wait, on }`, and `WAIT`, the mark
-kind whose outline `path-draw.ts` draws as a hint's line). Then 4.4, Thrums
-itself. It takes its genre's mechanics only: its name, look and boards are
-its own.
+4.4, Thrums itself: every capability its draft needs is built, and the
+`departing` fixture uses them all, its `hint:` included. What is left to the
+engine is the look (`path-draw.ts`: stitches on woven cloth, a needle and a
+snag). It takes its genre's mechanics only: its name, look and boards are its
+own.
 
 Read first: `specs/thrums/spec.md`, and design.md § "The arrow game is
 Thrums", with § "The deal of paths" for what 4.3 built: `deal.lay` names the
@@ -70,9 +70,8 @@ its `snag` is `{ blank: snag }` in the `id`.
       it; gap 5 says what was looked at).
 - [x] 4.4c Solve's line (gap 6), on the `departing` fixture
       (`paths.test.ts`; `npm run probe` plants it).
-- [ ] 4.4d The planner that follows the relation (gap 6), on the `departing`
-      fixture, once 4.4b has its marks. Verify: its tests, with
-      `npm run probe` planting it.
+- [x] 4.4d The planner that follows the relation (gap 6), on the `departing`
+      fixture (`wait-plan.test.ts`; `npm run probe` plants it).
 - [ ] 4.4 Its description, compiled, with its look (a snag's included, which
       nothing draws yet), mark, hint, help page and credits.
       Verify: `npm run game -- thrums`, and played on a large board with
