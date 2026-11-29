@@ -433,8 +433,14 @@ export function repaintDifferential(
 
   const spy: AnyGame = {
     ...game,
-    // The midend's own drawing is a sink: the warm frame is recorded here.
-    redraw: (_dr, ds, frame) => {
+    // The midend's own drawing is a sink: the warm frame is recorded here. A
+    // frame it draws apart, on another drawing and a draw state of its own, is
+    // none of the screen's.
+    redraw: (dr, ds, frame) => {
+      if (dr !== sink) {
+        game.redraw(dr, ds, frame);
+        return;
+      }
       const { state: s, animTime: anim, flash, hint, mistakes, deadEnd } = frame;
       moving = anim > 0 || flash.time > 0 || flash.winning;
       if (moving) reached.animated++;
