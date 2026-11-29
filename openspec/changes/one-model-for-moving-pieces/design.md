@@ -521,7 +521,25 @@ another thread's square, and `way` alone would join the two.
    the two presses, and the mistakes. The relation a mark claims is the
    definition that `deal.lay` names as `out`, compiled as a view, which Check
    and the hint read too. The refusal of a circle does not (§ "The deal of
-   paths").
+   paths"). Read in the code on 2026-11-29, before any of it was built:
+   - `registerGame` refuses a game with both `findMistakes` and
+     `hasNoSolution`, so that there is one way to say a board has no
+     solution. A game with marks has the first, so it leaves the second out
+     and answers through `solve`, which is `leavingLine` (gap 6) and at load
+     is asked of the start. A game of paths with no marks keeps
+     `hasNoSolution`.
+   - Through `solve`, `answerVerdict` refuses such a board with
+     `DESC_CONTRADICTORY`, whose words are about clues. A board of paths has
+     none, and `moving-pieces` has it refused as a puzzle with no solution.
+     So the words for it are 4.4b's to settle.
+   - `clearMistakes` is required with `findMistakes`, and takes the false
+     marks off. The midend itself refuses a hint while there is a mistake.
+   - The right button gains a meaning, so a game with marks leaves
+     `ignoresSecondaryButton` out, and a touch hold is a right press.
+   - The path a right press picks is kept in the `Ui` until the second press,
+     and any change to the board clears it (`docs/input.md` § "A move picked
+     in parts"). The drag is an arm of the engine's own, and a release on the
+     path it began on is the click (§ "A drag game declares its click half").
 6. **A planner that follows a relation to a piece with none** (4.4). The deal
    of paths on which that relation has no circle was built in 4.3. Solve's
    line is `leavingLine`.

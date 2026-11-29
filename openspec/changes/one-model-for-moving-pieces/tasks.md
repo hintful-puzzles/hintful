@@ -1,8 +1,9 @@
 ## Next
 
-4.4, Thrums itself. It takes its genre's mechanics only: its name, look and
-boards are its own. It is several sessions' work: 4.4b and 4.4c, the
-engine's gaps 5 and 6, come first, each its own commit.
+Solve's half of 4.4c, then 4.4b, which needs it: design.md § "The gaps, by
+concept", gap 5, says why, and what else was found for the marks. Then the
+rest of 4.4c, each its own commit, and 4.4, Thrums itself. It takes its
+genre's mechanics only: its name, look and boards are its own.
 
 Read first: `specs/thrums/spec.md`, and design.md § "The arrow game is
 Thrums", with § "The deal of paths" for what 4.3 built: `deal.lay` names the
