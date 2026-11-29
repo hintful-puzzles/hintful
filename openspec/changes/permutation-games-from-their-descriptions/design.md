@@ -1446,6 +1446,50 @@ cell until 4.4. Netslide's deals moved, as the draft said, and with them its
 walk snapshots and a `wiring` test's seed, whose board no longer had the
 third kind of piece it names.
 
+## A block and its move back (4.3, 2026-11-29, on `2dc82ae07`)
+
+**Lines**: `src/engine/` and `src/describe/` gain 200 net (+219 −19), counted
+as § "After Sixteen (2.1)" counts them. The draft guessed 130 for the input
+alone, whose module is 144; the other 56 are its wiring and the compiler's
+checks, which the draft's 200 for the compiler and schema covers in part. With
+4.2's 281 that is 481, under the 500. The outline of the cursor's and the
+hover's block is not in it: 4.4 draws it, with the tiles that carry it, and
+its lines count there. Nothing says the two would have stayed under with it.
+
+`block` is as the draft has it, in `block-input.ts`. What the draft left
+open:
+
+- *The cells where a block fits* are one written form, `b in cells where
+  x(b) <= w - n and y(b) <= h - n`, its two bounds in either order. A move
+  over fewer would give the cursor blocks that do nothing. A rule that stops
+  some goes in `when`, and no control makes a move the rules refuse.
+- *That `back` undoes the move* is not checked. The compiler can hold it only
+  to the same binder. 4.5's planner takes it as the inverse, so 4.5 is where
+  to check it, on the moves' effects.
+- *Only a board of tiles has a block*, as nothing else will draw one.
+- *The hint's target* is the block too, so its click uses whichever button
+  makes the step's move. The test is on both moves.
+
+**Compared** with the hand-written Twiddle by a throwaway test, deleted since,
+on eight sizes (blocks of 2 to 4, one of them the whole board) at tile sizes 48
+and 31. There was no difference in: 346,672 presses, drags and releases, every
+third pixel each way (110,216 made a move); 86,668 hovers; 61,360 keys, every
+code from 1 to 767 bare and with four sets of modifiers, the cursor shown at
+the first block (768 made a move), and where each left the cursor; 6,400
+random arrows and selects (2,304 made a move); and the point a press aims at,
+for all 120 blocks. Two planted differences, in the letters and the hover, gave
+288 and 28,529. Only boards without `r` and `o` were compared. Neither variation
+changes the input's code.
+
+**Planted**: 11 defects in `block-input.ts`, as cases of `npm run probe`, and
+11 by hand, 9 in the compiler and one each in `game.ts` and `hint.ts`. One
+of the 11 by hand got through: the binder's name was checked twice, and the
+second check is gone.
+
+**Not done here**: nothing of it was tried in the app, as the fixture is not
+in it and no game is played by blocks until 4.6. The outline is not drawn
+(4.4). Until then the tiles draw a cursor on the block's first cell alone.
+
 ## Measured
 
 A throwaway probe, deleted since, at `aac9d6c71` on 2026-11-29. It asked

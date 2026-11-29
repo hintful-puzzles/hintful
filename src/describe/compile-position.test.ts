@@ -116,6 +116,128 @@ describe("the position compiler refuses an ill-formed move", () => {
     expect(compile(fine)).toContain("facesOf(cl.n)");
   });
 
+  describe("and, of a game played by blocks,", () => {
+    const fits = "b in cells where x(b) <= w - n and y(b) <= h - n";
+    const block = { block: "b", side: "n", does: "turn it" };
+    const back = { move: "back", does: "turn it back" };
+    /** A game whose moves of a block are over `binders`, and `over` those of
+     * the one back. */
+    const blocks = (
+      over: Partial<PlanningJson> = {},
+      gesture: object = { ...block, back },
+      binders = fits,
+      backward = fits,
+    ): PlanningJson => {
+      const set = [{ for: "c in cells", value: "value(c)" }];
+      const d = game({ for: binders, set });
+      return {
+        ...d,
+        sizes: { ...d.sizes, n: { min: 2 } },
+        position: { value: { domain: "range(1, w * h)", arranged: "1" } },
+        freedom: { kind: "permute" },
+        moves: { flip: { for: binders, set }, back: { for: backward, set } },
+        finish: ["forall c in cells: value(c) = index(c, cells) + 1"],
+        settings: {
+          n: {
+            kind: "number",
+            gives: "size",
+            letter: "n",
+            kw: "block",
+            name: "Block",
+            doc: "How wide it is.",
+            min: 2,
+            default: 2,
+          },
+        } as PlanningJson["settings"],
+        id: [{ list: "value" }],
+        play: {
+          gestures: { flip: gesture },
+          draw: [{ tiles: "value", sort: "tile" }],
+          boards: ["3x3n2"],
+          noMistakes: "None can be.",
+        } as PlanningJson["play"],
+        ...over,
+      } as PlanningJson;
+    };
+
+    it("its gesture has a move for each button, whichever bound is first", () => {
+      const turned = "b in cells where y(b) <= h - n and x(b) <= w - n";
+      for (const d of [blocks(), blocks({}, undefined, turned)])
+        expect(compile(d)).toContain(
+          '"gesture":{"move":"flip","block":"b","side":"n","does":"turn it","back":{"move":"back","does":"turn it back"}}',
+        );
+    });
+
+    const { play } = blocks();
+    it.each<[string, PlanningJson, string]>([
+      [
+        "a move back that is none",
+        blocks({}, { ...block, back: { ...back, move: "undo" } }),
+        "play gestures flip: back undo, no other move",
+      ],
+      [
+        "a move back that is the move",
+        blocks({}, { ...block, back: { ...back, move: "flip" } }),
+        "play gestures flip: back flip, no other move",
+      ],
+      [
+        "a side that is the board's",
+        blocks({}, { ...block, side: "w", back }),
+        "play gestures flip: the block's side is w, no size of its own",
+      ],
+      [
+        "a side that is no size",
+        blocks({}, { ...block, side: "k", back }),
+        "play gestures flip: the block's side is k, no size of its own",
+      ],
+      [
+        "another binder",
+        blocks({}, { ...block, block: "c", back }),
+        "play gestures flip: its one binder is not c in cells",
+      ],
+      [
+        "a second binder",
+        blocks({}, undefined, `${fits}, c in cells`),
+        "play gestures flip: its one binder is not b in cells",
+      ],
+      [
+        "a block wherever its first cell is",
+        blocks({}, undefined, "b in cells"),
+        "play gestures flip: its one binder is not b in cells",
+      ],
+      [
+        "fewer blocks than fit",
+        blocks({}, undefined, `${fits} and x(b) > 0`),
+        "play gestures flip: its one binder is not b in cells",
+      ],
+      [
+        "other blocks for the move back",
+        blocks({}, undefined, fits, "b in cells where x(b) <= w - n"),
+        "play gestures back: its one binder is not b in cells",
+      ],
+      [
+        "a move that may do more than permute",
+        blocks({ freedom: { kind: "transition" } } as Partial<PlanningJson>),
+        "play gestures flip: a block moves, and freedom is not permute",
+      ],
+      [
+        "no tiles to show it",
+        blocks({
+          position: { value: { domain: "{0, 1}" } },
+          finish: ["forall c in cells: value(c) = 0"],
+          id: [{ bits: "value" }],
+          play: {
+            ...play,
+            draw: [{ pair: "value", first: 1, glyphs: { 0: ".", 1: "#" } }],
+          } as PlanningJson["play"],
+        }),
+        "play draw: a block moves, and only tiles show it",
+      ],
+    ])("refuses %s", (_, d, message) => {
+      expect(() => compile(d)).toThrow(message);
+    });
+  });
+
   describe("and, of a game the engine plays,", () => {
     /** A game whose move takes the piece at `a` to `b`, by `gestures`. */
     const played = (

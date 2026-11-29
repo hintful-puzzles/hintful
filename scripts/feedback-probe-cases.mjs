@@ -47,6 +47,79 @@
 
 export const MODULES = [
   {
+    module: "src/engine/position/block-input.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "blockInput",
+        why: "a press past the last block's center takes a block that does not fit",
+        find: "Math.min(Math.max(fromCoord(v, ts, inset(ts, s)), 0), n - 1)",
+        replace: "Math.max(fromCoord(v, ts, inset(ts, s)), 0)",
+      },
+      {
+        within: "blockInput",
+        why: "a press takes the block whose first cell it is on, however far its center",
+        find: "border(ts) + ((sideOf(s) - 1) * ts) / 2",
+        replace: "border(ts)",
+      },
+      {
+        within: "blockInput",
+        why: "a press in the border takes the block nearest it",
+        find: "if (p.x < b || p.y < b || p.x >= b + w * ts || p.y >= b + h * ts) return null;",
+        replace: "",
+      },
+      {
+        within: "blockInput",
+        why: "a control makes a move the rules refuse",
+        find: "rulesOf(s).legal(s.position, m) ? m : null",
+        replace: "m",
+      },
+      {
+        within: "blockInput",
+        why: "the right button moves a block the way the left does",
+        find: "made(s, back.move, at) },",
+        replace: "made(s, move, at) },",
+      },
+      {
+        within: "blockInput",
+        why: "the letters of the top right and bottom left corners are each other's",
+        find: "{ x: last.x * (corner % 2), y: last.y * Math.floor(corner / 2) }",
+        replace: "{ x: last.x * Math.floor(corner / 2), y: last.y * (corner % 2) }",
+      },
+      {
+        within: "blockInput",
+        why: "a capital moves its block the way its letter does",
+        find: "letter === CORNERS[corner] ? move : back.move",
+        replace: "move",
+      },
+      {
+        within: "blockInput",
+        why: "a digit of the keypad takes a block that is not exactly where it stands",
+        find: "const x = (last.x * ((digit - 1) % 3)) / 2;",
+        replace: "const x = Math.floor((last.x * ((digit - 1) % 3)) / 2);",
+      },
+      {
+        within: "blockInput",
+        why: "a digit typed off the keypad moves a block",
+        find: "(rawButton & MOD_NUM_KEYPAD) !== 0",
+        replace: "digitOf(rawButton) !== null",
+      },
+      {
+        within: "hover",
+        why: "a mouse that moves within one block's reach paints the board again",
+        find: "if (next?.x === was?.x && next?.y === was?.y) return null;",
+        replace: "",
+      },
+      {
+        within: "hover",
+        why: "the block a mouse was over stays outlined once it has left",
+        find: "p === null ? null : blockAt(s, ds, p)",
+        replace: "p === null ? (ui.hovered ?? null) : blockAt(s, ds, p)",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/slide-input.ts",
     testedVia: "src/engine/position/game.ts",
     cases: [

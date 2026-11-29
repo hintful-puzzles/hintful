@@ -111,6 +111,12 @@ export type HoldJson = Extract<PositionPlayJson["gestures"][string], { hold: str
 /** A gesture that slides a line. */
 export type SlideJson = Extract<PositionPlayJson["gestures"][string], { line: string }>;
 
+/** A gesture that moves a block, or moves it back. */
+export type BlockJson = Extract<
+  PositionPlayJson["gestures"][string],
+  { block: string }
+>;
+
 /** Bounds on a board's two sides together: their sum, their product, the
  * shorter and the longer. */
 export type SizeBoundsJson = Omit<NonNullable<PlayJson["bounds"]>, "tiers">;

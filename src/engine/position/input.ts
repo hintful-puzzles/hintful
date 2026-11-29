@@ -6,6 +6,7 @@ import { squareAt } from "../hint/callouts.ts";
 import { cursorDelta, type GridCursor, newCursor } from "../input/pointer.ts";
 import { squareGrid, type TargetVerbs } from "../input/target-verb.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { BlockGesture } from "./block-input.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import type { CarryingMove, HeldPiece } from "./journey.ts";
 import type { SlidingMove } from "./line-slide.ts";
@@ -31,13 +32,16 @@ export interface TapGesture {
   readonly arrows?: { readonly beside: string; readonly does: string };
 }
 
-/** How a planning game is played: by taps, by holding a piece, or by sliding a
- * line. */
-export type PositionGesture = TapGesture | CarryingMove | SlidingMove;
+/** How a planning game is played: by taps, by holding a piece, by sliding a
+ * line, or by a move of a block and its move back. */
+export type PositionGesture = TapGesture | BlockGesture | CarryingMove | SlidingMove;
 
 export interface PositionUi {
   /** The cursor, in a game whose arrow keys move one. */
   cursor?: GridCursor;
+  /** The first cell of the block a press would take, in a game played by
+   * blocks, while a mouse is over the board. */
+  hovered?: Point | null;
   /** The piece held, in a game whose pieces are. */
   held?: HeldPiece | null;
   /** The path picked as the one that waits, until the other is, in a game

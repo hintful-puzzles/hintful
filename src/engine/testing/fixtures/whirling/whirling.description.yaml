@@ -101,7 +101,11 @@ settings:
     omitted: true
 play:
   gestures:
-    left: { tap: b, does: whirl it, otherwise: right }
+    left:
+      block: b
+      side: n
+      does: whirl it to the left
+      back: { move: right, does: whirl it to the right }
   draw:
     - { tiles: plate, sort: plate }
   boards: [3x3n2, 3x3n2r, 3x3n2o, 4x3n3ro]

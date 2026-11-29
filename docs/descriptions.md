@@ -2121,6 +2121,12 @@ moves never listed).
   whole game. **`squares: true` is stated and never read off the distances
   the move allows**: on a line of three squares, a game that slides one
   square allows every distance.
+- **A block's move names the block by its first cell, and states the move that
+  undoes it** (`block` and `back` in `play.gestures`), one for each button.
+  Both are over exactly the cells where a block of that `side` fits, so the
+  pointer, the cursor and the fixed keys all take their blocks from the size
+  alone ([`block-input.ts`](../src/engine/position/block-input.ts)). A rule
+  that stops some of them goes in the move's `when`. Exemplar: `whirling`.
 - **A Solve may place the finished board as one move**, where the moves only
   permute the pieces and a line of them may be long, slow to plan or not
   found ([`place.ts`](../src/engine/position/place.ts)). No moves are shown

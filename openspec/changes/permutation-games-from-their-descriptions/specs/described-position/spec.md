@@ -75,6 +75,45 @@ legal moves, so a line that no legal move slides SHALL have no arrow.
 - **THEN** neither end of that row has an arrow, and a click there makes no
   move
 
+### Requirement: A block is moved and moved back by one gesture
+
+Where a born planning game's moves act on a square block of cells, its
+description SHALL state one gesture for a move and the move back, both over
+every block that fits. The left button and Enter SHALL make the move, and the
+right button and Space the one back. A press SHALL take the block whose center
+is nearest, of those that hold the square pressed, and the cursor SHALL step
+over the blocks. No control SHALL make a move the rules refuse.
+
+#### Scenario: A press on a square several blocks hold
+
+- **WHEN** a press lands on a square of a 5x4 board whose blocks are 3 wide
+- **THEN** of the blocks that hold that square, the one whose center is
+  nearest the press moves
+
+### Requirement: A board of blocks has keys for some of them
+
+On such a board, A to D SHALL move the corner blocks in reading order, and
+their capitals SHALL move them back. The keypad's 1 to 9 SHALL move the blocks
+at the corners, midway along the edges and in the center, each only where a
+block is exactly there. Each SHALL act wherever the cursor is.
+
+#### Scenario: No block is midway
+
+- **WHEN** the keypad's 8 is pressed on a 4x4 board whose blocks are 3 wide
+- **THEN** no move is made
+
+### Requirement: A mouse over a board of blocks picks one
+
+While a mouse is over a board of blocks, the game SHALL keep which block a
+press there would take, and none once it is off the squares. A move of the
+mouse that keeps the same block SHALL repaint nothing.
+
+#### Scenario: The mouse leaves the board
+
+- **WHEN** a mouse goes over a block and then off the board
+- **THEN** a press there would have taken that block, and then no block is
+  picked
+
 ### Requirement: A shuffled start is unfinished
 
 Where a born planning game's deal shuffles its finished board, the start it

@@ -9,6 +9,7 @@ import { compileExpr } from "./compile-expr.ts";
 import { body, bound, param, parsed } from "./compile-position-code.ts";
 import { CompileError, type Env, expect, type Sort, show } from "./compile-sorts.ts";
 import {
+  type BlockJson,
   type HoldJson,
   type LayerJson,
   type PlanningApplied,
@@ -72,18 +73,19 @@ function checkGestures(
   gestures: PositionPlayJson["gestures"],
   moves: readonly MoveBinders[],
 ): void {
-  /** The gesture that makes each move that another's is made `otherwise`. */
+  /** The gesture that makes each move that is another's `otherwise` or `back`. */
   const others = new Map<string, PositionPlayJson["gestures"][string]>();
   for (const [name, gesture] of Object.entries(gestures)) {
     if (!moves.some((m) => m.name === name))
       throw new CompileError(`play gestures: no move ${name}`);
-    if (!("otherwise" in gesture) || gesture.otherwise === undefined) continue;
-    const { otherwise } = gesture;
-    if (!moves.some((m) => m.name === otherwise) || otherwise === name)
-      throw new CompileError(
-        `play gestures ${name}: otherwise ${otherwise}, no other move`,
-      );
-    others.set(otherwise, gesture);
+    const [key, other] =
+      "block" in gesture
+        ? ["back", gesture.back.move]
+        : ["otherwise", "tap" in gesture ? gesture.otherwise : undefined];
+    if (other === undefined) continue;
+    if (!moves.some((m) => m.name === other) || other === name)
+      throw new CompileError(`play gestures ${name}: ${key} ${other}, no other move`);
+    others.set(other, gesture);
   }
   for (const { name, binders, sorts } of moves) {
     const where = `play gestures ${name}`;
@@ -96,6 +98,10 @@ function checkGestures(
     }
     if ("line" in gesture) {
       checkSlide(where, gesture, binders, applied);
+      continue;
+    }
+    if ("block" in gesture) {
+      checkBlock(where, gesture, binders, applied);
       continue;
     }
     const { tap, arrows } = gesture;
@@ -189,6 +195,39 @@ function checkSlide(
       throw new CompileError(`${where}: the slide does not give ${b.name}`);
 }
 
+/** Refuses a block whose move binds anything but its first cell, or binds it
+ * to other cells than those where a block of its side fits, each of which the
+ * engine takes to be a block of the board. */
+function checkBlock(
+  where: string,
+  { block, side }: BlockJson,
+  binders: readonly Binder[],
+  { freedom, sizes, space: { grid } }: PlanningJson,
+): void {
+  if (freedom.kind !== "permute")
+    throw new CompileError(`${where}: a block moves, and freedom is not permute`);
+  if (!Object.hasOwn(sizes, side) || side === grid?.w || side === grid?.h)
+    throw new CompileError(`${where}: the block's side is ${side}, no size of its own`);
+  const fits = `x(${block}) <= ${grid?.w} - ${side} and y(${block}) <= ${grid?.h} - ${side}`;
+  const [b, second] = binders;
+  const terms = (e: Expr): string =>
+    conjuncts(e)
+      .map((c) => JSON.stringify(c))
+      .sort()
+      .join();
+  const isFirst =
+    second === undefined &&
+    b?.kind === "in" &&
+    b.of.k === "name" &&
+    b.of.name === "cells" &&
+    b.where !== null &&
+    terms(b.where) === terms(parse(fits));
+  if (!isFirst)
+    throw new CompileError(
+      `${where}: its one binder is not ${block} in cells where ${fits}`,
+    );
+}
+
 /** The layer of pieces that move `name` takes: the one it assigns, on every
  * board. */
 function carriedLayer(name: string, { moves, position }: PlanningJson): string {
@@ -245,7 +284,8 @@ function pathsAlong(
 }
 
 /** The one gesture, which the engine plays. A press on a cell makes one move,
- * or the one it makes `otherwise`, so it could not tell another from it. */
+ * or the one it makes `otherwise`, so it could not tell another from it. A
+ * block has one move for each button. */
 export function gestureOf(
   gestures: PositionPlayJson["gestures"],
   applied: PlanningJson,
@@ -259,6 +299,7 @@ export function gestureOf(
   const [move, gesture] = first;
   if ("hold" in gesture) return carryingOf(move, gesture, applied);
   if ("line" in gesture) return { slides: move, ...gesture };
+  if ("block" in gesture) return { move, ...gesture };
   const { tap, does, otherwise, arrows } = gesture;
   const made = otherwise === undefined ? [move] : [move, otherwise];
   const along = pathsAlong(tap, made, applied, moves);
@@ -836,6 +877,8 @@ export function positionPlayBlock(
     throw new CompileError(
       "play draw: a network's lines slide, by their arrows alone, and its squares take no press or cursor",
     );
+  if ("block" in gesture && !draw.some((d) => "tiles" in d))
+    throw new CompileError("play draw: a block moves, and only tiles show it");
   // A line this planner finds may stop short, so Solve places the board.
   const planner = json.hint?.planner;
   const places =

@@ -422,7 +422,10 @@ a game with the left button's verb alone declares it, and it declares
 
 **Say what a target is in the geometry, and nowhere else.** `squareGrid`
 serves a grid of tile-sized catchments, a block grid included, where `border`
-reads the block size from the state. For anything else write a
+reads the block size from the state. A planning game's description states a
+`block` in `play.gestures`, and
+[`engine/position/block-input.ts`](../src/engine/position/block-input.ts) is
+its target, hover and keys. For anything else write a
 `TargetGeometry`; `pointerTarget` receives the `Ui` for a view the player
 scrolls.
 

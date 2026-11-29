@@ -9,6 +9,8 @@ import * as whirling from "../../generated/engine/testing/fixtures/whirling/whir
 import { DESC_REPEATED } from "../contract/desc-error.ts";
 import { describeParams } from "../game-id/param-label.ts";
 import { paramsError } from "../game-id/params.ts";
+import { click } from "../input/hint-gesture.ts";
+import { hintGesture } from "../input/target-verb.ts";
 import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
 import type { PositionMove } from "./board.ts";
@@ -176,6 +178,24 @@ describe("a Solve that places pieces that turn and may be alike", () => {
       expect(() => game.executeMove(start, { place })).toThrow(
         /^whirling: executeMove: unrecognized /,
       );
+  });
+});
+
+describe("a hint's move of a block", () => {
+  it.each([
+    ["left", "primary"],
+    ["right", "secondary"],
+  ] as const)("is one click on the block, by its own button: %s", (move, button) => {
+    const s = open("4x3n2:2,1,3,4,5,6,7,8,9,10,11,12");
+    const ds = game.newDrawState(s, 48);
+    const ui = game.newUi(s);
+    const step = { move: { move, b: 5 }, explanation: "" } as Parameters<
+      typeof game.hint.keepTrack
+    >[1];
+    // The middle of the block whose first cell is the second row's second.
+    expect(hintGesture(game, s, ui, ds, step)).toEqual([
+      click({ x: 24 + 2 * 48, y: 24 + 2 * 48 }, button),
+    ]);
   });
 });
 

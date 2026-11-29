@@ -184,8 +184,9 @@ export function positionHint<
 ) {
   type State = PositionState<P, B>;
 
-  /** The binder a tap gives. */
+  /** The binder a press gives. */
   const tapOf = (): string => {
+    if ("block" in gesture) return gesture.block;
     if (!("tap" in gesture)) throw new Error("position: a hint's tap, and no tap");
     return gesture.tap;
   };

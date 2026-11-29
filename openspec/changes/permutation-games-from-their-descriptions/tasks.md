@@ -1,11 +1,11 @@
 ## Next
 
-4.3, on the `whirling` fixture, from design.md § "The sizes judged, and
+4.4, on the `whirling` fixture, from design.md § "The sizes judged, and
 Twiddle's draft (4.1)", which replaces Twiddle's earlier gap lists, and then
-§ "Settings, turns and pieces that are alike (4.2)", which corrects it. They
-say why Twiddle goes ahead though the three games will miss two to one, and
-that each of 4.3 to 4.5 records its net lines: if 4.3 adds more than 219, say
-so in design.md before 4.4. To compare
+the sections on 4.2 and 4.3, which correct it. They say why Twiddle goes
+ahead though the three games will miss two to one, and that 4.4 and 4.5 each
+record their net lines. 4.4 also draws the block the cursor is on and the one
+the mouse is over (`ui.hovered`), which 4.3 keeps and does not draw. To compare
 a hint (decision 5), record the hand-written game through the `Game` contract
 before it goes, and run the same test on the born one. `hint-gesture.test.ts`
 is near its CI budget (§ "Marks a move carries off (3.4a)", its end), and
@@ -76,11 +76,12 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 4.2 Variations, the finished board, the shuffle and Solve with turns,
       the settings and the desc, on the `whirling` fixture: compared with
       Twiddle's as design.md's section on it says.
-- [ ] 4.3 A block as the target, a move on each button, the hover and the
-      fixed keys. Verify: a test of each on the fixture.
-- [ ] 4.4 Tiles that turn with their block, with the pivots and the hint's
-      arrow. Verify: the render tests, and a turn each way looked at in the
-      browser.
+- [x] 4.3 A block as the target, a move on each button, the hover and the
+      fixed keys, on the fixture: compared with Twiddle's as design.md's
+      section on it says.
+- [ ] 4.4 Tiles that turn with their block, the cursor's and the hover's
+      outline, the pivots and the hint's arrow. Verify: the render tests,
+      and a turn each way looked at in the browser.
 - [ ] 4.5 `stages`, with its facts. Verify: the fixture's hint, asked again
       after each move, finishes its boards.
 - [ ] 4.6 Twiddle flipped. Verify: as 1.7, for Twiddle.

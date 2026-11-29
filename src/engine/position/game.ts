@@ -25,6 +25,7 @@ import { playedByTargetVerbs } from "../input/target-verb.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import type { Layers, RelationDeal } from "../solve/position-runtime.ts";
+import { blockInput } from "./block-input.ts";
 import {
   type PositionModule,
   type PositionMove,
@@ -195,13 +196,14 @@ export function positionParts<
   const { gesture } = play;
   type Input = Pick<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>,
-    "interpretMove" | "changedState" | "targetVerbs" | "keysActAt" | "uiCodec"
+    "interpretMove" | "changedState" | "targetVerbs" | "keysActAt" | "hover" | "uiCodec"
   > & { newUi(s: State): PositionUi };
-  /** A tap's input is target verbs, and a held piece's and a line's are their
-   * own. */
+  /** A tap's input is target verbs, as a block's is with keys of its own, and
+   * a held piece's and a line's are their own. */
   const input = (): Input => {
     if ("carries" in gesture) return holdInput(gesture, on);
     if ("slides" in gesture) return slideInput(gesture, on);
+    if ("block" in gesture) return blockInput(gesture, rulesOf);
     const { verbs, ...keys } = tapInput<P, M, B, D, PositionDrawState>(
       gesture,
       rulesOf,
@@ -347,9 +349,9 @@ export function positionParts<
       };
     },
     ...(play.losses === undefined ? input() : countingLosses(input())),
-    // But for marks and arrows, a press has one meaning, so a finger held
-    // still must not become the other button's.
-    ...(play.waits === undefined && !("slides" in gesture)
+    // But for marks, arrows and blocks, a press has one meaning, so a finger
+    // held still must not become the other button's.
+    ...(play.waits === undefined && !("slides" in gesture) && !("block" in gesture)
       ? { ignoresSecondaryButton: true }
       : {}),
     executeMove,
