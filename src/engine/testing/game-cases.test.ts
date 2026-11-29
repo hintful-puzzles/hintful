@@ -130,6 +130,10 @@ describe("a case, checked", () => {
         "positions:\n  - id: t3:g3-1\n    moves: [inc]\n    steps: [{ step: 2, says: /to 3$/ }]\n",
         "positions:\n  - id: t3:g3-1\n    moves: [inc]\n    steps: [{ step: 3, says: /to 3$/ }]\n",
       ],
+      [
+        "positions:\n  - id: t3:g3-1\n    moves: [inc]\n    within: 2\n",
+        "positions:\n  - id: t3:g3-1\n    moves: [inc]\n    within: 1\n",
+      ],
     ];
     for (const [right, wrong] of pairs) {
       expect(failures(right), right).toEqual([]);

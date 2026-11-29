@@ -35,6 +35,8 @@ brought, and these are the games that can use them.
 - `described-position`: what a Solve may do, and the gesture that slides a
   line. A flip that changes what a game's own spec says adds that game's
   delta with it.
+- `sixteen`: its slide's form, its settings, Solve, and which slides keep a
+  hint's step.
 
 ## Impact
 

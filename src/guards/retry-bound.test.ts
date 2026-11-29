@@ -167,9 +167,6 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
     "numbers a cell each pass or returns",
     "numbers a cell each pass or returns",
   ],
-  "games/sixteen/state.ts › newDesc": [
-    "rejection sampling over moves: only undoing or over-repeating the last line is refused",
-  ],
   "games/tracks/generator.ts › spreadOnes": [
     "each bend leaves one line fewer with a clue of 1, or it stops",
   ],
@@ -487,11 +484,13 @@ describe("an open loop that draws randomness", () => {
 
   it("is a population the scan can see", () => {
     // Floors, not a census: enough that an instrument gone blind cannot pass.
+    // A game moved onto its description takes its loops with it, so the count
+    // of directories falls.
     expect(loops.filter((l) => l.guarded).length).toBeGreaterThanOrEqual(45);
     expect(loops.filter((l) => !l.guarded).length).toBeGreaterThanOrEqual(30);
     expect(
       new Set(loops.map((l) => l.where.split("/")[1])).size,
-    ).toBeGreaterThanOrEqual(40);
+    ).toBeGreaterThanOrEqual(30);
   });
 
   it("gives every ledger entry a reason", () => {

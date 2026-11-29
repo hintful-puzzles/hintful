@@ -698,7 +698,7 @@ suppresses nothing does not set the hook. Population:
 **First ask whether the hint marks a moving piece by identity or by
 position.** A mark keyed on a stable piece identity, painted as the piece's
 own background wherever the piece is drawn, rides any animation and cannot go
-stale ([`sixteen/render.ts`](../src/games/sixteen/render.ts)). The rules
+stale ([`position/tiles.ts`](../src/engine/position/tiles.ts)). The rules
 below are for anonymous pieces, where the hint must name a cell index.
 
 - **A mark on a tile rides the animation**: paint it as part of the tile,
@@ -799,7 +799,7 @@ on the way to the leg's value, or the first press drops the plan
 `verbClicks` hands the same judge each button's click and takes the one that
 completes the step, then one that shrinks it, so a press only on the way is
 never the gesture's. Guard: walk a real journey and assert each leg's verdict
-is `"completed"` (`sixteen.test.ts`; a fill game's in `fill/hint.test.ts`,
+is `"completed"` (`position/slide-plan.test.ts`; a fill game's in `fill/hint.test.ts`,
 "finishes the board when each step's move is made").
 
 ### A move must not reach past the squares the step claimed

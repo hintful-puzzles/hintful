@@ -2056,22 +2056,14 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
   },
   {
     "drawState": [
-      "curX",
-      "curY",
-      "h",
-      "hintArrowX",
-      "hintArrowY",
-      "hintTarget",
-      "hintTile",
-      "hintUltimate",
       "tileSize",
       "tiles",
-      "w",
     ],
     "id": "sixteen",
     "members": [
       "animLength",
       "callouts",
+      "changedState",
       "finishesByDeduction",
       "hasNoSolution",
       "hint",
@@ -2081,10 +2073,13 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "statusbarText",
       "textFormat",
       "transposeParams",
+      "validateParams",
     ],
     "ui": [
-      "curMode",
       "cursor",
+      "dragged",
+      "lock",
+      "settled",
     ],
   },
   {

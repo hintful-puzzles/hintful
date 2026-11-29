@@ -75,7 +75,7 @@ const COL_TILE = FIRST_GAME_SLOT + 3;
 const COL_WELL = FIRST_GAME_SLOT + 4;
 /** An arrow: the bevel's lowlight in a slot of its own, which the dark
  * scheme's swap leaves alone. */
-const COL_ARROW = FIRST_GAME_SLOT + 5;
+export const COL_ARROW = FIRST_GAME_SLOT + 5;
 
 const INKS = { text: COL_TEXT, highlight: COL_HIGHLIGHT, lowlight: COL_LOWLIGHT };
 

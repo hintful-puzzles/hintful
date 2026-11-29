@@ -17,6 +17,7 @@ import {
   R,
   U,
 } from "../../engine/board/square-edges.ts";
+import { resolvePalette } from "../../engine/color/color-mkhighlight.ts";
 import { COL_FLASH, COL_FLASH_LEAD } from "../../engine/color/roles.ts";
 import {
   DESC_TOO_LONG,
@@ -35,6 +36,7 @@ import {
 } from "../../engine/input/pointer.ts";
 import { offset } from "../../engine/mechanics/wires.ts";
 import { Midend } from "../../engine/midend/midend.ts";
+import { COL_ARROW, tilesColors, tilesScheme } from "../../engine/position/tiles.ts";
 import { randomNew } from "../../engine/random/index.ts";
 import type { Flash } from "../../engine/render/win-wave.ts";
 import { driveMidend } from "../../engine/testing/drive-midend.ts";
@@ -50,6 +52,7 @@ import {
   border,
   COL_BARRIER,
   COL_BORDER,
+  COL_LOWLIGHT,
   COL_POWERED,
   COL_WIRE,
   PREFERRED_TILE_SIZE,
@@ -632,6 +635,24 @@ describe("netslide solve and save", () => {
  */
 
 describe("netslide rendering", () => {
+  it("fills a slide arrow as a board of tiles fills its own, clear of the bevel's swap", () => {
+    // The two derive the gray differently and meet where the board's tone is
+    // the one a near-white page resolves to, which is every page the dark
+    // scheme draws on: it generates from pure white.
+    const white: [number, number, number] = [1, 1, 1];
+    const tiles = resolvePalette({ colors: tilesColors }, white)[COL_ARROW];
+    const own = resolvePalette(netslideGame, white)[COL_LOWLIGHT];
+    expect(own.map((v) => Math.round(v * 255))).toEqual(
+      tiles.map((v) => Math.round(v * 255)),
+    );
+    // Equal before the dark pass is equal after it only while neither slot is
+    // half of a swap.
+    expect(tilesScheme.darkSwaps?.flat()).not.toContain(COL_ARROW);
+    expect(netslideGame.paletteScheme?.darkSwaps?.flat() ?? []).not.toContain(
+      COL_LOWLIGHT,
+    );
+  });
+
   it("draws the opener: powered and unpowered wires, and the barriers", () => {
     const { recording } = renderScenario({
       game: netslideGame,

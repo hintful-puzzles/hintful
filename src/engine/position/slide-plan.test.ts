@@ -9,6 +9,7 @@ import * as rolling from "../../generated/engine/testing/fixtures/rolling/rollin
 import { UI_UPDATE } from "../contract/game.ts";
 import { SEARCH_OUT_OF_REACH } from "../contract/hint-refusal.ts";
 import { SQUARE, stepMarks } from "../contract/hint-words.ts";
+import { type SlideMove, slidePieces } from "../hint/slide-planner.ts";
 import { LEFT_BUTTON } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
@@ -153,6 +154,29 @@ describe("a game whose lines are slid to its finish", () => {
       [2, 1, 4, 3].concat(Array.from({ length: 12 }, (_, i) => i + 5)).join(),
     );
     expect(near.hint.plan(stuck)).toEqual({ ok: false, error: SEARCH_OUT_OF_REACH });
+  });
+});
+
+// The search slides in place, some times faster than the compiled move, which
+// copies, so it keeps its own, and this holds the two to one rule.
+describe("the planner's own slide", () => {
+  it.each(["2x3", "4x4", "5x3"])("is the compiled move's, on %s", (params) => {
+    const s = dealt(params, `own-slide-${params}`);
+    const { w, h } = s.board;
+    const rules = rolling.rules(describedSpace(rolling.units, w, h), {}, []);
+    const moves = rules.moves(s.position);
+    for (const m of moves) {
+      const move: SlideMove =
+        m.L < h
+          ? { axis: "row", index: m.L, delta: m.k }
+          : { axis: "col", index: m.L - h, delta: m.k };
+      const slid = new Int32Array(w * h);
+      slidePieces(Int32Array.from(s.position.drum), slid, w, h, move);
+      expect([...slid]).toEqual([...rules.play(s.position, m).drum]);
+    }
+    // Vacuity: both a row's and a column's slides were played.
+    expect(moves.some((m) => m.L < h)).toBe(true);
+    expect(moves.some((m) => m.L >= h)).toBe(true);
   });
 });
 

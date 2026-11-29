@@ -554,7 +554,7 @@ skipping, lock modes), build on `cursorDelta`, `isCursorMove` and
   first press**, so the board does not move under a player who cannot yet see
   where it would act. That path calls `showCursor` and returns early; the
   plain arrow beside it reveals and moves. Exemplar:
-  [`sixteen/index.ts`](../src/games/sixteen/index.ts), the shifted arrow.
+  [`slide-input.ts`](../src/engine/position/slide-input.ts), the shifted arrow.
 - **What a game does while the cursor moves is its own**: read `ui.cursor`
   either side of a `moveCursor` call. Exemplar: `strokeKey` in
   `engine/fill/buttons.ts`.

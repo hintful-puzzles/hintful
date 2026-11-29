@@ -2075,7 +2075,7 @@ searches the board as the player sees it, one integer per cell, so two
 boards that show the same picture are one position. A game supplies the
 exact search's budget and `deepSearch`, and never when to spend them.
 Exemplars:
-`sixteen/index.ts` with `deepSearch`, `netslide/hint.ts` without. See
+`position/slide-plan.ts`, for a described game, and `netslide/hint.ts`. See
 `hints-search.md` § "Sliding-permutation games".
 
 ### `position-store.ts` — the positions a breadth-first search reached

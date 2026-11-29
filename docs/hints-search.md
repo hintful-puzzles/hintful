@@ -273,7 +273,7 @@ can refuse with `SEARCH_OUT_OF_REACH` names that test in the guard's
 Where a plan is steered by a measure of the board, use exactly one measure, on
 every board. The walk applies a first move and recomputes, so two measures
 that take turns ping-pong as surely as two plans do. Exemplar: the tangle term
-in [`sixteen/index.ts`](../src/games/sixteen/index.ts).
+in [`slide-plan.ts`](../src/engine/position/slide-plan.ts).
 
 - **A cheap measure that correlates with "nearly finished" is not a
   potential**, and using it as a gate on a better search is the same error. A
@@ -289,9 +289,9 @@ in [`sixteen/index.ts`](../src/games/sixteen/index.ts).
 - **Escape a local minimum by counting the structure the measure is blind to,
   not by searching deeper.** Each further ply multiplies the cost by the
   branching factor.
-- **The term that escapes is the game's own knowledge and stays in the game.**
-  A game sharing the planner whose pieces are interchangeable cannot use
-  another's ([`doctrine.md`](./doctrine.md)).
+- **The term that escapes is the game's own knowledge, and its description
+  chooses it by name.** A game sharing the planner whose pieces are
+  interchangeable cannot use another's ([`doctrine.md`](./doctrine.md)).
 - **Recompute a distance measure against the board it measures**, never
   against a target frozen earlier (§ "Sliding-permutation games").
 

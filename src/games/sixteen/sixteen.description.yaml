@@ -1,6 +1,12 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: sixteen
+catalog:
+  name: Sixteen
+  description: Toroidal sliding block puzzle
+  objective: Slide a row at a time to arrange the tiles into order.
+  collection: original
+  family: rearranging
 help:
   rules: |-
     Slide the grid squares around so that the numbers end up in
@@ -46,9 +52,8 @@ help:
         to {outline last: the bottom right}
 produces: tiles in order
 sizes:
-  # The game bounds neither side above; 99 stands for no bound.
-  w: { min: 2, max: 99 }
-  h: { min: 2, max: 99 }
+  w: { min: 2 }
+  h: { min: 2 }
 space:
   grid: { w: "w", h: "h" }
   units: []
@@ -75,37 +80,111 @@ deadEnds:
     and count(a in cells, b in cells where index(a, cells) < index(b, cells)
     and value(a) > value(b)) mod 2 = 1
 steps:
-  # One slide of a tile's journey toward home: the aim names the tile, the
-  # move where this slide sends it, and the end says why: "its final spot"
-  # where the journey ends in the tile's solved cell (`home`), else that it is
-  # setting up. Where it goes is a square marked on the board, never a row or
-  # column number the board does not draw; where the next slide carries the
-  # same tile on across, both landings are marked (`onward`), this slide's the
-  # nearer. A later leg (`continues`) repeats neither the setup nor the why:
-  # its first leg is still on screen. Everything is what the step decides, so
-  # all of it is ringed, the arrow to click beside the tile's line included.
-  step:
+  # One slide of a tile's journey: the aim names the tile, and the move says
+  # where this slide sends it. That is a square marked on the board, never a
+  # row or column number, which the board does not draw. Where the next slide
+  # carries the same tile on across, both landings are marked (`onward`), this
+  # slide's the nearer. Everything is what the step decides, so all of it is
+  # ringed, and the arrow to click is filled beside the tile's line.
+  #
+  # A journey's later leg repeats neither the setup nor the why, as its first
+  # leg is still on screen.
+  next:
     ring: [tile, target, onward]
-    terms: { tile: number, home: flag, continues: flag }
+    terms: { tile: number }
     wordings:
-      - when: "continues and |ringOnward| = 0"
+      - when: "|ringOnward| = 0"
         aim: &tile "{ring tile: tile {tile}}"
         move: "move it on to {ring target: the ringed square}"
-      - when: "continues"
-        aim: *tile
+      - aim: *tile
         move: "move it on to {ring target: the nearer ringed square}, then {ring onward: the other ringed square}"
-      - when: "home and |ringOnward| = 0"
+  # The journey ends in the tile's solved cell.
+  home:
+    ring: [tile, target, onward]
+    terms: { tile: number }
+    wordings:
+      - when: "|ringOnward| = 0"
         aim: *tile
         move: "move it to {ring target: the ringed square}, its final spot"
-      - when: "home"
-        aim: *tile
+      - aim: *tile
         move: "move it to {ring target: the nearer ringed square}, then {ring onward: the other ringed square}, its final spot"
+  # It ends anywhere else, so a later slide takes it on.
+  settingUp:
+    ring: [tile, target, onward]
+    terms: { tile: number }
+    wordings:
       - when: "|ringOnward| = 0"
         aim: *tile
         move: "move it to {ring target: the ringed square} (setting up)"
       - aim: *tile
         move: "move it to {ring target: the nearer ringed square}, then {ring onward: the other ringed square} (setting up)"
+settings:
+  shuffles:
+    kind: number
+    letter: m
+    kw: number-of-shuffling-moves
+    name: Number of shuffling moves
+    doc: How the board is scrambled. At 0, the squares are dealt in a random order, which can take many moves to put right. Any other number starts from the finished board and makes that many random slides, so a small number gives a puzzle that is only a few moves from solved.
+    min: 0
+    default: 0
+    words: "{n} shuffles"
+    brief: true
+    omitted: true
 deal:
   start: >-
     at m = 0, a random arrangement the slides can finish; otherwise m random
     slides from the finished board
+  # Exchanging two tiles changes the parity the claim reads, and the claim
+  # misses no board, so the mended one always finishes.
+  arrange: { layer: value, mend: parity, swap: "true" }
+  shuffle:
+    times: shuffles
+    # One square, either way.
+    only: { slide: "k = 1 or k = |cells(L)| - 1" }
+id:
+  - { list: value }
+play:
+  gestures:
+    slide: { line: L, to: t, by: k, squares: true }
+  draw:
+    - { tiles: value, sort: tile }
+  boards: [3x3, 3x4, 4x4, 4x5, 5x5]
+  default: 4x4
+  noMistakes: >-
+    Every arrangement of the tiles is a step on the way to the answer, so no
+    move can be wrong, only longer.
+  hintMarks:
+    ring: "what the step decides: the tile it is moving, and the square the move takes it to, with the arrow to click filled beside its line. When the tile is on a journey of two moves, one along a row and one along a column, both squares are ringed: the nearer one, where this move lands it, and the other."
+hint:
+  planner:
+    slides: slide
+    layer: value
+    # Two tiles in each other's cells are nine moves from home, and travel
+    # prices them at the few cells they look like, so every slide of a tangled
+    # board looks worse. The searches below unwind two tangles on their own:
+    # pricing those too would have the steered search find something better
+    # than standing still, and so keep `deep` from running, and a whole plan
+    # would become part of one. Weights from 2 to 8 all got the four-tangle
+    # board out, and 4 did it with a plan that finishes.
+    distance: { tangles: 4, past: 2 }
+    budget:
+      states: 6000
+      exact: { depth: 10, states: 2500000 }
+      # Two swapped pairs are nine moves from finished, one past `exact`,
+      # which would have to store some twenty million boards to reach them.
+      deep: { forward: 5, back: 4 }
+  say:
+    - step: next
+      when: continues
+      ring: &journey
+        tile: "{moved}"
+        target: "{lands}"
+        onward: "{c in cells where c = ends and c != lands}"
+      terms: { tile: "value(moved)" }
+    - step: home
+      when: "value(moved) = index(ends, cells) + 1"
+      ring: *journey
+      terms: { tile: "value(moved)" }
+    - step: settingUp
+      ring: *journey
+      terms: { tile: "value(moved)" }

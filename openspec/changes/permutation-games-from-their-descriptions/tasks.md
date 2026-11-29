@@ -1,14 +1,11 @@
 ## Next
 
-1.7, Sixteen's flip. Every key of its draft (design.md § "Sixteen's draft
-(1.1)") is built, and the `rolling` fixture uses each but `budget.deep`. The
-differences to list with the flip are in that section, where each part says
-what it built: the drag's button, the slide's time, the cursor's fill on the
-hint's arrow, a drag begun over a moving slide, a plan dropped by a slide past
-the hinted one or the other way, and the rung `next`. Compare the hints
-(decision 5) before the hand-written game goes. `SEARCH_PLANNING_GAMES` and
-`SEARCH_REACH_GAMES` (`testing/hint-games.ts`) take a born game by its
-compiled planner, so check that Sixteen is still in both. The order is
+2.1. Sixteen is flipped, and design.md § "Sixteen's flip (1.7)" has its game
+lines, its cost, how its hint was compared, and what differs. Still to record
+are the engine's lines since `8ec008141` and what Sixteen used of what was
+built, and then the Netslide and Twiddle gap lists are read again. To compare
+a hint (decision 5), record the hand-written game through the `Game` contract
+before it goes, and run the same test on the born one. The order is
 Sixteen, Netslide, Twiddle (design.md § "Context"). No question is open for
 the owner: saves may break, game IDs and controls may not.
 
@@ -33,11 +30,8 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 1.6 `slides`, with its distance and facts, the journeys its steps go
       on with, and a step kept by part of its slide. Verify: the fixture's
       hint, asked again after each move, finishes its boards.
-- [ ] 1.7 Sixteen flipped, its tests as data, its help and any spec delta.
-      Verify: the comparison of decision 5, its descs and params read and
-      written back, `npm run flip -- sixteen`, `compare-cost --quick`,
-      `npm run play-smoke -- sixteen`, and a game played by mouse, touch and
-      keys, light and dark.
+- [x] 1.7 Sixteen flipped, its tests as data, and its spec delta: compared,
+      counted and played as design.md § "Sixteen's flip (1.7)" says.
 
 ## 2. The change so far
 

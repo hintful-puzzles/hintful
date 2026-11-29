@@ -286,6 +286,47 @@ as well, and that `brief` writes `m0`, were read in `numberOut` and `num`,
 not run. The new keys have not been run, since the schema does not have them
 yet.
 
+## Sixteen's flip (1.7, 2026-11-29, against `6323a3e3a`)
+
+- **Lines**: `game-lines` falls by 1,662, from 95,921 to 94,259.
+- **The same hint**: one test, which read the game through the `Game`
+  contract alone, recorded the hand-written game and then compared the born
+  one. On 59 boards (605 steps, 138 of them a journey's later leg) the moves,
+  words, ringed tiles and squares, text, status, status bar and claim were the
+  same, and so was the board each plan ends on. The boards were 50 dealt by
+  the old generator, on ten params strings with three that shuffle, and nine
+  typed by hand, one with no solution among them. Nine params strings were
+  written, labeled and refused the same. No hint among them was refused, and
+  no frame was compared. A word changed in the born game's sentences made 55
+  boards differ. The test is deleted.
+- **What differs**: a later leg's rung is `next` (the comparison took it as
+  such); a drag goes on by either button; a slide takes 0.13 s and not 0.4;
+  the cursor's fill wins on the hint's arrow; a drag begun over a moving slide
+  ends what is shown of it; a slide of the hinted line past the step or the
+  other way drops the plan. Saves break. The generator is new, so a seed deals
+  another board, and the two hint-walk snapshots moved. The params corpus
+  gains `bump:diff`, as Fifteen's did, and every string in it is unchanged.
+- **The claim** is sound again without the 99s, and its planted defect is
+  unsound.
+- **Its tests as data** needed two things of the engine: `within`, the hint
+  asked afresh after each move finishing a board in so many, and `slow`, a
+  case for the slow tier alone. Both are any game's. The boards that need the
+  deep search or the tangles were in the slow tier already, and stay there:
+  they pass, and with `distance: travel` the four-tangle board is refused.
+  That the planner's own slide is the compiled one is now the fixture's test.
+- **The lists** `SEARCH_PLANNING_GAMES` and `SEARCH_REACH_GAMES` still take
+  Sixteen.
+- **Cost**, `compare-cost --quick`, one round with no spread: the walk's
+  instructions +4.3% and its cycles +5.2%, with 102 steps on each side; the
+  deal's instructions +26.5%, 0.042 G for all five boards.
+- **Played** on 3x3 in Chrome: arrows by each button, a corner, a row dragged
+  and let go short, Ctrl and Shift with an arrow from a hidden cursor and a
+  shown one, Enter's lock on and off, an arrow touched and a column dragged by
+  touch, in light. A hint's marks were looked at in light and dark, and its
+  words in light. `play-smoke` finished a 3x3 by hints. It
+  exited 1 for six font requests alone, which Vite refused because that
+  checkout's `node_modules` was a link out of it.
+
 ## Measured
 
 A throwaway probe, deleted since, at `aac9d6c71` on 2026-11-29. It asked

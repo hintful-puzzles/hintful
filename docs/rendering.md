@@ -1091,7 +1091,7 @@ wrong in the dark scheme is fixed by authoring the dark value on its token.
   the one color, and only the bevel's is swapped.** A swap changes the dark
   value of every use of the slot, and a tint wants the opposite of what a
   bevel wants. Exemplar: `COL_ARROW` in
-  [`sixteen/render.ts`](../src/games/sixteen/render.ts).
+  [`position/tiles.ts`](../src/engine/position/tiles.ts).
 
 Exemplar: [`position/pieces.ts`](../src/engine/position/pieces.ts).
 

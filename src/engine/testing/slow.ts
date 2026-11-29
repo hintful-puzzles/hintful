@@ -38,7 +38,7 @@
  * ```sh
  * npm run test:slow -- src/games/spokes         # its deferred hint boards
  * npm run test:slow -- src/guards/hint-resume.test.ts   # every preset, not the gate slice
- * npm run test:slow -- src/games/sixteen src/guards/hint-quality.test.ts
+ * npm run test:slow -- src/guards/born-game-cases.test.ts   # born games' `slow` cases
  * ```
  *
  * That is the form to use when a refactor touches a solver, a generator or a

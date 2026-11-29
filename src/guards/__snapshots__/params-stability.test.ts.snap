@@ -739,7 +739,8 @@ preset:3x4  full=3x4
 preset:4x5  full=4x5
 preset:5x5  full=5x5
 bump:w  full=5x4
-bump:movetarget  full=4x4m1"
+bump:diff  full=4x4
+bump:settings.shuffles  full=4x4m1"
 `;
 
 exports[`encoded params are byte-stable > slant 1`] = `

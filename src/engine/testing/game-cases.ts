@@ -29,12 +29,15 @@
  *   what the engine reports there: `status`, `text`, `statusbar`, `breaks`
  *   (the rules the live errors name), `mistakes` (what Check & Save
  *   counts), the hint's `steps` (from the first, or each at the `step` it
- *   names), `holds`, `brings` (what the last
+ *   names), `within` (how many moves finish the board at most, each the first
+ *   of a hint asked afresh, so where it is the least there are, each is one
+ *   move nearer), `holds`, `brings` (what the last
  *   move's placement rules out, `Game.rulesOut`), `draws` (ops counted by
  *   shape and color: a role, or one of the collection's colors) and
  *   `circled` (the text inside each circle the hint draws), the frame drawn
  *   under the `preferences` given, and with the hint shown where it says
- *   `showHint`.
+ *   `showHint`. One that says `slow: true` runs in the slow tier alone
+ *   (`slow.ts`), and the file says what checks the rest on every commit.
  * - `input`: a game ID, `moves` played on it, the `cursor` it starts on,
  *   and `events` sent in turn (`input-cases.ts`), each a `key` by name or a
  *   `press`, `drag`, `release` or `click` at a cell or the `margin`, and
@@ -93,8 +96,10 @@ import {
   keyButton,
   POINTER,
 } from "./input-cases.ts";
+import { walkHint } from "./plan-walk.ts";
 import type { DrawOp } from "./recording-drawing.ts";
 import { renderScenario } from "./render-scenario.ts";
+import { itSlow } from "./slow.ts";
 
 /** A message as a case expects it. */
 export type Said =
@@ -175,6 +180,11 @@ export interface PositionCase extends At {
   readonly breaks: readonly string[] | null;
   readonly mistakes: number | null;
   readonly steps: readonly PlanStep[] | null;
+  /** The most moves that finish the board, each the first step of a hint
+   * asked afresh. */
+  readonly within: number | null;
+  /** Whether the case runs in the slow tier alone. */
+  readonly slow: boolean;
   readonly holds: Readonly<Record<string, unknown>>;
   /** What the last of `moves` brings (`Game.rulesOut`), `null` for nothing;
    * absent, not checked. */
@@ -574,6 +584,8 @@ export function parseGameCases(text: string, path: string): GameCases {
         "breaks",
         "mistakes",
         "steps",
+        "within",
+        "slow",
         "holds",
         "brings",
         "draws",
@@ -630,6 +642,8 @@ export function parseGameCases(text: string, path: string): GameCases {
           e.get("steps") === undefined
             ? null
             : planSteps(e.get("steps"), `${where}.steps`),
+        within: opt(e.get("within"), (n) => num(n, `${where}.within`)),
+        slow: opt(e.get("slow"), (n) => bool(n, `${where}.slow`)) ?? false,
         holds: holds(e.get("holds"), `${where}.holds`),
         ...(e.has("brings")
           ? { brings: named(js(e.get("brings")), e.get("brings")) }
@@ -1071,6 +1085,15 @@ export function checkPosition(game: AnyGame, c: PositionCase): string[] {
         if (differs !== null) out.push(`step ${want.step} ${differs}`);
       }
   }
+  if (c.within !== null) {
+    const { solved, steps } = walkHint(game, state, {
+      asks: c.within,
+      first: true,
+      refuse: "stop",
+    });
+    if (!solved)
+      out.push(`its hint has not finished it after ${steps} moves of ${c.within}`);
+  }
   out.push(...holdsDiffers(c.holds, state));
   const { circled } = c;
   if (c.mistakes !== null || Object.keys(c.draws).length > 0 || circled !== null) {
@@ -1154,11 +1177,12 @@ export function describeGameCases(
     list: readonly C[],
     name: (c: C) => string,
     check: (game: AnyGame, c: C) => string[],
+    slow: (c: C) => boolean = () => false,
   ) => {
     if (list.length === 0) return;
     describe(`${game.id}: ${section}`, () => {
       for (const c of list)
-        it(`${cases.path}:${c.line} ${name(c)}`, () => {
+        (slow(c) ? itSlow : it)(`${cases.path}:${c.line} ${name(c)}`, () => {
           expect(check(game, c)).toEqual([]);
         });
     });
@@ -1170,7 +1194,13 @@ export function describeGameCases(
     (g, c) => checkId(g, c, compiled),
   );
   each("params", cases.params, (c) => c.read, checkParams);
-  each("positions", cases.positions, (c) => c.id, checkPosition);
+  each(
+    "positions",
+    cases.positions,
+    (c) => c.id,
+    checkPosition,
+    (c) => c.slow,
+  );
   each("input", cases.input, (c) => c.id, checkInput);
   each(
     "wordings",
