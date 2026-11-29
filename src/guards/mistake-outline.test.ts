@@ -10,8 +10,9 @@
  * error color. `mistake-overlay-coverage.test.ts` counts a born game covered
  * by this.
  *
- * The population is the born games (`testing/born-games.ts`), each a fill
- * game, whose board is its values and the cells the deal fixed.
+ * The population is the born games (`testing/born-games.ts`) on the fill
+ * board, which is its values and the cells the deal fixed. A planning game
+ * has no entry an answer could disagree with, and says why it has no check.
  */
 import { describe, expect, it } from "vitest";
 import { COL_ERROR } from "../engine/color/roles.ts";
@@ -29,12 +30,14 @@ interface FillBoard {
 const errorOps = (r: ReturnType<typeof renderScenario>): number =>
   r.recording.ops.filter((o) => "color" in o && o.color === COL_ERROR).length;
 
+const FILL_GAMES = BORN_GAMES.filter((b) => !b.planning);
+
 describe("Check & Save outlines a wrong entry that breaks no rule", () => {
   it("reads a real population", () => {
-    expect(BORN_GAMES.length).toBeGreaterThanOrEqual(14);
+    expect(FILL_GAMES.length).toBeGreaterThanOrEqual(14);
   });
 
-  for (const { id, game } of BORN_GAMES)
+  for (const { id, game } of FILL_GAMES)
     it(id, () => {
       expect(game.findMistakes, `${id} has no mistake check`).toBeDefined();
       const { params } = dealtBoards(game, { scalarEnds: false })[0];

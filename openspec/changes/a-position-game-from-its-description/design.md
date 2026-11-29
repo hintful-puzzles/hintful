@@ -448,6 +448,35 @@ Every formula in the drafts
 parses (`describe/expr.ts`'s `parse`, 2026-11-29, a malformed one refused
 beside them); none has been compiled.
 
+## What each flip showed
+
+### Flip (2026-11-29, against `02f3c941e`)
+
+- **Lines**: `game-lines` falls by 1,101. The engine's share landed in 2.1
+  to 3.2, so 5.1 counts it.
+- **The same hint**: the hand-written and the born game gave the same
+  squares, rungs, words and marks on 124 boards (863 steps): the 30
+  upstream IDs, 15 deals by the old generator on each of six menu boards,
+  and four typed by hand, two of which both refuse. Solve, 17 params
+  strings, the menu and the Custom fields were the same too. A planted
+  wrong stripe failed it. No board in it shows decision 15's change to
+  `only`. Dealt boards differ, so the hint-walk snapshots moved.
+- **The params corpus has two new rows.** Their encodings are not new: it
+  adds one to each number in the params, and a born game's hold `diff`,
+  always 0 without tiers and never written.
+- **Cost**, `compare-cost --quick --times 12`, one round with no spread: the
+  walk's instructions +1.6% and its cycles −4.9%, 44 steps on each side;
+  the deal's instructions +12.6%. The slowest deal was 3 ms and is 4 ms.
+- **Played**, light and dark between the two rulesets: a tap, a long press,
+  the keys, a hint, Solve and undo. On one upstream Crosses board, in light
+  and beside the old game, the frames after 50 taps were the same, and those
+  after 3 and 12 presses of Hint differed by one pixel. One undo after Solve
+  gave back the board before it, pixel for pixel, in both. `play-smoke`
+  finished a board in each ruleset by hints. At one device pixel to a CSS
+  pixel, a frame caught while pieces change shows faint gray specks on
+  discs in both games. They go once it settles, and an unmarked disc had
+  none with the GPU off, so they are put down to Chrome's drawing.
+
 ## Risks / Trade-offs
 
 - [Two games add more engine than they remove] → each flip records its

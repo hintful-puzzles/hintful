@@ -1,14 +1,13 @@
 ## Next
 
-3.3, not begun. Flip's draft is in design.md (§ "The drafts"); read
-decisions 7, 8 and 13 to 16 first. `positionGame`
-(`engine/position/game.ts`) is the whole game, so Flip can be registered.
-The `toggling` fixture uses each key Flip's draft does. Two differences
-from Flip's own code to look at: its solver counts a square that flips
-nothing as a free press, so an old ID with one may now be said to have one
-answer (decision 15), and its params are compared as its tests read them.
-Drawing and text were the same as Flip's own on its menu boards (90 frames,
-none with a hint, so 3.3 looks at its marks). Nothing waits on the owner.
+4.1, not begun. Fifteen's draft is in design.md (§ "The drafts"); read
+decisions 3 and 7 to 12 first, and § "What each new key means". Flip is the
+game to copy: `flip.description.yaml`, and `flip.cases.yaml` for its tests.
+Before deleting a game's code, record its hint on fixed boards, marks
+included (`stepMarks(...).of` takes `CELL`, not a string), and compare the
+born game with that. In the browser, "Show solution" is Solve and "Auto-solve
+for me" plays the hints. Close the finish dialog before an undo. Nothing
+waits on the owner.
 
 ## 1. The shape of a born planning game
 
@@ -38,12 +37,9 @@ none with a hint, so 3.3 looks at its marks). Nothing waits on the owner.
 - [x] 3.2 `gives: ruleset` and the menu by ruleset, `deal.relations` and
       `scramble`, and the `toggles` planner, its presses held to the
       compiled move by a test (decisions 13 to 16).
-- [ ] 3.3 Flip flipped. Done when `npm run flip -- flip` has nothing left,
-      its old descs load and are written back unchanged, the params in its
-      tests read as they do now, `compare-cost --quick` is recorded,
-      `npm run play-smoke -- flip` passes, and the app has been played in
-      both rulesets: pointer, touch, keyboard, a hint to the finish, Solve,
-      undo, light and dark. The `flip` spec's delta goes in with it.
+- [x] 3.3 Flip flipped, its `flip` spec delta with it: compared with the
+      hand-written game on the same boards, its cost counted, and played
+      (design.md § "What each flip showed").
 
 ## 4. Fifteen
 

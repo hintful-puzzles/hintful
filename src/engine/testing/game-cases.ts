@@ -77,6 +77,9 @@ import { describeParams } from "../game-id/param-label.ts";
 import { paramsError, UnreadableParams } from "../game-id/params.ts";
 import { statedSentence } from "../hint/stated.ts";
 import { Midend } from "../midend/midend.ts";
+import type { PositionState } from "../position/board.ts";
+import { encodePosition, type PositionSegment } from "../position/desc.ts";
+import type { Layers } from "../solve/position-runtime.ts";
 import { describeAbsentTiers, describeDealtTiers } from "./absent-tiers.ts";
 import { holdsDiffers } from "./case-fields.ts";
 import type { AnyGame } from "./enrollment.ts";
@@ -875,9 +878,16 @@ export function writtenBack(
   desc: string,
 ): string {
   const deal = compiled["deal"] as FillDeal | undefined;
-  if (deal === undefined) return "nothing: no desc codec is compiled";
+  // A planning game's segments are with the rest of how it is played.
+  const id = (compiled["play"] as { id?: readonly PositionSegment[] } | undefined)?.id;
+  if (deal === undefined && id === undefined)
+    return "nothing: no desc codec is compiled";
   const read = readBoard(game, game.decodeParams(params), desc);
   if (!read.ok) return `nothing: ${read.error}`;
+  if (deal === undefined) {
+    const { position, board } = read.value as PositionState<Layers, object>;
+    return encodePosition(id ?? [], { position, dealt: board.dealt });
+  }
   const b = read.value as FillBoard<Clues<object>>;
   const module = compiled as unknown as FillModule<Clues<object>>;
   const sp = spaceOf(module, b);

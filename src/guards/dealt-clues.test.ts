@@ -56,7 +56,8 @@ function shapeOf(born: (typeof BORN_GAMES)[number]): DealShape {
   };
 }
 
-const declaring = BORN_GAMES.flatMap((born) => {
+// A planning game's board has no clues.
+const declaring = BORN_GAMES.filter((b) => !b.planning).flatMap((born) => {
   const deal = shapeOf(born);
   const universes = (born.compiled["deal"] as { universes?: Record<string, string> })
     ?.universes;

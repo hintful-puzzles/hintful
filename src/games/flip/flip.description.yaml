@@ -1,6 +1,12 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: flip
+catalog:
+  name: Flip
+  description: Tile inversion puzzle
+  objective: Flip groups of squares to light them all up at once.
+  collection: original
+  family: moves
 help:
   rules: |-
     Light up every square: an unlit square holds a {{pair:0}} and a lit one
@@ -50,9 +56,8 @@ help:
         {stripes flipped: the squares} a press on it flips
 produces: position
 sizes:
-  # The game bounds neither side above; 99 stands for no bound.
-  w: { min: 1, max: 99 }
-  h: { min: 1, max: 99 }
+  w: { min: 1 }
+  h: { min: 1 }
 space:
   grid: { w: "w", h: "h" }
   units: []
@@ -66,6 +71,11 @@ position:
   # 1 where a square is still unlit, 0 where it is lit.
   grid: { domain: "{0, 1}" }
 freedom: { kind: transition }
+define:
+  # The unlit squares c flips and no square after it in reading order does.
+  owed(c): >-
+    {d in flips(c) where grid(d) = 1 and not (exists e in cells
+    where index(e, cells) > index(c, cells): d in flips(e))}
 moves:
   # Press square c: every square of its pattern flips. A square whose
   # pattern is empty flips nothing, so it is no move.
@@ -117,7 +127,71 @@ steps:
         effect: "that finishes the board"
       - move: *press
         effect: "that lights {outline cell: the outlined square | the outlined squares} and finishes the board"
+settings:
+  ruleset:
+    kind: choice
+    gives: ruleset
+    choices:
+      - name: Crosses
+        code: c
+        rule: Pressing a square flips it and the squares above, below and to either side.
+      - name: Random
+        code: r
+        rule: >-
+          Pressing a square flips it and some of the eight around it, as the
+          diagram in the square shows.
 deal:
   start: >-
     a random set of presses applied to the lit board, dealt again until some
     square is unlit
+  relations:
+    flips:
+      by: ruleset
+      from:
+        Crosses: "{c} + adj4(c)"
+        # Upstream's Random, which adds a square for each pair side by side.
+        Random:
+          grow: "{c}"
+          beside: "adj4(d)"
+          within: "adj8(c)"
+          add: "sum(c in cells of |adj4(c)|)"
+          distinct: true
+  scramble: { press: 0.5 }
+id:
+  - { bits: flips }
+  - { bits: grid, before: "," }
+play:
+  gestures:
+    press: { tap: c, does: flip it and some of its neighbors }
+  draw:
+    - { pair: grid, first: 1, glyphs: { 0: ".", 1: "#" } }
+    - { diagram: flips }
+  boards: [3x3, 4x4, 5x5, 3x4r, 4x5r, 5x6r]
+  default: 5x5
+  noMistakes: >-
+    Pressing a square twice undoes it, and the order of presses never
+    matters, so no press can be wrong, only unneeded.
+  hintMarks:
+    ring: the square to press.
+    outline: >-
+      the unlit squares the press is for: the ones only it can still light,
+      no square further on flipping them, or on the last press every unlit
+      square left.
+    stripes: the other squares that press flips, unlit or lit.
+hint:
+  planner: { toggles: press, layer: grid, relation: flips }
+  say:
+    - step: lastPress
+      when: "left = 1"
+      ring: "{c}"
+      marks: { outline: { cell: "{d in cells where grid(d) = 1 and d != c}" } }
+    - step: lastChance
+      when: "|owed(c)| > 0"
+      ring: "{c}"
+      marks:
+        outline: { cell: "owed(c)" }
+        stripes: { cell: "flips(c) - owed(c) - {c}" }
+    - step: fromTheAnswer
+      ring: "{c}"
+      terms: { left: left, only: only }
+      relation: oneOf

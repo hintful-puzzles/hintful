@@ -53,7 +53,7 @@ describe("a move on the position board", () => {
     ["that is a line holding null", { line: [null] }],
   ])("is refused where a save holds one %s", (_, raw) => {
     expect(() => game.executeMove(start, saved(raw))).toThrow(
-      /^stepping: illegal move /,
+      /^stepping: executeMove: unrecognized /,
     );
     expect([...start.position.piece]).toEqual([1, 0, 0, 0, 0, 0]);
   });
@@ -74,13 +74,13 @@ describe("a line on the position board", () => {
     const line = [step(0, 3), step(0, 1)];
     expect(game.rulesOf(start).legal(start.position, line[1])).toBe(true);
     expect(() => game.executeMove(start, { line })).toThrow(
-      'stepping: illegal move {"move":"step","a":0,"b":1}',
+      'stepping: executeMove: unrecognized {"move":"step","a":0,"b":1}',
     );
   });
 
   it("stops where the rules say the game is lost", () => {
     const line = [step(0, 1), step(1, 4)];
-    expect(() => game.executeMove(start, { line })).toThrow(/illegal move/);
+    expect(() => game.executeMove(start, { line })).toThrow(/unrecognized/);
   });
 });
 

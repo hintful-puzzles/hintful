@@ -73,6 +73,14 @@ exports[`clusters: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`flip: pinned hint positions > says, at each pin 1`] = `
+{
+  "fromTheAnswer": "There is only one way to light the whole board, and it takes 7 presses. One of them: press this square.",
+  "lastChance": "Row by row, only this square can still light the outlined square, so it must be pressed. It flips the striped ones too.",
+  "lastPress": "Press this square: that lights the outlined squares and finishes the board.",
+}
+`;
+
 exports[`group: pinned hint positions > says, at each pin 1`] = `
 {
   "associativity": "In any group, (a·d)·f = a·(d·f), and a·d = c, d·f = e and a·(d·f) = a, so (a·d)·f must also be a.",

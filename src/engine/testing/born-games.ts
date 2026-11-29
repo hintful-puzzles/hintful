@@ -34,6 +34,9 @@ export interface BornGame {
   readonly game: AnyGame;
   /** Its description, from the root. */
   readonly source: string;
+  /** Whether it is a planning game, played on the position board; else its
+   * board is the fill board's. */
+  readonly planning: boolean;
   /** Its description, as read. */
   readonly description: Readonly<Record<string, unknown>>;
   /** The module its description compiles to. */
@@ -69,6 +72,7 @@ export const BORN_GAMES: readonly BornGame[] = Object.entries(descriptions).flat
         id,
         game,
         source: fromRoot(key),
+        planning: data["produces"] === "position",
         description: data,
         compiled,
         cases:

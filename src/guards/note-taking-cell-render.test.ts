@@ -150,7 +150,8 @@ const noteTaking = enrolledIn(
  */
 const NOT_A_CELL: ReadonlySet<string> = new Set(
   BORN_GAMES.filter(
-    ({ compiled }) => (compiled["deal"] as { parts?: unknown }).parts !== undefined,
+    ({ planning, compiled }) =>
+      !planning && (compiled["deal"] as { parts?: unknown }).parts !== undefined,
   ).map(({ id }) => id),
 );
 const cellMembers = noteTaking.ids.filter((id) => !NOT_A_CELL.has(id));

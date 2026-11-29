@@ -166,10 +166,10 @@ order and most of the solver's set becomes a deduction. Work through the
 squares in reading order and never return to one: a square only one remaining
 move can still fix forces that move. The plan stays the solver's shortest set;
 only the order and the words are the hint's. Exemplar:
-[`flip/hint.ts`](../src/games/flip/hint.ts). A planning game whose one move
-flips a set of cells takes its plan from the engine's `toggles` planner, and
-its description says only the words ([`descriptions.md`](./descriptions.md)
-§ "A planning game's position and moves").
+[`flip.description.yaml`](../src/games/flip/flip.description.yaml), whose
+`hint.say` picks the words of each press the engine's `toggles` planner
+gives ([`descriptions.md`](./descriptions.md) § "A planning game's position
+and moves").
 
 - **State the claim so it holds on every ruleset**: "the last square that
   flips it", not "the square below".

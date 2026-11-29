@@ -90,7 +90,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import ts from "typescript";
-import { compiledPath } from "../../src/describe/sources.ts";
+import { compiledPath, GENERATED } from "../../src/describe/sources.ts";
 import {
   allTestFiles,
   bornGames,
@@ -622,19 +622,34 @@ function verify(): void {
   );
   // A born game is the engine's code and the compiler's output, so a commit to
   // either is a commit to it: the capability surface moved on CI after such
-  // commits, which ran no born game's cases.
-  for (const path of [
-    "src/engine/fill/game.ts",
-    "src/describe/compile-fill.ts",
-    "src/describe/fill/derive.ts",
+  // commits, which ran no born game's cases. Each is built on one engine
+  // board, the one its generated module names; the compiler writes them all.
+  const builtOn = (board: string) =>
+    born.filter((id) =>
+      readFileSync(
+        path.join(ROOT, GENERATED, "games", id, `${id}.game.ts`),
+        "utf8",
+      ).includes(`/${board.slice("src/".length)}"`),
+    );
+  const boards = ["src/engine/fill/game.ts", "src/engine/position/game.ts"].map(
+    (board) => [board, builtOn(board)] as const,
+  );
+  expect(
+    born.every((id) => boards.filter(([, ids]) => ids.includes(id)).length === 1),
+    "every born game is built on one of the engine's boards",
+  );
+  for (const [file, ids] of [
+    ...boards,
+    ["src/describe/compile-fill.ts", born] as const,
+    ["src/describe/fill/derive.ts", born] as const,
   ]) {
-    const plan = commit([path]);
+    const plan = commit([file]);
     expect(
-      born.length > 0 &&
-        born.every((id) => plan.scope.includes(id)) &&
+      ids.length > 0 &&
+        born.every((id) => plan.scope.includes(id) === ids.includes(id)) &&
         !plan.scope.includes("pearl") &&
         plan.narrow.includes("src/guards/capability-surface.test.ts"),
-      `a commit to ${path} runs every born game's cases, and no hand-written game's`,
+      `a commit to ${file} runs the cases of every born game it builds, and no other game's`,
     );
   }
   expect(

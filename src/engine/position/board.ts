@@ -3,6 +3,7 @@
  * its state, the moves played on it, and what the compiled rules say of it.
  */
 
+import { rejectMove } from "../contract/assert-never.ts";
 import type { GameStatus } from "../contract/types.ts";
 import { positionCallouts } from "../hint/callouts.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
@@ -60,7 +61,7 @@ export function positionPlay<
   const playOne = (s: State, m: M): State => {
     const rules = rulesOf(s);
     if (typeof m !== "object" || m === null || !rules.legal(s.position, m))
-      throw new Error(`${game}: illegal move ${JSON.stringify(m)}`);
+      rejectMove(m, `${game}: executeMove`);
     return { ...s, position: rules.play(s.position, m), count: s.count + 1 };
   };
 
@@ -69,8 +70,7 @@ export function positionPlay<
     spaceOf: (s: State): GridSpace => builtOf(s).sp,
     executeMove(s: State, m: PositionMove<M>): State {
       if (typeof m !== "object" || m === null || !("line" in m)) return playOne(s, m);
-      if (!Array.isArray(m.line))
-        throw new Error(`${game}: illegal move ${JSON.stringify(m)}`);
+      if (!Array.isArray(m.line)) rejectMove(m, `${game}: executeMove`);
       return m.line.reduce(playOne, s);
     },
     status(s: State): GameStatus {
