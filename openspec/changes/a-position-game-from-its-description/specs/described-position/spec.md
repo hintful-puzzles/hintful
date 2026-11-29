@@ -34,8 +34,10 @@ neither the gesture nor the position gives, naming the move and the binder.
 
 A born planning game's hint SHALL be planned by an engine planner its
 description names, which reads the position only through the compiled rules
-and the description's layers and relations, and its words SHALL be the
-description's `steps`.
+and the description's layers and relations. The planner SHALL give each
+move with facts about it. The step SHALL be the first the description
+states whose condition holds of the position before the move, the move and
+those facts, and its words SHALL be the description's `steps`.
 
 #### Scenario: Flip's hint is the planner its description names
 

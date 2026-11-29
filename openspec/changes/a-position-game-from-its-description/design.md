@@ -72,14 +72,13 @@ and no answer, ladder or notes.
 3. **Gestures are declared for a move, and refused where they do not fit
    its binders.** The compiler checks that a gesture gives every free
    binder, so a move no input can make does not compile. A gesture names
-   which binder the pressed cell gives, and the rules find the rest among
-   `moves(p)`. Where more than one move fits the press, none is made.
+   which binder the pressed cell gives, and the position gives the rest
+   (decision 9).
 4. **Planners are named and read only `PositionRules` and the description's
    layers and relations.** The GF(2) planner reads a layer of two values and
    a relation, and a test holds its presses to the compiled move. The
-   planner gives facts and the description's `steps:` give the words. How
-   a description picks the step from those facts is decided in task 1.2,
-   against both games' hints, before either planner is written.
+   planner gives facts; the description picks the step from them
+   (decision 8), and its `steps:` give the words.
 5. **The fill board lends its params settings; its ID segments and its
    renderer stay its own.** This is task 1.1's answer, and it is less than
    `gaps.md` expected ("What the fill engine lends"). Nothing is copied.
@@ -115,6 +114,283 @@ and no answer, ladder or notes.
    built before animation. Fifteen then adds to it. Slide is not used as
    the pilot: its search, its held block and its drawing would shape the
    board before a plain game had tested it.
+
+7. **The finished board is read off `finish`, and stated nowhere else.**
+   Where `finish` sets every layer a move assigns, each by one formula
+   `forall c in cells: layer(c) = t` whose `t` reads no layer, the module
+   exports the finished position. A deal played from it and a planner that
+   brings pieces home read it there. The compiler refuses either on a
+   description whose `finish` has another shape.
+8. **A planner gives facts, and the description picks the step.** This is
+   task 1.2's answer to decision 4. Each planner declares its facts, by
+   name and sort. `hint.say` is a list, and the first entry whose `when`
+   holds gives the step. Its formulas read the position the step is shown
+   on, the move's binders and the facts, and nothing else. They compile as
+   a callout's do. Each entry gives its step's ring, marks and terms, and
+   the compiler holds these to what `steps:` declares. The last entry has
+   no `when`, so every move has a sentence. The step's name is its rung.
+   Considered: the planner naming the step, which puts one game's
+   sentences in the planner's code.
+9. **A binder the position gives is one its own `where` fixes to a single
+   cell**: `g in cells where L(g) = v`, where `L` is `arranged: "1"` or
+   `v` is `L`'s `once`. The compiler decides this from the description, so
+   decision 3's refusal never depends on a board. `play` then finds that
+   cell. A press finds no move by listing `moves(p)` in either draft, and
+   that search is not built until a gesture needs it.
+10. **A side with no bound has no `max`.** Both descriptions give 99 to
+    stand for none, and a born game's params would refuse a larger board
+    that loads today. The schema already lets `max` be left out, and
+    `dead-end-check.ts`'s `worlds` goes to `min + 3` at most with or
+    without it. So each flip drops its 99s. Sizes are in a claim's fingerprint
+    (`soundness.ts`), so Fifteen's `parity` is checked again with them.
+11. **The end-of-line corner is searched, not tabled.** `homing` finds the
+    moves that place a line's last two pieces by a breadth-first search of
+    where those two and the hole stand, in the 2×3 window they share.
+    That states the idea, where upstream's 120-entry table only holds its
+    answers. Where two lines are as short, the first in a fixed order of
+    directions is taken, so the plan stays the same when asked again. Task
+    4.2 compares its steps with the table's on the same boards.
+
+## The drafts
+
+Written at `bac869152`. Only what is new or changed is shown: `help`,
+`space`, `position`, `moves`, `finish`, `deadEnds` and `steps` stay as they
+are, except that each `sizes` side loses its `max`. The catalog is each
+game's `catalog.ts`. The names are the drafts', and the schema's
+descriptions will be the record once task 2.3 writes them.
+
+### Flip
+
+```yaml
+settings:
+  ruleset:
+    kind: choice
+    gives: ruleset
+    choices:
+      - name: Crosses
+        code: c
+        rule: Pressing a square flips it and the squares above, below and to either side.
+      - name: Random
+        code: r
+        rule: >-
+          Pressing a square flips it and some of the eight around it, as the
+          diagram in the square shows.
+id:
+  - { bits: flips }
+  - { bits: grid, before: "," }
+define:
+  # The unlit squares no square after c in reading order flips.
+  owed(c): >-
+    {d in flips(c) where grid(d) = 1 and not (exists e in cells
+    where index(e, cells) > index(c, cells): d in flips(e))}
+play:
+  gestures:
+    press: { tap: c, does: flip it and some of its neighbors }
+  draw:
+    - { pair: grid, first: 1, second: 0, glyphs: { 1: "#", 0: "." } }
+    - { diagram: flips }
+  boards:
+    Crosses: [3x3, 4x4, 5x5]
+    Random: [3x4, 4x5, 5x6]
+  default: 5x5
+  noMistakes: >-
+    Pressing a square twice undoes it, and the order of presses never
+    matters, so no press can be wrong, only unneeded.
+  hintMarks:
+    ring: the square to press.
+    outline: >-
+      the unlit squares the press is for: the ones only it can still light,
+      no square further on flipping them, or on the last press every unlit
+      square left.
+    stripes: the other squares that press flips, unlit or lit.
+deal:
+  start: >-
+    a random set of presses applied to the lit board, dealt again until some
+    square is unlit
+  relations:
+    flips:
+      by: ruleset
+      Crosses: "{c} + adj4(c)"
+      Random:
+        grow: "{c}"
+        beside: "adj4(d)"
+        within: "adj8(c)"
+        add: "sum(c in cells of |adj4(c)|)"
+        distinct: true
+  scramble: { press: 0.5 }
+hint:
+  planner: { toggles: press, layer: grid, relation: flips }
+  say:
+    - step: lastPress
+      when: "left = 1"
+      ring: "{c}"
+      marks: { outline: { cell: "{d in cells where grid(d) = 1 and d != c}" } }
+    - step: lastChance
+      when: "|owed(c)| > 0"
+      ring: "{c}"
+      marks:
+        outline: { cell: "owed(c)" }
+        stripes: { cell: "flips(c) - owed(c) - {c}" }
+    - step: fromTheAnswer
+      ring: "{c}"
+      terms: { left: left, only: only }
+      relation: oneOf
+```
+
+### Fifteen
+
+```yaml
+id:
+  - { list: value }
+play:
+  gestures:
+    slide: { tap: t, arrows: g, does: slide it towards the hole }
+  counts: { slide: "dist(g, t)" }
+  draw:
+    - { tiles: value, hole: 0, sort: tile }
+  boards: [3x3, 4x4, 4x5, 5x5, 5x6]
+  default: 4x4
+  noMistakes: >-
+    Every arrangement of the tiles is a step on the way to the answer, so no
+    move can be wrong, only longer.
+  hintMarks:
+    ring: >-
+      what the step decides: the tile to slide, filled in the hint's color.
+deal:
+  start: a random arrangement the slides can finish
+  arrange: { layer: value, mend: parity, swap: "value(c) != 0" }
+hint:
+  planner: { homing: slide, layer: value, hole: g, to: t }
+  say:
+    - step: goalHome
+      when: "value(t) = goal and g = home"
+      ring: "{t}"
+      terms: { goal: goal }
+    - step: goalCloser
+      when: "value(t) = goal and dist(g, home) < dist(t, home)"
+      ring: "{t}"
+      terms: { goal: goal }
+    - step: goalReposition
+      when: "value(t) = goal"
+      ring: "{t}"
+      terms: { goal: goal }
+    - step: tileHome
+      when: "value(t) = index(g, cells) + 1 and stays"
+      ring: "{t}"
+      terms: { goal: goal, tile: "value(t)" }
+    - step: outOfWay
+      ring: "{t}"
+      terms: { goal: goal, tile: "value(t)" }
+```
+
+### What each new key means
+
+- **`gives: ruleset`**: each choice is a ruleset that only the deal reads,
+  since the desc carries what it dealt. A full ID always writes its code,
+  the default's too, and an absent code reads as the default. Today a
+  choice the deal alone reads is never written at its default, and only
+  one that gives a size may be a ruleset.
+- **`bits: X`**: a bitmap in lowercase hex, the first bit highest and the
+  last digit's unused bits clear. A layer of two values is a bit a cell,
+  set where it is 1. A relation is a bit for each pair of cells, set where
+  the second is in the first's set. `before` means what it does in a fill
+  segment.
+- **`list: L`**: an arranged layer's values in reading order, with commas
+  between them. One given twice is refused as repeated.
+- **`gestures`, by move**: `tap` names the binder that the pressed cell
+  gives, and `does` is the verb's words. With `tap` alone, the keyboard is
+  the cursor and the select keys. `arrows` names a binder the position
+  gives. There is then no cursor: an arrow makes the move of a press on
+  the cell beside that binder's, on the side the arrow points away from,
+  so the piece there moves the way the arrow points. `keysActAt` is that
+  binder's cell. The controls' words, a hint's gesture and target,
+  `keepTrack` (the same move completes the step, any other drops the plan)
+  and the ignored secondary button all come from the gestures.
+- **`counts`, by move**: what a move adds to the count, a formula of the
+  position before it and its binders; 1 where absent. Each move of a Solve
+  adds its own.
+- **`pair`**: a layer of two values drawn as the two-state pair, on a
+  quiet surface with the cursor and marks at the square's edge. A cell
+  that changes shrinks its old piece, then grows its new one.
+- **`diagram`**: a relation drawn small on each cell's piece, and absent
+  while the piece changes. The text format then draws a cell three squares
+  by three, with its glyph at each member within a step of it. Without a
+  `diagram`, a layer's text is one value a cell.
+- **`tiles`**: an arranged layer drawn as raised numbered tiles in a
+  recessed well. `hole` is the value that is no piece: it is never
+  animated and never lights in the win wave. Each other value is a piece,
+  followed from its cell before a move to its cell after it. `sort` names
+  the pieces as marks do. A formula gives the cell, and the mark is on the
+  piece that stands there and moves with it. A callout's cell is drawn the
+  same way.
+- **`boards`, by ruleset**: the menu's boards for each choice, where they
+  differ. `default` is one of the first choice's.
+- **`noMistakes`**: why no move can be a mistake, the game's reason for
+  having no `findMistakes` (`notApplicable`), without which it is a draft.
+- **`relations`, by relation**: how the deal makes it. One formula of `c`
+  gives its set. `by` a setting gives each choice its own source. `grow`
+  starts each cell's set at that formula. It then adds a member `add`
+  times, or until none can be added, each a cell `beside` a member `d` of
+  the set and `within` its bound. Each time it adds to the pair whose new
+  member is in the fewest sets, then to the smallest set, at random among
+  equals, so the sets stay even. `distinct` deals again while two cells
+  have the same set.
+- **`scramble`, by move**: from the finished board (decision 7), each of
+  the move's legal moves there, in the order `moves` lists them, is played
+  with these odds. This repeats until the board is not finished. Where
+  moves commute and undo themselves, even odds make each board they reach
+  as likely as any other.
+- **`arrange`**: a random arrangement of the layer, dealt again while
+  finished. Where claim `mend` holds, two random cells `swap` holds of are
+  exchanged. The deal throws if the claim still holds, so a swap that does
+  not mend it fails a test and deals no bad board.
+- **`toggles: M`**: the GF(2) planner, for a move that flips a layer of
+  two values on `relation`'s cells. It takes the fewest presses, in
+  reading order. Its facts are `left`, how many presses the position still
+  takes, and `only`, whether no other set finishes it. It decides whether
+  a board can finish, so it is the game's `hasNoSolution`, and Solve's
+  line is its answer. A later game whose press flips a set of cells uses
+  it, whatever that set is.
+- **`homing: M`**: for an arranged layer on a grid and a move that takes
+  the hole at `hole` to the cell `to`. It brings pieces to their places on
+  the finished board one at a time, along whichever is shorter of the top
+  row and the left column still unfinished, by moves of one cell. Its
+  facts are `goal`, the piece being brought home, held until it is home
+  while others move aside for it; `home`, its place; and `stays`, whether
+  no later move of the plan moves this piece. Solve plays its line.
+
+`hasNoSolution` holds where a dead-end claim does, or where a planner that
+decides it says so without a search, since it is asked of every pasted ID.
+A game with neither has none, as the contract allows.
+
+### Where each gap goes
+
+| Flip | Key |
+| --- | --- |
+| a dealt relation and its two sources | `gives: ruleset`, `deal.relations` |
+| random moves from the finished board | `deal.scramble`, decision 7 |
+| the GF(2) planner, and whether a board has an answer | `toggles` |
+| a step chosen by facts, with its marks | `hint.say`, decision 8 |
+| a hex bitmap segment | `bits` |
+| the diagram, and the piece that changes | `diagram`, `pair` |
+| a text format that shows a relation | `diagram` |
+
+| Fifteen | Key |
+| --- | --- |
+| a press giving one binder, the other found | `tap`, decision 9 |
+| arrows at the `once` cell | `arrows`, decision 9 |
+| an arrangement mended by a swap | `arrange` |
+| a separated list of values | `list` |
+| animation by piece | `tiles` |
+| a mark on a piece, filling its face | `tiles`' `sort` |
+| a weighed count | `counts` |
+| the planner that brings pieces home | `homing`, decision 11 |
+
+The gap lists missed three needs, which have keys above: a ruleset only
+the deal reads, the menu by ruleset, and the reason there are no mistakes.
+Every formula in the drafts
+parses (`describe/expr.ts`'s `parse`, 2026-11-29, a malformed one refused
+beside them); none has been compiled.
 
 ## Risks / Trade-offs
 
