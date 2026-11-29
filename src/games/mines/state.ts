@@ -334,18 +334,3 @@ export function isWon(s: MinesState): boolean {
 export function cloneState(s: MinesState): MinesState {
   return { ...s, grid: new Int8Array(s.grid) };
 }
-
-// --- ui serialization (mines.c encode_ui/decode_ui:2492) ---------------
-
-/** `D<deaths>`. Upstream also saved a `C` for "ever completed", which only
- * stopped the clock; the engine's timer keeps that fact itself, so a `C` in
- * an older save is read past. */
-export function encodeUi(ui: MinesUi): string {
-  return `D${ui.deaths}`;
-}
-
-export function decodeUi(ui: MinesUi, encoded: string): void {
-  const m = /^D(\d+)/.exec(encoded);
-  if (!m) return;
-  ui.deaths = Number(m[1]);
-}

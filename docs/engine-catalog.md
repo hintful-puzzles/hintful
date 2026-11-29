@@ -57,6 +57,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `candidate-bits.ts` — one candidate encoding, range-checked |
 | `input/` — pointer, keyboard and keypad |
 | – `target-verb.ts` — aim at a target, apply a verb |
+| – `loss-count.ts` — how many times the player has lost |
 | – `hint-gesture.ts` — how the pointer makes a hint step |
 | – `pointer.ts` — button codes and cursor helpers |
 | – `key-map.ts` — what the keyboard sends |
@@ -571,6 +572,13 @@ button that marks a target as holding nothing. A drag game's own arms call
 (`hints.md` § "Every step is a gesture"). `target-verb.test.ts` holds a
 declaring game's keys to its buttons. Adopting it: [`input.md`](./input.md)
 § "Targets and verbs".
+
+### `loss-count.ts` — how many times the player has lost
+
+Reach for it in a game whose lost board is undone and played on. The count
+is the `Ui`'s `deaths`, so Undo and Redo leave it alone, and `lossCodec` is
+the `uiCodec` of a `Ui` that saves nothing else. A planning game has it from
+its description (`play.losses`).
 
 ### `hint-gesture.ts` — how the pointer makes a hint step
 
@@ -1373,7 +1381,8 @@ and with it the guides' exemplars.
 A planning game's state and moves on its compiled rules, with no copy of
 either. `board.ts`'s `positionPlay` gives `executeMove` and `status`,
 `journey.ts` says where a held piece of several cells can be taken,
-`desc.ts` reads and writes its game ID, `input.ts` makes a tap a target
+`paths.ts` reads pieces that are paths and holds each move to take one whole
+or none, `desc.ts` reads and writes its game ID, `input.ts` makes a tap a target
 verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 `look.ts` picks how its `draw:` is drawn (`render.ts` a pair,
 `tiles.ts` numbered tiles, `pieces.ts` pieces of several cells), `text.ts` writes it, `params.ts` makes its params of its size and settings,

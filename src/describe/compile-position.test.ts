@@ -234,6 +234,120 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(() => compile(d)).toThrow(message);
     });
 
+    /** A game of paths whose press makes `go`, or else `stop`, with `over` in
+     * place of its own. */
+    const onPaths = (over: Partial<PlanningJson> = {}): PlanningJson => ({
+      ...played({}, {}),
+      position: {
+        value: { domain: "range(0, w * h)" },
+        way: { domain: "{0, 1, 2, 3, 4}" },
+        head: { domain: "{0, 1}" },
+      },
+      moves: {
+        go: {
+          for: "a in cells where head(a) = 1",
+          set: [{ for: "c = a", value: "0" }],
+        },
+        stop: {
+          for: "a in cells where head(a) = 1",
+          set: [{ for: "c = a", value: "1" }],
+        },
+      },
+      id: [{ paths: "value", way: "way", head: "head" }],
+      play: {
+        gestures: { go: { tap: "a", does: "send it", otherwise: "stop" } },
+        draw: [{ ...pair, pair: "head" }],
+        boards: ["3x3"],
+        noMistakes: "None can be.",
+      },
+      ...over,
+    });
+    const goes = onPaths().moves;
+
+    it("not a press on a path, which gives its head to either move", () => {
+      expect(compile(onPaths())).toContain(
+        '"gesture":{"move":"go","tap":"a","does":"send it","otherwise":"stop","along":"value"}',
+      );
+    });
+
+    it("nor one that gives the pressed cell, where a move's is no head", () => {
+      const stop = { ...goes["stop"], for: "a in cells where way(a) = 1" };
+      expect(compile(onPaths({ moves: { ...goes, stop } }))).toContain(
+        '"otherwise":"stop"},',
+      );
+    });
+
+    it("nor a lost position, with what its losses are called", () => {
+      const { play } = onPaths();
+      const lose = ["exists c in cells: value(c) = 2"];
+      if (play === undefined) throw new Error("no play");
+      expect(compile(onPaths({ lose, play: { ...play, losses: "Falls" } }))).toContain(
+        '"losses":"Falls"',
+      );
+      for (const d of [
+        onPaths({ lose }),
+        onPaths({ play: { ...play, losses: "Falls" } }),
+      ])
+        expect(() => compile(d)).toThrow("play losses: ");
+    });
+
+    it.each<[string, Partial<PlanningJson>, string]>([
+      [
+        "a move made otherwise that binds another cell",
+        {
+          moves: {
+            ...goes,
+            stop: { for: "b in cells", set: [{ for: "c = b", value: "1" }] },
+          },
+        },
+        "stop: the tap gives a, no free binder of it",
+      ],
+      [
+        "a move made otherwise that is none",
+        { moves: { go: goes["go"] } },
+        "go: otherwise stop, no other move",
+      ],
+      [
+        "paths whose ways are not 0 to 4",
+        {
+          position: { ...onPaths().position, way: { domain: "{0, 1}" } },
+        },
+        "id: the paths' way way, no layer of 0 to 4",
+      ],
+      [
+        "paths not numbered up to a number a cell",
+        {
+          position: { ...onPaths().position, value: { domain: "{0, 1}" } },
+        },
+        "id: paths of value, no layer of range(0,w*h)",
+      ],
+      [
+        "paths whose heads are not a bit",
+        {
+          position: { ...onPaths().position, head: { domain: "range(0, 2)" } },
+        },
+        "id: the paths' head head, not a 0 or 1 a cell",
+      ],
+      [
+        "two segments of paths",
+        {
+          position: {
+            ...onPaths().position,
+            other: { domain: "range(0, w * h)" },
+            turn: { domain: "range(0, 4)" },
+            last: { domain: "{0, 1}" },
+          },
+          id: [
+            { paths: "value", way: "way", head: "head" },
+            { paths: "other", way: "turn", head: "last", before: "," },
+          ],
+        },
+        "id: a board has one segment of paths",
+      ],
+    ])("%s", (_, over, message) => {
+      expect(() => compile(onPaths(over))).toThrow(message);
+    });
+
     /** A game whose pieces are held, with `over` in place of its own. */
     const held = (
       over: Partial<PlanningJson> = {},

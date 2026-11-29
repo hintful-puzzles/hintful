@@ -12,6 +12,56 @@ piece, and the animation of a move SHALL NOT change what is legal.
   cover holds another piece
 - **THEN** the move is illegal and neither cell moves
 
+### Requirement: A path leaves the board whole or not at all
+
+A piece that is a path SHALL keep its cells in order: each cell holds the way
+to the next, and its last, the head, the way the path points. On a board of
+paths, a move SHALL empty every cell of one path or change no path. A move
+that does anything else SHALL throw, and SHALL NOT be played in part.
+
+#### Scenario: A move that leaves a cell behind
+
+- **WHEN** a description's move empties all but one cell of a path
+- **THEN** playing it throws, and the board is as it was
+
+### Requirement: A desc of paths holds nothing but paths
+
+A desc's segment of paths SHALL be refused where a cell's way leads to no
+cell of a path, where two lead to one cell, and where a path is a loop or one
+cell.
+
+#### Scenario: A way off one side of the board
+
+- **WHEN** a cell in the last column leads right, and the first cell of the
+  next row is on a path
+- **THEN** the desc is refused, since a way does not go round the board
+
+### Requirement: A press on a path makes the first of its moves that is legal
+
+Where a tapped move's cell is a path's head, a press on any cell of the path
+SHALL give the head. A gesture SHALL be able to name one other move, which
+the press makes where the gesture's own is not legal. The compiler SHALL
+refuse a description whose other move does not take its cell from the press.
+
+#### Scenario: A path that is blocked
+
+- **WHEN** the move that takes a path off the board is not legal, and the
+  gesture names another that is
+- **THEN** a press on any of the path's cells makes the other move
+
+### Requirement: A lost board can be undone, and its losses are counted
+
+A planning game with a lost position SHALL name what its losses are called.
+Each move of the player's own that loses the board SHALL add one to a count,
+which the status bar gives once there is one. Undo SHALL bring back the board
+from before that move. Undo and Redo SHALL NOT change the count, and a save
+SHALL keep it.
+
+#### Scenario: A loss is undone and redone
+
+- **WHEN** the player's move loses the board, and it is undone and then redone
+- **THEN** the board is lost again, and the count is one
+
 ### Requirement: A piece's journey is made of its description's moves
 
 A held piece SHALL reach exactly the places that a line of its description's

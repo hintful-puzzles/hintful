@@ -7,11 +7,12 @@
  */
 
 import { descValue } from "../contract/desc-error.ts";
-import type { Game, HintMarkLegend } from "../contract/game.ts";
+import { type Game, type HintMarkLegend, UI_UPDATE } from "../contract/game.ts";
 import { GATED } from "../contract/sections.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
 import { drawnAs, positionCallouts } from "../hint/callouts.ts";
+import { lossCodec } from "../input/loss-count.ts";
 import { playedByTargetVerbs } from "../input/target-verb.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
@@ -50,6 +51,9 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     readonly draw: PositionDraw;
     /** Why no move can be a mistake. */
     readonly noMistakes: string;
+    /** What the status bar calls the boards the player lost, in a game that
+     * has a lost position. */
+    readonly losses?: string;
     readonly id: readonly PositionSegment[];
   };
 }
@@ -98,8 +102,10 @@ const playOf = <
   id: string,
   module: PlayedPosition<P, M, B, D>,
 ) => {
-  const { gesture } = module.play;
-  return positionPlay(id, module, "carries" in gesture ? gesture : null);
+  const { gesture, id: segments } = module.play;
+  // The compiler refuses a second segment of paths.
+  const [paths = null] = segments.flatMap((s) => ("paths" in s ? [s] : []));
+  return positionPlay(id, module, "carries" in gesture ? gesture : null, paths);
 };
 
 /** The parts of a planning game that need no deal and no planner. */
@@ -114,11 +120,12 @@ export function positionParts<
   type State = PositionState<P, B>;
   const { paramsOf, ...params } = positionParams(play);
   const { gesture } = play;
-  /** A tap's input is target verbs, and a held piece's is its own. */
-  const input = (): Pick<
+  type Input = Pick<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>,
-    "interpretMove" | "changedState" | "targetVerbs" | "keysActAt"
-  > & { newUi(): PositionUi } => {
+    "interpretMove" | "changedState" | "targetVerbs" | "keysActAt" | "uiCodec"
+  > & { newUi(): PositionUi };
+  /** A tap's input is target verbs, and a held piece's is its own. */
+  const input = (): Input => {
     if ("carries" in gesture) return holdInput(gesture, on);
     const { verbs, ...keys } = tapInput<P, M, B, D, PositionDrawState>(
       gesture,
@@ -126,6 +133,19 @@ export function positionParts<
     );
     return { ...keys, ...playedByTargetVerbs(verbs) };
   };
+  /** `own`, counting each move the player makes that loses the board. Undo
+   * and Redo make no move, so neither changes the count. */
+  const countingLosses = (own: Input): Input => ({
+    ...own,
+    newUi: () => ({ ...own.newUi(), deaths: 0 }),
+    interpretMove(s, ui, ds, p, button) {
+      const made = own.interpretMove(s, ui, ds, p, button);
+      if (made !== null && made !== UI_UPDATE)
+        if (status(executeMove(s, made)) === "lost") ui.deaths = (ui.deaths ?? 0) + 1;
+      return made;
+    },
+    uiCodec: lossCodec,
+  });
   const { moveTime, newDrawState, ...painted } = lookOf(play.draw);
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
   return {
@@ -152,7 +172,7 @@ export function positionParts<
         start: position,
       };
     },
-    ...input(),
+    ...(play.losses === undefined ? input() : countingLosses(input())),
     // A press has one meaning, so a finger held still must not become the
     // other button's.
     ignoresSecondaryButton: true,
@@ -167,8 +187,8 @@ export function positionParts<
       findMistakes: play.noMistakes,
       ...(gated ? { transposeParams: GATED } : {}),
     },
-    statusbarText: ({ board: { par }, count }) =>
-      `Moves: ${count}${par === null ? "" : ` (min ${par})`}`,
+    statusbarText: ({ board: { par }, count }, { deaths }) =>
+      `Moves: ${count}${par === null ? "" : ` (min ${par})`}${deaths ? `   ${play.losses}: ${deaths}` : ""}`,
     textFormat: (s) => positionText(play.draw, s),
     preferredTileSize: PREFERRED_TILE_SIZE,
     ...painted,

@@ -58,6 +58,7 @@ export type PositionPlayJson = Stated<
     | "gestures"
     | "weighs"
     | "draw"
+    | "losses"
     | "noMistakes"
     | "boards"
     | "bounds"
@@ -79,6 +80,7 @@ export type PositionSegmentJson = Extract<
   | { bits: string }
   | { list: string }
   | { pieces: string }
+  | { paths: string }
   | { at: string }
   | { number: string }
 >;

@@ -8,6 +8,7 @@ import type { GameStatus } from "../contract/types.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import { type CarryingMove, type Journey, reachOf } from "./journey.ts";
+import { leavesWhole, type PathLayers } from "./paths.ts";
 
 /** What the board reads of a compiled planning module: positions `P`, moves
  * `M`, what a board deals `B`, and dead-end claims `D`. */
@@ -54,7 +55,8 @@ export type PositionMove<M> =
   | { readonly line: readonly PlayedMove<M>[]; readonly restart?: true };
 
 /** The engine's half of a planning game on `module`'s rules, whose pieces
- * `carrying` takes on journeys, where it has any. */
+ * `carrying` takes on journeys, where it has any. A move on a board of
+ * `paths` takes one whole path off it, or none; any other throws. */
 export function positionPlay<
   P extends Layers,
   M extends { readonly move: string },
@@ -64,6 +66,7 @@ export function positionPlay<
   game: string,
   module: PositionModule<P, M, B, D>,
   carrying: CarryingMove | null = null,
+  paths: PathLayers | null = null,
 ) {
   type State = PositionState<P, B>;
   type Built = { readonly sp: GridSpace; readonly rules: PositionRules<P, M, D> };
@@ -113,9 +116,12 @@ export function positionPlay<
     if (!("move" in m)) return playJourney(s, m);
     if (!rules.legal(s.position, m)) rejectMove(m, `${game}: executeMove`);
     const weight = module.weighs?.(s.position, m, sp, s.board.dealt) ?? 1;
+    const position = rules.play(s.position, m);
+    if (paths !== null && !leavesWhole(paths, s.position, position))
+      throw new Error(`${game}: ${m.move} does not take one path whole, or none`);
     return {
       ...s,
-      position: rules.play(s.position, m),
+      position,
       count: s.count + weight,
       carried: null,
     };

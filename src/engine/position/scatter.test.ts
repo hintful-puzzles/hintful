@@ -1,12 +1,14 @@
-/** The start a deal scatters, on the `hauling` fixture's rules, which Slide
- * alone restricts: here the rule is a guard put on them. */
+/** The start a deal scatters, on the `hauling` fixture's rules with a guard
+ * put on them, and a start for each ruleset, on the `railing` fixture. */
 
 import { describe, expect, it } from "vitest";
 import * as hauling from "../../generated/engine/testing/fixtures/hauling/hauling.compiled.ts";
+import * as railing from "../../generated/engine/testing/fixtures/railing/railing.compiled.ts";
 import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
 import type { PositionRules } from "../solve/position-runtime.ts";
 import { byRules } from "../testing/journey-rules.ts";
+import { positionGame } from "./game.ts";
 import { type Scatter, scattered, scatteredStart } from "./scatter.ts";
 
 type Rules = PositionRules<hauling.Position, hauling.Move>;
@@ -141,5 +143,32 @@ describe("a scattered start", () => {
     expect(() => {
       for (const seed of SEEDS) deal(seed, 99, falling);
     }).toThrow("a journey that cannot be taken back");
+  });
+});
+
+describe("a start each ruleset has of its own", () => {
+  const game = positionGame("railing", railing);
+  const dealt = (params: string, seed: string) => {
+    const p = game.decodeParams(params);
+    const s = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+    /** The fewest journeys from the start where wagons go as `rails` says. */
+    const fewest = (rails: number) =>
+      byRules(railing.play.gesture, 1, railing.rules(sp, { rails }, []), sp, s.position)
+        .fewest;
+    return { par: s.board.par ?? 0, main: s.position.wagon.indexOf(1), fewest };
+  };
+
+  it("is carved under one, and scattered under the other to need it", () => {
+    for (const seed of SEEDS.slice(0, 3)) {
+      const free = dealt("4x4", seed);
+      expect(free.main).toBe(0);
+      expect(free.fewest(0)).toBe(free.par);
+
+      const railed = dealt("4x4r", seed);
+      // Wagon 1 goes along the last row alone.
+      expect(railed.main).toBeGreaterThanOrEqual(12);
+      expect(railed.fewest(1)).toBe(railed.par);
+      expect(railed.fewest(0)).toBeLessThan(railed.par);
+    }
   });
 });

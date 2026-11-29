@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: trains that each leave whole, straight on from the
+# engine, for the tests of a board of paths. A train sent while another is on
+# its line crashes, which loses the board.
+game: departing
+help:
+  rules: Send every train off the board.
+  controls: A press on a train sends it.
+produces: position
+sizes:
+  w: { min: 2 }
+  h: { min: 2 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  # The number of the train on each of its squares; 0 where none stands.
+  train: { domain: "range(0, w * h)" }
+  # 1 up, 2 down, 3 left, 4 right.
+  way: { domain: "{0, 1, 2, 3, 4}" }
+  engine: { domain: "{0, 1}" }
+  # 1 on the engine of the train that crashed.
+  crash: { domain: "{0, 1}" }
+freedom: { kind: transition }
+define:
+  # Square c is on the line out of the train whose engine is on a.
+  line(a, c): >-
+    (way(a) = 1 and x(c) = x(a) and y(c) < y(a))
+    or (way(a) = 2 and x(c) = x(a) and y(c) > y(a))
+    or (way(a) = 3 and y(c) = y(a) and x(c) < x(a))
+    or (way(a) = 4 and y(c) = y(a) and x(c) > x(a))
+  clear(a): "forall c in cells where line(a, c): train(c) = 0"
+moves:
+  send:
+    for: "a in cells where engine(a) = 1"
+    when: "clear(a)"
+    set:
+      - for: "c in cells where train(c) = train(a)"
+        train: "0"
+        way: "0"
+        engine: "0"
+  collide:
+    for: "a in cells where engine(a) = 1"
+    when: "not clear(a)"
+    set:
+      - for: "c = a"
+        crash: "1"
+finish:
+  - "forall c in cells: train(c) = 0"
+lose:
+  - "exists c in cells: crash(c) = 1"
+id:
+  - { paths: train, way: way, head: engine }
+  - { bits: crash, before: "," }
+play:
+  gestures:
+    send: { tap: a, does: send its train, otherwise: collide }
+  draw:
+    - { pieces: train }
+  boards: [3x2, 4x3]
+  losses: Crashes
+  noMistakes: A crash is undone.

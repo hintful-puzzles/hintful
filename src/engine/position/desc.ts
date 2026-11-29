@@ -13,6 +13,7 @@ import { encodeBitmap, readBitmap } from "../game-id/bitmap.ts";
 import { isDigit } from "../game-id/decimal.ts";
 import { type DescReader, readDesc } from "../game-id/desc-reader.ts";
 import type { Layers } from "../solve/position-runtime.ts";
+import { type PathLayers, readPaths, writePaths } from "./paths.ts";
 
 /** A segment of the desc, after `before`. */
 export type PositionSegment =
@@ -20,6 +21,7 @@ export type PositionSegment =
   | BitsSegment
   | ListSegment
   | NumberSegment
+  | PathsSegment
   | PiecesSegment;
 
 /** The one cell where layer `at` holds `once`, as its column, a comma and
@@ -64,6 +66,14 @@ interface PiecesSegment {
   readonly main?: 1;
   readonly wall?: string;
   readonly gate?: string;
+  readonly before?: string;
+}
+
+/** The paths of layers `paths`, `way` and `head` (`paths.ts`): in reading
+ * order, `u`, `d`, `l` or `r` for a cell whose path goes on that way, its
+ * capital for a head that points that way, and a number for a run of that many
+ * empty cells. */
+interface PathsSegment extends PathLayers {
   readonly before?: string;
 }
 
@@ -185,6 +195,7 @@ export function encodePosition(
       }
       if ("list" in s) return `${s.before ?? ""}${position[s.list].join(",")}`;
       if ("pieces" in s) return `${s.before ?? ""}${writePieces(s, position)}`;
+      if ("paths" in s) return `${s.before ?? ""}${writePaths(s, position)}`;
       const bits = bitsOf(s);
       return `${s.before ?? ""}${encodeBitmap(bits, bits.length)}`;
     })
@@ -231,6 +242,10 @@ export const decodePosition = (
       }
       if ("pieces" in s) {
         Object.assign(position, readPieces(r, s, size));
+        continue;
+      }
+      if ("paths" in s) {
+        Object.assign(position, readPaths(r, s, w, size));
         continue;
       }
       const { bits, once, relation } = s;

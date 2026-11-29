@@ -186,6 +186,68 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/paths.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "nextCell",
+        why: "a path goes off one side of the board and on round the other",
+        find: "x < 0 || x >= w || next < 0",
+        replace: "next < 0",
+      },
+      {
+        within: "readPaths",
+        why: "a path of one cell is read",
+        find: "if (!before.has(c)) r.fail(DESC_MALFORMED);",
+        replace: "",
+      },
+      {
+        within: "readPaths",
+        why: "a loop, or one of two ways to a cell, is read as cells of no path",
+        find: "if (ways.some((v, c) => v !== 0 && numbers[c] === 0)) r.fail(DESC_MALFORMED);",
+        replace: "",
+      },
+      {
+        within: "leavesWhole",
+        why: "a path may leave its ways and its head behind",
+        find: "return [paths, way, head].every(",
+        replace: "return [paths].every(",
+      },
+      {
+        within: "leavesWhole",
+        why: "a path may leave cells behind, or take another path with it",
+        find: "left !== 0 && numbers[c] === left ? 0 : v",
+        replace: "after[layer][c] === 0 ? 0 : v",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/input.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "tapInput",
+        why: "only a press on a path's head makes its move",
+        find: "if (along === undefined) return cell === pressed;",
+        replace: "if (along !== null) return cell === pressed;",
+      },
+      {
+        within: "tapInput",
+        why: "a press on an empty cell moves a path",
+        find: "paths[pressed] !== 0 && paths[cell] === paths[pressed]",
+        replace: "paths[pressed] === 0 || paths[cell] === paths[pressed]",
+      },
+      {
+        within: "tapInput",
+        why: "a press that cannot make the gesture's move makes none",
+        find: "(otherwise === undefined ? null : made(otherwise))",
+        replace: "null",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/journey.ts",
     cases: [
       {

@@ -1241,6 +1241,7 @@
                   "gestures",
                   "weighs",
                   "draw",
+                  "losses",
                   "noMistakes",
                   "boards",
                   "bounds",
@@ -1257,6 +1258,7 @@
                   { "required": ["bits"] },
                   { "required": ["list"] },
                   { "required": ["pieces"] },
+                  { "required": ["paths"] },
                   { "required": ["at"] },
                   { "required": ["number"] }
                 ]
@@ -1270,7 +1272,7 @@
               "type": "object",
               "propertyNames": {
                 "not": {
-                  "enum": ["gestures", "weighs", "draw", "noMistakes"]
+                  "enum": ["gestures", "weighs", "draw", "losses", "noMistakes"]
                 }
               }
             },
@@ -1288,7 +1290,7 @@
                 "type": "object",
                 "propertyNames": {
                   "not": {
-                    "enum": ["bits", "list", "pieces", "at", "number"]
+                    "enum": ["bits", "list", "pieces", "paths", "at", "number"]
                   }
                 }
               }
@@ -1555,7 +1557,7 @@
         },
         "play": {
           "type": "object",
-          "description": "How the player plays, for a game the engine plays. A fill game's (`engine/fill/play.ts`): each value they place, the two buttons' values, the drag, and the link drawn as the one cell mark. A planning game's (`engine/position/game.ts`): its `gestures`, `weighs`, `draw`, `noMistakes`, and the menu's `boards`, `default` and `hintMarks`.",
+          "description": "How the player plays, for a game the engine plays. A fill game's (`engine/fill/play.ts`): each value they place, the two buttons' values, the drag, and the link drawn as the one cell mark. A planning game's (`engine/position/game.ts`): its `gestures`, `weighs`, `draw`, `losses`, `noMistakes`, and the menu's `boards`, `default` and `hintMarks`.",
           "oneOf": [
             {
               "required": ["gestures"]
@@ -1587,7 +1589,7 @@
           "properties": {
             "gestures": {
               "type": "object",
-              "description": "A planning game's gesture for its move, by the move's name. A `tap` or a `hold`. Of a tap: `tap`, the binder the pressed cell gives, and `does`, what the press does, as the controls say it after \"Click a square to\". Without `arrows` the arrow keys move a cursor. `arrows` has them make the move instead: each presses the cell beside the one the position gives its binder `beside`, on the side the arrow points away from, so the piece there moves the way the arrow points, and `does` is what they do, as the controls say it after \"the arrow keys\". The position gives a binder `g in cells where L(g) = v` whose layer `L` is `arranged: \"1\"` or has `v` as its `once`. A free binder neither gives is refused, and so is a second move, which the one press could not tell from the first. A hold (`engine/position/hold.ts`) takes a piece of several cells, the cells of the one layer its move assigns that hold its number: `hold` is the binder that is the piece's first cell, `toward` the neighbor of it (`in adj4`) it goes to, and the move has no other binder. The player drags the piece, or picks it up at the cursor, walks it and puts it down, anywhere a line of that move of it alone can bring it, and the whole journey is one move.",
+              "description": "A planning game's gesture for its move, by the move's name. A `tap` or a `hold`. Of a tap: `tap`, the binder the pressed cell gives, and `does`, what the press does, as the controls say it after \"Click a square to\". Without `arrows` the arrow keys move a cursor. `arrows` has them make the move instead: each presses the cell beside the one the position gives its binder `beside`, on the side the arrow points away from, so the piece there moves the way the arrow points, and `does` is what they do, as the controls say it after \"the arrow keys\". The position gives a binder `g in cells where L(g) = v` whose layer `L` is `arranged: \"1\"` or has `v` as its `once`. A free binder neither gives is refused, and so is a second gesture, which the one press could not tell from the first. `otherwise` names the move the press makes where this one is not legal: it has no gesture of its own, and its binder of the same name is given the same cell. On a board of `paths` (`id`), where the tapped binder of each move is `a in cells where head(a) = 1`, a press on any of a path's cells gives its head. A hold (`engine/position/hold.ts`) takes a piece of several cells, the cells of the one layer its move assigns that hold its number: `hold` is the binder that is the piece's first cell, `toward` the neighbor of it (`in adj4`) it goes to, and the move has no other binder. The player drags the piece, or picks it up at the cursor, walks it and puts it down, anywhere a line of that move of it alone can bring it, and the whole journey is one move.",
               "minProperties": 1,
               "additionalProperties": {
                 "oneOf": [
@@ -1600,6 +1602,9 @@
                         "type": "string"
                       },
                       "does": {
+                        "type": "string"
+                      },
+                      "otherwise": {
                         "type": "string"
                       },
                       "arrows": {
@@ -1732,6 +1737,11 @@
                   }
                 ]
               }
+            },
+            "losses": {
+              "type": "string",
+              "minLength": 1,
+              "description": "What the status bar of a planning game calls the boards the player's own moves have lost, with how many, from the first one on (`Snags`). Undo and Redo do not change the count, and a save keeps it. Stated where the game has a `lose`, and only there."
             },
             "noMistakes": {
               "type": "string",
@@ -2398,7 +2408,7 @@
         },
         "id": {
           "type": "array",
-          "description": "A game's game ID, its segments in order. A planning game's (`engine/position/desc.ts`) write each layer of its position, and each relation its board deals, once, as `bits`, a `list` or `pieces`. A fill game's (`engine/fill/segments/`): `runs: <kind>`, the cells a clue kind sits at as upstream's run code (`_`, `a`-`y`, `z`); `numbers: <kind>`, the kind's values, the first after `before` (nothing by default) and each other after a comma, an absent clue written as nothing, in the space's order or with `order: columns` the columns first. Absent, `numbers` of every clue kind in turn, a comma between them.",
+          "description": "A game's game ID, its segments in order. A planning game's (`engine/position/desc.ts`) write each layer of its position, and each relation its board deals, once, as `bits`, a `list`, `pieces` or `paths`. A fill game's (`engine/fill/segments/`): `runs: <kind>`, the cells a clue kind sits at as upstream's run code (`_`, `a`-`y`, `z`); `numbers: <kind>`, the kind's values, the first after `before` (nothing by default) and each other after a comma, an absent clue written as nothing, in the space's order or with `order: columns` the columns first. Absent, `numbers` of every clue kind in turn, a comma between them.",
           "minItems": 1,
           "items": {
             "oneOf": [
@@ -2446,6 +2456,26 @@
                     "type": "string"
                   },
                   "gate": {
+                    "type": "string"
+                  },
+                  "before": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["paths", "way", "head"],
+                "additionalProperties": false,
+                "description": "The layers of a planning game's position that hold its paths (`engine/position/paths.ts`): `paths`, its domain 0 to the number of cells, the path's number on each of its cells; `way`, 0 to 4, the way from each cell to the path's next, numbered as `step` has them, or the way its head points; and `head`, 1 on its last cell. Written in reading order, `u`, `d`, `l` or `r` for a cell, its capital for a head, and a number for a run of that many empty cells. A way that leads to no cell of a path, two that lead to one cell, a loop and a path of one cell are refused. The paths are numbered as their heads come. A move takes one whole path off the board, in all three layers, or changes none; any other throws. A board has one such segment. `before` is written before it.",
+                "properties": {
+                  "paths": {
+                    "type": "string"
+                  },
+                  "way": {
+                    "type": "string"
+                  },
+                  "head": {
                     "type": "string"
                   },
                   "before": {

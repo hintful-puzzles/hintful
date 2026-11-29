@@ -487,14 +487,28 @@ another thread's square, and `way` alone would join the two.
 
 1. **Paths** (4.2): a segment that reads and writes `way` and `needle`,
    numbers the threads, and refuses what is no path. A path's cells are kept
-   in order by `way`, which is what drawing it leave needs.
+   in order by `way`, which is what drawing it leave needs. Built in 4.2
+   (`paths.ts`), as `{ paths, way, head }`, on the `departing` fixture. A
+   path on its own way out, and a circle of them, are not refused yet: that
+   reads the relation of gap 5.
 2. **One gesture for two moves** (4.2): a press anywhere on a thread gives
    its needle, and the move made is whichever is legal, `pull` or `catch`.
-   Today a tap names one move and gives it the pressed cell.
-3. **A piece that leaves** (4.2): the move ends with the whole piece gone,
-   and its drawing follows its cells out, over the edge.
-4. **A count of losses kept in the `Ui`** (4.2), and saved with it. Mines and
-   Inertia each write their own today, and could adopt it.
+   Built in 4.2 as a tap's `otherwise`. That a press anywhere on a path
+   gives its head has no key: the compiler reads it from the binder, which
+   each of the moves must bind to a head. A press acts at once, as every tap
+   does. Acting on the release, for 4.4's drag, is gap 5's.
+3. **A piece that leaves**: the move ends with the whole piece gone, and its
+   drawing follows its cells out, over the edge. The first half was built in
+   4.2: on a board of paths every move is checked as it is played
+   (`leavesWhole`), so a move that breaks this throws. The drawing is 4.2a.
+   The `departing` fixture is drawn as `pieces` until then, where nothing
+   moves between two cells.
+4. **A count of losses kept in the `Ui`** (4.2), and saved with it. Built in
+   4.2 (`loss-count.ts`), and named by `play.losses`, which a game with a
+   `lose` must have. It counts where the move is made, for a tap and a hold
+   alike. Mines takes its codec, with the same bytes in its saves. Inertia
+   keeps its count out of its saves, so it would change what a save holds,
+   and its slide's animation reads the same fields.
 5. **Marks between two pieces** (4.4): kept in the state beside the position
    and changed by moves of their own, which are not counted, with the drag,
    the two presses, and the mistakes. The relation a mark claims is a formula

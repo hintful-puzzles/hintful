@@ -69,14 +69,24 @@ function checkGestures(
   gestures: PositionPlayJson["gestures"],
   moves: readonly MoveBinders[],
 ): void {
-  for (const name of Object.keys(gestures))
+  /** The gesture that makes each move that another's is made `otherwise`. */
+  const others = new Map<string, PositionPlayJson["gestures"][string]>();
+  for (const [name, gesture] of Object.entries(gestures)) {
     if (!moves.some((m) => m.name === name))
       throw new CompileError(`play gestures: no move ${name}`);
+    if (!("otherwise" in gesture) || gesture.otherwise === undefined) continue;
+    const { otherwise } = gesture;
+    if (!moves.some((m) => m.name === otherwise) || otherwise === name)
+      throw new CompileError(
+        `play gestures ${name}: otherwise ${otherwise}, no other move`,
+      );
+    others.set(otherwise, gesture);
+  }
   for (const { name, binders, sorts } of moves) {
     const where = `play gestures ${name}`;
-    if (!Object.hasOwn(gestures, name))
+    const gesture = Object.hasOwn(gestures, name) ? gestures[name] : others.get(name);
+    if (gesture === undefined)
       throw new CompileError(`${where}: the move has no gesture`);
-    const gesture = gestures[name];
     if ("hold" in gesture) {
       checkHold(where, gesture, binders, sorts);
       continue;
@@ -160,9 +170,43 @@ export function carryingOf(
   return { carries: move, pieces: carriedLayer(move, applied), hold, toward };
 }
 
+/** The layer of paths that every move `names` binds `tap` to a head of, by
+ * `tap in cells where head(tap) = 1`: a press on any of a path's cells then
+ * gives its head. `null` where the board has no paths, or one of the
+ * moves binds it otherwise. */
+function pathsAlong(
+  tap: string,
+  names: readonly string[],
+  { id }: PlanningJson,
+  moves: readonly MoveBinders[],
+): string | null {
+  const [segment] = (id ?? []).flatMap((s) => ("paths" in s ? [s] : []));
+  if (segment === undefined) return null;
+  const isHead = (e: Expr): boolean =>
+    e.k === "bin" &&
+    e.op === "=" &&
+    e.a.k === "call" &&
+    e.a.fn === segment.head &&
+    e.a.args[0]?.k === "name" &&
+    e.a.args[0].name === tap &&
+    e.b.k === "num" &&
+    e.b.v === 1;
+  const onHeads = names.every((name) => {
+    const b = moves
+      .find((m) => m.name === name)
+      ?.binders.find((other) => other.name === tap);
+    return b?.kind === "in" && b.where !== null && conjuncts(b.where).some(isHead);
+  });
+  return onHeads ? segment.paths : null;
+}
+
 /** The one gesture, which the engine plays. A press on a cell makes one move,
- * so it could not tell a second from the first. */
-function gestureOf(gestures: PositionPlayJson["gestures"], applied: PlanningJson) {
+ * or the one it makes `otherwise`, so it could not tell another from it. */
+function gestureOf(
+  gestures: PositionPlayJson["gestures"],
+  applied: PlanningJson,
+  moves: readonly MoveBinders[],
+) {
   const [first, second] = Object.entries(gestures);
   if (second !== undefined)
     throw new CompileError(
@@ -170,8 +214,17 @@ function gestureOf(gestures: PositionPlayJson["gestures"], applied: PlanningJson
     );
   const [move, gesture] = first;
   if ("hold" in gesture) return carryingOf(move, gesture, applied);
-  const { tap, does, arrows } = gesture;
-  return { move, tap, does, ...(arrows === undefined ? {} : { arrows }) };
+  const { tap, does, otherwise, arrows } = gesture;
+  const made = otherwise === undefined ? [move] : [move, otherwise];
+  const along = pathsAlong(tap, made, applied, moves);
+  return {
+    move,
+    tap,
+    does,
+    ...(otherwise === undefined ? {} : { otherwise }),
+    ...(along === null ? {} : { along }),
+    ...(arrows === undefined ? {} : { arrows }),
+  };
 }
 
 /** `weighs`, what each move adds to the count, or nothing where the
@@ -369,8 +422,30 @@ function checkPieces(
       throw new CompileError(`${where}: ${bits} beside pieces, not a 0 or 1 a cell`);
 }
 
+/** Refuses `paths` unless its layers hold what the ID's reader gives them: up
+ * to a number a cell of the grid, a way of 1 to 4 or 0, and a bit. */
+function checkPaths(
+  { paths, way, head }: Extract<PositionSegmentJson, { paths: string }>,
+  { position, space: { grid } }: PlanningJson,
+): void {
+  const layerOf = (name: string): LayerJson | null =>
+    Object.hasOwn(position, name) && position[name].over === undefined
+      ? position[name]
+      : null;
+  const domainOf = (name: string) => layerOf(name)?.domain.replaceAll(" ", "");
+  const numbers = `range(0,${grid?.w}*${grid?.h})`;
+  if (domainOf(paths) !== numbers)
+    throw new CompileError(`id: paths of ${paths}, no layer of ${numbers}`);
+  if (!["{0,1,2,3,4}", "range(0,4)"].includes(domainOf(way) ?? ""))
+    throw new CompileError(`id: the paths' way ${way}, no layer of 0 to 4`);
+  const heads = layerOf(head);
+  if (heads === null || !isBit(heads))
+    throw new CompileError(`id: the paths' head ${head}, not a 0 or 1 a cell`);
+}
+
 /** What a segment writes: layers, or a relation. */
 function writtenBy(s: PositionSegmentJson): readonly string[] {
+  if ("paths" in s) return [s.paths, s.way, s.head];
   if ("list" in s) return [s.list];
   if ("bits" in s) return [s.bits];
   if ("at" in s) return [s.at];
@@ -388,7 +463,13 @@ function segmentsOf(json: PlanningJson, applied: PlanningJson) {
   for (const name of written)
     if (written.indexOf(name) !== written.lastIndexOf(name))
       throw new CompileError(`id: ${name} is written twice`);
+  if (id.filter((s) => "paths" in s).length > 1)
+    throw new CompileError("id: a board has one segment of paths");
   for (const [i, s] of id.entries()) {
+    if ("paths" in s) {
+      checkPaths(s, applied);
+      continue;
+    }
     if ("number" in s) {
       const { number, before, optional } = s;
       if (Object.hasOwn(applied.position, number) || isRelation(number))
@@ -467,7 +548,11 @@ export function positionPlayBlock(
   const { area, ...together } = play.bounds ?? {};
   if (Object.keys(together).length > 0 || area?.min !== undefined)
     throw new CompileError("play bounds: of a planning game, the largest area alone");
-  const { boards, default: byDefault, draw, noMistakes } = play;
+  const { boards, default: byDefault, draw, losses, noMistakes } = play;
+  if ((losses === undefined) !== ((applied.lose ?? []).length === 0))
+    throw new CompileError(
+      "play losses: what the status bar counts where there is a lose, and only there",
+    );
   if (boards === undefined || draw === undefined || noMistakes === undefined)
     throw new CompileError(
       "play: a planning game states its boards, draw and noMistakes",
@@ -482,9 +567,10 @@ export function positionPlayBlock(
     settings,
     boards: boards.map(boardOf),
     default: boardOf(byDefault ?? boards[0] ?? ""),
-    gesture: gestureOf(play.gestures, applied),
+    gesture: gestureOf(play.gestures, applied, moves),
     draw: drawOf(draw, applied),
     noMistakes,
+    ...(losses === undefined ? {} : { losses }),
     id,
     ...(play.hintMarks === undefined ? {} : { hintMarks: play.hintMarks }),
   };

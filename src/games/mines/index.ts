@@ -20,6 +20,7 @@ import {
 import { NOT_STARTED } from "../../engine/contract/solve-failure.ts";
 import type { GameStatus, Point } from "../../engine/contract/types.ts";
 import { dimensionParamConfig, parseConfigInt } from "../../engine/game-id/params.ts";
+import { lossCodec } from "../../engine/input/loss-count.ts";
 import {
   LEFT_BUTTON,
   LEFT_DRAG,
@@ -66,11 +67,9 @@ import {
   decodeDesc,
   decodeLayoutHex,
   decodeParams,
-  decodeUi,
   defaultParams,
   encodeLayoutHex,
   encodeParams,
-  encodeUi,
   FLAG,
   isWon,
   KILLED,
@@ -322,7 +321,7 @@ export const minesGame: Game<
       cursor: newCursor(),
     };
   },
-  uiCodec: { encode: encodeUi, decode: decodeUi },
+  uiCodec: lossCodec,
 
   targetVerbs,
 

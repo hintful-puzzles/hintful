@@ -2095,6 +2095,18 @@ moves never listed).
   changes another, throws. Such a move's gesture is a `hold`, whose pieces
   are the one layer the move assigns, so no key names them. A piece's
   journeys in a row count as one move, because the par counts them so.
+- **A piece that is a path keeps its cells in order by `way`**, and `head`
+  marks its last cell, since a path may point at another's cell
+  ([`paths.ts`](../src/engine/position/paths.ts)). A move takes one path off
+  the board whole or changes none, and any other throws, so leaving is the
+  outcome of a move and never of its animation. Where the tapped cell is
+  bound to a head, a press anywhere on the path gives it, so no key says so.
+- **One press makes one move, or the one it makes `otherwise`**: the second
+  is tried only where the first is not legal.
+- **A game that can be lost names its `losses`.** The player's own losing
+  moves are counted in the `Ui`
+  ([`loss-count.ts`](../src/engine/input/loss-count.ts)), so Undo and Redo
+  leave the count alone.
 - **A step on a board drawn as `pieces` marks the sort named for their
   layer** (`block`), each mark a set of cells: a whole piece, or the floor
   it goes to (`markedOn` in `compile-position-play.ts`).

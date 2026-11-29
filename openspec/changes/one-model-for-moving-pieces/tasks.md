@@ -1,12 +1,14 @@
 ## Next
 
-4.2, paths and leaving at the edge, for the arrow game, which is Thrums. It
-takes its genre's mechanics only: its name, look and boards are its own.
+4.2a, the drawing of a path and of its leaving, for the arrow game, which is
+Thrums. It takes its genre's mechanics only: its name, look and boards are
+its own.
 
-Read first: `specs/thrums/spec.md`, and design.md § "The arrow game is
-Thrums", whose gaps 1 to 4 are this task's. Its draft has not been compiled.
-Then the archived `a-position-game-from-its-description` design.md
-§ "Decisions", whose board this adds to.
+Read first: `specs/thrums/spec.md` § "Look", and design.md § "The arrow game
+is Thrums", whose gap 3 says what is built and what is not. Thrums' draft has
+not been compiled. `look.ts` picks how a board is drawn, and `tiles.ts` is
+the one way that follows a piece through a move. 4.4 gives the look, so draw
+with what it can dress: one painter, not one to be replaced.
 
 ## 1. The shape of a game of pieces
 
@@ -44,10 +46,13 @@ Then the archived `a-position-game-from-its-description` design.md
 - [x] 4.1 Its name, its spec, its mark decided, and its rules drafted with
       the gaps by concept (design.md § "The arrow game is Thrums"). The
       description's file is 4.4's, which has all it names.
-- [ ] 4.2 Paths, and leaving at the edge, as engine capabilities (gaps 1 to
-      4), with their `moving-pieces` delta. Verify:
-      engine tests on a fixture: a blocked piece loses, undo takes it back,
-      and a piece leaves whole or not at all.
+- [x] 4.2 Paths, and leaving at the edge, as engine capabilities (gaps 1, 2
+      and 4, and the rule of gap 3), with their `moving-pieces` delta, on the
+      `departing` fixture (`paths.test.ts`; `npm run probe` plants it).
+- [ ] 4.2a The drawing of gap 3: a `draw` of paths, whose cells are drawn in
+      the order of `way`, and a path that leaves followed out over the edge,
+      whole. Verify: engine tests on `departing` of the frames part way and
+      settled, and of the frame after an undo.
 - [ ] 4.3 Its deal: an acyclic "waits on", and no ray that meets its own
       body. Verify: a seeded sample is cleared in any clear order, and a
       planted cycle fails the check.

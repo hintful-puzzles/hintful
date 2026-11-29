@@ -16,6 +16,12 @@ export interface TapGesture {
   readonly move: string;
   readonly tap: string;
   readonly does: string;
+  /** The move a press makes where it cannot make `move`, by the same
+   * binder. */
+  readonly otherwise?: string;
+  /** The layer of paths whose head `tap` is: a press on any of a path's cells
+   * gives its head. */
+  readonly along?: string;
   /** The arrow keys, in place of a cursor: an arrow presses the cell beside
    * the one the position gives the binder `beside`, on the side the arrow
    * points away from, so the piece there moves the way the arrow points.
@@ -31,6 +37,9 @@ export interface PositionUi {
   cursor?: GridCursor;
   /** The piece held, in a game whose pieces are. */
   held?: HeldPiece | null;
+  /** How many boards the player's own move lost, in a game that has a lost
+   * position. */
+  deaths?: number;
 }
 
 /** What the engine's input of a game played by `gesture` alone is. */
@@ -43,26 +52,37 @@ export function tapInput<
 >(gesture: TapGesture, rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>) {
   type State = PositionState<P, B>;
   type Verbs = TargetVerbs<State, PositionUi, Ds, Point, PositionMove<M>>;
-  const { move, tap, does, arrows } = gesture;
+  const { move, tap, does, otherwise, along, arrows } = gesture;
   const geometry: Verbs["geometry"] = squareGrid<State, Ds>({
     size: (s) => s.board,
     border,
   });
-  const movesOf = (s: State): M[] =>
+  const movesOf = (s: State, name = move): M[] =>
     rulesOf(s)
       .moves(s.position)
-      .filter((m) => m.move === move);
+      .filter((m) => m.move === name);
   /** Binder `name` of `m`, a cell. */
   const cellOf = (m: M, name: string): number =>
     (m as Readonly<Record<string, unknown>>)[name] as number;
+  /** Whether a press on `pressed` gives the binder `cell`. */
+  const gives = (s: State, pressed: number, cell: number): boolean => {
+    if (along === undefined) return cell === pressed;
+    const paths = s.position[along];
+    return paths[pressed] !== 0 && paths[cell] === paths[pressed];
+  };
   const verbs: Verbs = {
     geometry,
     primary: {
       does,
-      // The compiler holds the tap and the position to give every free binder,
-      // so one legal move at most has the pressed cell.
-      apply: (s, { x, y }) =>
-        movesOf(s).find((m) => cellOf(m, tap) === y * s.board.w + x) ?? null,
+      apply(s, { x, y }) {
+        const pressed = y * s.board.w + x;
+        // The compiler holds the tap and the position to give every free
+        // binder, and a path has one head, so one legal move of a name at most
+        // has the cell the press gives.
+        const made = (name: string): M | null =>
+          movesOf(s, name).find((m) => gives(s, pressed, cellOf(m, tap))) ?? null;
+        return made(move) ?? (otherwise === undefined ? null : made(otherwise));
+      },
     },
   };
   if (arrows === undefined)
