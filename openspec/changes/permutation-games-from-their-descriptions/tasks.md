@@ -67,6 +67,9 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 3.4c A carried mark is the color of its words during the move (design.md
       § "A carried mark's color (3.4c)"). Verify: frames of a hinted move of
       Untangle in the browser, both schemes, beside Sixteen's.
+- [x] 3.4d `movedMarks` draws the board whole twice a move (design.md § "Marks
+      a move carries off (3.4a)", its end). Verify: the old way agrees on every
+      game, and `hint-gesture.test.ts` is back in its budget.
 - [ ] 3.5 Netslide flipped, with the terms of words its steps need (3.1).
       Verify: as 1.7, for Netslide.
 

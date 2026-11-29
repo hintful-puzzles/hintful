@@ -980,6 +980,23 @@ only those drawn on its own drawing, and all 69 of its tests pass. The commit
 and push hooks had both passed. After a change to what the midend draws, run
 that guard whole.
 
+**CI then failed on its cost** (3.4d, on `e45da0157`): `hint-gesture.test.ts`
+took 191 s of 120, where it took 46 s before 3.4a. 3.4a's own run had stopped
+at the failure above. Nearly all of it was Mosaic, which a player paid for
+too: 1,294 hinted moves at 42 ms each, each drawn whole about six times at
+12,000 calls. Now the board is drawn whole once at each point and not logged.
+Each reference is left out and put back on that draw state, which draws only
+what its marks change. That is 13 ms a move there, measured once in one run.
+
+- On the gate slice's boards, at most 150 steps each (60 in Mosaic), a scratch
+  test since deleted ran both ways at each ask. They agreed in all 23 games
+  with animated steps: 15 have no carried marks, and the other 8 had 167.
+- A midend test counts the frames: two whole ones, and two more at each point
+  for each reference. With a draw state of its own for each frame, it failed
+  (10 whole frames, not 2).
+- `markCalls`, which runs each frame, still draws whole. No cost of it was
+  measured; 3.4c has when it runs.
+
 ## A carried mark's color (3.4c, 2026-11-29, on `12a9abcc0`)
 
 While a move carries off a reference that is not its role's first, the worker

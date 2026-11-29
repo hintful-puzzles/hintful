@@ -1842,6 +1842,42 @@ describe("Midend hint plan lifecycle", () => {
     );
   });
 
+  it("draws a board whole twice to say it, however many marks the step has", () => {
+    const g = twoMarkGame();
+    let whole = 0;
+    let kept = 0;
+    h = harness({
+      ...g.game,
+      animLength: () => 1,
+      newDrawState: () => ({ marks: "" }) as never,
+      redraw: (dr, ds, { hint }) => {
+        const cache = ds as unknown as { marks: string };
+        const marks = stepMarks(hint);
+        const now = `${marks.of("ring", CELL).length},${marks.of("outline", CELL).length}`;
+        if (cache.marks === "") whole++;
+        else if (cache.marks === now) return;
+        cache.marks = now;
+        kept++;
+        for (const role of ["ring", "outline"] as const)
+          if (marks.of(role, CELL).length > 0)
+            dr.drawText(
+              { x: 0, y: 0 },
+              { align: "left", baseline: "alphabetic", fontType: "fixed", size: 9 },
+              0,
+              role,
+            );
+      },
+    });
+    h.m.newGame();
+    h.m.hint();
+    whole = kept = 0;
+    h.m.executeHint();
+    expect(h.sent("status-bar-change").movedMarks).toEqual([]);
+    expect(whole).toBe(2);
+    // Each of the two marks left out and put back, at both points.
+    expect(kept).toBe(2 + 2 * 2 * 2);
+  });
+
   it("says a move has landed when the step shown stays", () => {
     const g = twoMarkGame();
     h = harness({

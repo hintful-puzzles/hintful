@@ -2639,11 +2639,15 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     this.drawFrameApart(dr, hidden, { prev: null, dir: 1, time: 0 });
   }
 
-  /** {@link drawApart}, at `at` in the move. */
+  /** {@link drawApart}, at `at` in the move: the whole board, or, on a `ds`
+   * it was drawn on before, what that has to draw again. */
   private drawFrameApart(
     dr: GameDrawing,
     hidden: "cursor" | number | null,
     at: Pick<AnimationFrame<State>, "prev" | "dir" | "time">,
+    // A draw state of its own, and no win flash: the screen's frames move both
+    // on, so a frame drawn elsewhere would be one the screen never shows.
+    ds = this.game.newDrawState(this.state, this.currentTileSize),
   ): void {
     if (this.drawState === null) return; // no board yet
     const step = this.drawnHintStep;
@@ -2657,9 +2661,6 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     const { w, h } = this.drawnSize();
     dr.startDraw();
     dr.drawRect({ x: 0, y: 0, w, h }, 0);
-    // A draw state of its own, and no win flash: the screen's frames move both
-    // on, so a frame drawn elsewhere would be one the screen never shows.
-    const ds = this.game.newDrawState(this.state, this.currentTileSize);
     this.game.redraw(dr, ds, {
       state: this.state,
       prev: at.prev,
@@ -2681,9 +2682,27 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     const refs = this.hintLooking() ? [] : (this.narratedStep?.words?.refs ?? []);
     if (this.moveAtRest || this.drawState === null || refs.length === 0) return [];
     const all = [...refs.keys()];
+    // A board can take 12,000 calls (Mosaic's), so it is drawn whole once at
+    // each point. Each reference is then left out and put back on the same
+    // draw state, which draws again only what its marks change.
     const marksAt = (part: number): string[] => {
-      const { calls, marks } = this.marksDrawn(all, this.animation.frameAt(part));
-      return marks.map((own) => own.map((c) => calls[c]).join());
+      const at = this.animation.frameAt(part);
+      const ds = this.game.newDrawState(this.state, this.currentTileSize);
+      const drawn = (hidden: number | null, keeping = true) => {
+        const log = new CallLog();
+        log.keeping = keeping;
+        this.drawFrameApart(log, hidden, at, ds);
+        return log;
+      };
+      drawn(null, false);
+      return all.map((i) => {
+        const without = drawn(i);
+        const back = drawn(null);
+        return back
+          .notIn(without)
+          .map((c) => back.calls[c])
+          .join();
+      });
     };
     const early = marksAt(1 / 3);
     const late = marksAt(2 / 3);

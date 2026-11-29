@@ -12,8 +12,12 @@ export class CallLog implements GameDrawing {
    * them; logs not told it compare with each other alone. */
   constructor(private readonly ringInk = -1) {}
 
+  /** Whether calls are kept. A frame drawn only for what it leaves in a draw
+   * state need not pay for writing them out. */
+  keeping = true;
+
   private log(name: string, ...args: unknown[]): void {
-    this.calls.push(`${name} ${JSON.stringify(args)}`);
+    if (this.keeping) this.calls.push(`${name} ${JSON.stringify(args)}`);
   }
 
   /** Where in {@link calls} are the ones `other` does not make, counting
