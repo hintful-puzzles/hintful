@@ -112,6 +112,125 @@ with the game's own search.
 Every run ended within 90 seconds. Wall clock on this machine is no measure
 of cost, so 3.2 counts it.
 
+## Slide's draft (task 1.1)
+
+Written at `34f683632`, every module of `src/games/slide/` read whole.
+Nothing here is built. Only what is new is shown: `help`, `space`,
+`position`, `define`, `moves`, `finish` and `steps` stay as they are, the
+catalog is `catalog.ts`'s, and each key's schema description becomes its
+record once it is built.
+
+```yaml
+settings:
+  limit:
+    kind: number
+    gives: deal          # new: read by the deal alone
+id:
+  - { pieces: block, main: 1, wall: ground, gate: field }
+  - { at: goal, before: "," }
+  - { number: fewest, before: ",", optional: true }
+play:
+  gestures:
+    shift: { hold: a, toward: n, does: move its block }
+  counts: journeys
+  par: fewest
+  draw:
+    - { pieces: block, main: 1, wall: ground, gate: field, goal: goal }
+deal:
+  carve: { pieces: block, main: 1, limit: limit }
+hint:
+  planner: { journeys: shift, pieces: block }
+  say:
+    - { step: keyOut, when: "block(a) = 1 and left = 0", ring: "piece(a)", marks: { stripes: { block: "lands" } } }
+    - { step: keyBlock, when: "block(a) = 1", ring: "piece(a)", terms: { left: left }, marks: { stripes: { block: "lands" } } }
+    - { step: movesOn, when: "onward", ring: "piece(a)", marks: { stripes: { block: "lands" } } }
+    - { step: makesRoomForKey, when: "block(for) = 1", ring: "piece(a)", marks: { stripes: { block: "lands" } } }
+    - { step: makesRoom, ring: "piece(a)", marks: { outline: { block: "piece(for)" }, stripes: { block: "lands" } } }
+```
+
+`piece(c)` is a definition, the cells whose `block` is `c`'s. The planner's
+facts are `left`, the journeys still to make after this one; `lands`, the
+cells the piece then covers; `onward`, whether the same piece moves again
+before any other needs the room; and `for`, the first cell, on the board the
+step is shown on, of the piece that needs it. `for` is the moved piece's own
+first cell where nothing else needs the room. `lands` is a set of cells, a
+kind of fact `planners.ts` does not have yet. The first entry whose `when`
+holds is said, so their order is `hint.ts`'s.
+
+### The gaps, by concept
+
+Each is a capability another game could adopt.
+
+1. **A journey is a move: `{ hold, to }`**, the piece's first cell and where
+   that cell lands. It is legal where a line of the compiled moves of that
+   piece alone gets there, and it is played along the first such line a
+   breadth-first search finds. A drag and the keyboard give equal moves
+   because the route is not in the move. Solve's line is a line of journeys.
+   `board.ts` plays only the compiled move today, so it and `sameMove`
+   (`hint.ts`) learn this one.
+2. **`hold` is a gesture beside `tap`**: press, drag to the nearest place in
+   reach and let go, or pick up, walk a cell at a time and put down. The
+   hold is in the `Ui`, and a change of state drops it. This is `index.ts`'s
+   input and `nearestReachable`. The compiler refuses a `hold` whose other
+   binder is not a neighbor of the held cell.
+3. **`counts: journeys`**: a piece's journeys in a row count once, and one
+   that takes it back where it began takes that off. `weighs` adds a number
+   a move and cannot say this. The state holds the piece and where it began.
+4. **`pieces`, `at` and `number` are segments.** `pieces` reads and writes
+   upstream's run-length squares as they are today, so today's IDs load.
+   `at` is the cell of a `once` layer, as `x,y`. `number` is one number the
+   board deals, and `par` shows it beside the count.
+5. **`pieces` is a way to draw**, third beside the pair and `tiles`:
+   `render.ts`'s bevels, joined walls, gate, goal tint, whole-piece flash,
+   ring, stripes and outline, with its `textFormat`. `marks` of sort `block`
+   take a whole piece. The held piece is drawn where it would land.
+6. **`journeys` is a planner**: a breadth-first search over positions, a
+   journey a step, within a budget of positions. Pieces of one shape are
+   interchangeable in it, except `main`. A position past the budget is
+   refused as it is today, and Solve starts over from the deal, which a line
+   cannot say: its move carries `restart`, as today's does. The line last
+   found is kept, so a player on it is given the rest of it (`lineFrom`).
+7. **The search takes its steps from the compiled rules.** For each piece,
+   alone on the board, the engine asks `legal` for each place it could stand
+   and each neighbor, and keeps the answers as a table, one for each shape
+   and for `main`. The search then checks only that no other piece is on a
+   cell the piece would cover. So no rule is written twice: the gate, the
+   one-axis rule and the blocks it holds still all come from the description.
+   - This is right only where other pieces do nothing but block. Task 2.4
+     compares the table's steps with `legal` on whole positions, both ways,
+     and plants a rule that reads another piece, which must fail there.
+   - The table is built on every board the deal tries, so it is kept by
+     shape through a deal. Its cost is not measured. 2.4 counts it against
+     today's search, and a game's own fast move stays the fallback
+     (`docs/descriptions.md` § "A planning game's position and moves").
+8. **`carve` is a deal**: `generator.ts`'s singles taken away and neighbors
+   merged, each kept only while the planner still finishes the board within
+   the limit. Where the key block and the exit go is the part that is
+   Slide's today. 2.4 states it in the description, as 3.2's layout is
+   another choice of it.
+9. **A setting may be read by the deal alone** (`limit`), which
+   `gives: ruleset` is not: it is a number, and a negative one means none.
+   Its code is `m` and a number, or `u`. A string with neither reads as 40.
+   Width and height have different bounds and an `area`, which `positionParams`
+   does not take yet. Both are the settings' to learn.
+
+### Where each module goes
+
+| Module | Becomes |
+| --- | --- |
+| `catalog.ts` | `catalog:` |
+| `state.ts` | params: gap 9; desc: gap 4; text format: gap 5; the hold and cursor: gap 2; the status bar: gaps 3 and 4 |
+| `moves.ts` | reach and journeys: gap 1; `nearestReachable`: gap 2; the count: gap 3 |
+| `index.ts` | input and `gesture`: gap 2; Solve: gap 6; the params form: gap 9; the rest is `positionGame`'s, with `noMistakes` and `hintMarks` from its words here |
+| `render.ts` | gap 5 |
+| `solver.ts` | gaps 6 and 7 |
+| `generator.ts` | gap 8 |
+| `hint.ts` | the plan and its facts: gap 6; which step is said: `say` |
+
+`notApplicable.transposeParams` has no key yet: `positionParts` always
+transposes. A description with a `gate` is one whose board cannot be turned,
+so 2.5 has the engine read that rather than be told.
+
 ## Open, for task 4.1
 
 - How a dependency mark is made with touch, mouse and keyboard, and drawn

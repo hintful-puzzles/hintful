@@ -1,19 +1,19 @@
 ## Next
 
-1.1, Slide's draft as a description alone. Nothing waits on the owner until
-4.1, whose dependency-mark options may go to them (design.md § "Open, for
-task 4.1").
+2.1, starting with the journey move (design.md § "Slide's draft", gap 1):
+`board.ts` plays it, on a fixture of pieces. Nothing waits on the owner
+until 4.1, whose dependency-mark options may go to them (design.md § "Open,
+for task 4.1").
 
-Read first: design.md § "Decisions" 1 to 5 here, and the archived
-`a-position-game-from-its-description` design.md § "Decisions", whose board
-this adds to.
+Read first: design.md § "Decisions" 1 to 5 and § "Slide's draft" here, and
+the archived `a-position-game-from-its-description` design.md § "Decisions",
+whose board this adds to. Gap 7's table is not measured; 2.4 counts it
+before anything rests on it.
 
 ## 1. The shape of a game of pieces
 
-- [ ] 1.1 Draft Slide's whole description in design.md, with each gap
-      against `engine/position/` listed by concept and given a key.
-      Verify: each module of `src/games/slide/` is accounted for, by a key
-      or by a capability that another game could adopt.
+- [x] 1.1 Slide's draft, its nine gaps by concept, and where each of its
+      modules goes (design.md § "Slide's draft (task 1.1)").
 
 ## 2. Slide, on the model
 
