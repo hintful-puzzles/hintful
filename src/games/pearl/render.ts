@@ -45,7 +45,7 @@ import {
   rolePalette,
 } from "../../engine/color/roles.ts";
 import type { Frame, GameDrawing, HintStep } from "../../engine/contract/game.ts";
-import { stepMarks } from "../../engine/contract/hint-words.ts";
+import { SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Size } from "../../engine/contract/types.ts";
 import {
   drawEdgeHints,
@@ -63,7 +63,6 @@ import { NOTHING_TO_CLEAR } from "../../engine/render/ring.ts";
 import { TileCache } from "../../engine/render/tile-cache.ts";
 import { loopSteps, WIN_LEAD, walkLoop } from "../../engine/render/win-wave.ts";
 import { edgeOf, type PearlHint } from "./hint.ts";
-import { SQUARE } from "./kinds.ts";
 import { pearlLines } from "./moves.ts";
 import { dealtOf, ladderOf, rules } from "./solver.ts";
 import {

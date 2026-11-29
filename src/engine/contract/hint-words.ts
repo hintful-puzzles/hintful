@@ -100,6 +100,9 @@ const pointKey = (p: Point): string => `${p.x},${p.y}`;
 /** A square of the board. */
 export const CELL: MarkKind<Point> = { name: "cell", key: pointKey };
 
+/** A square of the board, for a renderer that marks one by its index. */
+export const SQUARE: MarkKind<number> = { name: "square", key: String };
+
 /** A candidate note: value `n` in the cell at `(x, y)`. A noun about notes
  * counts their cells. */
 export type Note = Point & { readonly n: number };

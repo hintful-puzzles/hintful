@@ -14,7 +14,7 @@ import {
   COL_FLASH_LEAD,
   COL_HINT_OUTLINE,
 } from "../../engine/color/roles.ts";
-import { stepMarks } from "../../engine/contract/hint-words.ts";
+import { SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import { EDGE } from "../../engine/mechanics/edge-hint.ts";
 import { Midend } from "../../engine/midend/midend.ts";
 import type { Flash } from "../../engine/render/win-wave.ts";
@@ -29,7 +29,6 @@ import {
 import { expectWinFlashTravels, winFlashRun } from "../../engine/testing/win-flash.ts";
 import type { PearlHint } from "./hint.ts";
 import { pearlGame } from "./index.ts";
-import { SQUARE } from "./kinds.ts";
 import {
   COL_BLACK,
   COL_GRID,

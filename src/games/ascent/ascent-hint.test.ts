@@ -21,7 +21,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { type Narration, stepMarks } from "../../engine/contract/hint-words.ts";
+import { type Narration, SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import { randomNew } from "../../engine/random/index.ts";
 import { describeHintPins } from "../../engine/testing/hint-positions.ts";
 import { walkPlan } from "../../engine/testing/plan-walk.ts";
@@ -39,7 +39,7 @@ import {
   stepOf,
   whyNotEnd,
 } from "./hint.ts";
-import { PATH, SQUARE } from "./hint-marks.ts";
+import { PATH } from "./hint-marks.ts";
 import { ascentGame } from "./index.ts";
 import { executeAscentMove } from "./moves.ts";
 import { type Placed, readBoard, squaresMeeting } from "./premises.ts";

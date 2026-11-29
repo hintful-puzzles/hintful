@@ -1,7 +1,7 @@
 /**
- * What a Magnets hint's words point at: a square, a clue digit, and a row or
- * column (`MarkKind` in `engine/contract/hint-words.ts`). The words themselves are the
- * description's (`magnets.description.yaml`'s `steps`), spoken by `speak.ts`.
+ * What a Magnets hint's words point at besides a square (`SQUARE` in
+ * `engine/contract/hint-words.ts`): a clue digit, and a row or column. The words
+ * are the description's (`magnets.description.yaml`'s `steps`), spoken by `speak.ts`.
  * The squares a step decides are ringed; the squares and clue digits it reasons
  * from are outlined, the digits whatever color the game paints them; the line it
  * counts along is striped.
@@ -18,9 +18,6 @@ export interface LineEl {
   roworcol: number;
   num: number;
 }
-
-/** A square of the board, by index. */
-export const SQUARE: MarkKind<number> = { name: "square", key: String };
 
 /** A clue digit, by its index around the board (`clueIndex`). */
 export const CLUE: MarkKind<number> = { name: "clue", key: String };

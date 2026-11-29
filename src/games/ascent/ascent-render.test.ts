@@ -14,7 +14,7 @@ import {
   COL_HINT_OUTLINE,
 } from "../../engine/color/roles.ts";
 import type { HintStep } from "../../engine/contract/game.ts";
-import { stepMarks } from "../../engine/contract/hint-words.ts";
+import { SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import { randomNew } from "../../engine/random/index.ts";
 import { type Flash, NO_FLASH } from "../../engine/render/win-wave.ts";
 import { describeHintKindPins } from "../../engine/testing/hint-positions.ts";
@@ -33,7 +33,7 @@ import {
 import { expectWinFlashTravels, winFlashRun } from "../../engine/testing/win-flash.ts";
 import { newAscentDesc } from "./generator.ts";
 import type { AscentRung } from "./hint.ts";
-import { PATH, SQUARE } from "./hint-marks.ts";
+import { PATH } from "./hint-marks.ts";
 import { ascentGame } from "./index.ts";
 import {
   COL_ARROW,

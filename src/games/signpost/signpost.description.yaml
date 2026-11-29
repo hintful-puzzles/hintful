@@ -51,6 +51,10 @@ help:
     wrong, before long some square has nothing that can lead into it, or a
     chain cannot fit between two numbers. The hint carries on from whatever
     you decide.
+  callouts:
+    - for: "c in cells where clue(number, c) = 1"
+      marks: { outline: { first: "{c}" }, stripes: { next: "{to(c)}" } }
+      says: "the arrow of {outline first: the first square} points toward {stripes next: the second}, and so on to the last"
 produces: lines
 sizes:
   # A square's link is a value of the candidate mask, at most 31, so a side

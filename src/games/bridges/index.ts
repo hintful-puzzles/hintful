@@ -20,6 +20,7 @@ import {
 import { PUZZLE_NOT_REASONABLE } from "../../engine/contract/hint-refusal.ts";
 import type { GameStatus, Point } from "../../engine/contract/types.ts";
 import { transposeDimensions } from "../../engine/game-id/params.ts";
+import { drawnAs, rulesCallouts, squareAt } from "../../engine/hint/callouts.ts";
 import {
   click,
   drag,
@@ -63,6 +64,7 @@ import {
   spanBridges,
   wantedLimit,
 } from "./hint.ts";
+import { PIECE } from "./hint-marks.ts";
 import { dragReleaseOps, executeMove, lowerLimit } from "./moves.ts";
 import {
   type BridgesDrawState,
@@ -574,6 +576,7 @@ export const bridgesGame: Game<
     return bridgesSolved(s) ? "solved" : "ongoing";
   },
   rules,
+  callouts: rulesCallouts(rules, { cell: drawnAs(PIECE, squareAt) }),
 
   solve,
   difficulty,

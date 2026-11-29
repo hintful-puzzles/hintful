@@ -20,7 +20,7 @@ import {
   rolePalette,
 } from "../../engine/color/roles.ts";
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
-import { stepMarks } from "../../engine/contract/hint-words.ts";
+import { SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import type {
   Color,
   DrawTextOptions,
@@ -38,7 +38,7 @@ import {
 import { textBox } from "../../engine/render/ring.ts";
 import { TileCache } from "../../engine/render/tile-cache.ts";
 import { sweepStep, winSlot } from "../../engine/render/win-wave.ts";
-import { SQUARE, TILE } from "./kinds.ts";
+import { TILE } from "./kinds.ts";
 import type { SixteenMove, SixteenParams, SixteenState, SixteenUi } from "./state.ts";
 
 // --- constants --------------------------------------------------------

@@ -43,6 +43,7 @@ import {
   type UiUpdate,
 } from "../../engine/contract/game.ts";
 import type { Point } from "../../engine/contract/types.ts";
+import { drawnAs, rulesCallouts } from "../../engine/hint/callouts.ts";
 import {
   click,
   drag,
@@ -92,6 +93,7 @@ import {
   type LoopyRung,
   refreshHintStep,
 } from "./hint.ts";
+import { EDGE, FACE } from "./kinds.ts";
 import {
   cornerArc,
   cornerAt,
@@ -898,6 +900,10 @@ export const loopyGame: Game<
   hover,
   status: (s) => (loopySolved(s) ? "solved" : "ongoing"),
   rules,
+  callouts: rulesCallouts(rules, {
+    edge: drawnAs(EDGE, (i) => i),
+    face: drawnAs(FACE, (i) => i),
+  }),
   solve,
   difficulty,
   findMistakes,

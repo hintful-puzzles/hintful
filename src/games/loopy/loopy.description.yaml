@@ -113,6 +113,10 @@ help:
     a step reasons from is already on the board. Two pairs that share an edge
     relate their other two edges, so a longer chain of pairs is written down one
     link at a time.
+  callouts:
+    - for: "k in clues(number), f = at(k) where v(k) = max(j in clues(number) of v(j))"
+      marks: { outline: { number: "{f}", lines: "{e in edges(f) where value(e) = 1}" } }
+      says: "{outline number: a number} counts {outline lines: the lines of the loop} around it"
 produces: lines
 sizes:
   w: { min: 3, max: 100 }

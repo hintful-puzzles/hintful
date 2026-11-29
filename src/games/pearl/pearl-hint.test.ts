@@ -21,6 +21,7 @@
 import { describe, expect, it } from "vitest";
 import { dirX, dirY, opposite } from "../../engine/board/square-edges.ts";
 import type { HintStep } from "../../engine/contract/game.ts";
+import { SQUARE } from "../../engine/contract/hint-words.ts";
 import { statedSentence } from "../../engine/hint/stated.ts";
 import { EDGE } from "../../engine/mechanics/edge-hint.ts";
 import { randomNew } from "../../engine/random/index.ts";
@@ -29,7 +30,6 @@ import { walkHint } from "../../engine/testing/plan-walk.ts";
 import { STATED } from "../../generated/games/pearl/pearl.compiled.ts";
 import { type PearlHint, type PearlRung, pearlKeepTrack } from "./hint.ts";
 import { type PearlMistake, pearlGame } from "./index.ts";
-import { SQUARE } from "./kinds.ts";
 import { executeMove } from "./moves.ts";
 import { pearlSolve } from "./solver.ts";
 import {

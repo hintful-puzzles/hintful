@@ -44,6 +44,13 @@ help:
     * **The odd gap.** When a line's empty squares must all hold poles, they
       alternate. If the line needs one more + than −, the extra + comes from
       its one odd-length gap, which must start with +.
+  callouts:
+    - for: "c in cells where value(c) = 1"
+      marks: { outline: { magnet: "cells(tile(c))" } }
+      says: "{outline magnet: a magnet} has + at one end and − at the other"
+    - for: "q in clues(count), L = at(q), S = {c in cells(L) where value(c) = 1} where per(q) = 1 and L in rows and |S| > 0"
+      marks: { outline: { plus: "S" } }
+      says: "the number at the left of a row counts {outline plus: its + poles}, and the number at its right counts its − poles"
 produces: numbers
 sizes:
   # A line's count is one character of the game ID's alphabet.

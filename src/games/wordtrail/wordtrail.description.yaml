@@ -78,6 +78,10 @@ help:
       one letter to the next, so does the answer.
     - **The only words of a length.** Where only as many words of some length
       still fit as the list asks for, they are all words.
+  callouts:
+    - for: "c in cells where open(c)"
+      marks: { stripes: { word: "piece(c)" } }
+      says: "{stripes word: a trail of letters} spells a word, and its length is in the list"
 produces: regions
 sizes:
   w: { min: 1, max: 12 }

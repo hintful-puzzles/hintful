@@ -329,8 +329,8 @@ Write every step's words through it.
 - **The three mark roles** are ring (what the step decides), outline (what
   it reasons from) and stripes (the line or region whose contents it reasons
   from). The
-  element kinds a mark is drawn on are `CELL`, `NOTE` and a mechanic's own,
-  such as `EDGE`.
+  element kinds a mark is drawn on are `CELL`, `SQUARE` (a cell by its index),
+  `NOTE` and a mechanic's own, such as `EDGE`.
 - **`phrase` composes a `Narration`** from literal words and `mark.this`,
   `mark.the`, `mark.paren` and `mark.as` references. A literal that says
   "this", "these" or a role's adjective throws. A color's `ColorWord`
@@ -1966,9 +1966,12 @@ firing's reason is built from its binding".
 
 Speaks a description's `help.callouts` as sentences whose references mark the
 board. The midend speaks those a game's `rules` find, each cell on `CELL`, so
-such a game, every fill game included, wires nothing. One that draws a sort
-its own way declares `callouts: rulesCallouts(rules, drawn)`, `drawn` giving
-each such sort a `drawnAs(kind, at)`; one with no `Game.rules` passes a
+a game whose callouts mark cells its renderer paints on `CELL` wires nothing.
+One that draws a sort its own way declares
+`callouts: rulesCallouts(rules, drawn)`, `drawn` giving each such sort a
+`drawnAs(kind, at)`, `at` being `squareAt` where the kind's element is the
+square's place (Net's tiling is not as wide as its board). One with no
+`Game.rules` passes a
 `describedRules` made for it alone (Guess). A planning game declares
 `callouts: positionCallouts(module, kind)` (Pegs). See
 [`help-pages.md`](./help-pages.md) § "A game's page".

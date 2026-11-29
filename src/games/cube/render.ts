@@ -23,13 +23,12 @@ import {
   rolePalette,
 } from "../../engine/color/roles.ts";
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
-import { stepMarks } from "../../engine/contract/hint-words.ts";
+import { SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Point, Size } from "../../engine/contract/types.ts";
 import { strokeScaledPolygon } from "../../engine/render/draw.ts";
 import { NOTHING_TO_CLEAR } from "../../engine/render/ring.ts";
 import { sweepStep, winSlot } from "../../engine/render/win-wave.ts";
 import { type Bbox, enumGridSquares, findBbox } from "./grid.ts";
-import { SQUARE } from "./kinds.ts";
 import { SOLIDS, transformPoly } from "./solids.ts";
 import type { CubeMove, CubeParams, CubeState, KeyPair } from "./state.ts";
 

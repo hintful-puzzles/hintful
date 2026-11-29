@@ -25,12 +25,14 @@ import {
 import { assertNever } from "../../engine/contract/assert-never.ts";
 import type { Game, GamePref, SolveResult } from "../../engine/contract/game.ts";
 import { UI_UPDATE, type UiUpdate } from "../../engine/contract/game.ts";
+import { CELL } from "../../engine/contract/hint-words.ts";
 import type { GameStatus, Point } from "../../engine/contract/types.ts";
 import {
   dimensionParamConfig,
   transposeDimensions,
 } from "../../engine/game-id/params.ts";
 import { wrappingRulesetItem } from "../../engine/game-id/ruleset.ts";
+import { drawnAs, rulesCallouts, squareAt } from "../../engine/hint/callouts.ts";
 import { click, key, type PointerAction } from "../../engine/input/hint-gesture.ts";
 import {
   CURSOR_DOWN,
@@ -843,6 +845,7 @@ export const netGame: Game<
 
   status: (s): GameStatus => (isComplete(s) ? "solved" : "ongoing"),
   rules,
+  callouts: rulesCallouts(rules, { cell: drawnAs(CELL, squareAt) }),
 
   solve,
   findMistakes,

@@ -66,6 +66,13 @@ help:
     A square that already has its two lines needs no crosses on its other edges,
     so the hint never asks you to draw them, and it counts such an edge as
     closed when it reasons.
+  callouts:
+    - for: "k in clues(pearl), c = at(k) where v(k) = 1"
+      marks: { outline: { black: "{c}" } }
+      says: "the loop turns at {outline black: a black circle}, and runs straight through the square before it and the square after it"
+    - for: "k in clues(pearl), c = at(k) where v(k) = 2"
+      marks: { outline: { white: "{c}" } }
+      says: "the loop runs straight through {outline white: a white circle}, and turns in the square before it, the square after it, or both"
 produces: lines
 sizes:
   w: { min: 5, max: 100 }

@@ -66,6 +66,13 @@ help:
     number that has few edges left to decide, as a wall or as no wall: if it is
     wrong, before long a number has too many walls or a region cannot reach its
     size. The hint carries on from whatever you decide.
+  callouts:
+    - for: "c in cells"
+      marks: { stripes: { region: "through(c, joined)" } }
+      says: "{stripes region: a region} has the same number of squares as every other"
+    - for: "k in clues(number), c = at(k)"
+      marks: { outline: { number: "{c}" } }
+      says: "{outline number: a number} counts the walls around its square, the grid's border included"
 produces: regions
 sizes:
   # The rules set no bound; a board holds at most 10,000 squares.

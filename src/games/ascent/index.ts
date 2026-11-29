@@ -18,6 +18,7 @@ import type {
   SolveResult,
 } from "../../engine/contract/game.ts";
 import { UI_UPDATE } from "../../engine/contract/game.ts";
+import { SQUARE } from "../../engine/contract/hint-words.ts";
 import type { Point } from "../../engine/contract/types.ts";
 import { modifierItem } from "../../engine/game-id/modifier.ts";
 import {
@@ -28,6 +29,7 @@ import {
   transposeDimensions,
 } from "../../engine/game-id/params.ts";
 import { type Ruleset, rulesetItem } from "../../engine/game-id/ruleset.ts";
+import { drawnAs, rulesCallouts } from "../../engine/hint/callouts.ts";
 import type { PointerAction } from "../../engine/input/hint-gesture.ts";
 import { clearKey, numberKeys } from "../../engine/input/key-labels.ts";
 import { LEFT_BUTTON, LEFT_RELEASE } from "../../engine/input/pointer.ts";
@@ -613,6 +615,7 @@ export const ascentGame: Game<
 
   solve,
   rules,
+  callouts: rulesCallouts(rules, { cell: drawnAs(SQUARE, (i) => i) }),
   findMistakes,
   clearMistakes: (_state, mistakes) =>
     mistakes.map(({ cell }) => ({ kind: "clear", cell })),

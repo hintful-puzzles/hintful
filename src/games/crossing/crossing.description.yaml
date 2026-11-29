@@ -52,6 +52,10 @@ help:
     another square, and the hint says that nothing further follows by deduction
     instead of choosing for you. Save your position and try a digit in a square
     with few left. The hint carries on from whatever you enter.
+  callouts:
+    - for: "L in lines, c in cells(L) where head(L, c)"
+      marks: { stripes: { run: "run(L, c)" } }
+      says: "{stripes run: a run of squares}, across or down, holds a number from the list"
 produces: numbers
 sizes:
   # One side at least 4; unbounded but by the time a board takes to deal.

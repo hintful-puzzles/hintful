@@ -32,6 +32,7 @@ import { PUZZLE_NOT_REASONABLE } from "../../engine/contract/hint-refusal.ts";
 import { NO_SOLUTION } from "../../engine/contract/solve-failure.ts";
 import type { Point } from "../../engine/contract/types.ts";
 import { transposeDimensions } from "../../engine/game-id/params.ts";
+import { drawnAs, rulesCallouts, squareAt } from "../../engine/hint/callouts.ts";
 import { click, key, type PointerAction } from "../../engine/input/hint-gesture.ts";
 import {
   CURSOR_SELECT,
@@ -67,6 +68,7 @@ import {
   slantHintKeepTrack,
   slantJudgeMove,
 } from "./hint.ts";
+import { CLUE } from "./hint-marks.ts";
 import {
   border,
   colors,
@@ -369,6 +371,9 @@ export const slantGame: Game<
   executeMove,
   status,
   rules,
+  callouts: rulesCallouts(rules, {
+    point: drawnAs(CLUE, (k, s) => squareAt(k, { w: s.w + 1 })),
+  }),
 
   solve,
   difficulty,

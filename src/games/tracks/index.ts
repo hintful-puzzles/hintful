@@ -18,6 +18,7 @@ import { UI_UPDATE } from "../../engine/contract/game.ts";
 import { PUZZLE_NOT_REASONABLE } from "../../engine/contract/hint-refusal.ts";
 import type { Point } from "../../engine/contract/types.ts";
 import { transposeDimensions } from "../../engine/game-id/params.ts";
+import { drawnAs, rulesCallouts, squareAt } from "../../engine/hint/callouts.ts";
 import {
   CURSOR_DOWN,
   CURSOR_LEFT,
@@ -59,6 +60,7 @@ import {
   tracksJudgeMove,
   tracksKeepTrack,
 } from "./hint.ts";
+import { PIECE } from "./kinds.ts";
 import {
   copyAndApplyDrag,
   executeMove,
@@ -628,6 +630,7 @@ export const tracksGame: Game<
   executeMove,
   status,
   rules,
+  callouts: rulesCallouts(rules, { cell: drawnAs(PIECE, squareAt) }),
 
   solve,
   difficulty,

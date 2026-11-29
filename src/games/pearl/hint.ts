@@ -22,6 +22,7 @@ import {
   U,
 } from "../../engine/board/square-edges.ts";
 import { keepTrackBy } from "../../engine/contract/hint-track.ts";
+import { SQUARE } from "../../engine/contract/hint-words.ts";
 import {
   describedEdgeHint,
   type Fired as FiredOf,
@@ -32,7 +33,6 @@ import type { CellMarks } from "../../engine/solve/cell-marks.ts";
 import type { Ladder } from "../../engine/solve/ladder-runtime.ts";
 import * as pearl from "../../generated/games/pearl/pearl.compiled.ts";
 import { STATED } from "../../generated/games/pearl/pearl.compiled.ts";
-import { SQUARE } from "./kinds.ts";
 import { executeMove } from "./moves.ts";
 import {
   LINE,

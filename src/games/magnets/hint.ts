@@ -12,7 +12,7 @@
  */
 
 import type { HintStep, HintTrackVerdict } from "../../engine/contract/game.ts";
-import type { Sentence } from "../../engine/contract/hint-words.ts";
+import { type Sentence, SQUARE } from "../../engine/contract/hint-words.ts";
 import {
   describedEdgeHint,
   type Fired,
@@ -27,7 +27,6 @@ import {
 import { ladderWalk, type Taken } from "../../engine/solve/ladder-walk.ts";
 import type { StepBudget } from "../../engine/solve/step-budget.ts";
 import * as magnets from "../../generated/games/magnets/magnets.compiled.ts";
-import { SQUARE } from "./kinds.ts";
 import {
   lineCells,
   lineTarget,

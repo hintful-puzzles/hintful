@@ -12,7 +12,6 @@
  * its steps.
  */
 
-import type { RulesOf } from "../../engine/contract/rules.ts";
 import { WideCellMarks } from "../../engine/solve/cell-marks.ts";
 import type { FiringTally } from "../../engine/solve/deduction-fixpoint.ts";
 import {
@@ -199,10 +198,10 @@ const givenOf = (s: AscentState): Int16Array =>
 
 /** The board as its rules read it: each number on the path counted from 1,
  * each wall and arrow past the last, and 0 on a square still empty. */
-export const rules: RulesOf<AscentState> = describedRules(ascent, {
+export const rules = describedRules<AscentState, [ascent.Dealt, string[]]>(ascent, {
   grid: (s) => Uint16Array.from(describedValues(s.grid, dealtOf(s.grid, s.mode).top)),
   size: (s) => [s.w, s.h],
-  deals: (s) => [dealtOf(givenOf(s), s.mode)],
+  deals: (s) => [dealtOf(givenOf(s), s.mode), s.mode === MODE_EDGES ? ["Edges"] : []],
 });
 
 /** The rules a placed number breaks: the next placed away from it, at the

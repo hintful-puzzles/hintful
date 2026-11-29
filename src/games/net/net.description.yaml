@@ -89,6 +89,10 @@ help:
     with two ways left one way, and carry on: if it was wrong, some square a
     few steps later has no way left. The hint carries on from whatever you
     lock.
+  callouts:
+    - for: "c in cells, J = set(other(e, c) over e in edges(c) where value(e) = 1) where |J| > 1 and |J| = arms(c)"
+      marks: { outline: { square: "{c}" }, stripes: { joined: "J" } }
+      says: "the wires of {outline square: a square} meet the wires of {stripes joined: the squares they lead to}"
 produces: regions
 sizes:
   w: { min: 1, max: 1000 }

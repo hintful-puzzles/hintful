@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from "vitest";
 import type { HintStep } from "../../engine/contract/game.ts";
-import { type Narration, stepMarks } from "../../engine/contract/hint-words.ts";
+import { type Narration, SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import { presetMenu } from "../../engine/game-id/param-label.ts";
 import { randomNew } from "../../engine/random/index.ts";
 import { stepBudget } from "../../engine/solve/step-budget.ts";
@@ -21,7 +21,7 @@ import {
   walkFirings,
 } from "./hint.ts";
 import { magnetsGame } from "./index.ts";
-import { CLUE, LINE, SQUARE } from "./kinds.ts";
+import { CLUE, LINE } from "./kinds.ts";
 import type { MagnetsReason } from "./solver.ts";
 import {
   type Axis,

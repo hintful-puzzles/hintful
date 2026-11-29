@@ -50,6 +50,10 @@ help:
     same way, it puts the mark down first, as a step of its own that says why.
 
     {{hint-marks}}
+  callouts:
+    - for: "k in clues(n), p = at(k) where v(k) = max(j in clues(n) of v(j))"
+      marks: { outline: { number: "{p}" } }
+      says: "{outline number: a number} counts the lines that meet at its point"
 produces: lines
 sizes:
   # Nothing in the game bounds a side but the time a deal takes. A board one

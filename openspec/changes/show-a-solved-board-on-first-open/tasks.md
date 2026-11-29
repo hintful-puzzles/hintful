@@ -1,14 +1,18 @@
 ## Next
 
-2.4. Callouts are written for every game that is its description alone, and
-for Mines, Pegs and Guess. Next, the other fill games, then the planning
-games. `grep -L '^  callouts:' src/games/*/*.description.yaml` lists what is
-left. Where a batch binds with a filter, count its misses over some forty
-deals of each type, not the guard's one (`docs/help-pages.md`): a temporary
-`src/scratch-*.test.ts` that calls `beginDealt(midend, game, params, n)` over
-`gatePresets`, then `playOut()` and `callouts()`, found three such games.
-Look at each in the app too: Singles' first callout passed the guard and
-spoke of a number its board hides.
+2.4. Callouts are written for every fill game with `Game.rules`, and for
+Pegs and Guess. Next, the four games with no `Game.rules` (below), then the
+planning games. `grep -L '^  callouts:' src/games/*/*.description.yaml` lists
+what is left. Where a batch binds with a filter, count its misses over some
+forty deals of each type, not the guard's one (`docs/help-pages.md`): a
+temporary `src/scratch-*.test.ts` that calls
+`beginDealt(midend, game, params, n)` over `gatePresets`, then `playOut()`
+and `callouts()`, found three such games. Look at each in the app too:
+Singles' first callout passed the guard and spoke of a number its board
+hides. A callout `on` a variation needs its game's `deals` to pass the
+variations (Ascent's Edges). A renderer that marks a square by its index
+marks `SQUARE`, the engine's: five games had their own copy, whose removal
+paid for this batch's wiring.
 
 ## 1. Design
 
@@ -65,5 +69,6 @@ Read from the code on 2026-11-23:
       Mines wide and at a phone width (also by Space), and wide alone Pegs,
       Guess, Light Up, Group (in its starting order only) and Solo, with
       its Killer and X boards; in dark mode at a phone width, Guess and
-      Light Up. Of 2.4's first batch, by mouse in light mode on a wide
-      window, each callout of each of its 25 games, on one board a game.
+      Light Up. Of 2.4's first two batches, by mouse in light mode on a
+      wide window, each callout of each of their 42 games, on one board a
+      game, and Ascent's Edges and a wrapping Net.

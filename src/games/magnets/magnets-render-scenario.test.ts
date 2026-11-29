@@ -14,7 +14,7 @@ import {
   COL_HINT_OUTLINE,
 } from "../../engine/color/roles.ts";
 import type { HintStep } from "../../engine/contract/game.ts";
-import { stepMarks } from "../../engine/contract/hint-words.ts";
+import { SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import { CURSOR_SELECT, CURSOR_UP } from "../../engine/input/pointer.ts";
 import { randomNew } from "../../engine/random/index.ts";
 import { type Flash, NO_FLASH, sweepStep } from "../../engine/render/win-wave.ts";
@@ -34,7 +34,7 @@ import {
 import { expectWinFlashTravels, winFlashRun } from "../../engine/testing/win-flash.ts";
 import type { MagnetsHighlights } from "./hint.ts";
 import { magnetsGame } from "./index.ts";
-import { CLUE, LINE, SQUARE } from "./kinds.ts";
+import { CLUE, LINE } from "./kinds.ts";
 import {
   COL_DONE,
   COL_ERROR_TEXT,

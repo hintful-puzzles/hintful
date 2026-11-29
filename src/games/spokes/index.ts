@@ -30,6 +30,7 @@ import {
 } from "../../engine/contract/game.ts";
 import type { GameStatus, Point } from "../../engine/contract/types.ts";
 import { transposeDimensions } from "../../engine/game-id/params.ts";
+import { drawnAs, rulesCallouts } from "../../engine/hint/callouts.ts";
 import {
   LEFT_BUTTON,
   LEFT_DRAG,
@@ -53,6 +54,7 @@ import { registerGame } from "../../engine/midend/registry.ts";
 import { solveFromAnswer } from "../../engine/solve/answer-search.ts";
 import { newSpokesDesc } from "./generator.ts";
 import { type SpokesHint, spokesHint, spokesJudgeMove } from "./hint.ts";
+import { HUB } from "./kinds.ts";
 import {
   colors,
   computeSize,
@@ -472,6 +474,7 @@ export const spokesGame: Game<
   executeMove,
   status: (s): GameStatus => (spokesSolved(s) ? "solved" : "ongoing"),
   rules,
+  callouts: rulesCallouts(rules, { cell: drawnAs(HUB, (i) => i) }),
 
   solve,
   difficulty,

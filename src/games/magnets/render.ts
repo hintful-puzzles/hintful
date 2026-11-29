@@ -31,7 +31,7 @@ import {
   rolePalette,
 } from "../../engine/color/roles.ts";
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
-import { stepMarks } from "../../engine/contract/hint-words.ts";
+import { SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Size } from "../../engine/contract/types.ts";
 import { drawThickRectOutline, glyphFont } from "../../engine/render/draw.ts";
 import { hatchPeriod } from "../../engine/render/hatch.ts";
@@ -53,7 +53,7 @@ import {
 } from "../../engine/render/win-wave.ts";
 import { perPlace } from "../../engine/solve/describe-runtime.ts";
 import type { MagnetsHighlights } from "./hint.ts";
-import { CLUE, LINE, SQUARE } from "./kinds.ts";
+import { CLUE, LINE } from "./kinds.ts";
 import { cellValue, dealtOf, rules } from "./solver.ts";
 import {
   COLUMN,

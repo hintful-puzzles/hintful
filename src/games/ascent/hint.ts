@@ -37,7 +37,7 @@ import {
   DEDUCTION_EXHAUSTED,
   type HintRefusal,
 } from "../../engine/contract/hint-refusal.ts";
-import { type Sentence, StepMarks } from "../../engine/contract/hint-words.ts";
+import { type Sentence, SQUARE, StepMarks } from "../../engine/contract/hint-words.ts";
 import { NARRATION_LIMIT } from "../../engine/contract/wording-rules.ts";
 import { deduceHintPlan } from "../../engine/hint/hint-plan.ts";
 import {
@@ -46,7 +46,7 @@ import {
 } from "../../engine/solve/hint-frontier.ts";
 import * as ascent from "../../generated/games/ascent/ascent.compiled.ts";
 import { linesAt, linesCost, pointersAt, type RuledOut } from "./hint-edges.ts";
-import { PATH, SQUARE } from "./hint-marks.ts";
+import { PATH } from "./hint-marks.ts";
 import { executeAscentMove } from "./moves.ts";
 import {
   lineKind,

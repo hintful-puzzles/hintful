@@ -52,6 +52,10 @@ help:
     that is what [the difficulty name means](features#difficulty). The hint
     says so rather than guessing for you: save your position, try it, and
     undo if it breaks.
+  callouts:
+    - for: "k in clues(number), c = at(k) where v(k) = max(j in clues(number) of v(j))"
+      marks: { outline: { hub: "{c}" } }
+      says: "the number on {outline hub: a hub} counts the lines from it"
 produces: lines
 sizes:
   w: { min: 2, max: 100 }

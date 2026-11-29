@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { COL_HINT_OUTLINE } from "../../engine/color/roles.ts";
-import { stepMarks } from "../../engine/contract/hint-words.ts";
+import { SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import { LEFT_BUTTON } from "../../engine/input/pointer.ts";
 import { randomNew, randomUpto } from "../../engine/random/index.ts";
 import { NO_FLASH } from "../../engine/render/win-wave.ts";
@@ -19,7 +19,6 @@ import { itDeep } from "../../engine/testing/slow.ts";
 import { newDesc } from "./generator.ts";
 import { hint } from "./hint.ts";
 import { cubeGame } from "./index.ts";
-import { SQUARE } from "./kinds.ts";
 import { redraw } from "./render.ts";
 import { DIR_CHARS, executeMove, rollDest } from "./roll.ts";
 import { SolidType } from "./solids.ts";

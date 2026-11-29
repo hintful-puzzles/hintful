@@ -40,6 +40,10 @@ help:
     the squares it could still take, starting with a region that has few of them:
     if it is wrong, before long some region is left short with every square around
     it walled off. The hint carries on from whatever you decide.
+  callouts:
+    - for: "c in cells"
+      marks: { stripes: { region: "through(c, joined)" } }
+      says: "{stripes region: a region} holds each letter once"
 produces: regions
 sizes:
   w: { min: 1, max: 255 }

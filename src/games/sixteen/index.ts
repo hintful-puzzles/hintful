@@ -8,7 +8,7 @@ import type {
 } from "../../engine/contract/game.ts";
 import { UI_UPDATE } from "../../engine/contract/game.ts";
 import { SEARCH_OUT_OF_REACH } from "../../engine/contract/hint-refusal.ts";
-import type { Sentence } from "../../engine/contract/hint-words.ts";
+import { type Sentence, SQUARE } from "../../engine/contract/hint-words.ts";
 import type { Point } from "../../engine/contract/types.ts";
 import { transposeDimensions } from "../../engine/game-id/params.ts";
 import {
@@ -40,7 +40,7 @@ import { registerGame } from "../../engine/midend/registry.ts";
 import { describedSpace } from "../../engine/solve/describe-runtime.ts";
 import { nothingToDeduce } from "../../engine/solve/hint-finishes.ts";
 import * as sixteen from "../../generated/games/sixteen/sixteen.compiled.ts";
-import { SQUARE, TILE } from "./kinds.ts";
+import { TILE } from "./kinds.ts";
 import {
   ANIM_TIME,
   cellCenter,

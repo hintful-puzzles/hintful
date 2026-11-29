@@ -24,10 +24,9 @@ import type {
   HintStep,
   HintTrackVerdict,
 } from "../../engine/contract/game.ts";
-import type { Sentence } from "../../engine/contract/hint-words.ts";
+import { type Sentence, SQUARE } from "../../engine/contract/hint-words.ts";
 import { searchRefusal } from "../../engine/hint/search-outcome.ts";
 import { voice } from "../../generated/games/cube/cube.compiled.ts";
-import { SQUARE } from "./kinds.ts";
 import { DIR_CHARS, dealtOf, executeMove, rollDest } from "./roll.ts";
 import { canCollectWithoutDropping, planRolls, type Roll } from "./solver.ts";
 import type { CubeMove, CubeState } from "./state.ts";

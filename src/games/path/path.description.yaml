@@ -107,6 +107,13 @@ help:
     break the board, the fourth takes a line; and an edge whose line would break
     the board beside any of the square's other edges is crossed out. Each way is
     looked at on the board as it stands, so nothing needs following further.
+  callouts:
+    - for: "c in cells where not numbered(c)"
+      marks: { outline: { ends: "nearest(c)" } }
+      says: "a line joins {outline ends: two numbers}, and passes through no other number between them"
+    - for: "c in cells where not numbered(c)"
+      marks: { outline: { square: "{c}" } }
+      says: "a line goes in and out of {outline square: a square without a number}"
 produces: lines
 sizes:
   w: { min: 3, max: 133 }

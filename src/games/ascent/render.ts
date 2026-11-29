@@ -29,7 +29,7 @@ import {
   rolePalette,
 } from "../../engine/color/roles.ts";
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
-import { stepMarks } from "../../engine/contract/hint-words.ts";
+import { SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import type {
   Color,
   DrawTextOptions,
@@ -48,7 +48,7 @@ import { ringContentBox, textBox } from "../../engine/render/ring.ts";
 import { TileCache } from "../../engine/render/tile-cache.ts";
 import { WIN_NONE, winSlot } from "../../engine/render/win-wave.ts";
 import type { AscentHighlights } from "./hint.ts";
-import { PATH, SQUARE } from "./hint-marks.ts";
+import { PATH } from "./hint-marks.ts";
 import { arrowsOf, NEXT_BESIDE, ONCE, rules } from "./solver.ts";
 import {
   type AscentMistake,

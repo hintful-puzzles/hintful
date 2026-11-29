@@ -49,6 +49,12 @@ export const drawnAs =
       words,
     );
 
+/** The square of a board `w` wide that index `i` names, for {@link drawnAs}. */
+export const squareAt = (i: number, { w }: { readonly w: number }): Point => ({
+  x: i % w,
+  y: Math.floor(i / w),
+});
+
 /** What each sort a callout marks is drawn as, by the sort's name. */
 type Drawn<State> = Readonly<Record<string, DrawnAs<State>>>;
 
@@ -81,8 +87,8 @@ export const rulesCallouts =
   <State>(rules: Pick<RulesOf<State>, "callouts">, drawn: Drawn<State> = {}) =>
   (state: State): readonly (Sentence | null)[] => {
     const found = rules.callouts(state);
-    const cell = (i: number): Point => ({ x: i % found.w, y: Math.floor(i / found.w) });
-    return spoken(found, state, { cell: drawnAs(CELL, cell), ...drawn });
+    const cell = drawnAs(CELL, (i) => squareAt(i, found));
+    return spoken(found, state, { cell, ...drawn });
   };
 
 /** A planning game's `Game.callouts`: `module`'s finders read its position,
