@@ -13,6 +13,7 @@
  * Dev/test-only; never imported by production code.
  */
 import { hasHint } from "../contract/game.ts";
+import { bornWithoutSearch } from "./born-games.ts";
 import { type AnyGame, gamesUsing, REGISTERED_GAMES } from "./enrollment.ts";
 import { dealtBoards } from "./presets.ts";
 import { SLOW_TESTS_ENABLED } from "./slow.ts";
@@ -50,10 +51,11 @@ export const SEARCH_PLANNING_GAMES: readonly string[] = gamesUsing(
  * with a ledger saying why each has a reach. It is keyed on the refusal's name
  * rather than on calling the slide planner, because a hint can search without
  * the planner (Guess's enumeration, Pegs' beam-and-proof search) and still
- * give this refusal.
+ * give this refusal. A game whose planner, one of the position board's, does
+ * not search is left out ({@link bornWithoutSearch}).
  */
 export const SEARCH_REACH_GAMES: readonly string[] = (() => {
-  const ids = HINT_GAMES.map(([id]) => id);
+  const ids = HINT_GAMES.map(([id]) => id).filter((id) => !bornWithoutSearch(id));
   const named = gamesUsing(ids, {
     module: "src/engine/contract/hint-refusal.ts",
     name: "SEARCH_OUT_OF_REACH",

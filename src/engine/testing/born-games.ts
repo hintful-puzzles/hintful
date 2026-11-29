@@ -85,6 +85,19 @@ export const BORN_GAMES: readonly BornGame[] = Object.entries(descriptions).flat
 );
 
 /**
+ * Whether game `id` is a born planning game whose planner is no search (its
+ * compiled `planner` has no `journeys`). Its code is the position board's,
+ * which holds every planner, so a guard asking which games' code searches
+ * leaves such a game out: it never runs the one that does.
+ */
+export function bornWithoutSearch(id: string): boolean {
+  const born = BORN_GAMES.find((b) => b.id === id);
+  if (born === undefined || !born.planning) return false;
+  const planner = born.compiled["planner"] as object | undefined;
+  return planner === undefined || !("journeys" in planner);
+}
+
+/**
  * Whether game `id` is born and its board keeps no notes (its compiled
  * `play.notes`). A born game's code is the fill board's, which walks the
  * candidate plan and speaks the Latin words for a board that keeps notes
