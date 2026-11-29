@@ -86,16 +86,28 @@ and no answer, ladder or notes.
    followed through and with type-only ones told apart, and by its readers:
    - **`params/` moves to `engine/game-id/settings/`.** None of its modules
      reaches the board or the answer at run time. Each reaches them by type
-     alone, through `FillParams` and `FillDeal` in `game-id.ts`. The only
-     fields found by searching for `deal.<field>` are `settings` and
-     `square`; a destructured read would not show there, so the move checks
-     `set`, `settings`, `tally`, `tiers` and `under`, which import
-     `FillDeal` too. `FillParams` (158 references in 33 files, none in a
-     game) splits into what any born game's params hold, which moves with
-     the settings, and the fill board's own. A setting that only a fill
-     deal can use stays behind. Outside `params/`, its readers are the
-     fill engine, the compiler's `fill/settings.ts` and `fill/under.ts`,
-     and `testing/every-answer.ts`.
+     alone, through `FillParams` and `FillDeal` in `game-id.ts`.
+     `FillParams` (158 references in 33 files, none in a game) splits into
+     what any born game's params hold, which moves with the settings, and
+     the fill board's own. Outside `params/`, its readers are the fill
+     engine, the compiler's `fill/settings.ts` and `fill/under.ts`, and
+     `testing/every-answer.ts`.
+   - **What moves and what stays of it**, each module read whole at
+     `700353d39`, nothing yet typechecked. `flag`, `number`, `choice`,
+     `setting`, `bounds`, `tiers` and `under` move. `set` (clue kinds),
+     `tally` (a clue at the board) and `blocks` (a partition) stay, since
+     only a fill deal can use them. `settings.ts` imports all six kinds, so
+     it splits: the kinds that move keep a registry, a refusal and
+     `settingOf` of their own, and the fill board's adds its three. Each
+     refusal is still called by its name, since the refusal scan reads its
+     sentences there. `symmetricOf` (the one reader of `deal.symmetric`)
+     and `offKinds` (clue kinds) stay. Of the deal, what moves reads
+     `settings` and `square`, and `tiers` takes the types of `tierAliases`
+     and `tierFlag`. `tally` is the one field of the params that is the
+     fill board's own: `diff` moves, since three of the kinds hold a tier's
+     bounds. `sizeWords` (`choice.ts`) and `settingOf` narrow by `kind`
+     over the closed union, which a list open to a board's own kinds does
+     not allow, so each needs a type guard.
    - **`segments/` stays.** Most of its modules also reach the board by
      type alone, but the contract itself (`segment.ts`) encodes and decodes
      a board's clues (`Clues`, `clueMax`, the deal's universes). A

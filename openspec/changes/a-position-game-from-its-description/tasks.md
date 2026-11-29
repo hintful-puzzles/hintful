@@ -1,7 +1,8 @@
 ## Next
 
-2.1, the params settings' move, then 2.2. Both drafts are in design.md
-(§ "The drafts"); read decisions 7 to 11 before any engine code. Nothing
+2.1, the params settings' move, not begun: decision 5 says which modules
+move and how `settings.ts` splits. Then 2.2. Both drafts are in design.md
+(§ "The drafts"); read decisions 7 to 11 before 2.2. Nothing
 waits on the owner. Once archived, take up
 `one-model-for-moving-pieces`, a draft built on this board.
 
