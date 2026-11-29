@@ -1,9 +1,11 @@
 ## Next
 
-1.5, on the `rolling` fixture, which has its `play:` and `id:` but no `hint:`
-yet. `slideBetween` (`engine/position/line-slide.ts`) says a change was a
-slide only where the last slide accounts for all of it, so a Solve that
-places a board is drawn straight; its state's `slid` is to be `null`.
+1.6, on the `rolling` fixture, which has its `play:` and `id:` but no `hint:`
+yet. 1.5 built the Solve that places a board, and nothing compiles it yet:
+the compiler is to write `play.places`, the planner's layer, where the
+planner is `slides`, and `finishedLayers` with it. `positionParts` then has
+the Solve, which `positionGame` takes before a planner's. The compiler is to
+hold that layer to be the one a move assigns, as `shuffleBlock` does.
 `tiles.ts` fills the arrow of a hint whose move is a line's slide. It marks
 tiles, not squares, which 1.6 needs. `positionGame`'s call of `shuffled` is
 run by no test until the fixture has a planner (1.6), and a hint's gesture
@@ -30,7 +32,7 @@ Each capability lands on a fixture of its own, with a plant for
       each control, and a line with no legal slide has no arrow.
 - [x] 1.4 The arrows, and tiles that go round the edge, drawn. Verify: the
       render tests, and a slide and its undo looked at in the browser.
-- [ ] 1.5 Solve placing the finished board (decision 1). Verify: a test for
+- [x] 1.5 Solve placing the finished board (decision 1). Verify: a test for
       each scenario of its requirement.
 - [ ] 1.6 `slides`, with its distance and facts, the journeys its steps go
       on with, and a step kept by part of its slide. Verify: the fixture's

@@ -23,7 +23,7 @@ type Module = PositionModule<
 
 const CARRYING: CarryingMove = hauling.play.gesture;
 
-const game = positionPlay("hauling", hauling, CARRYING);
+const game = positionPlay("hauling", hauling, { carrying: CARRYING });
 
 /** A board of rows: a crate's digit, `#` a wall and `.` an empty square. */
 function board(...rows: string[]): State {
@@ -98,7 +98,7 @@ describe("where a held piece can be taken", () => {
         },
       }),
     };
-    const on = positionPlay("split", split, CARRYING);
+    const on = positionPlay("split", split, { carrying: CARRYING });
     expect(() => reach(board("11", ".."), 0, on)).toThrow(
       "haul: piece 1 is not taken whole",
     );
@@ -118,7 +118,7 @@ describe("where a held piece can be taken", () => {
         };
       },
     };
-    const on = positionPlay("meddling", meddling, CARRYING);
+    const on = positionPlay("meddling", meddling, { carrying: CARRYING });
     expect(() => reach(board("1.2"), 0, on)).toThrow(
       "haul: piece 1 is not taken whole",
     );

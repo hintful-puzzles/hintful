@@ -49,6 +49,7 @@ import { lookOf, type PositionDraw } from "./look.ts";
 import { type PositionParams, type PositionPreset, positionParams } from "./params.ts";
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
+import { placedBoard } from "./place.ts";
 import {
   borderOf,
   type PositionDrawState,
@@ -84,8 +85,14 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     /** The number setting that says how many moves shuffle the start, in a
      * game whose deal shuffles it. */
     readonly shuffles?: string;
+    /** The layer of the pieces that Solve places as `finishedLayers` has them,
+     * in a game whose planner may find no line of moves. */
+    readonly places?: string;
     readonly id: readonly PositionSegment[];
   };
+  /** Compiled where something reads it: `places`, `toggles`, `homing`, a
+   * scramble or a shuffle. */
+  finishedLayers?(sp: GridSpace, dealt: B): Layers;
   /** The way out of the path whose head is on `head`, where a deal lays
    * paths. */
   wayOut?(p: P, sp: GridSpace, dealt: B, head: number): readonly number[];
@@ -143,14 +150,13 @@ const playOf = <
 ) => {
   const { gesture } = module.play;
   const carrying = "carries" in gesture ? gesture : null;
-  return positionPlay(
-    id,
-    module,
+  return positionPlay(id, module, {
     carrying,
-    pathsOf(module.play),
-    module.play.waits !== undefined,
-    "slides" in gesture ? gesture : null,
-  );
+    sliding: "slides" in gesture ? gesture : null,
+    paths: pathsOf(module.play),
+    marks: module.play.waits !== undefined,
+    places: module.play.places,
+  });
 };
 
 /** The layers of the board's paths, where it has any: the compiler refuses a
@@ -159,7 +165,8 @@ const pathsOf = ({ id }: { readonly id: readonly PositionSegment[] }) =>
   id.flatMap((s) => ("paths" in s ? [s] : []))[0] ?? null;
 
 /** The parts of a planning game that need no deal and no planner. A board of
- * paths has its Solve here, since its moves alone give the line. */
+ * paths has its Solve here, since its moves alone give the line, and so has
+ * one whose Solve places it finished. */
 export function positionParts<
   P extends Layers,
   M extends { readonly move: string },
@@ -235,6 +242,22 @@ export function positionParts<
               : { ok: true, move: { line } };
           },
         };
+  const { places } = play;
+  /** The Solve that places the board, checked as the move it makes is. */
+  const placing: { solve?(start: State, s: State): SolveResult<PositionMove<M>> } =
+    places === undefined
+      ? {}
+      : {
+          solve(_start: State, s: State): SolveResult<PositionMove<M>> {
+            const finished = module.finishedLayers?.(spaceOf(s), s.board.dealt);
+            if (finished === undefined)
+              throw new Error("position: a board to place, and no finished one");
+            const place = Array.from(finished[places]);
+            return placedBoard(places, rulesOf(s), s.position, place) === null
+              ? { ok: false, error: NO_SOLUTION }
+              : { ok: true, move: { place } };
+          },
+        };
   const { wayOut } = module;
   /** The mistakes are the marks that are not so, and the move that made one
    * takes it off. */
@@ -296,6 +319,7 @@ export function positionParts<
     executeMove,
     status,
     ...leaving,
+    ...placing,
     ...checked,
     callouts: positionCallouts(
       rulesOf,

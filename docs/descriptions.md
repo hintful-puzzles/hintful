@@ -2107,6 +2107,12 @@ moves never listed).
   whole game. **`squares: true` is stated and never read off the distances
   the move allows**: on a line of three squares, a game that slides one
   square allows every distance.
+- **A Solve may place the finished board as one move**, where the moves only
+  permute the pieces and a line of them may be long, slow to plan or not
+  found ([`place.ts`](../src/engine/position/place.ts)). No moves are shown
+  to reach it, so two checks stand in for `legal`, on Solve's own board and
+  on a saved one: the rules call it finished, and it holds the position's
+  own pieces. A planner that always gives a line keeps its line.
 - **A piece that is a path keeps its cells in order by `way`**, and `head`
   marks its last cell, since a path may point at another's cell
   ([`paths.ts`](../src/engine/position/paths.ts)). A move takes one path off

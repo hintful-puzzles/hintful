@@ -1408,6 +1408,8 @@ planner that follows what a path waits on to one that can leave, and
 
 - **Every move passes the compiled `legal`**, a saved one and each move of
   Solve's line included, so nothing reaches a position the rules do not.
+  The one exception is a Solve that places the finished board (`place.ts`),
+  which is checked another way.
 
 ### `edge-hint.ts` — a hint on an edge between squares
 

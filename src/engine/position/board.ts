@@ -15,6 +15,7 @@ import {
   slidWhole,
 } from "./line-slide.ts";
 import { leavesWhole, type PathLayers } from "./paths.ts";
+import { type Placing, placedBoard } from "./place.ts";
 import { toggleWait, type Wait, waitsLeft } from "./waits.ts";
 
 /** What the board reads of a compiled planning module: positions `P`, moves
@@ -63,17 +64,31 @@ export interface PositionState<P extends Layers, B> {
  * slide, or a mark between two paths, which is not counted. */
 export type PlayedMove<M> = M | Journey | LineSlide | Wait;
 
-/** A move: one the player makes, or the line of them Solve plays, from the
- * position the board was dealt in where it says `restart`. */
+/** A move: one the player makes, or Solve's, which places the finished board
+ * or plays a line of them, from the position the board was dealt in where it
+ * says `restart`. */
 export type PositionMove<M> =
   | PlayedMove<M>
+  | Placing
   | { readonly line: readonly PlayedMove<M>[]; readonly restart?: true };
 
-/** The engine's half of a planning game on `module`'s rules, whose pieces
- * `carrying` takes on journeys, where it has any, and whose lines `sliding`
- * slides, where they slide. A move on a board of
- * `paths` takes one whole path off it, or none; any other throws. Where the
- * player `marks` the paths, a mark goes when either of its two does. */
+/** What a board plays beside its compiled moves. */
+interface Played {
+  /** The move that takes its pieces on journeys. */
+  readonly carrying?: CarryingMove | null;
+  /** The move that slides its lines. */
+  readonly sliding?: SlidingMove | null;
+  /** Its paths: a move takes one of them off it whole, or none, and any other
+   * throws. */
+  readonly paths?: PathLayers | null;
+  /** Whether the player marks the paths. A mark goes when either of its two
+   * does. */
+  readonly marks?: boolean;
+  /** The layer of the pieces that Solve places finished. */
+  readonly places?: string | null;
+}
+
+/** The engine's half of a planning game on `module`'s rules. */
 export function positionPlay<
   P extends Layers,
   M extends { readonly move: string },
@@ -82,10 +97,13 @@ export function positionPlay<
 >(
   game: string,
   module: PositionModule<P, M, B, D>,
-  carrying: CarryingMove | null = null,
-  paths: PathLayers | null = null,
-  marks = false,
-  sliding: SlidingMove | null = null,
+  {
+    carrying = null,
+    sliding = null,
+    paths = null,
+    marks = false,
+    places = null,
+  }: Played = {},
 ) {
   type State = PositionState<P, B>;
   type Built = { readonly sp: GridSpace; readonly rules: PositionRules<P, M, D> };
@@ -148,6 +166,14 @@ export function positionPlay<
     return { ...next, slid: { slide: m.slide, by: m.by } };
   };
 
+  /** Places the finished board, which counts as one move and is no slide. */
+  const playPlacing = (s: State, m: Placing): State => {
+    const position =
+      places === null ? null : placedBoard(places, rulesOf(s), s.position, m.place);
+    if (position === null) return rejectMove(m, `${game}: executeMove`);
+    return { ...s, position, count: s.count + 1, carried: null, slid: null };
+  };
+
   /** Plays one move. A save's moves are read as they come, so what is no
    * move at all is refused here as an illegal one is. */
   const playOne = (s: State, m: PlayedMove<M>): State => {
@@ -177,7 +203,11 @@ export function positionPlay<
     rulesOf,
     spaceOf: (s: State): GridSpace => builtOf(s).sp,
     executeMove(s: State, m: PositionMove<M>): State {
-      if (typeof m !== "object" || m === null || !("line" in m)) return playOne(s, m);
+      // A compiled move may have a binder of either name.
+      if (typeof m !== "object" || m === null || "move" in m)
+        return playOne(s, m as PlayedMove<M>);
+      if ("place" in m) return playPlacing(s, m);
+      if (!("line" in m)) return playOne(s, m);
       if (!Array.isArray(m.line)) rejectMove(m, `${game}: executeMove`);
       const from =
         m.restart === true

@@ -179,6 +179,24 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/position/place.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "placedBoard",
+        why: "a saved Solve that finishes nothing is played",
+        find: "return rules.finished(placed) ? placed : null;",
+        replace: "return placed;",
+      },
+      {
+        within: "placedBoard",
+        why: "a saved Solve changes a piece into another",
+        find: " || has.some((v, i) => v !== had[i])",
+        replace: "",
+      },
+    ],
+  },
+  {
     module: "src/engine/position/hold.ts",
     testedVia: "src/engine/position/game.ts",
     cases: [
@@ -313,6 +331,18 @@ export const MODULES = [
         why: "a move that is no journey leaves the row of journeys going",
         find: "      count: s.count + weight,\n      carried: null,",
         replace: "      count: s.count + weight,",
+      },
+      {
+        within: "positionPlay",
+        why: "a Solve that places the board is taken for the slide before it",
+        find: "count: s.count + 1, carried: null, slid: null }",
+        replace: "count: s.count + 1, carried: null }",
+      },
+      {
+        within: "positionPlay",
+        why: "a compiled move with a binder called place is taken for a Solve",
+        find: 'm === null || "move" in m)',
+        replace: "m === null)",
       },
     ],
   },

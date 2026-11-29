@@ -335,6 +335,13 @@ Flood and the rest of the moving pieces.
    it: the rules call the board finished, and it holds the same pieces as
    the position. They do not show that moves reach it, and nothing does
    today. A game whose planner always gives a line keeps its line.
+
+   Built in 1.5 for one layer, its pieces, as `shuffle` is. The move is
+   `{ place: values }`, so Netslide's recovered board needs no other move,
+   and it counts 1, as it does in the three now. Solve runs the same check on
+   the board it offers, and fails with `NO_SOLUTION` where it does not pass.
+   Only a game whose module has `play.places` takes the move, and a `line`
+   holds none. Twiddle's second layer is for its own draft.
 2. **The finished board has one source a game**, which Solve, the planner
    and the deal all read. Sixteen's is `finishedLayers`. Twiddle's is its
    values in order with every turn at 0, which `finishedLayers` learns to

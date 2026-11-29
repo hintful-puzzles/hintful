@@ -134,10 +134,7 @@ describe("a line's slide", () => {
           return { ...rules, play: (p, m) => rules.play(p, back(m)) };
         },
       } satisfies typeof rolling,
-      null,
-      null,
-      false,
-      { slides, line, to, by },
+      { sliding: { slides, line, to, by } },
     );
     expect(() => backward.executeMove(play().s, { slide: 0, by: 1 })).toThrow(
       "does not slide one line whole",

@@ -118,7 +118,7 @@ export type PlannedModule<P extends Layers, M, B, R extends string> = PlannedBy<
   B,
   R
 > & {
-  /** Compiled where something reads it: `toggles`, `homing` or a scramble. */
+  /** The finished board, as `PlayedPosition` has it. */
   finishedLayers?(sp: GridSpace, dealt: B): Layers;
   /** The dead-end claims `deadEnd` tries. */
   readonly deadEnds: readonly string[];
