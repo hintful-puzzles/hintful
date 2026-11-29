@@ -1,7 +1,7 @@
 ## Next
 
-3.4a and 3.4b, two defects 3.4's look in the browser found, each in shared
-code and its own commit; then 3.5. All that Netslide needs but the terms of
+3.4a, a defect in shared code that 3.4's look in the browser found, in its
+own commit; then 3.5. All that Netslide needs but the terms of
 words is built on the `wiring` fixture: its settings, desc and deal
 (design.md § "Netslide's settings, desc and deal (3.2)"), its finished board,
 distance and facts (§ "Netslide's finished board, distance and facts (3.3)")
@@ -65,14 +65,14 @@ Each capability lands on a fixture of its own, with a plant for
       twice. Seen in the hand-written Netslide and on `wiring`; read from the
       code, it is every game whose marks ride (`docs/hints-marks.md` § "Marks
       on tiles vs marks on cells"). The words' colors must not change while
-      it is away. Verify: frames of a hinted slide in the browser.
-- [ ] 3.4b `drawRaisedTile` paints its tile opaque and inside its body. Its
-      two antialiased triangles have no ground under them, so a repaint
-      blends onto the last one: 1.7's 3 pixels, which every row slide of
-      Sixteen and its undo leave (12 of 12, at 4 window sizes; 0 of 8 column
-      slides). In a scratch copy, a clip to `body` and a rect of `lowlight`
-      under the bevel left none (10 slides, 2 sizes, with 6 of 10 differing
-      before). Verify: the same slides, and the other games' tiles looked at.
+      it is away: the pills read the same marks, so dropping the marks
+      changes them, and hiding the canvas alone shows the board's plain inks,
+      in every game, for the second a hinted move takes. Weigh both, and the
+      marks of games whose marks stay put, before choosing. Verify: frames of
+      a hinted slide in the browser.
+- [x] 3.4b `drawRaisedTile` paints its body opaque and nothing past it (1.7's
+      3 pixels). Verify: row slides and their undos compared in Chrome, and
+      Fifteen's and Sixteen's tiles looked at.
 - [ ] 3.5 Netslide flipped, with the terms of words its steps need (3.1).
       Verify: as 1.7, for Netslide.
 

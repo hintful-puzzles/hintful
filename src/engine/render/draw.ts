@@ -162,12 +162,18 @@ export function drawRaisedTile(
 ): void {
   const { x, y, w, h } = body;
   const hw = raisedBevelWidth(tileSize);
+  // The triangles' edges are antialiased, and reach past the body at its
+  // corners. Over no ground and unclipped, each repaint would blend onto the
+  // last, and a repainted tile would not be the one first painted.
+  dr.clip(body);
+  dr.drawRect(body, lowlight);
   drawRaisedBevel(
     dr,
     { left: x, top: y, right: x + w - 1, bottom: y + h - 1 },
     highlight,
     lowlight,
   );
+  dr.unclip();
   dr.drawRect({ x: x + hw, y: y + hw, w: w - 2 * hw, h: h - 2 * hw }, face);
 }
 

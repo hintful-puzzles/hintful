@@ -71,16 +71,26 @@ describe("drawRaisedTile", () => {
   const HI = 1;
   const LO = 2;
 
-  it("draws the lowlight half, the highlight half, then the face", () => {
+  it("draws the lowlight half, the highlight half, then the face, on a ground it keeps to", () => {
     const { dr, ops } = recordingDrawing();
-    drawRaisedTile(dr, { x: 10, y: 20, w: 32, h: 32 }, 32, FACE, HI, LO);
-    expect(ops.map((o) => o.op)).toEqual(["polygon", "polygon", "rect"]);
+    const body = { x: 10, y: 20, w: 32, h: 32 };
+    drawRaisedTile(dr, body, 32, FACE, HI, LO);
+    expect(ops.map((o) => o.op)).toEqual([
+      "clip",
+      "rect",
+      "polygon",
+      "polygon",
+      "unclip",
+      "rect",
+    ]);
+    expect(ops[0]).toMatchObject(body);
+    expect(ops[1]).toMatchObject({ ...body, color: LO });
     const [low, high] = opsOfKind(ops, "polygon");
     expect(low).toMatchObject({ fill: LO });
     expect(low.points).toContainEqual([41, 51]);
     expect(high).toMatchObject({ fill: HI });
     expect(high.points).toContainEqual([10, 20]);
-    expect(ops[2]).toMatchObject({ color: FACE });
+    expect(ops[5]).toMatchObject({ color: FACE });
   });
 
   it("leaves the same border on all four sides, never none", () => {
@@ -93,7 +103,7 @@ describe("drawRaisedTile", () => {
         drawRaisedTile(dr, body, ts, FACE, HI, LO);
         const xs = opsOfKind(ops, "polygon").flatMap((p) => p.points.map(([x]) => x));
         const ys = opsOfKind(ops, "polygon").flatMap((p) => p.points.map(([, y]) => y));
-        const [face] = opsOfKind(ops, "rect");
+        const [, face] = opsOfKind(ops, "rect");
         const borders = [
           face.x - Math.min(...xs),
           face.y - Math.min(...ys),

@@ -124,6 +124,10 @@ describe("the arrows of a board whose lines slide", () => {
   });
 });
 
+/** The clips of a whole line: a tile is clipped to its own square. */
+const lineClips = (ops: readonly DrawOp[]) =>
+  opsOfKind(ops, "clip").filter(({ w, h }) => w !== h);
+
 describe("a line that slides", () => {
   const y = middle(0, 0).y;
   const end = game.executeMove(start, { slide: 0, by: 1 });
@@ -140,7 +144,7 @@ describe("a line that slides", () => {
       { text: "1", x: middle(1.5, 0).x, y },
     ]);
     // Nothing of a tile that is half off the board is drawn beside it.
-    expect(opsOfKind(during, "clip")).toEqual([
+    expect(lineClips(during)).toEqual([
       expect.objectContaining({ x: TS, y: TS, w: 3 * TS, h: TS }),
     ]);
     expect(numbers(draw(end))).toEqual([
@@ -194,7 +198,7 @@ describe("a line that slides", () => {
     expect(both.slid).toEqual({ slide: 3, by: 1 });
     draw(start);
     const during = draw(both, { prev: start, part: 0.5 });
-    expect(opsOfKind(during, "clip")).toEqual([]);
+    expect(lineClips(during)).toEqual([]);
     // Straight from its old cell to its new one, as any other tile goes.
     expect(numbers(during)).toContainEqual({ text: "1", ...middle(1.5, 0) });
     draw(both);
@@ -340,7 +344,7 @@ describe("the cursor on a square", () => {
     expect(numbers(on)).toEqual([{ text: "8", ...middle(1, 1) }]);
     const off = draw(start);
     expect(numbers(off)).toEqual([{ text: "8", ...middle(1, 1) }]);
-    const faces = [on, off].map((ops) => opsOfKind(ops, "rect")[0].color);
+    const faces = [on, off].map((ops) => opsOfKind(ops, "rect").at(-1)?.color);
     expect(faces[0]).not.toBe(faces[1]);
   });
 });

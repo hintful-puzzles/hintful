@@ -881,7 +881,18 @@ the middle and was registered as Netslide, beside the hand-written game:
 
 **Two defects it found**, neither in this drawing, and each its own task: a
 ring seen twice during a hinted slide (3.4a), and the 3 pixels 1.7 left open
-(3.4b), whose cause is now known.
+(3.4b).
+
+**3.4b, the 3 pixels**: a raised tile's two triangles are antialiased, reach
+past its corner and had no ground, so a tile painted again blended onto
+itself. Every row slide of Sixteen on a 3x3 board and its undo left 3 pixels
+(12 of 12, at 4 window sizes), and no column slide did (0 of 8). With the body
+painted opaque and clipped to, two runs of those 20 slides left none, and all
+40 moved. The first run on the new server is not counted: one slide did not
+move and two frames differed over the whole canvas, as a page still loading or
+its first-visit dialog would, which was not confirmed. At rest, the first
+board differs from before in 6 pixels, by 21 levels at most. Fifteen was
+looked at once, after a hinted move. Dark scheme was not.
 
 **Its size:** 422 net lines (+617 −195) of `src/engine` and `src/describe`,
 counted as § "After Sixteen (2.1)" counts them. With 3.2's 406 and 3.3's 548
