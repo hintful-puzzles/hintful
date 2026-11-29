@@ -4,13 +4,14 @@
  * the deal reads them, and so does a build that lays its `first` cells.
  */
 
+import { within } from "../../game-id/settings/bounds.ts";
+import { choiceOf } from "../../game-id/settings/choice.ts";
+import { isOn } from "../../game-id/settings/settings.ts";
+import { isUnder } from "../../game-id/settings/under.ts";
 import type { Symmetry } from "../../generate/symmetry.ts";
 import type { Clues } from "../board.ts";
 import type { FillDeal, FillParams } from "../game-id.ts";
-import { within } from "../params/bounds.ts";
-import { choiceOf } from "../params/choice.ts";
-import { isOn, symmetricOf } from "../params/settings.ts";
-import { isUnder } from "../params/under.ts";
+import { symmetricOf } from "../params/settings.ts";
 
 export interface HideSettings<C> {
   /** The kinds hidden, in the deal's order. */

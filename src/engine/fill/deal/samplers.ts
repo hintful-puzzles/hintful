@@ -6,12 +6,12 @@
  */
 
 import { drawRejected } from "../../contract/deal-census.ts";
+import { isUnder } from "../../game-id/settings/under.ts";
 import { inHexagon } from "../../solve/describe-runtime.ts";
 import { type Clues, elementsOf, topValue } from "../board.ts";
 import { dividePartition } from "../divide.ts";
 import { sampleGroup } from "../group-table.ts";
 import { piecesOf } from "../params/tally.ts";
-import { isUnder } from "../params/under.ts";
 import {
   type LatinSample,
   type OnceSample,

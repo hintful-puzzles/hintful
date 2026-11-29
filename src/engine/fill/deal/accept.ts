@@ -3,9 +3,9 @@
  * draw below a search tier.
  */
 
+import { isOn } from "../../game-id/settings/settings.ts";
 import { type Caps, ladderTechniques, runLadder } from "../../solve/ladder-runtime.ts";
 import { type Clues, capsOf, marksOf } from "../board.ts";
-import { isOn } from "../params/settings.ts";
 import type { DealContext } from "./context.ts";
 import { hidesAny } from "./keeping.ts";
 

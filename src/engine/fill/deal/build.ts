@@ -5,12 +5,12 @@
 
 import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
+import { variationsOf } from "../../game-id/settings/flag.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { ladderTechniques, runLadder } from "../../solve/ladder-runtime.ts";
 import { type Clues, capsOf, marksOf, newBoard } from "../board.ts";
 import { type FillDeal, type FillParams, givenOf, sizesOf } from "../game-id.ts";
-import { variationsOf } from "../params/flag.ts";
 import type { BuiltSample } from "../sample.ts";
 import { withLatin } from "./clue-steps.ts";
 import type { DealContext, DealtFillModule, Grown } from "./context.ts";

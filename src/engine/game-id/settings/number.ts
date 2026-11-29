@@ -2,11 +2,12 @@
  * one the deal reads. */
 
 import { noSuchTier } from "../../contract/difficulty.ts";
-import { parseConfigInt } from "../../game-id/params.ts";
-import { num } from "../../game-id/params-codec.ts";
-import type { FillParams } from "../game-id.ts";
-import { type FlagSetting, variationsOf } from "./flag.ts";
+import { parseConfigInt } from "../params.ts";
+import { num } from "../params-codec.ts";
+import { isFlag, variationsOf } from "./flag.ts";
 import {
+  type AnySetting,
+  type BoardParams,
   dealValue,
   type SettingBase,
   type SettingContext,
@@ -50,12 +51,14 @@ export interface NumberSetting extends SettingBase, SettingField {
   }[];
 }
 
+export const isNumber = (s: AnySetting): s is NumberSetting => s.kind === "number";
+
 /** The value `s` has on board `p`. */
-const numberOf = (s: NumberSetting, p: FillParams): number =>
+const numberOf = (s: NumberSetting, p: BoardParams): number =>
   s.gives === "size" ? (p.sizes?.[s.id] ?? s.default) : dealValue(p, s.id, s.default);
 
 /** Sets `s` to `v` on `p`. */
-function setNumber(s: NumberSetting, p: FillParams, v: number): void {
+function setNumber(s: NumberSetting, p: BoardParams, v: number): void {
   if (s.gives === "size") p.sizes = { ...p.sizes, [s.id]: v };
   else setDealValue(p, s.id, v);
 }
@@ -65,7 +68,7 @@ function setNumber(s: NumberSetting, p: FillParams, v: number): void {
  * the deal reads is held to it in a full ID alone, which names it. */
 export function numberRefusal(
   s: NumberSetting,
-  p: FillParams,
+  p: BoardParams,
   full: boolean,
   cx: SettingContext,
 ): string | null {
@@ -81,9 +84,7 @@ export function numberRefusal(
     return `${s.name} must be at most the number of squares, ${area}.`;
   for (const [variation, least] of Object.entries(s.least ?? {}))
     if (variationsOf(p).includes(variation) && v < least) {
-      const by = cx.deal.settings.find(
-        (x): x is FlagSetting => x.kind === "flag" && x.id === variation,
-      );
+      const by = cx.deal.settings.filter(isFlag).find((x) => x.id === variation);
       return `${s.name} must be at least ${least} with ${(by?.name ?? variation).toLowerCase()}.`;
     }
   // A tier's bounds hold of the board a deal makes, which only a full ID's
@@ -102,7 +103,7 @@ export function numberRefusal(
 }
 
 /** What `s` is on board `p` where its ID leaves it out. */
-const absentOf = (s: NumberSetting, p: FillParams): number =>
+const absentOf = (s: NumberSetting, p: BoardParams): number =>
   s.onePer === undefined ? s.default : Math.floor((p.w * p.h) / s.onePer);
 
 export const number: SettingKind<NumberSetting> = {
@@ -128,11 +129,11 @@ export const number: SettingKind<NumberSetting> = {
   },
   segments(s, config) {
     const access = {
-      get: (p: FillParams) => numberOf(s, p),
-      set: (p: FillParams, v: number) => setNumber(s, p, v),
+      get: (p: BoardParams) => numberOf(s, p),
+      set: (p: BoardParams, v: number) => setNumber(s, p, v),
     };
     const read = {
-      whenAbsent: (p: FillParams) => setNumber(s, p, absentOf(s, p)),
+      whenAbsent: (p: BoardParams) => setNumber(s, p, absentOf(s, p)),
       ...(s.fraction === true ? { fraction: true } : {}),
     };
     return {

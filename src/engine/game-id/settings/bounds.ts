@@ -1,7 +1,7 @@
 /** Bounds on a board's size: what the sizes alone cannot say of it, each
  * told in a sentence. */
 
-import type { FillParams } from "../game-id.ts";
+import type { BoardParams } from "./setting.ts";
 
 type Bound = { readonly min?: number; readonly max?: number };
 
@@ -15,7 +15,7 @@ export interface SizeBounds {
 
 /** What the sizes alone cannot say of a board, and of a board of a tier, by
  * the tier's index. */
-export interface FillBounds {
+export interface BoardBounds {
   readonly all: SizeBounds;
   readonly tiers: readonly (SizeBounds & { readonly tier: number })[];
 }
@@ -51,12 +51,12 @@ const MEASURES: Readonly<
 };
 
 /** Whether board `p` is within `bounds`. */
-export const within = (bounds: SizeBounds, p: FillParams): boolean =>
+export const within = (bounds: SizeBounds, p: BoardParams): boolean =>
   beyond(bounds, p) === null;
 
 /** What a board `p` past one of `bounds` is told, without its full stop, or
  * `null` within them. */
-export function beyond(bounds: SizeBounds, p: FillParams): string | null {
+export function beyond(bounds: SizeBounds, p: BoardParams): string | null {
   for (const [name, m] of Object.entries(MEASURES)) {
     const b = bounds[name as keyof SizeBounds];
     if (b === undefined) continue;

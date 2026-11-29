@@ -3,9 +3,9 @@ import { isDigit, parseLeadingInt } from "../../game-id/decimal.ts";
 import { parseConfigInt } from "../../game-id/params.ts";
 import type { ParamsSegment } from "../../game-id/params-codec.ts";
 import { type Ruleset, rulesetItem } from "../../game-id/ruleset.ts";
+import { variationsOf } from "../../game-id/settings/flag.ts";
+import type { SettingBase, SettingKind } from "../../game-id/settings/setting.ts";
 import type { FillParams } from "../game-id.ts";
-import { variationsOf } from "./flag.ts";
-import type { SettingBase, SettingKind } from "./setting.ts";
 
 /**
  * A board sized by its blocks, written in place of the grid's size: the params give how many

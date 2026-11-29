@@ -107,7 +107,9 @@ and no answer, ladder or notes.
      fill board's own: `diff` moves, since three of the kinds hold a tier's
      bounds. `sizeWords` (`choice.ts`) and `settingOf` narrow by `kind`
      over the closed union, which a list open to a board's own kinds does
-     not allow, so each needs a type guard.
+     not allow, so each needs a type guard. Built so in 2.1, with one more
+     field that stays: a preset's `tally` (`TallyPreset`). A board's own
+     params fields are optional, so a kind needs no type parameter for them.
    - **`segments/` stays.** Most of its modules also reach the board by
      type alone, but the contract itself (`segment.ts`) encodes and decodes
      a board's clues (`Clues`, `clueMax`, the deal's universes). A

@@ -7,9 +7,9 @@
  */
 
 import { shuffle } from "../board/shuffle.ts";
+import type { Under } from "../game-id/settings/under.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
-import type { Under } from "./params/under.ts";
 
 /** By order, the groups a deal draws from, each its generators: a
  * permutation of the elements, written as capital letters from `A`. */

@@ -13,10 +13,10 @@ import * as mirroring from "../../generated/engine/testing/fixtures/mirroring/mi
 import * as sizing from "../../generated/engine/testing/fixtures/sizing/sizing.compiled.ts";
 import * as tallying from "../../generated/engine/testing/fixtures/tallying/tallying.compiled.ts";
 import * as walling from "../../generated/engine/testing/fixtures/walling/walling.compiled.ts";
+import { isOn } from "../game-id/settings/settings.ts";
 import { paramSpaceOf } from "./board.ts";
 import { fillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
-import { isOn } from "./params/settings.ts";
 import { tallyClue, tallyIn } from "./params/tally.ts";
 
 const game = fillGame("sizing", sizing);

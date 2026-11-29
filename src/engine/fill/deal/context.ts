@@ -4,6 +4,8 @@
  * share. `deal.ts` builds one a deal and hands it to each step.
  */
 
+import { variationsOf } from "../../game-id/settings/flag.ts";
+import { isOn } from "../../game-id/settings/settings.ts";
 import type { RandomState } from "../../random/index.ts";
 import type { GridSpace, Partition } from "../../solve/describe-runtime.ts";
 import {
@@ -15,8 +17,6 @@ import {
 } from "../board.ts";
 import { type FillDeal, type FillParams, givenOf, sizesOf } from "../game-id.ts";
 import type { GrowSizes } from "../grow.ts";
-import { variationsOf } from "../params/flag.ts";
-import { isOn } from "../params/settings.ts";
 import type { SearchedFillModule } from "../search.ts";
 import { type HideSettings, hideSettingsOf } from "./hide-settings.ts";
 import type { OneKindModule } from "./one-kind.ts";

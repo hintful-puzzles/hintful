@@ -3,11 +3,12 @@
 
 import { noSuchTier } from "../../contract/difficulty.ts";
 import type { ParamConfigItem } from "../../contract/game.ts";
-import { modifierItem } from "../../game-id/modifier.ts";
-import { flag as flagSegment, num } from "../../game-id/params-codec.ts";
-import type { FillParams } from "../game-id.ts";
+import { modifierItem } from "../modifier.ts";
+import { flag as flagSegment, num } from "../params-codec.ts";
 import { beyond, type SizeBounds } from "./bounds.ts";
 import {
+  type AnySetting,
+  type BoardParams,
   dealValue,
   type SettingBase,
   type SettingContext,
@@ -45,19 +46,21 @@ export interface FlagSetting extends SettingBase, SettingField {
   };
 }
 
+export const isFlag = (s: AnySetting): s is FlagSetting => s.kind === "flag";
+
 /** The variations `p` has on. */
-export const variationsOf = (p: FillParams): readonly string[] => p.variations ?? [];
+export const variationsOf = (p: BoardParams): readonly string[] => p.variations ?? [];
 
 /** The flag's default on a board `w` squares wide: 1 for on. */
 export const flagDefault = (s: FlagSetting, w: number): number =>
   s.onBelow !== undefined && w < s.onBelow ? 1 : 0;
 
 /** Whether deal flag `s` is on for board `p`. */
-const dealOn = (s: FlagSetting, p: FillParams): boolean =>
+const dealOn = (s: FlagSetting, p: BoardParams): boolean =>
   dealValue(p, s.id, flagDefault(s, p.w)) === 1;
 
 /** What a board's name says of deal flag `s` on `p`, or nothing. */
-function dealWords(s: FlagSetting, p: FillParams): string | null {
+function dealWords(s: FlagSetting, p: BoardParams): string | null {
   const { words } = s;
   if (words === undefined) return null;
   const on = dealOn(s, p);
@@ -70,7 +73,7 @@ function dealWords(s: FlagSetting, p: FillParams): string | null {
  * a full ID's tier names. */
 export function flagRefusal(
   s: FlagSetting,
-  p: FillParams,
+  p: BoardParams,
   full: boolean,
   cx: SettingContext,
 ): string | null {
@@ -114,11 +117,11 @@ export const flag: SettingKind<FlagSetting> = {
         },
       ];
     const named = cx.deal.settings
-      .filter((x) => x.kind === "flag" && x.gives === "variation")
+      .filter((x) => isFlag(x) && x.gives === "variation")
       .map((x) => x.id);
     if (s.rule === undefined || typeof s.words !== "string")
       throw new Error(`settings: ${s.id} gives a variation, and has no rule or words`);
-    const item: ParamConfigItem<FillParams> = modifierItem<FillParams>({
+    const item: ParamConfigItem<BoardParams> = modifierItem<BoardParams>({
       kw: s.kw,
       name: s.name,
       type: "boolean",

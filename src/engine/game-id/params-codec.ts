@@ -50,9 +50,9 @@
  *
  * A shape the factories lack that a kind of setting has is a `ParamsSegment`
  * of that kind's own, beside these: a choice written by codes of several
- * letters (Solo's symmetry) and a tally's counts written last (Boats' fleet)
- * are `engine/fill/params/`' segments, and a born game's params are this
- * codec's.
+ * letters (Solo's symmetry, `settings/choice.ts`) and a tally's counts
+ * written last (Boats' fleet, `engine/fill/params/tally.ts`). A born game's
+ * params are this codec's.
  *
  * Byte-stability is not assumed, it is asserted: `params-stability.test.ts`
  * holds every game's encodings against a recorded table, so replacing a

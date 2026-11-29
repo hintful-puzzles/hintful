@@ -18,7 +18,7 @@ import type { DealtFillModule } from "../fill/deal/context.ts";
 import { hiddenKinds } from "../fill/deal/hide-settings.ts";
 import { encodeDesc } from "../fill/desc.ts";
 import { type FillDeal, type FillParams, givenOf } from "../fill/game-id.ts";
-import { variationsOf } from "../fill/params/flag.ts";
+import { variationsOf } from "../game-id/settings/flag.ts";
 import type { AnyGame } from "./enrollment.ts";
 
 /** The most grids one cell is enumerated over: two values on sixteen

@@ -14,23 +14,32 @@ import {
   size,
   unusedLetter,
 } from "../game-id/params-codec.ts";
+import {
+  type BoardBounds,
+  beyond,
+  type SizeBounds,
+} from "../game-id/settings/bounds.ts";
+import { leastWords } from "../game-id/settings/choice.ts";
+import type {
+  BoardParams,
+  SettingContext,
+  SettingDeal,
+} from "../game-id/settings/setting.ts";
+import { sizeChoices } from "../game-id/settings/settings.ts";
+import {
+  type TierAliases,
+  type TierFlag,
+  tierAliasSegment,
+  tierFlagSegment,
+} from "../game-id/settings/tiers.ts";
 import type { Symmetry } from "../generate/symmetry.ts";
 import { type GridSpace, type Partition, perPlace } from "../solve/describe-runtime.ts";
 import type { Clues } from "./board.ts";
 import type { IdSegment } from "./desc.ts";
 import { equalSize } from "./divide.ts";
 import type { FillGrow } from "./grow.ts";
-import { beyond, type FillBounds, type SizeBounds } from "./params/bounds.ts";
-import { leastWords } from "./params/choice.ts";
-import type { PresetSettings, SettingContext } from "./params/setting.ts";
-import {
-  type FillSetting,
-  kindOf,
-  settingRefusal,
-  sizeChoices,
-} from "./params/settings.ts";
-import { piecesOf, tallyClue, tallyIn } from "./params/tally.ts";
-import { tierAliasSegment, tierFlagSegment } from "./params/tiers.ts";
+import { type FillSetting, fillSettingRefusal, kindOf } from "./params/settings.ts";
+import { piecesOf, type TallyPreset, tallyClue, tallyIn } from "./params/tally.ts";
 import type { PartsSpace } from "./parts.ts";
 import { type Sample, samplePieces } from "./sample.ts";
 
@@ -125,9 +134,7 @@ export interface HiddenKind {
 }
 
 /** What a compiled fill module says of its deal (`deal`). */
-export interface FillDeal {
-  /** Whether the grid is as high as it is wide, so one size gives both. */
-  readonly square?: true;
+export interface FillDeal extends SettingDeal {
   /** Where the board is a hexagon (`describe-runtime/hexagon.ts`): the clue kind
    * every cell outside it holds, which the desc does not write. */
   readonly hexagon?: { readonly outside: string };
@@ -150,12 +157,12 @@ export interface FillDeal {
   readonly stripFrom?: "everyClue";
   /** A bare letter older IDs write for a tier, by its index: read, never
    * written. */
-  readonly tierFlag?: { readonly letter: string; readonly tier: number };
+  readonly tierFlag?: TierFlag;
   /** Bare letters older IDs write after the size or the tier: read, never
    * written, and changing nothing. */
   readonly unusedLetters?: Readonly<Record<string, "size" | "tier">>;
   /** Retired tier letters a `d` may carry, each read as a tier's index. */
-  readonly tierAliases?: Readonly<Record<string, number>>;
+  readonly tierAliases?: TierAliases;
   /** The clue kind at a cell of which two side by side and alike are both
    * taken off, so the answer is the ladder's and not the sample. */
   readonly unpair?: string;
@@ -265,19 +272,8 @@ export const dividesOn = (
     (d) => d.variation === undefined || variations.includes(d.variation),
   );
 
-export interface FillParams {
-  w: number;
-  h: number;
-  diff: number;
-  /** The variations on, by name, in the settings' order; absent where none
-   * is, as on every board of a game with none. */
-  variations?: readonly string[];
-  /** The sizes beyond the grid's, by name, in a game whose params give any;
-   * absent in any other. */
-  sizes?: Readonly<Record<string, number>>;
-  /** The settings only the deal reads, by id (`params/setting.ts`), in a game
-   * that has any; absent in any other. */
-  settings?: Readonly<Record<string, number>>;
+/** A fill game's params: any born game's, and its tally. */
+export interface FillParams extends BoardParams {
   /** The tally's count of each length from 1, in a game whose params give
    * one; absent in any other. */
   tally?: readonly number[];
@@ -311,7 +307,7 @@ export type ClueMax<C> = {
 export function startSettings(
   deal: FillDeal,
   p: FillParams,
-  board: PresetSettings,
+  board: TallyPreset,
 ): FillParams {
   const out = { ...p };
   for (const s of deal.settings) kindOf(s).start(s, out, board);
@@ -330,7 +326,7 @@ export function fillParams(
   deal: FillDeal,
   tiers: readonly string[],
   defaults: () => FillParams,
-  bounds: FillBounds = { all: {}, tiers: [] },
+  bounds: BoardBounds = { all: {}, tiers: [] },
   usual: SettingContext["usual"] = (_p, id) => {
     const s = deal.settings.find((x) => x.id === id);
     return s !== undefined && "default" in s ? s.default : 0;
@@ -418,8 +414,8 @@ export function fillParams(
       // Returned as the call, so the refusal scan reads its sentences; the
       // second call is made only on a refusal.
       for (const s of deal.settings)
-        if (settingRefusal(s, p, full, cx) !== null)
-          return settingRefusal(s, p, full, cx);
+        if (fillSettingRefusal(s, p, full, cx) !== null)
+          return fillSettingRefusal(s, p, full, cx);
       // The pieces fit where they can be laid on the board, taken upright.
       const { sample } = deal;
       if (

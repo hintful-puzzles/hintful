@@ -8,13 +8,13 @@
  */
 
 import type { ColorWord } from "../color/color-word.ts";
+import { sizeChoices } from "../game-id/settings/settings.ts";
 import { digitKeyCode } from "../input/key-labels.ts";
 import { digitOf, stripModifiers } from "../input/pointer.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { FillModule } from "./board.ts";
 import type { FillDeal } from "./game-id.ts";
-import { sizeChoices } from "./params/settings.ts";
 
 /** How a board of numbers' values are drawn, said and typed. */
 export interface ValueGlyphs {

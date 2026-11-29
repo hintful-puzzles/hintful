@@ -24,6 +24,7 @@
 import type { Game, HintStep } from "../contract/game.ts";
 import { CELL, type Narration, type Sentence } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
+import { variationFlags } from "../game-id/settings/settings.ts";
 import {
   type CandidateHighlights,
   type CandidateMoveAdapter,
@@ -88,7 +89,6 @@ import {
 import { featuresSaid, strikePressesSaid } from "./features.ts";
 import { boardGlyphs, emptyOf, spokenOf } from "./glyphs.ts";
 import { type FillMove, isCandidateMove, reachOf } from "./notes.ts";
-import { variationFlags } from "./params/settings.ts";
 import { recordPoint } from "./record-list.ts";
 import { slotPoint } from "./slots.ts";
 import { marginPoint, marginSidesOf } from "./value-margin.ts";

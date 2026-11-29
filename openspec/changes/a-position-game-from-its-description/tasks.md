@@ -1,8 +1,7 @@
 ## Next
 
-2.1, the params settings' move, not begun: decision 5 says which modules
-move and how `settings.ts` splits. Then 2.2. Both drafts are in design.md
-(§ "The drafts"); read decisions 7 to 11 before 2.2. Nothing
+2.2, the position board, not begun. Both drafts are in design.md
+(§ "The drafts"); read decisions 1, 2 and 7 to 11 first. Nothing
 waits on the owner. Once archived, take up
 `one-model-for-moving-pieces`, a draft built on this board.
 
@@ -15,10 +14,8 @@ waits on the owner. Once archived, take up
 
 ## 2. The board
 
-- [ ] 2.1 Move the params settings to `engine/game-id/settings/` and split
-      `FillParams` (decision 5). Done when nothing there imports from
-      `engine/fill/`, types included, and the fill games' tests pass with no
-      snapshot changed.
+- [x] 2.1 The params settings are `engine/game-id/settings/`, on `BoardParams`
+      and `SettingDeal`; `FillParams` adds the tally (decision 5).
 - [ ] 2.2 `engine/position/`: the state, the move and Solve's line, status,
       count and callouts, on a small description of the tests' own. Done
       when tests show an illegal saved move refused and a line played a

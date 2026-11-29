@@ -1,6 +1,6 @@
 /**
- * The retired tier letters of a fill game's params (`engine/fill/params/
- * tiers.ts`); its settings are `settings.ts`'.
+ * The retired tier letters of a fill game's params
+ * (`engine/game-id/settings/tiers.ts`); its settings are `settings.ts`'.
  */
 
 import { CompileError } from "../compile-sorts.ts";

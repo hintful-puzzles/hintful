@@ -2,13 +2,15 @@ import { noSuchTier } from "../../contract/difficulty.ts";
 import type { ParamConfigItem } from "../../contract/game.ts";
 import { isDigit, parseLeadingInt } from "../../game-id/decimal.ts";
 import { parseConfigInt, unreadParams } from "../../game-id/params.ts";
-import type { FillDeal, FillParams } from "../game-id.ts";
+import type { ParamsSegment } from "../../game-id/params-codec.ts";
 import type {
+  PresetSettings,
   SettingBase,
   SettingContext,
   SettingField,
   SettingKind,
-} from "./setting.ts";
+} from "../../game-id/settings/setting.ts";
+import type { FillDeal, FillParams } from "../game-id.ts";
 
 /**
  * A board clue of two fields the params give, its id the clue's kind: for
@@ -31,6 +33,11 @@ export interface TallySetting extends SettingBase {
   readonly counts: SettingField;
   /** The tier a tally of one piece is dealt at alone, by its index. */
   readonly single?: number;
+}
+
+/** A preset board that may name its tally, by its size. */
+export interface TallyPreset extends PresetSettings {
+  readonly tally?: number;
 }
 
 /** Each length's count of a tally of `size`, where the params name none:
@@ -118,56 +125,51 @@ export const tally: SettingKind<TallySetting> = {
         p.tally = tallyDefault(parseConfigInt(v));
       },
     };
-    return [
-      size,
-      {
-        kw: t.counts.kw,
-        name: t.counts.name,
-        type: "string",
-        doc: t.counts.doc,
-        label: {
-          slot: "tail",
-          words: (p) => (counts(p) === "" ? null : `${t.id} ${counts(p)}`),
-        },
-        get: counts,
-        set: (p, v) => {
-          const n = tallyOf(t, p).length;
-          p.tally = v === "" ? tallyDefault(n) : readCounts(v, n);
-        },
+    const each: ParamConfigItem<FillParams> = {
+      kw: t.counts.kw,
+      name: t.counts.name,
+      type: "string",
+      doc: t.counts.doc,
+      label: {
+        slot: "tail",
+        words: (p) => (counts(p) === "" ? null : `${t.id} ${counts(p)}`),
       },
-    ];
+      get: counts,
+      set: (p, v) => {
+        const n = tallyOf(t, p).length;
+        p.tally = v === "" ? tallyDefault(n) : readCounts(v, n);
+      },
+    };
+    return [size, each];
   },
   // The size by its letter, absent the default size; the counts after a
   // comma, last in the params and always written, absent the size's default.
   segments(t) {
-    return {
-      here: [
-        {
-          encode: (p) => `${t.letter}${tallyOf(t, p).length}`,
-          decode: (s, i, p) => {
-            if (s[i] !== t.letter) {
-              p.tally = tallyDefault(t.size.default);
-              return i;
-            }
-            const parsed = parseLeadingInt(s, i + 1);
-            p.tally = tallyDefault(parsed.value);
-            return parsed.next;
-          },
-        },
-      ],
-      last: {
-        encode: (p) => `,${tallyOf(t, p).join(",")}`,
-        decode: (s, i, p) => {
-          if (s[i] !== ",") return i;
-          for (let j = i; j < s.length; j++)
-            if (s[j] !== "," && !isDigit(s[j])) unreadParams(s, j);
-          p.tally = readCounts(s.slice(i), tallyOf(t, p).length);
-          return s.length;
-        },
+    const size: ParamsSegment<FillParams> = {
+      encode: (p) => `${t.letter}${tallyOf(t, p).length}`,
+      decode: (s, i, p) => {
+        if (s[i] !== t.letter) {
+          p.tally = tallyDefault(t.size.default);
+          return i;
+        }
+        const parsed = parseLeadingInt(s, i + 1);
+        p.tally = tallyDefault(parsed.value);
+        return parsed.next;
       },
     };
+    const counts: ParamsSegment<FillParams> = {
+      encode: (p) => `,${tallyOf(t, p).join(",")}`,
+      decode: (s, i, p) => {
+        if (s[i] !== ",") return i;
+        for (let j = i; j < s.length; j++)
+          if (s[j] !== "," && !isDigit(s[j])) unreadParams(s, j);
+        p.tally = readCounts(s.slice(i), tallyOf(t, p).length);
+        return s.length;
+      },
+    };
+    return { here: [size], last: counts };
   },
-  start(t, p, board) {
+  start(t, p: FillParams, board: TallyPreset) {
     p.tally = tallyDefault(board.tally ?? t.size.default);
   },
 };

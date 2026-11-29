@@ -72,6 +72,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `desc-reader.ts` — the cursor a desc parser drives |
 | – `decimal.ts` — decimal digits in a game ID |
 | – `params-codec.ts` — the declared params codec |
+| – `settings/` — the settings a described game's params give |
 | – `params.ts` — param-string decoding + config helpers |
 | – `param-label.ts` — the one label of a params set |
 | – `preset-grid.ts` — the preset menu, built from a game's boards |
@@ -755,6 +756,20 @@ written as a letter per choice is `letters`. Exemplar:
 - **The grammars that escape it are named in the `engine-params` spec.** A
   game taking one still owes the inverse property, which
   `params-stability.test.ts` asserts.
+
+### `settings/` — the settings a described game's params give
+
+Reach for it when you add a kind to a description's `settings:`, or an
+engine board that reads them; a game states a setting and calls nothing
+here. `setting.ts` says what a kind is and what any born game's params
+hold, and `settings.ts` is the registry.
+
+- **A kind any board may have goes here, and one that only a single
+  board's deal can use goes with that board** (`engine/fill/params/`), which
+  adds its own to this registry. Nothing here imports a board, types
+  included.
+- **A board's own params field is optional.** That is what lets the kinds
+  here and the board's own read the same params.
 
 ### `params.ts` — param-string decoding + config helpers
 

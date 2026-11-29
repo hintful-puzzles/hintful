@@ -12,6 +12,8 @@ import type { MarkRole } from "../contract/hint-words.ts";
 import { HEXAGON, SQUARE_GRID } from "../contract/sections.ts";
 import type { Point } from "../contract/types.ts";
 import { transposeDimensions } from "../game-id/params.ts";
+import type { BoardBounds } from "../game-id/settings/bounds.ts";
+import { variationsOf } from "../game-id/settings/flag.ts";
 import { drag, type PointerAction } from "../input/hint-gesture.ts";
 import { LEFT_BUTTON, newCursor, stripModifiers } from "../input/pointer.ts";
 import { verbClicks } from "../input/target-verb.ts";
@@ -88,10 +90,8 @@ import {
   toView,
   viewOf,
 } from "./order.ts";
-import type { FillBounds } from "./params/bounds.ts";
-import { variationsOf } from "./params/flag.ts";
-import type { PresetSettings } from "./params/setting.ts";
 import { offKinds } from "./params/settings.ts";
+import type { TallyPreset } from "./params/tally.ts";
 import { partsAim } from "./parts-aim.ts";
 import { geometryOfParts, partsRender } from "./parts-render.ts";
 import { type FillPlay, type FillUi, newFillUi } from "./play.ts";
@@ -144,15 +144,15 @@ export interface BornModule<C>
     })[];
   };
   /** What the sizes alone cannot say of a board (`play.bounds`). */
-  readonly bounds?: FillBounds;
+  readonly bounds?: BoardBounds;
   readonly hintMarks: Readonly<Partial<Record<MarkRole, string>>>;
 }
 
 type Size = { readonly w: number; readonly h: number };
 
-/** A preset board: its size, and the settings it names (`PresetSettings`),
- * the tally by its size, its counts the size's default. */
-type Board = Size & PresetSettings;
+/** A preset board: its size, and the settings it names, the tally by its
+ * size, its counts the size's default. */
+type Board = Size & TallyPreset;
 
 /** Whether params `p` are those of the board `b`. */
 const isBoard = (p: FillParams, b: Board): boolean =>

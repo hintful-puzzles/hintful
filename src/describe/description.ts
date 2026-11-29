@@ -57,7 +57,8 @@ type Readable<U, All = U> = U extends unknown
   : never;
 
 /** A setting the params give, of one `kind`, each a module of
- * `engine/fill/params/` that says what its fields mean. */
+ * `engine/game-id/settings/`, or of `engine/fill/params/` where only a fill
+ * deal can use it, that says what its fields mean. */
 export type SettingJson = Readable<Schema.Setting>;
 
 /** The board clue a `tally` setting gives, which the ID does not write, or

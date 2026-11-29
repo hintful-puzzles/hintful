@@ -1,9 +1,9 @@
 /**
- * A ruleset or variation a deal key names (`engine/fill/params/under.ts`):
+ * A ruleset or variation a deal key names (`engine/game-id/settings/under.ts`):
  * read by the hide's `whole` and the sample's `hidden` alike.
  */
 
-import type { Under } from "../../engine/fill/params/under.ts";
+import type { Under } from "../../engine/game-id/settings/under.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { DescriptionJson } from "../description.ts";
 import type { SettingOut } from "./settings.ts";

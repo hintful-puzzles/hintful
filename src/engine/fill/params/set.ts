@@ -2,13 +2,13 @@
  * deals (upstream mathrax.c's clue types). */
 
 import type { ParamConfigItem } from "../../contract/game.ts";
-import type { FillDeal, FillParams } from "../game-id.ts";
 import {
   dealValue,
   type SettingBase,
   type SettingKind,
   setDealValue,
-} from "./setting.ts";
+} from "../../game-id/settings/setting.ts";
+import type { FillDeal, FillParams } from "../game-id.ts";
 
 /** A member: the clue kind it deals, its letter, its Custom check box, and
  * what a board's name calls it. */

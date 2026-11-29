@@ -1,7 +1,7 @@
 /** A deal statement that holds on a board of one variation or ruleset,
  * named in the description and resolved by the compiler. */
 
-import type { FillDeal, FillParams } from "../game-id.ts";
+import type { BoardParams, SettingDeal } from "./setting.ts";
 import { settingOf } from "./settings.ts";
 
 /** A variation on, by its name, or a ruleset, by its setting and the index
@@ -12,8 +12,8 @@ export type Under =
 
 /** Whether a board of `p`, with `variations` on, is under `u`. */
 export function isUnder(
-  deal: FillDeal,
-  p: FillParams,
+  deal: SettingDeal,
+  p: BoardParams,
   variations: readonly string[],
   u: Under,
 ): boolean {

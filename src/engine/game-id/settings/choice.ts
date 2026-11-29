@@ -3,12 +3,14 @@
 
 import { DIFFICULTY_KW, noSuchTier } from "../../contract/difficulty.ts";
 import type { ParamConfigItem } from "../../contract/game.ts";
-import { num, type ParamsSegment } from "../../game-id/params-codec.ts";
-import { rulesetItem } from "../../game-id/ruleset.ts";
 import type { Symmetry } from "../../generate/symmetry.ts";
-import type { FillParams } from "../game-id.ts";
+import { num, type ParamsSegment } from "../params-codec.ts";
+import { rulesetItem } from "../ruleset.ts";
 import { beyond, type SizeBounds } from "./bounds.ts";
+import { isNumber } from "./number.ts";
 import {
+  type AnySetting,
+  type BoardParams,
   dealValue,
   type SettingBase,
   type SettingContext,
@@ -50,8 +52,7 @@ export interface Choice {
    * another's that names them. */
   readonly deals?: readonly string[];
   /** Where it is a ruleset: its boards draw their values as letters, from A
-   * or in an alphabet's order, and a ruleset without as numerals
-   * (`glyphs.ts`). */
+   * or in an alphabet's order, and a ruleset without as numerals. */
   readonly letters?: true | string;
 }
 
@@ -69,14 +70,16 @@ export interface ChoiceSetting extends SettingBase, Partial<SettingField> {
   readonly choices: readonly Choice[];
 }
 
+export const isChoice = (s: AnySetting): s is ChoiceSetting => s.kind === "choice";
+
 /** The index of the choice `s` has on board `p`. */
-export const choiceOf = (s: ChoiceSetting, p: FillParams): number =>
+export const choiceOf = (s: ChoiceSetting, p: BoardParams): number =>
   s.gives === "size"
     ? (p.sizes?.[s.id] ?? s.from + s.default) - s.from
     : dealValue(p, s.id, s.default);
 
 /** Sets `s` to its choice `index` on `p`. */
-function setChoice(s: ChoiceSetting, p: FillParams, index: number): void {
+function setChoice(s: ChoiceSetting, p: BoardParams, index: number): void {
   if (s.gives === "size") p.sizes = { ...p.sizes, [s.id]: s.from + index };
   else setDealValue(p, s.id, index);
 }
@@ -98,7 +101,7 @@ export function leastWords(settings: readonly ChoiceSetting[]): string {
  * another; absent, its default. A ruleset is written at its default too,
  * unless its code is `""` (Salad's `L`, upstream writing its mode always);
  * a choice of the deal never is. */
-function codesSegment(s: ChoiceSetting): ParamsSegment<FillParams> {
+function codesSegment(s: ChoiceSetting): ParamsSegment<BoardParams> {
   const codes = s.choices.map((c, i) => {
     if (c.code === undefined) throw new Error(`settings: ${s.id} has no letter`);
     return [c.code, i] as const;
@@ -125,7 +128,7 @@ function codesSegment(s: ChoiceSetting): ParamsSegment<FillParams> {
  * full ID alone, which names it, and a tier's bounds hold only there. */
 export function choiceRefusal(
   s: ChoiceSetting,
-  p: FillParams,
+  p: BoardParams,
   full: boolean,
   cx: SettingContext,
 ): string | null {
@@ -165,19 +168,19 @@ export function choiceRefusal(
  * words, or its name and the number. */
 function sizeWords(cx: SettingContext, id: string, n: number): string {
   const s = cx.deal.settings.find((x) => x.id === id);
-  if (s?.kind !== "number") return `${id} ${n}`;
+  if (s === undefined || !isNumber(s)) return `${id} ${n}`;
   return s.words?.replace("{n}", String(n)) ?? `${s.name} ${n}`;
 }
 
 export const choice: SettingKind<ChoiceSetting> = {
   items(s, cx) {
-    const get = (p: FillParams) => choiceOf(s, p);
-    const set = (p: FillParams, v: number) => setChoice(s, p, v);
+    const get = (p: BoardParams) => choiceOf(s, p);
+    const set = (p: BoardParams, v: number) => setChoice(s, p, v);
     const onlyOf = (c: Choice) =>
       c.tiers === undefined ? null : { [DIFFICULTY_KW]: c.tiers };
     if (s.gives === "size")
       return [
-        rulesetItem<FillParams>(
+        rulesetItem<BoardParams>(
           s.choices.map((c) => {
             const only = onlyOf(c);
             return {
@@ -198,7 +201,7 @@ export const choice: SettingKind<ChoiceSetting> = {
     );
     if (s.kw === undefined || s.name === undefined || s.doc === undefined)
       throw new Error(`settings: ${s.id} has no Custom field`);
-    const item: ParamConfigItem<FillParams> = {
+    const item: ParamConfigItem<BoardParams> = {
       kw: s.kw,
       name: s.name,
       type: "choices",
@@ -222,8 +225,8 @@ export const choice: SettingKind<ChoiceSetting> = {
   segments(s, config) {
     if (s.letter === undefined) return { here: [codesSegment(s)] };
     const access = {
-      get: (p: FillParams) => s.from + choiceOf(s, p),
-      set: (p: FillParams, v: number) => setChoice(s, p, v - s.from),
+      get: (p: BoardParams) => s.from + choiceOf(s, p),
+      set: (p: BoardParams, v: number) => setChoice(s, p, v - s.from),
     };
     return {
       here: [
