@@ -693,9 +693,16 @@ compiled formulas were not run. Written again by hand in the test, the shape
 rule agreed with a copy of `shapeOf`'s on all 15 tiles with an arm, and `<on>`
 with a slide's `delta` on all 52 one-square slides of lines of 2 to 7. The
 same test gave the 3 above, by `plannedSlides`' arithmetic and not by a plan.
-The new keys have not been run, since the schema does not have them. Whether a
-full ID with `b` past 1 (`3x3b2`) is refused as today was not checked, and nor
-was what the `wrap` size adds to the technique checks. Both are 3.2's.
+The new keys have not been run, since the schema does not have them. `b` past
+1 (`3x3b2`) is refused in the same words, by the code read and not run:
+`paramsError` checks a field's `bounds` first, on a full ID and a brief one,
+and a number's field has them. What the `wrap` size adds to the technique
+checks was not looked at, and is 3.2's.
+
+**A file the flip breaks:** `research/technique-check/boards/netslide.ts`
+makes the claims' boards with `newState` and `dealtOf` of Netslide's
+`state.ts`, which goes. 3.5 has it read a desc by the new segment instead.
+It also makes boards one square wide, and the sides are now from 2.
 
 **Its size**, guessed and not measured: the recovery, the matching, the choice
 of piece and the drawing may be about 1,000 lines in the engine, and the
