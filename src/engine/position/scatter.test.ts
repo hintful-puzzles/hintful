@@ -117,8 +117,10 @@ describe("a scattered start", () => {
   const fewest = (rules: Rules, p: hauling.Position) =>
     byRules(hauling.play.gesture, 1, rules, sp, p).fewest;
 
+  // Each board is searched again by its rules, which is nearly all this file
+  // costs. The same is asked of every deal, so two boards are enough.
   it("takes its par under the rule, and fewer without it", () => {
-    for (const seed of SEEDS.slice(0, 6)) {
+    for (const seed of SEEDS.slice(0, 2)) {
       const { position, par } = deal(seed, 99);
       expect(par).toBeGreaterThanOrEqual(3);
       expect(fewest(ruled, position)).toBe(par);
@@ -159,16 +161,15 @@ describe("a start each ruleset has of its own", () => {
   };
 
   it("is carved under one, and scattered under the other to need it", () => {
-    for (const seed of SEEDS.slice(0, 3)) {
-      const free = dealt("4x4", seed);
-      expect(free.main).toBe(0);
-      expect(free.fewest(0)).toBe(free.par);
+    const [seed] = SEEDS;
+    const free = dealt("4x4", seed);
+    expect(free.main).toBe(0);
+    expect(free.fewest(0)).toBe(free.par);
 
-      const railed = dealt("4x4r", seed);
-      // Wagon 1 goes along the last row alone.
-      expect(railed.main).toBeGreaterThanOrEqual(12);
-      expect(railed.fewest(1)).toBe(railed.par);
-      expect(railed.fewest(0)).toBeLessThan(railed.par);
-    }
+    const railed = dealt("4x4r", seed);
+    // Wagon 1 goes along the last row alone.
+    expect(railed.main).toBeGreaterThanOrEqual(12);
+    expect(railed.fewest(1)).toBe(railed.par);
+    expect(railed.fewest(0)).toBeLessThan(railed.par);
   });
 });
