@@ -11,6 +11,7 @@ import { COL_HINT_OUTLINE } from "../../engine/color/roles.ts";
 import type { HintStep } from "../../engine/contract/game.ts";
 import { PUZZLE_NOT_REASONABLE } from "../../engine/contract/hint-refusal.ts";
 import { CELL, stepMarks } from "../../engine/contract/hint-words.ts";
+import { encodeBitmap } from "../../engine/game-id/bitmap.ts";
 import { randomNew } from "../../engine/random/index.ts";
 import { bindingDefects } from "../../engine/testing/hint-binding.ts";
 import { describeHintPins } from "../../engine/testing/hint-positions.ts";
@@ -21,7 +22,7 @@ import { renderScenario } from "../../engine/testing/render-scenario.ts";
 import { type FlipRung, hint, hintKeepTrack } from "./hint.ts";
 import { flipGame } from "./index.ts";
 import { shortestAnswer } from "./solver.ts";
-import { encodeBitmap, type FlipMove, type FlipState } from "./state.ts";
+import type { FlipMove, FlipState } from "./state.ts";
 
 const G = flipGame;
 const PRESETS = leafPresets(G).map((e) => e.params);

@@ -192,6 +192,24 @@ export function children(e: Expr): Expr[] {
   }
 }
 
+/** A formula's conjuncts, in order. */
+export function conjuncts(e: Expr): Expr[] {
+  return e.k === "bin" && e.op === "and" ? [...conjuncts(e.a), ...conjuncts(e.b)] : [e];
+}
+
+/** Whether `e` names `x` anywhere in it, a binder of its own of that name
+ * included. */
+export function names(e: Expr, x: string): boolean {
+  switch (e.k) {
+    case "name":
+      return e.name === x;
+    case "num":
+      return false;
+    default:
+      return JSON.stringify(e).includes(`"name":"${x}"`);
+  }
+}
+
 export function parse(src: string): Expr {
   const toks = tokenize(src);
   let p = 0;

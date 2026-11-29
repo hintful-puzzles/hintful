@@ -31,9 +31,10 @@ type PlanningOnly = "position" | "moves" | "finish" | "lose" | "deadEnds" | "vie
  * game: its techniques as `load.ts` leaves them, each kind of rule expanded
  * and each `{broke}` said. */
 export type DescriptionJson = Stated<
-  Omit<Game, PlanningOnly | "techniques" | "variations" | "steps" | "settings">,
+  Omit<Game, PlanningOnly | "techniques" | "variations" | "steps" | "settings" | "id">,
   "produces" | "sizes" | "answer" | "freedom"
 > & {
+  id?: Exclude<SegmentJson, PositionSegmentJson>[];
   space: Stated<Schema.Space, "units">;
   settings?: Record<string, SettingJson>;
   techniques?: TechniqueJson[];
@@ -42,6 +43,18 @@ export type DescriptionJson = Stated<
 };
 
 export type PlayJson = NonNullable<Game["play"]>;
+
+/** A planning game's `play`: the keys of it the schema allows there. */
+export type PositionPlayJson = Stated<
+  Pick<PlayJson, "gestures" | "noMistakes" | "boards" | "default" | "hintMarks">,
+  "gestures"
+>;
+
+/** An entry of `id:`, a fill game's or a planning game's. */
+type SegmentJson = NonNullable<Game["id"]>[number];
+
+/** An entry of a planning game's `id:`. */
+export type PositionSegmentJson = Extract<SegmentJson, { bits: string }>;
 
 /** Bounds on a board's two sides together: their sum, their product, the
  * shorter and the longer. */
@@ -314,10 +327,11 @@ export type PlanningJson = Stated<
     | "deal"
     | "steps"
     | "variations"
+    | "catalog"
     | PlanningOnly
   >,
   "produces" | "sizes" | "space" | "position" | "freedom" | "moves" | "finish"
->;
+> & { play?: PositionPlayJson; id?: PositionSegmentJson[] };
 
 /** A planning description with the named variations applied, in order: an
  * added finish, claim or assignment marked with the variation it needs. */

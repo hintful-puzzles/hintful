@@ -44,7 +44,7 @@ import {
   type Wording,
   withEveryVariation,
 } from "./description.ts";
-import { type Binder, type Expr, parse } from "./expr.ts";
+import { type Binder, conjuncts, type Expr, names, parse } from "./expr.ts";
 
 /** One thing a description should change. An error fails `npm run describe`;
  * a warning names a cost. */
@@ -529,21 +529,6 @@ function bindersIn(e: Expr): Binder[] {
       return [...bindersIn(e.cell), ...bindersIn(e.value), ...bindersIn(e.body)];
     default:
       return [];
-  }
-}
-
-function conjuncts(e: Expr): Expr[] {
-  return e.k === "bin" && e.op === "and" ? [...conjuncts(e.a), ...conjuncts(e.b)] : [e];
-}
-
-function names(e: Expr, x: string): boolean {
-  switch (e.k) {
-    case "name":
-      return e.name === x;
-    case "num":
-      return false;
-    default:
-      return JSON.stringify(e).includes(`"name":"${x}"`);
   }
 }
 

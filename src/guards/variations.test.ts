@@ -30,22 +30,34 @@ import { leafPresets } from "../engine/testing/presets.ts";
 import { renderScenario } from "../engine/testing/render-scenario.ts";
 import "../games/index.ts";
 
-// A fixture is no registered game: it is built as its tests build it.
-const fixtures = import.meta.glob<BornModule<Record<string, never>>>(
-  "../generated/engine/testing/fixtures/*/*.compiled.ts",
-  { eager: true },
-);
-const gameOf = (id: string): AnyGame | null => {
-  const module =
-    fixtures[`../generated/engine/testing/fixtures/${id}/${id}.compiled.ts`];
-  return getTsGame(id) ?? (module === undefined ? null : fillGame(id, module));
-};
-
 const texts = import.meta.glob<string>("../**/*.description.yaml", {
   eager: true,
   query: "?raw",
   import: "default",
 });
+
+// A fixture is no registered game: it is built as its tests build it, a
+// fill game's as one. A planning game's is not built: the position board
+// does not yet give the whole game this guard plays, so a planning fixture
+// that states a variation fails here as no game.
+const fixtures = import.meta.glob<BornModule<Record<string, never>>>(
+  "../generated/engine/testing/fixtures/*/*.compiled.ts",
+  { eager: true },
+);
+const planning = new Set(
+  Object.entries(texts).flatMap(([path, text]) => {
+    const d = loadDescriptionFile(text, path);
+    return isPlanning(d) ? [d.game] : [];
+  }),
+);
+const gameOf = (id: string): AnyGame | null => {
+  const module =
+    fixtures[`../generated/engine/testing/fixtures/${id}/${id}.compiled.ts`];
+  return (
+    getTsGame(id) ??
+    (module === undefined || planning.has(id) ? null : fillGame(id, module))
+  );
+};
 
 // A born game's variation is switched by the setting of its name, which
 // states the words its title and the dialog say it by; a hand-written game's

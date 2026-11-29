@@ -7,7 +7,7 @@
 import Ajv2020, { type ErrorObject } from "ajv/dist/2020.js";
 import { parse } from "yaml";
 import schema from "./description.schema.json" with { type: "json" };
-import type { DescriptionFile, VariationJson } from "./description.ts";
+import { type DescriptionFile, isFormal, type VariationJson } from "./description.ts";
 import { children, type Expr, parse as parseFormula } from "./expr.ts";
 import { expandKind, KindError } from "./kinds.ts";
 
@@ -225,7 +225,7 @@ const GIVEN = "given";
  * description that states either itself keeps its own.
  */
 function withGivens(data: DescriptionFile, path: string): DescriptionFile {
-  if (!("play" in data) || data.play === undefined) return data;
+  if (!isFormal(data) || data.play === undefined) return data;
   if (!("given" in data) || !data.given?.includes("value")) return data;
   if (data.answer.value.sort !== "cell")
     throw new DescriptionError(`${path}: given: the answer's value is not at a cell`);

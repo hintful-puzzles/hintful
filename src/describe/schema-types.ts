@@ -13,7 +13,14 @@ export const SCHEMA_TYPES = `${GENERATED}/describe/description.schema.ts`;
 
 /** Keywords that only validate: they say which fields go together, which a
  * type cannot, and the generator would read them as an open object. */
-const VALIDATION_ONLY = new Set(["if", "then", "else", "dependentRequired", "not"]);
+const VALIDATION_ONLY = new Set([
+  "if",
+  "then",
+  "else",
+  "dependentRequired",
+  "dependentSchemas",
+  "not",
+]);
 
 /** Whether a branch of `anyOf` or `oneOf` only asks for fields, adding none. */
 const onlyRequires = (branch: unknown): boolean =>

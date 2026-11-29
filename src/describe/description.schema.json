@@ -1047,11 +1047,11 @@
         },
         "arranged": {
           "$ref": "#/$defs/formula",
-          "description": "The layer is an arrangement: each value of its domain on this many cells. Read by the dead-end checker."
+          "description": "The layer is an arrangement: each value of its domain on this many cells. Read by the dead-end checker, and, where it is `1`, by `play.gestures`."
         },
         "once": {
           "$ref": "#/$defs/formula",
-          "description": "Exactly one cell holds this value, and every other another of the domain: a token, such as a ball. Read by the dead-end checker."
+          "description": "Exactly one cell holds this value, and every other another of the domain: a token, such as a ball. Read by the dead-end checker, by `play.gestures`, and by the game ID's reader, which refuses a board that does not."
         },
         "on": {
           "$ref": "#/$defs/formula",
@@ -1228,6 +1228,49 @@
         "position": ["space", "moves", "finish"],
         "moves": ["position"],
         "techniques": ["space", "answer"]
+      },
+      "dependentSchemas": {
+        "position": {
+          "properties": {
+            "play": {
+              "type": "object",
+              "required": ["gestures"],
+              "propertyNames": {
+                "enum": ["gestures", "noMistakes", "boards", "default", "hintMarks"]
+              }
+            },
+            "id": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["bits"]
+              }
+            }
+          }
+        },
+        "answer": {
+          "properties": {
+            "play": {
+              "type": "object",
+              "propertyNames": {
+                "not": {
+                  "enum": ["gestures", "noMistakes"]
+                }
+              }
+            },
+            "id": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "propertyNames": {
+                  "not": {
+                    "const": "bits"
+                  }
+                }
+              }
+            }
+          }
+        }
       },
       "additionalProperties": false,
       "properties": {
@@ -1488,8 +1531,11 @@
         },
         "play": {
           "type": "object",
-          "description": "How the player fills the board, for a fill game the engine plays (`engine/fill/play.ts`): each value they place, the two buttons' values, the drag, and the link drawn as the one cell mark.",
+          "description": "How the player plays, for a game the engine plays. A fill game's (`engine/fill/play.ts`): each value they place, the two buttons' values, the drag, and the link drawn as the one cell mark. A planning game's (`engine/position/game.ts`): its `gestures`, `noMistakes`, and the menu's `boards`, `default` and `hintMarks`.",
           "oneOf": [
+            {
+              "required": ["gestures"]
+            },
             {
               "required": ["values", "primary", "secondary"],
               "not": {
@@ -1515,6 +1561,28 @@
           ],
           "additionalProperties": false,
           "properties": {
+            "gestures": {
+              "type": "object",
+              "description": "A planning game's gesture for each of its moves, by the move's name: `tap`, the binder the pressed cell gives, and `does`, what the press does, as the controls say it after \"Click a square to\". The position gives a binder `g in cells where L(g) = v` whose layer `L` is `arranged: \"1\"` or has `v` as its `once`. A free binder neither gives is refused.",
+              "minProperties": 1,
+              "additionalProperties": {
+                "type": "object",
+                "required": ["tap", "does"],
+                "additionalProperties": false,
+                "properties": {
+                  "tap": {
+                    "type": "string"
+                  },
+                  "does": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "noMistakes": {
+              "type": "string",
+              "description": "Why no move of a planning game can be a mistake: its reason for having no mistake check (`Game.notApplicable`). A planning game born from its description (`catalog:`) states it."
+            },
             "numbers": {
               "type": "object",
               "description": "The values are the answer's domain, a line of numbers: each drawn as its numeral, typed into a selected square by its key (`engine/fill/numbers.ts`). A board played so has no `values` and no buttons.",
@@ -2135,7 +2203,7 @@
         },
         "catalog": {
           "type": "object",
-          "description": "A game born from its description: its catalog entry (`engine/contract/catalog.ts`'s `PuzzleData`). The compiler then writes `<id>.catalog.ts` and `<id>.game.ts`, which registers `fillGame` of the compiled module.",
+          "description": "A game born from its description: its catalog entry (`engine/contract/catalog.ts`'s `PuzzleData`). The compiler then writes `<id>.catalog.ts` and `<id>.game.ts`, which registers `fillGame` of the compiled module, or `positionGame` of a planning game's.",
           "required": ["name", "description", "objective", "collection", "family"],
           "additionalProperties": false,
           "properties": {
@@ -2176,10 +2244,24 @@
         },
         "id": {
           "type": "array",
-          "description": "A fill game's game ID, its segments in order (`engine/fill/segments/`): `runs: <kind>`, the cells a clue kind sits at as upstream's run code (`_`, `a`-`y`, `z`); `numbers: <kind>`, the kind's values, the first after `before` (nothing by default) and each other after a comma, an absent clue written as nothing, in the space's order or with `order: columns` the columns first. Absent, `numbers` of every clue kind in turn, a comma between them.",
+          "description": "A game's game ID, its segments in order. A planning game's (`engine/position/desc.ts`) write each layer of its position once, as `bits`. A fill game's (`engine/fill/segments/`): `runs: <kind>`, the cells a clue kind sits at as upstream's run code (`_`, `a`-`y`, `z`); `numbers: <kind>`, the kind's values, the first after `before` (nothing by default) and each other after a comma, an absent clue written as nothing, in the space's order or with `order: columns` the columns first. Absent, `numbers` of every clue kind in turn, a comma between them.",
           "minItems": 1,
           "items": {
             "oneOf": [
+              {
+                "type": "object",
+                "required": ["bits"],
+                "additionalProperties": false,
+                "description": "A layer of a planning game's position, a value of 0 or 1 a cell, as a bitmap in lowercase hex: a bit a cell in reading order, set where it is 1, the first the highest of its digit and the last digit's unused bits clear. `before` is written before it.",
+                "properties": {
+                  "bits": {
+                    "type": "string"
+                  },
+                  "before": {
+                    "type": "string"
+                  }
+                }
+              },
               {
                 "type": "object",
                 "required": ["runs"],

@@ -70,6 +70,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `dot-runs.ts` — blanks and dots of two kinds |
 | – `desc-alphabet.ts` — one character per small number |
 | – `desc-reader.ts` — the cursor a desc parser drives |
+| – `bitmap.ts` — a bitmap in a game ID |
 | – `decimal.ts` — decimal digits in a game ID |
 | – `params-codec.ts` — the declared params codec |
 | – `settings/` — the settings a described game's params give |
@@ -726,6 +727,12 @@ so a parser writes no length check. Exemplar: `fifteen/state.ts`.
   character per token, or a fixed-width or obfuscated blob, gains nothing
   from it and still reads once through `DescParse`.
 
+### `bitmap.ts` — a bitmap in a game ID
+
+Reach for it when a desc holds a bit a cell, or a bit a pair of cells:
+`encodeBitmap` writes upstream flip.c's lowercase hex, and `readBitmap`
+reads it off a `DescReader`, refusing any other spelling of the same bits.
+
 ### `decimal.ts` — decimal digits in a game ID
 
 Reach for it when a desc or params string holds a number: `isDigit(c)`,
@@ -1362,7 +1369,8 @@ and with it the guides' exemplars.
 
 A planning game's state and moves on its compiled rules, with no copy of
 either. `board.ts`'s `positionPlay` gives `executeMove`, `status` and the
-callouts.
+callouts, `desc.ts` reads and writes its game ID, and `game.ts`'s
+`positionGame` builds the game from the compiled module.
 
 - **Every move passes the compiled `legal`**, a saved one and each move of
   Solve's line included, so nothing reaches a position the rules do not.

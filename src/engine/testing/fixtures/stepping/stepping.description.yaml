@@ -20,7 +20,7 @@ space:
   grid: { w: "w", h: "h" }
   units: []
 position:
-  piece: { domain: "range(0, 1)" }
+  piece: { domain: "range(0, 1)", once: "1" }
   pit: { domain: "range(0, 1)" }
 freedom: { kind: transition }
 moves:
@@ -35,3 +35,13 @@ finish:
   - "forall c in cells where piece(c) = 1: index(c, cells) = |cells| - 1"
 lose:
   - "exists c in cells: piece(c) = 1 and pit(c) = 1"
+id:
+  - { bits: piece }
+  - { bits: pit, before: "," }
+play:
+  # The press gives the square stepped to; the piece is where it stands.
+  gestures:
+    step: { tap: b, does: step the piece there }
+  boards: [3x2, 3x4]
+  default: 3x4
+  noMistakes: A step can be taken back, unless it is onto a pit.

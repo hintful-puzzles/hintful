@@ -15,6 +15,7 @@
 import { HEADER } from "./compile.ts";
 import { calloutsBlock } from "./compile-callouts.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
+import { type MoveBinders, positionPlayBlock } from "./compile-position-play.ts";
 import {
   CompileError,
   type Env,
@@ -36,7 +37,7 @@ import {
   planningWith,
   stepsOf,
 } from "./description.ts";
-import { type Binder, type Expr, parse } from "./expr.ts";
+import { type Binder, conjuncts, type Expr, parse } from "./expr.ts";
 
 const capitalized = (id: string): string => id[0].toUpperCase() + id.slice(1);
 
@@ -111,9 +112,8 @@ function body(env: Env, depth: number, write: (out: Out) => void): string[] {
   return [...prelude.out.text(), ...out.text()];
 }
 
-interface CompiledMove {
+interface CompiledMove extends MoveBinders {
   type: string;
-  name: string;
   /** The function's lines, at two indents (inside `rules`). */
   enumerate: string[];
   legal: string[];
@@ -311,6 +311,8 @@ function compileMove(
       "}",
     ].join("\n"),
     name: m.name,
+    binders: bs,
+    sorts,
     enumerate: [
       `  function ${m.name}Moves(${sig(enBody)}: Position, ${param("into", enBody.join("\n"))}: Move[]): void {`,
       ...enBody,
@@ -371,11 +373,6 @@ function claimPredicates(
     });
     return [`    ${id}: (${param("p", lines.join("\n"))}) => {`, ...lines, "    },"];
   });
-}
-
-/** A formula's conjuncts, in order. */
-function conjuncts(e: Expr): Expr[] {
-  return e.k === "bin" && e.op === "and" ? [...conjuncts(e.a), ...conjuncts(e.b)] : [e];
 }
 
 /**
@@ -708,6 +705,7 @@ export function compilePlanning(
           "",
         ]),
     ...pointed,
+    ...positionPlayBlock(json, d, moves, [...env.sizes.names]),
     "/** The rules on one board: its grid, what it deals, and the variations it",
     " * has on. */",
     `export function rules(${param("sp", inner.join("\n"))}: GridSpace, ${param("cl", inner.join("\n"))}: Dealt, ${param("variations", inner.join("\n"))}: readonly string[]): PositionRules<Position, Move, DeadEndId> {`,

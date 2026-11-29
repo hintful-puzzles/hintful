@@ -71,6 +71,9 @@ export function bornFiles(
   const header = `// Written by \`npm run describe\` from ${source}: edit that, not this.\n\n`;
   const catalog = `${dir}${game}.catalog.ts`;
   const module = `${dir}${game}.game.ts`;
+  const [build, from] = isPlanning(file)
+    ? ["positionGame", "src/engine/position/game.ts"]
+    : ["fillGame", "src/engine/fill/game.ts"];
   return new Map([
     [
       catalog,
@@ -81,11 +84,11 @@ export function bornFiles(
       [
         header.trimEnd(),
         "",
-        `import { fillGame } from "${importPath(module, "src/engine/fill/game.ts")}";`,
+        `import { ${build} } from "${importPath(module, from)}";`,
         `import { registerGame } from "${importPath(module, "src/engine/midend/registry.ts")}";`,
         `import * as compiled from "./${game}.compiled.ts";`,
         "",
-        `export const game = fillGame(${JSON.stringify(game)}, compiled);`,
+        `export const game = ${build}(${JSON.stringify(game)}, compiled);`,
         "",
         "registerGame(game);",
         "",

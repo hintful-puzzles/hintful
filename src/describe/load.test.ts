@@ -127,6 +127,39 @@ describe("a description's YAML", () => {
     });
   });
 
+  describe("a planning game's play", () => {
+    const planning = (play: string, id = "bits: value") => `
+game: test
+produces: position
+sizes: { w: { min: 2 }, h: { min: 2 } }
+space: { grid: { w: "w", h: "h" }, units: [] }
+position: { value: { domain: "range(0, 1)" } }
+freedom: { kind: transition }
+moves: { flip: { for: "c in cells", set: [{ for: "d = c", value: "1" }] } }
+finish: ["forall c in cells: value(c) = 1"]
+id: [{ ${id} }]
+play: { gestures: { flip: { tap: c, does: flip it } }${play} }
+`;
+
+    it("loads, and takes no key or segment of a fill game's", () => {
+      expect(() => loadDescriptionFile(planning(""), "p.yaml")).not.toThrow();
+      expect(() => loadDescriptionFile(planning(", band: true"), "p.yaml")).toThrow(
+        /^p\.yaml: \/play/,
+      );
+      expect(() =>
+        loadDescriptionFile(planning("", "numbers: value"), "p.yaml"),
+      ).toThrow(/^p\.yaml: \/id/);
+    });
+
+    it("gives a fill game none of its own", () => {
+      const fill = `${rules(' "strike(c, 1)"')}play:\n  numbers: {}\n`;
+      expect(() => loadDescriptionFile(fill, "f.yaml")).not.toThrow();
+      expect(() =>
+        loadDescriptionFile(`${fill}  noMistakes: none\n`, "f.yaml"),
+      ).toThrow(/^f\.yaml: \/play/);
+    });
+  });
+
   it("refuses a field the schema does not name", () => {
     expect(() =>
       loadDescriptionFile(

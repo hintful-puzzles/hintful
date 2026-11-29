@@ -251,7 +251,9 @@ description cannot: the rules for writing one, and why.
   a module a concept in [`fill/`](../src/describe/fill/), and each capability
   has a fixture under `src/engine/testing/fixtures/`
   ([`testing.md`](./testing.md) § "A capability is tested on a fixture").
-  A born game's compiled `<id>.game.ts` is `fillGame` of its module.
+  A born game's compiled `<id>.game.ts` is `fillGame` of its module, or
+  `positionGame` of a planning game's
+  (§ "A planning game's position and moves").
 
 ## The formula syntax
 
@@ -2077,11 +2079,22 @@ moves never listed).
   replaces layers.** What it adds runs only where it is on, and a layer it
   adds is all zeros on a board without it, so a game keeps the layer in its
   state whatever its board.
-- **The domain, `arranged` and `once` are read by the checker only**: they
-  say which positions a board can hold. `once: v` is a token, one cell
-  holding `v` (Inertia's ball). `on: P` says where a layer's value may be
-  other than 0 (Sokoban's barrel stands on floor). A desc parser keeps its
-  own errors.
+- **A gesture gives every free binder the position does not**
+  (`play.gestures`). The position gives one its own `where` fixes to a
+  single cell, by a layer's `arranged: "1"` or `once`, so the compiler
+  decides it from the description and never from a board. The rest of what
+  the engine's position board reads (`play:`, `id:`) is its schema
+  description, compiled by
+  [`compile-position-play.ts`](../src/describe/compile-position-play.ts).
+- **`positionGame` is not the whole game yet**: it has no deal, input,
+  drawing, hint or Solve, so a planning game given `catalog:` does not
+  typecheck. A description with `play:` alone is how a part is tested.
+- **The domain, `arranged` and `once` say which positions a board can
+  hold.** The checker reads them all, and no compiled rule does. `once: v`
+  is a token, one cell holding `v` (Inertia's ball). `on: P` says where a
+  layer's value may be other than 0 (Sokoban's barrel stands on floor). A
+  hand-written desc parser keeps its own errors, and a compiled `id:` holds
+  a board to its `once`.
 - **A `carried` layer is one no rule reads** but its own assignment, which
   moves it with what it labels (Sokoban's barrel letters). The compiler
   refuses any other read, so the checker holds it at 0 and a claim cannot

@@ -15,6 +15,7 @@ import type {
 import { retryLimit } from "../../engine/contract/retry-limit.ts";
 import { NO_SOLUTION } from "../../engine/contract/solve-failure.ts";
 import type { Point } from "../../engine/contract/types.ts";
+import { encodeBitmap, readBitmap } from "../../engine/game-id/bitmap.ts";
 import { readDesc } from "../../engine/game-id/desc-reader.ts";
 import {
   dimensionParamConfig,
@@ -47,12 +48,10 @@ import {
 } from "./render.ts";
 import { hasAnswer, shortestAnswer } from "./solver.ts";
 import {
-  encodeBitmap,
   type FlipMove,
   type FlipParams,
   type FlipState,
   type FlipUi,
-  readBitmap,
   rulesOf,
 } from "./state.ts";
 

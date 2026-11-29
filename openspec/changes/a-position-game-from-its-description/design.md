@@ -165,6 +165,16 @@ and no answer, ladder or notes.
     directions is taken, so the plan stays the same when asked again. Task
     4.2 compares its steps with the table's on the same boards.
 
+12. **`play:` and `id:` stay one schema block each, for both kinds of
+    game.** `boards`, `default` and `hintMarks` mean the same in both, so
+    each is stated once. `dependentSchemas` on `position` and `answer` says
+    which keys each kind takes. A `oneOf` of two blocks would report the
+    wrong block's error. An `id:` writes every layer, relation and table
+    once, or the compiler refuses it, so no board starts from a value
+    nothing states. Its reader refuses a board where a `once` layer holds
+    its value on any number of cells but one, since decision 9 rests on it;
+    `list` (4.2) owes the same for `arranged`.
+
 ## The drafts
 
 Written at `bac869152`. Only what is new or changed is shown: `help`,

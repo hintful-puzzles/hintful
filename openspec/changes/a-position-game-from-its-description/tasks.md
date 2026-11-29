@@ -1,11 +1,18 @@
 ## Next
 
-2.3, not begun: `positionGame` goes on `engine/position/board.ts`'s
-`positionPlay`, its params on `engine/game-id/settings/`, tested on the
-`stepping` fixture. Both drafts are in design.md (§ "The drafts"); read
-decisions 3, 5 and 7 to 11 first. `guards/variations.test.ts` builds every
-fixture that has variations with `fillGame`, so it must choose by kind too.
-Nothing waits on the owner. Once archived, take up
+2.4, not begun. Both drafts are in design.md (§ "The drafts"); read
+decisions 3, 5 and 7 to 12 first. `positionGame`
+(`engine/position/game.ts`) gives the params, the menu, `newState`, the
+moves and the status. Still to come, each with the task that brings its
+first kind: input (3.1), drawing and text (3.1), the deal (3.2), and the
+hint, Solve and `hasNoSolution` (3.2, on 2.4). It is `Partial<Game>` until
+then, so 3.3 cannot register Flip before it is whole. Its params take no
+`settings:` yet: 3.2 adds them, on `engine/game-id/settings/`, and the
+compiler refuses a size beyond the grid's until then. Compiled `play`
+leaves out `gestures` and `hintMarks`, which the checker and `bornFiles`
+read but nothing runs: 3.1 and 3.2 emit them.
+`guards/variations.test.ts` builds no planning fixture: build it with
+`positionGame` once that is whole. Nothing waits on the owner. Once archived, take up
 `one-model-for-moving-pieces`, a draft built on this board.
 
 ## 1. The shape of a born planning game
@@ -21,11 +28,9 @@ Nothing waits on the owner. Once archived, take up
       and `SettingDeal`; `FillParams` adds the tally (decision 5).
 - [x] 2.2 `engine/position/board.ts`, tested on the `stepping` fixture. A
       dropped `legal` and a line played from its start each failed there.
-- [ ] 2.3 The planning description's `catalog:` and `play:`, and `bornFiles`
-      choosing `positionGame` by kind. Done when the test description
-      builds a game that loads, and a gesture that leaves a binder unbound
-      (decision 9) is refused with the move and the binder named. Update
-      `docs/descriptions.md`.
+- [x] 2.3 The planning description's `catalog:`, `play:` and `id:` (`bits`
+      of a layer, from 3.1), and `bornFiles` choosing `positionGame`; a
+      gesture that leaves a binder unbound is refused (decisions 9 and 12).
 - [ ] 2.4 The finished position read off `finish` (decision 7), and
       `hint.say` (decision 8). Done when the compiler refuses, each in a
       test: a `finish` of another shape where the finished board is read; a
@@ -37,7 +42,7 @@ Nothing waits on the owner. Once archived, take up
 ## 3. Flip
 
 - [ ] 3.1 The tap gesture, `pair`, `diagram` with its text format, and
-      `bits`, each tested on a description of its own. Update the rendering
+      `bits` of a relation, each tested on a description of its own. Update the rendering
       and input guides.
 - [ ] 3.2 `gives: ruleset` and the menu by ruleset, `deal.relations` and
       `scramble`, and the `toggles` planner, its presses held to the
