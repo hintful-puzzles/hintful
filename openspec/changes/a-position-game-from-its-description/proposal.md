@@ -29,6 +29,10 @@ board comes first, as that gap list says.
 ### Modified Capabilities
 
 - `described-position`: a planning game may be born from its description.
+- `engine-input`: a declaring game's arrow keys may make its move.
+- `engine-helpers`: `permParity` goes, as no game calls it.
+- `flip` and `fifteen`: each is played from its description alone, and
+  Fifteen's Solve plays its hint's slides.
 
 ## Impact
 

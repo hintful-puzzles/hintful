@@ -560,18 +560,18 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "finishesByDeduction",
       "hasNoSolution",
       "hint",
-      "hint.gesture",
+      "hint.targets",
       "ignoresSecondaryButton",
       "keysActAt",
       "notApplicable",
       "paletteScheme",
       "statusbarText",
+      "targetVerbs",
       "textFormat",
       "transposeParams",
+      "validateParams",
     ],
-    "ui": [
-      "invertCursor",
-    ],
+    "ui": [],
   },
   {
     "drawState": [

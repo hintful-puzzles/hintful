@@ -1,16 +1,6 @@
 ## Next
 
-4.3, not begun. Fifteen's draft is in design.md (§ "The drafts"); read
-decisions 2, 3, 7 to 12 and 17 to 21 first, and § "What each new key means".
-Every key it uses is tested on the `shunting` fixture. Flip is the game to
-copy: `flip.description.yaml`, and
-`flip.cases.yaml` for its tests. Edit files with Edit and Write alone: a
-script run from the shell gets round the mutation guard.
-Before deleting a game's code, record its hint on fixed boards, marks
-included (`stepMarks(...).of` takes `CELL`, not a string), and compare the
-born game with that. In the browser, "Show solution" is Solve and "Auto-solve
-for me" plays the hints. Close the finish dialog before an undo. Nothing
-waits on the owner.
+5.2, then the archive. Nothing waits on the owner.
 
 ## 1. The shape of a born planning game
 
@@ -52,15 +42,13 @@ waits on the owner.
 - [x] 4.2 `arrange`, a `say` that marks tiles, and `homing`, tested on
       `shunting`, where a planted defect in each failed. `homing`'s line is
       the table's on 100 boards of each menu size (decisions 19 to 21).
-- [ ] 4.3 Fifteen flipped, checked as 3.3 is, with a slide of several tiles
-      seen to animate, its claim checked again (decision 10), design.md
-      decision 2's Solve count recorded, and the `fifteen` spec's delta
-      (its move and its Solve both change). `target-verb.test.ts` holds
-      acting arrows to a press (decision 17).
+- [x] 4.3 Fifteen flipped, its spec delta with it, compared, counted and
+      played (design.md § "What each flip showed"). `target-verb.test.ts`
+      holds acting arrows to a press; a planted defect failed there.
 
 ## 5. Judged
 
-- [ ] 5.1 Record both flips against `docs/descriptions.md` § "Judging a
+- [x] 5.1 Record both flips against `docs/descriptions.md` § "Judging a
       family moved onto its description", and update the planning order in
       `describe-the-whole-catalog` with what they showed.
 - [ ] 5.2 `npm run test:hint-sweeps`, then the gate, pass.

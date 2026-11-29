@@ -172,6 +172,25 @@ describe("a board of tiles", () => {
     expect(frame(ds, end)).toEqual([]);
   });
 
+  it("leaves nothing of a tile on one at rest that it passes over", () => {
+    // Solve and its undo take a tile further than a move does: here 1 crosses
+    // 2, which stays, on its way to the first cell.
+    const before = at("0,2,1,3,4,5");
+    const end = at("1,2,0,3,4,5");
+    const ds = fresh();
+    frame(ds, before);
+    const during = frame(ds, end, { prev: before, animTime: SLIDE_TIME / 2 });
+    // The one at rest is painted under the one that crosses it.
+    expect(numbers(during)).toEqual([
+      { text: "2", ...middle(1, 0) },
+      { text: "1", ...middle(1, 0) },
+    ]);
+    const after = numbers(frame(ds, end));
+    expect(after).toContainEqual({ text: "1", ...middle(0, 0) });
+    expect(after).toContainEqual({ text: "2", ...middle(1, 0) });
+    expect(frame(ds, end)).toEqual([]);
+  });
+
   it("puts a ring on the tile its words name, which carries it as it moves", () => {
     const words = unshaped(mark.as("ring", kind, [2], "Truck 2"), "callout");
     /** How far the one ring's middle is from `x`; the recorder rounds a ring

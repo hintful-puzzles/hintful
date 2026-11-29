@@ -71,9 +71,34 @@ export const newTilesDrawState = (
   tileSize: number,
 ): PositionDrawState => ({ tileSize, tiles: new TileCache(w * h, { words: 2 }) });
 
-/** The cache key of a cell whose tile is on its way to it. No value is
- * negative, so the first settled frame paints the cell again. */
+/** The cache key of a cell whose tile is on its way to it, or that a moving
+ * tile may be over. No value is negative, so the first settled frame paints
+ * the cell again. */
 const MOVING = -2;
+
+/**
+ * Every cell a tile may be over on its way from its cell in `was` to its cell
+ * in `values`: each one touching the straight line between them is in the
+ * rectangle they are corners of. A slide's are all cells that change, but
+ * Solve and its undo take tiles across ones that do not.
+ */
+function crossedCells(
+  was: Layers[string],
+  values: Layers[string],
+  w: number,
+  hole?: number,
+): ReadonlySet<number> {
+  const crossed = new Set<number>();
+  for (let to = 0; to < values.length; to++) {
+    if (was[to] === values[to] || values[to] === hole) continue;
+    const from = was.indexOf(values[to]);
+    const [x0, x1] = [from % w, to % w].sort((a, b) => a - b);
+    const [y0, y1] = [Math.floor(from / w), Math.floor(to / w)].sort((a, b) => a - b);
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) crossed.add(y * w + x);
+  }
+  return crossed;
+}
 
 /** Paint the board of tiles `draw` describes. */
 export function redrawTiles<P extends Layers, B, M>(
@@ -104,16 +129,24 @@ export function redrawTiles<P extends Layers, B, M>(
     y: b + Math.floor(c / w) * ts,
   });
 
+  const crossed = crossedCells(was, values, w, hole);
   const painted: { c: number; value: number; moving: boolean; tone: WinTone }[] = [];
   for (let c = 0; c < w * h; c++) {
     const value = values[c];
     const moving = was[c] !== value;
+    const disturbed = moving || crossed.has(c);
     const tone =
       value === hole ? WIN_NONE : flash.win(sweepStep(c % w, Math.floor(c / w)));
     const marked = (ringed.has(value) ? 1 : 0) | (outlined.has(value) ? 2 : 0);
-    const changed = ds.tiles.changed(c, moving ? MOVING : value, tone | (marked << 2));
-    if (changed || moving) painted.push({ c, value, moving, tone });
+    const changed = ds.tiles.changed(
+      c,
+      disturbed ? MOVING : value,
+      tone | (marked << 2),
+    );
+    if (changed || disturbed) painted.push({ c, value, moving, tone });
   }
+  // A tile at rest is under one that crosses it.
+  painted.sort((a, b) => Number(a.moving) - Number(b.moving));
 
   // Every cell a tile is leaving or entering is emptied before any tile is
   // painted, so a line of them slides over the well and over no old tile.

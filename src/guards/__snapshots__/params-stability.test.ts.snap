@@ -189,7 +189,8 @@ preset:3x3  full=3x3
 preset:4x5  full=4x5
 preset:5x5  full=5x5
 preset:5x6  full=5x6
-bump:w  full=5x4"
+bump:w  full=5x4
+bump:diff  full=4x4"
 `;
 
 exports[`encoded params are byte-stable > filling 1`] = `

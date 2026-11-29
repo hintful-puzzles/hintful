@@ -144,11 +144,13 @@ never holds a bare cache array or a `started` flag.
   `overlayMoved` for them before the loop and `forget`s what it painted
   over. Exemplar: [`engine/fill/render/three-d.ts`](../src/engine/fill/render/three-d.ts)
   (a raised value).
-- **A tile that moves keys as never drawn (-1) and is forced while it
-  moves**, by a term of its own after `changed` (`|| animating`), so the
+- **A tile that moves keys as no tile at rest does and is forced while it
+  moves**, by a term of its own after `changed` (`|| moving`), so the
   frame after the move, which keys it at rest, repaints it too. Exemplars:
   [`netslide/render.ts`](../src/games/netslide/render.ts),
-  [`fifteen/render.ts`](../src/games/fifteen/render.ts).
+  [`engine/position/tiles.ts`](../src/engine/position/tiles.ts).
+  **So is every tile at rest that a moving one may pass over**, painted under
+  it: a move's own tiles seldom cross one, and Solve's and its undo's do.
 - **Ask `changed` before any term that short-circuits it**, and ask every
   tile a whole-panel repaint covers, not up to the first miss: the cache
   records only what it is asked.

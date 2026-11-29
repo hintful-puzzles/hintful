@@ -73,6 +73,16 @@ exports[`clusters: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`fifteen: pinned hint positions > says, at each pin 1`] = `
+{
+  "goalCloser": "Working on tile 1: slide it closer.",
+  "goalHome": "Working on tile 1: slide it into place.",
+  "goalReposition": "Working on tile 3: slide it back a step, leaving the hole between it and its home.",
+  "outOfWay": "Working on tile 1: slide tile 12 out of the way.",
+  "tileHome": "Working on tile 3: slide tile 4 into place.",
+}
+`;
+
 exports[`flip: pinned hint positions > says, at each pin 1`] = `
 {
   "fromTheAnswer": "There is only one way to light the whole board, and it takes 7 presses. One of them: press this square.",

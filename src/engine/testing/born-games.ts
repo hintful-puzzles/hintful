@@ -72,7 +72,7 @@ export const BORN_GAMES: readonly BornGame[] = Object.entries(descriptions).flat
         id,
         game,
         source: fromRoot(key),
-        planning: data["produces"] === "position",
+        planning: "position" in data,
         description: data,
         compiled,
         cases:

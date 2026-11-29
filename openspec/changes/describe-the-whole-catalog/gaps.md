@@ -181,6 +181,19 @@ Ballsort); then pieces and a mover (Inertia, Slide with its one-axis
 ruleset, Sokoban); then free-form (Numgame, Cube, Untangle), where a new
 game would give them family.
 
+**What Flip and Fifteen showed (2026-11-29):** the two add more engine than
+they remove (the archived `a-position-game-from-its-description`'s
+design.md § "The two together"), so what comes next should use what they
+built. After `one-model-for-moving-pieces`, permutation goes before the rest
+of a tap: Sixteen, whose tiles, list and arranged deal are met and whose
+`permutation-planner` and edge arrows are to be named; then Twiddle and
+Netslide; then Samegame and Flood, whose tap is met and whose planners and
+painters are new. This is read from the descriptions, not tried. A planner
+that does not play its move is held to it by the compiler, and one that does
+needs no such refusal, which makes it the cheaper to add. Solve's line takes
+pieces further than a move does, so a painter that follows them is looked
+at after Solve too.
+
 **`one-model-for-moving-pieces`, re-planned:** split in two. First the
 position board, built as the fill board is (layers, controls from binders,
 painters as layers and sites, deal strategies, a planner by name, settings

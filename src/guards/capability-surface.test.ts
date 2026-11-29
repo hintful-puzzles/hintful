@@ -36,6 +36,7 @@ import {
   builtGames,
   capabilitySets,
   OPTIONAL_GAME_MEMBERS,
+  REGISTERED_GAMES,
 } from "../engine/testing/enrollment.ts";
 import { expectLedger } from "../engine/testing/ledger.ts";
 import "../games/index.ts";
@@ -69,8 +70,13 @@ describe("capability surface", () => {
     const NO_UI_STATE: Record<string, string> = {
       cube: "Rolls a solid across a fixed grid; a move is a direction from where the solid already is. `CubeUi` is `Record<string, never>`.",
     };
+    // Arrow keys that act move no cursor, so the target-verb model itself says
+    // such a game's `Ui` holds none.
+    const acting = new Set(
+      REGISTERED_GAMES.filter(([, g]) => g.targetVerbs?.arrows).map(([id]) => id),
+    );
     const empty = capabilitySets()
-      .filter((c) => c.ui.length === 0)
+      .filter((c) => c.ui.length === 0 && !acting.has(c.id))
       .map((c) => c.id);
     expectLedger(empty, NO_UI_STATE, {
       table: "NO_UI_STATE",

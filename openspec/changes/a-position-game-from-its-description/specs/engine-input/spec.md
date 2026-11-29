@@ -21,7 +21,52 @@ game whose one verb is the left button's SHALL declare them.
   off the board
 - **THEN** no move is made and nothing is repainted
 
+### Requirement: An arrow that acts is held to a press at its target
+
+A cross-game guard SHALL hold every game whose arrows act to its declaration.
+On each board of a walk by the arrows, each arrow SHALL leave the board a
+left-click at its target leaves, or the board as it was where it has none, and
+no select key SHALL change the board. Every arrow SHALL act on some board of
+the walk.
+
+#### Scenario: An arrow acting on another arrow's target fails
+
+- **WHEN** an arrow in a game whose arrows act makes the move of a press at
+  the target another arrow has
+- **THEN** the guard fails for that game
+
 ## MODIFIED Requirements
+
+### Requirement: A declared verb is held to what its buttons and keys do
+
+A cross-game guard SHALL hold a `targetVerbs` declaration to the behavior: for
+every declaring game whose arrows move a cursor, at every position they reach
+where a shown cursor rests on a target, a select key SHALL leave the board its
+button leaves when pressed at that target's `pointAt`, since the generated
+paragraph says a key acts on the square under the cursor. A position resting
+on no target belongs to an arm and is walked through without being pressed at.
+
+#### Scenario: Enter does what the click does
+
+- **WHEN** a declaring game whose arrows move a cursor is probed from its
+  opening position
+- **THEN** at every reachable cursor position resting on a target, Enter
+  leaves the board a left-click at that target's `pointAt` leaves, and Space
+  that of the right-click, or of the left-click when there is no right verb
+
+#### Scenario: A key acting beside the cursor fails
+
+- **WHEN** a declaring game's key applies its verb to a target next to the
+  one under the cursor
+- **THEN** the guard fails, though a press on that neighbor leaves the same
+  board
+
+#### Scenario: A key-only verb reaches the board
+
+- **WHEN** a declaring game has a verb reached only by keys
+- **THEN** each of its keys changes some board from a primed position, and at
+  every position leaves a board its pointer route, pressed at the same target,
+  passes through, or the guard fails
 
 ### Requirement: The engine owns a declaring game's press and select keys
 

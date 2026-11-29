@@ -1,18 +1,23 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: fifteen
+catalog:
+  name: Fifteen
+  aliases: [15 Puzzle, Sliding puzzle]
+  description: Sliding block puzzle
+  objective: Slide the tiles around to arrange them into order.
+  collection: original
+  family: rearranging
+  similar: (classic sliding tile puzzle)
 help:
   rules: |-
     Slide the tiles around the box until they appear in numerical order
     from the top left, with the hole in the bottom right corner.
   controls: |-
-    Click on a tile to slide it towards the hole.
+    {{controls}}
 
     A tile anywhere in the hole's row or column can be clicked: it slides
     along with every tile between it and the hole.
-
-    On the keyboard, the arrow keys slide the tile next to the hole in the
-    direction of the arrow.
   hints: |-
     **Hint** shows the next slide rather than simply making it. Nothing in
     Fifteen is forced by logic, so the hint plans a way to finish from
@@ -39,9 +44,8 @@ help:
         and {outline hole: the hole} is in the bottom right corner
 produces: tiles in order
 sizes:
-  # The game bounds neither side above; 99 stands for no bound.
-  w: { min: 2, max: 99 }
-  h: { min: 2, max: 99 }
+  w: { min: 2 }
+  h: { min: 2 }
 space:
   grid: { w: "w", h: "h" }
   units: []
@@ -77,7 +81,7 @@ deadEnds:
 steps:
   # No slide is forced: each names the tile its plan is working toward home
   # (the aim) and what this slide does for it. The tile to slide is what the
-  # step decides; it is ringed, though drawn filled.
+  # step decides.
   # The goal tile lands in its solved cell.
   goalHome:
     ring: tile
@@ -111,3 +115,51 @@ steps:
     move: "slide {ring: tile {tile}} out of the way"
 deal:
   start: a random arrangement the slides can finish
+  # Exchanging two tiles changes the parity the claim reads, and the claim
+  # misses no board, so the mended one always finishes.
+  arrange: { layer: value, mend: parity, swap: "value(c) != 0" }
+id:
+  - { list: value }
+play:
+  gestures:
+    slide:
+      tap: t
+      does: slide its tile towards the hole
+      arrows:
+        beside: g
+        does: slide the tile next to the hole in the direction of the arrow
+  # One for each tile that moves.
+  weighs: { slide: "dist(g, t)" }
+  draw:
+    - { tiles: value, hole: 0, sort: tile }
+  boards: [3x3, 4x4, 4x5, 5x5, 5x6]
+  default: 4x4
+  noMistakes: >-
+    Every arrangement of the tiles is a step on the way to the answer, so no
+    move can be wrong, only longer.
+  hintMarks:
+    ring: the tile to slide.
+hint:
+  planner: { homing: slide, layer: value, hole: g, to: t }
+  say:
+    - step: goalHome
+      when: "value(t) = goal and g = home"
+      ring: "{t}"
+      terms: { goal: goal }
+    - step: goalCloser
+      when: "value(t) = goal and dist(g, home) < dist(t, home)"
+      ring: "{t}"
+      terms: { goal: goal }
+    - step: goalReposition
+      when: "value(t) = goal"
+      ring: "{t}"
+      terms: { goal: goal }
+    # A tile's home is the cell its number counts to. The goal may be put
+    # home and moved aside again, so only another tile's words need `stays`.
+    - step: tileHome
+      when: "value(t) = index(g, cells) + 1 and stays"
+      ring: "{t}"
+      terms: { goal: goal, tile: "value(t)" }
+    - step: outOfWay
+      ring: "{t}"
+      terms: { goal: goal, tile: "value(t)" }

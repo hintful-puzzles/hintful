@@ -197,7 +197,7 @@
   "src/games/dominosa/dominosa.description.yaml#setDoubles": "7a1f66643c960b08 held",
   "src/games/dominosa/dominosa.description.yaml#squareOnly": "7bb566f9e93d6dcf",
   "src/games/dominosa/dominosa.description.yaml#squareSingleDomino": "33dcfb74d7251a6a",
-  "src/games/fifteen/fifteen.description.yaml#deadEnd:parity": "6813e2114f97ef8d",
+  "src/games/fifteen/fifteen.description.yaml#deadEnd:parity": "1a073a8f365cd481",
   "src/games/filling/filling.description.yaml#mustGrow": "69d6ba2eb096bcc4",
   "src/games/filling/filling.description.yaml#noRoom": "77a3a65df3cf0b4b",
   "src/games/filling/filling.description.yaml#onlyNumber": "a36d384434ffa76a",

@@ -53,7 +53,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `findloop.ts` — loop/bridge finding |
 | – `n-times-root-k.ts` — exact `round(n · √k)` |
 | – `sorted-multiset.ts` — `tree234`, idiomatically |
-| – `shuffle.ts` — Fisher–Yates + permutation parity |
+| – `shuffle.ts` — Fisher–Yates |
 | – `candidate-bits.ts` — one candidate encoding, range-checked |
 | `input/` — pointer, keyboard and keypad |
 | – `target-verb.ts` — aim at a target, apply a verb |
@@ -533,13 +533,11 @@ the methods' comments name the upstream calls they replace. Exemplar:
   candidate can dominate generation; a hash bucketed to an exact comparison
   keeps the semantics (`hashOf` and `sameBoard` in `slide/solver.ts`).
 
-### `shuffle.ts` — Fisher–Yates + permutation parity
+### `shuffle.ts` — Fisher–Yates
 
-`shuffle` for a random order in a generator, and `permParity` for a
-sliding-tile generator's reachability check; correcting the parity stays
-the game's. Its order deals the boards wherever the shuffled order feeds a
-desc.
-Exemplar: `fifteen/state.ts`.
+`shuffle` for a random order in a generator. Its order deals the boards
+wherever the shuffled order feeds a desc.
+Exemplar: `crossing/generator.ts`.
 
 ### `candidate-bits.ts` — one candidate encoding, range-checked
 
@@ -716,7 +714,7 @@ else. Exemplar: the `cells` id segment (`engine/fill/segments/cells.ts`).
 Reach for it to read a desc token by token. `readDesc(desc, (r) => …)` runs
 a parser and returns its `DescParse`. The `DescReader` reads forward, and
 each read that cannot be made fails with the right `DescError` on its own,
-so a parser writes no length check. Exemplar: `fifteen/state.ts`.
+so a parser writes no length check. Exemplar: `ballsort/state.ts`.
 
 - **`int` has no unbounded form.** An unbounded number reaches a typed
   array and wraps. Pass the bound the board implies; where there is none,
@@ -1607,7 +1605,7 @@ position is finished, lost or a dead end. `boardRules(module)` is the
 game's `rulesOf` where its rules read nothing the board deals but its size
 (Pegs). `moveEffect` reads a move that
 moves pieces the same way on every board as the `Effect`
-`permutation-planner.ts` takes. Exemplars: `fifteen/state.ts`,
+`permutation-planner.ts` takes. Exemplars: `pegs/state.ts`,
 `twiddle/solver.ts`; the guide is [`descriptions.md`](./descriptions.md)
 § "A planning game's position and moves".
 

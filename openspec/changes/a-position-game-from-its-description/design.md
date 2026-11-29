@@ -529,6 +529,68 @@ beside them); none has been compiled.
   discs in both games. They go once it settles, and an unmarked disc had
   none with the GPU off, so they are put down to Chrome's drawing.
 
+### Fifteen (2026-11-29, against `71823108a`)
+
+- **Lines**: `game-lines` falls by 1,037. `permParity` goes too, as no game
+  calls it: the parity is the description's claim.
+- **The same hint**: the hand-written and the born game gave the same tiles,
+  rungs, words and marks on 159 boards (18,177 steps): 15 deals by the old
+  generator on each of ten sizes (some small boards repeat) and 16 IDs typed
+  by hand, refused ones among them. Text, callouts, nine params strings, the
+  menu, the colors and six frames were the same too, a slide of three tiles
+  part-way both ways among them (a frame's ops compared as a set). `tileHome` without its `stays` made
+  116 boards differ. Dealt boards differ, so the hint-walk snapshots moved.
+  The params corpus gains `bump:diff`, as Flip's did.
+- **Solve's count** (decision 2) is its line's: on 100 deals of each menu
+  board, least, median and most, 11, 35 and 54 on 3x3; 49, 105 and 133 on
+  4x4; 107, 163 and 204 on 4x5; 178, 241 and 302 on 5x5; and 255, 325 and
+  390 on 5x6. Planning and playing the line took at most 3.3 ms of CPU time
+  on 5x6 and 6.8 ms on any board, under vitest. One undo takes it back.
+- **The claim** is sound again without the 99s, misses none, and its planted
+  defect is unsound.
+- **Cost**, `compare-cost --quick --times 12`, one round with no spread,
+  taken before the fix to the drawing below: the walk's instructions +49.6% and its cycles +38.7%, 830 steps on each side;
+  the deal's instructions +8.1%, and every deal rounds to 0 ms. By reading
+  the code, not by a profile, the walk's rise is `homing` listing the legal
+  moves and playing each by the compiled rules (decision 20), and searching
+  the corner (decision 11). All five boards' walks together take 0.152 G
+  cycles, so none is near 100 ms.
+- **Played**: the pointer, a touch, each arrow, Enter and Space (which do
+  nothing), undo, a hint and Solve, in light or dark. Chrome's own frames of
+  a slide of three tiles show them move together and settle. `play-smoke`
+  finished a 3x3 by hints.
+- **Found by playing**: after Solve, a tile already in its place kept pieces
+  of the tiles that had passed over it. The old renderer repainted only the
+  cells that change too, so the comparison could not show it. `tiles.ts` now
+  paints each tile at rest that a moving one may cross, under it and again
+  once settled. Its test failed first, and the board that showed it is clean.
+- **Also put right**: the help said the hinted tile is filled, and it is
+  ringed. `BORN_GAMES` took a planning game by `produces: position`, which
+  Fifteen, Sixteen and Twiddle do not say; it goes by `position:`.
+
+### The two together (5.1)
+
+Against `docs/descriptions.md` § "Judging a family moved onto its
+description", from `672bb8556`:
+
+1. **Lines: not met by these two.** They remove 2,177 lines, and
+   `src/engine/` and `src/describe/` gain 3,137 net (tests, test support and
+   JSON excluded), 1,919 of them in `engine/position/` before the drawing
+   fix's last lines. A board's first two games pay for all of it. The other
+   thirteen planning games are what it is for. The family's two to one is
+   judged when they are done, and is not assumed.
+2. **Capabilities, each a concept**: `tap` and `arrows` (a press gives one
+   binder, the position the rest), `weighs`, `pair`, `diagram`, `tiles`,
+   `bits`, `list`, `gives: ruleset`, a dealt relation's sources, `scramble`,
+   `arrange`, `toggles`, `homing`, and `say`. None names a game. `homing`
+   and `diagram` have the fewest games in sight that could take them.
+3. **What was already built**: Fifteen used the board, the params, the tap,
+   `say`, the finished board and Solve as a line, all built for Flip. What
+   it added is `arrows`, `weighs`, `list`, `tiles`, `arrange` and `homing`.
+4. **Cost**: each is above. No deal or walk of either is over 100 ms.
+5. **The hint's steps** are the same on the same boards, in both.
+6. **A game born new**: none yet.
+
 ## Risks / Trade-offs
 
 - [Two games add more engine than they remove] → each flip records its

@@ -203,9 +203,11 @@ parts"), a declared step's `aim` clause ([`descriptions.md`](./descriptions.md)
 "the marked gem". A mark drawn on a tile goes in that tile's diff key, even
 where the game's other overlays ride a sprite repainted every frame
 ([`rendering.md`](./rendering.md) § "The tile cache and the diff key").
-Exemplars: `narrateFifteenStep` in
-[`fifteen/index.ts`](../src/games/fifteen/index.ts), and
-[`inertia/hint.ts`](../src/games/inertia/hint.ts) for an unnamed goal.
+Exemplars: the engine's `homing` planner
+([`homing.ts`](../src/engine/position/homing.ts)), whose `goal`
+[`fifteen.description.yaml`](../src/games/fifteen/fifteen.description.yaml)
+says, and [`inertia/hint.ts`](../src/games/inertia/hint.ts) for an unnamed
+goal.
 
 ## Recompute-stable plans
 

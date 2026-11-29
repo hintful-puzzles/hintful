@@ -1,0 +1,107 @@
+# Fifteen's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the hand-written port's IDs, params and
+# refusals, its slide of a line, its count and its text, a position for every
+# rung of its hint, and the two boards whose words the owner corrected.
+
+hint:
+  params:
+    - {w: 4, h: 4, diff: 0}
+  pins:
+    goalHome: "4x4:0,1,5,10,9,2,13,4,3,6,15,12,8,14,7,11"
+    goalCloser: "4x4:12,2,0,1,6,10,5,14,4,9,11,13,15,3,7,8"
+    goalReposition: "4x4:1,2,5,10,6,15,3,4,9,13,0,12,8,14,7,11"
+    tileHome: "4x4:8,2,13,4,12,3,0,15,9,14,7,10,5,11,1,6"
+    outOfWay: "4x4:8,2,13,4,0,12,3,15,9,14,7,10,5,11,1,6"
+
+ids:
+  - id: "3x3:2,7,0,8,1,5,3,6,4"
+    holds: {position.value: [2, 7, 0, 8, 1, 5, 3, 6, 4]}
+    writesBack: true
+  - {id: "4x2:1,2,3,4,5,6,7,0", writesBack: true}
+  - {id: "2x2:0,1,2", refused: DESC_TOO_SHORT}
+  - {id: "2x2:0,1,2,", refused: DESC_TOO_SHORT}
+  - {id: "2x2:0,1,2,3,0", refused: DESC_TOO_LONG}
+  - {id: "2x2:0,1,2,9", refused: DESC_OUT_OF_RANGE}
+  - {id: "2x2:0,1,1,2", refused: DESC_REPEATED}
+  - {id: "2x2:0,1,x,2", refused: '/"x"/'}
+  - {id: "2x2:0,1,,2", refused: '/","/'}
+  # The first board with its first two tiles exchanged.
+  - {id: "3x3:7,2,0,8,1,5,3,6,4", refused: DESC_NO_SOLUTION}
+
+params:
+  - {read: "4", full: 4x4, brief: 4x4, label: 4x4, refused: false}
+  - {read: 5x4, full: 5x4, brief: 5x4}
+  - {read: 3x6, full: 3x6, refused: false}
+  - {read: 2x2, refused: false, loads: true}
+  # Neither side is bounded above.
+  - {read: 120x2, refused: false, loads: true}
+  - {read: 1x4, refused: Width must be at least 2., loads: false}
+  - {read: 4x1, refused: Height must be at least 2., loads: false}
+
+positions:
+  # A slide of three tiles counts three, and takes the board off its finish.
+  - id: "4x4:1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0"
+    status: solved
+    statusbar: "Moves: 0"
+  - id: "4x4:1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0"
+    moves: [{move: slide, g: 15, t: 12}]
+    status: ongoing
+    statusbar: "Moves: 3"
+    holds: {position.value: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0, 13, 14, 15]}
+  - id: "4x4:1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0"
+    moves: [{move: slide, g: 15, t: 12}, {move: slide, g: 12, t: 15}]
+    status: solved
+    statusbar: "Moves: 6"
+  # Solve plays the hint's line, and counts each of its slides.
+  - id: "4x4:1,2,3,4,5,6,7,8,9,10,11,12,0,13,14,15"
+    solve: true
+    status: solved
+    statusbar: "Moves: 3"
+  # The hole is blank.
+  - id: "2x2:1,2,3,0"
+    text: "1 2\n3  "
+  # Tile 8 is one square below its home, and slides down so that the hole can
+  # go round it: not closer.
+  - id: "4x4:1,2,3,4,5,6,7,12,9,11,15,8,13,10,14,0"
+    steps:
+      - rung: goalReposition
+        says: "Working on tile 8: slide it back a step, leaving the hole between it and its home."
+  # Tile 7, home already, is moved aside to place 8 and put back, and every
+  # step until 8 is home is said to be for 8.
+  - id: "4x4:1,2,3,4,5,6,7,0,9,11,15,12,13,10,14,8"
+    steps:
+      - {rung: outOfWay, says: "Working on tile 8: slide tile 7 out of the way."}
+      - {rung: outOfWay, says: "/^Working on tile 8: /"}
+      - {rung: outOfWay, says: "/^Working on tile 8: /"}
+      - {rung: goalCloser, says: "Working on tile 8: slide it closer."}
+      - {rung: outOfWay, says: "/^Working on tile 8: /"}
+      - {rung: outOfWay, says: "/^Working on tile 8: /"}
+      - {rung: outOfWay, says: "/^Working on tile 8: /"}
+      - {rung: tileHome, says: "Working on tile 8: slide tile 7 into place."}
+      - {rung: goalHome, says: "Working on tile 8: slide it into place."}
+
+input:
+  - id: "4x4:1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0"
+    events:
+      - {click: margin, returns: none}
+      # Neither its row nor its column, and the hole itself.
+      - {click: [0, 0], returns: none}
+      - {click: [3, 3], returns: none}
+      - {press: [2, 3], button: right, returns: none}
+      # Nothing is below the hole or to its right to slide into it.
+      - {key: up, returns: none}
+      - {key: left, returns: none}
+      - {key: select, returns: none, holds: {count: 0}}
+      # The tile above slides down.
+      - key: down
+        returns: move
+        holds:
+          position.value: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0, 13, 14, 15, 12]
+          count: 1
+  - id: "4x4:1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,0"
+    events:
+      - click: [0, 3]
+        returns: move
+        holds:
+          position.value: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 0, 13, 14, 15]
+          count: 3

@@ -11,13 +11,14 @@
  * boards, because a key acting on the square beside the cursor leaves a board
  * a click on that neighbor leaves too. A game whose `interpretMove` forgot to
  * hand a button to the model, or handled a key in an arm of its own that
- * disagrees with the verb, fails here.
+ * disagrees with the verb, fails here. A game whose arrows act has no cursor
+ * to walk, so each arrow is held instead to a press at the target it names.
  */
 
 import { describe, expect, it } from "vitest";
 import { type HintStep, type HintTrackVerdict, UI_UPDATE } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
-import { randomNew } from "../random/index.ts";
+import { randomNew, randomUpto } from "../random/index.ts";
 import { hexShift, inHexagon } from "../solve/describe-runtime/hexagon.ts";
 import { REGISTERED_GAMES } from "../testing/enrollment.ts";
 import {
@@ -30,10 +31,12 @@ import {
   targetPoints,
 } from "../testing/input-probe.ts";
 import {
+  CURSOR_DOWN,
   CURSOR_LEFT,
   CURSOR_RIGHT,
   CURSOR_SELECT,
   CURSOR_SELECT2,
+  CURSOR_UP,
   LEFT_BUTTON,
   LEFT_RELEASE,
   newCursor,
@@ -479,8 +482,59 @@ describe("a game's declared verbs are what its buttons and keys do", () => {
     return [];
   };
 
+  /** How many arrow presses the walk of a game whose arrows act goes on for. */
+  const ARROW_WALK = 24;
+  const ARROWS = [CURSOR_UP, CURSOR_DOWN, CURSOR_LEFT, CURSOR_RIGHT];
+
   it.each(
-    REGISTERED_GAMES.filter(([, g]) => g.targetVerbs),
+    REGISTERED_GAMES.filter(([, g]) => g.targetVerbs?.arrows),
+  )("%s: each arrow does what a press at its target does", (id, game) => {
+    const verbs = game.targetVerbs;
+    if (!verbs?.arrows) throw new Error(`${id}'s arrows do not act`);
+    const { arrows, geometry } = verbs;
+    const b = probeBoard(game, id);
+    const rng = randomNew(`arrows-${id}`);
+    const path: number[] = [];
+    /** The board `path` leads to, and then what `act` leaves of it. */
+    const boardAfter = (act: () => void): string => {
+      b.reset();
+      for (const button of path) b.m.processInput(0, 0, button);
+      act();
+      return b.board();
+    };
+    const acted = new Set<number>();
+    for (let n = 0; n < ARROW_WALK; n++) {
+      const here = boardAfter(() => {});
+      const { state } = b.live();
+      const ui = game.newUi(state);
+      expect((ui as TargetVerbUi).cursor, "a cursor no arrow moves").toBeUndefined();
+      const ds = game.newDrawState(state, b.tileSize);
+      for (const button of ARROWS) {
+        const target = arrows.target(state, button);
+        const byKey = boardAfter(() => b.m.processInput(0, 0, button));
+        const byPress =
+          target === null
+            ? here
+            : boardAfter(() => click(b, geometry.pointAt(state, ds, target, ui)));
+        expect(byKey, `arrow ${button} after ${path.length} presses`).toBe(byPress);
+        if (byKey !== here) acted.add(button);
+      }
+      for (const button of [CURSOR_SELECT, CURSOR_SELECT2])
+        expect(
+          boardAfter(() => b.m.processInput(0, 0, button)),
+          "a select key changes the board",
+        ).toBe(here);
+      path.push(ARROWS[randomUpto(rng, ARROWS.length)]);
+    }
+    expect([...acted].sort(), "an arrow that never acts").toEqual([...ARROWS].sort());
+  });
+
+  it("is not vacuous — some game's arrows act", () => {
+    expect(declaring().some(([, g]) => g.targetVerbs?.arrows)).toBe(true);
+  });
+
+  it.each(
+    REGISTERED_GAMES.filter(([, g]) => g.targetVerbs && !g.targetVerbs.arrows),
   )("%s: each key does at the cursor what its button does there", (id, game) => {
     const verbs = game.targetVerbs;
     if (!verbs) throw new Error(`${id} declares no verbs`);

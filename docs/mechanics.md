@@ -492,7 +492,7 @@ from `descValue(parseDesc(p, desc))`
 into the verdict the Enter Game ID dialog shows; the same call builds
 state 0. Exemplars: the skeleton's
 [`state.ts`](../src/skeleton/grid/state.ts) and
-[`fifteen/state.ts`](../src/games/fifteen/state.ts).
+[`ballsort/state.ts`](../src/games/ballsort/state.ts).
 
 - **Put every check that needs the parsed board inside the parse**: a count,
   a region, a rule of the puzzle. Anything `newState` throws after
