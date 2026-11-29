@@ -209,13 +209,10 @@ export function positionHint<
   const journeys = (how: JourneysMove): Planner<State, M> => {
     const { pieces } = how.journeys;
     const find = (s: State): SearchOutcome<Journey> =>
-      journeySearch(
-        how.journeys,
-        how.main,
-        rulesOf(s),
-        spaceOf(s),
+      journeySearch(how.journeys, how.main, rulesOf(s), spaceOf(s), s.position).fewest(
         s.position,
-      )(s.position, { budget: how.budget });
+        { budget: how.budget },
+      );
 
     /** The last line found, and each position on it. */
     let last: {

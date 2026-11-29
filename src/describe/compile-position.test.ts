@@ -382,6 +382,59 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(code).not.toContain("finishedLayers");
     });
 
+    const carved = {
+      carve: { main: "{cell(0, 0)}", singles: "cells", ...walled, limit: "most" },
+    };
+    const scattered = (over: object = {}) => ({
+      scatter: {
+        main: "{cell(0, 0)}",
+        open: "cells",
+        crossed: "{cell(0, 0)}",
+        shapes: ["##"],
+        fill: 0.5,
+        least: 2,
+        harder: "Free",
+        ...walled,
+        ...over,
+      },
+    });
+    /** A game with a start a ruleset, `starts` over the two it has. */
+    const scattering = (starts: object = {}): PlanningJson => {
+      const d = carving({
+        ...limit(),
+        deal: {
+          starts: {
+            by: "way",
+            from: { Free: carved, Ruled: scattered() },
+            ...starts,
+          },
+        },
+      });
+      return {
+        ...d,
+        sizes: { ...d.sizes, way: { min: 0, max: 1 } },
+        settings: {
+          ...d.settings,
+          way: {
+            kind: "choice",
+            gives: "size",
+            choices: [
+              { name: "Free", code: "", rule: "Free." },
+              { name: "Ruled", code: "R", rule: "Ruled." },
+            ],
+          },
+        },
+      } as PlanningJson;
+    };
+
+    it("not a start a ruleset, in their order, with the one it is harder than", () => {
+      const code = compile(scattering());
+      expect(code).toContain('by: "way"');
+      expect(code.indexOf("singles: ")).toBeLessThan(code.indexOf("crossed: "));
+      expect(code).toContain('shapes: ["##"]');
+      expect(code).toContain("harder: 0");
+    });
+
     /** `carving` with its limit as `over` has it, on `boards`. */
     const limited = (over: object, play: object = {}): PlanningJson => {
       const d = carving({}, { ...walled, limit: "most" });
@@ -500,6 +553,36 @@ describe("the position compiler refuses an ill-formed move", () => {
           },
         }),
         "one of them",
+      ],
+      [
+        "starts by a setting that gives no size",
+        scattering({ by: "most" }),
+        "most is no choice that gives a size",
+      ],
+      [
+        "a start for no ruleset",
+        scattering({ from: { Free: carved, Ruled: scattered(), Other: carved } }),
+        "way has no choice Other",
+      ],
+      [
+        "a ruleset with no start",
+        scattering({ from: { Free: carved } }),
+        "deal starts: none for Ruled",
+      ],
+      [
+        "a scatter harder than its own ruleset",
+        scattering({ from: { Free: carved, Ruled: scattered({ harder: "Ruled" }) } }),
+        "Ruled is no other choice of way",
+      ],
+      [
+        "a scatter's shape with rows of two lengths",
+        scattering({ from: { Free: carved, Ruled: scattered({ shapes: ["##/#"] }) } }),
+        "the rows of ##/# differ in length",
+      ],
+      [
+        "a scatter that leaves a layer unmade",
+        scattering({ from: { Free: carved, Ruled: scattered({ layers: {} }) } }),
+        "deal scatter: shade, which nothing makes",
       ],
       [
         "a number nothing reads",

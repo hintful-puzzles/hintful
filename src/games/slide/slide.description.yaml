@@ -10,9 +10,12 @@ catalog:
   similar: Klotski
 help:
   rules: |-
-    Slide the blocks to move the blue key block to the green exit area.
-    Blocks can slide up, down, left or right into empty spaces.
-    Only the key block can slide into the exit gate.
+    Slide the blocks into empty spaces to move the blue key block to the
+    green exit area. Only the key block can slide into the exit gate. Which
+    ways a block can slide depends on the game mode, and the Type menu has a
+    section for each:
+
+    {{rulesets}}
   controls: |-
     Use the mouse or a finger to drag the blocks around. A block follows the
     pointer and settles on the nearest space it can actually reach, so you can
@@ -30,9 +33,19 @@ help:
   sections:
     - heading: Generating a puzzle
       body: |-
-        Generating a new puzzle takes a moment, and longer on the larger sizes —
-        the generator solves the board from scratch after every change it makes,
-        to be sure the puzzle it hands you is still solvable.
+        Generating a new puzzle takes a moment, and longer on the larger sizes.
+        With {{choice:ruleset:0}}, the generator solves the board from scratch
+        after every change it makes, to be sure the puzzle it hands you is
+        still solvable. Such a board can have at most 48 squares, its walls
+        included.
+
+        With {{choice:ruleset:1}}, it puts blocks down at random, and starts
+        the puzzle as far from its solution as those blocks can get. It keeps
+        only a puzzle that would take fewer moves if its blocks could slide in
+        any direction, so keeping to their lengths always matters. Such a
+        board has at least 42 squares and at most 63, and is at least 6 wide
+        and 6 tall. Its solution length limit should be at least 3: it may
+        find no puzzle with a lower one.
   hints: |-
     **Hint** shows the next move rather than making it. No move in Slide is
     forced: every move leaves a board that can still be finished, only in more
@@ -65,6 +78,8 @@ sizes:
   # back the last square of the same block is, which upstream keeps to 251.
   w: { min: 5, max: 251 }
   h: { min: 4 }
+  # 1 where a block slides only along its length.
+  mode: { min: 0, max: 1 }
 space:
   grid: { w: "w", h: "h" }
   units: []
@@ -88,16 +103,36 @@ settings:
     kw: solution-length-limit
     name: Solution length limit
     doc: >-
-      The most moves the puzzle's shortest solution may take. The generator
-      keeps joining blocks together only while the board can still be solved
-      within this many moves, so a higher limit tends to give a harder puzzle.
-      Enter a negative number for no limit at all.
+      The most moves the puzzle's shortest solution may take. A higher limit
+      tends to give a harder puzzle. Enter a negative number for no limit at
+      all.
     # A board of no moves would start finished.
     min: 1
     default: 40
     words: max {n} moves
     none: { letter: u, words: no move limit }
     brief: true
+  mode:
+    kind: choice
+    gives: size
+    choices:
+      - name: Any direction
+        code: ""
+        rule: A block can slide up, down, left or right.
+        # In seconds, the median and the worst of 5 to 7 deals by the
+        # hand-written search this one replaced: 7x6 0.2 and 0.3; 9x5 1.0 and
+        # 1.1; 8x6 1.2 and 1.8; 12x4 0.7 and 1.2; 6x8 2.7 and 5.6; 7x7 4.9 and
+        # 14.7; 10x5 8.8 and 17.5. At 9x6 it ran out of 4 GB, which in the app
+        # is a crash. So the bound is on the squares, which the cost follows
+        # more than it does either side.
+        bounds: { area: { max: 48 } }
+      - name: Lengthwise
+        code: L
+        # At 6x6 none of 10,000 boards drawn was one the deal could use.
+        bounds: { shorter: { min: 6 }, area: { min: 42 } }
+        rule: >-
+          A block can slide only along its length, a wide one left or right and
+          a tall one up or down. One as wide as it is tall cannot slide.
 define:
   # The squares of the block on square a.
   piece(a): "set(c over c in cells where block(c) = block(a))"
@@ -109,6 +144,17 @@ define:
     on_grid(x, y) and ground(cell(x, y)) = 0
     and (block(cell(x, y)) = 0 or block(cell(x, y)) = k)
     and (field(cell(x, y)) = 0 or k = 1)
+  # How many more columns than one, and rows, the block on square a spans.
+  wide(a): >-
+    max(c in cells where block(c) = block(a) of x(c))
+    - min(c in cells where block(c) = block(a) of x(c))
+  tall(a): >-
+    max(c in cells where block(c) = block(a) of y(c))
+    - min(c in cells where block(c) = block(a) of y(c))
+  # The way to a's neighbor n is along the length of the block on square a:
+  # the longer side of the rectangle that bounds it.
+  lengthwise(a, n): >-
+    (y(n) = y(a) and wide(a) > tall(a)) or (x(n) = x(a) and tall(a) > wide(a))
 moves:
   # The block whose first square is a shifts one square, toward a's neighbor
   # n, where every square it would then cover is one it could stand on: the
@@ -116,8 +162,9 @@ moves:
   shift:
     for: "a in cells where lead(a), n in adj4(a)"
     when: >-
-      forall c in cells where block(c) = block(a):
-      fits(block(a), x(c) + x(n) - x(a), y(c) + y(n) - y(a))
+      (mode = 0 or lengthwise(a, n))
+      and (forall c in cells where block(c) = block(a):
+      fits(block(a), x(c) + x(n) - x(a), y(c) + y(n) - y(a)))
     set:
       - for: "c in cells where block(c) = block(a)"
         block: "0"
@@ -165,27 +212,56 @@ steps:
     effect: "that brings it onto the exit"
 deal:
   start: >-
-    a wall round a board of single squares, the main block at the top left
-    and the exit in the right-hand wall behind forcefields; squares taken
-    away and neighbors merged in a shuffled order, each kept only while the
-    solver still finishes the board within the move limit
-  carve:
-    main: "set(c over c in cells where x(c) >= 1 and x(c) <= 2 and y(c) >= 1 and y(c) <= 2)"
-    singles: >-
-      set(c over c in cells where x(c) >= 1 and x(c) <= w - 2
-      and y(c) >= 1 and y(c) <= h - 2 and (x(c) > 2 or y(c) > 2))
-    layers:
-      # All the way round, but for the gate.
-      ground: >-
-        set(c over c in cells where (x(c) = 0 or x(c) = w - 1 or y(c) = 0 or y(c) = h - 1)
-        and not (x(c) = w - 1 and (y(c) = h - 3 or y(c) = h - 2)))
-      field: "set(c over c in cells where x(c) = w - 1 and (y(c) = h - 3 or y(c) = h - 2))"
-      # Half of the main block is in the gate once it is there.
-      goal: "{cell(w - 2, h - 3)}"
-    limit: limit
+    a wall round the board and the exit in the right-hand wall behind a
+    forcefield. In any direction, the main block at the top left of a board of
+    single squares; squares taken away and neighbors merged in a shuffled
+    order, each kept only while the solver still finishes the board within
+    the move limit. Lengthwise, bars, bent blocks and slabs put down at
+    random, and the board started furthest from its finish, where it would
+    take fewer moves in any direction
+  starts:
+    by: mode
+    from:
+      Any direction:
+        carve:
+          main: "set(c over c in cells where x(c) >= 1 and x(c) <= 2 and y(c) >= 1 and y(c) <= 2)"
+          singles: >-
+            set(c over c in cells where x(c) >= 1 and x(c) <= w - 2
+            and y(c) >= 1 and y(c) <= h - 2 and (x(c) > 2 or y(c) > 2))
+          layers:
+            # All the way round, but for the gate.
+            ground: >-
+              set(c over c in cells where (x(c) = 0 or x(c) = w - 1 or y(c) = 0 or y(c) = h - 1)
+              and not (x(c) = w - 1 and (y(c) = h - 3 or y(c) = h - 2)))
+            field: "set(c over c in cells where x(c) = w - 1 and (y(c) = h - 3 or y(c) = h - 2))"
+            # Half of the main block is in the gate once it is there.
+            goal: "{cell(w - 2, h - 3)}"
+          limit: limit
+      Lengthwise:
+        scatter:
+          main: "{cell(1, h - 3), cell(2, h - 3)}"
+          open: >-
+            set(c over c in cells where x(c) >= 1 and x(c) <= w - 2
+            and y(c) >= 1 and y(c) <= h - 2)
+          # The exit's row: a block lying along it could never leave it.
+          crossed: "set(c over c in cells where y(c) = h - 3)"
+          # None is as wide as it is tall, which could not slide.
+          shapes: ["##", "###", "###/#..", "###/##.", "###/.#."]
+          fill: 0.65
+          least: 5
+          harder: Any direction
+          layers:
+            ground: >-
+              set(c over c in cells where (x(c) = 0 or x(c) = w - 1 or y(c) = 0 or y(c) = h - 1)
+              and not (x(c) = w - 1 and y(c) = h - 3))
+            field: "{cell(w - 1, h - 3)}"
+            goal: "{cell(w - 2, h - 3)}"
+          limit: limit
 hint:
-  # Of 48 deals of 6x8, the largest board there is, the worst kept 189,000
-  # positions, and a player's wandering moved that by under a fifth.
+  # Of 48 deals of 6x8, the largest "Any direction" board in the menu, the
+  # worst kept 189,000 positions, and a player's wandering moved that by under
+  # a fifth. Of 400 boards put down for a 9x7 Lengthwise deal, the most the
+  # search kept, with the blocks free to go any way, was 72,000.
   planner: { journeys: shift, budget: 600000 }
   say:
     - step: keyOut
@@ -214,14 +290,11 @@ play:
     shift: { hold: a, toward: n }
   draw:
     - { pieces: block, main: 1, wall: ground, gate: field, goal: goal }
-  # The search's time and memory grow steeply with the board. In seconds, the
-  # median and the worst of 5 to 7 deals by the hand-written search this one
-  # replaced: 7x6 0.2 and 0.3; 9x5 1.0 and 1.1; 8x6 1.2 and 1.8; 12x4 0.7 and
-  # 1.2; 6x8 2.7 and 5.6; 7x7 4.9 and 14.7; 10x5 8.8 and 17.5. At 9x6 it ran
-  # out of 4 GB, which in the app is a crash. So the bound is on the squares,
-  # which the cost follows more than it does either side.
-  bounds: { area: { max: 48 } }
-  boards: [6x7m25, 6x7u, 6x8u]
+  # The search's time and memory grow steeply with the board. This is the
+  # largest a Lengthwise deal was measured at (`hint`); "Any direction" has a
+  # bound of its own.
+  bounds: { area: { max: 63 } }
+  boards: [6x7m25, 6x7u, 6x8u, 7x7L, 7x8L, 7x9L]
   noMistakes: >-
     Every arrangement of the blocks is a step on the way to the answer, so no
     move can be wrong, only longer.

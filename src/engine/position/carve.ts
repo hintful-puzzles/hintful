@@ -6,17 +6,13 @@
  */
 
 import { shuffle } from "../board/shuffle.ts";
-import { NONE } from "../game-id/settings/number.ts";
 import type { BoardParams, SettingDeal } from "../game-id/settings/setting.ts";
-import { settingOf } from "../game-id/settings/settings.ts";
 import type { RandomState } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { JourneysMove } from "./journey-plan.ts";
 import { journeySearch } from "./journey-search.ts";
-
-/** A set of cells of a grid. */
-type CellsOf = (sp: GridSpace) => readonly number[];
+import { type CellsOf, type LaidLayers, limitOf, piecesOn } from "./laid.ts";
 
 /** The start a deal carves: the main piece stands on `main`, each of
  * `singles` starts under a piece of one cell, and each other layer is 1 on the
@@ -27,7 +23,7 @@ export interface Carve {
   readonly limit: string | null;
   readonly main: CellsOf;
   readonly singles: CellsOf;
-  readonly layers: Readonly<Record<string, CellsOf>>;
+  readonly layers: LaidLayers;
 }
 
 /**
@@ -44,28 +40,18 @@ export function carvedStart<P extends Layers, M extends { readonly move: string 
   rng: RandomState,
 ): { readonly position: P; readonly par: number } {
   const { journeys, main, budget } = start.carve;
-  const { limit } = start;
-  const bare: Record<string, Int32Array> = {};
-  for (const [name, cells] of Object.entries(start.layers)) {
-    bare[name] = new Int32Array(sp.cells.length);
-    for (const c of cells(sp)) bare[name][c] = 1;
-  }
-  // The compiler holds `layers` to be every layer but the pieces', which
-  // `withPieces` adds.
-  const withPieces = (pieces: Int32Array): P =>
-    ({ ...bare, [journeys.pieces]: pieces }) as unknown as P;
+  const withPieces = piecesOn<P>(start.layers, journeys.pieces, sp);
   const empty = withPieces(new Int32Array(sp.cells.length));
   // The search asks the rules once of each shape, for every board it is given.
   const search = journeySearch(journeys, main, rules, sp, empty);
-  const most = limit === null ? NONE : settingOf(deal, p, limit);
-  const bounds = { budget, ...(most === NONE ? {} : { limit: most }) };
+  const bounds = { budget, ...limitOf(start.limit, deal, p) };
   const { pieces, fewest } = carved(
     sp,
     main,
     start.main(sp),
     start.singles(sp),
     (tried) => {
-      const found = search(withPieces(tried), bounds);
+      const found = search.fewest(withPieces(tried), bounds);
       return found.kind === "found" ? found.line.length : null;
     },
     rng,

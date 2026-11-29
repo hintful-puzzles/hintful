@@ -2122,8 +2122,15 @@ moves never listed).
   the main piece alone finishes the board. The compiler cannot tell, so a
   game that plans by it compares the search with its moves on whole
   positions ([`journey-rules.ts`](../src/engine/testing/journey-rules.ts)).
-- **A deal that carves pieces (`deal.carve`) takes the planner's own search
+- **A deal of pieces (`carve`, `scatter`) takes the planner's own search
   and budget**, so the hint can search every board dealt from its opening.
+- **A ruleset the moves read is a size** a choice gives, and a guard on the
+  move (Slide's `mode`). Where it needs a layout of its own, `deal.starts`
+  gives each ruleset its start. `scatter` deals only boards that take fewer
+  journeys under the ruleset it names, so a rule that makes a board no
+  harder is never what is dealt. Its par is found backward from the finish,
+  which is right only where every journey can be taken back, so the deal
+  searches the board again and throws where the two differ.
 - **The start is the finished board scrambled by a move**
   (`deal.scramble`), which can always be finished, **or a layer in a random
   order** (`deal.arrange`), which a dead-end claim says whether to mend. The
@@ -2132,8 +2139,8 @@ moves never listed).
   by none" is 0). The compiler refuses a deal that leaves anything the board
   holds unmade. A relation's source is read before there is a board, so it
   reads the grid's geometry alone.
-- **A setting gives a size or a ruleset**, or is the limit a deal carves
-  to, since nothing else of a planning game reads one. A menu's board names a ruleset by its code, as a fill
+- **A setting gives a size or a ruleset**, or is the limit of a deal of
+  pieces, since nothing else of a planning game reads one. A menu's board names a ruleset by its code, as a fill
   game's does (`5x6r`).
 - **`positionGame` is the whole game, and needs `hint:` and a dealt start.**
   `positionParts` is all of it but the deal, the hint and Solve, which is how

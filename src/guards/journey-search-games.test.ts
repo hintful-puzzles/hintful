@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import { paramsError } from "../engine/game-id/params.ts";
+import { rulesetField } from "../engine/game-id/ruleset.ts";
 import type { PositionState } from "../engine/position/board.ts";
 import type { JourneysMove } from "../engine/position/journey-plan.ts";
 import type { PositionParams } from "../engine/position/params.ts";
@@ -37,19 +38,44 @@ const GAMES = BORN_GAMES.flatMap(({ id, game, compiled }) => {
     : [];
 });
 
+/** Each game under each of its rulesets, or as it is where it has none. */
+const PLAYED = GAMES.flatMap((g) => {
+  const field = rulesetField(g.game);
+  return field === null
+    ? [{ ...g, ruleset: "its rules", set: () => {} }]
+    : field.rulesets.map(({ name }, i) => ({
+        ...g,
+        ruleset: name,
+        set: (p: object) => field.set(p, i),
+      }));
+});
+
 const SEEDS = [0, 1, 2, 3];
 
 describe("the search of a game of held pieces", () => {
   it("reads a real population", () => {
     expect(GAMES.length).toBeGreaterThan(0);
+    // Slide's rulesets are in it.
+    expect(PLAYED.length).toBeGreaterThan(GAMES.length);
   });
 
-  it.each(GAMES)("finds what the rules of $id find", ({ game, compiled }) => {
+  it.each(PLAYED)("finds what $id's rules find: $ruleset", ({
+    game,
+    compiled,
+    set,
+  }) => {
     const { planner, play, units } = compiled;
-    // A row more than the least, which may leave the pieces no room. The rules
-    // are slow, so it is no larger.
-    const size = { w: play.size.w.min ?? 1, h: (play.size.h.min ?? 1) + 1 };
-    const p = { ...game.defaultParams(), ...size };
+    // A row more than the least the ruleset takes, which may leave the pieces
+    // no room. The rules are slow, so it is no larger.
+    const least = { w: play.size.w.min ?? 1, h: play.size.h.min ?? 1 };
+    const p = { ...game.defaultParams(), ...least };
+    set(p);
+    for (let grow = 0; paramsError(game, p, true) !== null; grow++) {
+      expect(grow).toBeLessThan(10);
+      if (p.w <= p.h) p.w++;
+      else p.h++;
+    }
+    p.h++;
     expect(paramsError(game, p, true)).toBeNull();
     const fewest = SEEDS.map((seed) => {
       const { desc } = game.newDesc(p, randomNew(`journeys ${seed}`));

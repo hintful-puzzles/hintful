@@ -1,36 +1,62 @@
 ## ADDED Requirements
 
-### Requirement: Rules: Under the one-axis ruleset a block moves only along its length
+### Requirement: Rules: Under Lengthwise a block moves only along its length
 
-Slide SHALL have a ruleset, chosen by a parameter with presets of its own,
-under which a block moves only along the longer side of the rectangle that
-bounds it, the key block included. A block whose bounding rectangle has equal
-sides SHALL NOT move. Boards without the ruleset SHALL play as they do today,
-and their game IDs SHALL load unchanged.
+Slide SHALL have two rulesets, "Any direction" and "Lengthwise", each with
+boards of its own in the menu. Under Lengthwise a block SHALL move only along
+the longer side of the rectangle that bounds it, the key block included, and
+one whose bounding rectangle has equal sides SHALL NOT move.
 
 #### Scenario: A block is dragged across its length
 
 - **WHEN** a block one square tall and three wide, with empty squares above
-  it, is held under the one-axis ruleset
+  it, is held under Lengthwise
 - **THEN** no square above it is one it can reach
 
 #### Scenario: A block with equal sides
 
 - **WHEN** a board typed by hand holds a block of two squares by two under
-  the one-axis ruleset
+  Lengthwise
 - **THEN** the board loads, and that block cannot be moved
 
-### Requirement: Generation: A one-axis board needs its rule
+### Requirement: Params: A Lengthwise board's params end in L
 
-Under the one-axis ruleset, the generator SHALL deal only boards whose
-shortest solution would be strictly shorter if the blocks were free to move
-both ways, and SHALL deal no block that the rule keeps from ever moving.
+A Lengthwise params string SHALL end in `L`, in the short form and the full.
+An "Any direction" one SHALL write nothing for its ruleset, so a game ID from
+before Slide had rulesets SHALL load unchanged and play as it did.
+
+#### Scenario: A Lengthwise board's params
+
+- **WHEN** `8x7L` is decoded
+- **THEN** it is an 8 by 7 Lengthwise board with a limit of 40, written back
+  as `8x7m40L`
+- **AND** `6x7m25` is an "Any direction" board, written back as `6x7m25`
+
+### Requirement: Generation: A Lengthwise board needs its rule
+
+Under Lengthwise, the generator SHALL deal only boards whose shortest
+solution would be strictly shorter in any direction, SHALL start each from a
+position furthest from the finish of those its blocks can reach, or furthest
+within the solution-length limit, and SHALL deal no block that the rule keeps
+from ever moving. It SHALL deal bent blocks and slabs as well as bars, and
+SHALL deal no block lying along the exit's row but the key block.
 
 #### Scenario: A board the rule makes no harder
 
-- **WHEN** a candidate board's shortest solution takes as many moves with its
-  blocks free as it does under the rule
+- **WHEN** a candidate board's shortest solution takes as many moves in any
+  direction as it does under Lengthwise
 - **THEN** the generator does not deal it
+
+#### Scenario: A board with no Lengthwise deal
+
+- **WHEN** `6x6L` is to be dealt, where none of 10,000 boards drawn could be
+  used
+- **THEN** it is refused as having fewer than 42 squares
+
+## RENAMED Requirements
+
+- FROM: `### Requirement: Params: A Slide board of more than 48 squares is refused, dealt or loaded`
+- TO: `### Requirement: Params: A Slide board too large to search is refused, dealt or loaded`
 
 ## MODIFIED Requirements
 
@@ -65,10 +91,11 @@ none is chosen SHALL be `6x7m25`, the first of the menu's.
 - **THEN** the board is 7 by 6 with a limit of 40
 - **AND** `6u` is a 6 by 6 board with no limit
 
-### Requirement: Params: A Slide board of more than 48 squares is refused, dealt or loaded
+### Requirement: Params: A Slide board too large to search is refused, dealt or loaded
 
-Slide SHALL refuse a board of more than 48 squares whether it is to be dealt
-or arrives with its description: its search is an exhaustive breadth-first one
+Slide SHALL refuse a board of more than 48 squares in any direction, or 63
+under Lengthwise, whether it is to be dealt or arrives with its description:
+its search is an exhaustive breadth-first one
 whose memory grows explosively with board area and, past the bound, exhausts
 the heap rather than merely running slowly. The measurements that set the
 bound SHALL be recorded with it.
@@ -83,7 +110,8 @@ bound SHALL be recorded with it.
 
 - **WHEN** a game ID opens with `7x7m25`, which is `6x7m25` one column wider,
   and carries a description
-- **THEN** it is refused with "Width times height must be at most 48."
+- **THEN** it is refused with "Any direction: the number of squares must be
+  at most 48."
 
 ### Requirement: Params: A Slide board's name gives the limit on its shortest solution
 
@@ -94,14 +122,16 @@ setting's default, and SHALL say where there is none.
 
 #### Scenario: A player takes more moves than the name gives
 
-- **WHEN** a player on the board named "6x7, max 25 moves" makes a 26th
+- **WHEN** a player on the board named "Any direction: 6x7, max 25 moves"
+  makes a 26th
   counted move without bringing the key block out
 - **THEN** the move is made and the status bar reads "Moves: 26 (min 25)"
 
 #### Scenario: A limit of 40 and no limit
 
 - **WHEN** `6x7m40` and `6x7u` are named
-- **THEN** the first is "6x7" and the second "6x7, no move limit"
+- **THEN** the first is "Any direction: 6x7" and the second "Any direction:
+  6x7, no move limit"
 
 ### Requirement: Description: Slide refuses a count below 2, a forcefield block square and a target off the board
 

@@ -37,6 +37,7 @@ import { type PositionGesture, type PositionUi, tapInput } from "./input.ts";
 import { lookOf, type PositionDraw } from "./look.ts";
 import { type PositionParams, type PositionPreset, positionParams } from "./params.ts";
 import { type PositionDrawState, PREFERRED_TILE_SIZE, positionSize } from "./render.ts";
+import { type Scatter, scatteredStart } from "./scatter.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
 
@@ -69,8 +70,16 @@ export type BornPosition<
     /** How the deal makes each relation the board deals. */
     relations(sp: GridSpace): Readonly<Record<string, RelationDeal>>;
     /** How the deal makes the starting position. */
-    readonly start: Scramble | Arrange<P, B> | Carve;
+    readonly start: Scramble | Arrange<P, B> | Carve | RulesetStarts;
   };
+
+/** How the deal makes the start under each value of the size `by`, the
+ * ruleset's, from `from` up. */
+interface RulesetStarts {
+  readonly by: string;
+  readonly from: number;
+  readonly starts: readonly (Carve | Scatter)[];
+}
 
 /** A callout's cell on a board of tiles: the tile that stands there. */
 const onTiles = (draw: TilesDraw) =>
@@ -202,6 +211,13 @@ export function positionGame<
       const dealt = { ...p.sizes, ...relations } as B;
       const rules = module.rules(sp, dealt, []);
       const startOf = (): { position: P; par: number | null } => {
+        if ("starts" in start) {
+          const { by, from, starts } = start;
+          const own = starts[(p.sizes?.[by] ?? from) - from];
+          if ("carve" in own) return carvedStart(own, play, p, rules, sp, rng);
+          const easier = module.rules(sp, { ...dealt, [by]: own.harder }, []);
+          return scatteredStart(own, play, p, rules, easier, sp, rng);
+        }
         if ("carve" in start) return carvedStart(start, play, p, rules, sp, rng);
         if ("arrange" in start)
           return { position: arranged(start, rules, sp, dealt, w * h, rng), par: null };

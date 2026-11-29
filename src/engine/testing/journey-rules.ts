@@ -35,9 +35,9 @@ export function bySearch<P extends Layers, M extends { readonly move: string }>(
   start: P,
 ): Searched {
   const budget = Number.POSITIVE_INFINITY;
-  const found = journeySearch(how, main, rules, sp, start)(start, { budget });
+  const found = journeySearch(how, main, rules, sp, start).fewest(start, { budget });
   const endless = { ...rules, finished: () => false };
-  const all = journeySearch(how, main, endless, sp, start)(start, { budget });
+  const all = journeySearch(how, main, endless, sp, start).fewest(start, { budget });
   const line: readonly Journey[] = found.kind === "found" ? found.line : [];
   let p: P | null = start;
   for (const { hold, to } of line)

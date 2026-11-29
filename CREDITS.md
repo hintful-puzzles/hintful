@@ -84,6 +84,10 @@ code that uses it and listed here.
   margin**: as `panInside` does in [Leaflet](https://leafletjs.com/), and
   Chris Boyle's Android port for its cursor. The idea only. In
   `src/puzzle/board-view.ts`.
+- **A Lengthwise board starts as far from its finish as its blocks can get**:
+  as [Michael Fogleman](https://www.michaelfogleman.com/rush/) picks the
+  boards of his sliding-block database. The idea only. In
+  `src/engine/position/scatter.ts`.
 
 ## This project
 

@@ -1278,7 +1278,7 @@
               "type": "object",
               "propertyNames": {
                 "not": {
-                  "enum": ["relations", "scramble", "arrange", "carve"]
+                  "enum": ["relations", "scramble", "arrange", "carve", "starts"]
                 }
               }
             },
@@ -2858,25 +2858,44 @@
               }
             },
             "carve": {
+              "$ref": "#/$defs/carve"
+            },
+            "starts": {
               "type": "object",
-              "description": "A planning game's start, of pieces that the planner `journeys` plans (`engine/position/carve.ts`). The main piece stands on `main`, and each of `singles` is under a piece of one cell. Those are taken away, from the last cell of the last column up, until the planner finishes the board; then neighbors but the main piece are merged, in a random order of the edges between cells, each pair only where the planner still finishes it. `limit` is a number setting that only the deal reads, the most journeys a board may take. `layers` is each other layer, of 0 and 1 a cell, as the set of cells where it is 1. Each set reads the grid's geometry alone. The fewest journeys of the board dealt is its `par`, where `id` has one.",
-              "required": ["main", "singles", "layers"],
+              "description": "A planning game's start by its ruleset: `by` is the choice that gives a size, and `from` is the start of each of its choices, by its name.",
+              "required": ["by", "from"],
               "additionalProperties": false,
               "properties": {
-                "main": {
-                  "$ref": "#/$defs/formula"
-                },
-                "singles": {
-                  "$ref": "#/$defs/formula"
-                },
-                "layers": {
-                  "type": "object",
-                  "additionalProperties": {
-                    "$ref": "#/$defs/formula"
-                  }
-                },
-                "limit": {
+                "by": {
                   "type": "string"
+                },
+                "from": {
+                  "type": "object",
+                  "minProperties": 2,
+                  "additionalProperties": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "required": ["carve"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "carve": {
+                            "$ref": "#/$defs/carve"
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "required": ["scatter"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "scatter": {
+                            "$ref": "#/$defs/scatter"
+                          }
+                        }
+                      }
+                    ]
+                  }
                 }
               }
             },
@@ -4066,6 +4085,85 @@
               }
             }
           }
+        }
+      }
+    },
+    "carve": {
+      "type": "object",
+      "description": "A planning game's start, of pieces that the planner `journeys` plans (`engine/position/carve.ts`). The main piece stands on `main`, and each of `singles` is under a piece of one cell. Those are taken away, from the last cell of the last column up, until the planner finishes the board; then neighbors but the main piece are merged, in a random order of the edges between cells, each pair only where the planner still finishes it. `limit` is a number setting that only the deal reads, the most journeys a board may take. `layers` is each other layer, of 0 and 1 a cell, as the set of cells where it is 1. Each set reads the grid's geometry alone. The fewest journeys of the board dealt is its `par`, where `id` has one.",
+      "required": ["main", "singles", "layers"],
+      "additionalProperties": false,
+      "properties": {
+        "main": {
+          "$ref": "#/$defs/formula"
+        },
+        "singles": {
+          "$ref": "#/$defs/formula"
+        },
+        "layers": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/formula"
+          }
+        },
+        "limit": {
+          "type": "string"
+        }
+      }
+    },
+    "scatter": {
+      "type": "object",
+      "description": "A planning game's start under a ruleset, of pieces that the planner `journeys` plans (`engine/position/scatter.ts`), whose every journey can be taken back. The main piece stands on `main`, and pieces of `shapes` are put down at random on `open`, turned and reflected every way, until `fill` of it is covered or none fits. No piece put down covers two cells of `crossed`. The start is then, of the positions they reach, one furthest from finishing within `limit`, as `carve` reads it. Dealt again unless it takes at least `least` journeys, or `limit` where that is lower, and strictly fewer under the ruleset `harder`, by its name: so each board needs its rule. A shape is its rows with `/` between them, `#` a cell of it and `.` none. `layers` and the sets are as `carve` has them.",
+      "required": [
+        "main",
+        "open",
+        "crossed",
+        "shapes",
+        "fill",
+        "least",
+        "harder",
+        "layers"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "main": {
+          "$ref": "#/$defs/formula"
+        },
+        "open": {
+          "$ref": "#/$defs/formula"
+        },
+        "crossed": {
+          "$ref": "#/$defs/formula"
+        },
+        "shapes": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^[#.]+(/[#.]+)*$"
+          }
+        },
+        "fill": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1
+        },
+        "least": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "harder": {
+          "type": "string"
+        },
+        "layers": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/formula"
+          }
+        },
+        "limit": {
+          "type": "string"
         }
       }
     },

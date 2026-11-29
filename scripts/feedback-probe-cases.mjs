@@ -266,6 +266,60 @@ export const MODULES = [
         find: "shape.steps[at] = steps;",
         replace: "",
       },
+      {
+        within: "journeySearch",
+        why: "a furthest position is looked for past the limit",
+        find: "limit === undefined ? {} : { limit }",
+        replace: "{}",
+      },
+      {
+        within: "journeySearch",
+        why: "a position is furthest from the start, not from finishing",
+        find: "walk(finished, bounds, false)",
+        replace: "walk([codesOf(start)], bounds, false)",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/scatter.ts",
+    cases: [
+      {
+        within: "scattered",
+        why: "a piece lies along the crossed cells, so the board may never finish",
+        find: "if (place.filter((c) => crossed.has(c)).length > 1) continue;",
+        replace: "",
+      },
+      {
+        within: "scattered",
+        why: "pieces are put down until none fits, whatever the fill",
+        find: "if (covered >= least) break;",
+        replace: "",
+      },
+      {
+        within: "waysOf",
+        why: "a shape is never reflected",
+        find: "[rows, rows.toReversed()]",
+        replace: "[rows]",
+      },
+      {
+        within: "scatteredStart",
+        why: "a board its rule makes no harder is dealt",
+        find: 'limit: par - 1 }).kind !== "found"',
+        replace: 'limit: par }).kind !== "found"',
+      },
+      {
+        within: "scatteredStart",
+        why: "a par counted over journeys that cannot be taken back is dealt",
+        find: "|| fewest.line.length !== par)",
+        replace: "&& fewest.line.length !== par)",
+      },
+      {
+        within: "scatteredStart",
+        why: "a limit under the least deals no board",
+        find: "Math.min(start.least, limit ?? start.least)",
+        replace: "start.least",
+      },
     ],
   },
 
@@ -336,14 +390,20 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/carve.ts",
+    module: "src/engine/position/laid.ts",
     cases: [
       {
-        within: "carvedStart",
+        within: "limitOf",
         why: "a limit of none is searched to as a limit below nothing, so no board is dealt",
         find: "most === NONE ? {} : { limit: most }",
         replace: "{ limit: most }",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/position/carve.ts",
+    cases: [
       {
         within: "carved",
         why: "the main piece is merged with its neighbors",

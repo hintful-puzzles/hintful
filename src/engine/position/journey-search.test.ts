@@ -30,7 +30,7 @@ function board(...rows: string[]) {
 const search = (
   { sp, rules, position }: ReturnType<typeof board>,
   bounds: SearchBounds = { budget: 1000 },
-) => journeySearch(CARRYING, 1, rules, sp, position)(position, bounds);
+) => journeySearch(CARRYING, 1, rules, sp, position).fewest(position, bounds);
 
 const ROOMS: readonly (readonly [string, readonly string[]])[] = [
   ["nothing in the way", ["1..", "..."]],
@@ -107,7 +107,7 @@ describe("the fewest journeys that finish a board", () => {
         return rules.legal(p, m);
       },
     };
-    const find = journeySearch(CARRYING, 1, counting, sp, position);
+    const find = journeySearch(CARRYING, 1, counting, sp, position).fewest;
     find(position, { budget: 10_000 });
     const first = asked;
     // Every square has been asked of crate 1 and of one single crate at most.
@@ -116,5 +116,46 @@ describe("the fewest journeys that finish a board", () => {
     expect(first).toBeLessThanOrEqual(2 * neighbors);
     find(position, { budget: 10_000 });
     expect(asked).toBe(first);
+  });
+});
+
+describe("a position furthest from finishing", () => {
+  const furthest = (
+    { sp, rules, position }: ReturnType<typeof board>,
+    bounds: SearchBounds = { budget: 1000 },
+  ) => journeySearch(CARRYING, 1, rules, sp, position).furthest(position, bounds);
+
+  it("is as far as any the start reaches, by the rules", () => {
+    const room = board("12.", "#..", "#..");
+    const { sp, rules, position } = room;
+    // Every position the rules reach, and how far each is.
+    const reached = new Map([[position.crate.join(), position]]);
+    for (const p of reached.values())
+      for (const m of rules.moves(p)) {
+        const q = rules.play(p, m);
+        if (!reached.has(q.crate.join())) reached.set(q.crate.join(), q);
+      }
+    const far = [...reached.values()].map(
+      (p) => byRules(CARRYING, 1, rules, sp, p).fewest ?? 0,
+    );
+    const found = furthest(room);
+    expect(found?.journeys).toBe(Math.max(...far));
+    expect(found?.journeys).toBeGreaterThan(1);
+    expect(found && reached.has(found.position.crate.join())).toBe(true);
+    expect(found && byRules(CARRYING, 1, rules, sp, found.position).fewest).toBe(
+      found?.journeys,
+    );
+  });
+
+  it("is within the limit", () => {
+    const room = board("12.", "#..", "#..");
+    expect(furthest(room, { budget: 1000, limit: 1 })?.journeys).toBe(1);
+  });
+
+  it("is none where nothing finishes, or past the budget", () => {
+    expect(furthest(board("12", "34"))).toBeNull();
+    const row = board("1..", "##.");
+    expect(furthest(row, { budget: 4 })).not.toBeNull();
+    expect(furthest(row, { budget: 3 })).toBeNull();
   });
 });

@@ -350,6 +350,55 @@ has it.
 
 Slide's directory lost 2,170 lines of TypeScript, tests not counted.
 
+## The Lengthwise ruleset (tasks 3.1 and 3.2)
+
+- **The rule** is a guard on `shift` that reads the size `mode`, which a
+  choice gives as Seismic's ruleset is given. It needed nothing new in the
+  engine, and the search has it from the compiled move. The two rulesets
+  are named "Any direction" and "Lengthwise", as "one way" reads as one
+  direction. Every board's name now begins with its ruleset's, as every
+  game's with rulesets does.
+- **The deal** is `scatter` (`scatter.ts`), with `deal.starts` giving each
+  ruleset its own. `journeySearch` gained `furthest`, from the same walk as
+  `fewest`.
+- **The shapes are Slide's, and not bars alone.** Bars of two and three on
+  a 6×6 interior, with the exit in its third row, are a well-known
+  commercial game's own layout. So the deal has bent blocks and slabs, the
+  exit is two rows from the bottom as Slide's is, and 8×8, whose interior
+  is 6×6, is past the bound.
+
+On 2026-11-29 a throwaway probe put pieces down with the deal's own code, 400
+times for each size, from one seed, with `###/#..`, `###/##.` and `###/.#.`
+beside bars of two and three. *Needs* took at least three moves, and fewer
+in any direction. No free search reached its budget of 200,000 positions.
+
+| Board, fill | Needs | Moves: median, 90th, most | Most positions, freed |
+| --- | --- | --- | --- |
+| 7×7, 0.50 | 22 | 5, 6, 8 | 8,039 |
+| 7×7, 0.65 | 5 | 6, 7, 8 | 5,110 |
+| 8×7, 0.65 | 7 | 10, 12, 12 | 18,540 |
+| 9×7, 0.65 | 10 | 9, 13, 13 | 72,379 |
+
+The fuller boards are harder and rarer, and cheap enough to look for, so the
+fill is 0.65. A second probe ran the game's own deal, 12 boards at each of
+the 13 sizes that deal, of 42 to 63 squares, sides 6 to 10. For all 156, a
+search from the start found the par, and one in any direction found fewer.
+The fewest was 5, the deal's least, and the most 19. The slowest deal took
+0.6 seconds on a busy machine. 6×6 dealt none in 10,000 tries, so the bound
+starts at 42. At 7×7 a limit of 1 or 2 deals none either, and the deal gives
+up as any does; a limit of 3 and one of 6 each dealt a board.
+
+**The cost, counted.** On `compare-cost`'s own bundle, 24 seeds a board, the
+median of three runs (which differed by 0.1% at most), net of start-up, a
+deal retired, in billions of instructions: 7×7 Lengthwise 0.81, 7×8 0.66,
+7×9 0.48, 8×7 0.86 and 9×7 1.75 (the menu has the first three, as a menu's
+boards are no wider than tall), against 2.51 for `6x7m25`, 1.33 for `6x7u` and 15.66 for `6x8u`.
+So each Lengthwise board in the menu costs less than the board the game
+opens on. `compare-cost --quick` against f54836f51, on the three boards both
+trees have, read the deals 0.4% down and the hint walks 1.6% up, in the same
+154 steps: one round, which settles no difference that small. The eight
+fingerprinted boards' hint walks are unchanged but for their names.
+
 ## Open, for task 4.1
 
 - How a dependency mark is made with touch, mouse and keyboard, and drawn

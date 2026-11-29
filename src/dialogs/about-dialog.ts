@@ -42,6 +42,7 @@ const androidAppLink =
 const iOSAppLink = "https://apps.apple.com/in/app/puzzles-reloaded/id6504365885";
 const leafletLink = "https://leafletjs.com/";
 const norinoriLink = "https://github.com/sen-ltd/norinori";
+const foglemanLink = "https://www.michaelfogleman.com/rush/";
 const scowlLink = "https://github.com/en-wl/wordlist";
 const twelveDictsLink = "http://wordlist.aspell.net/12dicts/";
 const ldnoobwLink =
@@ -305,6 +306,9 @@ export function credits() {
         board does here</li>
       <li>${offsiteLink(norinoriLink, html`<span translate="no">sen-ltd/norinori</span>`)},
         whose way of packing dominoes deals this app's Norinori boards</li>
+      <li>${offsiteLink(foglemanLink, html`<span translate="no">Michael Fogleman</span>`)},
+        whose idea of starting a board as far from its finish as its blocks
+        can get deals Slide’s Lengthwise boards</li>
       <li><span translate="no">Kevin Atkinson</span>’s
         ${offsiteLink(scowlLink, html`<span translate="no">SCOWL</span>`)},
         <span translate="no">Alan Beale</span>’s

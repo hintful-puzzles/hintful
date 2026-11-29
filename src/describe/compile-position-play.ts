@@ -8,12 +8,13 @@
 import { compileExpr } from "./compile-expr.ts";
 import { body, bound, param, parsed } from "./compile-position-code.ts";
 import { CompileError, type Env, expect, type Sort, show } from "./compile-sorts.ts";
-import type {
-  HoldJson,
-  LayerJson,
-  PlanningJson,
-  PositionPlayJson,
-  PositionSegmentJson,
+import {
+  type HoldJson,
+  type LayerJson,
+  type PlanningJson,
+  type PositionPlayJson,
+  type PositionSegmentJson,
+  piecesStarts,
 } from "./description.ts";
 import { type Binder, conjuncts, type Expr, names, parse } from "./expr.ts";
 import { Letters } from "./fill/letters.ts";
@@ -307,8 +308,11 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
 export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
   const letters = new Letters();
   const board = boardJson(json);
+  const limits = piecesStarts(json.deal).map(
+    (s) => ("carve" in s ? s.carve : s.scatter).limit,
+  );
   const out = Object.entries(json.settings ?? {}).map(([id, s]) => {
-    const read = id === json.deal?.carve?.limit;
+    const read = limits.includes(id);
     if (s.gives !== "size" && s.gives !== "ruleset" && !read)
       throw new CompileError(`settings ${id}: gives no size or ruleset`);
     if (s.after !== undefined)

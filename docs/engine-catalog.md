@@ -1379,7 +1379,9 @@ verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 `tiles.ts` numbered tiles, `pieces.ts` pieces of several cells), `text.ts` writes it, `params.ts` makes its params of its size and settings,
 `deal.ts` deals its relations, and its start by a scramble of the finished
 board or a random arrangement, `carve.ts` deals pieces taken away and merged
-while its planner still finishes the board, and `game.ts`'s `positionGame` builds the
+while its planner still finishes the board, `scatter.ts` deals pieces put
+down at random and started furthest from the finish, on a board that needs
+its ruleset, and `game.ts`'s `positionGame` builds the
 game from the compiled module. `planners.ts` states the facts each planner
 gives with a move, `toggles.ts` is the planner for presses that each flip a
 set of cells, `homing.ts` the one for pieces brought home one at a time

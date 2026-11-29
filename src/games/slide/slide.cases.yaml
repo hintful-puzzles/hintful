@@ -16,6 +16,7 @@ hint:
   params:
     - {w: 6, h: 7, diff: 0, settings: {limit: 25}}
     - {w: 6, h: 7, diff: 0, settings: {limit: -1}}
+    - {w: 8, h: 7, diff: 0, sizes: {mode: 1}, settings: {limit: 40}}
   seeds: 12
   pins:
     makesRoom: "6x7m25:w7md1ad1w2d5d1ad1w2a4w2d6d6aefewad1aefew6,4,4,23"
@@ -61,18 +62,23 @@ ids:
   - {id: "5x4u:w5m2a13,3,1", refused: /more than one main piece/}
 
 params:
-  - {read: 6x7m25, full: 6x7m25, brief: 6x7m25, label: "6x7, max 25 moves", refused: false}
-  - {read: 8x6u, full: 8x6u, brief: 8x6u, label: "8x6, no move limit", refused: false}
+  - {read: 6x7m25, full: 6x7m25, brief: 6x7m25, label: "Any direction: 6x7, max 25 moves", refused: false}
+  - {read: 8x6u, full: 8x6u, brief: 8x6u, label: "Any direction: 8x6, no move limit", refused: false}
   - {read: 6u, full: 6x6u, brief: 6x6u}
   # With no limit named, it is 40.
-  - {read: 7x6, full: 7x6m40, brief: 7x6m40, label: 7x6, refused: false}
+  - {read: 7x6, full: 7x6m40, brief: 7x6m40, label: "Any direction: 7x6", refused: false}
+  - {read: 8x7L, full: 8x7m40L, brief: 8x7m40L, label: "Lengthwise: 8x7", refused: false}
+  - {read: 9x7uL, full: 9x7uL, brief: 9x7uL, label: "Lengthwise: 9x7, no move limit", refused: false}
+  - {read: 6x6L, refused: "Lengthwise: the number of squares must be at least 42."}
+  - {read: 9x5L, refused: "Lengthwise: width and height must both be at least 6."}
+  - {read: 8x8L, refused: Width times height must be at most 63., loads: false}
   - {read: 7x6m1, refused: false}
   - {read: 7x6m0, refused: Solution length limit must be at least 1.}
   - {read: 300x6u, refused: Width must be at most 251.}
   - {read: 4x6u, refused: Width must be at least 5.}
   - {read: 7x3u, refused: Height must be at least 4.}
-  - {read: 7x7m25, refused: Width times height must be at most 48., loads: false}
-  - {read: 9x6u, refused: Width times height must be at most 48.}
+  - {read: 7x7m25, refused: "Any direction: the number of squares must be at most 48.", loads: false}
+  - {read: 9x6u, refused: "Any direction: the number of squares must be at most 48."}
 
 positions:
   - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
@@ -145,6 +151,35 @@ input:
       - {key: down, returns: ui}
       - {key: down, returns: ui, holds: {count: 0}}
       - {key: select, returns: move, holds: {count: 1, carried: {from: 9, at: 22}}}
+  # Lengthwise, a bar with empty squares above it and to its right goes right
+  # alone.
+  #   # # # # # # #
+  #   # m m . . . #
+  #   # . . . . . #
+  #   # . . . . . #
+  #   # a a a . . #
+  #   # # # # # # #
+  - id: "7x6uL:w8md1e3w2e5w2e5w2ad1d1e2w8,4,1"
+    events:
+      - {key: right}
+      - {key: down}
+      - {key: down}
+      - {key: down}
+      - {key: down}
+      - {key: select, returns: ui}
+      - {key: up, returns: none}
+      - {key: right, returns: ui}
+      - {key: up, returns: none}
+      - {key: select, returns: move, holds: {count: 1, carried: {from: 29, at: 30}}}
+  # A block as wide as it is tall goes nowhere, though squares are empty on
+  # two sides of it.
+  - id: "7x6uL:w8md1e3w2d6d1e3w2e5w2e5w8,4,1"
+    events:
+      - {key: right}
+      - {key: down}
+      - {key: select, returns: ui}
+      - {key: right, returns: none}
+      - {key: down, returns: none}
   # Canceled, and then the cursor hidden, and then nothing.
   - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
     events:

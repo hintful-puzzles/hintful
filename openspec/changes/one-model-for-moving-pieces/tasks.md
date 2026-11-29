@@ -1,13 +1,10 @@
 ## Next
 
-3.1, the one-axis rule. Slide is its description alone
-(`src/games/slide/slide.description.yaml`; design.md § "What the flip was
-compared with" has the figures). The search takes its steps from the
-compiled rules, so the rule is one guard on `shift` and no second statement
-(design.md gap 7). `journey-search-games.test.ts` holds the search to the
-rules on boards each game deals at its default settings: 3.1 has it deal
-under the ruleset too. Nothing waits on the owner until 4.1, whose
-dependency-mark options may go to them (design.md § "Open, for task 4.1").
+4.1, the arrow game: its spec, description and dependency mark. Slide and
+its Lengthwise ruleset are done. The game takes its genre's mechanics only:
+its name, its look and its boards are its own, as Lengthwise's layout is
+(design.md § "The Lengthwise ruleset"). The mark's options go to the owner
+only where the better one is unclear (design.md § "Open, for task 4.1").
 
 Read first: design.md § "Decisions" 1 to 5, § "Measured", and gaps 7 to 9
 of § "Slide's draft" here, and the archived
@@ -38,16 +35,12 @@ this adds to.
 
 ## 3. Slide's one-axis ruleset
 
-- [ ] 3.1 The rule, in the compiled move and in the search alike
-      (decisions 2 and 3). Verify: a test that a block is refused off its
-      axis and an equal-sided one is refused every way, with the search
-      held to the compiled move under the rule.
-- [ ] 3.2 Its deal (decisions 4 and 5), presets and params code. Verify:
-      every board of a seeded sample is solved both ways by the game's own
-      search and needs the rule, its cost is counted, and every params
-      string read today still reads the same.
-- [ ] 3.3 Its hint and help page. Verify: the hint finishes a seeded sample
-      of boards, and the ruleset is played in the browser.
+- [x] 3.1 The rule, a guard on `shift` (`slide.cases.yaml`), with the search
+      held to it under each ruleset (`journey-search-games.test.ts`).
+- [x] 3.2 Its deal, presets and params code (`scatter.ts`, `deal.starts`;
+      design.md § "The Lengthwise ruleset": what was sampled and counted).
+- [x] 3.3 Its hint, over a seeded sample (`slide.cases.yaml`), and its help
+      page, with the ruleset played by mouse, touch and keyboard.
 
 ## 4. The arrow game
 

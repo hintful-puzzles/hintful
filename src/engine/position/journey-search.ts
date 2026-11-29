@@ -1,6 +1,7 @@
 /**
  * The fewest journeys that finish a board of pieces: a breadth-first search
- * over positions, a journey a step.
+ * over positions, a journey a step. Walked back from every finished position
+ * instead, the same search finds the position furthest from finishing.
  *
  * Its steps come from the compiled rules, so no rule is written twice. They
  * are asked, of a piece alone on the board, which neighbor each of its places
@@ -32,6 +33,31 @@ export interface SearchBounds {
 /** What a search established, and the positions it kept. One stopped by
  * either of its bounds is out of reach. */
 export type JourneySearched = SearchOutcome<Journey> & { readonly positions: number };
+
+/** What is searched of boards that differ only in their pieces. */
+export interface JourneySearch<P> {
+  /** The fewest journeys that finish `start`. */
+  fewest(start: P, bounds: SearchBounds): JourneySearched;
+  /**
+   * Of the positions `start` reaches, one furthest from finishing, or
+   * furthest within `limit`, and the fewest journeys that finish it; `null`
+   * where none finishes or the budget ran out first. Only for rules whose
+   * every journey can be taken back, which nothing here checks: what deals
+   * from it checks the fewest by {@link fewest}.
+   */
+  furthest(
+    start: P,
+    bounds: SearchBounds,
+  ): { readonly position: P; readonly journeys: number } | null;
+}
+
+/** What a walk kept: how many journeys each position is from a start, and
+ * its codes. */
+interface Walked {
+  readonly outcome: JourneySearched;
+  readonly depth: readonly number[];
+  codes(i: number): Uint16Array;
+}
 
 /** A shape pieces have, or the main piece's own. */
 interface Shape {
@@ -68,7 +94,7 @@ export function journeySearch<P extends Layers, M extends { readonly move: strin
   rules: PositionRules<P, M>,
   sp: GridSpace,
   board: P,
-): (start: P, bounds: SearchBounds) => JourneySearched {
+): JourneySearch<P> {
   const size = sp.cells.length;
   const shapes: Shape[] = [];
   const byKey = new Map<string, Shape>();
@@ -116,17 +142,45 @@ export function journeySearch<P extends Layers, M extends { readonly move: strin
     return shape.finishes[at];
   };
 
-  return (start, { limit = Number.POSITIVE_INFINITY, budget }) => {
+  /** `p` as the search keeps it: at each piece's first cell, its shape's
+   * code, and 0 elsewhere. */
+  const codesOf = (p: P): Uint16Array => {
     const cellsOf = new Map<number, number[]>();
-    start[pieces].forEach((piece, c) => {
+    p[pieces].forEach((piece, c) => {
       if (piece === 0) return;
       const cells = cellsOf.get(piece);
       if (cells === undefined) cellsOf.set(piece, [c]);
       else cells.push(c);
     });
+    const codes = new Uint16Array(size);
+    for (const [piece, cells] of cellsOf) codes[cells[0]] = shapeOf(piece, cells).code;
+    return codes;
+  };
+  /** The position kept as `codes`, its pieces but `main` numbered from one
+   * more than it in the order of their first cells. */
+  const positionOf = (codes: Uint16Array): P => {
+    const layer = new Int32Array(size);
+    let next = main + 1;
+    codes.forEach((code, c) => {
+      if (code === 0) return;
+      const { piece, cells } = shapes[code - 1];
+      const number = piece === main ? main : next++;
+      for (const d of cells) layer[c + d] = number;
+    });
+    return { ...board, [pieces]: layer };
+  };
+  const isFinished = (codes: Uint16Array): boolean =>
+    codes.some((code, c) => code !== 0 && finishesAt(shapes[code - 1], c));
 
-    // Position `i` is the `size` codes from `i * size` on, each a piece's
-    // shape at its first cell.
+  /** Keeps the positions journeys reach from `starts`, the nearest first,
+   * until they run out or a bound stops it, or, where it is `finishing`, at
+   * the first journey that finishes the board. */
+  const walk = (
+    starts: readonly Uint16Array[],
+    { limit = Number.POSITIVE_INFINITY, budget }: SearchBounds,
+    finishing: boolean,
+  ): Walked => {
+    // Position `i` is the `size` codes from `i * size` on.
     let kept = new Uint16Array(size * 1024);
     const scratch = new Uint16Array(size);
     const hashes: number[] = [];
@@ -171,15 +225,20 @@ export function journeySearch<P extends Layers, M extends { readonly move: strin
       return line.reverse();
     };
 
-    let startHash = 0;
-    for (const [piece, cells] of cellsOf) {
-      const shape = shapeOf(piece, cells);
-      const [first] = cells;
-      if (finishesAt(shape, first)) return { kind: "found", line: [], positions: 0 };
-      scratch[first] = shape.code;
-      startHash ^= shape.hash[first];
+    const ended = (outcome: SearchOutcome<Journey>): Walked => ({
+      outcome: { ...outcome, positions: hashes.length },
+      depth,
+      codes: (i) => kept.slice(i * size, (i + 1) * size),
+    });
+
+    for (const start of starts) {
+      scratch.set(start);
+      let startHash = 0;
+      start.forEach((code, c) => {
+        if (code !== 0) startHash ^= shapes[code - 1].hash[c];
+      });
+      keep(startHash, -1, -1, -1);
     }
-    keep(startHash, -1, -1, -1);
 
     // One more than the first cell of the piece on each cell, or 0.
     const owner = new Int32Array(size);
@@ -188,7 +247,7 @@ export function journeySearch<P extends Layers, M extends { readonly move: strin
     const queue = new Int32Array(size);
     let turn = 0;
     for (let i = 0; i < hashes.length; i++) {
-      if (depth[i] >= limit) return { kind: "out-of-reach", positions: hashes.length };
+      if (depth[i] >= limit) return ended({ kind: "out-of-reach" });
       scratch.set(kept.subarray(i * size, (i + 1) * size));
       owner.fill(0);
       for (let a = 0; a < size; a++)
@@ -213,18 +272,13 @@ export function journeySearch<P extends Layers, M extends { readonly move: strin
             }
             reached[at] = turn;
             queue[tail++] = at;
-            if (finishesAt(shape, at))
-              return {
-                kind: "found",
-                line: lineTo(i, { hold: a, to: at }),
-                positions: hashes.length,
-              };
+            if (finishing && finishesAt(shape, at))
+              return ended({ kind: "found", line: lineTo(i, { hold: a, to: at }) });
             const changed = without ^ hash[at];
             scratch[a] = 0;
             scratch[at] = code;
             if (!isKept(changed)) {
-              if (hashes.length >= budget)
-                return { kind: "out-of-reach", positions: hashes.length };
+              if (hashes.length >= budget) return ended({ kind: "out-of-reach" });
               keep(changed, i, a, at);
             }
             scratch[at] = 0;
@@ -232,6 +286,29 @@ export function journeySearch<P extends Layers, M extends { readonly move: strin
           }
       }
     }
-    return { kind: "lost", positions: hashes.length };
+    return ended({ kind: "lost" });
+  };
+
+  return {
+    fewest(start, bounds) {
+      const codes = codesOf(start);
+      if (isFinished(codes)) return { kind: "found", line: [], positions: 0 };
+      return walk([codes], bounds, true).outcome;
+    },
+    furthest(start, { limit, budget }) {
+      const all = walk([codesOf(start)], { budget }, false);
+      if (all.outcome.kind !== "lost") return null;
+      const finished = all.depth.flatMap((_, i) => {
+        const codes = all.codes(i);
+        return isFinished(codes) ? [codes] : [];
+      });
+      if (finished.length === 0) return null;
+      // Every journey can be taken back, so this walks from the finished
+      // positions to each the start reaches.
+      const bounds = { budget, ...(limit === undefined ? {} : { limit }) };
+      const back = walk(finished, bounds, false);
+      const last = back.depth.length - 1;
+      return { position: positionOf(back.codes(last)), journeys: back.depth[last] };
+    },
   };
 }

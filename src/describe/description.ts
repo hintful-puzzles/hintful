@@ -370,6 +370,17 @@ export type PlanningJson = Stated<
 /** Where a dealt relation's sets come from (`deal.relations`). */
 export type RelationSourceJson = Schema.RelationSource;
 
+type PlanningDealJson = NonNullable<PlanningJson["deal"]>;
+
+/** A start of pieces, under the key that says how the deal makes them. */
+export type PiecesStartJson = NonNullable<PlanningDealJson["starts"]>["from"][string];
+
+/** The starts of pieces `deal` states: one, or one a ruleset. */
+export function piecesStarts(deal?: PlanningDealJson): readonly PiecesStartJson[] {
+  if (deal?.starts !== undefined) return Object.values(deal.starts.from);
+  return deal?.carve === undefined ? [] : [{ carve: deal.carve }];
+}
+
 /** A planning description with the named variations applied, in order: an
  * added finish, claim or assignment marked with the variation it needs. */
 export interface PlanningApplied {

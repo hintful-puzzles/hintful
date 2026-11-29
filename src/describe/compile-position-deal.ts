@@ -2,7 +2,8 @@
  * What the engine deals a planning game's board from (`deal`,
  * `engine/position/deal.ts`): where each dealt relation's sets come from, and
  * the start, the finished board scrambled by a move (`scramble`), a layer
- * arranged at random (`arrange`) or pieces carved (`carve`).
+ * arranged at random (`arrange`), pieces carved (`carve`), or pieces carved
+ * or scattered as the ruleset says (`starts`).
  */
 
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
@@ -20,8 +21,10 @@ import {
 } from "./compile-sorts.ts";
 import {
   assignedLayers,
+  type PiecesStartJson,
   type PlanningApplied,
   parseBinders,
+  piecesStarts,
   type RelationSourceJson,
 } from "./description.ts";
 import type { SettingOut } from "./fill/settings.ts";
@@ -116,44 +119,117 @@ function arrangeBlock(
   ];
 }
 
-/** `start` of pieces carved. Refused where another layer is left unmade, or
- * the limit is no number that only the deal reads. `cells` compiles a set of
- * cells of the bare grid. */
-function carveBlock(
+/** A start of pieces as the engine holds it, `harder` the value of the
+ * ruleset a scattered one names. Refused where another layer is left unmade,
+ * or the limit is no number that only the deal reads. `cells` compiles a set
+ * of cells of the bare grid. */
+function piecesStart(
   applied: PlanningApplied,
-  { main, singles, layers, limit }: NonNullable<DealJson["carve"]>,
+  json: PiecesStartJson,
   settings: readonly SettingOut[],
   cells: (where: string, src: string) => string,
-): string[] {
+  rulesetValue: (name: string) => number,
+): string {
   const how = journeysMove(applied);
   const { pieces } = how.journeys;
   const { position } = applied.json;
+  const kind = "carve" in json ? "carve" : "scatter";
+  const { main, layers, limit } = "carve" in json ? json.carve : json.scatter;
+  const where = `deal ${kind}`;
   if (limit !== undefined) {
     const s = settings.find((x) => x.id === limit);
     if (s?.kind !== "number" || s.gives !== undefined)
       throw new CompileError(
-        `deal carve: the limit ${limit} is no number only the deal reads`,
+        `${where}: the limit ${limit} is no number only the deal reads`,
       );
   }
   for (const name of Object.keys(layers))
     if (name === pieces || !Object.hasOwn(position, name) || !isBit(position[name]))
       throw new CompileError(
-        `deal carve: ${name} is no layer of 0 or 1 a cell beside the pieces`,
+        `${where}: ${name} is no layer of 0 or 1 a cell beside the pieces`,
       );
   for (const name of Object.keys(position))
     if (name !== pieces && !Object.hasOwn(layers, name))
-      throw new CompileError(`deal carve: ${name}, which nothing makes`);
+      throw new CompileError(`${where}: ${name}, which nothing makes`);
   const made = Object.entries(layers).map(
-    ([name, src]) => `${name}: ${cells(`deal carve ${name}`, src)}`,
+    ([name, src]) => `${name}: ${cells(`${where} ${name}`, src)}`,
   );
+  const set = (name: string, src: string) =>
+    `  ${name}: ${cells(`${where} ${name}`, src)},`;
+  const own = (): string[] => {
+    if ("carve" in json) return [set("singles", json.carve.singles)];
+    const { open, crossed, shapes, fill, least, harder } = json.scatter;
+    for (const shape of shapes) {
+      const rows = shape.split("/");
+      if (rows.some((row) => row.length !== rows[0].length))
+        throw new CompileError(`${where}: the rows of ${shape} differ in length`);
+    }
+    return [
+      set("open", open),
+      set("crossed", crossed),
+      `  shapes: ${JSON.stringify(shapes)},`,
+      `  fill: ${fill},`,
+      `  least: ${least},`,
+      `  harder: ${rulesetValue(harder)},`,
+    ];
+  };
   return [
-    "/** The start the engine deals: its pieces carved for its planner. */",
-    "export const start = {",
-    `  carve: ${JSON.stringify(how)},`,
+    "{",
+    `  ${kind}: ${JSON.stringify(how)},`,
     `  limit: ${JSON.stringify(limit ?? null)},`,
-    `  main: ${cells("deal carve main", main)},`,
-    `  singles: ${cells("deal carve singles", singles)},`,
+    set("main", main),
+    ...own(),
     `  layers: { ${made.join(", ")} },`,
+    "}",
+  ].join("\n");
+}
+
+/** `start` of pieces: the one a deal states, or one for each ruleset, in
+ * their order. Refused where a ruleset has none, or `by` gives no size. */
+function piecesBlock(
+  applied: PlanningApplied,
+  deal: DealJson,
+  settings: readonly SettingOut[],
+  cells: (where: string, src: string) => string,
+): string[] {
+  const { starts } = deal;
+  if (starts === undefined)
+    return piecesStarts(deal).flatMap((json) => {
+      const none = () => {
+        throw new CompileError("deal: a scattered start is of a ruleset");
+      };
+      const start = piecesStart(applied, json, settings, cells, none);
+      return [
+        "/** The start the engine deals: its pieces made for its planner. */",
+        `export const start = ${start};`,
+        "",
+      ];
+    });
+  const { by, from } = starts;
+  const s = settings.find((x) => x.id === by);
+  if (s?.kind !== "choice" || s.gives !== "size")
+    throw new CompileError(`deal starts: ${by} is no choice that gives a size`);
+  const names = s.choices.map((c) => c.name);
+  for (const name of Object.keys(from))
+    if (!names.includes(name))
+      throw new CompileError(`deal starts: ${by} has no choice ${name}`);
+  const each = names.map((name) => {
+    if (!Object.hasOwn(from, name))
+      throw new CompileError(`deal starts: none for ${name}`);
+    const sizeOf = (other: string): number => {
+      if (other === name || !names.includes(other))
+        throw new CompileError(`deal scatter: ${other} is no other choice of ${by}`);
+      return s.from + names.indexOf(other);
+    };
+    return piecesStart(applied, from[name], settings, cells, sizeOf);
+  });
+  return [
+    "/** The start the engine deals under each ruleset, its pieces made for its",
+    " * planner. */",
+    "export const start = {",
+    `  by: ${JSON.stringify(by)},`,
+    `  from: ${s.from},`,
+    `  starts: [${each.join(", ")}],`,
     "};",
     "",
   ];
@@ -172,11 +248,11 @@ export function positionDealBlock(
 ): string[] {
   const { game, deal, space } = applied.json;
   const made = deal?.relations ?? {};
-  const starts = [deal?.scramble, deal?.arrange, deal?.carve];
+  const starts = [deal?.scramble, deal?.arrange, deal?.carve, deal?.starts];
   const stated = starts.filter((s) => s !== undefined).length;
   if (stated > 1)
     throw new CompileError(
-      "deal: a start is scrambled, arranged or carved, one of them",
+      "deal: a start is one a ruleset, or scrambled, arranged or carved, one of them",
     );
   if (deal === undefined || stated === 0) {
     if (deal?.relations !== undefined)
@@ -227,9 +303,7 @@ export function positionDealBlock(
     if (deal.scramble !== undefined)
       return scrambleBlock(applied, deal.scramble, moves);
     if (deal.arrange !== undefined) return arrangeBlock(applied, deal.arrange, env);
-    return deal.carve === undefined
-      ? []
-      : carveBlock(applied, deal.carve, settings, ofGrid);
+    return piecesBlock(applied, deal, settings, ofGrid);
   };
   const lines = body(bare, 1, (out) => {
     const entries = Object.entries(made).map(([name, how]) => {
