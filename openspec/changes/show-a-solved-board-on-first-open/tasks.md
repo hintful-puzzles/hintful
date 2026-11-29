@@ -12,7 +12,10 @@ Singles' first callout passed the guard and spoke of a number its board
 hides. A callout `on` a variation needs its game's `deals` to pass the
 variations (Ascent's Edges). A renderer that marks a square by its index
 marks `SQUARE`, the engine's: five games had their own copy, whose removal
-paid for this batch's wiring.
+paid for this batch's wiring. A game that gains `callouts` changes the
+snapshot of `src/guards/capability-surface.test.ts`, which the push's hook
+runs and the commit's did not: run it, and commit the snapshot, with the
+batch.
 
 ## 1. Design
 

@@ -154,6 +154,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "ascent",
     "members": [
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -370,6 +371,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "bridges",
     "members": [
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -1018,6 +1020,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "loopy",
     "members": [
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -1056,6 +1059,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "magnets",
     "members": [
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -1302,6 +1306,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "net",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -1554,6 +1559,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "pearl",
     "members": [
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -2078,6 +2084,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "slant",
     "members": [
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -2231,6 +2238,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "spokes",
     "members": [
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -2545,6 +2553,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "id": "tracks",
     "members": [
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
