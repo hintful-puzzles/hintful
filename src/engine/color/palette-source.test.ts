@@ -278,9 +278,8 @@ const referencedInOwnModule = (tree: ts.SourceFile, ref: ExportRef): boolean =>
  * A per-game token names the game it belongs to, and that name is only worth
  * anything if it is true. Checking it here rather than by inspecting resolved
  * palettes catches the case a palette cannot show: a token that is an *input
- * to* `mkhighlightSpecific` (Slide's block bases) never appears in a palette
- * with its own value, so an identity check over palette entries calls it
- * unused.
+ * to* `mkhighlightSpecific` never appears in a palette with its own value, so
+ * an identity check over palette entries calls it unused.
  */
 describe("a per-game token belongs to the game it names", () => {
   /** The game a token's name claims. `SIGNPOST_REGION_0` → `signpost`;

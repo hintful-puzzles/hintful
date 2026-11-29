@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as hauling from "../../generated/engine/testing/fixtures/hauling/hauling.compiled.ts";
-import { COL_HINT_OUTLINE } from "../color/roles.ts";
+import { COL_FLASH, COL_FLASH_LEAD, COL_HINT_OUTLINE } from "../color/roles.ts";
 import {
   CELL,
   mark,
@@ -32,6 +32,7 @@ import {
   RecordingDrawing,
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { winFlashRun } from "../testing/win-flash.ts";
 import type { PositionState } from "./board.ts";
 import { positionParts } from "./game.ts";
 import type { PositionUi } from "./input.ts";
@@ -281,6 +282,47 @@ describe("a board of pieces", () => {
       { x: 0.5, y: 2 },
     ];
     expect(asked).toEqual([...middles, ...floor].map(({ x, y }) => sweepStep(x, y)));
+  });
+
+  it("lights each piece whole as the win flash travels", () => {
+    const { block } = position;
+    /** A cell's piece, or the bare cell itself, by its first cell. */
+    const elementOf = (cell: string): number => {
+      const [x, y] = cell.split(",").map(Number);
+      const c = y * W + x;
+      return block[c] === 0 ? c : block.indexOf(block[c]);
+    };
+    const litCells = (ops: readonly DrawOp[]): string[] =>
+      [COL_FLASH, COL_FLASH_LEAD].flatMap((color) => cellsOf(ops, color, 48));
+    const run = winFlashRun(
+      (flash) => frame(look.newDrawState(made.board, 48), made, { flash }),
+      (ops) => {
+        const cells = litCells(ops);
+        const lit = [...new Set(cells.map(elementOf))];
+        for (const first of lit)
+          if (block[first] !== 0)
+            expect(cells.filter((c) => elementOf(c) === first)).toHaveLength(
+              block.filter((piece) => piece === block[first]).length,
+            );
+        return lit;
+      },
+    );
+    const middles = new Map([
+      [0, { x: 1 / 3, y: 2 / 3 }],
+      [2, { x: 2, y: 0 }],
+      [10, { x: 0.5, y: 2 }],
+    ]);
+    const stepOf = (first: number): number => {
+      const { x, y } = middles.get(first) ?? point(first);
+      return sweepStep(x, y);
+    };
+    // Two steps here are further apart than the highlight is long, so a frame
+    // between them lights nothing.
+    const reached = [...new Set(run.frames.flat())];
+    expect(reached).toHaveLength(10);
+    const steps = reached.map(stepOf);
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+    expect(run.end).toEqual([]);
   });
 
   it("is drawn with rules where two things meet in the text format", () => {

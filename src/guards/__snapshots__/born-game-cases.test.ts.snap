@@ -261,6 +261,16 @@ exports[`singles: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`slide: pinned hint positions > says, at each pin 1`] = `
+{
+  "keyBlock": "Slide the ringed key block into the striped space: after that it can be out in 19 moves.",
+  "keyOut": "Slide the ringed key block into the striped space: that brings it onto the exit.",
+  "makesRoom": "Slide the ringed block into the striped space: that makes room for the outlined block.",
+  "makesRoomForKey": "Slide the ringed block into the striped space: that makes room for the key block.",
+  "movesOn": "Slide the ringed block into the striped space: it moves on again later.",
+}
+`;
+
 exports[`solo: pinned hint positions > says, at each pin 1`] = `
 {
   "cageMinMax": "This cage's open cells make 7; the others leave no room for 7, 8 or 9, so this cell can only be 1, 2, 3, 4, 5 or 6.",

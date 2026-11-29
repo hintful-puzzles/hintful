@@ -5,6 +5,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import * as hauling from "../../generated/engine/testing/fixtures/hauling/hauling.compiled.ts";
 import * as stepping from "../../generated/engine/testing/fixtures/stepping/stepping.compiled.ts";
 import * as toggling from "../../generated/engine/testing/fixtures/toggling/toggling.compiled.ts";
 import {
@@ -13,6 +14,7 @@ import {
   descBadCharacter,
 } from "../contract/desc-error.ts";
 import { PUZZLE_NOT_REASONABLE } from "../contract/hint-refusal.ts";
+import { GATED, sectionState } from "../contract/sections.ts";
 import { NO_SOLUTION } from "../contract/solve-failure.ts";
 import { rulesetField } from "../game-id/ruleset.ts";
 import { randomNew } from "../random/index.ts";
@@ -189,6 +191,31 @@ describe("a whole planning game", () => {
     expect(toggle.hasNoSolution?.(s)).toBe(true);
     expect(toggle.hint.plan(s)).toEqual({ ok: false, error: PUZZLE_NOT_REASONABLE });
     expect(toggle.solve(s, s)).toEqual({ ok: false, error: NO_SOLUTION });
+  });
+});
+
+describe("a planning game's proof that a board has no solution", () => {
+  it("is there only where a claim or the planner can prove it", () => {
+    // Neither fixture makes a claim, and only a planner of presses proves.
+    expect([...hauling.deadEnds, ...toggling.deadEnds]).toEqual([]);
+    expect(positionGame("toggling", toggling).hasNoSolution).toBeDefined();
+    expect(positionGame("hauling", hauling).hasNoSolution).toBeUndefined();
+    const claiming = { ...hauling, deadEnds: ["jammed" as never] };
+    expect(positionGame("hauling", claiming).hasNoSolution).toBeDefined();
+  });
+});
+
+describe("a planning game's board turned on its side", () => {
+  it("is another board of the game, but for one with a gate", () => {
+    const plain = positionParts("hauling", hauling);
+    expect(sectionState(plain, "transposeParams").kind).toBe("implemented");
+    const { pieces } = hauling.play.draw;
+    const play = { ...hauling.play, draw: { pieces: { ...pieces, gate: "wall" } } };
+    const gated = positionParts("hauling", { ...hauling, play });
+    expect(sectionState(gated, "transposeParams")).toEqual({
+      kind: "notApplicable",
+      reason: GATED,
+    });
   });
 });
 

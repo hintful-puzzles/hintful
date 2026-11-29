@@ -585,11 +585,11 @@ read the keyboard requirements of the specs of `slide`, `loopy`, `galaxies`,
 **Model the keyboard as a second way to hold, not a second way to move.** A
 drag game already computes what a grabbed thing can reach and turns a release
 into one move; give the keyboard a cursor that reaches the same set, through
-the same two functions the pointer arm calls. Exemplar:
-[`slide/index.ts`](../src/games/slide/index.ts), `grabBlockAt` and
-`releaseGrab`. A planning game's description states a `hold` in
-`play.gestures`, and
-[`engine/position/hold.ts`](../src/engine/position/hold.ts) does all of this.
+the same two functions the pointer arm calls. A planning game's description
+states a `hold` in `play.gestures`, and the engine does all of this. It is the
+exemplar for any other game:
+[`engine/position/hold.ts`](../src/engine/position/hold.ts), `pickUp` and
+`putDown`.
 
 - **Name the drag state for what it now is**: `grabbed`, not a `dragging` that
   a keypress sets, and the flags and colors named after it likewise.
@@ -646,7 +646,8 @@ split, the blitter and canceling a dangling drag in `changedState` are in
 | one end of a pair, or the origin of a direction | § "The aim drag" |
 
 A slide-follow drag ([`sixteen/index.ts`](../src/games/sixteen/index.ts),
-`slide/index.ts`) keeps a lifecycle of its own.
+[`position/hold.ts`](../src/engine/position/hold.ts)) keeps a lifecycle of
+its own.
 
 **Continue every drag on the button class** (`isMouseDrag`, `isMouseRelease`),
 never on the exact press code (§ "A touch hold arrives as the right button").

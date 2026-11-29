@@ -193,15 +193,14 @@ Each is a capability another game could adopt.
    `at` is the cell of a `once` layer, as `x,y`. `number: par` is the fewest
    moves the deal found, which the status bar shows beside the count, so no
    other key names it. Built in 2.4: nine dealt boards' IDs, with and
-   without the number, start the same positions as Slide's own reader does,
-   and the full ones are written back the same (`slide.test.ts`).
+   without the number, started the same positions as Slide's own reader did,
+   and the full ones were written back the same.
 5. **`pieces` is a way to draw**, third beside the pair and `tiles`:
    `render.ts`'s bevels, joined walls, gate, goal tint, whole-piece flash,
    ring, stripes and outline, with its `textFormat`. `marks` of sort `block`
    take a whole piece. The held piece is drawn where it would land. Built
    in 2.3 (`position/pieces.ts`, its painters in `render/blocks.ts` and its
-   colors in `color/materials.ts`, which Slide's own renderer draws with
-   until 2.5). On 2026-11-29 it painted 9 dealt boards (three sizes of
+   colors in `color/materials.ts`). On 2026-11-29 it painted 9 dealt boards (three sizes of
    board, three tile sizes) op for op as Slide's own renderer does, but
    for the border, and wrote the same text. That was at rest, with no
    hint, hold, cursor or flash. The hold was also played in Chrome on
@@ -212,9 +211,9 @@ Each is a capability another game could adopt.
    from Slide:
    - The border is the position board's half a tile, where Slide has none,
      and the preferred tile is 48, not 32. A board with no wall has
-     nothing else to frame it. 2.5 looks at this on Slide.
+     nothing else to frame it.
    - `drawRings` centers a ring and keeps it in its cells, which Slide's
-     own ring code does not ask for. 2.5 compares the two.
+     own ring code did not ask for (§ "What the flip was compared with").
    - A mark's sort is the name of the pieces' layer, whatever it is, and
      the mark is a set of cells, since stripes go on the floor.
    - The goal is a cell for the main piece's first cell, so the tint is
@@ -240,8 +239,10 @@ Each is a capability another game could adopt.
      too. `engine/testing/journey-rules.ts` compares the search with the
      rules on whole positions: the fewest journeys, and how many positions
      they reach, which a step too many or too few changes. A planted rule
-     that reads another piece fails there. It holds on the fixture and on
-     six of Slide's boards (`slide.test.ts`).
+     that reads another piece fails there. It holds on the fixture, and on
+     four small boards of every game whose planner is `journeys`
+     (`journey-search-games.test.ts`, which failed on such a rule planted in
+     Slide's description).
    - The table is kept by shape through a deal, which asks for each step
      once. On 2026-11-29 a whole deal cost less than today's, counted in
      instructions retired, less a run that only loads (a rolldown bundle,
@@ -266,8 +267,8 @@ Each is a capability another game could adopt.
    combinations of size and limit (5×4 to 6×7), it dealt the board Slide's
    generator does, with the same fewest moves, and the search kept as many
    positions from that board. That comparison gave `carved` its cells in
-   code, not from a description, and was not kept. 2.5 repeats it on the
-   flipped game.
+   code, not from a description, and was not kept. 2.5 repeated it on the
+   flipped game (§ "What the flip was compared with").
 9. **A setting may be read by the deal alone** (`limit`). A number with no
    `gives` is one already, and 2.4 lets a planning game have it where its
    carve reads it. Slide's form of it was built in 2.5 (`settings/number.ts`,
@@ -301,9 +302,53 @@ Each is a capability another game could adopt.
 | `generator.ts` | gap 8 |
 | `hint.ts` | the plan and its facts: gap 6; which step is said: `say` |
 
-`notApplicable.transposeParams` has no key yet: `positionParts` always
-transposes. A description with a `gate` is one whose board cannot be turned,
-so 2.5 has the engine read that rather than be told.
+`notApplicable.transposeParams` has no key: a drawing with a `gate` is one
+whose board cannot be turned, and `positionParts` reads that (`GATED`).
+
+### What the flip was compared with (task 2.5)
+
+On 2026-11-29 a throwaway probe ran the born game beside the hand-written
+one on 26 boards: five seeds each of `5x4u`, `5x5u`, `6x5m10` and `6x6m25`,
+and three each of `6x7m25` and `6x7u`.
+
+- Every board dealt had the same ID, text and status bar, and the same text
+  and status after following the hint and after Solve.
+- All 407 hint steps had the same rung, words, move, ring, outline and
+  stripes.
+- All 390 frames had the same ops in the same order, less the border: at
+  rest, the first hint step, held, with the cursor, and one made-up phase of
+  the flash, at 24, 32 and 48 pixels. So `drawRings` changes no ring in them.
+- The palette, the dark swaps, the menu and how 11 params strings are
+  written back were the same. The one difference found was gap 9's name at
+  a limit of 40. The default board, the border, the preferred tile size and
+  the help's sentence on turning the board were not compared. They differ,
+  as gaps 5 and 9 and `GATED` say.
+
+`compare-cost --quick` (three boards, one round, so no spread is known)
+counted a hint walk of 154 steps at 1.216 G instructions before and 0.899 G
+after (-26%), and the deal at 42.48 G and 34.57 G (-19%).
+
+The comparison missed two defects, which other checks found:
+
+- **The win flash threw in the app.** `pieces.ts` passed `flash.win` on
+  without its `flash`, and the probe's made-up flash does not read `this`.
+  `play-smoke` found it, as did the `win-flash` and `warm-repaint` guards;
+  `pieces.test.ts` now runs the engine's own flash.
+- **`hasNoSolution` was always there, and here always false**, so Slide
+  seemed to prove what it cannot. A planner now leaves `canFinish` out where
+  it only searches, and a game with no such planner and no dead-end claim has
+  no `hasNoSolution`.
+
+Played in Chrome: to a win by mouse and by touch on a phone 320 pixels wide,
+with a drag round a corner, one put back by mouse, and a touch drag begun
+after a long press. By keyboard, a block was held, canceled, and put down.
+The whole hint was followed to a win, and the flash was seen in the light
+scheme. In the dark scheme, a hint on the phone and the finished board were
+looked at, not the cursor or a held block. The Custom dialog and the help
+page were looked at. The half-tile border is kept, as every position game
+has it.
+
+Slide's directory lost 2,170 lines of TypeScript, tests not counted.
 
 ## Open, for task 4.1
 

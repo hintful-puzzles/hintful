@@ -102,14 +102,16 @@ export type PlannedModule<P extends Layers, M, B, R extends string> = PlannedBy<
 > & {
   /** Compiled where something reads it: `toggles`, `homing` or a scramble. */
   finishedLayers?(sp: GridSpace, dealt: B): Layers;
+  /** The dead-end claims `deadEnd` tries. */
+  readonly deadEnds: readonly string[];
   /** Every step `say` may give, each a rung. */
   readonly rungs: readonly R[];
   voice<E>(v: Voice<E>): { sentence(step: never, said: never): Sentence };
 };
 
 /** What plans a game's moves: the line its hint shows, or why there is none;
- * Solve's whole line; and whether a state can be finished, where that is known
- * without a search. */
+ * Solve's whole line; and whether a state can be finished, from a planner that
+ * knows it without a search. */
 interface Planner<S, M> {
   plan(
     s: S,
@@ -117,7 +119,7 @@ interface Planner<S, M> {
     | readonly Planned<PlayedMove<M>, PlannerName>[]
     | Extract<HintResult<PositionMove<M>>, { ok: false }>;
   solve(start: S, s: S): SolveResult<PositionMove<M>>;
-  canFinish(s: S): boolean;
+  canFinish?(s: S): boolean;
 }
 
 /** The hint, Solve and `hasNoSolution` of the game `module` compiles, whose
@@ -158,7 +160,6 @@ export function positionHint<
   /** A planner whose hint shows its whole line. */
   const whollyShown = (
     line: (s: State) => readonly Planned<M, PlannerName>[] | null,
-    canFinish: (s: State) => boolean,
   ): Planner<State, M> => ({
     // No board that loads has none: one nothing finishes is refused at load,
     // and every move can be taken back.
@@ -169,7 +170,6 @@ export function positionHint<
         ? { ok: false, error: NO_SOLUTION }
         : { ok: true, move: { line: planned.map(({ move }) => move) } };
     },
-    canFinish,
   });
 
   const toggles = ({ cell, layer, relation }: TogglesMove): Planner<State, M> => {
@@ -186,8 +186,8 @@ export function positionHint<
         },
       };
     };
-    return whollyShown(
-      (s) => {
+    return {
+      ...whollyShown((s) => {
         const { moves, toggling } = togglingOf(s);
         const answer = fewestToggles(toggling);
         if (answer === null) return null;
@@ -196,16 +196,14 @@ export function positionHint<
           move: moves[i],
           facts: { left: presses.length - made, only },
         }));
-      },
-      (s) => canToggle(togglingOf(s).toggling),
-    );
+      }),
+      canFinish: (s) => canToggle(togglingOf(s).toggling),
+    };
   };
 
   const homing = (how: HomingMove): Planner<State, M> =>
-    whollyShown(
-      (s) => homingLine(how, rulesOf(s), finishedOf(s, how.layer), s.board, s.position),
-      // A dead-end claim alone says where it cannot.
-      () => true,
+    whollyShown((s) =>
+      homingLine(how, rulesOf(s), finishedOf(s, how.layer), s.board, s.position),
     );
 
   const journeys = (how: JourneysMove): Planner<State, M> => {
@@ -261,8 +259,6 @@ export function positionHint<
         solveBySearch(start, s, find, (from, line) =>
           from === s ? { line } : { line, restart: true },
         ),
-      // A search alone says where it cannot.
-      canFinish: () => true,
     };
   };
 
@@ -374,10 +370,16 @@ export function positionHint<
         }),
   };
 
+  // A game with no dead-end claim, whose planner only searches, proves nothing.
+  const proves = module.deadEnds.length > 0 || canFinish !== undefined;
   return {
     hint,
-    hasNoSolution: (s: State): boolean =>
-      rulesOf(s).deadEnd(s.position) !== null || !canFinish(s),
+    ...(proves
+      ? {
+          hasNoSolution: (s: State): boolean =>
+            rulesOf(s).deadEnd(s.position) !== null || canFinish?.(s) === false,
+        }
+      : {}),
     solve,
   };
 }

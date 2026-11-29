@@ -231,7 +231,7 @@ nothing warns when they are gone.**
    is a lane of its own, tested beside `changed` after it has been asked,
    so the cache still records the words.
 
-Exemplars: [`slide/render.ts`](../src/games/slide/render.ts) (a full word),
+Exemplars: [`position/pieces.ts`](../src/engine/position/pieces.ts) (two words),
 [`fill/parts-render.ts`](../src/engine/fill/parts-render.ts) (a board of
 parts: a second word per square, and its ring key as a string lane).
 
@@ -409,7 +409,7 @@ engine's".
   fire derives it again (`changedState`'s doc in
   [`engine/contract/game.ts`](../src/engine/contract/game.ts)).
 
-Exemplars: [`slide/index.ts`](../src/games/slide/index.ts) and
+Exemplars: [`position/hold.ts`](../src/engine/position/hold.ts) and
 [`pegs/index.ts`](../src/games/pegs/index.ts) (`changedState`), with the
 repro in `pegs-midend.test.ts`.
 
@@ -1028,7 +1028,7 @@ names the one it applies.
   in the other. Where no lightness clears both ends, choose by chroma and
   hue: a strong color against a neutral reads at equal lightness, and it
   should be opposite in hue to the materials, not adjacent. Exemplar:
-  [`slide/render.ts`](../src/games/slide/render.ts).
+  [`position/pieces.ts`](../src/engine/position/pieces.ts).
 - **If nothing in the palette fits**, record a function in
   `palette-games.ts` under the game's prefix, with why no meaning and no
   named color serves. Aim to add none.
@@ -1088,7 +1088,7 @@ wrong in the dark scheme is fixed by authoring the dark value on its token.
   bevel wants. Exemplar: `COL_ARROW` in
   [`sixteen/render.ts`](../src/games/sixteen/render.ts).
 
-Exemplar: [`slide/render.ts`](../src/games/slide/render.ts).
+Exemplar: [`position/pieces.ts`](../src/engine/position/pieces.ts).
 
 ### Every board is one tone
 

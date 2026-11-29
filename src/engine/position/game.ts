@@ -8,6 +8,7 @@
 
 import { descValue } from "../contract/desc-error.ts";
 import type { Game, HintMarkLegend } from "../contract/game.ts";
+import { GATED } from "../contract/sections.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
 import { drawnAs, positionCallouts } from "../hint/callouts.ts";
@@ -117,11 +118,12 @@ export function positionParts<
     return { ...keys, ...playedByTargetVerbs(verbs) };
   };
   const { moveTime, newDrawState, ...painted } = lookOf(play.draw);
+  const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
   return {
     id,
     ...params,
     menu: { boards: play.boards.map(paramsOf) },
-    transposeParams: transposeDimensions<BoardParams>(),
+    ...(gated ? {} : { transposeParams: transposeDimensions<BoardParams>() }),
     newState({ w, h, sizes }, desc): State {
       // The compiler holds `id` to write each of the position's layers, and
       // all the board deals; a setting gives each size beyond the grid's.
@@ -152,7 +154,10 @@ export function positionParts<
       (s: State) => s.position,
       "tiles" in play.draw ? { cell: onTiles(play.draw) } : {},
     ),
-    notApplicable: { findMistakes: play.noMistakes },
+    notApplicable: {
+      findMistakes: play.noMistakes,
+      ...(gated ? { transposeParams: GATED } : {}),
+    },
     statusbarText: ({ board: { par }, count }) =>
       `Moves: ${count}${par === null ? "" : ` (min ${par})`}`,
     textFormat: (s) => positionText(play.draw, s),

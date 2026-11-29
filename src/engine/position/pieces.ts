@@ -39,7 +39,13 @@ import {
 } from "../render/hint-mark.ts";
 import { NOTHING_TO_CLEAR } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
-import { sweepStep, WIN_NONE, type WinTone, winSlot } from "../render/win-wave.ts";
+import {
+  type Flash,
+  sweepStep,
+  WIN_NONE,
+  type WinTone,
+  winSlot,
+} from "../render/win-wave.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
@@ -166,7 +172,7 @@ const flagsKey = (c: Cell, sides: number): number =>
 function pieceTones(
   pieces: Layers[string],
   w: number,
-  win: (position: number) => WinTone,
+  flash: Flash,
 ): ReadonlyMap<number, WinTone> {
   const sums = new Map<number, { x: number; y: number; n: number }>();
   for (let c = 0; c < pieces.length; c++) {
@@ -178,7 +184,10 @@ function pieceTones(
     sums.set(pieces[c], sum);
   }
   return new Map(
-    [...sums].map(([piece, { x, y, n }]) => [piece, win(sweepStep(x / n, y / n))]),
+    [...sums].map(([piece, { x, y, n }]) => [
+      piece,
+      flash.win(sweepStep(x / n, y / n)),
+    ]),
   );
 }
 
@@ -233,7 +242,7 @@ export function redrawPieces<P extends Layers, B, M>(
   });
   const striped = new Set(named.of("stripes", CELL).map((p) => p.y * w + p.x));
 
-  const tones = pieceTones(pieces, w, flash.win);
+  const tones = pieceTones(pieces, w, flash);
   const boxAt = (x: number, y: number): Rect => ({
     x: coord(x, ts, border(ts)),
     y: coord(y, ts, border(ts)),

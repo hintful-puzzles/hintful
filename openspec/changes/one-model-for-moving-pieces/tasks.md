@@ -1,23 +1,18 @@
 ## Next
 
-2.5, flip Slide. Every gap is built (design.md § "Slide's draft"), gaps 3
-and 9 the last: gap 9 lists Slide's keys for its settings, and the two things
-a player sees change. What is left is the flip itself, and what it retires
-(`params-codec.ts`'s note on Slide's `u`, the guides' links into
-`src/games/slide/`, and the lists that name it). The
-`hauling` fixture is a whole game, with a carved deal, a hint and a Solve,
-so Slide's description has an example of every other key. 2.5 compares the
-two looks (gap 5's list), and the deals (gap 8). It also makes
-`notApplicable.transposeParams` follow from a `gate` (§ "Where each module
-goes"). `slide.test.ts` compares the engine's search with the rules on
-whole positions: keep that test through the flip. Nothing waits on the owner
-until 4.1, whose dependency-mark options may go to them (design.md
-§ "Open, for task 4.1").
+3.1, the one-axis rule. Slide is its description alone
+(`src/games/slide/slide.description.yaml`; design.md § "What the flip was
+compared with" has the figures). The search takes its steps from the
+compiled rules, so the rule is one guard on `shift` and no second statement
+(design.md gap 7). `journey-search-games.test.ts` holds the search to the
+rules on boards each game deals at its default settings: 3.1 has it deal
+under the ruleset too. Nothing waits on the owner until 4.1, whose
+dependency-mark options may go to them (design.md § "Open, for task 4.1").
 
-Read first: design.md § "Decisions" 1 to 5 and § "Slide's draft" here, and
-the archived `a-position-game-from-its-description` design.md § "Decisions",
-whose board this adds to. Gap 7's table is counted there: it costs less
-than Slide's own search, so Slide keeps no fast move.
+Read first: design.md § "Decisions" 1 to 5, § "Measured", and gaps 7 to 9
+of § "Slide's draft" here, and the archived
+`a-position-game-from-its-description` design.md § "Decisions", whose board
+this adds to.
 
 ## 1. The shape of a game of pieces
 
@@ -38,9 +33,8 @@ than Slide's own search, so Slide keeps no fast move.
 - [x] 2.4 The `at` and `number` segments, the deal and the full search, as
       capabilities, on the `hauling` fixture (`npm run probe` plants them;
       gaps 4 and 6 to 8 say what was compared and counted).
-- [ ] 2.5 Flip Slide, with its `slide` delta. Verify: compared with the
-      hand-written game on the same boards, played in the browser by touch,
-      mouse and keyboard, and the gate.
+- [x] 2.5 Slide flipped, with its `slide` delta (design.md § "What the flip
+      was compared with" says what was compared, counted and played).
 
 ## 3. Slide's one-axis ruleset
 

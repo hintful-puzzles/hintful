@@ -754,13 +754,13 @@ bump:h  full=8x9de  brief=8x9"
 `;
 
 exports[`encoded params are byte-stable > slide 1`] = `
-"default  full=6x7m40
-preset:6x7, max 25 moves  full=6x7m25
+"default  full=6x7m25
 preset:6x7, no move limit  full=6x7u
 preset:6x8, no move limit  full=6x8u
-bump:w  full=7x7m40
-bump:h  full=6x8m40
-bump:maxmoves  full=6x7m41"
+bump:w  full=7x7m25
+bump:h  full=6x8m25
+bump:diff  full=6x7m25
+bump:settings.limit  full=6x7m26"
 `;
 
 exports[`encoded params are byte-stable > sokoban 1`] = `

@@ -1,0 +1,157 @@
+# Slide's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the hand-written port's IDs, params and
+# refusals, its count and status bar, its forcefields, a position for every
+# rung of its hint, and the keyboard's journey.
+#
+# The board most cases are played on, the exit one square to the right of the
+# main block (m), and one block of one square (a) in the way:
+#
+#   # # # # # #
+#   # m m a . #
+#   # m m . . #
+#   # . . . . #
+#   # # # # # #
+
+hint:
+  params:
+    - {w: 6, h: 7, diff: 0, settings: {limit: 25}}
+    - {w: 6, h: 7, diff: 0, settings: {limit: -1}}
+  seeds: 12
+  pins:
+    makesRoom: "6x7m25:w7md1ad1w2d5d1ad1w2a4w2d6d6aefewad1aefew6,4,4,23"
+    makesRoomForKey: "6x7u:w7md1a2w2d5d1ad1w2a2d5d1w2d6ead1fewad1aefew6,4,4,64"
+    movesOn: "6x7u:w7md1a2w2d5d1ad6w2aed6aw2aead1fewd6a2d1few6,4,4,53"
+    keyBlock: "6x7m25:w7md1ad1w2d5d1ad1w2e2ad1w2a2d5d1fewa4few6,4,4,23"
+    keyOut: "6x7m25:w7ad1ad1w2a4w2d6d6md1w2a2d5d1fewad1e2few6,4,4,23"
+
+ids:
+  # A dealt board; the spec's example.
+  - {id: "6x7m25:w7md1a2w2d5d1a2w2a4w2d6ad6efewd6d6aefew6,4,4,25", writesBack: true, holds: {board.par: 25}}
+  # Before the fewest moves were written, and the forcefield's prefix.
+  - {id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1", writesBack: true, holds: {board.par: null}}
+  - {id: "6x5u:w7md1afew2d5d1e2w2e4w7,2,1,2", writesBack: true}
+  - {id: "5x4u:w5ma14,3,1", writesBack: true}
+  # Too many squares, by a count or one by one.
+  - {id: "5x4u:w5a16,3,1", refused: DESC_TOO_LONG}
+  - {id: "5x4u:w5ma14a,3,1", refused: DESC_TOO_LONG}
+  # Too few, and no target.
+  - {id: "5x4u:w5ma14", refused: DESC_TOO_SHORT}
+  - {id: "5x4u:w5ma13,3,1", refused: '/","/'}
+  - {id: "5x4u:w5maf", refused: DESC_TOO_SHORT}
+  - {id: "5x4u:w5ma14,x", refused: '/"x"/'}
+  - {id: "5x4u:w5mz13,3,1", refused: '/"z"/'}
+  # No distance, one past the first square, and one to a square of no block.
+  - {id: "5x4u:w5md,3,1", refused: '/","/'}
+  - {id: "5x4u:w5md9a12,3,1", refused: DESC_OUT_OF_RANGE}
+  - {id: "5x4u:w5maed1a11,3,1", refused: DESC_MALFORMED}
+  # What upstream's writer never writes.
+  - {id: "5x4u:w5Ma14,3,1", refused: '/"M"/'}
+  - {id: "6x5u:w7md1aFew2d5d1e2w2e4w7,2,1,2", refused: '/"F"/'}
+  - {id: "5x4u:w5mafd1a12,3,1", refused: '/"d"/'}
+  - {id: "5x4u:w5ma1a13,3,1", refused: DESC_OUT_OF_RANGE}
+  - {id: "5x4u:w5me0a14,3,1", refused: DESC_OUT_OF_RANGE}
+  - {id: "5x4u:w5ma14,+3,1", refused: '/"\+"/'}
+  - {id: "5x4u:w5ma14, 3,1", refused: '/" "/'}
+  - {id: "5x4u:w5ma14,3,1,-1", refused: '/"-"/'}
+  - {id: "5x4u:w5ma14,3,1,2x", refused: DESC_TOO_LONG}
+  # A target off the board.
+  - {id: "5x4u:w5ma14,5,1", refused: DESC_OUT_OF_RANGE}
+  - {id: "5x4u:w5ma14,3,4", refused: DESC_OUT_OF_RANGE}
+  - {id: "5x4u:w5a15,3,1", refused: /no main piece/}
+  - {id: "5x4u:w5m2a13,3,1", refused: /more than one main piece/}
+
+params:
+  - {read: 6x7m25, full: 6x7m25, brief: 6x7m25, label: "6x7, max 25 moves", refused: false}
+  - {read: 8x6u, full: 8x6u, brief: 8x6u, label: "8x6, no move limit", refused: false}
+  - {read: 6u, full: 6x6u, brief: 6x6u}
+  # With no limit named, it is 40.
+  - {read: 7x6, full: 7x6m40, brief: 7x6m40, label: 7x6, refused: false}
+  - {read: 7x6m1, refused: false}
+  - {read: 7x6m0, refused: Solution length limit must be at least 1.}
+  - {read: 300x6u, refused: Width must be at most 251.}
+  - {read: 4x6u, refused: Width must be at least 5.}
+  - {read: 7x3u, refused: Height must be at least 4.}
+  - {read: 7x7m25, refused: Width times height must be at most 48., loads: false}
+  - {read: 9x6u, refused: Width times height must be at most 48.}
+
+positions:
+  - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
+    status: ongoing
+    statusbar: "Moves: 0 (min 2)"
+  - {id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1", statusbar: "Moves: 0"}
+  - {id: "6x5u:w7md1aew2d5d1e2w2e4w7,1,1,0", status: solved}
+  # One block taken on twice, and then back where it began.
+  - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
+    moves: [{hold: 9, to: 10}, {hold: 10, to: 16}]
+    statusbar: "Moves: 1 (min 2)"
+  - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
+    moves: [{hold: 9, to: 10}, {hold: 10, to: 16}, {hold: 16, to: 9}]
+    statusbar: "Moves: 0 (min 2)"
+  - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
+    moves: [{hold: 9, to: 10}, {hold: 7, to: 8}]
+    status: solved
+    statusbar: "Moves: 2 (min 2)"
+  # Moved off the exit again.
+  - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
+    moves: [{hold: 9, to: 10}, {hold: 7, to: 8}, {hold: 8, to: 7}]
+    status: ongoing
+  - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
+    solve: true
+    status: solved
+    statusbar: "Moves: 2 (min 2)"
+  # Forcefields on both squares the block could go to: it has to wait for the
+  # main block to leave the corner.
+  - id: "6x5u:w7md1afew2d5d1feew2e4w7,2,1"
+    solve: true
+    status: solved
+    statusbar: "Moves: 3"
+  # The main block crosses them.
+  - id: "6x5u:w7md1feew2d5d1feew2e4w7,2,1"
+    moves: [{hold: 7, to: 8}]
+    status: solved
+    statusbar: "Moves: 1"
+  # The main block is drawn apart from the others.
+  - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
+    text: |
+      +-----------+
+      |###########|
+      |#+---+-+-+#|
+      |#|***|%| |#|
+      |#|***+-+ |#|
+      |#|***|   |#|
+      |#+---+   |#|
+      |#|       |#|
+      |#+-------+#|
+      |###########|
+      +-----------+
+  # A dealt board's first errand, from its far end to the main block.
+  - id: "6x7m25:w7md1ad1w2d5d1ad1w2a4w2d6d6aefewad1aefew6,4,4,23"
+    steps:
+      - rung: makesRoom
+        says: "Slide the ringed block into the striped space: that makes room for the outlined block."
+
+input:
+  # Picked up with the keyboard and walked round a corner, as one move.
+  - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
+    events:
+      - {key: right, returns: ui}
+      - {key: right}
+      - {key: right}
+      - {key: down}
+      - {key: select, returns: ui}
+      # The wall is above.
+      - {key: up, returns: none}
+      - {key: right, returns: ui}
+      - {key: down, returns: ui}
+      - {key: down, returns: ui, holds: {count: 0}}
+      - {key: select, returns: move, holds: {count: 1, carried: {from: 9, at: 22}}}
+  # Canceled, and then the cursor hidden, and then nothing.
+  - id: "6x5u:w7md1aew2d5d1e2w2e4w7,2,1,2"
+    events:
+      - {key: right}
+      - {key: down}
+      - {key: select, returns: ui}
+      - {key: down, returns: ui}
+      - {key: delete, returns: ui, holds: {count: 0}}
+      - {key: escape, returns: ui}
+      - {key: escape, returns: none}

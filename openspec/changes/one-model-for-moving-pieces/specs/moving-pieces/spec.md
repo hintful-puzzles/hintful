@@ -73,6 +73,29 @@ the board dealt.
   within the limit
 - **THEN** the two pieces stay apart on the board dealt
 
+### Requirement: A board with a gate is not turned on its side
+
+A game whose `pieces` drawing names a gate SHALL give the engine's shared
+reason for a board that is not turned, and SHALL declare no `transposeParams`.
+Its description SHALL NOT state either. A game of pieces with no gate SHALL
+turn its board as every planning game does.
+
+#### Scenario: A gate is added to a game's drawing
+
+- **WHEN** a game of pieces that turns its board is given a gate
+- **THEN** its board is no longer turned to fit the screen
+
+### Requirement: A planned game claims no proof it does not have
+
+A planned game SHALL have `hasNoSolution` only where its description makes a
+dead-end claim or its planner knows, without a search, whether a position can
+be finished. A `journeys` planner only searches, and does not.
+
+#### Scenario: A game of journeys with no claim
+
+- **WHEN** a description plans by `journeys` and makes no dead-end claim
+- **THEN** the game has no `hasNoSolution`, and a board nothing finishes loads
+
 ### Requirement: A held piece is shown where it would be put down
 
 While a piece is held, the board SHALL be drawn as putting the piece down

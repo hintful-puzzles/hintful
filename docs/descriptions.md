@@ -2201,10 +2201,13 @@ moves never listed).
   slide's line (`sixteen.test.ts`, "slides in the planner as the description
   says"). Pegs' searches keep a packed jump table: a proof of loss fed the
   compiled jumps took 2.6× as long (2026-11-01; `pegs.test.ts`, "Pegs'
-  searches"). Sokoban's, Slide's and Cube's solvers keep theirs, at 5× to
-  58×, 20× and 15× to 40× the compiled move's speed (2026-11-01; held by
-  `sokoban-solver.test.ts` "the search's board", `slide.test.ts` "moves as
-  the description's shifts do", `cube.test.ts` "the planner's roll"). A copy
+  searches"). Sokoban's and Cube's solvers keep theirs, at 5× to 58× and 15×
+  to 40× the compiled move's speed (2026-11-01; held by
+  `sokoban-solver.test.ts` "the search's board", `cube.test.ts` "the
+  planner's roll"). The `journeys` planner needs none: it asks the compiled
+  move once a shape and place, and is right only where the other pieces do
+  nothing but block, which `journey-search-games.test.ts` checks of every
+  game that plans by it. A copy
   a hint narrates from, as Inertia's slide path, is held to the compiled
   move the same way. Flood's solver fill (5× to 8×), Same Game's groups and
   removal (18× to 42×) and Untangle's `findCrossings` (10× to 13× its

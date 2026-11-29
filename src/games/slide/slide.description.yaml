@@ -1,6 +1,13 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: slide
+catalog:
+  name: Slide
+  description: Sliding block puzzle
+  objective: Slide the blocks to let the key block out.
+  collection: original
+  family: rearranging
+  similar: Klotski
 help:
   rules: |-
     Slide the blocks to move the blue key block to the green exit area.
@@ -54,10 +61,10 @@ help:
       says: "{outline key: the key block} has reached the exit"
 produces: position
 sizes:
-  # The game deals boards of 48 squares at most, and loads one of any size
-  # with its desc up to 251 wide; 99 stands for no bound on the height.
-  w: { min: 1, max: 251 }
-  h: { min: 1, max: 99 }
+  # `play.bounds` says how many squares a board may have. An ID writes how far
+  # back the last square of the same block is, which upstream keeps to 251.
+  w: { min: 5, max: 251 }
+  h: { min: 4 }
 space:
   grid: { w: "w", h: "h" }
   units: []
@@ -74,7 +81,26 @@ position:
   # the board.
   block: { domain: "range(0, w * h)" }
 freedom: { kind: transition }
+settings:
+  limit:
+    kind: number
+    letter: m
+    kw: solution-length-limit
+    name: Solution length limit
+    doc: >-
+      The most moves the puzzle's shortest solution may take. The generator
+      keeps joining blocks together only while the board can still be solved
+      within this many moves, so a higher limit tends to give a harder puzzle.
+      Enter a negative number for no limit at all.
+    # A board of no moves would start finished.
+    min: 1
+    default: 40
+    words: max {n} moves
+    none: { letter: u, words: no move limit }
+    brief: true
 define:
+  # The squares of the block on square a.
+  piece(a): "set(c over c in cells where block(c) = block(a))"
   # Square a is the first of its block, in reading order.
   lead(a): "block(a) != 0 and first(set(c over c in cells where block(c) = block(a))) = a"
   # Block k could stand on square (x, y): on the board, no wall, no other
@@ -103,7 +129,7 @@ finish:
   - "exists g in cells where goal(g) = 1: block(g) = 1 and lead(g)"
 steps:
   # No slide is forced: every one is a move and what it is for, which the
-  # planner's line shows (`hint.ts` picks the kind). A block is a piece of
+  # planner's line shows (`hint.say` picks the kind). A block is a piece of
   # several squares, so a reference to one is taken whole.
   # The slide leaves a square that the outlined block's later slide needs.
   makesRoom:
@@ -143,3 +169,65 @@ deal:
     and the exit in the right-hand wall behind forcefields; squares taken
     away and neighbors merged in a shuffled order, each kept only while the
     solver still finishes the board within the move limit
+  carve:
+    main: "set(c over c in cells where x(c) >= 1 and x(c) <= 2 and y(c) >= 1 and y(c) <= 2)"
+    singles: >-
+      set(c over c in cells where x(c) >= 1 and x(c) <= w - 2
+      and y(c) >= 1 and y(c) <= h - 2 and (x(c) > 2 or y(c) > 2))
+    layers:
+      # All the way round, but for the gate.
+      ground: >-
+        set(c over c in cells where (x(c) = 0 or x(c) = w - 1 or y(c) = 0 or y(c) = h - 1)
+        and not (x(c) = w - 1 and (y(c) = h - 3 or y(c) = h - 2)))
+      field: "set(c over c in cells where x(c) = w - 1 and (y(c) = h - 3 or y(c) = h - 2))"
+      # Half of the main block is in the gate once it is there.
+      goal: "{cell(w - 2, h - 3)}"
+    limit: limit
+hint:
+  # Of 48 deals of 6x8, the largest board there is, the worst kept 189,000
+  # positions, and a player's wandering moved that by under a fifth.
+  planner: { journeys: shift, budget: 600000 }
+  say:
+    - step: keyOut
+      when: "block(a) = 1 and left = 0"
+      ring: "piece(a)"
+      marks: { stripes: { block: lands } }
+    - step: keyBlock
+      when: "block(a) = 1"
+      ring: "piece(a)"
+      terms: { left: left }
+      marks: { stripes: { block: lands } }
+    - { step: movesOn, when: onward, ring: "piece(a)", marks: { stripes: { block: lands } } }
+    - step: makesRoomForKey
+      when: "block(waits) = 1"
+      ring: "piece(a)"
+      marks: { stripes: { block: lands } }
+    - step: makesRoom
+      ring: "piece(a)"
+      marks: { outline: { block: "piece(waits)" }, stripes: { block: lands } }
+id:
+  - { pieces: block, main: 1, wall: ground, gate: field }
+  - { at: goal, before: "," }
+  - { number: par, before: ",", optional: true }
+play:
+  gestures:
+    shift: { hold: a, toward: n }
+  draw:
+    - { pieces: block, main: 1, wall: ground, gate: field, goal: goal }
+  # The search's time and memory grow steeply with the board. In seconds, the
+  # median and the worst of 5 to 7 deals by the hand-written search this one
+  # replaced: 7x6 0.2 and 0.3; 9x5 1.0 and 1.1; 8x6 1.2 and 1.8; 12x4 0.7 and
+  # 1.2; 6x8 2.7 and 5.6; 7x7 4.9 and 14.7; 10x5 8.8 and 17.5. At 9x6 it ran
+  # out of 4 GB, which in the app is a crash. So the bound is on the squares,
+  # which the cost follows more than it does either side.
+  bounds: { area: { max: 48 } }
+  boards: [6x7m25, 6x7u, 6x8u]
+  noMistakes: >-
+    Every arrangement of the blocks is a step on the way to the answer, so no
+    move can be wrong, only longer.
+  hintMarks:
+    ring: the block to slide (*the ringed block*).
+    outline: >-
+      the block the slide makes room for: its own slide, which comes later,
+      needs a square the ringed block is leaving (*the outlined block*).
+    stripes: the squares the ringed block slides onto (*the striped space*).

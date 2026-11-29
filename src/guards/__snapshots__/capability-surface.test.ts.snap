@@ -2121,12 +2121,12 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
   },
   {
     "drawState": [
-      "hint",
       "tileSize",
       "tiles",
     ],
     "id": "slide",
     "members": [
+      "animLength",
       "callouts",
       "changedState",
       "finishesByDeduction",
@@ -2141,12 +2141,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "ui": [
       "cursor",
-      "grabAnchor",
-      "grabCurrpos",
-      "grabOffsetX",
-      "grabOffsetY",
-      "grabbed",
-      "reachable",
+      "held",
     ],
   },
   {

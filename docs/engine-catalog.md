@@ -526,12 +526,13 @@ the methods' comments name the upstream calls they replace. Exemplar:
 - **Count the roles first.** A `newtree234(NULL)`, or a comparator whose
   ordering the algorithm never reads back, is not a sorted collection: one
   that only deduplicates is a keyed set, and a null-comparator FIFO is a
-  plain array. The header of `slide/solver.ts` is the worked case.
+  plain array, as upstream's two in `slide.c` are.
 - **A `tree234` used as a worklist is a plain queue** when drain order
   cannot affect the result, as in a flood fill. Check before reproducing it.
 - **Profile a key encoding before keeping it.** A string key built per
   candidate can dominate generation; a hash bucketed to an exact comparison
-  keeps the semantics (`hashOf` and `sameBoard` in `slide/solver.ts`).
+  keeps the semantics (`isKept` in
+  [`journey-search.ts`](../src/engine/position/journey-search.ts)).
 
 ### `shuffle.ts` — Fisher–Yates
 

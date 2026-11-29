@@ -59,6 +59,10 @@ export const SQUARE_GRID =
 export const HEXAGON =
   "The grid is a hexagon whose rows lie across it, so turned on its side it would be a different shape.";
 
+/** The `transposeParams` reason of a game whose main piece leaves by a gate. */
+export const GATED =
+  "The gate is in one side of the board, so a board turned on its side would be a different puzzle.";
+
 export type SectionState =
   | { readonly kind: "implemented" }
   | { readonly kind: "notApplicable"; readonly reason: string }
