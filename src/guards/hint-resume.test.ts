@@ -235,8 +235,8 @@ const SEARCH_REACH: Record<string, string> = {
     "Plans by searching for an arrangement that powers the grid. Has not been " +
     "seen refusing — its finish condition is weak, so its distances are short — " +
     "but it is the same planner and the same bound. Largest board on every " +
-    "commit: netslide-reconstruct.test.ts walks EVERY preset (5x5 wrapping " +
-    "included) to completion on recomputed hints, with no aux at all.",
+    "commit: netslide-reconstruct.test.ts walks EVERY preset to completion " +
+    "on recomputed hints, with no aux at all.",
   twiddle:
     "Puts the tiles in place in reading order from a library of turn " +
     "sequences built for the board's shape, and refuses only where that " +

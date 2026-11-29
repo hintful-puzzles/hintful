@@ -487,6 +487,223 @@ under vitest, in one run: they show the size of the cost and no more.
   The first run of the comparison above copied the same lines and compared
   nothing too, which its printed count of boards showed.
 
+## Netslide's draft (3.1, 2026-11-29, against `74f96d7aa`)
+
+What it adds to `netslide.description.yaml`, its `catalog:` and help aside.
+`sizes` becomes `w: { min: 2 }`, `h: { min: 2 }` and
+`wrap: { min: 0, max: 1 }`. The space, rules, claims, steps and callout stay.
+
+```yaml
+network: # new
+  wires: tile
+  across: beyond
+  source: source
+  lit: powered
+  wraps: wrap
+settings:
+  wrap:
+    kind: choice
+    gives: size
+    choices:
+      - { name: Bordered, code: "", rule: (as now) }
+      - { name: Wrapping, code: w, rule: (as now) }
+  barriers:
+    kind: number
+    decimal: true # new
+    letter: b
+    kw: barrier-probability
+    name: Barrier probability
+    doc: (as now)
+    min: 0
+    max: 1
+    default: 0
+    omitted: true
+    words: "{percent}% barriers" # new
+  shuffles:
+    (as Sixteen's, with its own doc)
+deal:
+  start: (as now)
+  tree: { barriers: barriers } # new
+  shuffle:
+    times: shuffles
+    unset: "2 * (w - 1) * (h - 1)" # new
+id:
+  - { network: tile } # new
+play:
+  gestures:
+    slide: { line: L, to: t, by: k }
+  draw:
+    - { network: tile, sort: tile, count: Active } # new
+  boards: # new: a name for each list
+    easy: [3x3b1, 4x4b1, 4x6b1]
+    medium: [3x3, 4x4, 4x6]
+    hard: [3x3w, 4x4w, 4x6w]
+  default: 3x3b1
+  noMistakes: (as now)
+  hintMarks: { ring: (as now) }
+hint:
+  planner:
+    slides: slide
+    layer: tile
+    distance: travel
+    budget:
+      states: 6000
+      exact: { depth: 14, states: 1200000 }
+  say:
+    - step: next
+      when: continues
+      ring: "{moved}"
+      terms: &piece
+        shape: # new: the first whose formula holds
+          loose end: "arms(moved) = 1"
+          T-piece: "arms(moved) = 3"
+          cross: "arms(moved) = 4"
+          straight: >-
+            (arm(moved, 1) and arm(moved, 4)) or (arm(moved, 2) and arm(moved, 8))
+          corner: "true"
+        heading:
+          right: "L = row(moved) and <on>"
+          left: "L = row(moved)"
+          down: "<on>"
+          up: "true"
+        home: "belongs and lands = ends"
+    - step: besideSource
+      when: >-
+        belongs and ends in adj4(source)
+        and not exists M in lines: moved in cells(M) and source in cells(M)
+      ring: "{moved}"
+      terms: *piece
+    - step: working
+      ring: "{moved}"
+      terms: *piece
+```
+
+`<on>` stands for
+`index(lands, cells(L)) = (index(moved, cells(L)) + 1) mod |cells(L)|`, which
+is right across an edge too.
+
+**What each new key means, and who else could use it:**
+
+- `network`: wires that join across the sides of the cells, said once. The
+  deal, the desc, the drawing and the recovered board all read it. Net is the
+  next user. The compiler holds `wires` to be a layer of `range(0, 15)`,
+  `across` the one dealt table from a cell and a number to a cell, `source` a
+  cell that reads no layer, `lit` one of the `views`, and `wraps` a size of 0
+  and 1 that a choice gives. Reading the desc needs that size, so
+  `decodePosition` is given the board's sizes.
+- `deal.tree`: the finished board is a spanning tree grown on the network
+  (`growSpanningTree`), and `across` has a barrier on the named setting's
+  share of the sides it leaves bare (`placeBarriers`). It is the goal that
+  the shuffle starts from and that `newDesc` returns as `aux`.
+- `decimal`: a number written as C's `%g` and read as `atof` reads it. Only
+  the deal reads it. `{percent}` in its `words` is a hundred times it,
+  rounded. Net rounds what it decodes to single precision and Netslide does
+  not. `placeBarriers` rounds where it counts, so the kind does not.
+- **No key says what an absent `b` means.** `default: 0` with `omitted` says
+  it, and the default *board* names `b1`. So the default params stay `3x3b1`,
+  and `3x3` still reads as no barriers. Net's default is 0 as well.
+- `shuffle.unset`: how many moves where the number is 0, from the sizes. It
+  stands in place of an `arrange`, and where the number may be 0 there is one
+  of the two. The target is still shown only for a number that is given.
+  Twiddle.
+- `boards` by name: a board's title is its size and its list's name. The
+  words are the game's, and no tiers. Any game with no tiers could use it.
+- A term of words: the step's own words, each with a formula, the last
+  `"true"`. The compiler holds them to be the words that the step declares.
+  Twiddle.
+- `draw: network`: wires, barriers, the source and the lit tiles. `count` is
+  what the status bar calls the lit tiles, over all of them.
+
+**What has no key, and comes from what is stated:**
+
+- *The finished board's source.* With `deal.tree` it is `aux` where
+  `placedBoard` accepts that, else the board recovered, held once a game by
+  its `PositionBoard` and found from `start`. Without, it is
+  `finishedLayers`, as now. Solve, the planner and the deal read this one
+  source (decision 2). Today's `parseAux` checks only length and digits.
+- *The recovery.* It is `reconstruct.ts` on the network. What it knows of
+  Netslide's moves comes from their effects (`moveEffect`): the cells that no
+  move changes keep their pieces, and where every move is an even
+  permutation and the pieces that move all differ, so must the way to the
+  board be. The rules check the board it finds.
+- *Its refusal.* Netslide's spec has Solve and the hint say
+  `SOLUTION_UNKNOWN` where nothing is recovered, and the placing Solve says
+  `NO_SOLUTION`. A game whose board is recovered says `SOLUTION_UNKNOWN`, as
+  that spec has it, and any other keeps its own.
+- *The planner on a layer that is not arranged.* `travel` is the least total
+  travel of a matching of like pieces, taken on each board. Where pieces all
+  differ it is today's sum, which stays as it is. `tangles` is refused, since
+  such pieces have no one home. Where the finished board is not read off
+  `finish`, the goal is `rules.finished`.
+- *The piece a step follows.* Where pieces have one home, it is chosen as
+  now. Where they have not, it is `chooseFocus`'s: the whole plan is played
+  first, and the place a piece is going to is where that leaves it. A journey
+  goes on while its piece gets nearer, for any number of slides. There `ends`
+  is that place, however many slides away.
+- `belongs`, a fact both kinds have: the finished board holds the piece's
+  value on `ends`. The gap list's other facts are formulas, as above.
+- *The way a planned slide goes.* **This gap was in neither list.**
+  `plannedSlides` takes the way that keeps the piece on the grid. At an edge
+  of a line of four that gives 3 where the search took one square back, so
+  the hint would ask for three clicks in place of one. A game with no
+  `squares` has only its arrows, so there the way is the shorter one, and on
+  where both are as long. Sixteen's stays as it is.
+- *Power and a moving line.* The drawing asks `lit` of the position with the
+  moving line's tiles at 0, which have no arms, so power does not cross them.
+  No second flood says what is lit. The win flash spreads by `wireDistance`,
+  which only orders tiles.
+- *The hint's mark on a moving tile.* Like tiles have no name, so a mark
+  names a cell. While the hinted slide is shown, as `slideBetween` finds, the
+  mark is on the cell the slide lands the tile on, drawn at the tile's
+  offset. A callout's mark is on its cell as well.
+- *`besideSource` and the source's lines.* `frozenLine` is tried first today,
+  with the plain words, so a tile on a line of the source never gets
+  `besideSource`'s. Its `when` has to say so.
+
+**Differences at the flip**, beside saves, the generator and the rungs (a
+later leg's is `next`, and `frozenLine` becomes `working`):
+
+- The border is a tile and not `floor(3 * tileSize / 4) + 1`, as Sixteen's is,
+  and a press is read from the border and not from one pixel inside it.
+- A bare `{n}` may have letters after it, as in the other games on
+  `paramsCodec`. The spec has them refused today, so it needs a delta.
+  `w`, `b` and `m` stay in that order, and the shared codec does not change.
+  By the code read, no string that is read today would be refused or read
+  otherwise, which 3.2's comparison is to show.
+- Barriers are placed before the shuffle, because the rules that find a start
+  unfinished read them. So on one seed a higher share no longer keeps the
+  shuffle. The app deals no board by its seed, and the spec does not promise
+  it.
+- The shuffle keeps a count for each move and not for the last slide alone,
+  and a start is never finished. Task 3.2 checks that every size from 2x2 up
+  has such a start: where a tree has none, a new tree is grown.
+- On a line of two squares the planner's veto also covers a second slide the
+  same way, which takes the first one back.
+- No frame has been compared. Task 3.4 looks at them side by side.
+
+**Checked:** a temporary test, deleted since, loaded the real description and
+put formulas in its `finish`, over `L`, `moved`, `lands` and `ends` bound by a
+`forall`: the shapes but `corner`, the headings but `up`, `lands = ends`, and
+`besideSource`'s without `belongs`. All nine compiled, and so did `unset`'s,
+compared with 0. An unknown name, a number compared with a set and an unclosed
+bracket were each refused. The description also compiled with a `wrap` size
+that no rule reads, and with sides from 2 and no `max`. `belongs` and
+`continues` are facts, so they need the planner and were left out. The
+compiled formulas were not run. Written again by hand in the test, the shape
+rule agreed with a copy of `shapeOf`'s on all 15 tiles with an arm, and `<on>`
+with a slide's `delta` on all 52 one-square slides of lines of 2 to 7. The
+same test gave the 3 above, by `plannedSlides`' arithmetic and not by a plan.
+The new keys have not been run, since the schema does not have them. Whether a
+full ID with `b` past 1 (`3x3b2`) is refused as today was not checked, and nor
+was what the `wrap` size adds to the technique checks. Both are 3.2's.
+
+**Its size**, guessed and not measured: the recovery, the matching, the choice
+of piece and the drawing may be about 1,000 lines in the engine, and the
+compiler, the settings and the menu 300 more. That would leave Twiddle about
+450 of the 1,766. Each of 3.2 to 3.4 records its own net lines. If Netslide
+passes 1,300, say so before Twiddle's draft and judge the two together, as
+§ "After Sixteen (2.1)" counts them.
+
 ## Measured
 
 A throwaway probe, deleted since, at `aac9d6c71` on 2026-11-29. It asked

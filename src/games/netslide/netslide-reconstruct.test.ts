@@ -185,13 +185,8 @@ describe("a board with no `aux` at all (the reported bug)", () => {
     // throughout, and the hint followed the way the midend follows it — a plan is
     // kept while it is being followed, and recomputed when it runs out.
     //
-    // Nine tenths of this is the three 5x5 presets (measured 2026-10-07), and
-    // they are what it alone catches: no other test follows a hint to the end on
-    // a 5x5 that is not wrapping, and `hint-resume.test.ts` names this walk as
-    // its cover for the board size it leaves out. Planted the same day, a hint
-    // with no exact search stopped finishing on one board of the eighteen, a
-    // 5x5 with neither wrapping nor barriers, and no other walk of Netslide's
-    // noticed.
+    // `hint-resume.test.ts` names this walk as its cover for the largest
+    // boards, which it leaves out.
     for (const params of PRESETS) {
       const label = `${params.w}x${params.h}${params.wrapping ? "w" : ""}`;
       for (const seed of ["walk-a", "walk-b"]) {

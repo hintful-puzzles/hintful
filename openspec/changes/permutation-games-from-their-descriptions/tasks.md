@@ -1,11 +1,11 @@
 ## Next
 
-3.1. Sixteen is flipped (design.md § "Sixteen's flip (1.7)"), and
-§ "After Sixteen (2.1)" has its lines, what the engine may still gain, and
-what Netslide and Twiddle each still need, which replaces their gap lists.
-3.1's decision is made, with its counts (§ "Netslide's finished board (3.1)"):
-the deal's board is kept as `aux`, and one without it is recovered. Its draft
-is still to write. To compare
+3.2. Netslide is drafted (design.md § "Netslide's draft (3.1)"), which has
+each new key, what comes from what is stated, the differences at its flip,
+what was not checked and its guessed size. Its finished board is the deal's,
+kept as `aux`, or one recovered (§ "Netslide's finished board (3.1)").
+§ "After Sixteen (2.1)" has the lines the engine may still gain, and what
+Twiddle still needs, which replaces its gap list. To compare
 a hint (decision 5), record the hand-written game through the `Game` contract
 before it goes, and run the same test on the born one. The order is
 Sixteen, Netslide, Twiddle (design.md § "Context"). No question is open for
@@ -43,7 +43,7 @@ Each capability lands on a fixture of its own, with a plant for
 
 ## 3. Netslide
 
-- [ ] 3.1 Draft Netslide, and decide where its finished board comes from
+- [x] 3.1 Draft Netslide, and decide where its finished board comes from
       (decision 2). Verify: the recovered board compared with the deal's on
       dealt boards of every menu board, the counts in design.md.
 - [ ] 3.2 Its settings, the wire desc and the deal. Verify: descs and params
