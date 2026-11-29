@@ -871,12 +871,12 @@ declares `wrap`. The point to press for a square SHALL be its middle.
 ### Requirement: The engine owns a declaring game's press and select keys
 
 For every `targetVerbs` game the engine SHALL own that: a press of a button
-with a verb parks the cursor, hidden, on its target, and where the model
-applies nothing repaints only if it hid a shown one; Enter applies the
-left-click verb, Space the right-click verb or, for want of one, the
-left-click, and a verb's own keys that verb, key-only verbs included; and each
-such key on a hidden cursor only shows it. Space SHALL NOT be bound to another
-verb: a verb that wants a key is given its own.
+with a verb parks any cursor, hidden, on its target, and where the model
+applies nothing repaints only if it hid a shown one. Unless its arrows act,
+Enter applies the left-click verb, Space the right-click verb or, for want of
+one, the left-click, and a verb's own keys that verb, key-only verbs included;
+each on a hidden cursor only shows it. Space SHALL NOT be bound to another
+verb, which is given its own key.
 
 #### Scenario: The first select only shows the cursor
 
@@ -915,15 +915,16 @@ the model owns no release hook.
 ### Requirement: A declared verb is held to what its buttons and keys do
 
 A cross-game guard SHALL hold a `targetVerbs` declaration to the behavior: for
-every declaring game, at every cursor position the arrows reach where a shown
-cursor rests on a target, a select key SHALL leave the board its button leaves
-when pressed at that target's `pointAt`, since the generated paragraph tells
-the player a key acts on the square under the cursor. A position resting on no
-target belongs to an arm and is walked through without being pressed at.
+every declaring game whose arrows move a cursor, at every position they reach
+where a shown cursor rests on a target, a select key SHALL leave the board its
+button leaves when pressed at that target's `pointAt`, since the generated
+paragraph says a key acts on the square under the cursor. A position resting
+on no target belongs to an arm and is walked through without being pressed at.
 
 #### Scenario: Enter does what the click does
 
-- **WHEN** a declaring game is probed from its opening position
+- **WHEN** a declaring game whose arrows move a cursor is probed from its
+  opening position
 - **THEN** at every reachable cursor position resting on a target, Enter
   leaves the board a left-click at that target's `pointAt` leaves, and Space
   that of the right-click, or of the left-click when there is no right verb
@@ -1649,3 +1650,38 @@ page's pinch-zoom SHALL work everywhere else.
 
 - **WHEN** the player pinches on the app's controls
 - **THEN** the page zooms as the browser does
+
+### Requirement: A declaring game's arrows may make its move
+
+A `targetVerbs` declaration SHALL admit arrow keys that act: for each arrow, a
+target the state gives, or none, with the words the help uses. An arrow SHALL
+then make the left button's verb at its target, the select keys SHALL do
+nothing, and the game's `Ui` SHALL hold no cursor. The generated Controls
+paragraph SHALL say what the arrows do in place of moving a cursor. Only a
+game whose one verb is the left button's SHALL declare them.
+
+#### Scenario: An arrow makes the click's move
+
+- **WHEN** an arrow is pressed in a game whose arrows act, and the state gives
+  it a target
+- **THEN** the move is the one a left-click on that target makes
+
+#### Scenario: An arrow with no target
+
+- **WHEN** the state gives the pressed arrow no target, as where it would be
+  off the board
+- **THEN** no move is made and nothing is repainted
+
+### Requirement: An arrow that acts is held to a press at its target
+
+A cross-game guard SHALL hold every game whose arrows act to its declaration.
+On each board of a walk by the arrows, each arrow SHALL leave the board a
+left-click at its target leaves, or the board as it was where it has none, and
+no select key SHALL change the board. Every arrow SHALL act on some board of
+the walk.
+
+#### Scenario: An arrow acting on another arrow's target fails
+
+- **WHEN** an arrow in a game whose arrows act makes the move of a press at
+  the target another arrow has
+- **THEN** the guard fails for that game

@@ -31,7 +31,9 @@ with two identical rows SHALL be discarded and grown again.
 
 ### Requirement: Rules: A press flips the square and its matrix-defined neighbors
 
-Pressing a square SHALL toggle the square and its matrix-defined neighbors.
+Flip SHALL be played from its description alone (`described-position`).
+Pressing a square SHALL toggle every square in its row of the matrix, which
+holds the square itself on every board the generator deals.
 
 #### Scenario: A press
 
@@ -51,7 +53,7 @@ The game SHALL report `solved` when every square is lit.
 ### Requirement: Params: A Flip params string is its declared codec's, and one with no ruleset letter is Crosses
 
 Flip's params, a width, a height and a ruleset, and their encoding SHALL be
-those its `paramConfig` and its declared codec give (`engine-params`, "A game
+those its description's `sizes` and `settings` give (`engine-params`, "A game
 declares its params encoding once, and both codec halves are derived"), with
 no departure from the codec grammar. A string with no ruleset letter SHALL
 decode as Crosses.
@@ -132,13 +134,12 @@ the solution in one move.
 
 ### Requirement: Controls: Flip's press is its declared verb, and a square that flips nothing takes none
 
-Flip SHALL take its press, its cursor and its select keys from its
-`targetVerbs` declaration (`engine-input`, "The engine owns a declaring game's
-press and select keys"), which has the one verb. A press on a square whose
-row of the matrix is empty SHALL make no move, by the pointer or by the select
-keys, so it adds nothing to the move count and nothing to undo. Only a
-description typed by hand has such a square: a dealt board's every square
-flips itself.
+Flip SHALL take its press, its cursor and its select keys from the one
+gesture its description states (`described-position`, "A born planning game's
+gesture gives its move's binders"). A press on a square whose row of the
+matrix is empty SHALL make no move, by the pointer or by the select keys, so
+it adds nothing to the move count and nothing to undo. Only a description
+typed by hand has such a square: a dealt board's every square flips itself.
 
 #### Scenario: A hand-typed matrix with an empty row
 
@@ -196,6 +197,8 @@ Where every square a press before the plan's last flips is also flipped by a
 later square, the step SHALL offer the press as one of the fewest presses that
 light the board the step is shown on, saying how many that is, and SHALL say
 there is only one way to light the board when no other set of presses does.
+A square whose row of the matrix is empty is no press, so it SHALL NOT make
+one answer two.
 
 #### Scenario: A press the order does not decide
 

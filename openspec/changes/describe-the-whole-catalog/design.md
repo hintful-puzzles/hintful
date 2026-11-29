@@ -60,11 +60,11 @@ a cell's domain mask, so it goes to lines and loops with Signpost and Path.
 **Moving pieces.** Slide, Sokoban, Inertia, Ballsort, Fifteen, Sixteen,
 Netslide, Twiddle, Cube, Flip, Flood, Numgame, Pegs, Samegame, Untangle.
 Their `moves:` are described and compiled already (`describe/
-compile-position.ts`). Needs: a position board, input and drawing built
-from the moves, and planner hints (`engine/hint/slide-planner`).
-`a-position-game-from-its-description` is this group's first change: the
-position board, proved on Flip and Fifteen. `one-model-for-moving-pieces`
-follows, with pieces of several cells on that board.
+compile-position.ts`). `a-position-game-from-its-description`, archived,
+built the position board (`engine/position/`), on which Flip and Fifteen
+are their descriptions alone. `one-model-for-moving-pieces` follows, with
+pieces of several cells on that board. What the other games need is in
+gaps.md § "Moving pieces".
 
 **Hidden information.** Mines, Blackbox, Guess, Wordguess. Needs: a model
 of what the player has and has not found out. Furthest from what exists.

@@ -23,41 +23,39 @@ when the tiles read `1..n-1` in row-major order with the gap last.
 - **AND** a board one slide away from that arrangement is reported as not
   completed
 
-### Requirement: Rules: A Fifteen slide shifts the whole line between its target and the gap
+### Requirement: Rules: A Fifteen slide shifts a line of tiles, and Solve plays slides
 
-A `FifteenMove` SHALL be either a slide carrying the destination gap cell
-(`{ type: "move", x, y }`) or a solve (`{ type: "solve" }`). A slide SHALL
-shift every tile on the line between the old and new gap one cell toward the
-old gap, incrementing the move count once per shifted tile. A solve SHALL
-replace the grid with the solved permutation and count as one move.
+Fifteen SHALL be played from its description alone (`described-position`). A
+slide SHALL name the gap's cell and the cell it goes to, which share a row or
+a column. It SHALL shift every tile on the line between them one cell toward
+the old gap, and add one to the move count for each tile shifted. Solve SHALL
+play the slides of the hint's plan, each adding to the count as the player's
+own would.
 
 #### Scenario: A slide shifts a line of tiles into the gap
 
-- **WHEN** a slide move targets a cell sharing one coordinate with the gap,
-  three tiles away along that line
+- **WHEN** a slide takes the gap to a cell of its row three tiles away
 - **THEN** all three tiles shift one cell toward the old gap, the gap lands on
-  the targeted cell, and the move count increases by three
+  that cell, and the move count increases by three
 
-#### Scenario: Solve snaps to the solved board
+#### Scenario: Solve plays the hint's slides
 
-- **WHEN** the solve move executes
-- **THEN** the new state is the solved permutation with the move count one
-  higher
+- **WHEN** Solve is used on `4x4:1,2,3,4,5,6,7,8,9,10,11,12,0,13,14,15`, whose
+  hint plan is three slides
+- **THEN** the board is in order and the status bar reads `Moves: 3`
 
 ### Requirement: Params: Fifteen's params are its declared codec's
 
 Fifteen's params, a width and a height, and their encoding SHALL be those its
-`paramConfig` and its declared codec give (`engine-params`, "A game declares
-its params encoding once, and both codec halves are derived"), with no
-departure from the codec grammar. The game SHALL refuse no params of its own:
-every refusal is a bound its `paramConfig` declares.
+description's `sizes` give (`engine-params`, "A game declares its params
+encoding once, and both codec halves are derived"), with no departure from the
+codec grammar. Each side SHALL be at least 2 and have no upper bound, and the
+game SHALL refuse no other params of its own.
 
 #### Scenario: Params round-trip and lenient decode
 
-- **WHEN** params `{ w: 4, h: 4 }` are encoded
-- **THEN** the result is `4x4`
-- **AND** decoding `4x4` and `4` both yield `{ w: 4, h: 4 }`, while a
-  non-square `5x4` decodes to `{ w: 5, h: 4 }`
+- **WHEN** `4x4`, `4` and `5x4` are decoded
+- **THEN** they give 4×4, 4×4 and 5×4 boards, and the first encodes as `4x4`
 
 ### Requirement: Description: Fifteen descriptions list the tiles in reading order
 
@@ -89,23 +87,25 @@ in order, so its description does not load.
 
 ### Requirement: Generation: A generated Fifteen board is one slides can solve
 
-`newDesc` SHALL deal a permutation of the tiles whose parity matches the gap's
-chessboard parity, so the board is reachable from the solved arrangement.
+The deal SHALL be a random arrangement of the tiles and the gap that is not in
+order. Where the description's parity claim holds of it, two tiles SHALL be
+exchanged, so that slides can finish every board dealt.
 
 #### Scenario: A generated board is solvable
 
 - **WHEN** a new game is created from any valid params
-- **THEN** the tile array is a permutation whose parity matches the gap's
-  chessboard parity
+- **THEN** the description's parity claim does not hold of the board, and the
+  hint's plan finishes it
 
 ### Requirement: Controls: A click slides only along the gap's row or column
 
-`interpretMove` SHALL produce a slide from a click only when the target cell
-shares exactly one coordinate with the current gap: a click sharing zero or
-both coordinates, or out of bounds, SHALL produce nothing. Cursor keys SHALL
-slide the adjacent tile into the gap immediately: the pressed arrow moves a
-tile in that direction, and does nothing where the gap has no tile on that
-side.
+Fifteen SHALL take its click and its arrow keys from the one gesture its
+description states (`described-position`, "A born planning game's gesture
+gives its move's binders"). A click SHALL slide only where its cell shares
+exactly one coordinate with the gap, and otherwise do nothing. An arrow SHALL
+act at once, moving the tile beside the gap the way it points
+(`engine-input`, "A declaring game's arrows may make its move"), and SHALL do
+nothing where no tile is on that side.
 
 #### Scenario: Click geometry constrains legal slides
 
@@ -120,18 +120,18 @@ side.
 
 ### Requirement: Hint: Fifteen offers a greedy full-solution hint plan
 
-`hint()` SHALL return the whole greedy solution as a multi-step plan. Each
-step SHALL be the next single-cell gap slide the greedy solver chooses. The
-solver SHALL fill the shorter of the top row and the left column tile by tile,
-moving the next tile toward its home, with a fixed shortest-move table for the
-end-of-line corner. Following the plan from any solvable board SHALL reach the
-solved state.
+The hint SHALL be the whole line of the engine's `homing` planner, which the
+description names, each step one slide of one tile. The planner SHALL fill the
+shorter of the top row and the left column tile by tile, moving the next tile
+toward its home, and SHALL place a line's last two tiles by a shortest search
+of the corner they share. Following the plan from any solvable board SHALL
+reach the solved state.
 
 #### Scenario: Hint plan solves a solvable board
 
-- **WHEN** `hint()` is requested on an unsolved board and every step's move is
-  applied in order
-- **THEN** the steps are legal single-cell gap slides and the board reaches the
+- **WHEN** a hint is requested on an unsolved board and every step's move is
+  played in order
+- **THEN** each step slides one tile into the gap and the board reaches the
   solved arrangement within `5·n³` moves
 
 ### Requirement: Hint: A Fifteen hint step says whether its slide places a tile home
@@ -180,9 +180,9 @@ the plan moves it, and otherwise that it slides out of the way.
 
 ### Requirement: Hint: Fifteen's hint.keepTrack completes on the hinted slide alone
 
-`hint.keepTrack` SHALL return `"completed"` for a player move that produces
-exactly the board the current step expects, and `"off"` for any other move. It
-SHALL never return `"onTrack"`.
+A player's move SHALL complete the hint's step where it is the step's own
+slide, and any other move SHALL drop the plan. No move SHALL keep a step
+partly done.
 
 #### Scenario: The hinted slide completes the step and any other is off
 
@@ -213,8 +213,10 @@ square with its centered number.
 
 ### Requirement: Look: A Fifteen slide animates its tiles between cells
 
-A slide SHALL animate: each moving tile is drawn interpolated one cell from
-its old position toward the gap, over the animation duration.
+A move SHALL animate: each tile whose cell it changes is drawn interpolated
+from its old cell to its new one, over the animation duration. A tile at rest
+that a moving one passes over, as in Solve and its undo, SHALL be drawn under
+it, and whole once the move ends.
 
 #### Scenario: A slide animates between cells
 
@@ -222,6 +224,13 @@ its old position toward the gap, over the animation duration.
 - **THEN** the moving tiles are drawn at coordinates interpolated between their
   old and new cells, settling exactly on their destination cells at animation
   end
+
+#### Scenario: Solve takes tiles across one that stays
+
+- **WHEN** Solve is used on a board with a tile already in its place, which
+  other tiles pass over on their way
+- **THEN** once the animation ends that tile is drawn whole, with nothing of
+  another on it
 
 ### Requirement: Look: A Fifteen tile stands off the well it slides in
 

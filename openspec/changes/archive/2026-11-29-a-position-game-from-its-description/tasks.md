@@ -1,6 +1,6 @@
 ## Next
 
-5.2, then the archive. Nothing waits on the owner.
+The archive. Nothing waits on the owner.
 
 ## 1. The shape of a born planning game
 
@@ -51,7 +51,7 @@
 - [x] 5.1 Record both flips against `docs/descriptions.md` § "Judging a
       family moved onto its description", and update the planning order in
       `describe-the-whole-catalog` with what they showed.
-- [ ] 5.2 `npm run test:hint-sweeps`, then the gate, pass.
+- [x] 5.2 `npm run test:hint-sweeps`, then the gate, pass.
 
 ## Workflow follow-up
 

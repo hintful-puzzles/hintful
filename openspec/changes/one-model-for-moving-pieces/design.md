@@ -1,11 +1,11 @@
 # Design
 
-A draft (no `tasks.md`), re-planned 2026-11-29: it starts once
-`a-position-game-from-its-description` is archived. That change builds the
-planning games' engine board and proves it on Flip and Fifteen; this one
-adds pieces of several cells and their move rules to that board, as a
-pieces layer and gestures, with Slide as the first game. Writing `tasks.md`
-from this plan is how a session takes it up.
+A draft (no `tasks.md`), re-planned 2026-11-29, and ready to start:
+`a-position-game-from-its-description` is archived. It built the planning
+games' engine board (`engine/position/`) and moved Flip and Fifteen onto
+it; this one adds pieces of several cells and their move rules to that
+board, as a pieces layer and gestures, with Slide as the first game.
+Writing `tasks.md` from this plan is how a session takes it up.
 
 Read at `672bb8556`, for that session:
 

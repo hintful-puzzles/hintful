@@ -1,8 +1,7 @@
 ## Why
 
-Our games of moving pieces are each written by hand: Slide, Sixteen,
-Fifteen, Netslide, Inertia, Sokoban, Ballsort and Twiddle.
-`a-position-game-from-its-description`, which comes first, gives planning
+Slide, Sixteen, Netslide, Inertia, Sokoban, Ballsort and Twiddle are each
+written by hand. `a-position-game-from-its-description` gave planning
 games one engine board; nothing yet gives that board pieces of several
 cells, so every game of them is its own code, against `docs/doctrine.md` § "Where the engine is heading: a game
 is its description". The owner wants a family of games whose pieces move

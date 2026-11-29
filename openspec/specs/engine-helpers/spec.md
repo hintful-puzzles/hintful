@@ -111,21 +111,6 @@ to a tiling's units, are not this mapping.
 - **AND** a game that wants the tile as well, as Net does, takes the tile from
   `fromCoord` and the fraction from its own division
 
-### Requirement: The engine provides a shared permutation-parity helper
-
-The engine SHALL provide `permParity(perm: Int32Array, n: number): number` in
-`src/engine/board/shuffle.ts`, returning the parity (0 or 1) of the number of
-inversions in the first `n` entries of `perm`: the generator's parity check for
-a sliding-tile puzzle. Parity correction (which entries to swap, and under what
-condition) SHALL remain local to each game's generator.
-
-#### Scenario: Parity reflects the inversion count
-
-- **WHEN** a game calls `permParity` on a permutation with an odd number of
-  inversions
-- **THEN** the result is `1`
-- **AND** a permutation with an even number of inversions yields `0`
-
 ### Requirement: A technique is a declaration, not a closure
 
 The runner SHALL take an ordered list of techniques, each declaring a stable
