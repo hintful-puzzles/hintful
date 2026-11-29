@@ -87,7 +87,7 @@ export function positionParts<
     play.gesture,
     rulesOf,
   );
-  const look = lookOf(play.draw);
+  const { moveTime, newDrawState, ...painted } = lookOf(play.draw);
   return {
     id,
     ...params,
@@ -119,12 +119,10 @@ export function positionParts<
     statusbarText: (s) => `Moves: ${s.count}`,
     textFormat: (s) => positionText(play.draw, s),
     preferredTileSize: PREFERRED_TILE_SIZE,
-    colors: look.colors,
-    paletteScheme: look.paletteScheme,
+    ...painted,
     computeSize: positionSize,
-    newDrawState: (s, tileSize) => look.newDrawState(s.board, tileSize),
-    redraw: look.redraw,
-    animLength: () => look.moveTime,
+    newDrawState: (s, tileSize) => newDrawState(s.board, tileSize),
+    animLength: () => moveTime,
   } satisfies Partial<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>
   >;

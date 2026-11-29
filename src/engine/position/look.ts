@@ -30,7 +30,7 @@ export type PositionDraw = PairDraw | TilesDraw;
 interface PositionLook {
   /** How long a move takes to show. */
   readonly moveTime: number;
-  readonly paletteScheme: Partial<PaletteScheme>;
+  readonly paletteScheme?: Partial<PaletteScheme>;
   colors(background: Color): Color[];
   newDrawState(size: Size, tileSize: number): PositionDrawState;
   redraw<P extends Layers, B, M>(
@@ -51,7 +51,6 @@ export const lookOf = (draw: PositionDraw): PositionLook =>
       }
     : {
         moveTime: CHANGE_TIME,
-        paletteScheme: {},
         colors: positionColors,
         newDrawState: newPositionDrawState,
         redraw: (dr, ds, frame) => redrawPosition(draw, dr, ds, frame),
