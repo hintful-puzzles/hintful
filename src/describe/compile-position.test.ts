@@ -426,8 +426,8 @@ describe("the position compiler refuses an ill-formed move", () => {
       const { play } = laid();
       if (play === undefined) throw new Error("no play");
       const { noMistakes, ...rest } = play;
-      const marked = { ...rest, waits: true as const };
-      expect(compile(laid({ play: marked }))).toContain('"waits":true');
+      const marked = { ...rest, waits: "thread" };
+      expect(compile(laid({ play: marked }))).toContain('"waits":"thread"');
       const refused: [PlanningJson, string][] = [
         [laid({ play: { ...marked, noMistakes } }), "and not both"],
         [laid({ play: rest }), "and not both"],

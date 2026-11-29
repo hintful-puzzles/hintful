@@ -101,6 +101,34 @@ such a game that states `noMistakes` or a dead-end claim.
 - **WHEN** one of a mark's two paths leaves
 - **THEN** the mark goes, and every mark between two paths still there stays
 
+### Requirement: A mark between paths is dragged, or made by two presses
+
+Where the player marks paths, a drag by either button from one path to
+another SHALL make the move of the mark that the first waits on the second.
+So SHALL a click of the right button, or Space, on the first and then on the
+second. The first again, a cancel key or any change of the board SHALL call
+off what was picked, and a canceled press SHALL NOT.
+
+#### Scenario: A touch is held before it is dragged
+
+- **WHEN** a press held until it is the right button's is dragged from one
+  path to another
+- **THEN** the first is marked as waiting on the second, and none is picked
+
+### Requirement: Where paths are marked, a click acts on its release
+
+Where the player marks paths, a left click SHALL act on its release. A drag
+let go on no other path SHALL make no move, and SHALL be no click where it
+left its path and came back. The generated controls SHALL say how to mark, in
+the description's word for a path. Such a game SHALL NOT declare
+`ignoresSecondaryButton`, and every other planning game SHALL.
+
+#### Scenario: A drag is thought better of
+
+- **WHEN** a left drag from a path that is blocked leaves it, comes back and
+  is let go
+- **THEN** no move is made, and the board is not lost
+
 ### Requirement: Laid paths can leave in any order that is legal
 
 A deal that lays paths SHALL lay none on its own way out, and none that would

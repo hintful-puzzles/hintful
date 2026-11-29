@@ -337,6 +337,49 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/wait-input.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "waitInput",
+        why: "a path can be picked for a mark on a lost board, which refuses it",
+        find: "at === null || isLost(s)",
+        replace: "at === null",
+      },
+      {
+        within: "waitInput",
+        why: "the first path again does not call the mark off",
+        find: "ui.picked = picked === null ? path : null;",
+        replace: "ui.picked = path;",
+      },
+      {
+        within: "changedState",
+        why: "a path picked before a change of the board is still picked after it",
+        find: "ui.picked = null;\n      ui.pressed = null;",
+        replace: "ui.pressed = null;",
+      },
+      {
+        within: "changedState",
+        why: "a press from before a change of the board acts on its release",
+        find: "ui.picked = null;\n      ui.pressed = null;",
+        replace: "ui.picked = null;",
+      },
+      {
+        within: "interpretMove",
+        why: "a drag that comes back to its own path pulls it",
+        find: "if (pressed.dragged) return UI_UPDATE;",
+        replace: "",
+      },
+      {
+        within: "interpretMove",
+        why: "a drag marks the second path as waiting on the first",
+        find: "return mark(pressed.path, on);",
+        replace: "return mark(on, pressed.path);",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/path-deal.ts",
     cases: [
       {

@@ -537,7 +537,7 @@ another thread's square, and `way` alone would join the two.
      `NO_SOLUTION` was Untangle, which has no mistake check.
    - `clearMistakes` is required with `findMistakes`, and takes the false
      marks off. The midend itself refuses a hint while there is a mistake.
-   - Built in 4.4b: `play.waits: true`, with no name for the relation, since
+   - Built in 4.4b: `play.waits`, with no name for the relation, since
      the compiler emits `deal.lay`'s as `wayOut` for the deal and Check both.
      A mark is a pair of path numbers, which a path keeps while it is on the
      board, and is itself the move that toggles it, so `clearMistakes` gives
@@ -548,6 +548,16 @@ another thread's square, and `way` alone would join the two.
      and any change to the board clears it (`docs/input.md` § "A move picked
      in parts"). The drag is an arm of the engine's own, and a release on the
      path it began on is the click (§ "A drag game declares its click half").
+   - Built in 4.4b2 (`wait-input.ts`). `play.waits` is now the word for a
+     path, as the engine writes the marks' part of the controls. A drag that
+     left its path and came back is no click, which the line above does not
+     say: a player who thinks better of a mark would pull, and may lose the
+     board. A right drag marks too, as a touch held before it moves is one.
+     The `Ui` holds `picked` and `pressed`, the paths 4.4b3 draws lines for.
+     It holds no path under the pointer, which the spec draws nothing for.
+     No refusal of `arrows` is needed: they need a layer that gives a cell,
+     and beside laid paths every layer is blank. It was not played in a
+     browser, as no game has marks yet; 4.4 plays it.
 6. **A planner that follows a relation to a piece with none** (4.4). The deal
    of paths on which that relation has no circle was built in 4.3. Solve's
    line is `leavingLine`, built in 4.4c in `positionParts`, so it is there

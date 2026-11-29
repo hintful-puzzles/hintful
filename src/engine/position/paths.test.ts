@@ -103,18 +103,23 @@ describe("a path that leaves", () => {
   });
 });
 
-describe("a press on a board of paths", () => {
-  const TS = game.preferredTileSize;
+describe("a press on a board of paths whose player marks nothing", () => {
+  const { waits: _, ...rest } = departing.play;
+  const unmarked = positionParts("unmarked", {
+    ...departing,
+    play: { ...rest, noMistakes: "None can be." },
+  });
+  const TS = unmarked.preferredTileSize;
   const press = (x: number, y: number) => {
     const s = started(BLOCKED, "3x2");
     const at = {
       x: border(TS) + x * TS + TS / 2,
       y: border(TS) + y * TS + TS / 2,
     };
-    return game.interpretMove(
+    return unmarked.interpretMove(
       s,
-      game.newUi(),
-      game.newDrawState(s, TS),
+      unmarked.newUi(),
+      unmarked.newDrawState(s, TS),
       at,
       LEFT_BUTTON,
     );

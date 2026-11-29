@@ -37,6 +37,12 @@ export interface PositionUi {
   cursor?: GridCursor;
   /** The piece held, in a game whose pieces are. */
   held?: HeldPiece | null;
+  /** The path picked as the one that waits, until the other is, in a game
+   * whose player marks paths. */
+  picked?: number | null;
+  /** The path the pointer's press is on, and whether the pointer has been off
+   * it since, in a game whose player marks paths. */
+  pressed?: { readonly path: number; readonly dragged: boolean } | null;
   /** How many boards the player's own move lost, in a game that has a lost
    * position. */
   deaths?: number;

@@ -2111,11 +2111,15 @@ moves never listed).
   has left never blocks another, and the second only where the way out reads
   nothing of the position but the way its head points. The compiler can tell
   neither.
-- **A player's marks between paths are `waits: true`**
-  ([`waits.ts`](../src/engine/position/waits.ts)), each a pair of path
-  numbers kept beside the position and toggled by a move of its own. A mark
-  claims what `deal.lay` names as the way out, so no key says it again, and
-  Check compares the marks with it. Such a game has a mistake check, so it
+- **A game whose player marks paths states `waits`**, what its controls
+  call a path, and the engine gives the marks their input
+  ([`wait-input.ts`](../src/engine/position/wait-input.ts)). Since a press
+  may begin a drag, a click acts on its release, and a drag that comes back
+  to its own path does nothing, as a pull can lose the board.
+- **A mark between paths is a pair of path numbers**
+  ([`waits.ts`](../src/engine/position/waits.ts)), kept beside the position
+  and toggled by a move of its own. It claims what `deal.lay` names as the
+  way out, so no key says it again, and Check compares the marks with it. Such a game has a mistake check, so it
   proves a board has no solution by Solve and not by `hasNoSolution`.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
   (a layer only a losing move sets).

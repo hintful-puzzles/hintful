@@ -49,6 +49,7 @@ import { type PositionDrawState, PREFERRED_TILE_SIZE, positionSize } from "./ren
 import { type Scatter, scatteredStart } from "./scatter.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
+import { waitInput } from "./wait-input.ts";
 import { falseWaits, type Wait } from "./waits.ts";
 
 /** What a planning game's compiled module holds of how it is played. */
@@ -60,9 +61,10 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     readonly draw: PositionDraw;
     /** Why no move can be a mistake, in a game whose player marks nothing. */
     readonly noMistakes?: string;
-    /** Whether the player marks that one path waits on another: that it is on
-     * `wayOut`, which Check compares the marks with. */
-    readonly waits?: boolean;
+    /** What the controls call a path, in a game whose player marks that one
+     * waits on another: that it is on `wayOut`, which Check compares the marks
+     * with. */
+    readonly waits?: string;
     /** What the status bar calls the boards the player lost, in a game that
      * has a lost position. */
     readonly losses?: string;
@@ -127,7 +129,7 @@ const playOf = <
     module,
     carrying,
     pathsOf(module.play),
-    module.play.waits === true,
+    module.play.waits !== undefined,
   );
 };
 
@@ -160,7 +162,11 @@ export function positionParts<
       gesture,
       rulesOf,
     );
-    return { ...keys, ...playedByTargetVerbs(verbs) };
+    const { waits } = play;
+    if (waits === undefined || paths === null)
+      return { ...keys, ...playedByTargetVerbs(verbs) };
+    const isLost = (s: State): boolean => rulesOf(s).lost(s.position);
+    return { ...keys, ...waitInput(verbs, paths, waits, isLost) };
   };
   /** `own`, counting each move the player makes that loses the board. Undo
    * and Redo make no move, so neither changes the count. */
@@ -190,7 +196,7 @@ export function positionParts<
       ? {}
       : {
           // With a mistake check, the load asks Solve instead.
-          ...(play.waits === true
+          ...(play.waits !== undefined
             ? {}
             : {
                 hasNoSolution: (s: State): boolean =>
@@ -210,7 +216,7 @@ export function positionParts<
     findMistakes?(s: State): readonly Wait[];
     clearMistakes?(s: State, mistakes: readonly Wait[]): readonly Wait[];
   } =
-    play.waits !== true || paths === null || wayOut === undefined
+    play.waits === undefined || paths === null || wayOut === undefined
       ? {}
       : {
           findMistakes: (s: State): readonly Wait[] =>
@@ -250,9 +256,9 @@ export function positionParts<
       };
     },
     ...(play.losses === undefined ? input() : countingLosses(input())),
-    // A press has one meaning, so a finger held still must not become the
-    // other button's.
-    ignoresSecondaryButton: true,
+    // But for marks, a press has one meaning, so a finger held still must not
+    // become the other button's.
+    ...(play.waits === undefined ? { ignoresSecondaryButton: true } : {}),
     executeMove,
     status,
     ...leaving,

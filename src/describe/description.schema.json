@@ -1775,8 +1775,9 @@
               "description": "Why no move of a planning game can be a mistake: its reason for having no mistake check (`Game.notApplicable`). A planning game with no `waits` states it."
             },
             "waits": {
-              "const": true,
-              "description": "The player of a planning game of paths marks that one path waits on another (`engine/position/waits.ts`), whether or not it is so. A mark says that the second is on the first one's way out, the definition `deal.lay` names as `out`, so it is stated only there. Check compares the marks with it, so the game has no `noMistakes` and no `deadEnds`. A mark is not counted as a move, and goes when either path does."
+              "type": "string",
+              "minLength": 1,
+              "description": "What the controls call a path (`thread`) in a planning game whose player marks that one path waits on another (`engine/position/waits.ts`), whether or not it is so. The engine gives the marks their input and its words (`engine/position/wait-input.ts`), and a click then acts on its release. A mark says that the second is on the first one's way out, the definition `deal.lay` names as `out`, so it is stated only there. Check compares the marks with it, so the game has no `noMistakes` and no `deadEnds`. A mark is not counted as a move, and goes when either path does."
             },
             "numbers": {
               "type": "object",

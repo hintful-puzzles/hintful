@@ -127,6 +127,12 @@ other thread SHALL do nothing, and never pull.
   thread is right-clicked
 - **THEN** the first is marked as waiting on the second
 
+#### Scenario: A drag that comes back
+
+- **WHEN** a left drag leaves the thread it began on, comes back to it and is
+  let go
+- **THEN** no thread is pulled and no mark is made
+
 #### Scenario: A drag let go on empty cloth
 
 - **WHEN** a left drag begins on a thread and ends on an empty square
