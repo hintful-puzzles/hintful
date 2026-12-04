@@ -1,9 +1,10 @@
 ## Next
 
-1.5, ahead of 1.3 and 1.4 (design.md § "The order"): its first two changes
-are archived, and its third, `permutation-games-from-their-descriptions`
-(Sixteen, Netslide, Twiddle), is filed and is the one to take on. Samegame
-and Flood come after it. 1.2.2, `born-candidate-note-family-last`,
+1.5, ahead of 1.3 and 1.4 (design.md § "The order"): its first three
+changes are archived, the last `permutation-games-from-their-descriptions`
+(Sixteen, Netslide, Twiddle). File the next, Samegame and Flood (gaps.md
+§ "Moving pieces", its last paragraph), with its gap list as its first
+task, and take it on. 1.2.2, `born-candidate-note-family-last`,
 waits on the owner's answers to its design.md § "Decisions" 7 and 15, and
 is taken up again once they come. § 0 and 1.1 are done.
 
@@ -56,7 +57,7 @@ is archived, with its figures recorded in its own design.md.
 - [ ] 1.5 Moving pieces: `a-position-game-from-its-description` (the board,
       Flip and Fifteen; archived), then `one-model-for-moving-pieces`
       (pieces, Slide and Thrums; archived), then
-      `permutation-games-from-their-descriptions` (filed 2026-11-29), then
+      `permutation-games-from-their-descriptions` (archived), then
       the group's other games, in the order gaps.md § "Moving pieces" gives.
 - [ ] 1.6 Hidden information.
 - [ ] 1.7 The query in design.md § "Context" finds no hand-written game,

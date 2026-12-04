@@ -1695,7 +1695,110 @@ data, and its walk pins at their new rungs.
   landed, a block outlined under the mouse, a right-click turning it
   clockwise, and Undo. On `3x3n2o` in dark, a run's first step ("Step 1 of
   4") with its marks, and its turn partway. The help page's text was read.
-  Touch and the keys were not tried in the app; the cases send them.
+  Touch and the keys were not tried in the app; the cases send them. 5.1
+  tried both on `3x3n2` in Chrome: the arrow keys showed the block's
+  outline, and Enter and B each turned their block anticlockwise, as the
+  left button does; a tap on a phone's window, 412 pixels wide, turned the
+  block whose pivot is nearest anticlockwise.
+
+## The three judged (5.1, 2026-12-04, against `8ec008141`)
+
+By `docs/descriptions.md` § "Judging a family moved onto its description",
+from the commit that filed this change to `c53332251`.
+
+1. **Lines: the family misses two to one, at 1.3 to 1.** The three games'
+   directories lose all 6,380 lines of their TypeScript (Sixteen 1,687,
+   Netslide 2,772, Twiddle 1,921), and `src/engine/` and `src/describe/`
+   gain 4,744 net (+5,195 −451), tests, test support, `testing/`, JSON and
+   YAML excluded: `git diff --numstat 8ec008141 c53332251`. The flips'
+   own tallies above came to 6,084 and 4,553. They left out the 296 lines
+   that went from Twiddle to the engine in 4.4 and 4.5, and 3.4a to 3.4d's
+   209, and each was a line or so off the commits' own counts.
+   Sixteen came to 1.2 to 1 and Netslide to 1.9 to 1, and Twiddle added
+   more than it removed. What Twiddle added is a block that turns, tiles
+   that turn with it and a staged planner, and no game in `gaps.md` has
+   them yet (item 2). The other games that could take them are new ones,
+   in the turning or flipping kind of puzzle. **The planning games so far**:
+   Flip and Fifteen removed 2,177 and added 3,137 (the archived
+   `a-position-game-from-its-description`'s design.md § "The two
+   together"). Slide removed 2,170, and its change recorded no engine
+   figure. With these three that is at least 10,727 removed against 7,881
+   added and Slide's: 1.4 to 1 at most. The ten moving-piece games
+   left are what the shared part was built for, as that change said, and
+   two to one is judged again when they are done.
+2. **Every capability is a concept.** Sixteen's table is in § "After
+   Sixteen (2.1)". Netslide's: `network` (wires across the sides of cells,
+   for Net), `deal.network` (a spanning tree and its barriers, Net),
+   `decimal` (a number written as `%g`, any setting ported from such a
+   decoder), `shuffle.unset` (moves from the sizes, Twiddle), `boards` by
+   name (any game with no tiers), terms of words (Twiddle), `draw: network`
+   with its count (Net), a finished board recovered from the board (any
+   game whose finished board is not one formula), and `travel` on pieces
+   that are alike (any slide game whose pieces repeat). Twiddle's: `atMost:
+   side`, `zero: default` and `unsaid: default` (settings from upstream's
+   decoders), `flag` as a variation (any planning game), settings in any
+   order (every planning game now), a layer that turns with its pieces
+   (`turns`), `block` with its `back` (any game that turns or flips a
+   block), the turning tiles' drawing, `stages` (any permutation game with
+   no search of its own), `part` and facts of words, and the sentence said
+   again shorter. None names a game. `network` and `block` have the fewest
+   games in sight: Net for the first, and no other game yet for the
+   second.
+3. **What earlier flips built is used, less along the family.** Counted on
+   each game's gap list as § "After Sixteen (2.1)" read it, with what
+   Netslide built marked met for Twiddle: Sixteen 9 of 20 needs met (45%),
+   Netslide 6 of 17 (35%, four of them Sixteen's), Twiddle 5 of 18 (28%,
+   two of them Netslide's). The share fell, as the order chose: Netslide
+   shares Sixteen's line, and Twiddle shares the tiles alone (§ "Context").
+   **The family's next order**: Samegame and Flood, whose tap is Flip's and
+   met, so their lists should start higher, then a cell to another (Pegs,
+   Ball Sort). `gaps.md` § "Moving pieces" records it.
+4. **Cost.** `compare-cost --base 8ec008141`, five rounds, one board of
+   each menu entry of at most 100 squares:
+
+   | Game | Walk, instructions | Deal, instructions | Steps |
+   | --- | --- | --- | --- |
+   | Sixteen | 185.3 → 183.5 G, −1.0% | 0.041 → 0.056 G, +37% | 427 / 427 |
+   | Netslide | 168.0 → 295.6 G, +76% | 0.076 → 0.193 G, +155% | 662 / 652 |
+   | Twiddle | 63.5 → 63.0 G, none | 0.412 → 0.571 G, +39% | 3,168 / 3,168 |
+
+   Netslide's walk is dearer because its hint's budget went from 6,000
+   states to 24,000 at the flip. That was the price of finishing the 4x6
+   walks that 6,000 refused (§ "Netslide's flip (3.5)"), and at 6,000 the
+   walk had been +0.1%. The baseline refused two of these boards, and the
+   born game finished them. Each deal rises and has no technique tries:
+   the compiled moves and shuffle cost more a move than the hand-written
+   ones. The dearest is Twiddle's, 0.571 G for nine boards, about 63
+   million instructions a board. `--quick --times 12` timed every menu
+   board's deal on 12 seeds in each tree. The slowest was 4 ms in both,
+   Twiddle's 6x7n4, and none was near 100 ms. A walk is a whole game of
+   hints and is past 100 ms in both trees. The slowest single Netslide hint
+   was 1.0 s before the flip and 1.6 to 1.8 s after (3.5, one run each on a
+   busy machine). That is the budget's price, and nothing here measures it
+   better.
+   **What CI found**: the Gate failed on 4.6's commit, as
+   `emittable-keys.test.ts` found no binder of `MOD_NUM_KEYPAD`. Twiddle's
+   keypad had been the last one under `src/games/`, and its keys moved to
+   `block-input.ts`, which tests the bit and does not or it with a code.
+   The guard now scans the engine's modules too, and takes a test of the
+   bit on the button as a binding. It counted `digitOf` as a bare-key
+   route wherever it was called. `block-input.ts` calls it only where the
+   bit is set, so that let through a keypad-only binding planted there by
+   removing the target verbs. A call under such a test no longer counts,
+   and the same plant fails. The commit's hook had not run the guard.
+5. **The hint does no less a step.** On each flip's compared boards the
+   moves were the same at every step: Sixteen 605 steps on 59 boards,
+   Netslide 3,932 on 117 cases, Twiddle 442,691 planned steps on 75
+   boards. `compare-cost` walked as many steps in both trees for Sixteen
+   and Twiddle, with the steps under their new rung names (item 4).
+   Netslide's walk took 652 steps against 662: the baseline's 662 include
+   its walks of the two boards it refused partway, and the born game
+   finished both. Which steps make the ten was not looked into: the two
+   trees' walks of those boards are not the same walks.
+6. **No game was born here.** This change's goal was the three flips
+   (§ "Goals / Non-Goals"). The kind has its first born game when a new
+   permutation puzzle is written, and its cost is recorded then. Twiddle's
+   block and Netslide's network are what one would start from.
 
 ## Measured
 

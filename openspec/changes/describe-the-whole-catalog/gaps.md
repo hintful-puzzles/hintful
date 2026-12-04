@@ -215,6 +215,23 @@ and a layer that shows a loss (Inertia), and a press that makes one of two
 moves. Run until blocked is stated in Inertia's description, and has no
 drawing or planner here.
 
+**What Sixteen, Netslide and Twiddle showed (2026-12-04):** grid
+permutation is done, at 1.3 to 1. The three removed 6,380 lines and the
+engine gained 4,744 (the archived
+`permutation-games-from-their-descriptions`' design.md § "The three
+judged (5.1)"). Each game used less of what the one before it built: 45%,
+35% and 28% of its needs were met. Twiddle shared the tiles and little
+else. It alone added more than it removed: a block that turns, tiles that
+turn with it, and `stages`. No game listed here takes those yet, so they
+pay off only through a new game of turns or flips. Met for later games: a
+start some random moves from finished, with its target; a Solve that
+places the board; a line that slides, with its arrows; a network of wires
+with its deal, drawing and recovered finished board, which Net can adopt;
+pieces that are alike; settings in any order; a flag as a variation; facts
+of words. Next is the rest of a tap, Samegame then Flood. Their tap is
+Flip's, so their lists should start with more met. Their planners and
+painters are new.
+
 ## Regions and partitions
 
 All eight hand-written. **Met for the group:** an edge answer dealt,

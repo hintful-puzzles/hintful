@@ -170,6 +170,21 @@ const sources: ts.SourceFile[] = Object.entries(gameModules)
   .filter(([key]) => !key.includes(".test."))
   .map(([key, text]) => parsed(resolveSpecifier("src/guards/x.ts", key), text));
 
+/**
+ * The engine's modules, parsed, test support apart. A born game's keys are
+ * read by the engine's gesture modules, so a keypad binding a game declares
+ * lives there and not under `src/games/`.
+ */
+const engineSources: ts.SourceFile[] = Object.entries(
+  import.meta.glob<string>("../engine/**/*.ts", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }),
+)
+  .filter(([key]) => !key.includes(".test.") && !key.includes("/testing/"))
+  .map(([key, text]) => parsed(resolveSpecifier("src/guards/x.ts", key), text));
+
 const at = (n: ts.Node): string => `${where(n)}  ${shown(n)}`;
 
 describe("no game tests a button this frontend cannot send", () => {
@@ -359,38 +374,61 @@ describe("no game tests a button this frontend cannot send", () => {
     const POINTER = "src/engine/input/pointer.ts";
     const cursorKeys = Object.keys(pointer).filter((n) => n.startsWith("CURSOR_"));
     let binders = 0;
-    for (const sf of sources) {
-      // A binding is the bit or'ed with a key's code, either way round; a mask
+    for (const sf of [...sources, ...engineSources]) {
+      // A binding is the bit or'ed with a key's code, either way round, or
+      // the bit tested on the button (`rawButton & MOD_NUM_KEYPAD`); a mask
       // (`~MOD_MASK | MOD_NUM_KEYPAD`) and the bit forced onto a bare button
       // (`button | MOD_NUM_KEYPAD`) bind no key.
+      const bitTests: ts.Node[] = [];
       const binds = usesOf(sf, { module: POINTER, name: "MOD_NUM_KEYPAD" }).some(
         ({ node }) => {
           const p = node.parent;
-          if (
-            !ts.isBinaryExpression(p) ||
-            p.operatorToken.kind !== ts.SyntaxKind.BarToken
-          )
-            return false;
-          return ts.isNumericLiteral(p.left === node ? p.right : p.left);
+          if (!ts.isBinaryExpression(p)) return false;
+          const other = p.left === node ? p.right : p.left;
+          if (p.operatorToken.kind === ts.SyntaxKind.AmpersandToken) {
+            if (isButton(other)) bitTests.push(p);
+            return isButton(other);
+          }
+          return (
+            p.operatorToken.kind === ts.SyntaxKind.BarToken &&
+            ts.isNumericLiteral(other)
+          );
         },
       );
       if (!binds) continue;
       // The bare form of the same key must be accepted somewhere in the file:
       // a named cursor key compared with the button; `digitOf`, which looks
-      // through the keypad bit and so is a bare-key route by construction; or
-      // a hand-off to the target-verb model, whose arrows and Enter reach every
-      // target (Twiddle's keypad turns a block the cursor can reach and Enter
-      // turns).
+      // through the keypad bit and so is a bare-key route by construction,
+      // unless it is called only where the bit was tested set; or a hand-off
+      // to the target-verb model, whose arrows and Enter reach every target (a
+      // block's keypad digit turns one the cursor can reach and Enter turns).
       const cursorCompared = buttonComparisons(sf).some(({ other }) =>
         cursorKeys.some((name) =>
           usesOf(sf, { module: POINTER, name }).some(({ node }) => node === other),
         ),
       );
+      const within = (inner: ts.Node, outer: ts.Node): boolean =>
+        inner.pos >= outer.pos && inner.end <= outer.end;
+      const keypadOnly = (call: ts.Node): boolean => {
+        for (let n: ts.Node = call; n.parent; n = n.parent) {
+          const p = n.parent;
+          if (
+            ts.isIfStatement(p) &&
+            n === p.thenStatement &&
+            bitTests.some((t) => within(t, p.expression))
+          )
+            return true;
+        }
+        return false;
+      };
       const called = (module: string, name: string): boolean =>
         usesOf(sf, { module, name }).some((u) => u.kind === "call");
+      const digitRoute = usesOf(sf, { module: POINTER, name: "digitOf" }).some(
+        (u) => u.kind === "call" && !keypadOnly(u.node),
+      );
       expect(
         cursorCompared ||
-          called(POINTER, "digitOf") ||
+          digitRoute ||
           called("src/engine/input/target-verb.ts", "interpretTargetVerbs"),
         `${sf.fileName} binds MOD_NUM_KEYPAD with no bare-key route`,
       ).toBe(true);
@@ -398,7 +436,7 @@ describe("no game tests a button this frontend cannot send", () => {
     }
     // Losing the last binder, or the bit moving out of `pointer.ts`, would
     // leave this green over nothing.
-    expect(binders, "no game binds MOD_NUM_KEYPAD at all").toBeGreaterThan(0);
+    expect(binders, "nothing binds MOD_NUM_KEYPAD at all").toBeGreaterThan(0);
   });
 });
 

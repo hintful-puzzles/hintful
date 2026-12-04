@@ -1,11 +1,6 @@
 ## Next
 
-5.1, the three judged, from design.md § "Twiddle's flip (4.6)", whose
-first line has the three games' lines removed and added, and the flips'
-sections before it. `docs/descriptions.md` § "Judging a family moved onto
-its description" says what to weigh. Check the CI run on 4.6's commit first.
-`hint-gesture.test.ts` is near its CI budget (§ "Marks a move carries off
-(3.4a)", its end). No question is open for the owner.
+Done: design.md § "The three judged (5.1)". Archived with this commit.
 
 ## 1. Sixteen
 
@@ -83,7 +78,7 @@ Each capability lands on a fixture of its own, with a plant for
 
 ## 5. Judged
 
-- [ ] 5.1 Judge the three by `docs/descriptions.md` § "Judging a family
+- [x] 5.1 Judge the three by `docs/descriptions.md` § "Judging a family
       moved onto its description" in design.md, say why no new game was
       born or which was, and record what they showed in
       `describe-the-whole-catalog`'s gaps.md. Verify:
