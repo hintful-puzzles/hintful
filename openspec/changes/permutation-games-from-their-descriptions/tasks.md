@@ -10,7 +10,10 @@ a hint (decision 5), record the hand-written game through the `Game` contract
 before it goes, and run the same test on the born one. `hint-gesture.test.ts`
 is near its CI budget (§ "Marks a move carries off (3.4a)", its end), and
 § "Netslide's flip (3.5)" has what was not checked there. No question is open
-for the owner: saves may break, game IDs and controls may not.
+for the owner: saves may break, game IDs and controls may not. `notes-4.4.md`
+holds what a session that read for 4.4 and wrote no code learned (2026-12-04):
+what the engine has, what to port from Twiddle's renderer, and the points
+4.4 has to settle. None of it is built or verified by running it.
 
 ## 1. Sixteen
 
