@@ -286,6 +286,23 @@ and `segmentsOf` in `compile-position-play.ts`):
   `read` (the carve's limit, the shuffle's times, the barriers); `extra`
   is read by `deal.limit`, and joins that list.
 
+**What 1.2 built** (on the `tinting` fixture): `values` with `digits: true`
+or commas, bounded by `valueBounds`, which the compiler emits from the
+domain's `range(a, b)` over the grid and the sizes; `number` of a size,
+carrying the size's range and read into the board's `dealt`; `blank` of a
+count `over: board` of `integers`. `least` waits for Same Game (3.2), the
+one game that needs it. **The deal-only setting moved to 1.5**: a setting
+the compiler lets through only because a deal key names it is checked
+against nothing until `deal.limit` reads it, and the limit needs the
+planner, so `extra`, `deal.random` and `deal.limit` land together there.
+
+**Flood's descs, compared** (2026-12-04, a throwaway vitest file): the 17
+descs of Flood's tests and 30 dealt by its hand-written generator on each of
+its seven menu boards were read by both readers, on the fixture's params
+with `m` taken off (1.5 adds it). All 227 agreed: 219 read as the same
+colors and limit and written back unchanged, with the params string, and the
+8 malformed ones refused by both with the same error.
+
 **Not drafted, for 1.6:** the menu's titles are today's `12x12 Easy` and
 none on the three-color and four-color boards. Netslide's lists by name give
 a title to every board in a list, and an unnamed list is new. The help's

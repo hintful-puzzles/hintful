@@ -13,6 +13,7 @@ import { body, bound, param, parsed } from "./compile-position-code.ts";
 import { journeysMove } from "./compile-position-hint.ts";
 import {
   everyCellFrom,
+  freeValues,
   gestureOf,
   isBit,
   type MoveBinders,
@@ -117,6 +118,34 @@ function ofGrid(
   const text = lines.join("\n");
   const cl = param("cl", text) === "cl" ? ", cl: Dealt" : "";
   return `(${param("sp", text)}: GridSpace${cl}): number => {\n${text}\n    }`;
+}
+
+/** `valueBounds`, the least and most value of each layer the ID writes as
+ * free values, read before there is a position: or nothing where it writes
+ * none. */
+export function valueBoundsBlock({ json }: PlanningApplied, env: Env): string[] {
+  const free = freeValues(json);
+  if (free.length === 0) return [];
+  const sized: Env = { ...bareOf(env), sizes: env.sizes };
+  const lines = body(sized, 1, (out) => {
+    const entries = free.map(({ layer, least, most }) => {
+      const [a, b] = [least, most].map((e) => {
+        const v = compileExpr(e, new Map(), sized, out);
+        expect(v, "num", `position ${layer} domain`);
+        return v.code;
+      });
+      return `${layer}: [${a}, ${b}]`;
+    });
+    out.emit(`return { ${entries.join(", ")} };`);
+  });
+  const text = lines.join("\n");
+  return [
+    "/** The least and most value of each layer the ID writes as free values. */",
+    `export function valueBounds(${param("sp", text)}: GridSpace, ${param("cl", text)}: Dealt): Readonly<Record<string, readonly [number, number]>> {`,
+    ...lines,
+    "}",
+    "",
+  ];
 }
 
 /** `network`, or nothing where the description has none. Its `lit` is one of

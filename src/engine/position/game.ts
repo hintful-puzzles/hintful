@@ -104,6 +104,12 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
   };
   /** The board's wires, where its description has a network. */
   readonly network?: PoweredNetwork<P, B>;
+  /** The least and most value of each layer the ID writes as free values,
+   * where it writes any. */
+  valueBounds?(
+    sp: GridSpace,
+    sizes: B,
+  ): Readonly<Record<string, readonly [number, number]>>;
   /** The way out of the path whose head is on `head`, where a deal lays
    * paths. */
   wayOut?(p: P, sp: GridSpace, dealt: B, head: number): readonly number[];
@@ -350,7 +356,8 @@ export function positionParts<
       // all the board deals; a setting gives each size beyond the grid's.
       const finished = () =>
         module.finishedLayers?.(sp, { ...sizes } as B, variations) ?? {};
-      const start = descValue(decodePosition(play.id, p, desc, finished));
+      const bounds = () => module.valueBounds?.(sp, { ...sizes } as B) ?? {};
+      const start = descValue(decodePosition(play.id, p, desc, finished, bounds));
       const position = start.position as P;
       return {
         board: {

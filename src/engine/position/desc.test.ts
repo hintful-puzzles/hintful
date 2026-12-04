@@ -1,0 +1,108 @@
+/**
+ * A planning game's desc on the `tinting` fixture: a layer of free values a
+ * digit a cell, a size the desc writes after it, and a count of the board
+ * that starts at 0.
+ */
+
+import { describe, expect, it } from "vitest";
+import * as tinting from "../../generated/engine/testing/fixtures/tinting/tinting.compiled.ts";
+import {
+  DESC_OUT_OF_RANGE,
+  DESC_TOO_LONG,
+  DESC_TOO_SHORT,
+  descBadCharacter,
+  validateDesc,
+} from "../contract/desc-error.ts";
+import { decodePosition, encodePosition, type PositionSegment } from "./desc.ts";
+import { positionParts } from "./game.ts";
+
+const game = positionParts("tinting", tinting);
+
+/** `desc` on the board `params` gives, and what it starts from. */
+const read = (params: string, desc: string) =>
+  game.newState(game.decodeParams(params), desc);
+
+describe("free values in a planning game's desc", () => {
+  it("are a digit a cell, and the size after them is the board's", () => {
+    const s = read("3x2c3", "012210,9");
+    expect([...s.position.tint]).toEqual([0, 1, 2, 2, 1, 0]);
+    expect(s.board.dealt.limit).toBe(9);
+    expect(s.board.dealt.shades).toBe(3);
+    expect(encodePosition(tinting.play.id, 3, { ...s.board, ...s })).toBe("012210,9");
+  });
+
+  it("are read as the rules read them, the size the desc writes included", () => {
+    const pressed = (desc: string, cells: readonly number[]) => {
+      let s = read("2x1c3", desc);
+      for (const c of cells) s = game.executeMove(s, { move: "press", c });
+      return game.status(s);
+    };
+    expect(pressed("20,1", [0])).toBe("solved");
+    expect(pressed("20,0", [0])).toBe("ongoing");
+    expect(pressed("10,2", [0, 0])).toBe("solved");
+    expect(pressed("10,1", [0, 0])).toBe("ongoing");
+  });
+
+  it("start a count of the board, and a layer the desc leaves blank, at 0", () => {
+    const s = read("2x2c3", "0112,9");
+    expect([...s.position.presses]).toEqual([0]);
+    expect(s.position.presses).toBeInstanceOf(Float64Array);
+    expect([...s.position.pressed]).toEqual([0, 0, 0, 0]);
+  });
+
+  it("are bounded by the domain on the board's own sizes", () => {
+    const error = (params: string, desc: string) =>
+      validateDesc(game, game.decodeParams(params), desc);
+    expect(error("2x2c3", "0120,5")).toBeNull();
+    expect(error("2x2c3", "0130,5")).toBe(DESC_OUT_OF_RANGE);
+    expect(error("2x2c4", "0130,5")).toBeNull();
+    expect(error("2x2c3", "012")).toBe(DESC_TOO_SHORT);
+    expect(error("2x2c3", "0120")).toBe(DESC_TOO_SHORT);
+    expect(error("2x2c3", "01201")).toBe(descBadCharacter("1"));
+    expect(error("2x2c3", "0120,")).toBe(DESC_TOO_SHORT);
+    expect(error("2x2c3", "0120,5x")).toBe(DESC_TOO_LONG);
+    expect(error("2x2c3", "01A0,5")).toBe(descBadCharacter("A"));
+    expect(error("2x2c3", "0120,-5")).toBe(descBadCharacter("-"));
+  });
+});
+
+describe("free values with commas between them", () => {
+  const id: readonly PositionSegment[] = [
+    { values: "tint" },
+    { number: "limit", before: ";", least: 2, most: 30 },
+  ];
+  const bounds = () => ({ tint: [1, 12] as const });
+  const board = { w: 3, h: 1, sizes: {} };
+  const decoded = (desc: string) => decodePosition(id, board, desc, undefined, bounds);
+
+  it("are as many as the cells, each in the bounds, and are written back", () => {
+    const start = decoded("12,1,7;30");
+    if (!start.ok) throw new Error(start.error);
+    const { position, dealt, par } = start.value;
+    expect([...position["tint"]]).toEqual([12, 1, 7]);
+    expect(dealt["limit"]).toBe(30);
+    expect(par).toBeNull();
+    expect(encodePosition(id, 3, { position, dealt, par })).toBe("12,1,7;30");
+  });
+
+  it.each([
+    ["a value past the most", "13,1,7;30", DESC_OUT_OF_RANGE],
+    ["a value under the least", "0,1,7;30", DESC_OUT_OF_RANGE],
+    ["too few", "12,1;30", descBadCharacter(";")],
+    ["a size under its least", "12,1,7;1", DESC_OUT_OF_RANGE],
+    ["a size past its most", "12,1,7;31", DESC_OUT_OF_RANGE],
+  ])("are refused with %s", (_, desc, error) => {
+    expect(decoded(desc)).toEqual({ ok: false, error });
+  });
+
+  it("past a digit are not written as digits", () => {
+    const position = { tint: Int32Array.of(1, 10, 2) };
+    expect(() =>
+      encodePosition([{ values: "tint", digits: true }], 3, {
+        position,
+        dealt: {},
+        par: null,
+      }),
+    ).toThrow("past a digit");
+  });
+});

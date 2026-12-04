@@ -16,7 +16,11 @@ import { HEADER } from "./compile.ts";
 import { calloutsBlock } from "./compile-callouts.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { body, bound, param, parsed } from "./compile-position-code.ts";
-import { networkBlock, positionDealBlock } from "./compile-position-deal.ts";
+import {
+  networkBlock,
+  positionDealBlock,
+  valueBoundsBlock,
+} from "./compile-position-deal.ts";
 import { finishedBlock, positionHintBlock } from "./compile-position-hint.ts";
 import {
   type MoveBinders,
@@ -535,6 +539,7 @@ export function compilePlanning(
     ...positionDealBlock(applied, moves, settings, turning, env),
   ];
   const weighed = positionWeighsBlock(d, moves, env);
+  const bounded = valueBoundsBlock(applied, env);
   const viewTypes = viewNames.map((name) => {
     const n = (env.defs.get(name)?.params.length ?? 1) - 1;
     const args = Array.from({ length: n }, (_, i) => `, a${i}: number`).join("");
@@ -645,6 +650,7 @@ export function compilePlanning(
     ...stepsBlock(steps, [], null, stepVoice),
     ...planned,
     ...dealing,
+    ...bounded,
     "/** The description's dead-end claims, by id. */",
     `export type DeadEndId = ${ids.length === 0 ? "never" : ids.join(" | ")};`,
     "",

@@ -3,13 +3,14 @@
 
 import {
   DESC_MALFORMED,
+  DESC_OUT_OF_RANGE,
   DESC_REPEATED,
   DESC_TOO_LONG,
   type DescParse,
   descNeedsOne,
 } from "../contract/desc-error.ts";
 import { encodeBitmap, readBitmap } from "../game-id/bitmap.ts";
-import { isDigit } from "../game-id/decimal.ts";
+import { digitValue, isDigit } from "../game-id/decimal.ts";
 import { type DescReader, readDesc } from "../game-id/desc-reader.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
 import type { Layers } from "../solve/position-runtime.ts";
@@ -25,7 +26,8 @@ export type PositionSegment =
   | NetworkSegment
   | NumberSegment
   | PathsSegment
-  | PiecesSegment;
+  | PiecesSegment
+  | ValuesSegment;
 
 /** The one cell where layer `at` holds `once`, as its column, a comma and
  * its row. Every other cell holds 0. */
@@ -36,23 +38,38 @@ interface AtSegment {
 }
 
 /** Layer `blank`, which the desc does not write: it starts at 0 on every
- * cell. */
+ * cell, or where it is `board`, of the board's one value. */
 interface BlankSegment {
   readonly blank: string;
+  readonly board?: true;
 }
 
-/** A number: `par`, the fewest moves the deal found finish the board. One
- * that is `optional` is left out, `before` with it, where it is not
- * known. */
+/** A number: `par`, the fewest moves the deal found finish the board, or a
+ * size of the board, from `least` to `most`. One that is `optional` is left
+ * out, `before` with it, where it is not known. */
 interface NumberSegment {
-  readonly number: "par";
+  readonly number: string;
+  readonly least?: number;
+  readonly most?: number;
   readonly before?: string;
   readonly optional?: true;
 }
 
-/** The largest number read, which only keeps it exact: nothing about a board
+/** The largest par read, which only keeps it exact: nothing about a board
  * bounds its par cheaply. */
 const MOST = 1_000_000;
+
+/** Each cell's value of layer `values` in reading order, any of its bounds,
+ * with commas between them, or one digit each where `digits`. */
+interface ValuesSegment {
+  readonly values: string;
+  readonly digits?: true;
+  readonly before?: string;
+}
+
+/** The least and the most value of each layer a `values` segment writes, on
+ * the board being read. */
+export type ValueBounds = () => Readonly<Record<string, readonly [number, number]>>;
 
 /** The values of layer `list` in reading order with commas between them: as
  * many as the cells, from `from` up, each once, or where that is absent the
@@ -135,8 +152,9 @@ export const turnedOf = (
 /** Relations a board deals, by name: a set of cells for each cell. */
 type Relations = Readonly<Record<string, readonly (readonly number[])[]>>;
 
-/** What a desc says a board deals: its relations, and a network's table. */
-type Written = Readonly<Record<string, Relations[string] | Across>>;
+/** What a desc says a board deals: its relations, a network's table, and the
+ * sizes it writes. */
+type Written = Readonly<Record<string, Relations[string] | Across | number>>;
 
 /** What a desc starts a game from: the position, and what the board deals. */
 export interface PositionStart<P, B> {
@@ -239,9 +257,19 @@ export function encodePosition(
     .map((s) => {
       if ("blank" in s) return "";
       if ("number" in s) {
-        if (par !== null) return `${s.before ?? ""}${par}`;
+        const n =
+          s.number === "par"
+            ? par
+            : ((dealt as Readonly<Record<string, number>>)[s.number] ?? null);
+        if (n !== null) return `${s.before ?? ""}${n}`;
         if (s.optional === true) return "";
-        throw new Error("position: a board with no par, which its desc states");
+        throw new Error(`position: a board with no ${s.number}, which its desc states`);
+      }
+      if ("values" in s) {
+        const values = Array.from(position[s.values]);
+        if (s.digits === true && values.some((v) => v < 0 || v > 9))
+          throw new Error(`position: ${s.values} past a digit, which its desc writes`);
+        return `${s.before ?? ""}${values.join(s.digits === true ? "" : ",")}`;
       }
       if ("at" in s) {
         const c = position[s.at].indexOf(s.once);
@@ -272,28 +300,47 @@ export function encodePosition(
 }
 
 /** What `desc` starts a board of these sizes and variations from, whose
- * finished layers `finished` gives where a list's pieces are theirs. */
+ * finished layers `finished` gives where a list's pieces are theirs, and whose
+ * free values `bounds` bounds. */
 export const decodePosition = (
   id: readonly PositionSegment[],
   board: Pick<BoardParams, "w" | "h" | "sizes" | "variations">,
   desc: string,
   finished: () => Layers = () => ({}),
+  bounds: ValueBounds = () => ({}),
 ): DescParse<PositionStart<Layers, Written>> =>
   readDesc(desc, (r) => {
-    const position: Record<string, Int32Array> = {};
-    const dealt: Record<string, number[][]> = {};
+    const position: Record<string, Int32Array | Float64Array> = {};
+    const dealt: Record<string, number[][] | number> = {};
     const { w, h, variations = [] } = board;
     const size = w * h;
     let par: number | null = null;
     for (const s of id) {
       if ("blank" in s) {
-        position[s.blank] = new Int32Array(size);
+        position[s.blank] =
+          s.board === true ? new Float64Array(1) : new Int32Array(size);
         continue;
       }
       if ("number" in s && s.optional === true && r.peek() === null) continue;
       r.expect(s.before ?? "");
       if ("number" in s) {
-        par = r.int(0, MOST);
+        if (s.number === "par") par = r.int(0, MOST);
+        else dealt[s.number] = r.int(s.least ?? 0, s.most ?? Number.MAX_SAFE_INTEGER);
+        continue;
+      }
+      if ("values" in s) {
+        const [least, most] = bounds()[s.values];
+        const layer = new Int32Array(size);
+        for (let c = 0; c < size; c++) {
+          if (s.digits === true) {
+            layer[c] = digitValue(r.char(isDigit)) as number;
+            if (layer[c] < least || layer[c] > most) r.fail(DESC_OUT_OF_RANGE);
+            continue;
+          }
+          if (c > 0) r.expect(",");
+          layer[c] = r.int(least, most);
+        }
+        position[s.values] = layer;
         continue;
       }
       if ("at" in s) {

@@ -9,7 +9,7 @@ import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
 import { shuffledTree } from "./deal.ts";
 import { decodePosition, encodePosition } from "./desc.ts";
-import { grownTree } from "./network.ts";
+import { type Across, grownTree } from "./network.ts";
 
 const id = [{ network: "wire", across: "beside", wraps: "round" }] as const;
 
@@ -19,7 +19,7 @@ function read(w: number, h: number, round: number, desc: string) {
   if (!start.ok) return null;
   const { position, dealt, par } = start.value;
   const written = encodePosition(id, w, { position, dealt: { round, ...dealt }, par });
-  return { wire: [...position["wire"]], beside: dealt["beside"], written };
+  return { wire: [...position["wire"]], beside: dealt["beside"] as Across, written };
 }
 
 /** The cells across the right, upper, left and lower sides of cell `c`. */

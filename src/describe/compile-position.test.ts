@@ -2449,6 +2449,120 @@ describe("the position compiler refuses an ill-formed move", () => {
       });
     });
 
+    describe("free values, a size the ID writes and a count it leaves blank,", () => {
+      const position = {
+        tint: { domain: "range(0, shades - 1)" },
+        value: { domain: "range(0, 1)" },
+        presses: { domain: "integers", over: "board", checked: "range(0, limit + 1)" },
+      };
+      const shades = {
+        kind: "number",
+        gives: "size",
+        letter: "c",
+        kw: "k",
+        name: "N",
+        doc: "D.",
+        min: 2,
+        max: 10,
+        default: 3,
+      };
+      const id = [
+        { values: "tint", digits: true },
+        { number: "limit", before: "," },
+        { blank: "value" },
+        { blank: "presses" },
+      ];
+      const tinted = (over: object = {}): PlanningJson =>
+        ({
+          ...game({
+            for: "c in cells",
+            set: [{ for: "d = c", value: "1 - value(d)" }, { presses: "presses + 1" }],
+          }),
+          sizes: {
+            w: { min: 2 },
+            h: { min: 2 },
+            shades: { min: 2, max: 10 },
+            limit: { min: 0, max: 99 },
+          },
+          position,
+          settings: { shades },
+          play: {
+            gestures: { flip: { tap: "c", does: "flip it" } },
+            draw: [{ pair: "value", first: 1, glyphs: { 0: ".", 1: "#" } }],
+            noMistakes: "None can be.",
+            boards: ["2x2c3"],
+          },
+          id,
+          ...over,
+        }) as PlanningJson;
+
+      it("bounds the values by their domain, and the size and the count by theirs", () => {
+        const code = compile(tinted());
+        expect(code).toContain("return { tint: [0, (cl.shades - 1)] };");
+        expect(code).toContain('{"number":"limit","before":",","least":0,"most":99}');
+        expect(code).toContain('{"blank":"presses","board":true}');
+        // The bounds read it, though the rules do not.
+        expect(code).toContain("readonly shades: number;");
+      });
+
+      it.each<[string, object, string]>([
+        [
+          "values of a count of the board",
+          {
+            id: [{ values: "presses" }, id[1], id[2], { values: "tint", before: "," }],
+          },
+          "id: values of presses, no layer of a value a cell",
+        ],
+        [
+          "values of an arrangement",
+          { position: { ...position, tint: { domain: "range(0, 3)", arranged: "1" } } },
+          "id: values of tint, no layer of a value a cell",
+        ],
+        [
+          "values whose domain is no range",
+          { position: { ...position, tint: { domain: "{0, 1, 2}" } } },
+          "id: values of tint, whose domain is no range(a, b)",
+        ],
+        [
+          "values whose domain reads the size the ID writes",
+          { position: { ...position, tint: { domain: "range(0, limit)" } } },
+          "id: values of tint, whose domain reads limit, which the id writes",
+        ],
+        [
+          "a number of the grid's",
+          { id: [...id, { number: "w", before: "," }] },
+          "id: w, no par and no size of its own",
+        ],
+        [
+          "a number of no size",
+          { id: [...id, { number: "none", before: "," }] },
+          "id: none, no par and no size of its own",
+        ],
+        [
+          "a size the ID writes that a setting gives",
+          { settings: { shades, limit: { ...shades, letter: "l", kw: "l" } } },
+          "settings limit: gives a size the id writes",
+        ],
+        [
+          "a size neither a setting gives nor the ID writes",
+          { id: [id[0], id[2], id[3]] },
+          "play: no setting gives the size limit",
+        ],
+        [
+          "a blank count that is not of integers",
+          {
+            position: {
+              ...position,
+              presses: { domain: "range(0, 9)", over: "board" },
+            },
+          },
+          "id: blank presses, no layer that can be all 0",
+        ],
+      ])("refuses %s", (_, over, message) => {
+        expect(() => compile(tinted(over))).toThrow(message);
+      });
+    });
+
     describe("a network of wires,", () => {
       const wire = { domain: "range(0, 15)" };
       const round = {

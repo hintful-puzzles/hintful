@@ -1,0 +1,62 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: a tint on every square that a press steps on, within
+# a limit of presses, for the tests of a layer of free values the ID writes a
+# digit a square, a size the ID writes after it, and a count kept on the board
+# that starts at 0.
+game: tinting
+help:
+  rules: Bring every square back to its first tint within the limit.
+  controls: A press steps its square's tint on.
+produces: position
+sizes:
+  w: { min: 1 }
+  h: { min: 1 }
+  shades: { min: 2, max: 10 }
+  limit: { min: 0 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  tint: { domain: "range(0, shades - 1)" }
+  # Whether a square has been pressed an odd number of times.
+  pressed: { domain: "range(0, 1)" }
+  # The presses made.
+  presses: { domain: "integers", over: board, checked: "range(0, limit + 1)" }
+freedom: { kind: transition }
+moves:
+  press:
+    for: "c in cells"
+    set:
+      - for: "d = c"
+        tint: "(tint(d) + 1) mod shades"
+        pressed: "1 - pressed(d)"
+      - presses: "presses + 1"
+finish:
+  - "forall c in cells: tint(c) = 0"
+  - "presses <= limit"
+settings:
+  shades:
+    kind: number
+    gives: size
+    letter: c
+    kw: shades
+    name: Shades
+    doc: How many tints a square steps through.
+    min: 2
+    max: 10
+    default: 6
+    words: "{n} shades"
+id:
+  - { values: tint, digits: true }
+  - { number: limit, before: "," }
+  - { blank: pressed }
+  - { blank: presses }
+play:
+  gestures:
+    press: { tap: c, does: step its tint on }
+  draw:
+    - { pair: pressed, first: 0, glyphs: { 0: ".", 1: "x" } }
+  boards: [3x2c3, 12x12c6]
+  default: 12x12c6
+  noMistakes: Any press can be stepped on round.

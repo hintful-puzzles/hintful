@@ -1497,6 +1497,24 @@ export const MODULES = [
         find: "left.set(layer[c], more - 1);",
         replace: "",
       },
+      {
+        within: "decodePosition",
+        why: "a free value past its domain's most is read",
+        find: "if (layer[c] < least || layer[c] > most) r.fail(DESC_OUT_OF_RANGE);",
+        replace: "if (layer[c] < least) r.fail(DESC_OUT_OF_RANGE);",
+      },
+      {
+        within: "decodePosition",
+        why: "a size the desc writes is read and not kept as the board's",
+        find: "else dealt[s.number] = r.int(",
+        replace: "else void r.int(",
+      },
+      {
+        within: "decodePosition",
+        why: "a count of the board left blank is a layer of cells",
+        find: "s.board === true ? new Float64Array(1) : new Int32Array(size);",
+        replace: "new Int32Array(size);",
+      },
     ],
   },
 

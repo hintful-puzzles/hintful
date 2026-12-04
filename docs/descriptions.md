@@ -2176,7 +2176,16 @@ moves never listed).
   needs another adds an art there. `lost` names the layer that marks the path
   that lost the board.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
-  (a layer only a losing move sets).
+  (a layer only a losing move sets, a count `over: board`).
+- **A layer whose cells hold values free of one another is `values` in
+  `id:`** (Flood's colors), bounded by its domain, `range(a, b)`, which the
+  compiler emits as `valueBounds` over the sizes. So the domain may not read
+  a size the ID writes, which is read after it.
+- **A size the deal finds is written by the ID** (`number`, Flood's limit),
+  as `par` is: it is the board's, read where the setting's sizes are, and
+  no setting gives it. Exemplar: the
+  [`tinting`](../src/engine/testing/fixtures/tinting/tinting.description.yaml)
+  fixture.
 - **One press makes one move, or the one it makes `otherwise`**: the second
   is tried only where the first is not legal.
 - **A game that can be lost names its `losses`.** The player's own losing

@@ -12,6 +12,7 @@ import {
   type BlockJson,
   type HoldJson,
   type LayerJson,
+  OPEN_DOMAIN,
   type PlanningApplied,
   type PlanningJson,
   type PositionPlayJson,
@@ -538,7 +539,9 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
 
 /** A planning game's settings, each one that gives a size, a ruleset or a
  * variation, or a number its deal reads: the limit it carves to, how many moves
- * it shuffles by, or the share of barriers. Nothing of such a game reads another. A size no setting gives, or a second ruleset field, is refused. */
+ * it shuffles by, or the share of barriers. Nothing of such a game reads
+ * another. A size that neither a setting gives nor the ID writes, one that
+ * both do, or a second ruleset field, is refused. */
 export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
   const letters = new Letters();
   const board = boardJson(json);
@@ -546,9 +549,12 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
     (s) => ("carve" in s ? s.carve : s.scatter).limit,
   );
   const { shuffle, network } = json.deal ?? {};
+  const written = sizesWritten(json.id);
   const out = Object.entries(json.settings ?? {}).map(([id, s]) => {
     const read =
       limits.includes(id) || shuffle?.times === id || network?.barriers === id;
+    if (s.gives === "size" && written.includes(id))
+      throw new CompileError(`settings ${id}: gives a size the id writes`);
     if (s.decimal === true && network?.barriers !== id)
       throw new CompileError(`settings ${id}: a decimal, and no share of barriers`);
     if (s.gives === undefined && !read)
@@ -564,9 +570,44 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
     throw new CompileError("settings: a game has one field of rulesets");
   if (json.play !== undefined)
     for (const n of env.sizes.names)
-      if (!out.some((s) => s.id === n && "gives" in s && s.gives === "size"))
+      if (
+        !written.includes(n) &&
+        !out.some((s) => s.id === n && "gives" in s && s.gives === "size")
+      )
         throw new CompileError(`play: no setting gives the size ${n}`);
   return out;
+}
+
+/** The sizes the ID writes, each in a `number` segment of its own. */
+const sizesWritten = (id: readonly PositionSegmentJson[] = []): readonly string[] =>
+  id.flatMap((s) => ("number" in s && s.number !== "par" ? [s.number] : []));
+
+/** The layers the ID writes as free values, each with its domain's least and
+ * most, refused unless the domain is `range(a, b)` of what the board is read
+ * with: numbers, the grid and the sizes no segment writes. */
+export function freeValues({ id = [], position }: PlanningJson): {
+  readonly layer: string;
+  readonly least: Expr;
+  readonly most: Expr;
+}[] {
+  const written = sizesWritten(id);
+  return id.flatMap((s) => {
+    if (!("values" in s)) return [];
+    const where = `id: values of ${s.values}`;
+    const layer = Object.hasOwn(position, s.values) ? position[s.values] : null;
+    if (layer === null || layer.over !== undefined || layer.arranged !== undefined)
+      throw new CompileError(`${where}, no layer of a value a cell`);
+    const domain = parse(layer.domain);
+    if (domain.k !== "call" || domain.fn !== "range" || domain.args.length !== 2)
+      throw new CompileError(`${where}, whose domain is no range(a, b)`);
+    const [least, most] = domain.args;
+    for (const size of written)
+      if (names(domain, size))
+        throw new CompileError(
+          `${where}, whose domain reads ${size}, which the id writes`,
+        );
+    return [{ layer: s.values, least, most }];
+  });
 }
 
 /** What a setting or a menu's board reads of `json`. */
@@ -581,6 +622,10 @@ const boardJson = ({
   ...(variations === undefined ? {} : { variations }),
   ...(settings === undefined ? {} : { settings }),
 });
+
+/** Whether a layer is one number of the board, of any integer. */
+const isCount = (layer: LayerJson): boolean =>
+  layer.over === "board" && layer.domain.trim() === OPEN_DOMAIN;
 
 /** Whether a layer holds a value of 0 or 1 a cell. */
 export const isBit = (layer: LayerJson): boolean =>
@@ -679,6 +724,7 @@ function writtenBy(
       ? [s.list]
       : [s.list, turning.layer];
   if ("bits" in s) return [s.bits];
+  if ("values" in s) return [s.values];
   if ("at" in s) return [s.at];
   if ("number" in s) return [s.number];
   return [s.pieces, s.wall, s.gate].filter((n) => n !== undefined);
@@ -724,14 +770,27 @@ function segmentsOf(
       const layer = Object.hasOwn(applied.position, s.blank)
         ? applied.position[s.blank]
         : null;
-      if (layer === null || !isBit(layer) || layer.once !== undefined)
+      if (
+        layer === null ||
+        !(isBit(layer) || isCount(layer)) ||
+        layer.once !== undefined
+      )
         throw new CompileError(`id: blank ${s.blank}, no layer that can be all 0`);
       continue;
     }
+    if ("values" in s) continue;
     if ("number" in s) {
       const { number, before, optional } = s;
       if (Object.hasOwn(applied.position, number) || isRelation(number))
         throw new CompileError(`id: ${number} is a number and what the board holds`);
+      const { grid } = applied.space;
+      if (
+        number !== "par" &&
+        (!Object.hasOwn(applied.sizes, number) ||
+          number === grid?.w ||
+          number === grid?.h)
+      )
+        throw new CompileError(`id: ${number}, no par and no size of its own`);
       if (optional === true && (i < id.length - 1 || (before ?? "") === ""))
         throw new CompileError(
           `id: an optional ${number} is the last segment, after something`,
@@ -784,9 +843,16 @@ function segmentsOf(
   for (const name of dealt)
     if (!written.includes(name))
       throw new CompileError(`id: no segment writes ${name}`);
-  // A value a layer holds once, which the ID's reader holds it to.
+  // A value a layer holds once, which the ID's reader holds it to, and the
+  // range of a size it writes and of a count it leaves blank.
   return id.map((s) => {
     if ("at" in s) return { ...s, once: 1 };
+    if ("blank" in s)
+      return applied.position[s.blank].over === "board" ? { ...s, board: true } : s;
+    if ("number" in s && s.number !== "par") {
+      const { min, max } = applied.sizes[s.number];
+      return { ...s, least: min, ...(max === undefined ? {} : { most: max }) };
+    }
     if ("list" in s) {
       const { turned: letters, ...list } = s;
       return {

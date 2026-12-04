@@ -1271,6 +1271,7 @@
                 "anyOf": [
                   { "required": ["bits"] },
                   { "required": ["list"] },
+                  { "required": ["values"] },
                   { "required": ["network"] },
                   { "required": ["pieces"] },
                   { "required": ["paths"] },
@@ -1332,6 +1333,7 @@
                     "enum": [
                       "bits",
                       "list",
+                      "values",
                       "network",
                       "pieces",
                       "paths",
@@ -2579,7 +2581,7 @@
         },
         "id": {
           "type": "array",
-          "description": "A game's game ID, its segments in order. A planning game's (`engine/position/desc.ts`) write each layer of its position, and each relation its board deals, once, as `bits`, a `list`, a `network`, `pieces` or `paths`. A fill game's (`engine/fill/segments/`): `runs: <kind>`, the cells a clue kind sits at as upstream's run code (`_`, `a`-`y`, `z`); `numbers: <kind>`, the kind's values, the first after `before` (nothing by default) and each other after a comma, an absent clue written as nothing, in the space's order or with `order: columns` the columns first. Absent, `numbers` of every clue kind in turn, a comma between them.",
+          "description": "A game's game ID, its segments in order. A planning game's (`engine/position/desc.ts`) write each layer of its position, and each relation its board deals, once, as `bits`, a `list`, `values`, a `network`, `pieces` or `paths`. A fill game's (`engine/fill/segments/`): `runs: <kind>`, the cells a clue kind sits at as upstream's run code (`_`, `a`-`y`, `z`); `numbers: <kind>`, the kind's values, the first after `before` (nothing by default) and each other after a comma, an absent clue written as nothing, in the space's order or with `order: columns` the columns first. Absent, `numbers` of every clue kind in turn, a comma between them.",
           "minItems": 1,
           "items": {
             "oneOf": [
@@ -2609,6 +2611,23 @@
                   "turned": {
                     "type": "string",
                     "pattern": "^[a-z]{2,}$"
+                  },
+                  "before": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["values"],
+                "additionalProperties": false,
+                "description": "A layer of a planning game's position whose cells hold any of its values, free of one another (Flood's colors): each cell's value in reading order, with commas between them, or with `digits: true` one digit each and nothing between. Its domain is `range(a, b)`, of numbers and sizes no segment writes, and a value outside it is refused. `before` is written before it.",
+                "properties": {
+                  "values": {
+                    "type": "string"
+                  },
+                  "digits": {
+                    "const": true
                   },
                   "before": {
                     "type": "string"
@@ -2676,7 +2695,7 @@
                 "type": "object",
                 "required": ["blank"],
                 "additionalProperties": false,
-                "description": "A layer of a planning game's position, of 0 and 1 a cell, that the ID does not write: it is 0 on every cell of the start.",
+                "description": "A layer of a planning game's position that the ID does not write: of 0 and 1 a cell, or a count `over: board` of `integers`. It is 0 on every cell of the start.",
                 "properties": {
                   "blank": {
                     "type": "string"
@@ -2701,10 +2720,10 @@
                 "type": "object",
                 "required": ["number"],
                 "additionalProperties": false,
-                "description": "A number of a planning game's board. `par` is the fewest moves the deal found finish it (`deal.carve`), which the status bar says beside the count. One that is `optional` is the last segment, and an ID that ends before its `before` is of a board whose number is not known.",
+                "description": "A number of a planning game's board. `par` is the fewest moves the deal found finish it (`deal.carve`), which the status bar says beside the count. Any other is a size that no setting gives, read as the board's and refused outside its range (Flood's limit of fills). One that is `optional` is the last segment, and an ID that ends before its `before` is of a board whose number is not known.",
                 "properties": {
                   "number": {
-                    "const": "par"
+                    "type": "string"
                   },
                   "before": {
                     "type": "string"

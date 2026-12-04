@@ -1,9 +1,8 @@
 ## Next
 
-1.2, from design.md § "Flood's draft (1.1)": its keys `values`, `number:
-limit` and `extra`, and "What 1.2 starts from", which names what the
-engine lacks for them (a layer's bounds at runtime, a board layer left
-blank, a size the ID writes).
+1.3, from design.md § "Flood's draft (1.1)": `lose` (met, Inertia), the
+status bar's `Moves: 3 (limit 23)` from `play.limit`, and the defeat blink
+on the move that loses, decided there for every game that can be lost.
 
 ## 1. Flood
 
@@ -12,18 +11,20 @@ Each capability lands on a fixture of its own, with a plant for
 
 - [x] 1.1 Draft Flood in design.md against the compiler, and measure the
       compiled fill (decision 1). Verify: every gap has a key and parses.
-- [ ] 1.2 The free-values segment, a size the desc writes, and the
-      deal-only setting. Verify: Flood's fixture descs and params strings
-      read and written back unchanged.
+- [x] 1.2 The free-values segment, a size the desc writes, and a count
+      left blank. Verify: Flood's fixture descs and params strings read and
+      written back unchanged (design.md § "What 1.2 built").
 - [ ] 1.3 The count on the board in the status bar, `lose`, and the defeat
       blink. Verify: its tests, and a lost board in the browser.
 - [ ] 1.4 `draw: colors` with its bounds, and the cursor on a tile. Verify:
       the render tests, and the board beside the hand-written game in both
       schemes.
 - [ ] 1.5 `looks` with its measure and facts, its Solve, and the deal that
-      runs it for the limit. Verify: the fixture's hint, asked again after
-      each move, finishes its boards, and the deal's limits match the
-      hand-written generator's on the same seeds.
+      runs it for the limit (`deal.random`, `deal.limit` and the setting
+      `extra` that only it reads, moved here from 1.2). Verify: the
+      fixture's hint, asked again after each move, finishes its boards, the
+      deal's limits match the hand-written generator's on the same seeds,
+      and Flood's params strings read and written back unchanged with `m`.
 - [ ] 1.6 Flood flipped, its tests as data, and its spec delta: compared,
       counted and played as design.md § "Flood's flip (1.6)" says.
 
