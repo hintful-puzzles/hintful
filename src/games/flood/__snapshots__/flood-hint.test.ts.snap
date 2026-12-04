@@ -1,7 +1,0 @@
-// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
-
-exports[`flood: pinned hint positions > says, at each pin 1`] = `
-{
-  "fill": "Fill with teal: it joins the ringed squares to your region.",
-}
-`;

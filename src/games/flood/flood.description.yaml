@@ -1,11 +1,19 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: flood
+catalog:
+  name: Flood
+  aliases: [Flood It]
+  description: Flood-filling puzzle
+  objective: Turn the grid the same color in as few flood fills as possible.
+  collection: original
+  family: moves
 help:
   rules: |-
     Try to get the whole grid to be the same color within the given
     number of moves, by repeatedly flood-filling the top left corner in
-    different colors.
+    different colors. A board that runs out of moves is lost, and takes no
+    more fills: undo to try another way.
   controls: |-
     {{controls}}
   hints: |-
@@ -27,21 +35,20 @@ help:
         grid one color
 produces: position
 sizes:
-  # A board of any size its desc gives; 99 stands for no bound.
-  w: { min: 1, max: 99 }
-  h: { min: 1, max: 99 }
-  # The colors in play: one more than the greatest a square holds.
+  w: { min: 1 }
+  h: { min: 1 }
+  # The colors a square may hold.
   colors: { min: 1, max: 10 }
   # The fills the board allows.
-  limit: { min: 0, max: 9999 }
+  limit: { min: 0 }
 space:
   grid: { w: "w", h: "h" }
   units: []
 position:
   # Each square's color.
   color: { domain: "range(0, colors - 1)" }
-  # The fills made. They go on past the limit, as upstream lets them, so the
-  # checker counts them to one past it, beyond which a count never finishes.
+  # The fills made, which the limit ends: the checker counts them to one
+  # past it, beyond which a count never finishes.
   moves: { domain: "integers", over: board, checked: "range(0, limit + 1)" }
 freedom: { kind: transition }
 define:
@@ -50,6 +57,11 @@ define:
   # The squares joined to the corner through squares of its color: its
   # region, which a fill repaints.
   flooded(c): "c = corner or (color(c) = color(corner) and exists n in adj4(c): flooded(n))"
+  # The squares a fill of k joins to the region: of color k, outside it,
+  # and reached from it through squares of color k.
+  gains(k, c): >-
+    color(c) = k and not flooded(c) and
+    exists n in adj4(c): flooded(n) or gains(k, n)
   # The whole board is one color.
   flat: "forall c in cells: color(c) = color(corner)"
 moves:
@@ -65,6 +77,8 @@ moves:
 finish:
   - "flat"
   - "moves <= limit"
+lose:
+  - "moves >= limit and not flat"
 deadEnds:
   # A square outside the corner's region joins it only on a fill of its own
   # color, so each color with a square out there costs a fill, the corner's
@@ -87,8 +101,66 @@ steps:
         move: "fill with {color}"
       - move: "fill with {color}"
         effect: "it joins {ring: the ringed square | the ringed squares} to your region"
+settings:
+  colors:
+    kind: number
+    gives: size
+    letter: c
+    kw: colors
+    name: Colors
+    doc: How many different colors the grid is filled with.
+    min: 3
+    max: 10
+    default: 6
+    words: "{n} colors"
+  extra:
+    kind: number
+    letter: m
+    kw: extra-moves-permitted
+    name: Extra moves permitted
+    doc: >-
+      How much slack the move limit gives you. The game plays the board
+      through itself when it deals it, and the limit is the number of fills
+      it took plus this many. At 0 you have to match or beat the game's own
+      count.
+    min: 0
+    default: 5
+    words: "{n} extra moves"
+    unsaid: 0
 deal:
   start: >-
     each square a color at random, dealt again where all are one, the limit
     the fills the game's planner takes from the start and the extra moves
     the board allows
+  random: color
+  limit: { size: limit, extra: extra }
+id:
+  - { values: color, digits: true }
+  - { number: limit, before: "," }
+  - { blank: moves }
+play:
+  gestures:
+    fill: { tap: k, of: color, does: flood-fill the top left corner with that square's color }
+  draw:
+    - { colors: color, bounds: unlike, from: corner }
+  # A board of one square is one color, so no deal could start it.
+  bounds: { area: { min: 2 } }
+  boards:
+    Easy: [12x12c6m5]
+    Medium: [12x12c6m2, 14x18c6m2]
+    Hard: [12x12c6m0, 14x18c6m0]
+    (unnamed): [12x12c3m0, 12x12c4m0]
+  default: 12x12c6m5
+  limit: limit
+  losses: Out of moves
+  noMistakes: >-
+    Any sequence of floods that fills the grid within the move limit wins, so
+    there is no single answer to check a move against.
+  hintMarks:
+    ring: "what the step decides: a ring round every square the named color's fill would join to your region, so you can see what it gains: *the ringed squares*, in its words."
+hint:
+  planner: { looks: fill, layer: color, from: corner, depth: 3 }
+  say:
+    - step: fill
+      ring: "{c in cells where gains(k, c)}"
+      terms: { color: k }

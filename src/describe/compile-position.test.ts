@@ -958,14 +958,14 @@ describe("the position compiler refuses an ill-formed move", () => {
     };
     const none = { letter: "u", words: "no limit" };
 
-    it("not a limit that may be none, a side's own range, or a largest area", () => {
+    it("not a limit that may be none, a side's own range, or the sides' bounds", () => {
       const d = limited(
         { none, brief: true, max: undefined },
-        { boards: ["3x4m7", "3x3u"], bounds: { area: { max: 48 } } },
+        { boards: ["3x4m7", "3x3u"], bounds: { area: { min: 2, max: 48 } } },
       );
       const code = compile({ ...d, sizes: { w: { min: 2, max: 9 }, h: { min: 3 } } });
       expect(code).toContain('"size":{"w":{"min":2,"max":9},"h":{"min":3}}');
-      expect(code).toContain('"maxArea":48');
+      expect(code).toContain('"bounds":{"area":{"min":2,"max":48}}');
       expect(code).toContain('"none":{"letter":"u","words":"no limit"},"brief":true');
       expect(code).toContain('{"w":3,"h":3,"settings":{"most":-1}}');
       expect(code).not.toContain('"max":null');
@@ -1004,14 +1004,9 @@ describe("the position compiler refuses an ill-formed move", () => {
         "zero is its default, and it may be 0",
       ],
       [
-        "a bound on the shorter side",
-        limited({}, { bounds: { shorter: { max: 4 } } }),
-        "the largest area alone",
-      ],
-      [
-        "a smallest area",
-        limited({}, { bounds: { area: { min: 4 } } }),
-        "the largest area alone",
+        "a bound on a tier",
+        limited({}, { bounds: { tiers: { Easy: { shorter: { max: 4 } } } } }),
+        "which has no tiers",
       ],
       [
         "journeys of a move no hold makes",
@@ -3031,6 +3026,21 @@ describe("the position compiler refuses an ill-formed move", () => {
             "2 hard",
             "3 easy",
             "3 hard",
+          ]);
+        });
+
+        it("names no board of the list called unnamed, and sorts it with the rest", () => {
+          const boards = { easy: ["3x3"], "(unnamed)": ["2x2r"], hard: ["2x2"] };
+          const code = compile(played({ boards }));
+          const from = code.indexOf('"boards":[');
+          const menu = code.slice(from, code.indexOf('"default":', from));
+          const offered = [
+            ...menu.matchAll(/\{"w":(\d),[^}]*\}(?:,"named":"([^"]+)")?/g),
+          ];
+          expect(offered.map(([, w, name]) => `${w} ${name ?? "-"}`)).toEqual([
+            "2 -",
+            "2 hard",
+            "3 easy",
           ]);
         });
 

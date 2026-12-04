@@ -912,14 +912,18 @@ function segmentsOf(
   });
 }
 
+/** The list among a menu's lists by name whose boards its settings alone
+ * name. */
+const UNNAMED = "(unnamed)";
+
 /** The boards a menu offers, each with the name of its list, or `null` where
- * there is one list and it has none. A board in two lists is refused. */
+ * its list has none. A board in two lists is refused. */
 function offeredBoards(
   boards: NonNullable<PositionPlayJson["boards"]>,
 ): { readonly board: string; readonly named: string | null }[] {
   if (Array.isArray(boards)) return boards.map((board) => ({ board, named: null }));
   const offered = Object.entries(boards).flatMap(([named, list]) =>
-    list.map((board) => ({ board, named })),
+    list.map((board) => ({ board, named: named === UNNAMED ? null : named })),
   );
   for (const [i, { board }] of offered.entries())
     if (offered.findIndex((o) => o.board === board) !== i)
@@ -946,9 +950,9 @@ export function positionPlayBlock(
   const h = json.sizes[grid.h];
   if (w === undefined || h === undefined || (w.step ?? h.step) !== undefined)
     throw new CompileError("play: a width and height in steps of 1");
-  const { area, ...together } = play.bounds ?? {};
-  if (Object.keys(together).length > 0 || area?.min !== undefined)
-    throw new CompileError("play bounds: of a planning game, the largest area alone");
+  const { tiers, ...bounds } = play.bounds ?? {};
+  if (tiers !== undefined)
+    throw new CompileError("play bounds: of a planning game, which has no tiers");
   const {
     boards,
     default: byDefault,
@@ -1011,17 +1015,16 @@ export function positionPlayBlock(
   const boardOf = sizeOf(boardJson(json), true);
   const out = {
     size: { w, h },
-    ...(area?.max === undefined ? {} : { maxArea: area.max }),
+    ...(Object.keys(bounds).length === 0 ? {} : { bounds }),
     settings,
     boards: offered
       .map(({ board, named }) => ({
         ...boardOf(board),
         ...(named === null ? {} : { named }),
       }))
-      // Smallest first, and those of one size in the order of their lists.
-      .sort((a, b) =>
-        a.named === undefined || b.named === undefined ? 0 : a.w * a.h - b.w * b.h,
-      ),
+      // Lists by name are offered smallest first, and those of one size in
+      // the order of their lists.
+      .sort((a, b) => (Array.isArray(boards) ? 0 : a.w * a.h - b.w * b.h)),
     default: boardOf(byDefault ?? offered[0]?.board ?? ""),
     gesture,
     draw: drawOf(draw, applied),

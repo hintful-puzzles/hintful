@@ -4,6 +4,7 @@
 import type { ParamBounds, ParamConfigItem } from "../contract/game.ts";
 import { dimensionParamConfig } from "../game-id/params.ts";
 import { dims, paramsCodec } from "../game-id/params-codec.ts";
+import { beyond, type SizeBounds } from "../game-id/settings/bounds.ts";
 import { leastWords } from "../game-id/settings/choice.ts";
 import type {
   BoardParams,
@@ -32,9 +33,9 @@ export interface PositionPreset extends PresetSettings {
 export interface PositionParams {
   /** The range of the width, and of the height. */
   readonly size: { readonly w: ParamBounds; readonly h: ParamBounds };
-  /** The most squares a board may have, where that is fewer than any
-   * game's. */
-  readonly maxArea?: number;
+  /** What the sides alone cannot say of a board: the most squares it may
+   * have, where that is fewer than any game's, or the least. */
+  readonly bounds?: SizeBounds;
   readonly settings: readonly Setting[];
   readonly default: PositionPreset;
 }
@@ -72,7 +73,9 @@ export function positionParams(play: PositionParams) {
       doc: `Size of the grid in squares.${leastWords(rulesetChoices(deal))}`,
       bounds: play.size.w,
       heightBounds: play.size.h,
-      ...(play.maxArea === undefined ? {} : { maxArea: play.maxArea }),
+      ...(play.bounds?.area?.max === undefined
+        ? {}
+        : { maxArea: play.bounds.area.max }),
     }),
     ...settings.flatMap((s) => kindOf(s).items(s, cx)),
   ];
@@ -91,7 +94,8 @@ export function positionParams(play: PositionParams) {
       for (const s of settings)
         if (settingRefusal(s, p, full, cx) !== null)
           return settingRefusal(s, p, full, cx);
-      return null;
+      const outside = play.bounds === undefined ? null : beyond(play.bounds, p);
+      return outside === null ? null : `${outside}.`;
     },
   };
 }

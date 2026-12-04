@@ -1135,8 +1135,7 @@ reach settles nothing, so the check saves and says so.
 ### A board that is lost, dead, or past a search's reach
 
 - **`GAME_OVER` for a lost board that takes no more moves.** The midend does
-  not refuse on `"lost"`, since a lost board may play on (Flood past its
-  limit).
+  not refuse a hint on `"lost"`: the game refuses with this.
 - **`ALREADY_SOLVED` only where the game's status would not call a finished
   board solved** (a sliding game's sorted board at move 0).
 - **`SEARCH_OUT_OF_REACH` when a bounded search comes back empty.** That says

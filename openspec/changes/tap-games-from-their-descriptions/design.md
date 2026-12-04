@@ -377,6 +377,113 @@ none on the three-color and four-color boards. Netslide's lists by name give
 a title to every board in a list, and an unnamed list is new. The help's
 `{{controls}}` and the callout are met.
 
+## Flood's flip (1.6, 2026-12-04, against `2fe37fd45`)
+
+What the flip is held to, from decisions 5 and 6 and § "Risks":
+
+- **Compared** (decision 5): a throwaway test reads Flood through the
+  `Game` contract alone, records the hand-written game, and after the flip
+  the born one on the same descs. The boards: six dealt by the hand-written
+  generator on each of the seven menu boards, four on each of six custom
+  ones (`3x3c3m0`, `5x4c4m1`, `2x1c3m0`, `6x6c10m0`, `1x5c3m2`, `8x3c5m0`),
+  and four typed. Each is walked twice: following the hint's first step to
+  the end, and playing a fill the plan did not name until the board ends,
+  which reaches the limit. At every position: the plan's every step (its
+  color, words and marks), the status, the status bar's count and limit,
+  and Solve's answer; at the start the text and the dead-end claim; and
+  fourteen params strings read and written back. A planted difference in
+  one step shows it can fail. Each difference is listed below, and those
+  the design expects are: a lost board's hint and Solve (decision 2, and
+  1.5's line that runs out), the status bar's words (decision 4), the short
+  params form's `c`, and a refusal's words.
+- **Counted**: `game-lines` before and after, and the engine's lines 1.2 to
+  1.5 added, for § "The change so far" (2.1).
+- **The claims** (decision 6): `max: 99` and `max: 9999` go from the sizes,
+  and `short` is checked sound again, its planted defect unsound.
+- **Cost** (§ "Risks"): `compare-cost --quick` against `2fe37fd45`.
+- **Tests as data**: `flood.cases.yaml` holds what Flood's five test files
+  held that no engine test does: its IDs and refusals, its params strings
+  and menu, a fill by each control, the claim's boards, and the hint's
+  words.
+- **Played** in Chrome: a board by mouse, keys and touch in both schemes,
+  a hint's ring and its press, the loss blink and a lost board's refusals,
+  the menu, and the help page.
+- **A board of one square** is refused, as today: a random deal of one
+  square is always finished, so it would be dealt again for ever. The
+  planning game's `play.bounds` takes a least area for it, as a fill game's
+  does.
+
+What it found:
+
+- **Compared**: 70 boards, 2,030 positions asked, the hand-written game's
+  plans 26,989 steps and the born one's 10,892. Of the steps both gave, none
+  differed in its color, words, marks or `continuesPrevious`; the status at
+  every position, the count and limit, the text and the claim at the start
+  were the same, and so was Solve but where the line overruns the limit. The
+  planted step failed it. The differences, all the design's:
+  - 827 positions on the off-plan walks, and one typed board with no
+    solution (`3x1c3m0:010,1`), where the hand-written hint led on past the
+    limit and the born one refuses as Solve does. At every one of them the
+    hand-written plan ran past the limit. Hence the fewer steps.
+  - 60 lost boards, where the born hint refuses with `GAME_OVER` and the
+    hand-written one gave the fills past the limit (decision 2).
+  - 79 finished boards, where the born hint says `NO_MOVE_WORTH_MAKING` and
+    the hand-written one `GAME_OVER`. The midend answers a finished board
+    before it asks, so no player sees either.
+  - The status bar's words (decision 4), and a loss counted after it, `Out
+    of moves: 1`, which Undo and Redo leave alone. The count's word is the
+    draft's `losses`, and says what ran out.
+  - The short params form writes `c` (`12x12c6`), and 14 params strings
+    differ only so. A board of one square is refused as "The number of
+    squares must be at least 2." where it was "Grid must contain at least two
+    squares."
+  - The first run made a difference of its own: the off-plan walk chose its
+    fill from the plan it was given, so a born refusal sent the two walks
+    apart. Replayed with the recorded fills, the one Solve that differed
+    (`12x12c3m0`, three fills in) is the same.
+- **What else differs**: the menu offers the boards smallest first, so the
+  12x12 boards of three and four colors come before the 14x18 ones, as a
+  menu of lists by name does (`(unnamed)`, new, names those two by their
+  settings). The extra moves go unsaid at 0 and are said at the default, 5,
+  as Flood's labels have them: `unsaid` takes a value (new). The blink is
+  the error red, every tile, on the fill that loses and on its Redo (1.3).
+  Saves break. Seeds deal the boards they did (1.5), and the hint-walk
+  snapshot's boards, step counts and rungs are as they were; its hashes
+  moved, since they hold the move as written, `{ move: "fill", k }` where
+  it was `{ type: "fill", color }`.
+- **The hint sweeps**, with the snapshot taken again, gave 678 passed and
+  67 skipped. The capability surface gains `animLength`, `uiCodec` and
+  the losses count, and has `hint.targets` for `hint.gesture`.
+- **Counted**: `game-lines` falls by 1,068, from 89,605 to 88,537, all of
+  Flood's TypeScript. The engine and compiler gained 863 lines net from
+  `74e47ee8f` (984 added, 121 removed, tests and test helpers left out),
+  and the schema 85.
+- **The claims**: `short` is sound on every board the checker searches with
+  the sizes unbounded, and its plant unsound. The checker's positions past
+  the limit went with `lose`: a lost position has no move.
+- **Cost**, `compare-cost --quick`, one round with no spread, 84 steps a
+  side: the walk's instructions +32.0% and its cycles +10.3%; the deal's
+  instructions +43.3%, 0.666 to 0.954 G for five boards, about 0.19 G a
+  board, under the 100 ms a deal may cost.
+- **Its tests as data**: `flood.cases.yaml`, IDs and refusals, params and
+  labels, fills, a loss, Solve, the hint's words with their `within`, the
+  controls, and the wording of a fill that joins nothing. That last needed
+  the cases' `wordings` to read a planning game's steps, which they now do
+  through the game's own voice; a planted color and a planted wording each
+  failed it. The render and planner tests are the engine's (1.4, 1.5).
+- **Played** in Chrome at 1100 by 800, light: a hint's ring and words on a
+  3x3, applied; the cursor by the arrow keys, black on a tile, and Enter's
+  fill; the win's wave from the corner. On `3x1c3m0:012,2`, a wasted fill
+  then the losing one: the board blinked red, the status bar said `Moves: 2
+  (limit 2)   Out of moves: 1`, a press after it did nothing, and the hint
+  opened the app's "Out of moves" offer to go back; Undo and Redo blinked
+  again and kept the count. Dark: a dealt `12x12c6m5` with the hint's ring,
+  and the menu. A tap on a phone's window, 412 wide, filled. The help page
+  was read, with its new line on a lost board.
+- **A guard's words**: `docs/hints.md`, the midend's and the contract's
+  comments said a lost Flood board plays on and its hint leads home. Every
+  game that can be lost now refuses its own hint there, and they say that.
+
 ## Goals / Non-Goals
 
 **Goals:** the two games as their descriptions alone, with their game IDs,

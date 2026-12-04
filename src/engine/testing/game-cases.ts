@@ -43,7 +43,8 @@
  *   `press`, `drag`, `release` or `click` at a cell or the `margin`, and
  *   what holds once it is sent: `values`, `holds`, `cursor`, `returns` and
  *   `preferences`. An entry with no event says what holds as it stands.
- * - `wordings`: a technique's stated wording rendered from `terms`, on cells
+ * - `wordings`: a technique's stated wording, or a planning game's step's,
+ *   rendered from `terms`, on cells
  *   numbered on a grid `width` wide (`ring`, and `marks` by role), the
  *   values it crosses out (`struck`), and what it `says`, in the
  *   description's nouns: for a wording no walk reaches.
@@ -79,8 +80,10 @@ import { type FillHintModule, pairPieces } from "../fill/hint.ts";
 import { describeParams } from "../game-id/param-label.ts";
 import { paramsError, UnreadableParams } from "../game-id/params.ts";
 import { statedSentence } from "../hint/stated.ts";
+import type { Voice } from "../hint/step-voice.ts";
 import { Midend } from "../midend/midend.ts";
 import type { PositionState } from "../position/board.ts";
+import { colorWord } from "../position/colors-draw.ts";
 import { encodePosition, type PositionSegment } from "../position/desc.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import { describeAbsentTiers, describeDealtTiers } from "./absent-tiers.ts";
@@ -797,16 +800,71 @@ export function parseGameCases(text: string, path: string): GameCases {
   return { path, values, hint, tiers, ids, params, positions, input, wordings };
 }
 
-/** What of a wording case the compiled module's words do not say. */
+/** A planning game's steps, spoken as its hint speaks them. */
+interface PlannedWords {
+  readonly STEPS: Readonly<
+    Record<
+      string,
+      {
+        readonly clauses: readonly unknown[];
+        readonly when: readonly (
+          | null
+          | ((
+              t: Readonly<Record<string, number | boolean>>,
+              m: Readonly<Record<string, readonly Point[]>>,
+              r: readonly Point[],
+              s: Readonly<Record<string, readonly unknown[]>>,
+            ) => boolean)
+        )[];
+      }
+    >
+  >;
+  readonly play: { readonly draw: object };
+  voice(v: Voice<Point>): {
+    sentence(
+      id: string,
+      said: {
+        ring: readonly Point[];
+        terms: Readonly<Record<string, number | boolean>>;
+        marks: Readonly<Record<string, readonly Point[]>>;
+      },
+    ): { readonly text: string };
+  };
+}
+
+/** What of a wording case the compiled module's words do not say: a fill
+ * game's technique, or a planning game's step, by the wording the case
+ * names, which its terms and marks must choose. */
 function checkWording(
   compiled: Readonly<Record<string, unknown>>,
   c: WordingCase,
 ): string[] {
+  const at = (i: number): Point => ({ x: i % c.width, y: Math.floor(i / c.width) });
+  if ("STEPS" in compiled) {
+    const planned = compiled as unknown as PlannedWords;
+    const step = planned.STEPS[c.technique];
+    if (step?.clauses[c.wording] === undefined)
+      return [`no wording ${c.wording} of the step ${c.technique} is stated`];
+    const ring = c.ring.map(at);
+    const marks = Object.fromEntries(
+      Object.entries(c.marks).map(([role, cells]) => [role, cells.map(at)]),
+    );
+    const chosen = step.when.findIndex(
+      (w) => w === null || w(c.terms, marks, ring, {}),
+    );
+    if (chosen !== c.wording) return [`its terms choose wording ${chosen}`];
+    const speak = planned.voice({
+      kind: CELL,
+      // As the hint says a value on a board of colors.
+      value: "colors" in planned.play.draw ? colorWord : String,
+    });
+    const { text } = speak.sentence(c.technique, { ring, terms: c.terms, marks });
+    return saysAs(c.says, text) ? [] : [`says "${text}", not ${shown(c.says)}`];
+  }
   const stated = (compiled as Pick<FillHintModule<object>, "STATED">).STATED;
   const clauses = stated?.[c.technique]?.step?.[c.wording];
   if (clauses === undefined)
     return [`no wording ${c.wording} of ${c.technique} is stated`];
-  const at = (i: number): Point => ({ x: i % c.width, y: Math.floor(i / c.width) });
   const pieces = pairPieces((compiled as Pick<FillHintModule<object>, "play">).play);
   // As the walk words a step (`fill/candidates.ts`): the description's nouns.
   const words = (compiled as { WORDS?: { cell?: string; value?: string } }).WORDS;

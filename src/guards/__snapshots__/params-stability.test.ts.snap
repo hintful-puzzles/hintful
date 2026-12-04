@@ -218,17 +218,18 @@ bump:settings.ruleset  full=5x5r  brief=5x5"
 `;
 
 exports[`encoded params are byte-stable > flood 1`] = `
-"default  full=12x12c6m5  brief=12x12
-preset:12x12 Medium  full=12x12c6m2  brief=12x12
-preset:12x12 Hard  full=12x12c6m0  brief=12x12
-preset:14x18 Medium  full=14x18c6m2  brief=14x18
-preset:14x18 Hard  full=14x18c6m0  brief=14x18
-preset:12x12, 3 colors  full=12x12c3m0  brief=12x12
-preset:12x12, 4 colors  full=12x12c4m0  brief=12x12
-bump:w  full=13x12c6m5  brief=13x12
-bump:h  full=12x13c6m5  brief=12x13
-bump:colors  full=12x12c7m5  brief=12x12
-bump:leniency  full=12x12c6m6  brief=12x12"
+"default  full=12x12c6m5  brief=12x12c6
+preset:12x12 Medium  full=12x12c6m2  brief=12x12c6
+preset:12x12 Hard  full=12x12c6m0  brief=12x12c6
+preset:12x12, 3 colors  full=12x12c3m0  brief=12x12c3
+preset:12x12, 4 colors  full=12x12c4m0  brief=12x12c4
+preset:14x18 Medium  full=14x18c6m2  brief=14x18c6
+preset:14x18 Hard  full=14x18c6m0  brief=14x18c6
+bump:w  full=13x12c6m5  brief=13x12c6
+bump:h  full=12x13c6m5  brief=12x13c6
+bump:diff  full=12x12c6m5  brief=12x12c6
+bump:sizes.colors  full=12x12c7m5  brief=12x12c7
+bump:settings.extra  full=12x12c6m6  brief=12x12c6"
 `;
 
 exports[`encoded params are byte-stable > galaxies 1`] = `

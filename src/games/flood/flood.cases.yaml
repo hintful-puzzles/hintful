@@ -1,0 +1,129 @@
+# Flood's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the hand-written port's IDs, params and
+# refusals, its fills by each control, its count and its text, and its hint's
+# words on boards it gave them on. The planner is tested on the `pouring`
+# fixture (looks.test.ts), and the colored squares' drawing in
+# colors-draw.test.ts.
+
+ids:
+  - id: "2x2c3m0:0120,5"
+    holds: {position.color: [0, 1, 2, 0]}
+    writesBack: true
+  - {id: "2x2c3m0:012", refused: DESC_TOO_SHORT}
+  - {id: "2x2c3m0:0120", refused: DESC_TOO_SHORT}
+  - {id: "2x2c3m0:0120,", refused: DESC_TOO_SHORT}
+  - {id: "2x2c3m0:0120,5x", refused: DESC_TOO_LONG}
+  - {id: "2x2c3m0:012!", refused: '/"!"/'}
+  - {id: "2x2c3m0:01A0,5", refused: '/"A"/'}
+  # No comma after the squares.
+  - {id: "2x2c3m0:01201", refused: '/"1"/'}
+  # A fourth color, where the params give three.
+  - {id: "2x2c3m0:0130,5", refused: DESC_OUT_OF_RANGE}
+  # A dealt board, and its first square past the six colors.
+  - id: "12x12c6m5:112134144412112311041120154311140123340134132014315015100513422150022300251115244430040030540540412042102523025541112531014244505101425240325120,23"
+    writesBack: true
+  - id: "12x12c3m0:112134144412112311041120154311140123340134132014315015100513422150022300251115244430040030540540412042102523025541112531014244505101425240325120,23"
+    refused: DESC_OUT_OF_RANGE
+  - id: "12x12c6m5:612134144412112311041120154311140123340134132014315015100513422150022300251115244430040030540540412042102523025541112531014244505101425240325120,23"
+    refused: DESC_OUT_OF_RANGE
+  # Upstream's short ID, which leaves out the colors: read as the default's.
+  - {id: "3x3:011000222,9", opens: 3x3c6m5}
+
+  # The claim: each color with a square outside the corner's region costs a
+  # fill. Two outside the corner's column, and one move.
+  - {id: "3x3c3m0:012012012,1", refused: DESC_NO_SOLUTION}
+  - {id: "3x3c3m0:012012012,2"}
+  # The corner's own color, where a square of it lies apart.
+  - {id: "3x1c3m0:010,1", refused: DESC_NO_SOLUTION}
+  - {id: "3x1c3m0:010,2"}
+  # A floor on the fills, so a checkerboard that takes four loads with two.
+  - {id: "3x3c3m0:010101010,2"}
+
+params:
+  - {read: 12x12c6m5, full: 12x12c6m5, brief: 12x12c6, label: "12x12, 6 colors, 5 extra moves"}
+  - {read: "12", full: 12x12c6m5}
+  - {read: 14x18c6m0, label: "14x18, 6 colors"}
+  - {read: 12x12c3m0, full: 12x12c3m0, label: "12x12, 3 colors"}
+  # The settings in any order.
+  - {read: 8x10m0c4, full: 8x10c4m0}
+  - {read: 10x8c5m3, label: "10x8, 5 colors, 3 extra moves"}
+  - {read: 4x4c2m0, refused: Colors must be at least 3.}
+  - {read: 4x4c11m0, refused: Colors must be at most 10.}
+  - {read: 1x1c3m0, refused: The number of squares must be at least 2.}
+  - {read: 1x2c3m0, refused: false}
+
+positions:
+  - id: "3x2c3m0:012210,9"
+    status: ongoing
+    text: "012\n210\n"
+    statusbar: "Moves: 0 (limit 9)"
+  # The fill joins every square of its color the region then touches.
+  - id: "3x3c3m0:011000222,9"
+    moves: [{move: fill, k: 1}]
+    status: ongoing
+    statusbar: "Moves: 1 (limit 9)"
+    holds: {position.color: [1, 1, 1, 1, 1, 1, 2, 2, 2], position.moves: [1]}
+  - id: "2x1c3m0:01,5"
+    moves: [{move: fill, k: 1}]
+    status: solved
+  # A fill that leaves the board unfinished at the limit loses it.
+  - id: "3x1c3m0:012,2"
+    moves: [{move: fill, k: 2}, {move: fill, k: 1}]
+    status: lost
+    statusbar: "Moves: 2 (limit 2)"
+  - id: "12x12c6m5:154124005435003430042513010112534443122050030205440225021524315420023512014444020214030244541404333420012133010235343213204432035520321420242510,24"
+    solve: true
+    status: solved
+
+  # The hand-written game's words.
+  - id: "3x3c3m0:011000222,9"
+    steps:
+      - {rung: fill, says: "Fill with violet: it joins the ringed squares to your region."}
+      - {rung: fill, says: "Fill with teal: it joins the ringed squares to your region."}
+    within: 2
+  - id: "3x1c3m0:012,2"
+    steps:
+      - {rung: fill, says: "Fill with violet: it joins the ringed square to your region."}
+      - {rung: fill, says: "Fill with teal: it joins the ringed square to your region."}
+  - id: "12x12c6m5:154124005435003430042513010112534443122050030205440225021524315420023512014444020214030244541404333420012133010235343213204432035520321420242510,24"
+    steps:
+      - {rung: fill, says: "Fill with yellow: it joins the ringed squares to your region."}
+      - {rung: fill, says: "Fill with violet: it joins the ringed squares to your region."}
+    within: 19
+  - id: "14x18c6m0:500003114531102005044110454145221542250253012323324452403414231122044042222223334144524502015351230515415234121421051431235003424401125245533001531333311223554250335130522515404013515114524511215300105503344134134130413355032501332521300254235033211002,22"
+    within: 22
+
+input:
+  # A press fills with its square's color, and one on the corner's color
+  # does nothing.
+  - id: "3x3c3m0:011000222,9"
+    events:
+      - {click: margin, returns: none}
+      - {click: [0, 0], returns: none}
+      - {click: [0, 1], returns: none}
+      - click: [1, 0]
+        returns: move
+        holds: {position.color: [1, 1, 1, 1, 1, 1, 2, 2, 2], position.moves: [1]}
+  # The cursor starts on the corner, and its select fills with the color
+  # under it.
+  - id: "3x3c3m0:011000222,9"
+    cursor: [0, 0]
+    events:
+      - {key: select, returns: none}
+      - {key: right, returns: ui, cursor: [1, 0]}
+      - {key: select, returns: move, holds: {position.moves: [1]}}
+  # A lost board takes no fill.
+  - id: "3x1c3m0:012,2"
+    events:
+      - {click: [2, 0], returns: move}
+      - {click: [1, 0], returns: move}
+      - {click: [2, 0], returns: none, holds: {position.moves: [2]}}
+
+wordings:
+  # A fill that joins no square has no ring to point at.
+  - technique: fill
+    wording: 0
+    width: 3
+    ring: []
+    terms: {color: 1}
+    says: "Fill with violet."

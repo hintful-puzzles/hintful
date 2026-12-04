@@ -866,8 +866,7 @@ export interface Game<
    * barrel at fault. The midend refuses a hint with it before it asks
    * {@link hint}, so the proof is stated once and a hint is never asked
    * about a position it holds for. A bare `true` is a verdict on the board as
-   * dealt only, and leaves the hint to the game (Flood's leads home past the
-   * limit). */
+   * dealt only, and leaves the hint to the game. */
   hasNoSolution?(state: State): boolean | MarkedDeadEnd;
 
   /** Track the pointer over the board when no button is down, for a game

@@ -375,7 +375,7 @@ export function numberOut(
     throw new CompileError(
       `settings ${id}: omitted at its default, and read as one per ${onePer}`,
     );
-  if (s.unsaid !== undefined && !size)
+  if (s.unsaid === "default" && !size)
     throw new CompileError(
       `settings ${id}: unsaid at its default, as all but a size are`,
     );

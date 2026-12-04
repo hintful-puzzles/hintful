@@ -2315,7 +2315,14 @@ moves never listed).
   dealt again while finished. Its `limit` writes a size the ID carries: the
   moves of `looks`'s line, played with that size unbounded, and a number
   setting only the deal reads (`extra`), as Flood's limit is its planner's
-  count and a leniency.
+  count and a leniency. A board so small that every deal of it is finished
+  would be dealt again for ever, so `play.bounds` refuses it (Flood's least
+  area, 2): a planning game states the sides' bounds as a fill game does,
+  but for tiers, which it has none of.
+- **A menu's lists by name may have one called `(unnamed)`**, whose boards
+  its settings name, as upstream leaves Flood's boards of three and four
+  colors; and a number's `unsaid` may be a value, which a board's name then
+  leaves out in place of the default (Flood's extra moves, at 0).
 - **Wires are the description's `network`**
   ([`network.ts`](../src/engine/position/network.ts)): the layer of arms,
   the dealt table of what is across each side, and the size that says
@@ -2415,10 +2422,9 @@ moves never listed).
   nothing but block, which `journey-search-games.test.ts` checks of every
   game that plans by it. A copy
   a hint narrates from, as Inertia's slide path, is held to the compiled
-  move the same way. Flood's solver fill (5× to 8×), Same Game's groups and
-  removal (18× to 42×) and Untangle's `findCrossings` (10× to 13× its
-  `crossed` view) are kept so (2026-11-01; `flood-solver.test.ts`,
-  `samegame.test.ts` "Same Game's search reads its board as the
+  move the same way. Same Game's groups and removal (18× to 42×) and
+  Untangle's `findCrossings` (10× to 13× its `crossed` view) are kept so
+  (2026-11-01; `samegame.test.ts` "Same Game's search reads its board as the
   description's rules do", `untangle.test.ts` "crosses as the description
   says"). Numgame's search combines subsets of values, which no move list
   feeds, and its arithmetic is held to the moves (`numgame.test.ts`,

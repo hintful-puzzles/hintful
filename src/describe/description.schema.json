@@ -2414,7 +2414,7 @@
             },
             "bounds": {
               "type": "object",
-              "description": "A planning game's has `area`'s `max` alone, the most squares its Custom dialog takes. What the size alone cannot say of a board: bounds on its two sides together, `sum` (w + h), `area` (w × h), `shorter` and `longer`; and in `tiers`, by a tier's name, further bounds on a board of that tier. A board outside them is refused, a tier's as having no such tier.",
+              "description": "A planning game's has no `tiers`, and an area's `max` is the most squares its Custom dialog takes. What the size alone cannot say of a board: bounds on its two sides together, `sum` (w + h), `area` (w × h), `shorter` and `longer`; and in `tiers`, by a tier's name, further bounds on a board of that tier. A board outside them is refused, a tier's as having no such tier.",
               "additionalProperties": false,
               "properties": {
                 "sum": {
@@ -2530,7 +2530,7 @@
               }
             },
             "boards": {
-              "description": "The sizes the preset menu offers, `WxH` (or as `blocks` writes them), each followed by the sizes beyond the grid's it gives by their letters (`8x8s2`, two stars; a size it does not name is at its `min`), a planning game's with the letter of each variation it has on, smallest first, each at every tier unless `boardTiers` says otherwise; the first at the easiest tier is the default board unless `default` names another. A game born from its description (`catalog:`) states them. A planning game may state several lists, by name: the menu then calls a board its size and its list's name (`3x3 easy`), and offers the boards smallest first, those of one size in the order of their lists.",
+              "description": "The sizes the preset menu offers, `WxH` (or as `blocks` writes them), each followed by the sizes beyond the grid's it gives by their letters (`8x8s2`, two stars; a size it does not name is at its `min`), a planning game's with the letter of each variation it has on, smallest first, each at every tier unless `boardTiers` says otherwise; the first at the easiest tier is the default board unless `default` names another. A game born from its description (`catalog:`) states them. A planning game may state several lists, by name: the menu then calls a board its size and its list's name (`3x3 easy`), and offers the boards smallest first, those of one size in the order of their lists. A list called `(unnamed)` is named by its boards' settings, as a board of one list with no name is (`12x12, 3 colors`).",
               "oneOf": [
                 {
                   "$ref": "#/$defs/boardList"
@@ -4880,8 +4880,8 @@
               "description": "An ID's 0, or its letter with no number after it, is read as the default, where the number is never 0 (upstream twiddle.c's block)."
             },
             "unsaid": {
-              "const": "default",
-              "description": "Of a size, that a board's name leaves it out where it is its default; it says any other size it has `words` for."
+              "oneOf": [{ "const": "default" }, { "type": "integer" }],
+              "description": "Where a board's name leaves it out. `default`, of a size, at its default, where it says any other size it has `words` for; a setting that is no size goes unsaid at its default with no word. A number, of any setting, at that value, so its default is said (upstream flood.c's extra moves, unsaid at 0)."
             },
             "onePer": {
               "type": "integer",

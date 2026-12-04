@@ -102,8 +102,7 @@ export const DEDUCTION_EXHAUSTED =
  *
  * **It is a claim about the board, and only a game that can check it may say
  * it.** Every remaining call site is a construction that cannot come back empty
- * on an unsolved board — Fifteen's row-by-row placement, Flood's solver,
- * Inertia's tour — so the message is a backstop that states the truth if it
+ * on an unsolved board — Fifteen's row-by-row placement, Inertia's tour — so the message is a backstop that states the truth if it
  * ever fires. A game whose hint is a bounded *search* is in the opposite
  * position: an empty result there says only that it did not find one, which is
  * {@link SEARCH_OUT_OF_REACH}. */
@@ -148,10 +147,9 @@ export const PUZZLE_NOT_REASONABLE = "This puzzle's solution can't be determined
 
 /**
  * The game has been lost and takes no more moves: Guess's answer is revealed,
- * Flood's board is flooded past its move limit. The status says lost. The
- * midend refuses Solve there itself, since no Solve move can win the board back,
- * but leaves a hint to the game, because a lost board is not always over: Flood
- * plays on past its limit, and its hint still leads home.
+ * Flood's board has run out of fills. The status says lost. The midend refuses
+ * Solve there itself, since no Solve move can win the board back, and leaves
+ * the hint to the game, which refuses with this.
  */
 export const GAME_OVER = "This game is over. Undo to play on, or start a new one.";
 

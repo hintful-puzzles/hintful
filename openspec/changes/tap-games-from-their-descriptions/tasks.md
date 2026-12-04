@@ -1,12 +1,8 @@
 ## Next
 
-1.6, Flood flipped, from design.md § "Flood's draft (1.1)" and the "What
-1.N built" notes after it, which say where the draft changed. Its desc keys
-are the `pouring` fixture's, from the corner and three ahead. Say with the
-flip what the player sees differ: the short params form writes `c`, a lost
-board takes no fill and its hint refuses, and `GAME_OVER`'s comment, which
-still says Flood plays on. design.md has no § "Flood's flip (1.6)", which
-1.6 names: write it first, from decisions 5 and 6 and § "Risks".
+2.1, from design.md § "Flood's flip (1.6)": its lines and cost are counted
+there, so 2.1 reads Same Game's gap list against the engine at the flip's
+commit, marking each gap met or new.
 
 ## 1. Flood
 
@@ -26,7 +22,7 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 1.5 `looks`, its Solve, and the deal that runs it for the limit
       (`deal.random`, `deal.limit`, the setting `extra`), on `pouring`
       (design.md § "What 1.5 built").
-- [ ] 1.6 Flood flipped, its tests as data, and its spec delta: compared,
+- [x] 1.6 Flood flipped, its tests as data, and its spec delta: compared,
       counted and played as design.md § "Flood's flip (1.6)" says.
 
 ## 2. The change so far

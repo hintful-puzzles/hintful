@@ -24,7 +24,7 @@ const limit = {
 
 const play: PositionParams = {
   size: { w: { min: 5, max: 251 }, h: { min: 4 } },
-  maxArea: 48,
+  bounds: { area: { max: 48 }, sum: { min: 10 } },
   settings: [limit],
   default: { w: 6, h: 7, settings: { limit: 25 } },
 };
@@ -40,8 +40,9 @@ describe("a planning game's size", () => {
     ["7x3u", "Height must be at least 4."],
     ["9x6u", "Width times height must be at most 48."],
     ["8x6u", null],
-    ["5x4u", null],
-  ])("holds each side to its own range, and both to the most squares: %s", (id, said) => {
+    ["5x5u", null],
+    ["5x4u", "Width plus height must be at least 10."],
+  ])("holds each side to its own range, and both to their bounds: %s", (id, said) => {
     expect(refusal(id)).toBe(said);
     expect(refusal(id, false)).toBe(said);
   });

@@ -1394,7 +1394,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     this.replaying = true;
     try {
       this.playHints();
-      // A hint may play on past where a game can be lost (Flood's limit).
+      // A run that ends in a loss is played back to before it.
       if (this.statusOf(this.state) === "lost")
         while (this.pos > this.runStart()) this.step(-1);
       refusal = this.statusOf(this.state) === "solved" ? null : this.solve();
@@ -1874,8 +1874,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    * The latest earlier position of this board that Undo lands on and the
    * board can still be won from, as far as the game can tell: not lost,
    * nothing wrong on it, no dead end to the hint, and none to Solve. Solve's
-   * is asked as well because a hint may lead on where no win is left (Flood's
-   * plays on past its limit). Else the position the board was dealt or
+   * is asked as well because a hint may lead on where no win is left. Else the position the board was dealt or
    * restarted at, which loaded only because it could be won.
    */
   private rewindTarget(): number {
