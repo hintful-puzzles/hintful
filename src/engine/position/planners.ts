@@ -79,6 +79,9 @@ export const PLANNER_FACTS = {
     back: "flag",
     searched: "flag",
   },
+  /** A move tried ahead and made where its position is best by a measure,
+   * which proves nothing of its rivals, so it says nothing more of it. */
+  looks: {},
 } as const satisfies Record<
   string,
   Readonly<Record<string, keyof FactKinds | readonly string[]>>

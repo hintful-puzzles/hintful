@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import pouringYaml from "../engine/testing/fixtures/pouring/pouring.description.yaml?raw";
 import { compilePlanning } from "./compile-position.ts";
 import { markedOn } from "./compile-position-play.ts";
 import { CompileError } from "./compile-sorts.ts";
 import type { MoveJson, PlanningJson } from "./description.ts";
+import { loadDescriptionFile } from "./load.ts";
 import { bornFiles } from "./sources.ts";
 
 /** A one-layer game on any grid, its one move `move`. */
@@ -2067,7 +2069,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a start both scrambled and arranged",
         { scramble, arrange: { layer: "value", mend: "odd", swap: "true" } },
-        "scrambled, shuffled, arranged, carved or laid, one of them",
+        "scrambled, shuffled, arranged, carved, laid or random, one of them",
       ],
       [
         "a scramble by no move",
@@ -2612,6 +2614,90 @@ describe("the position compiler refuses an ill-formed move", () => {
         ],
       ])("refuses %s", (_, over, message) => {
         expect(() => compile(tinted(over))).toThrow(message);
+      });
+    });
+
+    describe("a planner that looks ahead, a tap of a value and a deal at random,", () => {
+      const pouring = loadDescriptionFile(
+        pouringYaml,
+        "pouring.description.yaml",
+      ) as PlanningJson;
+      const poured = (over: (d: PlanningJson) => object): PlanningJson =>
+        ({ ...pouring, ...over(pouring) }) as PlanningJson;
+      const planner = pouring.hint?.planner as object;
+      const gesture = pouring.play?.gestures["pour"] as object;
+
+      it("compiles the fixture's planner, its gesture and its deal", () => {
+        const code = compile(pouring);
+        expect(code).toContain(
+          'export const planner = { ...{"looks":"pour","layer":"tint","depth":2} as const, from: ',
+        );
+        expect(code).toContain('"of":"tint"');
+        expect(code).toContain(
+          'export const start = {"random":"tint","zero":[{"layer":"pours","board":true}],"limit":{"size":"limit","extra":"spare"}} as const;',
+        );
+      });
+
+      it.each<[string, (d: PlanningJson) => object, string]>([
+        [
+          "a look from a cell that reads a layer",
+          (d) => ({
+            hint: { ...d.hint, planner: { ...planner, from: "cell(tint(spout), 0)" } },
+          }),
+          "tint",
+        ],
+        [
+          "a look at a count of the board",
+          (d) => ({ hint: { ...d.hint, planner: { ...planner, layer: "pours" } } }),
+          "hint planner: pours is no layer of the cells",
+        ],
+        [
+          "a look at a game of two moves",
+          (d) => ({
+            moves: { ...d.moves, spill: { ...d.moves["pour"] } },
+            play: { ...d.play, gestures: { pour: gesture, spill: gesture } },
+          }),
+          "hint planner: the game has moves beside pour",
+        ],
+        [
+          "a tap of a count of the board",
+          (d) => ({
+            play: { ...d.play, gestures: { pour: { ...gesture, of: "pours" } } },
+          }),
+          "play gestures pour: the tap gives a value of pours, no layer of the cells",
+        ],
+        [
+          "a tap of a value that gives a cell",
+          (d) => ({
+            play: { ...d.play, gestures: { pour: { ...gesture, of: undefined } } },
+          }),
+          "play gestures pour: the tap gives a cell, and k is num",
+        ],
+        [
+          "a random deal of a layer the id does not write as values",
+          (d) => ({ deal: { ...d.deal, random: "pours" } }),
+          "deal random: pours, no free values the id writes",
+        ],
+        [
+          "a limit dealt with no random start",
+          (d) => ({ deal: { start: "s", limit: d.deal?.limit } }),
+          "deal limit: and no start dealt at random",
+        ],
+        [
+          "a limit of a size the id does not write",
+          (d) => ({ deal: { ...d.deal, limit: { size: "shades", extra: "spare" } } }),
+          "deal limit: shades, no size the id writes",
+        ],
+        [
+          "a limit whose extra is no setting",
+          (d) => ({
+            deal: { ...d.deal, limit: { size: "limit", extra: "none" } },
+            settings: { shades: d.settings?.["shades"] },
+          }),
+          "deal limit: extra none, no number setting",
+        ],
+      ])("refuses %s", (_, over, message) => {
+        expect(() => compile(poured(over))).toThrow(message);
       });
     });
 

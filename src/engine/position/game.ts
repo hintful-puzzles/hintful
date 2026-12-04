@@ -13,19 +13,22 @@ import {
   type SolveResult,
   UI_UPDATE,
 } from "../contract/game.ts";
+import { retryLimit } from "../contract/retry-limit.ts";
 import { GATED } from "../contract/sections.ts";
 import { NO_SOLUTION, SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import type { Size } from "../contract/types.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
+import { settingOf } from "../game-id/settings/settings.ts";
 import { byIndex, drawnAs, positionCallouts } from "../hint/callouts.ts";
 import { lossCodec } from "../input/loss-count.ts";
 import { playedByTargetVerbs } from "../input/target-verb.ts";
+import type { RandomState } from "../random/index.ts";
 import { LOSS_BLINK_S } from "../render/win-wave.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
-import type { Layers, RelationDeal } from "../solve/position-runtime.ts";
+import type { Layers, PositionRules, RelationDeal } from "../solve/position-runtime.ts";
 import { blockKind, type TurningBlocks } from "./block-draw.ts";
 import { blockInput } from "./block-input.ts";
 import {
@@ -41,6 +44,8 @@ import {
   type Arrange,
   arranged,
   dealRelations,
+  type RandomStart,
+  randomStart,
   type Scramble,
   type Shuffle,
   scrambled,
@@ -59,6 +64,7 @@ import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
 import { type PositionGesture, type PositionUi, tapInput } from "./input.ts";
 import { lookOf, type PositionDraw } from "./look.ts";
+import { looksLine } from "./looks.ts";
 import type { Across, PoweredNetwork } from "./network.ts";
 import { wiredKind } from "./network-draw.ts";
 import { type PositionParams, type PositionPreset, positionParams } from "./params.ts";
@@ -145,6 +151,7 @@ export type BornPosition<
       | Arrange<P, B>
       | Carve
       | Lay<P, B>
+      | RandomStart
       | RulesetStarts;
   };
 
@@ -485,6 +492,40 @@ export function positionGame<
     finished,
     play.id,
   );
+  /** A start dealt at random, and the limit its planner's line sets, where
+   * the deal counts one. */
+  const randomlyDealt = (
+    start: RandomStart,
+    p: BoardParams,
+    sp: GridSpace,
+    dealt: B,
+    rules: PositionRules<P, M, D>,
+    rng: RandomState,
+  ) => {
+    const bounds = module.valueBounds?.(sp, dealt)[start.random];
+    if (bounds === undefined)
+      throw new Error(`position: ${start.random} dealt at random, and no bounds`);
+    const size = p.w * p.h;
+    const { limit } = start;
+    if (limit === null)
+      return { position: randomStart(start, bounds, rules, size, rng), par: null };
+    const { planner } = module;
+    if (!("looks" in planner))
+      throw new Error("position: a limit the deal counts, and no planner looks");
+    // While the limit is found, there is none.
+    const unlimited = { ...dealt, [limit.size]: Number.POSITIVE_INFINITY } as B;
+    const free = module.rules(sp, unlimited, variationsOf(p));
+    const attempt = retryLimit("position: a random start its planner finishes");
+    for (;;) {
+      attempt();
+      const position = randomStart(start, bounds, free, size, rng);
+      const { line, finished } = looksLine(planner, free, sp, position);
+      if (finished) {
+        const moves = line.length + settingOf(play, p, limit.extra);
+        return { position, par: null, sized: { [limit.size]: moves } };
+      }
+    }
+  };
   const solve = parts.solve ?? planned.solve;
   if (solve === undefined) throw new Error(`${id}: nothing solves it`);
   const proofs = [parts.hasNoSolution, planned.hasNoSolution].filter(
@@ -512,7 +553,12 @@ export function positionGame<
         return { desc: encodePosition(play.id, w, board), aux: wires.join() };
       }
       const rules = module.rules(sp, dealt, variations);
-      const startOf = (): { position: P; par: number | null } => {
+      const startOf = (): {
+        position: P;
+        par: number | null;
+        sized?: Readonly<Record<string, number>>;
+      } => {
+        if ("random" in start) return randomlyDealt(start, p, sp, dealt, rules, rng);
         if ("starts" in start) {
           const { by, from, starts } = start;
           const own = starts[(p.sizes?.[by] ?? from) - from];
@@ -535,7 +581,8 @@ export function positionGame<
         }
         return { position: scrambled(start, finished, rules, rng), par: null };
       };
-      const board = { ...startOf(), dealt: dealt as object, variations };
+      const { sized = {}, ...made } = startOf();
+      const board = { ...made, dealt: { ...dealt, ...sized } as object, variations };
       return { desc: encodePosition(play.id, w, board) };
     },
     finishesByDeduction: nothingToDeduce,

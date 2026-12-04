@@ -22,6 +22,9 @@ export interface TapGesture {
   /** The move a press makes where it cannot make `move`, by the same
    * binder. */
   readonly otherwise?: string;
+  /** The layer whose value at the pressed cell `tap` is given, in place of
+   * the cell. */
+  readonly of?: string;
   /** The layer of paths whose head `tap` is: a press on any of a path's cells
    * gives its head. */
   readonly along?: string;
@@ -74,7 +77,7 @@ export function tapInput<
 >(gesture: TapGesture, rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>) {
   type State = PositionState<P, B>;
   type Verbs = TargetVerbs<State, PositionUi, Ds, Point, PositionMove<M>>;
-  const { move, tap, does, otherwise, along, arrows } = gesture;
+  const { move, tap, does, otherwise, along, arrows, of } = gesture;
   const geometry: Verbs["geometry"] = squareGrid<State, Ds>({
     size: (s) => s.board,
     border,
@@ -86,8 +89,10 @@ export function tapInput<
   /** Binder `name` of `m`, a cell. */
   const cellOf = (m: M, name: string): number =>
     (m as Readonly<Record<string, unknown>>)[name] as number;
-  /** Whether a press on `pressed` gives the binder `cell`. */
+  /** Whether a press on `pressed` gives the binder `cell`, or the value of
+   * `of` that stands for it. */
   const gives = (s: State, pressed: number, cell: number): boolean => {
+    if (of !== undefined) return cell === s.position[of][pressed];
     if (along === undefined) return cell === pressed;
     const paths = s.position[along];
     return paths[pressed] !== 0 && paths[cell] === paths[pressed];

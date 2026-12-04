@@ -8,7 +8,7 @@
 import { PLANNER_FACTS } from "../engine/position/planners.ts";
 import { WAIT } from "../engine/position/waits.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
-import { body, bound, param, parsed } from "./compile-position-code.ts";
+import { bareOf, body, bound, ofGrid, param, parsed } from "./compile-position-code.ts";
 import {
   carryingOf,
   isArranged,
@@ -165,6 +165,7 @@ type SayJson = HintJson["say"][number];
 type PlannerJson = HintJson["planner"];
 type TogglesJson = Extract<PlannerJson, { toggles: string }>;
 type HomingJson = Extract<PlannerJson, { homing: string }>;
+type LooksJson = Extract<PlannerJson, { looks: string }>;
 type SlidesJson = Extract<PlannerJson, { slides: string }>;
 type StagesJson = Extract<PlannerJson, { stages: string }>;
 
@@ -294,6 +295,27 @@ function checkHoming(
     sort.e !== "cell"
   )
     refuse(`${name} binds otherwise`);
+}
+
+/**
+ * Refuses the move `looks` plans unless the board is a grid, the move is the
+ * game's one, and `layer` holds a value a cell, which its measure compares.
+ */
+function checkLooks(
+  applied: PlanningApplied,
+  moves: readonly MoveBinders[],
+  { looks, layer }: LooksJson,
+): void {
+  const refuse = (why: string): never => {
+    throw new CompileError(
+      `hint planner: ${why}, and looks plans the one move of a game on a grid, measured on a layer of a value a cell`,
+    );
+  };
+  const { position, space } = applied.json;
+  if (space.grid === undefined) refuse("the board is no grid");
+  if (moves.length !== 1) refuse(`the game has moves beside ${looks}`);
+  const of = Object.hasOwn(position, layer) ? position[layer] : null;
+  if (of === null || of.over !== undefined) refuse(`${layer} is no layer of the cells`);
 }
 
 /** What the planner `journeys`, and a deal that carves for it, read: the
@@ -572,10 +594,14 @@ export function positionHintBlock(
             ? (["slides", planner.slides] as const)
             : "stages" in planner
               ? (["stages", planner.stages] as const)
-              : (["journeys", planner.journeys] as const);
+              : "looks" in planner
+                ? (["looks", planner.looks] as const)
+                : (["journeys", planner.journeys] as const);
   const waiting = kind === "follows";
   const move = plannedMove(moves, named);
   let told: object = planner;
+  /** Fields of `told` that are functions of the grid, as their code. */
+  let ofTheGrid: readonly string[] = [];
   // The fields of the planned move that `say` reads, by the binder each gives,
   // and its type.
   let binds = [...move.sorts].map(([name, sort]) => ({ name, field: name, sort }));
@@ -595,6 +621,13 @@ export function positionHintBlock(
       .filter(({ name }) => name === line)
       .map((b) => ({ ...b, field: "slide" }));
     type = "{ readonly slide: number; readonly by: number }";
+  } else if ("looks" in planner) {
+    const { from, ...rest } = planner;
+    checkLooks(applied, moves, planner);
+    told = rest;
+    ofTheGrid = [
+      `from: ${ofGrid(game, bareOf(env), "hint planner from", from, "cell")}`,
+    ];
   } else if ("stages" in planner) {
     const back = plannedMove(moves, stagedBack(applied, planner)).name;
     type = `Extract<Move, { move: ${JSON.stringify(move.name)} | ${JSON.stringify(back)} }>`;
@@ -698,7 +731,9 @@ export function positionHintBlock(
           "",
         ]),
     "/** The planner the engine runs for the hint, and what it reads. */",
-    `export const planner = ${JSON.stringify(told)} as const;`,
+    ofTheGrid.length === 0
+      ? `export const planner = ${JSON.stringify(told)} as const;`
+      : `export const planner = { ...${JSON.stringify(told)} as const, ${ofTheGrid.join(", ")} };`,
     "",
     "/** The steps `say` gives, each a rung. */",
     `export const rungs = [${rungs.join(", ")}] as const;`,

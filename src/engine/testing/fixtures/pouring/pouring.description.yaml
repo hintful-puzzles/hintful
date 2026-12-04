@@ -1,0 +1,105 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: a tint poured on the bottom right square spreads over
+# the squares of its tint joined to it, for the tests of a planner that looks
+# a few moves ahead (`looks`), a press that names the tint it shows, and a
+# deal of tints at random whose limit is the planner's count and a setting's.
+# It pours from the corner Flood does not fill from, and looks two moves
+# ahead where Flood looks three.
+game: pouring
+help:
+  rules: Make the whole board one tint within the limit.
+  controls: A press pours its square's tint on the bottom right square.
+produces: position
+sizes:
+  w: { min: 1 }
+  h: { min: 1 }
+  shades: { min: 1, max: 10 }
+  limit: { min: 0 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  tint: { domain: "range(0, shades - 1)" }
+  # The pours made.
+  pours: { domain: "integers", over: board, checked: "range(0, limit + 1)" }
+freedom: { kind: transition }
+define:
+  spout: "cell(w - 1, h - 1)"
+  # The squares joined to the spout through squares of its tint.
+  wet(c): "c = spout or (tint(c) = tint(spout) and exists n in adj4(c): wet(n))"
+  even: "forall c in cells: tint(c) = tint(spout)"
+  # The squares a pour of k joins to the wet ones.
+  gains(k, c): >-
+    tint(c) = k and not wet(c) and
+    exists n in adj4(c): wet(n) or gains(k, n)
+moves:
+  pour:
+    for: "k in range(0, shades - 1) where k != tint(spout)"
+    when: "not even"
+    set:
+      - for: "c in cells where wet(c)"
+        tint: "k"
+      - pours: "pours + 1"
+finish:
+  - "even"
+  - "pours <= limit"
+lose:
+  - "pours >= limit and not even"
+steps:
+  pour:
+    ring: cell
+    terms: { color: number }
+    marks: {}
+    wordings:
+      - when: "|ring| = 0"
+        move: "pour {color}"
+      - move: "pour {color}"
+        effect: "it joins {ring: the ringed square | the ringed squares} to the spout's"
+settings:
+  shades:
+    kind: number
+    gives: size
+    letter: c
+    kw: shades
+    name: Shades
+    doc: How many tints the board is dealt.
+    min: 2
+    max: 10
+    default: 4
+    words: "{n} shades"
+  spare:
+    kind: number
+    letter: m
+    kw: spare
+    name: Spare pours
+    doc: How many pours the limit allows beyond the planner's.
+    min: 0
+    default: 5
+    words: "{n} spare"
+deal:
+  start: each square a tint at random, the limit the planner's pours and the spare ones
+  random: tint
+  limit: { size: limit, extra: spare }
+id:
+  - { values: tint, digits: true }
+  - { number: limit, before: "," }
+  - { blank: pours }
+play:
+  gestures:
+    pour: { tap: k, of: tint, does: pour its tint on the bottom right square }
+  draw:
+    - { colors: tint, bounds: unlike, from: spout }
+  boards: [4x3c3m0, 8x8c4m2]
+  default: 8x8c4m2
+  noMistakes: Any pour may be poured over.
+  limit: limit
+  losses: Spills
+  hintMarks:
+    ring: the squares the pour joins to the spout's.
+hint:
+  planner: { looks: pour, layer: tint, from: spout, depth: 2 }
+  say:
+    - step: pour
+      ring: "{c in cells where gains(k, c)}"
+      terms: { color: k }

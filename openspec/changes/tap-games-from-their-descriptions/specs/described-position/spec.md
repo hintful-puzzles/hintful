@@ -41,3 +41,46 @@ refuse the draw unless the ID writes the layer as free values from 0.
   drawn
 - **THEN** no line is drawn between them, and one is drawn between each and
   a neighbor of another tint
+
+### Requirement: A planner looks ahead by a measure of a grown region
+
+A planning game's hint MAY name the planner `looks`, which SHALL make, from
+each position, the move whose position `depth` moves ahead is best: a finish
+soonest, then the fewest changes of value on a walk from the cell `from` to
+the furthest cell, then the fewest cells that far, then the most that cost
+none, and of moves alike the first the rules list. Its line SHALL be the
+hint's plan and Solve's, and where it runs out of moves before the finish
+both SHALL refuse.
+
+#### Scenario: The fixture's hint finishes its boards
+
+- **WHEN** a dealt `pouring` board's hint is asked after each move, and its
+  first step made
+- **THEN** each step names its tint's color, and the board is finished within
+  its limit
+
+### Requirement: A press may name the value its square shows
+
+A tap gesture `of` a layer SHALL give its binder the pressed cell's value of
+that layer, and the hint SHALL press a cell of that value beside one whose
+value the move changes. The compiler SHALL refuse it unless the layer is of
+the cells and the binder a number.
+
+#### Scenario: A press pours its square's tint
+
+- **WHEN** a `pouring` square of tint 2 is pressed
+- **THEN** the move pours 2, and a press on a square of the spout's tint
+  makes no move
+
+### Requirement: A start dealt at random may carry its planner's limit
+
+A planning game's deal MAY be `random`: each cell of a layer the ID writes as
+free values a value of its domain at random, dealt again while finished. With
+a `limit`, the size it names SHALL be the moves of the `looks` line from the
+start, played with no limit, and the number setting `extra`, which only the
+deal reads.
+
+#### Scenario: The limit is the planner's count and the spare moves
+
+- **WHEN** a `pouring` board is dealt with two spare pours
+- **THEN** its limit is the moves of its planner's line and two

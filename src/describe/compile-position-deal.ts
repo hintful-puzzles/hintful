@@ -9,7 +9,7 @@
  */
 
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
-import { body, bound, param, parsed } from "./compile-position-code.ts";
+import { bareOf, body, bound, ofGrid, param, parsed } from "./compile-position-code.ts";
 import { journeysMove } from "./compile-position-hint.ts";
 import {
   everyCellFrom,
@@ -18,6 +18,7 @@ import {
   isBit,
   type MoveBinders,
   networkOf,
+  sizesWritten,
   type Turning,
 } from "./compile-position-play.ts";
 import {
@@ -88,36 +89,6 @@ function scrambleBlock(
     `export const start = ${JSON.stringify({ move, odds })} as const;`,
     "",
   ];
-}
-
-/** What is read before there is a board: the grid's geometry alone. */
-const bareOf = (env: Env): Env => ({
-  ...env,
-  position: new Map(),
-  relations: new Set(),
-  tables: new Map(),
-  sizes: { names: new Set(), read: new Set() },
-});
-
-/** `src`, of the grid, and of the sizes where `bare` has them, as a function
- * of what it reads. */
-function ofGrid(
-  game: string,
-  bare: Env,
-  at: string,
-  src: string,
-  sort: "cell" | "num",
-): string {
-  const lines = body(bare, 3, (out) => {
-    const v = compileExpr(parsed(game, at, src), new Map(), bare, out);
-    if (sort === "num") expect(v, "num", at);
-    else if (v.sort.k !== "elem" || v.sort.e !== "cell")
-      throw new CompileError(`${at}: a cell, and this is ${show(v.sort)}`);
-    out.emit(`return ${v.code};`);
-  });
-  const text = lines.join("\n");
-  const cl = param("cl", text) === "cl" ? ", cl: Dealt" : "";
-  return `(${param("sp", text)}: GridSpace${cl}): number => {\n${text}\n    }`;
 }
 
 /** `valueBounds`, the least and most value of each layer the ID writes as
@@ -471,6 +442,39 @@ function layBlock(
   ];
 }
 
+/** `start` dealt at random. Refused unless the ID writes `layer` as free
+ * values, and, with a limit, unless the ID writes its size, `extra` is a
+ * number setting and the hint's planner `looks`, whose line it counts. */
+function randomBlock(
+  applied: PlanningApplied,
+  layer: string,
+  settings: readonly SettingOut[],
+): string[] {
+  const { json } = applied;
+  if (!freeValues(json).some((f) => f.layer === layer))
+    throw new CompileError(`deal random: ${layer}, no free values the id writes`);
+  const zero = Object.entries(json.position)
+    .filter(([name]) => name !== layer)
+    .map(([name, l]) => ({ layer: name, board: l.over === "board" }));
+  const { limit = null } = json.deal ?? {};
+  if (limit !== null) {
+    const where = "deal limit";
+    if (!sizesWritten(json.id).includes(limit.size))
+      throw new CompileError(`${where}: ${limit.size}, no size the id writes`);
+    if (settings.find((s) => s.id === limit.extra)?.kind !== "number")
+      throw new CompileError(`${where}: extra ${limit.extra}, no number setting`);
+    if (json.hint === undefined || !("looks" in json.hint.planner))
+      throw new CompileError(
+        `${where}: counts the line of looks, and the hint plans by none`,
+      );
+  }
+  return [
+    "/** The start the engine deals: values at random. */",
+    `export const start = ${JSON.stringify({ random: layer, zero, limit })} as const;`,
+    "",
+  ];
+}
+
 /**
  * `start` and `relations`, or nothing where the description deals no start.
  * Refused where the deal leaves anything the board holds unmade: a layer, a
@@ -492,12 +496,15 @@ export function positionDealBlock(
     deal?.carve,
     deal?.lay,
     deal?.starts,
+    deal?.random,
   ];
   const stated = starts.filter((s) => s !== undefined).length;
   if (stated > 1)
     throw new CompileError(
-      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, carved or laid, one of them",
+      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, carved, laid or random, one of them",
     );
+  if (deal?.limit !== undefined && deal.random === undefined)
+    throw new CompileError("deal limit: and no start dealt at random");
   if (deal === undefined || stated === 0) {
     if (deal?.relations !== undefined)
       throw new CompileError("deal relations: and nothing deals the start");
@@ -546,6 +553,7 @@ export function positionDealBlock(
       return shuffleBlock(applied, deal, moves, settings, turning, env, bare);
     if (deal.arrange !== undefined) return arrangeBlock(applied, deal.arrange, env);
     if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves, env);
+    if (deal.random !== undefined) return randomBlock(applied, deal.random, settings);
     return piecesBlock(applied, deal, settings, cellsOfGrid);
   };
   const lines = body(bare, 1, (out) => {

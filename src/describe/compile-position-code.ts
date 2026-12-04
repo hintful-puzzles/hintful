@@ -3,7 +3,8 @@
  * formula and writes a function's lines.
  */
 
-import { type Env, Out } from "./compile-sorts.ts";
+import { compileExpr } from "./compile-expr.ts";
+import { CompileError, type Env, expect, Out, show } from "./compile-sorts.ts";
 import { type Expr, parse } from "./expr.ts";
 
 export function parsed(game: string, where: string, src: string): Expr {
@@ -53,4 +54,34 @@ export function body(env: Env, depth: number, write: (out: Out) => void): string
     env.prelude = outer;
   }
   return [...prelude.out.text(), ...out.text()];
+}
+
+/** What is read before there is a board: the grid's geometry alone. */
+export const bareOf = (env: Env): Env => ({
+  ...env,
+  position: new Map(),
+  relations: new Set(),
+  tables: new Map(),
+  sizes: { names: new Set(), read: new Set() },
+});
+
+/** `src`, of the grid, and of the sizes where `bare` has them, as a function
+ * of what it reads. */
+export function ofGrid(
+  game: string,
+  bare: Env,
+  at: string,
+  src: string,
+  sort: "cell" | "num",
+): string {
+  const lines = body(bare, 3, (out) => {
+    const v = compileExpr(parsed(game, at, src), new Map(), bare, out);
+    if (sort === "num") expect(v, "num", at);
+    else if (v.sort.k !== "elem" || v.sort.e !== "cell")
+      throw new CompileError(`${at}: a cell, and this is ${show(v.sort)}`);
+    out.emit(`return ${v.code};`);
+  });
+  const text = lines.join("\n");
+  const cl = param("cl", text) === "cl" ? ", cl: Dealt" : "";
+  return `(${param("sp", text)}: GridSpace${cl}): number => {\n${text}\n    }`;
 }

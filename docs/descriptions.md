@@ -2195,6 +2195,10 @@ moves never listed).
   fixture.
 - **One press makes one move, or the one it makes `otherwise`**: the second
   is tried only where the first is not legal.
+- **A press may give the value its square shows** (`of: L`), where the move
+  names a value and not a cell (Flood's fill of a color). Every square of
+  that value makes the same move, so the hint presses the one beside what
+  the move changes, where the player is looking.
 - **A game that can be lost names its `losses`.** The player's own losing
   moves are counted in the `Ui`
   ([`loss-count.ts`](../src/engine/input/loss-count.ts)), so Undo and Redo
@@ -2237,7 +2241,9 @@ moves never listed).
   own copy of the board, and each slide it plans is played by the compiled
   move, which throws where that does not turn its line whole. `stages` takes
   each move's effect from the compiled rules, and throws where the gesture's
-  `back` on the same block does not undo it. A planner added does one
+  `back` on the same block does not undo it. `looks` plays every move it
+  tries with the compiled rules, so nothing is held but the measure's layer.
+  A planner added does one
   or the other, and has a test that finishes boards by playing its plan with
   the compiled moves.
 - **`slides` follows one piece of each line it slides**, read off the plan
@@ -2267,6 +2273,15 @@ moves never listed).
   tiles' own sort rings the tile on the cell, which moves with it, and any
   other sort rings the square, which stays. The arrow to click is filled only
   with a ringed tile, so it goes when the words that name the tile do.
+- **`looks` tries each move a fixed depth ahead** and makes the best by one
+  measure of a region grown from a cell
+  ([`looks.ts`](../src/engine/position/looks.ts)): it is upstream's Flood
+  planner, and makes its choices in its order, so the deal finds upstream's
+  limit. It proves nothing of a rival, so it gives no fact. Where its line
+  runs out of moves before the finish, as `lose` makes it near a limit, the
+  hint and Solve refuse. Exemplar: the
+  [`pouring`](../src/engine/testing/fixtures/pouring/pouring.description.yaml)
+  fixture.
 - **`journeys` asks the rules of one piece at a time**, once a shape and
   place, so no rule is written twice, and a rule added to the move is the
   search's too ([`journey-search.ts`](../src/engine/position/journey-search.ts)).
@@ -2296,6 +2311,11 @@ moves never listed).
   by none" is 0). The compiler refuses a deal that leaves anything the board
   holds unmade. A relation's source is read before there is a board, so it
   reads the grid's geometry alone.
+- **Or each cell of a layer of free values at random** (`deal.random`),
+  dealt again while finished. Its `limit` writes a size the ID carries: the
+  moves of `looks`'s line, played with that size unbounded, and a number
+  setting only the deal reads (`extra`), as Flood's limit is its planner's
+  count and a leniency.
 - **Wires are the description's `network`**
   ([`network.ts`](../src/engine/position/network.ts)): the layer of arms,
   the dealt table of what is across each side, and the size that says
@@ -2317,8 +2337,8 @@ moves never listed).
   whose lists say how hard a board is. The name is a menu title alone: no
   ID or setting holds it.
 - **A setting gives a size or a ruleset**, or is the limit of a deal of
-  pieces, a shuffle's number of moves or a network's share of barriers (a
-  `decimal`), since nothing else of a planning
+  pieces, a shuffle's number of moves, a network's share of barriers (a
+  `decimal`) or the moves a random deal's limit adds, since nothing else of a planning
   game reads one. A shuffle's number is also the status bar's target. A menu's board names a ruleset by its code, as a fill
   game's does (`5x6r`).
 - **`positionGame` is the whole game, and needs `hint:` and a dealt start.**

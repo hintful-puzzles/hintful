@@ -105,7 +105,7 @@ function checkGestures(
       checkBlock(where, gesture, binders, applied);
       continue;
     }
-    const { tap, arrows } = gesture;
+    const { tap, arrows, of } = gesture;
     const given = (b: Binder): boolean =>
       [json, applied].every(({ position }) => positionGives(b, position));
     // A name for a term is given with what the term reads.
@@ -113,7 +113,19 @@ function checkGestures(
     if (!free.some((b) => b.name === tap))
       throw new CompileError(`${where}: the tap gives ${tap}, no free binder of it`);
     const sort = sorts.get(tap);
-    if (sort?.k !== "elem" || sort.e !== "cell")
+    const { position } = json;
+    if (
+      of !== undefined &&
+      !(Object.hasOwn(position, of) && position[of].over === undefined)
+    )
+      throw new CompileError(
+        `${where}: the tap gives a value of ${of}, no layer of the cells`,
+      );
+    if (of !== undefined && sort?.k !== "num")
+      throw new CompileError(
+        `${where}: the tap gives a value of ${of}, and ${tap} is ${sort === undefined ? "none" : show(sort)}`,
+      );
+    if (of === undefined && (sort?.k !== "elem" || sort.e !== "cell"))
       throw new CompileError(
         `${where}: the tap gives a cell, and ${tap} is ${sort === undefined ? "none" : show(sort)}`,
       );
@@ -301,7 +313,7 @@ export function gestureOf(
   if ("hold" in gesture) return carryingOf(move, gesture, applied);
   if ("line" in gesture) return { slides: move, ...gesture };
   if ("block" in gesture) return { move, ...gesture };
-  const { tap, does, otherwise, arrows } = gesture;
+  const { tap, does, otherwise, arrows, of } = gesture;
   const made = otherwise === undefined ? [move] : [move, otherwise];
   const along = pathsAlong(tap, made, applied, moves);
   return {
@@ -309,6 +321,7 @@ export function gestureOf(
     tap,
     does,
     ...(otherwise === undefined ? {} : { otherwise }),
+    ...(of === undefined ? {} : { of }),
     ...(along === null ? {} : { along }),
     ...(arrows === undefined ? {} : { arrows }),
   };
@@ -553,7 +566,7 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
 
 /** A planning game's settings, each one that gives a size, a ruleset or a
  * variation, or a number its deal reads: the limit it carves to, how many moves
- * it shuffles by, or the share of barriers. Nothing of such a game reads
+ * it shuffles by, the share of barriers, or the moves its limit adds. Nothing of such a game reads
  * another. A size that neither a setting gives nor the ID writes, one that
  * both do, or a second ruleset field, is refused. */
 export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
@@ -562,11 +575,14 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
   const limits = piecesStarts(json.deal).map(
     (s) => ("carve" in s ? s.carve : s.scatter).limit,
   );
-  const { shuffle, network } = json.deal ?? {};
+  const { shuffle, network, limit } = json.deal ?? {};
   const written = sizesWritten(json.id);
   const out = Object.entries(json.settings ?? {}).map(([id, s]) => {
     const read =
-      limits.includes(id) || shuffle?.times === id || network?.barriers === id;
+      limits.includes(id) ||
+      shuffle?.times === id ||
+      network?.barriers === id ||
+      limit?.extra === id;
     if (s.gives === "size" && written.includes(id))
       throw new CompileError(`settings ${id}: gives a size the id writes`);
     if (s.decimal === true && network?.barriers !== id)
@@ -593,7 +609,9 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
 }
 
 /** The sizes the ID writes, each in a `number` segment of its own. */
-const sizesWritten = (id: readonly PositionSegmentJson[] = []): readonly string[] =>
+export const sizesWritten = (
+  id: readonly PositionSegmentJson[] = [],
+): readonly string[] =>
   id.flatMap((s) => ("number" in s && s.number !== "par" ? [s.number] : []));
 
 /** The layers the ID writes as free values, each with its domain's least and

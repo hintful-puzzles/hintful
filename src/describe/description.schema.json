@@ -19,7 +19,7 @@
       "minItems": 1,
       "items": {
         "type": "string",
-        "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z][1-9][0-9]*|[A-Za-z](?![0-9]))*$"
+        "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
       }
     },
     "formula": {
@@ -1664,7 +1664,7 @@
           "properties": {
             "gestures": {
               "type": "object",
-              "description": "A planning game's gesture for its move, by the move's name. A `tap`, a `hold`, a slide of a `line` or a move of a `block`. Of a tap: `tap`, the binder the pressed cell gives, and `does`, what the press does, as the controls say it after \"Click a square to\". Without `arrows` the arrow keys move a cursor. `arrows` has them make the move instead: each presses the cell beside the one the position gives its binder `beside`, on the side the arrow points away from, so the piece there moves the way the arrow points, and `does` is what they do, as the controls say it after \"the arrow keys\". The position gives a binder `g in cells where L(g) = v` whose layer `L` is `arranged: \"1\"` or has `v` as its `once`. A free binder neither gives is refused, and so is a second gesture, which the one press could not tell from the first. `otherwise` names the move the press makes where this one is not legal: it has no gesture of its own, and its binder of the same name is given the same cell. On a board of `paths` (`id`), where the tapped binder of each move is `a in cells where head(a) = 1`, a press on any of a path's cells gives its head. A hold (`engine/position/hold.ts`) takes a piece of several cells, the cells of the one layer its move assigns that hold its number: `hold` is the binder that is the piece's first cell, `toward` the neighbor of it (`in adj4`) it goes to, and the move has no other binder. The player drags the piece, or picks it up at the cursor, walks it and puts it down, anywhere a line of that move of it alone can bring it, and the whole journey is one move. A slide (`engine/position/slide-input.ts`) has `line`, the binder that is the line (`in lines`), `to`, the cell of it that its first cell's piece goes to (`in cells(L)`), and `by`, that cell's place along it (`= index(t, cells(L))`). The move has no other binder, and `freedom` is `permute`. An arrow stands at each end of a line that may slide one square toward it: a left click or Enter slides it that way, and a right click or Space the other. The cursor walks the arrows. `squares: true` is for a game whose squares slide their lines too, by any distance the move allows: the player drags a line by one of them, the cursor walks them as well, Ctrl and Shift with an arrow key slide the line under it, and Enter and Space on a square lock the arrow keys to one or the other. The player's move says which way the line went, as the compiled one cannot.",
+              "description": "A planning game's gesture for its move, by the move's name. A `tap`, a `hold`, a slide of a `line` or a move of a `block`. Of a tap: `tap`, the binder the pressed cell gives, and `does`, what the press does, as the controls say it after \"Click a square to\". Without `arrows` the arrow keys move a cursor. `arrows` has them make the move instead: each presses the cell beside the one the position gives its binder `beside`, on the side the arrow points away from, so the piece there moves the way the arrow points, and `does` is what they do, as the controls say it after \"the arrow keys\". The position gives a binder `g in cells where L(g) = v` whose layer `L` is `arranged: \"1\"` or has `v` as its `once`. A free binder neither gives is refused, and so is a second gesture, which the one press could not tell from the first. `otherwise` names the move the press makes where this one is not legal: it has no gesture of its own, and its binder of the same name is given the same cell. On a board of `paths` (`id`), where the tapped binder of each move is `a in cells where head(a) = 1`, a press on any of a path's cells gives its head. A hold (`engine/position/hold.ts`) takes a piece of several cells, the cells of the one layer its move assigns that hold its number: `hold` is the binder that is the piece's first cell, `toward` the neighbor of it (`in adj4`) it goes to, and the move has no other binder. The player drags the piece, or picks it up at the cursor, walks it and puts it down, anywhere a line of that move of it alone can bring it, and the whole journey is one move. A slide (`engine/position/slide-input.ts`) has `line`, the binder that is the line (`in lines`), `to`, the cell of it that its first cell's piece goes to (`in cells(L)`), and `by`, that cell's place along it (`= index(t, cells(L))`). The move has no other binder, and `freedom` is `permute`. An arrow stands at each end of a line that may slide one square toward it: a left click or Enter slides it that way, and a right click or Space the other. The cursor walks the arrows. `squares: true` is for a game whose squares slide their lines too, by any distance the move allows: the player drags a line by one of them, the cursor walks them as well, Ctrl and Shift with an arrow key slide the line under it, and Enter and Space on a square lock the arrow keys to one or the other. The player's move says which way the line went, as the compiled one cannot. A tap `of` a layer `L` gives its binder, a number, the pressed cell's value of `L` and not the cell: so a press makes the move that names the value it shows (Flood's fill of a square's color). Its move is made by any cell of that value, and the hint presses the first in reading order beside a cell whose value of `L` the move changes, or else the first.",
               "minProperties": 1,
               "additionalProperties": {
                 "oneOf": [
@@ -1680,6 +1680,9 @@
                         "type": "string"
                       },
                       "otherwise": {
+                        "type": "string"
+                      },
+                      "of": {
                         "type": "string"
                       },
                       "arrows": {
@@ -2366,7 +2369,7 @@
             },
             "default": {
               "type": "string",
-              "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z][1-9][0-9]*|[A-Za-z](?![0-9]))*$",
+              "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$",
               "description": "The default board, one of `boards`, where it is not the first."
             },
             "defaultTier": {
@@ -2377,7 +2380,7 @@
               "type": "object",
               "description": "The first and last tier a board of `boards` is offered at, by its `WxH`, where it is not every tier.",
               "propertyNames": {
-                "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z][1-9][0-9]*|[A-Za-z](?![0-9]))*$"
+                "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
               },
               "additionalProperties": {
                 "type": "array",
@@ -2392,7 +2395,7 @@
               "type": "object",
               "description": "The tiers between a board's first and last that the menu leaves out, by the board's name in `boards`: a tier whose deal takes seconds at that size where the tiers around it do not (Group's 8x8 at Hard).",
               "propertyNames": {
-                "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z][1-9][0-9]*|[A-Za-z](?![0-9]))*$"
+                "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
               },
               "additionalProperties": {
                 "type": "array",
@@ -2459,7 +2462,7 @@
                 "properties": {
                   "board": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z][1-9][0-9]*|[A-Za-z](?![0-9]))*$"
+                    "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
                   },
                   "with": {
                     "type": "array",
@@ -3088,7 +3091,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations`, and its `scramble`, its `shuffle` (of a `network`, where it grows one), its `arrange`, its `carve`, its `lay` or its `starts`.",
+          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations`, and its `scramble`, its `shuffle` (of a `network`, where it grows one), its `arrange`, its `carve`, its `lay`, its `starts` or its `random`, with a `limit` beside it.",
           "properties": {
             "relations": {
               "type": "object",
@@ -3216,6 +3219,24 @@
                       }
                     ]
                   }
+                }
+              }
+            },
+            "random": {
+              "type": "string",
+              "description": "A planning game's start: each cell of this layer, which the ID writes as free values (`id` `values`), a value of its domain at random, in reading order, each as likely as any other, and every other layer 0. Dealt again while the board is finished. With `limit`, the board is finished with no limit while it is dealt."
+            },
+            "limit": {
+              "type": "object",
+              "description": "Beside `random`: the size `size`, which the ID writes (`id` `number`), is the count of moves of the hint's `looks` planner's line from the start, played with no limit, plus the number setting `extra`, which only the deal reads. A start the line does not finish is dealt again. Any game whose limit is the planner's count and a leniency: Flood.",
+              "required": ["size", "extra"],
+              "additionalProperties": false,
+              "properties": {
+                "size": {
+                  "type": "string"
+                },
+                "extra": {
+                  "type": "string"
                 }
               }
             },
@@ -4176,6 +4197,27 @@
                     },
                     "layer": {
                       "type": "string"
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "`looks: M`: on a grid, from the position, it tries each legal move of `M`, the game's one move, and the moves after it to `depth` moves in all, and makes the one whose position is best by its measure. A finished position is best of all, the sooner the better, and one with no move that is not finished is worst. Else the measure, on `layer` from the cell `from` (a formula of the grid, as the network's `source` is), is how many changes of value a walk to the furthest cell crosses, a step to a neighbor (`adj4`) of another value costing one; then how many cells are that far; then how many cost none, the more the better. Of moves alike by it, the first the rules list is made. Its line is the hint's plan, with no fact, and Solve's; where it ends on a position that is not finished, which `lose` makes so of one out of moves, the hint and Solve refuse. It does not find the fewest moves. Any game of a region grown from a cell by changing its value: Flood.",
+                  "required": ["looks", "layer", "from", "depth"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "looks": {
+                      "type": "string"
+                    },
+                    "layer": {
+                      "type": "string"
+                    },
+                    "from": {
+                      "type": "string"
+                    },
+                    "depth": {
+                      "type": "integer",
+                      "minimum": 1
                     }
                   }
                 }

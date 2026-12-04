@@ -24,7 +24,11 @@ import {
   SQUARE,
   whole,
 } from "../contract/hint-words.ts";
-import { NO_SOLUTION, SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
+import {
+  NO_SOLUTION,
+  NO_SOLUTION_FROM_HERE,
+  SOLUTION_UNKNOWN,
+} from "../contract/solve-failure.ts";
 import type { Point } from "../contract/types.ts";
 import { NARRATION_LIMIT } from "../contract/wording-rules.ts";
 import { squareAt } from "../hint/callouts.ts";
@@ -59,6 +63,7 @@ import {
   type SlidingMove,
 } from "./line-slide.ts";
 import type { PositionDraw } from "./look.ts";
+import { type LooksMove, looksLine } from "./looks.ts";
 import { wiredKind } from "./network-draw.ts";
 import type { PathLayers } from "./paths.ts";
 import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
@@ -98,6 +103,7 @@ interface PlannerMoves {
   readonly follows: FollowsMove;
   readonly slides: SlidesMove;
   readonly stages: StagesMove;
+  readonly looks: LooksMove;
 }
 
 /** The moves a planner plans: the compiled ones, journeys, slides, or marks
@@ -201,6 +207,22 @@ export function positionHint<
   /** Binder `name` of `m`, a cell. */
   const cellOf = (m: M, name: string): number =>
     (m as Readonly<Record<string, unknown>>)[name] as number;
+
+  /** A cell whose value of `layer` is the one the tap gives `m`: the first
+   * beside a cell whose value `m` changes, where the player looks, or else
+   * the first. */
+  const showing = (s: State, m: M, layer: string): number => {
+    const values = s.position[layer];
+    const value = cellOf(m, tapOf());
+    const after = rulesOf(s).play(s.position, m)[layer];
+    const changed = (c: number) => after[c] !== values[c];
+    const { adj4 } = spaceOf(s);
+    const cells = Array.from(values.keys()).filter((c) => values[c] === value);
+    const pressed = cells.find((c) => adj4[c].some(changed)) ?? cells[0];
+    if (pressed === undefined)
+      throw new Error(`position: no cell shows the value ${value} a hint taps`);
+    return pressed;
+  };
 
   const finish = (): Finished<State> => {
     if (finished === null)
@@ -390,8 +412,30 @@ export function positionHint<
     },
   });
 
+  /** The line `looks` makes from `s`, or `null` where it stops short: the
+   * board is then lost before it is finished. */
+  const looks = (how: LooksMove): Planner<State, M> => {
+    const lineOf = (s: State): readonly M[] | null => {
+      const { line, finished } = looksLine(how, rulesOf(s), spaceOf(s), s.position);
+      return finished ? line : null;
+    };
+    const fallsShort = { ok: false, error: NO_SOLUTION_FROM_HERE } as const;
+    return {
+      plan(s) {
+        if (rulesOf(s).lost(s.position)) return { ok: false, error: GAME_OVER };
+        const line = lineOf(s);
+        return line === null ? fallsShort : line.map((move) => ({ move, facts: {} }));
+      },
+      solve(_start, s) {
+        const line = lineOf(s);
+        return line === null ? fallsShort : { ok: true, move: { line } };
+      },
+    };
+  };
+
   const plannerOf = (): Planner<State, M> => {
     const { planner } = module;
+    if ("looks" in planner) return looks(planner);
     if ("stages" in planner) return stages(planner);
     if ("follows" in planner) return follows(planner);
     if ("toggles" in planner) return toggles(planner);
@@ -602,7 +646,10 @@ export function positionHint<
                 // A tap makes neither a line nor a journey.
                 if (!("move" in m))
                   throw new Error("position: a hint makes one tap at a time");
-                return [squareAt(cellOf(m, tapOf()), s.board)];
+                const of = "of" in gesture ? gesture.of : undefined;
+                const pressed =
+                  of === undefined ? cellOf(m, tapOf()) : showing(s, m, of);
+                return [squareAt(pressed, s.board)];
               },
             }),
   };

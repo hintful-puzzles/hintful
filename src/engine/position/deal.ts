@@ -360,3 +360,36 @@ export function arranged<P extends Layers, M, B>(
     if (!rules.finished(p)) return p;
   }
 }
+
+/** The start a deal makes at random: each cell of `random` a value from the
+ * least to the most its bounds give, and each layer of `zero` 0, a count of
+ * the board where it is `board`. With `limit`, the size `size` is the moves
+ * of the hint's planner from it, played with no limit, and the number setting
+ * `extra`. */
+export interface RandomStart {
+  readonly random: string;
+  readonly zero: readonly { readonly layer: string; readonly board: boolean }[];
+  readonly limit: { readonly size: string; readonly extra: string } | null;
+}
+
+/** An unfinished position `start` deals at random on a board of `size` cells,
+ * each value of `random` from `least` to `most`, the cells in reading order. */
+export function randomStart<P extends Layers, M>(
+  start: RandomStart,
+  [least, most]: readonly [number, number],
+  rules: PositionRules<P, M>,
+  size: number,
+  rng: RandomState,
+): P {
+  const attempt = retryLimit("position: an unfinished random start");
+  for (;;) {
+    attempt();
+    const values = new Int32Array(size);
+    for (let c = 0; c < size; c++)
+      values[c] = least + randomUpto(rng, most - least + 1);
+    const p: Record<string, Int32Array | Float64Array> = { [start.random]: values };
+    for (const { layer, board } of start.zero)
+      p[layer] = board ? new Float64Array(1) : new Int32Array(size);
+    if (!rules.finished(p as P)) return p as P;
+  }
+}

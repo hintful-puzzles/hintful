@@ -1027,6 +1027,12 @@ export const MODULES = [
         replace: 'status(to) === "lost" ? LOSS_BLINK_S : 0,',
       },
       {
+        within: "positionGame",
+        why: "a random deal's limit leaves out the extra moves",
+        find: "const moves = line.length + settingOf(play, p, limit.extra);",
+        replace: "const moves = line.length;",
+      },
+      {
         within: "positionParts",
         why: "the limit the desc writes is not said",
         find: "return `Moves: ${count}${least}${aim}${limit}`;",
@@ -1244,6 +1250,55 @@ export const MODULES = [
         why: "a press that cannot make the gesture's move makes none",
         find: "(otherwise === undefined ? null : made(otherwise))",
         replace: "null",
+      },
+      {
+        within: "tapInput",
+        why: "a tap of a layer gives the pressed cell, not the value it shows",
+        find: "if (of !== undefined) return cell === s.position[of][pressed];",
+        replace: "if (of !== undefined) return cell === pressed;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/looks.ts",
+    cases: [
+      {
+        within: "regionScore",
+        why: "a step to a neighbor of the same value costs one",
+        find: "if (cost[e] < 0 && values[e] === values[c]) {",
+        replace: "if (cost[e] < 0 && values[e] === -1) {",
+      },
+      {
+        within: "regionScore",
+        why: "a smaller region scores better than a larger one",
+        find: "if (next.length === 0) return [d, layer.length, -none];",
+        replace: "if (next.length === 0) return [d, layer.length, none];",
+      },
+      {
+        within: "looksLine",
+        why: "it looks one move further ahead than it is told",
+        find: "level < how.depth - 1",
+        replace: "level < how.depth",
+      },
+      {
+        within: "looksLine",
+        why: "a line that runs out of moves is called finished",
+        find: "if (move === null) return { line, finished: false };",
+        replace: "if (move === null) return { line, finished: true };",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/hint.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "positionHint",
+        why: "the hint presses the first cell of a value, far from what its move changes",
+        find: "const pressed = cells.find((c) => adj4[c].some(changed)) ?? cells[0];",
+        replace: "const pressed = cells[0];",
       },
     ],
   },
@@ -1592,6 +1647,25 @@ export const MODULES = [
         why: "a setting left out keeps the default board's",
         find: 'for (const seg of anyOrder) seg.decode("", 0, p);',
         replace: "",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/deal.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "randomStart",
+        why: "a finished start is dealt",
+        find: "if (!rules.finished(p as P)) return p as P;",
+        replace: "return p as P;",
+      },
+      {
+        within: "randomStart",
+        why: "a value past the most is dealt",
+        find: "least + randomUpto(rng, most - least + 1)",
+        replace: "least + randomUpto(rng, most - least + 2)",
       },
     ],
   },

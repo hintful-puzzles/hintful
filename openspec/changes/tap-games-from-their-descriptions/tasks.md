@@ -1,9 +1,12 @@
 ## Next
 
-1.5, from design.md § "Flood's draft (1.1)": the `looks` planner and its
-measure, Solve as its line, and `deal.random`, `deal.limit` with the
-deal-only setting `extra`. The hint is the first to say a value by its
-color's name (design.md § "What 1.4 built"), so its test reads the word.
+1.6, Flood flipped, from design.md § "Flood's draft (1.1)" and the "What
+1.N built" notes after it, which say where the draft changed. Its desc keys
+are the `pouring` fixture's, from the corner and three ahead. Say with the
+flip what the player sees differ: the short params form writes `c`, a lost
+board takes no fill and its hint refuses, and `GAME_OVER`'s comment, which
+still says Flood plays on. design.md has no § "Flood's flip (1.6)", which
+1.6 names: write it first, from decisions 5 and 6 and § "Risks".
 
 ## 1. Flood
 
@@ -20,13 +23,9 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 1.4 `draw: colors` with its bounds, and the cursor on a tile. Verify:
       the render tests, and the board beside the hand-written game in both
       schemes (design.md § "What 1.4 built").
-- [ ] 1.5 `looks` with its measure and facts, its Solve, and the deal that
-      runs it for the limit (`deal.random`, `deal.limit` and the setting
-      `extra` that only it reads, moved here from 1.2). Verify: the
-      fixture's hint, asked again after each move, finishes its boards and
-      names its fill's color, the
-      deal's limits match the hand-written generator's on the same seeds,
-      and Flood's params strings read and written back unchanged with `m`.
+- [x] 1.5 `looks`, its Solve, and the deal that runs it for the limit
+      (`deal.random`, `deal.limit`, the setting `extra`), on `pouring`
+      (design.md § "What 1.5 built").
 - [ ] 1.6 Flood flipped, its tests as data, and its spec delta: compared,
       counted and played as design.md § "Flood's flip (1.6)" says.
 

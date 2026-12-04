@@ -337,6 +337,41 @@ at the same places in the same colors, in the light and the dark scheme
 differs is the loss blink's color (1.3) and the preferred tile, 48 where
 the hand-written game asks 32, which 1.6 sees in the app.
 
+**What 1.5 built** (on a fixture of its own, `pouring`, 2026-12-04): the
+planner `looks` (`engine/position/looks.ts`), the deal `random` with its
+`limit`, the deal-only setting, and the tap `of` a layer, which no task had
+named and the fixture's hint needs, since its press names a value and not a
+cell. The fixture pours from the bottom right corner and looks two moves
+ahead, so `from` and `depth` are held by its tests to what they say. What
+differs from the draft:
+
+- **`deal: { random: L, limit: { size, extra } }`**, with no `again`: every
+  start is dealt again while finished, as every other deal is.
+- **The look-ahead plays the rules' legal moves**, so a position past the
+  limit, which `lose` leaves with none, scores worst of all; the hand-written
+  solver looked through it. Within the limit, and in the deal, where the
+  limit is unbounded while it is found, the two choose alike. Where the line
+  runs out before the finish, the hint and Solve refuse with "No solution can
+  be found from this position", where the hand-written hint led on past the
+  limit; `GAME_OVER`'s comment still says Flood plays on, for 1.6.
+- **The hint presses a square of the color beside a square the fill
+  changes**, the first in reading order, where the hand-written one pressed
+  the first square its ring held. Both are squares the fill joins.
+- **A menu board may write a setting of 0** (`12x12c6m0`): the schema's
+  pattern took digits from 1 after the size, which Flood's Hard boards need.
+
+Compared with the hand-written Flood (a throwaway vitest file, deleted
+since): on 40 seeds of each of its seven menu boards, `randomStart` and
+`looksLine` on Flood's compiled rules dealt all 280 descs and limits as
+`newDesc` did, and each line, 5,037 fills in all, was the hand-written
+hint's. A deal costs the same: 13 ms on 12x12 and 29 to 33 ms on 14x18,
+0.92× to 1.08× the hand-written one's, so the compiled fill keeps no copy.
+Nine of Flood's params strings with `m` read and were written back as
+`floodGame` writes them. **The short form differs**: a born game writes the
+size `c` in it (`12x12c6:` where Flood writes `12x12:`), since its desc is
+read within it. Flood's IDs still load, as their boards, with six colors
+offered; 1.6 says so with the flip.
+
 **Not drafted, for 1.6:** the menu's titles are today's `12x12 Easy` and
 none on the three-color and four-color boards. Netslide's lists by name give
 a title to every board in a list, and an unnamed list is new. The help's
