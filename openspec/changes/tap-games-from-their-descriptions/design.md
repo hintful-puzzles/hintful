@@ -104,6 +104,166 @@ the board in the status bar, Solve by the planner's board. New:
   held on a stuck board;
 - transposing refused, since squares fall down.
 
+## Flood's draft (1.1, 2026-12-04, against `1bef26261`)
+
+Checked against the compiler: `gains` and `lose` below were added to
+Flood's description and compiled by `npm run describe`, then taken out
+again. A view of `gains` was refused (`num = cell`): a view's parameters
+before the last are cells, so the ring reads `gains` in `say`, as a
+formula, and needs no view and no fact.
+
+```yaml
+catalog:
+  name: Flood
+  aliases: [Flood It]
+  description: Flood-filling puzzle
+  objective: Turn the grid the same color in as few flood fills as possible.
+  collection: original
+  family: moves
+sizes:
+  w: { min: 1 }
+  h: { min: 1 }
+  colors: { min: 1, max: 10 }
+  limit: { min: 0 }
+define:
+  # The squares a fill of k joins to the region: of color k, outside it,
+  # and reached from it through squares of color k.
+  gains(k, c): >-
+    color(c) = k and not flooded(c) and
+    exists n in adj4(c): flooded(n) or gains(k, n)
+lose:
+  - "moves >= limit and not flat"
+settings:
+  colors:
+    kind: number
+    gives: size
+    letter: c
+    kw: colors
+    name: Colors
+    doc: How many different colors the grid is filled with.
+    min: 3
+    max: 10
+    default: 6
+    words: "{n} colors"
+  extra:
+    kind: number
+    letter: m
+    kw: extra-moves-permitted
+    name: Extra moves permitted
+    doc: (as today's)
+    min: 0
+    default: 5
+    words: "{n} extra moves"
+    unsaid: 0
+deal:
+  start: (as today's)
+  random: { layer: color, again: finish }
+  limit: { size: limit, extra: extra }
+id:
+  - { values: color }
+  - { number: limit, before: "," }
+play:
+  gestures:
+    fill: { tap: k, of: color, does: flood-fill the top left corner with that square's color }
+  draw:
+    - { colors: color, bounds: unlike }
+  boards:
+    Easy: [12x12c6m5]
+    Medium: [12x12c6m2, 14x18c6m2]
+    Hard: [12x12c6m0, 14x18c6m0]
+    (unnamed): [12x12c3m0, 12x12c4m0]
+  default: 12x12c6m5
+  limit: limit
+  noMistakes: (as today's notApplicable.findMistakes)
+  hintMarks:
+    ring: (as today's)
+hint:
+  planner: { looks: fill, layer: color, from: corner, depth: 3 }
+  say:
+    - step: fill
+      ring: "{c in cells where gains(k, c)}"
+      terms: { color: k }
+```
+
+**Each key, by concept** (*met* is in the engine at `1bef26261`):
+
+- `values: L` (new), an `id:` segment: layer `L` a value a cell in reading
+  order, a digit each where its domain fits one, else with commas (Same
+  Game). `list` is an arrangement, each value once, so it is not this.
+  Any position game whose start is free values: Same Game, Ball Sort.
+- `number: limit` (new beside `par`): a size the desc writes, read back as
+  the board's. Any game whose desc carries a bound the deal found.
+- `colors` as a setting that `gives: size` (met). The hand-written game
+  takes `colors` from the desc's greatest digit instead, so on a desc that
+  holds fewer colors than the setting the born game offers fills of a color
+  no square has. The planner never picks one where another fill gains a
+  square, and input cannot make one, since a fill is a tap on a square of
+  its color. A desc with a digit at or past the setting is refused, as
+  today.
+- `extra` (new role): a number setting that only the deal reads, as the
+  slack it adds to the planner's count. `docs/descriptions.md` § "A
+  planning game's position and moves" lists what a setting may be; this is
+  one more. Any game whose limit is a par plus a leniency.
+- `deal.random` (new): each cell of a layer a value of its domain at random,
+  dealt again while `finish` holds. Any game dealt by chance and judged by
+  its planner: Same Game's upstream `r`, Ball Sort.
+- `deal.limit` (new): the planner's line from the start counted, plus the
+  setting, written as the size. Needs the planner in the deal, which only
+  `carve` and `scatter` have now, by their own searches.
+- `tap: k, of: color` (new): a tap whose binder is not a cell but the
+  tapped cell's value of a layer. `gaps.md` § "Moving pieces" named it ("a
+  move binding no cell read from the cell tapped"). Any game whose move
+  names a value shown on the board: a color, a number to play.
+- `draw: { colors: L, bounds: unlike }` (new): layer `L` as flat squares,
+  one palette color a value (the palette's `FREE`, whose names the hint
+  says), with a line where two neighbors differ; Same Game's `bounds:
+  joined` draws a gap that like neighbors bridge. The cursor and a mark on a
+  tile are black in both schemes. A term that is a value of `L` is said by
+  its color's name. Any game of colored cells: Same Game, Ball Sort.
+- `play.limit: limit` (new): a size the status bar says beside the count,
+  `Moves: 3 (limit 23)`, as it says `(target 23)` and `(min 12)`. Today's
+  `3 / 23 moves` and `FAILED!` go: the app says a lost board is lost, and
+  consistency needs no ask. The fill is counted twice, by `moves` in the
+  rules and by the engine's count; Solve's line counts each fill in both.
+- `lose` (met, Inertia), and the blink on the fill that loses (new): a
+  board the player's move loses blinks, three beats, the first and third in
+  the mark color. Inertia and Thrums can be lost too and do not blink; 1.3
+  decides whether the blink is every losing game's, which would change what
+  their players see (consistency, no ask).
+- `looks: M` (new planner): from the position, try every move of `M`, look
+  `depth` moves ahead, and take the one whose position is best by its
+  measure, a finish at the least depth best of all. The measure is fixed: on
+  `layer` from the cell `from`, the most fills any square is away (a step to
+  a neighbor of the same value costs none, of another one), then how many
+  squares are that far, then the size of `from`'s component, the larger
+  better. It plays the compiled move and keeps no fill of its own (§ "The
+  compiled fill, measured"). Its line is the hint's plan
+  and Solve's, and Solve is refused where a move of the line is not legal,
+  which `lose` makes so past the limit. No fact: the step's ring is a
+  formula. Any game of growing a region from a cell by recoloring.
+- `ring: "{c in cells where gains(k, c)}"` (met): a `say` ring read by a
+  formula of the move's binders on the position before it.
+- The cursor starts on the corner (`newCursor(FILLX, FILLY)`, 0,0): met,
+  since a cursor starts there.
+
+**The compiled fill, measured** (a throwaway vitest file, deleted since, at
+`1bef26261`; wall time under vitest on a busy machine, so only the ratios
+mean anything). Ten dealt boards of 12x12 and of 14x18, six colors, every
+fill from each 400 times: `solver.ts`'s fill on a copy took 0.31 and 0.36
+µs, the compiled `fill` 1.48 and 2.12 µs, 4.7× and 5.9×, near the 5× to 8×
+of 2026-11-01. One `choosemove` took 0.59 and 0.99 ms, of which its 258
+fills are 0.08 and 0.09 ms by hand, and would be 0.38 and 0.55 ms compiled:
+the look-ahead about 1.5× slower. A whole plan is some twenty choices, so a
+deal or a hint of 12x12 goes from about 12 ms to about 18 ms, far under the
+100 ms bar. **So `looks` plays the compiled move**, and decision 1 keeps no
+copy for Flood: no test then holds a copy to the move, and the engine has no
+flood fill of its own. 1.5 times its deal and hint with `compare-cost`.
+
+**Not drafted, for 1.6:** the menu's titles are today's `12x12 Easy` and
+none on the three-color and four-color boards. Netslide's lists by name give
+a title to every board in a list, and an unnamed list is new. The help's
+`{{controls}}` and the callout are met.
+
 ## Goals / Non-Goals
 
 **Goals:** the two games as their descriptions alone, with their game IDs,
@@ -119,10 +279,11 @@ kinds.
    slow**, as `docs/descriptions.md` § "A planning game's position and
    moves" allows, held to the compiled move by a test. Flood's fill was 5×
    to 8× the compiled one's speed, and Same Game's groups and removal 18×
-   to 42× (2026-11-01). Each goes into the engine as a concept another game
-   could take: a component recolored from a cell, and a component removed
-   with what is above it falling and emptied columns closing. Each draft
-   measures the compiled move again before keeping a copy.
+   to 42× (2026-11-01). A copy kept goes into the engine as a concept
+   another game could take: a component removed with what is above it
+   falling and emptied columns closing. Each draft measures the compiled
+   move again before keeping a copy, and Flood's keeps none (§ "Flood's
+   draft (1.1)").
 2. **A Flood board out of moves is lost, and takes no more fills**, by
    `lose`. The engine's lost position has no moves, as Inertia's and
    Thrums' have none, and Undo plays on. Today the board stays lost and
@@ -132,9 +293,11 @@ kinds.
 3. **A step's facts come from its planner, and `hint.say` picks the step**,
    as every planner's do. The rival judging's verdict and a trap a rival
    springs are facts of `clears`, so no sentence is in the planner's code.
-4. **The status bar says a board count by the description**: the layer and
-   the words, so Flood's `3 / 23 moves` and Same Game's `Score: 12` are each
-   stated, and the engine's `Moves:` is the default.
+4. **The status bar keeps the engine's `Moves:` count**, with a limit said
+   beside it as a target and a par are (`Moves: 3 (limit 23)`), and Same
+   Game's score as a board layer the description names. Flood's
+   `3 / 23 moves` and `FAILED!` go, for consistency with the other position
+   games (§ "Flood's draft (1.1)").
 5. **The hint is compared before each flip**, as the permutation games'
    were: the hand-written game and the born one on the same boards, for
    moves, rungs, words and marks, with a planted difference to show it can

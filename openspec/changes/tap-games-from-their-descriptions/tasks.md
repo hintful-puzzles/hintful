@@ -1,19 +1,19 @@
 ## Next
 
-1.1: draft Flood against the compiler.
+1.2: the free-values segment, the size the desc writes and the deal-only
+setting, on a fixture, as design.md § "Flood's draft (1.1)" says. The
+size read off the desc is dropped there: `colors` is the setting's.
 
 ## 1. Flood
 
 Each capability lands on a fixture of its own, with a plant for
 `npm run probe`, its schema text and the guide a porter would look it up in.
 
-- [ ] 1.1 Draft Flood's `play:`, `id:`, `settings:`, `deal:` and `hint:` in
-      design.md, after checking its gap list against the compiler, and
-      measure the compiled fill against `solver.ts`'s (decision 1). Verify:
-      every gap has a key, and every formula parses.
-- [ ] 1.2 The free-values segment, a size the desc writes, a size read off
-      the desc, and the deal-only setting. Verify: Flood's fixture descs and
-      params strings read and written back unchanged.
+- [x] 1.1 Draft Flood in design.md against the compiler, and measure the
+      compiled fill (decision 1). Verify: every gap has a key and parses.
+- [ ] 1.2 The free-values segment, a size the desc writes, and the
+      deal-only setting. Verify: Flood's fixture descs and params strings
+      read and written back unchanged.
 - [ ] 1.3 The count on the board in the status bar, `lose`, and the defeat
       blink. Verify: its tests, and a lost board in the browser.
 - [ ] 1.4 `draw: colors` with its bounds, and the cursor on a tile. Verify:
