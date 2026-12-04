@@ -2514,6 +2514,49 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(code).toContain("readonly shades: number;");
       });
 
+      /** `tinted`, its tints drawn as colors, with `over` in the position. */
+      const colored = (draw: object[], over: object = {}) =>
+        tinted({
+          position: { ...position, ...over },
+          play: { ...tinted().play, draw },
+        });
+      const colors = { colors: "tint", bounds: "unlike" };
+
+      it("draws the free values as colors", () => {
+        const code = compile(colored([colors]));
+        expect(code).toContain('"draw":{"colors":{"layer":"tint","bounds":"unlike"}}');
+        expect(code).not.toContain("waveSource");
+      });
+
+      it("spreads the win flash from a cell of the grid alone", () => {
+        expect(compile(colored([{ ...colors, from: "cell(w - 1, 0)" }]))).toContain(
+          "export const waveSource = ",
+        );
+        expect(() =>
+          compile(colored([{ ...colors, from: "cell(tint(cell(0, 0)), 0)" }])),
+        ).toThrow("tint");
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "colors beside a pair",
+          colored([colors, { pair: "value", first: 1, glyphs: { 0: ".", 1: "#" } }]),
+          "play draw: colors are drawn alone",
+        ],
+        [
+          "colors of a layer the ID does not write as free values",
+          colored([{ ...colors, colors: "value" }]),
+          "play draw: value, no free values the id writes",
+        ],
+        [
+          "colors whose least value is not 0",
+          colored([colors], { tint: { domain: "range(1, shades)" } }),
+          "play draw: tint's domain is not from 0",
+        ],
+      ])("refuses %s", (_, d, message) => {
+        expect(() => compile(d)).toThrow(message);
+      });
+
       it.each<[string, object, string]>([
         [
           "values of a count of the board",

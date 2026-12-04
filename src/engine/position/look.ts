@@ -1,7 +1,7 @@
 /** How a planning game looks, by what its description draws: a pair
  * (`render.ts`), tiles (`tiles.ts`, or `block-draw.ts` where blocks of them
  * turn), a network (`network-draw.ts`), pieces
- * (`pieces.ts`) or paths (`path-draw.ts`). */
+ * (`pieces.ts`), paths (`path-draw.ts`) or colors (`colors-draw.ts`). */
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, PaletteScheme, Size } from "../contract/types.ts";
@@ -16,6 +16,12 @@ import {
   turnTime,
 } from "./block-draw.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
+import {
+  type ColorsDraw,
+  colorsColors,
+  redrawColors,
+  type WaveSource,
+} from "./colors-draw.ts";
 import type { PositionUi } from "./input.ts";
 import { SLIDE_TIME, type SlidingLines } from "./line-draw.ts";
 import type { PoweredNetwork } from "./network.ts";
@@ -52,7 +58,13 @@ import {
 import type { Wait } from "./waits.ts";
 
 /** What a planning game draws. */
-export type PositionDraw = PairDraw | TilesDraw | NetworkDraw | PiecesDraw | PathsDraw;
+export type PositionDraw =
+  | PairDraw
+  | TilesDraw
+  | NetworkDraw
+  | PiecesDraw
+  | PathsDraw
+  | ColorsDraw;
 
 /** What differs between the ways a planning game is drawn. */
 interface PositionLook {
@@ -69,15 +81,18 @@ interface PositionLook {
 }
 
 /** How `draw` looks, on a board whose lines `sliding` says slide, where they
- * do, or whose blocks `blocks` turn, as tiles or as the wires of `network`.
- * The board's one flash of its own is the blink of the move that loses it. */
+ * do, or whose blocks `blocks` turn, as tiles or as the wires of `network`;
+ * as colors, whose win flash spreads from `waveSource`'s cell where there is
+ * one. The board's one flash of its own is the blink of the move that loses
+ * it. */
 export function lookOf(
   draw: PositionDraw,
   sliding: SlidingLines | null = null,
   network?: PoweredNetwork<never, never>,
   blocks: TurningBlocks | null = null,
+  waveSource: WaveSource | null = null,
 ): PositionLook {
-  const look = drawnLook(draw, sliding, network ?? null, blocks);
+  const look = drawnLook(draw, sliding, network ?? null, blocks, waveSource);
   return {
     ...look,
     redraw: (dr, ds, frame) =>
@@ -90,6 +105,7 @@ function drawnLook(
   sliding: SlidingLines | null,
   network: PoweredNetwork<never, never> | null,
   blocks: TurningBlocks | null,
+  waveSource: WaveSource | null,
 ): PositionLook {
   if ("network" in draw) {
     // The compiler holds a drawn network to both.
@@ -133,6 +149,14 @@ function drawnLook(
       colors: pathsColors,
       newDrawState: newPathsDrawState,
       redraw: (dr, ds, frame) => redrawPaths(draw, dr, ds, frame),
+    };
+  if ("colors" in draw)
+    return {
+      // A square takes its new color at once, as a fill does on paper.
+      moveTime: () => 0,
+      colors: colorsColors,
+      newDrawState: newPositionDrawState,
+      redraw: (dr, ds, frame) => redrawColors(draw, waveSource, dr, ds, frame),
     };
   return {
     moveTime: () => CHANGE_TIME,

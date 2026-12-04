@@ -25,3 +25,19 @@ it, and a board that cannot be lost never blinks.
 - **WHEN** a Thrums thread is pulled while another is on its way out
 - **THEN** the cloth blinks in the error color, and undoing the snag does
   not blink it
+
+### Requirement: A layer of colors is drawn as flat squares
+
+Where a planning game draws a layer as `colors`, each square SHALL be drawn
+flat in the palette's free color of its value, with a line where two
+neighbors differ and round the board. The cursor and a mark on a square SHALL
+be black in both schemes, a hint SHALL say a value by its color's name, and
+the win flash SHALL spread from the cell `from` names. The compiler SHALL
+refuse the draw unless the ID writes the layer as free values from 0.
+
+#### Scenario: Two like neighbors are one region
+
+- **WHEN** a `tinting` board with two neighboring squares of one tint is
+  drawn
+- **THEN** no line is drawn between them, and one is drawn between each and
+  a neighbor of another tint

@@ -3,7 +3,8 @@
 # A fixture, not a game: a tint on every square that a press steps on, within
 # a limit of presses, for the tests of a layer of free values the ID writes a
 # digit a square, a size the ID writes after it, a count kept on the board
-# that starts at 0, and a board lost at the limit, which the status bar says.
+# that starts at 0, a board lost at the limit, which the status bar says, and
+# each square drawn in the color of its tint.
 game: tinting
 help:
   rules: Bring every square back to its first tint within the limit.
@@ -12,7 +13,8 @@ produces: position
 sizes:
   w: { min: 1 }
   h: { min: 1 }
-  shades: { min: 2, max: 10 }
+  # One past the colors, so a board with more values than colors is offered.
+  shades: { min: 2, max: 11 }
   limit: { min: 0 }
 space:
   grid: { w: "w", h: "h" }
@@ -46,7 +48,7 @@ settings:
     name: Shades
     doc: How many tints a square steps through.
     min: 2
-    max: 10
+    max: 11
     default: 6
     words: "{n} shades"
 id:
@@ -58,7 +60,7 @@ play:
   gestures:
     press: { tap: c, does: step its tint on }
   draw:
-    - { pair: pressed, first: 0, glyphs: { 0: ".", 1: "x" } }
+    - { colors: tint, bounds: unlike, from: "cell(w - 1, 0)" }
   boards: [3x2c3, 12x12c6]
   default: 12x12c6
   noMistakes: Any press can be stepped on round.

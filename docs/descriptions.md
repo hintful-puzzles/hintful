@@ -2175,6 +2175,13 @@ moves never listed).
   an art in [`path-art.ts`](../src/engine/position/path-art.ts): a game that
   needs another adds an art there. `lost` names the layer that marks the path
   that lost the board.
+- **A layer whose value is a color is drawn as `colors`**
+  ([`colors-draw.ts`](../src/engine/position/colors-draw.ts)), each value
+  a free color, so the ID must write it as free values from 0 and a board
+  with more values than colors does not load. A number term that `{term}`
+  says is then said by its color's name, so it must be a value; a count
+  form (`{term: one | several}`) is not. `from` names the cell the win flash spreads from, a formula of the
+  grid alone, as the network's `source` is. Exemplar: `tinting`.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
   (a layer only a losing move sets, a count `over: board`).
 - **A layer whose cells hold values free of one another is `values` in

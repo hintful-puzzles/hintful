@@ -44,6 +44,7 @@ import type {
   PositionMove,
   PositionState,
 } from "./board.ts";
+import { colorWord } from "./colors-draw.ts";
 import { type PositionSegment, turnedOf } from "./desc.ts";
 import type { Finished } from "./finished.ts";
 import { type HomingMove, homingLine } from "./homing.ts";
@@ -413,7 +414,8 @@ export function positionHint<
     ]);
     const voice = module.voice<E>({
       kind,
-      value: String,
+      // A board of colors says a value by the name of its color.
+      value: "colors" in draw ? colorWord : String,
       ...(noun === undefined ? {} : { noun }),
       // The compiler has a step mark this sort only where `follows` plans.
       ...("follows" in module.planner

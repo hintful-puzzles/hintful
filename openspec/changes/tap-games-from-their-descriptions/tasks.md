@@ -1,8 +1,9 @@
 ## Next
 
-1.4, from design.md § "Flood's draft (1.1)": `draw: { colors: L, bounds:
-unlike }`, the palette's `FREE` colors and their names in the hint, and the
-cursor and a mark on a tile in black.
+1.5, from design.md § "Flood's draft (1.1)": the `looks` planner and its
+measure, Solve as its line, and `deal.random`, `deal.limit` with the
+deal-only setting `extra`. The hint is the first to say a value by its
+color's name (design.md § "What 1.4 built"), so its test reads the word.
 
 ## 1. Flood
 
@@ -16,13 +17,14 @@ Each capability lands on a fixture of its own, with a plant for
       written back unchanged (design.md § "What 1.2 built").
 - [x] 1.3 The count on the board in the status bar, `lose`, and the defeat
       blink. Verify: its tests, and a lost board in the browser.
-- [ ] 1.4 `draw: colors` with its bounds, and the cursor on a tile. Verify:
+- [x] 1.4 `draw: colors` with its bounds, and the cursor on a tile. Verify:
       the render tests, and the board beside the hand-written game in both
-      schemes.
+      schemes (design.md § "What 1.4 built").
 - [ ] 1.5 `looks` with its measure and facts, its Solve, and the deal that
       runs it for the limit (`deal.random`, `deal.limit` and the setting
       `extra` that only it reads, moved here from 1.2). Verify: the
-      fixture's hint, asked again after each move, finishes its boards, the
+      fixture's hint, asked again after each move, finishes its boards and
+      names its fill's color, the
       deal's limits match the hand-written generator's on the same seeds,
       and Flood's params strings read and written back unchanged with `m`.
 - [ ] 1.6 Flood flipped, its tests as data, and its spec delta: compared,

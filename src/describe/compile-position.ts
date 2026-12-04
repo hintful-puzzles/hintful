@@ -20,6 +20,7 @@ import {
   networkBlock,
   positionDealBlock,
   valueBoundsBlock,
+  waveSourceBlock,
 } from "./compile-position-deal.ts";
 import { finishedBlock, positionHintBlock } from "./compile-position-hint.ts";
 import {
@@ -539,7 +540,7 @@ export function compilePlanning(
     ...positionDealBlock(applied, moves, settings, turning, env),
   ];
   const weighed = positionWeighsBlock(d, moves, env);
-  const bounded = valueBoundsBlock(applied, env);
+  const bounded = [...valueBoundsBlock(applied, env), ...waveSourceBlock(applied, env)];
   const viewTypes = viewNames.map((name) => {
     const n = (env.defs.get(name)?.params.length ?? 1) - 1;
     const args = Array.from({ length: n }, (_, i) => `, a${i}: number`).join("");

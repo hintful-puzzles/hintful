@@ -522,6 +522,20 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
         return { paths: { paths, way: s.way, head: s.head }, ...look };
     throw new CompileError(`play draw: ${drawn.paths}, no paths the id writes`);
   }
+  const [colored] = draw.flatMap((d) => ("colors" in d ? [d] : []));
+  if (colored !== undefined) {
+    if (draw.length > 1) throw new CompileError("play draw: colors are drawn alone");
+    // Its `from` is a function of the grid, which `waveSourceBlock` emits.
+    const { colors: layer, bounds } = colored;
+    // A square's color is its value, so the least is the first color; the
+    // engine refuses a board whose most has no color.
+    const free = freeValues(applied).find((f) => f.layer === layer);
+    if (free === undefined)
+      throw new CompileError(`play draw: ${layer}, no free values the id writes`);
+    if (free.least.k !== "num" || free.least.v !== 0)
+      throw new CompileError(`play draw: ${layer}'s domain is not from 0`);
+    return { colors: { layer, bounds } };
+  }
   const pairs = draw.flatMap((d) => ("pair" in d ? [d] : []));
   const diagrams = draw.flatMap((d) => ("diagram" in d ? [d.diagram] : []));
   if (pairs.length !== 1 || diagrams.length > 1)

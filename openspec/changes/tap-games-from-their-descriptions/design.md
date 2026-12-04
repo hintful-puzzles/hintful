@@ -166,7 +166,7 @@ play:
   gestures:
     fill: { tap: k, of: color, does: flood-fill the top left corner with that square's color }
   draw:
-    - { colors: color, bounds: unlike }
+    - { colors: color, bounds: unlike, from: corner }
   boards:
     Easy: [12x12c6m5]
     Medium: [12x12c6m2, 14x18c6m2]
@@ -320,6 +320,22 @@ do. Three things differ from the draft:
 - **Flood states `losses`**, since the compiler holds a game with a `lose`
   to one: its status bar counts the boards the player ran out of moves on,
   as Thrums' counts snags. The word is 1.6's.
+
+**What 1.4 built** (on the `tinting` fixture, 2026-12-04): `draw: colors`
+(`engine/position/colors-draw.ts`), refused unless its layer is free values
+the ID writes from 0, and a board with more values than the ten colors does
+not load. A step's number term is said by its color's name. One key more
+than the draft: **`from`, the cell the win flash spreads from**, a formula
+of the grid as the network's `source` is, since `docs/rendering.md` §
+"The win flash" has Flood's wave spread from its corner and Same Game's
+sweep the diagonal; Flood's draw is `{ colors: color, bounds: unlike, from:
+corner }`. Compared with the hand-written `render.ts` (a throwaway vitest
+file, deleted since): a 4×3 board of six colors with the cursor, a fill's
+ringed squares and an outlined square drew the same rects, lines and rings,
+at the same places in the same colors, in the light and the dark scheme
+(each through `darkModePalette`), and looked the same in Chrome. What still
+differs is the loss blink's color (1.3) and the preferred tile, 48 where
+the hand-written game asks 32, which 1.6 sees in the app.
 
 **Not drafted, for 1.6:** the menu's titles are today's `12x12 Easy` and
 none on the three-color and four-color boards. Netslide's lists by name give

@@ -18,8 +18,8 @@ const ARROWS = "^<v>";
 /** Each tile's number, in columns, the hole blank, and where tiles are
  * `turned`, an arrow after each the way its top faces (upstream twiddle.c's,
  * where there are four ways), else its letter; nothing for a network.
- * Pieces are {@link piecesText}, and a path's cells are the letters its desc
- * has. Of a pair, the glyph of each cell's value; or, with a `diagram`, each cell three characters square
+ * Pieces are {@link piecesText}, a path's cells are the letters its desc
+ * has, and a colored square is its value. Of a pair, the glyph of each cell's value; or, with a `diagram`, each cell three characters square
  * between rules, its glyph at each member within a step. */
 export function positionText<P extends Layers, B>(
   draw: PositionDraw,
@@ -42,6 +42,10 @@ export function positionText<P extends Layers, B>(
     });
   }
   if ("pieces" in draw) return piecesText(draw, w, h, position);
+  if ("colors" in draw) {
+    const values = position[draw.colors.layer];
+    return gridText(w, h, (x, y) => String(values[y * w + x]));
+  }
   if ("paths" in draw) {
     const { paths } = draw;
     return gridText(w, h, (x, y) => {

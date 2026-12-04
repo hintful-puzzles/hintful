@@ -36,6 +36,7 @@ import {
   positionPlay,
 } from "./board.ts";
 import { type Carve, carvedStart } from "./carve.ts";
+import { MOST_COLORS } from "./colors-draw.ts";
 import {
   type Arrange,
   arranged,
@@ -108,6 +109,9 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
   };
   /** The board's wires, where its description has a network. */
   readonly network?: PoweredNetwork<P, B>;
+  /** The cell a board of colors' win flash spreads from, where its `draw`
+   * names one. */
+  waveSource?(sp: GridSpace): number;
   /** The least and most value of each layer the ID writes as free values,
    * where it writes any. */
   valueBounds?(
@@ -258,11 +262,16 @@ export function positionParts<
           turnedOf: turnedOn,
         }
       : null;
+  const { waveSource } = module;
   const { moveTime, newDrawState, ...painted } = lookOf(
     play.draw,
     "slides" in gesture ? { ...allowedSlides(gesture, on), spaceOf } : null,
     module.network,
     blocks,
+    waveSource === undefined
+      ? null
+      : (board: PositionBoard<unknown>) =>
+          waveSource(describedSpace(module.units, board.w, board.h)),
   );
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
   const paths = pathsOf(play);
@@ -367,6 +376,9 @@ export function positionParts<
       const finished = () =>
         module.finishedLayers?.(sp, { ...sizes } as B, variations) ?? {};
       const bounds = () => module.valueBounds?.(sp, { ...sizes } as B) ?? {};
+      // The compiler holds a layer of colors to free values the ID writes.
+      if ("colors" in play.draw && bounds()[play.draw.colors.layer][1] >= MOST_COLORS)
+        throw new Error(`position: more values than the ${MOST_COLORS} colors`);
       const start = descValue(decodePosition(play.id, p, desc, finished, bounds));
       const position = start.position as P;
       return {

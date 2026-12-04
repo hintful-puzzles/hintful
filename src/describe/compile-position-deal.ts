@@ -166,6 +166,20 @@ export function networkBlock({ json }: PlanningApplied, env: Env): string[] {
   ];
 }
 
+/** `waveSource`, the cell a board of colors' win flash spreads from, or
+ * nothing where its `draw` names none. */
+export function waveSourceBlock({ json }: PlanningApplied, env: Env): string[] {
+  const from = json.play?.draw?.flatMap((d) =>
+    "colors" in d && d.from !== undefined ? [d.from] : [],
+  )[0];
+  if (from === undefined) return [];
+  return [
+    "/** The cell a board of colors' win flash spreads from. */",
+    `export const waveSource = ${ofGrid(json.game, bareOf(env), "play draw from", from, "cell")};`,
+    "",
+  ];
+}
+
 /** `start` of a shuffle. Refused unless every move is legal, and does the
  * same, on every position, the layers are the pieces they move and how far
  * each is turned, `times` is

@@ -1036,6 +1036,36 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/colors-draw.ts",
+    cases: [
+      {
+        within: "edgesOf",
+        why: "a line is drawn between two squares of the same color",
+        find: "values[ny * w + nx] !== v",
+        replace: "values[ny * w + nx] !== -1",
+      },
+      {
+        within: "drawSquare",
+        why: "the cursor is drawn in the line's color, not black",
+        find: "COL_ON_SQUARE,",
+        replace: "COL_BOUND,",
+      },
+      {
+        within: "redrawColors",
+        why: "a square whose neighbor changes keeps its old line",
+        find: "edges: edgesOf(values, w, h, x, y),",
+        replace: "edges: 0,",
+      },
+      {
+        within: "redrawColors",
+        why: "the win flash sweeps the diagonal where the draw names its source",
+        find: "const source = waveSource?.(state.board) ?? null;",
+        replace: "const source = null;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/render/win-wave.ts",
     cases: [
       {

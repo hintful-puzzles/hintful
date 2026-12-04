@@ -1772,7 +1772,7 @@
             },
             "draw": {
               "type": "array",
-              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, the `network` alone, `pieces` alone, or `paths` alone.",
+              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, the `network` alone, `pieces` alone, `paths` alone, or `colors` alone.",
               "minItems": 1,
               "items": {
                 "oneOf": [
@@ -1848,6 +1848,23 @@
                         "const": true
                       },
                       "lost": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["colors", "bounds"],
+                    "additionalProperties": false,
+                    "description": "A layer the `id` writes as free values from 0, each square drawn flat in the palette's free color of its value (`engine/position/colors-draw.ts`). `bounds: unlike` draws a line where two neighbors differ, and round the board. The cursor and a mark on a square are black in both schemes, since each is read against a square of any color. A step's term of the game's values is said by its color's name (`orange`), and its marks are on cells: a ring, an outline or stripes. A board whose most value has no color does not load. The win flash spreads from the cell `from` names, a formula of the grid alone, by each square's steps across and down from it; with none, it sweeps the board's diagonal. The text format is each square's value.",
+                    "properties": {
+                      "colors": {
+                        "type": "string"
+                      },
+                      "bounds": {
+                        "enum": ["unlike"]
+                      },
+                      "from": {
                         "type": "string"
                       }
                     }
