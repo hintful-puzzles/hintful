@@ -1,8 +1,9 @@
 ## Next
 
-1.2: the free-values segment, the size the desc writes and the deal-only
-setting, on a fixture, as design.md § "Flood's draft (1.1)" says. The
-size read off the desc is dropped there: `colors` is the setting's.
+1.2, from design.md § "Flood's draft (1.1)": its keys `values`, `number:
+limit` and `extra`, and "What 1.2 starts from", which names what the
+engine lacks for them (a layer's bounds at runtime, a board layer left
+blank, a size the ID writes).
 
 ## 1. Flood
 

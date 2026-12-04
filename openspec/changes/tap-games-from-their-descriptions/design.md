@@ -259,6 +259,33 @@ deal or a hint of 12x12 goes from about 12 ms to about 18 ms, far under the
 copy for Flood: no test then holds a copy to the move, and the engine has no
 flood fill of its own. 1.5 times its deal and hint with `compare-cost`.
 
+**What 1.2 starts from** (read at `d13739d28`, `engine/position/desc.ts`
+and `segmentsOf` in `compile-position-play.ts`):
+
+- No layer's domain reaches the compiled module: the compiler reads a
+  domain's text for `isBit`, the pieces and the paths, and `list` bounds its
+  values by the finished board's. A `values` segment has nothing to refuse a
+  digit by. Flood's desc refuses a digit at or past `colors` today
+  (`DESC_OUT_OF_RANGE`), and Same Game's a value outside `1..colors`. So the
+  compiler emits each `values` layer's bounds as formulas over the sizes,
+  from a domain of the form `range(a, b)`, and refuses any other domain
+  there. Same Game's `0` is the empty cell, which a desc never holds, so its
+  segment states its least value (`least: 1`) where the domain's is 0.
+- Whether a segment is digits or commas is stated (`digits: true`), since a
+  domain of at most 9 does not say it: Same Game's has commas.
+- `number` is typed `"par"` in the schema, and `writtenBy` already returns
+  its name. Read as a size, it goes into `dealt`, which `newState` spreads
+  over the setting's sizes; `positionSettings` refuses a size no setting
+  gives (`play: no setting gives the size`), and has to let a size the ID
+  writes through.
+- Flood's `moves` is a layer `over: board` of `domain: integers`, a
+  `Float64Array` of one value; `blank` makes an `Int32Array` of a cell's
+  each and only takes a bit layer. The ID writes it as `blank`, so `blank`
+  learns a board layer.
+- A setting only the deal reads is let through by `positionSettings`'
+  `read` (the carve's limit, the shuffle's times, the barriers); `extra`
+  is read by `deal.limit`, and joins that list.
+
 **Not drafted, for 1.6:** the menu's titles are today's `12x12 Easy` and
 none on the three-color and four-color boards. Netslide's lists by name give
 a title to every board in a list, and an unnamed list is new. The help's
