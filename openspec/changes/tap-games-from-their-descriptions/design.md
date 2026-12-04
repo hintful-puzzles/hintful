@@ -484,6 +484,65 @@ What it found:
   comments said a lost Flood board plays on and its hint leads home. Every
   game that can be lost now refuses its own hint there, and they say that.
 
+## The change so far (2.1, 2026-12-04, against `774219a48`)
+
+**Flood, tallied.** Its 1,068 lines of TypeScript went, and the engine,
+compiler and schema gained 948 (§ "Flood's flip (1.6)"), so the flip alone
+is about 120 lines lighter. What its description uses that it added, each a
+concept another game can take: the `values` segment and a `number` the desc
+writes (1.2); `play.limit`, `losses` and the loss blink, every lost
+planning board's (1.3); `draw: colors` and its wave's `from` (1.4); the
+planner `looks`, `deal.random` with its `limit` and the deal-only setting,
+and the tap `of` a layer (1.5); a planning game's `play.bounds` beyond a
+largest area, the `(unnamed)` menu list and `unsaid` at a value (1.6). Its
+cost is 1.6's: the walk +32% in instructions, a deal about 0.19 G.
+
+**Same Game's gap list, read again** against `engine/position/game.ts`,
+`input.ts`, `colors-draw.ts`, `board.ts`, `compile-position-play.ts` and
+the schema. *Met* means a key does it today; *new* that 3.x builds it.
+
+- Free values with commas: **met** (1.2's `values` without `digits`). Its
+  least value `1` beside the empty `0`: **new**, `least`, as 1.2 left it.
+- `c` as a setting that `gives: size`: **met**, as Flood's. `s`: **met** as
+  a choice that `gives: size`, a size `sub` of `min: 1, max: 2`, which
+  writes its letter and `from` (the size's least) plus the index: `s1`,
+  `s2`, as upstream. 3.2 checks it against the params strings. `r`:
+  **met**, `unusedLetters`.
+- The score, a board layer the move adds to: **met** as a formula, the
+  gain `max(v in {0, n - sub} of v)` squared, `n` the group's count. Said in
+  the status bar as `Score: 12`: **new**; the bar says only `Moves`, its
+  `(min)`, `(target)` and `(limit)`, and the losses.
+- The press that selects first: **new**, with what rides on it: a press on
+  any square of the group giving the move's `s` (as a path's press gives
+  its head, `along`), the other button letting go, a press on a lone square
+  selecting nothing, the selection said in the status bar with its score,
+  and the hint pressing twice where nothing is selected.
+- The cursor that wraps: **new** on the planning board, whose `squareGrid`
+  takes no `wrap`; the fill board's `play.wrap` (Singles) is the key it
+  would take.
+- `deal.backward`: **new**.
+- `clears`: **new** as a planner; its parts `finish-search` and
+  `rival-judging` are **met**. Its facts, and `joins`, a cell read on the
+  board after the move: **new**, since a `say` formula reads the position
+  before the move.
+- Solve placing the empty board: **met**, `places`, since `finish` is
+  `forall c in cells: tile(c) = 0`. Checked by the search first, so a typed
+  board that cannot be cleared refuses: **new**, as `places` takes
+  precedence over the planner's Solve and never asks it.
+- `bounds: joined`, the selected tile, and an empty square drawn as the
+  field: **new**; `draw: colors` takes values from 0, each one a color.
+  The win's diagonal sweep: **met**, a `colors` draw with no `from`.
+- The stuck flash and the timer held: **met by `lose`**, if a stuck board
+  is lost. 1.3 gave every losing board its blink, and the midend holds the
+  timer on any board not `ongoing`. Upstream's stuck board is not lost,
+  but Undo rescues a lost planning board as it does a stuck one, and so it
+  is for Flood, Inertia and Thrums: consistency, no ask (decision 2's
+  reason). The blink is red where upstream lifts the field, and the bar
+  counts the boards stuck (`losses`) where it says `Cannot move!`. 3.4
+  states `lose` and judges the two.
+- Transposing refused: **new**. The engine refuses it only on a gated
+  board; Same Game's reason is its gravity, which no key says.
+
 ## Goals / Non-Goals
 
 **Goals:** the two games as their descriptions alone, with their game IDs,

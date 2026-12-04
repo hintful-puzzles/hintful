@@ -1,8 +1,7 @@
 ## Next
 
-2.1, from design.md § "Flood's flip (1.6)": its lines and cost are counted
-there, so 2.1 reads Same Game's gap list against the engine at the flip's
-commit, marking each gap met or new.
+3.1, from design.md § "The change so far (2.1)": draft Same Game against
+the gaps it marks new, and measure the compiled removal (decision 1).
 
 ## 1. Flood
 
@@ -27,7 +26,7 @@ Each capability lands on a fixture of its own, with a plant for
 
 ## 2. The change so far
 
-- [ ] 2.1 Record Flood's lines, what it used and its cost in design.md,
+- [x] 2.1 Record Flood's lines, what it used and its cost in design.md,
       and read Same Game's gap list again against the engine it left.
       Verify: each gap is marked met or new at that commit.
 
