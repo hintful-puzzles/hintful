@@ -12,13 +12,19 @@ import { membersOf } from "./render.ts";
  * on its top or left among them. */
 const PITCH = 4;
 
-/** Each tile's number, in columns, the hole blank, and nothing for a network.
+/** Which way a tile's top faces, a quarter turn to the left at a time. */
+const ARROWS = "^<v>";
+
+/** Each tile's number, in columns, the hole blank, and where tiles are
+ * `turned`, an arrow after each the way its top faces (upstream twiddle.c's,
+ * where there are four ways), else its letter; nothing for a network.
  * Pieces are {@link piecesText}, and a path's cells are the letters its desc
  * has. Of a pair, the glyph of each cell's value; or, with a `diagram`, each cell three characters square
  * between rules, its glyph at each member within a step. */
 export function positionText<P extends Layers, B>(
   draw: PositionDraw,
   { board, position }: PositionState<P, B>,
+  turned: { readonly layer: string; readonly letters: string } | null = null,
 ): string | null {
   const { w, h } = board;
   if ("network" in draw) return null;
@@ -26,7 +32,11 @@ export function positionText<P extends Layers, B>(
     const { layer, hole } = draw.tiles;
     const text = Array.from(position[layer], (v) => (v === hole ? "" : String(v)));
     const wide = Math.max(...text.map((t) => t.length));
-    return gridText(w, h, (x, y) => text[y * w + x].padStart(wide), {
+    const faces =
+      turned === null ? null : turned.letters.length === 4 ? ARROWS : turned.letters;
+    const faced = (c: number): string =>
+      faces === null || turned === null ? "" : faces[position[turned.layer][c]];
+    return gridText(w, h, (x, y) => text[y * w + x].padStart(wide) + faced(y * w + x), {
       across: " ",
       finalNewline: false,
     });

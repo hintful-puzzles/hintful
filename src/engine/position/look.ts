@@ -1,11 +1,20 @@
 /** How a planning game looks, by what its description draws: a pair
- * (`render.ts`), tiles (`tiles.ts`), a network (`network-draw.ts`), pieces
+ * (`render.ts`), tiles (`tiles.ts`, or `block-draw.ts` where blocks of them
+ * turn), a network (`network-draw.ts`), pieces
  * (`pieces.ts`) or paths (`path-draw.ts`). */
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, PaletteScheme, Size } from "../contract/types.ts";
 import type { Layers } from "../solve/position-runtime.ts";
-import type { PositionState } from "./board.ts";
+import {
+  blockColors,
+  blockScheme,
+  redrawBlocks,
+  sideOf,
+  type TurningBlocks,
+  turnTime,
+} from "./block-draw.ts";
+import type { PositionBoard, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import { SLIDE_TIME, type SlidingLines } from "./line-draw.ts";
 import type { PoweredNetwork } from "./network.ts";
@@ -46,8 +55,8 @@ export type PositionDraw = PairDraw | TilesDraw | NetworkDraw | PiecesDraw | Pat
 
 /** What differs between the ways a planning game is drawn. */
 interface PositionLook {
-  /** How long a move takes to show. */
-  readonly moveTime: number;
+  /** How long a move takes to show on `board`. */
+  moveTime(board: PositionBoard<unknown>): number;
   readonly paletteScheme?: Partial<PaletteScheme>;
   colors(background: Color): Color[];
   newDrawState(size: Size, tileSize: number): PositionDrawState;
@@ -59,26 +68,35 @@ interface PositionLook {
 }
 
 /** How `draw` looks, on a board whose lines `sliding` says slide, where they
- * do, as tiles or as the wires of `network`. */
+ * do, or whose blocks `blocks` turn, as tiles or as the wires of `network`. */
 export function lookOf(
   draw: PositionDraw,
   sliding: SlidingLines | null = null,
   network?: PoweredNetwork<never, never>,
+  blocks: TurningBlocks | null = null,
 ): PositionLook {
   if ("network" in draw) {
     // The compiler holds a drawn network to both.
     if (sliding === null || network === undefined)
       throw new Error("position: a network drawn, and none that slides");
     return {
-      moveTime: SLIDE_TIME,
+      moveTime: () => SLIDE_TIME,
       colors: networkColors,
       newDrawState: newTilesDrawState,
       redraw: (dr, ds, frame) => redrawNetwork(draw, network, sliding, dr, ds, frame),
     };
   }
+  if ("tiles" in draw && blocks !== null)
+    return {
+      moveTime: (board) => turnTime(sideOf(blocks, board)),
+      paletteScheme: blockScheme,
+      colors: blockColors,
+      newDrawState: newTilesDrawState,
+      redraw: (dr, ds, frame) => redrawBlocks(draw, blocks, dr, ds, frame),
+    };
   if ("tiles" in draw)
     return {
-      moveTime: SLIDE_TIME,
+      moveTime: () => SLIDE_TIME,
       paletteScheme: tilesScheme,
       colors: tilesColors,
       newDrawState: newTilesDrawState,
@@ -87,7 +105,7 @@ export function lookOf(
   if ("pieces" in draw)
     return {
       // The hold has shown the piece on its way.
-      moveTime: 0,
+      moveTime: () => 0,
       paletteScheme: piecesScheme,
       colors: piecesColors,
       newDrawState: newPiecesDrawState,
@@ -95,13 +113,13 @@ export function lookOf(
     };
   if ("paths" in draw)
     return {
-      moveTime: LEAVE_TIME,
+      moveTime: () => LEAVE_TIME,
       colors: pathsColors,
       newDrawState: newPathsDrawState,
       redraw: (dr, ds, frame) => redrawPaths(draw, dr, ds, frame),
     };
   return {
-    moveTime: CHANGE_TIME,
+    moveTime: () => CHANGE_TIME,
     colors: positionColors,
     newDrawState: newPositionDrawState,
     redraw: (dr, ds, frame) => redrawPosition(draw, dr, ds, frame),

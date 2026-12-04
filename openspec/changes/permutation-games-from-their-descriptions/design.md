@@ -1490,6 +1490,69 @@ second check is gone.
 in it and no game is played by blocks until 4.6. The outline is not drawn
 (4.4). Until then the tiles draw a cursor on the block's first cell alone.
 
+## Tiles that turn with their block (4.4, 2026-12-04, on `c963b60ed`)
+
+**Lines**: `src/engine/` and `src/describe/` gain 649 net (+704 −55), counted
+as § "After Sixteen (2.1)" counts them. `block-draw.ts` is most of it, and
+117 are Twiddle's pivot ring and turn arrow moved to `render/pivot-ring.ts`,
+which Twiddle draws with until its flip, so `game-lines` falls by 106 now.
+The draft guessed 400 for the drawing. With 4.2 and 4.3 that is 1,130 of the
+1,350 guessed for Twiddle, before 4.5's `stages` (guessed 410), so Twiddle
+will pass its guess by about 200 and the three games will miss two to one by
+more than § "The sizes judged" said.
+
+**What it settled**, each a point the draft and 4.3 left open:
+
+- *A turning look of its own.* `look.ts` takes the gesture's blocks beside the
+  sliding lines, and a board of tiles played by blocks is drawn by
+  `block-draw.ts`; every other board of tiles is as it was.
+- *Which block turned is recorded*, as `slid` records a slide: the state's
+  `block`, the first cell and whether by the move back, which `positionPlay`
+  sets for the gesture's two moves. Reading it off the two positions instead
+  cannot tell two blocks apart where pieces are alike, nor show a turn that
+  changes nothing. A line of moves records its last, so the drawing turns the
+  block only where that move accounts for the whole change.
+- *Which way a move turns* is read off its effect: where the first block's
+  corner tile comes from. A move that turns no block a quarter throws on the
+  first frame that asks.
+- *The turning layer* is read off the ID's `list` segment (`turnedOf`), as
+  4.2 had it stated once; no key was added and `play` holds nothing new.
+- *A move's time* is a function of the board in `look.ts`, and a turn takes
+  `SLIDE_TIME * sqrt(n - 1)`, as Twiddle's does.
+- *Marks name cells on a board of blocks*, whether pieces repeat or not, as
+  Twiddle's do: a ring names a block by its first cell, drawn at the pivot
+  with its arrow the way the hint's move turns, and outlines and stripes
+  stand still while the tiles turn under them. `markedOn` lets such tiles
+  carry stripes and no squares, and the hint and the callouts name cells.
+- *The gentle bevels* are `gentleHighlight` and `gentleLowlight` in
+  `palette.ts`, and Twiddle's own pair in `palette-games.ts` is gone.
+- *The text format* writes `^<v>` after each number where the tiles turn four
+  ways, else the ID's letter.
+
+**Differences at the flip**, beside § "The sizes judged"'s:
+
+- A tile at rest is the engine's raised tile, whose bevel is `ts / 16` wide,
+  where Twiddle's is `ts / 20`; its hint outline is the one Sixteen's tiles
+  have. The border, the turn's time, the arrows of the text and the palette
+  are Twiddle's.
+
+**Looked at** in Chrome at 1100 by 800, the fixture registered as Twiddle in
+a throwaway, beside the hand-written game, on `3x3n2o` with two tiles
+turned, with each turn slowed to about 4 s: a turn each way partway, by the
+left and right buttons with the mouse's block outlined, a landing, and an
+Undo partway and landed, in light; a turn partway in dark. Partway, the two
+games' frames are alike by eye, gentle edges included. The hint's ring was not
+seen in the app, as the fixture has no planner until 4.5; its tests draw it.
+
+**Planted**: 10 cases of `npm run probe` in `block-draw.ts`, all caught after
+one test was added (a frame past the turn's end, which the midend's last tick
+can give). By hand: 3 in `board.ts`, `text.ts` and `game.ts`, and one in
+`markedOn`, each caught.
+
+**What 4.5 owes from here**: the hint's marks by cell, and the callouts by
+cell, are not tested, as no step or callout of the fixture makes them; and
+the ring in the app.
+
 ## Measured
 
 A throwaway probe, deleted since, at `aac9d6c71` on 2026-11-29. It asked

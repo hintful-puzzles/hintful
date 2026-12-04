@@ -102,6 +102,7 @@ const made: State = {
   count: 0,
   carried: null,
   slid: null,
+  block: null,
   waits: [],
   start: position,
 };

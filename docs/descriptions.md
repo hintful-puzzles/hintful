@@ -2126,7 +2126,13 @@ moves never listed).
   Both are over exactly the cells where a block of that `side` fits, so the
   pointer, the cursor and the fixed keys all take their blocks from the size
   alone ([`block-input.ts`](../src/engine/position/block-input.ts)). A rule
-  that stops some of them goes in the move's `when`. Exemplar: `whirling`.
+  that stops some of them goes in the move's `when`. **Which way a move turns
+  its block is read off the move's effect**, so each must turn it a quarter,
+  and the state records the block the last move moved, as it records a slide:
+  the drawing turns the block only where that move accounts for all of the
+  change ([`block-draw.ts`](../src/engine/position/block-draw.ts)). Its tiles
+  are marked by their cells, which stand still while the tiles turn, and its
+  ring is the block's, at its pivot. Exemplar: `whirling`.
 - **A Solve may place the finished board as one move**, where the moves only
   permute the pieces and a line of them may be long, slow to plan or not
   found ([`place.ts`](../src/engine/position/place.ts)). No moves are shown

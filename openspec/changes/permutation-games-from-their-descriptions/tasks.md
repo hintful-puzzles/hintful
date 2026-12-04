@@ -1,19 +1,13 @@
 ## Next
 
-4.4, on the `whirling` fixture, from design.md § "The sizes judged, and
-Twiddle's draft (4.1)", which replaces Twiddle's earlier gap lists, and then
-the sections on 4.2 and 4.3, which correct it. They say why Twiddle goes
-ahead though the three games will miss two to one, and that 4.4 and 4.5 each
-record their net lines. 4.4 also draws the block the cursor is on and the one
-the mouse is over (`ui.hovered`), which 4.3 keeps and does not draw. To compare
-a hint (decision 5), record the hand-written game through the `Game` contract
-before it goes, and run the same test on the born one. `hint-gesture.test.ts`
-is near its CI budget (§ "Marks a move carries off (3.4a)", its end), and
-§ "Netslide's flip (3.5)" has what was not checked there. No question is open
-for the owner: saves may break, game IDs and controls may not. `notes-4.4.md`
-holds what a session that read for 4.4 and wrote no code learned (2026-12-04):
-what the engine has, what to port from Twiddle's renderer, and the points
-4.4 has to settle. None of it is built or verified by running it.
+4.5, on the `whirling` fixture, from design.md § "The sizes judged, and
+Twiddle's draft (4.1)" and the sections on 4.2 to 4.4, which correct it. 4.4's
+section ends with what 4.5 owes: the hint's and the callouts' marks by cell
+tested, and the ring looked at in the app. To compare a hint (decision 5),
+record the hand-written game through the `Game` contract before it goes, and
+run the same test on the born one. `hint-gesture.test.ts` is near its CI
+budget (§ "Marks a move carries off (3.4a)", its end). No question is open
+for the owner: saves may break, game IDs and controls may not.
 
 ## 1. Sixteen
 
@@ -82,7 +76,7 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 4.3 A block as the target, a move on each button, the hover and the
       fixed keys, on the fixture: compared with Twiddle's as design.md's
       section on it says.
-- [ ] 4.4 Tiles that turn with their block, the cursor's and the hover's
+- [x] 4.4 Tiles that turn with their block, the cursor's and the hover's
       outline, the pivots and the hint's arrow. Verify: the render tests,
       and a turn each way looked at in the browser.
 - [ ] 4.5 `stages`, with its facts. Verify: the fixture's hint, asked again

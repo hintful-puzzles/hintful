@@ -90,6 +90,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `raised.ts` — a value drawn as a block that leans into its neighbors |
 | – `region-walls.ts` — the heavy walls round dealt regions |
 | – `ring.ts` — the round ring |
+| – `pivot-ring.ts` — a turning block's pivot, ringed with its arrow |
 | – `hint-mark.ts` — the ring and the outline |
 | – `hatch.ts` — the stripes on the line a step names |
 | – `tile-cache.ts` — the tile cache and its miss test |
@@ -1029,6 +1030,13 @@ that ink. `MARK_EDGE_PX` is the app's edge round a mark, which a ring keeps
 off text too. When to use it: [`hints-marks.md`](./hints-marks.md) § "Shade
 vs ring".
 
+### `pivot-ring.ts` — a turning block's pivot, ringed with its arrow
+
+A square block of tiles that turns about its middle has a dot at its pivot
+(`pivotDot`), and the hint rings that pivot with an arrow inside the way the
+block turns (`drawPivotRing`), the ring as large as the numbers round it
+allow. Used by [`position/block-draw.ts`](../src/engine/position/block-draw.ts).
+
 ### `hint-mark.ts` — the ring and the outline
 
 Draw a hint's two cell marks with it: a round ring around the cell the
@@ -1400,7 +1408,8 @@ verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 `slide-input.ts` the one that slides a line, by its arrows, a drag and the keys,
 `block-input.ts` the one that moves a block or moves it back,
 `look.ts` picks how its `draw:` is drawn (`render.ts` a pair,
-`tiles.ts` numbered tiles, `network-draw.ts` wires with their barriers and
+`tiles.ts` numbered tiles, `block-draw.ts` numbered tiles whose blocks turn,
+`network-draw.ts` wires with their barriers and
 light, `pieces.ts` pieces of several cells, `path-draw.ts`
 paths, and their leaving, each in an art of `path-art.ts`), `line-draw.ts`
 draws a sliding line on its way and the arrows, whatever is on the squares,

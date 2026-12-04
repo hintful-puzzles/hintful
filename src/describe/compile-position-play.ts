@@ -431,7 +431,10 @@ export function markedOn({ play }: PlanningJson): {
   readonly striped: boolean;
   readonly squares: true | null;
 } {
+  // A block's tiles turn under marks that stand on their cells.
+  const blocks = Object.values(play?.gestures ?? {}).some((g) => "block" in g);
   for (const d of play?.draw ?? []) {
+    if ("tiles" in d && blocks) return { sort: d.sort, striped: true, squares: null };
     if ("tiles" in d) return { sort: d.sort, striped: false, squares: true };
     if ("network" in d) return { sort: d.sort, striped: false, squares: null };
     if ("pieces" in d) return { sort: d.pieces, striped: true, squares: null };

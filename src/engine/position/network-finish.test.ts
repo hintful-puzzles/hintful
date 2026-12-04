@@ -59,6 +59,7 @@ function stateOf(
     count: 0,
     carried: null,
     slid: null,
+    block: null,
     start: position,
     waits: [],
   };

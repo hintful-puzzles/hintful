@@ -907,7 +907,13 @@ names the one it applies.
   ([`engine/position/render.ts`](../src/engine/position/render.ts)), or an
   arrangement as `tiles`
   ([`engine/position/tiles.ts`](../src/engine/position/tiles.ts)), which are
-  followed and marked by their value and not by their cell, or its pieces of
+  followed and marked by their value and not by their cell (but where a
+  `block` gesture turns them,
+  [`engine/position/block-draw.ts`](../src/engine/position/block-draw.ts),
+  which turns each with its block, its bevel's edges in the `gentleHighlight`
+  and `gentleLowlight` of
+  [`palette.ts`](../src/engine/color/palette.ts) on the way round, and marks
+  them by their cell), or its pieces of
   several cells as `pieces`
   ([`engine/position/pieces.ts`](../src/engine/position/pieces.ts)), which
   are drawn and lit whole, and marked by their cells under the name of their

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { compilePlanning } from "./compile-position.ts";
+import { markedOn } from "./compile-position-play.ts";
 import { CompileError } from "./compile-sorts.ts";
 import type { MoveJson, PlanningJson } from "./description.ts";
 import { bornFiles } from "./sources.ts";
@@ -2708,5 +2709,24 @@ describe("the position compiler refuses an ill-formed move", () => {
         }),
       ),
     ).toContain("export function rules(");
+  });
+});
+
+describe("what a board of tiles marks", () => {
+  const draw = [{ tiles: "plate", sort: "plate" }];
+  const on = (gesture: object) =>
+    markedOn({
+      play: { gestures: { left: gesture }, draw },
+    } as unknown as PlanningJson);
+
+  it("is a tile by its number, or a square, and no stripes", () => {
+    const tap = on({ tap: "t", does: "slide it" });
+    expect(tap).toEqual({ sort: "plate", striped: false, squares: true });
+  });
+
+  it("is a cell, striped or not, where blocks of them turn", () => {
+    const back = { move: "right", does: "turn it back" };
+    const block = on({ block: "b", side: "n", does: "turn it", back });
+    expect(block).toEqual({ sort: "plate", striped: true, squares: null });
   });
 });

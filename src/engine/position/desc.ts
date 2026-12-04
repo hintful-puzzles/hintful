@@ -121,6 +121,17 @@ const turnedOn = ({ turned }: ListSegment, variations: readonly string[]) =>
     ? turned
     : null;
 
+/** How the pieces of layer `layer` are turned on a board with these
+ * variations, as the ID that lists them says, or `null` where they are not. */
+export const turnedOf = (
+  id: readonly PositionSegment[],
+  layer: string,
+  variations: readonly string[],
+): { readonly layer: string; readonly letters: string } | null => {
+  const listed = id.find((s): s is ListSegment => "list" in s && s.list === layer);
+  return listed === undefined ? null : turnedOn(listed, variations);
+};
+
 /** Relations a board deals, by name: a set of cells for each cell. */
 type Relations = Readonly<Record<string, readonly (readonly number[])[]>>;
 

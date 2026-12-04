@@ -25,8 +25,10 @@ import { playedByTargetVerbs } from "../input/target-verb.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import type { Layers, RelationDeal } from "../solve/position-runtime.ts";
+import { blockKind, type TurningBlocks } from "./block-draw.ts";
 import { blockInput } from "./block-input.ts";
 import {
+  type PositionBoard,
   type PositionModule,
   type PositionMove,
   type PositionState,
@@ -44,7 +46,12 @@ import {
   shuffledTree,
   shufflesOf,
 } from "./deal.ts";
-import { decodePosition, encodePosition, type PositionSegment } from "./desc.ts";
+import {
+  decodePosition,
+  encodePosition,
+  type PositionSegment,
+  turnedOf,
+} from "./desc.ts";
 import { grownFinish, statedFinish } from "./finished.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
@@ -157,6 +164,7 @@ const playOf = <
   return positionPlay(id, module, {
     carrying,
     sliding: "slides" in gesture ? gesture : null,
+    blocks: "block" in gesture ? gesture : null,
     paths: pathsOf(module.play),
     marks: module.play.waits !== undefined,
     places: module.play.places,
@@ -228,10 +236,23 @@ export function positionParts<
     uiCodec: lossCodec,
   });
   const inset = borderOf(gesture);
+  const turnedOn = (board: PositionBoard<unknown>) =>
+    "tiles" in play.draw
+      ? turnedOf(play.id, play.draw.tiles.layer, board.variations)
+      : null;
+  const blocks =
+    "block" in gesture
+      ? {
+          gesture,
+          rulesOf: rulesOf as unknown as TurningBlocks["rulesOf"],
+          turnedOf: turnedOn,
+        }
+      : null;
   const { moveTime, newDrawState, ...painted } = lookOf(
     play.draw,
     "slides" in gesture ? { ...allowedSlides(gesture, on), spaceOf } : null,
     module.network,
+    blocks,
   );
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
   const paths = pathsOf(play);
@@ -344,6 +365,7 @@ export function positionParts<
         count: 0,
         carried: null,
         slid: null,
+        block: null,
         start: position,
         waits: [],
       };
@@ -363,7 +385,7 @@ export function positionParts<
       rulesOf,
       (s: State) => s.position,
       "tiles" in play.draw
-        ? { cell: onTiles(play.draw) }
+        ? { cell: blocks === null ? onTiles(play.draw) : byIndex(blockKind(play.draw)) }
         : "network" in play.draw
           ? { cell: byIndex(wiredKind(play.draw)) }
           : {},
@@ -374,12 +396,13 @@ export function positionParts<
     },
     statusbarText: (s, { deaths }) =>
       `${progress(s)}${powered(s)}${deaths ? `   ${play.losses}: ${deaths}` : ""}`,
-    textFormat: (s) => positionText(play.draw, s),
+    textFormat: (s) => positionText(play.draw, s, turnedOn(s.board)),
     preferredTileSize: PREFERRED_TILE_SIZE,
     ...painted,
     computeSize: (p: Size, tileSize: number) => positionSize(p, tileSize, inset),
     newDrawState: (s, tileSize) => newDrawState(s.board, tileSize),
-    animLength: (_from, _to, _dir, { settled }) => (settled === true ? 0 : moveTime),
+    animLength: (_from, to, _dir, { settled }) =>
+      settled === true ? 0 : moveTime(to.board),
   } satisfies Partial<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>
   >;

@@ -340,6 +340,27 @@ export function cellSurface(background: Color): Color {
 }
 
 /**
+ * **A bevel's edge turned halfway**: between lit and shaded, as a tile that
+ * turns shows its edges on the way round, so the light seems to stay where it
+ * is (as upstream twiddle.c's edges do).
+ */
+export const gentleHighlight = (background: Color): Color =>
+  inGamut(scale(background, 1.1));
+/** @see gentleHighlight */
+export const gentleLowlight = (background: Color): Color =>
+  inGamut(scale(background, 0.9));
+
+/** A color with each channel held to [0, 1]: a board a tenth lighter than a
+ * near-white background would leave the gamut. */
+function inGamut(c: Color): Color {
+  return [
+    Math.max(0, Math.min(1, c[0])),
+    Math.max(0, Math.min(1, c[1])),
+    Math.max(0, Math.min(1, c[2])),
+  ];
+}
+
+/**
  * **The puzzle put this piece here**: the cell under a given, lifted toward
  * white from {@link cellSurface} so a given is told from the player's own
  * piece by the cell it sits on and the piece itself stays the same piece.

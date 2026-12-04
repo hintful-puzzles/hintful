@@ -52,18 +52,22 @@ export const pieceKind = ({ tiles }: TilesDraw): MarkKind<number> => ({
   key: String,
 });
 
-const COL_TEXT = FIRST_GAME_SLOT;
-const COL_HIGHLIGHT = FIRST_GAME_SLOT + 1;
-const COL_LOWLIGHT = FIRST_GAME_SLOT + 2;
+export const COL_TEXT = FIRST_GAME_SLOT;
+export const COL_HIGHLIGHT = FIRST_GAME_SLOT + 1;
+export const COL_LOWLIGHT = FIRST_GAME_SLOT + 2;
 /** A tile's face: the lifted surface, so what the player moves stands off the
  * well in both schemes. */
-const COL_TILE = FIRST_GAME_SLOT + 3;
-const COL_WELL = FIRST_GAME_SLOT + 4;
+export const COL_TILE = FIRST_GAME_SLOT + 3;
+export const COL_WELL = FIRST_GAME_SLOT + 4;
 /** An arrow: the bevel's lowlight in a slot of its own, which the dark
  * scheme's swap leaves alone. */
 const COL_ARROW = FIRST_GAME_SLOT + 5;
 
-const INKS = { text: COL_TEXT, highlight: COL_HIGHLIGHT, lowlight: COL_LOWLIGHT };
+const INKS = {
+  text: COL_TEXT,
+  highlight: COL_HIGHLIGHT,
+  lowlight: COL_LOWLIGHT,
+};
 
 export const tilesScheme: Partial<PaletteScheme> = {
   darkSwaps: [[COL_HIGHLIGHT, COL_LOWLIGHT]],

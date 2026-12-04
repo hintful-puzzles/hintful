@@ -142,6 +142,7 @@ describe("what a planned journey is for", () => {
       count: 0,
       carried: null,
       slid: null,
+      block: null,
       waits: [],
       start: position,
     };

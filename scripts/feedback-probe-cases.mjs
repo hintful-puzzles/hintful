@@ -180,6 +180,72 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/position/block-draw.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "senseOf",
+        why: "every block turns clockwise, whichever move turned it",
+        find: "src[0] === n - 1 ? 1 : src[0] === (n - 1) * w ? -1 : 0",
+        replace: "src[0] === n - 1 ? -1 : src[0] === (n - 1) * w ? -1 : 0",
+      },
+      {
+        within: "rotationOf",
+        why: "Undo turns the block on the way the move went",
+        find: "senseOf(blocks, draw, earlier, move) * (dir < 0 ? -1 : 1)",
+        replace: "senseOf(blocks, draw, earlier, move)",
+      },
+      {
+        within: "rotationOf",
+        why: "a line of moves shows its last move turning tiles it did not",
+        find: "if (!sameLayers(blocks.rulesOf(earlier).play(earlier.position, m), later.position))\n    return null;",
+        replace: "",
+      },
+      {
+        within: "rotationOf",
+        why: "a turn runs past its end, overshooting the cells",
+        find: "1 - Math.min(1, animTime / turnTime(n))",
+        replace: "1 - animTime / turnTime(n)",
+      },
+      {
+        within: "turnTime",
+        why: "a larger block turns as fast as the smallest",
+        find: "SLIDE_TIME * Math.sqrt(n - 1)",
+        replace: "SLIDE_TIME",
+      },
+      {
+        within: "redrawBlocks",
+        why: "a tile of the turning block is painted only once in its turn",
+        find: "if (!changed && !turning) continue;",
+        replace: "if (!changed) continue;",
+      },
+      {
+        within: "redrawBlocks",
+        why: "the mouse's block is not outlined",
+        find: "...(ui.hovered ? [ui.hovered] : []),",
+        replace: "",
+      },
+      {
+        within: "redrawBlocks",
+        why: "a tile's outline changes and it is not painted again",
+        find: "tone | (marked << 2) | (sides << 5),",
+        replace: "tone | (marked << 2),",
+      },
+      {
+        within: "redrawBlocks",
+        why: "the hint's arrow turns the way of the gesture's first move, whichever it is",
+        find: "senseOf(blocks, draw, state, move) < 0",
+        replace: "senseOf(blocks, draw, state, blocks.gesture.move) < 0",
+      },
+      {
+        within: "drawTile",
+        why: "the triangle that shows how a tile faces turns the other way",
+        find: "const down = { x: Math.sin(a), y: Math.cos(a) };",
+        replace: "const down = { x: -Math.sin(a), y: Math.cos(a) };",
+      },
+    ],
+  },
+  {
     module: "src/engine/position/tiles.ts",
     testedVia: "src/engine/position/game.ts",
     cases: [
@@ -638,8 +704,8 @@ export const MODULES = [
       {
         within: "positionPlay",
         why: "a line from the start goes on with the piece the player last took",
-        find: "count: 0, carried: null, slid: null, waits: [] }",
-        replace: "count: 0, slid: null, waits: [] }",
+        find: "count: 0,\n              carried: null,",
+        replace: "count: 0,",
       },
       {
         within: "positionPlay",
@@ -650,8 +716,8 @@ export const MODULES = [
       {
         within: "positionPlay",
         why: "a Solve that places the board is taken for the slide before it",
-        find: "count: s.count + 1, carried: null, slid: null }",
-        replace: "count: s.count + 1, carried: null }",
+        find: "count: s.count + 1,\n      carried: null,\n      slid: null,",
+        replace: "count: s.count + 1,\n      carried: null,",
       },
       {
         within: "positionPlay",

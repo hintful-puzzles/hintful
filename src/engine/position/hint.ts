@@ -36,6 +36,7 @@ import type { Voice } from "../hint/step-voice.ts";
 import { click, drag } from "../input/hint-gesture.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import { blockKind } from "./block-draw.ts";
 import type {
   PlayedMove,
   PositionBoard,
@@ -442,16 +443,18 @@ export function positionHint<
   };
   const squareOf = (s: State, c: number) => squareAt(c, s.board);
   const speak =
-    "tiles" in draw
-      ? speaker(pieceKind(draw), (s, c) => s.position[draw.tiles.layer][c])
-      : "network" in draw
-        ? speaker(wiredKind(draw), (_s, c) => c)
-        : "pieces" in draw
-          ? // A reference names one piece, over all its cells.
-            speaker(whole(CELL), squareOf, draw.pieces.layer)
-          : "paths" in draw
-            ? speaker(whole(CELL), squareOf, draw.paths.paths)
-            : speaker(CELL, squareOf);
+    "tiles" in draw && "block" in gesture
+      ? speaker(blockKind(draw), (_s, c) => c)
+      : "tiles" in draw
+        ? speaker(pieceKind(draw), (s, c) => s.position[draw.tiles.layer][c])
+        : "network" in draw
+          ? speaker(wiredKind(draw), (_s, c) => c)
+          : "pieces" in draw
+            ? // A reference names one piece, over all its cells.
+              speaker(whole(CELL), squareOf, draw.pieces.layer)
+            : "paths" in draw
+              ? speaker(whole(CELL), squareOf, draw.paths.paths)
+              : speaker(CELL, squareOf);
 
   /** The middle of the square at `at`, which may be off the grid, in
    * pixels. */

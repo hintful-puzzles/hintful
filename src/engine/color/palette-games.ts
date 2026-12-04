@@ -156,24 +156,3 @@ export const TRACKS_BED: Color = (() => {
   if (deep === null) throw new Error("PURPLE_WASH has no dark value");
   return token(mix(PURPLE_WASH, deep, 0.5), deep);
 })();
-
-// --- twiddle ------------------------------------------------------------
-
-/** Twiddle's **gentle** bevel pair — a second, shallower highlight/lowlight used
- * for the block outline the cursor is not on, so two levels of emphasis are
- * available on a board made entirely of beveled tiles. */
-export const twiddleGentleHighlight = (background: Color): Color =>
-  inGamut(scale(background, 1.1));
-/** @see twiddleGentleHighlight */
-export const twiddleGentleLowlight = (background: Color): Color =>
-  inGamut(scale(background, 0.9));
-
-/** A color with each channel held to [0, 1]: a board a tenth lighter than a
- * near-white background would leave the gamut. */
-function inGamut(c: Color): Color {
-  return [
-    Math.max(0, Math.min(1, c[0])),
-    Math.max(0, Math.min(1, c[1])),
-    Math.max(0, Math.min(1, c[2])),
-  ];
-}

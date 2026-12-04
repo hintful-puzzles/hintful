@@ -699,7 +699,10 @@ suppresses nothing does not set the hook. Population:
 position.** A mark keyed on a stable piece identity, painted as the piece's
 own background wherever the piece is drawn, rides any animation and cannot go
 stale ([`position/tiles.ts`](../src/engine/position/tiles.ts)). The rules
-below are for anonymous pieces, where the hint must name a cell index.
+below are for anonymous pieces, where the hint must name a cell index, and
+for tiles that turn with a block, whose marks name cells so they stand still
+while the block turns and can stripe the cell a run lifts a tile from
+([`position/block-draw.ts`](../src/engine/position/block-draw.ts)).
 
 - **A mark on a tile rides the animation**: paint it as part of the tile,
   which is drawn offset from its cell while it moves.

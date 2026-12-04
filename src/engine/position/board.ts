@@ -7,6 +7,7 @@ import { rejectMove } from "../contract/assert-never.ts";
 import type { GameStatus } from "../contract/types.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { BlockGesture } from "./block-input.ts";
 import { type CarryingMove, type Journey, reachOf } from "./journey.ts";
 import {
   compiledSlide,
@@ -56,11 +57,20 @@ export interface PositionState<P extends Layers, B> {
   readonly carried: { readonly from: number; readonly at: number } | null;
   /** The slide the last move was, or `null` where it was none. */
   readonly slid: LineSlide | null;
+  /** The block the last move moved, by its first cell, and whether by the
+   * move back, or `null` where it moved none. */
+  readonly block: BlockMoved | null;
   /** The position the board was dealt in, which every state of a game
    * shares. */
   readonly start: P;
   /** The player's marks between two paths, in a game that has them. */
   readonly waits: readonly Wait[];
+}
+
+/** A block a move moved: its first cell, and whether by the move back. */
+export interface BlockMoved {
+  readonly at: number;
+  readonly back: boolean;
 }
 
 /** A move the player makes: the compiled one, a piece's journey, a line's
@@ -81,6 +91,8 @@ interface Played {
   readonly carrying?: CarryingMove | null;
   /** The move that slides its lines. */
   readonly sliding?: SlidingMove | null;
+  /** The moves of its blocks. */
+  readonly blocks?: BlockGesture | null;
   /** Its paths: a move takes one of them off it whole, or none, and any other
    * throws. */
   readonly paths?: PathLayers | null;
@@ -103,6 +115,7 @@ export function positionPlay<
   {
     carrying = null,
     sliding = null,
+    blocks = null,
     paths = null,
     marks = false,
     places = null,
@@ -183,7 +196,14 @@ export function positionPlay<
   const playPlacing = (s: State, m: Placing): State => {
     const position = placed(s, m.place);
     if (position === null) return rejectMove(m, `${game}: executeMove`);
-    return { ...s, position, count: s.count + 1, carried: null, slid: null };
+    return {
+      ...s,
+      position,
+      count: s.count + 1,
+      carried: null,
+      slid: null,
+      block: null,
+    };
   };
 
   /** Plays one move. A save's moves are read as they come, so what is no
@@ -199,6 +219,12 @@ export function positionPlay<
     if (!rules.legal(s.position, m)) rejectMove(m, `${game}: executeMove`);
     const weight = module.weighs?.(s.position, m, sp, s.board.dealt) ?? 1;
     const position = rules.play(s.position, m);
+    const back = blocks !== null && m.move === blocks.back.move;
+    // The compiler holds both of a block's moves to its one binder.
+    const block =
+      blocks !== null && (back || m.move === blocks.move)
+        ? { at: (m as unknown as Record<string, number>)[blocks.block], back }
+        : null;
     if (paths !== null && !leavesWhole(paths, s.position, position))
       throw new Error(`${game}: ${m.move} does not take one path whole, or none`);
     return {
@@ -207,6 +233,7 @@ export function positionPlay<
       count: s.count + weight,
       carried: null,
       slid: null,
+      block,
       waits: paths === null ? s.waits : waitsLeft(paths, position, s.waits),
     };
   };
@@ -224,7 +251,15 @@ export function positionPlay<
       if (!Array.isArray(m.line)) rejectMove(m, `${game}: executeMove`);
       const from =
         m.restart === true
-          ? { ...s, position: s.start, count: 0, carried: null, slid: null, waits: [] }
+          ? {
+              ...s,
+              position: s.start,
+              count: 0,
+              carried: null,
+              slid: null,
+              block: null,
+              waits: [],
+            }
           : s;
       return m.line.reduce(playOne, from);
     },
