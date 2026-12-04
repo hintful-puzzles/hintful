@@ -1,0 +1,75 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: squares taken one at a time, each scoring by how
+# many of its color are on the board, for the tests of free values with
+# commas whose least is above their domain's, a size a choice gives, and a
+# score kept on the board that the status bar says. Its settings and ID are
+# Same Game's.
+game: scoring
+help:
+  rules: Take every square off the board.
+  controls: A press takes its square.
+produces: position
+sizes:
+  w: { min: 1 }
+  h: { min: 1 }
+  colors: { min: 1, max: 9 }
+  # What the count of a taken square's color is less before it is squared.
+  sub: { min: 1, max: 2 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  # Each square's color, 0 where it is taken.
+  tile: { domain: "range(0, colors)" }
+  # The points scored.
+  score: { domain: "integers", over: board, checked: "range(0, 0)" }
+freedom: { kind: transition }
+define:
+  # What taking s scores, before it is squared.
+  gain(s): "max(v in {0, count(c in cells where tile(c) = tile(s)) - sub} of v)"
+moves:
+  take:
+    for: "s in cells where tile(s) != 0"
+    set:
+      - for: "c = s"
+        tile: "0"
+      - score: "score + gain(s) * gain(s)"
+finish:
+  - "forall c in cells: tile(c) = 0"
+settings:
+  colors:
+    kind: number
+    gives: size
+    letter: c
+    kw: no-of-colors
+    name: No. of colors
+    doc: How many colors the squares come in.
+    min: 3
+    max: 9
+    default: 3
+    words: "{n} colors"
+  sub:
+    kind: choice
+    gives: size
+    letter: s
+    kw: scoring-system
+    name: Scoring system
+    doc: How many points taking a square scores.
+    choices:
+      - { name: "(n-1)²", words: alt. scoring }
+      - { name: "(n-2)²" }
+    default: 1
+unusedLetters: { r: size }
+id:
+  - { values: tile, least: 1 }
+  - { blank: score }
+play:
+  gestures:
+    take: { tap: s, does: take it }
+  draw:
+    - { colors: tile, bounds: unlike }
+  bounds: { area: { min: 2 } }
+  boards: [5x5c3s2, 10x15c4s2]
+  noMistakes: Any square can be taken.
+  score: score

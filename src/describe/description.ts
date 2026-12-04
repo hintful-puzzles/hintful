@@ -76,6 +76,7 @@ export type PositionPlayJson = Stated<
     | "draw"
     | "losses"
     | "limit"
+    | "score"
     | "left"
     | "noMistakes"
     | "waits"
@@ -392,6 +393,7 @@ export type PlanningJson = Stated<
     | "steps"
     | "variations"
     | "catalog"
+    | "unusedLetters"
     | PlanningOnly
   >,
   "produces" | "sizes" | "space" | "position" | "freedom" | "moves" | "finish"

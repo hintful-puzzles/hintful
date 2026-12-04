@@ -2502,6 +2502,88 @@ describe("the position compiler refuses an ill-formed move", () => {
         );
       });
 
+      it("says a count of the board as the score, and nothing else", () => {
+        const scored = (score: string) => tinted({ play: { ...tinted().play, score } });
+        expect(compile(scored("presses"))).toContain('"score":"presses"');
+        for (const score of ["tint", "limit", "none"])
+          expect(() => compile(scored(score))).toThrow(
+            `play score: ${score} is no count over the board`,
+          );
+      });
+
+      it("bounds the values from a least above the domain's, and writes it nowhere else", () => {
+        const least = [{ values: "tint", digits: true, least: 1 }, ...id.slice(1)];
+        const code = compile(tinted({ id: least }));
+        expect(code).toContain("return { tint: [1, (cl.shades - 1)] };");
+        expect(code).toContain('{"values":"tint","digits":true}');
+      });
+
+      describe("a choice of a size", () => {
+        const sub = {
+          kind: "choice",
+          gives: "size",
+          letter: "s",
+          kw: "scoring",
+          name: "Scoring",
+          doc: "D.",
+          choices: [{ name: "One", words: "alt." }, { name: "Two" }],
+          default: 1,
+        };
+        const subbed = (over: object = {}, also: object = {}) =>
+          tinted({
+            sizes: { ...tinted().sizes, sub: { min: 1, max: 2 } },
+            settings: { shades, sub: { ...sub, ...over }, ...also },
+          });
+
+        it("with a field of its own is that field, beside a ruleset", () => {
+          const code = compile(subbed());
+          expect(code).toContain('"gives":"size","kw":"scoring","name":"Scoring"');
+          const ruleset = {
+            kind: "choice",
+            gives: "ruleset",
+            choices: [
+              { name: "Near", code: "n", rule: "Near." },
+              { name: "Far", code: "f", rule: "Far." },
+            ],
+          };
+          expect(() => compile(subbed({}, { way: ruleset }))).not.toThrow();
+        });
+
+        it.each<[string, object, string]>([
+          [
+            "whose field is its own and its choices a ruleset's",
+            { choices: [{ name: "One", rule: "R." }, { name: "Two" }] },
+            "settings sub: a field of its own, and a ruleset's choices",
+          ],
+          [
+            "of rulesets with a field of its own",
+            {
+              gives: "ruleset",
+              letter: undefined,
+              choices: [
+                { name: "One", code: "o" },
+                { name: "Two", code: "t" },
+              ],
+            },
+            "settings sub: a ruleset, whose field is the engine's",
+          ],
+        ])("refuses one %s", (_, over, message) => {
+          expect(() => compile(subbed(over))).toThrow(message);
+        });
+      });
+
+      it("reads an old ID's retired letter, unless a setting takes it", () => {
+        expect(compile(tinted({ unusedLetters: { r: "size" } }))).toContain(
+          '"unused":["r"]',
+        );
+        expect(() => compile(tinted({ unusedLetters: { c: "size" } }))).toThrow(
+          "unusedLetters: the letter c is taken",
+        );
+        expect(() => compile(tinted({ unusedLetters: { r: "tier" } }))).toThrow(
+          "unusedLetters: r after a tier",
+        );
+      });
+
       it("bounds the values by their domain, and the size and the count by theirs", () => {
         const code = compile(tinted());
         expect(code).toContain("return { tint: [0, (cl.shades - 1)] };");
@@ -2596,6 +2678,19 @@ describe("the position compiler refuses an ill-formed move", () => {
           "a size neither a setting gives nor the ID writes",
           { id: [id[0], id[2], id[3]] },
           "play: no setting gives the size limit",
+        ],
+        [
+          "a least not above the domain's",
+          { id: [{ values: "tint", digits: true, least: 0 }, ...id.slice(1)] },
+          "id: values of tint, whose least is not above its domain's number",
+        ],
+        [
+          "a least above a domain's least that is no number",
+          {
+            id: [{ values: "tint", digits: true, least: 1 }, ...id.slice(1)],
+            position: { ...position, tint: { domain: "range(shades - 2, shades)" } },
+          },
+          "id: values of tint, whose least is not above its domain's number",
         ],
         [
           "a blank count that is not of integers",

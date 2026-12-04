@@ -84,3 +84,41 @@ deal reads.
 
 - **WHEN** a `pouring` board is dealt with two spare pours
 - **THEN** its limit is the moves of its planner's line and two
+
+### Requirement: A score of the board is said after the moves
+
+Where a planning game's `play.score` names a count `over: board` of
+`integers`, its status bar SHALL say it after the moves made, as `Moves: 7
+Score: 12`. The compiler SHALL refuse a `score` that names any other layer.
+
+#### Scenario: The fixture's score is said
+
+- **WHEN** a `scoring` board `2x2c3s1` with desc `1,1,2,3` takes its first
+  square, then its second
+- **THEN** the status bar says `Moves: 1   Score: 1`, then `Moves: 2   Score: 1`
+
+### Requirement: Free values may start above their domain's least
+
+A `values` segment's `least` SHALL bound the values a desc holds and the
+random deal from below, where the layer's domain holds a smaller value no
+board starts with. The compiler SHALL refuse a `least` that is not above
+the domain's least number.
+
+#### Scenario: Same Game's empty square is refused in a desc
+
+- **WHEN** a `scoring` board `2x2c3s2` is given the desc `1,0,2,1`
+- **THEN** it is refused as out of range, and `1,3,2,1` loads
+
+### Requirement: A choice of a size may be a field of its own
+
+A planning game's choice that gives a size and states its own `kw`, `name`
+and `doc` SHALL be that Custom field and no ruleset: a board's name SHALL
+say its choice's `words` where it is not the default, and the game MAY
+have a ruleset beside it. Letters of `unusedLetters` SHALL be read anywhere
+among the settings, set nothing, and never be written.
+
+#### Scenario: Same Game's scoring
+
+- **WHEN** a `scoring` board's params are `5x5c3s1r`
+- **THEN** it is named `5x5, 3 colors, alt. scoring`, its Custom field is
+  `Scoring system`, and its params are written `5x5c3s1`

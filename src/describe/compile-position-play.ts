@@ -545,7 +545,7 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
     const free = freeValues(applied).find((f) => f.layer === layer);
     if (free === undefined)
       throw new CompileError(`play draw: ${layer}, no free values the id writes`);
-    if (free.least.k !== "num" || free.least.v !== 0)
+    if (free.domainLeast.k !== "num" || free.domainLeast.v !== 0)
       throw new CompileError(`play draw: ${layer}'s domain is not from 0`);
     return { colors: { layer, bounds } };
   }
@@ -596,7 +596,7 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
       ? numberOut(board, env, id, s, [], letters)
       : choiceOut(board, env, id, s, [], letters);
   });
-  if (out.filter((s) => s.kind === "choice").length > 1)
+  if (out.filter((s) => s.kind === "choice" && !("kw" in s)).length > 1)
     throw new CompileError("settings: a game has one field of rulesets");
   if (json.play !== undefined)
     for (const n of env.sizes.names)
@@ -614,13 +614,15 @@ export const sizesWritten = (
 ): readonly string[] =>
   id.flatMap((s) => ("number" in s && s.number !== "par" ? [s.number] : []));
 
-/** The layers the ID writes as free values, each with its domain's least and
- * most, refused unless the domain is `range(a, b)` of what the board is read
- * with: numbers, the grid and the sizes no segment writes. */
+/** The layers the ID writes as free values, each with the least and most a
+ * desc holds and its domain's least, refused unless the domain is `range(a,
+ * b)` of what the board is read with: numbers, the grid and the sizes no
+ * segment writes. A segment's `least` is a number above the domain's. */
 export function freeValues({ id = [], position }: PlanningJson): {
   readonly layer: string;
   readonly least: Expr;
   readonly most: Expr;
+  readonly domainLeast: Expr;
 }[] {
   const written = sizesWritten(id);
   return id.flatMap((s) => {
@@ -638,7 +640,13 @@ export function freeValues({ id = [], position }: PlanningJson): {
         throw new CompileError(
           `${where}, whose domain reads ${size}, which the id writes`,
         );
-    return [{ layer: s.values, least, most }];
+    if (s.least === undefined)
+      return [{ layer: s.values, least, most, domainLeast: least }];
+    if (least.k !== "num" || s.least <= least.v)
+      throw new CompileError(`${where}, whose least is not above its domain's number`);
+    return [
+      { layer: s.values, least: parse(String(s.least)), most, domainLeast: least },
+    ];
   });
 }
 
@@ -879,6 +887,11 @@ function segmentsOf(
   // range of a size it writes and of a count it leaves blank.
   return id.map((s) => {
     if ("at" in s) return { ...s, once: 1 };
+    // `valueBounds` carries the least.
+    if ("values" in s) {
+      const { least: _, ...values } = s;
+      return values;
+    }
     if ("blank" in s)
       return applied.position[s.blank].over === "board" ? { ...s, board: true } : s;
     if ("number" in s && s.number !== "par") {
@@ -959,6 +972,7 @@ export function positionPlayBlock(
     draw,
     losses,
     limit,
+    score,
     left,
     noMistakes,
     waits,
@@ -993,6 +1007,13 @@ export function positionPlayBlock(
     throw new CompileError(
       `play limit: ${limit} is no size the id writes, or the status bar counts paths in place of the moves`,
     );
+  if (score !== undefined) {
+    const layer = Object.hasOwn(applied.position, score)
+      ? applied.position[score]
+      : undefined;
+    if (layer === undefined || !isCount(layer))
+      throw new CompileError(`play score: ${score} is no count over the board`);
+  }
   const gesture = gestureOf(play.gestures, applied, moves);
   const wired = draw.some((d) => "network" in d);
   if ("slides" in gesture && !wired && !draw.some((d) => "tiles" in d))
@@ -1012,6 +1033,16 @@ export function positionPlayBlock(
     planner !== undefined && ("slides" in planner || "stages" in planner)
       ? planner.layer
       : undefined;
+  // A retired letter is one an old ID may still hold, so no setting takes it.
+  const unused = Object.entries(json.unusedLetters ?? {}).map(([letter, after]) => {
+    if (after !== "size")
+      throw new CompileError(
+        `unusedLetters: ${letter} after a tier, which a planning game has none of`,
+      );
+    if (settings.some((s) => "letter" in s && s.letter === letter))
+      throw new CompileError(`unusedLetters: the letter ${letter} is taken`);
+    return letter;
+  });
   const boardOf = sizeOf(boardJson(json), true);
   const out = {
     size: { w, h },
@@ -1032,9 +1063,11 @@ export function positionPlayBlock(
     ...(waits === undefined ? {} : { waits }),
     ...(losses === undefined ? {} : { losses }),
     ...(limit === undefined ? {} : { limit }),
+    ...(score === undefined ? {} : { score }),
     ...(left === undefined ? {} : { left }),
     ...(shuffles === undefined ? {} : { shuffles }),
     ...(places === undefined ? {} : { places }),
+    ...(unused.length === 0 ? {} : { unused }),
     id,
     ...(play.hintMarks === undefined ? {} : { hintMarks: play.hintMarks }),
   };

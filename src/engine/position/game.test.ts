@@ -3,11 +3,12 @@
  * and its game ID on the `stepping` fixture, which has no deal or planner,
  * on `toggling` its rulesets, its deal, its hint and its Solve, and on
  * `tinting` a limit the desc writes, the board lost at it and the blink of
- * the move that loses it.
+ * the move that loses it, and on `scoring` the score the status bar says.
  */
 
 import { describe, expect, it } from "vitest";
 import * as hauling from "../../generated/engine/testing/fixtures/hauling/hauling.compiled.ts";
+import * as scoring from "../../generated/engine/testing/fixtures/scoring/scoring.compiled.ts";
 import * as stepping from "../../generated/engine/testing/fixtures/stepping/stepping.compiled.ts";
 import * as tinting from "../../generated/engine/testing/fixtures/tinting/tinting.compiled.ts";
 import * as toggling from "../../generated/engine/testing/fixtures/toggling/toggling.compiled.ts";
@@ -526,5 +527,26 @@ describe("a limit the desc writes, on `tinting`", () => {
     expect(errors(ownFlash(beat * 1.5))).toBe(0);
     expect(errors(ownFlash(beat * 2.5))).toBe(2);
     expect(errors(NO_FLASH)).toBe(0);
+  });
+});
+
+describe("a score of the board, on `scoring`", () => {
+  const scored = positionParts("scoring", scoring);
+
+  it("is said after the moves, as the moves add to it", () => {
+    // Two squares of color 1: under (n-1)², taking the first scores 1, and
+    // the second, then the last of its color, nothing.
+    const start = scored.newState(scored.decodeParams("2x2c3s1"), "1,1,2,3");
+    const bar = (s: typeof start) => scored.statusbarText(s, scored.newUi(s));
+    expect(bar(start)).toBe("Moves: 0   Score: 0");
+    const once = scored.executeMove(start, { move: "take", s: 0 });
+    const twice = scored.executeMove(once, { move: "take", s: 1 });
+    expect(bar(once)).toBe("Moves: 1   Score: 1");
+    expect(bar(twice)).toBe("Moves: 2   Score: 1");
+    // Under (n-2)², the same first square scores nothing.
+    const sub2 = scored.newState(scored.decodeParams("2x2c3s2"), "1,1,2,3");
+    expect(bar(scored.executeMove(sub2, { move: "take", s: 0 }))).toBe(
+      "Moves: 1   Score: 0",
+    );
   });
 });

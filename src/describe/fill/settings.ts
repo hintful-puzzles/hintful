@@ -90,9 +90,10 @@ export type SettingsJson = Pick<PlanningJson, "sizes" | "space" | "settings"> & 
   readonly play?: Pick<PlayJson, "numbers">;
 };
 
-/** A choice: of a size, each a ruleset from the size's least, or of the
- * deal, each a ruleset where it gives one; written by its letter, or by its
- * choices' codes, `""` the default's alone. */
+/** A choice: of a size, each a ruleset from the size's least, or with a
+ * Custom field of its own (`kw`) a value of the size and no ruleset; or of
+ * the deal, each a ruleset where it gives one; written by its letter, or by
+ * its choices' codes, `""` the default's alone. */
 export function choiceOut(
   json: SettingsJson,
   env: Env,
@@ -112,6 +113,23 @@ export function choiceOut(
     if (range.max === undefined || choices.length !== range.max - range.min + 1)
       throw new CompileError(`settings ${id}: not one choice a value of the size`);
   }
+  // A ruleset's field is the engine's, so a field of its own is no ruleset.
+  const field = size && s.kw !== undefined;
+  if (s.gives === "ruleset" && s.kw !== undefined)
+    throw new CompileError(`settings ${id}: a ruleset, whose field is the engine's`);
+  if (
+    field &&
+    choices.some(
+      (c) =>
+        c.rule !== undefined ||
+        c.least !== undefined ||
+        c.deals !== undefined ||
+        c.letters !== undefined,
+    )
+  )
+    throw new CompileError(
+      `settings ${id}: a field of its own, and a ruleset's choices`,
+    );
   const byDefault = s.default ?? 0;
   if (byDefault < 0 || byDefault >= choices.length)
     throw new CompileError(`settings ${id}: the default is no choice`);
@@ -181,9 +199,8 @@ export function choiceOut(
     id,
     ...(s.after === undefined ? {} : { after: s.after }),
     ...(s.letter === undefined ? {} : { letter: s.letter }),
-    ...(s.gives === "size" || s.gives === "ruleset"
-      ? { gives: s.gives }
-      : fieldOf(id, s)),
+    ...(s.gives === "size" || s.gives === "ruleset" ? { gives: s.gives } : {}),
+    ...(s.gives === undefined || field ? fieldOf(id, s) : {}),
     from: size ? (range?.min ?? 0) : 0,
     default: byDefault,
     choices: choicesOut(json, id, choices, tiers),

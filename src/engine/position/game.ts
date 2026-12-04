@@ -102,6 +102,9 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     /** The size the status bar says beside the count of moves, as their
      * limit, in a game whose desc writes one. */
     readonly limit?: string;
+    /** The count of the board the moves score, which the status bar says
+     * after the moves, in a game that scores them. */
+    readonly score?: string;
     /** What the status bar calls the paths it counts in place of the moves,
      * in a game that counts them. */
     readonly left?: string;
@@ -353,7 +356,9 @@ export function positionParts<
       play.limit === undefined
         ? ""
         : ` (limit ${(dealt as Record<string, number>)[play.limit]})`;
-    return `Moves: ${count}${least}${aim}${limit}`;
+    const score =
+      play.score === undefined ? "" : `   Score: ${position[play.score][0]}`;
+    return `Moves: ${count}${least}${aim}${limit}${score}`;
   };
   /** How much of a network is lit, as the status bar says it. */
   const powered = (s: State): string => {

@@ -2187,7 +2187,9 @@ moves never listed).
 - **A layer whose cells hold values free of one another is `values` in
   `id:`** (Flood's colors), bounded by its domain, `range(a, b)`, which the
   compiler emits as `valueBounds` over the sizes. So the domain may not read
-  a size the ID writes, which is read after it.
+  a size the ID writes, which is read after it. A value the domain holds
+  and no board starts with (Same Game's empty square, 0) is kept out by the
+  segment's `least`, which bounds the random deal too.
 - **A size the deal finds is written by the ID** (`number`, Flood's limit),
   as `par` is: it is the board's, read where the setting's sizes are, and
   no setting gives it. Exemplar: the
@@ -2207,6 +2209,17 @@ moves never listed).
 - **A limit the ID writes is said by `play.limit`** beside the moves made,
   as `Moves: 3 (limit 23)`; the board is lost at it by a `lose` that reads
   it.
+- **A score is a count `over: board` that the moves add to, said by
+  `play.score`** after the moves, as `Moves: 7   Score: 12`. The ID leaves
+  it `blank`. Exemplar: the
+  [`scoring`](../src/engine/testing/fixtures/scoring/scoring.description.yaml)
+  fixture.
+- **A choice that gives a size is a ruleset unless it states its own Custom
+  field** (`kw`, `name`, `doc`): then it is that field, and a board's name
+  says its choice's `words` where it is not the default (Same Game's
+  scoring, `alt. scoring`). A ruleset is another puzzle on the same board;
+  a setting that only changes the score or the look is not one. Old IDs'
+  letters that set nothing are `unusedLetters`, after the size.
 - **A game of paths that is done when they are gone states `left`**, what
   the status bar calls them. It counts them in place of the moves, where
   the number of moves is the same however the board is played.

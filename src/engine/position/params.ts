@@ -3,7 +3,7 @@
 
 import type { ParamBounds, ParamConfigItem } from "../contract/game.ts";
 import { dimensionParamConfig } from "../game-id/params.ts";
-import { dims, paramsCodec } from "../game-id/params-codec.ts";
+import { dims, paramsCodec, unusedLetter } from "../game-id/params-codec.ts";
 import { beyond, type SizeBounds } from "../game-id/settings/bounds.ts";
 import { leastWords } from "../game-id/settings/choice.ts";
 import type {
@@ -38,6 +38,9 @@ export interface PositionParams {
   readonly bounds?: SizeBounds;
   readonly settings: readonly Setting[];
   readonly default: PositionPreset;
+  /** Letters older params write for a setting the game has no field for:
+   * read in any order, changing nothing, and never written. */
+  readonly unused?: readonly string[];
 }
 
 const kindOf = (s: Setting): SettingKind<Setting> =>
@@ -86,7 +89,10 @@ export function positionParams(play: PositionParams) {
     ...paramsCodec(
       defaultParams,
       [dims(paramConfig)],
-      settings.flatMap((s) => kindOf(s).segments(s, paramConfig, cx).here),
+      [
+        ...settings.flatMap((s) => kindOf(s).segments(s, paramConfig, cx).here),
+        ...(play.unused ?? []).map((letter) => unusedLetter<BoardParams>(letter)),
+      ],
     ),
     validateParams(p: BoardParams, full: boolean): string | null {
       // Returned as the call, so the refusal scan reads its sentences; the

@@ -1022,6 +1022,12 @@ export const MODULES = [
       },
       {
         within: "positionParts",
+        why: "the score the moves add to goes unsaid",
+        find: 'play.score === undefined ? "" : `   Score: ${position[play.score][0]}`;',
+        replace: '"";',
+      },
+      {
+        within: "positionParts",
         why: "a lost board blinks again when Undo and Redo bring it back",
         find: 'dir > 0 && status(from) === "ongoing" && status(to) === "lost" ? LOSS_BLINK_S : 0,',
         replace: 'status(to) === "lost" ? LOSS_BLINK_S : 0,',
@@ -1035,8 +1041,8 @@ export const MODULES = [
       {
         within: "positionParts",
         why: "the limit the desc writes is not said",
-        find: "return `Moves: ${count}${least}${aim}${limit}`;",
-        replace: "return `Moves: ${count}${least}${aim}`;",
+        find: "return `Moves: ${count}${least}${aim}${limit}${score}`;",
+        replace: "return `Moves: ${count}${least}${aim}${score}`;",
       },
     ],
   },
@@ -1472,6 +1478,18 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/game-id/settings/choice.ts",
+    cases: [
+      {
+        within: "isRuleset",
+        why: "a choice of a size with a field of its own is offered as the game mode",
+        find: '(s.gives === "size" && s.kw === undefined)',
+        replace: '(s.gives === "size")',
+      },
+    ],
+  },
+
+  {
     module: "src/engine/game-id/settings/number.ts",
     cases: [
       {
@@ -1599,6 +1617,18 @@ export const MODULES = [
         why: "a share of barriers is never placed",
         find: "dealValue(p, tree.barriers, 0)",
         replace: "0",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/params.ts",
+    cases: [
+      {
+        within: "positionParams",
+        why: "an old ID's retired letter is refused",
+        find: "...(play.unused ?? []).map((letter) => unusedLetter<BoardParams>(letter)),",
+        replace: "",
       },
     ],
   },

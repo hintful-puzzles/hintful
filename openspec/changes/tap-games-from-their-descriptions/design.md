@@ -781,6 +781,35 @@ whether a rival that springs a claim naming cells leads one that names none,
 as today's `lastOfColor` leads `stuck`, or the claims' order does (3.6); and the
 menu's titles, read against today's (3.7).
 
+**What 3.2 built** (on a fixture of its own, `scoring`, 2026-12-04, whose
+settings and ID are Same Game's): `least` on a `values` segment, which
+`valueBounds` carries, so the random deal keeps to it too; `play.score`, a
+count `over: board` said as `Moves: 7   Score: 12`; and two things 2.1
+called met that were not:
+
+- **`r` was read by no planning game.** `unusedLetters` was in the schema
+  and dropped by the compiler, so `5x5c4s1r` was refused. It is now the
+  planning params' `unused`, read anywhere among the settings.
+- **A choice that gives a size was always the ruleset field**: "Game mode",
+  its kw `ruleset`, its name before the board's (`(n-2)²: 5x5, 3 colors`).
+  Same Game's scoring is not another puzzle, so a choice of a size that
+  states its own `kw`, `name` and `doc` is now that field, said by its
+  choice's `words` where it is not the default, and a game may have a
+  ruleset beside it. No description had such a choice before. So the
+  draft's `sub` states no `rule` on its choices, and its first choice has
+  `words: alt. scoring`; the setting has no `words`.
+
+Compared with the hand-written Same Game (a throwaway vitest file, deleted
+since): the 21 descs of its tests and 30 dealt by `newDesc` on each of its
+five menu boards and four custom ones (`2x1c3s2`, `1x5c3s1`, `4x3c9s1`,
+`7x2c5s2`), 291 in all, read as the same tiles and were written back
+unchanged; 10 malformed ones were refused by both with the same words.
+Sixteen params strings, the menu's and custom ones with and without `s`
+and `r`, were written alike in the full and the short form and named
+alike, and the Custom dialog's fields are the same. One widening: the born
+game reads its letters in any order (`10x15c4rs1`), which the hand-written
+codec refused.
+
 ## Goals / Non-Goals
 
 **Goals:** the two games as their descriptions alone, with their game IDs,

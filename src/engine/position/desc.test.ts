@@ -1,10 +1,12 @@
 /**
  * A planning game's desc on the `tinting` fixture: a layer of free values a
  * digit a cell, a size the desc writes after it, and a count of the board
- * that starts at 0.
+ * that starts at 0; and on `scoring`, free values with commas whose least is
+ * above their domain's, on a board whose params give a size by a choice.
  */
 
 import { describe, expect, it } from "vitest";
+import * as scoring from "../../generated/engine/testing/fixtures/scoring/scoring.compiled.ts";
 import * as tinting from "../../generated/engine/testing/fixtures/tinting/tinting.compiled.ts";
 import {
   DESC_OUT_OF_RANGE,
@@ -13,6 +15,7 @@ import {
   descBadCharacter,
   validateDesc,
 } from "../contract/desc-error.ts";
+import { describeParams } from "../game-id/param-label.ts";
 import { decodePosition, encodePosition, type PositionSegment } from "./desc.ts";
 import { positionParts } from "./game.ts";
 
@@ -104,5 +107,51 @@ describe("free values with commas between them", () => {
         par: null,
       }),
     ).toThrow("past a digit");
+  });
+});
+
+describe("free values whose least is above their domain's, on `scoring`", () => {
+  const scored = positionParts("scoring", scoring);
+  const error = (params: string, desc: string) =>
+    validateDesc(scored, scored.decodeParams(params), desc);
+
+  it("are read from the least to the size, and written back", () => {
+    const p = scored.decodeParams("2x2c3s2");
+    const s = scored.newState(p, "1,3,2,1");
+    expect([...s.position.tile]).toEqual([1, 3, 2, 1]);
+    expect(encodePosition(scoring.play.id, 2, { ...s.board, ...s })).toBe("1,3,2,1");
+    expect(error("2x2c3s2", "1,3,2,1")).toBeNull();
+    expect(error("2x2c4s2", "1,4,2,1")).toBeNull();
+  });
+
+  it("refuse a value under the least, though the domain holds it", () => {
+    expect(error("2x2c3s2", "1,0,2,1")).toBe(DESC_OUT_OF_RANGE);
+    expect(error("2x2c3s2", "1,4,2,1")).toBe(DESC_OUT_OF_RANGE);
+  });
+});
+
+describe("a size a choice gives, on `scoring`", () => {
+  const scored = positionParts("scoring", scoring);
+  const sub = (params: string) => scored.decodeParams(params).sizes?.["sub"];
+
+  it("is written as its letter and the size, as Same Game's scoring is", () => {
+    expect(sub("5x5c3s1")).toBe(1);
+    expect(sub("5x5c3s2")).toBe(2);
+    expect(sub("5x5c3")).toBe(2);
+    for (const params of ["5x5c3s1", "10x15c4s2"]) {
+      const p = scored.decodeParams(params);
+      expect(scored.encodeParams(p, true)).toBe(params);
+      expect(scored.encodeParams(p, false)).toBe(params);
+    }
+  });
+
+  it("is its own field, said where it is not the default, and reads `r`", () => {
+    const p = scored.decodeParams("5x5c3s1r");
+    expect(describeParams(scored, p)).toBe("5x5, 3 colors, alt. scoring");
+    expect(describeParams(scored, scored.decodeParams("5x5c3s2"))).toBe(
+      "5x5, 3 colors",
+    );
+    expect(scored.paramConfig.map((i) => i.name)).toContain("Scoring system");
+    expect(scored.encodeParams(p, true)).toBe("5x5c3s1");
   });
 });

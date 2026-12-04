@@ -1,6 +1,6 @@
 /** A planning game's params: each side's own range, the most squares, a
  * limit that may be none, a number left out at its default, a size no more
- * than the shorter side, and a decimal. */
+ * than the shorter side, a decimal, and a retired letter. */
 
 import { describe, expect, it } from "vitest";
 import { describeParams } from "../game-id/param-label.ts";
@@ -202,5 +202,18 @@ describe("a limit that may be none", () => {
     const none = on.decodeParams("6x7m0");
     expect(paramsError(on, none, false)).toBeNull();
     expect(paramsError(on, none, true)).toBe("Limit must be at least 1.");
+  });
+});
+
+describe("a retired letter", () => {
+  const { decodeParams, encodeParams } = positionParams({ ...play, unused: ["r"] });
+
+  it("is read anywhere among the settings, and sets and writes nothing", () => {
+    for (const params of ["6x7rm30", "6x7m30r"]) {
+      const p = decodeParams(params);
+      expect(p.settings?.["limit"]).toBe(30);
+      expect(encodeParams(p, true)).toBe("6x7m30");
+    }
+    expect(() => positionParams(play).decodeParams("6x7r")).toThrow('a "r"');
   });
 });

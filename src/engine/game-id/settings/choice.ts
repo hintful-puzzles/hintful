@@ -57,9 +57,11 @@ export interface Choice {
 }
 
 /** A choice, its index from `from`. Where it `gives` a size, the size of its
- * id, each choice a ruleset with the Custom dialog's ruleset field, written
- * in a brief ID. Else only the deal reads it, and a full ID alone writes it:
- * where it `gives` a ruleset, its choices are rulesets too, and its codes are
+ * id, written in a brief ID: each choice a ruleset with the Custom dialog's
+ * ruleset field, or where it has a field of its own (`kw`), a value of the
+ * size said by its words where it is not the usual (Same Game's scoring).
+ * Else only the deal reads it, and a full ID alone writes it: where it
+ * `gives` a ruleset, its choices are rulesets too, and its codes are
  * written at its default as well. Each is written as its letter and the
  * value, or with no letter as its choice's code. */
 export interface ChoiceSetting extends SettingBase, Partial<SettingField> {
@@ -72,6 +74,11 @@ export interface ChoiceSetting extends SettingBase, Partial<SettingField> {
 }
 
 export const isChoice = (s: AnySetting): s is ChoiceSetting => s.kind === "choice";
+
+/** Whether the choices of `s` are rulesets: it gives a size or a ruleset, and
+ * the ruleset field is its field. */
+export const isRuleset = (s: ChoiceSetting): boolean =>
+  s.gives === "ruleset" || (s.gives === "size" && s.kw === undefined);
 
 /** The index of the choice `s` has on board `p`. */
 export const choiceOf = (s: ChoiceSetting, p: BoardParams): number =>
@@ -136,7 +143,7 @@ export function choiceRefusal(
   const v = choiceOf(s, p);
   const c = s.choices[v];
   if (s.gives !== "size" && !full) return null;
-  const ruleset = s.gives !== undefined;
+  const ruleset = isRuleset(s);
   if (ruleset) {
     if (c === undefined) return "There is no such game mode.";
     if (c.least !== undefined && Math.min(p.w, p.h) < c.least)
@@ -180,7 +187,7 @@ export const choice: SettingKind<ChoiceSetting> = {
     const set = (p: BoardParams, v: number) => setChoice(s, p, v);
     const onlyOf = (c: Choice) =>
       c.tiers === undefined ? null : { [DIFFICULTY_KW]: c.tiers };
-    if (s.gives !== undefined)
+    if (isRuleset(s))
       return [
         rulesetItem<BoardParams>(
           s.choices.map((c) => {

@@ -11,6 +11,7 @@ import {
   choiceOf,
   choiceRefusal,
   isChoice,
+  isRuleset,
 } from "./choice.ts";
 import { type FlagSetting, flag, flagDefault, flagRefusal, isFlag } from "./flag.ts";
 import { isNumber, number, numberRefusal } from "./number.ts";
@@ -80,7 +81,7 @@ export function symmetryOf(deal: SettingDeal, p: BoardParams, id: string): Symme
 
 /** The settings whose choices are rulesets, of a size or of the deal. */
 export const rulesetChoices = (deal: SettingDeal): ChoiceSetting[] =>
-  deal.settings.filter(isChoice).filter((s) => s.gives !== undefined);
+  deal.settings.filter(isChoice).filter(isRuleset);
 
 /** The settings that are choices of a size, each a ruleset. */
 export const sizeChoices = (deal: SettingDeal): ChoiceSetting[] =>
