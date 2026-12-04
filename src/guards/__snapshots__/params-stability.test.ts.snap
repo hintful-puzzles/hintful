@@ -921,7 +921,7 @@ flip:singleOnes  full=8x8dto  brief=8x8"
 
 exports[`encoded params are byte-stable > twiddle 1`] = `
 "default  full=3x3n2
-preset:Standard/Standard: 3x3 orientable  full=3x3n2o
+preset:Standard/Standard: 3x3, orientable  full=3x3n2o
 preset:Standard/Standard: 4x4  full=4x4n2
 preset:Standard/Standard: 4x5, rotating 3x3 blocks  full=4x5n3
 preset:Standard/Standard: 5x5, rotating 3x3 blocks  full=5x5n3
@@ -931,8 +931,9 @@ preset:Rows only/Rows only: 4x4  full=4x4n2r
 preset:Rows only/Rows only: 5x5, rotating 3x3 blocks  full=5x5n3r
 bump:w  full=4x3n2
 bump:h  full=3x4n2
-bump:n  full=3x3n3
-bump:movetarget  full=3x3n2m1"
+bump:diff  full=3x3n2
+bump:sizes.n  full=3x3n3
+bump:settings.shuffles  full=3x3n2m1"
 `;
 
 exports[`encoded params are byte-stable > undead 1`] = `

@@ -1,0 +1,220 @@
+# Twiddle's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the hand-written port's IDs, params and
+# refusals, its turns by each control, its count and its text, and its hint's
+# words on boards it gave them on. The planner is tested on the `whirling`
+# fixture (stage-plan.test.ts), the turning tiles' drawing in
+# block-draw.test.ts, and the press that turns a block in block-input.test.ts.
+
+ids:
+  - id: "3x3n2:2,1,3,4,5,6,7,8,9"
+    holds: {position.value: [2, 1, 3, 4, 5, 6, 7, 8, 9]}
+    writesBack: true
+  - id: "3x3n2o:2r6d9u8d5u3l1u4d7d"
+    holds:
+      position.value: [2, 6, 9, 8, 5, 3, 1, 4, 7]
+      position.turn: [3, 2, 0, 2, 0, 1, 0, 2, 2]
+    writesBack: true
+  - {id: "3x3n2r:2,1,1,2,3,2,3,1,3", writesBack: true}
+  - {id: "4x3n3ro:2d2r3r2r1d3u1d2u1l3d1u3u", writesBack: true}
+  - {id: "3x3n2m3:3,4,2,1,5,6,7,8,9", opens: 3x3n2m3, writesBack: true}
+  - {id: "3x3n2:1,2,3,4,5,6,7,8", refused: DESC_TOO_SHORT}
+  - {id: "3x3n2:1,2,3,4,5,6,7,8,9,10", refused: DESC_TOO_LONG}
+  - {id: "3x3n2:1,2;3,4,5,6,7,8,9", refused: '/";"/'}
+  # Where orientation matters, a letter follows each number, in place of the
+  # commas.
+  - {id: "3x3n2o:1,2,3,4,5,6,7,8,9", refused: '/","/'}
+  - {id: "3x3n2o:1u2u3u4u5u6u7u8u9ux", refused: DESC_TOO_LONG}
+  - {id: "3x3n2o:1u2u3u4u5u6u7u8u9", refused: DESC_TOO_SHORT}
+  - {id: "3x3n2:1,2,3,4,5,6,7,8,10", refused: DESC_OUT_OF_RANGE}
+  - {id: "3x3n2:0,2,3,4,5,6,7,8,9", refused: DESC_OUT_OF_RANGE}
+  - {id: "3x3n2:1,2,3,4,5,6,7,8,8", refused: DESC_REPEATED}
+  # Rows only: each row's number once a square of the row.
+  - {id: "3x3n2r:1,1,1,1,2,2,3,3,3", refused: DESC_REPEATED}
+  - {id: "3x3n2r:1,1,1,2,2,2,3,3,4", refused: DESC_OUT_OF_RANGE}
+
+  # The claims, each the one that refuses a board. A block of odd side keeps
+  # each tile on its color of the checkerboard: 1 and 2 swapped, and 8 and 9,
+  # an even arrangement.
+  - {id: "3x3n3:2,1,3,4,5,6,7,9,8", refused: DESC_NO_SOLUTION}
+  # With one number to a row, a 1 and a 2 that change places across colors are
+  # refused, and a pair that keeps to one color is not.
+  - {id: "3x3n3r:2,1,1,1,2,2,3,3,3", refused: DESC_NO_SOLUTION}
+  - {id: "3x3n3r:1,2,1,1,2,2,3,3,3"}
+  # Every turn is even but where the block's side is two more than a multiple
+  # of four: 1 and 3 swapped, both corners, so each keeps its color.
+  - {id: "3x3n3:3,2,1,4,5,6,7,8,9", refused: DESC_NO_SOLUTION}
+  - {id: "4x4n4:3,2,1,4,5,6,7,8,9,10,11,12,13,14,15,16", refused: DESC_NO_SOLUTION}
+  # A block of side 2 is one cycle of four, which is odd: nothing is claimed.
+  - {id: "3x3n2:3,2,1,4,5,6,7,8,9"}
+  # Nor where two tiles share a number, which a swap of them hides.
+  - {id: "3x3n3r:1,1,1,2,2,2,3,3,3"}
+  # Under a block of even side, a tile changes color with each quarter turn:
+  # two tiles turned opposite ways, every tile at home.
+  - {id: "2x2n2o:1l2r3u4u", refused: DESC_NO_SOLUTION}
+  # And the turns add up to whole ones: one tile a half turn round keeps its
+  # color and its turns in step, two do too.
+  - {id: "2x2n2o:1d2u3u4u", refused: DESC_NO_SOLUTION}
+  - {id: "2x2n2o:1d2d3u4u"}
+  - {id: "3x3n2o:1u2u3u4u5u6u7u8u9l", refused: DESC_NO_SOLUTION}
+
+params:
+  - {read: "4", full: 4x4n2, brief: 4x4n2, label: "Standard: 4x4"}
+  - {read: 4x4n3, full: 4x4n3, label: "Standard: 4x4, rotating 3x3 blocks"}
+  - {read: 4n3, full: 4x4n3}
+  - {read: 4x4n3o, full: 4x4n3o}
+  - {read: 3x3n3m20, full: 3x3n3m20, brief: 3x3n3m20}
+  - {read: 3x3n2o, full: 3x3n2o, label: "Standard: 3x3, orientable"}
+  - {read: 4x4n2r, full: 4x4n2r, label: "Rows only: 4x4"}
+  # The flags and the shuffles in any order, a letter given twice as its last.
+  - {read: 4x4n2or, full: 4x4n2ro}
+  - {read: 4x4n2om5r, full: 4x4n2rom5, brief: 4x4n2rom5, label: "Rows only: 4x4, orientable, 5 shuffles"}
+  - {read: 4x4n2m5m6, full: 4x4n2m6}
+  # A block of 0, or of no digits, is the default.
+  - {read: 4x4n0, full: 4x4n2}
+  - {read: 4x4n, full: 4x4n2}
+  - {read: 4x4n2m, full: 4x4n2}
+  - {read: 5x5n2m12, label: "Standard: 5x5, 12 shuffles"}
+  # Neither a side nor the block is bounded above.
+  - {read: 120x3n2, refused: false, loads: true}
+  - {read: 8x8n7m300, refused: false, loads: true}
+  - {read: 3x3n1, refused: Rotating block size must be at least 2.}
+  - {read: 3x3n4, refused: "Rotating block size must be at most the shorter side, 3."}
+  - {read: 2x5n3, refused: "Rotating block size must be at most the shorter side, 2."}
+  - {read: 4x4n2x, refused: '/"x"/'}
+
+positions:
+  - id: "3x3n2:1,2,3,4,5,6,7,8,9"
+    status: solved
+    text: "1 2 3\n4 5 6\n7 8 9"
+    statusbar: "Moves: 0"
+  - id: "3x3n2r:1,1,1,2,2,2,3,3,3"
+    status: solved
+  - id: "3x3n2m3:3,4,2,1,5,6,7,8,9"
+    status: ongoing
+    statusbar: "Moves: 0 (target 3)"
+  # A quarter turn anticlockwise of the top-left block: its top-right tile
+  # comes to the top left. Then back.
+  - id: "3x3n2:1,2,3,4,5,6,7,8,9"
+    moves: [{move: anticlockwise, b: 0}]
+    status: ongoing
+    statusbar: "Moves: 1"
+    holds: {position.value: [2, 5, 3, 1, 4, 6, 7, 8, 9], count: 1}
+  - id: "3x3n2:2,5,3,1,4,6,7,8,9"
+    moves: [{move: clockwise, b: 0}]
+    status: solved
+  # Each tile of the block turns a quarter with it, and none outside it.
+  - id: "2x2n2o:1u2u3u4u"
+    moves: [{move: anticlockwise, b: 0}]
+    holds: {position.value: [2, 4, 1, 3], position.turn: [1, 1, 1, 1]}
+    text: "2< 4<\n1< 3<"
+  - id: "2x2n2o:2l4l1l3l"
+    moves: [{move: anticlockwise, b: 0}]
+    text: "4v 3v\n2v 1v"
+  - id: "3x3n3o:1u2u3u4u5u6u7u8u9u"
+    moves: [{move: anticlockwise, b: 0}]
+    holds:
+      position.value: [3, 6, 9, 2, 5, 8, 1, 4, 7]
+      position.turn: [1, 1, 1, 1, 1, 1, 1, 1, 1]
+  # Every tile in order, two of them upside down.
+  - id: "3x3n2o:1d2u3u4u5d6u7u8u9u"
+    status: ongoing
+  # Solve places the finished board, upright, as one move.
+  - id: "3x3n2o:2r6d9u8d5u3l1u4d7d"
+    solve: true
+    status: solved
+    text: "1^ 2^ 3^\n4^ 5^ 6^\n7^ 8^ 9^"
+    statusbar: "Moves: 1"
+  - id: "3x3n2m3:3,4,2,1,5,6,7,8,9"
+    solve: true
+    status: solved
+    statusbar: "Moves: 1 (target 3)"
+
+  # The hand-written game's words. Free turns, then a tuck.
+  - id: "3x3n2:2,1,3,4,5,6,7,8,9"
+    steps:
+      - {rung: home, says: "Working on tile 1: turn the ringed block anticlockwise to put it in place."}
+      - {rung: carry, says: "Working on tile 2: turn the ringed block clockwise to carry it toward its place."}
+      - {rung: home, says: "Working on tile 2: turn the ringed block clockwise to put it in place."}
+      - {rung: tuckLift, says: "Working on tile 3: turn the ringed block anticlockwise to start a tuck, lifting the striped tiles."}
+      - {rung: tuckMiddle, says: "Working on tile 3: turn the ringed block anticlockwise before the first block turns back: it is in place."}
+      - {rung: tuckBack, says: "Working on tile 3: turn the first block (ringed) back clockwise to finish the tuck: the striped tiles return."}
+      - {step: 8, rung: again, says: "Working on tile 5: turn the ringed block clockwise again, a half turn in all."}
+    within: 19
+  # A row's tiles share its number, so the hint names a tile by its outline.
+  - id: "3x3n2r:3,3,3,2,2,2,1,1,1"
+    steps:
+      - {rung: carry, says: "Working on the outlined 1: turn the ringed block clockwise to carry it toward its row."}
+      - {step: 6, rung: tuckLift, says: "Working on the outlined 1: turn the ringed block clockwise to start a tuck, lifting the striped tile: it is in place."}
+    within: 11
+  # A cycle, and a run's turn named by what it does.
+  - id: "3x3n2o:2r6d9u8d5u3l1u4d7d"
+    steps:
+      - {rung: cycleFirst, says: "Working on tile 1: start a cycle: turn the ringed block clockwise."}
+      - {rung: cycleSecond, says: "Working on tile 1: turn the ringed block anticlockwise, which overlaps the first block."}
+      - {rung: firstBack, says: "Working on tile 1: turn the first block (ringed) back anticlockwise: the tiles only it moved go home."}
+      - {rung: secondBack, says: "Working on tile 1: turn the second block (ringed) back clockwise to finish the cycle: it is in place."}
+      - {step: 18, rung: plain, says: "Working on tile 7: turn the ringed block anticlockwise to lift the striped tiles out for now."}
+    within: 20
+  - {id: "2x2n2o:4d3d2d1d", within: 2}
+  - {id: "4x4n2:2,5,8,10,11,15,6,3,9,4,12,1,16,7,13,14", within: 33}
+  - {id: "4x4n2r:4,4,1,3,2,2,3,3,1,4,2,2,1,4,1,3", within: 32}
+  - {id: "4x4n2o:13l11l15r10d4d6u8r12l16d2u14u5d9l1u7d3u", within: 62}
+  - {id: "3x5n3:5,6,13,2,11,10,15,14,3,8,7,12,1,4,9", within: 39}
+
+  # Larger boards, which take seconds each, run in the slow tier alone:
+  # `npm run test:slow -- src/guards/born-game-cases.test.ts`.
+  - {id: "4x5n3:16,4,19,20,12,8,18,17,6,2,1,10,5,11,7,9,3,13,14,15", slow: true, within: 59}
+  - {id: "5x5n3:7,4,9,10,17,18,19,24,21,8,3,12,5,16,11,6,23,2,15,20,1,22,13,14,25", slow: true, within: 52}
+  - {id: "5x5n3r:4,5,5,4,3,3,1,4,3,2,1,4,2,5,2,2,5,1,3,1,4,3,5,2,1", slow: true, within: 55}
+  - {id: "4x4n3o:8l2r3u13l7r11l4r6u16r10u9l5u12u1l15d14l", slow: true, within: 280}
+  - id: "6x7n4:23,40,39,16,19,14,8,36,26,2,20,25,15,5,37,18,7,17,4,21,28,13,10,31,3,33,22,27,32,35,29,12,30,24,38,41,9,6,42,11,1,34"
+    slow: true
+    within: 444
+
+input:
+  # A press on a block, named by its first square, turns it: the left button
+  # anticlockwise and the right clockwise. Which block a press anywhere turns
+  # is block-input.test.ts's.
+  - id: "4x4n2:4,5,6,7,8,9,10,11,12,13,14,15,16,1,2,3"
+    events:
+      - {click: margin, returns: none, holds: {count: 0}}
+      - click: [0, 0]
+        returns: move
+        holds: {position.value: [5, 9, 6, 7, 4, 8, 10, 11, 12, 13, 14, 15, 16, 1, 2, 3]}
+      - click: [0, 0]
+        button: right
+        returns: move
+        holds: {position.value: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1, 2, 3], count: 2}
+      - click: [2, 2]
+        returns: move
+        holds: {position.value: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 3, 16, 1, 14, 2]}
+  # The letters turn the corner blocks, a capital the other way, and so do
+  # the keypad's corners. Its 5 turns the middle block, where there is one.
+  - id: "4x4n2:4,5,6,7,8,9,10,11,12,13,14,15,16,1,2,3"
+    events:
+      - {key: a, returns: move, holds: {position.value: [5, 9, 6, 7, 4, 8, 10, 11, 12, 13, 14, 15, 16, 1, 2, 3]}}
+      - {key: A, returns: move, holds: {position.value: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1, 2, 3]}}
+      - {key: b, returns: move, holds: {position.value: [4, 5, 7, 11, 8, 9, 6, 10, 12, 13, 14, 15, 16, 1, 2, 3]}}
+      - {key: B, returns: move}
+      - {key: d, returns: move, holds: {position.value: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 15, 3, 16, 1, 14, 2]}}
+      - {key: D, returns: move}
+      - {key: pad 7, returns: move, holds: {position.value: [5, 9, 6, 7, 4, 8, 10, 11, 12, 13, 14, 15, 16, 1, 2, 3]}}
+      - {key: A, returns: move}
+      - {key: pad 5, returns: move, holds: {position.value: [4, 5, 6, 7, 8, 10, 14, 11, 12, 9, 13, 15, 16, 1, 2, 3]}}
+  # The cursor goes over the blocks. Its first key only shows it, and Enter
+  # and Space turn its block each way.
+  - id: "4x4n2:4,5,6,7,8,9,10,11,12,13,14,15,16,1,2,3"
+    events:
+      - {key: select, returns: ui, holds: {count: 0}}
+      # At the left edge already.
+      - {key: left, returns: none}
+      - {key: right, returns: ui}
+      - key: select
+        returns: move
+        holds: {position.value: [4, 6, 10, 7, 8, 5, 9, 11, 12, 13, 14, 15, 16, 1, 2, 3]}
+      - key: select2
+        returns: move
+        holds: {position.value: [4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 1, 2, 3]}
+      - key: select2
+        returns: move
+        holds: {position.value: [4, 9, 5, 7, 8, 10, 6, 11, 12, 13, 14, 15, 16, 1, 2, 3]}

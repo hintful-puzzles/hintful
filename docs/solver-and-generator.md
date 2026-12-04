@@ -1569,8 +1569,9 @@ are no fault there, but a board with none is refused with
   searches charges a board it cannot settle its whole budget each time.
 - **A proof must be sound and need not be complete.** The hook refuses only
   what it proves. Hold it to the moves themselves: list every board a small
-  one reaches and see the proof hold for none. Exemplar:
-  [`twiddle-no-solution.test.ts`](../src/games/twiddle/twiddle-no-solution.test.ts).
+  one reaches and see the proof hold for none. Exemplar: a description's
+  `deadEnds`, which the dead-end check in `research/technique-check/` holds so
+  ([descriptions.md](./descriptions.md) § "Checking a dead-end claim sound").
 - **A search game's quick loss check is such a proof**, where it costs
   milliseconds on the largest presets.
 - **A game that can be lost answers with what proves it**, a

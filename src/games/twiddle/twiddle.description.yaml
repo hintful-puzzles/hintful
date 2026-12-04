@@ -1,6 +1,12 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: twiddle
+catalog:
+  name: Twiddle
+  description: Rotational sliding block puzzle
+  objective: Rotate the tiles around themselves to arrange them into order.
+  collection: original
+  family: rearranging
 help:
   rules: |-
     Rotate square sections of the grid to arrange the squares into
@@ -91,17 +97,21 @@ help:
       says: "{outline tile: a tile} stands upright, as every tile must"
 produces: tiles in order
 sizes:
-  # The game bounds neither side above; 99 stands for no bound.
-  w: { min: 2, max: 99 }
-  h: { min: 2, max: 99 }
+  w: { min: 2 }
+  h: { min: 2 }
   # The side of the block a move turns.
-  n: { min: 2, max: 99 }
+  n: { min: 2 }
+  # 1 where the squares of a row all carry the row's number.
+  single: { min: 0, max: 1 }
 space:
   grid: { w: "w", h: "h" }
   units: []
 position:
-  # The number each square's tile shows: 1 to w * h, once each.
-  value: { domain: "range(1, w * h)", arranged: "1" }
+  # The number each square's tile shows: 1 to w * h, once each, or each
+  # row's number once a square of it.
+  value:
+    domain: "range(1, (1 - single) * w * h + single * h)"
+    arranged: "1 + single * (w - 1)"
 freedom: { kind: permute }
 define:
   # Whether square c is in the block whose top-left square is b.
@@ -135,7 +145,9 @@ moves:
       - for: "c in cells where inBlock(c, b)"
         value: "value(cw(c, b))"
 finish:
-  - "forall c in cells where index(c, cells) > 0: value(nth(cells, index(c, cells) - 1)) <= value(c)"
+  - >-
+    forall c in cells: value(c) =
+    (1 - single) * (index(c, cells) + 1) + single * (y(c) + 1)
 deadEnds:
   # A block of odd side turns about a square, so each tile stays on its
   # color: the tiles of each number must cover as many squares of each color
@@ -152,17 +164,12 @@ deadEnds:
     and count(a in cells, b in cells where index(a, cells) < index(b, cells)
     and value(a) > value(b)) mod 2 = 1
 variations:
-  Rows only:
-    replace:
-      position:
-        # The squares of a row all carry the row's number.
-        value: { domain: "range(1, h)", arranged: "w" }
   orientable:
     add:
       position:
         # How far each tile is turned anticlockwise from upright, in quarter
         # turns.
-        turn: { domain: "range(0, 3)" }
+        turn: { domain: "range(0, 3)", turns: value }
       moves:
         anticlockwise:
           set:
@@ -185,6 +192,141 @@ variations:
           != homes(lo, hi, k)
         # A block of even side turns a multiple of four tiles at once.
         turnSum: "n mod 2 = 0 and sum(c in cells of turn(c)) mod 4 != 0"
+settings:
+  n:
+    kind: number
+    gives: size
+    letter: n
+    kw: rotating-block-size
+    name: Rotating block size
+    doc: How many squares wide the block you turn is, no more than the grid's shorter side. A block of even size turns about the corner point at its center, and an odd one about its center square; that is where you click.
+    min: 2
+    default: 2
+    atMost: side
+    zero: default
+    words: "rotating {n}x{n} blocks"
+    unsaid: default
+  # Each keeps the other's techniques, so rows only is a ruleset and not a
+  # rule added.
+  single:
+    kind: choice
+    gives: size
+    choices:
+      - { name: Standard, code: "", rule: Every square carries a number of its own. }
+      - name: Rows only
+        code: r
+        rule: The squares of a row all carry the row's number, so it doesn't matter which of them goes where in it.
+  orientable:
+    kind: flag
+    gives: variation
+    letter: o
+    kw: orientation-matters
+    name: Orientation matters
+    words: orientable
+    rule: each square turns with its block, and must also end up the right way round.
+  shuffles:
+    kind: number
+    letter: m
+    kw: number-of-shuffling-moves
+    name: Number of shuffling moves
+    doc: How many random turns shuffle the grid. At 0 the game chooses a long shuffle; any other number shuffles exactly that many turns, and the status bar shows that number as your target beside the count of your moves.
+    min: 0
+    default: 0
+    words: "{n} shuffles"
+    brief: true
+    omitted: true
+play:
+  gestures:
+    anticlockwise:
+      block: b
+      side: n
+      does: rotate it anticlockwise
+      back: { move: clockwise, does: rotate it clockwise }
+  draw:
+    - { tiles: value, sort: tile }
+  boards: [3x3n2, 3x3n2o, 4x4n2, 4x5n3, 5x5n3, 6x7n4, 3x3n2r, 4x4n2r, 5x5n3r]
+  default: 3x3n2
+  noMistakes: >-
+    Every arrangement of the tiles is a step on the way to the answer, so no
+    move can be wrong, only longer.
+  hintMarks:
+    ring: "what the step decides: the block to turn, ringed at its pivot, with an arrow the way it turns."
+    outline: "the tile the step is working on."
+    stripes: "finished tiles that a turn of a run lifts out of place, or that come back on it."
+id:
+  - { list: value, turned: uldr }
+deal:
+  start: m random turns from the finished board, or a long shuffle at m = 0
+  shuffle: { times: shuffles, unset: "2 * w * h * n * n" }
+hint:
+  # Each step says what its turn does for the tile it serves (`at`): a free
+  # turn, one that moves no finished tile, carries it or puts it in place; a
+  # turn of a run says its part in the technique the run plays.
+  planner: { stages: anticlockwise, layer: value }
+  say:
+    - step: home
+      when: "free and lands"
+      ring: "{b}"
+      marks: &served { outline: { tile: "{at}" } }
+      terms: &free { n: "value(at)", rowsOnly: "single = 1", clockwise: inverse }
+    - { step: carry, when: free, ring: "{b}", marks: *served, terms: *free }
+    - step: lineUp
+      part: lineUp
+      ring: "{b}"
+      marks: &run
+        outline: { tile: "{at}" }
+        stripes: { lifted: lifts, returned: returns }
+      terms:
+        n: "value(at)"
+        rowsOnly: "single = 1"
+        clockwise: inverse
+        lifting: "|lifts| > 0"
+        lifts: "|lifts|"
+        returning: "|returns| > 0"
+        returns: "|returns|"
+        lands: lands
+        inner: inner
+        undone: undone
+    - step: lineBack
+      part: lineBack
+      ring: "{b}"
+      marks: *run
+      terms: &fx
+        n: "value(at)"
+        rowsOnly: "single = 1"
+        clockwise: inverse
+        lifting: "|lifts| > 0"
+        lifts: "|lifts|"
+        returning: "|returns| > 0"
+        returns: "|returns|"
+        lands: lands
+    - { step: tuckLift, part: tuckLift, ring: "{b}", marks: *run, terms: *fx }
+    - step: tuckMiddle
+      part: tuckMiddle
+      ring: "{b}"
+      marks: *run
+      terms: { n: "value(at)", rowsOnly: "single = 1", clockwise: inverse, lifting: "|lifts| > 0", lifts: "|lifts|", returning: "|returns| > 0", returns: "|returns|", lands: lands, bringsIn: bringsIn }
+    - { step: tuckBack, part: tuckBack, ring: "{b}", marks: *run, terms: *fx }
+    - { step: cycleFirst, part: cycleFirst, ring: "{b}", marks: *run, terms: *fx }
+    - { step: cycleSecond, part: cycleSecond, ring: "{b}", marks: *run, terms: *fx }
+    - { step: firstBack, part: firstBack, ring: "{b}", marks: *run, terms: *fx }
+    - { step: secondBack, part: secondBack, ring: "{b}", marks: *run, terms: *fx }
+    - { step: swapStart, part: swapStart, ring: "{b}", marks: *run, terms: *fx }
+    - step: small
+      part: small
+      ring: "{b}"
+      marks: *run
+      terms: { n: "value(at)", rowsOnly: "single = 1", clockwise: inverse, lifting: "|lifts| > 0", lifts: "|lifts|", returning: "|returns| > 0", returns: "|returns|", lands: lands, which: { second: second, first: "true" }, back: back }
+    - step: twist
+      part: twist
+      ring: "{b}"
+      marks: *run
+      terms: { n: "value(at)", rowsOnly: "single = 1", clockwise: inverse, lifting: "|lifts| > 0", lifts: "|lifts|", returning: "|returns| > 0", returns: "|returns|", lands: lands, back: back }
+    - { step: again, part: again, ring: "{b}", marks: *run, terms: *fx }
+    - step: plain
+      ring: "{b}"
+      marks: *run
+      terms: { n: "value(at)", rowsOnly: "single = 1", clockwise: inverse, lifting: "|lifts| > 0", lifts: "|lifts|", returning: "|returns| > 0", returns: "|returns|", lands: lands, carries: carries, searched: searched }
 phrases:
   dir: "{if clockwise: clockwise | anticlockwise}"
   turn: "turn {ring:the ringed block} {dir}"
@@ -192,7 +334,7 @@ phrases:
   lift: "{if lifting: , lifting {stripes lifted: {lifts: the striped tile | the striped tiles}} | }"
   comeBack: "{stripes returned: {returns: the striped tile | the striped tiles}} {returns: returns | return}"
   # What the turn completes: finished tiles back for the rest of the run, the
-  # goal tile in place. Where that does not fit a glance, `hint.ts` says it
+  # goal tile in place. Where that does not fit a glance, the hint says it
   # again without the returning tiles.
   done: >-
     {if returning: {if lands: : {comeBack} and it is in place | : {comeBack}} |
@@ -200,13 +342,13 @@ phrases:
 steps:
   # Each step names the tile it is putting in place (outlined; on a
   # rows-only board, where a row's tiles share its number, by its outline),
-  # then the turn of the block it rings, the ring on the block's top-left
-  # cell. A free turn, one that moves no finished tile, says what it does for
-  # the tile. A turn of a run says its part in the technique the run plays,
+  # then the turn of the block it rings, the ring at the block's pivot. A
+  # free turn, one that moves no finished tile, says what it does for the
+  # tile. A turn of a run says its part in the technique the run plays,
   # as the help page names them, and beside it what the board will show:
   # finished tiles it lifts out, those that come back (striped), the tile
   # landing. No turn says which turn of the run it is: the hint's counter
-  # shows that. Which part and which effects, `hint.ts` decides.
+  # shows that. Which part and which effects, the planner's facts say.
   # A free turn that puts the tile in place.
   home:
     ring: block
@@ -338,5 +480,3 @@ steps:
         move: "{turn}, a turn of a run found by search{done}"
       - aim: *aim
         move: "{turn}{done}"
-deal:
-  start: m random turns from the finished board, or a long shuffle at m = 0

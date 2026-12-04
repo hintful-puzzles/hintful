@@ -1641,6 +1641,62 @@ dark, where `block-draw.ts` draws them in the hint's roles, as on any board.
 `hint:`, its steps and phrases as they are, and `hintMarks`; its tests as
 data, and its walk pins at their new rungs.
 
+## Twiddle's flip (4.6, 2026-12-04, against `4fad542be`)
+
+- **Lines**: `game-lines` falls by 1,625, from 91,230 to 89,605. The engine
+  gains one word (`stages` among the planners that search, below). With 4.2
+  to 4.5's 1,711, Twiddle added 86 lines more than it removed, and the
+  three games 4,553 against 6,084 removed: 5.1 judges that.
+- **The same hint** (decision 5): one test, which read the game through the
+  `Game` contract alone, recorded the hand-written game and then the born one
+  on the same descs, and is deleted. 75 boards: 6 typed, one with no solution
+  among them, and 69 dealt by the hand-written generator on 18 params strings
+  (every menu board, `4x3n3ro`, `4x4n2o`, `4x4n3o`, `3x5n3`, `5x3n2r`,
+  `2x2n2o`, `5x4n3ro` and two with a shuffle target). The hint was asked after
+  each move to the end, following each plan's first step: 3,760 plans, 442,691
+  steps. Moves, `continuesPrevious`, marks (each role and cell), the status
+  bar at every position, the start's text, status, dead end, callouts and
+  refusals were the same, and so were the 7 refusals (`4x3n3ro` four times,
+  `5x4n3ro` once, and the two boards with no solution). The words were the
+  same but in 361 steps, all on `4x3n3ro` and `3x5n3`, which name another
+  number: 4.5's remainder whose piece is not its stage's. Rungs are the
+  steps' names. 29 params strings, the menu and the settings' keys and names
+  were compared too, and differ only as below. The first recording of the
+  born game dealt its own boards, so its walks did not line up; it was run
+  again on the recorded descs.
+- **What differs**, besides § "The sizes judged"'s, 4.2's and 4.5's lists: a
+  board name with `orientable` has its comma, and the setting's words come
+  after the block's (`4x5, rotating 3x3 blocks, orientable`). `4x4rn3` is
+  read. A side less than 2 is refused as the block too large for it. Solve's
+  move is `{ place }`. The width's doc lost "Neither may be smaller than the
+  rotating block.", which the block's doc now says. Saves break. The
+  generator is new, so the two hint-walk snapshots moved; the params corpus
+  gains `bump:diff`, its fields have new names, and its strings are
+  unchanged. The capability surface's hover field is `hovered`.
+- **A guard the flip broke**: `SEARCH_REACH_GAMES` took a born game only by
+  `journeys` or `slides`, so Twiddle, whose `stages` refuses with
+  `SEARCH_OUT_OF_REACH`, dropped out of it and `hint-resume.test.ts`'s
+  ledger failed. `stages` is now one of them.
+- **The claims** are sound again, on the same positions as before under the
+  size `single` in place of the variation `Rows only`, and each planted
+  defect unsound.
+- **Its tests as data**: `twiddle.cases.yaml`, 69 cases, 5 of them slow
+  (every larger menu board and `4x4n3o`, 5 s at most). The no-solution test's
+  boards are ID cases, and its walks over every board turns reach are the
+  dead-end check's. A planted wrong turn letter failed 7 of them. The press
+  that turns a block from anywhere on a square is `block-input.test.ts`'s.
+- **Cost**, `compare-cost --quick`, one round with no spread: the walk's
+  instructions +0.3% and its cycles +2.0%, with 792 steps on each side; the
+  deal's instructions +27.0%, 0.170 to 0.216 G for all nine boards.
+- **The hint sweeps**, after the shared change, gave 678 passed and 67
+  skipped.
+- **Played** in Chrome at 1100 by 800: on `3x3n2` in light, a hint's ring at
+  its pivot with its arrow and outlined tile, the hinted turn partway and
+  landed, a block outlined under the mouse, a right-click turning it
+  clockwise, and Undo. On `3x3n2o` in dark, a run's first step ("Step 1 of
+  4") with its marks, and its turn partway. The help page's text was read.
+  Touch and the keys were not tried in the app; the cases send them.
+
 ## Measured
 
 A throwaway probe, deleted since, at `aac9d6c71` on 2026-11-29. It asked

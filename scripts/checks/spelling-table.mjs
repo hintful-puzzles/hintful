@@ -365,7 +365,6 @@ export const QUOTATIONS = {
   ],
   midend_serialise: ["openspec/specs/ts-engine/spec.md", "src/engine/midend/save.ts"],
   midend_deserialise: ["src/puzzle/puzzle.ts"],
-  highlight_colour: ["src/games/twiddle/render.ts"],
   net_neighbour: ["src/games/net/loops.ts"],
   nc_colour: ["openspec/specs/guess/spec.md"],
   has_incentre: ["src/engine/board/grid/grid-core.ts"],

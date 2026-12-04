@@ -1666,7 +1666,7 @@ game's `rulesOf` where its rules read nothing the board deals but its size
 (Pegs). `moveEffect` reads a move that
 moves pieces the same way on every board as the `Effect`
 `permutation-planner.ts` takes. Exemplars: `pegs/state.ts`,
-`twiddle/solver.ts`; the guide is [`descriptions.md`](./descriptions.md)
+`position/stage-plan.ts`; the guide is [`descriptions.md`](./descriptions.md)
 § "A planning game's position and moves".
 
 ### `described-rules.ts` — `Game.rules` from the compiled description

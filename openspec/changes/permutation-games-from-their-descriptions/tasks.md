@@ -1,13 +1,11 @@
 ## Next
 
-4.6, Twiddle flipped, from design.md § "The staged planner and its facts
-(4.5)" and the sections on 4.1 to 4.4: its description takes the fixture's
-`hint:`, steps, phrases and `hintMarks` as they are. To compare (decision 5),
-redo 4.5's comparison (its "Compared") against the hand-written game before
-it goes, recorded through the `Game` contract; 4.5 found no difference but
-the number a remainder names. `hint-gesture.test.ts` is near its CI budget (§ "Marks a
-move carries off (3.4a)", its end). No question is open for the owner: saves
-may break, game IDs and controls may not.
+5.1, the three judged, from design.md § "Twiddle's flip (4.6)", whose
+first line has the three games' lines removed and added, and the flips'
+sections before it. `docs/descriptions.md` § "Judging a family moved onto
+its description" says what to weigh. Check the CI run on 4.6's commit first.
+`hint-gesture.test.ts` is near its CI budget (§ "Marks a move carries off
+(3.4a)", its end). No question is open for the owner.
 
 ## 1. Sixteen
 
@@ -81,7 +79,7 @@ Each capability lands on a fixture of its own, with a plant for
       and a turn each way looked at in the browser.
 - [x] 4.5 `stages`, with its facts. Verify: the fixture's hint, asked again
       after each move, finishes its boards.
-- [ ] 4.6 Twiddle flipped. Verify: as 1.7, for Twiddle.
+- [x] 4.6 Twiddle flipped. Verify: as 1.7, for Twiddle.
 
 ## 5. Judged
 

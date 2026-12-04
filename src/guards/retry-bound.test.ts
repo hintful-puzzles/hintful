@@ -168,9 +168,6 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
     "each bend leaves one line fewer with a clue of 1, or it stops",
   ],
   "games/tracks/generator.ts › walk": ["enters a free square each pass, or stops"],
-  "games/twiddle/state.ts › newDesc": [
-    "rejection sampling over rotations, and its condition skips the board where none is acceptable",
-  ],
 };
 
 type FunctionNode = ts.FunctionLikeDeclaration;

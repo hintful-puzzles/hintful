@@ -241,10 +241,11 @@ const SEARCH_REACH: Record<string, string> = {
   twiddle:
     "Puts the tiles in place in reading order from a library of turn " +
     "sequences built for the board's shape, and refuses only where that " +
-    "library holds no way on, which no preset has met. Largest board on every " +
-    "commit: twiddle-hint.test.ts walks every preset, and custom shapes " +
-    "beside them, to solved with a fresh hint per turn and no refusal " +
-    "allowed, in the game's deep tier.",
+    "library holds no way on, which no menu board has met (4x3n3ro, two " +
+    "blocks each over every row, does). Largest board on every commit: " +
+    "twiddle.cases.yaml asks the hint afresh after each turn to solved on " +
+    "dealt 3x3 boards of each mode, 4x4 boards and a 3x5n3; its slow cases " +
+    "walk every larger menu board and a 4x4n3o.",
   sixteen:
     "Plans by searching for the finished board. Its tangled endgames are a " +
     "dozen moves out with a branching factor of 40, which no arrangement of " +
