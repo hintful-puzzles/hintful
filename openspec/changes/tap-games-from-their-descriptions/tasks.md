@@ -1,8 +1,8 @@
 ## Next
 
-1.3, from design.md § "Flood's draft (1.1)": `lose` (met, Inertia), the
-status bar's `Moves: 3 (limit 23)` from `play.limit`, and the defeat blink
-on the move that loses, decided there for every game that can be lost.
+1.4, from design.md § "Flood's draft (1.1)": `draw: { colors: L, bounds:
+unlike }`, the palette's `FREE` colors and their names in the hint, and the
+cursor and a mark on a tile in black.
 
 ## 1. Flood
 
@@ -14,7 +14,7 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 1.2 The free-values segment, a size the desc writes, and a count
       left blank. Verify: Flood's fixture descs and params strings read and
       written back unchanged (design.md § "What 1.2 built").
-- [ ] 1.3 The count on the board in the status bar, `lose`, and the defeat
+- [x] 1.3 The count on the board in the status bar, `lose`, and the defeat
       blink. Verify: its tests, and a lost board in the browser.
 - [ ] 1.4 `draw: colors` with its bounds, and the cursor on a tile. Verify:
       the render tests, and the board beside the hand-written game in both

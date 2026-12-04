@@ -2,8 +2,8 @@
 
 # A fixture, not a game: a tint on every square that a press steps on, within
 # a limit of presses, for the tests of a layer of free values the ID writes a
-# digit a square, a size the ID writes after it, and a count kept on the board
-# that starts at 0.
+# digit a square, a size the ID writes after it, a count kept on the board
+# that starts at 0, and a board lost at the limit, which the status bar says.
 game: tinting
 help:
   rules: Bring every square back to its first tint within the limit.
@@ -35,6 +35,8 @@ moves:
 finish:
   - "forall c in cells: tint(c) = 0"
   - "presses <= limit"
+lose:
+  - "presses >= limit and exists c in cells: tint(c) != 0"
 settings:
   shades:
     kind: number
@@ -60,3 +62,5 @@ play:
   boards: [3x2c3, 12x12c6]
   default: 12x12c6
   noMistakes: Any press can be stepped on round.
+  limit: limit
+  losses: Misses

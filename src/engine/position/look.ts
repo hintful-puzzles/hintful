@@ -5,6 +5,7 @@
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, PaletteScheme, Size } from "../contract/types.ts";
+import { lossBlink } from "../render/win-wave.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import {
   blockColors,
@@ -68,16 +69,31 @@ interface PositionLook {
 }
 
 /** How `draw` looks, on a board whose lines `sliding` says slide, where they
- * do, or whose blocks `blocks` turn, as tiles or as the wires of `network`. */
+ * do, or whose blocks `blocks` turn, as tiles or as the wires of `network`.
+ * The board's one flash of its own is the blink of the move that loses it. */
 export function lookOf(
   draw: PositionDraw,
   sliding: SlidingLines | null = null,
   network?: PoweredNetwork<never, never>,
   blocks: TurningBlocks | null = null,
 ): PositionLook {
+  const look = drawnLook(draw, sliding, network ?? null, blocks);
+  return {
+    ...look,
+    redraw: (dr, ds, frame) =>
+      look.redraw(dr, ds, { ...frame, flash: lossBlink(frame.flash) }),
+  };
+}
+
+function drawnLook(
+  draw: PositionDraw,
+  sliding: SlidingLines | null,
+  network: PoweredNetwork<never, never> | null,
+  blocks: TurningBlocks | null,
+): PositionLook {
   if ("network" in draw) {
     // The compiler holds a drawn network to both.
-    if (sliding === null || network === undefined)
+    if (sliding === null || network === null)
       throw new Error("position: a network drawn, and none that slides");
     return {
       moveTime: () => SLIDE_TIME,

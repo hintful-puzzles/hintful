@@ -241,7 +241,9 @@ export function redrawNetwork<P extends Layers, B, M>(
       met: met.reduce((all, d) => all | d, 0),
       lit: lit.has(c) && !onLine.has(c),
       source: c === source,
-      tone: reach !== null && reach[c] >= 0 ? flash.win(reach[c]) : WIN_NONE,
+      // A flash that is no win, a loss's blink, tones every square alike.
+      tone:
+        reach === null ? flash.win(0) : reach[c] >= 0 ? flash.win(reach[c]) : WIN_NONE,
       ringed: ringed.has(c),
       outlined: outlined.has(c),
     };

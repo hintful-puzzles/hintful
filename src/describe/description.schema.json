@@ -1254,6 +1254,7 @@
                   "weighs",
                   "draw",
                   "losses",
+                  "limit",
                   "left",
                   "noMistakes",
                   "waits",
@@ -1294,6 +1295,7 @@
                     "weighs",
                     "draw",
                     "losses",
+                    "limit",
                     "left",
                     "noMistakes",
                     "waits"
@@ -1899,6 +1901,11 @@
               "type": "string",
               "minLength": 1,
               "description": "What the status bar of a planning game calls the boards the player's own moves have lost, with how many, from the first one on (`Snags`). Undo and Redo do not change the count, and a save keeps it. Stated where the game has a `lose`, and only there."
+            },
+            "limit": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The size of a planning game that the status bar says beside the moves made, as their limit (`Moves: 3 (limit 23)`): one the `id` writes as a `number`, as Flood's is. Not where `left` counts paths in place of the moves."
             },
             "left": {
               "type": "string",

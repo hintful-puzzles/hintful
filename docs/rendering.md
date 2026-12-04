@@ -786,6 +786,11 @@ filled in the tone over its cells' own surface.
 - **Read it in `redraw` as `flash.time`**, seconds in. `flash.time` is 0
   through a win and `flash.winning` is false through a flash of the game's
   own, so a redraw needs no `Ui` field to tell which it is drawing.
+- **A loss's blink is the engine's `lossBlink`** (`win-wave.ts`): over
+  `LOSS_BLINK_S`, every element's tone is `WIN_LOST` on the first and third
+  beats, which `winSlot` paints in the error color, so a redraw that keys
+  its tiles on the tone draws it with no code of its own. A planning game
+  blinks so on the move that loses it.
 - **A game that reacts to becoming solved in another way, such as hiding its
   cursor, does it in `changedState` on the transition into solved**, never
   as a side effect of drawing the flash.

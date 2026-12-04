@@ -12,9 +12,12 @@
  *   - a network fed from a source: its distance from the source;
  *   - anything else: {@link sweepStep} of its center, a diagonal from the
  *     bottom left to the top right.
+ *
+ * A lost board's blink ({@link lossBlink}) is told to a redraw the same way,
+ * as a third tone on every element, so a redraw that draws the win draws it.
  */
 
-import { COL_FLASH, COL_FLASH_LEAD } from "../color/roles.ts";
+import { COL_ERROR, COL_FLASH, COL_FLASH_LEAD } from "../color/roles.ts";
 import type { Point } from "../contract/types.ts";
 
 /** What `Game.redraw` is told about a flash. */
@@ -40,23 +43,30 @@ export const WIN_BODY = 1;
 /** The leading edge of the highlight is on the element: the `FLASH_LEAD`
  * role. */
 export const WIN_LEAD = 2;
+/** Not a win's: the board blinks lost ({@link lossBlink}), the `ERROR` role. */
+export const WIN_LOST = 3;
 /**
- * What the highlight shows on an element. Two tones and not one, because no
- * one color reads on every board: the body's yellow is lost on a yellow
- * field, the lead's white on a white cell, and each shows where the other
- * cannot. Two bits in a tile's cache key.
+ * What a flash shows on an element. The win's highlight has two tones and
+ * not one, because no one color reads on every board: the body's yellow is
+ * lost on a yellow field, the lead's white on a white cell, and each shows
+ * where the other cannot. A loss's blink is the third. Two bits in a tile's
+ * cache key.
  */
-export type WinTone = typeof WIN_NONE | typeof WIN_BODY | typeof WIN_LEAD;
+export type WinTone =
+  | typeof WIN_NONE
+  | typeof WIN_BODY
+  | typeof WIN_LEAD
+  | typeof WIN_LOST;
 
 /** The palette index a lit element is painted with: the engine's `FLASH`
  * slot for the body and its `FLASH_LEAD` slot for the lead, unless a game
- * names a pair of its own. */
+ * names a pair of its own, and the `ERROR` slot for a loss's blink. */
 export function winSlot(
-  tone: typeof WIN_BODY | typeof WIN_LEAD,
+  tone: Exclude<WinTone, typeof WIN_NONE>,
   body: number = COL_FLASH,
   lead: number = COL_FLASH_LEAD,
 ): number {
-  return tone === WIN_LEAD ? lead : body;
+  return tone === WIN_LOST ? COL_ERROR : tone === WIN_LEAD ? lead : body;
 }
 
 /** No flash of either kind: what a settled frame is drawn with. */
@@ -65,6 +75,17 @@ export const NO_FLASH: Flash = { time: 0, winning: false, win: () => WIN_NONE };
 /** A flash of the game's own, `time` seconds in. */
 export function ownFlash(time: number): Flash {
   return { time, winning: false, win: () => WIN_NONE };
+}
+
+/** How long the board blinks on the move that loses it: three beats. */
+export const LOSS_BLINK_S = 0.3;
+
+/** `flash`, a blink of {@link LOSS_BLINK_S} seconds `flash.time` into it,
+ * as the loss's tone on every element in its first and third beats. */
+export function lossBlink(flash: Flash): Flash {
+  const beat = Math.floor((flash.time * 3) / LOSS_BLINK_S);
+  if (flash.time <= 0 || beat === 1) return flash;
+  return { ...flash, win: () => WIN_LOST };
 }
 
 /** How long the win flash lasts, on every board of every game. */

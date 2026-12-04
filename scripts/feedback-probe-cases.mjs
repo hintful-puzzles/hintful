@@ -329,8 +329,8 @@ export const MODULES = [
       {
         within: "redrawNetwork",
         why: "a square the wires do not reach flashes",
-        find: "reach !== null && reach[c] >= 0 ?",
-        replace: "reach !== null ?",
+        find: "reach[c] >= 0 ? flash.win(reach[c]) : WIN_NONE",
+        replace: "flash.win(reach[c])",
       },
       {
         within: "redrawNetwork",
@@ -1019,6 +1019,36 @@ export const MODULES = [
         why: "a board of paths is solved by its planner, not by its moves",
         find: "parts.solve ?? planned.solve;",
         replace: "planned.solve ?? parts.solve;",
+      },
+      {
+        within: "positionParts",
+        why: "a lost board blinks again when Undo and Redo bring it back",
+        find: 'dir > 0 && status(from) === "ongoing" && status(to) === "lost" ? LOSS_BLINK_S : 0,',
+        replace: 'status(to) === "lost" ? LOSS_BLINK_S : 0,',
+      },
+      {
+        within: "positionParts",
+        why: "the limit the desc writes is not said",
+        find: "return `Moves: ${count}${least}${aim}${limit}`;",
+        replace: "return `Moves: ${count}${least}${aim}`;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/render/win-wave.ts",
+    cases: [
+      {
+        within: "lossBlink",
+        why: "a lost board's blink holds through its second beat",
+        find: "if (flash.time <= 0 || beat === 1) return flash;",
+        replace: "if (flash.time <= 0) return flash;",
+      },
+      {
+        within: "winSlot",
+        why: "a lost board blinks in the win's color",
+        find: "return tone === WIN_LOST ? COL_ERROR : tone === WIN_LEAD ? lead : body;",
+        replace: "return tone === WIN_LEAD ? lead : body;",
       },
     ],
   },

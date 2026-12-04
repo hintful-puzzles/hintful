@@ -38,9 +38,9 @@ describe("free values in a planning game's desc", () => {
       return game.status(s);
     };
     expect(pressed("20,1", [0])).toBe("solved");
-    expect(pressed("20,0", [0])).toBe("ongoing");
+    expect(pressed("20,0", [])).toBe("lost");
     expect(pressed("10,2", [0, 0])).toBe("solved");
-    expect(pressed("10,1", [0, 0])).toBe("ongoing");
+    expect(pressed("10,1", [0])).toBe("lost");
   });
 
   it("start a count of the board, and a layer the desc leaves blank, at 0", () => {

@@ -303,6 +303,24 @@ with `m` taken off (1.5 adds it). All 227 agreed: 219 read as the same
 colors and limit and written back unchanged, with the params string, and the
 8 malformed ones refused by both with the same error.
 
+**What 1.3 built** (on the `tinting` fixture, 2026-12-04): `play.limit`,
+which the compiler holds to a size the ID writes, said as `Moves: 3 (limit
+23)`; and the blink on the move that loses a planning board, which is every
+such board's, so Thrums' snag blinks now too, as Inertia's and Mines' deaths
+do. Three things differ from the draft:
+
+- **The blink is in the error color, not the mark color.** It is the
+  engine's (`lossBlink` in `win-wave.ts`), a third tone beside the win's two
+  that `winSlot` paints, so every way a planning board is drawn shows it with
+  no code of its own; the error role is in every palette, and a game's mark
+  slot is its own. Seen in Chrome on a Thrums snag: the threads and the bare
+  cloth red, then the board again with the snag marked.
+- **Redo blinks**, as the hand-written Flood's and Mines' do: the midend
+  asks for a flash on a redo as on a move. Undo does not.
+- **Flood states `losses`**, since the compiler holds a game with a `lose`
+  to one: its status bar counts the boards the player ran out of moves on,
+  as Thrums' counts snags. The word is 1.6's.
+
 **Not drafted, for 1.6:** the menu's titles are today's `12x12 Easy` and
 none on the three-color and four-color boards. Netslide's lists by name give
 a title to every board in a list, and an unnamed list is new. The help's

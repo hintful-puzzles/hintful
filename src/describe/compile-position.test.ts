@@ -2496,6 +2496,15 @@ describe("the position compiler refuses an ill-formed move", () => {
           ...over,
         }) as PlanningJson;
 
+      it("says the size the ID writes as the limit, and no other size", () => {
+        const limited = (limit: string) =>
+          tinted({ play: { ...tinted().play, limit } });
+        expect(compile(limited("limit"))).toContain('"limit":"limit"');
+        expect(() => compile(limited("shades"))).toThrow(
+          "play limit: shades is no size the id writes",
+        );
+      });
+
       it("bounds the values by their domain, and the size and the count by theirs", () => {
         const code = compile(tinted());
         expect(code).toContain("return { tint: [0, (cl.shades - 1)] };");

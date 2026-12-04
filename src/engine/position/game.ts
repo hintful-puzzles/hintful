@@ -22,6 +22,7 @@ import type { BoardParams } from "../game-id/settings/setting.ts";
 import { byIndex, drawnAs, positionCallouts } from "../hint/callouts.ts";
 import { lossCodec } from "../input/loss-count.ts";
 import { playedByTargetVerbs } from "../input/target-verb.ts";
+import { LOSS_BLINK_S } from "../render/win-wave.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import type { Layers, RelationDeal } from "../solve/position-runtime.ts";
@@ -91,6 +92,9 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     /** What the status bar calls the boards the player lost, in a game that
      * has a lost position. */
     readonly losses?: string;
+    /** The size the status bar says beside the count of moves, as their
+     * limit, in a game whose desc writes one. */
+    readonly limit?: string;
     /** What the status bar calls the paths it counts in place of the moves,
      * in a game that counts them. */
     readonly left?: string;
@@ -323,11 +327,17 @@ export function positionParts<
           clearMistakes: (_s: State, mistakes: readonly Wait[]) => mistakes,
         };
   /** How far the player is, as the status bar says it. */
-  const progress = ({ board: { par, target }, count, position }: State): string => {
+  const progress = ({ board, count, position }: State): string => {
     if (play.left !== undefined && paths !== null)
       return `${play.left} left: ${pathsLeft(paths, position)}`;
+    const { par, target, dealt } = board;
     const least = par === null ? "" : ` (min ${par})`;
-    return `Moves: ${count}${least}${target === null ? "" : ` (target ${target})`}`;
+    const aim = target === null ? "" : ` (target ${target})`;
+    const limit =
+      play.limit === undefined
+        ? ""
+        : ` (limit ${(dealt as Record<string, number>)[play.limit]})`;
+    return `Moves: ${count}${least}${aim}${limit}`;
   };
   /** How much of a network is lit, as the status bar says it. */
   const powered = (s: State): string => {
@@ -406,6 +416,9 @@ export function positionParts<
     textFormat: (s) => positionText(play.draw, s, turnedOn(s.board)),
     preferredTileSize: PREFERRED_TILE_SIZE,
     ...painted,
+    /** The board blinks on the move that loses it, its only flash. */
+    flashLength: (from, to, dir) =>
+      dir > 0 && status(from) === "ongoing" && status(to) === "lost" ? LOSS_BLINK_S : 0,
     computeSize: (p: Size, tileSize: number) => positionSize(p, tileSize, inset),
     newDrawState: (s, tileSize) => newDrawState(s.board, tileSize),
     animLength: (_from, to, _dir, { settled }) =>

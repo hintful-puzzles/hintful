@@ -1,13 +1,17 @@
 /**
  * A planning game built from its compiled description: its params, its menu
  * and its game ID on the `stepping` fixture, which has no deal or planner,
- * and on `toggling` its rulesets, its deal, its hint and its Solve.
+ * on `toggling` its rulesets, its deal, its hint and its Solve, and on
+ * `tinting` a limit the desc writes, the board lost at it and the blink of
+ * the move that loses it.
  */
 
 import { describe, expect, it } from "vitest";
 import * as hauling from "../../generated/engine/testing/fixtures/hauling/hauling.compiled.ts";
 import * as stepping from "../../generated/engine/testing/fixtures/stepping/stepping.compiled.ts";
+import * as tinting from "../../generated/engine/testing/fixtures/tinting/tinting.compiled.ts";
 import * as toggling from "../../generated/engine/testing/fixtures/toggling/toggling.compiled.ts";
+import { COL_ERROR } from "../color/roles.ts";
 import {
   DESC_MALFORMED,
   DESC_TOO_SHORT,
@@ -18,8 +22,11 @@ import { GATED, sectionState } from "../contract/sections.ts";
 import { NO_SOLUTION } from "../contract/solve-failure.ts";
 import { rulesetField } from "../game-id/ruleset.ts";
 import { randomNew } from "../random/index.ts";
+import { type Flash, LOSS_BLINK_S, NO_FLASH, ownFlash } from "../render/win-wave.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
 import { bindingDefects } from "../testing/hint-binding.ts";
+import { RecordingDrawing } from "../testing/recording-drawing.ts";
+import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { PositionState } from "./board.ts";
 import { decodePosition, encodePosition } from "./desc.ts";
 import { positionGame, positionParts } from "./game.ts";
@@ -467,5 +474,57 @@ describe("a planning game's desc", () => {
     ["an uppercase digit", "80,4A"],
   ])("is refused with %s", (_, desc) => {
     expect(decodePosition(id, { w: 3, h: 2 }, desc).ok).toBe(false);
+  });
+});
+
+describe("a limit the desc writes, on `tinting`", () => {
+  const tint = positionParts("tinting", tinting);
+  const read = (params: string, desc: string) =>
+    tint.newState(tint.decodeParams(params), desc);
+  // Two squares, one press from flat; the limit, one press.
+  const start = read("2x1c3", "20,1");
+  const missed = tint.executeMove(start, { move: "press", c: 1 });
+
+  it("is said beside the moves, and the board is lost at it", () => {
+    expect(tint.statusbarText(start, tint.newUi(start))).toBe("Moves: 0 (limit 1)");
+    expect(tint.status(missed)).toBe("lost");
+    const ui = tint.newUi(missed);
+    expect(tint.statusbarText(missed, ui)).toBe("Moves: 1 (limit 1)");
+    // A lost board takes no move.
+    expect(() => tint.executeMove(missed, { move: "press", c: 0 })).toThrow(
+      "unrecognized",
+    );
+  });
+
+  it("blinks the board on the move that loses it, and on no other", () => {
+    const won = tint.executeMove(start, { move: "press", c: 0 });
+    expect(tint.flashLength(start, missed, 1)).toBe(LOSS_BLINK_S);
+    expect(tint.flashLength(start, won, 1)).toBe(0);
+    // Undone, the loss is taken back.
+    expect(tint.flashLength(missed, start, -1)).toBe(0);
+    // A board lost already is not lost again.
+    expect(tint.flashLength(missed, missed, 1)).toBe(0);
+  });
+
+  it("blinks in the error color on its first and third beats", () => {
+    const ds = tint.newDrawState(missed, 48);
+    const errors = (flash: Flash) => {
+      const dr = new RecordingDrawing(tint.colors(DEFAULT_BACKGROUND));
+      tint.redraw(dr, ds, {
+        prev: null,
+        state: missed,
+        dir: 1,
+        ui: tint.newUi(missed),
+        animTime: 0,
+        flash,
+      });
+      return dr.ops.filter((o) => o.op === "rect" && o.color === COL_ERROR).length;
+    };
+    const beat = LOSS_BLINK_S / 3;
+    expect(errors(NO_FLASH)).toBe(0);
+    expect(errors(ownFlash(beat / 2))).toBe(2);
+    expect(errors(ownFlash(beat * 1.5))).toBe(0);
+    expect(errors(ownFlash(beat * 2.5))).toBe(2);
+    expect(errors(NO_FLASH)).toBe(0);
   });
 });

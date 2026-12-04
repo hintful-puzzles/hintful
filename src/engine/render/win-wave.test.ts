@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
+import { COL_ERROR, COL_FLASH } from "../color/roles.ts";
 import { winFlashAt } from "../testing/win-flash.ts";
 import {
   type Flash,
+  LOSS_BLINK_S,
   loopSteps,
+  lossBlink,
   NO_FLASH,
   ownFlash,
   sweepRanks,
@@ -10,11 +13,13 @@ import {
   WIN_BODY,
   WIN_FLASH_S,
   WIN_LEAD,
+  WIN_LOST,
   WIN_NONE,
   WIN_STILL_S,
   type WinTone,
   WinWave,
   walkLoop,
+  winSlot,
 } from "./win-wave.ts";
 
 /** Which of the positions `0..n-1` are lit at each of `frames` instants spread
@@ -149,6 +154,22 @@ describe("a flash that is not a win", () => {
     expect(ownFlash(0.2).win(0)).toBe(WIN_NONE);
     expect(ownFlash(0.2).time).toBe(0.2);
     expect(ownFlash(0.2).winning).toBe(false);
+  });
+});
+
+describe("the blink of a lost board", () => {
+  it("tones every element lost on its first and third beats, in the error color", () => {
+    const beat = LOSS_BLINK_S / 3;
+    const at = (time: number) => lossBlink(ownFlash(time)).win(7);
+    expect([beat / 2, beat * 1.5, beat * 2.5].map(at)).toEqual([
+      WIN_LOST,
+      WIN_NONE,
+      WIN_LOST,
+    ]);
+    expect(lossBlink(NO_FLASH).win(0)).toBe(WIN_NONE);
+    expect(lossBlink(ownFlash(beat / 2)).time).toBe(beat / 2);
+    expect(winSlot(WIN_LOST)).toBe(COL_ERROR);
+    expect(winSlot(WIN_LOST, COL_FLASH, COL_FLASH)).toBe(COL_ERROR);
   });
 });
 

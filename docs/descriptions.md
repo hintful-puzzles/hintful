@@ -2191,7 +2191,11 @@ moves never listed).
 - **A game that can be lost names its `losses`.** The player's own losing
   moves are counted in the `Ui`
   ([`loss-count.ts`](../src/engine/input/loss-count.ts)), so Undo and Redo
-  leave the count alone.
+  leave the count alone. The move that loses the board blinks it
+  (`lossBlink`), in every way a board is drawn.
+- **A limit the ID writes is said by `play.limit`** beside the moves made,
+  as `Moves: 3 (limit 23)`; the board is lost at it by a `lose` that reads
+  it.
 - **A game of paths that is done when they are gone states `left`**, what
   the status bar calls them. It counts them in place of the moves, where
   the number of moves is the same however the board is played.

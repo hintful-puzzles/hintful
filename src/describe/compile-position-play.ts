@@ -917,7 +917,16 @@ export function positionPlayBlock(
   const { area, ...together } = play.bounds ?? {};
   if (Object.keys(together).length > 0 || area?.min !== undefined)
     throw new CompileError("play bounds: of a planning game, the largest area alone");
-  const { boards, default: byDefault, draw, losses, left, noMistakes, waits } = play;
+  const {
+    boards,
+    default: byDefault,
+    draw,
+    losses,
+    limit,
+    left,
+    noMistakes,
+    waits,
+  } = play;
   if ((losses === undefined) !== ((applied.lose ?? []).length === 0))
     throw new CompileError(
       "play losses: what the status bar counts where there is a lose, and only there",
@@ -941,6 +950,13 @@ export function positionPlayBlock(
   const shuffles = json.deal?.shuffle?.times;
   if (left !== undefined && !id.some((s) => "paths" in s))
     throw new CompileError("play left: a count of paths, and the id writes none");
+  if (
+    limit !== undefined &&
+    (left !== undefined || !sizesWritten(json.id).includes(limit))
+  )
+    throw new CompileError(
+      `play limit: ${limit} is no size the id writes, or the status bar counts paths in place of the moves`,
+    );
   const gesture = gestureOf(play.gestures, applied, moves);
   const wired = draw.some((d) => "network" in d);
   if ("slides" in gesture && !wired && !draw.some((d) => "tiles" in d))
@@ -980,6 +996,7 @@ export function positionPlayBlock(
     ...(noMistakes === undefined ? {} : { noMistakes }),
     ...(waits === undefined ? {} : { waits }),
     ...(losses === undefined ? {} : { losses }),
+    ...(limit === undefined ? {} : { limit }),
     ...(left === undefined ? {} : { left }),
     ...(shuffles === undefined ? {} : { shuffles }),
     ...(places === undefined ? {} : { places }),
