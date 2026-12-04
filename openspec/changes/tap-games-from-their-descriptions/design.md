@@ -543,6 +543,244 @@ the schema. *Met* means a key does it today; *new* that 3.x builds it.
 - Transposing refused: **new**. The engine refuses it only on a gated
   board; Same Game's reason is its gravity, which no key says.
 
+## Same Game's draft (3.1, 2026-12-04, against `ebd6cfdd1`)
+
+Checked against the compiler: `sub`, `score`, `gain`, `lone`, `stuck` as a
+definition, `lose` and the view `lone` below were added to Same Game's
+description and compiled by `npm run describe`, then taken out again. A
+definition and a claim may share the name `stuck`, and `max` over a set of
+two terms gives the gain. The rest is what the description states today.
+
+```yaml
+catalog:
+  name: Same Game
+  aliases: [Chain Shot]
+  description: Block-clearing puzzle
+  objective: Clear the grid by removing touching groups of the same color squares.
+  collection: original
+  family: moves
+  similar: Chain Shot, Clickomania, Mahki
+sizes:
+  w: { min: 1 }
+  h: { min: 1 }
+  colors: { min: 1, max: 9 }
+  # What a removal's size is less before it is squared.
+  sub: { min: 1, max: 2 }
+position:
+  tile: { domain: "range(0, colors)" }
+  # The points scored; the checker reads no claim of it.
+  score: { domain: "integers", over: board, checked: "range(0, 0)" }
+define:
+  # (joined, stays, left, below as today's)
+  # What removing s's group scores, before it is squared.
+  gain(s): "max(v in {0, count(c in cells where joined(s, c)) - sub} of v)"
+  # A square with no square of its color beside it.
+  lone(c): "tile(c) != 0 and forall n in adj4(c): tile(n) != tile(c)"
+  # Squares are left, and none can go.
+  stuck: "(exists c in cells: tile(c) != 0) and forall c in cells where tile(c) != 0: lone(c)"
+views: [joined, lone]
+moves:
+  remove:
+    for: (as today's)
+    set:
+      - (as today's two)
+      - score: "score + gain(s) * gain(s)"
+finish: (as today's)
+lose:
+  - "stuck"
+deadEnds:
+  stuck: "stuck"
+  last: (as today's)
+settings:
+  colors:
+    kind: number
+    gives: size
+    letter: c
+    kw: no-of-colors
+    name: No. of colors
+    doc: (as today's)
+    min: 3
+    max: 9
+    default: 3
+    words: "{n} colors"
+  sub:
+    kind: choice
+    gives: size
+    letter: s
+    kw: scoring-system
+    name: Scoring system
+    doc: (as today's)
+    choices:
+      - { name: "(n-1)²", rule: A group of n squares scores (n-1)². }
+      - { name: "(n-2)²", rule: A group of n squares scores (n-2)². }
+    default: "(n-2)²"
+    words: alt. scoring
+unusedLetters: { r: (upstream's scattered colors, which no board here is) }
+deal:
+  start: (as today's)
+  backward: tile
+id:
+  - { values: tile, least: 1 }
+  - { blank: score }
+play:
+  gestures:
+    remove: { tap: s, selects: joined, does: remove its group }
+  draw:
+    - { colors: tile, bounds: joined, empty: 0 }
+  bounds: { area: { min: 2 } }
+  wrap: true
+  boards: [5x5c3s2, 5x10c3s2, 10x15c3s2, 10x15c4s2, 15x20c4s2]
+  score: score
+  losses: Stuck
+  places: tile
+  noMistakes: (as today's notApplicable.findMistakes)
+  noTranspose: (as today's notApplicable.transposeParams)
+  hintMarks: (kinds.ts's three)
+hint:
+  planner:
+    clears: remove
+    layer: tile
+    fewest: lone
+    budget: { states: 60000, restart: 500, tries: 110 }
+    rivals: { allowance: 4000, proof: 400 }
+  say:
+    - step: last
+      when: "left = 0"
+      ring: &group "{c in cells where joined(s, c)}"
+    - step: lastOfColor
+      when: "springs = last"
+      ring: *group
+      terms: { color: "tile(victim)" }
+      marks: { outline: { square: "{victim}" }, stripes: { rival: "{rival}" } }
+    - step: stuck
+      when: "springs = stuck"
+      ring: *group
+      marks: { stripes: { rival: "{rival}" } }
+    - { step: none, when: "verdict = none", ring: *group }
+    - { step: anyGroup, when: "verdict = every", ring: *group }
+    - { step: only, when: "verdict = only", ring: *group }
+    - step: onlyThese
+      when: "verdict = onlyThese"
+      ring: *group
+      terms: { groups: kept }
+      marks: { outline: { groups: "{goods}" } }
+    - step: alsoThese
+      when: "verdict = alsoThese"
+      ring: *group
+      terms: { groups: kept }
+      marks: { outline: { groups: "{goods}" } }
+    - step: joins
+      when: "joins != s"
+      ring: *group
+      terms: { color: "tile(joins)" }
+      marks: { outline: { square: "{joins}" } }
+    - { step: plain, ring: *group }
+```
+
+**Each key, by concept** (*met* is in the engine at `ebd6cfdd1`):
+
+- `sub` as a choice that `gives: size`, written `s1`, `s2` (met, 2.1);
+  `colors` as Flood's (met); `r` (met, `unusedLetters`). 3.2 holds them to
+  the params strings.
+- `score`, a layer `over: board` the move adds `gain(s)²` to (met, as
+  Flood's `moves`), written `blank` (met). `play.score: L` (new) says it in
+  the status bar after the count, `Moves: 7  Score: 12`, where Flood's limit
+  is said. Any game that scores its moves.
+- `values` with `least: 1` (new, 1.2 left it): the segment's least value is
+  1 where the domain's is 0, the empty square, which no desc holds. Any game
+  whose layer of free values has a value for nothing.
+- `selects: V` (new), on a tap: a press on a square selects the cells view
+  `V` holds of with it as its parameter, where a legal move's binder is
+  among them, and a second press on one of them makes that move; the other
+  button lets go, and a press on a square no move can take selects nothing.
+  The status bar says how many are selected and what the move would add to
+  the `play.score` layer, read by playing it, `Selected: 5 (9)`. The hint
+  presses twice where its cells are not selected, once where they are. Any
+  game whose move takes a group the player should see first.
+- `play.wrap` (met on the fill board, Singles) takes the planning board's
+  cursor round the edges too (new there).
+- `draw: { colors, bounds: joined, empty: 0 }` (new beside 1.4's `unlike`):
+  tiles with a gap between them, bridged to a neighbor of the same value;
+  the value `empty` drawn as the field and named by no color, so value 1 is
+  the first free color; a selected tile white with its color at its middle,
+  read from the selection with no key. No `from`: the win sweeps the
+  diagonal (met).
+- `lose: stuck` (met, Inertia), and with it the blink and the timer held
+  (met, 1.3), `losses: Stuck` the status bar's count where it says `Cannot
+  move!` today. 3.4 judges the two against upstream's flash.
+- `places: tile` (met) for Solve, asked of the planner first (new): Solve
+  places the empty board only where `clears` finds a line from the player's
+  board, or else from the dealt one, as `solveBySearch` does today, so a
+  typed board that cannot be cleared refuses. Any game whose Solve places
+  and whose planner can prove a board has no line.
+- `noTranspose` (new), the reason a board turned on its side is another
+  puzzle, as `noMistakes` is the reason there is no answer check. Any game
+  whose moves read a direction: gravity, a falling piece.
+- `deal.backward: L` (new): upstream's `gen_grid`, the board built from
+  empty by dropping in blobs of two whose removal gives back the board
+  before. It undoes the engine's falling removal below, so it reads no
+  formula, and each board it deals is cleared by the line it built. Any
+  game of groups that fall.
+- `clears: M` (new planner), on `finish-search` and `rival-judging` (met):
+  a search for a line of `M` that finishes the board, lost at a glance where
+  a claim of `deadEnds` holds (compiled), trying first the move after which
+  `fewest` holds of the fewest cells, with its budget and its restarts. The
+  first move's rivals are read for a trap first, a claim that holds on the
+  board a rival leaves, and only then judged within `rivals`' allowance.
+  Its facts: `left`, the removals after this one on the line; `springs`,
+  the claim a rival springs, by its id, or `none`, a fact whose words are
+  the description's claims (new: every fact's words are the engine's
+  today); `rival`, that rival's cells; `victim`, the claim's first witness
+  on the board it leaves, named where it stands now; `verdict`, the rival
+  judging's claim (`unsettled`, `none`, `every`, `only`, `onlyThese`,
+  `alsoThese`); `goods` and `kept`, the other moves that keep the board
+  clearable, their cells and how many; and `joins`, a cell `fewest` held
+  of that it does not hold of after the move, the nearest to the move's
+  cells, named where it stands now, else the move's own `s`. So the
+  2.1 list's fact `joins` is the planner's, read off the definition its
+  search already orders by, and no formula restates a removal. Any game of
+  clearing a board by moves that judge each other.
+- The planner's removal (decision 1): the search plays the engine's own
+  removal of a component with what is above falling and emptied columns
+  closing, `deal.backward` undoes it, and each plan's first removal is
+  played by the compiled move too, which throws where the board differs
+  from the planner's. The compiler cannot see that `M` is such a removal,
+  so a test holds the two alike on every removal of dealt boards, as the
+  guide's other kept moves are held.
+
+**The compiled removal, measured** (a throwaway vitest file, deleted since,
+at `ebd6cfdd1`; wall time under vitest on a busy machine, back to back, so
+only the ratios mean anything). Six boards dealt by `newDesc` on each of the
+five menu boards; every removal from each start, 30 times:
+
+| Board | Removals | One removal, compiled ÷ hand | Listing the groups | The hint's search, compiled | Today's search with compiled claims |
+|---|---|---|---|---|---|
+| 5x5c3 | 50 | 3.0× | 1.4× | 1.4× | 1.0× |
+| 5x10c3 | 91 | 10.4× | 8.8× | 5.4× | 1.5× |
+| 10x15c3 | 248 | 16.9× | 26.4× | 10.6× | 1.2× |
+| 10x15c4 | 241 | 18.4× | 33.7× | 6.8× | 1.3× |
+| 15x20c4 | 453 | 22.1× | 49.9× | 18.3× | 1.3× |
+
+The compiled move grows with the board, since a group is a fixed point the
+compiled code sweeps the whole grid for until it stops growing, once for
+each square the move list asks of: near the 18× to 42× of 2026-11-01. The
+search was run whole both ways, with the same order and the same
+tie-break, and both found a line on all 30 boards; on 15x20 it took 12 ms
+by hand and 213 ms compiled a board, and a search that spends its whole
+budget would cost some twenty times what it does. **So the planner keeps a
+removal of its own**, in the engine as the concept the bullet above names.
+The compiled claims are as quick as `hasLastOfColor` (0.6× to 1.0×), since
+`last` stops at the first square of the same color, so the search's glance
+is the description's and keeps no copy. A worklist for the fixed point
+would make the compiled removal cheaper, not the listing, which builds a
+group for each square it asks of; it was not measured.
+
+**What the draft leaves to its tasks.** The words of a selecting press, and
+how the status bar sets out the moves, the score and the selection (3.3);
+whether a rival that springs a claim naming cells leads one that names none,
+as today's `lastOfColor` leads `stuck`, or the claims' order does (3.6); and the
+menu's titles, read against today's (3.7).
+
 ## Goals / Non-Goals
 
 **Goals:** the two games as their descriptions alone, with their game IDs,

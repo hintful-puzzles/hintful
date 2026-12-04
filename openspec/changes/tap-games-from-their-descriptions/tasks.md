@@ -1,7 +1,8 @@
 ## Next
 
-3.1, from design.md § "The change so far (2.1)": draft Same Game against
-the gaps it marks new, and measure the compiled removal (decision 1).
+3.2, from design.md § "Same Game's draft (3.1)": `least` on the `values`
+segment, `sub` and `colors` held to Same Game's params strings, and the
+score as a board layer with `play.score`, on a fixture of its own.
 
 ## 1. Flood
 
@@ -32,7 +33,7 @@ Each capability lands on a fixture of its own, with a plant for
 
 ## 3. Same Game
 
-- [ ] 3.1 Draft Same Game, and measure the compiled removal against
+- [x] 3.1 Draft Same Game, and measure the compiled removal against
       `solver.ts`'s (decision 1). Verify: as 1.1.
 - [ ] 3.2 Its settings, the comma segment, and the score on the board.
       Verify: as 1.2.
