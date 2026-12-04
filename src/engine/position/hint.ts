@@ -26,6 +26,7 @@ import {
 } from "../contract/hint-words.ts";
 import { NO_SOLUTION, SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import type { Point } from "../contract/types.ts";
+import { NARRATION_LIMIT } from "../contract/wording-rules.ts";
 import { squareAt } from "../hint/callouts.ts";
 import {
   type SearchOutcome,
@@ -43,6 +44,7 @@ import type {
   PositionMove,
   PositionState,
 } from "./board.ts";
+import { type PositionSegment, turnedOf } from "./desc.ts";
 import type { Finished } from "./finished.ts";
 import { type HomingMove, homingLine } from "./homing.ts";
 import type { PositionGesture, PositionUi } from "./input.ts";
@@ -61,6 +63,7 @@ import type { PathLayers } from "./paths.ts";
 import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
 import { borderOf, membersOf, type PositionDrawState } from "./render.ts";
 import { plannedSlides, type SlidesMove, slideLeft } from "./slide-plan.ts";
+import { plannedStages, type StagesMove } from "./stage-plan.ts";
 import { pieceKind } from "./tiles.ts";
 import { canToggle, fewestToggles, type Toggling } from "./toggles.ts";
 import { type FollowsMove, followWaits } from "./wait-plan.ts";
@@ -93,6 +96,7 @@ interface PlannerMoves {
   readonly journeys: JourneysMove;
   readonly follows: FollowsMove;
   readonly slides: SlidesMove;
+  readonly stages: StagesMove;
 }
 
 /** The moves a planner plans: the compiled ones, journeys, slides, or marks
@@ -182,6 +186,7 @@ export function positionHint<
   roles: HintMarkLegend["roles"],
   waiting: Waiting<PositionState<P, B>> | null,
   finished: Finished<PositionState<P, B>> | null,
+  id: readonly PositionSegment[],
 ) {
   type State = PositionState<P, B>;
 
@@ -366,8 +371,27 @@ export function positionHint<
     },
   });
 
+  const stages = (how: StagesMove): Planner<State, M> => ({
+    plan(s) {
+      if (!("block" in gesture))
+        throw new Error("position: a hint's staged plan, and no block moves");
+      const turned = turnedOf(id, how.layer, s.board.variations);
+      return (
+        plannedStages(
+          how,
+          gesture,
+          rulesOf(s),
+          finishedOf(s, how.layer),
+          turned === null ? null : { layer: turned.layer, ways: turned.letters.length },
+          s.position,
+        ) ?? { ok: false, error: SEARCH_OUT_OF_REACH }
+      );
+    },
+  });
+
   const plannerOf = (): Planner<State, M> => {
     const { planner } = module;
+    if ("stages" in planner) return stages(planner);
     if ("follows" in planner) return follows(planner);
     if ("toggles" in planner) return toggles(planner);
     if ("slides" in planner) return slides(planner);
@@ -483,20 +507,32 @@ export function positionHint<
       let s = start;
       const steps = plan.map(
         ({ move, facts }): HintStep<PositionMove<M>, unknown, R> => {
-          const { step, said } = module.say(
-            s.position,
-            // `PlannedBy` pairs the planner with the `say` that takes its
-            // moves and facts, which the choice of planner above does not
-            // narrow.
-            move as never,
-            facts as never,
-            spaceOf(s),
-            s.board.dealt,
-          );
+          const sayOf = (told: typeof facts) =>
+            module.say(
+              s.position,
+              // `PlannedBy` pairs the planner with the `say` that takes its
+              // moves and facts, which the choice of planner above does not
+              // narrow.
+              move as never,
+              told as never,
+              spaceOf(s),
+              s.board.dealt,
+            );
           const slide = asLineSlide(move);
           if ("network" in draw && slide !== null && Math.abs(slide.by) !== 1)
             throw new Error("position: a mark on a cell, and a slide made in parts");
-          const words = speak(s, step, said);
+          let { step, said } = sayOf(facts);
+          let words = speak(s, step, said);
+          // The pieces coming back are on the board to see, so a sentence
+          // too long for a glance is said again without them.
+          if (
+            words.text.length > NARRATION_LIMIT &&
+            "returns" in facts &&
+            (facts as PlannerFacts<"stages">).returns.length > 0
+          ) {
+            ({ step, said } = sayOf({ ...facts, returns: [] }));
+            words = speak(s, step, said);
+          }
           s = executeMove(s, move);
           return {
             move,

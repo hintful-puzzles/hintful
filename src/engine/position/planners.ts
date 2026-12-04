@@ -5,8 +5,11 @@
  * takes a fact's name and sort from here, and writes `say`'s type from them.
  */
 
+import { INNERS, PART_KINDS } from "../solve/permutation-parts.ts";
+
 /** A fact's value by its kind, a cell as its index and a set of them as
- * theirs in order. */
+ * theirs in order. A fact of one of several words is declared as its words,
+ * and is no formula's: a step's `part` and a term of the same words read it. */
 interface FactKinds {
   readonly number: number;
   readonly flag: boolean;
@@ -48,15 +51,47 @@ export const PLANNER_FACTS = {
     continues: "flag",
     belongs: "flag",
   },
-} as const satisfies Record<string, Readonly<Record<string, keyof FactKinds>>>;
+  /** A move of a block in the staged plan (`stage-plan.ts`), told by the piece
+   * its stage puts in place: where that piece stands; whether the move leaves
+   * every finished piece alone and is no run's; whether it puts the piece in
+   * place for good, or moves it only; the finished pieces a run first takes
+   * out, where they stand, and those it puts back for good, where they stand
+   * before it; whether it is the move back; whether it goes on with the run
+   * before it; its part in the run's technique; and beside the part, what a
+   * lining up is for, whether it is undone, whether a tuck's middle brings
+   * the piece in, whether a small cycle is the second, whether a small cycle
+   * or a twist goes back, and whether a run was searched, each false (and
+   * `inner` a tuck) of any other part. */
+  stages: {
+    at: "cell",
+    free: "flag",
+    lands: "flag",
+    carries: "flag",
+    lifts: "cells",
+    returns: "cells",
+    inverse: "flag",
+    continues: "flag",
+    part: PART_KINDS,
+    inner: INNERS,
+    undone: "flag",
+    bringsIn: "flag",
+    second: "flag",
+    back: "flag",
+    searched: "flag",
+  },
+} as const satisfies Record<
+  string,
+  Readonly<Record<string, keyof FactKinds | readonly string[]>>
+>;
 
 /** The planners, by the key that names each one's move. */
 export type PlannerName = keyof typeof PLANNER_FACTS;
 
 /** What planner `K` says of a move. */
 export type PlannerFacts<K extends PlannerName> = {
-  readonly [F in keyof (typeof PLANNER_FACTS)[K]]: FactKinds[(typeof PLANNER_FACTS)[K][F] &
-    keyof FactKinds];
+  readonly [F in keyof (typeof PLANNER_FACTS)[K]]: (typeof PLANNER_FACTS)[K][F] extends readonly string[]
+    ? (typeof PLANNER_FACTS)[K][F][number]
+    : FactKinds[(typeof PLANNER_FACTS)[K][F] & keyof FactKinds];
 };
 
 /** A planned move, and what its planner says of it. */

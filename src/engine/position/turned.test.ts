@@ -16,22 +16,9 @@ import { describedSpace } from "../solve/describe-runtime.ts";
 import type { PositionMove } from "./board.ts";
 import { shuffled } from "./deal.ts";
 import { encodePosition } from "./desc.ts";
-import { type BornPosition, positionGame } from "./game.ts";
+import { positionGame } from "./game.ts";
 
-// The fixture has no planner, so this one is never asked for a hint, and its
-// Solve places the finished board.
-const game = positionGame("whirling", {
-  ...whirling,
-  play: { ...whirling.play, places: "plate", hintMarks: {} },
-  planner: { toggles: "left", cell: "b", layer: "plate", relation: "none" },
-  voice: () => ({}),
-} as unknown as BornPosition<
-  whirling.Position,
-  whirling.Move,
-  whirling.Dealt,
-  string,
-  string
->);
+const game = positionGame("whirling", whirling);
 
 const open = (id: string) => {
   const [params, desc] = id.split(":");

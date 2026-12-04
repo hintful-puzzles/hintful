@@ -430,17 +430,22 @@ export function markedOn({ play }: PlanningJson): {
   readonly sort: string;
   readonly striped: boolean;
   readonly squares: true | null;
+  /** Whether every mark stands on a cell, drawn alike whatever its sort, so
+   * that a step's sort names a set of cells, as a callout's does. */
+  readonly onCells: boolean;
 } {
   // A block's tiles turn under marks that stand on their cells.
   const blocks = Object.values(play?.gestures ?? {}).some((g) => "block" in g);
+  const marked = { squares: null, onCells: false };
   for (const d of play?.draw ?? []) {
-    if ("tiles" in d && blocks) return { sort: d.sort, striped: true, squares: null };
-    if ("tiles" in d) return { sort: d.sort, striped: false, squares: true };
-    if ("network" in d) return { sort: d.sort, striped: false, squares: null };
-    if ("pieces" in d) return { sort: d.pieces, striped: true, squares: null };
-    if ("paths" in d) return { sort: d.paths, striped: true, squares: null };
+    if ("tiles" in d && blocks)
+      return { sort: d.sort, striped: true, squares: null, onCells: true };
+    if ("tiles" in d) return { ...marked, sort: d.sort, striped: false, squares: true };
+    if ("network" in d) return { ...marked, sort: d.sort, striped: false };
+    if ("pieces" in d) return { ...marked, sort: d.pieces, striped: true };
+    if ("paths" in d) return { ...marked, sort: d.paths, striped: true };
   }
-  return { sort: "cell", striped: true, squares: null };
+  return { ...marked, sort: "cell", striped: true };
 }
 
 type DrawJson = NonNullable<PositionPlayJson["draw"]>[number];
@@ -882,10 +887,13 @@ export function positionPlayBlock(
     );
   if ("block" in gesture && !draw.some((d) => "tiles" in d))
     throw new CompileError("play draw: a block moves, and only tiles show it");
-  // A line this planner finds may stop short, so Solve places the board.
+  // A line these planners find may stop short, or be long and slow to find,
+  // so Solve places the board.
   const planner = json.hint?.planner;
   const places =
-    planner !== undefined && "slides" in planner ? planner.layer : undefined;
+    planner !== undefined && ("slides" in planner || "stages" in planner)
+      ? planner.layer
+      : undefined;
   const boardOf = sizeOf(boardJson(json), true);
   const out = {
     size: { w, h },

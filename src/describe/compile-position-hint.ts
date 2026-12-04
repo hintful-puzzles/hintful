@@ -17,6 +17,7 @@ import {
   markedOn,
   mayRepeat,
   positionGives,
+  turningOf,
 } from "./compile-position-play.ts";
 import {
   BOOL,
@@ -66,7 +67,7 @@ export function finishedBlock(applied: PlanningApplied, env: Env): string[] {
   const grown = deal?.network !== undefined;
   const planned =
     hint !== undefined &&
-    ["toggles", "homing", ...(grown ? [] : ["slides"])].some(
+    ["toggles", "homing", "stages", ...(grown ? [] : ["slides"])].some(
       (kind) => kind in hint.planner,
     );
   const shuffled = deal?.shuffle !== undefined && !grown;
@@ -151,11 +152,21 @@ const TYPES = {
   cells: "readonly number[]",
 } as const;
 
+/** A fact's kind, or the words it is one of. */
+type FactKind = keyof typeof TYPES | readonly string[];
+
+/** What a fact of `kind` is typed as. */
+const typeOf = (kind: FactKind): string =>
+  typeof kind === "string"
+    ? TYPES[kind]
+    : kind.map((w) => JSON.stringify(w)).join(" | ");
+
 type SayJson = HintJson["say"][number];
 type PlannerJson = HintJson["planner"];
 type TogglesJson = Extract<PlannerJson, { toggles: string }>;
 type HomingJson = Extract<PlannerJson, { homing: string }>;
 type SlidesJson = Extract<PlannerJson, { slides: string }>;
+type StagesJson = Extract<PlannerJson, { stages: string }>;
 
 /** The move `name`, which a planner plans. */
 function plannedMove(moves: readonly MoveBinders[], name: string): MoveBinders {
@@ -343,6 +354,38 @@ function slidLine(
   return gesture.line;
 }
 
+/** The move that takes back the block `stages` moves. Refused unless a
+ * gesture moves a block by the move, and the layers a move assigns are
+ * `layer`, its pieces, each once or alike, and the one that turns them. That
+ * the move back undoes the move is for the planner to check, on their
+ * effects. */
+function stagedBack(
+  applied: PlanningApplied,
+  { stages: name, layer }: StagesJson,
+): string {
+  const { position, play, lose } = applied.json;
+  const refuse = (why: string): never => {
+    throw new CompileError(`hint planner: stages, and ${why}`);
+  };
+  if ((lose ?? []).length > 0) refuse("a lost position has no moves");
+  const held = Object.hasOwn(position, layer) ? position[layer] : undefined;
+  const turning = turningOf(applied);
+  const moved = new Set([layer, ...(turning === null ? [] : [turning.layer])]);
+  if (
+    !(isArranged(held) || mayRepeat(held)) ||
+    (turning !== null && turning.pieces !== layer) ||
+    [...assignedLayers(applied)].some((l) => !moved.has(l))
+  )
+    refuse(
+      `${layer} is not the layer of pieces, each once or alike, that a move assigns beside the one that turns them`,
+    );
+  const gestures = play?.gestures ?? {};
+  const gesture = Object.hasOwn(gestures, name) ? gestures[name] : undefined;
+  if (gesture === undefined || !("block" in gesture))
+    return refuse(`no gesture moves a block by ${name}`);
+  return gesture.back.move;
+}
+
 /** The binder `follows` gives the head of the path that leaves. Refused unless
  * the player marks paths, and the move is the press's own. */
 function followsHead({ json }: PlanningApplied, name: string): string {
@@ -371,6 +414,8 @@ function spoken(
   game: string,
   marked: ReturnType<typeof markedOn>,
   waiting: boolean,
+  /** The planner's facts that are one of several words, by name. */
+  wordFacts: ReadonlyMap<string, readonly string[]>,
   scope: Scope,
   env: Env,
   out: Out,
@@ -395,7 +440,7 @@ function spoken(
   );
   const ringOwn = typeof step.ring === "string" ? [step.ring] : [];
   for (const sort of [...ringOwn, ...drawn.map((m) => m.sort)])
-    if (sort !== marked.sort)
+    if (sort !== marked.sort && !marked.onCells)
       throw new CompileError(
         `${where}: the board marks ${marked.sort}s, and no ${sort}`,
       );
@@ -469,8 +514,25 @@ function spoken(
     for (let i = 1; i < each.length; i++) out.close();
     return said;
   };
+  /** The fact a term of words is given by name, held to have no word the
+   * term lacks. */
+  const fact = (name: string, words: readonly string[]): string => {
+    const given = terms[name] as string;
+    const said = wordFacts.get(given);
+    if (said === undefined)
+      throw new CompileError(
+        `${where} terms ${name}: its step says one of several words, and ${given} is no fact of them`,
+      );
+    for (const w of said)
+      if (!words.includes(w))
+        throw new CompileError(
+          `${where} terms ${name}: ${given} may be ${w}, no word of its`,
+        );
+    return `f_${given}`;
+  };
   const values = step.terms.map(({ name, kind }) => {
-    if (Array.isArray(kind)) return `${name}: ${word(name, kind)}`;
+    if (Array.isArray(kind))
+      return `${name}: ${typeof terms[name] === "string" ? fact(name, kind) : word(name, kind)}`;
     const given = terms[name];
     if ((kind !== "number" && kind !== "flag") || typeof given !== "string")
       throw new CompileError(`${where}: no formula gives its step's term ${name}`);
@@ -508,7 +570,9 @@ export function positionHintBlock(
           ? (["follows", planner.follows] as const)
           : "slides" in planner
             ? (["slides", planner.slides] as const)
-            : (["journeys", planner.journeys] as const);
+            : "stages" in planner
+              ? (["stages", planner.stages] as const)
+              : (["journeys", planner.journeys] as const);
   const waiting = kind === "follows";
   const move = plannedMove(moves, named);
   let told: object = planner;
@@ -531,6 +595,9 @@ export function positionHintBlock(
       .filter(({ name }) => name === line)
       .map((b) => ({ ...b, field: "slide" }));
     type = "{ readonly slide: number; readonly by: number }";
+  } else if ("stages" in planner) {
+    const back = plannedMove(moves, stagedBack(applied, planner)).name;
+    type = `Extract<Move, { move: ${JSON.stringify(move.name)} | ${JSON.stringify(back)} }>`;
   } else {
     const how = journeysMove(applied);
     told = how;
@@ -540,7 +607,12 @@ export function positionHintBlock(
     type = "{ readonly hold: number; readonly to: number }";
   }
 
-  const facts = Object.entries(PLANNER_FACTS[kind]);
+  const facts: [string, FactKind][] = Object.entries(PLANNER_FACTS[kind]);
+  const wordFacts = new Map(
+    facts.flatMap(([name, of]) =>
+      typeof of === "string" ? [] : [[name, of] as const],
+    ),
+  );
   const scope: Map<string, Val> = new Map(
     binds.map(({ name, field, sort }) => [name, { code: `v_${field}`, sort }]),
   );
@@ -556,33 +628,49 @@ export function positionHintBlock(
       throw new CompileError(
         `hint planner: ${name} is both a binder of ${move.name} and a fact`,
       );
-    scope.set(name, { code: `f_${name}`, sort: sorts[of] });
+    // Formulas have no words.
+    if (typeof of === "string") scope.set(name, { code: `f_${name}`, sort: sorts[of] });
   }
+  const parted = wordFacts.get("part");
 
   const lines = body(env, 1, (out) => {
     say.forEach((entry, i) => {
       const where = `hint say ${i} (${entry.step})`;
       const last = i === say.length - 1;
-      if (last && entry.when !== undefined)
+      const { part } = entry;
+      const guarded = entry.when !== undefined || part !== undefined;
+      if (last && guarded)
         throw new CompileError(
-          `${where}: the last entry has no when, so every move has a step`,
+          `${where}: the last entry has no when or part, so every move has a step`,
         );
-      if (!last && entry.when === undefined)
+      if (!last && !guarded)
         throw new CompileError(
-          `${where}: only the last entry has no when, or none after it is said`,
+          `${where}: only the last entry has no when or part, or none after it is said`,
+        );
+      if (part !== undefined && !parted?.includes(part))
+        throw new CompileError(
+          `${where} part: ${part} is no part ${kind} gives (${(parted ?? []).join(", ") || "none"})`,
         );
       const step = steps.find((s) => s.id === entry.step);
       if (step === undefined) throw new CompileError(`${where}: no such step`);
-      if (entry.when === undefined) {
-        out.emit(spoken(entry, step, where, game, marked, waiting, scope, env, out));
+      const said = () =>
+        spoken(entry, step, where, game, marked, waiting, wordFacts, scope, env, out);
+      if (!guarded) {
+        out.emit(said());
         return;
       }
-      const when = parsed(game, `${where} when`, entry.when);
-      const holds = compileExpr(when, scope, env, out);
-      expect(holds, "bool", `${where} when`);
-      out.open(`if (${holds.code}) {`);
-      out.emit(spoken(entry, step, where, game, marked, waiting, scope, env, out));
-      out.close();
+      // The part is tested first, so a formula of another part's step is
+      // never computed.
+      if (part !== undefined) out.open(`if (f_part === ${JSON.stringify(part)}) {`);
+      if (entry.when !== undefined) {
+        const when = parsed(game, `${where} when`, entry.when);
+        const holds = compileExpr(when, scope, env, out);
+        expect(holds, "bool", `${where} when`);
+        out.open(`if (${holds.code}) {`);
+      }
+      out.emit(said());
+      if (entry.when !== undefined) out.close();
+      if (part !== undefined) out.close();
     });
   });
   const factNames = facts.map(([name]) => name);
@@ -597,7 +685,10 @@ export function positionHintBlock(
   const ringed = say.flatMap(
     ({ step }) => steps.find((s) => s.id === step)?.ring ?? [],
   );
-  const squares = [...new Set(ringed)].filter((sort) => sort !== marked.sort);
+  const squares =
+    marked.squares === null
+      ? []
+      : [...new Set(ringed)].filter((sort) => sort !== marked.sort);
   return [
     ...(squares.length === 0
       ? []
@@ -614,7 +705,7 @@ export function positionHintBlock(
     "",
     "/** What the planner says of each move. */",
     "export interface PlannerFacts {",
-    ...facts.map(([name, of]) => `  readonly ${name}: ${TYPES[of]};`),
+    ...facts.map(([name, of]) => `  readonly ${name}: ${typeOf(of)};`),
     "}",
     "",
     `import type { StepClause as SaidStep } from "${stepVoice}";`,

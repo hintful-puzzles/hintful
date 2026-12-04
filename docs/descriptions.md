@@ -2190,7 +2190,7 @@ moves never listed).
   their layer** (`block`), each mark a set of cells: a whole piece, or the floor
   it goes to (`markedOn` in `compile-position-play.ts`).
 - **The finished board is read off `finish`, never stated again.** What
-  reads it (`toggles`, `homing`, `slides`, a scramble or a shuffle) needs one formula `forall c in cells: L(c) = t` for
+  reads it (`toggles`, `homing`, `slides`, `stages`, a scramble or a shuffle) needs one formula `forall c in cells: L(c) = t` for
   each layer a move assigns, its `t` reading no layer; the compiler refuses
   a `finish` of another shape there, and nowhere else. `slides` and Solve
   on a tree the deal grows (`deal.network`) need no such formula: their board
@@ -2203,7 +2203,10 @@ moves never listed).
   marks and terms ([`compile-position-hint.ts`](../src/describe/compile-position-hint.ts)).
   A number or a flag takes a formula. A term that is one of several words
   takes a formula for each word, and says the first word whose formula holds;
-  the last one's is `"true"`.
+  the last one's is `"true"`. A fact may itself be one of several words, which
+  formulas cannot read: a term of the same words takes it by name, and where
+  the fact is `part`, an entry's `part:` says which part it is said of, so
+  a technique of many parts needs no flag a part.
 - **What holds a planner to its move depends on whether it plays it.**
   `toggles` solves a system and never plays the move, so the compiler
   refuses a move of any other shape (`toggledBy` in
@@ -2212,7 +2215,9 @@ moves never listed).
   the compiler checks its layer and binders alone. `follows` takes its leaving
   from them too, and throws where none is legal. `slides` searches on its
   own copy of the board, and each slide it plans is played by the compiled
-  move, which throws where that does not turn its line whole. A planner added does one
+  move, which throws where that does not turn its line whole. `stages` takes
+  each move's effect from the compiled rules, and throws where the gesture's
+  `back` on the same block does not undo it. A planner added does one
   or the other, and has a test that finishes boards by playing its plan with
   the compiled moves.
 - **`slides` follows one piece of each line it slides**, read off the plan
@@ -2223,6 +2228,16 @@ moves never listed).
   the arrows slide a line, a click a square, so it goes the shorter way. A player's slide that falls short keeps
   the step with its distance cut, and one that overshoots drops the plan. The
   search and its budgets are `hints-search.md` § "Sliding-permutation games".
+- **`stages` tells a move by the piece its stage puts in place**, and a run
+  by each move's part in its technique, read off the run's own moves
+  ([`stage-plan.ts`](../src/engine/position/stage-plan.ts),
+  [`permutation-parts.ts`](../src/engine/solve/permutation-parts.ts)), so a
+  run the player broke off is read afresh from what is left of it. A
+  remainder of a run may put the finished pieces back and leave its stage's
+  cell wrong: its `at` is still the piece it carries, which `lands` then
+  never says is in place. On a board of blocks every mark stands on a cell,
+  so a step's mark sorts are names for its sets, as a callout's are: the
+  pieces a run lifts and those it puts back may be told apart in its words.
 - **Pieces that may be alike have no one place.** On a tree the deal grows,
   `slides` matches like pieces to their places afresh on each board, stops at
   any board `finish` holds of, and says a piece is going where the whole plan

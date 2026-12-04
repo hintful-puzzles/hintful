@@ -7,7 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as whirling from "../../generated/engine/testing/fixtures/whirling/whirling.compiled.ts";
-import { COL_CURSOR, FIRST_GAME_SLOT } from "../color/roles.ts";
+import { COL_CURSOR, COL_HINT_OUTLINE, FIRST_GAME_SLOT } from "../color/roles.ts";
 import { mark, type Sentence, unshaped } from "../contract/hint-words.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import {
@@ -272,6 +272,39 @@ describe("a board of blocks at rest", () => {
     const during = frame(ds, end, { prev: start, animTime: turnTime(2) / 2, words });
     expect(opsOfKind(during, "hatch").map(({ x, y }) => ({ x, y }))).toEqual([
       { x: hatch[0].x, y: hatch[0].y },
+    ]);
+  });
+});
+
+describe("a callout on a board of blocks", () => {
+  /** The cells with a side of the hint's outline. */
+  const outlined = (ops: readonly DrawOp[]) =>
+    [
+      ...new Set(
+        opsOfKind(ops, "rect")
+          .filter((r) => r.color === COL_HINT_OUTLINE)
+          .map((r) => `${Math.floor((r.x - B) / TS)},${Math.floor((r.y - B) / TS)}`),
+      ),
+    ].sort();
+
+  it("outlines the cells it names, each a sort of its own", () => {
+    const s = board("3x3n2");
+    const [order, upright] = game.callouts(s);
+    expect(upright).toBeNull();
+    if (order === null) throw new Error("no callout");
+    expect(order.text).toMatch(/^The numbers run in order/);
+    expect(outlined(frame(game.newDrawState(s, TS), s, { words: order }))).toEqual([
+      "0,0",
+      "2,2",
+    ]);
+  });
+
+  it("outlines a plate where the board turns them", () => {
+    const s = board("3x3n2o", "1u2l3u4u5u6u7u8u9u");
+    const [, upright] = game.callouts(s);
+    if (upright === null || upright === undefined) throw new Error("no callout");
+    expect(outlined(frame(game.newDrawState(s, TS), s, { words: upright }))).toEqual([
+      "0,0",
     ]);
   });
 });

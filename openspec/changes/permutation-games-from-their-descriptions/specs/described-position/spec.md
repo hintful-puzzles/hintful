@@ -90,6 +90,26 @@ over the blocks. No control SHALL make a move the rules refuse.
 - **THEN** of the blocks that hold that square, the one whose center is
   nearest the press moves
 
+### Requirement: A staged plan's step is told by the piece its stage puts in place
+
+A born planning game whose hint plans by stages SHALL take each move of its
+block gesture as a generator and the move back on the same block as its
+inverse, and SHALL refuse to plan where the move back does not undo the move.
+Each step SHALL name the piece its stage puts in place, where it stands, and
+the move's part in its run's technique, and SHALL say that piece is in place
+only where it is in place when the run ends.
+
+#### Scenario: A move back that does not undo its move
+
+- **WHEN** a board's move back, played after its move, leaves another board
+- **THEN** asking for a hint throws, naming the two moves
+
+#### Scenario: A run that leaves its stage's cell wrong
+
+- **WHEN** a run puts the finished pieces back and leaves its stage's cell
+  holding another piece
+- **THEN** no step of the run says the piece is in place
+
 ### Requirement: A board of blocks has keys for some of them
 
 On such a board, A to D SHALL move the corner blocks in reading order, and

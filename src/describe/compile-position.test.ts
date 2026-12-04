@@ -1862,6 +1862,149 @@ describe("the position compiler refuses an ill-formed move", () => {
     ])("refuses %s", (_, d, message) => {
       expect(() => compile(d)).toThrow(message);
     });
+
+    it("refuses a part, which slides does not give", () => {
+      const say = [
+        { step: "to", ring, part: "tuckLift" },
+        { step: "to", ring },
+      ];
+      expect(() =>
+        compile(sliding({ hint: { planner, say } } as Partial<PlanningJson>)),
+      ).toThrow("tuckLift is no part slides gives (none)");
+    });
+  });
+
+  describe("and, of a game whose blocks are staged by a planner,", () => {
+    const fits = "b in cells where x(b) <= w - n and y(b) <= h - n";
+    const set = [{ for: "c in cells where c = b", value: "value(c)" }];
+    const planner = { stages: "flip", layer: "value" };
+    const marks = { outline: { tile: "{at}" }, stripes: { lifted: "lifts" } };
+    const step = (
+      inner: string[] = ["tuck", "cycle", "small cycles", "twist", "swap"],
+    ) => ({
+      ring: "block",
+      terms: { inner },
+      marks: { outline: ["tile"], stripes: ["lifted"] },
+      move: "{ring:turn it}, for the {inner}{stripes lifted: }",
+    });
+    const entry = { step: "go", ring: "{b}", marks, terms: { inner: "inner" } };
+    const staging = (
+      over: Partial<PlanningJson> = {},
+      say: object[] = [entry],
+    ): PlanningJson =>
+      ({
+        ...game({ for: fits, set }),
+        sizes: { w: { min: 2 }, h: { min: 2 }, n: { min: 2 } },
+        position: { value: { domain: "range(1, w * h)", arranged: "1" } },
+        freedom: { kind: "permute" },
+        moves: { flip: { for: fits, set }, back: { for: fits, set } },
+        finish: ["forall c in cells: value(c) = index(c, cells) + 1"],
+        settings: {
+          n: {
+            kind: "number",
+            gives: "size",
+            letter: "n",
+            kw: "block",
+            name: "Block",
+            doc: "How wide it is.",
+            min: 2,
+            default: 2,
+          },
+        },
+        steps: { go: step() },
+        id: [{ list: "value" }],
+        play: {
+          gestures: {
+            flip: {
+              block: "b",
+              side: "n",
+              does: "turn it",
+              back: { move: "back", does: "turn it back" },
+            },
+          },
+          draw: [{ tiles: "value", sort: "tile" }],
+          boards: ["3x3n2"],
+          noMistakes: "None can be.",
+        },
+        hint: { planner, say },
+        ...over,
+      }) as PlanningJson;
+
+    it("compiles its planner, its parts, its words and what Solve places", () => {
+      const parted = { ...entry, part: "tuckLift" };
+      const code = compile(staging({}, [parted, { ...entry, when: "lands" }, entry]));
+      expect(code).toContain(
+        'export const planner = {"stages":"flip","layer":"value"}',
+      );
+      expect(code).toContain('"places":"value"');
+      expect(code).toContain('m: Extract<Move, { move: "flip" | "back" }>');
+      expect(code).toContain('if (f_part === "tuckLift") {');
+      expect(code).toContain("inner: f_inner");
+      // A block's marks stand on cells, whatever a step calls them.
+      expect(code).toContain("stripes: { lifted: f_lifts }");
+    });
+
+    it.each<[string, PlanningJson, string]>([
+      [
+        "a part it does not give",
+        staging({}, [{ ...entry, part: "tuck" }, entry]),
+        "tuck is no part stages gives",
+      ],
+      [
+        "a part on the last entry",
+        staging({}, [{ ...entry, part: "tuckLift" }]),
+        "the last entry has no when or part",
+      ],
+      [
+        "an entry before the last with neither",
+        staging({}, [entry, entry]),
+        "only the last entry has no when or part",
+      ],
+      [
+        "a term of words by a fact of none",
+        staging({}, [{ ...entry, terms: { inner: "lifts" } }]),
+        "lifts is no fact of them",
+      ],
+      [
+        "a term of words by a fact of more",
+        staging({ steps: { go: step(["tuck", "cycle", "twist", "swap"]) } }),
+        "inner may be small cycles, no word of its",
+      ],
+      [
+        "a move no block gesture makes",
+        staging({ hint: { planner: { ...planner, stages: "back" }, say: [entry] } }),
+        "stages, and no gesture moves a block by back",
+      ],
+      [
+        "another layer than the pieces",
+        staging({
+          position: {
+            value: { domain: "range(1, w * h)", arranged: "1" },
+            wall: { domain: "range(0, 1)" },
+          },
+          moves: {
+            flip: {
+              for: fits,
+              set: [...set, { for: "c in cells where c = b", wall: "1" }],
+            },
+            back: { for: fits, set },
+          },
+          id: [{ list: "value" }, { bits: "wall" }],
+          finish: [
+            "forall c in cells: value(c) = index(c, cells) + 1",
+            "forall c in cells: wall(c) = 0",
+          ],
+        }),
+        "stages, and value is not the layer of pieces",
+      ],
+      [
+        "a lost position",
+        staging({ lose: ["exists c in cells: value(c) = 1"] }),
+        "stages, and a lost position has no moves",
+      ],
+    ])("refuses %s", (_, d, message) => {
+      expect(() => compile(d)).toThrow(message);
+    });
   });
 
   describe("and, of a game the engine deals,", () => {
@@ -2721,12 +2864,22 @@ describe("what a board of tiles marks", () => {
 
   it("is a tile by its number, or a square, and no stripes", () => {
     const tap = on({ tap: "t", does: "slide it" });
-    expect(tap).toEqual({ sort: "plate", striped: false, squares: true });
+    expect(tap).toEqual({
+      sort: "plate",
+      striped: false,
+      squares: true,
+      onCells: false,
+    });
   });
 
   it("is a cell, striped or not, where blocks of them turn", () => {
     const back = { move: "right", does: "turn it back" };
     const block = on({ block: "b", side: "n", does: "turn it", back });
-    expect(block).toEqual({ sort: "plate", striped: true, squares: null });
+    expect(block).toEqual({
+      sort: "plate",
+      striped: true,
+      squares: null,
+      onCells: true,
+    });
   });
 });

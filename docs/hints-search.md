@@ -424,10 +424,13 @@ the heuristic and the budgets, and never decides when the exact search
 
 The other planner for moves that permute cells is
 [`engine/solve/permutation-planner.ts`](../src/engine/solve/permutation-planner.ts), which
-places pieces in reading order the way a person does and has no reach to run
-out of. Its plans run longer than a search's and its first request on a large
-board is slow, so it suits a game no search reaches far enough with, such as
+places pieces in reading order the way a person does and searches nothing.
+Its plans run longer than a search's and its first request on a large board
+is slow, so it suits a game no search reaches far enough with, such as
 Twiddle's large blocks, and a game a search finishes stays on `planSlides`.
+Where every move disturbs a finished row, as two 3×3 blocks on a 4×3 board
+do, it can find no stage to keep, and the hint says the position is out of
+its reach.
 
 - **Hand the planner the board the player sees, one integer a cell, not
   labeled pieces.** With identical pieces, a target that tells them apart can

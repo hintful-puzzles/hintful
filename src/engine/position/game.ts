@@ -451,6 +451,7 @@ export function positionGame<
     play.hintMarks,
     waitingOf(),
     finished,
+    play.id,
   );
   const solve = parts.solve ?? planned.solve;
   if (solve === undefined) throw new Error(`${id}: nothing solves it`);

@@ -1431,6 +1431,7 @@ through one hole, `journey-search.ts` the search for the fewest journeys of
 held pieces, `journey-plan.ts` what each of those journeys is for, `wait-plan.ts` the
 planner that follows what a path waits on to one that can leave,
 `slide-plan.ts` the one for lines slid to the finished board,
+`stage-plan.ts` the one for blocks moved to it in stages, a piece at a time,
 `slide-follow.ts` the piece each of its slides is told by, `like-travel.ts`
 how far a board is from finished where pieces may be alike, and
 `hint.ts` makes the hint and Solve of a planner's line.
@@ -1805,10 +1806,13 @@ generator moves as `Effect`s (a described game's are its compiled moves', by
 `moveEffect`; `effectOf` runs a move function on an identity board), the
 board and the finished board; `planByStage` returns
 segments whose `roles` name each move's part in a technique for the
-narration. Move `2i` is generator `i` and `2i + 1` undoes it. Pieces that
-share a value are interchangeable. A move that depends on the board, such as
-Fifteen's gap, does not fit. Exemplar: `twiddle/solver.ts`, narrated in
-`twiddle/hint.ts`.
+narration, which `permutation-parts.ts` reads off a run's own moves (a tuck,
+a cycle, a lining up, a twist, a swap). Move `2i` is generator `i` and
+`2i + 1` undoes it. Pieces that share a value are interchangeable. A move that
+depends on the board, such as Fifteen's gap, does not fit. A described game
+plans by it through the planner `stages`
+([`position/stage-plan.ts`](../src/engine/position/stage-plan.ts)), which is
+the exemplar.
 
 ## `hint/` — the planners, judges and sentences of a hint
 

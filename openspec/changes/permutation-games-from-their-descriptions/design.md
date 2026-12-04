@@ -1553,6 +1553,94 @@ can give). By hand: 3 in `board.ts`, `text.ts` and `game.ts`, and one in
 cell, are not tested, as no step or callout of the fixture makes them; and
 the ring in the app.
 
+## The staged planner and its facts (4.5, 2026-12-04, on `0e3368701`)
+
+**Lines**: `src/engine/` and `src/describe/` gain 581 net (+624 −43),
+counted as § "After Sixteen (2.1)" counts them, 209 of them
+`permutation-parts.ts`. Twiddle's `partsOf`, `bracketParts`, `linedUp` and
+`matesOf` are now `solve/permutation-parts.ts`, which Twiddle's `hint.ts`
+imports until its flip, so `game-lines` falls by 190. The draft guessed 410
+for `stages`; with 4.2 to 4.4 that is 1,711 against the 1,350 guessed for
+Twiddle, before 4.6 removes its 1,625 lines left, so Twiddle alone removes
+about as much as it adds.
+
+**Where it differs from the draft:**
+
+- *The planner is `{ stages: M, layer }`.* The turning layer is the ID's, as
+  4.4 reads it (`turnedOf`), and the move back is the gesture's `back`.
+- *Each plan checks that the move back undoes the move*, on their effects,
+  and throws where it does not: what 4.3 left to here.
+- *The facts are the draft's, `which` is `second`, and `continues` is
+  added*, as `slides` has it, so a run goes on as one with no key.
+- *A fact of words is no formula's.* An entry's `part:` names a word of the
+  fact `part`, and is tested before its `when`; a term of words takes a fact
+  of words by name, and is refused where the fact may say a word the term
+  lacks. An entry has `when`, `part`, both, or (the last) neither.
+- *On a board of blocks a step's mark sort names a set*, as a callout's does
+  (`markedOn`'s `onCells`), so the pieces a run lifts and those it puts back
+  stay two sets, and the words tell them apart. Such a board has no squares:
+  the ring's sort `block` was first taken for one.
+- *A sentence too long for a glance* is said again with `returns` empty by
+  the engine's hint, where a planner's facts have it.
+- *The fixture's hint has Twiddle's words*, so the two could be compared word
+  for word, and 4.6 takes them as they are.
+
+**Found, and fixed in both**: a remainder of a run may put the finished
+pieces back and leave its stage's cell wrong, and its last move was said to
+put the piece in place ("it is in place"), and a finished piece that did not
+come back to return. A cell now goes in only where it is right at the run's
+end. Twiddle's walk tests and pins did not move.
+
+**Compared** (decision 5) by a throwaway test, deleted since: the fixture's
+hint, asked again after each move, walked from 6 dealt boards of each of
+`3x3n2`, `3x3n2r`, `3x3n2o`, `4x3n3ro`, `4x4n2o`, `4x4n2`, `5x5n3`, `4x5n3`,
+`3x5n3` and `5x3n2r`, and 2 of each of `5x5n4`, `4x4n3o`, `5x4n3ro` and
+`6x6n4`, with Twiddle's hint asked of the same desc at every position: 5,636
+positions and 645,435 planned steps. Moves, `continuesPrevious`, marks (each
+role and cell) and words were the same, but in 973 steps, whose words name
+another number. There the plan is a remainder whose stage lies past the
+first wrong cell, and its piece is not the stage's: Twiddle names the
+stage's number, and the fixture `value(at)`, the number on the tile both
+outline. A planted difference in the words gave 24 of 24 positions. Both
+refused the same 7 boards partway, 5 of the 6 `4x3n3ro` (two 3×3 blocks, each
+over every row, so no move keeps the first row) and both `5x5n4`; the second
+was not looked into.
+
+**Tested**: `stage-plan.test.ts` walks the fixture's 3x3 boards with every
+step of the first plan and the played step of each later one checked (its
+ring the block, its outline the piece it names, each stripe a piece the move
+lifts or puts in place), plans one `4x4n3o` board with small cycles and a
+twist, has the planner refuse `4x3n3ro`, the long sentence said again, and a
+move back that does not undo refused. A swap's start is unpaired in its run,
+which 4,819 plans of five shapes never had, so `permutation-parts.test.ts`
+has it on a segment of its own. `block-draw.test.ts` draws both callouts by
+cell.
+
+**Planted**: 14 cases of `npm run probe`, 10 in `stage-plan.ts` and 4 in
+`permutation-parts.ts`. The first run let 4 through (a lift striped a move
+late, a run's second move not going on, the move and its back swapped, a
+remainder's cell said to land), which `stage-plan.test.ts` now checks of
+every step it walks, and a pinned remainder. Of the second run's 2
+survivors, a remainder's inherited roles now has a test, and a lone move
+said free whether or not it is clear is marked equivalent, with its
+argument: both were planted again by hand, and the first was caught.
+
+**Looked at** in Chrome at 1100 by 800, the fixture registered as Twiddle in
+a throwaway, on a dealt 3x3: the hint's ring at the pivot with its arrow the
+way the words say, the outlined tile, a run's "step 1 of 3" with the lifted
+tile striped, and the hinted turn applied. The marks were not looked at in
+dark, where `block-draw.ts` draws them in the hint's roles, as on any board.
+
+**Differences at the flip**, beside those above:
+
+- A rung is its step's name (§ "The sizes judged"): `run` and `fill` go.
+- In a remainder whose piece is not its stage's, a step names the number on
+  the tile it outlines.
+
+**What 4.6 owes from here**: Twiddle's description takes the fixture's
+`hint:`, its steps and phrases as they are, and `hintMarks`; its tests as
+data, and its walk pins at their new rungs.
+
 ## Measured
 
 A throwaway probe, deleted since, at `aac9d6c71` on 2026-11-29. It asked

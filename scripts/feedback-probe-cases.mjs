@@ -449,6 +449,102 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/position/stage-plan.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "plannedStages",
+        why: "a move back that does not undo its move is planned as its inverse",
+        find: "both.src.some((s, c) => s !== c) || both.spin.some((t) => t !== 0)",
+        replace: "false",
+      },
+      {
+        within: "plannedStages",
+        why: "Equivalent: a lone move planned while every finished piece is in place can change a cell before its stage only by trading finished pieces that are alike, since a piece of its own moved there is wrong after it and the planner never plans that. The board after it is the one before, and only the words a lone move gets differ, which the clear test keeps as Twiddle's.",
+        equivalent: true,
+        find: "clear(segs[i].moves[0], stage);",
+        replace: "true;",
+      },
+      {
+        within: "plannedStages",
+        why: "a piece facing the wrong way counts as in place",
+        find: "(turned === null || b[turned.layer][c] === 0)",
+        replace: "true",
+      },
+      {
+        within: "plannedStages",
+        why: "a run that leaves its stage's cell wrong says its piece lands",
+        find: "if (!settled[run.length][c]) return -1;",
+        replace: "",
+      },
+      {
+        within: "plannedStages",
+        why: "the piece served is outlined where it stood before the run",
+        find: "ats.push(destOf(t, ats[ats.length - 1]))",
+        replace: "ats.push(ats[ats.length - 1])",
+      },
+      {
+        within: "plannedStages",
+        why: "a returning piece is striped where it ends, not where it stands",
+        find: ".map((c) => effects[t].src[c])",
+        replace: "",
+      },
+      {
+        within: "plannedStages",
+        why: "a lifted piece is striped a move late",
+        find: "before.filter((c) => firstLift(c) === k + 1)",
+        replace: "before.filter((c) => firstLift(c) === k + 2)",
+      },
+      {
+        within: "plannedStages",
+        why: "a run's second move is said as the start of another",
+        find: "continues: k > 0,",
+        replace: "continues: k > 1,",
+      },
+      {
+        within: "plannedStages",
+        why: "the move is said to be the back, and the back the move",
+        find: "inverse: t % 2 === 1,",
+        replace: "inverse: t % 2 === 0,",
+      },
+      {
+        within: "partFacts",
+        why: "every small cycle is said to be the second",
+        find: 'second: p.kind === "small" && p.second,',
+        replace: 'second: p.kind === "small",',
+      },
+    ],
+  },
+  {
+    module: "src/engine/solve/permutation-parts.ts",
+    cases: [
+      {
+        within: "partsOf",
+        why: "a remainder's roles name moves the player never saw",
+        find: "const has = (r: Role) => !seg.remainder && roles.includes(r);",
+        replace: "const has = (r: Role) => roles.includes(r);",
+      },
+      {
+        within: "bracketParts",
+        why: "a pair around another is read as a cycle with it",
+        find: "a[0] < b[0] && b[0] < a[1] && a[1] < b[1]",
+        replace: "a[0] < b[0] && b[0] < a[1]",
+      },
+      {
+        within: "linedUp",
+        why: "a move that carries the piece on is read as lining up",
+        find: "&& next && ats[k] === ats[k + 1]",
+        replace: "&& next",
+      },
+      {
+        within: "matesOf",
+        why: "a move is paired with itself made again, not with its inverse",
+        find: "moves[open[k]] === (t ^ 1)",
+        replace: "moves[open[k]] === t",
+      },
+    ],
+  },
+  {
     module: "src/engine/position/slide-follow.ts",
     testedVia: "src/engine/position/slide-plan.ts",
     cases: [
