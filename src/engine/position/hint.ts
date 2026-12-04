@@ -641,17 +641,29 @@ export function positionHint<
                 return [drag(on(m.wait), on(m.on))];
               },
             }
-          : {
-              targets(s, m) {
-                // A tap makes neither a line nor a journey.
-                if (!("move" in m))
-                  throw new Error("position: a hint makes one tap at a time");
-                const of = "of" in gesture ? gesture.of : undefined;
-                const pressed =
-                  of === undefined ? cellOf(m, tapOf()) : showing(s, m, of);
-                return [squareAt(pressed, s.board)];
-              },
-            }),
+          : "tap" in gesture && gesture.selects !== undefined
+            ? {
+                // A press selects the move's cells and a second makes it, so
+                // where they are selected, one press makes it.
+                gesture(s, ui, { tileSize }, m) {
+                  if (!("move" in m))
+                    throw new Error("position: a hint makes one tap at a time");
+                  const cell = cellOf(m, tapOf());
+                  const at = click(middle(s, tileSize, cell));
+                  return ui.selected?.cells.includes(cell) === true ? [at] : [at, at];
+                },
+              }
+            : {
+                targets(s, m) {
+                  // A tap makes neither a line nor a journey.
+                  if (!("move" in m))
+                    throw new Error("position: a hint makes one tap at a time");
+                  const of = "of" in gesture ? gesture.of : undefined;
+                  const pressed =
+                    of === undefined ? cellOf(m, tapOf()) : showing(s, m, of);
+                  return [squareAt(pressed, s.board)];
+                },
+              }),
   };
 
   // A game with no dead-end claim, whose planner only searches, proves nothing.

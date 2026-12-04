@@ -1,9 +1,9 @@
 ## Next
 
-3.3, from design.md § "Same Game's draft (3.1)": `selects` on a tap, the
-other button letting go, `play.wrap` on the planning board's cursor, and
-the selection in the status bar with what it would score, on a fixture of
-its own (`scoring` may take them).
+3.4, from design.md § "Same Game's draft (3.1)": `draw: colors` with
+`bounds: joined` and `empty`, the selected tile (the `Ui`'s `selected`,
+3.3), and judging `lose: stuck`'s blink and held timer against upstream's
+flash.
 
 ## 1. Flood
 
@@ -38,7 +38,7 @@ Each capability lands on a fixture of its own, with a plant for
       `solver.ts`'s (decision 1). Verify: as 1.1.
 - [x] 3.2 Its settings, the comma segment, and the score on the board.
       Verify: as 1.2.
-- [ ] 3.3 The press that selects first, the other button, the wrapping
+- [x] 3.3 The press that selects first, the other button, the wrapping
       cursor and the status bar's selection. Verify: its tests press,
       remove and let go by each control.
 - [ ] 3.4 `bounds: joined`, the selected tile, the stuck flash and the timer

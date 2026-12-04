@@ -62,7 +62,12 @@ import {
 import { grownFinish, statedFinish } from "./finished.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
-import { type PositionGesture, type PositionUi, tapInput } from "./input.ts";
+import {
+  type PositionGesture,
+  type PositionUi,
+  selectingAt,
+  tapInput,
+} from "./input.ts";
 import { lookOf, type PositionDraw } from "./look.ts";
 import { looksLine } from "./looks.ts";
 import type { Across, PoweredNetwork } from "./network.ts";
@@ -114,8 +119,19 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     /** The layer of the pieces that Solve places as the finished board has
      * them, in a game whose planner may find no line of moves. */
     readonly places?: string;
+    /** Whether the cursor wraps round the board's edges. */
+    readonly wrap?: true;
     readonly id: readonly PositionSegment[];
   };
+  /** The cells a press on `s` selects, where the gesture's press selects
+   * first. */
+  selection?(
+    p: P,
+    sp: GridSpace,
+    dealt: B,
+    variations: readonly string[],
+    s: number,
+  ): readonly number[];
   /** The board's wires, where its description has a network. */
   readonly network?: PoweredNetwork<P, B>;
   /** The cell a board of colors' win flash spreads from, where its `draw`
@@ -226,6 +242,24 @@ export function positionParts<
     ),
   );
   const { gesture } = play;
+  const { selection: selectionOf } = module;
+  const selection =
+    selectionOf === undefined
+      ? undefined
+      : (s: State, at: number) =>
+          selectionOf(s.position, spaceOf(s), s.board.dealt, s.board.variations, at);
+  /** How many cells are selected, and what the move they make would add to
+   * the score, as the status bar says them. */
+  const selectedText = (s: State, { selected }: PositionUi): string => {
+    if (!selected || selection === undefined || !("tap" in gesture)) return "";
+    const found = selectingAt(gesture, rulesOf, selection, s, selected.at);
+    const { score } = play;
+    if (found === null || score === undefined)
+      return `   Selected: ${selected.cells.length}`;
+    const gain =
+      rulesOf(s).play(s.position, found.made)[score][0] - s.position[score][0];
+    return `   Selected: ${selected.cells.length} (${gain})`;
+  };
   type Input = Pick<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>,
     "interpretMove" | "changedState" | "targetVerbs" | "keysActAt" | "hover" | "uiCodec"
@@ -239,6 +273,10 @@ export function positionParts<
     const { verbs, ...keys } = tapInput<P, M, B, D, PositionDrawState>(
       gesture,
       rulesOf,
+      {
+        ...(play.wrap === true ? { wrap: true } : {}),
+        ...(selection === undefined ? {} : { selection }),
+      },
     );
     const { waits } = play;
     if (waits === undefined || paths === null)
@@ -412,9 +450,12 @@ export function positionParts<
       };
     },
     ...(play.losses === undefined ? input() : countingLosses(input())),
-    // But for marks, arrows and blocks, a press has one meaning, so a finger
-    // held still must not become the other button's.
-    ...(play.waits === undefined && !("slides" in gesture) && !("block" in gesture)
+    // But for marks, arrows, blocks and a selection, a press has one
+    // meaning, so a finger held still must not become the other button's.
+    ...(play.waits === undefined &&
+    !("slides" in gesture) &&
+    !("block" in gesture) &&
+    selection === undefined
       ? { ignoresSecondaryButton: true }
       : {}),
     executeMove,
@@ -435,8 +476,8 @@ export function positionParts<
       ...(play.noMistakes === undefined ? {} : { findMistakes: play.noMistakes }),
       ...(gated ? { transposeParams: GATED } : {}),
     },
-    statusbarText: (s, { deaths }) =>
-      `${progress(s)}${powered(s)}${deaths ? `   ${play.losses}: ${deaths}` : ""}`,
+    statusbarText: (s, ui) =>
+      `${progress(s)}${powered(s)}${selectedText(s, ui)}${ui.deaths ? `   ${play.losses}: ${ui.deaths}` : ""}`,
     textFormat: (s) => positionText(play.draw, s, turnedOn(s.board)),
     preferredTileSize: PREFERRED_TILE_SIZE,
     ...painted,

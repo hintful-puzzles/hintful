@@ -1028,6 +1028,12 @@ export const MODULES = [
       },
       {
         within: "positionParts",
+        why: "what the selected cells would score goes unsaid",
+        find: "return `   Selected: ${selected.cells.length} (${gain})`;",
+        replace: "return `   Selected: ${selected.cells.length}`;",
+      },
+      {
+        within: "positionParts",
         why: "a lost board blinks again when Undo and Redo bring it back",
         find: 'dir > 0 && status(from) === "ongoing" && status(to) === "lost" ? LOSS_BLINK_S : 0,',
         replace: 'status(to) === "lost" ? LOSS_BLINK_S : 0,',
@@ -1263,6 +1269,36 @@ export const MODULES = [
         find: "if (of !== undefined) return cell === s.position[of][pressed];",
         replace: "if (of !== undefined) return cell === pressed;",
       },
+      {
+        within: "tapInput",
+        why: "the cursor stops at the board's edge where the game says it wraps",
+        find: "...(wrap === true ? { wrap } : {}),",
+        replace: "",
+      },
+      {
+        within: "tapInput",
+        why: "a move, Undo and Redo keep what was selected",
+        find: "ui.selected = null;",
+        replace: "",
+      },
+      {
+        within: "selectingAt",
+        why: "a press selects where no move's binder is among the cells",
+        find: "return made === undefined ? null : { cells, made };",
+        replace: "return { cells, made };",
+      },
+      {
+        within: "selectingVerbs",
+        why: "a press where no move is keeps what was selected",
+        find: "if (!ui.selected) return null;",
+        replace: "return null;",
+      },
+      {
+        within: "selectingVerbs",
+        why: "a second press on a selected cell lets go in place of making the move",
+        find: "return selecting(s, selected.at)?.made ?? UI_UPDATE;",
+        replace: "return UI_UPDATE;",
+      },
     ],
   },
 
@@ -1305,6 +1341,12 @@ export const MODULES = [
         why: "the hint presses the first cell of a value, far from what its move changes",
         find: "const pressed = cells.find((c) => adj4[c].some(changed)) ?? cells[0];",
         replace: "const pressed = cells[0];",
+      },
+      {
+        within: "positionHint",
+        why: "the hint presses once where its move's cells are not yet selected",
+        find: "return ui.selected?.cells.includes(cell) === true ? [at] : [at, at];",
+        replace: "return [at];",
       },
     ],
   },

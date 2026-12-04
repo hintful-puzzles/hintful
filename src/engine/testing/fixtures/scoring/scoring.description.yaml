@@ -1,14 +1,14 @@
 # yaml-language-server: $schema=../../../../describe/description.schema.json
 
-# A fixture, not a game: squares taken one at a time, each scoring by how
-# many of its color are on the board, for the tests of free values with
-# commas whose least is above their domain's, a size a choice gives, and a
-# score kept on the board that the status bar says. Its settings and ID are
-# Same Game's.
+# A fixture, not a game: the squares of a color taken all at once, scoring by
+# how many there are, for the tests of free values with commas whose least is
+# above their domain's, a size a choice gives, a score kept on the board that
+# the status bar says, a press that selects first, and a cursor that wraps.
+# Its settings and ID are Same Game's.
 game: scoring
 help:
   rules: Take every square off the board.
-  controls: A press takes its square.
+  controls: A press selects a color's squares, and a second takes them.
 produces: position
 sizes:
   w: { min: 1 }
@@ -26,13 +26,19 @@ position:
   score: { domain: "integers", over: board, checked: "range(0, 0)" }
 freedom: { kind: transition }
 define:
-  # What taking s scores, before it is squared.
-  gain(s): "max(v in {0, count(c in cells where tile(c) = tile(s)) - sub} of v)"
+  # The squares of s's color, which a press on s selects.
+  same(s, c): "tile(c) = tile(s)"
+  # What taking s's color scores, before it is squared.
+  gain(s): "max(v in {0, count(c in cells where same(s, c)) - sub} of v)"
 moves:
+  # Take the squares of the color whose first square, in reading order, is s:
+  # two or more of them.
   take:
-    for: "s in cells where tile(s) != 0"
+    for: >-
+      s in cells where tile(s) != 0 and (exists d in cells where d != s: same(s, d))
+      and forall c in cells where same(s, c): index(c, cells) >= index(s, cells)
     set:
-      - for: "c = s"
+      - for: "c in cells where same(s, c)"
         tile: "0"
       - score: "score + gain(s) * gain(s)"
 finish:
@@ -66,10 +72,11 @@ id:
   - { blank: score }
 play:
   gestures:
-    take: { tap: s, does: take it }
+    take: { tap: s, selects: same, does: take them }
+  wrap: true
   draw:
     - { colors: tile, bounds: unlike }
   bounds: { area: { min: 2 } }
   boards: [5x5c3s2, 10x15c4s2]
-  noMistakes: Any square can be taken.
+  noMistakes: The colors may be taken in any order.
   score: score

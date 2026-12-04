@@ -105,7 +105,14 @@ function checkGestures(
       checkBlock(where, gesture, binders, applied);
       continue;
     }
-    const { tap, arrows, of } = gesture;
+    const { tap, arrows, of, selects, otherwise } = gesture;
+    if (
+      selects !== undefined &&
+      (of !== undefined || otherwise !== undefined || arrows !== undefined)
+    )
+      throw new CompileError(
+        `${where}: a press selects ${selects} for one move, and has no of, otherwise or arrows`,
+      );
     const given = (b: Binder): boolean =>
       [json, applied].every(({ position }) => positionGives(b, position));
     // A name for a term is given with what the term reads.
@@ -313,15 +320,20 @@ export function gestureOf(
   if ("hold" in gesture) return carryingOf(move, gesture, applied);
   if ("line" in gesture) return { slides: move, ...gesture };
   if ("block" in gesture) return { move, ...gesture };
-  const { tap, does, otherwise, arrows, of } = gesture;
+  const { tap, does, otherwise, arrows, of, selects } = gesture;
   const made = otherwise === undefined ? [move] : [move, otherwise];
   const along = pathsAlong(tap, made, applied, moves);
+  if (selects !== undefined && along !== null)
+    throw new CompileError(
+      `play gestures ${move}: a press selects ${selects}, and gives a path's head`,
+    );
   return {
     move,
     tap,
     does,
     ...(otherwise === undefined ? {} : { otherwise }),
     ...(of === undefined ? {} : { of }),
+    ...(selects === undefined ? {} : { selects }),
     ...(along === null ? {} : { along }),
     ...(arrows === undefined ? {} : { arrows }),
   };
@@ -1015,6 +1027,9 @@ export function positionPlayBlock(
       throw new CompileError(`play score: ${score} is no count over the board`);
   }
   const gesture = gestureOf(play.gestures, applied, moves);
+  const { wrap } = play;
+  if (wrap === true && (!("tap" in gesture) || gesture.arrows !== undefined))
+    throw new CompileError("play wrap: the cursor of a tap, and the arrows move none");
   const wired = draw.some((d) => "network" in d);
   if ("slides" in gesture && !wired && !draw.some((d) => "tiles" in d))
     throw new CompileError(
@@ -1058,6 +1073,7 @@ export function positionPlayBlock(
       .sort((a, b) => (Array.isArray(boards) ? 0 : a.w * a.h - b.w * b.h)),
     default: boardOf(byDefault ?? offered[0]?.board ?? ""),
     gesture,
+    ...(wrap === true ? { wrap } : {}),
     draw: drawOf(draw, applied),
     ...(noMistakes === undefined ? {} : { noMistakes }),
     ...(waits === undefined ? {} : { waits }),

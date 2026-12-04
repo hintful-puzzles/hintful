@@ -534,19 +534,19 @@ describe("a score of the board, on `scoring`", () => {
   const scored = positionParts("scoring", scoring);
 
   it("is said after the moves, as the moves add to it", () => {
-    // Two squares of color 1: under (n-1)², taking the first scores 1, and
-    // the second, then the last of its color, nothing.
-    const start = scored.newState(scored.decodeParams("2x2c3s1"), "1,1,2,3");
+    // Three squares of color 1 and two of color 2: under (n-1)², taking the
+    // first color scores 4, and the second 1.
+    const start = scored.newState(scored.decodeParams("3x2c3s1"), "1,1,2,1,2,3");
     const bar = (s: typeof start) => scored.statusbarText(s, scored.newUi(s));
     expect(bar(start)).toBe("Moves: 0   Score: 0");
     const once = scored.executeMove(start, { move: "take", s: 0 });
-    const twice = scored.executeMove(once, { move: "take", s: 1 });
-    expect(bar(once)).toBe("Moves: 1   Score: 1");
-    expect(bar(twice)).toBe("Moves: 2   Score: 1");
-    // Under (n-2)², the same first square scores nothing.
-    const sub2 = scored.newState(scored.decodeParams("2x2c3s2"), "1,1,2,3");
+    const twice = scored.executeMove(once, { move: "take", s: 2 });
+    expect(bar(once)).toBe("Moves: 1   Score: 4");
+    expect(bar(twice)).toBe("Moves: 2   Score: 5");
+    // Under (n-2)², the same first color scores 1.
+    const sub2 = scored.newState(scored.decodeParams("3x2c3s2"), "1,1,2,1,2,3");
     expect(bar(scored.executeMove(sub2, { move: "take", s: 0 }))).toBe(
-      "Moves: 1   Score: 0",
+      "Moves: 1   Score: 1",
     );
   });
 });

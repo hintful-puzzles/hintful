@@ -810,6 +810,29 @@ alike, and the Custom dialog's fields are the same. One widening: the born
 game reads its letters in any order (`10x15c4rs1`), which the hand-written
 codec refused.
 
+**What 3.3 built** (on `scoring`, 2026-12-04, whose move now takes every
+square of a color, two or more, so a press has a group to select):
+`selects: V` on a tap, the view compiled as the module's `selection`; the
+selection in the `Ui`, let go by the other button, by a press where no move
+is and by every change of the board; the status bar's `Selected: 3 (4)`;
+the hint's two presses, or one; and `play.wrap` on a tap's cursor. A tap
+that selects keeps the other button's meaning, so a long press lets go on a
+phone. What 3.7 compares against the hand-written game, as the born one
+differs:
+
+- A press on an empty square lets go of what is selected, as a press on a
+  lone square does in both; the hand-written game ignored it. The engine
+  cannot tell an empty square from a lone one, and nothing is lost: the
+  selection is a press away.
+- The controls say "Click a square to highlight the squares that go with
+  it, or remove its group once they are highlighted. Right-click it to
+  highlight them, or let go of them once they are highlighted." where they
+  said "highlight its group, or remove the group once it is highlighted".
+- The selection is not drawn until 3.4, which reads it from the `Ui`.
+
+The hint's presses are tested on `toggling` made to select, as no planner
+reads `scoring`; Same Game's hint walk plays them at 3.7.
+
 ## Goals / Non-Goals
 
 **Goals:** the two games as their descriptions alone, with their game IDs,

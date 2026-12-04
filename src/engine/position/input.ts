@@ -1,6 +1,7 @@
 /** The input of a planning game played by taps, from the gesture its
  * description states. A held piece's is `hold.ts`'s. */
 
+import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import { squareAt } from "../hint/callouts.ts";
 import { cursorDelta, type GridCursor, newCursor } from "../input/pointer.ts";
@@ -28,6 +29,10 @@ export interface TapGesture {
   /** The layer of paths whose head `tap` is: a press on any of a path's cells
    * gives its head. */
   readonly along?: string;
+  /** The view whose cells a first press selects, with the pressed cell as
+   * its first parameter, and a second press on one of them makes the move
+   * whose binder `tap` is among them. */
+  readonly selects?: string;
   /** The arrow keys, in place of a cursor: an arrow presses the cell beside
    * the one the position gives the binder `beside`, on the side the arrow
    * points away from, so the piece there moves the way the arrow points.
@@ -65,6 +70,47 @@ export interface PositionUi {
   /** How many boards the player's own move lost, in a game that has a lost
    * position. */
   deaths?: number;
+  /** The cell pressed and the cells it selected, in a game whose press
+   * selects first, until a move or the other button lets them go. */
+  selected?: Selected | null;
+}
+
+export interface Selected {
+  readonly at: number;
+  readonly cells: readonly number[];
+}
+
+/** What a press selects on a board of `P`: the cells of the view with the
+ * pressed cell as its first parameter. */
+export type Selection<P extends Layers, B> = (
+  s: PositionState<P, B>,
+  at: number,
+) => readonly number[];
+
+/** What a press on `at` selects, and the move a second press makes: the
+ * first legal move of the gesture whose binder `tap` is among the cells.
+ * `null` where there is none, so the press selects nothing. */
+export function selectingAt<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  { move, tap }: TapGesture,
+  rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
+  selection: Selection<P, B>,
+  s: PositionState<P, B>,
+  at: number,
+): { readonly cells: readonly number[]; readonly made: M } | null {
+  const cells = selection(s, at);
+  const made = rulesOf(s)
+    .moves(s.position)
+    .find(
+      (m) =>
+        m.move === move &&
+        cells.includes((m as Readonly<Record<string, unknown>>)[tap] as number),
+    );
+  return made === undefined ? null : { cells, made };
 }
 
 /** What the engine's input of a game played by `gesture` alone is. */
@@ -74,14 +120,31 @@ export function tapInput<
   B,
   D extends string,
   Ds extends { readonly tileSize: number },
->(gesture: TapGesture, rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>) {
+>(
+  gesture: TapGesture,
+  rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
+  { wrap, selection }: { wrap?: true; selection?: Selection<P, B> } = {},
+) {
   type State = PositionState<P, B>;
   type Verbs = TargetVerbs<State, PositionUi, Ds, Point, PositionMove<M>>;
   const { move, tap, does, otherwise, along, arrows, of } = gesture;
   const geometry: Verbs["geometry"] = squareGrid<State, Ds>({
     size: (s) => s.board,
     border,
+    ...(wrap === true ? { wrap } : {}),
   });
+  if (gesture.selects !== undefined) {
+    if (selection === undefined)
+      throw new Error(`position: a press selects ${gesture.selects}, and no selection`);
+    return {
+      verbs: selectingVerbs(geometry, gesture, rulesOf, selection),
+      newUi: (): PositionUi => ({ cursor: newCursor(), selected: null }),
+      // A move, Undo and Redo each let go of what was selected.
+      changedState(ui: PositionUi) {
+        ui.selected = null;
+      },
+    };
+  }
   const movesOf = (s: State, name = move): M[] =>
     rulesOf(s)
       .moves(s.position)
@@ -141,6 +204,69 @@ export function tapInput<
     keysActAt(s: State, ui: PositionUi, ds: Ds): Point | null {
       const at = besideOf(s);
       return at && geometry.pointAt(s, ds, at, ui);
+    },
+  };
+}
+
+/** The verbs of a tap whose first press selects (`TapGesture.selects`): a
+ * press on a selected cell makes the move, or with the other button lets go;
+ * elsewhere either button selects, as upstream's Same Game has them. */
+function selectingVerbs<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+  Ds,
+>(
+  geometry: TargetVerbs<
+    PositionState<P, B>,
+    PositionUi,
+    Ds,
+    Point,
+    PositionMove<M>
+  >["geometry"],
+  gesture: TapGesture,
+  rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
+  selection: Selection<P, B>,
+): TargetVerbs<PositionState<P, B>, PositionUi, Ds, Point, PositionMove<M>> {
+  type State = PositionState<P, B>;
+  const selecting = (s: State, at: number) =>
+    selectingAt(gesture, rulesOf, selection, s, at);
+  /** A press on `at` where nothing it presses is selected: it selects, or
+   * lets go where there is nothing to select. */
+  const select = (s: State, at: number, ui: PositionUi): UiUpdate | null => {
+    const found = selecting(s, at);
+    if (found !== null) {
+      ui.selected = { at, cells: found.cells };
+      return UI_UPDATE;
+    }
+    if (!ui.selected) return null;
+    ui.selected = null;
+    return UI_UPDATE;
+  };
+  const cellOf = (s: State, { x, y }: Point) => y * s.board.w + x;
+  const isSelected = (ui: PositionUi, at: number): boolean =>
+    ui.selected?.cells.includes(at) ?? false;
+  return {
+    geometry,
+    primary: {
+      does: `highlight the squares that go with it, or ${gesture.does} once they are highlighted`,
+      apply(s, t, ui) {
+        const at = cellOf(s, t);
+        const { selected } = ui;
+        if (!selected || !isSelected(ui, at)) return select(s, at, ui);
+        ui.selected = null;
+        return selecting(s, selected.at)?.made ?? UI_UPDATE;
+      },
+    },
+    secondary: {
+      does: "highlight them, or let go of them once they are highlighted",
+      apply(s, t, ui) {
+        const at = cellOf(s, t);
+        if (!isSelected(ui, at)) return select(s, at, ui);
+        ui.selected = null;
+        return UI_UPDATE;
+      },
     },
   };
 }

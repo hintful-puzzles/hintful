@@ -519,7 +519,16 @@ export function compilePlanning(
   const witnessText = witnesses.join("\n");
   // A deal that lays paths reads their way out as a view.
   const wayOut = json.deal?.lay === undefined ? [] : [json.deal.lay.out];
-  const viewNames = [...new Set([...(d.views ?? []), ...wayOut])];
+  // A press that selects reads what it selects as a view.
+  const selects = Object.values(json.play?.gestures ?? {}).flatMap((g) =>
+    "tap" in g && g.selects !== undefined ? [g.selects] : [],
+  );
+  for (const name of selects)
+    if (env.defs.get(name)?.params.length !== 2)
+      throw new CompileError(
+        `${json.game}: a press selects ${name}, no view of two cells`,
+      );
+  const viewNames = [...new Set([...(d.views ?? []), ...wayOut, ...selects])];
   const views = viewFunctions(viewNames, json.game, env);
   const viewText = views.join("\n");
   const pointed = calloutsBlock(
@@ -688,6 +697,11 @@ export function compilePlanning(
           "}",
           "",
         ]),
+    ...selects.flatMap((name) => [
+      "/** The cells a press on `s` selects. */",
+      `export const selection = (p: Position, sp: GridSpace, cl: Dealt, variations: readonly string[], s: number): readonly number[] => views(sp, cl, variations).${name}(p, s);`,
+      "",
+    ]),
     ...pointed,
     ...positionPlayBlock(json, d, moves, settings, turning),
     ...weighed,

@@ -93,9 +93,9 @@ Score: 12`. The compiler SHALL refuse a `score` that names any other layer.
 
 #### Scenario: The fixture's score is said
 
-- **WHEN** a `scoring` board `2x2c3s1` with desc `1,1,2,3` takes its first
-  square, then its second
-- **THEN** the status bar says `Moves: 1   Score: 1`, then `Moves: 2   Score: 1`
+- **WHEN** a `scoring` board `3x2c3s1` with desc `1,1,2,1,2,3` takes its
+  first color, then its second
+- **THEN** the status bar says `Moves: 1   Score: 4`, then `Moves: 2   Score: 5`
 
 ### Requirement: Free values may start above their domain's least
 
@@ -122,3 +122,37 @@ among the settings, set nothing, and never be written.
 - **WHEN** a `scoring` board's params are `5x5c3s1r`
 - **THEN** it is named `5x5, 3 colors, alt. scoring`, its Custom field is
   `Scoring system`, and its params are written `5x5c3s1`
+
+### Requirement: A press may select before it moves
+
+Where a planning game's tap `selects` a view of two cells, a first press
+SHALL select the cells the view holds of from the pressed cell, where a
+legal move's binder is among them, and a second press on one of them SHALL
+make that move. The other button SHALL select as the first press does, and
+let go of selected cells; a press where no move is, and any change of the
+board, Undo and Redo included, SHALL let them go. The hint SHALL press
+twice, or once where its move's cells are selected.
+
+#### Scenario: A color is selected, then taken
+
+- **WHEN** a `scoring` board `3x2c3s1` with desc `1,2,1,1,3,2` is pressed
+  on its third square
+- **THEN** the color-1 squares are selected and the status bar says
+  `Moves: 0   Score: 0   Selected: 3 (4)`; a second press on any of them
+  takes them, and a right press lets them go
+
+#### Scenario: A lone square selects nothing
+
+- **WHEN** the same board is pressed on its color-3 square
+- **THEN** nothing is selected, and a selection there was is let go
+
+### Requirement: The selection is said, and the cursor may wrap
+
+Where a press selects, the status bar SHALL say how many cells are selected
+and what the move would add to `play.score`. A planning game's `play.wrap`
+SHALL carry a tap's cursor round the board's edges.
+
+#### Scenario: The cursor wraps on the fixture
+
+- **WHEN** the `scoring` cursor at the top left goes left, then up
+- **THEN** it stands at the bottom right

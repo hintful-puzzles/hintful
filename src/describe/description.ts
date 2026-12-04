@@ -84,6 +84,7 @@ export type PositionPlayJson = Stated<
     | "bounds"
     | "default"
     | "hintMarks"
+    | "wrap"
   >,
   "gestures"
 >;

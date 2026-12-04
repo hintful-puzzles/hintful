@@ -2201,6 +2201,19 @@ moves never listed).
   names a value and not a cell (Flood's fill of a color). Every square of
   that value makes the same move, so the hint presses the one beside what
   the move changes, where the player is looking.
+- **A press may select before it moves** (`selects: V`), where the player
+  should see what a move takes first (Same Game's group). `V` is a
+  definition of two cells, read as a view from the pressed cell; it selects
+  where a legal move's binder is among its cells, and a second press on them
+  makes that move. The right button selects too, and lets go of what is
+  selected; so does a press where no move is, and any change of the board.
+  The status bar says `Selected: 5 (9)`, the count and what the move would
+  add to `play.score`. The hint presses twice, or once where its cells are
+  selected already. Exemplar: the
+  [`scoring`](../src/engine/testing/fixtures/scoring/scoring.description.yaml)
+  fixture.
+- **A tap's cursor wraps round the edges by `play.wrap`**, as a fill game's
+  does (Singles, Same Game).
 - **A game that can be lost names its `losses`.** The player's own losing
   moves are counted in the `Ui`
   ([`loss-count.ts`](../src/engine/input/loss-count.ts)), so Undo and Redo

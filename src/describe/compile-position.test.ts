@@ -2511,6 +2511,46 @@ describe("the position compiler refuses an ill-formed move", () => {
           );
       });
 
+      describe("a press that selects", () => {
+        const selecting = (selects: string, over: object = {}) =>
+          tinted({
+            define: { "same(s, c)": "tint(c) = tint(s)", "lone(c)": "tint(c) = 0" },
+            play: {
+              ...tinted().play,
+              gestures: { flip: { tap: "c", selects, does: "flip it", ...over } },
+              wrap: true,
+            },
+          });
+
+        it("reads a view of two cells, and the cursor wraps", () => {
+          const code = compile(selecting("same"));
+          expect(code).toContain(
+            "variations: readonly string[], s: number): readonly number[] => views(sp, cl, variations).same(p, s);",
+          );
+          expect(code).toContain(
+            '"gesture":{"move":"flip","tap":"c","does":"flip it","selects":"same"},"wrap":true',
+          );
+        });
+
+        it.each<[string, string, object, string]>([
+          [
+            "of a view of one cell",
+            "lone",
+            {},
+            "a press selects lone, no view of two cells",
+          ],
+          ["of no view", "none", {}, "a press selects none, no view of two cells"],
+          [
+            "of a value",
+            "same",
+            { of: "tint" },
+            "play gestures flip: a press selects same for one move, and has no of, otherwise or arrows",
+          ],
+        ])("is refused %s", (_, selects, over, error) => {
+          expect(() => compile(selecting(selects, over))).toThrow(error);
+        });
+      });
+
       it("bounds the values from a least above the domain's, and writes it nowhere else", () => {
         const least = [{ values: "tint", digits: true, least: 1 }, ...id.slice(1)];
         const code = compile(tinted({ id: least }));
