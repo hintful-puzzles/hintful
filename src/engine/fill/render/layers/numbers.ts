@@ -22,10 +22,31 @@ import {
 } from "../tile-word.ts";
 import type { TileFrame } from "./layer.ts";
 
+/** Each board's number states, by its setup. A board is immutable, and a
+ * frame reads them for its tiles and for the status bar's count. */
+const statesOf = new WeakMap<object, WeakMap<object, ReadonlyMap<number, number>>>();
+
 /** Each number's state on the board: done, broken or neither, by its
  * cell. A number is broken where the rules say its cells can no longer
  * agree with it, and done where they are all decided and do. */
 export function numberStates<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  b: FillBoard<C>,
+): ReadonlyMap<number, number> {
+  let byBoard = statesOf.get(cx);
+  if (byBoard === undefined) {
+    byBoard = new WeakMap();
+    statesOf.set(cx, byBoard);
+  }
+  let states = byBoard.get(b);
+  if (states === undefined) {
+    states = numberStatesOf(cx, b);
+    byBoard.set(b, states);
+  }
+  return states;
+}
+
+function numberStatesOf<C extends Clues<C>>(
   { numbers, rules, module, clueCells }: FillSetup<C>,
   b: FillBoard<C>,
 ): Map<number, number> {

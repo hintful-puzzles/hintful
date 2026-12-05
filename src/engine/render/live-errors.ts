@@ -66,12 +66,32 @@ function liveErrorsOf(violations: readonly Violation[], n: number): LiveErrors {
   return { at, pairs, clues, clueAt, byRule, labels };
 }
 
+/** The live errors of each state read on its own grid, by its rules. A state
+ * is immutable (`engine-contract`), so its errors are a function of it, and a
+ * frame asks for them once a layer, and a hint's frames several times over. */
+const ownGridErrors = new WeakMap<object, WeakMap<object, LiveErrors>>();
+
 /** The live errors of `state` as `g` holds its values: the state's own, or a
  * gesture's preview of them. */
 export function liveErrors<State>(
   rules: RulesOf<State>,
   state: State,
-  g: ArrayLike<number> = rules.grid(state),
+  g?: ArrayLike<number>,
 ): LiveErrors {
-  return liveErrorsOf(rules.violations(state, g), g.length);
+  if (g !== undefined || typeof state !== "object" || state === null) {
+    const grid = g ?? rules.grid(state);
+    return liveErrorsOf(rules.violations(state, grid), grid.length);
+  }
+  let byState = ownGridErrors.get(rules);
+  if (byState === undefined) {
+    byState = new WeakMap();
+    ownGridErrors.set(rules, byState);
+  }
+  let live = byState.get(state);
+  if (live === undefined) {
+    const grid = rules.grid(state);
+    live = liveErrorsOf(rules.violations(state, grid), grid.length);
+    byState.set(state, live);
+  }
+  return live;
 }

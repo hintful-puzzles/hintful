@@ -499,7 +499,7 @@ export function redraw(
   // Where the board breaks a rule: two like poles touching, and each count a
   // line already passes or can no longer reach, by its place in the rules.
   const live = liveErrors(rules, state);
-  for (const [a, b] of live.pairs) live.at[a] = live.at[b] = 1;
+  const paired = new Set(live.pairs.flat());
   const { count } = dealtOf(w, h, common);
   const brokenCounts = new Set(
     [...(live.clues.get("count") ?? [])].map((k) => count.at[k]),
@@ -545,7 +545,7 @@ export function redraw(
       let c = grid[idx];
       c |= outlines.packed(x, y) << DS_HINT_SIDES_SHIFT;
       if (onLine(ROW, y) || onLine(COLUMN, x)) c |= DS_HINT_LINE;
-      if (live.at[idx]) c |= DS_ERROR;
+      if (live.at[idx] || paired.has(idx)) c |= DS_ERROR;
       if (flags[idx] & GS_SET) c |= DS_SET;
       if (x === cx && y === cy) c |= DS_CURSOR;
       // A domino lights as one piece, at the middle of its two squares. A

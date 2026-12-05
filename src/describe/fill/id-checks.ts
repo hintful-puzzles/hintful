@@ -365,7 +365,7 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
         c.at !== "cell" ||
         values === null ||
         values[1] - values[0] !== 1 ||
-        [...seg.cases].sort().join() !== values.join()
+        [...seg.cases].sort((a, b) => a - b).join() !== values.join()
       )
         throw new CompileError(
           `id: dots of ${kind}, which is not a cell's clue of the values ${seg.cases.join(" and ")}`,
