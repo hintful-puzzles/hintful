@@ -2681,12 +2681,13 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
     const refs = this.hintLooking() ? [] : (this.narratedStep?.words?.refs ?? []);
     if (this.moveAtRest || this.drawState === null || refs.length === 0) return [];
     const all = [...refs.keys()];
-    // A board can take 12,000 calls (Mosaic's), so it is drawn whole once at
-    // each point. Each reference is then left out and put back on the same
-    // draw state, which draws again only what its marks change.
+    // A board can take 12,000 calls (Mosaic's), so it is drawn whole once, on
+    // a draw state both points share: the second draws again only what the
+    // move changed between them. Each reference is then left out and put back
+    // on it, which draws again only what its marks change.
+    const ds = this.game.newDrawState(this.state, this.currentTileSize);
     const marksAt = (part: number): string[] => {
       const at = this.animation.frameAt(part);
-      const ds = this.game.newDrawState(this.state, this.currentTileSize);
       const drawn = (hidden: number | null, keeping = true) => {
         const log = new CallLog();
         log.keeping = keeping;

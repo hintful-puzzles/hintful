@@ -1842,7 +1842,7 @@ describe("Midend hint plan lifecycle", () => {
     );
   });
 
-  it("draws a board whole twice to say it, however many marks the step has", () => {
+  it("draws a board whole once to say it, however many marks the step has", () => {
     const g = twoMarkGame();
     let whole = 0;
     let kept = 0;
@@ -1873,9 +1873,11 @@ describe("Midend hint plan lifecycle", () => {
     whole = kept = 0;
     h.m.executeHint();
     expect(h.sent("status-bar-change").movedMarks).toEqual([]);
-    expect(whole).toBe(2);
-    // Each of the two marks left out and put back, at both points.
-    expect(kept).toBe(2 + 2 * 2 * 2);
+    expect(whole).toBe(1);
+    // The whole board once, then each of the two marks left out and put back,
+    // at both points; the second point's frame changes no mark, so it draws
+    // nothing again.
+    expect(kept).toBe(1 + 2 * 2 * 2);
   });
 
   it("says a move has landed when the step shown stays", () => {
