@@ -590,6 +590,11 @@ breaks"); its redraw takes the marks from
 [`liveErrors`](../src/engine/render/live-errors.ts), passing the previewed
 grid while a gesture is live, and paints only what they say:
 
+- **A state's own live errors are read once and shared**: `liveErrors` with
+  no grid of the caller's is memoized by the state, which is immutable, as
+  the moved-marks search draws a frame several times over. So a renderer
+  never writes into what it returns, `at` included; it reads its own
+  additions beside it.
 - **A violation at two elements is a pair**, drawn between them where the
   game has a mark for two pieces clashing (Tents' diamond on the shared side
   or corner), and on both otherwise.

@@ -34,6 +34,14 @@
  * inferred return carries `undefined` is not a finding, and neither is a loose
  * `== null`, which matches both words and so cannot go dead.
  *
+ * **Why it is not a lint rule.** Oxlint's type-aware `no-unnecessary-condition`
+ * (1.96, measured 2026-12-05) finds both of the fixture's dead comparisons, and
+ * 914 sites in the tree besides, nearly all bounds checks on a value read off
+ * an index: with `noUncheckedIndexedAccess` off the rule cannot tell those
+ * from dead ones, which this guard's exemption for an index read does by
+ * syntax. Its other rules
+ * found too little to pay for a second linter beside Biome.
+ *
  * It proves both halves on every run against fixtures parsed in memory, and
  * floors what it examined, because a guard that stops matching reports a clean
  * tree.
