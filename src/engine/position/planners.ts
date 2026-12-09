@@ -5,6 +5,7 @@
  * takes a fact's name and sort from here, and writes `say`'s type from them.
  */
 
+import type { Relation } from "../contract/hint-words.ts";
 import { INNERS, PART_KINDS } from "../solve/permutation-parts.ts";
 
 /** A fact's value by its kind, a cell as its index and a set of them as
@@ -15,6 +16,7 @@ interface FactKinds {
   readonly flag: boolean;
   readonly cell: number;
   readonly cells: readonly number[];
+  readonly relation: Relation | null;
 }
 
 export const PLANNER_FACTS = {
@@ -78,6 +80,27 @@ export const PLANNER_FACTS = {
     second: "flag",
     back: "flag",
     searched: "flag",
+  },
+  /** A move of a group that falls, on a line the search found that clears the
+   * board (`clears.ts`), told by what it settled of the first move beside its
+   * rivals: the removals after it on the line; the claim a rival springs, by
+   * its id (the description's, which the compiler adds to `none`), the
+   * rival's cells and the first cell the claim names on the board it leaves,
+   * where that cell stands now; the rival judging's claim, the cells of the
+   * other moves that keep the board clearable and how many they are; a cell
+   * the definition it prefers the fewest of held of that the move brings out
+   * of it, else the move's own; and the relation the judging put between the
+   * look and the move. */
+  clears: {
+    left: "number",
+    springs: ["none"] as readonly string[],
+    rival: "cells",
+    victim: "cell",
+    verdict: ["unsettled", "none", "every", "only", "onlyThese", "alsoThese"],
+    goods: "cells",
+    kept: "number",
+    joins: "cell",
+    relation: "relation",
   },
   /** A move tried ahead and made where its position is best by a measure,
    * which proves nothing of its rivals, so it says nothing more of it. */

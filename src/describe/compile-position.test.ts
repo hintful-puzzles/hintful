@@ -2891,6 +2891,53 @@ describe("the position compiler refuses an ill-formed move", () => {
       });
     });
 
+    describe("a planner that clears a board of groups,", () => {
+      const fall = loadDescriptionFile(
+        fallingYaml,
+        "falling.description.yaml",
+      ) as PlanningJson;
+      const hint = fall.hint as NonNullable<PlanningJson["hint"]>;
+      const planner = hint.planner as object;
+      const say = hint.say;
+
+      it("compiles the planner with its binder, and the view it counts", () => {
+        const code = compile(fall);
+        expect(code).toContain('"clears":"remove"');
+        expect(code).toContain('"cell":"s"');
+        expect(code).toContain("lone: (p");
+        expect(code).toContain('readonly springs: "none" | "stuck" | "last";');
+      });
+
+      it.each<[string, (d: PlanningJson) => object, string]>([
+        [
+          "a measure that is no definition of one cell",
+          (d) => ({ hint: { ...d.hint, planner: { ...planner, fewest: "joined" } } }),
+          "hint planner: joined is no definition of one cell",
+        ],
+        [
+          "a layer that is no layer of the cells",
+          (d) => ({
+            hint: { ...d.hint, planner: { ...planner, layer: "nothing" } },
+          }),
+          "hint planner: nothing is no layer of the cells",
+        ],
+        [
+          "a word the fact lacks",
+          (d) => ({
+            hint: {
+              ...d.hint,
+              say: [{ ...say[0], when: "springs = nothing" }, ...say.slice(1)],
+            },
+          }),
+          "nothing is no word of springs",
+        ],
+      ])("refuses %s", (_, over, message) => {
+        expect(() => compile({ ...fall, ...over(fall) } as PlanningJson)).toThrow(
+          message,
+        );
+      });
+    });
+
     describe("a network of wires,", () => {
       const wire = { domain: "range(0, 15)" };
       const round = {

@@ -2277,7 +2277,11 @@ moves never listed).
   each move's effect from the compiled rules, and throws where the gesture's
   `back` on the same block does not undo it. `looks` plays every move it
   tries with the compiled rules, so nothing is held but the measure's layer.
-  A planner added does one
+  `clears` searches on its own board and plays its own removal, since the
+  compiled fixed point for a group costs twenty times as much on a large
+  board; the first move of each plan is played by the compiled move too,
+  which throws where the boards differ, and `clears.test.ts` holds the two
+  alike on every group of dealt boards. A planner added does one
   or the other, and has a test that finishes boards by playing its plan with
   the compiled moves.
 - **`slides` follows one piece of each line it slides**, read off the plan
@@ -2315,6 +2319,20 @@ moves never listed).
   runs out of moves before the finish, as `lose` makes it near a limit, the
   hint and Solve refuse. Exemplar: the
   [`pouring`](../src/engine/testing/fixtures/pouring/pouring.description.yaml)
+  fixture.
+- **`clears` searches a board of groups that fall for a line that clears
+  it** ([`clears.ts`](../src/engine/position/clears.ts)), and sets the first
+  move against the others from the same position, as every searched hint
+  does (`hints-search.md` § "Judge the rivals of a searched move"). It tries
+  first the move leaving the fewest cells of the definition `fewest`, a
+  view, and is lost at a glance where a dead-end claim holds. Its facts name
+  what it settled: `springs` the claim a rival springs, by the description's
+  own id, with `rival` and `victim`; `verdict` the rival judging's claim,
+  with `goods` and `kept`; `joins`; and `left`. A `say` entry's `when` may
+  compare a fact of words to one: `springs = last`. `relation: judged` says
+  the relation the judging gave, "so" only where every rival was judged
+  lost. Exemplar: the
+  [`falling`](../src/engine/testing/fixtures/falling/falling.description.yaml)
   fixture.
 - **`journeys` asks the rules of one piece at a time**, once a shape and
   place, so no rule is written twice, and a rule added to the move is the

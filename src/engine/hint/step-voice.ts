@@ -24,6 +24,8 @@ import {
   statedSentence,
 } from "./stated.ts";
 
+export type { Relation };
+
 /** A unit a step's `unit` term names, said as this word. */
 export type Unit = "row" | "column" | "block" | "diagonal";
 

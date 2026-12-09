@@ -150,6 +150,7 @@ const TYPES = {
   flag: "boolean",
   cell: "number",
   cells: "readonly number[]",
+  relation: "Relation | null",
 } as const;
 
 /** A fact's kind, or the words it is one of. */
@@ -166,6 +167,7 @@ type PlannerJson = HintJson["planner"];
 type TogglesJson = Extract<PlannerJson, { toggles: string }>;
 type HomingJson = Extract<PlannerJson, { homing: string }>;
 type LooksJson = Extract<PlannerJson, { looks: string }>;
+type ClearsJson = Extract<PlannerJson, { clears: string }>;
 type SlidesJson = Extract<PlannerJson, { slides: string }>;
 type StagesJson = Extract<PlannerJson, { stages: string }>;
 
@@ -316,6 +318,36 @@ function checkLooks(
   if (moves.length !== 1) refuse(`the game has moves beside ${looks}`);
   const of = Object.hasOwn(position, layer) ? position[layer] : null;
   if (of === null || of.over !== undefined) refuse(`${layer} is no layer of the cells`);
+}
+
+/**
+ * The binder that is the first square of the group `clears` plans, which the
+ * planner gives its move. Refused unless the board is a grid, the move is the
+ * game's one and binds one cell, `layer` is a layer of the cells, and
+ * `fewest` is a definition of one cell.
+ */
+function clearedBy(
+  applied: PlanningApplied,
+  moves: readonly MoveBinders[],
+  { clears, layer, fewest }: ClearsJson,
+  env: Env,
+): string {
+  const refuse = (why: string): never => {
+    throw new CompileError(
+      `hint planner: ${why}, and clears plans the one move of a game on a grid that takes a group of a layer of a value a cell, with a definition of one cell for the cells it prefers fewest of`,
+    );
+  };
+  const { position, space } = applied.json;
+  if (space.grid === undefined) refuse("the board is no grid");
+  if (moves.length !== 1) refuse(`the game has moves beside ${clears}`);
+  const of = Object.hasOwn(position, layer) ? position[layer] : null;
+  if (of === null || of.over !== undefined) refuse(`${layer} is no layer of the cells`);
+  if (env.defs.get(fewest)?.params.length !== 1)
+    refuse(`${fewest} is no definition of one cell`);
+  const [binder, more] = moves[0].binders;
+  if (binder === undefined || more !== undefined || binder.kind !== "in")
+    return refuse(`${clears} binds otherwise`);
+  return binder.name;
 }
 
 /** What the planner `journeys`, and a deal that carves for it, read: the
@@ -564,9 +596,49 @@ function spoken(
   });
   if (values.length > 0) said.push(`terms: { ${values.join(", ")} }`);
 
-  if (entry.relation !== undefined)
+  if (entry.relation === "judged") {
+    if (!wordFacts.has("verdict"))
+      throw new CompileError(
+        `${where} relation: judged, and the planner judges no rival`,
+      );
+    said.push("...(f_relation === null ? {} : { relation: f_relation })");
+  } else if (entry.relation !== undefined)
     said.push(`relation: { kind: ${JSON.stringify(entry.relation)} }`);
   return `return { step: ${JSON.stringify(step.id)}, said: { ${said.join(", ")} } };`;
+}
+
+/**
+ * `when` with each comparison of a fact that is one of several words to one
+ * of them (`springs = last`) read as the flag it is, which `scope` is given.
+ * Every other part of the formula is as written.
+ */
+function wordsRead(
+  e: Expr,
+  where: string,
+  wordFacts: ReadonlyMap<string, readonly string[]>,
+  scope: Map<string, Val>,
+): Expr {
+  const again = (x: Expr) => wordsRead(x, where, wordFacts, scope);
+  if (e.k === "not") return { k: "not", of: again(e.of) };
+  if (e.k !== "bin") return e;
+  if (
+    (e.op === "=" || e.op === "!=") &&
+    e.a.k === "name" &&
+    wordFacts.has(e.a.name) &&
+    e.b.k === "name"
+  ) {
+    const [fact, word] = [e.a.name, e.b.name];
+    if (!wordFacts.get(fact)?.includes(word))
+      throw new CompileError(`${where} when: ${word} is no word of ${fact}`);
+    const name = `$is_${fact}_${word}`;
+    scope.set(name, {
+      code: `(f_${fact} === ${JSON.stringify(word)})`,
+      sort: BOOL,
+    });
+    const is: Expr = { k: "name", name };
+    return e.op === "=" ? is : { k: "not", of: is };
+  }
+  return { ...e, a: again(e.a), b: again(e.b) };
 }
 
 /** `planner`, `rungs` and `say`, or nothing where the description has no
@@ -596,7 +668,9 @@ export function positionHintBlock(
               ? (["stages", planner.stages] as const)
               : "looks" in planner
                 ? (["looks", planner.looks] as const)
-                : (["journeys", planner.journeys] as const);
+                : "clears" in planner
+                  ? (["clears", planner.clears] as const)
+                  : (["journeys", planner.journeys] as const);
   const waiting = kind === "follows";
   const move = plannedMove(moves, named);
   let told: object = planner;
@@ -621,6 +695,8 @@ export function positionHintBlock(
       .filter(({ name }) => name === line)
       .map((b) => ({ ...b, field: "slide" }));
     type = "{ readonly slide: number; readonly by: number }";
+  } else if ("clears" in planner) {
+    told = { ...planner, cell: clearedBy(applied, moves, planner, env) };
   } else if ("looks" in planner) {
     const { from, ...rest } = planner;
     checkLooks(applied, moves, planner);
@@ -640,7 +716,13 @@ export function positionHintBlock(
     type = "{ readonly hold: number; readonly to: number }";
   }
 
-  const facts: [string, FactKind][] = Object.entries(PLANNER_FACTS[kind]);
+  const facts: [string, FactKind][] = Object.entries(PLANNER_FACTS[kind]).map(
+    ([name, of]): [string, FactKind] =>
+      // The claim a rival springs is one of the description's, or none.
+      kind === "clears" && name === "springs"
+        ? [name, ["none", ...applied.deadEnds.map((c) => c.id)]]
+        : [name, of],
+  );
   const wordFacts = new Map(
     facts.flatMap(([name, of]) =>
       typeof of === "string" ? [] : [[name, of] as const],
@@ -661,8 +743,9 @@ export function positionHintBlock(
       throw new CompileError(
         `hint planner: ${name} is both a binder of ${move.name} and a fact`,
       );
-    // Formulas have no words.
-    if (typeof of === "string") scope.set(name, { code: `f_${name}`, sort: sorts[of] });
+    // Formulas have no words, and read no relation.
+    if (typeof of === "string" && of !== "relation")
+      scope.set(name, { code: `f_${name}`, sort: sorts[of] });
   }
   const parted = wordFacts.get("part");
 
@@ -696,7 +779,12 @@ export function positionHintBlock(
       // never computed.
       if (part !== undefined) out.open(`if (f_part === ${JSON.stringify(part)}) {`);
       if (entry.when !== undefined) {
-        const when = parsed(game, `${where} when`, entry.when);
+        const when = wordsRead(
+          parsed(game, `${where} when`, entry.when),
+          where,
+          wordFacts,
+          scope,
+        );
         const holds = compileExpr(when, scope, env, out);
         expect(holds, "bool", `${where} when`);
         out.open(`if (${holds.code}) {`);
@@ -743,7 +831,7 @@ export function positionHintBlock(
     ...facts.map(([name, of]) => `  readonly ${name}: ${typeOf(of)};`),
     "}",
     "",
-    `import type { StepClause as SaidStep } from "${stepVoice}";`,
+    `import type { StepClause as SaidStep${kind === "clears" ? ", Relation" : ""} } from "${stepVoice}";`,
     "",
     "/** The step the planner's move `m` is said as, on the position before it. */",
     `export function say(${[

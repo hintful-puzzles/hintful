@@ -48,6 +48,7 @@ import type {
   PositionMove,
   PositionState,
 } from "./board.ts";
+import { type ClearsMove, clearer } from "./clears.ts";
 import { colorWordOf } from "./colors-draw.ts";
 import { type PositionSegment, turnedOf } from "./desc.ts";
 import type { Finished } from "./finished.ts";
@@ -104,6 +105,7 @@ interface PlannerMoves {
   readonly slides: SlidesMove;
   readonly stages: StagesMove;
   readonly looks: LooksMove;
+  readonly clears: ClearsMove;
 }
 
 /** The moves a planner plans: the compiled ones, journeys, slides, or marks
@@ -146,6 +148,12 @@ export type PlannedModule<P extends Layers, M, B, R extends string> = PlannedBy<
 > & {
   /** The dead-end claims `deadEnd` tries. */
   readonly deadEnds: readonly string[];
+  /** The definitions the module reads beside its rules, where it has any. */
+  views?(
+    sp: GridSpace,
+    cl: B,
+    variations: readonly string[],
+  ): Readonly<Record<string, (p: P, ...a: number[]) => readonly number[]>>;
   /** Every step `say` may give, each a rung. */
   readonly rungs: readonly R[];
   /** The sorts of a step's ring that are squares, on a board whose other
@@ -433,8 +441,51 @@ export function positionHint<
     };
   };
 
+  /** The line `clears` finds, and what it says of the first move. */
+  const clears = (how: ClearsMove): Planner<State, M> => {
+    const { views } = module;
+    if (views === undefined)
+      throw new Error("position: clears, and the module reads no view");
+    const on = (s: State) =>
+      clearer(
+        how,
+        rulesOf(s),
+        spaceOf(s),
+        (p) => views(spaceOf(s), s.board.dealt, s.board.variations)[how.fewest](p),
+        module.deadEnds as readonly D[],
+        s.position,
+      );
+    const moveOf = (g: readonly number[]): M =>
+      ({ move: how.clears, [how.cell]: g[0] }) as unknown as M;
+    return {
+      plan(s) {
+        const planner = on(s);
+        const found = planner.find();
+        if (found.kind !== "found") return searchRefusal(found);
+        const [g] = found.line;
+        // A finished board, which the midend answers before asking.
+        if (g === undefined) return [];
+        const values = Int32Array.from(s.position[how.layer]);
+        const move = moveOf(g);
+        planner.agrees(values, g, (p) => rulesOf(s).play(p, move));
+        return [{ move, facts: planner.factsOf(values, found.line) }];
+      },
+      solve: (start, s) =>
+        solveBySearch(
+          start,
+          s,
+          (from) => on(from).find(),
+          (from, line) =>
+            from === s
+              ? { line: line.map(moveOf) }
+              : { line: line.map(moveOf), restart: true },
+        ),
+    };
+  };
+
   const plannerOf = (): Planner<State, M> => {
     const { planner } = module;
+    if ("clears" in planner) return clears(planner);
     if ("looks" in planner) return looks(planner);
     if ("stages" in planner) return stages(planner);
     if ("follows" in planner) return follows(planner);

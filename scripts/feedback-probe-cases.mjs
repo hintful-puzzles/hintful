@@ -1303,6 +1303,54 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/clears.ts",
+    cases: [
+      {
+        within: "removal",
+        why: "a column emptied does not close up to the left",
+        find: "if (oy < h - 1) ox++;",
+        replace: "ox++;",
+      },
+      {
+        within: "removal",
+        why: "the squares above a removed one do not fall",
+        find: "      oy--;\n",
+        replace: "      oy = Math.min(oy - 1, y - 1);\n",
+      },
+      {
+        within: "groupsOf",
+        why: "a square alone is a group",
+        find: "if (group.length > 1) out.push(group.sort((a, b) => a - b));",
+        replace: "out.push(group.sort((a, b) => a - b));",
+      },
+      {
+        within: "clearer",
+        why: "a position a claim holds of is searched on, not given up at a glance",
+        find: "lostAtAGlance: (v) => rules.deadEnd(at(v)) !== null,",
+        replace: "lostAtAGlance: () => false,",
+      },
+      {
+        within: "clearer",
+        why: "the moves are tried with the most squares alone first",
+        find: "rank: fewest(at(after)).length * 65536 + salted(g[0], salt),",
+        replace: "rank: -fewest(at(after)).length * 65536 + salted(g[0], salt),",
+      },
+      {
+        within: "namesCellFirst",
+        why: "a trap that names no cell leads one that names a cell",
+        find: "): number => Number(a.victim === null) - Number(b.victim === null);",
+        replace: "): number => Number(b.victim === null) - Number(a.victim === null);",
+      },
+      {
+        within: "clearer",
+        why: "the compiled move is not held to the removal the planner plays",
+        find: "if (own.length !== compiled.length || own.some((v, i) => v !== compiled[i]))",
+        replace: "if (false)",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/looks.ts",
     cases: [
       {

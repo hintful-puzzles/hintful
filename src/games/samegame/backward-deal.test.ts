@@ -1,24 +1,15 @@
 // The engine's board built backward (`deal.backward`), on the `falling`
-// fixture, against Same Game's own planner: every board it deals on a menu
-// board is cleared by a line the search finds, and is the board the
+// fixture, against Same Game's own planner and the born one: every board it
+// deals on a menu board is cleared by a line the search finds, and is the board the
 // hand-written generator deals from the same random state.
 import { describe, expect, it } from "vitest";
 import { positionGame } from "../../engine/position/game.ts";
 import { randomNew } from "../../engine/random/index.ts";
 import * as falling from "../../generated/engine/testing/fixtures/falling/falling.compiled.ts";
-import * as toggling from "../../generated/engine/testing/fixtures/toggling/toggling.compiled.ts";
 import { findClearing } from "./solver.ts";
 import { menu, newDesc, newState } from "./state.ts";
 
-// The fixture plans nothing until Same Game's planner (`clears`), so it borrows
-// a planner it never asks: a deal reads no hint.
-const born = positionGame("falling", {
-  ...falling,
-  planner: toggling.planner,
-  rungs: toggling.rungs,
-  STEPS: toggling.STEPS,
-  voice: toggling.voice,
-} as never);
+const born = positionGame("falling", falling);
 const BOARDS = ["5x5c3", "5x10c3", "10x15c3", "10x15c4", "15x20c4"];
 const SEEDS = 6;
 
@@ -49,6 +40,18 @@ describe("a board built backward", () => {
       }
     expect(counted).toHaveLength(menu.boards.length * SEEDS);
     expect(new Set(counted)).toEqual(new Set(["found"]));
+  });
+
+  it("is cleared by the born planner, on every menu board", () => {
+    const counted: boolean[] = [];
+    for (const params of BOARDS)
+      for (let n = 0; n < SEEDS; n++) {
+        const p = born.decodeParams(params);
+        const { desc } = born.newDesc(p, randomNew(`born-${params}-${n}`));
+        counted.push(born.hint.plan(born.newState(p, desc)).ok);
+      }
+    expect(counted).toHaveLength(BOARDS.length * SEEDS);
+    expect(new Set(counted)).toEqual(new Set([true]));
   });
 
   it("fills every square with a color of the board", () => {

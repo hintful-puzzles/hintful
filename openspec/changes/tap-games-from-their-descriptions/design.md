@@ -872,6 +872,45 @@ boards (30 of 30). The fixture plans nothing, so the test lends it a planner
 it never asks; 3.6 gives Same Game's own and 3.7 repeats the line check on
 the flipped game.
 
+**What 3.6 built** (2026-12-09, on `falling`, which now plans and says what Same
+Game's hand-written hint says): `clears.ts`, the planner `clears: M` with its
+`layer`, `fewest` (a view the planner counts the cells of), `budget` and
+`rivals`; the facts `left`, `springs`, `rival`, `victim`, `verdict`, `goods`,
+`kept`, `joins` and `relation`; the removal it plays itself, held to the
+compiled move on the first move of each plan and by a test on every group of
+dealt boards. Beside it, in the compiler:
+
+- **A fact of words in a `when`**: `springs = last` compares a fact of words to
+  one, refused where the fact lacks the word. `springs`' words are `none` and
+  the description's own claim ids, which the compiler adds, so no list of
+  claims is kept by hand.
+- **`relation: judged`** says the relation the rival judging gave, from the
+  planner's `relation` fact: "so" only where every rival was judged lost
+  (`rival-judging.ts` is still the only maker of that), and none where it
+  claimed nothing. The step's marks are all of the board's one sort, `cell`,
+  as any board of colors' are.
+- **A rival's trap** is read over the description's claims in their order:
+  the first that names a cell on the board the rival leaves, else
+  `deadEnd`'s. This is the 3.1 question settled: a claim that names cells
+  leads one that names none (`namesCellFirst`), then the nearest rival, then
+  the lowest cell, so `lastOfColor` leads `stuck` as it did, with no rung
+  order of its own.
+
+Measured against the hand-written hint on the same boards (a throwaway
+vitest file, deleted since): the first thirty hints of each menu board, back
+to back, the born planner took 0.78×, 1.14×, 1.27×, 1.24× and 1.25× the
+hand-written one's time (5x5, 5x10, 10x15c3, 10x15c4, 15x20c4), about
+0.28 s against 0.23 s a hint on 15x20: the compiled claims and view, as
+3.1 predicted. Step by step, on 3 seeds of each menu board (the whole game
+on the small ones, the first four hints of the large), the born hint's move,
+rung, text and marks equal the hand-written one's; the rungs those boards
+reach are `anyGroup`, `joins`, `last`, `lastOfColor`, `none` and
+`onlyThese`. `stuck`, `only`, `alsoThese` and `plain` are rare on a dealt
+board and are pinned at 3.7 on Same Game's own positions.
+
+What 3.6 leaves to 3.7: Solve through `places: tile` asked of the planner first
+(so a typed board that cannot be cleared refuses), and the menu's titles.
+
 ## Goals / Non-Goals
 
 **Goals:** the two games as their descriptions alone, with their game IDs,

@@ -1,7 +1,9 @@
 ## Next
 
-3.6, from design.md § "Same Game's draft (3.1)": `clears`, the planner that
-searches for a line finishing the board, with its rival judging and its facts.
+3.7, from design.md § "Same Game's draft (3.1)" and § "What 3.6 built": Same
+Game flipped to its description, with Solve's `places: tile` asked of the
+planner first, and the rungs 3.6's boards do not reach pinned on its own
+positions.
 
 ## 1. Flood
 
@@ -44,7 +46,7 @@ Each capability lands on a fixture of its own, with a plant for
       game in both schemes.
 - [x] 3.5 `deal.backward`. Verify: every dealt board is cleared by the
       planner, on every menu board.
-- [ ] 3.6 `clears`, its rival judging and its facts. Verify: the fixture's
+- [x] 3.6 `clears`, its rival judging and its facts. Verify: the fixture's
       hint, asked again after each move, finishes its boards.
 - [ ] 3.7 Same Game flipped. Verify: as 1.6, for Same Game.
 

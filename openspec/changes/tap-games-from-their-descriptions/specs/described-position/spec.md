@@ -184,3 +184,32 @@ name no color, so value 1 is the first free color. The compiler SHALL refuse
 
 - **WHEN** a hint names value 1 of a joined board
 - **THEN** it says the first free color's name
+
+### Requirement: A planner searches a board of groups that fall for a line that clears it
+
+A planning game's hint MAY name the planner `clears`, which SHALL search a
+grid's board of groups that fall for a line of its one move that finishes it,
+trying first the move leaving the fewest cells of a named definition, and
+prove a board nothing finishes. The hint SHALL be the line's first move, said
+by what the planner settled of the other moves: a dead-end claim a rival
+springs, else the rival judging's claim. The compiled move SHALL be held to
+the removal it plays.
+
+#### Scenario: The fixture's hint finishes its boards
+
+- **WHEN** a dealt `falling` board's hint is asked after each move, and its
+  first step made
+- **THEN** the board is cleared, and each step's rung, move, words and marks
+  are those of Same Game's hand-written hint on the same boards
+
+### Requirement: A step's condition may compare a fact of words to one
+
+A `say` entry's `when` MAY compare a planner fact that is one of several words
+to one of them, and the compiler SHALL refuse a word the fact lacks. A step's
+`relation: judged` SHALL say the relation the rival judging gave, and none
+where it claimed nothing of the rivals.
+
+#### Scenario: A word the fact lacks is refused
+
+- **WHEN** an entry's `when` is `springs = nothing`
+- **THEN** the compiler refuses it, naming the fact and the word

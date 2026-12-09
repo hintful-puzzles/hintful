@@ -4242,6 +4242,42 @@
                       "minimum": 1
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "description": "`clears: M`: on a grid, the game's one move `M` takes the squares joined to a square `s` of `layer`, a value a square with 0 for none, two or more of one value beside each other, the squares above fall, and a column emptied closes up to the left. The planner searches for a line of `M` that finishes the board, trying first the move after which the definition `fewest`, of one cell, holds of the fewest cells, with its `budget`: `states` positions in all, `restart` of them to a try, `tries` restarts, then one last try with what is left. A board nothing finishes is proved so where the search ends, or at a glance where a dead-end claim holds. The planner plays a removal of its own, not the compiled move, and throws where the compiled move leaves another board from the first move of a plan. The hint shows the first move of the line. The other moves from the same position are its rivals: one that springs a dead-end claim on the board it leaves, a claim that names cells before one that names none, the nearest to the move first, is read first; else each is judged within `rivals`, an `allowance` of positions for all of them and a `proof` for each. Its facts are `left`, the moves after it on the line; `springs`, the claim a rival springs, by its id, or `none`; `rival`, that rival's cells; `victim`, the first cell the claim names on the board the rival leaves, where it stands now; `verdict`, the judging's claim, one of `unsettled`, `none`, `every`, `only`, `onlyThese` and `alsoThese`; `goods` and `kept`, the cells of the other moves that keep the board clearable and how many they are; `joins`, a cell that `fewest` holds of and does not after the move, the nearest to the move's cells first, where it stands now, else the move's `s`; and `relation`, which only a step's `relation: judged` reads. A `say` entry's `when` may compare `springs` or `verdict` to a word: `springs = last`. Any game of clearing a board by moves that judge each other: Same Game.",
+                  "required": ["clears", "layer", "fewest", "budget", "rivals"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "clears": {
+                      "type": "string"
+                    },
+                    "layer": {
+                      "type": "string"
+                    },
+                    "fewest": {
+                      "type": "string"
+                    },
+                    "budget": {
+                      "type": "object",
+                      "required": ["states", "restart", "tries"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "states": { "type": "integer", "minimum": 1 },
+                        "restart": { "type": "integer", "minimum": 1 },
+                        "tries": { "type": "integer", "minimum": 0 }
+                      }
+                    },
+                    "rivals": {
+                      "type": "object",
+                      "required": ["allowance", "proof"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowance": { "type": "integer", "minimum": 1 },
+                        "proof": { "type": "integer", "minimum": 1 }
+                      }
+                    }
+                  }
                 }
               ]
             },
@@ -4323,8 +4359,8 @@
                     }
                   },
                   "relation": {
-                    "const": "oneOf",
-                    "description": "The move is one of several as good (`Relation` in `engine/contract/hint-words.ts`)."
+                    "enum": ["oneOf", "judged"],
+                    "description": "`oneOf`: the move is one of several as good (`Relation` in `engine/contract/hint-words.ts`). `judged`, of the planner `clears`: the relation its rival judging gives, which says \"so\" only where every rival was judged lost, and none where it claimed nothing."
                   }
                 }
               }

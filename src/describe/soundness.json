@@ -29,6 +29,8 @@
   "src/engine/testing/fixtures/ending/ending.description.yaml#room": "d33935bd72720119",
   "src/engine/testing/fixtures/ending/ending.description.yaml#single": "a178ae2b637ca08f",
   "src/engine/testing/fixtures/ending/ending.description.yaml#twos": "46ccc30601ba889e",
+  "src/engine/testing/fixtures/falling/falling.description.yaml#deadEnd:last": "d0c9346c7684eec6",
+  "src/engine/testing/fixtures/falling/falling.description.yaml#deadEnd:stuck": "5bf3ac4f1eb6a46f",
   "src/engine/testing/fixtures/fencing/fencing.description.yaml#lastWay": "626ea9d96b9f8403",
   "src/engine/testing/fixtures/fencing/fencing.description.yaml#numberCount": "5fed23935cd5970b",
   "src/engine/testing/fixtures/fencing/fencing.description.yaml#tooBig": "f1a5d265bd8719f3",
