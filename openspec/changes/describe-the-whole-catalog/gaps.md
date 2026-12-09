@@ -232,6 +232,19 @@ of words. Next is the rest of a tap, Samegame then Flood. Their tap is
 Flip's, so their lists should start with more met. Their planners and
 painters are new.
 
+**What Flood and Same Game showed (2026-12-09):** a tap is done, at 1.0 to
+1: about 2,655 lines removed and 2,668 added
+(`tap-games-from-their-descriptions`' design.md § "The two judged (4.1)").
+Flood alone removed 1.1 times what it added, Same Game 0.9 times. Met by
+need: a third of Flood's, half of Same Game's. Every capability is a concept;
+the ones no other game takes yet are `clears` (a search for a finishing line
+with rival judging), `deal.backward`, `bounds: joined` and the selected
+tile, so they pay off only through Pegs, Ballsort or a new game of groups.
+Cost: the walk +30%, a deal under 100 ms on every menu board. Met for later
+games: free values with `least`, a score and a count in the status bar, a
+press that selects first, the loss blink on every lost board, flat colors,
+a deal at random made good by the planner, and a deal built backward.
+
 ## Regions and partitions
 
 All eight hand-written. **Met for the group:** an edge answer dealt,

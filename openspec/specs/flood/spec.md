@@ -14,7 +14,8 @@ status bar, the solver's hint plan, and how the board is drawn.
 The board is a `w×h` grid of colored squares, and the controlled region is the
 one holding the top-left corner. A fill SHALL turn that region the chosen
 color, joining to it every square of that color it then touches, and SHALL
-count one move. Solve SHALL apply the solver's fills, each counted as a move.
+count one move. Solve SHALL apply the hint's planned fills, each counted as a
+move.
 
 #### Scenario: A fill floods the corner region
 
@@ -27,6 +28,8 @@ count one move. Solve SHALL apply the solver's fills, each counted as a move.
 The Flood `status()` SHALL return `"solved"` when the grid is complete within the
 move limit, `"lost"` when the move count reaches the limit before completing,
 and `"ongoing"` otherwise. The grid is complete exactly when it is one color.
+A lost board SHALL take no fill: Undo plays on, as on every position game that
+can be lost.
 
 #### Scenario: Exhausting the move limit loses
 
@@ -39,37 +42,46 @@ and `"ongoing"` otherwise. The grid is complete exactly when it is one color.
 - **WHEN** a fill completes the grid with the move count at or below the limit
 - **THEN** `status()` returns `"solved"`
 
+#### Scenario: A lost board takes no fill
+
+- **WHEN** the move count has reached the limit with the grid not one color,
+  and the player clicks a square of another color than the corner's
+- **THEN** no move is made, and the board stays as it is
+
 ### Requirement: Params: Flood params are a size, a color count and a leniency
 
 Params SHALL be `w`, `h`, `colors` and `leniency`, the leniency being the
-moves allowed beyond the solver's own count. They SHALL be encoded `WxH`, with
-`c{colors}m{leniency}` appended when `full`. A bare `W` SHALL decode as a
-square `W×W` board.
+moves allowed beyond the planner's own count. They SHALL be encoded
+`WxHc{colors}`, with `m{leniency}` appended when `full`, since a desc is read
+within its colors. `c` and `m` SHALL be read in any order, and a bare `W`
+SHALL decode as a square `W×W` board.
 
 #### Scenario: Params round-trip and lenient decode
 
-- **WHEN** params `{ w: 12, h: 12, colors: 6, leniency: 5 }` are encoded with
-  `full = true`
-- **THEN** the result is `12x12c6m5`
-- **AND** decoding `12x12c6m5` round-trips, and a bare `12` decodes to a 12×12
-  board with the default colors and leniency
+- **WHEN** params `{ w: 12, h: 12, colors: 6, leniency: 5 }` are encoded
+- **THEN** the result is `12x12c6m5` when `full`, and `12x12c6` when not
+- **AND** decoding `12x12c6m5` round-trips, `8x10m0c4` reads as `8x10c4m0`,
+  and a bare `12` decodes to a 12×12 board with the default colors and
+  leniency
 
 ### Requirement: Params: Flood refuses params it cannot deal
 
-`validateParams` SHALL reject a grid with `w·h < 2`.
+A grid with `w·h < 2` SHALL be refused, since a board of one square is always
+one color and no deal can start it.
 
 #### Scenario: A one-square grid is refused
 
 - **WHEN** params with `w = 1` and `h = 1` are validated
-- **THEN** `validateParams` refuses them, saying the grid must contain at
-  least two squares
+- **THEN** they are refused, saying the number of squares must be at least 2
 
 ### Requirement: Params: Flood's Easy, Medium and Hard name the extra moves
 
 The preset titles Easy, Medium and Hard SHALL name how many moves the limit
-allows beyond the solver's own count, and no difficulty tier: Easy is 5 extra
+allows beyond the planner's own count, and no difficulty tier: Easy is 5 extra
 moves, Medium 2 and Hard none. A preset with another number of colors SHALL
-be titled by its size and its colors, and gives no extra moves.
+be titled by its size and its colors, and gives no extra moves. The menu
+SHALL offer the boards smallest first, those of one size in the order Easy,
+Medium, Hard, then the others.
 
 #### Scenario: Two presets of one size
 
@@ -80,7 +92,7 @@ be titled by its size and its colors, and gives no extra moves.
 
 - **WHEN** the preset `12x12c3m0` is listed
 - **THEN** its title is `12x12, 3 colors`, with no word for its lack of extra
-  moves
+  moves, and it comes before the 14×18 boards
 
 ### Requirement: Description: Flood descriptions are a digit a square and the move limit
 
@@ -88,8 +100,8 @@ A Flood description SHALL be one decimal digit for each square in reading
 order, the square's color counted from 0, then a comma and the move limit in
 decimal. `newState` SHALL refuse a digit that is not below the params' color
 count, too few or too many squares, a missing limit and anything after it.
-The colors a fill may use SHALL be counted from the board, one more than the
-highest digit it holds, and not from the params.
+The colors a fill may use SHALL be the params', so an ID that leaves them out
+reads as the default six.
 
 #### Scenario: A dealt 12×12 board
 
@@ -97,7 +109,7 @@ highest digit it holds, and not from the params.
   `112134144412112311041120154311140123340134132014315015100513422150022300251115244430040030540540412042102523025541112531014244505101425240325120,23`
   is opened under `12x12c6m5`
 - **THEN** the top row begins with colors 1, 1, 2, 1, 3 and 4, the board has
-  six colors, and the status bar reads `0 / 23 moves`
+  six colors, and the status bar reads `Moves: 0 (limit 23)`
 
 #### Scenario: A board with more colors than the params allow
 
@@ -116,8 +128,7 @@ highest digit it holds, and not from the params.
 with a square outside the corner's region, exceed the move limit: each such
 color costs a fill, the corner's own included where a square of it lies apart.
 The count is a floor on the fills needed, so a board that passes it SHALL
-load though no fills finish it in time. The answer SHALL be a bare yes, which
-leaves the hint to Flood on a position played past it.
+load though no fills finish it in time.
 
 #### Scenario: Three stripes and one move
 
@@ -142,9 +153,8 @@ leaves the hint to Flood on a position played past it.
 
 - **WHEN** on `3x1c3m0:012,2` the player fills with color 2, leaving two
   colors to join and one move
-- **THEN** `hasNoSolution` holds and Solve refuses, and the hint still gives
-  the next fill: `Fill with violet: it joins the ringed square to your
-  region.`
+- **THEN** `hasNoSolution` holds, and Solve and the hint both refuse, saying
+  no solution can be found from this position
 
 ### Requirement: Generation: A generated Flood board is completable within its move limit
 
@@ -205,28 +215,30 @@ and drop it otherwise.
 
 ### Requirement: Hint: Flood's hint refuses a grid flooded after the limit
 
-A grid that became one color only after the move limit is lost and has no
-fill left to make. The hint SHALL refuse it, saying the game is over and to
-undo or start a new one. On a lost board whose grid is not yet one color the
-hint SHALL still give the solver's remaining fills.
+A lost board has no fill left to make. The hint SHALL refuse it, saying the
+game is over and to undo or start a new one. Where the planner's fills would
+run past the limit, the hint SHALL refuse as Solve does, and lead no further.
 
 #### Scenario: The grid is finished one move late
 
-- **WHEN** the fill that makes the grid one color is the first past the limit,
-  and a hint is asked
-- **THEN** the hint refuses, saying `This game is over. Undo to play on, or
-  start a new one.`
+- **WHEN** the move count has reached the limit with the grid not one color,
+  and the fill that would make it one color is tried, then a hint is asked
+- **THEN** no fill is made, and the hint refuses, saying `This game is over.
+  Undo to play on, or start a new one.`
 
 ### Requirement: Status bar: Flood's status bar counts moves against the limit
 
-The status bar SHALL give the move count against the limit, as `0 / 23
-moves`, with `FAILED! ` before it on a lost board.
+The status bar SHALL give the move count with the limit beside it, as
+`Moves: 0 (limit 23)`, as every planning game's says its moves. Once the
+player has run a board out of moves, it SHALL count those boards after it, as
+`Out of moves: 1`, a count that Undo and Redo leave alone.
 
 #### Scenario: A lost board says so
 
-- **WHEN** the move count reaches the limit with the grid not one color
-- **THEN** the status bar opens with `FAILED!`, followed by the move count
-  against the limit
+- **WHEN** the player's fill brings the move count to the limit with the grid
+  not one color
+- **THEN** the status bar gives the move count against the limit, followed by
+  `Out of moves: 1`
 
 ### Requirement: Look: Flood draws a flat field of colored tiles
 
@@ -264,24 +276,27 @@ regions.
 
 ### Requirement: Look: A mark on a Flood tile is black in both schemes
 
-A mark drawn on a tile (the keyboard cursor's outline, the dot a hint puts on
-each square the next fill joins, and the blink of a lost board) SHALL be black
-in both schemes, since it is read against the tile and not against the board.
+The keyboard cursor's outline on a tile SHALL be black in both schemes, since
+it is read against the tile and not against the board. The ring a hint puts on
+each square the next fill joins SHALL be drawn apart from the tile, so it reads
+against a tile of any color.
 
 #### Scenario: The hint's dot in the dark scheme
 
 - **WHEN** a hint step is shown on a board drawn in the dark scheme
-- **THEN** the dot on each square the fill joins is black, as it is in the
-  light scheme
+- **THEN** each square the fill joins is ringed, and the ring is seen against
+  the tile's color, as in the light scheme
 
 ### Requirement: Look: The fill that loses a Flood board blinks it
 
-The fill that loses the board SHALL blink it as it is played: for three beats
-every tile is drawn in the mark color on the first and the third, and the
-board as it stands on the second. Undoing that fill SHALL blink nothing.
+The fill that loses the board SHALL blink it as it is played, and again as it
+is redone: for three beats every tile is drawn in the error color on the first
+and the third, and the board as it stands on the second, as every planning
+game's board blinks on the move that loses it. Undoing that fill SHALL blink
+nothing.
 
 #### Scenario: The blink's first beat
 
 - **WHEN** a 3×3 board whose move count has reached its limit, with the grid
   not one color, is drawn in the first beat of the blink
-- **THEN** each of its nine tiles is filled with the mark color
+- **THEN** each of its nine tiles is filled with the error color

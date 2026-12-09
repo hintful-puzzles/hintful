@@ -1,7 +1,7 @@
 ## Next
 
-4.1, judging the two by `docs/descriptions.md` § "Judging a family moved
-onto its description", from design.md § "Same Game's flip (3.7)".
+Archive: `npm run test:hint-sweeps`, the gate, then the archive with the last
+commit.
 
 ## 1. Flood
 
@@ -50,7 +50,7 @@ Each capability lands on a fixture of its own, with a plant for
 
 ## 4. Judged
 
-- [ ] 4.1 Judge the two by `docs/descriptions.md` § "Judging a family moved
+- [x] 4.1 Judge the two by `docs/descriptions.md` § "Judging a family moved
       onto its description" in design.md, say why no new game was born or
       which was, and record what they showed in `describe-the-whole-catalog`'s
       gaps.md. Verify: `npm run test:hint-sweeps`, then the gate, pass.

@@ -12,55 +12,67 @@ the status bar's words, and how the board is drawn.
 
 ### Requirement: Rules: Same Game removes connected groups, scores, and compacts
 
-A `SamegameMove` SHALL be `{ type: "remove"; tiles: number[] }` carrying the grid
-indices to clear. `executeMove` SHALL range-check each index, set those tiles
-empty, add `max(0, n − scoresub)²` to the score (where `n` is the number of
-removed tiles), let remaining tiles fall to the bottom of their columns, and
-close up the non-empty columns to the left, keeping their order.
+A move SHALL remove one group, two or more squares of one color joined to
+the square it names (the group's first, in reading order), adding
+`max(0, n − sub)²` to the score for `n` squares and `sub` of 1 or 2. The
+squares above SHALL fall, and the columns left empty close up to the left. A
+move naming an empty or lone square SHALL be refused.
 
 #### Scenario: Removing a group scores and compacts
 
-- **WHEN** a `remove` move clearing a group of 4 tiles is executed with
-  `scoresub = 2`
-- **THEN** the new state's score increases by `(4 − 2)² = 4`
-- **AND** tiles above the cleared cells have fallen and empty columns have moved
-  right
+- **WHEN** the group of 3 squares in the middle row of `3x3c3s1:1,1,2,3,3,3,1,2,2`
+  is removed
+- **THEN** the score is `(3 − 1)² = 4`, and the squares above have fallen to
+  the bottom row
+
+#### Scenario: A column that is emptied closes up
+
+- **WHEN** the 2s of `3x3c3s2:2,3,1,2,2,3,2,1,3` are removed, which empties
+  the first column
+- **THEN** the other columns have moved left, and the 3 above the removed
+  square in the second column has fallen onto the 1 below it
 
 #### Scenario: An index off the grid is refused
 
-- **WHEN** a `remove` move carries an index outside `0..w·h − 1`
-- **THEN** `executeMove` throws
+- **WHEN** a removal names a square off the grid, an empty one, or one with no
+  square of its color beside it
+- **THEN** the move is refused
 
-### Requirement: Rules: A Same Game board with no move left is impossible, not lost
+### Requirement: Rules: A Same Game board with no move left is lost
 
-`executeMove` SHALL recompute `impossible` after compacting: no two
-orthogonally-adjacent tiles share a color. `status` SHALL return `"solved"`
-when the grid is empty and otherwise `"ongoing"`. A position with no move left
-SHALL NOT be `"lost"`, because Undo rescues it.
+`status` SHALL return `"lost"` for a board with squares left and no two of one
+color side by side, `"solved"` for an empty board, and `"ongoing"` otherwise. A
+lost board SHALL take no move, its hint SHALL refuse as a dead end, and Undo
+SHALL bring the board back.
 
-#### Scenario: Clearing the last tiles wins
+#### Scenario: Clearing the last squares wins
 
-- **WHEN** a `remove` move empties the final non-empty tiles
-- **THEN** the new state's grid is empty and `status()` returns `"solved"`
+- **WHEN** a removal empties the final squares
+- **THEN** `status()` returns `"solved"`
 
-#### Scenario: A stuck board is impossible but not lost
+#### Scenario: A stuck board is lost
 
-- **WHEN** a state has no two orthogonally-adjacent same-color tiles and is not
-  empty
-- **THEN** that state's `impossible` flag is set and `status()` returns
-  `"ongoing"`
+- **WHEN** a removal leaves squares and no two of one color side by side
+- **THEN** `status()` returns `"lost"`, and a press does nothing
 
 ### Requirement: Params: Same Game refuses params it cannot deal
 
-The colors field's bounds SHALL refuse fewer than three colors, and
-`validateParams` SHALL refuse a grid of a single square.
+The colors field SHALL refuse fewer than three colors and more than nine, the
+scoring system SHALL be one of its two, and a grid of fewer than two squares
+SHALL be refused. A game ID's desc SHALL still load with any count of colors
+it holds.
 
 #### Scenario: Two colors, and one square
 
 - **WHEN** the engine's params check is given two colors, or a `1×1` grid
-- **THEN** it answers "No. of colors must be at least 3." for the first, in
-  the words the bounds generate for the field the Custom dialog shows, and
-  "Grid area must be greater than one." for the second
+- **THEN** it answers "No. of colors must be at least 3." for the first, and
+  "The number of squares must be at least 2." for the second
+
+#### Scenario: Ten colors, and a third scoring system
+
+- **WHEN** the engine's params check is given ten colors, or `3x3c3s3`
+- **THEN** it answers "No. of colors must be at most 9." for the first, and
+  "Scoring system must be one of (n-1)², (n-2)²." for the second
 
 ### Requirement: Params: Same Game writes its params whole in both encodings
 
@@ -112,24 +124,22 @@ SHALL parse the desc into the tile grid with score 0, and SHALL read
 
 ### Requirement: Description: Same Game refuses a board that can never be cleared
 
-`hasNoSolution` SHALL hold for a board with tiles left and no two
-orthogonally-adjacent tiles of one color, and for a board on which a tile is
-the only one of its color. It SHALL NOT hold for a cleared board. A dealt
-board with a move SHALL load whether or not it can be cleared, and a game
-played until no move is left SHALL open from its save.
+Loading SHALL refuse a board with squares left and no two of one color side by
+side, and a board on which a square is the only one of its color, as having no
+solution. A dealt board with a move SHALL load whether or not it can be
+cleared, and a game played until no move is left SHALL open from its save.
 
 #### Scenario: A board with no move
 
 - **WHEN** the game ID `3x3c3s2:1,2,1,2,3,2,3,1,3` is opened, which has three
-  tiles of every color and no two alike touching
+  squares of every color and no two alike touching
 - **THEN** it is refused with `DESC_NO_SOLUTION`
 - **AND** it is refused alike under the other scoring, as `3x3c3s1`
 
 #### Scenario: A lone tile of a color
 
-- **WHEN** a board holds exactly one tile of some color
-- **THEN** `hasNoSolution` holds, since a removal takes two or more of one
-  color
+- **WHEN** a board holds exactly one square of some color
+- **THEN** it is refused, since a removal takes two or more of one color
 
 #### Scenario: A board with one move
 
@@ -139,8 +149,7 @@ played until no move is left SHALL open from its save.
 
 #### Scenario: A game played until it is stuck
 
-- **WHEN** a player removes the only group of `3x2c3s2:1,1,3,2,3,2`, leaving
-  no move, and the game is saved and opened again
+- **WHEN** a player removes the 1s of `4x2c3s2:1,1,2,2,3,1,1,3`, leaving no move, and the game is saved and opened again
 - **THEN** it opens on the stuck position, and Undo brings the group back
 
 ### Requirement: Generation: Same Game generates boards that can be cleared
@@ -156,52 +165,61 @@ No parameter SHALL deal a grid that may not be clearable.
 
 ### Requirement: Solver: Same Game's Solve empties the board
 
-Same Game SHALL have a Solve, a move that empties the board and scores
-nothing, given where a search clears the player's position or else the board
-as dealt.
+Same Game SHALL have a Solve: the removals of a line that clears the board,
+played from where a search finds one for the player's position, or else from the
+board as dealt. It SHALL refuse a board no search clears.
+
+#### Scenario: Solve from a dealt board
+
+- **WHEN** a player asks for the solution of a dealt board
+- **THEN** the removals of the line are made, and the board is cleared
 
 #### Scenario: Solve from a lost position
 
 - **WHEN** the player's position cannot be cleared and the dealt board can
-- **THEN** Solve empties the board
+- **THEN** Solve starts again from the dealt board and clears it
 
 ### Requirement: Controls: A first click in Same Game selects the group
 
-`interpretMove` SHALL implement the two-click select-then-remove gesture using a
-selection that is no move: selecting adds no step to Undo. Clicking a removable tile
-(part of a same-color group of size ≥ 2) SHALL flood-select the connected region
-and return a UI update. Clicking an empty or lone tile SHALL select nothing.
-`changedState` SHALL clear the selection on every real transition.
+A press on a square that has a group SHALL select the group, the squares of its
+color joined to it, as no move: selecting adds no step to Undo. A press on an
+empty square, or on a square with no square of its color beside it, SHALL select
+nothing and let go of what was selected. The selection SHALL be let go by every
+change of the board.
 
 #### Scenario: A lone tile cannot be selected
 
-- **WHEN** a tile with no same-color orthogonal neighbor is clicked
-- **THEN** no selection is made and no `remove` move is produced
+- **WHEN** a square with no square of its color beside it is pressed
+- **THEN** nothing is selected and no move is made
 
 #### Scenario: The selection clears across a move
 
-- **WHEN** a `remove` move is applied
-- **THEN** `changedState` leaves the Ui with no active selection
+- **WHEN** a removal is made
+- **THEN** no group is selected
 
 ### Requirement: Controls: A second click on the selection removes it
 
-Clicking again on the selection, with the left button or `CURSOR_SELECT`,
-SHALL emit the `remove` move carrying the selected indices. Right-clicking the
-selection, or `CURSOR_SELECT2` on it, SHALL clear it and return a UI update.
+Pressing again on the selection with the left button, or the cursor's select key
+on it, SHALL remove the group. Pressing it with the right button, or the cursor's
+second select key, SHALL let go of it. The cursor SHALL wrap round the edges of
+the board.
 
 #### Scenario: First click selects, second click removes
 
-- **WHEN** a removable tile is clicked
-- **THEN** `interpretMove` returns a UI update, the connected same-color region
-  is selected in the Ui, and `statusbarText` reports the selected count and its
-  potential points
-- **WHEN** a selected tile is then clicked again
-- **THEN** `interpretMove` returns a `remove` move carrying the selected indices
+- **WHEN** a square with a group is pressed, and then pressed again
+- **THEN** the first press selects the group and the status bar says how many
+  squares it holds and what removing it scores
+- **AND** the second removes it
 
 #### Scenario: A right-click on the selection drops it
 
-- **WHEN** a selected tile is right-clicked
-- **THEN** `interpretMove` returns a UI update and no tile is selected
+- **WHEN** a selected square is pressed with the right button
+- **THEN** nothing is selected
+
+#### Scenario: The cursor wraps
+
+- **WHEN** the cursor is on the first column and moves left
+- **THEN** it stands on the last column
 
 ### Requirement: Controls: Same Game's keyboard cursor acts where it stands
 
@@ -237,23 +255,21 @@ hint's search or a visible trap proves about it. It SHALL NOT speak of score.
 
 ### Requirement: Status bar: Same Game's status bar shows the score
 
-The status bar SHALL read `"Score: N"`, extended to
-`"Score: N  Selected: K (P)"` while a region of `K` tiles worth
-`P = max(0, K − scoresub)²` points is selected, and `"Cannot move! Score: N"`
-when the board is impossible. On a cleared board `statusbarText` SHALL return
-`"Score: N"`, which the engine's completion words precede:
-`"COMPLETED! Score: N"`.
+The status bar SHALL read `Moves: N   Score: S` and, while a group of `K`
+squares is selected, `Moves: N   Score: S   Selected: K (P)` where `P` is what
+removing it would score. On a board with squares left and no move it SHALL add
+`Stuck: M`, the count of boards the player has got stuck, once there is one.
 
 #### Scenario: A selection shows what it is worth
 
-- **WHEN** a region of 3 tiles is selected on a board with `scoresub = 2` and
-  a score of 0
-- **THEN** the status bar reads `"Score: 0  Selected: 3 (1)"`
+- **WHEN** a group of 3 squares is selected on a board scored `(n-1)²`, the
+  score being 0 and no move made
+- **THEN** the status bar reads `Moves: 0   Score: 0   Selected: 3 (4)`
 
 #### Scenario: A stuck board says so
 
-- **WHEN** a board with a score of 4 has tiles left and no move
-- **THEN** the status bar reads `"Cannot move! Score: 4"`
+- **WHEN** a removal leaves squares and no two of one color side by side
+- **THEN** the status bar says `Stuck: 1`, and Undo and Redo leave the count
 
 ### Requirement: Look: Same Game draws flat tiles on a quiet field
 
@@ -305,13 +321,13 @@ left, every tile SHALL keep its color and take ink at its middle.
 - **WHEN** a board with tiles left and no move is drawn
 - **THEN** every tile is drawn in its own color with ink at its middle
 
-### Requirement: Look: Same Game's flash lifts the field and leaves the tiles
+### Requirement: Look: A cleared Same Game board sweeps, a stuck one blinks
 
-The completion flash, on a cleared board, SHALL sweep the field's cells, fill
-a lit cell with a flash color and leave the margin inside the frame at rest.
-The flash of a board with no move left is the game's own (`flashLength`) and
-no win: on its lit beats it SHALL lift the whole field at once to the lifted
-surface, the gaps and the margin included, and leave the tiles standing.
+The completion flash, on a cleared board, SHALL sweep the field's cells, fill a
+lit cell with a flash color and leave the margin inside the frame at rest. A
+board with squares left and no move is a lost board, and SHALL blink as every
+lost board does, on the removal that leaves it and on its Redo: three beats of
+0.3 s in the error color over the field.
 
 #### Scenario: A cleared board
 
@@ -319,9 +335,8 @@ surface, the gaps and the margin included, and leave the tiles standing.
 - **THEN** the first lit cell is the bottom-left one, every cell is lit on some
   frame, and the margin is never lit
 
-#### Scenario: A lit beat
+#### Scenario: A removal that leaves no move
 
-- **WHEN** a board with tiles left and no move is drawn on a lit beat
-- **THEN** the emptied cells, the gaps and the margin inside the frame are
-  drawn in the lifted surface
-- **AND** every tile keeps its color
+- **WHEN** a removal leaves squares and no move
+- **THEN** the field blinks in the error color for three beats, and the squares
+  keep their colors

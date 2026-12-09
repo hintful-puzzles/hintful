@@ -952,6 +952,54 @@ and `Selected: 2 (0)`, the second press removing it with the tiles above
 falling, and the hint's ring. A dark scheme, a phone's touch and the stuck
 blink were not looked at.
 
+## The two judged (4.1, 2026-12-09, against `ff73d0a25`)
+
+By `docs/descriptions.md` § "Judging a family moved onto its description".
+
+1. **Lines: the family fails the bar.** Flood removed 1,068 and the engine,
+   compiler and schema gained 948 (1.6). Same Game removed 1,587 of its own
+   TypeScript, and `src/engine/` and `src/describe/` gained about 1,720 net
+   (`git diff --numstat ebd6cfdd1..ff73d0a25`, tests, JSON and snapshots
+   left out; 3.2 to 3.7, whose largest files are `clears.ts` 299,
+   `joined-draw.ts` 282, `backward-deal.ts` 265). Together about 2,655 removed
+   against 2,668 added: 1.0 to 1, where the bar is 2 to 1. Same Game alone
+   adds more than it removes, and says so here: its additions are the
+   planner, the backward deal and the joined tile, each for the later games
+   below, none yet used by another.
+2. **Concepts, none a game's.** Flood added: free values and a size the desc
+   writes (any board of digits with a count), `play.limit`, `losses` and the
+   loss blink (every lost planning board), `draw: colors` (any board of
+   colors), `looks` (any look-ahead on a measure), `deal.random` with
+   `limit`, `play.bounds`. Same Game added: `least` on free values, a score
+   on the board and in the bar, a press that selects first with the other
+   button letting go (a board of groups), the wrapping cursor on the position
+   board, `bounds: joined` and the selected tile, `deal.backward` (any board
+   built back from empty), `clears` with its facts (Pegs' and Ballsort's
+   search could take it), `play.noTranspose`. No name or shape is one game's.
+3. **What was built is used.** Flood: 6 of 17 listed needs met (about a
+   third). Same Game: about half of its list was met, 3 of them by Flood's
+   engine (flat colors, a count in the bar, Solve by the planner's board).
+   The share rose, as asked of it.
+4. **Cost** (`compare-cost --quick --times 12`, against `4faf5851a`, Same
+   Game): walk +29.2% in instructions, deal +44.6% (0.047 to 0.068 G), steps
+   20 and 20; no menu board's deal over 100 ms in either tree (the slowest
+   23 ms and 19 ms on 10x15c3s2). Flood's (1.6): walk +32%, deal about
+   0.19 G a board, under 100 ms. Both are the compiled move's price
+   (decision 1), explained, and under the bar.
+5. **No less a step.** Same Game's 772 steps were the same in move, rung,
+   words and marks. Flood's 10,892 born steps against 26,989 are fewer for
+   the reason 1.6 gives (a lost board's hint is refused, and the line that
+   runs out), and none of the steps both gave differed.
+6. **No game was born new**: both had hand-written games, so there is no
+   figure for it; the first game born in this kind has not come.
+
+**Verdict:** the family does not meet the lines bar, as Flip and Fifteen
+before it did not. The player gains are real (a lost Flood board takes no
+fill; a stuck Same Game is lost and its hint explains rivals), and the
+engine capabilities are all concepts. The next order of this kind should be
+a game that uses `clears`, `deal.backward` or the joined tile, so they pay
+off; that is `describe-the-whole-catalog`'s gaps.md.
+
 ## Goals / Non-Goals
 
 **Goals:** the two games as their descriptions alone, with their game IDs,

@@ -1,11 +1,11 @@
 ## Next
 
-1.5, ahead of 1.3 and 1.4 (design.md § "The order"): its first three
-changes are archived, and the fourth, `tap-games-from-their-descriptions`
-(Flood, then Same Game), is filed (2026-12-04) and under way. 1.2.2,
-`born-candidate-note-family-last`, waits on the owner's answers to its
-design.md § "Decisions" 7 and 15, and is taken up again once they come.
-§ 0 and 1.1 are done.
+1.5, ahead of 1.3 and 1.4 (design.md § "The order"): its first four
+changes are archived (`tap-games-from-their-descriptions` on 2026-12-09), and
+the fifth, a cell to another (Pegs, Ballsort), is next to be filed from
+gaps.md § "Moving pieces". 1.2.2, `born-candidate-note-family-last`, waits on
+the owner's answers to its design.md § "Decisions" 7 and 15, and is taken up
+again once they come. § 0 and 1.1 are done.
 
 ## 0. The refactor first
 
@@ -57,8 +57,7 @@ is archived, with its figures recorded in its own design.md.
       Flip and Fifteen; archived), then `one-model-for-moving-pieces`
       (pieces, Slide and Thrums; archived), then
       `permutation-games-from-their-descriptions` (archived), then
-      `tap-games-from-their-descriptions` (Flood and Same Game, filed
-      2026-12-04), then the group's other games, in the order gaps.md
+      `tap-games-from-their-descriptions` (Flood and Same Game; archived), then the group's other games, in the order gaps.md
       § "Moving pieces" gives.
 - [ ] 1.6 Hidden information.
 - [ ] 1.7 The query in design.md § "Context" finds no hand-written game,
