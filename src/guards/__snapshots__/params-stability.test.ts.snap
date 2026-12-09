@@ -567,16 +567,17 @@ bump:h  full=8x9dt  brief=8x9"
 
 exports[`encoded params are byte-stable > pegs 1`] = `
 "default  full=7x7cross  brief=7x7
-preset:5x7 Cross  full=5x7cross  brief=5x7
-preset:5x9 Cross  full=5x9cross  brief=5x9
-preset:7x9 Cross  full=7x9cross  brief=7x9
-preset:9x9 Cross  full=9x9cross  brief=9x9
-preset:7x7 Octagon  full=7x7octagon  brief=7x7
-preset:5x5 Random  full=5x5random  brief=5x5
-preset:7x7 Random  full=7x7random  brief=7x7
-preset:9x9 Random  full=9x9random  brief=9x9
+preset:Cross/Cross: 5x7  full=5x7cross  brief=5x7
+preset:Cross/Cross: 5x9  full=5x9cross  brief=5x9
+preset:Cross/Cross: 7x9  full=7x9cross  brief=7x9
+preset:Cross/Cross: 9x9  full=9x9cross  brief=9x9
+preset:Octagon/Octagon: 7x7  full=7x7octagon  brief=7x7
+preset:Random/Random: 5x5  full=5x5random  brief=5x5
+preset:Random/Random: 7x7  full=7x7random  brief=7x7
+preset:Random/Random: 9x9  full=9x9random  brief=9x9
 bump:w  full=8x7cross  brief=8x7
-bump:h  full=7x8cross  brief=7x8"
+bump:h  full=7x8cross  brief=7x8
+bump:diff  full=7x7cross  brief=7x7"
 `;
 
 exports[`encoded params are byte-stable > range 1`] = `

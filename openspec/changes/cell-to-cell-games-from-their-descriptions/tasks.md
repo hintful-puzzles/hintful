@@ -1,10 +1,8 @@
 ## Next
 
-2.5: Pegs flipped, its tests as data, its spec delta, `npm run flip -- pegs`
-and `npm run play-smoke -- pegs`. 2.4b built the hint's facts and the jump
-marks on the fixture (design.md § "Pegs' hint facts built"); the discs'
-jump marks are not yet looked at in a browser, which the flip's play-smoke
-and a look at Pegs in the app must do (arrows, stripes across three squares).
+3.1: record Pegs' lines, what it used and its cost in design.md (the lines
+are in § "Pegs flipped"; the cost, `npm run compare-cost`, is not yet
+taken), and read Ballsort's gap list again against the engine it left.
 `target: col` waits for Ballsort (4.x).
 
 ## 1. The shared gesture
@@ -35,7 +33,7 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 2.4b The hint's traps, packages, rival judging and strandings as facts
       (decision 3), and the jump marks. Verify: the fixture's steps against
       the hand-written game's on the same boards, rung for rung.
-- [ ] 2.5 Pegs flipped, its tests as data, its spec delta, `npm run flip --
+- [x] 2.5 Pegs flipped, its tests as data, its spec delta, `npm run flip --
       pegs` and `npm run play-smoke -- pegs`.
 
 ## 3. The change so far

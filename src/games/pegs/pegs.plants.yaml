@@ -7,3 +7,7 @@ deadEnds:
   # The last peg on a finished board stands alone.
   frozen: >-
     exists p in cells where grid(p) = 1: forall q in adj4(p): not arrive(q)
+  # One hole is enough to jump into.
+  bare: >-
+    count(c in cells where grid(c) = 1) = 0 or
+    (count(c in cells where grid(c) = 1) > 1 and count(c in cells where grid(c) = 0) <= 1)

@@ -50,6 +50,9 @@ export interface LiftingMove {
   readonly from: string;
   readonly to: string;
   readonly does: string;
+  /** The value of `layer` on a square the board has none of, which the
+   * cursor never stands on. */
+  readonly off?: { readonly layer: string; readonly value: number };
 }
 
 /** How a planning game is played: by taps, by holding a piece, by lifting a

@@ -1,13 +1,12 @@
 /**
- * A planning game's board of discs, drawn: on the `pegging` fixture, beside
- * the hand-written Pegs it describes, whose frames it reproduces op for op, in
- * both schemes: a disc, a hole's ring, no cell off the board, the cursor, a
- * lifted piece, a dragged one, a hint's marks and the win flash.
+ * A planning game's board of discs, drawn: on the `pegging` fixture, frames
+ * held as snapshots, in both schemes: a disc, a hole's ring, no cell off the
+ * board, the cursor, a lifted piece, a dragged one, a hint's marks and the win
+ * flash. The snapshots were written from frames equal, op for op, to the
+ * hand-written Pegs' that the description replaced.
  */
 
 import { describe, expect, it } from "vitest";
-import { pegsGame } from "../../games/pegs/index.ts";
-import { PEG } from "../../games/pegs/kinds.ts";
 import * as pegging from "../../generated/engine/testing/fixtures/pegging/pegging.compiled.ts";
 import { darkValue } from "../color/color-token.ts";
 import {
@@ -39,7 +38,6 @@ const W = 7;
 const DESC = "OOPPPOOOOPPPOOPPPPPPPPPPHPPPPPPPPPPOOPPPOOOOPPPOO";
 
 const made = fixture.newState(fixture.decodeParams("7x7cross"), DESC);
-const written = pegsGame.newState(pegsGame.decodeParams("7x7cross"), DESC);
 
 /** What a frame of either game shows, as it is asked for. */
 interface Shown {
@@ -104,55 +102,6 @@ function drawn(
   });
 }
 
-/** The hand-written game's frames of the same. */
-function writtenFrames(
-  shownFrames: readonly Shown[],
-  palette = DEFAULT_BACKGROUND,
-): DrawOp[][] {
-  const ds = pegsGame.newDrawState(written, TS);
-  return shownFrames.map((shown) => {
-    const ui = pegsGame.newUi(written);
-    if (shown.cursor === undefined) ui.cursor.visible = false;
-    else {
-      ui.cursor.x = shown.cursor.x;
-      ui.cursor.y = shown.cursor.y;
-      ui.cursor.visible = true;
-    }
-    if (shown.held !== undefined) {
-      ui.cursor = { ...at(shown.held), visible: true };
-      ui.curJumping = true;
-    }
-    if (shown.dragged !== undefined) {
-      ui.dragging = true;
-      ui.sx = at(shown.dragged.from).x;
-      ui.sy = at(shown.dragged.from).y;
-      ui.dx = shown.dragged.at.x;
-      ui.dy = shown.dragged.at.y;
-    }
-    const words = sentence(shown, PEG, (c) => c);
-    const dr = new RecordingDrawing(pegsGame.colors(palette));
-    pegsGame.redraw(dr, ds, {
-      prev: null,
-      state: written,
-      dir: 1,
-      ui,
-      animTime: 0,
-      flash: shown.flash ?? NO_FLASH,
-      ...(words === null
-        ? {}
-        : {
-            hint: {
-              move: { type: "jump", sx: 0, sy: 0, tx: 0, ty: 0 },
-              rung: "test",
-              explanation: words.text,
-              words,
-            },
-          }),
-    });
-    return dr.ops;
-  });
-}
-
 /** A sentence that marks the squares `shown` names, each as `kind` has it. */
 function sentence<E>(
   { marks }: Shown,
@@ -199,8 +148,8 @@ const SCENES: Record<string, readonly Shown[]> = {
 
 describe("a board of discs", () => {
   for (const [scene, frames] of Object.entries(SCENES))
-    it(`draws ${scene} as the hand-written Pegs does`, () => {
-      expect(drawn(frames)).toEqual(writtenFrames(frames));
+    it(`draws ${scene}`, () => {
+      expect(drawn(frames)).toMatchSnapshot();
     });
 
   it("draws in dark too", () => {
@@ -208,7 +157,7 @@ describe("a board of discs", () => {
     const frames: readonly Shown[] = [
       { cursor: { x: 2, y: 0 }, marks: { ring: 24, outline: 10, stripes: 17 } },
     ];
-    expect(drawn(frames, dark)).toEqual(writtenFrames(frames, dark));
+    expect(drawn(frames, dark)).toMatchSnapshot();
     expect(fixture.colors(dark)).toEqual(discsColors(dark));
     expect(darkValue(discsColors(dark)[5])).toBeDefined();
   });

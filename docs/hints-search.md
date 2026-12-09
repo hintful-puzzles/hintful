@@ -13,8 +13,9 @@ spec.
 ## What every game does
 
 The skeleton is a deduction game's, so read
-[`src/games/pegs/hint.ts`](../src/games/pegs/hint.ts), with its `solver.ts`
-and `index.ts`, beside these steps.
+[`src/engine/position/jumps.ts`](../src/engine/position/jumps.ts), with
+[`pegs.description.yaml`](../src/games/pegs/pegs.description.yaml), beside
+these steps.
 
 1. Decide what the hint can measure or prove about a move that the player can
    check. Every sentence is one of those claims (§ "Narrate a measurement or a
@@ -218,7 +219,8 @@ a non-negative integer every hinted move provably lowers.
 
 - **Look first for a move that always shrinks something.** Where every move
   removes a piece, any recomputed plan terminates and no more work is needed
-  ([`pegs/hint.ts`](../src/games/pegs/hint.ts)).
+  ([`pegs.description.yaml`](../src/games/pegs/pegs.description.yaml): a jump
+  removes a peg).
 - **Otherwise go for the nearest goal**, so each move shortens the distance to
   a still-valid goal by one. Where the greedy choice is unsafe, filter the
   candidates by a safety check (play the leg out and solve again) and keep the
@@ -307,7 +309,7 @@ search only proves loss; that proof is what lets the hint refuse with
 The exhaustive search is the engine's `searchFinish`
 ([`engine/hint/finish-search.ts`](../src/engine/hint/finish-search.ts), whose
 `FinishSearch` lists what the game gives it). Exemplar:
-[`pegs/solver.ts`](../src/games/pegs/solver.ts).
+[`position/jumps.ts`](../src/engine/position/jumps.ts).
 
 - **Where an ordered depth-first search must find as well as prove, give
   `searchFinish` a plan of restarts** with the ties broken another way and the
@@ -353,7 +355,7 @@ The judge, the
 search behind it, the traps the step leads with and what to say on an
 `unsettled` claim stay the game's. Exemplars:
 [`sokoban/hint.ts`](../src/games/sokoban/hint.ts) and
-[`pegs/hint.ts`](../src/games/pegs/hint.ts), which search;
+[`position/jumps.ts`](../src/engine/position/jumps.ts), which search;
 `git grep -l rival-judging src/games` for those whose rivals a deduction or a
 rule settles.
 

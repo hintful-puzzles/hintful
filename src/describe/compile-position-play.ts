@@ -1102,7 +1102,13 @@ export function positionPlayBlock(
     if (layer === undefined || !isCount(layer))
       throw new CompileError(`play score: ${score} is no count over the board`);
   }
-  const gesture = gestureOf(play.gestures, applied, moves);
+  const moving = gestureOf(play.gestures, applied, moves);
+  // A piece lifted from a board with squares it lacks leaves the cursor off them.
+  const [discs] = draw.flatMap((d) => ("discs" in d ? [d] : []));
+  const gesture =
+    "lifts" in moving && discs?.off !== undefined
+      ? { ...moving, off: { layer: discs.discs, value: discs.off } }
+      : moving;
   const { wrap } = play;
   if (wrap === true && (!("tap" in gesture) || gesture.arrows !== undefined))
     throw new CompileError("play wrap: the cursor of a tap, and the arrows move none");

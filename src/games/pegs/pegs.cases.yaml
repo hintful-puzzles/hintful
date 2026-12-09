@@ -1,0 +1,149 @@
+# Pegs' cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the hand-written port's IDs, params and
+# refusals, a jump and its status, Solve, and a position for every rung of its
+# hint. The controls are tested on the `lifting` fixture (carry-input.test.ts),
+# which has no cursor geometry for an `input` case to aim by; the planner on
+# the `pegging` fixture (jumps.test.ts), the deal's shapes in pegging.test.ts,
+# and the discs' drawing in discs-draw.test.ts.
+
+hint:
+  params:
+    - {w: 5, h: 5, settings: {type: 2}}
+    - {w: 7, h: 7, settings: {type: 2}}
+  pins:
+    # Held on 24 of 488 positions walked.
+    last:
+      id: "5x5random:OOPPOPPHPPOPPPOPPPPOOOPOO"
+      moves:
+        - {move: jump, f: 17, o: 12, t: 7}
+        - {move: jump, f: 15, o: 16, t: 17}
+        - {move: jump, f: 2, o: 7, t: 12}
+        - {move: jump, f: 6, o: 11, t: 16}
+        - {move: jump, f: 13, o: 12, t: 11}
+        - {move: jump, f: 16, o: 11, t: 6}
+        - {move: jump, f: 5, o: 6, t: 7}
+        - {move: jump, f: 22, o: 17, t: 12}
+        - {move: jump, f: 3, o: 8, t: 13}
+        - {move: jump, f: 18, o: 13, t: 8}
+        - {move: jump, f: 12, o: 7, t: 2}
+        - {move: jump, f: 9, o: 8, t: 7}
+    # Held on 62 of 488 positions walked.
+    trap:
+      id: "5x5random:OOPPOPPHPPOPPPOPPPPOOOPOO"
+      moves:
+        - {move: jump, f: 17, o: 12, t: 7}
+        - {move: jump, f: 15, o: 16, t: 17}
+        - {move: jump, f: 2, o: 7, t: 12}
+    # Held on 6 of 488 positions walked.
+    trapSoon:
+      id: "5x5random:OOHOOPPPOPOPPPPPPPPHPPPPP"
+      moves:
+        - {move: jump, f: 9, o: 14, t: 19}
+        - {move: jump, f: 12, o: 13, t: 14}
+        - {move: jump, f: 22, o: 17, t: 12}
+        - {move: jump, f: 7, o: 12, t: 17}
+        - {move: jump, f: 24, o: 23, t: 22}
+        - {move: jump, f: 14, o: 19, t: 24}
+        - {move: jump, f: 21, o: 22, t: 23}
+        - {move: jump, f: 24, o: 23, t: 22}
+        - {move: jump, f: 5, o: 6, t: 7}
+        - {move: jump, f: 22, o: 17, t: 12}
+        - {move: jump, f: 7, o: 12, t: 17}
+        - {move: jump, f: 11, o: 16, t: 21}
+    # Held on 12 of 488 positions walked.
+    packageStart:
+      id: "5x5random:PPPOOPPPPOPHPPOPPPOOOPHPP"
+      moves:
+        - {move: jump, f: 24, o: 23, t: 22}
+    # Held on 12 of 488 positions walked.
+    package:
+      id: "5x5random:PPPOOPPPPOPHPPOPPPOOOPHPP"
+      moves:
+        - {move: jump, f: 24, o: 23, t: 22}
+    # Held on 2 of 488 positions walked.
+    only:
+      id: "5x5random:OOOOPOOPPPPPHPPPOPPPPOPPO"
+      moves:
+        - {move: jump, f: 22, o: 17, t: 12}
+    # Held on 231 of 488 positions walked.
+    anyJump: "5x5random:PPOOOPPPOOPPHPPPPPOOPHPPO"
+    # Held on 120 of 488 positions walked.
+    onlyThese: "5x5random:OOPPPOOPOPOPHPPPPPOPPHPPO"
+    alsoThese: "7x7:PPHHOOOOPPHHOHOOHPHHHOHPPPPPOOPHHPPOHHPPPPOOOHOOO"
+    # Held on 22 of 488 positions walked.
+    joins: "7x7random:OOOOOOPOOOPPOPOPPPHPHPPPHPOPOPPPPPHPPPPOOPOOOOPPP"
+    # Held on 5 of 488 positions walked.
+    leavesAlone:
+      id: "7x7random:OOOOOOPOOOPPOPOPPPHPHPPPHPOPOPPPPPHPPPPOOPOOOOPPP"
+      moves:
+        - {move: jump, f: 6, o: 13, t: 20}
+    # Held on 4 of 488 positions walked.
+    plain:
+      id: "7x7random:OPPPPPHPPHPOPPOPPPPPPOOPPPPOOOHOOOOOOPPPOOPHPPOOO"
+      moves:
+        - {move: jump, f: 45, o: 44, t: 43}
+        - {move: jump, f: 42, o: 43, t: 44}
+        - {move: jump, f: 44, o: 37, t: 30}
+        - {move: jump, f: 39, o: 38, t: 37}
+        - {move: jump, f: 23, o: 16, t: 9}
+
+ids:
+  - id: "3x1:PPH"
+    holds: {position.grid: [1, 1, 0]}
+    writesBack: true
+  - id: "7x7cross:OOPPPOOOOPPPOOPPPPPPPPPPHPPPPPPPPPPOOPPPOOOOPPPOO"
+    holds:
+      position.grid: [2, 2, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 1, 1, 1, 2, 2, 2, 2, 1, 1, 1, 2, 2]
+    writesBack: true
+  - {id: "7x7cross:PPPPPPP", refused: DESC_TOO_SHORT}
+  - {id: "2x1cross:PHP", refused: DESC_TOO_LONG}
+  - {id: "2x2cross:PPXH", refused: '/"X"/'}
+  # A board with no hole, or no two pegs, has no jump to make.
+  - {id: "2x1cross:PP", refused: DESC_NO_SOLUTION}
+  - {id: "2x1cross:OO", refused: DESC_NO_SOLUTION}
+  # A peg no other can ever come beside.
+  - {id: "5x1:PHHHP", refused: DESC_NO_SOLUTION}
+  - {id: "7x1:PPHOHHP", refused: DESC_NO_SOLUTION}
+  # A board nothing finishes, with no peg cut off, is opened all the same.
+  - {id: "5x5:POPPPPHPOOPHHHHPPHOOHOOOO"}
+
+params:
+  - {read: 7x7, full: 7x7cross, brief: 7x7, label: "Cross: 7x7"}
+  - {read: "7", full: 7x7cross, brief: 7x7}
+  - {read: 9random, full: 9x9random, brief: 9x9, label: "Random: 9x9"}
+  - {read: 5x9cross, full: 5x9cross, label: "Cross: 5x9"}
+  - {read: 7x7octagon, full: 7x7octagon, label: "Octagon: 7x7"}
+  - {read: 5x7, full: 5x7cross, label: "Cross: 5x7"}
+  - {read: 9x9cross}
+  - {read: 9x5cross}
+  - {read: 3x3cross, refused: '/at least 12/'}
+  - {read: 6x6cross, refused: '/odd/'}
+  - {read: 5x5cross, refused: '/at least 12/'}
+  - {read: 5x7octagon, refused: '/at least 7/'}
+  - {read: 9x9octagon, refused: '/at most 7/'}
+  - {read: 3x9random, refused: '/at least 4/'}
+  - {read: 0x0cross, refused: "/at least 2/"}
+
+positions:
+  - id: "3x1:PPH"
+    status: ongoing
+    text: "110\n"
+  - id: "3x1:PPH"
+    moves: [{move: jump, f: 0, o: 1, t: 2}]
+    holds: {position.grid: [0, 0, 1]}
+    status: solved
+  - id: "5x1:PPPPH"
+    moves: [{move: jump, f: 2, o: 3, t: 4}]
+    holds: {position.grid: [1, 1, 0, 0, 1]}
+    status: ongoing
+  - id: "5x1:OPPHO"
+    text: "21102\n"
+  # Solve finishes a board dealt, from where the player is.
+  - id: "7x7cross:OOPPPOOOOPPPOOPPPPPPPPPPHPPPPPPPPPPOOPPPOOOOPPPOO"
+    solve: true
+    status: solved
+  # A jump, and Solve after it: the line goes on from the player's board.
+  - id: "7x7cross:OOPPPOOOOPPPOOPPPPPPPPPPHPPPPPPPPPPOOPPPOOOOPPPOO"
+    moves: [{move: jump, f: 38, o: 31, t: 24}]
+    solve: true
+    status: solved

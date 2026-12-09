@@ -395,6 +395,37 @@ draw puts the stripes across the jump's three squares and an arrow on an
 outlined one, which `Pegs`' own renderer did. `no rival` is `plain`, as in the
 hand-written game, so `verdict` has no `none`.
 
+## Pegs flipped (task 2.5, 2026-12-09)
+
+`src/games/pegs/` holds `pegs.description.yaml`, `pegs.plants.yaml` and
+`pegs.cases.yaml`; the eight modules (1,858 lines non-test) and three test
+files went. The description is the `pegging` fixture's with Pegs' catalog,
+help and callouts, and the fixture stays for the engine's tests, which lose
+their hand-written oracle: the drawing is held by snapshots written from
+frames that were equal to the hand-written game's op for op, the first jump and
+every step's rungs and marks by the cases' pins (`hint-scan` found eleven of
+twelve rungs unaided; `alsoThese` is the old scan's position, kept by hand).
+
+What the flip found and built:
+
+- **The cursor of a board with squares it lacks.** The carry's cursor stood
+  on, and walked across, squares the board has none of, so zoomed keys had
+  nowhere to show (the play-smoke's "nowhere to show after ArrowRight"). A
+  `LiftingMove` takes `off` (the discs' layer and value) from the draw, the
+  cursor starts on the first square and an arrow onto a missing one is
+  refused. A concept any board with holes in its shape would use.
+- **A `bare` dead end** (no hole with more than one peg, or no peg), with its
+  plant: the hand-written reader refused such boards, the compiled one did not.
+- **Differences a player sees, all the engine's convention** (pre-approved
+  for consistency): the menu groups boards by type and titles `Cross: 7x7`
+  for `7x7 Cross`; copied text is the square values; the Octagon deals from a
+  different draw; the wording of a refused size is the engine's; saves break.
+- **Controls** are tested on the `lifting` fixture, since `input` cases need
+  the cursor geometry a carry does not give; the browser look (play-smoke,
+  hint arrows on 7x7 Random, rings on 5x7 Cross) is clean.
+- Lines: 1,858 removed from `src/games/`; the engine and describe gained
+  about 60 (`off` and the cursor), the rest was built in 2.1 to 2.4.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still

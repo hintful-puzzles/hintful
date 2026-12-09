@@ -163,12 +163,12 @@ holds a rung's wording among them.
   runs at collection, where a pin that does not load fails the whole file.
 - **A refusal is not pinned**, having no step to return. A test that wants a
   lost board keeps the desc by hand and says why beside it
-  (`pegs-hint.test.ts`'s `LOST`).
+  (`pegs.cases.yaml`'s lost board, an `ids` case).
 - **A pin does not keep `aux`.** The scan asks the hint with none, so a kind
   that needs the generator's answer to fire cannot be pinned.
 
-Exemplars: `pegs-hint.test.ts` (rungs, cases of a rung as kinds, a stray line
-of play, a pin kept by hand), `galaxies-hint.test.ts` (a ladder's rungs,
+Exemplars: `cube-hint.test.ts` (rungs, cases of a rung as kinds, a stray line
+of play), `pegs.cases.yaml` (a born game's pins, one kept by hand), `galaxies-hint.test.ts` (a ladder's rungs,
 pinned mid-game) with `galaxies-hint-render.test.ts` (a frame from a pin).
 
 ### A rung the scan finds no position for
@@ -236,7 +236,7 @@ What a scan can be told:
 - **`ui`**: the `Ui` the hint is asked under, for a kind a candidate reading
   decides (`rome-hint.test.ts`).
 - **`stray`**: a second line of play on every board, steered by the game, for
-  a rung spoken only off the lines that finish (`pegs-hint.test.ts`).
+  a rung spoken only off the lines that finish (`cube-hint.test.ts`).
 
 A test file with positions of its own (a render test's frames, a second scan
 under another `ui`) takes `describeHintKindPins`. Its kinds are rung ids or

@@ -312,7 +312,7 @@ either.
 - **By identity**, the tile's key names the marks crossing it, and the tile
   draws each one whole while clipped to its box. It suits a mark whose shape
   is not a grid's, such as an arrow over three squares, at the cost of a key
-  that lists marks. Exemplar: [`pegs/render.ts`](../src/games/pegs/render.ts).
+  that lists marks. Exemplar: [`position/discs-draw.ts`](../src/engine/position/discs-draw.ts).
 
 **A line drawn as two halves is one stroke where it runs straight.** Lines
 have round ends, so two halves meeting in a square's middle overlap, and
@@ -410,8 +410,8 @@ engine's".
   [`engine/contract/game.ts`](../src/engine/contract/game.ts)).
 
 Exemplars: [`position/hold.ts`](../src/engine/position/hold.ts) and
-[`pegs/index.ts`](../src/games/pegs/index.ts) (`changedState`), with the
-repro in `pegs-midend.test.ts`.
+[`position/carry-input.ts`](../src/engine/position/carry-input.ts)
+(`changedState`), with the repro in `carry-input.test.ts`.
 
 ### A pointer-following overlay must erase everything it painted
 

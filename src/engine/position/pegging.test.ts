@@ -5,9 +5,6 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { newDesc } from "../../games/pegs/generator.ts";
-import { findFinish } from "../../games/pegs/solver.ts";
-import * as pegs from "../../games/pegs/state.ts";
 import * as pegging from "../../generated/engine/testing/fixtures/pegging/pegging.compiled.ts";
 import { paramsError } from "../game-id/params.ts";
 import { randomNew } from "../random/index.ts";
@@ -60,64 +57,40 @@ describe("a board type written as a word", () => {
   });
 });
 
-describe("the same IDs as the hand-written Pegs", () => {
-  const ids = [
-    "5x7",
-    "7x7cross",
-    "9x9cross",
-    "7x7octagon",
-    "5x5random",
-    "9x9random",
-    "6x7cross",
-    "5x5cross",
-    "7x9octagon",
-    "3x9random",
-    "4x4random",
-  ];
-
-  it.each(ids)("reads, writes and judges %s alike", (id) => {
-    const mine = game.decodeParams(id);
-    const theirs = pegs.decodeParams(id);
-    for (const full of [true, false]) {
-      expect(game.encodeParams(mine, full)).toBe(pegs.encodeParams(theirs, full));
-      expect(paramsError(game, mine, full) === null).toBe(
-        pegs.validateParams(theirs, full) === null,
-      );
-    }
-  });
-
-  it("reads the desc of every menu board as it does", () => {
-    for (const p of pegs.menu.boards) {
-      const { desc } = newDesc(p, randomNew("pegging"));
-      const params = game.decodeParams(pegs.encodeParams(p, true));
-      const s = game.newState(params, desc);
+describe("the desc of a dealt board", () => {
+  it("is read and written back unchanged, on every menu board", () => {
+    for (const p of game.menu.boards) {
+      const { desc } = deal(p, randomNew("pegging"));
+      const s = game.newState(p, desc);
       expect(encodePosition(pegging.play.id, p.w, { ...s.board, ...s })).toBe(desc);
-      expect([...s.position.grid]).toEqual([...pegs.newState(p, desc).grid]);
     }
   });
 });
 
 describe("the board a deal makes", () => {
-  const dealt = (p: pegs.PegsParams, seed: string) => {
-    const mine = game.decodeParams(pegs.encodeParams(p, true));
-    return deal(mine, randomNew(seed)).desc;
-  };
-  const menu = pegs.menu.boards;
+  const dealt = (p: ReturnType<typeof game.decodeParams>, seed: string) =>
+    deal(p, randomNew(seed)).desc;
+  const menu = game.menu.boards;
+  const typeOf = (p: (typeof menu)[number]) =>
+    game.encodeParams(p, true).replace(/^\d+x\d+/, "");
   const holes = (desc: string) => [...desc].filter((c) => c === "H").length;
 
-  it("deals a Cross as the hand-written game does", () => {
-    for (const p of menu.filter((b) => b.type === pegs.TYPE_CROSS))
-      expect(dealt(p, "cross")).toBe(newDesc(p, randomNew("cross")).desc);
+  it("deals a Cross with its one hole at the center", () => {
+    for (const p of menu.filter((b) => typeOf(b) === "cross")) {
+      const desc = dealt(p, "cross");
+      expect(holes(desc)).toBe(1);
+      expect(desc.indexOf("H")).toBe(Math.floor(p.h / 2) * p.w + Math.floor(p.w / 2));
+    }
   });
 
   it("deals an Octagon of its squares with one hole in a solvable class", () => {
-    const p = menu.find((b) => b.type === pegs.TYPE_OCTAGON);
+    const p = menu.find((b) => typeOf(b) === "octagon");
     if (p === undefined) throw new Error("no octagon on the menu");
     const shape = (d: string) => [...d].map((c) => (c === "O" ? "O" : "x")).join("");
     const classes = new Set<number>();
     for (let i = 0; i < 60; i++) {
       const desc = dealt(p, `octagon ${i}`);
-      expect(shape(desc)).toBe(shape(newDesc(p, randomNew("a")).desc));
+      expect(shape(desc)).toBe(shape(dealt(p, "octagon shape")));
       expect(holes(desc)).toBe(1);
       const at = desc.indexOf("H");
       const d = [Math.abs((at % 7) - 3), Math.abs(Math.floor(at / 7) - 3)].sort();
@@ -127,20 +100,5 @@ describe("the board a deal makes", () => {
       classes.add(cls);
     }
     expect(classes.size).toBe(3);
-  });
-
-  it("deals a Random board as the hand-written game does, from one seed", () => {
-    for (const p of menu.filter((b) => b.type === pegs.TYPE_RANDOM))
-      for (let i = 0; i < 5; i++)
-        expect(dealt(p, `random ${i}`)).toBe(newDesc(p, randomNew(`random ${i}`)).desc);
-  });
-
-  it("deals boards the hand-written finish search finishes", () => {
-    for (const p of menu)
-      for (let i = 0; i < 3; i++) {
-        const desc = dealt(p, `finish ${i}`);
-        const outcome = findFinish(pegs.newState(p, desc));
-        expect(outcome.kind, `${pegs.encodeParams(p, true)} ${desc}`).toBe("found");
-      }
   });
 });

@@ -15,6 +15,7 @@ import {
   CURSOR_SELECT,
   CURSOR_SELECT2,
   cursorDelta,
+  gridCursorMove,
   hideCursor,
   isCancelKey,
   isCursorMove,
@@ -38,7 +39,7 @@ export function liftInput<
   B,
   D extends string,
 >(
-  { lifts, from, to }: LiftingMove,
+  { lifts, from, to, off }: LiftingMove,
   rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
 ) {
   type State = PositionState<P, B>;
@@ -49,6 +50,9 @@ export function liftInput<
     rulesOf(s)
       .moves(s.position)
       .filter((m) => m.move === lifts);
+  /** Whether the board has a square at `at`. */
+  const isSquare = (s: State, at: number): boolean =>
+    off === undefined || s.position[off.layer][at] !== off.value;
   const isSource = (s: State, at: number): boolean =>
     movesOf(s).some((m) => cellOf(m, from) === at);
   /** The legal moves that carry the piece on `source` to `target`. */
@@ -61,7 +65,17 @@ export function liftInput<
   };
 
   return {
-    newUi: (): PositionUi => ({ cursor: newCursor(), lifted: null }),
+    /** The cursor starts on the first square the board has. */
+    newUi: (s: State): PositionUi => {
+      const first = Math.max(
+        0,
+        Array.from({ length: s.board.w * s.board.h }, (_, i) => i).findIndex((i) =>
+          isSquare(s, i),
+        ),
+      );
+      const { x, y } = squareAt(first, s.board);
+      return { cursor: newCursor(x, y), lifted: null };
+    },
 
     /** A lifted piece's moves are the replaced board's. The cursor is only a
      * place on the grid, so it stays. */
@@ -126,8 +140,14 @@ export function liftInput<
       }
 
       if (isCursorMove(button)) {
-        if (lifted === null || lifted.dragged)
+        if (lifted === null || lifted.dragged) {
+          // A square the board lacks refuses the cursor, which stays where it
+          // is, shown.
+          const next = gridCursorMove(button, cursor.x, cursor.y, w, h);
+          if (next !== null && !isSquare(s, next.y * w + next.x))
+            return showCursor(cursor) ? UI_UPDATE : null;
           return moveCursor(cursor, button, w, h) ? UI_UPDATE : null;
+        }
         // The arrow names a direction, so the target is the one of the
         // piece's moves that lies that way.
         const delta = cursorDelta(button);

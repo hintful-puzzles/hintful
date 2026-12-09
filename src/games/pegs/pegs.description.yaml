@@ -1,10 +1,22 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: pegs
+catalog:
+  name: Pegs
+  aliases: [Peg Solitaire]
+  description: Peg solitaire puzzle
+  objective: Jump pegs over each other to remove all but one.
+  collection: original
+  family: moves
+  similar: Peg Solitaire (classic marble jumping puzzle)
 help:
   rules: |-
     Jump one peg over another to remove the one you jumped over. Try to
     remove all but one peg.
+
+    The shape of the board depends on the type, which the Type menu offers:
+
+    {{rulesets}}
   controls: |-
     Drag a peg into an empty space to make a move. The target space must
     be exactly two holes away from the starting peg, in an orthogonal
@@ -83,19 +95,9 @@ space:
 position:
   # What is on each square: 0 an empty hole, 1 a peg, 2 no hole at all. The
   # board's shape is the squares that hold 2, which no jump changes.
-  grid: { domain: "{0, 1, 2}" }
+  grid: { domain: "range(0, 2)" }
 freedom: { kind: transition }
-define:
-  # A peg can come to stand on hole c: one stands there, or one could jump
-  # in from two holes away over a third, each of which a peg can come to
-  # stand on. More than a game can reach, since every peg stays where it is
-  # while new ones arrive.
-  arrive(c): >-
-    grid(c) = 1 or (grid(c) = 0 and exists b in adj4(c)
-    where on_grid(2 * x(b) - x(c), 2 * y(b) - y(c)),
-    a = cell(2 * x(b) - x(c), 2 * y(b) - y(c)): arrive(a) and arrive(b))
 moves:
-  # The peg on f jumps the peg beside it on o into the empty hole t beyond.
   jump:
     for: >-
       f in cells where grid(f) = 1,
@@ -110,34 +112,38 @@ moves:
         grid: "1"
 finish:
   - "count(c in cells where grid(c) = 1) = 1"
+define:
+  # A peg can come to stand on hole c: one stands there, or one could jump
+  # in from two holes away over a third, each of which a peg can come to
+  # stand on.
+  arrive(c): >-
+    grid(c) = 1 or (grid(c) = 0 and exists b in adj4(c)
+    where on_grid(2 * x(b) - x(c), 2 * y(b) - y(c)),
+    a = cell(2 * x(b) - x(c), 2 * y(b) - y(c)): arrive(a) and arrive(b))
+  # A peg with no peg beside it.
+  alone(c): "grid(c) = 1 and forall q in adj4(c): grid(q) != 1"
 deadEnds:
   # A peg beside which no peg can ever come to stand is never jumped and
-  # never jumps, and a jump always leaves the peg that made it, so the other
-  # pegs never go below one: two are left at the least.
+  # never jumps, so two pegs are left at the least.
   frozen: >-
     count(c in cells where grid(c) = 1) > 1 and
     exists p in cells where grid(p) = 1: forall q in adj4(p): not arrive(q)
+  # With no hole and more than one peg, or with no peg at all, no jump is ever made.
+  bare: >-
+    count(c in cells where grid(c) = 1) = 0 or
+    (count(c in cells where grid(c) = 1) > 1 and count(c in cells where grid(c) = 0) = 0)
 phrases:
   # The step's jump, mid-sentence, ringed on its peg and the hole it lands in.
   jump: "jump {ring peg: this peg} into {ring hole: the ringed hole}"
-  # The rival jump, named as this peg's own when the same peg jumps
-  # (`samePeg`); the move then names only the hole, the peg being named.
   rival: "{if samePeg: {ring peg: this peg}'s {stripes jump: striped jump} | {stripes jump: the striped jump}}"
   answer: "{if samePeg: jump into {ring hole: the ringed hole} | {jump}}"
   victim: "{outline victim: the outlined peg}"
-  withArrows: "{outline jumps: {arrows: the jump with an arrow | the jumps with arrows}}"
+  withArrows: "{outline jump: {arrows: the jump with an arrow | the jumps with arrows}}"
 steps:
-  # A step offers the first jump of a line the search found that finishes
-  # with one peg. What it says is what the search settled about the other
-  # jumps, a trap the player can see first; whether "so" may be said is the
-  # rival judging's, passed as the relation.
-  # The jump that leaves one peg.
   last:
     ring: [peg, hole]
     move: "{jump}"
     effect: "that finishes with one peg"
-  # A rival jump leaves the outlined peg frozen at once; after this jump it
-  # is not, since a line that finishes starts with it.
   trap:
     ring: [peg, hole]
     terms: { samePeg: flag }
@@ -145,7 +151,6 @@ steps:
     look: "{rival} would cut off {victim}"
     answers: "One way to save it"
     move: "{answer}"
-  # After a rival jump, every next jump leaves the outlined peg frozen.
   trapSoon:
     ring: [peg, hole]
     terms: { samePeg: flag }
@@ -153,9 +158,6 @@ steps:
     look: "after {rival}, any next jump cuts off {victim}"
     answers: "One way to save it"
     move: "{answer}"
-  # A run of jumps clears the striped shape and leaves every other peg where
-  # it began. The hint's counter shows how many jumps it takes, so the words
-  # do not; the planner passes where in the run the jump stands.
   packageStart:
     ring: [peg, hole]
     terms: { shape: &shape [row, column, block] }
@@ -168,43 +170,32 @@ steps:
     marks: { stripes: [shape] }
     look: "to clear {stripes shape: the striped {shape}}"
     move: "{jump}"
-  # Every rival was searched to the end and none can finish.
   only:
     ring: [peg, hole]
     look: "no other jump can still finish"
     move: "{jump}"
-  # Every rival was settled: the jumps with arrows can finish, the rest
-  # cannot. The offered jump carries an arrow too, being one of them.
   onlyThese:
     ring: [peg, hole]
     terms: { arrows: number }
-    marks: { outline: [jumps] }
+    marks: { outline: [jump] }
     look: "only {withArrows} can still finish"
     move: "{jump}"
-  # The jumps with arrows can finish, at least one rival cannot, and some
-  # were not settled.
   alsoThese:
     ring: [peg, hole]
     terms: { arrows: number }
-    marks: { outline: [jumps] }
+    marks: { outline: [jump] }
     look: "{withArrows} can still finish; some others cannot"
     move: "{jump}"
-  # Every jump from here can still finish.
   anyJump:
     ring: [peg, hole]
     look: "every jump can still finish with one peg"
     move: "{jump}"
-  # The outlined peg has no peg beside it now, and this jump lands beside
-  # it; the board shows which jump that is, so the words leave the move to
-  # its ring.
   joins:
-    ring: move
+    ring: [peg, hole]
     marks: { outline: [victim] }
     look: "{victim} is stranded, with no peg beside it"
     answers: "One way to save it"
-    move: "{ring: go back for it}"
-  # A rival would strand the outlined peg, where this jump keeps a peg
-  # beside it.
+    move: "{jump}"
   leavesAlone:
     ring: [peg, hole]
     terms: { samePeg: flag }
@@ -212,12 +203,123 @@ steps:
     look: "{rival} would strand {victim}"
     answers: "One way to keep a peg beside it"
     move: "{answer}"
-  # Nothing settled about the rivals worth saying. That this jump can still
-  # finish goes without saying: the hint offers no other kind.
   plain:
     ring: [peg, hole]
     move: "{jump}"
+settings:
+  type:
+    kind: choice
+    gives: ruleset
+    choices:
+      - name: Cross
+        code: cross
+        rule: The squares are a cross of arms three wide.
+        bounds: { odd: true, shorter: { min: 5 }, longer: { max: 9 }, sum: { min: 12 } }
+      - name: Octagon
+        code: octagon
+        rule: The squares are an octagon.
+        bounds: { shorter: { min: 7 }, longer: { max: 7 } }
+      - name: Random
+        code: random
+        rule: The squares are what jumps played backward reach.
+        bounds: { shorter: { min: 4 } }
+id:
+  - { values: grid, letters: HPO }
+play:
+  gestures:
+    jump: { carry: true, from: f, to: t, does: jump it there }
+  draw:
+    - { discs: grid, sort: peg, hole: 0, off: 2, jumps: jump }
+  default: 7x7
+  boards: [5x7, 7x7, 5x9, 7x9, 9x9, 7x7octagon, 5x5random, 7x7random, 9x9random]
+  noMistakes: >-
+    A jump cannot be a mistake: no single answer exists to check it against,
+    and any line of jumps that leaves one peg wins.
+  hintMarks:
+    ring: "the jump to make: the peg that jumps, and the hole it lands in."
+    outline: "a peg that is already cut off for good, when there is no hint to give; a peg that is stranded, with no peg beside it, or that another jump would strand or cut off for good (*the outlined peg*); or, as arrows, the jumps that can still finish with one peg, the ringed one among them (*the jumps with arrows*)."
+    stripes: "another jump that would strand a peg or cut it off (*the striped jump*), or the pegs a short run of jumps clears while every other peg ends where it began (*the striped row*, *column* or *block*)."
 deal:
-  start: >-
-    Cross and Octagon: every hole a peg but one; Random: jumps played
-    backward from one peg until the board reaches all four edges
+  shapes:
+    by: type
+    layer: grid
+    piece: 1
+    hole: 0
+    off: 2
+    from:
+      Cross:
+        squares: "{c in cells where abs(x(c) - w / 2) <= 1 or abs(y(c) - h / 2) <= 1}"
+        holes: ["{cell(w / 2, h / 2)}"]
+      Octagon:
+        squares: "{c in cells where abs(x(c) - w / 2) + abs(y(c) - h / 2) <= 1 + (w + h + abs(w - h)) / 4}"
+        # The center hole cannot be solved; a corner square, one two from the
+        # center and one beside it each can, each class as likely as another.
+        holes:
+          - "{c in cells where (abs(x(c) - w / 2) = 1 and abs(y(c) - h / 2) = 3) or (abs(x(c) - w / 2) = 3 and abs(y(c) - h / 2) = 1)}"
+          - "{c in cells where (abs(x(c) - w / 2) = 2 and y(c) = h / 2) or (x(c) = w / 2 and abs(y(c) - h / 2) = 2)}"
+          - "{c in cells where (abs(x(c) - w / 2) = 1 and y(c) = h / 2) or (x(c) = w / 2 and abs(y(c) - h / 2) = 1)}"
+      Random:
+        reverse: jump
+        seed: "{cell(w / 2, h / 2)}"
+        spans: true
+hint:
+  planner:
+    finishes: jump
+    from: f
+    over: o
+    to: t
+    frozen: frozen
+    alone: alone
+    budget: { proof: 300000, beams: [300, 3000] }
+    rivals: { allowance: 400000, proof: 10000 }
+  say:
+    - step: last
+      when: "left = 0"
+      ring: &jump { peg: "{f}", hole: "{t}" }
+    - step: trap
+      when: "cut = now"
+      ring: *jump
+      terms: { samePeg: samePiece }
+      marks: { outline: { victim: "{victim}" }, stripes: { jump: rival } }
+    - step: trapSoon
+      when: "cut = soon"
+      ring: *jump
+      terms: { samePeg: samePiece }
+      marks: { outline: { victim: "{victim}" }, stripes: { jump: rival } }
+    - step: packageStart
+      when: "shape != none and not continues"
+      ring: *jump
+      terms: { shape: { row: "shape = row", column: "shape = column", block: "true" } }
+      marks: { stripes: { shape: pieces } }
+      relation: judged
+    - step: package
+      when: "shape != none"
+      ring: *jump
+      terms: { shape: { row: "shape = row", column: "shape = column", block: "true" } }
+      marks: { stripes: { shape: pieces } }
+      relation: judged
+    - { step: only, when: "verdict = only", ring: *jump, relation: judged }
+    - { step: anyJump, when: "verdict = every", ring: *jump, relation: judged }
+    - step: onlyThese
+      when: "verdict = onlyThese"
+      ring: *jump
+      terms: { arrows: kept }
+      marks: { outline: { jump: goods } }
+      relation: judged
+    - step: alsoThese
+      when: "verdict = alsoThese"
+      ring: *jump
+      terms: { arrows: kept }
+      marks: { outline: { jump: goods } }
+      relation: judged
+    - step: joins
+      when: "stranded = joins"
+      ring: *jump
+      marks: { outline: { victim: "{victim}" } }
+    - step: leavesAlone
+      when: "stranded = leaves"
+      ring: *jump
+      terms: { samePeg: samePiece }
+      marks: { outline: { victim: "{victim}" }, stripes: { jump: rival } }
+    - step: plain
+      ring: *jump

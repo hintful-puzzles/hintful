@@ -2534,8 +2534,7 @@ moves never listed).
   4×4 board and 4.4× on a 5×5 (2026-11-01), and its pruning is built on a
   slide's line (`slide-plan.test.ts`, "the planner's own slide"). Pegs'
   searches keep a packed jump table: a proof of loss fed the
-  compiled jumps took 2.6× as long (2026-11-01; `pegs.test.ts`, "Pegs'
-  searches"). Sokoban's and Cube's solvers keep theirs, at 5× to 58× and 15×
+  compiled jumps took 2.6× as long (2026-11-01; kept in `position/jumps.ts`). Sokoban's and Cube's solvers keep theirs, at 5× to 58× and 15×
   to 40× the compiled move's speed (2026-11-01; held by
   `sokoban-solver.test.ts` "the search's board", `cube.test.ts` "the
   planner's roll"). The `journeys` planner needs none: it asks the compiled

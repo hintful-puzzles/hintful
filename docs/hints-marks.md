@@ -203,7 +203,7 @@ hint color"). A box longer than it is wide is ringed by a pill.
 | A side between two squares | a pill across the side, with the game's own line or cross, through `engine/mechanics/edge-hint.ts` | `tracks/render.ts`, `skeleton/edges/render.ts` |
 | A side on the border grid | a pill along the side, with the wall or the cross | `engine/mechanics/border-grid-render.ts` |
 | A span between two elements | a pill round the span, with the part the move adds | `bridges/render.ts` |
-| A dot, a peg, a vertex | a circle round it | `pegs/render.ts`, `untangle/render.ts` |
+| A dot, a peg, a vertex | a circle round it | `engine/position/discs-draw.ts`, `untangle/render.ts` |
 | A straight piece | one pill round the piece | `dominosa/render.ts` |
 
 **A side of a square is the engine's `EDGE` mark**, and

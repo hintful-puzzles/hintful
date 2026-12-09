@@ -522,7 +522,7 @@ disagreement of one unit splits a shared corner into two dots.
 
 Reach for `SortedMultiset` where upstream uses a `tree234` as a sorted set;
 the methods' comments name the upstream calls they replace. Exemplar:
-`pegs/generator.ts`.
+`engine/mechanics/wires.ts`.
 
 - **Port the comparator exactly.** `removeAt(randomUpto(set.size))` indexes
   the sorted order, so the comparator's order deals the boards.
@@ -1666,7 +1666,7 @@ position is finished, lost or a dead end. `boardRules(module)` is the
 game's `rulesOf` where its rules read nothing the board deals but its size
 (Pegs). `moveEffect` reads a move that
 moves pieces the same way on every board as the `Effect`
-`permutation-planner.ts` takes. Exemplars: `pegs/state.ts`,
+`permutation-planner.ts` takes. Exemplar:
 `position/stage-plan.ts`; the guide is [`descriptions.md`](./descriptions.md)
 § "A planning game's position and moves".
 
@@ -1918,7 +1918,7 @@ each with the relation its sentence must use. **The relation that says "so"
 over a searched move's rivals (`RivalsLost`) is made only here.** A game
 whose rivals are ruled out by a deduction or a rule judges them through it
 too. The judge, the search behind it and what to say when nothing is
-settled stay the game's. Exemplar: `pegs/hint.ts`. See
+settled stay the game's. Exemplar: `position/jumps.ts`. See
 [`hints-search.md`](./hints-search.md) § "Judge the rivals of a searched move".
 
 ### `best-by.ts` — the best of equal moves, and whether it is best alone
@@ -1964,7 +1964,7 @@ ordered search where ties are many.
   they help is [`hints-search.md`](./hints-search.md) § "Find with one
   search, prove with another".
 
-Exemplars: `pegs/solver.ts` (in place, one try) and `position/clears.ts`
+Exemplars: `position/jumps.ts` (in place, one try) and `position/clears.ts`
 (a new board a move, with restarts).
 
 ### `candidate-hint.ts` — candidate-elimination plan plumbing

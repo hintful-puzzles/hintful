@@ -718,12 +718,13 @@ for a game whose clues are on rows and columns.
 
 ### A sprite drag
 
-**Copy [`pegs/index.ts`](../src/games/pegs/index.ts); do not bend `GridDrag`
+**A move that carries a piece from one cell to another is a `carry`
+gesture (`play.gestures`, [`position/carry-input.ts`](../src/engine/position/carry-input.ts)):
+Pegs declares it. For any other, copy [`signpost/index.ts`](../src/games/signpost/index.ts); do not bend `GridDrag`
 to it.** `GridDrag` keeps both ends in one coordinate space, and here the
 `Ui` holds the anchor in grid cells and the pointer in pixels, and the
 release does not read the far end: it derives the target cell from the pixel
-position again. Second exemplar:
-[`signpost/index.ts`](../src/games/signpost/index.ts). A third sprite drag is
+position again. A sprite drag that is not a carry, a third one, is
 the time to build an anchor-only drag in the engine.
 
 ### The aim drag
