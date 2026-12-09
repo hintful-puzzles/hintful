@@ -217,3 +217,51 @@ describe("a retired letter", () => {
     expect(() => positionParams(play).decodeParams("6x7r")).toThrow('a "r"');
   });
 });
+
+describe("a grid that is the sum of sizes", () => {
+  const size = (id: string, letter: string, min: number, max: number, by: number) =>
+    ({
+      kind: "number",
+      gives: "size",
+      id,
+      letter,
+      kw: id,
+      name: id,
+      doc: id,
+      min,
+      max,
+      default: by,
+    }) as const;
+  const sums = positionParams({
+    size: { sum: { w: ["colors", "spare"], h: ["capacity"] } },
+    settings: [
+      size("colors", "", 1, 10, 7),
+      size("capacity", "h", 1, 9, 4),
+      size("spare", "e", 1, 3, 2),
+    ],
+    default: { w: 0, h: 0 },
+  });
+
+  it("is the sizes' sums on the default board and on a read ID", () => {
+    expect(sums.defaultParams()).toMatchObject({ w: 9, h: 4 });
+    expect(sums.decodeParams("5h6e3")).toMatchObject({ w: 8, h: 6 });
+  });
+
+  it("writes the sizes, the first bare, and no width or height", () => {
+    expect(sums.encodeParams(sums.decodeParams("5h6e3"), true)).toBe("5h6e3");
+    expect(sums.paramConfig.map((i) => i.kw)).toEqual(["colors", "capacity", "spare"]);
+  });
+
+  it("follows a Custom field that sets a size", () => {
+    const p = sums.defaultParams();
+    for (const [kw, v] of [
+      ["spare", "3"],
+      ["capacity", "5"],
+    ]) {
+      const field = sums.paramConfig.find((i) => i.kw === kw);
+      if (field?.type !== "string") throw new Error(`no field ${kw}`);
+      field.set(p, v);
+    }
+    expect([p.w, p.h]).toEqual([10, 5]);
+  });
+});

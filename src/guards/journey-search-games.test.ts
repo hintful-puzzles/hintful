@@ -67,6 +67,7 @@ describe("the search of a game of held pieces", () => {
     const { planner, play, units } = compiled;
     // A row more than the least the ruleset takes, which may leave the pieces
     // no room. The rules are slow, so it is no larger.
+    if (!("w" in play.size)) throw new Error(`${game.id}: a grid of sums of sizes`);
     const least = { w: play.size.w.min ?? 1, h: play.size.h.min ?? 1 };
     const p = { ...game.defaultParams(), ...least };
     set(p);

@@ -1,8 +1,9 @@
 ## Next
 
-4.2: Ballsort's settings and ID: `sizes` computed from settings (`w = colors +
-spare`, `h = capacity`), and tubes written bottom up, split by commas
-(design.md § "Ballsort drafted"). `target: col` is built in 4.x.
+4.3: `draw` of tubes that fill from the bottom, rows reflowed to the width,
+the run picked up rising out of its tube, the pour in flight, and `target:
+col` for the gesture (design.md § "Ballsort's settings and ID built"). The
+per-spare ball bounds (48 and 30) are carried to 4.4, the deal's gate.
 
 ## 1. The shared gesture
 
@@ -45,7 +46,7 @@ Each capability lands on a fixture of its own, with a plant for
 
 - [x] 4.1 Draft Ballsort, and measure the compiled pour against
       `solver.ts`'s (decision 4). Verify: as 1.1.
-- [ ] 4.2 Its settings and the ID: tubes written bottom up, split by commas.
+- [x] 4.2 Its settings and the ID: tubes written bottom up, split by commas.
 - [ ] 4.3 `draw` of tubes that fill from the bottom, rows reflowed to the
       width, the run picked up rising out of its tube, the pour in flight.
       Verify: as 2.2.

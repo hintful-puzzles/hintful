@@ -19,7 +19,7 @@
       "minItems": 1,
       "items": {
         "type": "string",
-        "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
+        "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
       }
     },
     "formula": {
@@ -1276,6 +1276,7 @@
                   { "required": ["bits"] },
                   { "required": ["list"] },
                   { "required": ["values"] },
+                  { "required": ["tubes"] },
                   { "required": ["network"] },
                   { "required": ["pieces"] },
                   { "required": ["paths"] },
@@ -1341,6 +1342,7 @@
                       "bits",
                       "list",
                       "values",
+                      "tubes",
                       "network",
                       "pieces",
                       "paths",
@@ -2436,7 +2438,7 @@
             },
             "default": {
               "type": "string",
-              "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$",
+              "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$",
               "description": "The default board, one of `boards`, where it is not the first."
             },
             "defaultTier": {
@@ -2447,7 +2449,7 @@
               "type": "object",
               "description": "The first and last tier a board of `boards` is offered at, by its `WxH`, where it is not every tier.",
               "propertyNames": {
-                "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
+                "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
               },
               "additionalProperties": {
                 "type": "array",
@@ -2462,7 +2464,7 @@
               "type": "object",
               "description": "The tiers between a board's first and last that the menu leaves out, by the board's name in `boards`: a tier whose deal takes seconds at that size where the tiers around it do not (Group's 8x8 at Hard).",
               "propertyNames": {
-                "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
+                "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
               },
               "additionalProperties": {
                 "type": "array",
@@ -2529,7 +2531,7 @@
                 "properties": {
                   "board": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
+                    "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
                   },
                   "with": {
                     "type": "array",
@@ -2731,6 +2733,30 @@
                   "least": {
                     "type": "integer",
                     "description": "The least value a desc holds, where it is above the domain's least: a value below it is one no board starts with (Same Game's empty square, 0)."
+                  },
+                  "before": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["tubes", "letters", "break"],
+                "additionalProperties": false,
+                "description": "A layer of a planning game's position of balls in tubes (Ball Sort): each column a tube, its balls written from the bottom up, one of `letters` each, the letter at the value's place from 1, an empty slot (0) left out, and the tubes split by `break`. Its domain is `range(0, n)` of a size, and a letter past `n` is refused, as is a board whose colors have not each as many balls as a tube holds.",
+                "properties": {
+                  "tubes": {
+                    "type": "string"
+                  },
+                  "letters": {
+                    "type": "string",
+                    "pattern": "^[a-z]{2,}$",
+                    "description": "One letter for each color from 1, none twice."
+                  },
+                  "break": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "What is written between one tube and the next."
                   },
                   "before": {
                     "type": "string"
@@ -5060,7 +5086,8 @@
             },
             "letter": {
               "type": "string",
-              "pattern": "^[a-zA-Z]$"
+              "pattern": "^[a-zA-Z]?$",
+              "description": "`\"\"` for a size the params write first, bare, as a board whose grid is the sum of sizes does (Ball Sort's `7h4e2`): at most one setting, and of a size."
             },
             "kw": {
               "type": "string"

@@ -126,6 +126,11 @@ export function descValue<T>(parse: DescParse<T>): T {
   return parse.value;
 }
 
+/** Balls in tubes where a color has other than one tube's worth of them. */
+export const DESC_UNBALANCED_TUBES = descError(
+  "This game ID does not have one tube's worth of balls of every color.",
+);
+
 /** The puzzle has more than one solution. A game whose mistake check compares
  * the board with its answer plays only boards that have exactly one
  * ({@link loadDesc}). */

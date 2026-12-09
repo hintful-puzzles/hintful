@@ -2251,6 +2251,20 @@ moves never listed).
   letters. Exemplar: the
   [`pegging`](../src/engine/testing/fixtures/pegging/pegging.description.yaml)
   fixture.
+- **Balls in tubes are `tubes`** (Ball Sort): each column of the layer is a
+  tube, written from its bottom up, a letter a ball (the letter at the
+  value's place from 1, an empty slot, 0, left out) and the tubes split by
+  `break`. Its domain is `range(0, n)` of a size, and the reader refuses a
+  letter past `n` and a board whose colors have not each as many balls as a
+  tube holds. Exemplar: the
+  [`tubing`](../src/engine/testing/fixtures/tubing/tubing.description.yaml)
+  fixture.
+- **A grid whose sides are sums of sizes** (`grid: { w: "colors + spare",
+  h: "capacity" }`) has no width or height of its own: each term is a size a
+  number setting gives, the params write those and the Custom dialog offers
+  those, and the sides follow. One setting's `letter` may be `""`, written
+  first and bare (`7h4e2`), and a menu's board is named so. Exemplar: the
+  `tubing` fixture.
 - **A size the deal finds is written by the ID** (`number`, Flood's limit),
   as `par` is: it is the board's, read where the setting's sizes are, and
   no setting gives it. Exemplar: the

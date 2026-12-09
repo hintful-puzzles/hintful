@@ -1901,12 +1901,42 @@ export const MODULES = [
         find: "...(play.unused ?? []).map((letter) => unusedLetter<BoardParams>(letter)),",
         replace: "",
       },
+      {
+        within: "positionParams",
+        why: "a board whose sides are sums of sizes keeps the sides it was dealt, not the sizes' sums",
+        find: "p.h = sum(sums.h);",
+        replace: "p.h = p.h || sum(sums.h);",
+      },
+      {
+        within: "positionParams",
+        why: "a board's height is the sum of the width's sizes",
+        find: "p.w = sum(sums.w);",
+        replace: "p.w = sum(sums.h);",
+      },
     ],
   },
 
   {
     module: "src/engine/position/desc.ts",
     cases: [
+      {
+        within: "decodePosition",
+        why: "a tube's letter is read as the color before it",
+        find: "const v = letters.indexOf(l) + 1;",
+        replace: "const v = letters.indexOf(l);",
+      },
+      {
+        within: "decodePosition",
+        why: "a tube's balls are read from its top down",
+        find: "layer[y * w + x] = v;",
+        replace: "layer[(h - 1 - y) * w + x] = v;",
+      },
+      {
+        within: "decodePosition",
+        why: "a color with more balls than a tube holds is taken as a board",
+        find: "if (counts.some((n, v) => v > 0 && n !== h))",
+        replace: "if (counts.some((n, v) => v > 0 && n > h))",
+      },
       {
         within: "decodePosition",
         why: "a letter of a square is read as the value of its place from the other end",
@@ -1944,6 +1974,12 @@ export const MODULES = [
   {
     module: "src/engine/game-id/params-codec.ts",
     cases: [
+      {
+        within: "num",
+        why: "a bare number is never read, since no tag begins it",
+        find: 'const absent = tag === "" ? !(s[i] >= "0" && s[i] <= "9") : s[i] !== tag;',
+        replace: 'const absent = tag === "" ? true : s[i] !== tag;',
+      },
       {
         within: "paramsCodec",
         why: "a setting not read is set again to what its absence means",

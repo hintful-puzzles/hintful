@@ -7,9 +7,49 @@
 import { NONE } from "../../engine/game-id/settings/number.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { DescriptionJson, PlayJson } from "../description.ts";
+import { type Expr, parse } from "../expr.ts";
 import { present } from "./emit.ts";
 import { blocksOf } from "./partitions.ts";
 import type { SettingsJson } from "./settings.ts";
+
+/** The sizes a side of the grid is the sum of, or `null` where it is anything
+ * else. */
+export function sumTerms(src: string): string[] | null {
+  const out: string[] = [];
+  const walk = (e: Expr): boolean => {
+    if (e.k === "name") {
+      out.push(e.name);
+      return true;
+    }
+    return e.k === "bin" && e.op === "+" && walk(e.a) && walk(e.b);
+  };
+  return walk(parse(src)) ? out : null;
+}
+
+/** A board of a grid that is a sum of sizes, as its params write it: the size
+ * whose letter is `""` bare, then each other by its letter and number
+ * (`7h4e2`). A size it does not name is at its least. */
+function sumBoard(json: SettingsJson, b: string, w: string[], h: string[]) {
+  const named = Object.entries(json.settings ?? {});
+  const bare = named.find(([, s]) => s.letter === "");
+  const m = /^(\d*)((?:[a-z]\d+)*)$/.exec(b);
+  if (bare === undefined || m === null || m[1] === "")
+    throw new CompileError(`play boards: ${b} is not a bare size and letters`);
+  const sizes: Record<string, number> = Object.fromEntries(
+    named
+      .filter(([, s]) => s.gives === "size")
+      .map(([n, s]) => [n, s.default ?? json.sizes[n]?.min ?? 0]),
+  );
+  sizes[bare[0]] = Number(m[1]);
+  for (const [, letter, n] of m[2].matchAll(/([a-z])(\d+)/g)) {
+    const found = named.find(([, s]) => s.letter === letter && s.gives === "size");
+    if (found === undefined)
+      throw new CompileError(`play boards: ${b}: ${letter} is no size's letter`);
+    sizes[found[0]] = Number(n);
+  }
+  const side = (terms: string[]) => terms.reduce((n, t) => n + sizes[t], 0);
+  return { w: side(w), h: side(h), sizes };
+}
 
 /** A board's `WxH` as its size, and each setting it names after it by its
  * letter and number (`8x8s2`, two stars), by a choice's code (`6x6T`) or,
@@ -27,6 +67,15 @@ export const sizeOf =
     variations?: string[];
     tally?: number;
   } => {
+    const { grid } = json.space;
+    const wide = grid === undefined ? null : sumTerms(grid.w);
+    const high = grid === undefined ? null : sumTerms(grid.h);
+    if (
+      wide !== null &&
+      high !== null &&
+      (wide.length > 1 || high.length > 1 || !(wide[0] in json.sizes))
+    )
+      return sumBoard(json, b, wide, high);
     const named = Object.entries(json.settings ?? {});
     const blocks = named.find(([, s]) => s.kind === "blocks")?.[1];
     // A board sized by its blocks is written as its ID writes it: `{b}x{a}`

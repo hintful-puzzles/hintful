@@ -56,6 +56,40 @@ describe("num with its own accessors", () => {
   });
 });
 
+describe("num with no tag", () => {
+  const codec = paramsCodec(
+    defaults,
+    [
+      num(config, "", {
+        get: (p: P) => p.w,
+        set: (p: P, v: number) => {
+          p.w = v;
+        },
+      }),
+    ],
+    [
+      num(config, "i", {
+        get: (p: P) => p.islands,
+        set: (p: P, v: number) => {
+          p.islands = v;
+        },
+      }),
+    ],
+  );
+
+  it("is written and read as a bare number, before the tagged ones", () => {
+    expect(codec.encodeParams({ ...defaults(), w: 12, islands: 15 }, true)).toBe(
+      "12i15",
+    );
+    expect(codec.decodeParams("12i15")).toMatchObject({ w: 12, islands: 15 });
+  });
+
+  it("is absent where no digit begins the string", () => {
+    expect(codec.decodeParams("i20")).toMatchObject({ w: 5, islands: 20 });
+    expect(codec.decodeParams("")).toMatchObject({ w: 5, islands: 30 });
+  });
+});
+
 describe("letters", () => {
   it("writes one bare letter per choice, and nothing for a silent one", () => {
     const codec = paramsCodec(defaults, [

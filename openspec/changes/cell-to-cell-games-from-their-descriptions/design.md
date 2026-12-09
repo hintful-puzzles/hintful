@@ -495,6 +495,40 @@ never a game's.
 Decision 4 holds on that number: the compiled pour is fast enough to be the
 planner's move, so `reaches` needs no hand-written pour in the description.
 
+## Ballsort's settings and ID built (task 4.2, 2026-12-09)
+
+The `tubing` fixture holds Ball Sort's rules, three number settings that give
+sizes (`colors` with the letter `""`, `capacity` `h`, `spare` `e`), and
+`id: [{ tubes: ball, letters, break: "," }]`. What the draft called new came
+out as two small things, not a computed `sizes`:
+
+- **The grid is a sum of sizes.** `space.grid` already takes a formula for a
+  side; a side that is a sum of sizes the settings give (`w: "colors +
+  spare"`, `h: "capacity"`) makes the params write those sizes and no width
+  or height. `positionParams` settles `w` and `h` from the sizes after a
+  decode, a menu board and each Custom field's `set`; the compiled `play.size`
+  is `{ sum: { w, h } }`. No `sizes` formula was needed. A setting's `letter`
+  may be `""`, written first and bare, and `num` reads a bare number where a
+  digit begins it.
+- **`tubes` is an ID segment of its own**, as `values` with `letters` is
+  not: a column bottom up, an empty slot left out, tubes split by `break`,
+  and the colors balanced (each has as many balls as a tube holds, checked
+  after the reader has found the end, so a desc too long is refused as that).
+  Its `freeValues` bounds are 1 to the domain's most, so the draw's `colors`
+  look and the value bounds read it as they read `values`.
+
+Checked against the hand-written Ball Sort: six params strings, three left
+out sizes, the sides, and a desc of each shape read and written back, and
+five refused descs with the same words (`tubing.test.ts`). The menu's board
+names are `4h4e2`, written whole, since a size a board names not is at its
+`default` only where the setting has one.
+
+Not built here, and carried: the **per-spare ball bounds** (at most 48 balls
+with one empty tube, 30 with three). They are the deal's gate as much as the
+params', so 4.4 takes them with the deal, as a bound a number setting states
+against another's product; until the flip the hand-written `validateParams`
+holds them.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still

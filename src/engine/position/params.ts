@@ -31,8 +31,15 @@ export interface PositionPreset extends PresetSettings {
 
 /** What the params are made from. */
 export interface PositionParams {
-  /** The range of the width, and of the height. */
-  readonly size: { readonly w: ParamBounds; readonly h: ParamBounds };
+  /** The range of the width, and of the height; or the sizes each side is the
+   * sum of, which settings give, the params then writing those and no width or
+   * height (Ball Sort's tubes: colors and spare tubes, each as high as a
+   * tube holds). */
+  readonly size:
+    | { readonly w: ParamBounds; readonly h: ParamBounds }
+    | {
+        readonly sum: { readonly w: readonly string[]; readonly h: readonly string[] };
+      };
   /** What the sides alone cannot say of a board: the most squares it may
    * have, where that is fewer than any game's, or the least. */
   readonly bounds?: SizeBounds;
@@ -58,6 +65,16 @@ export function positionParams(play: PositionParams) {
       return s !== undefined && "default" in s ? s.default : 0;
     },
   };
+  const { size } = play;
+  const sums = "sum" in size ? size.sum : null;
+  /** A board's sides, as its sizes say them, where they are sums of sizes. */
+  const settle = (p: BoardParams): void => {
+    if (sums === null) return;
+    const sum = (terms: readonly string[]) =>
+      terms.reduce((n, t) => n + (p.sizes?.[t] ?? 0), 0);
+    p.w = sum(sums.w);
+    p.h = sum(sums.h);
+  };
   /** The params of a menu's board. */
   const paramsOf = (board: PositionPreset): BoardParams => {
     const { w, h, variations } = board;
@@ -68,32 +85,62 @@ export function positionParams(play: PositionParams) {
       ...(variations === undefined ? {} : { variations }),
     };
     for (const s of settings) kindOf(s).start(s, p, board);
+    settle(p);
     return p;
   };
   const defaultParams = (): BoardParams => paramsOf(play.default);
+  const items = settings.flatMap((s) => kindOf(s).items(s, cx));
   const paramConfig: ParamConfigItem<BoardParams>[] = [
-    ...dimensionParamConfig<BoardParams>({
-      doc: `Size of the grid in squares.${leastWords(rulesetChoices(deal))}`,
-      bounds: play.size.w,
-      heightBounds: play.size.h,
-      ...(play.bounds?.area?.max === undefined
-        ? {}
-        : { maxArea: play.bounds.area.max }),
-    }),
-    ...settings.flatMap((s) => kindOf(s).items(s, cx)),
+    ...("sum" in size
+      ? // A field that sets a size sets the sides the sizes sum to.
+        []
+      : dimensionParamConfig<BoardParams>({
+          doc: `Size of the grid in squares.${leastWords(rulesetChoices(deal))}`,
+          bounds: size.w,
+          heightBounds: size.h,
+          ...(play.bounds?.area?.max === undefined
+            ? {}
+            : { maxArea: play.bounds.area.max }),
+        })),
+    ...(sums === null
+      ? items
+      : items.map((i) =>
+          i.type === "string"
+            ? {
+                ...i,
+                set(p: BoardParams, v: string) {
+                  i.set(p, v);
+                  settle(p);
+                },
+              }
+            : i,
+        )),
   ];
+  // The size a bare letter writes leads the params, where there is one.
+  const bare = settings.filter((s) => s.kind === "number" && s.letter === "");
+  const segmentsOfAll = settings.map(
+    (s) => [s, kindOf(s).segments(s, paramConfig, cx).here] as const,
+  );
+  const codec = paramsCodec(
+    defaultParams,
+    sums === null
+      ? [dims(paramConfig)]
+      : segmentsOfAll.filter(([s]) => bare.includes(s)).flatMap(([, here]) => here),
+    [
+      ...segmentsOfAll.filter(([s]) => !bare.includes(s)).flatMap(([, here]) => here),
+      ...(play.unused ?? []).map((letter) => unusedLetter<BoardParams>(letter)),
+    ],
+  );
   return {
     paramsOf,
     defaultParams,
     paramConfig,
-    ...paramsCodec(
-      defaultParams,
-      [dims(paramConfig)],
-      [
-        ...settings.flatMap((s) => kindOf(s).segments(s, paramConfig, cx).here),
-        ...(play.unused ?? []).map((letter) => unusedLetter<BoardParams>(letter)),
-      ],
-    ),
+    encodeParams: codec.encodeParams,
+    decodeParams(text: string): BoardParams {
+      const p = codec.decodeParams(text);
+      settle(p);
+      return p;
+    },
     validateParams(p: BoardParams, full: boolean): string | null {
       // Returned as the call, so the refusal scan reads its sentences; the
       // second call is made only on a refusal.

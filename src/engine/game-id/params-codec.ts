@@ -146,7 +146,8 @@ export function size<P>(config: Config<P>, kw: string): ParamsSegment<P> {
 }
 
 /**
- * A tagged integer: `n12`, `m30`. Absent from the string leaves the field at
+ * A tagged integer: `n12`, `m30`, or with the tag `""` a bare one, read from
+ * where it is absent only where no digit begins it. Absent from the string leaves the field at
  * whatever `defaultParams()` gave it, which is what every hand-written decoder
  * did.
  */
@@ -183,7 +184,9 @@ export function num<P>(
       return `${tag}${field.get(p)}`;
     },
     decode: (s, i, p) => {
-      if (s[i] !== tag) {
+      // A bare number, which has no tag, is absent where no digit begins it.
+      const absent = tag === "" ? !(s[i] >= "0" && s[i] <= "9") : s[i] !== tag;
+      if (absent) {
         opts.whenAbsent?.(p);
         return i;
       }

@@ -6,6 +6,7 @@ import {
   DESC_OUT_OF_RANGE,
   DESC_REPEATED,
   DESC_TOO_LONG,
+  DESC_UNBALANCED_TUBES,
   type DescParse,
   descNeedsOne,
 } from "../contract/desc-error.ts";
@@ -27,6 +28,7 @@ export type PositionSegment =
   | NumberSegment
   | PathsSegment
   | PiecesSegment
+  | TubesSegment
   | ValuesSegment;
 
 /** The one cell where layer `at` holds `once`, as its column, a comma and
@@ -69,7 +71,20 @@ interface ValuesSegment {
   readonly before?: string;
 }
 
-/** The least and the most value of each layer a `values` segment writes, on
+/**
+ * Each column of layer `tubes` from its bottom up, one of `letters` a ball,
+ * the letter at the value's place from 1, and a column's empty slots, value
+ * 0, left out. Columns are split by `break`. Every color a board holds has
+ * as many balls as a column does slots.
+ */
+interface TubesSegment {
+  readonly tubes: string;
+  readonly letters: string;
+  readonly break: string;
+  readonly before?: string;
+}
+
+/** The least and the most value of each layer a `values` or `tubes` segment writes, on
  * the board being read. */
 export type ValueBounds = () => Readonly<Record<string, readonly [number, number]>>;
 
@@ -281,6 +296,24 @@ export function encodePosition(
         }
         return `${s.before ?? ""}${values.join(s.digits === true ? "" : ",")}`;
       }
+      if ("tubes" in s) {
+        const { letters } = s;
+        const layer = position[s.tubes];
+        const h = layer.length / w;
+        const tubes = Array.from({ length: w }, (_, x) => {
+          let tube = "";
+          for (let y = h - 1; y >= 0; y--) {
+            const v = layer[y * w + x];
+            if (v < 0 || v > letters.length)
+              throw new Error(
+                `position: ${s.tubes} past its letters, which its desc writes`,
+              );
+            if (v !== 0) tube += letters[v - 1];
+          }
+          return tube;
+        });
+        return `${s.before ?? ""}${tubes.join(s.break)}`;
+      }
       if ("at" in s) {
         const c = position[s.at].indexOf(s.once);
         return `${s.before ?? ""}${c % w},${Math.floor(c / w)}`;
@@ -325,6 +358,7 @@ export const decodePosition = (
     const { w, h, variations = [] } = board;
     const size = w * h;
     let par: number | null = null;
+    const afterEnd: (() => void)[] = [];
     for (const s of id) {
       if ("blank" in s) {
         position[s.blank] =
@@ -356,6 +390,30 @@ export const decodePosition = (
           layer[c] = r.int(least, most);
         }
         position[s.values] = layer;
+        continue;
+      }
+      if ("tubes" in s) {
+        const [, most] = bounds()[s.tubes];
+        const letters = s.letters.slice(0, most);
+        const layer = new Int32Array(size);
+        const counts = new Array<number>(most + 1).fill(0);
+        for (let x = 0; x < w; x++) {
+          if (x > 0) r.expect(s.break);
+          for (let y = h - 1; y >= 0; y--) {
+            const l = r.peek();
+            if (l === null || !letters.includes(l)) break;
+            r.char();
+            const v = letters.indexOf(l) + 1;
+            layer[y * w + x] = v;
+            counts[v]++;
+          }
+        }
+        // A desc too long is the more obvious fault, so the balls are
+        // counted after the reader has found the end.
+        afterEnd.push(() => {
+          if (counts.some((n, v) => v > 0 && n !== h)) r.fail(DESC_UNBALANCED_TUBES);
+        });
+        position[s.tubes] = layer;
         continue;
       }
       if ("at" in s) {
@@ -423,5 +481,6 @@ export const decodePosition = (
       position[bits] = layer;
     }
     r.end();
+    for (const check of afterEnd) check();
     return { position, dealt, par };
   });

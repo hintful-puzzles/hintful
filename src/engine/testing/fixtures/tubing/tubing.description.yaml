@@ -1,0 +1,82 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: the balls and tubes of Ball Sort, for the tests of a
+# board whose grid is the sum of sizes the settings give (a tube for each
+# color and each spare, as high as a tube holds), a game ID that writes each
+# tube's balls from the bottom up, and the params that write the first size
+# bare (`7h4e2`).
+game: tubing
+help:
+  rules: Sort the balls into tubes.
+  controls: Pour a tube's top balls into another.
+produces: position
+sizes:
+  colors: { min: 1, max: 10 }
+  capacity: { min: 1, max: 99 }
+  spare: { min: 1, max: 3 }
+space:
+  grid: { w: "colors + spare", h: "capacity" }
+  units: []
+position:
+  # Each slot's ball, by its color, 0 where it is empty.
+  ball: { domain: "range(0, colors)" }
+freedom: { kind: transition }
+define:
+  top(c): "ball(c) != 0 and (y(c) = 0 or ball(cell(x(c), y(c) - 1)) = 0)"
+  slot(c): "ball(c) = 0 and (y(c) = h - 1 or ball(cell(x(c), y(c) + 1)) != 0)"
+moves:
+  # The top ball of f's tube moves to the lowest empty slot of t's, onto a
+  # ball of its color or into an empty tube.
+  pour:
+    for: >-
+      f in cells where top(f),
+      t in cells where slot(t) and x(t) != x(f)
+      and (y(t) = h - 1 or ball(cell(x(t), y(t) + 1)) = ball(f))
+    set:
+      - for: "c = f"
+        ball: "0"
+      - for: "c = t"
+        ball: "ball(f)"
+finish:
+  - "forall c in cells where ball(c) != 0: forall d in cells(col(c)): ball(d) = ball(c)"
+settings:
+  colors:
+    kind: number
+    gives: size
+    letter: ""
+    kw: colors
+    name: Colors
+    doc: How many colors the balls come in.
+    min: 1
+    max: 10
+    default: 7
+    words: "{n} colors"
+  capacity:
+    kind: number
+    gives: size
+    letter: h
+    kw: tube-size
+    name: Balls per tube
+    doc: How many balls a tube holds.
+    min: 1
+    max: 99
+    default: 4
+  spare:
+    kind: number
+    gives: size
+    letter: e
+    kw: spare
+    name: Empty tubes
+    doc: How many tubes start empty.
+    min: 1
+    max: 3
+    default: 2
+id:
+  - { tubes: ball, letters: abcdefghij, break: "," }
+play:
+  gestures:
+    pour: { carry: true, from: f, to: t, does: pour it there }
+  draw:
+    - { colors: ball, bounds: joined, empty: 0 }
+  boards: [4h4e2, 7h4e2, 5h4e1]
+  noMistakes: A pour cannot be a mistake.

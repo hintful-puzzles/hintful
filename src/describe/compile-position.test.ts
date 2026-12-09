@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import fallingYaml from "../engine/testing/fixtures/falling/falling.description.yaml?raw";
 import pouringYaml from "../engine/testing/fixtures/pouring/pouring.description.yaml?raw";
+import tubingYaml from "../engine/testing/fixtures/tubing/tubing.description.yaml?raw";
 import { compilePlanning } from "./compile-position.ts";
 import { markedOn } from "./compile-position-play.ts";
 import { CompileError } from "./compile-sorts.ts";
@@ -2801,6 +2802,79 @@ describe("the position compiler refuses an ill-formed move", () => {
         ],
       ])("refuses %s", (_, over, message) => {
         expect(() => compile(tinted(over))).toThrow(message);
+      });
+    });
+
+    describe("a grid that is the sum of sizes, and tubes of balls,", () => {
+      const tubing = loadDescriptionFile(
+        tubingYaml,
+        "tubing.description.yaml",
+      ) as PlanningJson;
+      const tubed = (over: Partial<PlanningJson>): PlanningJson =>
+        ({ ...tubing, ...over }) as PlanningJson;
+
+      it("compiles the fixture's sides as the sums their settings give", () => {
+        const code = compile(tubing);
+        expect(code).toContain(
+          '"size":{"sum":{"w":["colors","spare"],"h":["capacity"]}}',
+        );
+        expect(code).toContain(
+          '"id":[{"tubes":"ball","letters":"abcdefghij","break":","}]',
+        );
+        expect(code).toContain("return { ball: [1, cl.colors] };");
+      });
+
+      it.each<[string, Partial<PlanningJson>, string]>([
+        [
+          "a side that is no sum",
+          { space: { ...tubing.space, grid: { w: "colors * spare", h: "capacity" } } },
+          "play: a grid whose sides are sizes or sums of sizes",
+        ],
+        [
+          "a side with a term no setting gives",
+          {
+            space: {
+              ...tubing.space,
+              grid: { w: "colors + spare", h: "capacity + 1" },
+            },
+          },
+          "play: a grid whose sides are sizes or sums of sizes",
+        ],
+        [
+          "two bare letters",
+          {
+            settings: {
+              ...tubing.settings,
+              capacity: { ...tubing.settings?.["capacity"], letter: "" },
+            } as PlanningJson["settings"],
+          },
+          "settings capacity: the letter  is taken",
+        ],
+        [
+          "a bare letter on a grid of sizes of its own",
+          {
+            space: { ...tubing.space, grid: { w: "w", h: "h" } },
+            sizes: { ...tubing.sizes, w: { min: 1 }, h: { min: 1 } },
+          },
+          "settings: a bare letter, where the grid is no sum of sizes",
+        ],
+        [
+          "tubes whose domain does not begin at 0",
+          { position: { ball: { domain: "range(1, colors)" } } },
+          "id: tubes of ball, whose domain is not from 0",
+        ],
+        [
+          "tubes whose letters repeat one",
+          { id: [{ tubes: "ball", letters: "abca", break: "," }] },
+          "id: tubes of ball, whose letters repeat a letter",
+        ],
+        [
+          "tubes split by a letter",
+          { id: [{ tubes: "ball", letters: "abcdefghij", break: "a" }] },
+          "id: tubes of ball, whose break is a letter or nothing",
+        ],
+      ])("refuses %s", (_, over, message) => {
+        expect(() => compile(tubed(over))).toThrow(message);
       });
     });
 

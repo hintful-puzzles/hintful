@@ -10,9 +10,9 @@
 import { gridText } from "../../engine/board/grid-text.ts";
 import { rejectMove } from "../../engine/contract/assert-never.ts";
 import {
+  DESC_UNBALANCED_TUBES,
   type DescParse,
   descValue,
-  puzzleDescError,
 } from "../../engine/contract/desc-error.ts";
 import type { ParamConfigItem, PresetBoards } from "../../engine/contract/game.ts";
 import type { GameStatus } from "../../engine/contract/types.ts";
@@ -198,11 +198,7 @@ function parseDesc(p: BallsortParams, desc: string): DescParse<Int32Array> {
     }
     r.end();
     if (counts.some((n, v) => v > 0 && n !== h)) {
-      r.fail(
-        puzzleDescError(
-          "This game ID does not have one tube's worth of balls of every color.",
-        ),
-      );
+      r.fail(DESC_UNBALANCED_TUBES);
     }
     return ball;
   });

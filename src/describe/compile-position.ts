@@ -52,6 +52,7 @@ import {
   stepsOf,
 } from "./description.ts";
 import { type Binder, conjuncts, type Expr } from "./expr.ts";
+import { sumTerms } from "./fill/menu.ts";
 
 const capitalized = (id: string): string => id[0].toUpperCase() + id.slice(1);
 
@@ -445,6 +446,9 @@ export function compilePlanning(
   for (const [l, layer] of Object.entries(d.position))
     if (layer.over === "faces" && d.space.faces === undefined)
       throw new CompileError(`${json.game}: ${l} is over faces, which the space lacks`);
+  // A grid whose sides are sums of sizes names no size as its own.
+  const summed =
+    grid !== null && [grid.w, grid.h].some((side) => !(sumTerms(side)?.length === 1));
   const env: Env = {
     defs: parseDefinitions(json.game, d.define ?? {}),
     breaks: { of: new Map(), sorts: new Map() },
@@ -464,7 +468,8 @@ export function compilePlanning(
       names: new Set(
         Object.keys(d.sizes).filter(
           (n) =>
-            grid === null || (n !== "w" && n !== "h" && n !== grid.w && n !== grid.h),
+            grid === null ||
+            (n !== "w" && n !== "h" && (summed || (n !== grid.w && n !== grid.h))),
         ),
       ),
       read: new Set(),

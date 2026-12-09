@@ -23,7 +23,7 @@ import {
 } from "./description.ts";
 import { type Binder, conjuncts, type Expr, names, parse } from "./expr.ts";
 import { Letters } from "./fill/letters.ts";
-import { sizeOf } from "./fill/menu.ts";
+import { sizeOf, sumTerms } from "./fill/menu.ts";
 import {
   choiceOut,
   flagOut,
@@ -697,6 +697,7 @@ export function freeValues({ id = [], position }: PlanningJson): {
 }[] {
   const written = sizesWritten(id);
   return id.flatMap((s) => {
+    if ("tubes" in s) return [tubesBounds(s, position, written)];
     if (!("values" in s)) return [];
     const where = `id: values of ${s.values}`;
     const layer = Object.hasOwn(position, s.values) ? position[s.values] : null;
@@ -735,6 +736,35 @@ export function freeValues({ id = [], position }: PlanningJson): {
       { layer: s.values, least: parse(String(s.least)), most, domainLeast: least },
     ];
   });
+}
+
+/** The values a `tubes` segment writes: 1 to the domain's most, since a ball
+ * is a color from 1 and an empty slot is the domain's 0. */
+function tubesBounds(
+  s: Extract<PositionSegmentJson, { tubes: string }>,
+  position: PlanningJson["position"],
+  written: readonly string[],
+) {
+  const where = `id: tubes of ${s.tubes}`;
+  const layer = Object.hasOwn(position, s.tubes) ? position[s.tubes] : null;
+  if (layer === null || layer.over !== undefined || layer.arranged !== undefined)
+    throw new CompileError(`${where}, no layer of a value a cell`);
+  const domain = parse(layer.domain);
+  if (domain.k !== "call" || domain.fn !== "range" || domain.args.length !== 2)
+    throw new CompileError(`${where}, whose domain is no range(a, b)`);
+  const [least, most] = domain.args;
+  if (least.k !== "num" || least.v !== 0)
+    throw new CompileError(`${where}, whose domain is not from 0`);
+  if (new Set(s.letters).size !== s.letters.length)
+    throw new CompileError(`${where}, whose letters repeat a letter`);
+  if (s.break.length === 0 || s.letters.includes(s.break))
+    throw new CompileError(`${where}, whose break is a letter or nothing`);
+  for (const size of written)
+    if (names(domain, size))
+      throw new CompileError(
+        `${where}, whose domain reads ${size}, which the id writes`,
+      );
+  return { layer: s.tubes, least: parse("1"), most, domainLeast: least };
 }
 
 /** What a setting or a menu's board reads of `json`. */
@@ -852,6 +882,7 @@ function writtenBy(
       : [s.list, turning.layer];
   if ("bits" in s) return [s.bits];
   if ("values" in s) return [s.values];
+  if ("tubes" in s) return [s.tubes];
   if ("at" in s) return [s.at];
   if ("number" in s) return [s.number];
   return [s.pieces, s.wall, s.gate].filter((n) => n !== undefined);
@@ -906,6 +937,10 @@ function segmentsOf(
       continue;
     }
     if ("values" in s) continue;
+    if ("tubes" in s) {
+      tubesBounds(s, applied.position, sizesWritten(id));
+      continue;
+    }
     if ("number" in s) {
       const { number, before, optional } = s;
       if (Object.hasOwn(applied.position, number) || isRelation(number))
@@ -1031,6 +1066,38 @@ function offeredBoards(
   return offered;
 }
 
+/**
+ * The grid's width and height as sums of sizes, where each is one: the sizes
+ * the settings give, the params writing them in place of a width and a
+ * height. Nothing where the grid names two sizes of its own. A sum's every
+ * term is a size a number setting gives, and the one setting whose letter is
+ * `""` is written first (`Letters` holds it to one).
+ */
+function gridSums(
+  grid: { readonly w: string; readonly h: string },
+  json: PlanningJson,
+  settings: readonly SettingOut[],
+): { readonly sum: { readonly w: string[]; readonly h: string[] } } | null {
+  const [w, h] = [sumTerms(grid.w), sumTerms(grid.h)];
+  const named = (t: string[] | null) =>
+    t !== null && t.length === 1 && Object.hasOwn(json.sizes, t[0]);
+  if (named(w) && named(h)) {
+    if (settings.some((s) => "letter" in s && s.letter === ""))
+      throw new CompileError(
+        "settings: a bare letter, where the grid is no sum of sizes",
+      );
+    return null;
+  }
+  if (w === null || h === null)
+    throw new CompileError("play: a grid whose sides are sizes or sums of sizes");
+  const given = (n: string) =>
+    settings.some((s) => s.id === n && "gives" in s && s.gives === "size");
+  for (const n of [...w, ...h])
+    if (!given(n))
+      throw new CompileError(`play: the grid's ${n} is no size a setting gives`);
+  return { sum: { w, h } };
+}
+
 /** `play`, what the engine builds the game from, or nothing where the
  * description has no `play:`. */
 export function positionPlayBlock(
@@ -1046,9 +1113,13 @@ export function positionPlayBlock(
   const { grid } = json.space;
   if (grid === undefined || grid.w === grid.h)
     throw new CompileError("play: a grid with a width and a height of its own");
+  const sums = gridSums(grid, json, settings);
   const w = json.sizes[grid.w];
   const h = json.sizes[grid.h];
-  if (w === undefined || h === undefined || (w.step ?? h.step) !== undefined)
+  if (
+    sums === null &&
+    (w === undefined || h === undefined || (w.step ?? h.step) !== undefined)
+  )
     throw new CompileError("play: a width and height in steps of 1");
   const { tiers, ...bounds } = play.bounds ?? {};
   if (tiers !== undefined)
@@ -1142,7 +1213,7 @@ export function positionPlayBlock(
   });
   const boardOf = sizeOf(boardJson(json), true);
   const out = {
-    size: { w, h },
+    size: sums ?? { w, h },
     ...(Object.keys(bounds).length === 0 ? {} : { bounds }),
     settings,
     boards: offered
