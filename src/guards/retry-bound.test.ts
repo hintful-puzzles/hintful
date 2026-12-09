@@ -152,7 +152,7 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "games/rect/winnow.ts › winnowNumbers": [
     "a deduction fixpoint: each pass that goes round again rules a placement or a number's square out",
   ],
-  "games/samegame/state.ts › genGrid": [
+  "engine/position/backward-deal.ts › backwardGrid": [
     "each pass fills cells, and one that can fill none leaves",
     "counts down the insertion points",
   ],
