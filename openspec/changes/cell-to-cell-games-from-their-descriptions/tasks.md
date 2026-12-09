@@ -4,6 +4,18 @@
 (design.md § "The gesture built"), 2.1 the settings and ID (§ "Pegs'
 settings and ID built"); `target: col` waits for Ballsort (4.x).
 
+Read for 2.2 (2026-12-09), not yet built: `games/pegs/render.ts` is what the
+`discs` look must reproduce: a cell face inside the grid line (none for a
+value that is `off`), a disc on a peg, a ring for a hole, corner brackets for
+the cursor, a held peg (`ui.lifted`, 1.2) as a disc inside a ring, a dragged
+peg on a blitter at the pointer with its source drawn as a hole, the win
+sweep (`sweepStep`), and the step's marks by term: ring and outline on a
+peg or hole, stripes on a peg or on the three squares of a jump, an arrow on
+each jump an outline names (these jump marks are what `hint.say` terms
+`jump`/`peg`/`hole` resolve to, so read `engine/position/hint.ts` for how
+`colors-draw.ts` resolves a mark on a cell first). The look lands in
+`engine/position/look.ts` beside `colors`; the fixture is `pegging`.
+
 ## 1. The shared gesture
 
 - [x] 1.1 Draft Pegs and Ballsort's `play`, `draw`, `deal` and `hint` keys
