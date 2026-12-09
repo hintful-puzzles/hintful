@@ -35,14 +35,93 @@ moves:
         grid: "1"
 finish:
   - "count(c in cells where grid(c) = 1) = 1"
+define:
+  # A peg can come to stand on hole c: one stands there, or one could jump
+  # in from two holes away over a third, each of which a peg can come to
+  # stand on.
+  arrive(c): >-
+    grid(c) = 1 or (grid(c) = 0 and exists b in adj4(c)
+    where on_grid(2 * x(b) - x(c), 2 * y(b) - y(c)),
+    a = cell(2 * x(b) - x(c), 2 * y(b) - y(c)): arrive(a) and arrive(b))
+  # A peg with no peg beside it.
+  alone(c): "grid(c) = 1 and forall q in adj4(c): grid(q) != 1"
+deadEnds:
+  # A peg beside which no peg can ever come to stand is never jumped and
+  # never jumps, so two pegs are left at the least.
+  frozen: >-
+    count(c in cells where grid(c) = 1) > 1 and
+    exists p in cells where grid(p) = 1: forall q in adj4(p): not arrive(q)
 phrases:
   # The step's jump, mid-sentence, ringed on its peg and the hole it lands in.
   jump: "jump {ring peg: this peg} into {ring hole: the ringed hole}"
+  rival: "{if samePeg: {ring peg: this peg}'s {stripes jump: striped jump} | {stripes jump: the striped jump}}"
+  answer: "{if samePeg: jump into {ring hole: the ringed hole} | {jump}}"
+  victim: "{outline victim: the outlined peg}"
+  withArrows: "{outline jump: {arrows: the jump with an arrow | the jumps with arrows}}"
 steps:
   last:
     ring: [peg, hole]
     move: "{jump}"
     effect: "that finishes with one peg"
+  trap:
+    ring: [peg, hole]
+    terms: { samePeg: flag }
+    marks: { outline: [victim], stripes: [jump] }
+    look: "{rival} would cut off {victim}"
+    answers: "One way to save it"
+    move: "{answer}"
+  trapSoon:
+    ring: [peg, hole]
+    terms: { samePeg: flag }
+    marks: { outline: [victim], stripes: [jump] }
+    look: "after {rival}, any next jump cuts off {victim}"
+    answers: "One way to save it"
+    move: "{answer}"
+  packageStart:
+    ring: [peg, hole]
+    terms: { shape: &shape [row, column, block] }
+    marks: { stripes: [shape] }
+    look: "a run of jumps clears {stripes shape: the striped {shape}} and changes nothing else"
+    move: "{jump}"
+  package:
+    ring: [peg, hole]
+    terms: { shape: *shape }
+    marks: { stripes: [shape] }
+    look: "to clear {stripes shape: the striped {shape}}"
+    move: "{jump}"
+  only:
+    ring: [peg, hole]
+    look: "no other jump can still finish"
+    move: "{jump}"
+  onlyThese:
+    ring: [peg, hole]
+    terms: { arrows: number }
+    marks: { outline: [jump] }
+    look: "only {withArrows} can still finish"
+    move: "{jump}"
+  alsoThese:
+    ring: [peg, hole]
+    terms: { arrows: number }
+    marks: { outline: [jump] }
+    look: "{withArrows} can still finish; some others cannot"
+    move: "{jump}"
+  anyJump:
+    ring: [peg, hole]
+    look: "every jump can still finish with one peg"
+    move: "{jump}"
+  joins:
+    ring: [peg, hole]
+    marks: { outline: [victim] }
+    look: "{victim} is stranded, with no peg beside it"
+    answers: "One way to save it"
+    move: "{jump}"
+  leavesAlone:
+    ring: [peg, hole]
+    terms: { samePeg: flag }
+    marks: { outline: [victim], stripes: [jump] }
+    look: "{rival} would strand {victim}"
+    answers: "One way to keep a peg beside it"
+    move: "{answer}"
   plain:
     ring: [peg, hole]
     move: "{jump}"
@@ -69,11 +148,13 @@ play:
   gestures:
     jump: { carry: true, from: f, to: t, does: jump it there }
   draw:
-    - { discs: grid, sort: peg, hole: 0, off: 2 }
+    - { discs: grid, sort: peg, hole: 0, off: 2, jumps: jump }
   boards: [5x7, 7x7, 7x7octagon, 5x5random]
   noMistakes: A jump cannot be a mistake.
   hintMarks:
     ring: the jump to make, the peg that jumps and the hole it lands in.
+    outline: a peg a rival jump would cut off or strand, or, as arrows, the jumps that can still finish.
+    stripes: a rival jump that would cut off or strand a peg, or the pegs a run of jumps clears.
 deal:
   shapes:
     by: type
@@ -103,10 +184,58 @@ hint:
     from: f
     over: o
     to: t
+    frozen: frozen
+    alone: alone
     budget: { proof: 300000, beams: [300, 3000] }
+    rivals: { allowance: 400000, proof: 10000 }
   say:
     - step: last
       when: "left = 0"
-      ring: { peg: "{f}", hole: "{t}" }
+      ring: &jump { peg: "{f}", hole: "{t}" }
+    - step: trap
+      when: "cut = now"
+      ring: *jump
+      terms: { samePeg: samePiece }
+      marks: { outline: { victim: "{victim}" }, stripes: { jump: rival } }
+    - step: trapSoon
+      when: "cut = soon"
+      ring: *jump
+      terms: { samePeg: samePiece }
+      marks: { outline: { victim: "{victim}" }, stripes: { jump: rival } }
+    - step: packageStart
+      when: "shape != none and not continues"
+      ring: *jump
+      terms: { shape: { row: "shape = row", column: "shape = column", block: "true" } }
+      marks: { stripes: { shape: pieces } }
+      relation: judged
+    - step: package
+      when: "shape != none"
+      ring: *jump
+      terms: { shape: { row: "shape = row", column: "shape = column", block: "true" } }
+      marks: { stripes: { shape: pieces } }
+      relation: judged
+    - { step: only, when: "verdict = only", ring: *jump, relation: judged }
+    - { step: anyJump, when: "verdict = every", ring: *jump, relation: judged }
+    - step: onlyThese
+      when: "verdict = onlyThese"
+      ring: *jump
+      terms: { arrows: kept }
+      marks: { outline: { jump: goods } }
+      relation: judged
+    - step: alsoThese
+      when: "verdict = alsoThese"
+      ring: *jump
+      terms: { arrows: kept }
+      marks: { outline: { jump: goods } }
+      relation: judged
+    - step: joins
+      when: "stranded = joins"
+      ring: *jump
+      marks: { outline: { victim: "{victim}" } }
+    - step: leavesAlone
+      when: "stranded = leaves"
+      ring: *jump
+      terms: { samePeg: samePiece }
+      marks: { outline: { victim: "{victim}" }, stripes: { jump: rival } }
     - step: plain
-      ring: { peg: "{f}", hole: "{t}" }
+      ring: *jump

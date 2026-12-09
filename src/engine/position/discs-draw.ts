@@ -16,9 +16,9 @@ import {
   rolePalette,
 } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
-import { CELL, stepMarks } from "../contract/hint-words.ts";
-import type { Color, Rect } from "../contract/types.ts";
-import { drawRectCorners, drawRectOutline } from "../render/draw.ts";
+import { CELL, JOURNEY, type Journey, stepMarks } from "../contract/hint-words.ts";
+import type { Color, Point, Rect } from "../contract/types.ts";
+import { drawMoveArrow, drawRectCorners, drawRectOutline } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawPiece, TWO_SHAPES } from "../render/piece.ts";
 import { NOTHING_TO_CLEAR } from "../render/ring.ts";
@@ -38,6 +38,8 @@ export interface DiscsDraw {
     readonly hole: number;
     /** The value that is no square at all. */
     readonly off?: number;
+    /** The sort of a step's mark that is a jump, by two cells in pairs. */
+    readonly jumps?: string;
   };
 }
 
@@ -52,6 +54,9 @@ export interface DiscDrag {
 /** A draw state that holds the drag sprite too. */
 export interface DiscsDrawState extends PositionDrawState {
   readonly drag: DiscDrag;
+  /** Per cell, the key of the arrows drawn across it, which no word of the
+   * tile cache holds. */
+  readonly jumps: string[];
 }
 
 const COL_GRID = FIRST_GAME_SLOT; // the line between two cells, and round the board
@@ -85,6 +90,7 @@ export const newDiscsDrawState = (
   tileSize,
   tiles: new TileCache(w * h, { words: 3 }),
   drag: { background: null, at: null },
+  jumps: new Array<string>(w * h).fill(""),
 });
 
 // What a cell shows, besides its value, packed above it.
@@ -104,6 +110,7 @@ function drawCell(
   isHole: boolean,
   ground: number,
   striped: boolean,
+  arrows: readonly (readonly [Point, Point])[] = [],
 ): void {
   const { x, y } = at;
   // Inside the grid line along its top and left. Its width is even at an odd
@@ -142,6 +149,8 @@ function drawCell(
     const r = flags & RINGED ? outer - 2 : outer;
     for (const d of [0, 1]) dr.drawCircle(middle, r - d, -1, COL_HINT_OUTLINE);
   }
+  // Laid over the disc each arrow jumps.
+  for (const [a, b] of arrows) drawMoveArrow(dr, ts, a, b, COL_HINT_OUTLINE);
   dr.unclip();
   dr.drawUpdate({ x, y, w: ts, h: ts });
 }
@@ -167,7 +176,25 @@ export function redrawDiscs<P extends Layers, B, M>(
   const named = stepMarks(hint);
   const ringed = new Set(named.of("ring", CELL).map((p) => p.y * w + p.x));
   const outlined = new Set(named.of("outline", CELL).map((p) => p.y * w + p.x));
-  const striped = new Set(named.of("stripes", CELL).map((p) => p.y * w + p.x));
+  const index = (p: Point) => p.y * w + p.x;
+  // A jump spans its piece's cell, the one it takes and the hole it lands in.
+  const across = (j: { readonly from: Point; readonly to: Point }) => [
+    index(j.from),
+    (index(j.from) + index(j.to)) / 2,
+    index(j.to),
+  ];
+  const striped = new Set([
+    ...named.of("stripes", CELL).map(index),
+    ...named.of("stripes", JOURNEY).flatMap(across),
+  ]);
+  const arrowsAt = new Map<number, Journey[]>();
+  for (const j of named.of("outline", JOURNEY))
+    for (const c of across(j)) arrowsAt.set(c, [...(arrowsAt.get(c) ?? []), j]);
+  const center = (p: Point): Point => {
+    const at = cellAt(index(p));
+    const half = Math.floor(ds.tileSize / 2);
+    return { x: at.x + half, y: at.y + half };
+  };
   const { lifted = null } = ui;
 
   // Erase the sprite currently being dragged, if any.
@@ -208,7 +235,14 @@ export function redrawDiscs<P extends Layers, B, M>(
       (outlined.has(c) ? OUTLINED : 0);
     const tone = flash.win(sweepStep(x, y));
     const key = (isHole ? 1 : 0) | flags;
-    if (!ds.tiles.changed(c, key, striped.has(c) ? 1 : 0, tone)) continue;
+    const arrows = arrowsAt.get(c) ?? [];
+    const arrowKey = arrows.map(JOURNEY.key).join(",");
+    if (
+      !ds.tiles.changed(c, key, striped.has(c) ? 1 : 0, tone) &&
+      (ds as DiscsDrawState).jumps[c] === arrowKey
+    )
+      continue;
+    (ds as DiscsDrawState).jumps[c] = arrowKey;
     drawCell(
       dr,
       cellAt(c),
@@ -217,6 +251,7 @@ export function redrawDiscs<P extends Layers, B, M>(
       isHole,
       tone ? winSlot(tone) : COL_CELL,
       striped.has(c),
+      arrows.map((j) => [center(j.from), center(j.to)] as const),
     );
   }
 

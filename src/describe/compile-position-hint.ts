@@ -27,7 +27,6 @@ import {
   expect,
   NUM,
   Out,
-  type Scope,
   show,
   type Val,
 } from "./compile-sorts.ts";
@@ -361,7 +360,9 @@ function clearedBy(
 function finishedJumps(
   applied: PlanningApplied,
   moves: readonly MoveBinders[],
-  { finishes, from, over, to }: FinishesJson,
+  { finishes, from, over, to, frozen, alone }: FinishesJson,
+  env: Env,
+  deadEnds: readonly { readonly id: string }[],
 ): { layer: string; piece: number; hole: number; off: number } {
   const refuse = (why: string): never => {
     throw new CompileError(
@@ -375,6 +376,10 @@ function finishedJumps(
   for (const b of [from, over, to])
     if (!names.includes(b)) refuse(`${finishes} binds no ${b}`);
   if (new Set([from, over, to]).size !== 3) refuse("from, over and to are not three");
+  if (!deadEnds.some((c) => c.id === frozen))
+    refuse(`${frozen} is no dead-end claim of the description`);
+  if (env.defs.get(alone)?.params.length !== 1)
+    refuse(`${alone} is no definition of one cell`);
   const discs = (play?.draw ?? []).flatMap((d) => ("discs" in d ? [d] : []))[0];
   if (discs === undefined) return refuse("the board is not drawn as discs");
   const { discs: layer, hole, off } = discs;
@@ -505,7 +510,7 @@ function spoken(
   waiting: boolean,
   /** The planner's facts that are one of several words, by name. */
   wordFacts: ReadonlyMap<string, readonly string[]>,
-  scope: Scope,
+  scope: Map<string, Val>,
   env: Env,
   out: Out,
 ): string {
@@ -593,7 +598,17 @@ function spoken(
         out.emit(says);
         return;
       }
-      const holds = term(`terms ${name} ${w}`, src);
+      const holds = compileExpr(
+        wordsRead(
+          parsed(game, `${where} terms ${name} ${w}`, src),
+          where,
+          wordFacts,
+          scope,
+        ),
+        scope,
+        env,
+        out,
+      );
       expect(holds, "bool", `${at} ${w}`);
       out.open(`if (${holds.code}) {`);
       out.emit(says);
@@ -735,7 +750,10 @@ export function positionHintBlock(
   } else if ("clears" in planner) {
     told = { ...planner, cell: clearedBy(applied, moves, planner, env) };
   } else if ("finishes" in planner) {
-    told = { ...planner, ...finishedJumps(applied, moves, planner) };
+    told = {
+      ...planner,
+      ...finishedJumps(applied, moves, planner, env, applied.deadEnds),
+    };
   } else if ("looks" in planner) {
     const { from, ...rest } = planner;
     checkLooks(applied, moves, planner);
@@ -870,7 +888,7 @@ export function positionHintBlock(
     ...facts.map(([name, of]) => `  readonly ${name}: ${typeOf(of)};`),
     "}",
     "",
-    `import type { StepClause as SaidStep${kind === "clears" ? ", Relation" : ""} } from "${stepVoice}";`,
+    `import type { StepClause as SaidStep${kind === "clears" || kind === "finishes" ? ", Relation" : ""} } from "${stepVoice}";`,
     "",
     "/** The step the planner's move `m` is said as, on the position before it. */",
     `export function say(${[

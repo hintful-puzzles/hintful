@@ -100,6 +100,19 @@ const pointKey = (p: Point): string => `${p.x},${p.y}`;
 /** A square of the board. */
 export const CELL: MarkKind<Point> = { name: "cell", key: pointKey };
 
+/** A jump between two squares: a mark on the move of a piece from the one to
+ * the other, drawn across the squares between. A step marks it where a move
+ * other than its own is the reason for it. */
+export interface Journey {
+  readonly from: Point;
+  readonly to: Point;
+}
+
+export const JOURNEY: MarkKind<Journey> = {
+  name: "jump",
+  key: (j) => `${pointKey(j.from)}>${pointKey(j.to)}`,
+};
+
 /** A square of the board, for a renderer that marks one by its index. */
 export const SQUARE: MarkKind<number> = { name: "square", key: String };
 

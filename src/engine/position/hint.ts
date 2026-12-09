@@ -17,6 +17,7 @@ import {
 } from "../contract/hint-refusal.ts";
 import {
   CELL,
+  JOURNEY,
   type MarkKind,
   type Noun,
   type Relation,
@@ -485,9 +486,15 @@ export function positionHint<
     };
   };
 
-  /** The line `finishes` finds, and how many jumps follow its first. */
+  /** The line `finishes` finds, and what it says of the jumps that open it. */
   const finishes = (how: FinishesMove): Planner<State, M> => {
-    const on = (s: State) => jumper<P, M>(how, spaceOf(s), s.position);
+    const { views } = module;
+    if (views === undefined)
+      throw new Error("position: finishes, and the module reads no view");
+    const on = (s: State) =>
+      jumper<P, M, D>(how, spaceOf(s), s.position, rulesOf(s), (p) =>
+        views(spaceOf(s), s.board.dealt, s.board.variations)[how.alone](p),
+      );
     return {
       plan(s) {
         const planner = on(s);
@@ -497,7 +504,9 @@ export function positionHint<
         // A finished board, which the midend answers before asking.
         if (j === undefined) return [];
         planner.agrees(s.position, j, rulesOf(s) as unknown as PositionRules<P, M>);
-        return [{ move: jumpMove<M>(how, j), facts: { left: found.line.length - 1 } }];
+        return planner
+          .factsOf(s.position, found.line)
+          .map((facts, i) => ({ move: jumpMove<M>(how, found.line[i]), facts }));
       },
       solve: (start, s) =>
         solveBySearch(
@@ -537,6 +546,13 @@ export function positionHint<
       sort,
       SQUARE as MarkKind<unknown> as MarkKind<E>,
     ]);
+    // A jump is two cells, the piece's and the hole's, and a set of them is
+    // those in pairs.
+    const jumpSort = "discs" in draw ? draw.discs.jumps : undefined;
+    const jumpKinds =
+      jumpSort === undefined
+        ? []
+        : [[jumpSort, JOURNEY as MarkKind<unknown> as MarkKind<E>] as const];
     const voice = module.voice<E>({
       kind,
       // A board of colors says a value by the name of its color.
@@ -545,8 +561,8 @@ export function positionHint<
       // The compiler has a step mark this sort only where `follows` plans.
       ...("follows" in module.planner
         ? { kinds: { [WAIT.name]: WAIT as MarkKind<unknown> as MarkKind<E> } }
-        : onSquares.length > 0
-          ? { kinds: Object.fromEntries(onSquares) }
+        : onSquares.length + jumpKinds.length > 0
+          ? { kinds: Object.fromEntries([...onSquares, ...jumpKinds]) }
           : {}),
     });
     /** The mark that the path `ring` is on waits on the one on `on`. */
@@ -580,7 +596,16 @@ export function positionHint<
                   (cells.map((c) =>
                     waitOf(s, isCells(ring) ? ring : [], c),
                   ) as unknown as E[])
-                : at(cells),
+                : sort === jumpSort
+                  ? Array.from(
+                      { length: cells.length / 2 },
+                      (_, i) =>
+                        ({
+                          from: placeOf(s, cells[2 * i]),
+                          to: placeOf(s, cells[2 * i + 1]),
+                        }) as unknown as E,
+                    )
+                  : at(cells),
             ]),
           ),
         ]),

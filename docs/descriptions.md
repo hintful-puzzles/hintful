@@ -2223,8 +2223,20 @@ moves never listed).
   searched by a beam of the most compact positions, then a proof of loss, the
   layer's values read from the `discs` draw it is drawn as. The planner plays a
   jump of its own, packed, and throws where the compiled move disagrees on a
-  plan's first move. Its fact is `left`; the rungs a rival or a package gives
-  come with the facts that say them. Exemplar: `pegging`.
+  plan's first move. It sets the first move against its rivals, the other
+  jumps, as `clears` does, in the hand-written Pegs' order: a rival that
+  leaves a piece frozen by the dead-end claim `frozen` (`cut`: `now`, or
+  `soon` where every reply does), then a run of three jumps that clears a line
+  of three or six that clear a block of two by three (`shape`, one planned
+  move a jump, `continues` after the first), then the rival judging
+  (`verdict`, `goods`, `kept`), then the pieces the definition `alone` holds
+  of (`stranded`: `joins`, `leaves`). Its other facts are `left`, `samePiece`,
+  `victim`, `rival` and `relation`. The rival's `frozen` claim and the
+  `alone` view are the compiled ones, not packed copies, since they are asked
+  of a few boards a hint. A jump is two cells in a mark: `discs`' `jumps` names
+  the sort, whose cells are the piece's and the hole's in pairs, drawn as
+  stripes across the three squares, or, outlined, as an arrow. Exemplar:
+  `pegging`.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
   (a layer only a losing move sets, a count `over: board`).
 - **A layer whose cells hold values free of one another is `values` in

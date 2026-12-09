@@ -103,8 +103,30 @@ export const PLANNER_FACTS = {
     relation: "relation",
   },
   /** A move of a piece that jumps and takes another, on a line the search
-   * found that leaves one piece (`jumps.ts`): the jumps after it on the line. */
-  finishes: { left: "number" },
+   * found that leaves one piece (`jumps.ts`), told by what it settled beside
+   * its rivals, the other jumps from the same position: the jumps after it on
+   * the line; whether a rival cuts a piece off, at once or after any reply, by
+   * the claim `frozen`, with `samePiece` (the rival is that piece's own),
+   * `victim` and the `rival`'s two cells; the rival judging's claim, with the
+   * `goods` that can still finish (the move's own first, in pairs of cells) and
+   * how many they are (`kept`); a piece `stranded` that the move goes back for
+   * or a rival would leave alone; the `shape` a run of jumps clears, its
+   * `pieces` and whether the move `continues` the run; and the `relation`. */
+  finishes: {
+    left: "number",
+    cut: ["none", "now", "soon"],
+    samePiece: "flag",
+    victim: "cell",
+    rival: "cells",
+    verdict: ["unsettled", "every", "only", "onlyThese", "alsoThese"],
+    goods: "cells",
+    kept: "number",
+    stranded: ["none", "joins", "leaves"],
+    shape: ["none", "row", "column", "block"],
+    pieces: "cells",
+    continues: "flag",
+    relation: "relation",
+  },
   /** A move tried ahead and made where its position is best by a measure,
    * which proves nothing of its rivals, so it says nothing more of it. */
   looks: {},

@@ -528,9 +528,16 @@ export function compilePlanning(
       throw new CompileError(
         `${json.game}: a press selects ${name}, no view of two cells`,
       );
-  // The planner `clears` counts the cells of a view.
+  // The planner `clears` counts the cells of a view, and `finishes` reads the
+  // pieces a view holds of.
   const counted =
-    d.hint !== undefined && "clears" in d.hint.planner ? [d.hint.planner.fewest] : [];
+    d.hint === undefined
+      ? []
+      : "clears" in d.hint.planner
+        ? [d.hint.planner.fewest]
+        : "finishes" in d.hint.planner
+          ? [d.hint.planner.alone]
+          : [];
   const viewNames = [
     ...new Set([...(d.views ?? []), ...wayOut, ...selects, ...counted]),
   ];

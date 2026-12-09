@@ -378,6 +378,23 @@ return, which is a cost and not a behavior. Its test holds the first jump
 of the line to the hand-written search's on every menu board. Left for 2.4b:
 the facts a rival and a package give, and the jump marks.
 
+## Pegs' hint facts built (task 2.4b, 2026-12-09)
+
+`jumper` gained `factsOf` (`engine/position/jumps.ts`): the first jump set
+against its rivals in the hand-written order, as facts of the `finishes`
+planner (`planners.ts`). It reads the *compiled* rules for what the hand-written
+hint did too (`frozen` the dead-end claim's witnesses, `alone` a definition
+compiled as a view, the board after a jump `rules.play`), so no second copy of
+those exists to agree with; only the beam and the proof play packed jumps. The
+package is a run of one planned move a jump, `continues` after the first, the
+relation `sequence` given by the planner and read by `relation: judged`. A
+term of words is read from a fact of words in a `when`-style comparison
+(`shape = row`), as a `when` already was. A jump a step marks is two cells of a
+set in pairs (`discs.jumps` names the sort, `JOURNEY` is the kind): the engine's
+draw puts the stripes across the jump's three squares and an arrow on an
+outlined one, which `Pegs`' own renderer did. `no rival` is `plain`, as in the
+hand-written game, so `verdict` has no `none`.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still

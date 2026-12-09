@@ -18,8 +18,9 @@
  * measured, and a depth-first search proves that none finishes.
  */
 
+import type { Relation } from "../contract/hint-words.ts";
 import { exhaustive, type FinishSearch, searchFinish } from "../hint/finish-search.ts";
-import type { Allowance, Verdict } from "../hint/rival-judging.ts";
+import { type Allowance, judgeRivals, type Verdict } from "../hint/rival-judging.ts";
 import { type SearchOutcome, searchVerdict } from "../hint/search-outcome.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
@@ -36,12 +37,19 @@ export interface FinishesMove {
   readonly piece: number;
   readonly hole: number;
   readonly off: number;
+  /** The dead-end claim that holds of a piece nothing can ever reach again. */
+  readonly frozen: string;
+  /** The definition of one cell that holds of a piece with none beside it. */
+  readonly alone: string;
   readonly budget: {
     /** Positions the proof of loss may visit, counted as it expands them. */
     readonly proof: number;
     /** The widths of the beams tried, in order. */
     readonly beams: readonly number[];
   };
+  /** What judging the rivals may spend: an allowance of positions for all of
+   * them, and a proof for each. */
+  readonly rivals: { readonly allowance: number; readonly proof: number };
 }
 
 /** A jump as three grid indices: the piece that jumps, the one it takes, and
@@ -50,6 +58,36 @@ export interface Jump {
   readonly from: number;
   readonly over: number;
   readonly to: number;
+}
+
+/** What the planner says of one move of its line, as the facts of the
+ * `finishes` planner (`planners.ts`) hold them. A jump is two cells in a set,
+ * the piece's and the hole's, a set of jumps those pairs in turn. */
+interface FinishesFacts {
+  readonly left: number;
+  /** A rival jump that cuts a piece off: at once, or whatever is jumped next. */
+  readonly cut: "none" | "now" | "soon";
+  /** Whether that rival, or the one that would strand a piece, is made by the
+   * piece this move jumps. */
+  readonly samePiece: boolean;
+  /** The piece the rival cuts off or strands, or the one this move goes back
+   * for, where there is one, else the move's own. */
+  readonly victim: number;
+  /** The rival: its piece's cell and its hole's. */
+  readonly rival: readonly number[];
+  readonly verdict: "unsettled" | "every" | "only" | "onlyThese" | "alsoThese";
+  /** The jumps that can still finish, the move's own first. */
+  readonly goods: readonly number[];
+  readonly kept: number;
+  /** The piece this move goes back for (`joins`) or that a rival would strand
+   * (`leaves`), else `none`. */
+  readonly stranded: "none" | "joins" | "leaves";
+  /** The shape a run of jumps clears, the pieces it clears, and whether the
+   * move goes on with the run before it. */
+  readonly shape: "none" | "row" | "column" | "block";
+  readonly pieces: readonly number[];
+  readonly continues: boolean;
+  readonly relation: Relation | null;
 }
 
 const DIRECTIONS = [
@@ -307,10 +345,16 @@ export const jumpMove = <M>(how: FinishesMove, j: Jump): M =>
 
 /** The search and its judging on one board, from the start position `base`,
  * which every other layer is read from. */
-export function jumper<P extends Layers, M extends { readonly move: string }>(
+export function jumper<
+  P extends Layers,
+  M extends { readonly move: string },
+  D extends string,
+>(
   how: FinishesMove,
   sp: GridSpace,
   base: P,
+  rules: PositionRules<P, M, D>,
+  alone: (p: P) => readonly number[],
 ) {
   const board = new JumpBoard(base[how.layer], how.piece, how.off, sp.w, sp.h);
   const gridOf = (pieces: Uint8Array): Int32Array => {
@@ -366,6 +410,191 @@ export function jumper<P extends Layers, M extends { readonly move: string }>(
     return board.legal(pieces).map((k) => board.jumpAt(k));
   };
 
+  /** The board after `j`, by the compiled move. */
+  const jumped = (p: P, j: Jump): P => rules.play(p, jumpMove<M>(how, j));
+  const legal = (p: P): Jump[] =>
+    rules.moves(p).map((m) => {
+      const r = m as unknown as Record<string, number>;
+      return { from: r[how.from], over: r[how.over], to: r[how.to] };
+    });
+  const frozen = (p: P): number[] => rules.witnesses(how.frozen as D, p);
+  const here = (cell: number) => ({ x: cell % sp.w, y: Math.floor(cell / sp.w) });
+  /** How far apart two cells are by the grid's blocks. */
+  const apart = (a: number, b: number): number =>
+    Math.abs(here(a).x - here(b).x) + Math.abs(here(a).y - here(b).y);
+
+  /**
+   * The piece rival jump `r` cuts off: one frozen as soon as `r` is made, or
+   * else one that every jump after `r` leaves frozen. A board some reply
+   * finishes from has no frozen piece, so it is never called a trap.
+   */
+  const cutOff = (p: P, r: Jump): { victim: number; soon: boolean } | null => {
+    const after = jumped(p, r);
+    const now = frozen(after);
+    if (now.length > 0) return { victim: now[0], soon: false };
+    const replies = legal(after);
+    if (replies.length === 0) return null;
+    let common: number[] | null = null;
+    for (const j of replies) {
+      const f = frozen(jumped(after, j));
+      common = common === null ? f : common.filter((c) => f.includes(c));
+      if (common.length === 0) return null;
+    }
+    return common === null ? null : { victim: common[0], soon: true };
+  };
+
+  /** The shape the first jumps of `line` clear, if any: three jumps whose only
+   * effect is to empty a line of three, or six that empty a block of two by
+   * three. */
+  const packageAt = (
+    p: P,
+    line: readonly Jump[],
+  ): { pieces: number[]; shape: "row" | "column" | "block"; jumps: number } | null => {
+    for (const n of [3, 6]) {
+      if (line.length < n) continue;
+      let end = p;
+      for (const j of line.slice(0, n)) end = jumped(end, j);
+      const pieces: number[] = [];
+      let pure = true;
+      base[how.layer].forEach((_, i) => {
+        const [before, after] = [p[how.layer][i], end[how.layer][i]];
+        if (after === how.piece && before !== how.piece) pure = false;
+        if (before === how.piece && after !== how.piece) pieces.push(i);
+      });
+      if (!pure || pieces.length !== n) continue;
+      const xs = pieces.map((i) => here(i).x);
+      const ys = pieces.map((i) => here(i).y);
+      const bw = Math.max(...xs) - Math.min(...xs) + 1;
+      const bh = Math.max(...ys) - Math.min(...ys) + 1;
+      if (n === 3 && bw * bh === 3)
+        return { pieces, shape: bh === 1 ? "row" : "column", jumps: 3 };
+      if (n === 6 && bw * bh === 6 && Math.min(bw, bh) === 2)
+        return { pieces, shape: "block", jumps: 6 };
+    }
+    return null;
+  };
+
+  const pair = (j: Jump): number[] => [j.from, j.to];
+  const sameJump = (a: Jump, b: Jump) => a.from === b.from && a.to === b.to;
+
+  /** What the planner says of each of the first jumps of `line`: one, or a
+   * package's run. Where more than one jump is left, the first is set against
+   * its rivals, the other jumps from the same position. */
+  const factsOf = (p: P, line: readonly Jump[]): FinishesFacts[] => {
+    const [j] = line;
+    const plain: FinishesFacts = {
+      left: line.length - 1,
+      cut: "none",
+      samePiece: false,
+      victim: j.from,
+      rival: [],
+      verdict: "unsettled",
+      goods: [],
+      kept: 0,
+      stranded: "none",
+      shape: "none",
+      pieces: [],
+      continues: false,
+      relation: null,
+    };
+    if (line.length === 1) return [plain];
+    const rivals = legal(p).filter((r) => !sameJump(r, j));
+
+    // A trap the player can see leads: a cut-off at once before one a move
+    // later, and the rival nearest the suggested jump.
+    const traps = rivals
+      .map((r) => ({ r, cut: cutOff(p, r) }))
+      .filter((t) => t.cut !== null)
+      .sort(
+        (a, b) =>
+          Number(a.cut?.soon) - Number(b.cut?.soon) ||
+          apart(a.r.from, j.from) - apart(b.r.from, j.from),
+      );
+    const [trap] = traps;
+    if (trap?.cut)
+      return [
+        {
+          ...plain,
+          cut: trap.cut.soon ? "soon" : "now",
+          samePiece: trap.r.from === j.from,
+          victim: trap.cut.victim,
+          rival: pair(trap.r),
+        },
+      ];
+
+    const pkg = packageAt(p, line);
+    if (pkg) {
+      const out: FinishesFacts[] = [];
+      for (let i = 0; i < pkg.jumps; i++)
+        out.push({
+          ...plain,
+          left: line.length - 1 - i,
+          shape: pkg.shape,
+          pieces: pkg.pieces,
+          continues: i > 0,
+          relation: {
+            kind: "sequence",
+            at: i === 0 ? "first" : i === pkg.jumps - 1 ? "last" : "next",
+          },
+        });
+      return out;
+    }
+
+    const { claim } = judgeRivals(rivals, how.rivals.allowance, (r, allowance) =>
+      judge(jumped(p, r)[how.layer], allowance, how.rivals.proof),
+    );
+    // No rival at all is no claim about one: the game falls back on what
+    // the player can see, as it does where nothing was settled.
+    if (claim.kind !== "unsettled" && claim.kind !== "none") {
+      const goods = "goods" in claim ? claim.goods : [];
+      return [
+        {
+          ...plain,
+          verdict: claim.kind,
+          goods: "goods" in claim ? [...pair(j), ...goods.flatMap(pair)] : [],
+          kept: goods.length + 1,
+          relation: claim.relation,
+        },
+      ];
+    }
+
+    // With nothing settled to contrast, a fact the player can see instead.
+    // First, a piece alone now that this jump lands beside; then a rival that
+    // would newly leave a piece with none beside it, where this jump would not.
+    // Neither is a proof about winning, and the words claim none.
+    const now = new Set(alone(p));
+    const mine = new Set(alone(jumped(p, j)));
+    const joined = [...now].find((c) => !mine.has(c) && c !== j.from && c !== j.over);
+    if (joined !== undefined) return [{ ...plain, stranded: "joins", victim: joined }];
+    const lone = rivals
+      .map((r) => {
+        const after = jumped(p, r);
+        return {
+          r,
+          c: alone(after).find(
+            (c) =>
+              !mine.has(c) &&
+              !now.has(c) &&
+              c !== r.to &&
+              p[how.layer][c] === how.piece,
+          ),
+        };
+      })
+      .filter((x) => x.c !== undefined)
+      .sort((a, b) => apart(a.r.from, j.from) - apart(b.r.from, j.from))[0];
+    return [
+      lone?.c === undefined
+        ? plain
+        : {
+            ...plain,
+            stranded: "leaves",
+            samePiece: lone.r.from === j.from,
+            victim: lone.c,
+            rival: pair(lone.r),
+          },
+    ];
+  };
+
   /** The compiled move agrees with the jump this planner plays, on the board
    * `p`: the same board after it, and the same jumps. */
   const agrees = (p: P, j: Jump, rules: PositionRules<P, M>): void => {
@@ -401,5 +630,5 @@ export function jumper<P extends Layers, M extends { readonly move: string }>(
       );
   };
 
-  return { find, judge, agrees };
+  return { find, judge, agrees, factsOf };
 }

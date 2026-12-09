@@ -1922,6 +1922,10 @@
                       "off": {
                         "type": "integer",
                         "minimum": 0
+                      },
+                      "jumps": {
+                        "type": "string",
+                        "description": "The sort of a step's mark that is a whole jump, named by two cells, the piece's and the hole's, in pairs: stripes across the jump's three squares, or, outlined, an arrow on it (the jumps a step sets against its own)."
                       }
                     }
                   },
@@ -4402,14 +4406,34 @@
                 },
                 {
                   "type": "object",
-                  "description": "`finishes: M`: on a grid drawn as `discs`, the game's one move `M` takes the piece on a square `from`, over the piece beside it on `over`, into the hole beyond on `to`, and takes the piece it jumped off the board. The planner searches for a line of `M` that finishes the board: a beam that keeps the `beams`' widths of the most compact positions a jump on from the last, each width tried in turn, then a depth-first search of at most `proof` positions, which proves that none finishes where it ends. A piece that no piece is beside and none can ever arrive beside is frozen, and a board that holds one with another piece is lost at a glance. The planner plays a jump of its own, not the compiled move, and throws where the compiled move leaves another board, or allows other jumps, from a plan's first move. The hint shows the first move of the line. Its fact is `left`, the moves after it. Any game of pieces that jump and take: peg solitaire.",
-                  "required": ["finishes", "from", "over", "to", "budget"],
+                  "description": "`finishes: M`: on a grid drawn as `discs`, the game's one move `M` takes the piece on a square `from`, over the piece beside it on `over`, into the hole beyond on `to`, and takes the piece it jumped off the board. The planner searches for a line of `M` that finishes the board: a beam that keeps the `beams`' widths of the most compact positions a jump on from the last, each width tried in turn, then a depth-first search of at most `proof` positions, which proves that none finishes where it ends. A piece that no piece is beside and none can ever arrive beside is frozen, and a board that holds one with another piece is lost at a glance. The planner plays a jump of its own, not the compiled move, and throws where the compiled move leaves another board, or allows other jumps, from a plan's first move. The hint shows the first move of the line. The first move of the line is set against its rivals, the other jumps from the same position (`hints-search.md` § \"Judge the rivals of a searched move\"). A rival that leaves a piece frozen by the dead-end claim `frozen`, or after which every jump does, is read first, the one nearest the move first; then a run of three jumps that clears a line of three, or six that clear a block of two by three, and leave every other piece where it was, is planned as one run; then each rival is judged within `rivals`, an `allowance` of positions for all of them and a `proof` for each; then a piece that the definition `alone` holds of (no piece beside it) that the move goes back for, or that a rival would newly leave so. Its facts are `left`, the moves after it; `cut`, `none`, `now` or `soon`, with `samePiece`, `victim` and `rival`, the rival's piece's cell and hole's; `verdict`, one of `unsettled`, `every`, `only`, `onlyThese` and `alsoThese`, with `goods`, the cells of the jumps that can still finish in pairs, the move's own first, and `kept`, how many; `stranded`, `none`, `joins` or `leaves`; `shape` (`none`, `row`, `column` or `block`), `pieces` and `continues`, which a run of jumps gives; and `relation`, which only a step's `relation: judged` reads. A jump named by two cells is a mark of the sort `play.draw`'s `jumps` names. Any game of pieces that jump and take: peg solitaire.",
+                  "required": [
+                    "finishes",
+                    "from",
+                    "over",
+                    "to",
+                    "budget",
+                    "frozen",
+                    "alone",
+                    "rivals"
+                  ],
                   "additionalProperties": false,
                   "properties": {
                     "finishes": { "type": "string" },
                     "from": { "type": "string" },
                     "over": { "type": "string" },
                     "to": { "type": "string" },
+                    "frozen": { "type": "string" },
+                    "alone": { "type": "string" },
+                    "rivals": {
+                      "type": "object",
+                      "required": ["allowance", "proof"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowance": { "type": "integer", "minimum": 1 },
+                        "proof": { "type": "integer", "minimum": 1 }
+                      }
+                    },
                     "budget": {
                       "type": "object",
                       "required": ["proof", "beams"],
