@@ -44,7 +44,17 @@ export const sizeOf =
       blocks === undefined ? null : new RegExp(`^(\\d+)${blocks.letter}`).exec(b);
     const written =
       dealtAt === null ? b : `${dealtAt[1]}x1${b.slice(dealtAt[0].length)}`;
-    const m = /^(\d+)x(\d+)((?:[a-z]\d+|[A-Za-z](?!\d))*)$/.exec(written);
+    // A choice whose code is a word (Pegs' `octagon`) ends the board's name.
+    const word = named.flatMap(([id, s]) =>
+      (s.choices ?? []).flatMap((c, index) =>
+        c.code !== undefined && c.code.length > 1 && written.endsWith(c.code)
+          ? [{ id, s, index, code: c.code }]
+          : [],
+      ),
+    )[0];
+    const m = /^(\d+)x(\d+)((?:[a-z]\d+|[A-Za-z](?!\d))*)$/.exec(
+      word === undefined ? written : written.slice(0, -word.code.length),
+    );
     if (m === null) throw new CompileError(`play boards: ${b} is not WxH`);
     const sizes: Record<string, number> = Object.fromEntries(
       named
@@ -60,6 +70,11 @@ export const sizeOf =
       m[2] = String(side);
     }
     const settings: Record<string, number> = {};
+    if (word !== undefined) {
+      if (word.s.gives === "size")
+        sizes[word.id] = (json.sizes[word.id]?.min ?? 0) + word.index;
+      else settings[word.id] = word.index;
+    }
     const variations: string[] = [];
     let tally: number | null = null;
     for (const [, letter, n] of m[3].matchAll(/([A-Za-z])(\d*)/g)) {

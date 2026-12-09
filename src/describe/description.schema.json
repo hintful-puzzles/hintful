@@ -2689,13 +2689,18 @@
                 "type": "object",
                 "required": ["values"],
                 "additionalProperties": false,
-                "description": "A layer of a planning game's position whose cells hold any of its values, free of one another (Flood's colors): each cell's value in reading order, with commas between them, or with `digits: true` one digit each and nothing between. Its domain is `range(a, b)`, of numbers and sizes no segment writes, and a value outside it, or under `least`, is refused. `before` is written before it.",
+                "description": "A layer of a planning game's position whose cells hold any of its values, free of one another (Flood's colors): each cell's value in reading order, with commas between them, or with `digits: true` one digit each and nothing between, or with `letters` one letter each, the letter at the value's place in them (Pegs' `HPO`: a hole 0, a peg 1, no hole there 2). Its domain is `range(a, b)`, of numbers and sizes no segment writes, and a value outside it, or under `least`, is refused; with `letters` it is `range(0, n)` of the `n + 1` letters. `before` is written before it.",
                 "properties": {
                   "values": {
                     "type": "string"
                   },
                   "digits": {
                     "const": true
+                  },
+                  "letters": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z]{2,}$",
+                    "description": "One letter for each value from 0, none twice and none lower and upper of one letter. Not with `digits` or `least`."
                   },
                   "least": {
                     "type": "integer",
@@ -5068,6 +5073,10 @@
                     "properties": {
                       "square": {
                         "const": true
+                      },
+                      "odd": {
+                        "const": true,
+                        "description": "Both sides are odd (Pegs' Cross, whose arms meet at a middle square)."
                       },
                       "sum": {
                         "$ref": "#/$defs/sizeBound"

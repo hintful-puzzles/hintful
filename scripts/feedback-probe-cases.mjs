@@ -1619,6 +1619,12 @@ export const MODULES = [
         find: '(s.gives === "size" && s.kw === undefined)',
         replace: '(s.gives === "size")',
       },
+      {
+        within: "choiceRefusal",
+        why: "a board type that takes only odd sides takes an even one",
+        find: "(p.w % 2 === 0 || p.h % 2 === 0)",
+        replace: "(p.w % 2 === 0 && p.h % 2 === 0)",
+      },
     ],
   },
 
@@ -1805,6 +1811,13 @@ export const MODULES = [
   {
     module: "src/engine/position/desc.ts",
     cases: [
+      {
+        within: "decodePosition",
+        why: "a letter of a square is read as the value of its place from the other end",
+        find: "layer[c] = letters.indexOf(r.char((l) => letters.includes(l)));",
+        replace:
+          "layer[c] = letters.length - 1 - letters.indexOf(r.char((l) => letters.includes(l)));",
+      },
       {
         within: "decodePosition",
         why: "a piece is taken any number of times",

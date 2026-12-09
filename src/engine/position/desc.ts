@@ -60,10 +60,12 @@ interface NumberSegment {
 const MOST = 1_000_000;
 
 /** Each cell's value of layer `values` in reading order, any of its bounds,
- * with commas between them, or one digit each where `digits`. */
+ * with commas between them, or one digit each where `digits`, or one of
+ * `letters` each, the value's place in them. */
 interface ValuesSegment {
   readonly values: string;
   readonly digits?: true;
+  readonly letters?: string;
   readonly before?: string;
 }
 
@@ -269,6 +271,14 @@ export function encodePosition(
         const values = Array.from(position[s.values]);
         if (s.digits === true && values.some((v) => v < 0 || v > 9))
           throw new Error(`position: ${s.values} past a digit, which its desc writes`);
+        if (s.letters !== undefined) {
+          const { letters } = s;
+          if (values.some((v) => v < 0 || v >= letters.length))
+            throw new Error(
+              `position: ${s.values} past its letters, which its desc writes`,
+            );
+          return `${s.before ?? ""}${values.map((v) => letters[v]).join("")}`;
+        }
         return `${s.before ?? ""}${values.join(s.digits === true ? "" : ",")}`;
       }
       if ("at" in s) {
@@ -332,6 +342,11 @@ export const decodePosition = (
         const [least, most] = bounds()[s.values];
         const layer = new Int32Array(size);
         for (let c = 0; c < size; c++) {
+          if (s.letters !== undefined) {
+            const { letters } = s;
+            layer[c] = letters.indexOf(r.char((l) => letters.includes(l)));
+            continue;
+          }
           if (s.digits === true) {
             layer[c] = digitValue(r.char(isDigit)) as number;
             if (layer[c] < least || layer[c] > most) r.fail(DESC_OUT_OF_RANGE);

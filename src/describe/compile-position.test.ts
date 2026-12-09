@@ -2747,6 +2747,27 @@ describe("the position compiler refuses an ill-formed move", () => {
           "play: no setting gives the size limit",
         ],
         [
+          "letters whose domain is not theirs",
+          { id: [{ values: "tint", letters: "abc" }, ...id.slice(1)] },
+          "id: values of tint, whose domain is not range(0, 2) for its letters",
+        ],
+        [
+          "letters that repeat one",
+          {
+            id: [{ values: "tint", letters: "aA" }, ...id.slice(1)],
+            position: { ...position, tint: { domain: "range(0, 1)" } },
+          },
+          "id: values of tint, whose letters repeat a letter",
+        ],
+        [
+          "letters and digits",
+          {
+            id: [{ values: "tint", letters: "ab", digits: true }, ...id.slice(1)],
+            position: { ...position, tint: { domain: "range(0, 1)" } },
+          },
+          "id: values of tint, whose letters stand for digits or a least",
+        ],
+        [
           "a least not above the domain's",
           { id: [{ values: "tint", digits: true, least: 0 }, ...id.slice(1)] },
           "id: values of tint, whose least is not above its domain's number",

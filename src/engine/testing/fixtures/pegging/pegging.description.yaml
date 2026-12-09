@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: the peg solitaire board of Pegs, for the tests of a
+# board that is a shape of squares and a game ID of letters. A board type is
+# a choice written as a word in the full params, each with the sides it
+# takes: the Cross only odd ones, the Octagon only seven, a Random any above
+# three. The ID is a letter a square: `H` a hole, `P` a peg, `O` no square.
+game: pegging
+help:
+  rules: Leave one peg.
+  controls: A peg jumps over a peg beside it.
+produces: position
+sizes:
+  w: { min: 2, max: 99 }
+  h: { min: 2, max: 99 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  # 0 a hole, 1 a peg, 2 no square at all.
+  grid: { domain: "range(0, 2)" }
+freedom: { kind: transition }
+moves:
+  jump:
+    for: >-
+      f in cells where grid(f) = 1,
+      o in adj4(f) where grid(o) = 1 and on_grid(2 * x(o) - x(f), 2 * y(o) - y(f)),
+      t = cell(2 * x(o) - x(f), 2 * y(o) - y(f)) where grid(t) = 0
+    set:
+      - for: "c = f"
+        grid: "0"
+      - for: "c = o"
+        grid: "0"
+      - for: "c = t"
+        grid: "1"
+finish:
+  - "count(c in cells where grid(c) = 1) = 1"
+settings:
+  type:
+    kind: choice
+    gives: ruleset
+    choices:
+      - name: Cross
+        code: cross
+        rule: The squares are a cross of arms three wide.
+        bounds: { odd: true, shorter: { min: 5 }, longer: { max: 9 }, sum: { min: 12 } }
+      - name: Octagon
+        code: octagon
+        rule: The squares are an octagon.
+        bounds: { shorter: { min: 7 }, longer: { max: 7 } }
+      - name: Random
+        code: random
+        rule: The squares are what jumps played backward reach.
+        bounds: { shorter: { min: 4 } }
+id:
+  - { values: grid, letters: HPO }
+play:
+  gestures:
+    jump: { carry: true, from: f, to: t, does: jump it there }
+  draw:
+    - { colors: grid, bounds: joined, empty: 0 }
+  boards: [5x7, 7x7, 7x7octagon, 5x5random]
+  noMistakes: A jump cannot be a mistake.

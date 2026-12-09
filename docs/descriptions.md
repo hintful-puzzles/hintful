@@ -2207,7 +2207,13 @@ moves never listed).
   compiler emits as `valueBounds` over the sizes. So the domain may not read
   a size the ID writes, which is read after it. A value the domain holds
   and no board starts with (Same Game's empty square, 0) is kept out by the
-  segment's `least`, which bounds the random deal too.
+  segment's `least`, which bounds the random deal too. With `letters` the
+  desc writes one letter a cell instead, the letter at the value's place
+  (Pegs' `HPO`: a hole, a peg, no square), so a board's shape is the cells
+  that hold the last value, and its domain is `range(0, n)` of the `n + 1`
+  letters. Exemplar: the
+  [`pegging`](../src/engine/testing/fixtures/pegging/pegging.description.yaml)
+  fixture.
 - **A size the deal finds is written by the ID** (`number`, Flood's limit),
   as `par` is: it is the board's, read where the setting's sizes are, and
   no setting gives it. Exemplar: the
@@ -2422,7 +2428,10 @@ moves never listed).
   pieces, a shuffle's number of moves, a network's share of barriers (a
   `decimal`) or the moves a random deal's limit adds, since nothing else of a planning
   game reads one. A shuffle's number is also the status bar's target. A menu's board names a ruleset by its code, as a fill
-  game's does (`5x6r`).
+  game's does (`5x6r`), and by a code that is a word where it has one
+  (`7x7octagon`), which ends the name. A ruleset's choice bounds the sides it
+  takes (`bounds`), and `odd` holds both sides odd; the bounds hold a full ID
+  alone, a brief one not naming the ruleset.
 - **`positionGame` is the whole game, and needs `hint:` and a dealt start.**
   `positionParts` is all of it but the deal, the hint and a planner's Solve, which
   is how a fixture without them is tested.

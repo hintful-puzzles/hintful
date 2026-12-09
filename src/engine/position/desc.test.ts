@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import * as pegging from "../../generated/engine/testing/fixtures/pegging/pegging.compiled.ts";
 import * as scoring from "../../generated/engine/testing/fixtures/scoring/scoring.compiled.ts";
 import * as tinting from "../../generated/engine/testing/fixtures/tinting/tinting.compiled.ts";
 import {
@@ -20,6 +21,7 @@ import { decodePosition, encodePosition, type PositionSegment } from "./desc.ts"
 import { positionParts } from "./game.ts";
 
 const game = positionParts("tinting", tinting);
+const pegged = positionParts("pegging", pegging);
 
 /** `desc` on the board `params` gives, and what it starts from. */
 const read = (params: string, desc: string) =>
@@ -153,5 +155,26 @@ describe("a size a choice gives, on `scoring`", () => {
     );
     expect(scored.paramConfig.map((i) => i.name)).toContain("Scoring system");
     expect(scored.encodeParams(p, true)).toBe("5x5c3s1");
+  });
+});
+
+describe("a game ID of letters", () => {
+  const DESC = "OPOPHPOPO";
+
+  it("is read a letter a square and written back unchanged", () => {
+    const p = pegged.decodeParams("3x3");
+    const s = pegged.newState(p, DESC);
+    expect([...s.position.grid]).toEqual([2, 1, 2, 1, 0, 1, 2, 1, 2]);
+    expect(encodePosition(pegging.play.id, 3, { ...s.board, ...s })).toBe(DESC);
+  });
+
+  it("refuses a letter that is no value, and a desc of the wrong length", () => {
+    const error = (desc: string) =>
+      validateDesc(pegged, pegged.decodeParams("3x3"), desc);
+    expect(error(DESC)).toBeNull();
+    expect(error("OPOPXPOPO")).toBe(descBadCharacter("X"));
+    expect(error("opopHpopo")).toBe(descBadCharacter("o"));
+    expect(error("OPOPHPOP")).toBe(DESC_TOO_SHORT);
+    expect(error(`${DESC}P`)).toBe(DESC_TOO_LONG);
   });
 });

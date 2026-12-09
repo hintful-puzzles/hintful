@@ -1,7 +1,8 @@
 ## Next
 
-2.1: Pegs' settings and ID (design.md § "Pegs drafted"). 1.2 built `carry`
-(design.md § "The gesture built"); `target: col` waits for Ballsort (4.x).
+2.2: Pegs' `draw` of discs (design.md § "Pegs drafted"). 1.2 built `carry`
+(design.md § "The gesture built"), 2.1 the settings and ID (§ "Pegs'
+settings and ID built"); `target: col` waits for Ballsort (4.x).
 
 ## 1. The shared gesture
 
@@ -16,7 +17,7 @@
 Each capability lands on a fixture of its own, with a plant for
 `npm run probe`, its schema text and the guide a porter would look it up in.
 
-- [ ] 2.1 Its settings and the ID: a board's shape as the squares that
+- [x] 2.1 Its settings and the ID: a board's shape as the squares that
       hold no hole. Verify: Pegs' fixture descs and params strings read and
       written back unchanged.
 - [ ] 2.2 `draw` of discs, the drag's peg under the pointer, the held peg

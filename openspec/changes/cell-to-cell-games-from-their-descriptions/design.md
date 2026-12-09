@@ -303,6 +303,22 @@ target. Left for later tasks: the draw of the disc under the pointer
 Proved on the `lifting` fixture, whose hop can turn a corner over either of
 two pegs, so a source and a target can fit two legal moves, which makes none.
 
+## Pegs' settings and ID built (task 2.1, 2026-12-09)
+
+The `pegging` fixture holds a ruleset choice `type` (codes `cross`,
+`octagon`, `random`) and `id: [{ values: grid, letters: HPO }]`. What the
+read of 1.1 called new came out smaller: a choice's `bounds` already existed
+per choice, so no `per` key was needed, and the one new bound is `odd` (both
+sides odd; with `shorter`/`longer`/`sum` it states Cross: sides 5, 7 or 9,
+not both 5). Built: `letters` on a `values` segment, `odd` on a choice's
+bounds, and a menu board named by a choice whose code is a word
+(`7x7octagon`). Checked against the hand-written Pegs on eleven params
+strings (written full and brief, judged full and brief) and on the desc of
+every menu board it deals. Not covered, and left to 2.5: the hand-written
+desc reader refuses a board of fewer than two pegs or no hole; the compiled
+one reads any letters. The wording of a refused board is the engine's
+(`Cross: width and height must both be odd.`), not Pegs' own sentence.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still

@@ -683,6 +683,22 @@ export function freeValues({ id = [], position }: PlanningJson): {
     if (domain.k !== "call" || domain.fn !== "range" || domain.args.length !== 2)
       throw new CompileError(`${where}, whose domain is no range(a, b)`);
     const [least, most] = domain.args;
+    if (s.letters !== undefined) {
+      const lower = s.letters.toLowerCase();
+      if (new Set(lower).size !== lower.length)
+        throw new CompileError(`${where}, whose letters repeat a letter`);
+      if (s.digits !== undefined || s.least !== undefined)
+        throw new CompileError(`${where}, whose letters stand for digits or a least`);
+      if (
+        least.k !== "num" ||
+        least.v !== 0 ||
+        most.k !== "num" ||
+        most.v !== s.letters.length - 1
+      )
+        throw new CompileError(
+          `${where}, whose domain is not range(0, ${s.letters.length - 1}) for its letters`,
+        );
+    }
     for (const size of written)
       if (names(domain, size))
         throw new CompileError(

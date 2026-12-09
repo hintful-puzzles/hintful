@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { describeParams } from "../param-label.ts";
 import { RULESET_KW } from "../ruleset.ts";
-import { type ChoiceSetting, choice } from "./choice.ts";
+import { type ChoiceSetting, choice, choiceRefusal } from "./choice.ts";
 import type { BoardParams, SettingContext } from "./setting.ts";
 
 /** Same Game's scoring: `(n-1)²` or `(n-2)²`, the size 1 or 2. */
@@ -53,5 +53,31 @@ describe("a choice of a size", () => {
     const p = board(2);
     item.set(p, 0);
     expect(p.sizes?.["sub"]).toBe(1);
+  });
+});
+
+describe("a choice that takes only odd sides", () => {
+  const cross: ChoiceSetting = {
+    kind: "choice",
+    id: "type",
+    gives: "ruleset",
+    from: 0,
+    default: 0,
+    choices: [{ name: "Cross", code: "cross", bounds: { odd: true } }],
+  };
+  const cxOdd: SettingContext = {
+    deal: { settings: [cross] },
+    tiers: [],
+    usual: () => 0,
+  };
+  const refusal = (w: number, h: number, full = true) =>
+    choiceRefusal(cross, { w, h, diff: 0, settings: { type: 0 } }, full, cxOdd);
+
+  it("refuses a side that is even, either side, in a full ID", () => {
+    expect(refusal(7, 9)).toBeNull();
+    expect(refusal(6, 7)).toBe("Cross: width and height must both be odd.");
+    expect(refusal(7, 8)).toBe("Cross: width and height must both be odd.");
+    expect(refusal(6, 6)).toBe("Cross: width and height must both be odd.");
+    expect(refusal(6, 7, false)).toBeNull();
   });
 });

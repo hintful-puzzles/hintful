@@ -24,6 +24,8 @@ import {
  * whose number sizes are `sizes` where given. */
 export type ChoiceBounds = SizeBounds & {
   readonly square?: true;
+  /** Both sides odd. */
+  readonly odd?: true;
   readonly tiers?: readonly (SizeBounds & {
     readonly tier: number;
     readonly sizes?: Readonly<Record<string, number>>;
@@ -156,6 +158,8 @@ export function choiceRefusal(
   const b = c.bounds;
   if (b === undefined) return null;
   if (b.square === true && p.w !== p.h) return `${c.name}: the grid must be square.`;
+  if (b.odd === true && (p.w % 2 === 0 || p.h % 2 === 0))
+    return `${c.name}: width and height must both be odd.`;
   const past = beyond(b, p);
   if (past !== null) return `${c.name}: ${past[0].toLowerCase()}${past.slice(1)}.`;
   if (!full) return null;
