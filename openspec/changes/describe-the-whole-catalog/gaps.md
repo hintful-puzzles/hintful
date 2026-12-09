@@ -245,6 +245,16 @@ games: free values with `least`, a score and a count in the status bar, a
 press that selects first, the loss blink on every lost board, flat colors,
 a deal at random made good by the planner, and a deal built backward.
 
+**What Pegs and Ball Sort showed (2026-12-09):** a cell to another is done
+but for a cost, at 1.15 to 1: 3,721 lines removed, 3,223 added net
+(`cell-to-cell-games-from-their-descriptions`' design.md § "The two judged
+(5.1)"). The carry gesture, `discs`, `shapes`, `finishes`, `reaches`, `tubes`
+and the summed sizes are concepts other games take; none is in the catalog yet,
+so they pay off through a new game of pieces. Met by need: 3 of 11
+for Pegs, 6 of 11 for Ball Sort (4 listed, 2 narrowed by Pegs). The hint's steps are the same on both. Ball Sort's walk costs
+1.85 times and its deal 1.9 times the hand-written (the `reaches` sweep): task
+5.2 of that change, before the family is archived.
+
 ## Regions and partitions
 
 All eight hand-written. **Met for the group:** an edge answer dealt,

@@ -1,8 +1,6 @@
 ## Next
 
-5.1: judge the two (design.md § "Judging a family moved onto its
-description" in docs/descriptions.md) and record it in
-`describe-the-whole-catalog`'s gaps.md.
+5.2, the planner's cost (design.md § "The two judged"); then archive.
 
 ## 1. The shared gesture
 
@@ -58,10 +56,15 @@ Each capability lands on a fixture of its own, with a plant for
 
 ## 5. Judged
 
-- [ ] 5.1 Judge the two by `docs/descriptions.md` § "Judging a family moved
-      onto its description" in design.md, say why no new game was born or
-      which was, and record what they showed in `describe-the-whole-catalog`'s
-      gaps.md. Verify: `npm run test:hint-sweeps`, then the gate, pass.
+- [x] 5.1 Judge the two (design.md § "The two judged"; no game was born).
+      Verify: `npm run test:hint-sweeps`, then the gate, pass.
+
+- [ ] 5.2 The planner's cost (5.1, figure 4): `reaches`' sweep makes
+      the 9h4e2 deal go over 100 ms in some deals and the 10h5e2 deal 1.6
+      times dearer (229 / 371 ms), and every Ball Sort hint 1.8 times. Measure
+      where it goes (`compare-cost`'s instructions, `--predictable`), fix it
+      in the engine, and take the figures again. Verify: 9h4e2's deals under
+      100 ms in 12 of 12; the walk no more than 1.3 times the hand-written.
 
 ## Workflow follow-up
 

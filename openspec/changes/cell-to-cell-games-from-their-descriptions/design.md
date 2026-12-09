@@ -659,6 +659,46 @@ exported, for the mark-collision ledger. What the flip found:
   and `contract-surface` refuses an optional member no game implements. A move
   is saved as the game made it; `ts-engine`'s requirement says so.
 
+## The two judged (task 5.1, 2026-12-09)
+
+By `docs/descriptions.md` § "Judging a family moved onto its description".
+
+1. **Lines.** Pegs removed 1,858 and the engine and describe gained 1,728 net
+   (1,878 added, 150 removed; tasks 1.2 to 2.5, tests and JSON excluded).
+   Ball Sort removed 1,863 and they gained 1,495 net (1,566 added, 71
+   removed; 3.1 to 4.6). The family removed 3,721 and added 3,223: 1.15 to 1,
+   short of the two to one the rule asks. Added for the games to come: the
+   `reaches` planner, `tubes`, the carry gesture and `shapes`/`finishes`
+   serve any game of pieces in containers or hops (a Water Sort variant, a
+   Peg Solitaire board, Hi-Q, a Tower of Hanoi), and none is in the
+   catalog yet. Nothing in the 3,223 is named for a game.
+2. **Concepts.** The carry gesture (a piece from a source to a target, a
+   column the target for tubes); `discs`; `shapes` (a board's shape as the
+   squares it lacks); the backward deal by move; `finishes` and `reaches`,
+   the two searches of a line, with the facts of their steps; `tubes` (a
+   column-ID, draw and deal) and sizes that sum; `noTranspose` was already a
+   concept. Each could be taken by a game that is neither.
+3. **Met.** Counted from the gap lists above: Pegs' listed 3 of its 11
+   needs met by earlier flips (the finish search with rival judging, the
+   refusal that outlines pegs, and the `moves`/`finish`/`deadEnds` core,
+   which was not counted). Ball Sort's draft listed 4 of 11 met, and Pegs'
+   flip narrowed it by two more (the carry gesture and its
+   `ignoresSecondaryButton`) and by the carry's animation (3.1). The share
+   met rose from 3 of 11 to 6 of 11 along the family.
+4. **Cost** (`compare-cost --base 8964ab015~1 --quick --times 12`, Ball Sort,
+   7 boards): walk 19.3 / 35.8 G instructions (+85%), the same 162 steps;
+   deal 6.75 / 12.76 G (+89%). By board, median deal ms: 7h4e2 17 / 32,
+   9h4e2 48 / 83 (over 100 ms in 2 of 12 deals, where none was), 10h5e2
+   229 / 371 (over 100 ms in 11 of 12 before, and all after). **This is not
+   settled**: 4.5 measured the planner at 1.5 times a packed search, and
+   the sweep it runs is the cost. It is task 5.2. Pegs, in 3.1: walk -0.3%,
+   deal about 14 M instructions.
+5. **Steps.** Ball Sort 162 / 162. Pegs 292 / 292, with 20 of the package's
+   steps counted as its start.
+6. **A born game.** None was born: both were flips, and every capability in
+   the family was one a flipped game needed. The first game written new with
+   no hand-written one before it is `describe-the-whole-catalog`'s to record.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still
