@@ -261,10 +261,32 @@ The deal's gate is the planner, so decision 4's `reaches` is asked at deal
 time and at hint time; 4.4 times it on 100 seeds, and 4.1 measures the
 compiled pour against `solver.ts`'s before either lands.
 
+## The compiler read (task 1.1, 2026-12-09)
+
+Read: `compile-position-play.ts` (`checkGestures`, `positionSettings`,
+`freeValues`, `segmentsOf`, `offeredBoards`), `compile-position-deal.ts`
+(`positionDealBlock`, `backwardBlock`) and the planner checks of
+`compile-position-hint.ts`. Each *met* item above, marked:
+
+| Item | Now | What the read showed |
+| --- | --- | --- |
+| a `choice` giving a ruleset, `boards` by name | met | `positionSettings` takes one such field; Pegs has exactly one |
+| `checkGestures` for the jump | new, as decision 1 | a tap gesture must give every free binder from one `tap`; `hold` is a cell and a neighbor (`checkHold`); the jump's `f`, `o`, `t` fit neither, so `carry` is a fifth branch with its own check |
+| `finish-search` by name (Pegs) | **met in the engine, new in the compiler** | `clearsBinder` refuses unless the game's one move takes a *group* of a layer; Pegs' jump takes three cells, so `finishes` is a planner key of its own, checked against a move that binds `from` and `to` |
+| a sizes setting (Pegs) | met | the three board sides are given by settings of `gives: size` |
+| a sizes formula (Ballsort) | new, confirmed | `positionSettings` refuses any size no setting `gives`, and refuses a setting that gives a size the id writes; `w = colors + spare` has no place |
+| `deal` one start | met, and Pegs' needs two | `positionDealBlock` refuses more than one start; Pegs' `shapes` and `reverse` are one start with a ruleset choice of them, so they land as *one* key (`deal.shapes` carrying its `reverse`), not two |
+| `deal.shuffle` (Ballsort) | met | the shuffle and its retry exist; the gate "retry while the planner does not sort it" is new (decision 4) |
+| `deal.backward` | met for layers only | `backwardBlock` builds a layer from the empty board, requires free `values` that start at 1; a jump played backward is new, as decision 3 |
+| `id` `values` | new, confirmed | `freeValues` wants a `range(a, b)` domain and writes digits; letters and a ruleset-dependent shape are new |
+| per-choice bounds | new, confirmed | no `bounds` per choice anywhere in the settings check |
+
+**Decision 1 holds**: nothing in `hold` or `tap` can carry a three-binder
+move. **Revised by the read**: Pegs' deal is one key, not two, and
+`finishes` is new in the compiler, not met.
+
 ## What was not read
 
-The compiler's handling of `moves` with a target that is a unit, the
-schema's `deal` and `hint.planner` shapes for a backward deal over a move,
-and `engine/position/hold.ts` (a held piece may already carry the gesture of
-decision 1 for a piece of one cell). Task 1.1 reads them, and decision 1 is
-revised there if `hold` can carry it with a binder.
+Read at task 1.1 (above): the compiler's play, deal and hint checks. Still
+unread: the engine side of `finish-search`'s keying (read at 2.4) and
+`engine/position/game.ts`'s press handling (read at 1.2).

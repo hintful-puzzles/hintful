@@ -1,15 +1,14 @@
 ## Next
 
-1.1: Pegs is drafted in design.md § "Pegs drafted" (schema and game code read;
-the compiler read for names only) and Ballsort's likewise. Remaining: read
-the compiler's `compile-position-play.ts` and `-deal.ts` for the *met* items
-and mark each, then tick 1.1. Two gaps the drafts found, not in the proposal:
-a per-choice bound on a size (both games), and sizes computed from settings
-(Ballsort).
+1.2: the shared gesture (design.md decision 1, `carry` as a fifth gesture;
+the compiler's `checkGestures` gets its own branch). 1.1 found Pegs' deal is
+one key (`deal.shapes` carrying `reverse`) and `finishes` is new in the
+compiler (`clearsBinder` wants a group); both are in design.md § "The
+compiler read".
 
 ## 1. The shared gesture
 
-- [ ] 1.1 Draft Pegs and Ballsort's `play`, `draw`, `deal` and `hint` keys
+- [x] 1.1 Draft Pegs and Ballsort's `play`, `draw`, `deal` and `hint` keys
       in design.md, and run both drafts through the schema. Verify: every
       gap is marked met or new, and each draft parses.
 - [ ] 1.2 The gesture that carries a source to a target (design.md
