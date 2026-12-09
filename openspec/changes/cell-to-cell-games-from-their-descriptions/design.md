@@ -319,6 +319,20 @@ desc reader refuses a board of fewer than two pegs or no hole; the compiled
 one reads any letters. The wording of a refused board is the engine's
 (`Cross: width and height must both be odd.`), not Pegs' own sentence.
 
+## Pegs' discs built (task 2.2, 2026-12-09)
+
+`play.draw` has `discs: <layer>, hole, off` (schema, `DiscsDraw`), compiled
+by `drawOf` against the ID's free values from 0; `hole` that is also `off` is
+refused. `engine/position/discs-draw.ts` is the look: cell faces inside the
+grid's line (none for `off`), a disc, a ring for a hole, corner brackets for
+the cursor, a lifted piece (`ui.lifted`, 1.2) a disc inside a held ring *in
+place of* the brackets, a dragged piece on a blitter at the pointer with its
+source drawn as a hole, the win sweep, and ring, outline and stripes on cells.
+Its test draws the `pegging` fixture and the hand-written Pegs side by side
+and requires the same ops, in both schemes, for a settled board, the cursor,
+a keyboard lift, a drag, marks and the flash. Cell marks only: the jump marks
+(arrows, stripes across three squares) are 2.4's.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still

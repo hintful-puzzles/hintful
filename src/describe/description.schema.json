@@ -1803,7 +1803,7 @@
             },
             "draw": {
               "type": "array",
-              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, the `network` alone, `pieces` alone, `paths` alone, or `colors` alone.",
+              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, the `network` alone, `pieces` alone, `paths` alone, `colors` alone, or `discs` alone.",
               "minItems": 1,
               "items": {
                 "oneOf": [
@@ -1900,6 +1900,25 @@
                       },
                       "from": {
                         "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["discs", "hole"],
+                    "additionalProperties": false,
+                    "description": "A layer the `id` writes, each square a flat cell inside the grid's thin line with a disc on it (`engine/position/discs-draw.ts`): a peg where the value is neither `hole` nor `off`, a small ring where it is `hole`, and no cell at all where it is `off`, so the board's shape is the squares that hold `off`. The cursor is corner brackets, and the piece a `carry` gesture has lifted wears a ring, from the keyboard as well as the pointer; a dragged piece rides the pointer, its source drawn as a hole. A step's marks are on cells: a ring or an outline on a disc or a hole, stripes on a disc. The win flash sweeps the board's diagonal. The text format is each square's value.",
+                    "properties": {
+                      "discs": {
+                        "type": "string"
+                      },
+                      "hole": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "off": {
+                        "type": "integer",
+                        "minimum": 0
                       }
                     }
                   },

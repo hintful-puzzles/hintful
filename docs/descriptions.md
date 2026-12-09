@@ -2200,6 +2200,15 @@ moves never listed).
   what a tap that `selects` selected (white, the color at its middle), and
   every tile of a lost board with an ink middle; a lost board's blink is the
   engine's, on the field. Exemplar: `scoring`.
+- **A layer of pieces on cells is drawn as `discs`**
+  ([`discs-draw.ts`](../src/engine/position/discs-draw.ts)): a disc where the
+  value is neither `hole` nor `off`, a small ring where it is `hole`, and no
+  cell where it is `off`, so a board's shape is the squares that hold `off`.
+  It draws what a `carry` gesture has lifted (a ring round the disc, in place
+  of the cursor's brackets; a dragged piece rides the pointer, its source
+  drawn as a hole), the cursor and a step's marks on cells (ring, outline,
+  stripes). It reproduces the hand-written Pegs op for op, and its test holds
+  it to that. Exemplar: `pegging`.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
   (a layer only a losing move sets, a count `over: board`).
 - **A layer whose cells hold values free of one another is `values` in

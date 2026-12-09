@@ -1097,6 +1097,36 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/discs-draw.ts",
+    cases: [
+      {
+        within: "redrawDiscs",
+        why: "a square of the value that is off the board is drawn as a cell",
+        find: "if (values[c] === off) continue;",
+        replace: "if (values[c] === -1) continue;",
+      },
+      {
+        within: "redrawDiscs",
+        why: "the source of a drag still shows its piece",
+        find: "const isHole = values[c] === hole || c === draggedFrom;",
+        replace: "const isHole = values[c] === hole;",
+      },
+      {
+        within: "redrawDiscs",
+        why: "the cursor's brackets stay on a piece that has been lifted",
+        find: "(!held && ui.cursor?.visible",
+        replace: "(ui.cursor?.visible",
+      },
+      {
+        within: "redrawDiscs",
+        why: "the dragged sprite is not set a half tile off the pointer",
+        find: "x: lifted.pointer.x - Math.floor(ts / 2),",
+        replace: "x: lifted.pointer.x,",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/colors-draw.ts",
     cases: [
       {

@@ -1,20 +1,11 @@
 ## Next
 
-2.2: Pegs' `draw` of discs (design.md § "Pegs drafted"). 1.2 built `carry`
-(design.md § "The gesture built"), 2.1 the settings and ID (§ "Pegs'
-settings and ID built"); `target: col` waits for Ballsort (4.x).
-
-Read for 2.2 (2026-12-09), not yet built: `games/pegs/render.ts` is what the
-`discs` look must reproduce: a cell face inside the grid line (none for a
-value that is `off`), a disc on a peg, a ring for a hole, corner brackets for
-the cursor, a held peg (`ui.lifted`, 1.2) as a disc inside a ring, a dragged
-peg on a blitter at the pointer with its source drawn as a hole, the win
-sweep (`sweepStep`), and the step's marks by term: ring and outline on a
-peg or hole, stripes on a peg or on the three squares of a jump, an arrow on
-each jump an outline names (these jump marks are what `hint.say` terms
-`jump`/`peg`/`hole` resolve to, so read `engine/position/hint.ts` for how
-`colors-draw.ts` resolves a mark on a cell first). The look lands in
-`engine/position/look.ts` beside `colors`; the fixture is `pegging`.
+2.3: Pegs' deal (design.md § "Pegs drafted": `deal.shapes` carrying its
+`reverse`, decision 3). 2.2 built the `discs` look (design.md § "Pegs'
+discs built"); the jump marks (an arrow on each jump an outline names, stripes
+across a jump's three squares) are left to 2.4, where the hint's `jump`/`peg`/
+`hole` sorts exist for them to resolve from. `target: col` waits for Ballsort
+(4.x).
 
 ## 1. The shared gesture
 
@@ -32,7 +23,7 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 2.1 Its settings and the ID: a board's shape as the squares that
       hold no hole. Verify: Pegs' fixture descs and params strings read and
       written back unchanged.
-- [ ] 2.2 `draw` of discs, the drag's peg under the pointer, the held peg
+- [x] 2.2 `draw` of discs, the drag's peg under the pointer, the held peg
       of the keyboard. Verify: the render tests, and the board beside the
       hand-written game in both schemes.
 - [ ] 2.3 The deal: Cross and Octagon by shape, Random by jumps played

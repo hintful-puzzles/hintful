@@ -46,6 +46,10 @@ export function positionText<P extends Layers, B>(
     const values = position[draw.colors.layer];
     return gridText(w, h, (x, y) => String(values[y * w + x]));
   }
+  if ("discs" in draw) {
+    const values = position[draw.discs.layer];
+    return gridText(w, h, (x, y) => String(values[y * w + x]));
+  }
   if ("paths" in draw) {
     const { paths } = draw;
     return gridText(w, h, (x, y) => {

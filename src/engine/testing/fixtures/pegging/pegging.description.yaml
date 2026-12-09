@@ -58,6 +58,6 @@ play:
   gestures:
     jump: { carry: true, from: f, to: t, does: jump it there }
   draw:
-    - { colors: grid, bounds: joined, empty: 0 }
+    - { discs: grid, hole: 0, off: 2 }
   boards: [5x7, 7x7, 7x7octagon, 5x5random]
   noMistakes: A jump cannot be a mistake.

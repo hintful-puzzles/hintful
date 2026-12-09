@@ -1,7 +1,8 @@
 /** How a planning game looks, by what its description draws: a pair
  * (`render.ts`), tiles (`tiles.ts`, or `block-draw.ts` where blocks of them
  * turn), a network (`network-draw.ts`), pieces
- * (`pieces.ts`), paths (`path-draw.ts`) or colors (`colors-draw.ts`). */
+ * (`pieces.ts`), paths (`path-draw.ts`), colors (`colors-draw.ts`) or discs
+ * (`discs-draw.ts`). */
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, PaletteScheme, Size } from "../contract/types.ts";
@@ -22,6 +23,12 @@ import {
   redrawColors,
   type WaveSource,
 } from "./colors-draw.ts";
+import {
+  type DiscsDraw,
+  discsColors,
+  newDiscsDrawState,
+  redrawDiscs,
+} from "./discs-draw.ts";
 import type { PositionUi } from "./input.ts";
 import { joinedColors, newJoinedDrawState, redrawJoined } from "./joined-draw.ts";
 import { SLIDE_TIME, type SlidingLines } from "./line-draw.ts";
@@ -65,7 +72,8 @@ export type PositionDraw =
   | NetworkDraw
   | PiecesDraw
   | PathsDraw
-  | ColorsDraw;
+  | ColorsDraw
+  | DiscsDraw;
 
 /** What differs between the ways a planning game is drawn. */
 interface PositionLook {
@@ -152,6 +160,14 @@ function drawnLook(
       colors: pathsColors,
       newDrawState: newPathsDrawState,
       redraw: (dr, ds, frame) => redrawPaths(draw, dr, ds, frame),
+    };
+  if ("discs" in draw)
+    return {
+      // A piece is on its way by the hand that drags it, or not at all.
+      moveTime: () => 0,
+      colors: discsColors,
+      newDrawState: newDiscsDrawState,
+      redraw: (dr, ds, frame) => redrawDiscs(draw, dr, ds, frame),
     };
   if ("colors" in draw && draw.colors.bounds === "joined")
     return {

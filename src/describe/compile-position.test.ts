@@ -270,6 +270,15 @@ describe("the position compiler refuses an ill-formed move", () => {
     };
     const tap = (b: string) => ({ flip: { tap: b, does: "move there" } });
 
+    it("a board of discs whose hole is its off value", () => {
+      expect(() =>
+        compile({
+          ...drawing({ discs: "value", hole: 1, off: 1 }),
+          id: [{ values: "value" }],
+        }),
+      ).toThrow("play draw: discs have a hole that is also off the board");
+    });
+
     it("a gesture that leaves a binder unbound, naming the move and it", () => {
       expect(() => compile(played({}, tap("b")))).toThrow(
         "play gestures flip: neither the gesture nor the position gives a",
