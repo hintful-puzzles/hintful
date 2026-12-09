@@ -129,8 +129,7 @@ export function reacher<
     const cols: string[] = [];
     for (let x = 0; x < w; x++) {
       let col = "";
-      for (let y = h - 1; y >= 0; y--)
-        col += String.fromCharCode(48 + values[y * w + x]);
+      for (let y = h - 1; y >= 0; y--) col += String.fromCharCode(values[y * w + x]);
       cols.push(col);
     }
     return cols.sort().join(",");

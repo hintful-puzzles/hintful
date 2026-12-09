@@ -141,12 +141,16 @@ const sourceModules = import.meta.glob<string>("../../games/**/*.ts", {
 });
 
 /** The engine's painters, which a game born from its description names in
- * its `play:`: their colors are that game's. */
-const painterModules = import.meta.glob<string>("../render/pieces/*.ts", {
-  query: "?raw",
-  import: "default",
-  eager: true,
-});
+ * its `play:`, and the position engine's, which says a tube's color by name:
+ * their colors are that game's. */
+const painterModules = import.meta.glob<string>(
+  ["../render/pieces/*.ts", "../position/*.ts"],
+  {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  },
+);
 const painterTrees = Object.entries(painterModules)
   .filter(([key]) => !key.endsWith(".test.ts"))
   .map(([key, text]) => parsed(fromHere(key), text));

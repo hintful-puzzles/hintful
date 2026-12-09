@@ -159,7 +159,14 @@ describe("a board of tubes", () => {
   });
 
   it("shares Ball Sort's palette", () => {
-    expect(tubesColors(DEFAULT_BACKGROUND)).toMatchSnapshot();
+    // To six places: the last digits of a computed color differ between
+    // platforms' math libraries.
+    const rounded = JSON.parse(
+      JSON.stringify(tubesColors(DEFAULT_BACKGROUND), (_k, v) =>
+        typeof v === "number" ? Math.round(v * 1e6) / 1e6 : v,
+      ),
+    );
+    expect(rounded).toMatchSnapshot();
   });
 
   it("stands the tubes in a row, or rows reflowed to the width", () => {
