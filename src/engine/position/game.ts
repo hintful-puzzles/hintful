@@ -6,6 +6,7 @@
  * needs.
  */
 
+import { drawRejected } from "../contract/deal-census.ts";
 import { descValue } from "../contract/desc-error.ts";
 import {
   type Game,
@@ -78,6 +79,7 @@ import { wiredKind } from "./network-draw.ts";
 import { type PositionParams, type PositionPreset, positionParams } from "./params.ts";
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
+import { reacher } from "./reaches.ts";
 import {
   borderOf,
   type PositionDrawState,
@@ -618,8 +620,23 @@ export function positionDeal<
         const bounds = module.valueBounds?.(sp, dealt)[start.tubes];
         if (bounds === undefined)
           throw new Error(`position: ${start.tubes} dealt in tubes, and no bounds`);
-        const layer = tubesStart(w, h, bounds[1], rng);
-        return { position: { [start.tubes]: layer } as unknown as P, par: null };
+        // Where the hint reaches every position, a deal is kept only where
+        // some line of moves sorts it.
+        const { planner } = module;
+        const attempt = retryLimit("position: balls shuffled that its planner sorts");
+        for (;;) {
+          attempt();
+          const position = {
+            [start.tubes]: tubesStart(w, h, bounds[1], rng),
+          } as unknown as P;
+          if (
+            planner === undefined ||
+            !("reaches" in planner) ||
+            reacher<P, M, D>(planner, sp, position, rules).find().kind === "found"
+          )
+            return { position, par: null };
+          drawRejected("position: balls shuffled that nothing sorts");
+        }
       }
       if ("shaped" in start) {
         const grid = shapesStart(start, settingOf(play, p, start.by), sp, rng);

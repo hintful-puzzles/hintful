@@ -127,6 +127,25 @@ export const PLANNER_FACTS = {
     continues: "flag",
     relation: "relation",
   },
+  /** A move of a game whose columns are tubes, on a line the sweep of every
+   * reachable position found (`reaches.ts`), told by: the moves the line has;
+   * whether the move fills the column it lands in; whether it frees what it
+   * leaves in its source before the line adds to it; whether it starts an
+   * empty column the line then fills; whether no other move leaves as many
+   * moves; the rival judging's claim, `only` where the one other move there is
+   * leads to a position that cannot finish, else `unsettled`; the cells that
+   * move changes; and the relation the judging put between the look and the
+   * move. */
+  reaches: {
+    left: "number",
+    fills: "flag",
+    frees: "flag",
+    starts: "flag",
+    roomiest: "flag",
+    verdict: ["unsettled", "only"],
+    rival: "cells",
+    relation: "relation",
+  },
   /** A move tried ahead and made where its position is best by a measure,
    * which proves nothing of its rivals, so it says nothing more of it. */
   looks: {},

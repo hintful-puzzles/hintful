@@ -590,6 +590,43 @@ The one-spare board (5h4e1) deals a desc the reader reads and is *not* held to
 sorting, which is 4.5's: it wires `reaches` as the deal's keep and times 100
 seeds there, the deal's cost being the planner's.
 
+## Ballsort's planner built (task 4.5, 2026-12-09)
+
+`hint.planner.reaches` (schema, `engine/position/reaches.ts`, `reached
+Tubes` in `compile-position-hint.ts`, the planner of `hint.ts`): the sweep of
+decision 4 as written, on the *compiled* pour. `reaches: pour`, `from`, `to`
+and `budget`; the layer comes from the `tubes` draw, and the key is the sorted
+columns, so no `unordered` key is needed. 4.1's measure (3.5 times a packed
+search) was of a sweep that asked `legal` of every ordered pair of tubes; the
+planner takes the compiled `moves` and is 1.5 times: 7 colors 35 ms against 20,
+10 colors 96 against 62 (six boards each), so no packed layer of the planner's
+own, and the cost of a deal stays under the 100 ms a deal is held to.
+
+The steps' effects are facts and formulas, split by what they read. The
+amounts a step says (balls moved, the color beneath, the run beneath) are
+formulas of the position before and the move's binders, from a `define`
+(`moved(f, t)`); `empties`, `joins` and the ring are formulas. What needs the
+line or the other moves is the planner's: `left`, `fills`, `frees` and
+`starts` (the line's later moves), `roomiest` (the moves left after each), and
+`verdict`/`rival`/`relation` (judging the one rival). The `verdict` has the
+words `unsettled` and `only` and no `none`, as a board with no rival says its
+pour with no claim.
+
+Held to the hand-written hint on the boards its generator deals, playing the
+hint and wandering off it (`reaches.test.ts`): the same pour, the same rung
+and the same words at every step, on all nine rungs, and a refusal where the
+hand-written refuses; the positions reached and the live ones are the same
+counts. Differences from the hand-written game: none found. The tie between
+equal pours is by the column taken from and then the one landed in, as there.
+
+The deal's gate is `deal.tubes`' keep, where the hint's planner is `reaches`
+(`positionDeal`): a board is dealt again unless a line sorts it, as the
+hand-written generator does. The one-spare menu board is held to that.
+
+The `reaching` fixture is `tubing`'s settings and ID with Ballsort's rules,
+steps and hint, since `tubing`'s one-ball pour is a different game. Its
+dead-end claim is Ballsort's, checked sound as `reaching`.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still

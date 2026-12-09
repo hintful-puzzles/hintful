@@ -4493,6 +4493,18 @@
                       }
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "description": "`reaches: M`: on a grid drawn as `tubes`, the game's one move `M` takes from the column of the cell `from` and lands in the column of the cell `to`. The planner lists every position `M` can reach from the board, counting two that differ only in the order of their columns as one, and measures each from a finished one: the fewest moves that finish the board and the first of them (the hint, Solve), whether a position is lost (the proof), and whether a rival move leaves one that can finish. At most `budget` positions are listed, and past that the hint says the position is out of its reach. Of the moves that bring the board one nearer, the line takes the one that leaves the most moves that can still finish, the first by the column it takes from and then the one it lands in. It plays the compiled move. Its facts are `left`, how many moves the line has; `fills`, whether the move leaves the column it lands in full of one value; `frees`, whether it leaves its source column holding something that the line takes from again before it adds to it; `starts`, whether it lands in an empty column that the line fills before it takes from it; `roomiest`, whether no other move leaves as many moves to make; `verdict`, `only` where the one other move there is leads to a position that cannot finish, else `unsettled`; `rival`, the cells that move changes; and `relation`.",
+                  "required": ["reaches", "from", "to", "budget"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "reaches": { "type": "string" },
+                    "from": { "type": "string" },
+                    "to": { "type": "string" },
+                    "budget": { "type": "integer", "minimum": 1 }
+                  }
                 }
               ]
             },

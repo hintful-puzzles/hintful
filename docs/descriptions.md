@@ -2225,7 +2225,26 @@ moves never listed).
   also be one a search sorts gets that from its planner. A number setting
   bounds the balls a board has by `crowded` (`with` another setting's value,
   `by` a third: Ball Sort's colors times the tube's height, at most 48 with
-  one empty tube). Exemplar: the `tubing` fixture.
+  one empty tube). Where the hint's planner is `reaches`, a deal is kept only
+  where that planner finds a line that sorts it. Exemplar: the `tubing`
+  fixture, and `reaching` for the keep.
+- **Every position a move reaches is searched by `hint.planner.reaches`**
+  ([`reaches.ts`](../src/engine/position/reaches.ts)): for a game drawn as
+  `tubes`, the move taking from the column of `from` and landing in the
+  column of `to` is played, as the compiled move, on every position it can
+  reach from the board, columns in any order counted as one, to at most
+  `budget` positions, and a sweep back from the finished ones measures each.
+  One table serves the line (Solve), the hint's first move (of the fewest
+  moves, the roomiest on a tie, then the first by column), the proof of loss
+  and a rival's judging; past the budget the hint says the position is out of
+  reach. Its facts are `left`, `fills`, `frees`, `starts`, `roomiest`,
+  `verdict` (`only` where the one other move leads to a position nothing
+  sorts), `rival` (the cells that move changes) and `relation`. A step's
+  amounts (the balls a pour moves, the color beneath) are formulas of the
+  position and the move's binders, in a `define`. The compiled move is the
+  only copy: measured 2026-12-09 it is 1.5 times a packed copy's cost, 96 ms
+  for 10 colors, 2 empty tubes and 4 slots, so no packed layer is kept.
+  Exemplar: `reaching`.
 - **A board of pieces that jump has its line found by `hint.planner.finishes`**
   ([`jumps.ts`](../src/engine/position/jumps.ts)): the move that takes the
   piece on `from`, over the one beside it on `over`, into the hole on `to`,

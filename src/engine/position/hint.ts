@@ -2,6 +2,7 @@
  * and the step it says each planned move as. */
 
 import { coord } from "../board/geometry.ts";
+import { FREE_NAMES } from "../color/colors.ts";
 import type {
   GameHint,
   HintMarkLegend,
@@ -70,6 +71,7 @@ import { type LooksMove, looksLine } from "./looks.ts";
 import { wiredKind } from "./network-draw.ts";
 import type { PathLayers } from "./paths.ts";
 import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
+import { type ReachesMove, reacher } from "./reaches.ts";
 import { borderOf, membersOf, type PositionDrawState } from "./render.ts";
 import { plannedSlides, type SlidesMove, slideLeft } from "./slide-plan.ts";
 import { plannedStages, type StagesMove } from "./stage-plan.ts";
@@ -110,6 +112,7 @@ interface PlannerMoves {
   readonly looks: LooksMove;
   readonly clears: ClearsMove;
   readonly finishes: FinishesMove;
+  readonly reaches: ReachesMove;
 }
 
 /** The moves a planner plans: the compiled ones, journeys, slides, or marks
@@ -522,9 +525,34 @@ export function positionHint<
     };
   };
 
+  /** The line `reaches` finds, and what it says of the move that opens it. */
+  const reaches = (how: ReachesMove): Planner<State, M> => {
+    const on = (s: State) => reacher<P, M, D>(how, spaceOf(s), s.position, rulesOf(s));
+    return {
+      plan(s) {
+        const planner = on(s);
+        const found = planner.find();
+        if (found.kind !== "found") return searchRefusal(found);
+        const [move] = found.line;
+        // A finished board, which the midend answers before asking.
+        if (move === undefined) return [];
+        // One rival is all a judging has to settle.
+        return [{ move, facts: planner.factsOf(found.line, 1) }];
+      },
+      solve: (start, s) =>
+        solveBySearch(
+          start,
+          s,
+          (from) => on(from).find(),
+          (from, line) => (from === s ? { line } : { line, restart: true }),
+        ),
+    };
+  };
+
   const plannerOf = (): Planner<State, M> => {
     const { planner } = module;
     if ("finishes" in planner) return finishes(planner);
+    if ("reaches" in planner) return reaches(planner);
     if ("clears" in planner) return clears(planner);
     if ("looks" in planner) return looks(planner);
     if ("stages" in planner) return stages(planner);
@@ -556,8 +584,13 @@ export function positionHint<
         : [[jumpSort, JOURNEY as MarkKind<unknown> as MarkKind<E>] as const];
     const voice = module.voice<E>({
       kind,
-      // A board of colors says a value by the name of its color.
-      value: "colors" in draw ? colorWordOf(draw) : String,
+      // A board of colors or of tubes says a value by the name of its color.
+      value:
+        "colors" in draw
+          ? colorWordOf(draw)
+          : "tubes" in draw
+            ? (v: number) => FREE_NAMES[v - 1]
+            : String,
       ...(noun === undefined ? {} : { noun }),
       // The compiler has a step mark this sort only where `follows` plans.
       ...("follows" in module.planner

@@ -168,6 +168,7 @@ type HomingJson = Extract<PlannerJson, { homing: string }>;
 type LooksJson = Extract<PlannerJson, { looks: string }>;
 type ClearsJson = Extract<PlannerJson, { clears: string }>;
 type FinishesJson = Extract<PlannerJson, { finishes: string }>;
+type ReachesJson = Extract<PlannerJson, { reaches: string }>;
 type SlidesJson = Extract<PlannerJson, { slides: string }>;
 type StagesJson = Extract<PlannerJson, { stages: string }>;
 
@@ -388,6 +389,33 @@ function finishedJumps(
   if (piece === undefined || (off as number) > 2 || hole > 2)
     return refuse("the layer is not of three values from 0");
   return { layer, piece, hole, off: off as number };
+}
+
+/**
+ * What the planner `reaches` reads beside its budget: the layer of the tubes
+ * it is drawn as. Refused unless the board is a grid drawn as tubes, the move
+ * is the game's one, and `from` and `to` are two of its binders.
+ */
+function reachedTubes(
+  applied: PlanningApplied,
+  moves: readonly MoveBinders[],
+  { reaches, from, to }: ReachesJson,
+): { layer: string } {
+  const refuse = (why: string): never => {
+    throw new CompileError(
+      `hint planner: ${why}, and reaches plans the one move of a game on a grid drawn as tubes, that takes from the column of the cell on from and lands in the column of the cell on to`,
+    );
+  };
+  const { space, play } = applied.json;
+  if (space.grid === undefined) refuse("the board is no grid");
+  if (moves.length !== 1) refuse(`the game has moves beside ${reaches}`);
+  const names = moves[0].binders.map((b) => b.name);
+  for (const b of [from, to])
+    if (!names.includes(b)) refuse(`${reaches} binds no ${b}`);
+  if (from === to) refuse("from and to are one");
+  const tubes = (play?.draw ?? []).flatMap((d) => ("tubes" in d ? [d] : []))[0];
+  if (tubes === undefined) return refuse("the board is not drawn as tubes");
+  return { layer: tubes.tubes };
 }
 
 /** What the planner `journeys`, and a deal that carves for it, read: the
@@ -722,7 +750,9 @@ export function positionHintBlock(
                   ? (["clears", planner.clears] as const)
                   : "finishes" in planner
                     ? (["finishes", planner.finishes] as const)
-                    : (["journeys", planner.journeys] as const);
+                    : "reaches" in planner
+                      ? (["reaches", planner.reaches] as const)
+                      : (["journeys", planner.journeys] as const);
   const waiting = kind === "follows";
   const move = plannedMove(moves, named);
   let told: object = planner;
@@ -754,6 +784,8 @@ export function positionHintBlock(
       ...planner,
       ...finishedJumps(applied, moves, planner, env, applied.deadEnds),
     };
+  } else if ("reaches" in planner) {
+    told = { ...planner, ...reachedTubes(applied, moves, planner) };
   } else if ("looks" in planner) {
     const { from, ...rest } = planner;
     checkLooks(applied, moves, planner);
@@ -888,7 +920,7 @@ export function positionHintBlock(
     ...facts.map(([name, of]) => `  readonly ${name}: ${typeOf(of)};`),
     "}",
     "",
-    `import type { StepClause as SaidStep${kind === "clears" || kind === "finishes" ? ", Relation" : ""} } from "${stepVoice}";`,
+    `import type { StepClause as SaidStep${kind === "clears" || kind === "finishes" || kind === "reaches" ? ", Relation" : ""} } from "${stepVoice}";`,
     "",
     "/** The step the planner's move `m` is said as, on the position before it. */",
     `export function say(${[

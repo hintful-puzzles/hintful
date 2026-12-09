@@ -1229,6 +1229,54 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/reaches.ts",
+    cases: [
+      {
+        within: "reacher",
+        why: "two positions that differ only in the order of their columns are two",
+        find: 'return cols.sort().join(",");',
+        replace: 'return cols.join(",");',
+      },
+      {
+        within: "reacher",
+        why: "the sweep lists positions past its budget",
+        find: "if (keys.length > how.budget) return null;",
+        replace: "if (keys.length > how.budget + 100000) return null;",
+      },
+      {
+        within: "reacher",
+        why: "of the moves that bring the board nearer, the first is taken, not the roomiest",
+        find: "bestBy(nearer, (s) => liveRoom(s.board))",
+        replace: "bestBy(nearer, () => 0)",
+      },
+      {
+        within: "reacher",
+        why: "a move that adds to its source column before the line takes from it still frees it",
+        find: "if (colOf(binder(m, how.to)) === source) return false;",
+        replace: "if (colOf(binder(m, how.to)) === source) return true;",
+      },
+      {
+        within: "reacher",
+        why: "a move into a column that is not empty starts it",
+        find: "empty(p, target) &&",
+        replace: "true &&",
+      },
+      {
+        within: "reacher",
+        why: "a move that ties for the most room is the roomiest",
+        find: "room?.alone === true &&",
+        replace: "room !== null &&",
+      },
+      {
+        within: "reacher",
+        why: "a rival is named where there are two",
+        find: "rivals.length === 1\n",
+        replace: "rivals.length <= 2\n",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/tubes-draw.ts",
     cases: [
       {
