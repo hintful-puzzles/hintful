@@ -911,6 +911,47 @@ board and are pinned at 3.7 on Same Game's own positions.
 What 3.6 leaves to 3.7: Solve through `places: tile` asked of the planner first
 (so a typed board that cannot be cleared refuses), and the menu's titles.
 
+## Same Game's flip (3.7, 2026-12-09, against `4faf5851a`)
+
+Compared (a throwaway vitest file, deleted since) through the `Game` contract
+alone: the hand-written game recorded, then the born one on the same boards
+with the same picks. 90 walks, 900 positions (4 dealt boards on each menu
+board, 3 on each of five custom ones, ten typed, each walked following the
+hint and playing off it), the hint asked at every position and Solve at every
+sixth, 772 steps, plus 21 IDs, their refusals and 21 params strings. Every
+step's move, rung, words and marks were the same, Solve's board was the same,
+and every ID read, refused and wrote back alike. The differences:
+
+- A board with squares left and no move is `lost`, where it was `ongoing`
+  (3.4's `lose: stuck`); 31 positions, all of that.
+- Params: letters in any order are read; colors outside 3 to 9 and a scoring
+  system outside the two are refused by `validateParams` (the hand-written one
+  checked the colors in the Custom dialog alone and let `s3` through); the
+  area words are the engine's.
+- `textFormat` prints an empty square as `0`, not a space.
+- **Solve plays the line the planner found** (`clears.solve`, with `restart`
+  where it begins from the dealt board) and not a move that empties the board,
+  so a typed board no search clears refuses as before and the score is the
+  line's. 3.1's `places: tile` was not needed: the planner already had it.
+- The status bar says `Moves: 0   Score: 0`; Same Game's rules read the same.
+
+Found on the way: Same Game's score, as 3.1 drafted it (`checked: range(0, 0)`),
+cut every move that scores out of the dead-end checker, so `sub=1` was "not
+checked" and `last`'s plant was NOT CAUGHT. The layer is `carried`, and the
+checker holds a carried tally at 0 after each move; both claims are sound on
+the same boards as before and both plants are caught. `play.noTranspose` is new
+(a falling board is never turned), on the `falling` fixture. `clears` is a
+planner that may refuse out of reach, so `hint-games.ts` counts it among the
+games with a reach and the ledger keeps Same Game's line.
+
+The rare rungs (`stuck`, `only`, `alsoThese`, `plain`, and the rest) are pinned
+in `samegame.cases.yaml` on the positions the hand-written test pinned.
+`game-lines` falls from 88,302 to 86,966. Played in Chrome (light, 1100 by
+800): the board, a press selecting a group white with its color at its middle
+and `Selected: 2 (0)`, the second press removing it with the tiles above
+falling, and the hint's ring. A dark scheme, a phone's touch and the stuck
+blink were not looked at.
+
 ## Goals / Non-Goals
 
 **Goals:** the two games as their descriptions alone, with their game IDs,

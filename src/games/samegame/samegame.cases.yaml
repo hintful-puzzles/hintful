@@ -1,0 +1,133 @@
+# Same Game's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the hand-written port's IDs, params and
+# refusals, a removal and its score, a lost board, Solve, a press by each
+# control, and a position for each rung of its hint, the rare ones included.
+# The planner is tested on the `falling` fixture (clears.test.ts), the
+# backward deal on it too, and the tiles' drawing in joined-draw.test.ts.
+
+ids:
+  - id: "3x3c3s1:1,1,2,3,3,3,1,2,2"
+    holds: {position.tile: [1, 1, 2, 3, 3, 3, 1, 2, 2]}
+    writesBack: true
+  - {id: "3x3c3s1:1,1,2,3,3,3,1,2", refused: DESC_TOO_SHORT}
+  - {id: "3x3c3s1:1,1,2,3,3,3,1,2,2,1", refused: DESC_TOO_LONG}
+  - {id: "3x3c3s1:1,1,2,3,3,3,1,2,4", refused: DESC_OUT_OF_RANGE}
+  # An empty square, which no dealt board has.
+  - {id: "3x3c3s1:1,1,2,3,3,3,1,2,0", refused: DESC_OUT_OF_RANGE}
+  - {id: "3x3c3s1:1,1,2,3,3,3,1,2,a", refused: '/"a"/'}
+  # Three of every color and none alike side by side: no move to make.
+  - {id: "3x3c3s2:1,2,1,2,3,2,3,1,3", refused: DESC_NO_SOLUTION}
+  - {id: "3x3c3s1:1,2,1,2,3,2,3,1,3", refused: DESC_NO_SOLUTION}
+  # One pair beside each other: a board with a move opens.
+  - {id: "3x3c3s2:1,1,2,2,3,2,3,1,3"}
+  # A color with one square, which can never be taken.
+  - {id: "3x3c3s2:1,1,1,2,2,2,2,2,3", refused: DESC_NO_SOLUTION}
+
+params:
+  - {read: 5x5c3s2, full: 5x5c3s2, label: "5x5, 3 colors"}
+  - {read: "5", full: 5x5c3s2}
+  - {read: 15x10c4s2r, full: 15x10c4s2, label: "15x10, 4 colors"}
+  - {read: 10x15c4s1, label: "10x15, 4 colors, alt. scoring"}
+  # The settings in any order.
+  - {read: 10x15c4rs1, full: 10x15c4s1}
+  - {read: 4x4c2s2, refused: No. of colors must be at least 3.}
+  - {read: 4x4c10s2, refused: No. of colors must be at most 9.}
+  - {read: 3x3c3s3, refused: "Scoring system must be one of (n-1)², (n-2)²."}
+  - {read: 1x1c3s2, refused: The number of squares must be at least 2.}
+  - {read: 1x2c3s2, refused: false}
+
+positions:
+  - id: "3x3c3s1:1,1,2,3,3,3,1,2,2"
+    status: ongoing
+    text: "112\n333\n122\n"
+    statusbar: "Moves: 0   Score: 0"
+  # The three 3s go, the squares above fall, and (n-1)² = 4 scores.
+  - id: "3x3c3s1:1,1,2,3,3,3,1,2,2"
+    moves: [{move: remove, s: 3}]
+    holds: {position.tile: [0, 0, 0, 1, 1, 2, 1, 2, 2], position.score: [4]}
+    statusbar: "Moves: 1   Score: 4"
+  # Under (n-2)² the same group scores 1.
+  - id: "3x3c3s2:1,1,2,3,3,3,1,2,2"
+    moves: [{move: remove, s: 3}]
+    holds: {position.score: [1]}
+  # A column that is emptied closes up to the left, and a square above falls.
+  - id: "3x3c3s2:2,3,1,2,2,3,2,1,3"
+    moves: [{move: remove, s: 0}]
+    holds: {position.tile: [0, 1, 0, 3, 3, 0, 1, 3, 0]}
+  - id: "2x1c3s2:1,1"
+    moves: [{move: remove, s: 0}]
+    status: solved
+  # The group of 1s leaves no two squares of a color side by side: lost.
+  - id: "4x2c3s2:1,1,2,2,3,1,1,3"
+    moves: [{move: remove, s: 0}]
+    status: lost
+    statusbar: "Moves: 1   Score: 4"
+
+  # Solve plays a line that clears the board.
+  - id: "10x15c4s2:3,2,3,4,2,3,2,3,4,2,4,2,1,1,4,1,2,3,4,1,4,3,3,4,4,4,3,1,1,4,3,4,1,1,1,4,3,1,2,4,4,2,3,2,2,1,4,2,2,1,4,1,4,4,1,1,2,4,1,4,3,3,2,1,3,2,2,4,2,3,1,1,3,3,3,3,3,1,2,3,2,4,4,1,4,3,2,4,3,1,2,1,3,3,2,1,2,3,3,4,1,4,2,4,2,1,3,4,2,4,3,4,4,3,3,4,3,2,1,3,4,2,4,2,1,3,4,3,2,3,4,1,3,2,3,3,4,1,2,2,1,4,4,3,2,3,3,1,1,2"
+    solve: true
+    status: solved
+  # The hint's words, a position for each rung.
+
+  - id: "5x5c3s2:2,1,3,3,1,3,3,2,3,1,3,1,2,1,2,2,1,3,3,2,1,2,2,1,1"
+    moves: [{move: remove, s: 5}, {move: remove, s: 17}, {move: remove, s: 10}, {move: remove, s: 7}, {move: remove, s: 12}, {move: remove, s: 13}]
+    steps:
+      - {rung: last}
+  - id: "10x15c4s2:1,2,1,2,3,3,2,3,1,4,1,2,4,3,4,4,4,4,3,2,2,3,4,2,4,3,1,2,3,1,3,4,2,2,3,3,1,2,2,1,2,4,2,1,1,1,2,4,4,2,4,3,3,2,1,1,2,3,2,4,4,4,4,3,3,4,1,1,2,3,2,2,1,3,2,3,4,4,4,3,3,2,3,1,2,4,3,1,2,2,1,1,1,2,3,4,3,1,3,4,1,4,3,2,1,1,2,4,3,4,4,1,3,4,2,3,2,1,2,3,2,2,2,3,2,1,3,2,1,1,4,1,3,4,3,2,4,1,4,3,3,2,2,4,3,1,4,2,4,1"
+    moves: [{move: remove, s: 120}, {move: remove, s: 10}, {move: remove, s: 69}, {move: remove, s: 18}, {move: remove, s: 128}, {move: remove, s: 25}, {move: remove, s: 61}, {move: remove, s: 40}, {move: remove, s: 76}, {move: remove, s: 56}, {move: remove, s: 45}, {move: remove, s: 82}, {move: remove, s: 112}, {move: remove, s: 100}, {move: remove, s: 123}, {move: remove, s: 98}, {move: remove, s: 86}, {move: remove, s: 120}, {move: remove, s: 100}, {move: remove, s: 134}, {move: remove, s: 55}, {move: remove, s: 64}, {move: remove, s: 94}, {move: remove, s: 95}, {move: remove, s: 131}, {move: remove, s: 130}, {move: remove, s: 77}, {move: remove, s: 98}, {move: remove, s: 126}, {move: remove, s: 134}, {move: remove, s: 135}, {move: remove, s: 141}, {move: remove, s: 125}, {move: remove, s: 100}, {move: remove, s: 115}, {move: remove, s: 136}, {move: remove, s: 135}, {move: remove, s: 120}, {move: remove, s: 125}, {move: remove, s: 132}]
+    steps:
+      - {rung: none}
+  - id: "5x5c3s2:2,1,2,2,2,2,1,1,1,3,3,2,3,3,3,1,1,1,1,2,3,2,3,3,1"
+    moves: [{move: remove, s: 15}]
+    steps:
+      - {rung: lastOfColor}
+  - id: "3x2c3s2:3,3,1,1,2,2"
+    steps:
+      - {rung: stuck}
+  - id: "10x15c4s2:3,2,3,4,2,3,2,3,4,2,4,2,1,1,4,1,2,3,4,1,4,3,3,4,4,4,3,1,1,4,3,4,1,1,1,4,3,1,2,4,4,2,3,2,2,1,4,2,2,1,4,1,4,4,1,1,2,4,1,4,3,3,2,1,3,2,2,4,2,3,1,1,3,3,3,3,3,1,2,3,2,4,4,1,4,3,2,4,3,1,2,1,3,3,2,1,2,3,3,4,1,4,2,4,2,1,3,4,2,4,3,4,4,3,3,4,3,2,1,3,3,2,3,1,2,1,2,1,2,3,2,3,2,4,2,4,2,1,4,2,1,3,1,1,4,1,4,2,1,2"
+    moves: [{move: remove, s: 88}, {move: remove, s: 6}, {move: remove, s: 40}, {move: remove, s: 17}, {move: remove, s: 12}, {move: remove, s: 32}, {move: remove, s: 23}, {move: remove, s: 50}, {move: remove, s: 80}, {move: remove, s: 64}, {move: remove, s: 61}, {move: remove, s: 70}, {move: remove, s: 127}, {move: remove, s: 88}, {move: remove, s: 29}, {move: remove, s: 94}, {move: remove, s: 66}, {move: remove, s: 106}, {move: remove, s: 139}, {move: remove, s: 115}, {move: remove, s: 108}, {move: remove, s: 131}, {move: remove, s: 126}, {move: remove, s: 42}, {move: remove, s: 99}, {move: remove, s: 80}, {move: remove, s: 110}, {move: remove, s: 107}, {move: remove, s: 103}, {move: remove, s: 124}, {move: remove, s: 142}, {move: remove, s: 147}, {move: remove, s: 110}, {move: remove, s: 88}, {move: remove, s: 137}, {move: remove, s: 126}, {move: remove, s: 145}, {move: remove, s: 106}, {move: remove, s: 85}, {move: remove, s: 111}, {move: remove, s: 143}, {move: remove, s: 141}, {move: remove, s: 121}, {move: remove, s: 136}]
+    steps:
+      - {rung: only}
+  - id: "5x5c3s2:1,1,3,1,2,2,2,3,1,2,3,1,2,3,1,3,2,1,1,3,1,3,3,2,1"
+    steps:
+      - {rung: onlyThese}
+  - id: "10x15c4s2:2,1,4,2,1,1,4,2,1,3,2,2,3,4,1,1,1,4,4,2,4,3,3,4,3,2,3,1,1,2,2,3,4,1,2,3,4,2,4,3,1,1,1,2,1,3,4,1,1,2,3,1,1,4,1,2,1,2,3,2,4,3,2,4,2,3,4,1,4,1,2,3,2,3,4,3,3,2,3,1,2,2,3,2,2,1,2,4,1,2,4,1,4,1,1,4,3,4,3,3,3,2,4,2,4,3,2,1,4,4,2,2,3,1,1,3,2,3,2,2,1,3,4,2,4,2,3,4,3,3,4,3,4,3,2,3,4,2,1,1,3,1,3,4,4,3,1,3,3,2"
+    moves: [{move: remove, s: 113}, {move: remove, s: 65}, {move: remove, s: 106}, {move: remove, s: 69}, {move: remove, s: 70}, {move: remove, s: 46}, {move: remove, s: 70}, {move: remove, s: 122}, {move: remove, s: 42}, {move: remove, s: 33}, {move: remove, s: 37}, {move: remove, s: 55}, {move: remove, s: 105}, {move: remove, s: 125}, {move: remove, s: 53}, {move: remove, s: 115}, {move: remove, s: 58}, {move: remove, s: 87}, {move: remove, s: 60}, {move: remove, s: 49}, {move: remove, s: 135}, {move: remove, s: 61}, {move: remove, s: 58}, {move: remove, s: 96}, {move: remove, s: 50}, {move: remove, s: 97}, {move: remove, s: 108}, {move: remove, s: 147}, {move: remove, s: 34}, {move: remove, s: 112}, {move: remove, s: 73}]
+    steps:
+      - {rung: alsoThese}
+  - id: "5x5c3s2:2,1,3,3,1,3,3,2,3,1,3,1,2,1,2,2,1,3,3,2,1,2,2,1,1"
+    steps:
+      - {rung: anyGroup}
+  - id: "10x15c4s2:4,4,1,4,2,3,4,1,2,2,4,3,2,2,1,1,4,1,1,2,1,3,2,3,4,3,3,4,1,1,1,2,1,3,4,1,3,1,3,4,3,2,1,4,2,3,2,2,3,3,2,4,4,2,1,2,4,4,1,3,2,3,1,2,1,2,4,2,1,4,4,3,1,4,4,1,1,2,2,4,2,1,3,2,1,2,2,4,1,2,2,1,3,2,3,2,4,3,4,3,1,3,4,1,1,1,4,2,4,3,1,3,1,2,4,3,3,1,1,2,2,2,3,3,2,2,1,4,3,3,3,4,1,1,3,1,2,4,2,3,4,3,3,4,4,1,2,3,2,1"
+    steps:
+      - {rung: joins}
+  - id: "10x15c4s2:1,4,2,3,3,4,1,4,4,2,3,4,2,3,3,1,3,4,1,2,3,1,3,2,1,1,4,1,1,3,2,3,4,2,1,2,3,4,4,3,2,3,4,4,2,2,3,4,2,4,1,2,2,4,2,3,4,2,2,1,2,3,4,1,3,3,2,4,1,3,2,3,1,1,4,4,1,4,3,3,3,4,1,2,3,4,1,2,4,4,4,3,2,3,3,1,2,3,2,1,2,3,1,4,2,1,2,3,4,2,1,4,3,4,2,4,4,2,3,3,1,2,1,2,1,3,4,2,1,2,3,4,2,1,2,4,2,3,4,4,1,4,2,3,2,1,2,1,2,3"
+    moves: [{move: remove, s: 110}, {move: remove, s: 76}, {move: remove, s: 103}, {move: remove, s: 112}, {move: remove, s: 118}, {move: remove, s: 119}, {move: remove, s: 99}, {move: remove, s: 55}, {move: remove, s: 134}, {move: remove, s: 104}]
+    steps:
+      - {rung: plain}
+
+input:
+  # A press selects the group, a second takes it, and a lone square selects
+  # nothing.
+  - id: "3x3c3s1:1,1,2,3,3,3,1,2,2"
+    events:
+      - {click: margin, returns: none}
+      - {click: [2, 0], returns: none}
+      - {click: [0, 1], returns: ui}
+      - click: [1, 1]
+        returns: move
+        holds: {position.tile: [0, 0, 0, 1, 1, 2, 1, 2, 2], position.score: [4]}
+  # The other button lets go of the selection.
+  - id: "3x3c3s1:1,1,2,3,3,3,1,2,2"
+    events:
+      - {click: [0, 1], returns: ui}
+      - {click: [0, 1], button: right, returns: ui}
+      - {click: [0, 1], returns: ui}
+  # The cursor wraps round the edges, and its select takes the group once it
+  # is selected.
+  - id: "3x3c3s1:1,1,2,3,3,3,1,2,2"
+    cursor: [0, 1]
+    events:
+      - {key: left, returns: ui, cursor: [2, 1]}
+      - {key: select, returns: ui}
+      - {key: select, returns: move, holds: {position.score: [4]}}

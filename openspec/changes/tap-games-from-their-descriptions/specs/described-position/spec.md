@@ -199,8 +199,8 @@ the removal it plays.
 
 - **WHEN** a dealt `falling` board's hint is asked after each move, and its
   first step made
-- **THEN** the board is cleared, and each step's rung, move, words and marks
-  are those of Same Game's hand-written hint on the same boards
+- **THEN** the board is cleared, and the rungs the rare boards reach are the
+  ones Same Game's cases pin on their own positions
 
 ### Requirement: A step's condition may compare a fact of words to one
 
@@ -213,3 +213,28 @@ where it claimed nothing of the rivals.
 
 - **WHEN** an entry's `when` is `springs = nothing`
 - **THEN** the compiler refuses it, naming the fact and the word
+
+### Requirement: A planning game whose moves read a direction is not turned
+
+A planning game's `play` MAY state `noTranspose`, why its board turned on its
+side would be another puzzle. The game SHALL then offer no turned board, and say
+that reason where it has no turning (`Game.notApplicable`). A planning game
+without it SHALL offer its board turned.
+
+#### Scenario: A board of squares that fall
+
+- **WHEN** Same Game's params are asked to turn
+- **THEN** there is no turning, and the reason is that squares fall down and
+  emptied columns close up to the left
+
+### Requirement: The dead-end checker holds a tally nothing reads at zero
+
+A layer `over: board` of `integers` that is `carried` (a score) SHALL be held
+at 0 by the dead-end checker after every move, so a move that scores stays
+inside the positions it searches and no line is cut short by the score.
+
+#### Scenario: A move that scores is searched
+
+- **WHEN** the checker searches Same Game's boards under either scoring
+- **THEN** every move of every position is followed, and the positions that can
+  finish are those that can with no score kept

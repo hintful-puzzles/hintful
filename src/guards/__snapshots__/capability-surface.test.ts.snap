@@ -1848,15 +1848,13 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
   {
     "drawState": [
       "hint",
-      "margin",
       "marks",
       "tileSize",
-      "tilegap",
-      "tileinner",
       "tiles",
     ],
     "id": "samegame",
     "members": [
+      "animLength",
       "callouts",
       "changedState",
       "finishesByDeduction",
@@ -1868,12 +1866,12 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "statusbarText",
       "targetVerbs",
       "textFormat",
-      "timerHolds",
+      "uiCodec",
       "validateParams",
     ],
     "ui": [
       "cursor",
-      "nselected",
+      "deaths",
       "selected",
     ],
   },

@@ -1,6 +1,14 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: samegame
+catalog:
+  name: Same Game
+  aliases: [Chain Shot]
+  description: Block-clearing puzzle
+  objective: Clear the grid by removing touching groups of the same color squares.
+  collection: original
+  family: moves
+  similar: Chain Shot, Clickomania, Mahki
 help:
   rules: |-
     Try to empty the playing area completely, by removing connected
@@ -38,22 +46,26 @@ help:
     is undo. **Show solution** clears the board for you.
   callouts:
     - for: "c = cell(0, 0)"
-      marks: { outline: { area: "{d in cells where tile(d) = tile(c)}" } }
-      says: "{outline area: the playing area} is empty: every group is removed"
+      marks: { outline: { cell: "{d in cells where tile(d) = tile(c)}" } }
+      says: "{outline cell: the playing area} is empty: every group is removed"
 produces: position
 sizes:
-  # A board of any size its desc gives; 99 stands for no bound.
-  w: { min: 1, max: 99 }
-  h: { min: 1, max: 99 }
+  # A board of any size its desc gives.
+  w: { min: 1 }
+  h: { min: 1 }
   # The colors a square may be. The game deals three at the least, and a
   # desc loads any count.
   colors: { min: 1, max: 9 }
+  # What a removal's size is less before it is squared.
+  sub: { min: 1, max: 2 }
 space:
   grid: { w: "w", h: "h" }
   units: []
 position:
   # Each square's color, 0 where it is empty.
   tile: { domain: "range(0, colors)" }
+  # The points scored, which no rule reads: the checker holds it at 0.
+  score: { domain: "integers", over: board, carried: true }
 freedom: { kind: transition }
 define:
   # The squares joined to s through squares of its color: its group.
@@ -64,9 +76,12 @@ define:
   left(s, c): "count(L in before(col(c), cols) where exists d in cells(L): stays(s, d))"
   # The tiles below c that stay, which it falls onto.
   below(s, c): "count(d in cells(col(c)) where y(d) > y(c) and stays(s, d))"
-views:
-  # The group a press selects.
-  - joined
+  # What removing s's group scores, before it is squared.
+  gain(s): "max(v in {0, count(c in cells where joined(s, c)) - sub} of v)"
+  # A square with no square of its color beside it.
+  lone(c): "tile(c) != 0 and forall n in adj4(c): tile(n) != tile(c)"
+  # Squares are left, and none can go.
+  stuck: "(exists c in cells: tile(c) != 0) and forall c in cells where tile(c) != 0: lone(c)"
 moves:
   # Remove the group whose first square, in reading order, is s: two or more
   # squares of one color. The tiles above fall, and the columns emptied close
@@ -80,91 +95,166 @@ moves:
         tile: "0"
       - for: "c in cells where stays(s, c), t = cell(left(s, c), h - 1 - below(s, c))"
         tile: "tile(c)"
+      - score: "score + gain(s) * gain(s)"
 finish:
   - "forall c in cells: tile(c) = 0"
+lose:
+  - "stuck"
 deadEnds:
   # Squares are left and no two of one color are side by side, so nothing
   # can be removed.
-  stuck: >-
-    (exists c in cells: tile(c) != 0) and
-    forall c in cells where tile(c) != 0: forall n in adj4(c): tile(n) != tile(c)
+  stuck: "stuck"
   # A removal takes two or more squares of one color, and no square changes
   # color, so a square the last of its color can never go.
   last: "exists c in cells where tile(c) != 0: forall d in cells where d != c: tile(d) != tile(c)"
 steps:
-  # A step removes the group the planner's line takes first (ringed). What it
-  # says is what the search settled about the other groups, a trap the player
-  # can see first; whether "so" may be said is the rival judging's. `color`
-  # is said by the palette's name for it.
-  # The removal that empties the board.
   last:
-    ring: group
+    ring: cell
     move: &remove "remove {ring: this group}"
     effect: "that clears the board"
-  # The only group on the board.
   none:
-    ring: group
+    ring: cell
     look: "there is no other group"
     move: *remove
-  # Removing the striped group would leave the outlined square the last of
-  # its color.
   lastOfColor:
-    ring: group
+    ring: cell
     terms: { color: number }
-    marks: { outline: [square], stripes: [rival] }
-    look: "removing {stripes rival: the striped group} would leave {outline square: the outlined square} the last {color} one"
+    marks: { outline: [cell], stripes: [cell] }
+    look: "removing {stripes cell: the striped group} would leave {outline cell: the outlined square} the last {color} one"
     answers: &avoid "One way to avoid it"
     move: *remove
-  # Removing the striped group would leave no two squares of one color side
-  # by side.
   stuck:
-    ring: group
-    marks: { stripes: [rival] }
-    look: "removing {stripes rival: the striped group} would leave no two touching squares of one color"
+    ring: cell
+    marks: { stripes: [cell] }
+    look: "removing {stripes cell: the striped group} would leave no two touching squares of one color"
     answers: *avoid
     move: *remove
-  # Every rival was searched to the end, and none leaves a board that can be
-  # cleared.
   only:
-    ring: group
+    ring: cell
     look: "removing any other group would leave a board that can never be cleared"
     move: *remove
-  # Every rival was settled: the outlined groups leave a board that can be
-  # cleared, the rest do not.
   onlyThese:
-    ring: group
+    ring: cell
     terms: { groups: number }
-    marks: { outline: [groups] }
-    look: "only {ring: this group} and {outline groups: {groups: the outlined group | the outlined groups}} keep the board clearable"
+    marks: { outline: [cell] }
+    look: "only {ring: this group} and {outline cell: {groups: the outlined group | the outlined groups}} keep the board clearable"
     move: *remove
-  # The outlined groups leave a board that can be cleared, at least one rival
-  # does not, and some were not settled.
   alsoThese:
-    ring: group
+    ring: cell
     terms: { groups: number }
-    marks: { outline: [groups] }
-    look: "{ring: this group} and {outline groups: {groups: the outlined group | the outlined groups}} keep the board clearable; some others do not"
+    marks: { outline: [cell] }
+    look: "{ring: this group} and {outline cell: {groups: the outlined group | the outlined groups}} keep the board clearable; some others do not"
     move: *remove
-  # Every rival leaves a board that can still be cleared.
   anyGroup:
-    ring: group
+    ring: cell
     look: "removing any group now keeps the board clearable"
     move: *remove
-  # The outlined square has no square of its color beside it, and removing
-  # the group brings one beside it.
   joins:
-    ring: group
+    ring: cell
     terms: { color: number }
-    marks: { outline: [square] }
-    look: "{outline square: the outlined square} has no {color} square beside it"
+    marks: { outline: [cell] }
+    look: "{outline cell: the outlined square} has no {color} square beside it"
     answers: "One way to bring one beside it"
     move: *remove
-  # Nothing settled worth saying. That the board can still be cleared after
-  # it goes without saying: the hint offers no other kind of removal.
   plain:
-    ring: group
+    ring: cell
     move: *remove
+settings:
+  colors:
+    kind: number
+    gives: size
+    letter: c
+    kw: no-of-colors
+    name: No. of colors
+    doc: How many different colors the squares come in; at least 3. Fewer colors make bigger groups.
+    min: 3
+    max: 9
+    default: 3
+    words: "{n} colors"
+  sub:
+    kind: choice
+    gives: size
+    letter: s
+    kw: scoring-system
+    name: Scoring system
+    doc: >-
+      How many points removing a group of <em>n</em> squares scores: (n-1)² or
+      (n-2)². Under (n-2)², the default, a group of two scores nothing, so it
+      pays even more to save up large groups.
+    choices:
+      - { name: "(n-1)²", words: alt. scoring }
+      - { name: "(n-2)²" }
+    default: 1
+# Upstream's `r` asks for colors scattered at random, with no promise the grid
+# can be cleared; every board dealt here can be, so the letter is read and
+# sets nothing.
+unusedLetters: { r: size }
 deal:
   start: >-
     a board built backward from empty, groups dropped in so that it can be
     cleared
+  backward: tile
+id:
+  - { values: tile, least: 1 }
+  - { blank: score }
+play:
+  gestures:
+    remove: { tap: s, selects: joined, does: remove its group }
+  draw:
+    - { colors: tile, bounds: joined, empty: 0 }
+  bounds: { area: { min: 2 } }
+  wrap: true
+  boards: [5x5c3s2, 5x10c3s2, 10x15c3s2, 10x15c4s2, 15x20c4s2]
+  score: score
+  losses: Stuck
+  noMistakes: >-
+    Any order of removals that empties the grid wins, so there is no single
+    answer to check a move against.
+  noTranspose: >-
+    Squares fall down and emptied columns close up to the left, so a board
+    turned on its side would be a different puzzle.
+  hintMarks:
+    ring: the group to remove, ringed with an edge that shows on a group of any color.
+    outline: a square that is the last of its color, or has no square of its color beside it; or the other groups that also keep the board clearable.
+    stripes: another group whose removal would leave the board so it can never be cleared.
+hint:
+  planner:
+    clears: remove
+    layer: tile
+    fewest: lone
+    budget: { states: 60000, restart: 500, tries: 110 }
+    rivals: { allowance: 4000, proof: 400 }
+  say:
+    - step: last
+      when: "left = 0"
+      ring: &group "{c in cells where joined(s, c)}"
+    - step: lastOfColor
+      when: "springs = last"
+      ring: *group
+      terms: { color: "tile(victim)" }
+      marks: { outline: { cell: "{victim}" }, stripes: { cell: "rival" } }
+    - step: stuck
+      when: "springs = stuck"
+      ring: *group
+      marks: { stripes: { cell: "rival" } }
+    - { step: none, when: "verdict = none", ring: *group, relation: judged }
+    - { step: anyGroup, when: "verdict = every", ring: *group, relation: judged }
+    - { step: only, when: "verdict = only", ring: *group, relation: judged }
+    - step: onlyThese
+      when: "verdict = onlyThese"
+      ring: *group
+      terms: { groups: kept }
+      marks: { outline: { cell: goods } }
+      relation: judged
+    - step: alsoThese
+      when: "verdict = alsoThese"
+      ring: *group
+      terms: { groups: kept }
+      marks: { outline: { cell: goods } }
+      relation: judged
+    - step: joins
+      when: "joins != s"
+      ring: *group
+      terms: { color: "tile(joins)" }
+      marks: { outline: { cell: "{joins}" } }
+    - { step: plain, ring: *group }

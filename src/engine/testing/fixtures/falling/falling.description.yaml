@@ -132,6 +132,7 @@ play:
   bounds: { area: { min: 2 } }
   boards: [5x5c3, 10x15c4]
   noMistakes: The groups may be taken in any order.
+  noTranspose: Squares fall down and columns close to the left, so a board on its side is another puzzle.
   losses: Stuck
   hintMarks:
     ring: the group to remove, ringed with an edge that shows on a group of any color.

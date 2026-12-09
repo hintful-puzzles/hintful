@@ -665,8 +665,9 @@ preset:10x15, 4 colors  full=10x15c4s2
 preset:15x20, 4 colors  full=15x20c4s2
 bump:w  full=6x5c3s2
 bump:h  full=5x6c3s2
-bump:ncols  full=5x5c4s2
-bump:scoresub  full=5x5c3s3"
+bump:diff  full=5x5c3s2
+bump:sizes.colors  full=5x5c4s2
+bump:sizes.sub  full=5x5c3s3"
 `;
 
 exports[`encoded params are byte-stable > seismic 1`] = `

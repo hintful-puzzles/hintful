@@ -313,7 +313,7 @@ The exhaustive search is the engine's `searchFinish`
   `searchFinish` a plan of restarts** with the ties broken another way and the
   memo shared. Such a search is heavy-tailed, so restarts prove as much as one
   long one and find far more
-  ([`samegame/solver.ts`](../src/games/samegame/solver.ts), measured in
+  ([`clears.ts`](../src/engine/position/clears.ts), Same Game's, measured in
   `add-samegame-hint` design D2).
 - **A search that is exhaustive never runs out of reach, so its hint does not
   call `searchRefusal`.** Calling it is what enrolls a game in

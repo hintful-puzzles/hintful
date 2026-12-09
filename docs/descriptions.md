@@ -2060,7 +2060,7 @@ reach, `on`, a carried layer), [`slide`](../src/games/slide/slide.description.ya
 (paths that leave, and marks between them), [`cube`](../src/games/cube/cube.description.yaml)
 (a board of cells alone, faces, dealt tables),
 [`samegame`](../src/games/samegame/samegame.description.yaml) (a component,
-a view), [`flood`](../src/games/flood/flood.description.yaml) (a board layer,
+a view, a score the checker holds at 0), [`flood`](../src/games/flood/flood.description.yaml) (a board layer,
 an open domain the checker windows),
 [`netslide`](../src/games/netslide/netslide.description.yaml) (barriers as a
 dealt table), [`numgame`](../src/games/numgame/numgame.description.yaml) and
@@ -2232,9 +2232,14 @@ moves never listed).
   it.
 - **A score is a count `over: board` that the moves add to, said by
   `play.score`** after the moves, as `Moves: 7   Score: 12`. The ID leaves
-  it `blank`. Exemplar: the
+  it `blank`. No rule reads it, so it is `carried`, which the dead-end
+  checker holds at 0 (an open window would cut off every move that scores).
+  Exemplar: the
   [`scoring`](../src/engine/testing/fixtures/scoring/scoring.description.yaml)
   fixture.
+- **A board whose moves read a direction states `play.noTranspose`**, the
+  reason it turned on its side would be another puzzle (squares that fall),
+  and is then never turned.
 - **A choice that gives a size is a ruleset unless it states its own Custom
   field** (`kw`, `name`, `doc`): then it is that field, and a board's name
   says its choice's `words` where it is not the default (Same Game's
@@ -2378,7 +2383,7 @@ moves never listed).
   above falling and emptied columns closing gives back the board before. It
   reads no formula of a move, so the move must be that falling removal, and
   every board it deals is cleared by the line it was built by. The `falling`
-  fixture holds it to the hand-written generator and to the hint's search.
+  fixture holds it to the hint's search, and Same Game is its game.
 - **A menu's lists by name may have one called `(unnamed)`**, whose boards
   its settings name, as upstream leaves Flood's boards of three and four
   colors; and a number's `unsaid` may be a value, which a board's name then
@@ -2484,8 +2489,8 @@ moves never listed).
   a hint narrates from, as Inertia's slide path, is held to the compiled
   move the same way. Same Game's groups and removal (18× to 42×) and
   Untangle's `findCrossings` (10× to 13× its `crossed` view) are kept so
-  (2026-11-01; `samegame.test.ts` "Same Game's search reads its board as the
-  description's rules do", `untangle.test.ts` "crosses as the description
+  (2026-11-01; `clears.test.ts` "leaves the board the compiled move does",
+  `untangle.test.ts` "crosses as the description
   says"). Numgame's search combines subsets of values, which no move list
   feeds, and its arithmetic is held to the moves (`numgame.test.ts`,
   "combines as the solver's search does").

@@ -99,6 +99,9 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     readonly draw: PositionDraw;
     /** Why no move can be a mistake, in a game whose player marks nothing. */
     readonly noMistakes?: string;
+    /** Why the board turned on its side would be another puzzle, in a game
+     * whose moves read a direction. */
+    readonly noTranspose?: string;
     /** What the controls call a path, in a game whose player marks that one
      * waits on another: that it is on `wayOut`, which Check compares the marks
      * with. */
@@ -420,7 +423,9 @@ export function positionParts<
             title: (p: BoardParams) => titles.get(params.encodeParams(p, true)) ?? null,
           }),
     },
-    ...(gated ? {} : { transposeParams: transposeDimensions<BoardParams>() }),
+    ...(gated || play.noTranspose !== undefined
+      ? {}
+      : { transposeParams: transposeDimensions<BoardParams>() }),
     newState(p, desc): State {
       const { w, h, sizes } = p;
       const variations = variationsOf(p);
@@ -484,7 +489,11 @@ export function positionParts<
     ),
     notApplicable: {
       ...(play.noMistakes === undefined ? {} : { findMistakes: play.noMistakes }),
-      ...(gated ? { transposeParams: GATED } : {}),
+      ...(gated
+        ? { transposeParams: GATED }
+        : play.noTranspose === undefined
+          ? {}
+          : { transposeParams: play.noTranspose }),
     },
     statusbarText: (s, ui) =>
       `${progress(s)}${powered(s)}${selectedText(s, ui)}${ui.deaths ? `   ${play.losses}: ${ui.deaths}` : ""}`,

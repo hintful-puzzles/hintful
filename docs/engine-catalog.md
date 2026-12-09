@@ -1963,7 +1963,7 @@ ordered search where ties are many.
   they help is [`hints-search.md`](./hints-search.md) § "Find with one
   search, prove with another".
 
-Exemplars: `pegs/solver.ts` (in place, one try) and `samegame/solver.ts`
+Exemplars: `pegs/solver.ts` (in place, one try) and `position/clears.ts`
 (a new board a move, with restarts).
 
 ### `candidate-hint.ts` — candidate-elimination plan plumbing

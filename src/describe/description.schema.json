@@ -1263,7 +1263,8 @@
                   "bounds",
                   "default",
                   "hintMarks",
-                  "wrap"
+                  "wrap",
+                  "noTranspose"
                 ]
               }
             },
@@ -1301,6 +1302,7 @@
                     "score",
                     "left",
                     "noMistakes",
+                    "noTranspose",
                     "waits"
                   ]
                 }
@@ -1949,6 +1951,11 @@
             "noMistakes": {
               "type": "string",
               "description": "Why no move of a planning game can be a mistake: its reason for having no mistake check (`Game.notApplicable`). A planning game with no `waits` states it."
+            },
+            "noTranspose": {
+              "type": "string",
+              "minLength": 1,
+              "description": "Why a planning game's board turned on its side would be another puzzle (`Game.notApplicable`), in a game whose moves read a direction: squares that fall, a falling piece. The engine then offers no turned board. Without it a planning game's board may be turned."
             },
             "waits": {
               "type": "string",

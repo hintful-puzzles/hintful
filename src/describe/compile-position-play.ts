@@ -993,6 +993,7 @@ export function positionPlayBlock(
     score,
     left,
     noMistakes,
+    noTranspose,
     waits,
   } = play;
   if ((losses === undefined) !== ((applied.lose ?? []).length === 0))
@@ -1082,6 +1083,7 @@ export function positionPlayBlock(
     ...(wrap === true ? { wrap } : {}),
     draw: drawOf(draw, applied),
     ...(noMistakes === undefined ? {} : { noMistakes }),
+    ...(noTranspose === undefined ? {} : { noTranspose }),
     ...(waits === undefined ? {} : { waits }),
     ...(losses === undefined ? {} : { losses }),
     ...(limit === undefined ? {} : { limit }),

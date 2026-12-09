@@ -456,8 +456,8 @@ doing something. Two things are the game's own:
   picked yet, so the keyboard needs no more presses than the pointer.
 
 Exemplars: `numgame/index.ts` (three parts);
-[`samegame/index.ts`](../src/games/samegame/index.ts) (two: a group
-highlighted, then removed or let go).
+[`samegame`](../src/games/samegame/samegame.description.yaml) (two: a group
+highlighted, then removed or let go: `selects`).
 
 ### A drag game declares its click half
 

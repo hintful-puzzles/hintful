@@ -550,6 +550,11 @@ export function checkWorld(
     }
     return k;
   };
+  // A tally that no rule reads (Same Game's score) grows with every move, and
+  // is held at 0 as the checker holds every carried layer.
+  const tallies = mod.layers.filter(
+    (n) => !active.has(n) && position[n]?.domain.trim() === OPEN_DOMAIN,
+  );
   const inactiveClear = (p: Layers): boolean =>
     mod.layers.every((n) => active.has(n) || p[n].every((v) => v === 0));
   const all: Layers[] = [];
@@ -585,6 +590,7 @@ export function checkWorld(
     let leaves = false;
     for (const m of ms) {
       const q = rules.play(p, m);
+      for (const n of tallies) q[n].fill(0);
       const j = inactiveClear(q) ? (ids.get(key(q)) ?? -1) : -1;
       if (j < 0 && inactiveClear(q) && outside(q)) {
         leaves = true;

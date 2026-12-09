@@ -1,15 +1,11 @@
 /**
  * The planner `clears`, on the `falling` fixture: its removal against the
- * compiled move, its line, its rival judging and its facts, held to what Same
- * Game's hand-written hint says of the same boards.
+ * compiled move, its line, its rival judging and its facts. What Same Game's
+ * hint says at each rung is `samegame.cases.yaml`'s.
  */
 
 import { describe, expect, it } from "vitest";
-import { hint as handWritten } from "../../games/samegame/hint.ts";
-import { executeMove as handMade } from "../../games/samegame/index.ts";
-import { menu, newDesc, newState } from "../../games/samegame/state.ts";
 import * as falling from "../../generated/engine/testing/fixtures/falling/falling.compiled.ts";
-import { markKeys } from "../contract/hint-words.ts";
 import { randomNew } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
 import { bindingDefects } from "../testing/hint-binding.ts";
@@ -21,8 +17,6 @@ const game = positionGame("falling", falling);
 type State = PositionState<falling.Position, falling.Dealt>;
 const SEEDS = 3;
 const boards = game.menu?.boards ?? [];
-const paramsOf = (p: { w: number; h: number; ncols: number }) =>
-  game.decodeParams(`${p.w}x${p.h}c${p.ncols}`);
 const spaceOf = (s: State) => describedSpace(falling.units, s.board.w, s.board.h);
 const rulesOf = (s: State) => falling.rules(spaceOf(s), s.board.dealt, []);
 
@@ -54,6 +48,13 @@ describe("the removal the planner plays", () => {
   });
 });
 
+describe("a board whose moves read a direction", () => {
+  it("is not turned on its side, and says why", () => {
+    expect(game.transposeParams).toBeUndefined();
+    expect(game.notApplicable?.transposeParams).toMatch(/another puzzle/);
+  });
+});
+
 describe("the traps a rival may spring", () => {
   it("lead with a claim that names a cell, which the player can be shown", () => {
     const traps = [{ victim: null }, { victim: 4 }, { victim: null }, { victim: 9 }];
@@ -82,49 +83,6 @@ describe("a planner that clears, on `falling`", () => {
         expect(game.status(game.executeMove(start, solved.move))).toBe("solved");
       }
     expect(said).toBeGreaterThan(boards.length * SEEDS);
-  });
-
-  it("says what Same Game's hand-written hint says, step by step", () => {
-    // The whole game on the small boards, where the last rungs fire, and the
-    // first steps of the large ones, where a search is dear.
-    const rungs = new Set<string>();
-    let compared = 0;
-    for (const p of menu.boards)
-      for (let n = 0; n < SEEDS; n++) {
-        const old = newDesc(p, randomNew(`same-${p.w}x${p.h}-${n}`));
-        let s = newState(p, old.desc);
-        let born: State = game.newState(paramsOf(p), old.desc);
-        const most = p.w * p.h <= 50 ? Number.POSITIVE_INFINITY : 4;
-        for (let made = 0; made < most && game.status(born) === "ongoing"; made++) {
-          const a = handWritten(s);
-          const b = game.hint.plan(born);
-          if (!a.ok || !b.ok) throw new Error("a hint refused a board it was dealt");
-          const [x] = a.steps;
-          const [y] = b.steps;
-          expect(y.move).toEqual({
-            move: "remove",
-            s: (x.move as { tiles: number[] }).tiles[0],
-          });
-          expect(y.rung).toBe(x.rung);
-          expect(y.explanation).toBe(x.explanation);
-          expect(markKeys(y.words?.refs ?? [])).toEqual(markKeys(x.words?.refs ?? []));
-          rungs.add(String(x.rung));
-          compared++;
-          s = handMade(s, x.move);
-          born = game.executeMove(born, y.move);
-        }
-      }
-    expect(compared).toBeGreaterThan(menu.boards.length * SEEDS);
-    // The rungs these boards reach; the rarer ones are pinned on Same Game's
-    // own positions once it is flipped.
-    expect([...rungs].sort()).toEqual([
-      "anyGroup",
-      "joins",
-      "last",
-      "lastOfColor",
-      "none",
-      "onlyThese",
-    ]);
   });
 
   it("throws where the compiled move leaves another board than the removal planned", () => {

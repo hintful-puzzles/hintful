@@ -23,12 +23,7 @@ export interface Backward {
  * happen in upstream's order. Returns the grid as a flat color array.
  */
 // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: grid generation with color-run constraints and solvability retry.
-export function backwardGrid(
-  w: number,
-  h: number,
-  nc: number,
-  rng: RandomState,
-): number[] {
+function backwardGrid(w: number, h: number, nc: number, rng: RandomState): number[] {
   const wh = w * h;
   const tc = nc + 1; // sentinel "provisional" color during verification
   const grid = new Array<number>(wh).fill(0);
