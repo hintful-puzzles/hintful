@@ -2209,6 +2209,14 @@ moves never listed).
   drawn as a hole), the cursor and a step's marks on cells (ring, outline,
   stripes). It reproduces the hand-written Pegs op for op, and its test holds
   it to that. Exemplar: `pegging`.
+- **A board of pieces that jump is dealt as `deal.shapes`**
+  ([`shapes-deal.ts`](../src/engine/position/shapes-deal.ts)): for each choice
+  of a ruleset, either its `squares` (a formula of the cells that hold a piece,
+  off the rest) with `holes`, a formula a class of the cells a hole may be at
+  (a class is picked, then a cell of it), or a board grown, `reverse` a carried
+  move played backward from the `seed`, which `spans` the four edges where it
+  says so. The layer is the position's only one. A shape is geometry alone: it
+  reads `w`, `h`, `x(c)` and `y(c)`, and no position. Exemplar: `pegging`.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
   (a layer only a losing move sets, a count `over: board`).
 - **A layer whose cells hold values free of one another is `values` in

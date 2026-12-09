@@ -333,6 +333,34 @@ and requires the same ops, in both schemes, for a settled board, the cursor,
 a keyboard lift, a drag, marks and the flash. Cell marks only: the jump marks
 (arrows, stripes across three squares) are 2.4's.
 
+## Pegs' deal built (task 2.3, 2026-12-09)
+
+`deal.shapes` (schema, `engine/position/shapes-deal.ts`, `shapesBlock`): one
+key for the three board types, as 1.1's read said, a board for each choice of
+a ruleset that gives no size. A shape is `squares` and `holes`, a list of
+*classes*: the Octagon's parity classes (a corner piece, two from the center,
+one beside it) are three formulas, and the deal picks a class and then a hole
+of it, so each class is as likely as another as upstream deals it (and a
+hole within one is as likely as another); a class or a list of one costs no
+draw. A grown board is `reverse: jump`, a `seed` and `spans`: upstream's
+`pegs_generate` moved whole, its cost ordering and its two-square undoings
+only in the first half of the moves. The compiler holds the reversed move to
+be one a press carries with three binders; that the undone jump is a legal
+forward jump is the test's (every grown board is finished by a search, and
+every menu board by the hand-written `findFinish`), not a check at deal time.
+Shapes are formulas of the geometry alone, which has no two-argument `max`:
+`max(w, h)` is `(w + h + abs(w - h)) / 2`, so the Octagon's half of it is `/ 4`.
+
+To make the deal testable without a planner, `positionDeal` is a function of
+its own in `game.ts` (a module with a hint no longer has to exist to deal), and
+`positionGame`'s `newDesc` is it.
+
+Checked against the hand-written Pegs: a Cross is the same desc on the same
+seed, a Random board too (the generator's draws are in its order), and an
+Octagon has the same squares and a hole in one of three classes (the draw
+differs, so no seed parity is promised). That parity is the hand-written
+game's oracle, and it goes with the game at 2.5.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still

@@ -6,14 +6,16 @@
 
 import { describe, expect, it } from "vitest";
 import { newDesc } from "../../games/pegs/generator.ts";
+import { findFinish } from "../../games/pegs/solver.ts";
 import * as pegs from "../../games/pegs/state.ts";
 import * as pegging from "../../generated/engine/testing/fixtures/pegging/pegging.compiled.ts";
 import { paramsError } from "../game-id/params.ts";
 import { randomNew } from "../random/index.ts";
 import { encodePosition } from "./desc.ts";
-import { positionParts } from "./game.ts";
+import { positionDeal, positionParts } from "./game.ts";
 
 const game = positionParts("pegging", pegging);
+const deal = positionDeal(pegging);
 const refusal = (id: string, full = true) =>
   paramsError(game, game.decodeParams(id), full);
 
@@ -92,5 +94,53 @@ describe("the same IDs as the hand-written Pegs", () => {
       expect(encodePosition(pegging.play.id, p.w, { ...s.board, ...s })).toBe(desc);
       expect([...s.position.grid]).toEqual([...pegs.newState(p, desc).grid]);
     }
+  });
+});
+
+describe("the board a deal makes", () => {
+  const dealt = (p: pegs.PegsParams, seed: string) => {
+    const mine = game.decodeParams(pegs.encodeParams(p, true));
+    return deal(mine, randomNew(seed)).desc;
+  };
+  const menu = pegs.menu.boards;
+  const holes = (desc: string) => [...desc].filter((c) => c === "H").length;
+
+  it("deals a Cross as the hand-written game does", () => {
+    for (const p of menu.filter((b) => b.type === pegs.TYPE_CROSS))
+      expect(dealt(p, "cross")).toBe(newDesc(p, randomNew("cross")).desc);
+  });
+
+  it("deals an Octagon of its squares with one hole in a solvable class", () => {
+    const p = menu.find((b) => b.type === pegs.TYPE_OCTAGON);
+    if (p === undefined) throw new Error("no octagon on the menu");
+    const shape = (d: string) => [...d].map((c) => (c === "O" ? "O" : "x")).join("");
+    const classes = new Set<number>();
+    for (let i = 0; i < 60; i++) {
+      const desc = dealt(p, `octagon ${i}`);
+      expect(shape(desc)).toBe(shape(newDesc(p, randomNew("a")).desc));
+      expect(holes(desc)).toBe(1);
+      const at = desc.indexOf("H");
+      const d = [Math.abs((at % 7) - 3), Math.abs(Math.floor(at / 7) - 3)].sort();
+      const cls =
+        `${d}` === "0,1" ? 2 : `${d}` === "0,2" ? 1 : `${d}` === "1,3" ? 0 : -1;
+      expect(cls).toBeGreaterThanOrEqual(0);
+      classes.add(cls);
+    }
+    expect(classes.size).toBe(3);
+  });
+
+  it("deals a Random board as the hand-written game does, from one seed", () => {
+    for (const p of menu.filter((b) => b.type === pegs.TYPE_RANDOM))
+      for (let i = 0; i < 5; i++)
+        expect(dealt(p, `random ${i}`)).toBe(newDesc(p, randomNew(`random ${i}`)).desc);
+  });
+
+  it("deals boards the hand-written finish search finishes", () => {
+    for (const p of menu)
+      for (let i = 0; i < 3; i++) {
+        const desc = dealt(p, `finish ${i}`);
+        const outcome = findFinish(pegs.newState(p, desc));
+        expect(outcome.kind, `${pegs.encodeParams(p, true)} ${desc}`).toBe("found");
+      }
   });
 });

@@ -3299,6 +3299,73 @@
               "type": "string",
               "description": "A planning game's start: each cell of this layer, which the ID writes as free values (`id` `values`) and whose values from 1 are colors, a board built backward from the empty one by upstream samegame.c's `gen_grid` (`engine/position/backward-deal.ts`): blobs of two squares dropped in one at a time, each where removing it, with what is above falling and the columns closing, gives back the board before. Every other layer is 0. The engine's falling removal of a group undoes it, so the formula of a move is read nowhere, and each board is cleared by the line it was built by. Any game of groups that fall: Same Game."
             },
+            "shapes": {
+              "type": "object",
+              "description": "A planning game's start by its ruleset, of a board of pieces on cells that jump (`engine/position/shapes-deal.ts`): `by` is the choice that gives a size, and `from` is the board of each of its choices, by its name. `layer` is the one the ID writes as free values, a cell each `piece`, `hole` where a piece is missing and `off` where there is no square; no other layer is made. A board is either its `squares`, a formula of the cells that hold a piece, off the rest, with a `holes` list of classes, a formula each of the cells a hole may be at (one class is picked at random and then a cell of it; where there is one of either, no draw is made), or grown: `reverse` names a move that carries a piece from a cell over a cell to a cell (the carry's source, the one fixed and its target), which is played backward from the `seed` cells' pieces, each time one of the cheapest, the dearest, adding two squares, only in the first half of as many moves as there are cells (upstream pegs.c's `pegs_generate`); `spans` deals it again until the board touches all four edges. Any game of pieces that jump on a board of squares: peg solitaire, Hi-Q, Halma's endgames.",
+              "required": ["by", "layer", "piece", "hole", "off", "from"],
+              "additionalProperties": false,
+              "properties": {
+                "by": {
+                  "type": "string"
+                },
+                "layer": {
+                  "type": "string"
+                },
+                "piece": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "hole": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "off": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "from": {
+                  "type": "object",
+                  "minProperties": 2,
+                  "additionalProperties": {
+                    "oneOf": [
+                      {
+                        "type": "object",
+                        "required": ["squares", "holes"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "squares": {
+                            "$ref": "#/$defs/formula"
+                          },
+                          "holes": {
+                            "type": "array",
+                            "minItems": 1,
+                            "items": {
+                              "$ref": "#/$defs/formula"
+                            }
+                          }
+                        }
+                      },
+                      {
+                        "type": "object",
+                        "required": ["reverse", "seed"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "reverse": {
+                            "type": "string"
+                          },
+                          "seed": {
+                            "$ref": "#/$defs/formula"
+                          },
+                          "spans": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            },
             "limit": {
               "type": "object",
               "description": "Beside `random`: the size `size`, which the ID writes (`id` `number`), is the count of moves of the hint's `looks` planner's line from the start, played with no limit, plus the number setting `extra`, which only the deal reads. A start the line does not finish is dealt again. Any game whose limit is the planner's count and a leniency: Flood.",

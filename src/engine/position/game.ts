@@ -85,6 +85,7 @@ import {
   positionSize,
 } from "./render.ts";
 import { type Scatter, scatteredStart } from "./scatter.ts";
+import { type Shapes, shapesStart } from "./shapes-deal.ts";
 import { allowedSlides, slideInput } from "./slide-input.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
@@ -178,6 +179,7 @@ export type BornPosition<
       | Lay<P, B>
       | RandomStart
       | Backward
+      | Shapes
       | RulesetStarts;
   };
 
@@ -517,6 +519,127 @@ export function positionParts<
   >;
 }
 
+/** What a deal reads of a planning game's module: the rules, what is dealt
+ * and the planner whose line a limit counts, which a game of no limit has no
+ * need of. */
+type DealtPosition<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+> = PlayedPosition<P, M, B, D> &
+  Pick<BornPosition<P, M, B, D, string>, "relations" | "start"> &
+  Partial<Pick<BornPosition<P, M, B, D, string>, "planner">>;
+
+/** How `module` deals a board: its desc, and the grown tree's wires where it
+ * has one. */
+export function positionDeal<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  D extends string,
+>(
+  module: DealtPosition<P, M, B, D>,
+): (p: BoardParams, rng: RandomState) => { desc: string; aux?: string } {
+  const { play, start } = module;
+  /** A start dealt at random, and the limit its planner's line sets, where
+   * the deal counts one. */
+  const randomlyDealt = (
+    start: RandomStart,
+    p: BoardParams,
+    sp: GridSpace,
+    dealt: B,
+    rules: PositionRules<P, M, D>,
+    rng: RandomState,
+  ) => {
+    const bounds = module.valueBounds?.(sp, dealt)[start.random];
+    if (bounds === undefined)
+      throw new Error(`position: ${start.random} dealt at random, and no bounds`);
+    const size = p.w * p.h;
+    const { limit } = start;
+    if (limit === null)
+      return { position: randomStart(start, bounds, rules, size, rng), par: null };
+    const { planner } = module;
+    if (planner === undefined || !("looks" in planner))
+      throw new Error("position: a limit the deal counts, and no planner looks");
+    // While the limit is found, there is none.
+    const unlimited = { ...dealt, [limit.size]: Number.POSITIVE_INFINITY } as B;
+    const free = module.rules(sp, unlimited, variationsOf(p));
+    const attempt = retryLimit("position: a random start its planner finishes");
+    for (;;) {
+      attempt();
+      const position = randomStart(start, bounds, free, size, rng);
+      const { line, finished } = looksLine(planner, free, sp, position);
+      if (finished) {
+        const moves = line.length + settingOf(play, p, limit.extra);
+        return { position, par: null, sized: { [limit.size]: moves } };
+      }
+    }
+  };
+  return (p, rng) => {
+    const { w, h } = p;
+    const variations = variationsOf(p);
+    const sp = describedSpace(module.units, w, h);
+    const relations = dealRelations(module.relations(sp), play, p, w * h, rng);
+    const dealt = { ...p.sizes, ...relations } as B;
+    if ("times" in start && start.tree !== null) {
+      const { tree } = start;
+      const dealtOf = (across: Across) => ({ ...dealt, [tree.across]: across }) as B;
+      const on = (across: Across) => {
+        const own = dealtOf(across);
+        return { rules: module.rules(sp, own, variations), dealt: own };
+      };
+      const made = shuffledTree(start, tree, p, on, sp, rng);
+      const { position, across, wires } = made;
+      const own = dealtOf(across) as object;
+      const board = { position, dealt: own, par: null, variations };
+      return { desc: encodePosition(play.id, w, board), aux: wires.join() };
+    }
+    const rules = module.rules(sp, dealt, variations);
+    const startOf = (): {
+      position: P;
+      par: number | null;
+      sized?: Readonly<Record<string, number>>;
+    } => {
+      if ("random" in start) return randomlyDealt(start, p, sp, dealt, rules, rng);
+      if ("backward" in start) {
+        const bounds = module.valueBounds?.(sp, dealt)[start.backward];
+        if (bounds === undefined)
+          throw new Error(`position: ${start.backward} built backward, and no bounds`);
+        return { position: backwardStart<P>(start, w, h, bounds[1], rng), par: null };
+      }
+      if ("shaped" in start) {
+        const grid = shapesStart(start, settingOf(play, p, start.by), sp, rng);
+        return { position: { [start.shaped]: grid } as unknown as P, par: null };
+      }
+      if ("starts" in start) {
+        const { by, from, starts } = start;
+        const own = starts[(p.sizes?.[by] ?? from) - from];
+        if ("carve" in own) return carvedStart(own, play, p, rules, sp, rng);
+        const easier = module.rules(sp, { ...dealt, [by]: own.harder }, variations);
+        return scatteredStart(own, play, p, rules, easier, sp, rng);
+      }
+      if ("carve" in start) return carvedStart(start, play, p, rules, sp, rng);
+      if ("lay" in start)
+        return { position: laidStart(start, rules, sp, dealt, rng), par: null };
+      if ("arrange" in start)
+        return { position: arranged(start, rules, sp, dealt, w * h, rng), par: null };
+      // The compiler holds a scrambled or shuffled game's moves to assign
+      // every layer, so the finished layers, which it compiles, are a whole
+      // position.
+      const finished = module.finishedLayers?.(sp, dealt, variations) as P;
+      if ("times" in start) {
+        const position = shuffled(start, p, finished, rules, sp, dealt, rng);
+        return { position, par: null };
+      }
+      return { position: scrambled(start, finished, rules, rng), par: null };
+    };
+    const { sized = {}, ...made } = startOf();
+    const board = { ...made, dealt: { ...dealt, ...sized } as object, variations };
+    return { desc: encodePosition(play.id, w, board) };
+  };
+}
+
 /** The whole game `module` compiles. */
 export function positionGame<
   P extends Layers,
@@ -562,40 +685,6 @@ export function positionGame<
     finished,
     play.id,
   );
-  /** A start dealt at random, and the limit its planner's line sets, where
-   * the deal counts one. */
-  const randomlyDealt = (
-    start: RandomStart,
-    p: BoardParams,
-    sp: GridSpace,
-    dealt: B,
-    rules: PositionRules<P, M, D>,
-    rng: RandomState,
-  ) => {
-    const bounds = module.valueBounds?.(sp, dealt)[start.random];
-    if (bounds === undefined)
-      throw new Error(`position: ${start.random} dealt at random, and no bounds`);
-    const size = p.w * p.h;
-    const { limit } = start;
-    if (limit === null)
-      return { position: randomStart(start, bounds, rules, size, rng), par: null };
-    const { planner } = module;
-    if (!("looks" in planner))
-      throw new Error("position: a limit the deal counts, and no planner looks");
-    // While the limit is found, there is none.
-    const unlimited = { ...dealt, [limit.size]: Number.POSITIVE_INFINITY } as B;
-    const free = module.rules(sp, unlimited, variationsOf(p));
-    const attempt = retryLimit("position: a random start its planner finishes");
-    for (;;) {
-      attempt();
-      const position = randomStart(start, bounds, free, size, rng);
-      const { line, finished } = looksLine(planner, free, sp, position);
-      if (finished) {
-        const moves = line.length + settingOf(play, p, limit.extra);
-        return { position, par: null, sized: { [limit.size]: moves } };
-      }
-    }
-  };
   const solve = parts.solve ?? planned.solve;
   if (solve === undefined) throw new Error(`${id}: nothing solves it`);
   const proofs = [parts.hasNoSolution, planned.hasNoSolution].filter(
@@ -603,66 +692,7 @@ export function positionGame<
   );
   return {
     ...parts,
-    newDesc(p, rng) {
-      const { w, h } = p;
-      const variations = variationsOf(p);
-      const sp = describedSpace(module.units, w, h);
-      const relations = dealRelations(module.relations(sp), play, p, w * h, rng);
-      const dealt = { ...p.sizes, ...relations } as B;
-      if ("times" in start && start.tree !== null) {
-        const { tree } = start;
-        const dealtOf = (across: Across) => ({ ...dealt, [tree.across]: across }) as B;
-        const on = (across: Across) => {
-          const own = dealtOf(across);
-          return { rules: module.rules(sp, own, variations), dealt: own };
-        };
-        const made = shuffledTree(start, tree, p, on, sp, rng);
-        const { position, across, wires } = made;
-        const own = dealtOf(across) as object;
-        const board = { position, dealt: own, par: null, variations };
-        return { desc: encodePosition(play.id, w, board), aux: wires.join() };
-      }
-      const rules = module.rules(sp, dealt, variations);
-      const startOf = (): {
-        position: P;
-        par: number | null;
-        sized?: Readonly<Record<string, number>>;
-      } => {
-        if ("random" in start) return randomlyDealt(start, p, sp, dealt, rules, rng);
-        if ("backward" in start) {
-          const bounds = module.valueBounds?.(sp, dealt)[start.backward];
-          if (bounds === undefined)
-            throw new Error(
-              `position: ${start.backward} built backward, and no bounds`,
-            );
-          return { position: backwardStart<P>(start, w, h, bounds[1], rng), par: null };
-        }
-        if ("starts" in start) {
-          const { by, from, starts } = start;
-          const own = starts[(p.sizes?.[by] ?? from) - from];
-          if ("carve" in own) return carvedStart(own, play, p, rules, sp, rng);
-          const easier = module.rules(sp, { ...dealt, [by]: own.harder }, variations);
-          return scatteredStart(own, play, p, rules, easier, sp, rng);
-        }
-        if ("carve" in start) return carvedStart(start, play, p, rules, sp, rng);
-        if ("lay" in start)
-          return { position: laidStart(start, rules, sp, dealt, rng), par: null };
-        if ("arrange" in start)
-          return { position: arranged(start, rules, sp, dealt, w * h, rng), par: null };
-        // The compiler holds a scrambled or shuffled game's moves to assign
-        // every layer, so the finished layers, which it compiles, are a whole
-        // position.
-        const finished = module.finishedLayers?.(sp, dealt, variations) as P;
-        if ("times" in start) {
-          const position = shuffled(start, p, finished, rules, sp, dealt, rng);
-          return { position, par: null };
-        }
-        return { position: scrambled(start, finished, rules, rng), par: null };
-      };
-      const { sized = {}, ...made } = startOf();
-      const board = { ...made, dealt: { ...dealt, ...sized } as object, variations };
-      return { desc: encodePosition(play.id, w, board) };
-    },
+    newDesc: positionDeal(module),
     finishesByDeduction: nothingToDeduce,
     ...planned,
     solve,

@@ -1,11 +1,11 @@
 ## Next
 
-2.3: Pegs' deal (design.md § "Pegs drafted": `deal.shapes` carrying its
-`reverse`, decision 3). 2.2 built the `discs` look (design.md § "Pegs'
-discs built"); the jump marks (an arrow on each jump an outline names, stripes
-across a jump's three squares) are left to 2.4, where the hint's `jump`/`peg`/
-`hole` sorts exist for them to resolve from. `target: col` waits for Ballsort
-(4.x).
+2.4: Pegs' hint (design.md § "Pegs drafted": `hint.planner.finishes` and its
+facts, decision 3; and § "The compiler read": `finishes` is new in the
+compiler, not met). The jump marks (an arrow on each jump an outline names,
+stripes across a jump's three squares) left by 2.2 land here, where the hint's
+`jump`/`peg`/`hole` sorts exist for them to resolve from. 2.3 built the deal
+(design.md § "Pegs' deal built"). `target: col` waits for Ballsort (4.x).
 
 ## 1. The shared gesture
 
@@ -26,7 +26,7 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 2.2 `draw` of discs, the drag's peg under the pointer, the held peg
       of the keyboard. Verify: the render tests, and the board beside the
       hand-written game in both schemes.
-- [ ] 2.3 The deal: Cross and Octagon by shape, Random by jumps played
+- [x] 2.3 The deal: Cross and Octagon by shape, Random by jumps played
       backward. Verify: every dealt board is finished by the planner, on
       every menu board.
 - [ ] 2.4 The hint: the finish search by name, its traps, packages and

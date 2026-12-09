@@ -495,6 +495,65 @@ function backwardBlock(applied: PlanningApplied, layer: string): string[] {
   ];
 }
 
+/** `start` of a board of pieces that jump, a shape or jumps undone for each
+ * choice of a ruleset. Refused unless the ID writes `layer` as its only layer,
+ * each choice has a board, a value is outside the layer's domain, and a
+ * reversed move carries a piece from a cell over a cell to a cell. `cells`
+ * compiles a set of cells of the bare grid. */
+function shapesBlock(
+  applied: PlanningApplied,
+  json: NonNullable<DealJson["shapes"]>,
+  moves: readonly MoveBinders[],
+  settings: readonly SettingOut[],
+  cells: (where: string, src: string) => string,
+): string[] {
+  const where = "deal shapes";
+  const { by, layer, piece, hole, off, from } = json;
+  const s = settings.find((x) => x.id === by);
+  if (s?.kind !== "choice" || s.gives !== "ruleset")
+    throw new CompileError(`${where}: ${by} gives no ruleset`);
+  const names = s.choices.map((c) => c.name);
+  for (const name of Object.keys(from))
+    if (!names.includes(name))
+      throw new CompileError(`${where}: ${by} has no choice ${name}`);
+  const { position } = applied.json;
+  if (Object.keys(position).join() !== layer)
+    throw new CompileError(`${where}: ${layer} is not the position's only layer`);
+  if (!freeValues(applied.json).some((f) => f.layer === layer))
+    throw new CompileError(`${where}: ${layer}, no free values the id writes`);
+  if (new Set([piece, hole, off]).size !== 3)
+    throw new CompileError(`${where}: a piece, a hole and no square are three values`);
+  const each = names.map((name) => {
+    const board = from[name];
+    if (board === undefined) throw new CompileError(`${where}: none for ${name}`);
+    if ("squares" in board)
+      return `{ squares: ${cells(`${where} ${name} squares`, board.squares)}, holes: [${board.holes
+        .map((h, i) => cells(`${where} ${name} holes ${i}`, h))
+        .join(", ")}] }`;
+    const move = moves.find((m) => m.name === board.reverse);
+    const carry = applied.json.play?.gestures?.[board.reverse];
+    if (move === undefined || carry === undefined || !("carry" in carry))
+      throw new CompileError(`${where}: ${board.reverse} is no move a press carries`);
+    if (move.binders.length !== 3)
+      throw new CompileError(
+        `${where}: ${board.reverse} binds a source, a cell over and a target, and no more`,
+      );
+    return `{ seed: ${cells(`${where} ${name} seed`, board.seed)}, spans: ${board.spans === true} }`;
+  });
+  return [
+    "/** The start the engine deals under each ruleset, in their order. */",
+    "export const start = {",
+    `  shaped: ${JSON.stringify(layer)},`,
+    `  by: ${JSON.stringify(by)},`,
+    `  piece: ${piece},`,
+    `  hole: ${hole},`,
+    `  off: ${off},`,
+    `  boards: [${each.join(", ")}],`,
+    "};",
+    "",
+  ];
+}
+
 /**
  * `start` and `relations`, or nothing where the description deals no start.
  * Refused where the deal leaves anything the board holds unmade: a layer, a
@@ -518,11 +577,12 @@ export function positionDealBlock(
     deal?.starts,
     deal?.random,
     deal?.backward,
+    deal?.shapes,
   ];
   const stated = starts.filter((s) => s !== undefined).length;
   if (stated > 1)
     throw new CompileError(
-      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, carved, laid, random or built backward, one of them",
+      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, carved, laid, random, built backward or shaped, one of them",
     );
   if (deal?.limit !== undefined && deal.random === undefined)
     throw new CompileError("deal limit: and no start dealt at random");
@@ -576,6 +636,8 @@ export function positionDealBlock(
     if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves, env);
     if (deal.random !== undefined) return randomBlock(applied, deal.random, settings);
     if (deal.backward !== undefined) return backwardBlock(applied, deal.backward);
+    if (deal.shapes !== undefined)
+      return shapesBlock(applied, deal.shapes, moves, settings, cellsOfGrid);
     return piecesBlock(applied, deal, settings, cellsOfGrid);
   };
   const lines = body(bare, 1, (out) => {

@@ -61,3 +61,26 @@ play:
     - { discs: grid, hole: 0, off: 2 }
   boards: [5x7, 7x7, 7x7octagon, 5x5random]
   noMistakes: A jump cannot be a mistake.
+deal:
+  shapes:
+    by: type
+    layer: grid
+    piece: 1
+    hole: 0
+    off: 2
+    from:
+      Cross:
+        squares: "{c in cells where abs(x(c) - w / 2) <= 1 or abs(y(c) - h / 2) <= 1}"
+        holes: ["{cell(w / 2, h / 2)}"]
+      Octagon:
+        squares: "{c in cells where abs(x(c) - w / 2) + abs(y(c) - h / 2) <= 1 + (w + h + abs(w - h)) / 4}"
+        # The center hole cannot be solved; a corner square, one two from the
+        # center and one beside it each can, each class as likely as another.
+        holes:
+          - "{c in cells where (abs(x(c) - w / 2) = 1 and abs(y(c) - h / 2) = 3) or (abs(x(c) - w / 2) = 3 and abs(y(c) - h / 2) = 1)}"
+          - "{c in cells where (abs(x(c) - w / 2) = 2 and y(c) = h / 2) or (x(c) = w / 2 and abs(y(c) - h / 2) = 2)}"
+          - "{c in cells where (abs(x(c) - w / 2) = 1 and y(c) = h / 2) or (x(c) = w / 2 and abs(y(c) - h / 2) = 1)}"
+      Random:
+        reverse: jump
+        seed: "{cell(w / 2, h / 2)}"
+        spans: true

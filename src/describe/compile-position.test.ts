@@ -2074,7 +2074,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a start both scrambled and arranged",
         { scramble, arrange: { layer: "value", mend: "odd", swap: "true" } },
-        "scrambled, shuffled, arranged, carved, laid, random or built backward, one of them",
+        "scrambled, shuffled, arranged, carved, laid, random, built backward or shaped, one of them",
       ],
       [
         "a scramble by no move",
@@ -2914,7 +2914,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         [
           "a start beside another",
           { ...fall, deal: { ...fall.deal, random: "tile" } },
-          "built backward, one of them",
+          "or shaped, one of them",
         ],
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json as PlanningJson)).toThrow(message);

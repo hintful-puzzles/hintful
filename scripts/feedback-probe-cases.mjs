@@ -1082,7 +1082,7 @@ export const MODULES = [
         replace: 'status(to) === "lost" ? LOSS_BLINK_S : 0,',
       },
       {
-        within: "positionGame",
+        within: "positionDeal",
         why: "a random deal's limit leaves out the extra moves",
         find: "const moves = line.length + settingOf(play, p, limit.extra);",
         replace: "const moves = line.length;",
@@ -1122,6 +1122,42 @@ export const MODULES = [
         why: "the dragged sprite is not set a half tile off the pointer",
         find: "x: lifted.pointer.x - Math.floor(ts / 2),",
         replace: "x: lifted.pointer.x,",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/shapes-deal.ts",
+    cases: [
+      {
+        within: "grownStart",
+        why: "a grown board is kept though it does not touch all four edges",
+        find: "if (!spans || touchesEdges(grid, w, h, off)) return grid;",
+        replace: "return grid;",
+      },
+      {
+        within: "touchesEdges",
+        why: "a board that touches the left edge alone is taken to touch all four",
+        find: "return edges === 15;",
+        replace: "return (edges & 1) === 1;",
+      },
+      {
+        within: "update",
+        why: "a jump is undone over a square that already holds a piece",
+        find: "if (v1 === piece && v2 !== piece && v3 !== piece) {",
+        replace: "if (v1 === piece && v3 !== piece) {",
+      },
+      {
+        within: "undoJumps",
+        why: "an undone jump leaves the piece it took out of the board",
+        find: "grid[(m.y + m.dy) * w + (m.x + m.dx)] = piece;",
+        replace: "grid[(m.y + m.dy) * w + (m.x + m.dx)] = hole;",
+      },
+      {
+        within: "shapedStart",
+        why: "a class of holes is chosen by its first cell alone, so no hole of another is dealt",
+        find: "grid[pick(pick(board.holes.map((of) => of(sp))))] = hole;",
+        replace: "grid[pick(board.holes.map((of) => of(sp)))[0]] = hole;",
       },
     ],
   },
