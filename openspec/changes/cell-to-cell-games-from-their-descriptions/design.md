@@ -139,6 +139,128 @@ retry; a Solve placing the sorted board. New:
    worse. Each difference is listed in its flip's task (the rule of
    `describe-the-whole-catalog`).
 
+## Pegs drafted (task 1.1, read 2026-12-09 against the schema)
+
+Read for this: `description.schema.json` (`play.gestures`, `play.draw`,
+`deal`, `hint.planner`, `id`), `description.ts`, `hold.ts`, and Pegs'
+description, `state.ts`, `generator.ts` and `index.ts`. The compiler's
+`compile-position-*.ts` was read for names only; the *met* items under
+"The gap lists" that rest on it stay marked as read from the headers.
+
+**`hold` cannot carry the jump (decision 1 stands).** The schema's `hold` is
+a piece of several cells, its one binder the first cell and `toward` a
+neighbor of it, and the move "has no other binder"; Pegs' jump binds `f`,
+`o` and `t`, and its piece is one cell. A `carry` is a fifth gesture beside
+`tap`, `line`, `block` and `hold`.
+
+The keys the draft adds to `pegs.description.yaml`:
+
+```yaml
+settings:
+  type:
+    kind: choice
+    gives: ruleset          # as Flip's; board shape is a ruleset of the size
+    name: Board type
+    choices: [{ name: Cross }, { name: Octagon }, { name: Random }]
+    default: 0
+id:
+  - { values: grid, letters: HPO }   # new: letters for `values`, a cell each
+play:
+  gestures:
+    jump:
+      carry: { from: f, to: t }      # new; `o` is the one the legal move fixes
+      does: jump a peg over the one beside it
+  draw:
+    - { discs: grid, hole: 0, off: 2 }   # new look
+  boards: [5x7, 7x7, 5x9, 7x9, 9x9, 7x7octagon, 5x5random, 7x7random, 9x9random]
+deal:
+  start: ...                              # as now
+  shapes: { cross: ..., octagon: ... }    # new: a shape by formula
+  reverse: jump                           # new (decision 3)
+  until: "the board touches all four edges"
+hint:
+  planner:
+    finishes: jump                        # `finish-search` by name, as `clears`
+    budget: ...
+    facts: { victim, soon, samePeg, shape }   # new (decision 3)
+  say: [ ...the steps as they stand, each `when` a fact... ]
+```
+
+Each line against what exists, which `npm run describe` will check as it
+lands (nothing above is loaded yet: the new keys are not in the schema, so
+the draft parses only in the parts the schema has):
+
+| Key | Status | Note |
+| --- | --- | --- |
+| `settings.type`, `boards` | met | a `choice` that gives a ruleset is Flip's; the params string `7x7octagon` is what `encodeParams` writes now, `7x7` alone is Cross |
+| the sides' bounds per type | new | Cross needs 5, 7 or 9 and not both 5; Octagon only 7×7 (`validateParams`): a per-choice bound on a size, which `bounds` has for `tiers` only |
+| `id` `values` with `letters` | new | `values` writes digits or commas today; Pegs writes `P`, `H`, `O` a cell, and its 3 values are not free of the board's shape (2 never changes) |
+| `gestures.jump.carry` | new | decision 1 |
+| `draw.discs` | new | decision 2 |
+| `deal.shapes` | new | Cross and Octagon are fixed shapes (the octagon's hole drawn by parity class) which `deal.random`, `backward` and `arrange` do not state |
+| `deal.reverse` | new | decision 3 |
+| `hint.planner.finishes` | met | `finish-search`; Same Game's `clears` is the model, the planner names the move and the layer |
+| `hint.planner.facts` | new | decision 3 |
+| `hint.say`, the steps, phrases | met | already in the description |
+| Solve | new | one move placing the finished board from the last landing square |
+
+Two things the read turned up that decision 3 had not said. The Octagon's hole
+is drawn *after* the shape, from three parity classes, so a shape formula is
+not enough: it is a shape and a choice among holes, which is `deal.shapes`
+carrying a `holes` list that the deal picks from by class. And `validateParams`
+bounds a side per board type, which a description has nowhere to say: the
+bounds key gains a `per` choice, an engine concept every game with a shaped
+ruleset would use.
+
+## Ballsort drafted (task 1.1, read 2026-12-09)
+
+Read: Ballsort's description, `state.ts` (params, desc codec), `generator.ts`,
+and the same schema parts as Pegs. The board is `colors + spare` tubes of
+`capacity` slots; the description's sizes `w`, `h` are those, so the settings
+are the ones that *give* them.
+
+```yaml
+settings:
+  colors:   { kind: number, gives: size, letter: "",  kw: colors,    min: 1, max: 10, default: 7 }
+  capacity: { kind: number, gives: size, letter: h,   kw: tube-size, min: 1, default: 4 }
+  spare:    { kind: number, gives: size, letter: e,   kw: spare,     min: 1, max: 3,  default: 2 }
+id:
+  - { tubes: ball, letters: abcdefghij, break: "," }   # new: a column bottom up
+play:
+  gestures:
+    pour:
+      carry: { from: f, to: t, target: col }           # new; a tube is one press
+      does: pour a tube's top run into another
+  draw:
+    - { tubes: ball, symbols: true }                   # new look (decision 2)
+deal:
+  shuffle: ball                                        # new: see below
+  keep: "a search sorts it"
+hint:
+  planner:
+    reaches: pour                                      # new (decision 4)
+    budget: { states: ... }
+```
+
+| Key | Status | Note |
+| --- | --- | --- |
+| `settings` that give `w` and `h` | new | a size a setting *computes* (`w = colors + spare`, `h = capacity`) rather than names: today a setting `gives: size` is the size, so the description needs `sizes` formulas of settings |
+| the ID codec | new | a column written bottom up, tubes split by `,`; `values` is reading order, a cell each |
+| the params `7h4e2` | met | `paramsCodec`'s `num` letters are what `letter` writes |
+| per-spare bounds (48 balls, 30 balls) | new | the same per-choice bound as Pegs' sides |
+| `carry` with `target: col` | new | decision 1 |
+| the press that lifts at once and decides on release | new | `docs/input.md` § "A button with two meanings resolves on the release" says it; the gesture owns it |
+| `draw.tubes` | new | decision 2; rows reflowed to the width is a layout the engine's board draw has none of |
+| the pour's flight | new | the pour and Pegs' jump are one carry, so the animation is the gesture's, not a look's |
+| `deal.shuffle` | new | each color's balls shuffled into the full tubes, spare tubes empty, retried while a deal is sorted already; kept where `reaches` sorts it, the planner of decision 4 being the deal's own gate |
+| `hint.planner.reaches` | new | decision 4 |
+| the steps' effects as facts | new | decision 4 |
+| `deadEnds.stuck`, steps, phrases | met | already in the description |
+
+The deal's gate is the planner, so decision 4's `reaches` is asked at deal
+time and at hint time; 4.4 times it on 100 seeds, and 4.1 measures the
+compiled pour against `solver.ts`'s before either lands.
+
 ## What was not read
 
 The compiler's handling of `moves` with a target that is a unit, the

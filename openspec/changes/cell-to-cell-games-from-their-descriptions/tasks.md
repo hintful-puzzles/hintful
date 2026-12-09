@@ -1,8 +1,11 @@
 ## Next
 
-1.1: draft Pegs in design.md against the compiler, and read it against the
-gap list (design.md § "The gap lists"), which was written from the games'
-code and the engine's headers and not yet from the compiler.
+1.1: Pegs is drafted in design.md § "Pegs drafted" (schema and game code read;
+the compiler read for names only) and Ballsort's likewise. Remaining: read
+the compiler's `compile-position-play.ts` and `-deal.ts` for the *met* items
+and mark each, then tick 1.1. Two gaps the drafts found, not in the proposal:
+a per-choice bound on a size (both games), and sizes computed from settings
+(Ballsort).
 
 ## 1. The shared gesture
 
