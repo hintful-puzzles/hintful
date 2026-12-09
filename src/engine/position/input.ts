@@ -96,6 +96,9 @@ export interface PositionUi {
   /** How many boards the player's own move lost, in a game that has a lost
    * position. */
   deaths?: number;
+  /** The direction, 0 to 7 clockwise from north, a swipe on the token is
+   * aimed along while the pointer is held, in a game whose token is aimed. */
+  aim?: number | null;
   /** The cell pressed and the cells it selected, in a game whose press
    * selects first, until a move or the other button lets them go. */
   selected?: Selected | null;

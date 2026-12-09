@@ -42,6 +42,7 @@ import {
 } from "./board.ts";
 import { liftInput } from "./carry-input.ts";
 import { type Carve, carvedStart } from "./carve.ts";
+import { PREFERRED_CELLS_TILE } from "./cells-draw.ts";
 import { MOST_COLORS } from "./colors-draw.ts";
 import {
   type Arrange,
@@ -506,9 +507,14 @@ export function positionParts<
     },
     statusbarText: (s, ui) =>
       `${progress(s)}${powered(s)}${selectedText(s, ui)}${ui.deaths ? `   ${play.losses}: ${ui.deaths}` : ""}`,
-    textFormat: (s) => positionText(play.draw, s, turnedOn(s.board)),
+    textFormat: (s) =>
+      positionText(play.draw, s, turnedOn(s.board), status(s) === "lost"),
     preferredTileSize:
-      "tubes" in play.draw ? PREFERRED_TUBES_TILE : PREFERRED_TILE_SIZE,
+      "tubes" in play.draw
+        ? PREFERRED_TUBES_TILE
+        : "cells" in play.draw
+          ? PREFERRED_CELLS_TILE
+          : PREFERRED_TILE_SIZE,
     ...painted,
     /** The board blinks on the move that loses it, its only flash. */
     flashLength: (from, to, dir) =>

@@ -508,6 +508,9 @@ export function markedOn({ play }: PlanningJson): {
       return { sort: d.sort, striped: true, squares: null, onCells: true };
     if ("tubes" in d)
       return { sort: d.tubes, striped: true, squares: null, onCells: true };
+    // Only an outline stands on a square of cells, which has no stripes.
+    if ("cells" in d)
+      return { sort: "cell", striped: false, squares: null, onCells: true };
     if ("pieces" in d) return { ...marked, sort: d.pieces, striped: true };
     if ("paths" in d) return { ...marked, sort: d.paths, striped: true };
   }
@@ -627,6 +630,36 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
         ...(jumps === undefined ? {} : { jumps }),
       },
     };
+  }
+  const [cells] = draw.flatMap((d) => ("cells" in d ? [d] : []));
+  const [mover] = draw.flatMap((d) => ("mover" in d ? [d] : []));
+  if (mover !== undefined && cells === undefined)
+    throw new CompileError("play draw: a mover stands on cells, and none are drawn");
+  if (cells !== undefined) {
+    if (draw.length > (mover === undefined ? 1 : 2))
+      throw new CompileError("play draw: cells are drawn alone, with their mover");
+    const { cells: layer, painters } = cells;
+    const free = freeValues(applied).find((f) => f.layer === layer);
+    if (free === undefined)
+      throw new CompileError(`play draw: ${layer}, no free values the id writes`);
+    if (
+      free.domainLeast.k !== "num" ||
+      free.domainLeast.v !== 0 ||
+      free.most.k !== "num" ||
+      free.most.v !== painters.length - 1
+    )
+      throw new CompileError(
+        `play draw: ${layer} needs one painter for each value of its domain, from 0, and has ${painters.length}`,
+      );
+    const held = mover?.mover;
+    if (held !== undefined) {
+      const { position } = applied;
+      if (!(Object.hasOwn(position, held) && isBit(position[held])))
+        throw new CompileError(`play draw: ${held} is no layer of 0 or 1 a cell`);
+      if (position[held].once?.trim() !== "1")
+        throw new CompileError(`play draw: the mover ${held} is not 1 once`);
+    }
+    return { cells: { layer, painters, mover: held ?? null } };
   }
   const [tubes] = draw.flatMap((d) => ("tubes" in d ? [d] : []));
   if (tubes !== undefined) {

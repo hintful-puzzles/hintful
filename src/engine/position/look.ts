@@ -2,7 +2,7 @@
  * (`render.ts`), tiles (`tiles.ts`, or `block-draw.ts` where blocks of them
  * turn), a network (`network-draw.ts`), pieces
  * (`pieces.ts`), paths (`path-draw.ts`), colors (`colors-draw.ts`), discs
- * (`discs-draw.ts`) or tubes (`tubes-draw.ts`). */
+ * (`discs-draw.ts`), tubes (`tubes-draw.ts`) or cells (`cells-draw.ts`). */
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, PaletteScheme, Size } from "../contract/types.ts";
@@ -17,6 +17,12 @@ import {
   turnTime,
 } from "./block-draw.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
+import {
+  type CellsDraw,
+  cellsColors,
+  newCellsDrawState,
+  redrawCells,
+} from "./cells-draw.ts";
 import {
   type ColorsDraw,
   colorsColors,
@@ -81,7 +87,8 @@ export type PositionDraw =
   | PathsDraw
   | ColorsDraw
   | DiscsDraw
-  | TubesDraw;
+  | TubesDraw
+  | CellsDraw;
 
 /** What differs between the ways a planning game is drawn. */
 interface PositionLook {
@@ -176,6 +183,14 @@ function drawnLook(
       colors: discsColors,
       newDrawState: newDiscsDrawState,
       redraw: (dr, ds, frame) => redrawDiscs(draw, dr, ds, frame),
+    };
+  if ("cells" in draw)
+    return {
+      // The token lands at once; a travel is the animation of a later task.
+      moveTime: () => 0,
+      colors: cellsColors,
+      newDrawState: newCellsDrawState,
+      redraw: (dr, ds, frame) => redrawCells(draw, lost, dr, ds, frame),
     };
   if ("tubes" in draw)
     return {

@@ -2279,6 +2279,19 @@ moves never listed).
   are on cells, and its ring may name the run and the slots it lands in as
   two sorts. It reproduced the hand-written Ball Sort op for op, and its
   snapshots keep that. Exemplar: `tubing`; the game is Ball Sort.
+- **A layer of kinds of square is drawn as `cells`, with the `mover` that
+  stands on them**
+  ([`cells-draw.ts`](../src/engine/position/cells-draw.ts)): `painters` names
+  the painter of each value of the layer from 0 (`floor`, `wall`, `gem`,
+  `mine`, `stop`), on the grid's thin line, and a wall's block runs over the
+  line it shares with another wall. The `mover` is a layer of 0 and 1 that
+  is `once: "1"`, drawn as a ball on its square, and, where the position is
+  lost (`lose`), as a splat that hides the mine under it. It takes the arrow
+  of `ui.aim`, which the gesture sets while a swipe is held. A step's marks
+  are an outline on cells. The token lands at once until a task gives it a
+  travel. A painter is a name the engine owns, so a game with a kind of
+  square none of them draws adds a painter, never a drawing of its own.
+  Exemplar: `gliding`.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
   (a layer only a losing move sets, a count `over: board`).
 - **A layer whose cells hold values free of one another is `values` in

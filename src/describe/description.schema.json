@@ -1809,7 +1809,7 @@
             },
             "draw": {
               "type": "array",
-              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, the `network` alone, `pieces` alone, `paths` alone, `colors` alone, `discs` alone, or `tubes` alone.",
+              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, the `network` alone, `pieces` alone, `paths` alone, `colors` alone, `discs` alone, `tubes` alone, or `cells` with the `mover` that stands on them.",
               "minItems": 1,
               "items": {
                 "oneOf": [
@@ -1942,6 +1942,35 @@
                     "description": "A layer the `id` writes, from 0, each column of the grid a tube standing in a row of tubes (`engine/position/tubes-draw.ts`), its top row the mouth: a ball of the layer's value as a disc of that color with a symbol of its own on it, so no two colors are told apart by hue alone, and 0 an empty slot. The tubes reflow into as many rows as keep the board no wider than tall. The cursor is a bar under a tube; the run a `carry` gesture has picked up, the balls of one color from the source down, rises out of its tube, and one the pointer drags hangs from it, so the game's pour flies between its tubes. A step's marks are on cells: a ring on slots (one ring to each unbroken run of them in a tube) or stripes. The win flash sweeps the board's diagonal of tubes. The text format is a row to each slot, a color a letter from `a`, and a dot for an empty slot.",
                     "properties": {
                       "tubes": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["cells", "painters"],
+                    "additionalProperties": false,
+                    "description": "A layer the `id` writes, from 0, each square drawn by the painter its value names (`engine/position/cells-draw.ts`), on the grid's thin line, with the `mover` of a once layer on top where one is given. `painters` is one name for each value, from 0: `floor` (nothing), `wall` (a flat block, joined to the walls beside it), `gem` (a diamond), `mine` (a black ball with spikes and a glint), `stop` (a broken ring). A step's marks are on cells: an outline on a square's edge. The win flash sweeps the squares that are not walls. The text format is a character to a square, the painter's: `.` floor, `#` wall, `*` gem, `x` mine, `o` stop, and `@` for the token, `!` once it is lost.",
+                    "properties": {
+                      "cells": {
+                        "type": "string"
+                      },
+                      "painters": {
+                        "type": "array",
+                        "minItems": 2,
+                        "items": {
+                          "enum": ["floor", "wall", "gem", "mine", "stop"]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["mover"],
+                    "additionalProperties": false,
+                    "description": "The token of a `cells` draw: a layer of 0 and 1 with one cell on (`once: \"1\"`), drawn as a ball on its square. Where the position is lost (the description's `lose`) it is a splat, and the board blinks once on the move that loses it. A swipe the player is aiming is an arrow out of the ball.",
+                    "properties": {
+                      "mover": {
                         "type": "string"
                       }
                     }

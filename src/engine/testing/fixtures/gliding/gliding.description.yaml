@@ -1,0 +1,57 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: a ball that slides until a wall or a stop square
+# stops it, over squares of five kinds (floor, gem, mine, stop, wall), for
+# the position board's tests of drawing `cells` and their `mover`, on a
+# description that names no game. Only a gem changes, to floor, as the ball
+# passes over it; a ball on a mine has lost.
+game: gliding
+help:
+  rules: Collect every gem, and keep the ball off the mines.
+  controls: A tap beside the ball slides it that way.
+produces: position
+sizes:
+  w: { min: 2, max: 99 }
+  h: { min: 2, max: 99 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  # What each square is: 0 floor, 1 a gem, 2 a mine, 3 a stop square, 4 a wall.
+  kind: { domain: "range(0, 4)" }
+  ball: { domain: "range(0, 1)", once: "1" }
+freedom: { kind: transition }
+define:
+  halts(R, c): >-
+    kind(c) = 2 or kind(c) = 3 or index(c, R) + 1 = |R|
+    or kind(nth(R, index(c, R) + 1)) = 4
+  end(b, n): "first(set(c over R = ray(b, n), c in R where halts(R, c)))"
+moves:
+  slide:
+    for: "b in cells where ball(b) = 1, n in adj8(b) where kind(n) != 4"
+    set:
+      - for: >-
+          t = end(b, n), R = ray(b, n),
+          c in R where index(c, R) <= index(t, R) and kind(c) = 1
+        kind: "0"
+      - for: "c = b"
+        ball: "0"
+      - for: "c = end(b, n)"
+        ball: "1"
+finish:
+  - "forall c in cells: kind(c) != 1"
+lose:
+  - "exists c in cells: ball(c) = 1 and kind(c) = 2"
+id:
+  - { values: kind, letters: bgmsw }
+  - { bits: ball, before: "," }
+play:
+  # The press gives the neighbor the ball slides through.
+  gestures:
+    slide: { tap: n, does: slide the ball that way }
+  draw:
+    - { cells: kind, painters: [floor, gem, mine, stop, wall] }
+    - { mover: ball }
+  boards: [5x4]
+  losses: Deaths
+  noMistakes: Any route that collects every gem wins.

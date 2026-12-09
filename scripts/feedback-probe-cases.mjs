@@ -1313,6 +1313,42 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/cells-draw.ts",
+    cases: [
+      {
+        within: "drawCell",
+        why: "the mine a lost ball sits on shows through the splat",
+        find: 'else if (painter === "mine" && !lost) {',
+        replace: 'else if (painter === "mine") {',
+      },
+      {
+        within: "redrawCells",
+        why: "a wall's block stops at its grid line, so walls that touch are not one mass",
+        find: "if (wall && walls(x - 1, y)) flags |= JOIN_LEFT;",
+        replace: "if (wall && false) flags |= JOIN_LEFT;",
+      },
+      {
+        within: "redrawCells",
+        why: "the win flash lights a wall, whose block covers the tile",
+        find: "const tone: WinTone = wall ? 0 : flash.win(sweepStep(x, y));",
+        replace: "const tone: WinTone = flash.win(sweepStep(x, y));",
+      },
+      {
+        within: "redrawCells",
+        why: "the ball never shows the way the swipe is aimed",
+        find: "| ((aim + 1) << AIM_SHIFT);",
+        replace: "| 0;",
+      },
+      {
+        within: "redrawCells",
+        why: "a hint's outline is on every square, not the one it names",
+        find: "let flags = outlined.has(c) ? OUTLINED : 0;",
+        replace: "let flags = OUTLINED;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/colors-draw.ts",
     cases: [
       {

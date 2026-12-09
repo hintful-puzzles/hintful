@@ -49,7 +49,7 @@ of those five keys. M is met by what is built, N new.
 | Press on the ball, drag out an arrow, release sends it; release on the ball calls off | N | the gesture `aim`: `{ aim: b, toward: n }`, `hold`'s sibling where the drag picks a move and no route, and the arrow is drawn on the token (`ui.aiming`, `aimDir` are today's `Ui`) |
 | A hint's gesture: the drag from the ball along the arrow | N | derived from `aim` as `hold` derives its |
 | Draw: five kinds of square by painter (floor, wall, stop square ringed, gem, mine with its glint) | N | no look draws a board of kinds. `draw.cells`: a painter for each value of a layer, in the palette's slots (`wall`, `goal` are named already) |
-| Draw: the ball as a token on a once-layer, red when dead, its arrow (aim, or the hint's ring) | N | `draw.mover: ball`, with `lost` as `paths` has it |
+| Draw: the ball as a token on a once-layer, red when dead, its arrow (aim, or the hint's ring) | N | `draw.mover: ball`; it is a splat where the position is lost (`lose`), so it names no `lost` |
 | Animation: the ball slides along its ray and each gem goes as the ball reaches it | N | read off the two positions: the token's squares between, in order, and cells that left by the time it passes. `slide-follow.ts` follows lines, not a token |
 | Win wave from the ball, loss blink | M | `win-wave`, `lossBlink` in `look.ts` |
 | Callouts for a gem, text format | M | `positionCallouts`; the text format's glyphs are the `cells` painters' |
@@ -114,7 +114,7 @@ play:
     slide: { aim: b, toward: n, does: slide the ball }
   draw:
     - { cells: kind, painters: [floor, gem, mine, stop, wall] }
-    - { mover: ball, lost: dead }
+    - { mover: ball }
   losses: Deaths
   bounds: { area: { min: 6 } }
   noMistakes: Any route that collects every gem wins, so there is no answer to check a move against.
@@ -144,6 +144,16 @@ play:
 deal:
   unplay: { move: pull, from: finished, rock: untouched, keep: "the hint's search finishes it" }
 ```
+
+Built in 2.1 (2026-12-09): `cells` and `mover` as drafted, except that the
+mover has no `lost` key (the splat is wherever `lose` holds), the painters are
+a closed list owned by the engine (`floor wall gem mine stop`), and the board
+keeps the position engine's half-tile margin, not Inertia's one pixel: the
+pointer, the carry and the hold read that margin in three places, and a
+margin shared by every position game is the consistency the doctrine asks for.
+Inertia's `kind` domain must be `range(0, 4)` for `id.values` and `painters`
+to read it, which task 2.4 changes. The aim arrow is drawn from `ui.aim`
+(0 to 7, clockwise from north), which task 2.3's gesture sets.
 
 These are drafts of shape, with `...` where the painters' names are chosen in
 the fixture of the task that adds them (§ 2.2, § 3.1); the `table` and

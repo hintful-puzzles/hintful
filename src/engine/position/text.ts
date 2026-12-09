@@ -3,6 +3,7 @@
 import { boxedGridText, gridText } from "../board/grid-text.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
+import { cellsText } from "./cells-draw.ts";
 import type { PositionDraw } from "./look.ts";
 import { pathLetter } from "./paths.ts";
 import type { PiecesDraw } from "./pieces.ts";
@@ -25,6 +26,7 @@ export function positionText<P extends Layers, B>(
   draw: PositionDraw,
   { board, position }: PositionState<P, B>,
   turned: { readonly layer: string; readonly letters: string } | null = null,
+  lost = false,
 ): string | null {
   const { w, h } = board;
   if ("network" in draw) return null;
@@ -50,6 +52,7 @@ export function positionText<P extends Layers, B>(
     const values = position[draw.discs.layer];
     return gridText(w, h, (x, y) => String(values[y * w + x]));
   }
+  if ("cells" in draw) return cellsText(draw, w, h, position, lost);
   if ("tubes" in draw) {
     // A color is a letter, from `a`, and an empty slot a dot.
     const values = position[draw.tubes.layer];

@@ -1,6 +1,6 @@
 ## Next
 
-2.1: `draw.cells` and `draw.mover` on a fixture, with Inertia's first.
+2.2: a token's travel on the `gliding` fixture (cells leave as the token passes).
 
 ## 1. The gap lists
 
@@ -13,7 +13,7 @@
 Each capability on a fixture of its own with a plant for `npm run probe`,
 its schema text and its guide (design.md § "Inertia").
 
-- [ ] 2.1 `draw.cells` (a painter for each value of a layer) and
+- [x] 2.1 `draw.cells` (a painter for each value of a layer) and
       `draw.mover` (a token, `lost`), the aim arrow on the token.
 - [ ] 2.2 A token's travel: the animation read off two positions, a ray,
       cells leaving as the token passes (shared with § 3.2).
