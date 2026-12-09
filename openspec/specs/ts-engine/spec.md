@@ -120,10 +120,10 @@ or an older one whose fields are missing or malformed, SHALL be rejected.
 
 ### Requirement: A move a save holds keeps replaying
 
-A save holds each move as its game wrote it: what `moveCodec.serialize` returns, or
-the move itself where the game has no such hook. A game that renames a move's
+A save holds each move as its game made it, which a move is written to survive
+(structured-clone-safe). A game that renames a move's
 field, changes what a field means or stops making a kind of move SHALL keep
-reading the earlier shape, in `moveCodec.deserialize` or in `executeMove`, so a save
+reading the earlier shape in `executeMove`, so a save
 written before the change still loads. Ceasing to read one is a compatibility
 decision that SHALL go to the owner beforehand, with its cost stated.
 

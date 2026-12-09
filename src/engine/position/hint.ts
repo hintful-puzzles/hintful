@@ -71,7 +71,7 @@ import { type LooksMove, looksLine } from "./looks.ts";
 import { wiredKind } from "./network-draw.ts";
 import type { PathLayers } from "./paths.ts";
 import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
-import { type ReachesMove, reacher } from "./reaches.ts";
+import { type ReachesMove, reacher, type Table } from "./reaches.ts";
 import { borderOf, membersOf, type PositionDrawState } from "./render.ts";
 import { plannedSlides, type SlidesMove, slideLeft } from "./slide-plan.ts";
 import { plannedStages, type StagesMove } from "./stage-plan.ts";
@@ -527,7 +527,14 @@ export function positionHint<
 
   /** The line `reaches` finds, and what it says of the move that opens it. */
   const reaches = (how: ReachesMove): Planner<State, M> => {
-    const on = (s: State) => reacher<P, M, D>(how, spaceOf(s), s.position, rulesOf(s));
+    // The sweep of each game's board, kept while the board is: its next hint
+    // is asked of a position the sweep listed.
+    const kept = new WeakMap<object, { table: Table | null }>();
+    const on = (s: State) => {
+      const memo = kept.get(s.board) ?? { table: null };
+      kept.set(s.board, memo);
+      return reacher<P, M, D>(how, spaceOf(s), s.position, rulesOf(s), memo);
+    };
     return {
       plan(s) {
         const planner = on(s);

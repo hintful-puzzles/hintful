@@ -58,6 +58,18 @@ load.
 - **AND** the same params are not refused for a board that arrives with its
   description
 
+### Requirement: Params: The menu names a board by its words
+
+Ball Sort's board menu SHALL offer the same boards as before and say each by
+its colors, then its balls per tube where that is not four, then its empty
+tubes where they are not two.
+
+#### Scenario: A preset's title
+
+- **WHEN** the Type menu is opened
+- **THEN** `10 colors, 5 balls per tube` and `5 colors, empty tubes: 1` are
+  offered, and the default board is seven colors
+
 ### Requirement: Description: Each tube from the bottom up, a letter a color
 
 A description SHALL list every tube's balls from the bottom up, `a` for the
@@ -73,6 +85,21 @@ included.
 - **WHEN** `2h4e2:abba,baab,,` is loaded
 - **THEN** tube 0 holds a, b, b, a from the bottom, tube 1 b, a, a, b, and
   tubes 2 and 3 are empty
+
+### Requirement: Description: Ball Sort is played from its description alone
+
+Ball Sort SHALL be played from its description (`described-position`): its
+directory holds the description, its plants and its cases, and the position
+engine plays the pour, the deal, the hint and the drawing. A pour SHALL be
+made by a carry (`play.gestures`) whose target is a tube, and the board SHALL
+never be turned on its side, since its width is its tubes and its height what
+a tube holds.
+
+#### Scenario: A wide board is dealt as it is
+
+- **WHEN** the default board, nine tubes of four, is dealt in a window taller
+  than wide
+- **THEN** it is dealt with its nine tubes across, and loads
 
 ### Requirement: Generation: A deal is a shuffle the search sorts, with no tube sorted
 

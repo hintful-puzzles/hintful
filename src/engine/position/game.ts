@@ -632,7 +632,7 @@ export function positionDeal<
           if (
             planner === undefined ||
             !("reaches" in planner) ||
-            reacher<P, M, D>(planner, sp, position, rules).find().kind === "found"
+            reacher<P, M, D>(planner, sp, position, rules).sorts()
           )
             return { position, par: null };
           drawRejected("position: balls shuffled that nothing sorts");

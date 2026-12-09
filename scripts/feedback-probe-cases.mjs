@@ -1234,14 +1234,14 @@ export const MODULES = [
       {
         within: "reacher",
         why: "two positions that differ only in the order of their columns are two",
-        find: 'return cols.sort().join(",");',
-        replace: 'return cols.join(",");',
+        find: "codes.sort();",
+        replace: "",
       },
       {
         within: "reacher",
         why: "the sweep lists positions past its budget",
-        find: "if (keys.length > how.budget) return null;",
-        replace: "if (keys.length > how.budget + 100000) return null;",
+        find: "if (queue.length > how.budget) return null;",
+        replace: "if (queue.length > how.budget + 100000) return null;",
       },
       {
         within: "reacher",

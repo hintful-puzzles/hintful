@@ -12,7 +12,7 @@ import { randomNew, randomUpto } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
 import type { PositionState } from "./board.ts";
 import { positionDeal, positionGame } from "./game.ts";
-import { reacher } from "./reaches.ts";
+import { reacher, type Table } from "./reaches.ts";
 
 const game = positionGame("reaching", reaching);
 type Pour = Extract<reaching.Move, { move: "pour" }>;
@@ -106,6 +106,31 @@ describe("a planner that reaches, on `reaching`", () => {
     // flipped: the planner takes boards that differ in the order of their
     // tubes as one.
     expect([planner.size, planner.live]).toMatchSnapshot();
+  });
+
+  it("settles whether a board sorts by `sorts` as the sweep does, and a kept sweep gives the same line", () => {
+    const kept: { table: Table | null } = { table: null };
+    for (const id of ["4h4e2", "5h4e1"])
+      for (let n = 0; n < 6; n++) {
+        const p = game.decodeParams(id);
+        let s = game.newState(p, deal(p, randomNew(`sorts-${id}-${n}`)).desc);
+        kept.table = null;
+        for (let step = 0; step < 6 && game.status(s) === "ongoing"; step++) {
+          const fresh = reacher(reaching.planner, spaceOf(s), s.position, rulesOf(s));
+          const reused = reacher(
+            reaching.planner,
+            spaceOf(s),
+            s.position,
+            rulesOf(s),
+            kept,
+          );
+          expect(fresh.sorts()).toBe(fresh.find().kind === "found");
+          expect(reused.find()).toEqual(fresh.find());
+          const found = fresh.find();
+          if (found.kind !== "found") break;
+          s = game.executeMove(s, found.line[0]);
+        }
+      }
   });
 
   it("is out of reach past its budget", () => {

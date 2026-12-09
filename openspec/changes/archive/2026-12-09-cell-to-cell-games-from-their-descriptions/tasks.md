@@ -1,6 +1,6 @@
 ## Next
 
-5.2, the planner's cost (design.md § "The two judged"); then archive.
+Archive, then hand on.
 
 ## 1. The shared gesture
 
@@ -59,7 +59,7 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 5.1 Judge the two (design.md § "The two judged"; no game was born).
       Verify: `npm run test:hint-sweeps`, then the gate, pass.
 
-- [ ] 5.2 The planner's cost (5.1, figure 4): `reaches`' sweep makes
+- [x] 5.2 The planner's cost (5.1, figure 4): `reaches`' sweep makes
       the 9h4e2 deal go over 100 ms in some deals and the 10h5e2 deal 1.6
       times dearer (229 / 371 ms), and every Ball Sort hint 1.8 times. Measure
       where it goes (`compare-cost`'s instructions, `--predictable`), fix it

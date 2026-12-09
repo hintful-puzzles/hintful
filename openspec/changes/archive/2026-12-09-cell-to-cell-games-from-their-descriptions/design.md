@@ -699,6 +699,32 @@ By `docs/descriptions.md` § "Judging a family moved onto its description".
    the family was one a flipped game needed. The first game written new with
    no hand-written one before it is `describe-the-whole-catalog`'s to record.
 
+## The planner's cost settled (task 5.2, 2026-12-09)
+
+Where the 5.1 figures went (10h5e2's last deal, 48k positions): the compiled
+`moves` and `play` were about 60% of the sweep, and the rest was its own, a
+position's key built a character at a time and sorted as strings (called for
+every child, three times as often as there are positions) and a second map
+made after the sweep. Fixed in the engine (`engine/position/reaches.ts`,
+`hint.ts`, `game.ts`), nothing in a description:
+
+- the key is each column read as a number, sorted, and written as three
+  characters of it (a string key where a column is too tall to pack);
+- the sweep's parents are linked lists in flat arrays, and the position map
+  is the distance's lookup, so no second map;
+- **a deal asks `sorts`**, a depth-first search that stops at the first
+  finished position, where it asked for the whole sweep;
+- **a walk keeps its sweep** per board: a position's distance does not depend
+  on where the sweep began, so each later hint is asked of a position the
+  first listed, and only a position outside it (an undo past the start)
+  sweeps again.
+
+`compare-cost --base 8964ab015~1 --quick --times 12` after: walk 19.3 / 4.9 G
+instructions (-74.5%), the same 162 steps; deal 6.75 / 1.52 G (-77.5%); deal
+ms median 9h4e2 49 / 0 (over 100 ms in 0 of 12), 10h5e2 237 / 0. The
+compiled pour's own cost (`moves` tries every cell for a landing slot per
+top) is left: it no longer shows.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still

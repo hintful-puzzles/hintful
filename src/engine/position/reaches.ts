@@ -15,7 +15,10 @@
  * It plays the compiled move, so the description's pour is the only copy: a
  * packed copy of it ran about 3.5 times faster and agreed by test, measured
  * 2026-12-09 (`add-ball-sort`'s `solver.ts` against the compiled rules), and
- * the compiled one is within the bound a deal is held to.
+ * the compiled one is within the bound a deal is held to. Two things keep it
+ * there: a deal asks `sorts`, which stops at the first finished position, and a
+ * walk keeps its sweep, since a position's distance does not depend on the
+ * board the sweep began from.
  */
 
 import type { Relation } from "../contract/hint-words.ts";
@@ -64,19 +67,65 @@ interface Step<P, M> {
   readonly board: P;
 }
 
+/** What a sweep lists: the positions by key, and the distance of each (-1
+ * where none finishes). Distances belong to the position, not to the board a
+ * sweep began from, so one sweep serves every board reached from it. */
+export interface Table {
+  readonly ids: Map<string, number>;
+  readonly dist: Int32Array;
+}
+
 export function reacher<
   P extends Layers,
   M extends { readonly move: string },
   D extends string,
->(how: ReachesMove, sp: GridSpace, base: P, rules: PositionRules<P, M, D>) {
+>(
+  how: ReachesMove,
+  sp: GridSpace,
+  base: P,
+  rules: PositionRules<P, M, D>,
+  /** Where the last sweep of this deal was kept: the hint of each step of a
+   * walk asks from a position the one before listed. */
+  kept?: { table: Table | null },
+) {
   const { w, h } = sp;
   const colOf = (c: number): number => c % w;
   const binder = (m: M, name: string): number =>
     (m as unknown as Readonly<Record<string, number>>)[name];
 
+  /** The largest value the layer holds, which no move changes: a column of
+   * `h` values reads as one number in base `radix`, while that fits. */
+  const radix = ((): number => {
+    let most = 0;
+    for (const v of base[how.layer]) if (v > most) most = v;
+    return most + 1;
+  })();
+  const packs = radix ** sp.h <= 2 ** 48;
+  const codes = new Float64Array(w);
+
   /** A position's key: its columns, each read bottom up, in order. */
   const key = (p: P): string => {
     const values = p[how.layer];
+    if (packs) {
+      // Each column is one number, three 16-bit characters of it, so the key
+      // is a short string that hashes quickly.
+      for (let x = 0; x < w; x++) {
+        let code = 0;
+        for (let y = h - 1; y >= 0; y--) code = code * radix + values[y * w + x];
+        codes[x] = code;
+      }
+      codes.sort();
+      let out = "";
+      for (let x = 0; x < w; x++) {
+        const c = codes[x];
+        out += String.fromCharCode(
+          c % 65536,
+          Math.floor(c / 65536) % 65536,
+          Math.floor(c / 4294967296),
+        );
+      }
+      return out;
+    }
     const cols: string[] = [];
     for (let x = 0; x < w; x++) {
       let col = "";
@@ -99,55 +148,79 @@ export function reacher<
       )
       .map((move) => ({ move, board: rules.play(p, move) }));
 
-  /** The distance of every position reached from `base` that can finish, by
-   * key, and how many were reached; null past the budget. */
-  const table = ((): { dist: Map<string, number>; size: number } | null => {
+  /** The positions reached from `base` by key, the distance of each that can
+   * finish (-1 where none does), and how many were reached; null past the
+   * budget. */
+  let swept: Table | null = null;
+  let made = false;
+  const sweep = (): Table | null => {
     const ids = new Map<string, number>();
-    const keys: string[] = [];
-    const parents: number[][] = [];
     const queue: P[] = [];
     const finished: number[] = [];
+    // The moves between positions, as a child's parents in a list of heads and
+    // links, so the sweep back from the finished ones allocates nothing.
+    const head: number[] = [];
+    const linkParent: number[] = [];
+    const linkNext: number[] = [];
     const visit = (p: P): number => {
       const k = key(p);
       const known = ids.get(k);
       if (known !== undefined) return known;
-      const id = keys.length;
+      const id = queue.length;
       ids.set(k, id);
-      keys.push(k);
-      parents.push([]);
+      head.push(-1);
       queue.push(p);
       if (rules.finished(p)) finished.push(id);
       return id;
     };
     visit(base);
-    for (let head = 0; head < queue.length; head++) {
-      if (keys.length > how.budget) return null;
-      for (const { board } of movesOf(queue[head])) {
-        const child = visit(board);
-        if (child !== head) parents[child].push(head);
+    for (let at = 0; at < queue.length; at++) {
+      if (queue.length > how.budget) return null;
+      const from = queue[at];
+      for (const move of rules.moves(from)) {
+        const child = visit(rules.play(from, move));
+        if (child === at) continue;
+        linkParent.push(at);
+        linkNext.push(head[child]);
+        head[child] = linkParent.length - 1;
       }
     }
-    const dist = new Int32Array(keys.length).fill(-1);
-    const back = [...finished];
+    const dist = new Int32Array(queue.length).fill(-1);
     for (const id of finished) dist[id] = 0;
-    for (let head = 0; head < back.length; head++) {
-      const id = back[head];
-      for (const parent of parents[id]) {
+    const back = [...finished];
+    for (let at = 0; at < back.length; at++) {
+      const id = back[at];
+      for (let l = head[id]; l >= 0; l = linkNext[l]) {
+        const parent = linkParent[l];
         if (dist[parent] >= 0) continue;
         dist[parent] = dist[id] + 1;
         back.push(parent);
       }
     }
-    const out = new Map<string, number>();
-    keys.forEach((k, id) => {
-      if (dist[id] >= 0) out.set(k, dist[id]);
-    });
-    return { dist: out, size: keys.length };
-  })();
+    return { ids, dist };
+  };
+  /** The sweep, made when first asked for: a deal asks `sorts` only. */
+  const tableOf = (): Table | null => {
+    if (made) return swept;
+    made = true;
+    if (kept?.table?.ids.has(key(base))) {
+      swept = kept.table;
+      return swept;
+    }
+    swept = sweep();
+    if (kept !== undefined) kept.table = swept;
+    return swept;
+  };
 
   /** The fewest moves that finish `p`, or null where none does. `p` must be
    * reachable from the board this was built from. */
-  const distance = (p: P): number | null => table?.dist.get(key(p)) ?? null;
+  const distance = (p: P): number | null => {
+    const table = tableOf();
+    const id = table?.ids.get(key(p));
+    if (id === undefined || table === null) return null;
+    const d = table.dist[id];
+    return d >= 0 ? d : null;
+  };
 
   /** How many moves from `p` lead to a position that can still finish. */
   const liveRoom = (p: P): number =>
@@ -181,7 +254,7 @@ export function reacher<
   /** A line from the board, a proof that none finishes, or neither past the
    * budget. */
   const find = (): SearchOutcome<M> => {
-    if (table === null) return { kind: "out-of-reach" };
+    if (tableOf() === null) return { kind: "out-of-reach" };
     const line = lineOf(base);
     return line === null
       ? { kind: "lost" }
@@ -272,11 +345,37 @@ export function reacher<
     };
   };
 
+  /** Whether some line of moves finishes the board, where that is all that is
+   * asked: a depth-first search that stops at the first finished position, so
+   * a board that sorts is settled without listing all its positions. False
+   * where none does and past the budget alike. */
+  const sorts = (): boolean => {
+    const seen = new Set<string>([key(base)]);
+    const stack: P[] = [base];
+    while (stack.length > 0 && seen.size <= how.budget) {
+      const at = stack.pop() as P;
+      if (rules.finished(at)) return true;
+      for (const move of rules.moves(at)) {
+        const child = rules.play(at, move);
+        const k = key(child);
+        if (seen.has(k)) continue;
+        seen.add(k);
+        stack.push(child);
+      }
+    }
+    return false;
+  };
+
   return {
     find,
+    sorts,
     distance,
-    size: table?.size ?? null,
-    live: table?.dist.size ?? null,
+    get size() {
+      return tableOf()?.ids.size ?? null;
+    },
+    get live() {
+      return tableOf()?.dist.reduce((n, d) => n + (d >= 0 ? 1 : 0), 0) ?? null;
+    },
     factsOf,
   };
 }
