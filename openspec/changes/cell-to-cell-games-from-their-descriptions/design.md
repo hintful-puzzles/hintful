@@ -455,6 +455,46 @@ Unchanged and still new: `sizes` computed from settings, the bottom-up
 column ID, `draw.tubes`, `deal.shuffle`, `hint.planner.reaches` over every
 reachable position, and the steps' effects as facts.
 
+## Ballsort drafted again, and the pour measured (task 4.1, 2026-12-09)
+
+Read against the engine Pegs left: `ballsort.description.yaml`, `solver.ts`,
+`generator.ts` and `state.ts`'s `legalPour`. The draft above (task 1.1) stands
+key for key, with these settled by the read:
+
+- **`carry` with `target: col`** is the one gesture change left: `from` is the
+  top ball `f` and `to` the lowest empty slot `t`, found from the tube the
+  pointer is on by the one legal pour (`legalPour` in `state.ts` already finds
+  `t` from a tube number and `f` from the same, so the rule is "the legal
+  move whose binders lie in the pressed column").
+- **`reaches` is the one planner to write.** `solver.ts`'s `Reach` is the whole
+  of it: a breadth-first sweep keyed by the tubes' sorted codes (two boards
+  that differ in tube order are one), a backward sweep from the sorted
+  positions for each distance, `line` choosing among equal pours by the room
+  left (`liveRoom`), and a budget of 400,000 positions. Keyed on the layer
+  `ball` and the column unit, that key is a fact of the board (tubes are the
+  columns, and `units: []` today, so the planner needs the columns named as
+  what its key sorts: `reaches: { move: pour, unordered: col }`).
+- **The pour is already compiled** (`rulesOf(s).legal` and `.play`, as
+  `legalPour` and `poured` use them), so the planner can run on the compiled
+  rules with no second copy, where `Tubes` is a packed copy that
+  `ballsort.test.ts` holds to agreement.
+
+**Measured** (a scratch test, deleted; seeds `ballsort-measure`, one board
+each, same positions both sides): `Reach.of` on the packed board against a
+breadth-first sweep that asks the compiled `legal` of every ordered pair of
+tubes and plays the compiled `play` on the legal ones, keyed as the packed one
+is. 5 colors, 4 slots, 2 spare: 1,144 positions, 4 ms against 14 ms
+(56,056 `legal` calls). 7 colors: 7,371 positions, 23 ms against 79 ms
+(597,051 calls). Compiled is about 3.5 times the packed search on both, and
+under the 100 ms the owner relaxed a deal to, at the default size. The menu's
+9 and 10 color boards were not measured here: 4.5 times them with the real
+planner, and where the compiled sweep passes the relaxed bound a packed
+representation of the *layer* (the engine's own, as Pegs' beam is) is the fix,
+never a game's.
+
+Decision 4 holds on that number: the compiled pour is fast enough to be the
+planner's move, so `reaches` needs no hand-written pour in the description.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still

@@ -1,8 +1,8 @@
 ## Next
 
-4.1: draft Ballsort against the engine Pegs left (the gap list is re-read in
-design.md § "Pegs' lines, use and cost"), and measure the compiled pour
-against `solver.ts`'s (decision 4). `target: col` is built in 4.x.
+4.2: Ballsort's settings and ID: `sizes` computed from settings (`w = colors +
+spare`, `h = capacity`), and tubes written bottom up, split by commas
+(design.md § "Ballsort drafted"). `target: col` is built in 4.x.
 
 ## 1. The shared gesture
 
@@ -43,7 +43,7 @@ Each capability lands on a fixture of its own, with a plant for
 
 ## 4. Ballsort
 
-- [ ] 4.1 Draft Ballsort, and measure the compiled pour against
+- [x] 4.1 Draft Ballsort, and measure the compiled pour against
       `solver.ts`'s (decision 4). Verify: as 1.1.
 - [ ] 4.2 Its settings and the ID: tubes written bottom up, split by commas.
 - [ ] 4.3 `draw` of tubes that fill from the bottom, rows reflowed to the
