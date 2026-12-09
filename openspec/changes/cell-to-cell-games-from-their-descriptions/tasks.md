@@ -1,9 +1,8 @@
 ## Next
 
-3.1: record Pegs' lines, what it used and its cost in design.md (the lines
-are in § "Pegs flipped"; the cost, `npm run compare-cost`, is not yet
-taken), and read Ballsort's gap list again against the engine it left.
-`target: col` waits for Ballsort (4.x).
+4.1: draft Ballsort against the engine Pegs left (the gap list is re-read in
+design.md § "Pegs' lines, use and cost"), and measure the compiled pour
+against `solver.ts`'s (decision 4). `target: col` is built in 4.x.
 
 ## 1. The shared gesture
 
@@ -38,7 +37,7 @@ Each capability lands on a fixture of its own, with a plant for
 
 ## 3. The change so far
 
-- [ ] 3.1 Record Pegs' lines, what it used and its cost in design.md, and
+- [x] 3.1 Record Pegs' lines, what it used and its cost in design.md, and
       read Ballsort's gap list again against the engine it left. Verify: each
       gap is marked met or new at that commit.
 

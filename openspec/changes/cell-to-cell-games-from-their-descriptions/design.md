@@ -426,6 +426,35 @@ What the flip found and built:
 - Lines: 1,858 removed from `src/games/`; the engine and describe gained
   about 60 (`off` and the cursor), the rest was built in 2.1 to 2.4.
 
+## Pegs' lines, use and cost (task 3.1, 2026-12-09)
+
+Lines: 1,858 removed from `src/games/pegs/`; about 60 added to the engine and
+describe (`off`, the cursor), the rest built in 2.1 to 2.4 as concepts other
+games use (the carry gesture, discs, the backward deal by move, the position
+planner's facts). The description, plants and cases are what the game is.
+
+Used from the engine beyond the met list: `finish-search`, `rival-judging`,
+`target-verb`'s two-part pick, `hint-gesture`, `positionCallouts`.
+
+Cost, `npm run compare-cost -- --base 4cdc7e2b8~1 --quick pegs` (9 boards, one
+round, no spread): walk 132.7 / 132.4 G instructions (-0.3%), 292 steps on
+both sides; deal 0.068 / 0.127 G (+87%) over nine boards, about 14 M
+instructions a deal, well under the 100 ms the owner relaxed it to. Steps by
+rung differ (`package` 90 / 70, `packageStart` 0 / 20): the same 292 steps, with 20 of the
+package's steps now counted as its start (read as a relabeling, not checked
+step by step here; 2.4b compared the rungs on the menu boards). Read as large only for the deal's ratio, and the absolute figure is
+small, so no full run.
+
+Ballsort's gap list read again at this commit: every "met" holds (the pour,
+`target-verb`, `finish-search`, `rival-judging`, Solve as a placed board). The
+"new" items stand, and Pegs narrowed two: the carry gesture and its
+`ignoresSecondaryButton` are built (only `target: col` remains), and the
+carry animation is the gesture's concept, so 4.3 adds the pour's flight to it
+and not a Ballsort one. The `off` cursor does not apply (no holes in a tube).
+Unchanged and still new: `sizes` computed from settings, the bottom-up
+column ID, `draw.tubes`, `deal.shuffle`, `hint.planner.reaches` over every
+reachable position, and the steps' effects as facts.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still
