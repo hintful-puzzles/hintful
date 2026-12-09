@@ -1,11 +1,19 @@
 ## Next
 
-2.4: Pegs' hint (design.md § "Pegs drafted": `hint.planner.finishes` and its
-facts, decision 3; and § "The compiler read": `finishes` is new in the
-compiler, not met). The jump marks (an arrow on each jump an outline names,
-stripes across a jump's three squares) left by 2.2 land here, where the hint's
-`jump`/`peg`/`hole` sorts exist for them to resolve from. 2.3 built the deal
-(design.md § "Pegs' deal built"). `target: col` waits for Ballsort (4.x).
+2.4b: the rest of Pegs' hint. 2.4a built `finishes` and the line (design.md
+§ "Pegs' finish built"); what is left is the facts a step says and the jump
+marks, each on the fixture beside the hand-written `hint.ts` it must say the
+same as: a rival jump that cuts a peg off now or after any reply (`trap`,
+`trapSoon`: a dead-end claim's witnesses on the board the rival leaves, the
+engine's packed `frozen` checked against the compiled claim, as `agrees` checks
+the jump); a package (a run of three or six jumps whose only net effect is
+to empty a row, a column or a block of two by three); the rival judging
+(`judgeRivals` over `JumpBoard`'s `judge`, verdicts `only`, `onlyThese`,
+`alsoThese`, `anyJump`); stranded pegs (`joins`, `leavesAlone`, from a
+definition `alone`); and the jump marks, an arrow on each jump an outline
+names, stripes across a jump's three squares, left by 2.2: a mark sort `jump`
+that is a move of the game, drawn from the carry gesture's `from` and `to`.
+Verify as 2.4 says. `target: col` waits for Ballsort (4.x).
 
 ## 1. The shared gesture
 
@@ -29,10 +37,12 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 2.3 The deal: Cross and Octagon by shape, Random by jumps played
       backward. Verify: every dealt board is finished by the planner, on
       every menu board.
-- [ ] 2.4 The hint: the finish search by name, its traps, packages and
-      strandings as facts (decision 3). Verify: the fixture's hint, asked
-      again after each move, finishes its boards, and its steps against the
-      hand-written game's on the same boards.
+- [x] 2.4a The finish search by name on the fixture: its line, Solve, the
+      steps `last` and `plain`. Verify: its first jump is the hand-written
+      search's on every menu board, and the hint finishes each dealt board.
+- [ ] 2.4b The hint's traps, packages, rival judging and strandings as facts
+      (decision 3), and the jump marks. Verify: the fixture's steps against
+      the hand-written game's on the same boards, rung for rung.
 - [ ] 2.5 Pegs flipped, its tests as data, its spec delta, `npm run flip --
       pegs` and `npm run play-smoke -- pegs`.
 

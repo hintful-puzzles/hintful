@@ -498,6 +498,8 @@ export function markedOn({ play }: PlanningJson): {
       return { sort: d.sort, striped: true, squares: null, onCells: true };
     if ("tiles" in d) return { ...marked, sort: d.sort, striped: false, squares: true };
     if ("network" in d) return { ...marked, sort: d.sort, striped: false };
+    if ("discs" in d)
+      return { sort: d.sort, striped: true, squares: null, onCells: true };
     if ("pieces" in d) return { ...marked, sort: d.pieces, striped: true };
     if ("paths" in d) return { ...marked, sort: d.paths, striped: true };
   }
@@ -600,7 +602,7 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
   const [discs] = draw.flatMap((d) => ("discs" in d ? [d] : []));
   if (discs !== undefined) {
     if (draw.length > 1) throw new CompileError("play draw: discs are drawn alone");
-    const { discs: layer, hole, off } = discs;
+    const { discs: layer, hole, off, sort } = discs;
     const free = freeValues(applied).find((f) => f.layer === layer);
     if (free === undefined)
       throw new CompileError(`play draw: ${layer}, no free values the id writes`);
@@ -608,7 +610,7 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
       throw new CompileError(`play draw: ${layer}'s domain is not from 0`);
     if (hole === off)
       throw new CompileError("play draw: discs have a hole that is also off the board");
-    return { discs: { layer, hole, ...(off === undefined ? {} : { off }) } };
+    return { discs: { layer, hole, sort, ...(off === undefined ? {} : { off }) } };
   }
   const pairs = draw.flatMap((d) => ("pair" in d ? [d] : []));
   const diagrams = draw.flatMap((d) => ("diagram" in d ? [d.diagram] : []));

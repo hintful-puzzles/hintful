@@ -168,6 +168,7 @@ type TogglesJson = Extract<PlannerJson, { toggles: string }>;
 type HomingJson = Extract<PlannerJson, { homing: string }>;
 type LooksJson = Extract<PlannerJson, { looks: string }>;
 type ClearsJson = Extract<PlannerJson, { clears: string }>;
+type FinishesJson = Extract<PlannerJson, { finishes: string }>;
 type SlidesJson = Extract<PlannerJson, { slides: string }>;
 type StagesJson = Extract<PlannerJson, { stages: string }>;
 
@@ -350,6 +351,40 @@ function clearedBy(
   return binder.name;
 }
 
+/**
+ * What the planner `finishes` reads beside its budget: the layer of pieces and
+ * the values on it, which the discs it is drawn as say. Refused unless the
+ * board is a grid, the move is the game's one, `from`, `over` and `to` are
+ * binders of it, and the discs have an off value, so that `piece` is the third
+ * of the layer's three values.
+ */
+function finishedJumps(
+  applied: PlanningApplied,
+  moves: readonly MoveBinders[],
+  { finishes, from, over, to }: FinishesJson,
+): { layer: string; piece: number; hole: number; off: number } {
+  const refuse = (why: string): never => {
+    throw new CompileError(
+      `hint planner: ${why}, and finishes plans the one move of a game on a grid drawn as discs, that takes the piece on from, over the piece beside it on over, into the hole beyond on to`,
+    );
+  };
+  const { space, play } = applied.json;
+  if (space.grid === undefined) refuse("the board is no grid");
+  if (moves.length !== 1) refuse(`the game has moves beside ${finishes}`);
+  const names = moves[0].binders.map((b) => b.name);
+  for (const b of [from, over, to])
+    if (!names.includes(b)) refuse(`${finishes} binds no ${b}`);
+  if (new Set([from, over, to]).size !== 3) refuse("from, over and to are not three");
+  const discs = (play?.draw ?? []).flatMap((d) => ("discs" in d ? [d] : []))[0];
+  if (discs === undefined) return refuse("the board is not drawn as discs");
+  const { discs: layer, hole, off } = discs;
+  if (off === undefined) refuse("the discs have no off value");
+  const piece = [0, 1, 2].find((v) => v !== hole && v !== off);
+  if (piece === undefined || (off as number) > 2 || hole > 2)
+    return refuse("the layer is not of three values from 0");
+  return { layer, piece, hole, off: off as number };
+}
+
 /** What the planner `journeys`, and a deal that carves for it, read: the
  * held piece's move, the main piece and the budget. Refused unless the move is
  * one a `hold` makes, and the ID's pieces have a main one. */
@@ -486,7 +521,7 @@ function spoken(
   };
   // On a board of tiles, a ring of several sorts may hold squares beside them.
   const ringSorts = typeof step.ring === "string" ? null : step.ring;
-  if (ringSorts !== null && marked.squares === null)
+  if (ringSorts !== null && marked.squares === null && !marked.onCells)
     throw new CompileError(`${where} ring: its step decides several sorts`);
   // The board draws one only as an outline.
   const drawn = step.marks.filter(
@@ -670,7 +705,9 @@ export function positionHintBlock(
                 ? (["looks", planner.looks] as const)
                 : "clears" in planner
                   ? (["clears", planner.clears] as const)
-                  : (["journeys", planner.journeys] as const);
+                  : "finishes" in planner
+                    ? (["finishes", planner.finishes] as const)
+                    : (["journeys", planner.journeys] as const);
   const waiting = kind === "follows";
   const move = plannedMove(moves, named);
   let told: object = planner;
@@ -697,6 +734,8 @@ export function positionHintBlock(
     type = "{ readonly slide: number; readonly by: number }";
   } else if ("clears" in planner) {
     told = { ...planner, cell: clearedBy(applied, moves, planner, env) };
+  } else if ("finishes" in planner) {
+    told = { ...planner, ...finishedJumps(applied, moves, planner) };
   } else if ("looks" in planner) {
     const { from, ...rest } = planner;
     checkLooks(applied, moves, planner);

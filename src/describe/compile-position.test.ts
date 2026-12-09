@@ -273,7 +273,7 @@ describe("the position compiler refuses an ill-formed move", () => {
     it("a board of discs whose hole is its off value", () => {
       expect(() =>
         compile({
-          ...drawing({ discs: "value", hole: 1, off: 1 }),
+          ...drawing({ discs: "value", sort: "peg", hole: 1, off: 1 }),
           id: [{ values: "value" }],
         }),
       ).toThrow("play draw: discs have a hole that is also off the board");

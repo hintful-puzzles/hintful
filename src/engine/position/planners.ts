@@ -102,6 +102,9 @@ export const PLANNER_FACTS = {
     joins: "cell",
     relation: "relation",
   },
+  /** A move of a piece that jumps and takes another, on a line the search
+   * found that leaves one piece (`jumps.ts`): the jumps after it on the line. */
+  finishes: { left: "number" },
   /** A move tried ahead and made where its position is best by a measure,
    * which proves nothing of its rivals, so it says nothing more of it. */
   looks: {},

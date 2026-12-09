@@ -35,6 +35,17 @@ moves:
         grid: "1"
 finish:
   - "count(c in cells where grid(c) = 1) = 1"
+phrases:
+  # The step's jump, mid-sentence, ringed on its peg and the hole it lands in.
+  jump: "jump {ring peg: this peg} into {ring hole: the ringed hole}"
+steps:
+  last:
+    ring: [peg, hole]
+    move: "{jump}"
+    effect: "that finishes with one peg"
+  plain:
+    ring: [peg, hole]
+    move: "{jump}"
 settings:
   type:
     kind: choice
@@ -58,9 +69,11 @@ play:
   gestures:
     jump: { carry: true, from: f, to: t, does: jump it there }
   draw:
-    - { discs: grid, hole: 0, off: 2 }
+    - { discs: grid, sort: peg, hole: 0, off: 2 }
   boards: [5x7, 7x7, 7x7octagon, 5x5random]
   noMistakes: A jump cannot be a mistake.
+  hintMarks:
+    ring: the jump to make, the peg that jumps and the hole it lands in.
 deal:
   shapes:
     by: type
@@ -84,3 +97,16 @@ deal:
         reverse: jump
         seed: "{cell(w / 2, h / 2)}"
         spans: true
+hint:
+  planner:
+    finishes: jump
+    from: f
+    over: o
+    to: t
+    budget: { proof: 300000, beams: [300, 3000] }
+  say:
+    - step: last
+      when: "left = 0"
+      ring: { peg: "{f}", hole: "{t}" }
+    - step: plain
+      ring: { peg: "{f}", hole: "{t}" }

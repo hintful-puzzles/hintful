@@ -1163,6 +1163,42 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/jumps.ts",
+    cases: [
+      {
+        within: "JumpBoard.legal",
+        why: "a jump lands on a square that holds a piece",
+        find: "if (pieces[jumps[k]] && pieces[jumps[k + 1]] && !pieces[jumps[k + 2]])",
+        replace: "if (pieces[jumps[k]] && pieces[jumps[k + 1]])",
+      },
+      {
+        within: "JumpBoard.frozen",
+        why: "a piece that a piece can arrive beside is called frozen",
+        find: "return q >= 0 && reach[q] === 1;",
+        replace: "return q >= 0 && pieces[q] === 1;",
+      },
+      {
+        within: "JumpBoard.spread",
+        why: "a piece beside the edge of the board is taken to face a piece",
+        find: "if (q < 0 || !pieces[q]) sides++;",
+        replace: "if (q >= 0 && !pieces[q]) sides++;",
+      },
+      {
+        within: "play",
+        why: "a jump leaves the piece it took on the board",
+        find: "pieces[jumps[k + 1]] = forward ? 0 : 1;",
+        replace: "pieces[jumps[k + 1]] = 1;",
+      },
+      {
+        within: "beam",
+        why: "the beam keeps the most scattered positions and not the most compact",
+        find: ".sort((a, b) => a.spread - b.spread)",
+        replace: ".sort((a, b) => b.spread - a.spread)",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/colors-draw.ts",
     cases: [
       {

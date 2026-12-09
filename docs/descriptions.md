@@ -2217,6 +2217,14 @@ moves never listed).
   move played backward from the `seed`, which `spans` the four edges where it
   says so. The layer is the position's only one. A shape is geometry alone: it
   reads `w`, `h`, `x(c)` and `y(c)`, and no position. Exemplar: `pegging`.
+- **A board of pieces that jump has its line found by `hint.planner.finishes`**
+  ([`jumps.ts`](../src/engine/position/jumps.ts)): the move that takes the
+  piece on `from`, over the one beside it on `over`, into the hole on `to`,
+  searched by a beam of the most compact positions, then a proof of loss, the
+  layer's values read from the `discs` draw it is drawn as. The planner plays a
+  jump of its own, packed, and throws where the compiled move disagrees on a
+  plan's first move. Its fact is `left`; the rungs a rival or a package gives
+  come with the facts that say them. Exemplar: `pegging`.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
   (a layer only a losing move sets, a count `over: board`).
 - **A layer whose cells hold values free of one another is `values` in

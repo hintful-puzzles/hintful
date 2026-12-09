@@ -361,6 +361,23 @@ Octagon has the same squares and a hole in one of three classes (the draw
 differs, so no seed parity is promised). That parity is the hand-written
 game's oracle, and it goes with the game at 2.5.
 
+## Pegs' finish built (task 2.4a, 2026-12-09)
+
+`hint.planner.finishes` (schema, `engine/position/jumps.ts`, `finishedJumps` in
+`compile-position-hint.ts`): `from`, `over`, `to` name the move's binders and
+`budget` is the proof's positions and the beams' widths; the layer, the piece,
+the hole and the off value are read from the `discs` draw (`sort` is new on
+it, and names a disc as a step's marks do, so a ring may name `peg` and
+`hole`: a `discs` board marks cells whatever the sort, `onCells`). The
+hand-written `PegsBoard`, beam and proof moved into the engine with the values
+as parameters; the compiled move is checked against them on a plan's first
+move, its jumps compared as a set (the compiled order is the binders', the
+engine's is by square and direction). Two of the seven plants survive and stay
+out: a finished board and a frozen one each answer the same without the early
+return, which is a cost and not a behavior. Its test holds the first jump
+of the line to the hand-written search's on every menu board. Left for 2.4b:
+the facts a rival and a package give, and the jump marks.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still

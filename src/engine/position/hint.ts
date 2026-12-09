@@ -57,6 +57,7 @@ import type { PositionGesture, PositionUi } from "./input.ts";
 import type { Journey } from "./journey.ts";
 import { type JourneysMove, journeyChain } from "./journey-plan.ts";
 import { journeySearch } from "./journey-search.ts";
+import { type FinishesMove, jumper, jumpMove } from "./jumps.ts";
 import {
   arrowOf,
   asLineSlide,
@@ -106,6 +107,7 @@ interface PlannerMoves {
   readonly stages: StagesMove;
   readonly looks: LooksMove;
   readonly clears: ClearsMove;
+  readonly finishes: FinishesMove;
 }
 
 /** The moves a planner plans: the compiled ones, journeys, slides, or marks
@@ -483,8 +485,36 @@ export function positionHint<
     };
   };
 
+  /** The line `finishes` finds, and how many jumps follow its first. */
+  const finishes = (how: FinishesMove): Planner<State, M> => {
+    const on = (s: State) => jumper<P, M>(how, spaceOf(s), s.position);
+    return {
+      plan(s) {
+        const planner = on(s);
+        const found = planner.find();
+        if (found.kind !== "found") return searchRefusal(found);
+        const [j] = found.line;
+        // A finished board, which the midend answers before asking.
+        if (j === undefined) return [];
+        planner.agrees(s.position, j, rulesOf(s) as unknown as PositionRules<P, M>);
+        return [{ move: jumpMove<M>(how, j), facts: { left: found.line.length - 1 } }];
+      },
+      solve: (start, s) =>
+        solveBySearch(
+          start,
+          s,
+          (from) => on(from).find(),
+          (from, line) => {
+            const moves = line.map((j) => jumpMove<M>(how, j));
+            return from === s ? { line: moves } : { line: moves, restart: true };
+          },
+        ),
+    };
+  };
+
   const plannerOf = (): Planner<State, M> => {
     const { planner } = module;
+    if ("finishes" in planner) return finishes(planner);
     if ("clears" in planner) return clears(planner);
     if ("looks" in planner) return looks(planner);
     if ("stages" in planner) return stages(planner);

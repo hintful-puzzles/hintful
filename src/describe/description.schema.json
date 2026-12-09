@@ -1905,11 +1905,14 @@
                   },
                   {
                     "type": "object",
-                    "required": ["discs", "hole"],
+                    "required": ["discs", "hole", "sort"],
                     "additionalProperties": false,
-                    "description": "A layer the `id` writes, each square a flat cell inside the grid's thin line with a disc on it (`engine/position/discs-draw.ts`): a peg where the value is neither `hole` nor `off`, a small ring where it is `hole`, and no cell at all where it is `off`, so the board's shape is the squares that hold `off`. The cursor is corner brackets, and the piece a `carry` gesture has lifted wears a ring, from the keyboard as well as the pointer; a dragged piece rides the pointer, its source drawn as a hole. A step's marks are on cells: a ring or an outline on a disc or a hole, stripes on a disc. The win flash sweeps the board's diagonal. The text format is each square's value.",
+                    "description": "A layer the `id` writes, each square a flat cell inside the grid's thin line with a disc on it (`engine/position/discs-draw.ts`): a peg where the value is neither `hole` nor `off`, a small ring where it is `hole`, and no cell at all where it is `off`, so the board's shape is the squares that hold `off`. The cursor is corner brackets, and the piece a `carry` gesture has lifted wears a ring, from the keyboard as well as the pointer; a dragged piece rides the pointer, its source drawn as a hole. A step's marks are on cells: a ring or an outline on a disc or a hole, stripes on a disc. `sort` names a disc as marks do, and a step's ring may name squares by any other sort (a hole). The win flash sweeps the board's diagonal. The text format is each square's value.",
                     "properties": {
                       "discs": {
+                        "type": "string"
+                      },
+                      "sort": {
                         "type": "string"
                       },
                       "hole": {
@@ -4393,6 +4396,31 @@
                       "properties": {
                         "allowance": { "type": "integer", "minimum": 1 },
                         "proof": { "type": "integer", "minimum": 1 }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "`finishes: M`: on a grid drawn as `discs`, the game's one move `M` takes the piece on a square `from`, over the piece beside it on `over`, into the hole beyond on `to`, and takes the piece it jumped off the board. The planner searches for a line of `M` that finishes the board: a beam that keeps the `beams`' widths of the most compact positions a jump on from the last, each width tried in turn, then a depth-first search of at most `proof` positions, which proves that none finishes where it ends. A piece that no piece is beside and none can ever arrive beside is frozen, and a board that holds one with another piece is lost at a glance. The planner plays a jump of its own, not the compiled move, and throws where the compiled move leaves another board, or allows other jumps, from a plan's first move. The hint shows the first move of the line. Its fact is `left`, the moves after it. Any game of pieces that jump and take: peg solitaire.",
+                  "required": ["finishes", "from", "over", "to", "budget"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "finishes": { "type": "string" },
+                    "from": { "type": "string" },
+                    "over": { "type": "string" },
+                    "to": { "type": "string" },
+                    "budget": {
+                      "type": "object",
+                      "required": ["proof", "beams"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "proof": { "type": "integer", "minimum": 1 },
+                        "beams": {
+                          "type": "array",
+                          "minItems": 1,
+                          "items": { "type": "integer", "minimum": 1 }
+                        }
                       }
                     }
                   }
