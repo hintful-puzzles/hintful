@@ -77,8 +77,7 @@ export function discsColors(background: Color): Color[] {
   // Strong enough to be a mark on the cell and not a step of its gray.
   out[COL_HOLE] = GRID_DARK;
   out[COL_PEG] = TWO[PAIR_DISC];
-  // The cursor's brackets and the held ring are one green and never on a
-  // cell together: lifting a piece turns the one into the other.
+  // The cursor's brackets and the held ring are one green, and the ring sits inside the brackets.
   out[COL_HELD] = HELD;
   return out;
 }
@@ -225,9 +224,10 @@ export function redrawDiscs<P extends Layers, B, M>(
     const x = c % w;
     const y = (c - x) / w;
     const held = lifted?.from === c && !lifted.dragged;
-    // Lifting a piece turns the cursor's brackets into the held ring.
+    // A piece lifted at the keyboard's cursor wears the held ring inside the
+    // cursor's brackets, so the cursor is still drawn, and the keys' place found.
     const flags =
-      (!held && ui.cursor?.visible === true && ui.cursor.x === x && ui.cursor.y === y
+      (ui.cursor?.visible === true && ui.cursor.x === x && ui.cursor.y === y
         ? CURSOR
         : 0) |
       (held ? LIFTED : 0) |

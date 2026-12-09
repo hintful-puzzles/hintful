@@ -56,7 +56,8 @@ export const SEARCH_PLANNING_GAMES: readonly string[] = gamesUsing(
  */
 export const SEARCH_REACH_GAMES: readonly string[] = (() => {
   const ids = HINT_GAMES.map(([id]) => id).filter(
-    (id) => !bornWithoutPlanner(id, ["clears", "journeys", "slides", "stages"]),
+    (id) =>
+      !bornWithoutPlanner(id, ["clears", "finishes", "journeys", "slides", "stages"]),
   );
   const named = gamesUsing(ids, {
     module: "src/engine/contract/hint-refusal.ts",

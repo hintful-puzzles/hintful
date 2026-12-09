@@ -1113,12 +1113,6 @@ export const MODULES = [
       },
       {
         within: "redrawDiscs",
-        why: "the cursor's brackets stay on a piece that has been lifted",
-        find: "(!held && ui.cursor?.visible",
-        replace: "(ui.cursor?.visible",
-      },
-      {
-        within: "redrawDiscs",
         why: "the dragged sprite is not set a half tile off the pointer",
         find: "x: lifted.pointer.x - Math.floor(ts / 2),",
         replace: "x: lifted.pointer.x,",

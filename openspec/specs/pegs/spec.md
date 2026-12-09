@@ -276,6 +276,16 @@ whose peg starts nearest the offered jump's.
 - **THEN** the hint is one step that stripes the other jump and outlines the
   peg, and not a journey of three
 
+### Requirement: Status bar: Pegs counts the jumps made
+
+The game's own words in the status bar SHALL be `Moves: ` and the number of
+jumps made on the board.
+
+#### Scenario: One jump
+
+- **WHEN** the player makes one jump
+- **THEN** the status bar reads `Moves: 1`
+
 ### Requirement: Look: Pegs draws its pegs as pieces on a quiet board
 
 The board SHALL be drawn as pieces on a quiet surface, with no bevel: it is
