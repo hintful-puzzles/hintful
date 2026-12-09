@@ -49,7 +49,6 @@ export function writeSave<Params, State, Move, Ui, DrawState>(
   game: Game<Params, State, Move, Ui, DrawState>,
   board: SavedBoard<Params, Move, Ui>,
 ): Uint8Array<ArrayBuffer> {
-  const serMove = game.moveCodec?.serialize ?? ((m: Move) => m as unknown);
   const restarts = board.moveLog.flatMap((entry, at) =>
     entry instanceof Restart
       ? [
@@ -73,7 +72,7 @@ export function writeSave<Params, State, Move, Ui, DrawState>(
     // log needs the latter beside it.
     ...(desc === startDesc ? {} : { privDesc: startDesc }),
     moves: board.moveLog.map((entry) =>
-      entry instanceof Restart ? null : serMove(entry),
+      entry instanceof Restart ? null : (entry as unknown),
     ),
     ...(restarts.length > 0 ? { restarts } : {}),
     ...(joined.length > 0 ? { joined } : {}),
@@ -87,7 +86,7 @@ export function writeSave<Params, State, Move, Ui, DrawState>(
 }
 
 /** A save read and its board built, ready to replay. */
-export interface OpenedSave<Params, State, Move> {
+export interface OpenedSave<Params, State> {
   env: SaveEnvelope;
   params: Params;
   /** The desc state 0 is built from. */
@@ -96,14 +95,13 @@ export interface OpenedSave<Params, State, Move> {
   loaded: State;
   /** The run record each restart keeps, under its place in the log. */
   restarts: Map<number, RunRecord>;
-  deMove: (raw: unknown) => Move;
 }
 
 /** Read the save `data` for `game`, or say why it cannot be opened. */
 export function readSave<Params, State, Move, Ui, DrawState>(
   game: Game<Params, State, Move, Ui, DrawState>,
   data: Uint8Array,
-): { ok: true; save: OpenedSave<Params, State, Move> } | { ok: false; error: string } {
+): { ok: true; save: OpenedSave<Params, State> } | { ok: false; error: string } {
   let env: SaveEnvelope;
   try {
     env = decodeSave(data);
@@ -150,9 +148,8 @@ export function readSave<Params, State, Move, Ui, DrawState>(
       },
     ]),
   );
-  const deMove = game.moveCodec?.deserialize ?? ((raw: unknown) => raw as Move);
   return {
     ok: true,
-    save: { env, params, stateDesc, loaded: loaded.value, restarts, deMove },
+    save: { env, params, stateDesc, loaded: loaded.value, restarts },
   };
 }

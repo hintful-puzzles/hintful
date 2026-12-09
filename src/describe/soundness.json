@@ -146,7 +146,7 @@
   "src/games/ascent/ascent.description.yaml#overlap": "60c11df7adea99a1",
   "src/games/ascent/ascent.description.yaml#overlapEdges": "60c11df7adea99a1",
   "src/games/ascent/ascent.description.yaml#reach": "797e5bdfe4d2311b",
-  "src/games/ballsort/ballsort.description.yaml#deadEnd:stuck": "a153e71ae190dc62",
+  "src/games/ballsort/ballsort.description.yaml#deadEnd:stuck": "d966ed74e040a8ce",
   "src/games/blackbox/blackbox.description.yaml#ray": "f636c015c8af43e9",
   "src/games/boats/boats.description.yaml#center": "f017f6ecc44bb506",
   "src/games/boats/boats.description.yaml#centerRoom": "02609ef1a345c4d9",

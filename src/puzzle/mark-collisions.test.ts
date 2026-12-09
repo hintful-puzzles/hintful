@@ -15,9 +15,9 @@
 import { describe, expect, it } from "vitest";
 import "../games/index.ts";
 import { COL_INK, fillPalette, fillSlots } from "../engine/fill/render/palette.ts";
+import { COL_SYMBOL } from "../engine/position/tubes-draw.ts";
 import type { DrawOp } from "../engine/testing/recording-drawing.ts";
 import { FIRST_SHARE, ofThisShare } from "../engine/testing/sweep-share.ts";
-import * as ballsort from "../games/ballsort/render.ts";
 import * as dominosa from "../games/dominosa/render.ts";
 import * as galaxies from "../games/galaxies/render.ts";
 import * as path from "../games/path/render.ts";
@@ -66,7 +66,7 @@ const DECLARED: Record<string, Declared[]> = {
   // to the reading, are four colors' symbols.
   ballsort: [
     {
-      among: family(ballsort.COL_SYMBOL + 2, 4),
+      among: family(COL_SYMBOL + 2, 4),
       why: "two colors' symbols, each on a ball of its own color, a square apart from a diamond by its corners and a plus from a cross by its angle",
     },
   ],

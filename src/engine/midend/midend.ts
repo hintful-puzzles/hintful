@@ -2448,7 +2448,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
   ): string | null {
     const opened = readSave(this.game, data);
     if (!opened.ok) return opened.error;
-    const { env, params, stateDesc, loaded, restarts, deMove } = opened.save;
+    const { env, params, stateDesc, loaded, restarts } = opened.save;
     const left = this.boardLeft();
     // A save pins the tier its board was labeled at, which a build that
     // mislabeled the board got wrong; `withBoardTier` checks it.
@@ -2469,7 +2469,7 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
       let run = 0;
       env.moves.forEach((raw, at) => {
         const far = restarts.get(at);
-        if (far === undefined) this.applyMove(deMove(raw));
+        if (far === undefined) this.applyMove(raw as Move);
         else this.restart(new Restart(far, serials[++run] ?? ++this.boards));
       });
     } catch (e) {

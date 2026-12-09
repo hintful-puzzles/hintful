@@ -1,0 +1,8 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a planner that reaches, on \`reaching\` > counts the positions it reached 1`] = `
+[
+  1317,
+  1314,
+]
+`;

@@ -61,7 +61,7 @@ const COL_INSIDE = FIRST_GAME_SLOT + 1;
 const COL_HELD = FIRST_GAME_SLOT + 2;
 /** A ball of color `v` is `COL_BALL + v - 1`, its symbol `COL_SYMBOL + v - 1`. */
 const COL_BALL = FIRST_GAME_SLOT + 3;
-const COL_SYMBOL = COL_BALL + MOST;
+export const COL_SYMBOL = COL_BALL + MOST;
 
 export function tubesColors(background: Color): Color[] {
   const out = rolePalette(background);

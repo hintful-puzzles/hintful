@@ -2277,8 +2277,8 @@ moves never listed).
   col`: a press is on the tube under the pointer, the source its top ball, the
   target the tube it is let go on, and the cursor is a tube. A step's marks
   are on cells, and its ring may name the run and the slots it lands in as
-  two sorts. It reproduces the hand-written Ball Sort op for op, and its test
-  holds it to that. Exemplar: `tubing`.
+  two sorts. It reproduced the hand-written Ball Sort op for op, and its
+  snapshots keep that. Exemplar: `tubing`; the game is Ball Sort.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
   (a layer only a losing move sets, a count `over: board`).
 - **A layer whose cells hold values free of one another is `values` in

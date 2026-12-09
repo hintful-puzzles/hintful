@@ -1045,14 +1045,6 @@ export interface Game<
    * means. */
   readonly notApplicable?: NotApplicableReasons;
 
-  /** How a move is written to the save file and read back. Absent: the move
-   * is JSON-safe and stored as-is. One object, so a game cannot write a move
-   * it has no way to read. */
-  readonly moveCodec?: {
-    serialize(m: Move): unknown;
-    deserialize(raw: unknown): Move;
-  };
-
   /** The parts of the `Ui` that must survive a save (upstream
    * `encode_ui`/`decode_ui`). The `Ui` is otherwise rebuilt from `newUi`
    * on load and reconstructed by replaying the move log — but a field that

@@ -627,6 +627,38 @@ The `reaching` fixture is `tubing`'s settings and ID with Ballsort's rules,
 steps and hint, since `tubing`'s one-ball pour is a different game. Its
 dead-end claim is Ballsort's, checked sound as `reaching`.
 
+## Ballsort flipped (task 4.6, 2026-12-09)
+
+Ballsort's directory holds its description, plants and cases; the
+`reaching` fixture's rules, steps and hint are its own, with the catalog entry
+and the help's callout. Nothing in the engine changed but `COL_SYMBOL`
+exported, for the mark-collision ledger. What the flip found:
+
+- **The board turned on its side.** The midend deals a board transposed where
+  that fits the window better, and a tubes board's width is its tube count, so
+  the first browser walk dealt 4 tubes' worth of desc into a 9-wide board
+  ("too long for its board"). `play.noTranspose` is the answer, as for Same
+  Game. A fixture never reaches the midend, so no test saw it: `play-smoke`
+  did. A game whose sizes are not its grid's sides is exposed the same way.
+- **`{{controls}}` is for a game with target verbs.** A carry's controls are
+  written in the description.
+- **The menu's words**: the board ID is unchanged (`params-stability`'s
+  full IDs are the same), but the label is now made by the settings' words:
+  `10 colors, 5 balls per tube`, `5 colors, empty tubes: 1`, where it was `10
+  colors of 5, 2 empty tubes` and `5 colors, 1 empty tube`. A number's words
+  have no plural, which is why `empty tubes: 1`. The default is the first
+  board, 7 colors, as before.
+- The engine's tests that held the fixtures to the hand-written game
+  (`reaches`, `tubes-deal`, `tubes-draw`, `tubing`) now state the properties
+  they held it to and snapshot what it drew; the hint's rungs are pinned in
+  `ballsort.cases.yaml`, two of them (`either`, `plain`) by hand, since
+  hint-guided play never reaches them.
+- The dead-end claim `stuck` was checked sound again under Ball Sort's own id.
+- **`Game.moveCodec` is gone.** Ball Sort's hand-written module was the one
+  game that implemented it (its pour was a move the save wrote another way),
+  and `contract-surface` refuses an optional member no game implements. A move
+  is saved as the game made it; `ts-engine`'s requirement says so.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still

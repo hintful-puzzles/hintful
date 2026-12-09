@@ -1,0 +1,112 @@
+# Ball Sort's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the hand-written port's IDs, params and
+# refusals, a pour and its status, Solve, and a position for every rung of its
+# hint. The planner is tested on the `reaching` fixture (reaches.test.ts), the
+# tubes' drawing on `tubing` (tubes-draw.test.ts), the deal's shapes in
+# tubes-deal.test.ts, and the controls on the `lifting` fixture.
+
+hint:
+  params:
+    - {w: 6, h: 4, settings: {colors: 4, capacity: 4, spare: 2}}
+    - {w: 9, h: 4, settings: {colors: 7, capacity: 4, spare: 2}}
+    - {w: 6, h: 5, settings: {colors: 5, capacity: 5, spare: 1}}
+    - {w: 6, h: 4, settings: {colors: 5, capacity: 4, spare: 1}}
+    - {w: 4, h: 3, settings: {colors: 3, capacity: 3, spare: 1}}
+    - {w: 5, h: 3, settings: {colors: 3, capacity: 3, spare: 2}}
+  pins:
+    # Found by hand, on the 4h3e1 and 5h3e1 boards the scan does not walk:
+    # hint-guided play does not reach a board with two pours, one of them a
+    # dead end, nor a pour that does none of the other things.
+    either:
+      id: "4h3e1:dca,bca,bad,cbd,"
+      moves:
+        - {move: pour, f: 0, t: 14}
+        - {move: pour, f: 1, t: 9}
+    plain:
+      id: "5h3e1:ceb,eda,aad,ccb,deb,"
+      moves:
+        - {move: pour, f: 0, t: 17}
+        - {move: pour, f: 4, t: 11}
+        - {move: pour, f: 6, t: 4}
+        - {move: pour, f: 3, t: 5}
+        - {move: pour, f: 12, t: 3}
+    # Held on 72 of 1506 positions walked.
+    last:
+      id: "7h4e2:adcg,dffg,adab,fbaf,edbg,eeec,bgcc,,"
+      moves:
+        - {move: pour, f: 0, t: 34}
+        - {move: pour, f: 1, t: 25}
+        - {move: pour, f: 4, t: 16}
+        - {move: pour, f: 2, t: 4}
+        - {move: pour, f: 3, t: 1}
+        - {move: pour, f: 12, t: 2}
+        - {move: pour, f: 4, t: 12}
+        - {move: pour, f: 5, t: 0}
+        - {move: pour, f: 0, t: 35}
+        - {move: pour, f: 6, t: 17}
+        - {move: pour, f: 22, t: 9}
+        - {move: pour, f: 31, t: 5}
+        - {move: pour, f: 24, t: 7}
+        - {move: pour, f: 3, t: 24}
+        - {move: pour, f: 1, t: 21}
+        - {move: pour, f: 9, t: 19}
+        - {move: pour, f: 2, t: 18}
+        - {move: pour, f: 20, t: 1}
+    # Held on 432 of 1506 positions walked.
+    fills:
+      id: "7h4e2:baaa,eecb,edcd,dgdf,gcfa,fgec,gbbf,,"
+      moves:
+        - {move: pour, f: 4, t: 34}
+    # Held on 426 of 1506 positions walked.
+    frees: "7h4e2:gcab,ecff,fgab,gefb,ddga,adbe,ccde,,"
+    # Held on 78 of 1506 positions walked.
+    empties:
+      id: "7h4e2:bbac,gcea,dfbb,gdgc,ecfa,fedd,eafg,,"
+      moves:
+        - {move: pour, f: 0, t: 34}
+        - {move: pour, f: 3, t: 25}
+        - {move: pour, f: 6, t: 3}
+        - {move: pour, f: 4, t: 0}
+        - {move: pour, f: 13, t: 6}
+        - {move: pour, f: 22, t: 16}
+        - {move: pour, f: 1, t: 35}
+    # Held on 42 of 1506 positions walked.
+    roomiest:
+      id: "7h4e2:dccg,efdb,gedc,eaaa,ebbc,gbdf,fagf,,"
+      moves:
+        - {move: pour, f: 4, t: 34}
+        - {move: pour, f: 1, t: 4}
+    # Held on 348 of 1506 positions walked.
+    joins:
+      id: "7h4e2:efbe,fcea,gbgc,bdea,gcba,fadd,cfgd,,"
+      moves:
+        - {move: pour, f: 5, t: 34}
+    # Held on 108 of 1506 positions walked.
+    starts: "7h4e2:gbeb,ceae,cgda,cgcg,bdfd,aedf,bfaf,,"
+
+ids:
+  - id: "3h3e1:abc,bca,cab,"
+    holds: {position.ball: [3, 1, 2, 0, 2, 3, 1, 0, 1, 2, 3, 0]}
+    writesBack: true
+  - {id: "3h3e1:abc,bca,cab", refused: '/./'}
+  - {id: "3h3e1:abca,bc,cab,b", refused: '/./'}
+  - {id: "3h3e1:abc,bca,ca,", refused: '/./'}
+  - {id: "3h3e1:abd,bca,cab,c", refused: '/./'}
+  - {id: "3h3e1:abc,bca,cab,,", refused: '/./'}
+
+params:
+  - {read: 7h5e1, full: 7h5e1}
+  - {read: "9", full: 9h4e2}
+  - {read: 7h4e2, full: 7h4e2, brief: 7h4e2}
+  - {read: 9h6e1, refused: '/at most 48 balls\.$/'}
+  - {read: 8h6e1, full: 8h6e1}
+  - {read: 8h4e3, refused: '/at most 30 balls\.$/'}
+  - {read: 10h6e2, full: 10h6e2}
+  - {read: 9h6e1, loads: true}
+
+positions:
+  - id: "2h2e1:ab,ba,"
+    status: ongoing
+  - id: "2h2e1:ab,ba,"
+    moves: [{move: pour, f: 0, t: 5}, {move: pour, f: 1, t: 0}, {move: pour, f: 4, t: 2}]
+    status: solved

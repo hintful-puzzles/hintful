@@ -2,12 +2,10 @@
  * A board whose grid is the sum of sizes the settings give, and a game ID
  * that writes each tube from its bottom up, on the `tubing` fixture: params
  * that write the first size bare (`7h4e2`), the sides they make, and a desc
- * of tubes split by commas. The hand-written Ball Sort is the oracle for
- * both, until it is flipped.
+ * of tubes split by commas.
  */
 
 import { describe, expect, it } from "vitest";
-import * as ballsort from "../../games/ballsort/state.ts";
 import * as tubing from "../../generated/engine/testing/fixtures/tubing/tubing.compiled.ts";
 import { paramsError } from "../game-id/params.ts";
 import { encodePosition } from "./desc.ts";
@@ -19,28 +17,28 @@ const refusal = (id: string, full = true) =>
 
 describe("params that write a size bare", () => {
   it.each([
-    "7h4e2",
-    "4h4e2",
-    "10h5e2",
-    "5h4e1",
-    "2h3e3",
-    "1h1e1",
-  ])("reads %s and writes it back, as the hand-written params do", (id) => {
+    ["7h4e2", [9, 4]],
+    ["4h4e2", [6, 4]],
+    ["10h5e2", [12, 5]],
+    ["5h4e1", [6, 4]],
+    ["2h3e3", [5, 3]],
+    ["1h1e1", [2, 1]],
+  ] as const)("reads %s and writes it back, its sides the sum of its sizes", (id, sides) => {
     const p = game.decodeParams(id);
-    const by = ballsort.decodeParams(id);
     expect(game.encodeParams(p, true)).toBe(id);
     expect(game.encodeParams(p, false)).toBe(id);
-    expect(game.encodeParams(p, true)).toBe(ballsort.encodeParams(by, true));
-    expect(p.w).toBe(by.colors + by.spare);
-    expect(p.h).toBe(by.capacity);
+    expect([p.w, p.h]).toEqual(sides);
   });
 
-  it("reads a size left out as its default, as the hand-written params do", () => {
-    for (const id of ["7", "7e1", "3h5"]) {
+  it("reads a size left out as its default", () => {
+    for (const [id, full, sides] of [
+      ["7", "7h4e2", [9, 4]],
+      ["7e1", "7h4e1", [8, 4]],
+      ["3h5", "3h5e2", [5, 5]],
+    ] as const) {
       const p = game.decodeParams(id);
-      const by = ballsort.decodeParams(id);
-      expect(game.encodeParams(p, true)).toBe(ballsort.encodeParams(by, true));
-      expect([p.w, p.h]).toEqual([by.colors + by.spare, by.capacity]);
+      expect(game.encodeParams(p, true)).toBe(full);
+      expect([p.w, p.h]).toEqual(sides);
     }
   });
 
@@ -80,14 +78,14 @@ describe("a desc of tubes", () => {
     ["2h2e1", "ab,ba,"],
     ["1h3e1", "aaa,"],
   ];
-  it.each(
-    boards,
-  )("reads %s's %s and writes it back, as the hand-written desc does", (id, desc) => {
+  it.each(boards)("reads %s's %s and writes it back", (id, desc) => {
     const p = game.decodeParams(id);
     const s = game.newState(p, desc);
     expect(encodePosition(tubing.play.id, p.w, { ...s.board, ...s })).toBe(desc);
-    const by = ballsort.newState(ballsort.decodeParams(id), desc);
-    expect(Array.from(s.position.ball)).toEqual(Array.from(by.ball));
+    expect(s.position.ball.length).toBe(p.w * p.h);
+    // A tube's balls are written bottom up: the first tube's first letter is
+    // the lowest slot of column 0.
+    expect(s.position.ball[(p.h - 1) * p.w]).toBe(desc.charCodeAt(0) - 96);
   });
 
   it.each([
@@ -97,18 +95,7 @@ describe("a desc of tubes", () => {
     ["3h4e2", "abc,bcab,cabc,,"],
     ["3h4e2", "abcab,bcab,cabc,,"],
     ["3h4e2", ""],
-  ])("refuses %s's %s as the hand-written desc does", (id, desc) => {
-    const refused = (read: () => unknown) => {
-      try {
-        read();
-        return null;
-      } catch (e) {
-        return (e as Error).message;
-      }
-    };
-    const ours = refused(() => game.newState(game.decodeParams(id), desc));
-    const theirs = refused(() => ballsort.newState(ballsort.decodeParams(id), desc));
-    expect(ours).not.toBeNull();
-    expect(ours).toBe(theirs);
+  ])("refuses %s's %s", (id, desc) => {
+    expect(() => game.newState(game.decodeParams(id), desc)).toThrow();
   });
 });

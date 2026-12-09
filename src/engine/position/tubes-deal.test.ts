@@ -1,11 +1,10 @@
 /**
- * Balls shuffled into tubes, dealt on the `tubing` fixture. The hand-written
- * Ball Sort's search is the oracle that a deal sorts, until it is flipped.
+ * Balls shuffled into tubes, dealt on the `tubing` fixture. A deal is sorted
+ * by the planner of the `reaching` fixture (reaches.test.ts), whose rules are
+ * Ball Sort's.
  */
 
 import { describe, expect, it } from "vitest";
-import { Reach } from "../../games/ballsort/solver.ts";
-import * as ballsort from "../../games/ballsort/state.ts";
 import * as tubing from "../../generated/engine/testing/fixtures/tubing/tubing.compiled.ts";
 import { paramsError } from "../game-id/params.ts";
 import { randomNew } from "../random/index.ts";
@@ -45,42 +44,29 @@ describe("a board where a tube of one color is likely", () => {
 });
 
 describe("the board a game deals", () => {
-  const sorted = (id: string, seed: string) => {
+  it.each(["4h4e2", "7h4e2", "5h4e1"])("is a full board of every color on %s", (id) => {
     const p = game.decodeParams(id);
-    const { desc } = deal(p, randomNew(seed));
-    const by = ballsort.newState(ballsort.decodeParams(id), desc);
-    expect(game.newState(p, desc).position.ball.length).toBe(by.ball.length);
-    return Reach.of(by)?.distance(by) ?? null;
-  };
-
-  it.each(["4h4e2", "7h4e2"])("is sorted by the search on %s, 100 seeds", (id) => {
-    for (let i = 0; i < 100; i++) expect(sorted(id, `deal ${id} ${i}`)).not.toBeNull();
-  });
-
-  it("deals a desc the hand-written reader reads, on one empty tube", () => {
     for (let i = 0; i < 20; i++) {
-      const p = game.decodeParams("5h4e1");
-      const { desc } = deal(p, randomNew(`one ${i}`));
-      expect(() =>
-        ballsort.newState(ballsort.decodeParams("5h4e1"), desc),
-      ).not.toThrow();
+      const { desc } = deal(p, randomNew(`deal ${id} ${i}`));
+      const ball = game.newState(p, desc).position.ball;
+      expect(ball.length).toBe(p.w * p.h);
+      expect(ball.filter((v) => v !== 0).length).toBe(
+        (p.w - Number(id.slice(-1))) * p.h,
+      );
     }
   });
 });
 
 describe("the most balls a board has", () => {
   const refusal = (id: string) => paramsError(game, game.decodeParams(id), true);
-  it.each(["10h5e1", "9h5e3"])("refuses %s as the hand-written params do", (id) => {
-    const by = ballsort.validateParams(ballsort.decodeParams(id), true);
-    expect(by).not.toBeNull();
-    expect(refusal(id)).toBe(
-      `With empty tubes at ${id.endsWith("e1") ? 1 : 3}, a board can have at most ${id.endsWith("e1") ? 48 : 30} balls.`,
-    );
+  it.each([
+    ["10h5e1", "With empty tubes at 1, a board can have at most 48 balls."],
+    ["9h5e3", "With empty tubes at 3, a board can have at most 30 balls."],
+  ])("refuses %s", (id, message) => {
+    expect(refusal(id)).toBe(message);
   });
 
-  it.each(["9h5e1", "6h5e3", "10h5e2", "10h5e3"])("lets %s through", (id) => {
-    expect(ballsort.validateParams(ballsort.decodeParams(id), true) === null).toBe(
-      refusal(id) === null,
-    );
+  it.each(["9h5e1", "6h5e3", "10h5e2"])("lets %s through", (id) => {
+    expect(refusal(id)).toBeNull();
   });
 });

@@ -220,6 +220,16 @@ refused at a glance, without the search.
 - **THEN** the hint refuses the position, and applying it returns the board
   to before the pour
 
+### Requirement: Status bar: Ball Sort counts the pours made
+
+The game's own words in the status bar SHALL be `Moves: ` and the number of
+pours made on the board.
+
+#### Scenario: One pour
+
+- **WHEN** the player makes one pour
+- **THEN** the status bar reads `Moves: 1`
+
 ### Requirement: Look: Tubes in rows, balls told apart by a symbol
 
 The tubes SHALL stand in as many rows as keep the board no wider than tall,

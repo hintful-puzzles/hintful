@@ -492,7 +492,7 @@ from `descValue(parseDesc(p, desc))`
 into the verdict the Enter Game ID dialog shows; the same call builds
 state 0. Exemplars: the skeleton's
 [`state.ts`](../src/skeleton/grid/state.ts) and
-[`ballsort/state.ts`](../src/games/ballsort/state.ts).
+[`position/board.ts`](../src/engine/position/board.ts).
 
 - **Put every check that needs the parsed board inside the parse**: a count,
   a region, a rule of the puzzle. Anything `newState` throws after
@@ -617,7 +617,7 @@ from the state it returns.
 
 Type a move as a discriminated union the compiler covers exhaustively, not a
 string to scan. A move must be structured-clone-safe as it is, for the save
-file, or the game supplies a `moveCodec` to write and read it. Exemplar:
+file: it is stored as the game made it. Exemplar:
 `SkeletonMove` in the skeleton's [`state.ts`](../src/skeleton/grid/state.ts).
 
 ## A move you do not recognize is refused, never guessed

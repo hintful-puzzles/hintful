@@ -725,7 +725,7 @@ else. Exemplar: the `cells` id segment (`engine/fill/segments/cells.ts`).
 Reach for it to read a desc token by token. `readDesc(desc, (r) => …)` runs
 a parser and returns its `DescParse`. The `DescReader` reads forward, and
 each read that cannot be made fails with the right `DescError` on its own,
-so a parser writes no length check. Exemplar: `ballsort/state.ts`.
+so a parser writes no length check. Exemplar: `position/desc.ts`.
 
 - **`int` has no unbounded form.** An unbounded number reaches a typed
   array and wraps. Pass the bound the board implies; where there is none,
@@ -1927,8 +1927,7 @@ settled stay the game's. Exemplar: `position/jumps.ts`. See
 Reach for `bestBy` where a hint chooses among equally good moves by a
 secondary measure, and where its sentence claims the chosen one is the most
 or the fewest of something: `alone` says no other ties it, so the claim is
-true. Exemplar: Ball Sort's room, in `ballsort/solver.ts` (`nearer`) and
-`ballsort/hint.ts`.
+true. Exemplar: Ball Sort's room, in `position/reaches.ts`.
 
 ### `search-outcome.ts` — what a budgeted search for a line established
 

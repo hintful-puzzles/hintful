@@ -26,6 +26,20 @@ exports[`adjacent: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`ballsort: pinned hint positions > says, at each pin 1`] = `
+{
+  "either": "The only other pour, the striped one, leads to a dead end, so pour this ball into the ringed tube.",
+  "empties": "Pour this ball into the ringed tube: that empties the tube it leaves.",
+  "fills": "Pour these balls into the ringed tube: that fills it.",
+  "frees": "Pour this ball into the ringed tube: that frees the violet ball beneath.",
+  "joins": "Pour this ball into the ringed tube, onto its own color.",
+  "last": "Pour these balls into the ringed tube: that sorts the board.",
+  "plain": "Pour this ball into the ringed tube.",
+  "roomiest": "Pour this ball into the ringed tube: that leaves you more pours than any other.",
+  "starts": "Pour this ball into the ringed tube: that starts a tube of magenta.",
+}
+`;
+
 exports[`boats: pinned hint positions > says, at each pin 1`] = `
 {
   "center": "This middle segment has the board's edge above or below, so its boat must fill the squares beside it, with its water.",

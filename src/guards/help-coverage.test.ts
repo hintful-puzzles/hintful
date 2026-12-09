@@ -747,7 +747,6 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
   animLength: { kind: "internal", why: "animation timing" },
   flashLength: { kind: "internal", why: "animation timing" },
   timerHolds: { kind: "internal", why: "when the solve timer waits" },
-  moveCodec: { kind: "internal", why: "save format" },
   uiCodec: { kind: "internal", why: "save format" },
 };
 

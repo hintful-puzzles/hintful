@@ -1,15 +1,12 @@
 /**
- * A planning game's board of tubes, drawn: on the `tubing` fixture, op for op
- * as the hand-written Ball Sort draws the same board, in both schemes: the
- * settled board, the cursor's bar, a run lifted out of its tube, a run
- * dragged, a pour in flight, a hint's rings and stripes, and the win flash.
+ * A planning game's board of tubes, drawn: on the `tubing` fixture, in both
+ * schemes: the settled board, the cursor's bar, a run lifted out of its tube,
+ * a run dragged, a pour in flight, a hint's rings and stripes, and the win
+ * flash. The frames are snapshots, first recorded op for op equal to the
+ * hand-written Ball Sort's, which this was held to until Ball Sort was flipped.
  */
 
 import { describe, expect, it } from "vitest";
-import { landingSlots, movingBalls } from "../../games/ballsort/hint.ts";
-import { RUN, TUBE } from "../../games/ballsort/kinds.ts";
-import * as hand from "../../games/ballsort/render.ts";
-import * as ballsort from "../../games/ballsort/state.ts";
 import * as tubing from "../../generated/engine/testing/fixtures/tubing/tubing.compiled.ts";
 import {
   CELL,
@@ -34,10 +31,7 @@ const DESC = "caae,dada,ecbc,bdbe,debc,";
 const W = 6;
 
 const made = fixture.newState(fixture.decodeParams(PARAMS), DESC);
-const handMade = ballsort.newState(ballsort.decodeParams(PARAMS), DESC);
-/** The same board a pour on, as each game makes it: tube 2's top ball into 5. */
-const POUR = { from: 2, to: 5 };
-const handAfter = ballsort.poured(handMade, { type: "pour", ...POUR });
+/** The same board a pour on: tube 2's top ball into 5. */
 const after = fixture.executeMove(made, { move: "pour", f: 2, t: 3 * W + 5 });
 
 interface Shown {
@@ -111,51 +105,6 @@ function theFixture(shown: Shown, scheme: Color, ds = fixture.newDrawState(made,
   return dr.ops;
 }
 
-function theHand(shown: Shown, scheme: Color, ds = hand.newDrawState(handMade, TS)) {
-  const ui = ballsort.newUi(handMade);
-  ui.cursor = { x: shown.cursor ?? 0, y: 0, visible: shown.cursor !== undefined };
-  if (shown.held !== undefined) ui.held = shown.held;
-  if (shown.dragged !== undefined)
-    ui.drag = {
-      from: shown.dragged.from,
-      pressX: 0,
-      pressY: 0,
-      x: shown.dragged.at.x,
-      y: shown.dragged.at.y,
-      moved: true,
-      lifted: false,
-    };
-  const pouring = shown.pouring !== undefined;
-  const pour = { type: "pour", ...POUR } as const;
-  const sentence =
-    shown.marks === undefined
-      ? null
-      : unshaped(
-          phrase`${mark.as("ring", RUN, movingBalls(handMade, POUR), "the run")} into ${mark.as("ring", TUBE, [POUR.to], "the tube")} beside ${mark.as("stripes", RUN, [], "the stripes")}.`,
-          "callout",
-        );
-  const dr = new RecordingDrawing(hand.colors(scheme));
-  hand.redraw(dr, ds, {
-    prev: pouring ? handMade : null,
-    state: pouring ? handAfter : handMade,
-    dir: 1,
-    ui,
-    animTime: shown.pouring ?? 0,
-    flash: shown.flash ?? NO_FLASH,
-    ...(sentence === null
-      ? {}
-      : {
-          hint: {
-            move: pour,
-            rung: "test",
-            explanation: sentence.text,
-            words: sentence,
-          },
-        }),
-  });
-  return dr.ops;
-}
-
 const SCENES: Record<string, readonly Shown[]> = {
   "a settled board": [{}, {}],
   "the cursor on a tube, and on another": [{ cursor: 0 }, { cursor: 4 }, {}],
@@ -192,15 +141,14 @@ describe("a board of tubes", () => {
       ["light", DEFAULT_BACKGROUND],
       ["dark", [0.12, 0.12, 0.12] as Color],
     ] as const)
-      it(`draws ${scene} as Ball Sort does, ${name}`, () => {
+      it(`draws ${scene}, ${name}`, () => {
         const ds = fixture.newDrawState(made, TS);
-        const dh = hand.newDrawState(handMade, TS);
-        const sizes = hand.layoutOf(handMade.w, handMade.h, TS).size;
-        expect(tubesSize(made.board, TS)).toEqual(sizes);
-        for (const frame of frames) {
-          expect(theFixture(frame, scheme, ds)).toEqual(theHand(frame, scheme, dh));
-        }
+        expect(frames.map((frame) => theFixture(frame, scheme, ds))).toMatchSnapshot();
       });
+
+  it("sizes the board by the tubes' layout", () => {
+    expect(tubesSize(made.board, TS)).toMatchSnapshot();
+  });
 
   it("shows a run the pointer has not taken out of its tube as lifted in it", () => {
     const inside = tubeAt(made.board, TS, 3).inside;
@@ -211,21 +159,17 @@ describe("a board of tubes", () => {
   });
 
   it("shares Ball Sort's palette", () => {
-    expect(tubesColors(DEFAULT_BACKGROUND)).toEqual(hand.colors(DEFAULT_BACKGROUND));
+    expect(tubesColors(DEFAULT_BACKGROUND)).toMatchSnapshot();
   });
 
-  it("stands the tubes where Ball Sort's do", () => {
-    for (let t = 0; t < 6; t++)
-      expect(tubeAt(made.board, TS, t)).toEqual(tubeAt(handMade, TS, t));
+  it("stands the tubes in a row, or rows reflowed to the width", () => {
+    expect([0, 1, 2, 3, 4, 5].map((t) => tubeAt(made.board, TS, t))).toMatchSnapshot();
   });
 
-  it("rings the run and the slots it lands in, as Ball Sort does", () => {
-    const run = movingBalls(handMade, POUR);
-    const land = landingSlots(handMade, POUR);
-    const shown: Shown = { marks: { ring: [...run, ...land], stripes: [] } };
-    expect(theFixture(shown, DEFAULT_BACKGROUND)).toEqual(
-      theHand(shown, DEFAULT_BACKGROUND),
-    );
+  it("rings the run and the slots it lands in", () => {
+    // Tube 2's top ball is cell 2, and it lands in the lowest slot of tube 5.
+    const shown: Shown = { marks: { ring: [2, 3 * W + 5], stripes: [] } };
+    expect(theFixture(shown, DEFAULT_BACKGROUND)).toMatchSnapshot();
     expect(opsOfKind(theFixture(shown, DEFAULT_BACKGROUND), "ring")).toHaveLength(2);
   });
 
@@ -250,7 +194,7 @@ describe("a board of tubes", () => {
 });
 
 describe("a board of tubes' text", () => {
-  it("is each slot's value, as Ball Sort writes it", () => {
-    expect(fixture.textFormat(made)).toBe(ballsort.textFormat(handMade));
+  it("is each slot's value, the first tube's bottom ball last in its column", () => {
+    expect(fixture.textFormat(made)).toMatchSnapshot();
   });
 });

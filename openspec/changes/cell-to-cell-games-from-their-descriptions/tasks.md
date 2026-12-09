@@ -1,7 +1,8 @@
 ## Next
 
-4.6: Ballsort flipped (design.md § "Ballsort's planner built" has the
-`reaching` fixture to copy its hint and rules from).
+5.1: judge the two (design.md § "Judging a family moved onto its
+description" in docs/descriptions.md) and record it in
+`describe-the-whole-catalog`'s gaps.md.
 
 ## 1. The shared gesture
 
@@ -53,7 +54,7 @@ Each capability lands on a fixture of its own, with a plant for
       the planner's gate is 4.5's.
 - [x] 4.5 The planner that searches every reachable position (decision 4),
       and the steps' effects as facts. Verify: as 2.4.
-- [ ] 4.6 Ballsort flipped. Verify: as 2.5, for Ballsort.
+- [x] 4.6 Ballsort flipped. Verify: as 2.5, for Ballsort.
 
 ## 5. Judged
 
