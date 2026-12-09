@@ -29,6 +29,7 @@ import { LOSS_BLINK_S } from "../render/win-wave.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import type { Layers, PositionRules, RelationDeal } from "../solve/position-runtime.ts";
+import { type Backward, backwardStart } from "./backward-deal.ts";
 import { blockKind, type TurningBlocks } from "./block-draw.ts";
 import { blockInput } from "./block-input.ts";
 import {
@@ -172,6 +173,7 @@ export type BornPosition<
       | Carve
       | Lay<P, B>
       | RandomStart
+      | Backward
       | RulesetStarts;
   };
 
@@ -616,6 +618,14 @@ export function positionGame<
         sized?: Readonly<Record<string, number>>;
       } => {
         if ("random" in start) return randomlyDealt(start, p, sp, dealt, rules, rng);
+        if ("backward" in start) {
+          const bounds = module.valueBounds?.(sp, dealt)[start.backward];
+          if (bounds === undefined)
+            throw new Error(
+              `position: ${start.backward} built backward, and no bounds`,
+            );
+          return { position: backwardStart<P>(start, w, h, bounds[1], rng), par: null };
+        }
         if ("starts" in start) {
           const { by, from, starts } = start;
           const own = starts[(p.sizes?.[by] ?? from) - from];

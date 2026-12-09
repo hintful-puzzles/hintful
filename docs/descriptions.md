@@ -2353,6 +2353,14 @@ moves never listed).
   would be dealt again for ever, so `play.bounds` refuses it (Flood's least
   area, 2): a planning game states the sides' bounds as a fill game does,
   but for tiers, which it has none of.
+- **Or a board of groups that fall built backward** (`deal.backward`), each
+  cell of a layer of colors from 1: upstream's `gen_grid`
+  ([`backward-deal.ts`](../src/engine/position/backward-deal.ts)) drops blobs
+  of two into the empty board, each where taking it out with the squares
+  above falling and emptied columns closing gives back the board before. It
+  reads no formula of a move, so the move must be that falling removal, and
+  every board it deals is cleared by the line it was built by. The `falling`
+  fixture holds it to the hand-written generator and to the hint's search.
 - **A menu's lists by name may have one called `(unnamed)`**, whose boards
   its settings name, as upstream leaves Flood's boards of three and four
   colors; and a number's `unsaid` may be a value, which a board's name then

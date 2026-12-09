@@ -1,7 +1,7 @@
 ## Next
 
-3.5, from design.md § "Same Game's draft (3.1)": `deal.backward`, upstream's
-`gen_grid` as the engine's, each dealt board cleared by the planner.
+3.6, from design.md § "Same Game's draft (3.1)": `clears`, the planner that
+searches for a line finishing the board, with its rival judging and its facts.
 
 ## 1. Flood
 
@@ -42,7 +42,7 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 3.4 `bounds: joined`, the selected tile, the stuck flash and the timer
       held. Verify: the render tests, and the board beside the hand-written
       game in both schemes.
-- [ ] 3.5 `deal.backward`. Verify: every dealt board is cleared by the
+- [x] 3.5 `deal.backward`. Verify: every dealt board is cleared by the
       planner, on every menu board.
 - [ ] 3.6 `clears`, its rival judging and its facts. Verify: the fixture's
       hint, asked again after each move, finishes its boards.

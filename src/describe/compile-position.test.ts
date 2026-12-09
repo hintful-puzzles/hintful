@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import fallingYaml from "../engine/testing/fixtures/falling/falling.description.yaml?raw";
 import pouringYaml from "../engine/testing/fixtures/pouring/pouring.description.yaml?raw";
 import { compilePlanning } from "./compile-position.ts";
 import { markedOn } from "./compile-position-play.ts";
@@ -2064,7 +2065,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a start both scrambled and arranged",
         { scramble, arrange: { layer: "value", mend: "odd", swap: "true" } },
-        "scrambled, shuffled, arranged, carved, laid or random, one of them",
+        "scrambled, shuffled, arranged, carved, laid, random or built backward, one of them",
       ],
       [
         "a scramble by no move",
@@ -2854,6 +2855,39 @@ describe("the position compiler refuses an ill-formed move", () => {
         ],
       ])("refuses %s", (_, over, message) => {
         expect(() => compile(poured(over))).toThrow(message);
+      });
+    });
+
+    describe("a board built backward,", () => {
+      const fall = loadDescriptionFile(
+        fallingYaml,
+        "falling.description.yaml",
+      ) as PlanningJson;
+
+      it("compiles the layer and the others it zeroes", () => {
+        expect(compile(fall)).toContain(
+          'export const start = {"backward":"tile","zero":[]} as const;',
+        );
+      });
+
+      it.each([
+        [
+          "a layer the id does not write as values",
+          { ...fall, deal: { ...fall.deal, backward: "other" } },
+          "deal backward: other, no free values the id writes",
+        ],
+        [
+          "values that start at the domain's least",
+          { ...fall, id: [{ values: "tile" }] },
+          "deal backward: tile, whose values do not start at 1",
+        ],
+        [
+          "a start beside another",
+          { ...fall, deal: { ...fall.deal, random: "tile" } },
+          "built backward, one of them",
+        ],
+      ])("refuses %s", (_, json, message) => {
+        expect(() => compile(json as PlanningJson)).toThrow(message);
       });
     });
 

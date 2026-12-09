@@ -3244,6 +3244,10 @@
               "type": "string",
               "description": "A planning game's start: each cell of this layer, which the ID writes as free values (`id` `values`), a value of its domain at random, in reading order, each as likely as any other, and every other layer 0. Dealt again while the board is finished. With `limit`, the board is finished with no limit while it is dealt."
             },
+            "backward": {
+              "type": "string",
+              "description": "A planning game's start: each cell of this layer, which the ID writes as free values (`id` `values`) and whose values from 1 are colors, a board built backward from the empty one by upstream samegame.c's `gen_grid` (`engine/position/backward-deal.ts`): blobs of two squares dropped in one at a time, each where removing it, with what is above falling and the columns closing, gives back the board before. Every other layer is 0. The engine's falling removal of a group undoes it, so the formula of a move is read nowhere, and each board is cleared by the line it was built by. Any game of groups that fall: Same Game."
+            },
             "limit": {
               "type": "object",
               "description": "Beside `random`: the size `size`, which the ID writes (`id` `number`), is the count of moves of the hint's `looks` planner's line from the start, played with no limit, plus the number setting `extra`, which only the deal reads. A start the line does not finish is dealt again. Any game whose limit is the planner's count and a leniency: Flood.",

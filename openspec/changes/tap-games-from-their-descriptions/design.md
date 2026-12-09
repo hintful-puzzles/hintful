@@ -858,6 +858,20 @@ bar these, which 3.7 compares:
 - **The board is a gap smaller than its tiles and border**
   (`joinedSize`), as the hand-written game's was.
 
+**What 3.5 built** (2026-12-09, on a fixture of its own, `falling`, which is
+Same Game's removal of a group with its settings and ID, as `scoring`'s move
+takes a whole color and so does not undo the deal): `deal.backward: L`,
+upstream's `gen_grid` moved out of Same Game's `state.ts` into
+`engine/position/backward-deal.ts` with its random calls in the same order,
+the hand-written game now calling it, so one copy. The layer's values must
+start at 1 (the compiler refuses otherwise); the colors are the layer's
+most, and every other layer is dealt 0. Held by `backward-deal.test.ts`: the
+born deal is the hand-written deal from the same seed on every menu board,
+and Same Game's planner finds a line on 6 seeds of each of the five menu
+boards (30 of 30). The fixture plans nothing, so the test lends it a planner
+it never asks; 3.6 gives Same Game's own and 3.7 repeats the line check on
+the flipped game.
+
 ## Goals / Non-Goals
 
 **Goals:** the two games as their descriptions alone, with their game IDs,

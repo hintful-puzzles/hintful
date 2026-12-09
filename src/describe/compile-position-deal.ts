@@ -475,6 +475,26 @@ function randomBlock(
   ];
 }
 
+/** `start` built backward. Refused unless the ID writes `layer` as free
+ * values whose least is 1, the colors, and the layer is the one the deal
+ * fills and every other is of the board. */
+function backwardBlock(applied: PlanningApplied, layer: string): string[] {
+  const { json } = applied;
+  const free = freeValues(json).find((f) => f.layer === layer);
+  if (free === undefined)
+    throw new CompileError(`deal backward: ${layer}, no free values the id writes`);
+  if (free.least.k !== "num" || free.least.v !== 1)
+    throw new CompileError(`deal backward: ${layer}, whose values do not start at 1`);
+  const zero = Object.entries(json.position)
+    .filter(([name]) => name !== layer)
+    .map(([name, l]) => ({ layer: name, board: l.over === "board" }));
+  return [
+    "/** The start the engine deals: a board built backward from the empty one. */",
+    `export const start = ${JSON.stringify({ backward: layer, zero })} as const;`,
+    "",
+  ];
+}
+
 /**
  * `start` and `relations`, or nothing where the description deals no start.
  * Refused where the deal leaves anything the board holds unmade: a layer, a
@@ -497,11 +517,12 @@ export function positionDealBlock(
     deal?.lay,
     deal?.starts,
     deal?.random,
+    deal?.backward,
   ];
   const stated = starts.filter((s) => s !== undefined).length;
   if (stated > 1)
     throw new CompileError(
-      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, carved, laid or random, one of them",
+      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, carved, laid, random or built backward, one of them",
     );
   if (deal?.limit !== undefined && deal.random === undefined)
     throw new CompileError("deal limit: and no start dealt at random");
@@ -554,6 +575,7 @@ export function positionDealBlock(
     if (deal.arrange !== undefined) return arrangeBlock(applied, deal.arrange, env);
     if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves, env);
     if (deal.random !== undefined) return randomBlock(applied, deal.random, settings);
+    if (deal.backward !== undefined) return backwardBlock(applied, deal.backward);
     return piecesBlock(applied, deal, settings, cellsOfGrid);
   };
   const lines = body(bare, 1, (out) => {
