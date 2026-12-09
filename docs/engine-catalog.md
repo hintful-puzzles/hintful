@@ -1405,7 +1405,7 @@ change of the board was,
 `paths.ts` reads pieces that are paths, holds each move to take one whole
 or none and finds the line that takes them all off, `desc.ts` reads and writes its game ID, `input.ts` makes a tap a target
 verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
-`carry-input.ts` the one that carries a piece from a cell to a cell, by drag, two taps or the keys,
+`carry-input.ts` the one that carries a piece from a cell to a cell, or a tube's top to a tube (`target: col`, placed by `tubes-layout.ts`), by drag, two taps or the keys,
 `slide-input.ts` the one that slides a line, by its arrows, a drag and the keys,
 `block-input.ts` the one that moves a block or moves it back,
 `look.ts` picks how its `draw:` is drawn (`render.ts` a pair,
@@ -1414,6 +1414,7 @@ verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 light, `pieces.ts` pieces of several cells, `path-draw.ts`
 paths, and their leaving, each in an art of `path-art.ts`), `line-draw.ts`
 draws a sliding line on its way and the arrows, whatever is on the squares,
+`tubes-draw.ts` balls in tubes standing in rows, a run lifted out and a pour in flight,
 `text.ts` writes it, `params.ts` makes its params of its size and settings,
 `deal.ts` deals its relations, and its start by a scramble or a shuffle of the
 finished board or a random arrangement, `network.ts` reads and writes wires

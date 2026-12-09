@@ -75,8 +75,8 @@ id:
   - { tubes: ball, letters: abcdefghij, break: "," }
 play:
   gestures:
-    pour: { carry: true, from: f, to: t, does: pour it there }
+    pour: { carry: true, from: f, to: t, target: col, does: pour it there }
   draw:
-    - { colors: ball, bounds: joined, empty: 0 }
+    - { tubes: ball }
   boards: [4h4e2, 7h4e2, 5h4e1]
   noMistakes: A pour cannot be a mistake.

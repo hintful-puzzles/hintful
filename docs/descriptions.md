@@ -2237,6 +2237,20 @@ moves never listed).
   the sort, whose cells are the piece's and the hole's in pairs, drawn as
   stripes across the three squares, or, outlined, as an arrow. Exemplar:
   `pegging`.
+- **A layer of balls in columns is drawn as `tubes`**
+  ([`tubes-draw.ts`](../src/engine/position/tubes-draw.ts), the geometry in
+  [`tubes-layout.ts`](../src/engine/position/tubes-layout.ts)): each column a
+  tube standing in a row of tubes, reflowed into the rows that keep the board
+  no wider than tall, each ball a disc of its color with a symbol of its own,
+  so that no two colors are told apart by hue alone. The run a `carry` has
+  picked up (the balls of its color from the source down) rises out of its
+  tube, a dragged one hangs from the pointer once it leaves the tube, and the
+  move's balls fly between the tubes. Its gesture is `carry` with `target:
+  col`: a press is on the tube under the pointer, the source its top ball, the
+  target the tube it is let go on, and the cursor is a tube. A step's marks
+  are on cells, and its ring may name the run and the slots it lands in as
+  two sorts. It reproduces the hand-written Ball Sort op for op, and its test
+  holds it to that. Exemplar: `tubing`.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
   (a layer only a losing move sets, a count `over: board`).
 - **A layer whose cells hold values free of one another is `values` in

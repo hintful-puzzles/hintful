@@ -762,6 +762,24 @@ export const MODULES = [
         find: "cursor.x = landed.x;",
         replace: "",
       },
+      {
+        within: "liftInput",
+        why: "a press on a tube names the cell it is on, so only the tube's top ball lifts it",
+        find: "columns ? cell % s.board.w : cell;",
+        replace: "cell;",
+      },
+      {
+        within: "interpretMove",
+        why: "Enter on a tube with a run picked up puts it down, and never pours it into that tube",
+        find: "const found = columns ? between(s, lifted.from, at) : [];",
+        replace: "const found: M[] = [];",
+      },
+      {
+        within: "tubeStep",
+        why: "the up arrow moves one tube along, not a row up",
+        find: "if (button === CURSOR_UP) return -perRow;",
+        replace: "if (button === CURSOR_UP) return -1;",
+      },
     ],
   },
 
@@ -1188,6 +1206,42 @@ export const MODULES = [
         why: "the beam keeps the most scattered positions and not the most compact",
         find: ".sort((a, b) => a.spread - b.spread)",
         replace: ".sort((a, b) => b.spread - a.spread)",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/tubes-draw.ts",
+    cases: [
+      {
+        within: "drawTube",
+        why: "the run picked up stays in its tube, so nothing shows it is held",
+        find: "y: inside.y + y * ts - (held(y) ? lift : 0),",
+        replace: "y: inside.y + y * ts,",
+      },
+      {
+        within: "redrawTubes",
+        why: "a run the pointer drags hangs from the pointer's corner, not its middle",
+        find: "const x = lifted.pointer.x - Math.floor(ts / 2);",
+        replace: "const x = lifted.pointer.x;",
+      },
+      {
+        within: "redrawTubes",
+        why: "the run flies from the moment it is pressed, and never shows as lifted in its tube",
+        find: "!within(tubeAt(b, ts, source.t).region, lifted.pointer);",
+        replace: "true;",
+      },
+      {
+        within: "redrawTubes",
+        why: "the frame after a flight leaves the balls that flew where they were",
+        find: "if (state_.flying || flight !== null) {",
+        replace: "if (flight !== null) {",
+      },
+      {
+        within: "redrawTubes",
+        why: "a pour lands its balls in the tube it left",
+        find: "const toTop = slotRect(b, ts, landed * w + pour.to);",
+        replace: "const toTop = slotRect(b, ts, landed * w + pour.from);",
       },
     ],
   },

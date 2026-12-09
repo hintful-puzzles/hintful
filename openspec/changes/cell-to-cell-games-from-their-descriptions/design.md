@@ -529,6 +529,43 @@ params', so 4.4 takes them with the deal, as a bound a number setting states
 against another's product; until the flip the hand-written `validateParams`
 holds them.
 
+## Ballsort's tubes drawn and carried (task 4.3, 2026-12-09)
+
+`play.draw` has `tubes: ball` and the carry gesture `target: col`, on the
+`tubing` fixture. What the draft called new came out as:
+
+- **The draw is the hand-written one, moved.** `tubes-draw.ts` and the
+  geometry it shares, `tubes-layout.ts`, are `render.ts`'s palette, symbols,
+  glass, rows, flight and lifted run, with the grid's `w` tubes of `h` slots in
+  place of `BallsortState`. Its test draws both games' frames (settled, the
+  cursor, lifted, dragged, a pour at three moments, the win flash, rings,
+  both schemes) and holds the ops equal. The look takes no setting: the
+  symbols are the point of it (no hue alone), and a layer from 0 is all it
+  asks (`empty` is 0, as `discs`' `hole` is a value it names, since a hole
+  may be any).
+- **A step's marks are on cells**, as `discs`' are, so the ring of the run and
+  of the slots it lands in are two sorts of cells the description's formulas
+  give, not the hand-written `RUN`/`TUBE` kinds; where a ring's cells are in
+  one tube, a span of them is one ring. 4.5 writes those formulas.
+- **`target: col` is a unit in `carry-input.ts`**, not a second input. A press
+  names the tube under the pointer; the source cell is the top ball of the
+  one legal move from it, and the move is the one from that cell whose `to`
+  lies in the tube let go on. The cursor is a tube moved among the rows by
+  the arrows, Enter picks up and puts down at it. The hand-written game's
+  arrow that moves the cursor with a run lifted is kept, so an arrow names
+  no direction of a pour.
+- **A drag lifts at once, and hangs once it leaves its tube.** The
+  hand-written game lifted on the press and hung the run after a quarter
+  tile of travel. The engine's carry lifts on the press (`dragged: true`), and
+  the draw shows the run lifted while the pointer is in the source's own tube
+  and hanging from it after: a stateless rule, a little more travel before
+  the run leaves, and no press point kept in the `Ui`.
+- **The hint's drag** aims at the tubes' middles (`tubeCenter`), as the
+  hand-written one did. The text is each slot a letter from `a`, a dot for an
+  empty one, as Ball Sort writes it.
+
+The per-spare ball bounds stay for 4.4 (the deal's gate).
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still

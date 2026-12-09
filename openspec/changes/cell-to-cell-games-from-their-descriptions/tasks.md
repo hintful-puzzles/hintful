@@ -1,9 +1,8 @@
 ## Next
 
-4.3: `draw` of tubes that fill from the bottom, rows reflowed to the width,
-the run picked up rising out of its tube, the pour in flight, and `target:
-col` for the gesture (design.md § "Ballsort's settings and ID built"). The
-per-spare ball bounds (48 and 30) are carried to 4.4, the deal's gate.
+4.4: the deal, a shuffle kept where the search sorts it (design.md §
+"Ballsort's tubes drawn and carried"). The per-spare ball bounds (48 and 30)
+are carried to 4.4, the deal's gate.
 
 ## 1. The shared gesture
 
@@ -47,7 +46,7 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 4.1 Draft Ballsort, and measure the compiled pour against
       `solver.ts`'s (decision 4). Verify: as 1.1.
 - [x] 4.2 Its settings and the ID: tubes written bottom up, split by commas.
-- [ ] 4.3 `draw` of tubes that fill from the bottom, rows reflowed to the
+- [x] 4.3 `draw` of tubes that fill from the bottom, rows reflowed to the
       width, the run picked up rising out of its tube, the pour in flight.
       Verify: as 2.2.
 - [ ] 4.4 The deal: a shuffle kept where the search sorts it. Verify: every

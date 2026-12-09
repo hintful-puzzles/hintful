@@ -75,6 +75,7 @@ import { plannedSlides, type SlidesMove, slideLeft } from "./slide-plan.ts";
 import { plannedStages, type StagesMove } from "./stage-plan.ts";
 import { pieceKind } from "./tiles.ts";
 import { canToggle, fewestToggles, type Toggling } from "./toggles.ts";
+import { tubeCenter } from "./tubes-layout.ts";
 import { type FollowsMove, followWaits } from "./wait-plan.ts";
 import { WAIT, type Wait } from "./waits.ts";
 
@@ -643,7 +644,9 @@ export function positionHint<
     };
   };
   const middle = (s: State, tileSize: number, cell: number): Point =>
-    middleAt(tileSize, squareAt(cell, s.board));
+    "tubes" in draw
+      ? tubeCenter(s.board, tileSize, cell % s.board.w)
+      : middleAt(tileSize, squareAt(cell, s.board));
 
   const hint: GameHint<
     State,

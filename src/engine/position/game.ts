@@ -89,6 +89,7 @@ import { type Shapes, shapesStart } from "./shapes-deal.ts";
 import { allowedSlides, slideInput } from "./slide-input.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
+import { PREFERRED_TUBES_TILE, tubesSize } from "./tubes-layout.ts";
 import { waitInput } from "./wait-input.ts";
 import { falseWaits, type Wait } from "./waits.ts";
 
@@ -502,15 +503,18 @@ export function positionParts<
     statusbarText: (s, ui) =>
       `${progress(s)}${powered(s)}${selectedText(s, ui)}${ui.deaths ? `   ${play.losses}: ${ui.deaths}` : ""}`,
     textFormat: (s) => positionText(play.draw, s, turnedOn(s.board)),
-    preferredTileSize: PREFERRED_TILE_SIZE,
+    preferredTileSize:
+      "tubes" in play.draw ? PREFERRED_TUBES_TILE : PREFERRED_TILE_SIZE,
     ...painted,
     /** The board blinks on the move that loses it, its only flash. */
     flashLength: (from, to, dir) =>
       dir > 0 && status(from) === "ongoing" && status(to) === "lost" ? LOSS_BLINK_S : 0,
     computeSize: (p: Size, tileSize: number) =>
-      "colors" in play.draw && play.draw.colors.bounds === "joined"
-        ? joinedSize(p, tileSize)
-        : positionSize(p, tileSize, inset),
+      "tubes" in play.draw
+        ? tubesSize(p, tileSize)
+        : "colors" in play.draw && play.draw.colors.bounds === "joined"
+          ? joinedSize(p, tileSize)
+          : positionSize(p, tileSize, inset),
     newDrawState: (s, tileSize) => newDrawState(s.board, tileSize),
     animLength: (_from, to, _dir, { settled }) =>
       settled === true ? 0 : moveTime(to.board),

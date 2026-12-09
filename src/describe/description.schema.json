@@ -1774,6 +1774,10 @@
                       "to": {
                         "type": "string"
                       },
+                      "target": {
+                        "const": "col",
+                        "description": "The target is a column of the grid, in place of the cell the pointer is let go on: a press anywhere on a column is on the tube that stands there (the board's `tubes` draw says where), the source is the one legal move's `from` in that column, and the move made is the one whose `to` lies in the column pressed second. The cursor is a column, moved among the tubes by the arrow keys, and Enter or Space picks up and puts down at it. Left out, the cell is the target."
+                      },
                       "does": {
                         "type": "string"
                       }
@@ -1805,7 +1809,7 @@
             },
             "draw": {
               "type": "array",
-              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, the `network` alone, `pieces` alone, `paths` alone, `colors` alone, or `discs` alone.",
+              "description": "What a planning game draws (`engine/position/look.ts`): one `pair` and at most one `diagram`, `tiles` alone, the `network` alone, `pieces` alone, `paths` alone, `colors` alone, `discs` alone, or `tubes` alone.",
               "minItems": 1,
               "items": {
                 "oneOf": [
@@ -1928,6 +1932,17 @@
                       "jumps": {
                         "type": "string",
                         "description": "The sort of a step's mark that is a whole jump, named by two cells, the piece's and the hole's, in pairs: stripes across the jump's three squares, or, outlined, an arrow on it (the jumps a step sets against its own)."
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["tubes"],
+                    "additionalProperties": false,
+                    "description": "A layer the `id` writes, from 0, each column of the grid a tube standing in a row of tubes (`engine/position/tubes-draw.ts`), its top row the mouth: a ball of the layer's value as a disc of that color with a symbol of its own on it, so no two colors are told apart by hue alone, and 0 an empty slot. The tubes reflow into as many rows as keep the board no wider than tall. The cursor is a bar under a tube; the run a `carry` gesture has picked up, the balls of one color from the source down, rises out of its tube, and one the pointer drags hangs from it, so the game's pour flies between its tubes. A step's marks are on cells: a ring on slots (one ring to each unbroken run of them in a tube) or stripes. The win flash sweeps the board's diagonal of tubes. The text format is a row to each slot, a color a letter from `a`, and a dot for an empty slot.",
+                    "properties": {
+                      "tubes": {
+                        "type": "string"
                       }
                     }
                   },

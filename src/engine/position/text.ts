@@ -50,6 +50,19 @@ export function positionText<P extends Layers, B>(
     const values = position[draw.discs.layer];
     return gridText(w, h, (x, y) => String(values[y * w + x]));
   }
+  if ("tubes" in draw) {
+    // A color is a letter, from `a`, and an empty slot a dot.
+    const values = position[draw.tubes.layer];
+    return gridText(
+      w,
+      h,
+      (x, y) => {
+        const v = values[y * w + x];
+        return v === 0 ? "." : String.fromCharCode(96 + v);
+      },
+      { finalNewline: false },
+    );
+  }
   if ("paths" in draw) {
     const { paths } = draw;
     return gridText(w, h, (x, y) => {

@@ -345,8 +345,14 @@ export function gestureOf(
   const [move, gesture] = first;
   if ("hold" in gesture) return carryingOf(move, gesture, applied);
   if ("carry" in gesture) {
-    const { from, to, does } = gesture;
-    return { lifts: move, from, to, does };
+    const { from, to, does, target } = gesture;
+    return {
+      lifts: move,
+      from,
+      to,
+      does,
+      ...(target === undefined ? {} : { columns: true as const }),
+    };
   }
   if ("line" in gesture) return { slides: move, ...gesture };
   if ("block" in gesture) return { move, ...gesture };
@@ -500,6 +506,8 @@ export function markedOn({ play }: PlanningJson): {
     if ("network" in d) return { ...marked, sort: d.sort, striped: false };
     if ("discs" in d)
       return { sort: d.sort, striped: true, squares: null, onCells: true };
+    if ("tubes" in d)
+      return { sort: d.tubes, striped: true, squares: null, onCells: true };
     if ("pieces" in d) return { ...marked, sort: d.pieces, striped: true };
     if ("paths" in d) return { ...marked, sort: d.paths, striped: true };
   }
@@ -619,6 +627,17 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
         ...(jumps === undefined ? {} : { jumps }),
       },
     };
+  }
+  const [tubes] = draw.flatMap((d) => ("tubes" in d ? [d] : []));
+  if (tubes !== undefined) {
+    if (draw.length > 1) throw new CompileError("play draw: tubes are drawn alone");
+    const { tubes: layer } = tubes;
+    const free = freeValues(applied).find((f) => f.layer === layer);
+    if (free === undefined)
+      throw new CompileError(`play draw: ${layer}, no free values the id writes`);
+    if (free.domainLeast.k !== "num" || free.domainLeast.v !== 0)
+      throw new CompileError(`play draw: ${layer}'s domain is not from 0`);
+    return { tubes: { layer } };
   }
   const pairs = draw.flatMap((d) => ("pair" in d ? [d] : []));
   const diagrams = draw.flatMap((d) => ("diagram" in d ? [d.diagram] : []));
@@ -1180,6 +1199,12 @@ export function positionPlayBlock(
     "lifts" in moving && discs?.off !== undefined
       ? { ...moving, off: { layer: discs.discs, value: discs.off } }
       : moving;
+  const tubed = draw.some((d) => "tubes" in d);
+  const byColumn = "lifts" in gesture && gesture.columns === true;
+  if (tubed !== byColumn)
+    throw new CompileError(
+      "play draw: tubes are carried by column (`target: col`), and a column is carried only between tubes",
+    );
   const { wrap } = play;
   if (wrap === true && (!("tap" in gesture) || gesture.arrows !== undefined))
     throw new CompileError("play wrap: the cursor of a tap, and the arrows move none");

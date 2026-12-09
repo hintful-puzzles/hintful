@@ -50,6 +50,9 @@ export interface LiftingMove {
   readonly from: string;
   readonly to: string;
   readonly does: string;
+  /** Whether the target is a column, a tube, in place of a cell: the board's
+   * tubes say where each stands, and the cursor is one. */
+  readonly columns?: boolean;
   /** The value of `layer` on a square the board has none of, which the
    * cursor never stands on. */
   readonly off?: { readonly layer: string; readonly value: number };

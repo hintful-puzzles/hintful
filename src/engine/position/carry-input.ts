@@ -5,6 +5,13 @@
  * makes the one legal move that has that source and target. A binder the
  * player does not name (the peg jumped over) is the one the legal move fixes,
  * and where several legal moves fit, none is made rather than one guessed.
+ *
+ * Where the target is a column (`columns`), a tube, the pointer names the
+ * tube it is on, which the board's tubes place (`tubes-layout.ts`); the
+ * source is the top of the tube pressed and the move made the one whose
+ * target lies in the tube let go on. The cursor is a tube, moved among them
+ * by the arrows whether or not one is picked up, and Enter or Space picks up
+ * at it, or puts down into it.
  */
 
 import { fromCoord } from "../board/geometry.ts";
@@ -12,8 +19,12 @@ import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import { squareAt } from "../hint/callouts.ts";
 import {
+  CURSOR_DOWN,
+  CURSOR_LEFT,
+  CURSOR_RIGHT,
   CURSOR_SELECT,
   CURSOR_SELECT2,
+  CURSOR_UP,
   cursorDelta,
   gridCursorMove,
   hideCursor,
@@ -31,6 +42,7 @@ import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import type { LiftingMove, PositionUi } from "./input.ts";
 import { border } from "./render.ts";
+import { perRowOf, tubeFoot, tubeUnder } from "./tubes-layout.ts";
 
 /** The input of a game whose move `gesture.lifts` is made by carrying. */
 export function liftInput<
@@ -39,7 +51,7 @@ export function liftInput<
   B,
   D extends string,
 >(
-  { lifts, from, to, off }: LiftingMove,
+  { lifts, from, to, off, columns = false }: LiftingMove,
   rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
 ) {
   type State = PositionState<P, B>;
@@ -53,11 +65,19 @@ export function liftInput<
   /** Whether the board has a square at `at`. */
   const isSquare = (s: State, at: number): boolean =>
     off === undefined || s.position[off.layer][at] !== off.value;
-  const isSource = (s: State, at: number): boolean =>
-    movesOf(s).some((m) => cellOf(m, from) === at);
-  /** The legal moves that carry the piece on `source` to `target`. */
+  /** The unit a cell is in: itself, or the column it stands in. */
+  const unitOf = (s: State, cell: number): number =>
+    columns ? cell % s.board.w : cell;
+  /** The cell a piece is taken from in `unit`, where there is one. */
+  const sourceIn = (s: State, unit: number): number | null => {
+    const m = movesOf(s).find((move) => unitOf(s, cellOf(move, from)) === unit);
+    return m === undefined ? null : cellOf(m, from);
+  };
+  /** The legal moves that carry the piece on `source` to `target`, a unit. */
   const between = (s: State, source: number, target: number): M[] =>
-    movesOf(s).filter((m) => cellOf(m, from) === source && cellOf(m, to) === target);
+    movesOf(s).filter(
+      (m) => cellOf(m, from) === source && unitOf(s, cellOf(m, to)) === target,
+    );
 
   /** Lifts the piece on `at`, which stays lifted until put down. */
   const pickUp = (ui: PositionUi, at: number, pointer: Point | null) => {
@@ -75,6 +95,17 @@ export function liftInput<
       );
       const { x, y } = squareAt(first, s.board);
       return { cursor: newCursor(x, y), lifted: null };
+    },
+
+    /** A tube's own point is its foot, which the cursor's bar lies under. */
+    keysActAt(
+      s: State,
+      { cursor }: PositionUi,
+      ds: { readonly tileSize: number },
+    ): Point | null {
+      return columns && cursor?.visible === true
+        ? tubeFoot(s.board, ds.tileSize, cursor.x)
+        : null;
     },
 
     /** A lifted piece's moves are the replaced board's. The cursor is only a
@@ -98,7 +129,12 @@ export function liftInput<
       const inset = border(ds.tileSize);
       const x = fromCoord(p.x, ds.tileSize, inset);
       const y = fromCoord(p.y, ds.tileSize, inset);
-      const pointed = x >= 0 && y >= 0 && x < w && y < h ? y * w + x : null;
+      const pointed = columns
+        ? tubeUnder(s.board, ds.tileSize, p)
+        : x >= 0 && y >= 0 && x < w && y < h
+          ? y * w + x
+          : null;
+      const pointedSource = pointed === null ? null : sourceIn(s, pointed);
 
       if (button === LEFT_BUTTON) {
         // The pointer takes over from the keyboard's cursor.
@@ -111,10 +147,10 @@ export function liftInput<
             return made;
           }
         }
-        if (pointed !== null && isSource(s, pointed)) {
-          pickUp(ui, pointed, p);
+        if (pointedSource !== null) {
+          pickUp(ui, pointedSource, p);
           // A tap on the piece already picked up puts it back.
-          if (lifted?.from === pointed && ui.lifted)
+          if (lifted?.from === pointedSource && ui.lifted)
             ui.lifted = { ...ui.lifted, again: true };
           return UI_UPDATE;
         }
@@ -126,7 +162,7 @@ export function liftInput<
         return UI_UPDATE;
       }
       if (button === LEFT_RELEASE && lifted?.dragged) {
-        if (pointed === lifted.from) {
+        if (pointed === unitOf(s, lifted.from)) {
           // A tap: the piece stays lifted for the second, or goes back.
           ui.lifted = lifted.again
             ? null
@@ -139,6 +175,17 @@ export function liftInput<
         return made !== undefined && rest.length === 0 ? made : UI_UPDATE;
       }
 
+      if (columns && isCursorMove(button)) {
+        // Among the tubes: along a row of them, or to the row above or below.
+        const step = tubeStep(perRowOf(s.board), button);
+        const shown = cursor.visible;
+        cursor.visible = true;
+        const next = cursor.x + step;
+        if (step === 0) return null;
+        if (next < 0 || next >= w) return shown ? null : UI_UPDATE;
+        cursor.x = next;
+        return UI_UPDATE;
+      }
       if (isCursorMove(button)) {
         if (lifted === null || lifted.dragged) {
           // A square the board lacks refuses the cursor, which stays where it
@@ -172,13 +219,16 @@ export function liftInput<
       }
       if (button === CURSOR_SELECT || button === CURSOR_SELECT2) {
         const shown = showCursor(cursor);
+        const at = columns ? cursor.x : cursor.y * w + cursor.x;
         if (lifted !== null) {
+          // Put down into the tube the cursor is on, where the run goes.
+          const found = columns ? between(s, lifted.from, at) : [];
           ui.lifted = null;
-          return UI_UPDATE;
+          return found.length === 1 ? found[0] : UI_UPDATE;
         }
-        const at = cursor.y * w + cursor.x;
-        if (!isSource(s, at)) return shown ? UI_UPDATE : null;
-        pickUp(ui, at, null);
+        const source = sourceIn(s, at);
+        if (source === null) return shown ? UI_UPDATE : null;
+        pickUp(ui, source, null);
         return UI_UPDATE;
       }
       if (isCancelKey(button)) {
@@ -189,4 +239,14 @@ export function liftInput<
       return null;
     },
   };
+}
+
+/** The cursor's step among tubes for an arrow, `perRow` to a row: along it,
+ * or to the row above or below. */
+function tubeStep(perRow: number, button: number): number {
+  if (button === CURSOR_LEFT) return -1;
+  if (button === CURSOR_RIGHT) return 1;
+  if (button === CURSOR_UP) return -perRow;
+  if (button === CURSOR_DOWN) return perRow;
+  return 0;
 }

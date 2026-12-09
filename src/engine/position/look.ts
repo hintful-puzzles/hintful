@@ -1,8 +1,8 @@
 /** How a planning game looks, by what its description draws: a pair
  * (`render.ts`), tiles (`tiles.ts`, or `block-draw.ts` where blocks of them
  * turn), a network (`network-draw.ts`), pieces
- * (`pieces.ts`), paths (`path-draw.ts`), colors (`colors-draw.ts`) or discs
- * (`discs-draw.ts`). */
+ * (`pieces.ts`), paths (`path-draw.ts`), colors (`colors-draw.ts`), discs
+ * (`discs-draw.ts`) or tubes (`tubes-draw.ts`). */
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, PaletteScheme, Size } from "../contract/types.ts";
@@ -63,6 +63,13 @@ import {
   tilesColors,
   tilesScheme,
 } from "./tiles.ts";
+import {
+  newTubesDrawState,
+  POUR_SECONDS,
+  redrawTubes,
+  type TubesDraw,
+  tubesColors,
+} from "./tubes-draw.ts";
 import type { Wait } from "./waits.ts";
 
 /** What a planning game draws. */
@@ -73,7 +80,8 @@ export type PositionDraw =
   | PiecesDraw
   | PathsDraw
   | ColorsDraw
-  | DiscsDraw;
+  | DiscsDraw
+  | TubesDraw;
 
 /** What differs between the ways a planning game is drawn. */
 interface PositionLook {
@@ -168,6 +176,14 @@ function drawnLook(
       colors: discsColors,
       newDrawState: newDiscsDrawState,
       redraw: (dr, ds, frame) => redrawDiscs(draw, dr, ds, frame),
+    };
+  if ("tubes" in draw)
+    return {
+      // A pour flies from its tube to the other.
+      moveTime: () => POUR_SECONDS,
+      colors: tubesColors,
+      newDrawState: newTubesDrawState,
+      redraw: (dr, ds, frame) => redrawTubes(draw, dr, ds, frame),
     };
   if ("colors" in draw && draw.colors.bounds === "joined")
     return {
