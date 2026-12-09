@@ -156,6 +156,9 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
     "each pass fills cells, and one that can fill none leaves",
     "counts down the insertion points",
   ],
+  "engine/position/shapes-deal.ts › undoJumps": [
+    "each pass adds a piece to a finite board, and one with none to undo leaves",
+  ],
   "games/separate/generator.ts › placedLetters": [
     "a swap of unread letters walls an edge, and any other counts `stalled` up to STALLED_SWAPS",
   ],
