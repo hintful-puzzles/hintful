@@ -384,6 +384,14 @@ export function numberOut(
     if (least <= min || least > max)
       throw new CompileError(`settings ${id}: least under ${v} is past its range`);
   }
+  const { crowded } = s;
+  if (crowded !== undefined) {
+    for (const id2 of [crowded.with, crowded.by])
+      if (json.settings?.[id2]?.kind !== "number")
+        throw new CompileError(`settings ${id}: crowded by ${id2}, no number setting`);
+    if (crowded.by === id || crowded.with === id || crowded.by === crowded.with)
+      throw new CompileError(`settings ${id}: crowded by itself`);
+  }
   const { under } = s;
   if (under !== undefined && under !== "w" && under !== "h")
     throw new CompileError(`settings ${id}: under ${under}, not a side of the grid`);
@@ -426,6 +434,7 @@ export function numberOut(
     ...(s.brief === true ? { brief: true } : {}),
     ...(s.omitted === true ? { omitted: true } : {}),
     ...(s.least === undefined ? {} : { least: s.least }),
+    ...(crowded === undefined ? {} : { crowded }),
     ...(under === undefined ? {} : { under }),
     ...(atMost === undefined ? {} : { atMost }),
     ...(s.zero === undefined ? {} : { zero: s.zero }),

@@ -1,0 +1,56 @@
+/** A number that bounds the balls a board has by another setting's value. */
+
+import { describe, expect, it } from "vitest";
+import { type NumberSetting, numberRefusal } from "./number.ts";
+import type { BoardParams, SettingContext } from "./setting.ts";
+
+const size = (id: string, name: string, extra: Partial<NumberSetting> = {}) =>
+  ({
+    kind: "number",
+    id,
+    name,
+    letter: id[0],
+    gives: "size",
+    min: 1,
+    default: 2,
+    ...extra,
+  }) as NumberSetting;
+
+const colors = size("colors", "Colors", {
+  crowded: { with: "spare", by: "capacity", what: "balls", most: { 1: 48, 3: 30 } },
+});
+const cx: SettingContext = {
+  deal: { settings: [colors, size("capacity", "Capacity"), size("spare", "Spare")] },
+  tiers: [],
+  usual: () => 1,
+};
+const board = (c: number, capacity: number, spare: number): BoardParams => ({
+  w: c + spare,
+  h: capacity,
+  diff: 0,
+  sizes: { colors: c, capacity, spare },
+});
+const refused = (b: BoardParams, full = true) => numberRefusal(colors, b, full, cx);
+
+describe("a bound on the count of a board, by another setting", () => {
+  it("refuses a full board one ball past it, in words that name the setting", () => {
+    expect(refused(board(10, 5, 1))).toBe(
+      "With spare at 1, a board can have at most 48 balls.",
+    );
+    expect(refused(board(8, 6, 1))).toBeNull();
+    expect(refused(board(7, 7, 1))).not.toBeNull();
+    expect(refused(board(9, 6, 1))).not.toBeNull();
+    expect(refused(board(7, 5, 3))).toBe(
+      "With spare at 3, a board can have at most 30 balls.",
+    );
+    expect(refused(board(6, 5, 3))).toBeNull();
+  });
+
+  it("holds no bound where the other setting's value is not named", () => {
+    expect(refused(board(10, 9, 2))).toBeNull();
+  });
+
+  it("holds a full ID alone to it", () => {
+    expect(refused(board(10, 5, 1), false)).toBeNull();
+  });
+});

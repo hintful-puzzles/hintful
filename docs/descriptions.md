@@ -2217,6 +2217,15 @@ moves never listed).
   move played backward from the `seed`, which `spans` the four edges where it
   says so. The layer is the position's only one. A shape is geometry alone: it
   reads `w`, `h`, `x(c)` and `y(c)`, and no position. Exemplar: `pegging`.
+- **Balls shuffled into tubes are `deal.tubes`**
+  ([`tubes-deal.ts`](../src/engine/position/tubes-deal.ts)): the position's
+  only layer, written by a `tubes` segment, has each color from 1 as many balls
+  as a tube is high, shuffled into the first tubes bottom up, the other tubes
+  empty, and dealt again while a tube holds one color. A game whose board must
+  also be one a search sorts gets that from its planner. A number setting
+  bounds the balls a board has by `crowded` (`with` another setting's value,
+  `by` a third: Ball Sort's colors times the tube's height, at most 48 with
+  one empty tube). Exemplar: the `tubing` fixture.
 - **A board of pieces that jump has its line found by `hint.planner.finishes`**
   ([`jumps.ts`](../src/engine/position/jumps.ts)): the move that takes the
   piece on `from`, over the one beside it on `over`, into the hole on `to`,

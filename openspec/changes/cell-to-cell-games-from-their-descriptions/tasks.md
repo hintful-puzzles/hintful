@@ -1,8 +1,10 @@
 ## Next
 
-4.4: the deal, a shuffle kept where the search sorts it (design.md §
-"Ballsort's tubes drawn and carried"). The per-spare ball bounds (48 and 30)
-are carried to 4.4, the deal's gate.
+4.5: the planner that searches every reachable position (decision 4), and
+the steps' effects as facts. It is also the deal's gate: `deal.tubes` (4.4)
+deals every shuffle that holds no sorted tube, and where one empty tube
+leaves most boards unsortable, `reaches` must be asked at deal time, so 4.5
+wires it as the deal's keep (design.md § "Ballsort's deal built").
 
 ## 1. The shared gesture
 
@@ -49,8 +51,9 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 4.3 `draw` of tubes that fill from the bottom, rows reflowed to the
       width, the run picked up rising out of its tube, the pour in flight.
       Verify: as 2.2.
-- [ ] 4.4 The deal: a shuffle kept where the search sorts it. Verify: every
-      menu board's deal is sorted by the planner, and timed on 100 seeds.
+- [x] 4.4 The deal: balls shuffled into tubes, and the per-spare bounds.
+      Verify: two-spare menu boards sorted by the old search on 100 seeds;
+      the planner's gate is 4.5's.
 - [ ] 4.5 The planner that searches every reachable position (decision 4),
       and the steps' effects as facts. Verify: as 2.4.
 - [ ] 4.6 Ballsort flipped. Verify: as 2.5, for Ballsort.

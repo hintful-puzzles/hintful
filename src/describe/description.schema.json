@@ -3347,6 +3347,10 @@
               "type": "string",
               "description": "A planning game's start: each cell of this layer, which the ID writes as free values (`id` `values`) and whose values from 1 are colors, a board built backward from the empty one by upstream samegame.c's `gen_grid` (`engine/position/backward-deal.ts`): blobs of two squares dropped in one at a time, each where removing it, with what is above falling and the columns closing, gives back the board before. Every other layer is 0. The engine's falling removal of a group undoes it, so the formula of a move is read nowhere, and each board is cleared by the line it was built by. Any game of groups that fall: Same Game."
             },
+            "tubes": {
+              "type": "string",
+              "description": "A planning game's start of balls in tubes (`engine/position/tubes-deal.ts`): this layer, which the ID writes as `tubes` and is the position's only one, has each color from 1 to its most as many balls as a tube is high, shuffled into the first tubes (the columns) from the bottom up, the other tubes empty. Dealt again while a tube holds one color. Any game of balls or discs sorted into columns."
+            },
             "shapes": {
               "type": "object",
               "description": "A planning game's start by its ruleset, of a board of pieces on cells that jump (`engine/position/shapes-deal.ts`): `by` is the choice that gives a size, and `from` is the board of each of its choices, by its name. `layer` is the one the ID writes as free values, a cell each `piece`, `hole` where a piece is missing and `off` where there is no square; no other layer is made. A board is either its `squares`, a formula of the cells that hold a piece, off the rest, with a `holes` list of classes, a formula each of the cells a hole may be at (one class is picked at random and then a cell of it; where there is one of either, no draw is made), or grown: `reverse` names a move that carries a piece from a cell over a cell to a cell (the carry's source, the one fixed and its target), which is played backward from the `seed` cells' pieces, each time one of the cheapest, the dearest, adding two squares, only in the first half of as many moves as there are cells (upstream pegs.c's `pegs_generate`); `spans` deals it again until the board touches all four edges. Any game of pieces that jump on a board of squares: peg solitaire, Hi-Q, Halma's endgames.",
@@ -5135,6 +5139,22 @@
               "additionalProperties": {
                 "type": "integer",
                 "minimum": 0
+              }
+            },
+            "crowded": {
+              "type": "object",
+              "required": ["with", "by", "what", "most"],
+              "additionalProperties": false,
+              "description": "A full ID's board has at most `most[v]` of `what` (a plural noun), this number times the number setting `by`, where the number setting `with` is `v`; a `with` value `most` does not name has no bound (Ball Sort's balls, the colors times the tube's height: at most 48 with one empty tube, 30 with three).",
+              "properties": {
+                "with": { "type": "string" },
+                "by": { "type": "string" },
+                "what": { "type": "string" },
+                "most": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "additionalProperties": { "type": "integer", "minimum": 1 }
+                }
               }
             },
             "under": {

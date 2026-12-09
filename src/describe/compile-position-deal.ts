@@ -495,6 +495,25 @@ function backwardBlock(applied: PlanningApplied, layer: string): string[] {
   ];
 }
 
+/** `start` of balls shuffled into tubes. Refused unless `layer` is the
+ * position's only layer, the ID writes it as tubes, and its values start at 0
+ * (an empty slot) and go up by color from 1. */
+function tubesBlock(applied: PlanningApplied, layer: string): string[] {
+  const { position, id } = applied.json;
+  const where = "deal tubes";
+  if (Object.keys(position).join() !== layer)
+    throw new CompileError(`${where}: ${layer} is not the position's only layer`);
+  if (!(id ?? []).some((s) => "tubes" in s && s.tubes === layer))
+    throw new CompileError(`${where}: ${layer}, no tubes the id writes`);
+  if (!freeValues(applied.json).some((f) => f.layer === layer))
+    throw new CompileError(`${where}: ${layer}, no free values the id writes`);
+  return [
+    "/** The start the engine deals: balls shuffled into tubes. */",
+    `export const start = ${JSON.stringify({ tubes: layer })} as const;`,
+    "",
+  ];
+}
+
 /** `start` of a board of pieces that jump, a shape or jumps undone for each
  * choice of a ruleset. Refused unless the ID writes `layer` as its only layer,
  * each choice has a board, a value is outside the layer's domain, and a
@@ -577,6 +596,7 @@ export function positionDealBlock(
     deal?.starts,
     deal?.random,
     deal?.backward,
+    deal?.tubes,
     deal?.shapes,
   ];
   const stated = starts.filter((s) => s !== undefined).length;
@@ -636,6 +656,7 @@ export function positionDealBlock(
     if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves, env);
     if (deal.random !== undefined) return randomBlock(applied, deal.random, settings);
     if (deal.backward !== undefined) return backwardBlock(applied, deal.backward);
+    if (deal.tubes !== undefined) return tubesBlock(applied, deal.tubes);
     if (deal.shapes !== undefined)
       return shapesBlock(applied, deal.shapes, moves, settings, cellsOfGrid);
     return piecesBlock(applied, deal, settings, cellsOfGrid);

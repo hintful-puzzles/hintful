@@ -51,6 +51,7 @@ settings:
     max: 10
     default: 7
     words: "{n} colors"
+    crowded: { with: spare, by: capacity, what: balls, most: { 1: 48, 3: 30 } }
   capacity:
     kind: number
     gives: size
@@ -73,6 +74,8 @@ settings:
     default: 2
 id:
   - { tubes: ball, letters: abcdefghij, break: "," }
+deal:
+  tubes: ball
 play:
   gestures:
     pour: { carry: true, from: f, to: t, target: col, does: pour it there }

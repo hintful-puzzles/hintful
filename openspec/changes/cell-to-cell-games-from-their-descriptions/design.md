@@ -566,6 +566,30 @@ holds them.
 
 The per-spare ball bounds stay for 4.4 (the deal's gate).
 
+## Ballsort's deal built (task 4.4, 2026-12-09)
+
+`deal.tubes: ball` (schema, `engine/position/tubes-deal.ts`, `tubesBlock`) is
+the shuffle of the draft, named for its board and not `shuffle`, which is a
+shuffle by moves already. Each color from 1 has as many balls as a tube is
+high, shuffled into the first tubes bottom up, the spare tubes empty, dealt
+again while a tube holds one color: the hand-written generator's draws in its
+order, so a first-try deal is the same desc on the same seed. The layer is the
+position's only one, written by a `tubes` segment.
+
+The per-spare bounds are a number-setting key, `crowded: { with, by, what,
+most }`: a full ID's `colors * capacity` is at most `most[spare]` balls, words
+of the engine's (`With spare at 1, a board can have at most 48 balls.`), where
+the hand-written said "one empty tube". Any game whose count of pieces is
+bounded by another setting's value would use it.
+
+**The gate is not here.** The draft said `deal.tubes` is kept where `reaches`
+sorts it. It is built without, since the planner is 4.5's; the test holds the
+two-spare menu boards (4h4e2, 7h4e2) to the hand-written search on 100 seeds
+each, and every one sorts, as the generator's own note says of two spares.
+The one-spare board (5h4e1) deals a desc the reader reads and is *not* held to
+sorting, which is 4.5's: it wires `reaches` as the deal's keep and times 100
+seeds there, the deal's cost being the planner's.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still

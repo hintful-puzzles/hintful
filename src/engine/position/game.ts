@@ -89,6 +89,7 @@ import { type Shapes, shapesStart } from "./shapes-deal.ts";
 import { allowedSlides, slideInput } from "./slide-input.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
+import { type Tubes, tubesStart } from "./tubes-deal.ts";
 import { PREFERRED_TUBES_TILE, tubesSize } from "./tubes-layout.ts";
 import { waitInput } from "./wait-input.ts";
 import { falseWaits, type Wait } from "./waits.ts";
@@ -180,6 +181,7 @@ export type BornPosition<
       | Lay<P, B>
       | RandomStart
       | Backward
+      | Tubes
       | Shapes
       | RulesetStarts;
   };
@@ -611,6 +613,13 @@ export function positionDeal<
         if (bounds === undefined)
           throw new Error(`position: ${start.backward} built backward, and no bounds`);
         return { position: backwardStart<P>(start, w, h, bounds[1], rng), par: null };
+      }
+      if ("tubes" in start) {
+        const bounds = module.valueBounds?.(sp, dealt)[start.tubes];
+        if (bounds === undefined)
+          throw new Error(`position: ${start.tubes} dealt in tubes, and no bounds`);
+        const layer = tubesStart(w, h, bounds[1], rng);
+        return { position: { [start.tubes]: layer } as unknown as P, par: null };
       }
       if ("shaped" in start) {
         const grid = shapesStart(start, settingOf(play, p, start.by), sp, rng);

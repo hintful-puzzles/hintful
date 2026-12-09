@@ -1211,6 +1211,24 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/tubes-deal.ts",
+    cases: [
+      {
+        within: "tubesStart",
+        why: "a tube dealt of one color is kept",
+        find: "if (!sorted) return layer;",
+        replace: "return layer;",
+      },
+      {
+        within: "tubesStart",
+        why: "the balls are dealt into the last tubes, and the empty ones are not the spare",
+        find: "layer[(i % h) * w + Math.floor(i / h)] = v;",
+        replace: "layer[(i % h) * w + (w - 1 - Math.floor(i / h))] = v;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/tubes-draw.ts",
     cases: [
       {
@@ -1828,6 +1846,18 @@ export const MODULES = [
         why: "a block wider than the shorter side by one is dealt",
         find: 's.atMost === "side" && v > side',
         replace: 's.atMost === "side" && v > side + 1',
+      },
+      {
+        within: "numberRefusal",
+        why: "a board with one ball past a bound on its count is dealt",
+        find: "v * numberOf(other(crowded.by), p) > most",
+        replace: "v * numberOf(other(crowded.by), p) > most + 1",
+      },
+      {
+        within: "numberRefusal",
+        why: "a board past a bound on its count is dealt in a brief ID's params",
+        find: "if (full && crowded !== undefined) {",
+        replace: "if (false && crowded !== undefined) {",
       },
       {
         within: "decimalSegment",

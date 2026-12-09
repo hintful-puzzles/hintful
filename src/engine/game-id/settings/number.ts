@@ -47,6 +47,15 @@ export interface NumberSetting extends SettingBase, SettingField {
   readonly omitted?: true;
   /** By a variation's id, the least it may be with the variation on. */
   readonly least?: Readonly<Record<string, number>>;
+  /** A full ID's count of `what`, this times the number setting `by`, is at
+   * most `most[v]` where the number setting `with` is `v` (Ball Sort's balls:
+   * the colors times the tube's height, at most 48 with one empty tube). */
+  readonly crowded?: {
+    readonly with: string;
+    readonly by: string;
+    readonly what: string;
+    readonly most: Readonly<Record<string, number>>;
+  };
   /** The side of the grid it is less than (Salad's symbols, fewer than a
    * line's squares). */
   readonly under?: "w" | "h";
@@ -125,6 +134,20 @@ export function numberRefusal(
   const side = Math.min(p.w, p.h);
   if (s.atMost === "side" && v > side)
     return `${s.name} must be at most the shorter side, ${side}.`;
+  const { crowded } = s;
+  if (full && crowded !== undefined) {
+    const numbers = cx.deal.settings.filter(isNumber);
+    const other = (id: string) => {
+      const found = numbers.find((x) => x.id === id);
+      if (found === undefined) throw new Error(`settings: no number ${id}`);
+      return found;
+    };
+    const w = other(crowded.with);
+    const at = numberOf(w, p);
+    const most = crowded.most[String(at)];
+    if (most !== undefined && v * numberOf(other(crowded.by), p) > most)
+      return `With ${w.name.toLowerCase()} at ${at}, a board can have at most ${most} ${crowded.what}.`;
+  }
   for (const [variation, least] of Object.entries(s.least ?? {}))
     if (variationsOf(p).includes(variation) && v < least) {
       const by = cx.deal.settings.filter(isFlag).find((x) => x.id === variation);
