@@ -24,3 +24,141 @@ sections are added from them, with the order, the decisions and the drafts.
 - Pegs and Ball Sort: the carry gesture, `reaches` and the planner's numeric
   key are met; their cost lesson (a full-position sweep is 1.9 times the
   hand-written deal) applies to Sokoban's search.
+
+## The gap lists (task 1.1, 2026-12-09)
+
+Read against `engine/position/` at `3b5e74cbf`. Both descriptions already
+state `position`, `freedom`, `define`, `moves`, `finish`, `lose`, `deadEnds`
+and `steps`, and compile; what each lacks is `hint`, `id`, `play`, `draw`
+and a real `deal` (both say `deal.start` in words only). So every gap is one
+of those five keys. M is met by what is built, N new.
+
+### Inertia (2,431 lines: solver 673, render 471, hint 431, state 399, index 315, generator 126)
+
+| Need | | What serves it, or what it is |
+|---|---|---|
+| Size, settings, params codec, `WxH` | M | `sizes`, `paramsCodec`; `bounds: { min: 2 }` becomes `play.bounds` area ≥ 6 |
+| Position, moves, finish, lose, dead end `stranded`, `legal`, `lost` | M | compiled already |
+| Deaths tally in the `Ui`, "DEAD!" in the status bar, timer held while dead | M | `play.losses` (Slide, Thrums); the held timer and the label are checked on the first run |
+| A held finger keeps the swipe (`ignoresSecondaryButton`) | M | the position input's own |
+| Hint voice, `steps` text, marks `ring: arrow`, `outline: gem` | M | `hint.say`; sorts `arrow` and `gem` are in `steps` already |
+| Rival judging for "only move" and "strands" | M | the compiled moves give every rival; `judged` relation |
+| `id`: a character a square, the ball's square written `S` in place of its stop square's `s` | N | an `at` that writes in the stream, not after it; `values` already writes the letters `bgmsw` |
+| Direction keys (arrows, digits as the pad) make the slide, with no cursor | N | a once-layer's token has a key per neighbor in `adj8`; `tap` with `arrows` is the nearest, and moves a cell's piece, not a token that is the move's only source |
+| Click toward the octant the click falls in | N | same gesture: a press off the token is its neighbor `n` by octant |
+| Press on the ball, drag out an arrow, release sends it; release on the ball calls off | N | the gesture `aim`: `{ aim: b, toward: n }`, `hold`'s sibling where the drag picks a move and no route, and the arrow is drawn on the token (`ui.aiming`, `aimDir` are today's `Ui`) |
+| A hint's gesture: the drag from the ball along the arrow | N | derived from `aim` as `hold` derives its |
+| Draw: five kinds of square by painter (floor, wall, stop square ringed, gem, mine with its glint) | N | no look draws a board of kinds. `draw.cells`: a painter for each value of a layer, in the palette's slots (`wall`, `goal` are named already) |
+| Draw: the ball as a token on a once-layer, red when dead, its arrow (aim, or the hint's ring) | N | `draw.mover: ball`, with `lost` as `paths` has it |
+| Animation: the ball slides along its ray and each gem goes as the ball reaches it | N | read off the two positions: the token's squares between, in order, and cells that left by the time it passes. `slide-follow.ts` follows lines, not a token |
+| Win wave from the ball, loss blink | M | `win-wave`, `lossBlink` in `look.ts` |
+| Callouts for a gem, text format | M | `positionCallouts`; the text format's glyphs are the `cells` painters' |
+| `hint.planner`: the nearest gem the ball can take without stranding, held stable across a leg; Solve a tour of all gems | N | a planner `tours`: legs to a marked cell by the compiled moves over (rest square, condition) pairs. The tour's growth (grow, splice, shorten, 400 of the 673 lines) is the game's own; its graph, which `canGo` writes by hand, comes from `moves` |
+| `deal`: a fifth each of walls, stops, mines, the ball on a stop, gems on the squares of a round trip, kept only if no region is too bare | N | `deal.sample`: counts of each value shuffled onto the cells, then a layer filled on the cells a formula names (`returns(c)`, a second least fixed point beside `rests`), and a keep test; `scatter` and `carve` place shapes and carve, and neither counts values |
+
+New for Inertia: 8 (id's `at` in the stream, the aim gesture, `cells` and
+`mover` draws, a token's travel, the `tours` planner, `deal.sample`, the
+key-and-octant reading of `aim`).
+
+### Sokoban (3,031 lines: solver 853, hint 525, state 426, render 414, index 358, generator 260, motion 153)
+
+| Need | | What serves it, or what it is |
+|---|---|---|
+| Size, settings, params codec | M | as above |
+| Position (`on:` layers, a `carried` label), moves `step` `walk` `push`, finish, dead ends `dead` `jammed`, `reach`, `phrases` | M | compiled already |
+| `id`: one letter a square from the table of ground, target, barrel (label) and man, `swptdbfuvA-Z`, and a hand-made level's labels | N | `values` writes one layer a square; this is a letter for each tuple of layers, `id.table`. Game IDs must still load as the same boards |
+| A tap walks to a reachable square (`walk`, `tap: t`) | M | `tap` giving the binder the cell gives |
+| A key steps, and pushes what it walks into | N | `tap` with `arrows` plus `otherwise: push`, where the push's `s` is the man's square: the gesture gives `s` from the once layer and `o` from the key. Diagonal steps stay `step`'s guard |
+| Drag from the man toward a barrel, or from a barrel the way it goes, `n` squares along the axis; the push previewed; release on the start calls it off | N | one gesture of a run of one move: `push: { drag: o, along: s, count: n }`, played as `n` moves and counted as the weights say (a game with no count weighs nothing). The nearest built is `hold`'s journey, which takes a piece anywhere by shortest line; a push is a line only |
+| The walk behind a push: the player goes round to the far side first | M | the push's `s in cells where reach(s)` is any reachable square; the gesture picks the shortest walk, as `route` in `motion.ts` does |
+| Draw: floor, wall, pit, deep pit, target, barrel (lettered, lit on a target), man | N | `draw.cells` with painters for a layer's values, and a second layer a painter on a cell (`target` under, `barrel` over): `cells` takes layers in order |
+| Draw: the player's shape, the preview of the aimed push | N | `draw.mover: man`, and the aim preview of the drag as the `hold` draws the held piece |
+| Animation: the man's route square by square, the barrel pushed ahead, undo the same backward; two boards that differ otherwise change at once | N | the same capability as Inertia's, with a route not a ray: a travel of the token's `step` moves (`mover: man, travel: step`), shortest by the compiled `step`, so a diagonal corner rule is stated once. Pits and Solve change at once |
+| Hint: both ends best-first search over pushes, one position a region of the player; the lost, dead and frozen proofs; `rivals` judged | N | a planner `pushes`. The two-ended search is `solver.ts`'s 853 lines, its ranking `farFrom` and `pairing` among them; the proofs are `deadEnds` already. Cost lesson from Pegs and Ball Sort: a full-position sweep is 1.9 times the hand-written deal, so the sweep is no option; the search keeps its own ordering |
+| Solve: the finished board as one move | M | `place.ts` (a Solve that places the finished board as one move) |
+| `deal`: the game played backward from a finished board, pulling barrels from targets, carving corridors, until the search finishes the level | N | `deal.unplay`: a stated reverse move (`pull`), played at random from a finished board, squares nothing reached left rock, and the search's check beside it as `starts` has it. `backward-deal.ts` is Same Game's removal and stands alone |
+| Move count, par | M | none is shown; `weighs` default |
+
+New for Sokoban: 7 (`id.table`, the run gesture, key-with-`otherwise` where
+the source is the token, the token's route as travel, the `pushes` planner,
+`deal.unplay`, `cells` painters of layers in order). Shared with Inertia and
+so built once, in the first: `draw.cells`, `draw.mover`, a token's travel.
+
+### The order
+
+**Inertia first.** It proves the part both share (`cells`, `mover`, the
+travel of a token) with the simpler gesture (one move a gesture, no route)
+and a planner that reads `moves` for its graph. Sokoban then adds only what
+is its own (`table`, the run, `pushes`, `unplay`), and its travel extends
+Inertia's from a ray to a route. Slide went before both and is met, so
+neither flip pays for the hold, the full search or the loss count.
+
+### The drafts
+
+Written as the keys will read. The keys that exist parse today; a new key
+parses when its task adds it to the schema, and the task's own fixture is
+what shows it.
+
+```yaml
+# inertia: hint, id, play, draw, deal
+hint:
+  planner: { tours: slide, budget: 200000 }
+  say:
+    - { step: forced, when: forced, ring: "arrowOf(b, n)", marks: { outline: { gem: goal } } }
+    - { step: strands, when: "grab != way", ring: "arrowOf(b, n)", terms: { grab: grab, stranded: stranded } }
+    - { step: collect, ring: "arrowOf(b, n)", terms: { extras: extras, only: only, mines: mines } }
+id:
+  - { values: kind, letters: bgmsw, mark: { layer: ball, letter: S, of: 3 } }
+play:
+  gestures:
+    slide: { aim: b, toward: n, does: slide the ball }
+  draw:
+    - { cells: kind, painters: [floor, gem, mine, stop, wall] }
+    - { mover: ball, lost: dead }
+  losses: Deaths
+  bounds: { area: { min: 6 } }
+  noMistakes: Any route that collects every gem wins, so there is no answer to check a move against.
+deal:
+  sample:
+    counts: { kind: { 4: area / 5, 3: area / 5, 2: area / 5 } }
+    ball: "a stop square"
+    fill: { layer: kind, value: 1, count: area / 5, where: "returns(c)" }
+    keep: "no square is farther than 2 from one a gem could be on, relaxing after 50 tries"
+```
+
+```yaml
+# sokoban: hint, id, play, draw, deal
+hint:
+  planner: { pushes: push, budget: 100000, rivals: { allowance: 200000 } }
+id:
+  - { table: { ground: ..., target: ..., barrel: ..., label: ..., man: ... },
+      letters: "swptdbfuvA-Z" }
+play:
+  gestures:
+    walk: { tap: t, does: walk there }
+    step: { tap: t, arrows: { beside: man }, otherwise: push, does: step, pushing what is in the way }
+    push: { drag: o, along: s, count: n, does: push a barrel }
+  draw:
+    - { cells: [ground, target, barrel], painters: ... }
+    - { mover: man, travel: step }
+deal:
+  unplay: { move: pull, from: finished, rock: untouched, keep: "the hint's search finishes it" }
+```
+
+These are drafts of shape, with `...` where the painters' names are chosen in
+the fixture of the task that adds them (§ 2.2, § 3.1); the `table` and
+`unplay` bodies are written when § 3 reads the generator's 260 lines against
+the `pull` move.
+
+### What the cost will be, and the risk
+
+Removed if both flip: about 4,800 lines. The engine will gain, by the tables
+above, 15 capabilities. For the family to pass `docs/descriptions.md`
+§ "Judging a family moved onto its description" (1), those 15 must average
+under 160 lines each; the two planners are the risk, since Sokoban's search
+and Inertia's tour are 853 and about 400 lines of their own and a move of
+them into `engine/` is no deletion. Hence § 4.1 judges each planner before
+the game that needs it is flipped: where a planner's lines would be moved and
+not removed, the game keeps it as a hand-written planner named by the
+description (one `hint.planner: { custom: ... }` is a decision for § 3 to
+raise with the owner, not one made here), and the figure says so.

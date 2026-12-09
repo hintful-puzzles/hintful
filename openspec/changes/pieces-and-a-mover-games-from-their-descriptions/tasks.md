@@ -1,25 +1,43 @@
 ## Next
 
-1.1: the gap list, per game, against the engine at that commit.
+2.1: `draw.cells` and `draw.mover` on a fixture, with Inertia's first.
 
 ## 1. The gap lists
 
-- [ ] 1.1 Read Inertia's and Sokoban's TypeScript and descriptions against
-      `engine/position/`, and `describe-the-whole-catalog/gaps.md`
-      § "Moving pieces" (its sub-family 4, and what Slide and Thrums
-      showed). Write each game's met and new list in design.md, decide the
-      order (which game proves the shared part), and draft each game's
-      `play`, `draw`, `deal` and `hint` keys through the schema. Verify: every
-      gap is marked met or new, and each draft parses.
+- [x] 1.1 The gap lists, per game, with the order and the drafts: design.md
+      § "The gap lists". Every gap is marked met or new; new keys parse when
+      their task adds them to the schema.
 
-## 2. The first game
+## 2. The first game: Inertia
 
-Tasks are added from 1.1's list, each capability on a fixture of its own
-with a plant for `npm run probe`, its schema text and its guide.
+Each capability on a fixture of its own with a plant for `npm run probe`,
+its schema text and its guide (design.md § "Inertia").
 
-## 3. The second game
+- [ ] 2.1 `draw.cells` (a painter for each value of a layer) and
+      `draw.mover` (a token, `lost`), the aim arrow on the token.
+- [ ] 2.2 A token's travel: the animation read off two positions, a ray,
+      cells leaving as the token passes (shared with § 3.2).
+- [ ] 2.3 The gesture `aim`: keys, the octant of a click, press-drag-release
+      on the token, the hint's drag derived from it.
+- [ ] 2.4 `id` writing a once layer's cell as its own letter in the stream.
+- [ ] 2.5 The planner `tours` (hint and Solve), judged against the
+      hand-written route on the menu boards (steps, cost).
+- [ ] 2.6 `deal.sample` and the formula `returns(c)`; the deal's cost.
+- [ ] 2.7 Flip Inertia: delete its TypeScript, `npm run flip -- inertia`,
+      `npm run play-smoke -- inertia`, tick on the gate.
 
-As § 2.
+## 3. The second game: Sokoban
+
+- [ ] 3.1 `id.table`: a letter for each tuple of layers; every desc loads as
+      the same board.
+- [ ] 3.2 The token's travel as a route of a stated step move (extends 2.2).
+- [ ] 3.3 The key that steps and pushes (`otherwise`, a token as the source),
+      and the run gesture `drag`/`along`/`count` with its preview.
+- [ ] 3.4 The planner `pushes`; read solver.ts against the cost lesson
+      before moving a line (design.md § "What the cost will be"). Raise to
+      the owner if its lines would be moved and not removed.
+- [ ] 3.5 `deal.unplay` from the generator's 260 lines.
+- [ ] 3.6 Flip Sokoban, as 2.7.
 
 ## 4. Judged
 
