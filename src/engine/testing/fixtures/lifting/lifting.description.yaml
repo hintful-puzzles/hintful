@@ -1,0 +1,48 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: a peg on a square hops over a peg beside it to a
+# square beside that one, removing the peg hopped over, for the tests of a
+# move carried from one cell to another (`play.gestures`' `carry`): dragged,
+# tapped and tapped, and picked up at the cursor. A hop that turns a corner
+# can go over either of two pegs, so a press and a release can fit two legal
+# moves, which the gesture refuses to guess between.
+game: lifting
+help:
+  rules: Leave one peg.
+  controls: A peg hops over a peg beside it.
+produces: position
+sizes:
+  w: { min: 2 }
+  h: { min: 2 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  # 1 a peg, 0 a hole.
+  grid: { domain: "range(0, 1)" }
+freedom: { kind: transition }
+moves:
+  # The peg on f hops over the peg on o, beside it, to the hole t, beside o.
+  hop:
+    for: >-
+      f in cells where grid(f) = 1,
+      o in adj4(f) where grid(o) = 1,
+      t in adj4(o) where t != f and grid(t) = 0
+    set:
+      - for: "c = f"
+        grid: "0"
+      - for: "c = o"
+        grid: "0"
+      - for: "c = t"
+        grid: "1"
+finish:
+  - "count(c in cells where grid(c) = 1) = 1"
+id:
+  - { values: grid }
+play:
+  gestures:
+    hop: { carry: true, from: f, to: t, does: hop it there }
+  draw:
+    - { colors: grid, bounds: joined, empty: 0 }
+  boards: [3x3, 4x4]
+  noMistakes: A hop cannot be a mistake.

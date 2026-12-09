@@ -10,6 +10,7 @@ import { body, bound, param, parsed } from "./compile-position-code.ts";
 import { CompileError, type Env, expect, type Sort, show } from "./compile-sorts.ts";
 import {
   type BlockJson,
+  type CarryJson,
   type HoldJson,
   type LayerJson,
   OPEN_DOMAIN,
@@ -97,6 +98,10 @@ function checkGestures(
       checkHold(where, gesture, binders, sorts);
       continue;
     }
+    if ("carry" in gesture) {
+      checkCarry(where, gesture, binders, sorts);
+      continue;
+    }
     if ("line" in gesture) {
       checkSlide(where, gesture, binders, applied);
       continue;
@@ -148,6 +153,27 @@ function checkGestures(
       throw new CompileError(
         `${where}: the arrows act beside ${arrows.beside}, no binder the position gives`,
       );
+  }
+}
+
+/** Refuses a carry whose source or target is not a cell its move binds: the
+ * two a press, a drag and an arrow name. The move's other binders are the
+ * ones the legal move fixes. */
+function checkCarry(
+  where: string,
+  { from, to }: CarryJson,
+  binders: readonly Binder[],
+  sorts: ReadonlyMap<string, Sort>,
+): void {
+  if (from === to) throw new CompileError(`${where}: the carry's source is its target`);
+  for (const name of [from, to]) {
+    const sort = sorts.get(name);
+    if (
+      !binders.some((b) => b.name === name) ||
+      sort?.k !== "elem" ||
+      sort.e !== "cell"
+    )
+      throw new CompileError(`${where}: the carry gives ${name}, no cell of its move`);
   }
 }
 
@@ -318,6 +344,10 @@ export function gestureOf(
     );
   const [move, gesture] = first;
   if ("hold" in gesture) return carryingOf(move, gesture, applied);
+  if ("carry" in gesture) {
+    const { from, to, does } = gesture;
+    return { lifts: move, from, to, does };
+  }
   if ("line" in gesture) return { slides: move, ...gesture };
   if ("block" in gesture) return { move, ...gesture };
   const { tap, does, otherwise, arrows, of, selects } = gesture;

@@ -40,9 +40,27 @@ export interface TapGesture {
   readonly arrows?: { readonly beside: string; readonly does: string };
 }
 
-/** How a planning game is played: by taps, by holding a piece, by sliding a
- * line, or by a move of a block and its move back. */
-export type PositionGesture = TapGesture | BlockGesture | CarryingMove | SlidingMove;
+/** The move `lifts`, which takes the piece on its binder `from` to its
+ * binder `to`, each a cell: pressed and dragged to, tapped and tapped, or
+ * picked up at the cursor and put down by an arrow. Its other binders are
+ * the ones the legal move fixes. `does` is what it does, as the controls say
+ * it. (`CarryingMove` is a held piece taken a square at a time.) */
+export interface LiftingMove {
+  readonly lifts: string;
+  readonly from: string;
+  readonly to: string;
+  readonly does: string;
+}
+
+/** How a planning game is played: by taps, by holding a piece, by lifting a
+ * piece to a cell, by sliding a line, or by a move of a block and its move
+ * back. */
+export type PositionGesture =
+  | TapGesture
+  | BlockGesture
+  | CarryingMove
+  | LiftingMove
+  | SlidingMove;
 
 export interface PositionUi {
   /** The cursor, in a game whose arrow keys move one. */
@@ -52,6 +70,8 @@ export interface PositionUi {
   hovered?: Point | null;
   /** The piece held, in a game whose pieces are. */
   held?: HeldPiece | null;
+  /** The piece lifted, in a game whose gesture lifts a piece to a cell. */
+  lifted?: Lifted | null;
   /** The path picked as the one that waits, until the other is, in a game
    * whose player marks paths. */
   picked?: number | null;
@@ -73,6 +93,18 @@ export interface PositionUi {
   /** The cell pressed and the cells it selected, in a game whose press
    * selects first, until a move or the other button lets them go. */
   selected?: Selected | null;
+}
+
+/** A piece lifted from the cell `from`: dragged by the pointer, or picked up
+ * (by a tap or at the cursor) and waiting to be put down. */
+export interface Lifted {
+  readonly from: number;
+  readonly dragged: boolean;
+  /** Where the pointer is, in pixels, while it drags the piece. */
+  readonly pointer: Point | null;
+  /** Whether the press that lifted it was on a piece already picked up, so
+   * that a tap lets it go. */
+  readonly again: boolean;
 }
 
 export interface Selected {

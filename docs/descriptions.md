@@ -2110,6 +2110,16 @@ moves never listed).
   changes another, throws. Such a move's gesture is a `hold`, whose pieces
   are the one layer the move assigns, so no key names them. A piece's
   journeys in a row count as one move, because the par counts them so.
+- **A move that carries a piece from a cell to a cell is a `carry`**
+  (`play.gestures`; [`carry-input.ts`](../src/engine/position/carry-input.ts),
+  the `lifting` fixture). It names two binders, `from` and `to`, and the
+  engine finds the legal move with that source and target: a drag, a tap then
+  a tap, and the cursor's pick up and put down all end in it. A binder it does
+  not name (the peg jumped over) is the one the legal move fixes, and where two
+  legal moves fit a source and target the gesture makes none, since choosing
+  between them would be game logic bent to fit the contract. A `hold` is the
+  other gesture of a piece: it takes the piece a square at a time, along any
+  route, where a carry has one hop and no route.
 - **A line's slide names the line and a distance with a way**, since the
   compiled move takes its distance round the line and so has no way
   ([`line-slide.ts`](../src/engine/position/line-slide.ts)). Its gesture

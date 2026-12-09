@@ -39,6 +39,7 @@ import {
   type PositionState,
   positionPlay,
 } from "./board.ts";
+import { liftInput } from "./carry-input.ts";
 import { type Carve, carvedStart } from "./carve.ts";
 import { MOST_COLORS } from "./colors-draw.ts";
 import {
@@ -274,6 +275,7 @@ export function positionParts<
    * a held piece's and a line's are their own. */
   const input = (): Input => {
     if ("carries" in gesture) return holdInput(gesture, on);
+    if ("lifts" in gesture) return liftInput(gesture, rulesOf);
     if ("slides" in gesture) return slideInput(gesture, on);
     if ("block" in gesture) return blockInput(gesture, rulesOf);
     const { verbs, ...keys } = tapInput<P, M, B, D, PositionDrawState>(

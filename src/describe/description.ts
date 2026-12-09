@@ -113,6 +113,9 @@ export type PositionSegmentJson = Extract<
 /** A gesture that holds a piece. */
 export type HoldJson = Extract<PositionPlayJson["gestures"][string], { hold: string }>;
 
+/** A gesture that carries one cell's piece to another. */
+export type CarryJson = Extract<PositionPlayJson["gestures"][string], { carry: true }>;
+
 /** A gesture that slides a line. */
 export type SlideJson = Extract<PositionPlayJson["gestures"][string], { line: string }>;
 

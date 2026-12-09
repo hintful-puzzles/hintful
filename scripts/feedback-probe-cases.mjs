@@ -723,6 +723,49 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/carry-input.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "interpretMove",
+        why: "a release on a cell two legal moves reach makes the first, a guess between a peg and another",
+        find: "made !== undefined && rest.length === 0 ? made : UI_UPDATE",
+        replace: "made !== undefined ? made : UI_UPDATE",
+      },
+      {
+        within: "interpretMove",
+        why: "an arrow puts a piece down on a hop that does not lie that way",
+        find: "Math.sign(t.x - at.x) === delta.dx &&",
+        replace: "Math.sign(t.x - at.x) === delta.dx ||",
+      },
+      {
+        within: "interpretMove",
+        why: "a tap on the piece already picked up picks it up again, and never puts it back",
+        find: "ui.lifted = lifted.again\n            ? null\n            :",
+        replace: "ui.lifted = false\n            ? null\n            :",
+      },
+      {
+        within: "interpretMove",
+        why: "a tap that cannot put the piece down leaves it lifted, and the next drag moves it",
+        find: "ui.lifted = null;\n        return hid || lifted !== null ? UI_UPDATE : null;",
+        replace: "return hid || lifted !== null ? UI_UPDATE : null;",
+      },
+      {
+        within: "changedState",
+        why: "a piece lifted through an undo is still lifted on the board it left",
+        find: "changedState(ui: PositionUi): void {\n      ui.lifted = null;",
+        replace: "changedState(_ui: PositionUi): void {",
+      },
+      {
+        within: "interpretMove",
+        why: "the cursor stays where the piece was lifted, off the piece after its hop",
+        find: "cursor.x = landed.x;",
+        replace: "",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/pieces.ts",
     cases: [
       {

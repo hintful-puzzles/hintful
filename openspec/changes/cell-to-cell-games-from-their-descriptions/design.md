@@ -285,8 +285,25 @@ Read: `compile-position-play.ts` (`checkGestures`, `positionSettings`,
 move. **Revised by the read**: Pegs' deal is one key, not two, and
 `finishes` is new in the compiler, not met.
 
+## The gesture built (task 1.2, 2026-12-09)
+
+`play.gestures` has `carry: true, from, to, does` (schema, `CarryJson`);
+`checkCarry` refuses a source that is its target and a `from` or `to` that is
+no cell the move binds, and the compiled form is `{ lifts, from, to, does }`
+(`lifts`, since the engine's `carries` already means a held piece).
+`carry-input.ts` reads the legal moves of the named move: a press on a cell
+some legal move has as `from` lifts it; a release on a cell that is `to` of
+exactly one makes it; a release on the source leaves it picked up (a tap),
+and a tap on the picked-up piece puts it back; a tap on another source picks
+that one up; Enter or Space picks up at the cursor, and an arrow makes the
+one move whose target lies that way. The hint's step is a drag from source to
+target. Left for later tasks: the draw of the disc under the pointer
+(2.2), and `target: col` (4.x), which Ballsort's tube needs and Pegs does not.
+
+Proved on the `lifting` fixture, whose hop can turn a corner over either of
+two pegs, so a source and a target can fit two legal moves, which makes none.
+
 ## What was not read
 
 Read at task 1.1 (above): the compiler's play, deal and hint checks. Still
-unread: the engine side of `finish-search`'s keying (read at 2.4) and
-`engine/position/game.ts`'s press handling (read at 1.2).
+unread: the engine side of `finish-search`'s keying (read at 2.4).

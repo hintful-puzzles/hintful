@@ -1,20 +1,15 @@
 ## Next
 
-1.2: the shared gesture (design.md decision 1, `carry` as a fifth gesture;
-the compiler's `checkGestures` gets its own branch). 1.1 found Pegs' deal is
-one key (`deal.shapes` carrying `reverse`) and `finishes` is new in the
-compiler (`clearsBinder` wants a group); both are in design.md § "The
-compiler read".
+2.1: Pegs' settings and ID (design.md § "Pegs drafted"). 1.2 built `carry`
+(design.md § "The gesture built"); `target: col` waits for Ballsort (4.x).
 
 ## 1. The shared gesture
 
 - [x] 1.1 Draft Pegs and Ballsort's `play`, `draw`, `deal` and `hint` keys
       in design.md, and run both drafts through the schema. Verify: every
       gap is marked met or new, and each draft parses.
-- [ ] 1.2 The gesture that carries a source to a target (design.md
-      decision 1): the pointer's drag, the tap then the tap, and the cursor's
-      pick up and put down, on a fixture of its own. Verify: its tests
-      press, drag and key each way, and a plant for `npm run probe`.
+- [x] 1.2 The gesture that carries a source to a target (design.md
+      decision 1), on its own fixture, with a plant for `npm run probe`.
 
 ## 2. Pegs
 
