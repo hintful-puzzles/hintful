@@ -83,7 +83,10 @@ import { statedSentence } from "../hint/stated.ts";
 import type { Voice } from "../hint/step-voice.ts";
 import { Midend } from "../midend/midend.ts";
 import type { PositionState } from "../position/board.ts";
-import { colorWord } from "../position/colors-draw.ts";
+import { type ColorsDraw, colorWordOf } from "../position/colors-draw.ts";
+
+const colored = (draw: object): draw is ColorsDraw => "colors" in draw;
+
 import { encodePosition, type PositionSegment } from "../position/desc.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import { describeAbsentTiers, describeDealtTiers } from "./absent-tiers.ts";
@@ -856,7 +859,7 @@ function checkWording(
     const speak = planned.voice({
       kind: CELL,
       // As the hint says a value on a board of colors.
-      value: "colors" in planned.play.draw ? colorWord : String,
+      value: colored(planned.play.draw) ? colorWordOf(planned.play.draw) : String,
     });
     const { text } = speak.sentence(c.technique, { ring, terms: c.terms, marks });
     return saysAs(c.says, text) ? [] : [`says "${text}", not ${shown(c.says)}`];

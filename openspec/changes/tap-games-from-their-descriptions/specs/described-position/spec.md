@@ -156,3 +156,31 @@ SHALL carry a tap's cursor round the board's edges.
 
 - **WHEN** the `scoring` cursor at the top left goes left, then up
 - **THEN** it stands at the bottom right
+
+### Requirement: A board of colors may be drawn as joined tiles
+
+A planning game's `draw: { colors: L, bounds: joined, empty: 0 }` SHALL draw
+each square as a tile with a gap between it and the next, bridged where the
+neighbor holds the same value. The value `empty` SHALL be the bare field and
+name no color, so value 1 is the first free color. The compiler SHALL refuse
+`joined` without `empty: 0`, and an `empty` beside `unlike`.
+
+#### Scenario: Two squares of one value are one block
+
+- **WHEN** a `scoring` board `3x2c3s1` with desc `1,1,2,3,2,2` is drawn
+- **THEN** its first square paints a rect a whole tile wide in its color
+
+#### Scenario: A selected tile is white at its edge
+
+- **WHEN** a press has selected a square's group
+- **THEN** each tile of it is white with its color at its middle
+
+#### Scenario: A lost board shows ink middles
+
+- **WHEN** a `scoring` board `3x1c3s1` with desc `1,2,3` is drawn
+- **THEN** each tile has an ink middle and no cursor is drawn
+
+#### Scenario: A hint says the color after the empty one
+
+- **WHEN** a hint names value 1 of a joined board
+- **THEN** it says the first free color's name

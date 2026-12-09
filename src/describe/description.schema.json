@@ -1865,13 +1865,16 @@
                     "type": "object",
                     "required": ["colors", "bounds"],
                     "additionalProperties": false,
-                    "description": "A layer the `id` writes as free values from 0, each square drawn flat in the palette's free color of its value (`engine/position/colors-draw.ts`). `bounds: unlike` draws a line where two neighbors differ, and round the board. The cursor and a mark on a square are black in both schemes, since each is read against a square of any color. A step's term of the game's values is said by its color's name (`orange`), and its marks are on cells: a ring, an outline or stripes. A board whose most value has no color does not load. The win flash spreads from the cell `from` names, a formula of the grid alone, by each square's steps across and down from it; with none, it sweeps the board's diagonal. The text format is each square's value.",
+                    "description": "A layer the `id` writes as free values from 0, each square drawn flat in the palette's free color of its value (`engine/position/colors-draw.ts`). `bounds: unlike` draws a line where two neighbors differ, and round the board. `bounds: joined` draws tiles with a gap between them, a tile bridged to a neighbor of its value so a group is one block, and needs `empty: 0`: that value is the field, named by no color, so value 1 is the first free color and a hint says it so. A tile the player has selected (`selects`) is white with its color at its middle, and every tile of a lost board has an ink middle; the cursor on a tile is black, on the field ink. The cursor and a mark on a square are black in both schemes, since each is read against a square of any color. A step's term of the game's values is said by its color's name (`orange`), and its marks are on cells: a ring, an outline or stripes. A board whose most value has no color does not load. The win flash spreads from the cell `from` names, a formula of the grid alone, by each square's steps across and down from it; with none, it sweeps the board's diagonal. The text format is each square's value.",
                     "properties": {
                       "colors": {
                         "type": "string"
                       },
                       "bounds": {
-                        "enum": ["unlike"]
+                        "enum": ["unlike", "joined"]
+                      },
+                      "empty": {
+                        "const": 0
                       },
                       "from": {
                         "type": "string"

@@ -1,9 +1,7 @@
 ## Next
 
-3.4, from design.md § "Same Game's draft (3.1)": `draw: colors` with
-`bounds: joined` and `empty`, the selected tile (the `Ui`'s `selected`,
-3.3), and judging `lose: stuck`'s blink and held timer against upstream's
-flash.
+3.5, from design.md § "Same Game's draft (3.1)": `deal.backward`, upstream's
+`gen_grid` as the engine's, each dealt board cleared by the planner.
 
 ## 1. Flood
 
@@ -41,7 +39,7 @@ Each capability lands on a fixture of its own, with a plant for
 - [x] 3.3 The press that selects first, the other button, the wrapping
       cursor and the status bar's selection. Verify: its tests press,
       remove and let go by each control.
-- [ ] 3.4 `bounds: joined`, the selected tile, the stuck flash and the timer
+- [x] 3.4 `bounds: joined`, the selected tile, the stuck flash and the timer
       held. Verify: the render tests, and the board beside the hand-written
       game in both schemes.
 - [ ] 3.5 `deal.backward`. Verify: every dealt board is cleared by the

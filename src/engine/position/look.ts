@@ -23,6 +23,7 @@ import {
   type WaveSource,
 } from "./colors-draw.ts";
 import type { PositionUi } from "./input.ts";
+import { joinedColors, newJoinedDrawState, redrawJoined } from "./joined-draw.ts";
 import { SLIDE_TIME, type SlidingLines } from "./line-draw.ts";
 import type { PoweredNetwork } from "./network.ts";
 import { type NetworkDraw, networkColors, redrawNetwork } from "./network-draw.ts";
@@ -91,8 +92,9 @@ export function lookOf(
   network?: PoweredNetwork<never, never>,
   blocks: TurningBlocks | null = null,
   waveSource: WaveSource | null = null,
+  lost: (state: PositionState<Layers, unknown>) => boolean = () => false,
 ): PositionLook {
-  const look = drawnLook(draw, sliding, network ?? null, blocks, waveSource);
+  const look = drawnLook(draw, sliding, network ?? null, blocks, waveSource, lost);
   return {
     ...look,
     redraw: (dr, ds, frame) =>
@@ -106,6 +108,7 @@ function drawnLook(
   network: PoweredNetwork<never, never> | null,
   blocks: TurningBlocks | null,
   waveSource: WaveSource | null,
+  lost: (state: PositionState<Layers, unknown>) => boolean,
 ): PositionLook {
   if ("network" in draw) {
     // The compiler holds a drawn network to both.
@@ -149,6 +152,22 @@ function drawnLook(
       colors: pathsColors,
       newDrawState: newPathsDrawState,
       redraw: (dr, ds, frame) => redrawPaths(draw, dr, ds, frame),
+    };
+  if ("colors" in draw && draw.colors.bounds === "joined")
+    return {
+      moveTime: () => 0,
+      colors: joinedColors,
+      newDrawState: newJoinedDrawState,
+      redraw: (dr, ds, frame) =>
+        redrawJoined(
+          draw.colors.layer,
+          draw.colors.empty ?? 0,
+          waveSource,
+          lost,
+          dr,
+          ds,
+          frame,
+        ),
     };
   if ("colors" in draw)
     return {

@@ -68,6 +68,7 @@ import {
   selectingAt,
   tapInput,
 } from "./input.ts";
+import { joinedSize } from "./joined-draw.ts";
 import { lookOf, type PositionDraw } from "./look.ts";
 import { looksLine } from "./looks.ts";
 import type { Across, PoweredNetwork } from "./network.ts";
@@ -320,6 +321,8 @@ export function positionParts<
       ? null
       : (board: PositionBoard<unknown>) =>
           waveSource(describedSpace(module.units, board.w, board.h)),
+    // The look is type-erased, as the registry holds it.
+    (s) => status(s as State) === "lost",
   );
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
   const paths = pathsOf(play);
@@ -427,7 +430,12 @@ export function positionParts<
         module.finishedLayers?.(sp, { ...sizes } as B, variations) ?? {};
       const bounds = () => module.valueBounds?.(sp, { ...sizes } as B) ?? {};
       // The compiler holds a layer of colors to free values the ID writes.
-      if ("colors" in play.draw && bounds()[play.draw.colors.layer][1] >= MOST_COLORS)
+      if (
+        "colors" in play.draw &&
+        bounds()[play.draw.colors.layer][1] -
+          (play.draw.colors.empty === undefined ? 0 : 1) >=
+          MOST_COLORS
+      )
         throw new Error(`position: more values than the ${MOST_COLORS} colors`);
       const start = descValue(decodePosition(play.id, p, desc, finished, bounds));
       const position = start.position as P;
@@ -484,7 +492,10 @@ export function positionParts<
     /** The board blinks on the move that loses it, its only flash. */
     flashLength: (from, to, dir) =>
       dir > 0 && status(from) === "ongoing" && status(to) === "lost" ? LOSS_BLINK_S : 0,
-    computeSize: (p: Size, tileSize: number) => positionSize(p, tileSize, inset),
+    computeSize: (p: Size, tileSize: number) =>
+      "colors" in play.draw && play.draw.colors.bounds === "joined"
+        ? joinedSize(p, tileSize)
+        : positionSize(p, tileSize, inset),
     newDrawState: (s, tileSize) => newDrawState(s.board, tileSize),
     animLength: (_from, to, _dir, { settled }) =>
       settled === true ? 0 : moveTime(to.board),

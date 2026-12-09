@@ -1075,9 +1075,9 @@ export const MODULES = [
         replace: "edges: 0,",
       },
       {
-        within: "redrawColors",
+        within: "waveStep",
         why: "the win flash sweeps the diagonal where the draw names its source",
-        find: "const source = waveSource?.(state.board) ?? null;",
+        find: "const source = waveSource?.(board) ?? null;",
         replace: "const source = null;",
       },
     ],
@@ -1527,6 +1527,42 @@ export const MODULES = [
         why: "a choice of a size with a field of its own is offered as the game mode",
         find: '(s.gives === "size" && s.kw === undefined)',
         replace: '(s.gives === "size")',
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/joined-draw.ts",
+    cases: [
+      {
+        within: "redrawJoined",
+        why: "a tile is never bridged to its neighbor of the same value on the right",
+        find: "if (right && values[i + 1] === value) tile |= JOIN_RIGHT;",
+        replace: "",
+      },
+      {
+        within: "redrawJoined",
+        why: "a selected tile is drawn as the others are",
+        find: "if (selected.has(i)) tile |= SELECTED;",
+        replace: "",
+      },
+      {
+        within: "redrawJoined",
+        why: "a lost board's tiles keep the middle of a live one",
+        find: "if (over) tile |= LOST;",
+        replace: "",
+      },
+      {
+        within: "redrawJoined",
+        why: "the cursor shows on a finished board",
+        find: "ui.cursor.y === y &&\n        !over",
+        replace: "ui.cursor.y === y",
+      },
+      {
+        within: "drawTile",
+        why: "an empty value is painted as a color",
+        find: "const bare = value === empty;",
+        replace: "const bare = false;",
       },
     ],
   },

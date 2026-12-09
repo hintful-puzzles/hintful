@@ -2647,6 +2647,32 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(code).not.toContain("waveSource");
       });
 
+      it("draws joined tiles, the first value left bare", () => {
+        expect(compile(colored([{ ...colors, bounds: "joined", empty: 0 }]))).toContain(
+          '"draw":{"colors":{"layer":"tint","bounds":"joined","empty":0}}',
+        );
+      });
+
+      it.each<[string, object, string]>([
+        [
+          "joined tiles with no empty value",
+          { bounds: "joined" },
+          "play draw: joined colors leave bare the domain's least, 0",
+        ],
+        [
+          "joined tiles whose empty value is not the least",
+          { bounds: "joined", empty: 1 },
+          "play draw: joined colors leave bare the domain's least, 0",
+        ],
+        [
+          "an empty value of lines between colors",
+          { empty: 0 },
+          "play draw: only joined colors have an empty value",
+        ],
+      ])("refuses %s", (_, draw, message) => {
+        expect(() => compile(colored([{ ...colors, ...draw }]))).toThrow(message);
+      });
+
       it("spreads the win flash from a cell of the grid alone", () => {
         expect(compile(colored([{ ...colors, from: "cell(w - 1, 0)" }]))).toContain(
           "export const waveSource = ",

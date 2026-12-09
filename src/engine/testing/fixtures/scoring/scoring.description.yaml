@@ -30,6 +30,10 @@ define:
   same(s, c): "tile(c) = tile(s)"
   # What taking s's color scores, before it is squared.
   gain(s): "max(v in {0, count(c in cells where same(s, c)) - sub} of v)"
+  # Squares are left, and no color has two of them.
+  stuck: >-
+    (exists c in cells: tile(c) != 0)
+    and forall s in cells where tile(s) != 0: forall d in cells where d != s: tile(d) != tile(s)
 moves:
   # Take the squares of the color whose first square, in reading order, is s:
   # two or more of them.
@@ -43,6 +47,8 @@ moves:
       - score: "score + gain(s) * gain(s)"
 finish:
   - "forall c in cells: tile(c) = 0"
+lose:
+  - "stuck"
 settings:
   colors:
     kind: number
@@ -75,8 +81,9 @@ play:
     take: { tap: s, selects: same, does: take them }
   wrap: true
   draw:
-    - { colors: tile, bounds: unlike }
+    - { colors: tile, bounds: joined, empty: 0 }
   bounds: { area: { min: 2 } }
   boards: [5x5c3s2, 10x15c4s2]
   noMistakes: The colors may be taken in any order.
   score: score
+  losses: Stuck

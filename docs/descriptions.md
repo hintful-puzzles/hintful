@@ -2182,6 +2182,14 @@ moves never listed).
   says is then said by its color's name, so it must be a value; a count
   form (`{term: one | several}`) is not. `from` names the cell the win flash spreads from, a formula of the
   grid alone, as the network's `source` is. Exemplar: `tinting`.
+  `bounds: joined` with `empty: 0`
+  ([`joined-draw.ts`](../src/engine/position/joined-draw.ts)) draws tiles
+  with a gap between them instead, a tile bridged to a neighbor of its value
+  so a group is one block, the value `empty` the bare field and named by no
+  color, so value 1 is the first free color and a hint says it so. It draws
+  what a tap that `selects` selected (white, the color at its middle), and
+  every tile of a lost board with an ink middle; a lost board's blink is the
+  engine's, on the field. Exemplar: `scoring`.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
   (a layer only a losing move sets, a count `over: board`).
 - **A layer whose cells hold values free of one another is `values` in

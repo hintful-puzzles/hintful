@@ -551,7 +551,7 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
   if (colored !== undefined) {
     if (draw.length > 1) throw new CompileError("play draw: colors are drawn alone");
     // Its `from` is a function of the grid, which `waveSourceBlock` emits.
-    const { colors: layer, bounds } = colored;
+    const { colors: layer, bounds, empty } = colored;
     // A square's color is its value, so the least is the first color; the
     // engine refuses a board whose most has no color.
     const free = freeValues(applied).find((f) => f.layer === layer);
@@ -559,7 +559,13 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
       throw new CompileError(`play draw: ${layer}, no free values the id writes`);
     if (free.domainLeast.k !== "num" || free.domainLeast.v !== 0)
       throw new CompileError(`play draw: ${layer}'s domain is not from 0`);
-    return { colors: { layer, bounds } };
+    if (bounds === "joined" && empty !== 0)
+      throw new CompileError(
+        `play draw: joined colors leave bare the domain's least, 0, as \`empty: 0\``,
+      );
+    if (bounds !== "joined" && empty !== undefined)
+      throw new CompileError("play draw: only joined colors have an empty value");
+    return { colors: { layer, bounds, ...(empty === undefined ? {} : { empty }) } };
   }
   const pairs = draw.flatMap((d) => ("pair" in d ? [d] : []));
   const diagrams = draw.flatMap((d) => ("diagram" in d ? [d.diagram] : []));

@@ -31,11 +31,29 @@ import { border, type PositionDrawState } from "./render.ts";
 export interface ColorsDraw {
   /** The layer whose value at a square is its color, and where a line is
    * drawn between two squares. */
-  readonly colors: { readonly layer: string; readonly bounds: "unlike" };
+  readonly colors: {
+    readonly layer: string;
+    readonly bounds: "unlike" | "joined";
+    /** The value `joined` leaves bare, which no color names. */
+    readonly empty?: number;
+  };
 }
 
 /** The cell of `board` that its win flash spreads from. */
 export type WaveSource = (board: PositionBoard<unknown>) => number;
+
+/** Each square's steps from `waveSource`'s cell, across and down: a board won
+ * by being one color is one region. With none, the diagonal's. */
+export function waveStep(
+  waveSource: WaveSource | null,
+  board: PositionBoard<unknown>,
+): (x: number, y: number) => number {
+  const source = waveSource?.(board) ?? null;
+  return source === null
+    ? sweepStep
+    : (x, y) =>
+        Math.abs(x - (source % board.w)) + Math.abs(y - Math.floor(source / board.w));
+}
 
 /** The cursor and a mark on a square. */
 export const COL_ON_SQUARE = FIRST_GAME_SLOT;
@@ -62,6 +80,13 @@ export function colorsColors(background: Color): Color[] {
 /** How a hint says value `v`: by the name of its color, so the word and the
  * square come from one place. */
 export const colorWord = (v: number): ColorWord => FREE_NAMES[v];
+
+/** How a hint says value `v` of `draw`'s layer: the first color is the value
+ * after `empty`, where the board has one. */
+export function colorWordOf({ colors }: ColorsDraw): (v: number) => ColorWord {
+  const { empty } = colors;
+  return empty === undefined ? colorWord : (v) => FREE_NAMES[v - empty - 1];
+}
 
 /** Never zero: a phone's tile is under 32 pixels, and the line between two
  * colors is drawn there too. */
@@ -153,14 +178,7 @@ export function redrawColors<P extends Layers, B, M>(
     words: named,
   });
   const striped = new Set(named.of("stripes", CELL).map((p) => p.y * w + p.x));
-  // A board won by being one color is one region, so a square's steps
-  // through it from the source are its steps across and down.
-  const source = waveSource?.(state.board) ?? null;
-  const step =
-    source === null
-      ? sweepStep
-      : (x: number, y: number) =>
-          Math.abs(x - (source % w)) + Math.abs(y - Math.floor(source / w));
+  const step = waveStep(waveSource, state.board);
 
   for (let c = 0; c < w * h; c++) {
     const x = c % w;

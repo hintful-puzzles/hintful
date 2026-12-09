@@ -833,6 +833,31 @@ differs:
 The hint's presses are tested on `toggling` made to select, as no planner
 reads `scoring`; Same Game's hint walk plays them at 3.7.
 
+**What 3.4 built** (on `scoring`, 2026-12-09, now drawn `bounds: joined,
+empty: 0` and given Same Game's `lose: stuck` and `losses: Stuck`):
+`joined-draw.ts`, the hand-written renderer's tiles as the engine's: the gap,
+the bridge right, down and across, the field, the frame, the selected tile
+read from the `Ui`, the lost board's ink middles, the hint's ring, outline
+and stripes in the gap. Measured against the hand-written `redraw` (a
+throwaway vitest file, deleted since): the same draw calls, in order, with the
+same colors, for 54 cases: three boards (one lost), at tile sizes 20, 32 and
+48, in the light and a dark scheme, plain, with a group selected and with the
+cursor, and the same `computeSize`. So the born game paints as the old one,
+bar these, which 3.7 compares:
+
+- **The stuck flash**: upstream and the hand-written game lifted the whole
+  field for two beats of 0.13 s. The born game blinks as every lost board does
+  (`lossBlink`, three beats of 0.3 s in the loss's color on the field), a
+  consistency the owner pre-approved. A stuck board is not a win for the
+  timer to count past: a lost board holds it already
+  (`timerRunning` asks the status), so `timerHolds: isStuck` has nothing left
+  to say, and the old rescue by Undo is what Undo does on every lost board.
+- **Value 1 is the first color**: the layer's domain starts at the empty
+  value, so a hint says value `v` by color `v - 1`; `colorWordOf` is the one
+  place that says it, and `MOST_COLORS` bounds `most - 1` there.
+- **The board is a gap smaller than its tiles and border**
+  (`joinedSize`), as the hand-written game's was.
+
 ## Goals / Non-Goals
 
 **Goals:** the two games as their descriptions alone, with their game IDs,
