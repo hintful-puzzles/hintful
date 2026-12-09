@@ -97,16 +97,21 @@ export function liftInput<
       return { cursor: newCursor(x, y), lifted: null };
     },
 
-    /** A tube's own point is its foot, which the cursor's bar lies under. */
-    keysActAt(
-      s: State,
-      { cursor }: PositionUi,
-      ds: { readonly tileSize: number },
-    ): Point | null {
-      return columns && cursor?.visible === true
-        ? tubeFoot(s.board, ds.tileSize, cursor.x)
-        : null;
-    },
+    /** A tube's own point is its foot, which the cursor's bar lies under; a
+     * cell has no point of its own. */
+    ...(columns
+      ? {
+          keysActAt(
+            s: State,
+            { cursor }: PositionUi,
+            ds: { readonly tileSize: number },
+          ): Point | null {
+            return cursor?.visible === true
+              ? tubeFoot(s.board, ds.tileSize, cursor.x)
+              : null;
+          },
+        }
+      : {}),
 
     /** A lifted piece's moves are the replaced board's. The cursor is only a
      * place on the grid, so it stays. */
