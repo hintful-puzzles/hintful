@@ -1,14 +1,15 @@
 /**
  * Where the cards of a list board drawn as `cards` lie: the places in rows
  * of `row`, in reading order, under the target's box where the board draws
- * one. The draw (`cards-draw.ts`), the press that finds a card and the
+ * one, and over the row of a `pick`'s buttons where its gesture has one. The
+ * draw (`cards-draw.ts`), the press that finds a card or a button and the
  * cursor's walk all read this one geometry: a tile `ts` square, the gap
  * between two a quarter of that, and the border one gap, as Numgame laid its
- * six places out.
+ * six places and four operators out.
  */
 
 import type { Point, Rect, Size } from "../contract/types.ts";
-import { type GridCursor, moveCursor } from "../input/pointer.ts";
+import { cursorDelta, type GridCursor } from "../input/pointer.ts";
 import type { TargetGeometry } from "../input/target-verb.ts";
 
 /** What the layout reads of a board of cards. */
@@ -19,6 +20,8 @@ export interface CardsShape {
   readonly row: number;
   /** Whether a box above the places shows the target. */
   readonly target: boolean;
+  /** How many buttons the row under the places has, 0 for none. */
+  readonly buttons: number;
 }
 
 export interface CardsLayout {
@@ -27,6 +30,8 @@ export interface CardsLayout {
   readonly places: readonly Rect[];
   /** The target's box, or `null` where the board draws none. */
   readonly target: Rect | null;
+  /** What each button draws in, in the row's order. */
+  readonly buttons: readonly Rect[];
   /** Half a gap: how far a place's box reaches past its rect, so that the
    * boxes meet and every pixel between them is one place's. */
   readonly half: number;
@@ -67,10 +72,19 @@ export function cardsLayout(shape: CardsShape, ts: number): CardsLayout {
     { x: gap, y: top, w: inner, h: rows * ts + (rows - 1) * gap },
     half,
   );
+  // The buttons share the places' width, each its whole share of it.
+  const below = top + rows * (ts + gap);
+  const tall = Math.round(ts * 0.7);
+  const pitch = (inner + gap) / Math.max(1, shape.buttons);
+  const buttons = Array.from({ length: shape.buttons }, (_, k) => {
+    const x = gap + Math.round(k * pitch);
+    return { x, y: below, w: Math.round((k + 1) * pitch) - x, h: tall };
+  });
   return {
-    size: { w: inner + 2 * gap, h: top + rows * (ts + gap) },
+    size: { w: inner + 2 * gap, h: below + (shape.buttons > 0 ? tall + gap : 0) },
     places,
     target,
+    buttons,
     half,
     span,
   };
@@ -86,44 +100,61 @@ export const middleOf = (r: Rect): Point => ({
 });
 
 /**
- * A board of cards as a press and the cursor find it. Its target is a place
- * as the list's strip holds it, `{ x: place, y: 0 }`, so a gesture reads the
- * cell as on any board, and the cursor is held so too; an arrow walks the
- * rows the cards lie in, and the cursor stays on a place.
+ * A board of cards as a press and the cursor find it. A card is a place as
+ * the list's strip holds it, `{ x: place, y: 0 }`, so a gesture reads the
+ * cell as on any board, and a button is `{ x: its index, y: 1 }`; the cursor
+ * is held so too. An arrow walks the rows the cards lie in, then the row of
+ * buttons, and keeps to the row it comes to, as Numgame's did.
  */
 export function cardsGrid<State, DrawState extends { readonly tileSize: number }>(
   shapeOf: (s: State) => CardsShape,
+  noun = "number",
 ): TargetGeometry<State, { cursor: GridCursor }, DrawState, Point> {
+  /** How many targets row `y` of the cursor's walk has. */
+  const widthOf = (shape: CardsShape, y: number): number => {
+    const rows = rowsOf(shape);
+    if (y >= rows) return shape.buttons;
+    return Math.min(shape.row, shape.places - y * shape.row);
+  };
   return {
-    noun: "number",
+    noun,
     pointerTarget(s, ds, p) {
-      const { places, half } = cardsLayout(shapeOf(s), ds.tileSize);
+      const { places, buttons, half } = cardsLayout(shapeOf(s), ds.tileSize);
       const at = places.findIndex((r) => inside(p, grown(r, half)));
-      return at < 0 ? null : { x: at, y: 0 };
+      if (at >= 0) return { x: at, y: 0 };
+      const k = buttons.findIndex((r) => inside(p, grown(r, half)));
+      return k < 0 ? null : { x: k, y: 1 };
     },
     pointAt(s, ds, t) {
-      return middleOf(cardsLayout(shapeOf(s), ds.tileSize).places[t.x]);
+      const { places, buttons } = cardsLayout(shapeOf(s), ds.tileSize);
+      return middleOf(t.y === 0 ? places[t.x] : buttons[t.x]);
     },
     cursorTarget(s, ui) {
-      return ui.cursor.x < shapeOf(s).places ? { x: ui.cursor.x, y: 0 } : null;
+      const { x, y } = ui.cursor;
+      const shape = shapeOf(s);
+      return x < (y === 0 ? shape.places : shape.buttons) ? { x, y } : null;
     },
     parkCursor(ui, t) {
       ui.cursor.x = t.x;
-      ui.cursor.y = 0;
+      ui.cursor.y = t.y;
     },
     moveCursor(s, ui, button) {
-      const { row, places } = shapeOf(s);
+      const d = cursorDelta(button);
+      if (d === null) return false;
+      const shape = shapeOf(s);
       const { cursor } = ui;
-      const inRows = {
-        x: cursor.x % row,
-        y: Math.floor(cursor.x / row),
-        visible: cursor.visible,
-      };
-      if (!moveCursor(inRows, button, row, rowsOf(shapeOf(s)))) return false;
-      const at = inRows.y * row + inRows.x;
-      // A short last row: the cursor keeps off the places it lacks.
-      const changed = cursor.visible !== inRows.visible || at < places;
-      if (at < places) cursor.x = at;
+      const rows = rowsOf(shape) + (shape.buttons > 0 ? 1 : 0);
+      const [rx, ry] =
+        cursor.y === 0
+          ? [cursor.x % shape.row, Math.floor(cursor.x / shape.row)]
+          : [cursor.x, rows - 1];
+      const ny = Math.min(rows - 1, Math.max(0, ry + d.dy));
+      const nx = Math.min(widthOf(shape, ny) - 1, Math.max(0, rx + d.dx));
+      const onButtons = ny >= rowsOf(shape);
+      const next = onButtons ? { x: nx, y: 1 } : { x: ny * shape.row + nx, y: 0 };
+      const changed = !cursor.visible || next.x !== cursor.x || next.y !== cursor.y;
+      cursor.x = next.x;
+      cursor.y = next.y;
       cursor.visible = true;
       return changed;
     },

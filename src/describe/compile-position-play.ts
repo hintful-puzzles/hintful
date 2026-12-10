@@ -15,6 +15,7 @@ import {
   type HoldJson,
   type LayerJson,
   OPEN_DOMAIN,
+  type PickJson,
   type PlanningApplied,
   type PlanningJson,
   type PositionPlayJson,
@@ -80,6 +81,23 @@ function checkGestures(
   /** The gesture that makes each move that is another's `otherwise` or `back`. */
   const others = new Map<string, PositionPlayJson["gestures"][string]>();
   for (const [name, gesture] of Object.entries(gestures)) {
+    if ("pick" in gesture) {
+      // A pick is named for itself, and makes the moves of its buttons.
+      if (moves.some((m) => m.name === name))
+        throw new CompileError(
+          `play gestures ${name}: a pick names itself, and ${name} is a move`,
+        );
+      for (const move of Object.keys(gesture.buttons)) {
+        if (!moves.some((m) => m.name === move))
+          throw new CompileError(`play gestures ${name}: a button for no move ${move}`);
+        if (Object.hasOwn(gestures, move) || others.has(move))
+          throw new CompileError(
+            `play gestures ${name}: ${move} has a gesture of its own`,
+          );
+        others.set(move, gesture);
+      }
+      continue;
+    }
     if (!moves.some((m) => m.name === name))
       throw new CompileError(`play gestures: no move ${name}`);
     const [key, other] =
@@ -139,6 +157,12 @@ function checkGestures(
     }
     if ("carry" in gesture) {
       checkCarry(where, gesture, binders, sorts);
+      continue;
+    }
+    if ("pick" in gesture) {
+      const given = (b: Binder): boolean =>
+        [json, applied].every(({ position }) => positionGives(b, position));
+      checkPick(where, gesture, binders, sorts, given);
       continue;
     }
     if ("line" in gesture) {
@@ -249,6 +273,41 @@ function checkCarry(
     )
       throw new CompileError(`${where}: the carry gives ${name}, no cell of its move`);
   }
+}
+
+/** Refuses a pick whose two binders are not free cells of its move, a move
+ * with a free binder the pick does not give, and a key two buttons share. */
+function checkPick(
+  where: string,
+  { pick, buttons }: PickJson,
+  binders: readonly Binder[],
+  sorts: ReadonlyMap<string, Sort>,
+  given: (b: Binder) => boolean,
+): void {
+  const [a, b] = pick;
+  if (a === b) throw new CompileError(`${where}: the pick gives ${a} twice`);
+  for (const name of pick) {
+    const sort = sorts.get(name);
+    const binder = binders.find((x) => x.name === name);
+    if (
+      binder === undefined ||
+      given(binder) ||
+      sort?.k !== "elem" ||
+      sort.e !== "cell"
+    )
+      throw new CompileError(
+        `${where}: the pick gives ${name}, no free cell of the move`,
+      );
+  }
+  for (const x of binders)
+    if (x.kind !== "let" && !given(x) && !pick.includes(x.name))
+      throw new CompileError(
+        `${where}: neither the pick nor the position gives ${x.name}`,
+      );
+  const keys = Object.values(buttons).flatMap(({ keys }) => [...keys]);
+  const twice = keys.find((k, i) => keys.indexOf(k) !== i);
+  if (twice !== undefined)
+    throw new CompileError(`${where}: the key ${twice} chooses two buttons`);
 }
 
 /** Refuses a gesture's `named` binders where one is not a cell of `move`.
@@ -496,6 +555,23 @@ export function gestureOf(
     ...(keys === undefined ? {} : { keys }),
     ...(run === undefined ? {} : { run }),
   };
+  if ("pick" in gesture) {
+    if (keyed.length > 0 || runs.length > 0)
+      throw new CompileError(
+        `play gestures ${move}: the keys and a drag beside a pick`,
+      );
+    const { pick, noun, does, buttons } = gesture;
+    return {
+      picks: [pick[0], pick[1]] as const,
+      noun,
+      does,
+      buttons: Object.entries(buttons).map(([made, { sign, keys }]) => ({
+        move: made,
+        sign,
+        keys,
+      })),
+    };
+  }
   if ("hold" in gesture) return carryingOf(move, gesture, applied);
   if ("aim" in gesture) return { aims: move, ...gesture };
   if ("carry" in gesture) {
@@ -1671,6 +1747,10 @@ export function positionPlayBlock(
   if (wired && (!("slides" in gesture) || gesture.squares === true))
     throw new CompileError(
       "play draw: a network's lines slide, by their arrows alone, and its squares take no press or cursor",
+    );
+  if ("picks" in gesture && !draw.some((d) => "cards" in d))
+    throw new CompileError(
+      "play draw: a pick's buttons are laid under cards, and none are drawn",
     );
   if ("block" in gesture && !draw.some((d) => "tiles" in d))
     throw new CompileError("play draw: a block moves, and only tiles show it");

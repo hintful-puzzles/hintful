@@ -42,7 +42,7 @@ import {
   type PositionState,
   positionPlay,
 } from "./board.ts";
-import { shapeOf as cardsShape } from "./cards-draw.ts";
+import { type CardsDraw, shapeOf as cardsShape } from "./cards-draw.ts";
 import { cardsGrid, cardsLayout, PREFERRED_CARDS_TILE } from "./cards-layout.ts";
 import { liftInput } from "./carry-input.ts";
 import { type Carve, carvedStart } from "./carve.ts";
@@ -89,6 +89,7 @@ import {
 } from "./params.ts";
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
+import { pickInput } from "./pick-input.ts";
 import { reacher } from "./reaches.ts";
 import {
   borderOf,
@@ -300,9 +301,20 @@ export function positionParts<
     "interpretMove" | "changedState" | "targetVerbs" | "keysActAt" | "hover" | "uiCodec"
   > & { newUi(s: State): PositionUi };
   const cards = "cards" in play.draw ? play.draw : null;
+  const picking = "picks" in gesture ? gesture : null;
+  /** Where a board of cards lays its cards and a pick's buttons. */
+  const cardsOn = (draw: CardsDraw) =>
+    cardsGrid<State, PositionDrawState>((s: State) =>
+      cardsShape(draw, s.board.w * s.board.h, picking),
+    );
   /** A tap's input is target verbs, as a block's is with keys of its own, and
    * a held piece's and a line's are their own. */
   const input = (): Input => {
+    if ("picks" in gesture) {
+      // The compiler holds a pick to a board of cards, which lays its buttons.
+      if (cards === null) throw new Error("position: a pick, and no cards");
+      return pickInput(gesture, rulesOf, cardsOn(cards));
+    }
     if ("carries" in gesture) return holdInput(gesture, on);
     if ("aims" in gesture)
       return aimInput(
@@ -319,13 +331,7 @@ export function positionParts<
       {
         ...(play.wrap === true ? { wrap: true } : {}),
         ...(selection === undefined ? {} : { selection }),
-        ...(cards === null
-          ? {}
-          : {
-              laidOut: cardsGrid((s: State) =>
-                cardsShape(cards, s.board.w * s.board.h),
-              ),
-            }),
+        ...(cards === null ? {} : { laidOut: cardsOn(cards) }),
       },
     );
     const { waits } = play;
@@ -389,6 +395,12 @@ export function positionParts<
     // The look is type-erased, as the registry holds it.
     (s) => status(s as State) === "lost",
     (board) => on.rulesOnBoard(board as PositionBoard<B>),
+    picking === null
+      ? null
+      : {
+          gesture: picking,
+          rulesOn: (board) => on.rulesOnBoard(board as PositionBoard<B>),
+        },
   );
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
   /** Why the board is never turned on its side, where it is not. */
@@ -589,7 +601,7 @@ export function positionParts<
       "tubes" in play.draw
         ? tubesSize(p, tileSize)
         : "cards" in play.draw
-          ? cardsLayout(cardsShape(play.draw, p.w * p.h), tileSize).size
+          ? cardsLayout(cardsShape(play.draw, p.w * p.h, picking), tileSize).size
           : "colors" in play.draw && play.draw.colors.bounds === "joined"
             ? joinedSize(p, tileSize)
             : positionSize(p, tileSize, inset),

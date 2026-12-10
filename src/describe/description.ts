@@ -124,6 +124,12 @@ export type RunJson = Extract<PositionPlayJson["gestures"][string], { drag: stri
 /** A gesture that carries one cell's piece to another. */
 export type CarryJson = Extract<PositionPlayJson["gestures"][string], { carry: true }>;
 
+/** A gesture that picks two cells and a move by its button. */
+export type PickJson = Extract<
+  PositionPlayJson["gestures"][string],
+  { pick: readonly string[] }
+>;
+
 /** A gesture that slides a line. */
 export type SlideJson = Extract<PositionPlayJson["gestures"][string], { line: string }>;
 

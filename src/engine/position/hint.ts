@@ -52,6 +52,8 @@ import type {
   PositionMove,
   PositionState,
 } from "./board.ts";
+import { shapeOf as cardsShape } from "./cards-draw.ts";
+import { cardsLayout, middleOf } from "./cards-layout.ts";
 import { type ClearsMove, clearer } from "./clears.ts";
 import { colorWordOf } from "./colors-draw.ts";
 import { type PositionSegment, turnedOf } from "./desc.ts";
@@ -72,6 +74,7 @@ import type { PositionDraw } from "./look.ts";
 import { type LooksMove, looksLine } from "./looks.ts";
 import { wiredKind } from "./network-draw.ts";
 import type { PathLayers } from "./paths.ts";
+import { pickGesture } from "./pick-input.ts";
 import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
 import { type PushesMove, pusher } from "./pushes.ts";
 import { type ReachesMove, reacher, type Table } from "./reaches.ts";
@@ -776,10 +779,20 @@ export function positionHint<
       y: coord(y, tileSize, inset) + half,
     };
   };
+  const picking = "picks" in gesture ? gesture : null;
+  /** Where a board of cards lays target `t`: a card, or a pick's button. */
+  const onCards = (s: State, tileSize: number, t: Point): Point => {
+    if (!("cards" in draw)) throw new Error("position: a card, and no cards");
+    const shape = cardsShape(draw, s.board.w * s.board.h, picking);
+    const { places, buttons } = cardsLayout(shape, tileSize);
+    return middleOf(t.y === 0 ? places[t.x] : buttons[t.x]);
+  };
   const middle = (s: State, tileSize: number, cell: number): Point =>
     "tubes" in draw
       ? tubeCenter(s.board, tileSize, cell % s.board.w)
-      : middleAt(tileSize, squareAt(cell, s.board));
+      : "cards" in draw
+        ? onCards(s, tileSize, { x: cell, y: 0 })
+        : middleAt(tileSize, squareAt(cell, s.board));
 
   const hint: GameHint<
     State,
@@ -856,120 +869,136 @@ export function positionHint<
       step.move = { slide: asked.slide, by: left };
       return "onTrack";
     },
-    ...("carries" in gesture
+    ...(picking !== null
       ? {
-          // The press is on the piece's first cell, so the pointer lets go
-          // where that cell lands.
-          gesture(s, _ui, { tileSize }, m) {
-            if (!("hold" in m)) throw new Error("position: a hint makes one journey");
-            return [drag(middle(s, tileSize, m.hold), middle(s, tileSize, m.to))];
+          // The taps from the pick as it stands.
+          gesture(s, ui, { tileSize }, m) {
+            if (!("move" in m)) throw new Error("position: a hint picks one move");
+            return pickGesture(picking, m, ui.pick ?? null, (t) =>
+              onCards(s, tileSize, t),
+            );
           },
         }
-      : "aims" in gesture
+      : "carries" in gesture
         ? {
-            // The press is on the token, and the pointer lets go on the
-            // neighbor it goes to, which lies in the octant it is aimed.
+            // The press is on the piece's first cell, so the pointer lets go
+            // where that cell lands.
             gesture(s, _ui, { tileSize }, m) {
-              if (!("move" in m)) throw new Error("position: a hint makes one aim");
-              return [
-                drag(
-                  middle(s, tileSize, cellOf(m, gesture.aim)),
-                  middle(s, tileSize, cellOf(m, gesture.toward)),
-                ),
-              ];
+              if (!("hold" in m)) throw new Error("position: a hint makes one journey");
+              return [drag(middle(s, tileSize, m.hold), middle(s, tileSize, m.to))];
             },
           }
-        : "lifts" in gesture
+        : "aims" in gesture
           ? {
-              // The press is on the source, and the pointer lets go on the
-              // target.
+              // The press is on the token, and the pointer lets go on the
+              // neighbor it goes to, which lies in the octant it is aimed.
               gesture(s, _ui, { tileSize }, m) {
-                if (!("move" in m)) throw new Error("position: a hint makes one lift");
+                if (!("move" in m)) throw new Error("position: a hint makes one aim");
                 return [
                   drag(
-                    middle(s, tileSize, cellOf(m, gesture.from)),
-                    middle(s, tileSize, cellOf(m, gesture.to)),
+                    middle(s, tileSize, cellOf(m, gesture.aim)),
+                    middle(s, tileSize, cellOf(m, gesture.toward)),
                   ),
                 ];
               },
             }
-          : "slides" in gesture
+          : "lifts" in gesture
             ? {
-                // Each click of the arrow the step fills is one square.
+                // The press is on the source, and the pointer lets go on the
+                // target.
                 gesture(s, _ui, { tileSize }, m) {
-                  const slide = asLineSlide(m);
-                  if (slide === null)
-                    throw new Error("position: a hint slides one line");
-                  const at = middleAt(tileSize, arrowOf(slide, s.board));
-                  return Array.from({ length: Math.abs(slide.by) }, () => click(at));
+                  if (!("move" in m))
+                    throw new Error("position: a hint makes one lift");
+                  return [
+                    drag(
+                      middle(s, tileSize, cellOf(m, gesture.from)),
+                      middle(s, tileSize, cellOf(m, gesture.to)),
+                    ),
+                  ];
                 },
               }
-            : waiting !== null && "follows" in module.planner
+            : "slides" in gesture
               ? {
-                  // A drag makes a mark whatever path the player has picked.
+                  // Each click of the arrow the step fills is one square.
                   gesture(s, _ui, { tileSize }, m) {
-                    if ("move" in m)
-                      return [click(middle(s, tileSize, cellOf(m, tapOf())))];
-                    if (!("wait" in m))
-                      throw new Error("position: a hint makes one mark or one tap");
-                    const on = (path: number): Point =>
-                      middle(
-                        s,
-                        tileSize,
-                        s.position[waiting.paths.paths].indexOf(path),
-                      );
-                    return [drag(on(m.wait), on(m.on))];
+                    const slide = asLineSlide(m);
+                    if (slide === null)
+                      throw new Error("position: a hint slides one line");
+                    const at = middleAt(tileSize, arrowOf(slide, s.board));
+                    return Array.from({ length: Math.abs(slide.by) }, () => click(at));
                   },
                 }
-              : "tap" in gesture && gesture.run !== undefined
+              : waiting !== null && "follows" in module.planner
                 ? {
-                    // A run's move is a drag of one square from the cell it
-                    // drags; a tap's, a press.
+                    // A drag makes a mark whatever path the player has picked.
                     gesture(s, _ui, { tileSize }, m) {
-                      const { run } = gesture;
-                      if (!("move" in m) || run === undefined)
-                        throw new Error("position: a hint makes one move at a time");
-                      if (m.move === gesture.move || m.move === gesture.otherwise)
+                      if ("move" in m)
                         return [click(middle(s, tileSize, cellOf(m, tapOf())))];
-                      if (m.move !== run.runs)
-                        throw new Error(
-                          `position: a hint's ${m.move}, which no pointer makes`,
+                      if (!("wait" in m))
+                        throw new Error("position: a hint makes one mark or one tap");
+                      const on = (path: number): Point =>
+                        middle(
+                          s,
+                          tileSize,
+                          s.position[waiting.paths.paths].indexOf(path),
                         );
-                      const { w } = s.board;
-                      const [from, back] = [cellOf(m, run.drag), cellOf(m, run.behind)];
-                      const to =
-                        from +
-                        (Math.floor(from / w) - Math.floor(back / w)) * w +
-                        (from % w) -
-                        (back % w);
-                      return [drag(middle(s, tileSize, from), middle(s, tileSize, to))];
+                      return [drag(on(m.wait), on(m.on))];
                     },
                   }
-                : "tap" in gesture && gesture.selects !== undefined
+                : "tap" in gesture && gesture.run !== undefined
                   ? {
-                      // A press selects the move's cells and a second makes it, so
-                      // where they are selected, one press makes it.
-                      gesture(s, ui, { tileSize }, m) {
-                        if (!("move" in m))
-                          throw new Error("position: a hint makes one tap at a time");
-                        const cell = cellOf(m, tapOf());
-                        const at = click(middle(s, tileSize, cell));
-                        return ui.selected?.cells.includes(cell) === true
-                          ? [at]
-                          : [at, at];
+                      // A run's move is a drag of one square from the cell it
+                      // drags; a tap's, a press.
+                      gesture(s, _ui, { tileSize }, m) {
+                        const { run } = gesture;
+                        if (!("move" in m) || run === undefined)
+                          throw new Error("position: a hint makes one move at a time");
+                        if (m.move === gesture.move || m.move === gesture.otherwise)
+                          return [click(middle(s, tileSize, cellOf(m, tapOf())))];
+                        if (m.move !== run.runs)
+                          throw new Error(
+                            `position: a hint's ${m.move}, which no pointer makes`,
+                          );
+                        const { w } = s.board;
+                        const [from, back] = [
+                          cellOf(m, run.drag),
+                          cellOf(m, run.behind),
+                        ];
+                        const to =
+                          from +
+                          (Math.floor(from / w) - Math.floor(back / w)) * w +
+                          (from % w) -
+                          (back % w);
+                        return [
+                          drag(middle(s, tileSize, from), middle(s, tileSize, to)),
+                        ];
                       },
                     }
-                  : {
-                      targets(s, m) {
-                        // A tap makes neither a line nor a journey.
-                        if (!("move" in m))
-                          throw new Error("position: a hint makes one tap at a time");
-                        const of = "of" in gesture ? gesture.of : undefined;
-                        const pressed =
-                          of === undefined ? cellOf(m, tapOf()) : showing(s, m, of);
-                        return [squareAt(pressed, s.board)];
-                      },
-                    }),
+                  : "tap" in gesture && gesture.selects !== undefined
+                    ? {
+                        // A press selects the move's cells and a second makes it, so
+                        // where they are selected, one press makes it.
+                        gesture(s, ui, { tileSize }, m) {
+                          if (!("move" in m))
+                            throw new Error("position: a hint makes one tap at a time");
+                          const cell = cellOf(m, tapOf());
+                          const at = click(middle(s, tileSize, cell));
+                          return ui.selected?.cells.includes(cell) === true
+                            ? [at]
+                            : [at, at];
+                        },
+                      }
+                    : {
+                        targets(s, m) {
+                          // A tap makes neither a line nor a journey.
+                          if (!("move" in m))
+                            throw new Error("position: a hint makes one tap at a time");
+                          const of = "of" in gesture ? gesture.of : undefined;
+                          const pressed =
+                            of === undefined ? cellOf(m, tapOf()) : showing(s, m, of);
+                          return [squareAt(pressed, s.board)];
+                        },
+                      }),
   };
 
   // A game with no dead-end claim, whose planner only searches, proves nothing.

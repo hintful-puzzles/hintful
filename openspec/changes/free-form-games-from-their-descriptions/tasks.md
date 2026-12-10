@@ -1,8 +1,8 @@
 ## Next
 
-2.3: the gesture `pick`, its buttons a row `cards-layout.ts` lays under the
-cards, painted in the palette slots `cards-draw.ts` already holds (design.md
-§ "The cards (task 2.2)").
+2.4: the planner `folds` (design.md § "The planners"), its `say` ringing a
+button as the sort `button` (design.md § "The pick (task 2.3)"); the hint's
+taps are `pickGesture`, wired in `hint.ts` already.
 
 ## 1. The gap lists
 
@@ -20,10 +20,8 @@ its schema text and its guide (design.md § "Numgame").
 - [x] 2.2 `draw.cards`: numbers in rows, a line beneath from carried layers,
       a size drawn as a target box; its text format; the merge animation
       read off two positions (the `summing` fixture).
-- [ ] 2.3 The gesture `pick`: two cell binders picked in either order and a
-      move chosen by a row of buttons, with their keys, the cursor's last
-      row, dimmed numbers no move joins, and the hint's taps; marks on a
-      button.
+- [x] 2.3 The gesture `pick`: two cells and a move's button, its keys,
+      dimming and the hint's taps (`combining`; design.md § "The pick (task 2.3)").
 - [ ] 2.4 The planner `folds` (hint and Solve), the subset search moved and
       its combining read off the compiled moves; judged against the
       hand-written on every menu board (steps, cost).

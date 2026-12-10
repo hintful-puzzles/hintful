@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import combiningYaml from "../engine/testing/fixtures/combining/combining.description.yaml?raw";
 import fallingYaml from "../engine/testing/fixtures/falling/falling.description.yaml?raw";
 import glidingYaml from "../engine/testing/fixtures/gliding/gliding.description.yaml?raw";
 import pouringYaml from "../engine/testing/fixtures/pouring/pouring.description.yaml?raw";
@@ -3550,6 +3551,90 @@ describe("the position compiler refuses an ill-formed move", () => {
           "a blank layer that is not carried",
           drawn({}, { position: { ...position, hi: { domain: "range(0, 999)" } } }),
           "id: blank hi, no layer that can be all 0",
+        ],
+      ])("refuses %s", (_, json, message) => {
+        expect(() => compile(json)).toThrow(message);
+      });
+    });
+
+    describe("a pick of two cells and a button,", () => {
+      const combining = loadDescriptionFile(
+        combiningYaml,
+        "combining.description.yaml",
+      ) as PlanningJson;
+      const play = combining.play as NonNullable<PlanningJson["play"]>;
+      type Pick = Extract<(typeof play.gestures)[string], { pick: readonly string[] }>;
+      const pick = play.gestures["combine"] as Pick;
+      const picked = (
+        over: Partial<Pick>,
+        name = "combine",
+        rest: (typeof play)["gestures"] = {},
+      ) =>
+        ({
+          ...combining,
+          play: { ...play, gestures: { [name]: { ...pick, ...over }, ...rest } },
+        }) as PlanningJson;
+
+      it("compiles its buttons in the order written, each a move", () => {
+        expect(compile(combining)).toContain(
+          '"gesture":{"picks":["a","b"],"noun":"operator","does":"pick it: a number, then an operator, then another number combines the two numbers","buttons":[{"move":"add","sign":"+","keys":"+"},{"move":"subtract","sign":"−","keys":"-"},{"move":"multiply","sign":"×","keys":"*xX"},{"move":"divide","sign":"÷","keys":"/"}]}',
+        );
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "a pick named for a move",
+          picked({}, "add"),
+          "play gestures add: a pick names itself, and add is a move",
+        ],
+        [
+          "a button for no move",
+          picked({ buttons: { ...pick.buttons, modulo: { sign: "%", keys: "%" } } }),
+          "play gestures combine: a button for no move modulo",
+        ],
+        [
+          "a button whose move has a gesture of its own",
+          picked({}, "combine", { add: { tap: "a", does: "adds" } }),
+          "play gestures combine: add has a gesture of its own",
+        ],
+        [
+          "a move no button makes",
+          picked({
+            buttons: {
+              add: { sign: "+", keys: "+" },
+              subtract: { sign: "−", keys: "-" },
+              multiply: { sign: "×", keys: "*" },
+            },
+          }),
+          "play gestures divide: the move has no gesture",
+        ],
+        [
+          "a pick of one binder twice",
+          picked({ pick: ["a", "a"] }),
+          "play gestures add: the pick gives a twice",
+        ],
+        [
+          "a pick of no binder of the move",
+          picked({ pick: ["a", "c"] }),
+          "play gestures add: the pick gives c, no free cell of the move",
+        ],
+        [
+          "a key two buttons share",
+          picked({
+            buttons: { ...pick.buttons, divide: { sign: "÷", keys: "/x" } },
+          }),
+          "play gestures add: the key x chooses two buttons",
+        ],
+        [
+          "a pick on a board of no cards",
+          {
+            ...picked({}),
+            play: {
+              ...play,
+              draw: [{ cells: "value", painters: ["floor"] }],
+            },
+          } as PlanningJson,
+          "play draw: a pick's buttons are laid under cards, and none are drawn",
         ],
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json)).toThrow(message);

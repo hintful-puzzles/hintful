@@ -294,6 +294,32 @@ hint:
   changed. An undo fills the place it empties, so it is drawn at once, as the
   hand-written did.
 
+### The pick (task 2.3)
+
+- **A pick is keyed by its own name, and its buttons are the moves.** One
+  gesture makes four moves, so keying it by one of them would read as that
+  move's alone; the compiler refuses a pick named for a move, a button for
+  no move, and a move with a gesture besides its button, so every move still
+  has exactly one gesture.
+- **What a player may pick is read off the legal moves**: a place some move
+  of the row binds. The hand-written Numgame let the last number left be
+  picked, which no move can use; the pick does not.
+- **Its targets are the strip's cells and `{ x: button, y: 1 }`**, so the
+  layout (`cards-layout.ts`) finds both and the cursor's last row is the
+  buttons'. An arrow keeps to the row it steps into, clamped to its length,
+  as Numgame's did onto its operators; on a short last row of cards that
+  changed 2.2's walk, which stayed put.
+- **The button row's keys are the description's**, handled before the
+  target verbs as the hand-written input did, and not verb keys: the help's
+  prose says them, and the controls paragraph is word for word Numgame's.
+- **A mark on a button is the sort `button`, keyed by the move** (`BUTTON`
+  in `pick-input.ts`). The planner's `say` that rings it is 2.4's.
+- Held op for op to the hand-written board, buttons, pick, dimming, cursor,
+  ring and win flash included (`cards-draw.test.ts`), and the hint's taps
+  played through the input from all 31 picks a player can hold, for every
+  legal move of a dealt board (`pick-input.test.ts`). No game plays a pick
+  until Numgame flips (2.6), which is where the app is run.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The

@@ -23,6 +23,7 @@ import {
   cardsColors,
   cardsMoveTime,
   newCardsDrawState,
+  type Picking,
   redrawCards,
 } from "./cards-draw.ts";
 import {
@@ -126,7 +127,8 @@ interface PositionLook {
  * do, or whose blocks `blocks` turn, as tiles or as the wires of `network`;
  * as colors, whose win flash spreads from `waveSource`'s cell where there is
  * one. The board's one flash of its own is the blink of the move that loses
- * it. A token of cells finds its route by `rulesOn`'s rules. */
+ * it. A token of cells finds its route by `rulesOn`'s rules, and a board of
+ * cards draws the buttons of `picking` and dims by them. */
 export function lookOf(
   draw: PositionDraw,
   sliding: SlidingLines | null = null,
@@ -135,6 +137,7 @@ export function lookOf(
   waveSource: WaveSource | null = null,
   lost: (state: PositionState<Layers, unknown>) => boolean = () => false,
   rulesOn: RulesOn | null = null,
+  picking: Picking | null = null,
 ): PositionLook {
   const look = drawnLook(
     draw,
@@ -144,6 +147,7 @@ export function lookOf(
     waveSource,
     lost,
     rulesOn,
+    picking,
   );
   return {
     ...look,
@@ -160,6 +164,7 @@ function drawnLook(
   waveSource: WaveSource | null,
   lost: (state: PositionState<Layers, unknown>) => boolean,
   rulesOn: RulesOn | null,
+  picking: Picking | null,
 ): PositionLook {
   if ("network" in draw) {
     // The compiler holds a drawn network to both.
@@ -235,8 +240,8 @@ function drawnLook(
       // A merge's card slides onto the other.
       moveTime: (_, was, now) => cardsMoveTime(draw, was, now),
       colors: cardsColors,
-      newDrawState: newCardsDrawState(draw),
-      redraw: (dr, ds, frame) => redrawCards(draw, dr, ds, frame),
+      newDrawState: newCardsDrawState(draw, picking?.gesture ?? null),
+      redraw: (dr, ds, frame) => redrawCards(draw, picking, dr, ds, frame),
     };
   if ("colors" in draw && draw.colors.bounds === "joined")
     return {

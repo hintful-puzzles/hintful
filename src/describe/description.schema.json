@@ -1765,6 +1765,47 @@
                   },
                   {
                     "type": "object",
+                    "required": ["pick", "noun", "does", "buttons"],
+                    "additionalProperties": false,
+                    "description": "Moves of the same two cells, one for each of a row of buttons laid under a board of `cards` (`engine/position/pick-input.ts`). Its key names the gesture and is no move; each of `buttons` is a move, by name, in the order the row lays them. `pick` names the two binders, each a cell, the move's whole binding; `noun` is what a button is called and `does` what a click does, as the controls say it after \"Click a number or <noun> to\". A click on a card picks it, on the picked one puts it down, and on another moves the pick while no button is chosen; a click on a button, once a card is picked, chooses it or, chosen, unchooses it; with a card picked and a button chosen, a click on another card makes the button's move that binds the two, in either order, where one is legal, and else does nothing. Cards no such move joins with the picked one are dimmed. A button's `keys` choose it, picking the card under the cursor first where none is picked; Escape puts the pick down. The cursor walks the rows of cards and then the row of buttons. A move, Undo and Redo put the pick down.",
+                    "properties": {
+                      "pick": {
+                        "type": "array",
+                        "minItems": 2,
+                        "maxItems": 2,
+                        "items": {
+                          "type": "string"
+                        }
+                      },
+                      "noun": {
+                        "type": "string"
+                      },
+                      "does": {
+                        "type": "string"
+                      },
+                      "buttons": {
+                        "type": "object",
+                        "minProperties": 1,
+                        "additionalProperties": {
+                          "type": "object",
+                          "required": ["sign", "keys"],
+                          "additionalProperties": false,
+                          "properties": {
+                            "sign": {
+                              "type": "string",
+                              "description": "What the button shows."
+                            },
+                            "keys": {
+                              "type": "string",
+                              "description": "The characters whose keys choose it, each one key."
+                            }
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
                     "required": ["carry", "from", "to", "does"],
                     "additionalProperties": false,
                     "description": "A move that carries one cell's piece to another (`engine/position/carry-input.ts`): `carry` is `true`, `from` the binder that is the source cell, `to` the binder that is the target cell, and `does` what the player does, as the controls say it after \"Click or drag a piece to\". The player drags from a source to a target, or taps the source and then the target, or at the cursor picks the source up (Enter or Space) and an arrow puts it down in that direction, Enter or Space again putting it back. A press is on a source where some legal move has its cell as `from`, and the target cell is where the pointer is let go. Any other binder of the move is the one the legal move fixes: where several legal moves fit a source and a target, the gesture makes none. A tap on a cell that is no target of the picked source picks that cell up where it is a source, and else puts the source down. `from` and `to` are each a cell.",

@@ -2405,6 +2405,21 @@ moves never listed).
   layout and hand the gesture the strip's cell, so no gesture reads the rows.
   It reproduces the hand-written Numgame's places and target op for op, and
   its test holds it to that. Exemplar: `summing`.
+- **Moves of the same two cells, chosen by a row of buttons, are a `pick`**
+  (`play.gestures`; [`pick-input.ts`](../src/engine/position/pick-input.ts),
+  the `combining` fixture). Its key names the gesture and is no move, since
+  one gesture makes several; each of its `buttons` is a move, by name, with
+  the sign it shows and the keys that choose it, and every move of the game
+  must be one. `pick` names the two binders, each a free cell, so a player
+  picks the two cards in either order and the engine finds the button's
+  legal move that binds them, as Numgame's `lands` lets one order be legal.
+  Only a board of `cards` lays the buttons, in a row under the places; the
+  cursor's last row is theirs. A card no move of the chosen button joins
+  with the picked one is dimmed, read off the legal moves, so the
+  description says nothing of which numbers combine. A hint's taps start
+  from the pick as it stands, and its mark on a button is the sort `button`,
+  keyed by the move. It reproduces the hand-written Numgame's board with its
+  operators op for op, and its controls word for word.
 - **A layer of kinds of square is drawn as `cells`, with the `mover` that
   stands on them**
   ([`cells-draw.ts`](../src/engine/position/cells-draw.ts)): `painters` names

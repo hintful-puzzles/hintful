@@ -1513,12 +1513,35 @@ export const MODULES = [
         find: "if (key === ds.shown[c] && moving === null) return;",
         replace: "if (moving === null && false) return;",
       },
+      {
+        within: "drawGround",
+        why: "the picked card and the chosen button are drawn unlit",
+        find: "look.tone ? winSlot(look.tone) : look.picked ? COL_PICKED : ground,",
+        replace: "look.tone ? winSlot(look.tone) : ground,",
+      },
+      {
+        within: "drawLabels",
+        why: "a number the chosen button cannot join is written in ink",
+        find: "dr.drawText(origin, options, look.dim ? COL_DIM : COL_TEXT, text);",
+        replace: "dr.drawText(origin, options, COL_TEXT, text);",
+      },
+      {
+        within: "redrawCards",
+        why: "a hint's ring on a button is not drawn",
+        find: "ring: ringedButtons.has(move),",
+        replace: "ring: false,",
+      },
+      {
+        within: "newCardsDrawState",
+        why: "the win flash sweeps past the buttons as if they were not there",
+        find: "...layout.buttons,",
+        replace: "",
+      },
     ],
   },
 
   {
     module: "src/engine/position/cards-layout.ts",
-    testedVia: "src/engine/position/cards-draw.ts",
     cases: [
       {
         within: "cardsLayout",
@@ -1535,8 +1558,56 @@ export const MODULES = [
       {
         within: "cardsGrid",
         why: "the cursor walks off the short last row onto a place the list lacks",
-        find: "if (at < places) cursor.x = at;",
-        replace: "cursor.x = at;",
+        find: "const nx = Math.min(widthOf(shape, ny) - 1, Math.max(0, rx + d.dx));",
+        replace: "const nx = Math.min(shape.row - 1, Math.max(0, rx + d.dx));",
+      },
+      {
+        within: "cardsLayout",
+        why: "the buttons' row is laid over the last row of cards",
+        find: "const below = top + rows * (ts + gap);",
+        replace: "const below = top + (rows - 1) * (ts + gap);",
+      },
+      {
+        within: "cardsGrid",
+        why: "a press on a button is on no target",
+        find: "return k < 0 ? null : { x: k, y: 1 };",
+        replace: "return null;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/pick-input.ts",
+    cases: [
+      {
+        within: "pickedMoves",
+        why: "a pick joins its two cards only in the order the move binds them",
+        find: "return (x === p && y === q) || (x === q && y === p);",
+        replace: "return x === p && y === q;",
+      },
+      {
+        within: "pickInput",
+        why: "a click on the picked card keeps it picked",
+        find: "if (pick?.at === x) return putDown(ui);",
+        replace: "",
+      },
+      {
+        within: "pickInput",
+        why: "a button's key with nothing picked does not pick the card at the cursor",
+        find: "ui.pick = { at: cursor.x, button: null };",
+        replace: "",
+      },
+      {
+        within: "dimmedBy",
+        why: "the picked card is dimmed with the ones it cannot join",
+        find: "[...pickable].filter((c) => c !== at && joining(button, at, c) === null),",
+        replace: "[...pickable].filter((c) => joining(button, at, c) === null),",
+      },
+      {
+        within: "pickGesture",
+        why: "a hint taps the button again where it is chosen already, unchoosing it",
+        find: "if (!held || pick?.button !== k) out.push(tap({ x: k, y: 1 }));",
+        replace: "out.push(tap({ x: k, y: 1 }));",
       },
     ],
   },

@@ -1,0 +1,95 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: numbers on places drawn as cards, joined two at
+# a time by the four operators, for the tests of the gesture `pick`: a number
+# picked, an operator's button chosen and another number picked make the
+# button's move on the two, in either order; the buttons laid under the cards
+# with their keys, the picked card and the chosen button lit, the numbers no
+# move of the button joins dimmed, and the hint's taps. Its moves are
+# Numgame's, so its board is held to the hand-written one op for op.
+game: combining
+help:
+  rules: Join the numbers two at a time until one of them is the target.
+  controls: '{{controls}}'
+produces: position
+sizes:
+  # The places the board deals a number on.
+  places: { min: 2, max: 9 }
+  # The number to make.
+  target: { min: 1, max: 9999 }
+space:
+  cells: "places"
+  units: []
+position:
+  # The number on each place, 0 where a move has emptied it. Numgame's has
+  # no bound; a test's numbers stay far below this one.
+  value: { domain: "range(0, 999999)" }
+freedom: { kind: transition }
+define:
+  # Of two places holding numbers, a is the one a result lands on: the
+  # larger number, the lower place between equals.
+  lands(a, b): >-
+    a != b and value(a) > 0 and value(b) > 0 and
+    (value(a) > value(b) or (value(a) = value(b) and index(a, cells) < index(b, cells)))
+moves:
+  add:
+    for: "a in cells, b in cells where lands(a, b)"
+    set:
+      - for: "c = a"
+        value: "value(a) + value(b)"
+      - for: "c = b"
+        value: "0"
+  subtract:
+    for: "a in cells, b in cells where lands(a, b) and value(a) > value(b)"
+    set:
+      - for: "c = a"
+        value: "value(a) - value(b)"
+      - for: "c = b"
+        value: "0"
+  multiply:
+    for: "a in cells, b in cells where lands(a, b)"
+    set:
+      - for: "c = a"
+        value: "value(a) * value(b)"
+      - for: "c = b"
+        value: "0"
+  divide:
+    for: "a in cells, b in cells where lands(a, b) and value(a) mod value(b) = 0"
+    set:
+      - for: "c = a"
+        value: "value(a) / value(b)"
+      - for: "c = b"
+        value: "0"
+finish:
+  - "exists c in cells: value(c) = target"
+settings:
+  places:
+    kind: number
+    gives: size
+    letter: ""
+    kw: places
+    name: Places
+    doc: How many numbers the board deals.
+    min: 2
+    max: 9
+    default: 6
+    words: "{n} places"
+id:
+  - { values: value }
+  - { number: target, before: "=" }
+play:
+  gestures:
+    combine:
+      pick: [a, b]
+      noun: operator
+      does: "pick it: a number, then an operator, then another number combines the two numbers"
+      buttons:
+        add: { sign: "+", keys: "+" }
+        subtract: { sign: "−", keys: "-" }
+        multiply: { sign: "×", keys: "*xX" }
+        divide: { sign: "÷", keys: "/" }
+  draw:
+    - { cards: value, sort: number, row: 3, target: target }
+  boards: ["6"]
+  default: "6"
+  noMistakes: Any combination that still leaves the target within reach is fine.

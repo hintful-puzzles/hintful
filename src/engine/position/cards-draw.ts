@@ -4,7 +4,9 @@
  * beneath it the line its carried layers write (how a number was made), an
  * empty place its outline alone, and the target, a size, in a box above. A
  * move that empties one place and changes another is drawn as the emptied
- * place's card sliding onto the other, read off the two positions. Each
+ * place's card sliding onto the other, read off the two positions. Under the
+ * cards, a `pick`'s buttons, the picked card and the chosen button lit and
+ * the cards no move of that button joins with the picked one dimmed. Each
  * element paints its whole box, the ground round what it draws included, so
  * no two share a pixel and a hint's ring, which sits in that ground, is the
  * element's own; one repaints only when what it shows changes.
@@ -34,7 +36,7 @@ import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
 import { textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepRanks, type WinTone, winSlot } from "../render/win-wave.ts";
-import type { Layers } from "../solve/position-runtime.ts";
+import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import {
   type CardsLayout,
@@ -43,6 +45,7 @@ import {
   middleOf,
 } from "./cards-layout.ts";
 import type { PositionUi } from "./input.ts";
+import { BUTTON, dimmedBy, type PickingMove } from "./pick-input.ts";
 import type { PositionDrawState } from "./render.ts";
 
 /** One term of the line beneath a card: a carried layer's value, written as
@@ -69,11 +72,24 @@ export interface CardsDraw {
 /** Seconds a merge's emptied card takes to slide onto the other. */
 export const MERGE_SECONDS = 0.18;
 
-export const shapeOf = (draw: CardsDraw, places: number): CardsShape => ({
+export const shapeOf = (
+  draw: CardsDraw,
+  places: number,
+  pick: PickingMove | null,
+): CardsShape => ({
   places,
   row: draw.cards.row,
   target: draw.cards.target !== null,
+  buttons: pick?.buttons.length ?? 0,
 });
+
+/** A pick's gesture, and the rules its dimming reads on a board. */
+export interface Picking {
+  readonly gesture: PickingMove;
+  rulesOn(
+    board: PositionState<Layers, unknown>["board"],
+  ): Pick<PositionRules<Layers, { readonly move: string }, string>, "moves">;
+}
 
 const COL_EDGE = FIRST_GAME_SLOT;
 /** A button below the cards, which a `pick` gesture draws. */
@@ -106,17 +122,18 @@ export function cardsColors(background: Color): Color[] {
 interface CardsDrawState extends PositionDrawState {
   readonly layout: CardsLayout;
   readonly sweep: readonly number[];
-  /** Per element, the places and then the target, its key; `""` before the
-   * first frame and after a merge's frames. */
+  /** Per element, the places, the buttons and then the target, its key;
+   * `""` before the first frame and after a merge's frames. */
   readonly shown: string[];
 }
 
 export const newCardsDrawState =
-  (draw: CardsDraw) =>
+  (draw: CardsDraw, pick: PickingMove | null) =>
   ({ w, h }: Size, tileSize: number): CardsDrawState => {
-    const layout = cardsLayout(shapeOf(draw, w * h), tileSize);
+    const layout = cardsLayout(shapeOf(draw, w * h, pick), tileSize);
     const rects = [
       ...layout.places,
+      ...layout.buttons,
       ...(layout.target === null ? [] : [layout.target]),
     ];
     return {
@@ -172,6 +189,10 @@ interface Look {
   /** The number, or `null` for an empty place. */
   readonly value: number | null;
   readonly beneath: string | null;
+  /** Whether a pick has it: the picked card, the chosen button. */
+  readonly picked: boolean;
+  /** Whether a pick dims it, its number grayed. */
+  readonly dim: boolean;
   readonly cursor: boolean;
   readonly ring: boolean;
   readonly outline: boolean;
@@ -179,7 +200,7 @@ interface Look {
 }
 
 const keyOf = (l: Look): string =>
-  `${l.value ?? "-"}|${l.beneath ?? ""}|${+l.cursor}${+l.ring}${+l.outline}|${l.tone}`;
+  `${l.value ?? "-"}|${l.beneath ?? ""}|${+l.picked}${+l.dim}${+l.cursor}${+l.ring}${+l.outline}|${l.tone}`;
 
 /** The share of a card's width its text may take, leaving the hint's ring
  * room to pass round it. */
@@ -245,13 +266,7 @@ function drawCard(
   if (at === home) dr.drawRect(box, COL_BACKGROUND);
   const shown = cardLabels(ts, look, r);
   const { tone } = look;
-  if (look.value !== null) {
-    dr.drawRect(r, COL_EDGE);
-    dr.drawRect(
-      { x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 },
-      tone ? winSlot(tone) : COL_CARD,
-    );
-  }
+  if (look.value !== null) drawGround(dr, r, look, COL_CARD);
   // An empty place keeps its outline, so the board keeps its shape; a lit
   // one is outlined in the flash's color, wider than at rest.
   else
@@ -261,11 +276,35 @@ function drawCard(
       MARK_ALL,
       tone ? winSlot(tone) : COL_EDGE,
     );
-  for (const { origin, options, text } of shown)
-    dr.drawText(origin, options, COL_TEXT, text);
+  drawLabels(dr, shown, look);
+  drawRims(dr, ts, r, box, look, shown);
+}
 
-  // The ring may reach into the gap round the card, which is the card's own
-  // to repaint; the cursor sits on its rim.
+/** An element's edge and its ground, lit where a pick has it. */
+function drawGround(dr: GameDrawing, r: Rect, look: Look, ground: number): void {
+  dr.drawRect(r, COL_EDGE);
+  dr.drawRect(
+    { x: r.x + 1, y: r.y + 1, w: r.w - 2, h: r.h - 2 },
+    look.tone ? winSlot(look.tone) : look.picked ? COL_PICKED : ground,
+  );
+}
+
+function drawLabels(dr: GameDrawing, shown: readonly Label[], look: Look): void {
+  for (const { origin, options, text } of shown)
+    dr.drawText(origin, options, look.dim ? COL_DIM : COL_TEXT, text);
+}
+
+/** An element's marks and cursor, round `r`, and its `box` shown. */
+function drawRims(
+  dr: GameDrawing,
+  ts: number,
+  r: Rect,
+  box: Rect,
+  look: Look,
+  shown: readonly Label[],
+): void {
+  // The ring may reach into the gap round the element, which is the
+  // element's own to repaint; the cursor sits on its rim.
   const band = Math.max(2, ts >> 4);
   if (look.outline)
     drawMarkSides(dr, { box: r, outer: 0, inner: band }, MARK_ALL, COL_HINT_OUTLINE);
@@ -295,6 +334,26 @@ function drawCard(
   dr.drawUpdate(box);
 }
 
+/** Button `k`, showing `sign`. */
+function drawButton(
+  dr: GameDrawing,
+  ds: CardsDrawState,
+  k: number,
+  sign: string,
+  look: Look,
+): void {
+  const r = ds.layout.buttons[k];
+  const { half } = ds.layout;
+  const box = { x: r.x - half, y: r.y - half, w: r.w + 2 * half, h: r.h + 2 * half };
+  dr.drawRect(box, COL_BACKGROUND);
+  drawGround(dr, r, look, COL_BUTTON);
+  const shown = [
+    { origin: middleOf(r), options: glyphFont(Math.floor(r.h * 0.6)), text: sign },
+  ];
+  drawLabels(dr, shown, look);
+  drawRims(dr, ds.tileSize, r, box, look, shown);
+}
+
 function drawTarget(dr: GameDrawing, ds: CardsDrawState, value: number, tone: WinTone) {
   const r = ds.layout.target;
   if (r === null) return;
@@ -317,9 +376,11 @@ function drawTarget(dr: GameDrawing, ds: CardsDrawState, value: number, tone: Wi
   dr.drawUpdate(box);
 }
 
-/** Paint the board `draw` describes. */
+/** Paint the board `draw` describes, with the buttons of `picking` where its
+ * gesture is a pick. */
 export function redrawCards<P extends Layers, B, M>(
   draw: CardsDraw,
+  picking: Picking | null,
   dr: GameDrawing,
   drawState: PositionDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M>,
@@ -340,15 +401,25 @@ export function redrawCards<P extends Layers, B, M>(
   const marks = stepMarks(moving === null ? (hint ?? frame.deadEnd) : undefined);
   const ringed = new Set(marks.of("ring", CELL).map((p) => p.y * w + p.x));
   const outlined = new Set(marks.of("outline", CELL).map((p) => p.y * w + p.x));
-  const cursorAt = ui.cursor?.visible === true ? ui.cursor.x : -1;
+  const { cursor } = ui;
+  const cursorAt = (y: number): number =>
+    cursor?.visible === true && cursor.y === y ? cursor.x : -1;
   const values = position[layer];
+  // Mid-merge the pick has been put down with the move.
+  const pick = moving === null ? (ui.pick ?? null) : null;
+  const dimmed =
+    picking === null
+      ? new Set<number>()
+      : dimmedBy(picking.gesture, picking.rulesOn(board.board), position, pick);
 
   ds.layout.places.forEach((_, c) => {
     const empty = values[c] === 0 || moving?.from === c;
     const look: Look = {
       value: empty ? null : values[c],
       beneath: empty ? null : beneathOf(draw, position, c),
-      cursor: c === cursorAt,
+      picked: !empty && pick?.at === c,
+      dim: !empty && dimmed.has(c),
+      cursor: c === cursorAt(0),
       ring: ringed.has(c),
       outline: outlined.has(c),
       tone: flash.win(ds.sweep[c]),
@@ -358,8 +429,26 @@ export function redrawCards<P extends Layers, B, M>(
     ds.shown[c] = key;
     drawCard(dr, ds, c, look);
   });
+  const ringedButtons = new Set(marks.of("ring", BUTTON));
+  const firstButton = ds.layout.places.length;
+  picking?.gesture.buttons.forEach(({ move, sign }, k) => {
+    const look: Look = {
+      value: null,
+      beneath: null,
+      picked: pick?.button === k,
+      dim: false,
+      cursor: k === cursorAt(1),
+      ring: ringedButtons.has(move),
+      outline: false,
+      tone: flash.win(ds.sweep[firstButton + k]),
+    };
+    const key = keyOf(look);
+    if (key === ds.shown[firstButton + k]) return;
+    ds.shown[firstButton + k] = key;
+    drawButton(dr, ds, k, sign, look);
+  });
   if (target !== null) {
-    const t = ds.layout.places.length;
+    const t = firstButton + ds.layout.buttons.length;
     const value = (board.board.dealt as Readonly<Record<string, number>>)[target];
     const tone = flash.win(ds.sweep[t]);
     const key = `${value}|${tone}`;
@@ -384,6 +473,8 @@ export function redrawCards<P extends Layers, B, M>(
       {
         value: prev.position[layer][moving.from],
         beneath: beneathOf(draw, prev.position, moving.from),
+        picked: false,
+        dim: false,
         cursor: false,
         ring: false,
         outline: false,

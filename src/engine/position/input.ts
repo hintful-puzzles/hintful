@@ -16,6 +16,7 @@ import type { BlockGesture } from "./block-input.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import type { CarryingMove, HeldPiece } from "./journey.ts";
 import type { SlidingMove } from "./line-slide.ts";
+import type { Picked, PickingMove } from "./pick-input.ts";
 import { border } from "./render.ts";
 import type { Run, RunningMove } from "./run-input.ts";
 import type { LineDrag } from "./slide-input.ts";
@@ -70,15 +71,16 @@ export interface LiftingMove {
 }
 
 /** How a planning game is played: by taps, by holding a piece, by lifting a
- * piece to a cell, by sliding a line, or by a move of a block and its move
- * back. */
+ * piece to a cell, by sliding a line, by a move of a block and its move
+ * back, or by picking two cells and a move's button. */
 export type PositionGesture =
   | TapGesture
   | BlockGesture
   | CarryingMove
   | AimingMove
   | LiftingMove
-  | SlidingMove;
+  | SlidingMove
+  | PickingMove;
 
 export interface PositionUi {
   /** The cursor, in a game whose arrow keys move one. */
@@ -118,6 +120,9 @@ export interface PositionUi {
   /** The run a drag is aiming while the pointer is down, in a game whose
    * drag makes one. */
   run?: Run | null;
+  /** The cell picked and the button chosen, in a game whose moves are picked
+   * by two cells and a button, until a move or Escape puts them down. */
+  pick?: Picked | null;
 }
 
 /** A piece lifted from the cell `from`: dragged by the pointer, or picked up

@@ -28,3 +28,13 @@ refines this with the gap lists.
   carried layers are not all 0, the line they write beneath it; the target
   is shown above; and a move that empties one place and changes another
   shows the emptied card sliding onto the other
+
+#### Scenario: Two places and a button pick a move
+
+- **WHEN** a description's moves bind the same two places and its gesture
+  is a `pick` with a button for each move
+- **THEN** a place picked, a button chosen and the other place picked make
+  that button's legal move on the two, in whichever order the places were
+  picked; a button's key chooses it, picking the place at the cursor first;
+  and while a button is chosen, the places no move of it joins with the
+  picked one are dimmed
