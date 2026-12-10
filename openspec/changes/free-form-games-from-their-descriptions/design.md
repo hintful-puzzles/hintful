@@ -30,3 +30,233 @@ and the drafts.
   moved, not removed, and counts against the line ratio; § 1.1 says for each
   planner whether it is moved or replaced, and raises a planner kept as the
   game's own with the owner before building.
+
+## The gap lists (task 1.1, 2026-12-10)
+
+Read against `engine/position/` and `describe/` at `709ebd44b`. Each
+description states `position`, `freedom`, `moves`, `finish` and `steps`, and
+compiles; Cube's states `deadEnds` and dealt roll tables too, and Untangle's a
+dealt relation and the crossing test. What each lacks is `id`, `play` (its
+gestures and `draw`), `deal` and `hint`, and the settings: every gap is one of
+those keys, or a board that is not a grid. M is met by what is built, N new.
+
+**The three share one thing, and only one.** Each description's cells are a
+list (`space.cells`), which the compiled rules already read as a strip of one
+row (the hand-written games call `describedSpace(units, n, 1)`); none is a
+rectangle the position board can lay out. What lays the list out is each
+game's own: places in rows (Numgame), a tiling's polygons (Cube), points at
+coordinates the position holds (Untangle). So the shared capability is a
+**list board**: the board's cells a list whose length the sizes give and the
+params need not write as `WxH`, laid out by the draw. Built once, in the first
+flip, and taken by the other two.
+
+### Numgame (1,634 lines: render 497, index 325, state 282, solver 234, hint 213, generator 56)
+
+| Need | | What serves it, or what it is |
+|---|---|---|
+| Moves `add` `subtract` `multiply` `divide`, `lands`, finish | M | compiled already |
+| Settings: `large` 0 to 4 (`l`), the tier (`d`, `enth`, written only in a full ID); menu of three boards; default `l1dn` | M | `number` and `choice` settings, read in any order; the tier a `choice` only the deal reads |
+| Params with no size: the board is always six places | N | the list board, its length fixed by `sizes` (`places: { min: 6, max: 6 }`), the params writing no `WxH` |
+| Six places, two rows of three; the target above, the operators' buttons below | N | the list board laid out in rows (`row: 3`); the target a size drawn in a box above (`play.draw.cards.target`) |
+| `id`: `25,50,3,7,8,1=952` | M | `{ list: value }` then `{ number: target, before: "=" }`; the list's values are free, not arranged, which `list` must allow (checked in the task) |
+| A made number says beneath it how it was made (`100 + 3`) | N, in the description | three `carried` layers each move sets on `a` (`hi`, `sign`, `lo`), which no rule reads, as Same Game's `score`; the draw writes them beneath the value. The save format changes, as the proposal allows |
+| Pick a number, an operator, another number, in either order of the two numbers; a tap on the selected number puts it down; another number moves the selection while no operator is chosen; numbers the chosen operator cannot combine with dimmed | N | the gesture `pick`: one gesture for moves of the same two cell binders, chosen by a row of buttons, one a move, below the board. Same Game's `selects` meets only "a press selects first" |
+| Keys `+ - * x /` choose an operator, picking the number under the cursor where none is picked; Escape puts the pick down; the cursor walks the places then the buttons' row | N | `pick`'s buttons each name their keys; the cursor's last row is the buttons |
+| The hint's gesture: the taps from the selection as it stands | N | derived from `pick`, as `aim` derives its drag |
+| Draw: cards (value, its sum beneath), an empty place's outline, the selected card and button lit, the cursor | N | `draw.cards`: a painter for a list of numbers, with a line beneath from carried layers |
+| Animation: the smaller number slides onto the larger | N | read off two positions: the place emptied, and the place whose value changed. `cells-draw`'s travel is a token's, not a merge |
+| Win wave over the elements | M | `win-wave`, by element centers |
+| Hint: the fewest operations from the board, by subset (`Reach`, exhaustive); the first step is the combination on the biggest number; rival judging over the other starts, one a board they leave (`starts`, `onlyStart`, `last`) | N | the planner `folds`: a game whose every move empties one place and sets another from the two values. It is `solver.ts`'s subset search, moved, with the combining read off the compiled moves played on two places, so the operators are the description's. Its facts `left`, `ways`, `verdict`, `relation` |
+| Refusal where the numbers left cannot make the target | M | the planner proves it lost (exhaustive); `hint.undo` needs a dead-end claim, which this is not, so the hint says the engine's "no solution from here" in place of "can no longer make 952. Undo." A difference listed for the flip |
+| Solve: a shortest line, from the numbers dealt where none finishes from the board | M | `solveBySearch` with `restart` (`hint.ts`) |
+| `keepTrack`: the step's combination picked in either order | M | `lands` makes one order legal, so the compiled move is the same |
+| Deal: two each of 1 to 10 and one each of 25, 50, 75, 100, `large` of them large; a target from 100 to 999 whose fewest operations are the tier's plus two | N | `deal.cards`: values drawn without replacement from stated decks onto the list; and a size dealt from what the planner measures (`aim: { size: target, within: [100, 999], fewest: "diff + 2" }`) |
+| Tiers: a target made within the tier's count, made only with more, or not at all (`solveAtCap`) | N | a position game's difficulty: the tier as the planner's count. None has tiers yet |
+| Text format: `Target: 952` and the rows | N | `positionText` of `cards` |
+| Callouts: a number that is the target | M | `positionCallouts`, its kind the draw's |
+| No mistakes; the board turns no way | M | `noMistakes`, `noTranspose` |
+
+New for Numgame: 9 (the list board, `cards` with the target and the carried
+sum, `pick` with its buttons and keys, the merge animation, `folds`,
+`deal.cards` with the dealt aim, tiers by the planner's count, and the text).
+Met: 9 of 18.
+
+### Cube (2,061 lines: solver 334, state 242, index 279, render 284, solids 267, roll 233, grid 193, hint 173, generator 47)
+
+| Need | | What serves it, or what it is |
+|---|---|---|
+| Position, the roll, finish, dead end `short` | M | compiled already, on dealt `dest`, `source`, `down` |
+| Params `c4x4`: the solid's letter `tcoi` first, then `d1xd2`; a bare `4x4` is a cube | N | a `choice` setting written before the size (Ball Sort's bare number leads its params; a choice does not yet) |
+| The arena: a grid of squares for the cube; for the others a patch of triangles, hexagonal or (one side 0) triangular, `d1² + d2² + 4·d1·d2` of them, in upstream's order, which IDs index | N | the list board laid out by a **tiling** the sizes name: each cell a polygon, a center and its sides. `grid.ts` moved (193), as `engine/position/` owns no tiling. Loopy's `board/grid` tilings number their faces otherwise, so the ID's order would break |
+| Settings refused: classes too small for their faces, too few squares, more than the most squares a board may have, on squares both sides at least 2 | N | the bounds of a tiling's area; the classes' room is the deal's (below) |
+| Transposed on squares only | N | `noTranspose` is all or nothing: a turn by the ruleset |
+| The roll tables, dealt from the solid's geometry: where a roll lands, which face's paint each face then carries, the face down | N | a dealt table the engine computes from a named solid on the tiling (`deal.rolls: { solid: ... }`): `solids.ts` (267) and `rollGeometry` (about 120) moved. The concept is a solid rolled over a tiling, whatever the rules do with its faces |
+| `id`: the painted squares as hex, four a digit, then `,` and the solid's square | N | `bits` writes a bitmap; hex four a digit is checked in the task. The solid's square as an index: `at` writes `column,row`, which a list board writes as its index |
+| Keys: arrows and the keypad's eight; on triangles a diagonal is the roll across the side it leans toward | N | `aim` on a tiling: a key names a way, and the way the cell's side lies that way |
+| A click rolls toward the sector it falls in: quarters on a square, thirds on a triangle | N | `aim`'s octant read as the side of the token's cell whose sector the press is in |
+| The hint's gesture: a click on the square the roll lands on | M | `aim`'s, once it reads sides |
+| Draw: the arena's polygons, painted or plain; the win flash swept by centers; the hint's ring (a circle inside the sides) and outline (the polygon drawn in) | N | `draw.tiling`: a painter for a layer's values on each cell's polygon, with the ring and outline of a polygon |
+| Draw: the solid, sheared and culled, its faces painted from `paint`; a roll turns it about the edge it crosses; Solve's line played roll by roll, quickened past five seconds; an undo rolls back | N | `draw.solid: { at, paint }`, the painter of the rolled solid (render's 150 lines of it, moved) |
+| Status bar `Moves: N` | M | the count |
+| Hint: windowed search for a line that lowers the painted squares, a potential so that a hint asked again cannot circle (`solver.ts`); legs to a goal square, each roll said as `collect`, `travel`, `comeRound`, `forcedDrop`, `drop` (`hint.ts`) | N | a planner `gathers`, moved: the potential and its windows (by solid, a setting's value), played on the compiled roll or, where that costs more than twice the hand-written, on the dealt tables as `pushes` plays its own push. Its facts: `left`, `goal`, `lands` (paint comes up, goes down, or neither), `comesRound` (every roll onto the goal lands paint on it), `forced` (no square comes up without paint going down first; the exhaustive search of `canCollectWithoutDropping`), `then` (`another`, `later`, `none`) |
+| Solve: the whole line, out of reach where it stops short | M | the planner's line |
+| Callouts: a square the solid may finish on | M | `positionCallouts` |
+| Deal: one painted square a face, spread evenly over the classes of square the solid's faces can rest on (four on the tetrahedron, two on the octahedron), the solid on a plain square | N | `deal.sprinkle` counts values onto cells; the classes are the tiling's, so `sprinkle` gains counts by class. Upstream's random sequence is not kept: the app hands out boards, never seeds |
+| No mistakes | M | `noMistakes` |
+
+New for Cube: 10 (the tiling, a choice before the size, the tiling's bounds and
+turn, the dealt roll tables, `at` as an index and hex bits, `aim` on a tiling's
+sides, `draw.tiling`, `draw.solid`, `gathers`, `sprinkle` by class), with the
+list board Numgame's. Met: 8 of 19, and 9 with the list board.
+
+### Untangle (4,187 lines: hint 990, endgame 703, planar 626, index 520, state 419, render 316, solution 280, generator 171, geometry 60, landing 55, hint-marks 36)
+
+Read by a subagent at the same commit and checked here against the files.
+
+| Need | | What serves it, or what it is |
+|---|---|---|
+| Move `place`, finish (no two lines cross) | M | compiled, exact: the integer layers widen to BigInt |
+| Params a bare count (`10`), 4 to 2,000; menu 6, 10, 15, 20, 25 | N | the list board, its length written bare |
+| The board a square of `floor(sqrt(3n))` units | N | a list board's extent by a formula |
+| `id`: the lines as `a-b` pairs, no positions; reversed pairs read | N | a relation written as a list of pairs (`bits … relation` writes a bitmap) |
+| The start: points round a circle, from `n` alone, in no ID | N | a laid start of the list, with no ID: the compiler's rule that `id` writes every layer bends |
+| Crossed lines drawn red, counted for the hint | N | a crossing pass over the lines, once a frame: the compiled view `crossed` costs 10 to 13 times `findCrossings`, and must keep its order (the later line first), or a count is off by one from the red lines |
+| Drag a point anywhere, grabbed within 12 px, held inside the frame; snap to a lattice of `n - 1` | N | a gesture placing a point at coordinates; `hold` takes a piece cell to cell |
+| Keys: an arrow picks the nearest point that way, Tab and Space cycle, Enter picks up and puts down, an arrow moves a held point | N | a cursor over points, not a grid |
+| Preferences: snap, show crossed lines, circles or numbers | N | no position game has a preference; the hint reads snap, and the planner is given no `Ui` |
+| Draw: frame, lines, points in four roles, numbered or not; win sweep | N, M | a look of points and lines over coordinate layers; the sweep is `win-wave`'s |
+| Animation: points glide, Solve slower, a drop lands at once | N, M | tweening coordinate layers; `settled` is met |
+| Hint marks at a spot and at a crossing, a line from a point to its spot | N | marks and facts at coordinates: a fact is a number, flag, cell, cells or relation |
+| Hint planner (`hint.ts` search, `endgame.ts`, `landing.ts`) | N | moved, as `untangles`; nothing built plans off a grid. The compiled move is never listed (bound over every integer), so the planner makes every move and no rival is judged by the engine |
+| A step followed when the point lands within half a pixel of its spot with the same crossings | N | `keepTrack` with a tolerance |
+| Deal: a planar graph scattered on a grid, greedy lines of at most four a point; points shuffled round the circle until a line crosses; `aux` the scattered layout | N, M | a planar-graph relation source; `aux` met (`positionDeal`, `solve(start, s, aux)`) |
+| Solve: the nearest of eight turns of the solved layout, every point placed | N, M | a `line` of `place` met; its layout from `planar.ts` and `solution.ts` (906, moved) |
+| No solution where the lines cannot be drawn apart | N | with the planarity test |
+| Callouts, hint sentences, held finger | M | `positionCallouts`, `steps` and `phrases` compiled, `ignoresSecondaryButton` |
+
+New for Untangle: 15, met 6. Everything but the list board is its own model:
+real coordinates, a free drag, preferences, marks off the cells and about
+2,300 lines of geometry and search, all moved.
+
+### The order, and the split
+
+**Numgame, then Cube; Untangle splits off** into
+`untangle-from-its-description`, filed with its list (§ above) as its design.
+Numgame is the smallest and proves the list board on the simplest layout;
+Cube takes the list board and adds the tiling and the solid, and shares
+nothing else with Numgame. Untangle shares the list board only, and needs as
+much again of its own as the other two together (15 new, a look, a gesture, a
+cursor, preferences, coordinate marks), which `describe-the-whole-catalog`'s
+design.md § "Risks / Trade-offs" says is the reason to split. It starts once
+this change is archived, so the list board is built.
+
+### The planners: every one moved, none kept as the game's own
+
+As the owner chose for `pushes` and `tours` (the archived
+`pieces-and-a-mover-games-from-their-descriptions`' design.md § "Read in
+3.4"), a planner moves into the engine as the concept it serves, and counts
+against the line ratio. None is kept as the game's own, so none goes to the
+owner.
+
+- **`folds`** (Numgame): `solver.ts`'s subset search, moved (234 lines). Its
+  arithmetic is replaced: a pair's results are the compiled moves played on
+  two places, so the four operators live in the description alone. Any game
+  of combining two places into one takes it.
+- **`gathers`** (Cube): the windowed potential search, moved (334 lines),
+  with `canCollectWithoutDropping` and the legs `hint.ts` narrates. It plays
+  the compiled roll unless that costs more than twice the hand-written, which
+  task 3 measures before it is built on.
+- **`untangles`** (Untangle): moved, in its own change.
+
+### A new game
+
+None here is cheap enough to recommend. Numgame's family has an obvious
+variation (every number must be used: one `finish` formula), which is a
+setting, not a game; 5.1 judges it.
+
+### The drafts
+
+Written as the keys will read. Keys that exist parse today; a new key
+parses when its task adds it to the schema, and its fixture shows it. `...`
+marks what the task chooses.
+
+```yaml
+# numgame: position, settings, id, play, deal, hint
+position:
+  value: { domain: "integers" }
+  # How a made number was made, which no rule reads.
+  hi: { domain: "integers", carried: true }
+  sign: { domain: "range(0, 4)", carried: true }
+  lo: { domain: "integers", carried: true }
+settings:
+  large: { kind: number, letter: l, kw: large, name: Large numbers, min: 0, max: 4, default: 1, words: "{n} large" }
+  diff: { kind: choice, letter: d, choices: [Easy, Normal, Tricky, Hard], default: 1, ... }
+id:
+  - { list: value }
+  - { number: target, before: "=" }
+  - { blank: hi }
+  - { blank: sign }
+  - { blank: lo }
+play:
+  size: { places: 6 }                          # new: a list board
+  gestures:
+    combine:                                   # new: pick
+      pick: [a, b]
+      buttons: { add: { sign: "+", keys: "+" }, subtract: { sign: "−", keys: "-" },
+                 multiply: { sign: "×", keys: "*xX" }, divide: { sign: "÷", keys: "/" } }
+  draw:
+    - { cards: value, row: 3, beneath: [hi, sign, lo], target: target }   # new
+  boards: [l1de, l2de, l4de]
+  default: l1dn
+deal:
+  cards: { layer: value, decks: [{ values: [25, 50, 75, 100], count: large },
+                                 { values: "1..10", copies: 2, count: "places - large" }] }  # new
+  aim: { size: target, within: [100, 999], fewest: "diff + 2" }                     # new
+hint:
+  planner: { folds: [add, subtract, multiply, divide] }                           # new
+  say:
+    - { step: last, when: "left = 1", ring: { high: ..., sign: ..., low: ... } }
+    - { step: onlyStart, when: "verdict = only", ring: ..., relation: judged }
+    - { step: starts, ring: ..., terms: { ways: ways }, relation: judged }
+```
+
+```yaml
+# cube: settings, space, id, play, deal, hint
+settings:
+  solid: { kind: choice, letter: "", choices: [Tetrahedron, Cube, Octahedron, Icosahedron],
+           codes: tcoi, default: 1, leads: true }                                  # new: leads
+space:
+  tiling: { by: solid, squares: [d1, d2], triangles: [d1, d2] }                   # new
+id:
+  - { bits: blue }                             # hex, four a digit: checked
+  - { at: at, before: ",", once: 1 }           # an index on a list board
+  - { blank: paint }
+play:
+  gestures:
+    roll: { aim: s, toward: r }                # new: r a side of the tiling's cell
+  draw:
+    - { tiling: blue, painters: [plain, paint] }   # new
+    - { solid: at, faces: paint }                  # new
+  noMistakes: Every position of the solid is a step on the way to the answer, so no roll can be wrong, only longer.
+deal:
+  rolls: { solid: solid }                      # new: dest, source, down dealt
+  sprinkle: { counts: { blue: { 1: nfaces } }, by: class, at: { layer: at, where: "blue(c) = 0" } }  # by class: new
+hint:
+  planner: { gathers: roll, lowers: "count(c in cells where blue(c) = 1)", window: [4, 6, 5, 3], budget: 2000000 }  # new
+  say:
+    - { step: collect, when: "lands = up", ring: "{dest(s, r)}", terms: { left: left } }
+    - { step: forcedDrop, when: "lands = down and forced", ... }
+    - { step: drop, when: "lands = down", terms: { another: "then = another", later: "then = later" } }
+    - { step: comeRound, when: comesRound, ... }
+    - { step: travel, ring: "{dest(s, r)}", marks: { outline: { square: "{goal}" } } }
+```
+
+### What the cost will be, and the risk
+
+Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The
+planners moved are about 570 lines and the solid's geometry and painter about
+600, so for a ratio under twice the rest must average under 120 lines a
+capability. The risks: Cube's planner on compiled moves (measured first, in
+task 3.1), Cube's IDs (the tiling's order must be upstream's exactly, checked
+by every menu board's ID loading as the same board), and Numgame's `pick`,
+the first gesture with buttons off the board.

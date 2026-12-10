@@ -4,9 +4,10 @@
 changes are archived (`tap-games-from-their-descriptions` on 2026-12-09), and
 the fifth, a cell to another (Pegs, Ballsort), is archived
 (2026-12-09), and so is the sixth, a mover with walls (Inertia, Sokoban,
-2026-12-10). The seventh and last, free-form (Numgame, Cube, Untangle), is
-filed as `free-form-games-from-their-descriptions` (2026-12-10), whose
-tasks.md says where it stands. 1.2.2, `born-candidate-note-family-last`, waits on
+2026-12-10). The seventh, free-form (Numgame, Cube), is
+`free-form-games-from-their-descriptions` (2026-12-10), whose tasks.md says
+where it stands; its gap list split Untangle off as the eighth and last,
+`untangle-from-its-description`, which waits for it. 1.2.2, `born-candidate-note-family-last`, waits on
 the owner's answers to its design.md § "Decisions" 7 and 15, and is taken up
 again once they come. § 0 and 1.1 are done.
 
@@ -64,8 +65,9 @@ is archived, with its figures recorded in its own design.md.
       `cell-to-cell-games-from-their-descriptions` (Pegs and Ballsort; archived),
       then `pieces-and-a-mover-games-from-their-descriptions` (Inertia and
       Sokoban; archived 2026-12-10), then
-      `free-form-games-from-their-descriptions` (Numgame, Cube and Untangle;
-      filed 2026-12-10).
+      `free-form-games-from-their-descriptions` (Numgame and Cube; filed
+      2026-12-10), then `untangle-from-its-description` (split from it
+      2026-12-10).
 - [ ] 1.6 Hidden information.
 - [ ] 1.7 The query in design.md § "Context" finds no hand-written game,
       and the `game-lines` ceiling stands at the TypeScript that is left

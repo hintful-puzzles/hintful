@@ -13,16 +13,16 @@ task 1.5), a mover with walls being archived.
 
 ## What Changes
 
-- **Numgame, Cube and Untangle become their descriptions alone**, each in
-  its own commit, in the order gaps.md gives (Numgame, Cube, Untangle) unless
-  the gap list that is task 1.1 finds a better one. Their directories keep no
+- **Numgame and Cube become their descriptions alone**, each in its own
+  commit, in that order (task 1.1). Their directories keep no
   TypeScript.
 - **The position board gains what they need, each as a concept**, found by
-  that gap list: places that are not a grid, a solid's faces rolled over a
-  tiling, and points at real coordinates with edges between them.
-- **The change may split** after 1.1 if the list shows a game too large to
-  go with the others (`describe-the-whole-catalog/design.md` § "Risks /
-  Trade-offs"); Untangle, the largest, is the likely one.
+  that gap list: a list board (places that are not a grid), a solid's faces
+  rolled over a tiling, the gesture `pick` and the planners `folds` and
+  `gathers`.
+- **Untangle is split off** by 1.1 into `untangle-from-its-description`:
+  it shares only the list board with the other two, and needs as much new
+  again as both together (design.md § "The order, and the split").
 - **BREAKING**: saves of the three games break, as the owner allows for a
   game moved onto its description. Game IDs still load as the same boards.
 
@@ -36,7 +36,7 @@ task 1.5), a mover with walls being archived.
 
 - `described-position`: a position game whose places are not a grid's
   cells, and what the board draws, deals and plans for it. A flip adds its
-  game's delta with it (`numgame`, `cube`, `untangle`).
+  game's delta with it (`numgame`, `cube`).
 
 ## Impact
 
