@@ -26,7 +26,7 @@
  */
 
 import type { Color } from "../contract/types.ts";
-import { darkValue, divide, mix, scale, token } from "./color-token.ts";
+import { darkValue, mix, scale, token } from "./color-token.ts";
 import { BLUE_BOLD, GRAY_WASH, PURPLE_WASH, REGION_FILLS } from "./colors.ts";
 import { INK } from "./palette.ts";
 
@@ -136,12 +136,6 @@ export const galaxiesBlackRegion = (background: Color): Color => scale(backgroun
 /** **This end of the line is anchored** — a segment already connected to a
  * clue, shaded a fifth off the board. */
 export const slantGrounded = (background: Color): Color => scale(background, 0.8);
-
-// --- sokoban ------------------------------------------------------------
-
-/** **A pit** — half the floor's own lowlight, so it reads as a hole in the floor
- * rather than as something placed on it. */
-export const sokobanPit = (lowlight: Color): Color => divide(lowlight, 2);
 
 // --- tracks -------------------------------------------------------------
 

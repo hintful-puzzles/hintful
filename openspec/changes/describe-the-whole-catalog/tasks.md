@@ -3,9 +3,9 @@
 1.5, ahead of 1.3 and 1.4 (design.md § "The order"): its first four
 changes are archived (`tap-games-from-their-descriptions` on 2026-12-09), and
 the fifth, a cell to another (Pegs, Ballsort), is archived
-(2026-12-09). The sixth, a mover with walls (Inertia, Sokoban), is filed as
-`pieces-and-a-mover-games-from-their-descriptions` (2026-12-09), whose
-tasks.md says where it stands. 1.2.2, `born-candidate-note-family-last`, waits on
+(2026-12-09), and so is the sixth, a mover with walls (Inertia, Sokoban,
+2026-12-10). Next is filing the group's other games (Cube, Numgame,
+Untangle) in the order gaps.md § "Moving pieces" gives. 1.2.2, `born-candidate-note-family-last`, waits on
 the owner's answers to its design.md § "Decisions" 7 and 15, and is taken up
 again once they come. § 0 and 1.1 are done.
 
@@ -62,7 +62,7 @@ is archived, with its figures recorded in its own design.md.
       `tap-games-from-their-descriptions` (Flood and Same Game; archived), then
       `cell-to-cell-games-from-their-descriptions` (Pegs and Ballsort; archived),
       then `pieces-and-a-mover-games-from-their-descriptions` (Inertia and
-      Sokoban; filed 2026-12-09), then the group's other games (Cube, Numgame,
+      Sokoban; archived 2026-12-10), then the group's other games (Cube, Numgame,
       Untangle), in the order gaps.md
       § "Moving pieces" gives.
 - [ ] 1.6 Hidden information.

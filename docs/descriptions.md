@@ -2654,7 +2654,9 @@ moves never listed).
   count and a leniency. A board so small that every deal of it is finished
   would be dealt again for ever, so `play.bounds` refuses it (Flood's least
   area, 2): a planning game states the sides' bounds as a fill game does,
-  but for tiers, which it has none of.
+  but for tiers, which it has none of. Its `play.bounds.dealt` are held
+  only where a board is dealt, never on a game ID, which loads as
+  upstream's generator wrote it (Sokoban's side of 5 and its 1,200 squares).
 - **Or a board of groups that fall built backward** (`deal.backward`), each
   cell of a layer of colors from 1: upstream's `gen_grid`
   ([`backward-deal.ts`](../src/engine/position/backward-deal.ts)) drops blobs

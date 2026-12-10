@@ -16,10 +16,10 @@ import {
   GOAL,
   INK,
   MOVED,
+  pitFill,
   surfaceGrid,
   wallFill,
 } from "../color/palette.ts";
-import { sokobanPit } from "../color/palette-games.ts";
 import {
   COL_CURSOR,
   COL_ERROR,
@@ -103,7 +103,7 @@ export function cellsColors(background: Color): Color[] {
   out[COL_WALL] = wallFill(background);
   // A gem and a target are both where a piece is to go: a place, so a hue.
   out[COL_GEM] = GOAL;
-  out[COL_PIT] = sokobanPit(mkhighlight(background).lowlight);
+  out[COL_PIT] = pitFill(mkhighlight(background).lowlight);
   out[COL_DEEP_PIT] = INK;
   out[COL_BARREL] = MOVED;
   // `WHITE`, not `PAPER`: the letter is read against the barrel's fill, which

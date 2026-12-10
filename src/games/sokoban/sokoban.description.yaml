@@ -341,13 +341,15 @@ play:
     - { mover: man, travel: step, pushes: push }
   boards: [10x12, 12x16, 16x20]
   # A level is dealt inside a wall round the board, four squares a side at
-  # the least, and a pull needs three squares in a line there, so one side is
-  # five at the least. A deal makes
-  # levels until the hint's search finishes one, and past 1,200 squares the
-  # time goes on levels it gives up on: measured 2026-10-06, the mean deal
-  # was 4.5 s at 30 by 30 and 30 s at 40 by 40, where the search finished 3
-  # levels in 100.
-  bounds: { shorter: { min: 4 }, longer: { min: 5 }, area: { max: 1200 } }
+  # the least. A pull needs three squares in a line inside it, so a dealt
+  # board has a side of five; a 4 by 4 one upstream's generator wrote still
+  # loads. A deal makes levels until the hint's search finishes one, and past
+  # 1,200 squares the time goes on levels it gives up on: measured
+  # 2026-10-06, the mean deal was 4.5 s at 30 by 30 and 30 s at 40 by 40,
+  # where the search finished 3 levels in 100.
+  bounds:
+    shorter: { min: 4 }
+    dealt: { longer: { min: 5 }, area: { max: 1200 } }
   hintMarks:
     ring: "the push to make: the barrel, and the square it is pushed into."
     outline: >-

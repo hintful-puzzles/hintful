@@ -67,10 +67,11 @@ params:
   - {read: 3x10, refused: Width and height must both be at least 4.}
   - {read: 10x3, refused: Width and height must both be at least 4.}
   # Inside the wall a pull needs three squares in a line.
-  - {read: 4x4, refused: Width or height must be at least 5.}
+  - {read: 3x10, loads: false}
+  - {read: 4x4, refused: Width or height must be at least 5., loads: true}
   - {read: 5x4, refused: false}
   - {read: 30x40, refused: false}
-  - {read: 40x31, refused: '/1200/'}
+  - {read: 40x31, refused: '/1200/', loads: true}
 
 positions:
   # A push onto the target finishes the level, the player stepping behind.

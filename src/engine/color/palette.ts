@@ -493,3 +493,7 @@ export function clueDoneColor(background: Color): Color {
 export function wallFill(background: Color): Color {
   return token(scale(background, 0.25), [0.4, 0.4, 0.4]);
 }
+
+/** **A pit**, a hole in the floor a piece can fill: half the floor's own
+ * lowlight, so it reads as a hole rather than as something placed on it. */
+export const pitFill = (lowlight: Color): Color => divide(lowlight, 2);

@@ -288,7 +288,9 @@ export function menuOf(
  */
 export function boundsOf(json: DescriptionJson, bounds: PlayJson["bounds"]): string[] {
   if (bounds === undefined) return [];
-  const { tiers: byTier, ...all } = bounds;
+  const { tiers: byTier, dealt, ...all } = bounds;
+  if (dealt !== undefined)
+    throw new CompileError("play bounds: dealt, of a planning game's deal alone");
   const tiers = json.tiers ?? [];
   const out = {
     all,

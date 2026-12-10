@@ -135,7 +135,7 @@ export type BlockJson = Extract<
 
 /** Bounds on a board's two sides together: their sum, their product, the
  * shorter and the longer. */
-export type SizeBoundsJson = Omit<NonNullable<PlayJson["bounds"]>, "tiers">;
+export type SizeBoundsJson = Omit<NonNullable<PlayJson["bounds"]>, "tiers" | "dealt">;
 
 /** Every key of any member of `U`. */
 type KeyOfAny<U> = U extends unknown ? keyof U : never;

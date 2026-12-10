@@ -1502,7 +1502,7 @@ export function positionPlayBlock(
     (w === undefined || h === undefined || (w.step ?? h.step) !== undefined)
   )
     throw new CompileError("play: a width and height in steps of 1");
-  const { tiers, ...bounds } = play.bounds ?? {};
+  const { tiers, dealt, ...bounds } = play.bounds ?? {};
   if (tiers !== undefined)
     throw new CompileError("play bounds: of a planning game, which has no tiers");
   const {
@@ -1608,6 +1608,7 @@ export function positionPlayBlock(
   const out = {
     size: sums ?? { w, h },
     ...(Object.keys(bounds).length === 0 ? {} : { bounds }),
+    ...(dealt === undefined || Object.keys(dealt).length === 0 ? {} : { dealt }),
     settings,
     boards: offered
       .map(({ board, named }) => ({

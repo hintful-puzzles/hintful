@@ -43,6 +43,9 @@ export interface PositionParams {
   /** What the sides alone cannot say of a board: the most squares it may
    * have, where that is fewer than any game's, or the least. */
   readonly bounds?: SizeBounds;
+  /** Bounds a board is held to where it is dealt alone: a game ID outside
+   * them loads, as one upstream's generator wrote may. */
+  readonly dealt?: SizeBounds;
   readonly settings: readonly Setting[];
   readonly default: PositionPreset;
   /** Letters older params write for a setting the game has no field for:
@@ -147,7 +150,9 @@ export function positionParams(play: PositionParams) {
       for (const s of settings)
         if (settingRefusal(s, p, full, cx) !== null)
           return settingRefusal(s, p, full, cx);
-      const outside = play.bounds === undefined ? null : beyond(play.bounds, p);
+      const outside =
+        (play.bounds === undefined ? null : beyond(play.bounds, p)) ??
+        (full && play.dealt !== undefined ? beyond(play.dealt, p) : null);
       return outside === null ? null : `${outside}.`;
     },
   };

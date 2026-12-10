@@ -2625,6 +2625,25 @@
                 "longer": {
                   "$ref": "#/$defs/sizeBound"
                 },
+                "dealt": {
+                  "type": "object",
+                  "description": "A planning game's bounds on a board it deals, held only where a board is dealt (the Custom dialog, a type link, New game): a game ID outside them still loads, as one upstream's generator wrote may. Its keys are `play.bounds`' own.",
+                  "additionalProperties": false,
+                  "properties": {
+                    "sum": {
+                      "$ref": "#/$defs/sizeBound"
+                    },
+                    "area": {
+                      "$ref": "#/$defs/sizeBound"
+                    },
+                    "shorter": {
+                      "$ref": "#/$defs/sizeBound"
+                    },
+                    "longer": {
+                      "$ref": "#/$defs/sizeBound"
+                    }
+                  }
+                },
                 "tiers": {
                   "type": "object",
                   "additionalProperties": {

@@ -627,11 +627,11 @@ engine, each for any game:
   verbs promised a cursor and Enter, which no key reaches, and the help's
   generated Controls said so.
 
-Where the flip differs from the hand-written game, on purpose: a game ID
-under 4 a side, of 4 by 4, or of more than 1,200 squares is refused as well as
-not dealt (the hand-written refused the first only, and loaded the others; a
-4 by 4 level dealt is empty and finished, and none past 1,200 was ever
-dealt); the status bar counts moves; the drag's preview is an arrow and an
+Where the flip differs from the hand-written game, on purpose: a 4 by 4
+board is not dealt (a level dealt there is empty and finished), and its game
+ID loads, as a board past 1,200 squares does, by `play.bounds.dealt`, bounds
+held only where a board is dealt (an upstream 4 by 4 desc in the corpus,
+which CI caught at `c4f19a8ab` refused); the status bar counts moves; the drag's preview is an arrow and an
 outline (the help said a ghost barrel). Played in Chrome: a key's push, a
 drag's preview and its push walked round to, a tap's walk, Undo, the hint's
 refusal outlining a barrel pushed into a corner, and `play-smoke` to the
