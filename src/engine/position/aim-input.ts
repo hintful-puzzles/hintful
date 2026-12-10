@@ -215,14 +215,15 @@ export function aimInput<
 
 /** `inner`'s input with the keys taken by `keyed`, an aim's input: an arrow
  * or a digit steps the token, and no key moves a cursor, so every key is the
- * aim's and every press `inner`'s. `inner`'s target verbs are not declared:
- * their keys, a cursor and Enter or Space on it, are not the game's, and the
- * help's Controls say what the keys do. */
+ * aim's and every press `inner`'s. `inner`'s target verbs and its cursor are
+ * not the game's: no key could show the cursor or move it, and the help's
+ * Controls say what the keys do. */
 export function keysBeside<
   S,
   Ds,
   I extends {
     interpretMove(s: S, ui: PositionUi, ds: Ds, p: Point, button: number): unknown;
+    newUi(s: S): PositionUi;
   },
   K extends Pick<I, "interpretMove"> & {
     keysActAt(s: S, ui: PositionUi, ds: Ds): Point | null;
@@ -233,6 +234,10 @@ export function keysBeside<
   };
   return {
     ...pressed,
+    newUi(s: S): PositionUi {
+      const { cursor: _noKeyMovesIt, ...ui } = inner.newUi(s);
+      return ui;
+    },
     keysActAt: keyed.keysActAt,
     interpretMove(s: S, ui: PositionUi, ds: Ds, p: Point, rawButton: number) {
       const button = stripModifiers(rawButton);
