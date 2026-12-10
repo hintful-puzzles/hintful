@@ -1612,8 +1612,26 @@ export const MODULES = [
       {
         within: "redrawCells",
         why: "a hint's outline is on every square, not the one it names",
-        find: "let flags = outlined.has(c) ? OUTLINED : 0;",
-        replace: "let flags = OUTLINED;",
+        find: "(outlined.has(c) ? OUTLINED : 0) |",
+        replace: "OUTLINED |",
+      },
+      {
+        within: "redrawCells",
+        why: "a push's ring is on the crate's square only, not the one it goes onto",
+        find: "const across = (j: Journey) => [index(j.from), index(j.to)];",
+        replace: "const across = (j: Journey) => [index(j.from)];",
+      },
+      {
+        within: "redrawCells",
+        why: "a striped push is drawn with no stripes",
+        find: "(striped.has(c) ? STRIPED : 0) |",
+        replace: "0 |",
+      },
+      {
+        within: "redrawCells",
+        why: "an outlined push's arrow is drawn on the crate's square and cut off at its edge",
+        find: "arrows[index(j.to)] |= 1 << (ARRIVES_SHIFT + d);",
+        replace: "void d;",
       },
       {
         within: "redrawCells",

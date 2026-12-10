@@ -1,12 +1,12 @@
 ## Next
 
-3.4a: the marks a push's step draws on cells (design.md § "Built in 3.4",
-its "Not done here"): a push's ring across its two squares, its stripes, an
-outlined push as an arrow, and an outlined barrel or target, as Sokoban's
-`render.ts` draws them, from the marks of the `mover`'s `pushes` sort, on the
-`pushing` fixture. Then 3.5. The planner `pushes` is built (3.4); Inertia is
-flipped (2.7), its cost in design.md § "Built in 2.7"; § "Built in 3.1" to
-§ "Built in 3.4" hold the costs for § 4.1.
+3.5: `deal.unplay` from the generator's 260 lines (design.md § "The gap
+lists", Sokoban's `deal` row, and § "Read in 3.4" on the generator's shape:
+rock untouched becomes wall, barrels invented on targets out of rock, routes
+carve it, kept where the planner `pushes` finishes the level). Read
+`generator.ts` against the `pull` move first, and write the key's body in
+design.md before building. Then 3.6, the flip. § "Built in 2.7" to
+§ "Built in 3.4a" hold the costs for § 4.1.
 
 ## 1. The gap lists
 
@@ -49,10 +49,8 @@ its schema text and its guide (design.md § "Inertia").
 - [x] 3.4 The planner `pushes`: `solver.ts` moved into the engine, reading
       the layers the description names, as the owner chose (design.md
       § "Read in 3.4", § "Built in 3.4").
-- [ ] 3.4a The marks its steps draw on cells: a push's ring across its two
-      squares, an outlined push as an arrow, a striped push, an outlined
-      barrel or target (`render.ts` draws them today; `cells` draws an
-      outline only).
+- [x] 3.4a The marks its steps draw on cells: a push's ring, stripes and
+      arrow, an outlined barrel or target (design.md § "Built in 3.4a").
 - [ ] 3.5 `deal.unplay` from the generator's 260 lines.
 - [ ] 3.6 Flip Sokoban, as 2.7. With it: a step kept across a walk
       (`keepTrack`), and the stuck barrel outlined when the hint refuses

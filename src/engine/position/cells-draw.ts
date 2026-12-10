@@ -28,11 +28,13 @@ import {
   rolePalette,
 } from "../color/roles.ts";
 import type { Frame, GameDrawing } from "../contract/game.ts";
-import { CELL, stepMarks } from "../contract/hint-words.ts";
+import { CELL, JOURNEY, type Journey, stepMarks } from "../contract/hint-words.ts";
 import type { Color, Point } from "../contract/types.ts";
 import { drawMoveArrow, drawRectOutline, glyphFont } from "../render/draw.ts";
+import { hatchPeriod } from "../render/hatch.ts";
 import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
 import { drawPiece } from "../render/piece.ts";
+import { NOTHING_TO_CLEAR, textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
@@ -148,6 +150,13 @@ const AIM_SHIFT = 6;
 const HINTED = 1 << 10;
 /** The win flash's tone, from bit 11. */
 const TONE_SHIFT = 11;
+/** A push the hint rings, or stripes, crosses this square. */
+const RINGED = 1 << 13;
+const STRIPED = 1 << 14;
+/** The arrows of outlined pushes: from bit 15 one for each direction one
+ * leaves this square along, from bit 23 one for each it arrives along. */
+const LEAVES_SHIFT = 15;
+const ARRIVES_SHIFT = 23;
 
 /** What one layer paints on a square: its value's painter, and the letter
  * written on it, 0 for none. */
@@ -181,6 +190,8 @@ function drawCell(
 ): void {
   const { x, y } = at;
   const face = { x: x + 1, y: y + 1, w: ts - 1, h: ts - 1 };
+  const half = Math.floor(ts / 2);
+  const middle = { x: x + half, y: y + half };
   const lost = (flags & LOST) !== 0;
   // The square owns the grid lines on its left and top, so a piece crossing
   // one is drawn over it. A wall's block runs over the line it shares with
@@ -193,14 +204,55 @@ function drawCell(
   dr.drawRect({ x: x + 1, y, w: ts - 1, h: 1 }, flags & JOIN_UP ? COL_WALL : COL_GRID);
   dr.drawRect({ x, y, w: 1, h: 1 }, flags & JOIN_CORNER ? COL_WALL : COL_GRID);
   dr.drawRect(face, ground);
+  if (flags & STRIPED) dr.drawHatch(face, hatchPeriod(ts));
   for (const paint of paints) drawPaint(dr, at, ts, paint, ground, lost);
   if (piece !== null)
     for (const paint of piece.paints)
       drawPaint(dr, { x: x + piece.at.x, y: y + piece.at.y }, ts, paint, ground, false);
 
-  // On the square's edge, clear of a stop square's own circle.
+  // A ring in the margin a piece leaves round itself, clear of its letter;
+  // an outline on the square's edge, clear of a stop square's own circle and
+  // of a ring on the same square.
+  const outer = half - 1;
+  if (flags & RINGED) {
+    const letter = paints.findLast((p) => p.letter > 0)?.letter ?? 0;
+    dr.drawRing(
+      { x: middle.x - outer, y: middle.y - outer, w: 2 * outer, h: 2 * outer },
+      letter > 0
+        ? {
+            enclose: [
+              textBox(middle, glyphFont(half), String.fromCharCode(64 + letter)),
+            ],
+            avoid: [],
+          }
+        : NOTHING_TO_CLEAR,
+      2,
+    );
+  }
   if (flags & OUTLINED)
     drawMarkSides(dr, { box: face, outer: 0, inner: 2 }, MARK_ALL, COL_HINT_OUTLINE);
+  // An outlined push, as an arrow from the piece's middle to the middle of
+  // the square it goes onto, drawn by both squares.
+  for (let d = 0; d < DIRECTIONS.length; d++) {
+    const { x: dx, y: dy } = DIRECTIONS[d];
+    const step = { x: dx * ts, y: dy * ts };
+    if (flags & (1 << (LEAVES_SHIFT + d)))
+      drawMoveArrow(
+        dr,
+        ts,
+        middle,
+        { x: middle.x + step.x, y: middle.y + step.y },
+        COL_HINT_OUTLINE,
+      );
+    if (flags & (1 << (ARRIVES_SHIFT + d)))
+      drawMoveArrow(
+        dr,
+        ts,
+        { x: middle.x - step.x, y: middle.y - step.y },
+        middle,
+        COL_HINT_OUTLINE,
+      );
+  }
   if (flags & TOKEN)
     drawToken(
       dr,
@@ -217,7 +269,6 @@ function drawCell(
     // Three nested squares, a line that reads, where the piece will stand:
     // a run of one square has an arrow too short to see under a finger.
     const r = Math.floor((ts * 2) / 7);
-    const half = Math.floor(ts / 2);
     if (run.ends)
       for (let k = 0; k < 3; k++)
         drawRectOutline(
@@ -693,11 +744,23 @@ export function redrawCells<P extends Layers, B, M>(
     };
   })();
   const lost = isLost(state) && frame.prev === null;
-  const outlined = new Set(
-    stepMarks(hint)
-      .of("outline", CELL)
-      .map((p) => p.y * w + p.x),
-  );
+  const named = stepMarks(hint);
+  const index = (p: Point) => p.y * w + p.x;
+  const outlined = new Set(named.of("outline", CELL).map(index));
+  // A push is marked on the piece's square and the one it goes onto.
+  const pushMarks = (role: "ring" | "stripes" | "outline") =>
+    draw.cells.pushes === undefined ? [] : named.of(role, JOURNEY);
+  const across = (j: Journey) => [index(j.from), index(j.to)];
+  const ringed = new Set(pushMarks("ring").flatMap(across));
+  const striped = new Set(pushMarks("stripes").flatMap(across));
+  const arrows = new Int32Array(w * h);
+  for (const j of pushMarks("outline")) {
+    const d = octantOf(j.to.x - j.from.x, j.to.y - j.from.y);
+    if (Math.max(Math.abs(j.to.x - j.from.x), Math.abs(j.to.y - j.from.y)) !== 1)
+      throw new Error("cells: a push's mark is of two squares side by side");
+    arrows[index(j.from)] |= 1 << (LEAVES_SHIFT + d);
+    arrows[index(j.to)] |= 1 << (ARRIVES_SHIFT + d);
+  }
   const paints = Array.from({ length: w * h }, (_, c) =>
     paintsOf(layers, (l) => shown(l, c)),
   );
@@ -743,7 +806,11 @@ export function redrawCells<P extends Layers, B, M>(
     const y = (c - x) / w;
     const wall = walls(x, y);
     const here = travel === null && token !== null && token[c] !== 0;
-    let flags = outlined.has(c) ? OUTLINED : 0;
+    let flags =
+      (outlined.has(c) ? OUTLINED : 0) |
+      (ringed.has(c) ? RINGED : 0) |
+      (striped.has(c) ? STRIPED : 0) |
+      arrows[c];
     if (here)
       flags |=
         TOKEN |

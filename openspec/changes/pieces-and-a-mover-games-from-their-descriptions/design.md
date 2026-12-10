@@ -546,6 +546,23 @@ hint's 400 moved), the compiler 57, the hint's wiring 47, the facts 33, the
 schema 36. What the flip deletes for it is `solver.ts` (853) and `hint.ts`
 (525), `hint-marks.ts` once the legend is the description's.
 
+### Built in 3.4a
+
+The marks of the `mover`'s `pushes` sort, drawn by `cells-draw.ts` on the
+two squares of each push: a ring in the margin round each, clear of a
+crate's letter; stripes under the pieces; and an outlined push as an arrow
+from the piece's middle to the next square's, which each of the two squares
+draws under its own clip. The arrows are a cell's key as two sets of eight
+directions (one leaves along, one arrives along), so a push's mark must be
+of two squares side by side, and one that is not is thrown on. An outlined
+crate or goal keeps the engine's outline on the square's edge, where the
+hand-written drew a circle: compared on a real canvas in Chrome, the circle
+was lost against a target's ring, and the edge clears a ring on the same
+square. The fixture `pushing` draws all four (`cells-draw.test.ts`), and
+`npm run probe` catches 33 of 33 plants in the module, three of them new.
+Cost: about 80 lines in `cells-draw.ts`. What the flip deletes for it is
+`render.ts`'s marks (about 60 of its 414 lines).
+
 ### What the cost will be, and the risk
 
 Removed if both flip: about 4,800 lines. The engine will gain, by the tables

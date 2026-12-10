@@ -8,9 +8,10 @@
 
 import { describe, expect, it } from "vitest";
 import * as gliding from "../../generated/engine/testing/fixtures/gliding/gliding.compiled.ts";
+import * as pushing from "../../generated/engine/testing/fixtures/pushing/pushing.compiled.ts";
 import * as walking from "../../generated/engine/testing/fixtures/walking/walking.compiled.ts";
 import { COL_CURSOR, COL_ERROR, COL_HINT_OUTLINE } from "../color/roles.ts";
-import { CELL, mark, phrase, unshaped } from "../contract/hint-words.ts";
+import { CELL, JOURNEY, mark, phrase, unshaped } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import { type Flash, NO_FLASH, WIN_BODY, WIN_NONE } from "../render/win-wave.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
@@ -565,5 +566,80 @@ describe("cells in layers", () => {
   it("is the top layer's character to a square as text", () => {
     expect(walker.textFormat(state)?.split("\n")[0]).toBe("_+C$#");
     expect(walker.textFormat(state)?.split("\n")[1]).toBe("@....");
+  });
+});
+
+describe("a push's marks", () => {
+  const pusher = positionParts("pushing", pushing);
+  // A crate at (1,1) pushed right onto (2,1), its other push down onto
+  // (1,2) striped; an arrow for a push of the crate at (3,3) up onto (3,2);
+  // a goal outlined at (4,1). The man at (0,1).
+  const state = pusher.newState(
+    pusher.decodeParams("6x5"),
+    ["ssssss", "ubssts", "ssssss", "sssbss", "ssssss"].join(""),
+  );
+  const at = (x: number, y: number) => ({ x, y });
+  const words = unshaped(
+    phrase`${mark.as("ring", JOURNEY, [{ from: at(1, 1), to: at(2, 1) }], "this crate")}, ${mark.as("stripes", JOURNEY, [{ from: at(1, 1), to: at(1, 2) }], "the striped push")}, ${mark.as("outline", JOURNEY, [{ from: at(3, 3), to: at(3, 2) }], "the arrow")} and ${mark.as("outline", CELL, [at(4, 1)], "the outlined goal")}.`,
+    "callout",
+  );
+  const ops = (() => {
+    const ds = pusher.newDrawState(state, TS);
+    const dr = new RecordingDrawing(pusher.colors(DEFAULT_BACKGROUND));
+    pusher.redraw(dr, ds, {
+      prev: null,
+      state,
+      dir: 1,
+      ui: pusher.newUi(state),
+      animTime: 0,
+      flash: NO_FLASH,
+      hint: { move: { move: "push" }, rung: "test", explanation: "test", words },
+    });
+    return dr.ops;
+  })();
+  /** Every op the square at `x`, `y` drew inside its clip. */
+  const square = (x: number, y: number): DrawOp[] => {
+    const i = ops.findIndex(
+      (o) => o.op === "clip" && o.x === B + x * TS && o.y === B + y * TS,
+    );
+    expect(i).toBeGreaterThanOrEqual(0);
+    return ops.slice(
+      i + 1,
+      ops.findIndex((o, j) => j > i && o.op === "unclip"),
+    );
+  };
+  const arrowsOn = (x: number, y: number) =>
+    opsOfKind(square(x, y), "polygon").filter((o) => o.fill === COL_HINT_OUTLINE);
+
+  it("rings both squares of the push to make", () => {
+    expect(opsOfKind(square(1, 1), "ring")).toHaveLength(1);
+    expect(opsOfKind(square(2, 1), "ring")).toHaveLength(1);
+    expect(opsOfKind(square(3, 1), "ring")).toHaveLength(0);
+  });
+
+  it("stripes both squares of a striped push, under the crate", () => {
+    const crate = square(1, 1);
+    const hatch = crate.findIndex((o) => o.op === "hatch");
+    expect(hatch).toBeGreaterThanOrEqual(0);
+    expect(crate.findIndex((o) => paintsWith(o, COL_BARREL))).toBeGreaterThan(hatch);
+    expect(opsOfKind(square(1, 2), "hatch")).toHaveLength(1);
+    expect(opsOfKind(square(2, 1), "hatch")).toHaveLength(0);
+  });
+
+  it("draws an outlined push as an arrow across both its squares", () => {
+    const [from] = arrowsOn(3, 3);
+    const [to] = arrowsOn(3, 2);
+    expect(from).toBeDefined();
+    // The same arrow, from the crate's middle up to the next square's.
+    expect(to?.points).toEqual(from?.points);
+    const top = Math.min(...(from?.points ?? []).map(([, py]) => py));
+    expect(top).toBeLessThan(B + 3 * TS);
+    expect(arrowsOn(3, 4)).toHaveLength(0);
+  });
+
+  it("outlines a goal on its square's edge", () => {
+    expect(
+      opsOfKind(square(4, 1), "rect").filter((o) => o.color === COL_HINT_OUTLINE),
+    ).toHaveLength(4);
   });
 });
