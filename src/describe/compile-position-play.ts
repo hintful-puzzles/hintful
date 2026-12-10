@@ -1004,14 +1004,15 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
   const limits = piecesStarts(json.deal).map(
     (s) => ("carve" in s ? s.carve : s.scatter).limit,
   );
-  const { shuffle, network, limit } = json.deal ?? {};
+  const { shuffle, network, limit, cards } = json.deal ?? {};
   const written = sizesWritten(json.id);
   const out = Object.entries(json.settings ?? {}).map(([id, s]) => {
     const read =
       limits.includes(id) ||
       shuffle?.times === id ||
       network?.barriers === id ||
-      limit?.extra === id;
+      limit?.extra === id ||
+      (cards?.decks ?? []).some((d) => d.count === id);
     if (s.gives === "size" && written.includes(id))
       throw new CompileError(`settings ${id}: gives a size the id writes`);
     if (s.decimal === true && network?.barriers !== id)
@@ -1019,7 +1020,9 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
     if (s.gives === undefined && !read)
       throw new CompileError(`settings ${id}: gives no size, ruleset or variation`);
     if (s.after !== undefined)
-      throw new CompileError(`settings ${id}: after a tier, and there is none`);
+      throw new CompileError(
+        `settings ${id}: after a tier, which a planning game writes last`,
+      );
     if (s.kind === "flag") return flagOut(board, id, s, [], letters);
     return s.kind === "number"
       ? numberOut(board, env, id, s, [], letters)
@@ -1615,6 +1618,36 @@ function gridSums(
   return { sum: { w, h } };
 }
 
+/** A planning game's tiers, each written in a full ID as `d` and its first
+ * letter, lowercase, or `null` where it has none. Refused where two share a
+ * letter, or nothing the deal aims at counts by them. */
+export function tiersOf(
+  json: PlanningJson,
+): { readonly names: string[]; readonly letters: string } | null {
+  const names = json.tiers ?? [];
+  if (names.length === 0) return null;
+  const letters = names.map((t) => t[0]?.toLowerCase() ?? "").join("");
+  if (!/^[a-z]+$/.test(letters) || new Set(letters).size !== names.length)
+    throw new CompileError(`tiers: ${letters} is not one letter a tier`);
+  if (json.deal?.aim === undefined)
+    throw new CompileError("tiers: and the deal aims at no count by them");
+  return { names, letters };
+}
+
+/** Board `b` of a menu as its params write it, its tier `d` and a letter
+ * taken out, and that tier's index, the first where it names none. */
+function boardTier(
+  b: string,
+  tiers: ReturnType<typeof tiersOf>,
+): { readonly board: string; readonly diff: number } {
+  const m = tiers === null ? null : /d([a-z])(?![0-9])/.exec(b);
+  if (tiers === null || m === null) return { board: b, diff: 0 };
+  const diff = tiers.letters.indexOf(m[1]);
+  if (diff < 0)
+    throw new CompileError(`play boards: ${b}: ${m[1]} is no tier's letter`);
+  return { board: b.slice(0, m.index) + b.slice(m.index + 2), diff };
+}
+
 /** Size `n`'s one value, where its least and most are one. */
 const fixedLength = (json: PlanningJson, n: string): number | null => {
   const { min, max } = json.sizes[n];
@@ -1665,9 +1698,11 @@ export function positionPlayBlock(
     throw new CompileError("play: a width and height in steps of 1");
   if (list !== null && play.noTranspose !== undefined)
     throw new CompileError("play noTranspose: a list board is never turned");
-  const { tiers, dealt, ...bounds } = play.bounds ?? {};
-  if (tiers !== undefined)
-    throw new CompileError("play bounds: of a planning game, which has no tiers");
+  const { tiers: byTier, dealt, ...bounds } = play.bounds ?? {};
+  if (byTier !== undefined)
+    throw new CompileError(
+      "play bounds: of a tier, which a planning game's deal aims at",
+    );
   const {
     boards,
     default: byDefault,
@@ -1697,7 +1732,13 @@ export function positionPlayBlock(
     throw new CompileError(
       "play waits: and a dead-end claim, where a game with a mistake check proves no solution by Solve",
     );
-  if (byDefault !== undefined && !offered.some(({ board }) => board === byDefault))
+  const tiers = tiersOf(json);
+  // The default may be a board of the menu at another tier.
+  const untiered = (b: string) => boardTier(b, tiers).board;
+  if (
+    byDefault !== undefined &&
+    !offered.some(({ board }) => untiered(board) === untiered(byDefault))
+  )
     throw new CompileError(`play default: ${byDefault} is not in boards`);
   const id = segmentsOf(json, applied, turning);
   const shuffles = json.deal?.shuffle?.times;
@@ -1765,13 +1806,17 @@ export function positionPlayBlock(
   const unused = Object.entries(json.unusedLetters ?? {}).map(([letter, after]) => {
     if (after !== "size")
       throw new CompileError(
-        `unusedLetters: ${letter} after a tier, which a planning game has none of`,
+        `unusedLetters: ${letter} after a tier, which a planning game writes last`,
       );
     if (settings.some((s) => "letter" in s && s.letter === letter))
       throw new CompileError(`unusedLetters: the letter ${letter} is taken`);
     return letter;
   });
-  const boardOf = sizeOf(boardJson(json), true);
+  const sized = sizeOf(boardJson(json), true);
+  const boardOf = (b: string) => {
+    const { board, diff } = boardTier(b, tiers);
+    return { ...sized(board), ...(diff === 0 ? {} : { diff }) };
+  };
   const out = {
     size: list ?? sums ?? { w, h },
     ...(Object.keys(bounds).length === 0 ? {} : { bounds }),
@@ -1799,6 +1844,7 @@ export function positionPlayBlock(
     ...(shuffles === undefined ? {} : { shuffles }),
     ...(places === undefined ? {} : { places }),
     ...(unused.length === 0 ? {} : { unused }),
+    ...(tiers === null ? {} : { tiers }),
     id,
     ...(play.hintMarks === undefined ? {} : { hintMarks: play.hintMarks }),
   };

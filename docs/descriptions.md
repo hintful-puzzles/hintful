@@ -2361,6 +2361,26 @@ moves never listed).
   holds 24 boards so), the hint 6.6 to 18 ms a step against 3.9 to 9.3, and
   Solve 6 to 13 ms against 2 to 4, the compiled move being the cost.
   Exemplar: `combining`; the game is Numgame.
+- **Numbers dealt as cards onto a list board are `deal.cards`**
+  ([`cards-deal.ts`](../src/engine/position/cards-deal.ts)): each deck in
+  order gives its `count`, a number setting only the deal reads, drawn
+  without replacement from its `values`, each `copies` times, and one deck
+  names no count and gives the places the others leave. The compiler holds
+  the decks to fill every length the list may have, the values to the
+  layer's domain, and every other layer to be `blank`. With `deal.aim`, a
+  size the ID writes is dealt from what `folds` makes of the cards: a value
+  in `within` made in exactly the tier's count (`fewest`, one a tier),
+  picked at random from them sorted, the cards dealt again where none is.
+  Exemplar: `combining`; the game is Numgame.
+- **A planning game's tiers are what its deal aims at** (`tiers:`, as a fill
+  game states its ladder): the compiler refuses tiers where `deal.aim`
+  counts by none. A full ID writes the tier as `d` and its first letter,
+  and a board of the menu names it so (`l1de`); the default may be a board
+  of the menu at another tier (`l1dn`). The game's difficulty contract is
+  the aim: a board is solved at a tier where the planner makes its size
+  within the tier's count, and impossible where it makes it not at all.
+  A tier's refusal names a list board by its setting's words, or by nothing
+  where its length is fixed, never as a `6x1` strip.
 - **A board of counted squares is dealt as `deal.sprinkle`**
   ([`sprinkle.ts`](../src/engine/position/sprinkle.ts)): `counts` says how
   many squares of the layer hold each value (formulas of the sizes, the rest
@@ -2703,7 +2723,7 @@ moves never listed).
   count and a leniency. A board so small that every deal of it is finished
   would be dealt again for ever, so `play.bounds` refuses it (Flood's least
   area, 2): a planning game states the sides' bounds as a fill game does,
-  but for tiers, which it has none of. Its `play.bounds.dealt` are held
+  but for a tier's, since its tiers are what its deal aims at. Its `play.bounds.dealt` are held
   only where a board is dealt, never on a game ID, which loads as
   upstream's generator wrote it (Sokoban's side of 5 and its 1,200 squares).
 - **Or a board of groups that fall built backward** (`deal.backward`), each
@@ -2740,8 +2760,9 @@ moves never listed).
   ID or setting holds it.
 - **A setting gives a size or a ruleset**, or is the limit of a deal of
   pieces, a shuffle's number of moves, a network's share of barriers (a
-  `decimal`) or the moves a random deal's limit adds, since nothing else of a planning
-  game reads one. A shuffle's number is also the status bar's target. A menu's board names a ruleset by its code, as a fill
+  `decimal`), the moves a random deal's limit adds or a deck's count of cards, since nothing else of a planning
+  game reads one; a setting only the deal reads is written in a full ID
+  alone, unless it is `brief`. A shuffle's number is also the status bar's target. A menu's board names a ruleset by its code, as a fill
   game's does (`5x6r`), and by a code that is a word where it has one
   (`7x7octagon`), which ends the name. A ruleset's choice bounds the sides it
   takes (`bounds`), and `odd` holds both sides odd; the bounds hold a full ID

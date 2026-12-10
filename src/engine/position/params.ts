@@ -1,16 +1,19 @@
 /** A planning game's params: the grid's size, then the settings its
  * description gives, each a kind any board may have, read in any order. */
 
+import { DIFFICULTY_KW, difficultyItem } from "../contract/difficulty.ts";
 import type { ParamBounds, ParamConfigItem } from "../contract/game.ts";
 import { dimensionParamConfig } from "../game-id/params.ts";
-import { dims, paramsCodec, unusedLetter } from "../game-id/params-codec.ts";
+import { choice, dims, paramsCodec, unusedLetter } from "../game-id/params-codec.ts";
 import { beyond, type SizeBounds } from "../game-id/settings/bounds.ts";
 import { leastWords } from "../game-id/settings/choice.ts";
-import type {
-  BoardParams,
-  PresetSettings,
-  SettingContext,
-  SettingKind,
+import { isNumber } from "../game-id/settings/number.ts";
+import {
+  type BoardParams,
+  gridSize,
+  type PresetSettings,
+  type SettingContext,
+  type SettingKind,
 } from "../game-id/settings/setting.ts";
 import {
   rulesetChoices,
@@ -27,6 +30,8 @@ export interface PositionPreset extends PresetSettings {
   readonly variations?: readonly string[];
   /** What the menu calls it after its size, where its settings do not. */
   readonly named?: string;
+  /** Its tier's index, where the game has tiers and it is not the first. */
+  readonly diff?: number;
 }
 
 /** What the params are made from. */
@@ -52,6 +57,9 @@ export interface PositionParams {
   /** Letters older params write for a setting the game has no field for:
    * read in any order, changing nothing, and never written. */
   readonly unused?: readonly string[];
+  /** The tiers, easiest first, each written in a full ID as `d` and its
+   * letter, where the game has any: what its deal aims at. */
+  readonly tiers?: { readonly names: readonly string[]; readonly letters: string };
 }
 
 /** A board whose cells are a list, not a grid's (Numgame's places): the size
@@ -75,16 +83,26 @@ const kindOf = (s: Setting): SettingKind<Setting> =>
 export function positionParams(play: PositionParams) {
   const { settings } = play;
   const deal = { settings };
+  const tiers = play.tiers ?? null;
+  const { size } = play;
+  const list = isList(size) ? size : null;
   const cx: SettingContext = {
     deal,
-    tiers: [],
+    tiers: tiers?.names ?? [],
     usual(_p, id) {
       const s = settings.find((x) => x.id === id);
       return s !== undefined && "default" in s ? s.default : 0;
     },
+    size(p) {
+      if (list === null) return gridSize(p);
+      if (list.length !== undefined) return "";
+      // The setting that gives the list's length, as its words say it.
+      const s = settings.find((x) => x.id === list.list);
+      const n = String(p.w);
+      if (s === undefined || !isNumber(s)) return n;
+      return s.words?.replaceAll("{n}", n) ?? `${s.name} ${n}`;
+    },
   };
-  const { size } = play;
-  const list = isList(size) ? size : null;
   const sums =
     "sum" in size ? size.sum : list === null ? null : { w: [list.list], h: [] };
   /** A board's sides, as its sizes say them, where they are sums of sizes,
@@ -104,7 +122,7 @@ export function positionParams(play: PositionParams) {
     const p: BoardParams = {
       w,
       h,
-      diff: 0,
+      diff: board.diff ?? 0,
       ...(variations === undefined ? {} : { variations }),
     };
     for (const s of settings) kindOf(s).start(s, p, board);
@@ -125,6 +143,7 @@ export function positionParams(play: PositionParams) {
             ? {}
             : { maxArea: play.bounds.area.max }),
         })),
+    ...(tiers === null ? [] : [difficultyItem(tiers.names, "diff")]),
     ...(sums === null
       ? items
       : items.map((i) =>
@@ -151,6 +170,9 @@ export function positionParams(play: PositionParams) {
       : segmentsOfAll.filter(([s]) => bare.includes(s)).flatMap(([, here]) => here),
     [
       ...segmentsOfAll.filter(([s]) => !bare.includes(s)).flatMap(([, here]) => here),
+      ...(tiers === null
+        ? []
+        : [choice(paramConfig, "d", DIFFICULTY_KW, tiers.letters, { full: true })]),
       ...(play.unused ?? []).map((letter) => unusedLetter<BoardParams>(letter)),
     ],
   );

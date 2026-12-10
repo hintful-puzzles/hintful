@@ -20,6 +20,7 @@ import {
   networkOf,
   sizesWritten,
   type Turning,
+  tiersOf,
 } from "./compile-position-play.ts";
 import {
   CompileError,
@@ -33,6 +34,7 @@ import {
 } from "./compile-sorts.ts";
 import {
   assignedLayers,
+  OPEN_DOMAIN,
   type PiecesStartJson,
   type PlanningApplied,
   parseBinders,
@@ -543,6 +545,95 @@ function randomBlock(
   ];
 }
 
+/**
+ * `start` of cards dealt from decks onto a list board, and the size it aims
+ * at. Refused unless the ID writes `layer` as free values that hold every
+ * card and every other layer blank; one deck, the rest, names no count and
+ * each other a number setting, so every board the settings allow is filled;
+ * and an aim's size is one the ID writes, its range within the size's, its
+ * counts one a tier, and the hint's planner `folds`, which measures them.
+ */
+function cardsBlock(
+  applied: PlanningApplied,
+  { layer, decks }: NonNullable<DealJson["cards"]>,
+  settings: readonly SettingOut[],
+): string[] {
+  const { json } = applied;
+  const where = "deal cards";
+  const { cells } = json.space;
+  if (cells === undefined) throw new CompileError(`${where}: and no list board`);
+  const length = json.sizes[cells];
+  const free = freeValues(json).find((f) => f.layer === layer);
+  if (free === undefined || length === undefined)
+    throw new CompileError(`${where}: ${layer}, no free values the id writes`);
+  const blank = (json.id ?? []).flatMap((s) => ("blank" in s ? [s.blank] : []));
+  const zero = Object.entries(json.position)
+    .filter(([name]) => name !== layer)
+    .map(([name, l]) => {
+      if (!blank.includes(name))
+        throw new CompileError(`${where}: ${name}, which the id does not leave blank`);
+      return { layer: name, open: l.domain.trim() === OPEN_DOMAIN };
+    });
+  const [least, most] = [free.least, free.most].map((e) =>
+    e.k === "num" ? e.v : null,
+  );
+  const rest = decks.filter((d) => d.count === undefined);
+  if (rest.length !== 1)
+    throw new CompileError(`${where}: one deck, the rest, names no count`);
+  let counted = { least: 0, most: 0 };
+  const out = decks.map(({ values, copies = 1, count }) => {
+    for (const v of values)
+      if ((least !== null && v < least) || (most !== null && v > most))
+        throw new CompileError(`${where}: ${v}, which ${layer} does not hold`);
+    const pile = values.length * copies;
+    if (count !== undefined) {
+      const s = settings.find((x) => x.id === count);
+      if (s?.kind !== "number" || s.max === undefined || s.none !== undefined)
+        throw new CompileError(
+          `${where}: count ${count}, no number setting with a most`,
+        );
+      if (s.max > pile)
+        throw new CompileError(
+          `${where}: ${count} may be ${s.max}, past a deck of ${pile}`,
+        );
+      counted = { least: counted.least + s.min, most: counted.most + s.max };
+    }
+    return { values, copies, count: count ?? null };
+  });
+  const [restPile] = rest.map((d) => d.values.length * (d.copies ?? 1));
+  const longest = length.max ?? Number.POSITIVE_INFINITY;
+  if (counted.most > length.min || (restPile ?? 0) < longest - counted.least)
+    throw new CompileError(
+      `${where}: decks that do not fill every board from ${length.min} to ${longest} places`,
+    );
+  return [
+    "/** The start the engine deals: cards from decks onto the list. */",
+    `export const start = ${JSON.stringify({ cards: layer, decks: out, zero, aim: aimOf(applied) })} as const;`,
+    "",
+  ];
+}
+
+/** The size `deal.aim` deals, or `null` where it aims at none. */
+function aimOf({ json }: PlanningApplied) {
+  const aim = json.deal?.aim;
+  if (aim === undefined) return null;
+  const where = "deal aim";
+  const { size, within, fewest } = aim;
+  const range = json.sizes[size];
+  if (!sizesWritten(json.id).includes(size) || range === undefined)
+    throw new CompileError(`${where}: ${size}, no size the id writes`);
+  const [least, most] = within;
+  if (least > most || least < range.min || most > (range.max ?? most))
+    throw new CompileError(
+      `${where}: within ${least} to ${most}, outside ${size}'s range`,
+    );
+  if (fewest.length !== tiersOf(json)?.names.length)
+    throw new CompileError(`${where}: fewest, one count a tier`);
+  if (json.hint === undefined || !("folds" in json.hint.planner))
+    throw new CompileError(`${where}: measured by folds, and the hint plans by none`);
+  return { size, within: [least, most], fewest };
+}
+
 /** `start` built backward. Refused unless the ID writes `layer` as free
  * values whose least is 1, the colors, and the layer is the one the deal
  * fills and every other is of the board. */
@@ -702,14 +793,17 @@ export function positionDealBlock(
     deal?.backward,
     deal?.tubes,
     deal?.shapes,
+    deal?.cards,
   ];
   const stated = starts.filter((s) => s !== undefined).length;
   if (stated > 1)
     throw new CompileError(
-      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward or shaped, one of them",
+      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped or dealt as cards, one of them",
     );
   if (deal?.limit !== undefined && deal.random === undefined)
     throw new CompileError("deal limit: and no start dealt at random");
+  if (deal?.aim !== undefined && deal.cards === undefined)
+    throw new CompileError("deal aim: and no cards dealt");
   if (deal === undefined || stated === 0) {
     if (deal?.relations !== undefined)
       throw new CompileError("deal relations: and nothing deals the start");
@@ -763,6 +857,7 @@ export function positionDealBlock(
     if (deal.random !== undefined) return randomBlock(applied, deal.random, settings);
     if (deal.backward !== undefined) return backwardBlock(applied, deal.backward);
     if (deal.tubes !== undefined) return tubesBlock(applied, deal.tubes);
+    if (deal.cards !== undefined) return cardsBlock(applied, deal.cards, settings);
     if (deal.shapes !== undefined)
       return shapesBlock(applied, deal.shapes, moves, settings, cellsOfGrid);
     return piecesBlock(applied, deal, settings, cellsOfGrid);

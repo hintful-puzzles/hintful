@@ -1547,7 +1547,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a bound on a tier",
         limited({}, { bounds: { tiers: { Easy: { shorter: { max: 4 } } } } }),
-        "which has no tiers",
+        "play bounds: of a tier, which a planning game's deal aims at",
       ],
       [
         "journeys of a move no hold makes",
@@ -2605,7 +2605,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a start both scrambled and arranged",
         { scramble, arrange: { layer: "value", mend: "odd", swap: "true" } },
-        "scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward or shaped, one of them",
+        "scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped or dealt as cards, one of them",
       ],
       [
         "a scramble by no move",
@@ -3558,11 +3558,23 @@ describe("the position compiler refuses an ill-formed move", () => {
     });
 
     describe("a pick of two cells and a button,", () => {
-      // The hint plans the pick's moves, and is refused before its play is.
-      const { hint: _planned, ...combining } = loadDescriptionFile(
+      // The hint plans the pick's moves, and is refused before its play is;
+      // the deal it measures goes with it, and the tiers and setting it reads.
+      const {
+        hint: _planned,
+        deal: _dealt,
+        tiers: _tiers,
+        ...loaded
+      } = loadDescriptionFile(
         combiningYaml,
         "combining.description.yaml",
       ) as PlanningJson;
+      const { large: _large, ...settings } = loaded.settings ?? {};
+      const combining = {
+        ...loaded,
+        settings,
+        play: { ...loaded.play, boards: ["6"], default: "6" },
+      } as PlanningJson;
       const play = combining.play as NonNullable<PlanningJson["play"]>;
       type Pick = Extract<(typeof play.gestures)[string], { pick: readonly string[] }>;
       const pick = play.gestures["combine"] as Pick;
@@ -3710,6 +3722,91 @@ describe("the position compiler refuses an ill-formed move", () => {
       });
     });
 
+    describe("cards dealt from decks, a size aimed at and tiers,", () => {
+      const combining = loadDescriptionFile(
+        combiningYaml,
+        "combining.description.yaml",
+      ) as PlanningJson;
+      const deal = combining.deal as NonNullable<PlanningJson["deal"]>;
+      const cards = deal.cards as NonNullable<typeof deal.cards>;
+      const aim = deal.aim as NonNullable<typeof deal.aim>;
+      const [large, small] = cards.decks;
+      const dealt = (over: Partial<typeof deal>) =>
+        ({ ...combining, deal: { ...deal, ...over } }) as PlanningJson;
+
+      it("deals the decks in order, the rest last, and names the tiers in boards", () => {
+        const out = compile(combining);
+        expect(out).toContain(
+          '"decks":[{"values":[25,50,75,100],"copies":1,"count":"large"},{"values":[1,2,3,4,5,6,7,8,9,10],"copies":2,"count":null}]',
+        );
+        expect(out).toContain('"tiers":{"names":["Easy","Normal"],"letters":"en"}');
+        expect(out).toContain(
+          '"default":{"w":6,"h":1,"sizes":{"places":6},"settings":{"large":1},"diff":1}',
+        );
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "two decks with no count",
+          dealt({ cards: { ...cards, decks: [large, { values: [1] }, small] } }),
+          "deal cards: one deck, the rest, names no count",
+        ],
+        [
+          "a count past its deck",
+          dealt({ cards: { ...cards, decks: [{ ...large, values: [25] }, small] } }),
+          "deal cards: large may be 2, past a deck of 1",
+        ],
+        [
+          "decks that leave a board short",
+          dealt({ cards: { ...cards, decks: [large, { values: [1, 2] }] } }),
+          "deal cards: decks that do not fill every board from 3 to 6 places",
+        ],
+        [
+          "a card the layer does not hold",
+          dealt({
+            cards: {
+              ...cards,
+              decks: [large, { ...small, values: [1000000, ...small.values] }],
+            },
+          }),
+          "deal cards: 1000000, which value does not hold",
+        ],
+        [
+          "an aim with no cards",
+          {
+            ...dealt({ cards: undefined, random: "value" }),
+            settings: { places: combining.settings?.["places"] },
+          } as PlanningJson,
+          "deal aim: and no cards dealt",
+        ],
+        [
+          "an aim of a count for each tier but one",
+          dealt({ aim: { ...aim, fewest: [1] } }),
+          "deal aim: fewest, one count a tier",
+        ],
+        [
+          "an aim outside its size's range",
+          dealt({ aim: { ...aim, within: [0, 99] } }),
+          "deal aim: within 0 to 99, outside target's range",
+        ],
+        [
+          "tiers that nothing aims by",
+          dealt({ aim: undefined }),
+          "tiers: and the deal aims at no count by them",
+        ],
+        [
+          "a board of a tier there is not",
+          {
+            ...combining,
+            play: { ...combining.play, boards: ["6l1dh"] },
+          } as PlanningJson,
+          "play boards: 6l1dh: h is no tier's letter",
+        ],
+      ])("refuses %s", (_, json, message) => {
+        expect(() => compile(json)).toThrow(message);
+      });
+    });
+
     describe("a planner that looks ahead, a tap of a value and a deal at random,", () => {
       const pouring = loadDescriptionFile(
         pouringYaml,
@@ -3820,7 +3917,7 @@ describe("the position compiler refuses an ill-formed move", () => {
         [
           "a start beside another",
           { ...fall, deal: { ...fall.deal, random: "tile" } },
-          "or shaped, one of them",
+          "shaped or dealt as cards, one of them",
         ],
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json as PlanningJson)).toThrow(message);

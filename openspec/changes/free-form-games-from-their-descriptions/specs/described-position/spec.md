@@ -49,3 +49,14 @@ refines this with the gap lists.
   the move's button, and says how many moves are left and how many folds
   start a line as short; Solve plays the whole line; and a board whose
   values can no longer make the value is proved to have no solution
+
+#### Scenario: Numbers dealt as cards, with a target the planner measures
+
+- **WHEN** a description deals a list board's layer as `cards` from decks,
+  and aims a size the ID writes at a value `folds` makes in a count for each
+  of its `tiers`
+- **THEN** each deck gives its setting's count of cards drawn without
+  replacement and the rest deck the places left; the size is a value in its
+  range that the cards make in exactly the tier's count, and the hint's walk
+  takes that many moves; a board is solved at its tier and not below it; and
+  a full ID writes the tier as `d` and its letter, a brief one leaving it out

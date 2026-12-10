@@ -64,7 +64,18 @@ export interface SettingContext {
    * otherwise: a preset's own, else the setting's default. A board's name
    * says a setting only where it differs. */
   usual(p: BoardParams, id: string): number;
+  /** What a refusal calls a board's size: `6x6` on a grid, a list's length
+   * by its setting's words, or nothing where the length is fixed. */
+  size(p: BoardParams): string;
 }
+
+/** What a refusal calls board `p`, of `kind` where it names one: its size,
+ * the kind and "puzzle" (`6x6 Tetrahedron puzzle`). */
+export const puzzleWords = (cx: SettingContext, p: BoardParams, kind = ""): string =>
+  [cx.size(p), kind, "puzzle"].filter((w) => w !== "").join(" ");
+
+/** A grid's size as a refusal says it. */
+export const gridSize = (p: BoardParams): string => `${p.w}x${p.h}`;
 
 /** A preset board, as the settings start from it: the sizes and the deal
  * settings it names. */

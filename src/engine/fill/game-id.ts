@@ -20,10 +20,12 @@ import {
   type SizeBounds,
 } from "../game-id/settings/bounds.ts";
 import { leastWords } from "../game-id/settings/choice.ts";
-import type {
-  BoardParams,
-  SettingContext,
-  SettingDeal,
+import {
+  type BoardParams,
+  gridSize,
+  puzzleWords,
+  type SettingContext,
+  type SettingDeal,
 } from "../game-id/settings/setting.ts";
 import { rulesetChoices } from "../game-id/settings/settings.ts";
 import {
@@ -339,7 +341,7 @@ export function fillParams(
 } {
   const w = deal.sizes["w"];
   const step = w?.step;
-  const cx: SettingContext = { deal, tiers, usual };
+  const cx: SettingContext = { deal, tiers, usual, size: gridSize };
   const blocks = deal.settings.find((s) => s.kind === "blocks") ?? null;
   const placed = (after: "size" | "tier") =>
     deal.settings.filter(
@@ -445,7 +447,7 @@ export function fillParams(
       if (full)
         for (const { tier, ...b } of bounds.tiers)
           if (tier === p.diff && beyond(b, p) !== null)
-            return noSuchTier(`${p.w}x${p.h} puzzle`, tiers[tier]);
+            return noSuchTier(puzzleWords(cx, p), tiers[tier]);
       if (step !== undefined && (p.w % step !== 0 || p.h % step !== 0))
         return step === 2
           ? "Width and height must both be even."

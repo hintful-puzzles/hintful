@@ -1,8 +1,10 @@
 ## Next
 
-2.5: `deal.cards` and the dealt aim, read off `folds`' `values()`
-(`engine/position/folds.ts`); give the `combining` fixture its deal, so its
-tests can build the whole game (`positionGame`) instead of `positionHint`.
+2.6: flip Numgame. Its description needs `tiers`, `large` (`brief`, so a
+brief ID keeps `l` as the hand-written writes it), `deal.cards` and
+`deal.aim` as the `combining` fixture has them (design.md § "The deal (task
+2.5)"), and an `id:`; `value`'s domain is `integers`, which `values` refuses
+today (`freeValues` asks for `range(a, b)`), so that is settled first.
 
 ## 1. The gap lists
 
@@ -25,11 +27,9 @@ its schema text and its guide (design.md § "Numgame").
 - [x] 2.4 The planner `folds` (hint and Solve), the subset search moved and
       its combining read off the compiled moves; judged against the
       hand-written on every menu board (steps, cost).
-- [ ] 2.5 `deal.cards` and a size dealt from the planner's count
-      (`deal.aim`); tiers as that count; the deal's cost. A tier's refusal
-      in `game-id/settings/` (`choice.ts`, `number.ts`, `flag.ts`) says
-      `${p.w}x${p.h} puzzle`, which on a list board reads `6x1`: name it
-      by the size's words there.
+- [x] 2.5 `deal.cards` and a size dealt from the planner's count
+      (`deal.aim`); tiers as that count; the deal's cost; a tier's refusal
+      naming a list board by its words (design.md § "The deal (task 2.5)").
 - [ ] 2.6 Flip Numgame: the carried sum layers, delete its TypeScript,
       `npm run flip -- numgame`, `npm run play-smoke -- numgame`, every
       difference from the hand-written listed, tick on the gate.

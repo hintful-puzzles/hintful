@@ -340,6 +340,35 @@ hint:
   step against 3.9 to 9.3, Solve 6 to 13 ms against 2 to 4; the compiled
   move is the difference, and no packed copy is kept at that size.
 
+### The deal (task 2.5)
+
+- **A deck's count is a number setting, and one deck is the rest.** The
+  draft's `count: "places - large"` would say again what the list's length
+  says; with one deck naming no count, no formula of the settings is read,
+  and the compiler holds the decks to fill every length the list may have.
+- **The aim counts one number a tier** (`fewest: [2, 3, 4, 5]`), not the
+  draft's formula of the tier: the list is what `solveAtCap` and the deal
+  both read, so neither carries arithmetic.
+- **A planning game's tiers are its top-level `tiers:`**, as a fill game
+  states its ladder, written `d` and their first letters in a full ID alone,
+  and refused where no `deal.aim` counts by them. A menu's board names its
+  tier as the ID does (`l1de`), and the default may be one of them at another
+  tier (`l1dn`), as the hand-written Numgame's menu and default are.
+- **A setting only the deal reads stays out of a brief ID**, as every such
+  setting already does (`brief` writes it there): the hand-written Numgame
+  writes `l` in a brief ID too, which 2.6 keeps with `brief` or lists as a
+  difference.
+- **A tier's refusal names a board through `SettingContext.size`**: `6x6`
+  on a grid, a list's setting words, nothing on a fixed list. No setting of
+  a planning game has tier bounds yet, so it is reached by the unit tests of
+  the setting kinds alone.
+- **The `combining` fixture keeps to six places.** `folds` holds every value
+  each subset makes; at nine places with large numbers that ran the test
+  worker out of heap. Numgame's six is the planner's range.
+- **Its cost** (2026-12-10, 40 deals each on six places): 6.9 to 11.5 ms a
+  board against the hand-written 2.6 to 4.1, at Easy and Normal with one and
+  two large; the compiled moves are the difference, as for the hint.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The

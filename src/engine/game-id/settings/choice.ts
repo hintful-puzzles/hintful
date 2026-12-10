@@ -12,6 +12,7 @@ import {
   type AnySetting,
   type BoardParams,
   dealValue,
+  puzzleWords,
   type SettingBase,
   type SettingContext,
   type SettingField,
@@ -169,8 +170,8 @@ export function choiceRefusal(
     if (at.some(([id, n]) => p.sizes?.[id] !== n)) continue;
     return noSuchTier(
       ruleset
-        ? `${p.w}x${p.h} ${c.name} puzzle${at.map(([id, n]) => ` with ${sizeWords(cx, id, n)}`).join("")}`
-        : `${p.w}x${p.h} puzzle with ${c.name} ${what}`,
+        ? `${puzzleWords(cx, p, c.name)}${at.map(([id, n]) => ` with ${sizeWords(cx, id, n)}`).join("")}`
+        : `${puzzleWords(cx, p)} with ${c.name} ${what}`,
       cx.tiers[tier],
     );
   }

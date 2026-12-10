@@ -9,6 +9,7 @@ import {
   type AnySetting,
   type BoardParams,
   dealValue,
+  puzzleWords,
   type SettingBase,
   type SettingContext,
   type SettingField,
@@ -162,7 +163,7 @@ export function numberRefusal(
         ((t.min !== undefined && v < t.min) || (t.under === "area" && v >= area))
       )
         return noSuchTier(
-          `${p.w}x${p.h} puzzle with ${wordsOf(s, v) ?? `${s.name} ${v}`}`,
+          `${puzzleWords(cx, p)} with ${wordsOf(s, v) ?? `${s.name} ${v}`}`,
           cx.tiers[t.tier],
         );
   return null;

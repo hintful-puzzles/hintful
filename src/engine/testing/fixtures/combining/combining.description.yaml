@@ -6,16 +6,19 @@
 # button's move on the two, in either order; the buttons laid under the cards
 # with their keys, the picked card and the chosen button lit, the numbers no
 # move of the button joins dimmed, and the hint's taps; and for the
-# planner `folds`, the hint's steps and Solve. Its moves are Numgame's, so
-# its board, hint and Solve are held to the hand-written ones.
+# planner `folds`, the hint's steps and Solve; and for the deal `cards`,
+# numbers from two decks with a target `aim` reads off what `folds` makes of
+# them in the tier's count. Its moves are Numgame's, so its board, hint and
+# Solve are held to the hand-written ones.
 game: combining
 help:
   rules: Join the numbers two at a time until one of them is the target.
   controls: '{{controls}}'
 produces: position
 sizes:
-  # The places the board deals a number on.
-  places: { min: 2, max: 9 }
+  # The places the board deals a number on. The planner holds every value
+  # each subset of them makes, which past Numgame's six outgrows the heap.
+  places: { min: 3, max: 6 }
   # The number to make.
   target: { min: 1, max: 9999 }
 space:
@@ -103,10 +106,29 @@ settings:
     kw: places
     name: Places
     doc: How many numbers the board deals.
-    min: 2
-    max: 9
+    min: 3
+    max: 6
     default: 6
     words: "{n} places"
+  large:
+    kind: number
+    letter: l
+    kw: large
+    name: Large numbers
+    doc: How many of the numbers are drawn from the large ones.
+    min: 0
+    max: 2
+    default: 1
+    words: "{n} large"
+# Each the fewest moves a target is made in, which the deal aims at.
+tiers: [Easy, Normal]
+deal:
+  cards:
+    layer: value
+    decks:
+      - { values: [25, 50, 75, 100], count: large }
+      - { values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], copies: 2 }
+  aim: { size: target, within: [10, 999], fewest: [1, 2] }
 id:
   - { values: value }
   - { number: target, before: "=" }
@@ -123,8 +145,8 @@ play:
         divide: { sign: "÷", keys: "/" }
   draw:
     - { cards: value, sort: number, row: 3, target: target }
-  boards: ["6"]
-  default: "6"
+  boards: ["6l1de", "6l2de"]
+  default: "6l1dn"
   noMistakes: Any combination that still leaves the target within reach is fine.
   hintMarks:
     ring: the two numbers to combine, and the operator to combine them with.

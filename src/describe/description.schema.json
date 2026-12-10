@@ -19,7 +19,7 @@
       "minItems": 1,
       "items": {
         "type": "string",
-        "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
+        "pattern": "^([1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?|(?=[a-z]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
       }
     },
     "formula": {
@@ -2649,8 +2649,8 @@
             },
             "default": {
               "type": "string",
-              "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$",
-              "description": "The default board, one of `boards`, where it is not the first."
+              "pattern": "^([1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?|(?=[a-z]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$",
+              "description": "The default board, one of `boards`, where it is not the first; a planning game's may name another tier of one of them (`l1dn`, where the menu offers `l1de`)."
             },
             "defaultTier": {
               "type": "string",
@@ -3718,6 +3718,70 @@
                 },
                 "extra": {
                   "type": "string"
+                }
+              }
+            },
+            "cards": {
+              "type": "object",
+              "description": "A planning game's start of numbers dealt from decks onto a list board (`engine/position/cards-deal.ts`): each deck in order gives `count` cards, a number setting only the deal reads, or where it names none the places the others leave, drawn without replacement from its `values`, each `copies` times; the cards fill `layer`, which the ID writes as free values, in the decks' order. Every other layer is `blank` in the ID and starts at 0. The compiler holds the decks to fill every board the settings allow: at most one names no count, and each holds as many cards as it may be asked for. Any game of numbers dealt as cards: Countdown's numbers round.",
+              "required": ["layer", "decks"],
+              "additionalProperties": false,
+              "properties": {
+                "layer": {
+                  "type": "string"
+                },
+                "decks": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "object",
+                    "required": ["values"],
+                    "additionalProperties": false,
+                    "properties": {
+                      "values": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      },
+                      "copies": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "count": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "aim": {
+              "type": "object",
+              "description": "Beside `cards`: the size `size`, which the ID writes (`id` `number`), dealt from what the hint's `folds` planner measures of the cards: one value at random, from the least to the most of `within`, of those it makes in exactly `fewest` moves, one count a tier, easiest first. Cards that make none are dealt again. A tier is then that count: a board is solved at a tier where the planner makes its size within the tier's count. Any game whose target is made from what is dealt: Countdown's numbers round.",
+              "required": ["size", "within", "fewest"],
+              "additionalProperties": false,
+              "properties": {
+                "size": {
+                  "type": "string"
+                },
+                "within": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": {
+                    "type": "integer"
+                  }
+                },
+                "fewest": {
+                  "type": "array",
+                  "minItems": 1,
+                  "items": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
                 }
               }
             },

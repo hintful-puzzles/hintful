@@ -1577,6 +1577,34 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/cards-deal.ts",
+    testedVia: "src/engine/position/game.ts",
+    cases: [
+      {
+        within: "aimedCards",
+        why: "a target made in fewer moves than the tier's count is dealt at that tier",
+        find: "if (moves === fewest && value >= least && value <= most) sizes.push(value);",
+        replace:
+          "if (moves <= fewest && value >= least && value <= most) sizes.push(value);",
+      },
+      {
+        within: "dealtCards",
+        why: "a deck's cards are drawn with replacement, so a card may come up more often than the deck holds it",
+        find: "out.push(...pile.slice(0, want));",
+        replace:
+          "out.push(...Array.from({ length: want }, () => pile[randomUpto(rng, pile.length)]));",
+      },
+      {
+        within: "dealtCards",
+        why: "a counted deck deals its setting's count less one, and the rest one more",
+        find: "d.count === null ? 0 : settingOf(settings, p, d.count),",
+        replace:
+          "d.count === null ? 0 : Math.max(0, settingOf(settings, p, d.count) - 1),",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/folds.ts",
     testedVia: "src/engine/position/hint.ts",
     cases: [

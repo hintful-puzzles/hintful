@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { describeParams } from "../param-label.ts";
 import { RULESET_KW } from "../ruleset.ts";
 import { type ChoiceSetting, choice, choiceRefusal } from "./choice.ts";
-import type { BoardParams, SettingContext } from "./setting.ts";
+import { type BoardParams, gridSize, type SettingContext } from "./setting.ts";
 
 /** Same Game's scoring: `(n-1)²` or `(n-2)²`, the size 1 or 2. */
 const scoring: ChoiceSetting = {
@@ -21,6 +21,7 @@ const cx: SettingContext = {
   deal: { settings: [scoring] },
   tiers: [],
   usual: () => 1,
+  size: gridSize,
 };
 
 const board = (sub: number): BoardParams => ({ w: 5, h: 5, diff: 0, sizes: { sub } });
@@ -69,6 +70,7 @@ describe("a choice that takes only odd sides", () => {
     deal: { settings: [cross] },
     tiers: [],
     usual: () => 0,
+    size: gridSize,
   };
   const refusal = (w: number, h: number, full = true) =>
     choiceRefusal(cross, { w, h, diff: 0, settings: { type: 0 } }, full, cxOdd);

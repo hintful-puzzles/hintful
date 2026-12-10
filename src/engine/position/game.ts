@@ -8,6 +8,7 @@
 
 import { drawRejected } from "../contract/deal-census.ts";
 import { descValue } from "../contract/desc-error.ts";
+import type { DifficultyContract } from "../contract/difficulty.ts";
 import {
   type Game,
   type HintMarkLegend,
@@ -42,6 +43,7 @@ import {
   type PositionState,
   positionPlay,
 } from "./board.ts";
+import { aimedCards, type Cards, cardsPosition, dealtCards } from "./cards-deal.ts";
 import { type CardsDraw, shapeOf as cardsShape } from "./cards-draw.ts";
 import { cardsGrid, cardsLayout, PREFERRED_CARDS_TILE } from "./cards-layout.ts";
 import { liftInput } from "./carry-input.ts";
@@ -68,6 +70,7 @@ import {
   turnedOf,
 } from "./desc.ts";
 import { grownFinish, statedFinish } from "./finished.ts";
+import { folder } from "./folds.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
 import {
@@ -201,6 +204,7 @@ export type BornPosition<
       | Shapes
       | Sprinkle<P, B>
       | Unplay
+      | Cards
       | RulesetStarts;
   };
 
@@ -670,6 +674,31 @@ export function positionDeal<
       }
     }
   };
+  /** Cards dealt, and the size they are dealt to aim at, where the deal
+   * aims at one. While the size is found, it is none. */
+  const cardsDealt = (
+    start: Cards,
+    p: BoardParams,
+    sp: GridSpace,
+    dealt: B,
+    rng: RandomState,
+  ) => {
+    const deal = () => dealtCards(start, play, p, p.w * p.h, rng);
+    const { aim } = start;
+    if (aim === null) return { position: cardsPosition<P>(start, deal()), par: null };
+    const { planner } = module;
+    if (planner === undefined || !("folds" in planner))
+      throw new Error("position: cards dealt to aim at a size, and no planner folds");
+    const rules = module.rules(sp, { ...dealt, [aim.size]: 0 } as B, variationsOf(p));
+    const made = (cards: Int32Array) =>
+      folder(planner, cardsPosition<P>(start, cards), rules, 0).values();
+    const { cards, size } = aimedCards(aim, p.diff, deal, made, rng);
+    return {
+      position: cardsPosition<P>(start, cards),
+      par: null,
+      sized: { [aim.size]: size },
+    };
+  };
   return (p, rng) => {
     const { w, h } = p;
     const variations = variationsOf(p);
@@ -696,6 +725,7 @@ export function positionDeal<
       sized?: Readonly<Record<string, number>>;
     } => {
       if ("random" in start) return randomlyDealt(start, p, sp, dealt, rules, rng);
+      if ("cards" in start) return cardsDealt(start, p, sp, dealt, rng);
       if ("backward" in start) {
         const bounds = module.valueBounds?.(sp, dealt)[start.backward];
         if (bounds === undefined)
@@ -811,6 +841,24 @@ export function positionGame<
   );
   const solve = parts.solve ?? planned.solve;
   if (solve === undefined) throw new Error(`${id}: nothing solves it`);
+  const { planner } = module;
+  const aim = "cards" in start ? start.aim : null;
+  /** A tier is the count its deal aims at: a board is solved at a tier where
+   * the planner makes its size within that count. */
+  const difficulty: DifficultyContract<BoardParams> | null =
+    aim === null || !("folds" in planner)
+      ? null
+      : {
+          solveAtCap(p, desc, cap) {
+            const s = parts.newState(p, desc);
+            const goal = planner.goal(on.spaceOf(s), s.board.dealt as never);
+            const fewest = folder(planner, s.position, on.rulesOf(s), goal).fewest();
+            const most = aim.fewest[cap];
+            if (most === undefined) throw new Error(`${id}: no tier ${cap}`);
+            if (fewest === null) return "impossible";
+            return fewest <= most ? "solved" : "unsolved";
+          },
+        };
   const proofs = [parts.hasNoSolution, planned.hasNoSolution].filter(
     (proof) => proof !== undefined,
   );
@@ -820,6 +868,7 @@ export function positionGame<
     finishesByDeduction: nothingToDeduce,
     ...planned,
     solve,
+    ...(difficulty === null ? {} : { difficulty }),
     ...(proofs.length === 0
       ? {}
       : {

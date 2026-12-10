@@ -2,7 +2,7 @@
 
 import { describe, expect, it } from "vitest";
 import { type NumberSetting, numberRefusal } from "./number.ts";
-import type { BoardParams, SettingContext } from "./setting.ts";
+import { type BoardParams, gridSize, type SettingContext } from "./setting.ts";
 
 const size = (id: string, name: string, extra: Partial<NumberSetting> = {}) =>
   ({
@@ -23,6 +23,7 @@ const cx: SettingContext = {
   deal: { settings: [colors, size("capacity", "Capacity"), size("spare", "Spare")] },
   tiers: [],
   usual: () => 1,
+  size: gridSize,
 };
 const board = (c: number, capacity: number, spare: number): BoardParams => ({
   w: c + spare,
@@ -52,5 +53,26 @@ describe("a bound on the count of a board, by another setting", () => {
 
   it("holds a full ID alone to it", () => {
     expect(refused(board(10, 5, 1), false)).toBeNull();
+  });
+});
+
+describe("a tier's least, refused in words for the board", () => {
+  const large = size("large", "Large numbers", {
+    letter: "l",
+    min: 0,
+    words: "{n} large",
+    tiers: [{ tier: 1, min: 2 }],
+  });
+  const on = (sizeOf: SettingContext["size"]) =>
+    numberRefusal(large, { w: 6, h: 1, diff: 1, sizes: { large: 1 } }, true, {
+      ...cx,
+      deal: { settings: [large] },
+      tiers: ["Easy", "Hard"],
+      size: sizeOf,
+    });
+
+  it("names a grid by its sides, and a list of fixed length by nothing", () => {
+    expect(on(gridSize)).toBe("No 6x1 puzzle with 1 large is Hard.");
+    expect(on(() => "")).toBe("No puzzle with 1 large is Hard.");
   });
 });

@@ -10,6 +10,7 @@ import {
   type AnySetting,
   type BoardParams,
   dealValue,
+  puzzleWords,
   type SettingBase,
   type SettingContext,
   type SettingField,
@@ -83,7 +84,7 @@ export function flagRefusal(
       typeof s.words === "object" ? s.words.off : `no ${s.name.toLowerCase()}`;
     for (const { tier, ...b } of s.offBounds.tiers)
       if (tier === p.diff && beyond(b, p) !== null)
-        return noSuchTier(`${p.w}x${p.h} puzzle with ${off}`, cx.tiers[tier]);
+        return noSuchTier(`${puzzleWords(cx, p)} with ${off}`, cx.tiers[tier]);
     return null;
   }
   if (!variationsOf(p).includes(s.id)) return null;
