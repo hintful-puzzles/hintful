@@ -78,6 +78,29 @@ describe("free values in a planning game's desc", () => {
   });
 });
 
+describe("a carried layer the desc leaves blank", () => {
+  it("is held exactly where any integer is its value, as a product of six numbers needs", () => {
+    const id: readonly PositionSegment[] = [
+      { values: "tint" },
+      { blank: "made", open: true },
+      { blank: "sign" },
+    ];
+    const bounds = () => ({ tint: [1, 9] as const });
+    const start = decodePosition(
+      id,
+      { w: 2, h: 1, sizes: {} },
+      "1,2",
+      undefined,
+      bounds,
+    );
+    if (!start.ok) throw new Error(start.error);
+    const { made, sign } = start.value.position;
+    expect(made).toBeInstanceOf(Float64Array);
+    expect([...made]).toEqual([0, 0]);
+    expect(sign).toBeInstanceOf(Int32Array);
+  });
+});
+
 describe("free values with commas between them", () => {
   const id: readonly PositionSegment[] = [
     { values: "tint" },

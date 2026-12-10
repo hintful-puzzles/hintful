@@ -1481,6 +1481,67 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/cards-draw.ts",
+    cases: [
+      {
+        within: "beneathOf",
+        why: "a dealt number is written with a line of zeros beneath it",
+        find: "if (beneath.every(({ layer }) => position[layer][c] === 0)) return null;",
+        replace: "",
+      },
+      {
+        within: "cardLabels",
+        why: "how a number was made is written over its value",
+        find: "origin: { x: cx, y: r.y + Math.floor(r.h * 0.8) },",
+        replace: "origin: { x: cx, y: r.y + Math.floor(r.h * 0.42) },",
+      },
+      {
+        within: "mergeOf",
+        why: "a place that is filled from empty counts as the place merged into",
+        find: "else if (a[c] !== 0) changed.push(c);",
+        replace: "else changed.push(c);",
+      },
+      {
+        within: "redrawCards",
+        why: "the frame after a merge leaves the sliding card where it last stood",
+        find: 'ds.shown.fill("", 0, ds.layout.places.length);',
+        replace: "",
+      },
+      {
+        within: "redrawCards",
+        why: "a card that shows the same is painted again every frame",
+        find: "if (key === ds.shown[c] && moving === null) return;",
+        replace: "if (moving === null && false) return;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/cards-layout.ts",
+    testedVia: "src/engine/position/cards-draw.ts",
+    cases: [
+      {
+        within: "cardsLayout",
+        why: "the places start under the target's top, not under its box",
+        find: "const top = target === null ? gap : target.y + target.h + gap;",
+        replace: "const top = target === null ? gap : target.y + gap;",
+      },
+      {
+        within: "cardsGrid",
+        why: "a press in the gap round a card is on no card",
+        find: "const at = places.findIndex((r) => inside(p, grown(r, half)));",
+        replace: "const at = places.findIndex((r) => inside(p, grown(r, -half)));",
+      },
+      {
+        within: "cardsGrid",
+        why: "the cursor walks off the short last row onto a place the list lacks",
+        find: "if (at < places) cursor.x = at;",
+        replace: "cursor.x = at;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/tubes-draw.ts",
     cases: [
       {
@@ -2669,8 +2730,14 @@ export const MODULES = [
       {
         within: "decodePosition",
         why: "a count of the board left blank is a layer of cells",
-        find: "s.board === true ? new Float64Array(1) : new Int32Array(size);",
-        replace: "new Int32Array(size);",
+        find: "s.board === true\n            ? new Float64Array(1)\n            :",
+        replace: "false\n            ? new Float64Array(1)\n            :",
+      },
+      {
+        within: "decodePosition",
+        why: "a carried layer of any integer left blank is held as 32 bits, and a large product wraps",
+        find: "s.open === true",
+        replace: "false",
       },
     ],
   },

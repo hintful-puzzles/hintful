@@ -2393,6 +2393,18 @@ moves never listed).
   are on cells, and its ring may name the run and the slots it lands in as
   two sorts. It reproduced the hand-written Ball Sort op for op, and its
   snapshots keep that. Exemplar: `tubing`; the game is Ball Sort.
+- **A list board's numbers are drawn as `cards`**
+  ([`cards-draw.ts`](../src/engine/position/cards-draw.ts), the geometry in
+  [`cards-layout.ts`](../src/engine/position/cards-layout.ts)): each place a
+  card in rows of `row`, an empty one its outline, under the `target` size in
+  a box. A line beneath a card is its `carried` layers (`beneath`), written as
+  numbers or a value's glyph, since how a number was made is no rule's
+  business; such a layer starts `blank`. A move is drawn as one card sliding
+  onto another only where the two positions show one place emptied and one
+  changed, so an undo is at once. A press and the cursor find a card by this
+  layout and hand the gesture the strip's cell, so no gesture reads the rows.
+  It reproduces the hand-written Numgame's places and target op for op, and
+  its test holds it to that. Exemplar: `summing`.
 - **A layer of kinds of square is drawn as `cells`, with the `mover` that
   stands on them**
   ([`cells-draw.ts`](../src/engine/position/cells-draw.ts)): `painters` names

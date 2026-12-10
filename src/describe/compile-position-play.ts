@@ -665,6 +665,8 @@ export function markedOn({ play }: PlanningJson): {
       return { sort: d.sort, striped: true, squares: null, onCells: true };
     if ("tubes" in d)
       return { sort: d.tubes, striped: true, squares: null, onCells: true };
+    if ("cards" in d)
+      return { sort: d.sort, striped: false, squares: null, onCells: true };
     // Only an outline stands on a square of cells, which has no stripes.
     // A push stands on two squares, which are striped across.
     if ("cells" in d)
@@ -695,6 +697,43 @@ function drawnPieces(drawn: Extract<DrawJson, { pieces: string }>, json: Plannin
   const beside = { main, wall, gate, goal };
   const stated = Object.entries(beside).filter(([, v]) => v !== undefined);
   return { pieces: { layer, ...Object.fromEntries(stated) } };
+}
+
+/** A list board's cards: refused but on a list board, its target a size,
+ * and each term beneath a card a carried layer, whose glyphs name each value
+ * of a domain from 0 where it has them. */
+function drawnCards(drawn: Extract<DrawJson, { cards: string }>, json: PlanningJson) {
+  const { cards: layer, row, target, beneath = [] } = drawn;
+  const { position, space, sizes } = json;
+  if (space.cells === undefined)
+    throw new CompileError("play draw: cards are a list board's, and cells are a grid");
+  if (!Object.hasOwn(position, layer) || position[layer].over !== undefined)
+    throw new CompileError(`play draw: ${layer} is no layer of a value a cell`);
+  if (target !== undefined && !Object.hasOwn(sizes, target))
+    throw new CompileError(`play draw: the target ${target} is no size`);
+  const terms = beneath.map((t) => {
+    const term = typeof t === "string" ? { layer: t, glyphs: null } : t;
+    const held = Object.hasOwn(position, term.layer) ? position[term.layer] : null;
+    if (held === null || held.carried !== true || held.over !== undefined)
+      throw new CompileError(
+        `play draw: ${term.layer} is beneath a card, and no carried layer a cell`,
+      );
+    if (term.glyphs === null) return term;
+    const domain = parse(held.domain);
+    const [least, most] =
+      domain.k === "call" && domain.fn === "range" ? domain.args : [];
+    if (
+      least?.k !== "num" ||
+      least.v !== 0 ||
+      most?.k !== "num" ||
+      most.v !== term.glyphs.length - 1
+    )
+      throw new CompileError(
+        `play draw: ${term.layer} has ${term.glyphs.length} glyphs, and they name no range(0, n) of its values`,
+      );
+    return term;
+  });
+  return { cards: { layer, row, target: target ?? null, beneath: terms } };
 }
 
 /** Refuses what no piece of one cell, called `sort`, can be marked as. */
@@ -846,6 +885,11 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
         ...(pushes === undefined ? {} : { pushes }),
       },
     };
+  }
+  const [cards] = draw.flatMap((d) => ("cards" in d ? [d] : []));
+  if (cards !== undefined) {
+    if (draw.length > 1) throw new CompileError("play draw: cards are drawn alone");
+    return drawnCards(cards, applied);
   }
   const [tubes] = draw.flatMap((d) => ("tubes" in d ? [d] : []));
   if (tubes !== undefined) {
@@ -1022,6 +1066,18 @@ export function freeValues({ id = [], position }: PlanningJson): {
       { layer: s.values, least: parse(String(s.least)), most, domainLeast: least },
     ];
   });
+}
+
+/** Whether `layer` is a carried value a cell that 0 is a value of, so a
+ * board may begin with it 0 everywhere: how a number was made, before it
+ * was. */
+function isCarriedFromNothing(layer: LayerJson): boolean {
+  if (layer.carried !== true || layer.over !== undefined) return false;
+  if (layer.domain.trim() === OPEN_DOMAIN) return true;
+  const domain = parse(layer.domain);
+  if (domain.k !== "call" || domain.fn !== "range") return false;
+  const [least] = domain.args;
+  return least?.k === "num" && least.v === 0;
 }
 
 /** The values a `tubes` segment writes: 1 to the domain's most, since a ball
@@ -1292,7 +1348,7 @@ function segmentsOf(
         : null;
       if (
         layer === null ||
-        !(isBit(layer) || isCount(layer)) ||
+        !(isBit(layer) || isCount(layer) || isCarriedFromNothing(layer)) ||
         layer.once !== undefined
       )
         throw new CompileError(`id: blank ${s.blank}, no layer that can be all 0`);
@@ -1396,8 +1452,11 @@ function segmentsOf(
       const once = parse(applied.position[mark.layer].once ?? "");
       return { ...values, mark: { ...mark, once: once.k === "num" ? once.v : 1 } };
     }
-    if ("blank" in s)
-      return applied.position[s.blank].over === "board" ? { ...s, board: true } : s;
+    if ("blank" in s) {
+      const layer = applied.position[s.blank];
+      if (layer.over === "board") return { ...s, board: true };
+      return layer.domain.trim() === OPEN_DOMAIN ? { ...s, open: true } : s;
+    }
     if ("number" in s && s.number !== "par") {
       const { min, max } = applied.sizes[s.number];
       return { ...s, least: min, ...(max === undefined ? {} : { most: max }) };

@@ -273,6 +273,27 @@ hint:
   values with commas between; `list` writes an arrangement of the finished
   board, so it stays as it is.
 
+### The cards (task 2.2)
+
+- **The line beneath a card is its terms, not a format string.** `beneath`
+  lists carried layers, each written as its number or, with `glyphs`, as the
+  glyph of its value (Numgame's `sign`, `["", "+", "−", "×", "÷"]`), joined
+  by spaces; it shows where any term is not 0, so a dealt number has none. A
+  format string would say again what the layers' order says.
+- **A carried layer from 0 may be `blank`** in the ID, and an `integers` one
+  is held exactly (`open`), which Numgame's `hi` and `lo` need: a product of
+  six numbers passes an `Int32Array`.
+- **Its palette is Numgame's, slot for slot**, the button, the picked and the
+  dimmed colors among them though only `pick` (2.3) paints them, so the test
+  holds the cards and the target to the hand-written op for op. The buttons'
+  row is 2.3's: `cards-layout.ts` lays out none yet.
+- **The cursor is held as the strip's cell** (`{ x: place, y: 0 }`), and an
+  arrow walks the rows the layout lays, so a gesture and a hint read a cell
+  as on any board.
+- **The merge is read off the two positions**: one place emptied and one
+  changed. An undo fills the place it empties, so it is drawn at once, as the
+  hand-written did.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The

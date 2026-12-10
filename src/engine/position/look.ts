@@ -2,7 +2,8 @@
  * (`render.ts`), tiles (`tiles.ts`, or `block-draw.ts` where blocks of them
  * turn), a network (`network-draw.ts`), pieces
  * (`pieces.ts`), paths (`path-draw.ts`), colors (`colors-draw.ts`), discs
- * (`discs-draw.ts`), tubes (`tubes-draw.ts`) or cells (`cells-draw.ts`). */
+ * (`discs-draw.ts`), tubes (`tubes-draw.ts`), cells (`cells-draw.ts`) or
+ * cards (`cards-draw.ts`). */
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, PaletteScheme, Size } from "../contract/types.ts";
@@ -17,6 +18,13 @@ import {
   turnTime,
 } from "./block-draw.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
+import {
+  type CardsDraw,
+  cardsColors,
+  cardsMoveTime,
+  newCardsDrawState,
+  redrawCards,
+} from "./cards-draw.ts";
 import {
   type CellsDraw,
   cellsColors,
@@ -91,7 +99,8 @@ export type PositionDraw =
   | ColorsDraw
   | DiscsDraw
   | TubesDraw
-  | CellsDraw;
+  | CellsDraw
+  | CardsDraw;
 
 /** What differs between the ways a planning game is drawn. */
 interface PositionLook {
@@ -220,6 +229,14 @@ function drawnLook(
       colors: tubesColors,
       newDrawState: newTubesDrawState,
       redraw: (dr, ds, frame) => redrawTubes(draw, dr, ds, frame),
+    };
+  if ("cards" in draw)
+    return {
+      // A merge's card slides onto the other.
+      moveTime: (_, was, now) => cardsMoveTime(draw, was, now),
+      colors: cardsColors,
+      newDrawState: newCardsDrawState(draw),
+      redraw: (dr, ds, frame) => redrawCards(draw, dr, ds, frame),
     };
   if ("colors" in draw && draw.colors.bounds === "joined")
     return {

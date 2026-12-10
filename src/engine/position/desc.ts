@@ -41,10 +41,12 @@ interface AtSegment {
 }
 
 /** Layer `blank`, which the desc does not write: it starts at 0 on every
- * cell, or where it is `board`, of the board's one value. */
+ * cell, or where it is `board`, of the board's one value; held exactly where
+ * its domain is `open`. */
 interface BlankSegment {
   readonly blank: string;
   readonly board?: true;
+  readonly open?: true;
 }
 
 /** A number: `par`, the fewest moves the deal found finish the board, or a
@@ -472,7 +474,11 @@ export const decodePosition = (
     for (const s of id) {
       if ("blank" in s) {
         position[s.blank] =
-          s.board === true ? new Float64Array(1) : new Int32Array(size);
+          s.board === true
+            ? new Float64Array(1)
+            : s.open === true
+              ? new Float64Array(size)
+              : new Int32Array(size);
         continue;
       }
       if ("number" in s && s.optional === true && r.peek() === null) continue;

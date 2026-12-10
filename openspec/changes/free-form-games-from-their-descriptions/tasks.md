@@ -1,7 +1,8 @@
 ## Next
 
-2.2: `draw.cards`, laying the list board out in rows (the `seating`
-fixture's strip is the grid painters' one row).
+2.3: the gesture `pick`, its buttons a row `cards-layout.ts` lays under the
+cards, painted in the palette slots `cards-draw.ts` already holds (design.md
+§ "The cards (task 2.2)").
 
 ## 1. The gap lists
 
@@ -16,9 +17,9 @@ its schema text and its guide (design.md § "Numgame").
 
 - [x] 2.1 The list board, params writing no `WxH`, laid out by its painter
       (the `seating` fixture; design.md § "The list board (task 2.1)").
-- [ ] 2.2 `draw.cards`: numbers in rows, a line beneath from carried layers,
+- [x] 2.2 `draw.cards`: numbers in rows, a line beneath from carried layers,
       a size drawn as a target box; its text format; the merge animation
-      read off two positions.
+      read off two positions (the `summing` fixture).
 - [ ] 2.3 The gesture `pick`: two cell binders picked in either order and a
       move chosen by a row of buttons, with their keys, the cursor's last
       row, dimmed numbers no move joins, and the hint's taps; marks on a

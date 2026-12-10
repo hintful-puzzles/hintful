@@ -42,6 +42,8 @@ import {
   type PositionState,
   positionPlay,
 } from "./board.ts";
+import { shapeOf as cardsShape } from "./cards-draw.ts";
+import { cardsGrid, cardsLayout, PREFERRED_CARDS_TILE } from "./cards-layout.ts";
 import { liftInput } from "./carry-input.ts";
 import { type Carve, carvedStart } from "./carve.ts";
 import { PREFERRED_CELLS_TILE } from "./cells-draw.ts";
@@ -297,6 +299,7 @@ export function positionParts<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>,
     "interpretMove" | "changedState" | "targetVerbs" | "keysActAt" | "hover" | "uiCodec"
   > & { newUi(s: State): PositionUi };
+  const cards = "cards" in play.draw ? play.draw : null;
   /** A tap's input is target verbs, as a block's is with keys of its own, and
    * a held piece's and a line's are their own. */
   const input = (): Input => {
@@ -316,6 +319,13 @@ export function positionParts<
       {
         ...(play.wrap === true ? { wrap: true } : {}),
         ...(selection === undefined ? {} : { selection }),
+        ...(cards === null
+          ? {}
+          : {
+              laidOut: cardsGrid((s: State) =>
+                cardsShape(cards, s.board.w * s.board.h),
+              ),
+            }),
       },
     );
     const { waits } = play;
@@ -566,9 +576,11 @@ export function positionParts<
     preferredTileSize:
       "tubes" in play.draw
         ? PREFERRED_TUBES_TILE
-        : "cells" in play.draw
-          ? PREFERRED_CELLS_TILE
-          : PREFERRED_TILE_SIZE,
+        : "cards" in play.draw
+          ? PREFERRED_CARDS_TILE
+          : "cells" in play.draw
+            ? PREFERRED_CELLS_TILE
+            : PREFERRED_TILE_SIZE,
     ...painted,
     /** The board blinks on the move that loses it, its only flash. */
     flashLength: (from, to, dir) =>
@@ -576,9 +588,11 @@ export function positionParts<
     computeSize: (p: Size, tileSize: number) =>
       "tubes" in play.draw
         ? tubesSize(p, tileSize)
-        : "colors" in play.draw && play.draw.colors.bounds === "joined"
-          ? joinedSize(p, tileSize)
-          : positionSize(p, tileSize, inset),
+        : "cards" in play.draw
+          ? cardsLayout(cardsShape(play.draw, p.w * p.h), tileSize).size
+          : "colors" in play.draw && play.draw.colors.bounds === "joined"
+            ? joinedSize(p, tileSize)
+            : positionSize(p, tileSize, inset),
     newDrawState: (s, tileSize) => newDrawState(s.board, tileSize),
     animLength: (from, to, dir, { settled }) =>
       settled === true ? 0 : moveTime(to.board, from.position, to.position, dir),

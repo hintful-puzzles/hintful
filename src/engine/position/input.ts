@@ -5,7 +5,11 @@ import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import { squareAt } from "../hint/callouts.ts";
 import { cursorDelta, type GridCursor, newCursor } from "../input/pointer.ts";
-import { squareGrid, type TargetVerbs } from "../input/target-verb.ts";
+import {
+  squareGrid,
+  type TargetGeometry,
+  type TargetVerbs,
+} from "../input/target-verb.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import type { AimingMove, KeyedMove } from "./aim-input.ts";
 import type { BlockGesture } from "./block-input.ts";
@@ -176,16 +180,28 @@ export function tapInput<
 >(
   gesture: TapGesture,
   rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
-  { wrap, selection }: { wrap?: true; selection?: Selection<P, B> } = {},
+  {
+    wrap,
+    selection,
+    laidOut,
+  }: {
+    wrap?: true;
+    selection?: Selection<P, B>;
+    /** Where the board's painter lays its cells out other than as the
+     * grid, its targets the cells of the grid all the same. */
+    laidOut?: TargetGeometry<PositionState<P, B>, { cursor: GridCursor }, Ds, Point>;
+  } = {},
 ) {
   type State = PositionState<P, B>;
   type Verbs = TargetVerbs<State, PositionUi, Ds, Point, PositionMove<M>>;
   const { move, tap, does, otherwise, along, arrows, of } = gesture;
-  const geometry: Verbs["geometry"] = squareGrid<State, Ds>({
-    size: (s) => s.board,
-    border,
-    ...(wrap === true ? { wrap } : {}),
-  });
+  const geometry: Verbs["geometry"] =
+    laidOut ??
+    squareGrid<State, Ds>({
+      size: (s) => s.board,
+      border,
+      ...(wrap === true ? { wrap } : {}),
+    });
   if (gesture.selects !== undefined) {
     if (selection === undefined)
       throw new Error(`position: a press selects ${gesture.selects}, and no selection`);

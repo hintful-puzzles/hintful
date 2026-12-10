@@ -1,0 +1,74 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: numbers on a list board drawn as cards, for the
+# tests of `draw: cards`: rows of them under a target, a made number with the
+# line beneath it that its carried layers write, and the merge a move shows,
+# one card sliding onto another. A tap on a number adds it into the pot, the
+# place the position marks.
+game: summing
+help:
+  rules: Add the numbers into the pot until it holds the target.
+  controls: A tap on a number adds it into the pot.
+produces: position
+sizes:
+  # The places the board deals a number on.
+  places: { min: 2, max: 9 }
+  # The number to make.
+  target: { min: 1, max: 999 }
+space:
+  cells: "places"
+  units: []
+position:
+  # The number on each place, 0 where it has been added into the pot.
+  value: { domain: "range(0, 999)" }
+  # The place the numbers are added into.
+  pot: { domain: "range(0, 1)", once: "1" }
+  # How the pot's number was made: the two numbers and the sign between.
+  hi: { domain: "range(0, 999)", carried: true }
+  sign: { domain: "range(0, 1)", carried: true }
+  lo: { domain: "range(0, 999)", carried: true }
+freedom: { kind: transition }
+moves:
+  add:
+    for: "b in cells where pot(b) = 1, a in cells where a != b and value(a) > 0"
+    set:
+      - for: "c = b"
+        value: "value(b) + value(a)"
+        hi: "value(b)"
+        sign: "1"
+        lo: "value(a)"
+      - for: "c = a"
+        value: "0"
+finish:
+  - "exists c in cells: value(c) = target"
+settings:
+  places:
+    kind: number
+    gives: size
+    letter: ""
+    kw: places
+    name: Places
+    doc: How many numbers the board deals.
+    min: 2
+    max: 9
+    default: 5
+    words: "{n} places"
+id:
+  - { values: value }
+  - { values: pot, before: "," }
+  - { number: target, before: "=" }
+  - { blank: hi }
+  - { blank: sign }
+  - { blank: lo }
+play:
+  gestures:
+    add: { tap: a, does: adds it into the pot }
+  draw:
+    - cards: value
+      sort: number
+      row: 3
+      target: target
+      beneath: [hi, { layer: sign, glyphs: ["", "+"] }, lo]
+  boards: ["5", "6"]
+  default: "5"
+  noMistakes: Adding a number cannot be a mistake.

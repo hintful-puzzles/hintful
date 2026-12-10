@@ -3,6 +3,7 @@
 import { boxedGridText, gridText } from "../board/grid-text.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionBoard, PositionState } from "./board.ts";
+import { cardsText } from "./cards-draw.ts";
 import { cellsText } from "./cells-draw.ts";
 import type { PositionDraw } from "./look.ts";
 import { pathLetter } from "./paths.ts";
@@ -20,7 +21,7 @@ const ARROWS = "^<v>";
  * `turned`, an arrow after each the way its top faces (upstream twiddle.c's,
  * where there are four ways), else its letter; nothing for a network.
  * Pieces are {@link piecesText}, a path's cells are the letters its desc
- * has, and a colored square is its value. Of a pair, the glyph of each cell's value; or, with a `diagram`, each cell three characters square
+ * has, a colored square is its value, and cards are {@link cardsText}. Of a pair, the glyph of each cell's value; or, with a `diagram`, each cell three characters square
  * between rules, its glyph at each member within a step. */
 export function positionText<P extends Layers, B>(
   draw: PositionDraw,
@@ -30,6 +31,7 @@ export function positionText<P extends Layers, B>(
 ): string | null {
   const { w, h } = board;
   if ("network" in draw) return null;
+  if ("cards" in draw) return cardsText(draw, { board, position });
   if ("tiles" in draw) {
     const { layer, hole } = draw.tiles;
     const text = Array.from(position[layer], (v) => (v === hole ? "" : String(v)));

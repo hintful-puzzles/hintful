@@ -19,3 +19,12 @@ refines this with the gap lists.
 
 - **WHEN** the player picks the places and the move a legal move binds
 - **THEN** that move is made and the board shows its result
+
+#### Scenario: A list board's numbers are drawn as cards
+
+- **WHEN** a description draws a list board's layer as `cards`, with a
+  target and carried layers beneath
+- **THEN** each place is a card in its row showing its number and, where its
+  carried layers are not all 0, the line they write beneath it; the target
+  is shown above; and a move that empties one place and changes another
+  shows the emptied card sliding onto the other

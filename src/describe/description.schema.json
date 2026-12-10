@@ -2009,6 +2009,49 @@
                   },
                   {
                     "type": "object",
+                    "required": ["cards", "sort", "row"],
+                    "additionalProperties": false,
+                    "description": "A list board's layer of numbers (`space.cells`), each place a card in rows of `row` in reading order (`engine/position/cards-draw.ts`): a card shows its number, 0 an empty place drawn as its outline alone. `beneath` writes a line under a card where any of its terms is not 0, each the number a `carried` layer holds there or, with `glyphs`, the glyph of its value: how a number was made. `target` names a size shown in a box above the places. A move that empties one place and changes another is drawn as the emptied place's card sliding onto the other; an undo is at once. A press is on the card under it, and the cursor walks the rows. `sort` names a card as marks do, and a step's marks are on cells: a ring round a card's text or an outline on its edge. The win flash sweeps the cards and the target. The text format is `Target: ` and the target, then the places in their rows, an empty one `-` and a made one with its line beneath in brackets.",
+                    "properties": {
+                      "cards": {
+                        "type": "string"
+                      },
+                      "sort": {
+                        "type": "string"
+                      },
+                      "row": {
+                        "type": "integer",
+                        "minimum": 1
+                      },
+                      "target": {
+                        "type": "string"
+                      },
+                      "beneath": {
+                        "type": "array",
+                        "minItems": 1,
+                        "items": {
+                          "anyOf": [
+                            { "type": "string" },
+                            {
+                              "type": "object",
+                              "required": ["layer", "glyphs"],
+                              "additionalProperties": false,
+                              "properties": {
+                                "layer": { "type": "string" },
+                                "glyphs": {
+                                  "type": "array",
+                                  "minItems": 1,
+                                  "items": { "type": "string" }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
                     "required": ["cells", "painters"],
                     "additionalProperties": false,
                     "description": "A layer the `id` writes, from 0, each square drawn by the painter its value names (`engine/position/cells-draw.ts`), on the grid's thin line, with the `mover` of a once layer on top where one is given. Several are drawn in the order written, the first at the bottom, each painting over the ones before it. `painters` is one name for each value, from 0: `floor` (nothing), `wall` (a flat block, joined to the walls beside it), `gem` (a diamond), `mine` (a black ball with spikes and a glint), `stop` (a broken ring), `pit` (a dark disc), `deepPit` (a disc in ink), `target` (a ring in the goal's hue, as wide as a barrel leaves round itself), `barrel` (a square piece). A step's marks are on cells: an outline on a square's edge. The win flash sweeps the squares that are not walls. The text format is a character to a square, the top painter's: `.` floor, `#` wall, `*` gem, `x` mine, `o` stop, `_` pit, `=` deep pit, `+` target, `$` barrel or its letter, and `@` for the token, `!` once it is lost.",
@@ -3029,7 +3072,7 @@
                 "type": "object",
                 "required": ["blank"],
                 "additionalProperties": false,
-                "description": "A layer of a planning game's position that the ID does not write: of 0 and 1 a cell, or a count `over: board` of `integers`. It is 0 on every cell of the start.",
+                "description": "A layer of a planning game's position that the ID does not write: of 0 and 1 a cell, a count `over: board` of `integers`, or a `carried` layer a cell whose values are `integers` or from 0. It is 0 on every cell of the start.",
                 "properties": {
                   "blank": {
                     "type": "string"

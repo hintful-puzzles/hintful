@@ -4,6 +4,7 @@ import glidingYaml from "../engine/testing/fixtures/gliding/gliding.description.
 import pouringYaml from "../engine/testing/fixtures/pouring/pouring.description.yaml?raw";
 import pushingYaml from "../engine/testing/fixtures/pushing/pushing.description.yaml?raw";
 import seatingYaml from "../engine/testing/fixtures/seating/seating.description.yaml?raw";
+import summingYaml from "../engine/testing/fixtures/summing/summing.description.yaml?raw";
 import tubingYaml from "../engine/testing/fixtures/tubing/tubing.description.yaml?raw";
 import walkingYaml from "../engine/testing/fixtures/walking/walking.description.yaml?raw";
 import { compilePlanning } from "./compile-position.ts";
@@ -3472,6 +3473,83 @@ describe("the position compiler refuses an ill-formed move", () => {
           "a board of a fixed length that writes one",
           seated({ ...fixed, play: { ...play, boards: ["6l1"], default: "6l1" } }),
           "play boards: 6l1 writes the list's seats, which is fixed",
+        ],
+      ])("refuses %s", (_, json, message) => {
+        expect(() => compile(json)).toThrow(message);
+      });
+    });
+
+    describe("a list board drawn as cards,", () => {
+      const summing = loadDescriptionFile(
+        summingYaml,
+        "summing.description.yaml",
+      ) as PlanningJson;
+      const play = summing.play as NonNullable<PlanningJson["play"]>;
+      type Cards = Extract<NonNullable<typeof play.draw>[number], { cards: string }>;
+      const [cards] = (play.draw ?? []) as readonly Cards[];
+      const drawn = (over: Partial<Cards>, json: Partial<PlanningJson> = {}) =>
+        ({
+          ...summing,
+          ...json,
+          play: { ...play, draw: [{ ...cards, ...over }] },
+        }) as PlanningJson;
+      const position = summing.position;
+
+      it("compiles its terms beneath, a glyph term's and a number's, and its carried blanks", () => {
+        const code = compile(summing);
+        expect(code).toContain(
+          '"draw":{"cards":{"layer":"value","row":3,"target":"target","beneath":[{"layer":"hi","glyphs":null},{"layer":"sign","glyphs":["","+"]},{"layer":"lo","glyphs":null}]}}',
+        );
+        expect(code).toContain('{"blank":"hi"}');
+        expect(
+          compile({
+            ...summing,
+            position: {
+              ...position,
+              hi: { domain: "integers", carried: true },
+            },
+          }),
+        ).toContain('{"blank":"hi","open":true}');
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "cards on a grid",
+          (() => {
+            const pouring = loadDescriptionFile(
+              pouringYaml,
+              "pouring.description.yaml",
+            ) as PlanningJson;
+            const poured = pouring.play as NonNullable<PlanningJson["play"]>;
+            return {
+              ...pouring,
+              play: {
+                ...poured,
+                draw: [{ ...cards, cards: "tint", target: undefined }],
+              },
+            } as PlanningJson;
+          })(),
+          "play draw: cards are a list board's, and cells are a grid",
+        ],
+        [
+          "a target that is no size",
+          drawn({ target: "aim" }),
+          "play draw: the target aim is no size",
+        ],
+        [
+          "a term beneath that is not carried",
+          drawn({ beneath: ["value"] }),
+          "play draw: value is beneath a card, and no carried layer a cell",
+        ],
+        [
+          "glyphs that do not name each value",
+          drawn({ beneath: [{ layer: "sign", glyphs: ["", "+", "-"] }] }),
+          "play draw: sign has 3 glyphs, and they name no range(0, n) of its values",
+        ],
+        [
+          "a blank layer that is not carried",
+          drawn({}, { position: { ...position, hi: { domain: "range(0, 999)" } } }),
+          "id: blank hi, no layer that can be all 0",
         ],
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json)).toThrow(message);
