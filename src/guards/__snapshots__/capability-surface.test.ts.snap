@@ -1425,11 +1425,11 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
   },
   {
     "drawState": [
-      "cache",
       "layout",
-      "started",
+      "shown",
       "sweep",
       "tileSize",
+      "tiles",
     ],
     "id": "numgame",
     "members": [
@@ -1437,18 +1437,20 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "callouts",
       "changedState",
       "difficulty",
+      "flashLength",
       "hasNoSolution",
       "hint",
       "hint.gesture",
       "ignoresSecondaryButton",
       "notApplicable",
+      "statusbarText",
       "targetVerbs",
       "textFormat",
+      "validateParams",
     ],
     "ui": [
       "cursor",
-      "op",
-      "selected",
+      "pick",
     ],
   },
   {

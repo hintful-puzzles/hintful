@@ -36,6 +36,7 @@ positions:
     moves: [{move: add, a: 0, b: 4}]
     holds: {position.value: [106, 75, 50, 25, 0, 3], position.hi: [100, 0, 0, 0, 0, 0], position.sign: [1, 0, 0, 0, 0, 0], position.lo: [6, 0, 0, 0, 0, 0]}
     text: "Target: 952\n106 (100 + 6)  75  50\n25  -  3\n"
+    statusbar: "Moves: 1"
   # Two equal numbers: the result goes on the lower place.
   - id: "l1dn:2,2,3,4,5,6=100"
     moves: [{move: multiply, a: 0, b: 1}]
