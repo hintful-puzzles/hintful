@@ -208,6 +208,11 @@ const SEARCH_REACH: Record<string, string> = {
     "play left, one outran it. Largest board on every commit: " +
     "samegame-hint.test.ts, which walks a 15x20 board on recomputed hints " +
     "in the game's deep tier.",
+  inertia:
+    "Tours the gems by legs over the squares the ball can rest on, and gives " +
+    "up only where the slides that map those squares pass its budget, which " +
+    "no preset comes near; no walk has refused. Largest board on every " +
+    "commit: this walk.",
   sokoban:
     "Finds a line of pushes by a best-first search from both ends, and every " +
     "dealt board is one it finishes from the opening; a position the player " +

@@ -637,6 +637,66 @@ drag's preview and its push walked round to, a tap's walk, Undo, the hint's
 refusal outlining a barrel pushed into a corner, and `play-smoke` to the
 finish in both schemes.
 
+## Judged (task 4.1, 2026-12-10)
+
+By `docs/descriptions.md` § "Judging a family moved onto its description",
+measured at `c4f19a8ab` against the change's baseline `ced8a240e`.
+
+1. **Lines: missed, as the owner chose.** `src/games/` lost 5,464 lines of
+   TypeScript (Inertia 2,435, Sokoban 3,029); `src/engine/` and
+   `src/describe/` gained 4,964 and lost 132, 4,832 net (tests, JSON and
+   fixtures excluded): 1.13 times, under twice. The planners moved, not
+   removed, are 2,365 of it (`pushes` 1,276, `tours` 672, `unplay` 244,
+   `sprinkle` 106, `planners` 67); the rest, 2,467, is under half the lines
+   removed. § "Read in 3.4" estimated 1.3 times; `pushes` came to 1,276
+   where the search was 853, since it holds the narration's facts too. The
+   additions are for the push and slide games to come: a variant with ice
+   or with pieces of two colors takes `pushes`, `unplay` and the run; any
+   game of a token that slides until stopped takes `tours` and the aim.
+2. **Every capability is a concept.** `draw.cells` (a painter for each value
+   of a layer, layers in order) and `draw.mover` (a once layer's token);
+   a token's travel, along a ray or by a route of its step move; `id`'s `at`
+   in the stream and `id.table` (a letter for each tuple of layers); the
+   aim gesture (key, octant, drag) and the run (a drag that plays a move `n`
+   times); a key with `otherwise` from the token; the `tours` and `pushes`
+   planners; `deal.sprinkle` and `deal.unplay`; `play.left` counting the
+   squares drawn as a gem; `hint.undo`, a dead end's words; `keepTrack`
+   across a move of the token alone; and keys an aim takes declaring no
+   target verbs. None names a game, and each reads layers and moves the
+   description names.
+3. **Met by what was built:** Inertia 9 of 17 needs, Sokoban 6 of 13 by its
+   list and 9 of 13 when its turn came (the cells, the mover and the
+   travel were Inertia's). The share rose.
+4. **Cost** (`compare-cost`, five rounds of four boards; the baseline is
+   `ced8a240e` with this tree's `package.json` and lock, since the only
+   dependency change between them was build tooling). Inertia: the walk
+   0.44 against 1.33 G instructions, the deal 0.08 against 0.25 G, three
+   times: the tour reads the compiled moves where the hand-written walked
+   its own grid, and the sprinkle's `round` view is the compiled least fixed
+   point (§ "Built in 2.6" measured it); on 12 seeds a deal's median is at
+   most 12 ms (16 by 20) and its slowest 43. Sokoban: the walk 12.30
+   against 13.27 G (+8%, its cycles inside the spread), the deal 2.62
+   against 3.07 G (+17%): a deal redraws until the search finishes a level,
+   so four boards move by luck; timed, the medians are 6 against 6 ms at
+   10 by 12, 22 against 20 at 12 by 16 and, on 100 seeds, 86 against 88 at
+   16 by 20, where 45 and 44 deals of 100 go over 100 ms. The baseline's
+   did too, so the bar does not bind this change; the 16 by 20 deal is the
+   search's cost, owned by `pushes` now.
+5. **Steps:** Inertia 108 against 108, Sokoban 100 against 100 (its `run`
+   said as `runFirst`, `runNext` and `runLast`).
+6. No game was born new: § "The gap lists" found none cheap.
+
+`npm run test:hint-sweeps` found that the games whose hint may refuse a
+search past its reach (`SEARCH_REACH_GAMES`) are derived for a born game from
+the planners named as searching, and `pushes` and `tours` were not among them:
+Sokoban had left the searching checks with its code. Both are named now, and
+Inertia's hint, which the hand-written never let refuse so, has its ledger
+line in `hint-resume.test.ts`.
+
+**Verdict:** the family is moved, both games born from their descriptions;
+(1) is missed at 1.13 times, recorded as the owner's choice of § "Read in
+3.4", and (2) to (5) hold.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: about 4,800 lines. The engine will gain, by the tables

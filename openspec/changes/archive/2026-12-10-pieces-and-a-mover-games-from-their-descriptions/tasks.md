@@ -1,9 +1,6 @@
 ## Next
 
-4.1: judge the two flips, from design.md § "Built in 2.6" to § "Built in
-3.6" (lines removed and added, what each used, the walk and the deal against
-the hand-written), recorded in design.md; then `npm run test:hint-sweeps`,
-the gate, and the archive.
+Nothing: every task is done, and the change is archived with its last commit.
 
 ## 1. The gap lists
 
@@ -55,7 +52,5 @@ its schema text and its guide (design.md § "Inertia").
 
 ## 4. Judged
 
-- [ ] 4.1 Judge the two (lines removed and added, what each used, the walk
-      and the deal against the hand-written), recorded in design.md; no game
-      born unless 1.1 says one is cheap. Verify: `npm run test:hint-sweeps`,
-      then the gate, pass.
+- [x] 4.1 Judge the two, recorded in design.md § "Judged (task 4.1,
+      2026-12-10)": (1) missed at 1.13 times, as the owner chose; the rest hold.
