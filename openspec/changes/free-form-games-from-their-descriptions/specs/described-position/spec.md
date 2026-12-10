@@ -38,3 +38,14 @@ refines this with the gap lists.
   picked; a button's key chooses it, picking the place at the cursor first;
   and while a button is chosen, the places no move of it joins with the
   picked one are dimmed
+
+#### Scenario: A hint folds two places into one on a shortest line
+
+- **WHEN** a description's planner is `folds`, naming a pick whose buttons
+  are every move, each folding two places' values into one, and `finish`
+  asks for a value on some place
+- **THEN** the hint makes the first fold of a shortest line whose two values
+  are on the board, the one on the biggest value, ringing the two places and
+  the move's button, and says how many moves are left and how many folds
+  start a line as short; Solve plays the whole line; and a board whose
+  values can no longer make the value is proved to have no solution

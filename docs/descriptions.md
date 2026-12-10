@@ -2341,6 +2341,26 @@ moves never listed).
   is no value of any layer. Measured 2026-12-10 against the hand-written
   deal: the same level from the same seed, 6.6 ms at 10 by 12 both, 181 ms
   against 189 ms at 16 by 20. Exemplar: `pushing`; the game is Sokoban.
+- **Values folded two at a time into one are planned by `hint.planner.folds`**
+  ([`folds.ts`](../src/engine/position/folds.ts)): it names a `pick`, whose
+  buttons are every move, each folding the values of the `cards` layer on
+  the pick's two places into one and emptying the other, and `finish` is
+  `exists c in cells: L(c) = t`, whose `t` is the goal. The search is by
+  subset, smallest first, as the hand-written Numgame's was: exhaustive, so a
+  board it finds no line from is proved lost, and the engine says it has no
+  solution from here. What two values make is the compiled moves played on
+  two places of an empty board, both ways round, so the arithmetic is the
+  description's alone; each fold of a line is played on the board, so it
+  may land its value on either place. The hint is the line's first fold
+  whose two values are on the board, the one on the biggest value; its facts
+  are `left`, `ways`, `verdict`, `sign` (the button's), `makes` and
+  `relation`, and a step's ring of the sort `button` is written `move`, the
+  move's own button. Measured 2026-12-10 against the hand-written Numgame on
+  25 boards of each menu board and the default: the same move and words at
+  all 225 steps of the hint's walk and the same Solve line (`folds.test.ts`
+  holds 24 boards so), the hint 6.6 to 18 ms a step against 3.9 to 9.3, and
+  Solve 6 to 13 ms against 2 to 4, the compiled move being the cost.
+  Exemplar: `combining`; the game is Numgame.
 - **A board of counted squares is dealt as `deal.sprinkle`**
   ([`sprinkle.ts`](../src/engine/position/sprinkle.ts)): `counts` says how
   many squares of the layer hold each value (formulas of the sizes, the rest
@@ -2592,7 +2612,9 @@ moves never listed).
   compiled fixed point for a group costs twenty times as much on a large
   board; the first move of each plan is played by the compiled move too,
   which throws where the boards differ, and `clears.test.ts` holds the two
-  alike on every group of dealt boards. A planner added does one
+  alike on every group of dealt boards. `folds` plays every move it
+  tries with the compiled rules, and throws where one leaves both of its
+  places holding a value, or neither. A planner added does one
   or the other, and has a test that finishes boards by playing its plan with
   the compiled moves.
 - **`slides` follows one piece of each line it slides**, read off the plan
@@ -2810,9 +2832,8 @@ moves never listed).
   Untangle's `findCrossings` (10× to 13× its `crossed` view) are kept so
   (2026-11-01; `clears.test.ts` "leaves the board the compiled move does",
   `untangle.test.ts` "crosses as the description
-  says"). Numgame's search combines subsets of values, which no move list
-  feeds, and its arithmetic is held to the moves (`numgame.test.ts`,
-  "combines as the solver's search does").
+  says"). `folds` needs none: it plays the compiled moves on each pair of
+  values once, at twice the hand-written hint's cost.
 
 Its comparison with the code it replaced is in the `report.md` of
 `openspec/changes/archive/*-describe-moves-and-finishes`,

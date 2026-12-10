@@ -5,8 +5,9 @@
 # picked, an operator's button chosen and another number picked make the
 # button's move on the two, in either order; the buttons laid under the cards
 # with their keys, the picked card and the chosen button lit, the numbers no
-# move of the button joins dimmed, and the hint's taps. Its moves are
-# Numgame's, so its board is held to the hand-written one op for op.
+# move of the button joins dimmed, and the hint's taps; and for the
+# planner `folds`, the hint's steps and Solve. Its moves are Numgame's, so
+# its board, hint and Solve are held to the hand-written ones.
 game: combining
 help:
   rules: Join the numbers two at a time until one of them is the target.
@@ -62,6 +63,38 @@ moves:
         value: "0"
 finish:
   - "exists c in cells: value(c) = target"
+steps:
+  # Numgame's steps, the operator a button marked as the move's own.
+  starts:
+    ring: &sum [high, button, low]
+    terms: { fewest: number, ways: number, hi: number, op: &op ["+", "−", "×", "÷"], lo: number, makes: number }
+    look: "you can finish in {fewest: 1 more operation | {fewest} more operations}, starting {ways} ways"
+    move: &combine "{ring high: {hi}} {ring button: {op}} {ring low: {lo}} = {makes}"
+  onlyStart:
+    ring: *sum
+    terms: { fewest: number, hi: number, op: *op, lo: number, makes: number }
+    look: "you can finish in {fewest: 1 more operation | {fewest} more operations}, and only one first combination does it"
+    move: *combine
+  last:
+    ring: *sum
+    terms: { hi: number, op: *op, lo: number, makes: number }
+    move: "{ring high: {hi}} {ring button: {op}} {ring low: {lo}} = {makes}, the target"
+hint:
+  planner: { folds: combine }
+  say:
+    - step: last
+      when: "left = 1"
+      ring: &ringed { high: "{a}", button: move, low: "{b}" }
+      terms: { hi: "value(a)", op: sign, lo: "value(b)", makes: makes }
+    - step: onlyStart
+      when: "verdict = none or verdict = only"
+      ring: *ringed
+      terms: { fewest: left, hi: "value(a)", op: sign, lo: "value(b)", makes: makes }
+      relation: judged
+    - step: starts
+      ring: *ringed
+      terms: { fewest: left, ways: ways, hi: "value(a)", op: sign, lo: "value(b)", makes: makes }
+      relation: judged
 settings:
   places:
     kind: number
@@ -93,3 +126,5 @@ play:
   boards: ["6"]
   default: "6"
   noMistakes: Any combination that still leaves the target within reach is fine.
+  hintMarks:
+    ring: the two numbers to combine, and the operator to combine them with.

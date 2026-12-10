@@ -213,6 +213,22 @@ export const PLANNER_FACTS = {
     continues: "flag",
     relation: "relation",
   },
+  /** A move that folds two places' values into one, the first of a shortest
+   * line the search by subset (`folds.ts`) found to the value `finish` asks
+   * for, told by: the moves the line has, this one included; how many moves
+   * start a line as short, one for each board they leave, the move's own
+   * included; the rival judging's claim of the others; the sign of the
+   * move's button (the description's, which the compiler gives); the value
+   * the move makes; and the relation the judging put between the look and
+   * the move. */
+  folds: {
+    left: "number",
+    ways: "number",
+    verdict: ["unsettled", "none", "every", "only", "onlyThese", "alsoThese"],
+    sign: [] as readonly string[],
+    makes: "number",
+    relation: "relation",
+  },
   /** A move tried ahead and made where its position is best by a measure,
    * which proves nothing of its rivals, so it says nothing more of it. */
   looks: {},

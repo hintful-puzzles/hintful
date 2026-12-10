@@ -4913,6 +4913,15 @@
                       }
                     }
                   }
+                },
+                {
+                  "type": "object",
+                  "description": "`folds: G`: on a list board drawn as `cards`, every move is a button of the `pick` gesture `G`, and folds the values of the cards' layer on the pick's two places into one place, emptying the other; `finish` is the one formula `exists c in cells: L(c) = t`, over the cards' layer `L`, whose `t` reads no layer. The planner finds every value the values on the board can make by subset, smallest first, so the fewest moves to each at once (`engine/position/folds.ts`); what two values make is the compiled moves played on two places. It is exhaustive: a board it finds no line from is proved to have none. The hint is the first fold of a shortest line whose two values are on the board, the one whose larger value is biggest, and Solve the whole line. Its facts are `left`, how many moves the line has; `ways`, how many moves start a line as short, one for each board they leave, the move's own included; `verdict`, the rival judging's claim of the others (`none`, `every`, `only`, `onlyThese`, `alsoThese`, and `unsettled` where `left` is 1, which judges none); `sign`, the sign of the move's button, one of the buttons' signs; `makes`, the value it makes; and `relation`. A step's ring of the sort `button` is given as `move`: the move's own button.",
+                  "required": ["folds"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "folds": { "type": "string" }
+                  }
                 }
               ]
             },

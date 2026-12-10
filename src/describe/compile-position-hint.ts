@@ -7,6 +7,7 @@
 
 import { adjectiveDefect, unboundDefect } from "../engine/contract/wording-rules.ts";
 import { calloutPieces } from "../engine/hint/stated-clauses.ts";
+import { BUTTON } from "../engine/position/pick-input.ts";
 import { PLANNER_FACTS } from "../engine/position/planners.ts";
 import { WAIT } from "../engine/position/waits.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
@@ -173,6 +174,7 @@ type FinishesJson = Extract<PlannerJson, { finishes: string }>;
 type ReachesJson = Extract<PlannerJson, { reaches: string }>;
 type ToursJson = Extract<PlannerJson, { tours: string }>;
 type PushesJson = Extract<PlannerJson, { pushes: string }>;
+type FoldsJson = Extract<PlannerJson, { folds: string }>;
 type SlidesJson = Extract<PlannerJson, { slides: string }>;
 type StagesJson = Extract<PlannerJson, { stages: string }>;
 
@@ -423,6 +425,93 @@ function reachedTubes(
 }
 
 /**
+ * What the planner `folds` reads beside the pick it names: the pick's two
+ * places and its buttons' moves and signs, the layer of the cards drawn, and
+ * the value `finish` asks for, as code of the space and what is dealt.
+ * Refused unless the pick is a gesture of the game whose buttons are every
+ * move, the board draws cards, each move binds the pick's places alone, and
+ * `finish` is the one formula `exists c in cells: L(c) = t` over the cards'
+ * layer, whose `t` reads no layer.
+ */
+function folded(
+  applied: PlanningApplied,
+  moves: readonly MoveBinders[],
+  { folds }: FoldsJson,
+  env: Env,
+): {
+  told: {
+    layer: string;
+    binders: readonly [string, string];
+    moves: string[];
+    signs: string[];
+  };
+  goal: string;
+} {
+  const refuse = (why: string): never => {
+    throw new CompileError(
+      `hint planner: ${why}, and folds plans the moves of a pick on a list board drawn as cards, each folding two places' values into one, to a value finish asks for on some place`,
+    );
+  };
+  const { game, play } = applied.json;
+  const gesture = play?.gestures[folds];
+  if (gesture === undefined || !("pick" in gesture))
+    return refuse(`${folds} is no pick`);
+  const buttons = Object.entries(gesture.buttons);
+  for (const m of moves)
+    if (!Object.hasOwn(gesture.buttons, m.name))
+      refuse(`${m.name} is no button of ${folds}`);
+  const [a, b] = gesture.pick;
+  for (const m of moves) {
+    const names = m.binders.map((x) => x.name);
+    if (names.length !== 2 || !names.includes(a) || !names.includes(b))
+      refuse(`${m.name} binds ${names.join(", ")}, not ${a} and ${b} alone`);
+  }
+  const cards = (play?.draw ?? []).flatMap((d) => ("cards" in d ? [d] : []))[0];
+  if (cards === undefined) return refuse("the board is not drawn as cards");
+  const layer = cards.cards;
+  if (applied.finish.length !== 1) return refuse("finish is not one formula");
+  const [{ src, on }] = applied.finish;
+  const e = parsed(game, `finish ${src}`, src);
+  const [c] = e.k === "quant" ? e.binders : [];
+  const eq = e.k === "quant" ? e.body : null;
+  if (
+    on !== null ||
+    e.k !== "quant" ||
+    e.q !== "exists" ||
+    e.binders.length !== 1 ||
+    c.kind !== "in" ||
+    c.of.k !== "name" ||
+    c.of.name !== "cells" ||
+    c.where !== null ||
+    eq === null ||
+    eq.k !== "bin" ||
+    eq.op !== "=" ||
+    eq.a.k !== "call" ||
+    eq.a.fn !== layer ||
+    eq.a.args.length !== 1 ||
+    eq.a.args[0].k !== "name" ||
+    eq.a.args[0].name !== c.name
+  )
+    return refuse(`"${src}" is of another shape`);
+  if (readsLayer(eq.b, env)) refuse(`"${src}" reads a layer in its term`);
+  const unplaced = {
+    ...env,
+    position: new Map(),
+    relations: new Set<string>(),
+    tables: new Map(),
+  };
+  return {
+    told: {
+      layer,
+      binders: [a, b],
+      moves: buttons.map(([move]) => move),
+      signs: buttons.map(([, { sign }]) => sign),
+    },
+    goal: ofGrid(game, unplaced, "hint planner goal", eq.b, "num"),
+  };
+}
+
+/**
  * What the planner `tours` reads beside what the description gives it: the
  * binders of the aim that makes its move, and the layers of the token and of
  * the cells it collects, which a `cells` draw names. Refused unless the board
@@ -615,6 +704,9 @@ function spoken(
   waiting: boolean,
   /** The planner's facts that are one of several words, by name. */
   wordFacts: ReadonlyMap<string, readonly string[]>,
+  /** The moves of the pick the planner plans, its buttons', where it plans
+   * one. */
+  buttons: readonly string[] | null,
   scope: Map<string, Val>,
   env: Env,
   out: Out,
@@ -664,7 +756,19 @@ function spoken(
     if (typeof ring === "string")
       throw new CompileError(`${where} ring: its step decides several sorts`);
     sameNames(where, "ring", Object.keys(ring), ringSorts);
-    const sets = ringSorts.map((s) => `${s}: ${set(`ring ${s}`, ring[s])}`);
+    const sets = ringSorts.map((s) => {
+      if (s !== BUTTON.name) return `${s}: ${set(`ring ${s}`, ring[s])}`;
+      // A button is the move's own, by its index in the row.
+      if (buttons === null)
+        throw new CompileError(
+          `${where} ring ${s}: the planner plans no pick's buttons`,
+        );
+      if (ring[s] !== "move")
+        throw new CompileError(
+          `${where} ring ${s}: a button is the move's own, given as move`,
+        );
+      return `${s}: [${JSON.stringify(buttons)}.indexOf(m.move)]`;
+    });
     return `{ ${sets.join(", ")} }`;
   };
   const said = [`ring: ${ringOf()}`];
@@ -893,9 +997,15 @@ export function positionHintBlock(
                         ? (["tours", planner.tours] as const)
                         : "pushes" in planner
                           ? (["pushes", planner.pushes] as const)
-                          : (["journeys", planner.journeys] as const);
+                          : "folds" in planner
+                            ? (["folds", planner.folds] as const)
+                            : (["journeys", planner.journeys] as const);
   const waiting = kind === "follows";
-  const move = plannedMove(moves, named);
+  // A pick plans the moves of its buttons, which bind its places alike.
+  const pick = applied.json.play?.gestures[named];
+  const buttons =
+    pick !== undefined && "pick" in pick ? Object.keys(pick.buttons) : null;
+  const move = plannedMove(moves, buttons?.[0] ?? named);
   let told: object = planner;
   /** Fields of `told` that are functions of the grid, as their code. */
   let ofTheGrid: readonly string[] = [];
@@ -931,6 +1041,11 @@ export function positionHintBlock(
     told = { ...planner, ...toured(applied, moves, planner) };
   } else if ("pushes" in planner) {
     told = { ...planner, ...pushedBy(applied, move, planner) };
+  } else if ("folds" in planner) {
+    const how = folded(applied, moves, planner, env);
+    told = { ...planner, ...how.told };
+    ofTheGrid = [`goal: ${how.goal}`];
+    type = `Extract<Move, { move: ${how.told.moves.map((m) => JSON.stringify(m)).join(" | ")} }>`;
   } else if ("looks" in planner) {
     const { from, ...rest } = planner;
     checkLooks(applied, moves, planner);
@@ -955,7 +1070,10 @@ export function positionHintBlock(
       // The claim a rival springs is one of the description's, or none.
       kind === "clears" && name === "springs"
         ? [name, ["none", ...applied.deadEnds.map((c) => c.id)]]
-        : [name, of],
+        : // The sign of a fold's button is one of the pick's.
+          kind === "folds" && name === "sign" && pick !== undefined && "pick" in pick
+          ? [name, Object.values(pick.buttons).map((b) => b.sign)]
+          : [name, of],
   );
   const wordFacts = new Map(
     facts.flatMap(([name, of]) =>
@@ -1004,7 +1122,19 @@ export function positionHintBlock(
       const step = steps.find((s) => s.id === entry.step);
       if (step === undefined) throw new CompileError(`${where}: no such step`);
       const said = () =>
-        spoken(entry, step, where, game, marked, waiting, wordFacts, scope, env, out);
+        spoken(
+          entry,
+          step,
+          where,
+          game,
+          marked,
+          waiting,
+          wordFacts,
+          kind === "folds" ? buttons : null,
+          scope,
+          env,
+          out,
+        );
       if (!guarded) {
         out.emit(said());
         return;

@@ -320,6 +320,26 @@ hint:
   legal move of a dealt board (`pick-input.test.ts`). No game plays a pick
   until Numgame flips (2.6), which is where the app is run.
 
+### The planner (task 2.4)
+
+- **`folds` names the pick, not a move**: its buttons are the moves it plans,
+  as the pick is keyed by its own name (§ "The pick"), so no list of moves
+  is written again. Its layer is the cards' and its goal `finish`'s `t`, both
+  read where they are stated.
+- **A pair is combined by the compiled moves**, played on two places of an
+  empty board both ways round and kept per pair; each fold of a line is
+  played on the board, the value landing on whichever place the move leaves
+  holding one. The subset search is `solver.ts`'s, moved.
+- **The operator's ring is the move's button, written `move`**: the say
+  gives it as the button's index in the row, which the engine marks as the
+  sort `button` keyed by the move. Its word is the fact `sign`, whose words
+  are the buttons' signs, so a term of them takes it by name.
+- **Judged against the hand-written** (2026-12-10, 25 boards each of `l1de`,
+  `l2de`, `l4de` and `l1dn`): the same move, rung and words at all 225 steps
+  of the hint's walk, and the same Solve line. Cost: the hint 6.6 to 18 ms a
+  step against 3.9 to 9.3, Solve 6 to 13 ms against 2 to 4; the compiled
+  move is the difference, and no packed copy is kept at that size.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The

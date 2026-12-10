@@ -1,8 +1,8 @@
 ## Next
 
-2.4: the planner `folds` (design.md § "The planners"), its `say` ringing a
-button as the sort `button` (design.md § "The pick (task 2.3)"); the hint's
-taps are `pickGesture`, wired in `hint.ts` already.
+2.5: `deal.cards` and the dealt aim, read off `folds`' `values()`
+(`engine/position/folds.ts`); give the `combining` fixture its deal, so its
+tests can build the whole game (`positionGame`) instead of `positionHint`.
 
 ## 1. The gap lists
 
@@ -22,7 +22,7 @@ its schema text and its guide (design.md § "Numgame").
       read off two positions (the `summing` fixture).
 - [x] 2.3 The gesture `pick`: two cells and a move's button, its keys,
       dimming and the hint's taps (`combining`; design.md § "The pick (task 2.3)").
-- [ ] 2.4 The planner `folds` (hint and Solve), the subset search moved and
+- [x] 2.4 The planner `folds` (hint and Solve), the subset search moved and
       its combining read off the compiled moves; judged against the
       hand-written on every menu board (steps, cost).
 - [ ] 2.5 `deal.cards` and a size dealt from the planner's count

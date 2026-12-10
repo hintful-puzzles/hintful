@@ -58,6 +58,7 @@ import { type ClearsMove, clearer } from "./clears.ts";
 import { colorWordOf } from "./colors-draw.ts";
 import { type PositionSegment, turnedOf } from "./desc.ts";
 import type { Finished } from "./finished.ts";
+import { type FoldsMove, folder } from "./folds.ts";
 import { type HomingMove, homingLine } from "./homing.ts";
 import type { PositionGesture, PositionUi } from "./input.ts";
 import type { Journey } from "./journey.ts";
@@ -74,7 +75,7 @@ import type { PositionDraw } from "./look.ts";
 import { type LooksMove, looksLine } from "./looks.ts";
 import { wiredKind } from "./network-draw.ts";
 import type { PathLayers } from "./paths.ts";
-import { pickGesture } from "./pick-input.ts";
+import { BUTTON, pickGesture } from "./pick-input.ts";
 import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
 import { type PushesMove, pusher } from "./pushes.ts";
 import { type ReachesMove, reacher, type Table } from "./reaches.ts";
@@ -122,6 +123,7 @@ interface PlannerMoves {
   readonly reaches: ReachesMove;
   readonly tours: ToursMove;
   readonly pushes: PushesMove;
+  readonly folds: FoldsMove;
 }
 
 /** The moves a planner plans: the compiled ones, journeys, slides, or marks
@@ -233,6 +235,8 @@ export function positionHint<
     if (!("tap" in gesture)) throw new Error("position: a hint's tap, and no tap");
     return gesture.tap;
   };
+
+  const picking = "picks" in gesture ? gesture : null;
 
   /** The layer of the token a board of cells draws, where it draws one. */
   const token = "cells" in draw ? draw.cells.mover : null;
@@ -639,8 +643,38 @@ export function positionHint<
     };
   };
 
+  /** The first fold of a shortest line `folds` finds, and what is said of
+   * it; Solve is the whole line. The search is exhaustive, so it proves a
+   * board lost where it finds none. */
+  const folds = (how: FoldsMove): Planner<State, M> => {
+    const on = (s: State) =>
+      folder<P, M, D>(
+        how,
+        s.position,
+        rulesOf(s),
+        how.goal(spaceOf(s), s.board.dealt as never),
+      );
+    return {
+      plan(s) {
+        const planned = on(s).plan();
+        if (planned === null) return searchRefusal({ kind: "lost" });
+        // A finished board, which the midend answers before asking.
+        return planned === "finished" ? [] : [planned];
+      },
+      solve: (start, s) =>
+        solveBySearch(
+          start,
+          s,
+          (from) => on(from).find(),
+          (from, line) => (from === s ? { line } : { line, restart: true }),
+        ),
+      canFinish: (s) => on(s).fewest() !== null,
+    };
+  };
+
   const plannerOf = (): Planner<State, M> => {
     const { planner } = module;
+    if ("folds" in planner) return folds(planner);
     if ("pushes" in planner) return pushes(planner);
     if ("tours" in planner) return tours(planner);
     if ("finishes" in planner) return finishes(planner);
@@ -680,6 +714,11 @@ export function positionHint<
       jumpSort === undefined
         ? []
         : [[jumpSort, JOURNEY as MarkKind<unknown> as MarkKind<E>] as const];
+    // A pick's button is marked by its move.
+    const buttonKinds =
+      picking === null
+        ? []
+        : [[BUTTON.name, BUTTON as MarkKind<unknown> as MarkKind<E>] as const];
     const voice = module.voice<E>({
       kind,
       // A board of colors or of tubes says a value by the name of its color.
@@ -693,8 +732,8 @@ export function positionHint<
       // The compiler has a step mark this sort only where `follows` plans.
       ...("follows" in module.planner
         ? { kinds: { [WAIT.name]: WAIT as MarkKind<unknown> as MarkKind<E> } }
-        : onSquares.length + jumpKinds.length > 0
-          ? { kinds: Object.fromEntries([...onSquares, ...jumpKinds]) }
+        : onSquares.length + jumpKinds.length + buttonKinds.length > 0
+          ? { kinds: Object.fromEntries([...onSquares, ...jumpKinds, ...buttonKinds]) }
           : {}),
     });
     /** The mark that the path `ring` is on waits on the one on `on`. */
@@ -725,8 +764,13 @@ export function positionHint<
         : Object.fromEntries(
             Object.entries(ring).map(([sort, cells]) => [
               sort,
-              // `kinds` draws a square by its index.
-              squareSorts.includes(sort) ? cells : at(cells),
+              // `kinds` draws a square by its index, and a button by its
+              // move, which `say` gives as its index in the row.
+              squareSorts.includes(sort)
+                ? cells
+                : sort === BUTTON.name && picking !== null
+                  ? cells.map((k) => picking.buttons[k].move)
+                  : at(cells),
             ]),
           );
       const marks = Object.fromEntries(
@@ -779,7 +823,6 @@ export function positionHint<
       y: coord(y, tileSize, inset) + half,
     };
   };
-  const picking = "picks" in gesture ? gesture : null;
   /** Where a board of cards lays target `t`: a card, or a pick's button. */
   const onCards = (s: State, tileSize: number, t: Point): Point => {
     if (!("cards" in draw)) throw new Error("position: a card, and no cards");

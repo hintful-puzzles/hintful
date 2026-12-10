@@ -1577,6 +1577,37 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/folds.ts",
+    testedVia: "src/engine/position/hint.ts",
+    cases: [
+      {
+        within: "folder",
+        why: "the hint's first fold is the one on the smallest value, not the biggest",
+        find: "if (!found || n.a.value > best.a.value) best = n;",
+        replace: "if (!found || n.a.value < best.a.value) best = n;",
+      },
+      {
+        within: "folder",
+        why: "two starts that leave the same board are counted as two ways",
+        find: "if (key !== own && !starts.has(key)) starts.set(key, board);",
+        replace: "if (key !== own) starts.set(key + starts.size, board);",
+      },
+      {
+        within: "folder",
+        why: "a fold is taken to land its value on the place its first binder names",
+        find: "const into = after[how.layer][s] === 0 ? t : s;",
+        replace: "const into = s;",
+      },
+      {
+        within: "combiner",
+        why: "a pair met again is answered with the first pair's values",
+        find: "const had = row.get(y);",
+        replace: "const had = row.values().next().value;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/pick-input.ts",
     cases: [
       {
@@ -2281,6 +2312,12 @@ export const MODULES = [
     module: "src/engine/position/hint.ts",
     testedVia: "src/engine/position/game.ts",
     cases: [
+      {
+        within: "positionHint",
+        why: "a board whose values can no longer make the goal is not proved lost",
+        find: "canFinish: (s) => on(s).fewest() !== null,",
+        replace: "canFinish: () => true,",
+      },
       {
         within: "positionHint",
         why: "the hint presses the first cell of a value, far from what its move changes",

@@ -71,11 +71,12 @@ export function ofGrid(
   game: string,
   bare: Env,
   at: string,
-  src: string,
+  src: string | Expr,
   sort: "cell" | "num",
 ): string {
   const lines = body(bare, 3, (out) => {
-    const v = compileExpr(parsed(game, at, src), new Map(), bare, out);
+    const e = typeof src === "string" ? parsed(game, at, src) : src;
+    const v = compileExpr(e, new Map(), bare, out);
     if (sort === "num") expect(v, "num", at);
     else if (v.sort.k !== "elem" || v.sort.e !== "cell")
       throw new CompileError(`${at}: a cell, and this is ${show(v.sort)}`);

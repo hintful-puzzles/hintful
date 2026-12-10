@@ -3558,7 +3558,8 @@ describe("the position compiler refuses an ill-formed move", () => {
     });
 
     describe("a pick of two cells and a button,", () => {
-      const combining = loadDescriptionFile(
+      // The hint plans the pick's moves, and is refused before its play is.
+      const { hint: _planned, ...combining } = loadDescriptionFile(
         combiningYaml,
         "combining.description.yaml",
       ) as PlanningJson;
@@ -3635,6 +3636,74 @@ describe("the position compiler refuses an ill-formed move", () => {
             },
           } as PlanningJson,
           "play draw: a pick's buttons are laid under cards, and none are drawn",
+        ],
+      ])("refuses %s", (_, json, message) => {
+        expect(() => compile(json)).toThrow(message);
+      });
+    });
+
+    describe("a planner that folds two places into one,", () => {
+      const combining = loadDescriptionFile(
+        combiningYaml,
+        "combining.description.yaml",
+      ) as PlanningJson;
+      const hint = combining.hint as NonNullable<PlanningJson["hint"]>;
+      const [last, ...said] = hint.say;
+
+      it("plans the pick's buttons, to the value finish asks for", () => {
+        const out = compile(combining);
+        expect(out).toContain(
+          '{"folds":"combine","layer":"value","binders":["a","b"],"moves":["add","subtract","multiply","divide"],"signs":["+","−","×","÷"]}',
+        );
+        expect(out).toMatch(
+          /goal: \(_sp: GridSpace, cl: Dealt\): number => \{\s*return cl\.target;/,
+        );
+        expect(out).toContain('readonly sign: "+" | "−" | "×" | "÷";');
+        expect(out).toContain(
+          'button: [["add","subtract","multiply","divide"].indexOf(m.move)]',
+        );
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "a planner of no pick",
+          {
+            ...combining,
+            hint: { ...hint, planner: { folds: "add" } },
+          } as PlanningJson,
+          "hint planner: add is no pick",
+        ],
+        [
+          "a finish that asks for no value on some place",
+          {
+            ...combining,
+            finish: ["forall c in cells: value(c) = target"],
+          } as PlanningJson,
+          'hint planner: "forall c in cells: value(c) = target" is of another shape',
+        ],
+        [
+          "a value asked for that reads the board",
+          {
+            ...combining,
+            finish: [
+              "exists c in cells: value(c) = count(d in cells where value(d) > 0)",
+            ],
+          } as PlanningJson,
+          "reads a layer in its term",
+        ],
+        [
+          "a button ringed by a formula",
+          {
+            ...combining,
+            hint: {
+              ...hint,
+              say: [
+                { ...last, ring: { high: "{a}", button: "{b}", low: "{b}" } },
+                ...said,
+              ],
+            },
+          } as PlanningJson,
+          "hint say 0 (last) ring button: a button is the move's own, given as move",
         ],
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json)).toThrow(message);
