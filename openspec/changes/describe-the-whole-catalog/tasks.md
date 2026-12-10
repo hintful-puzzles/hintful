@@ -1,15 +1,11 @@
 ## Next
 
-1.5, ahead of 1.3 and 1.4 (design.md § "The order"): its first four
-changes are archived (`tap-games-from-their-descriptions` on 2026-12-09), and
-the fifth, a cell to another (Pegs, Ballsort), is archived
-(2026-12-09), and so is the sixth, a mover with walls (Inertia, Sokoban,
-2026-12-10). The seventh, free-form (Numgame, Cube), is
-`free-form-games-from-their-descriptions` (2026-12-10), whose tasks.md says
-where it stands; its gap list split Untangle off as the eighth and last,
-`untangle-from-its-description`, which waits for it. 1.2.2, `born-candidate-note-family-last`, has
-the owner's answers to its design.md § "Decisions" 7 and 15 (2026-12-10)
-and can go on. § 0 and 1.1 are done.
+The order is design.md § "The order" (the owner, 2026-12-10): Cube, in
+`free-form-games-from-their-descriptions` (its tasks.md says where it
+stands); then 1.2.2, `born-candidate-note-family-last` (Crossing and
+Magnets, the owner's answers in); then 1.3 regions, 1.4 lines and loops,
+then `untangle-from-its-description` (1.5's last, moved after 1.4), then
+1.6. § 0 and 1.1 are done.
 
 ## 0. The refactor first
 
@@ -67,7 +63,7 @@ is archived, with its figures recorded in its own design.md.
       Sokoban; archived 2026-12-10), then
       `free-form-games-from-their-descriptions` (Numgame and Cube; filed
       2026-12-10), then `untangle-from-its-description` (split from it
-      2026-12-10).
+      2026-12-10; after 1.4, design.md § "The order").
 - [ ] 1.6 Hidden information.
 - [ ] 1.7 The query in design.md § "Context" finds no hand-written game,
       and the `game-lines` ceiling stands at the TypeScript that is left

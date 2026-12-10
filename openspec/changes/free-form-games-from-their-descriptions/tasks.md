@@ -2,7 +2,9 @@
 
 3.1: measure `gathers`' search on the compiled roll against Cube's
 hand-written packed one, each solid's menu board, before building on it
-(design.md § "The planners").
+(design.md § "The planners"). At the archive, the route goes on to
+`born-candidate-note-family-last`, not Untangle (`describe-the-whole-catalog`
+design.md § "The order").
 
 ## 1. The gap lists
 

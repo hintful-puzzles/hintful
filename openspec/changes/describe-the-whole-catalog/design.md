@@ -91,6 +91,18 @@ candidate group's last two games wait on the owner: regions' change is not
 filed until that group's is archived, and moving pieces' is filed already
 and needs nothing from candidate notes or from an answer on edges.
 
+**The order from 2026-12-10, the owner's**: Cube (finishing
+`free-form-games-from-their-descriptions`); Crossing and Magnets
+(`born-candidate-note-family-last`, whose engine pieces wait unused);
+regions and partitions, which settles the answer on edges and takes up
+Map's board of parts and Subsets' features; lines and loops, which builds
+the boards that are not a square grid (Loopy, Net); Untangle, on that
+board, since it shares little with anything before it and needs as much
+new as Numgame and Cube together; hidden information last. The engine's
+lines need not shrink, so long as they are better organized
+(`docs/descriptions.md` § "Judging a family moved onto its description",
+1).
+
 ## What every group does
 
 As `born-plain-cell-family` did, with what the review of 2026-11-23 added:
