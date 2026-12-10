@@ -7,6 +7,7 @@ import { squareAt } from "../hint/callouts.ts";
 import { cursorDelta, type GridCursor, newCursor } from "../input/pointer.ts";
 import { squareGrid, type TargetVerbs } from "../input/target-verb.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
+import type { AimingMove } from "./aim-input.ts";
 import type { BlockGesture } from "./block-input.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import type { CarryingMove, HeldPiece } from "./journey.ts";
@@ -65,6 +66,7 @@ export type PositionGesture =
   | TapGesture
   | BlockGesture
   | CarryingMove
+  | AimingMove
   | LiftingMove
   | SlidingMove;
 
@@ -97,7 +99,8 @@ export interface PositionUi {
    * position. */
   deaths?: number;
   /** The direction, 0 to 7 clockwise from north, a swipe on the token is
-   * aimed along while the pointer is held, in a game whose token is aimed. */
+   * aimed along while the pointer is held, in a game whose token is aimed:
+   * -1 while it is held on the token and no way is aimed, `null` otherwise. */
   aim?: number | null;
   /** The cell pressed and the cells it selected, in a game whose press
    * selects first, until a move or the other button lets them go. */

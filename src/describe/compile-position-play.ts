@@ -9,6 +9,7 @@ import { compileExpr } from "./compile-expr.ts";
 import { body, bound, param, parsed } from "./compile-position-code.ts";
 import { CompileError, type Env, expect, type Sort, show } from "./compile-sorts.ts";
 import {
+  type AimJson,
   type BlockJson,
   type CarryJson,
   type HoldJson,
@@ -98,6 +99,10 @@ function checkGestures(
       checkHold(where, gesture, binders, sorts);
       continue;
     }
+    if ("aim" in gesture) {
+      checkAim(where, gesture, binders, sorts, [json, applied]);
+      continue;
+    }
     if ("carry" in gesture) {
       checkCarry(where, gesture, binders, sorts);
       continue;
@@ -154,6 +159,41 @@ function checkGestures(
         `${where}: the arrows act beside ${arrows.beside}, no binder the position gives`,
       );
   }
+}
+
+/** Refuses an aim whose binders are not its move's whole binding: a token's
+ * cell, which the position gives, and a neighbor of it among the eight. */
+function checkAim(
+  where: string,
+  { aim, toward }: AimJson,
+  binders: readonly Binder[],
+  sorts: ReadonlyMap<string, Sort>,
+  positions: readonly PlanningJson[],
+): void {
+  const [token, to] = [aim, toward].map((b) => binders.find((x) => x.name === b));
+  const sort = sorts.get(aim);
+  if (
+    token === undefined ||
+    sort?.k !== "elem" ||
+    sort.e !== "cell" ||
+    !positions.every(({ position }) => positionGives(token, position))
+  )
+    throw new CompileError(
+      `${where}: the aim gives ${aim}, no cell the position gives`,
+    );
+  const beside =
+    to?.kind === "in" &&
+    to.of.k === "call" &&
+    to.of.fn === "adj8" &&
+    to.of.args[0].k === "name" &&
+    to.of.args[0].name === aim;
+  if (!beside)
+    throw new CompileError(
+      `${where}: the aim goes toward ${toward}, not a neighbor of ${aim} among the eight`,
+    );
+  for (const b of binders)
+    if (b !== token && b !== to)
+      throw new CompileError(`${where}: the aim does not give ${b.name}`);
 }
 
 /** Refuses a carry whose source or target is not a cell its move binds: the
@@ -344,6 +384,7 @@ export function gestureOf(
     );
   const [move, gesture] = first;
   if ("hold" in gesture) return carryingOf(move, gesture, applied);
+  if ("aim" in gesture) return { aims: move, ...gesture };
   if ("carry" in gesture) {
     const { from, to, does, target } = gesture;
     return {

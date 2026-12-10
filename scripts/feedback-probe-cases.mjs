@@ -1313,6 +1313,42 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/aim-input.ts",
+    cases: [
+      {
+        within: "octantOf",
+        why: "a press two right and one up is aimed east, not north-east",
+        find: "Math.PI / 8) / (Math.PI / 4)",
+        replace: "0) / (Math.PI / 4)",
+      },
+      {
+        within: "aimInput",
+        why: "letting go on the token sends it where the drag last pointed, not calls it off",
+        find: "return was < 0 ? UI_UPDATE : (sending(s, was) ?? UI_UPDATE);",
+        replace: "return sending(s, was < 0 ? 2 : was) ?? UI_UPDATE;",
+      },
+      {
+        within: "aimInput",
+        why: "a drag toward a wall is aimed at it, so letting go makes no move but the arrow shows",
+        find: "return sending(s, octant) === null ? -1 : octant;",
+        replace: "return octant;",
+      },
+      {
+        within: "aimInput",
+        why: "the top row's digits are no directions, so the diagonals are out of reach",
+        find: "numpadDirection(button | MOD_NUM_KEYPAD) ?? cursorDelta(button)",
+        replace: "numpadDirection(button) ?? cursorDelta(button)",
+      },
+      {
+        within: "aimInput",
+        why: "an aim outlives the move that changed the board",
+        find: "ui.aim = null;\n    },\n\n    /** The token's middle",
+        replace: "\n    },\n\n    /** The token's middle",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/cells-draw.ts",
     cases: [
       {
@@ -1712,8 +1748,8 @@ export const MODULES = [
       {
         within: "positionHint",
         why: "the hint presses once where its move's cells are not yet selected",
-        find: "return ui.selected?.cells.includes(cell) === true ? [at] : [at, at];",
-        replace: "return [at];",
+        find: "return ui.selected?.cells.includes(cell) === true",
+        replace: "return true",
       },
     ],
   },

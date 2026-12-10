@@ -1,6 +1,6 @@
 ## Next
 
-2.3: the gesture `aim` (keys, the octant of a click, press-drag-release on the token, the hint's drag derived from it) on the `gliding` fixture.
+2.4: `id` writing a once layer's cell as its own letter in the stream. Carry from 2.3: when 2.5 gives Inertia a hint, assert `hint.gesture` makes the aim's drag (the fixture has no planner to run it).
 
 ## 1. The gap lists
 
@@ -17,7 +17,7 @@ its schema text and its guide (design.md § "Inertia").
       `draw.mover` (a token, `lost`), the aim arrow on the token.
 - [x] 2.2 A token's travel: the animation read off two positions, a ray,
       cells leaving as the token passes (shared with § 3.2).
-- [ ] 2.3 The gesture `aim`: keys, the octant of a click, press-drag-release
+- [x] 2.3 The gesture `aim`: keys, the octant of a click, press-drag-release
       on the token, the hint's drag derived from it.
 - [ ] 2.4 `id` writing a once layer's cell as its own letter in the stream.
 - [ ] 2.5 The planner `tours` (hint and Solve), judged against the

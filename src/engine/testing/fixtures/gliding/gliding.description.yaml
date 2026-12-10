@@ -8,7 +8,7 @@
 game: gliding
 help:
   rules: Collect every gem, and keep the ball off the mines.
-  controls: A tap beside the ball slides it that way.
+  controls: A tap beside the ball, or an arrow key, slides it that way; or drag from the ball the way it goes and let go.
 produces: position
 sizes:
   w: { min: 2, max: 99 }
@@ -46,9 +46,10 @@ id:
   - { values: kind, letters: bgmsw }
   - { bits: ball, before: "," }
 play:
-  # The press gives the neighbor the ball slides through.
+  # A key, a tap's octant or a drag from the ball gives the neighbor the ball
+  # slides through.
   gestures:
-    slide: { tap: n, does: slide the ball that way }
+    slide: { aim: b, toward: n }
   draw:
     - { cells: kind, painters: [floor, gem, mine, stop, wall] }
     - { mover: ball }

@@ -592,7 +592,9 @@ exemplar for any other game:
 [`engine/position/hold.ts`](../src/engine/position/hold.ts), `pickUp` and
 `putDown`. A game whose whole lines slide states a `line` there instead, and
 [`engine/position/slide-input.ts`](../src/engine/position/slide-input.ts) is
-its arrows, its drag and its keys.
+its arrows, its drag and its keys. A token sent one of eight ways states an `aim`, and
+[`engine/position/aim-input.ts`](../src/engine/position/aim-input.ts) is its keys,
+the octant of a press and the drag from the token.
 
 - **Name the drag state for what it now is**: `grabbed`, not a `dragging` that
   a keypress sets, and the flags and colors named after it likewise.

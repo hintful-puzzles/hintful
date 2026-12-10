@@ -2120,6 +2120,17 @@ moves never listed).
   between them would be game logic bent to fit the contract. A `hold` is the
   other gesture of a piece: it takes the piece a square at a time, along any
   route, where a carry has one hop and no route.
+- **A token sent one way of eight is an `aim`**
+  (`play.gestures`; [`aim-input.ts`](../src/engine/position/aim-input.ts),
+  the `gliding` fixture). It names the binder that is the token's cell, which
+  the position gives (`b in cells where L(b) = v`), and `toward`, its neighbor
+  (`in adj8`); the move has no other binder. An arrow key or a number-pad
+  digit (the top row's too, since a laptop has no pad) names the neighbor that
+  way, a press on another cell the neighbor in the octant it falls in, and a
+  press on the token, dragged out and let go, the one the arrow drawn on the
+  token (`ui.aim`) points to. Letting go on the token, or aimed at a wall,
+  calls the swipe off. No key names `does`: the controls are the help page's.
+  A hint's gesture is that drag, from the token to the neighbor.
 - **A line's slide names the line and a distance with a way**, since the
   compiled move takes its distance round the line and so has no way
   ([`line-slide.ts`](../src/engine/position/line-slide.ts)). Its gesture

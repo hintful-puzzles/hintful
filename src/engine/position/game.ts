@@ -30,6 +30,7 @@ import { LOSS_BLINK_S } from "../render/win-wave.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import type { Layers, PositionRules, RelationDeal } from "../solve/position-runtime.ts";
+import { aimInput } from "./aim-input.ts";
 import { type Backward, backwardStart } from "./backward-deal.ts";
 import { blockKind, type TurningBlocks } from "./block-draw.ts";
 import { blockInput } from "./block-input.ts";
@@ -283,6 +284,7 @@ export function positionParts<
    * a held piece's and a line's are their own. */
   const input = (): Input => {
     if ("carries" in gesture) return holdInput(gesture, on);
+    if ("aims" in gesture) return aimInput(gesture, rulesOf);
     if ("lifts" in gesture) return liftInput(gesture, rulesOf);
     if ("slides" in gesture) return slideInput(gesture, on);
     if ("block" in gesture) return blockInput(gesture, rulesOf);

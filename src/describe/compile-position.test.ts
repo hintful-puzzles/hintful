@@ -784,6 +784,65 @@ describe("the position compiler refuses an ill-formed move", () => {
       },
     });
 
+    /** A game whose token is aimed, its move `go` bound by `binders`. */
+    const aimed = (
+      binders = "a in cells where ball(a) = 1, b in adj8(a)",
+      aim = { aim: "a", toward: "b" },
+    ): PlanningJson => ({
+      ...played({}, {}),
+      position: {
+        value: { domain: "range(0, 1)" },
+        ball: { domain: "range(0, 1)", once: "1" },
+      },
+      moves: {
+        go: {
+          for: binders,
+          set: [
+            { for: "c = a", ball: "0" },
+            { for: "c = b", ball: "1" },
+          ],
+        },
+      },
+      id: [{ bits: "value" }, { bits: "ball", before: "," }],
+      play: {
+        gestures: { go: aim },
+        draw: [pair],
+        boards: ["3x3"],
+        noMistakes: "None can be.",
+      },
+    });
+
+    it("an aim, whose token the position gives and whose neighbor is of eight", () => {
+      expect(compile(aimed())).toContain(
+        '"gesture":{"aims":"go","aim":"a","toward":"b"}',
+      );
+    });
+
+    it.each<[string, PlanningJson, string]>([
+      [
+        "an aim of a binder the move lacks",
+        aimed(undefined, { aim: "z", toward: "b" }),
+        "go: the aim gives z, no cell the position gives",
+      ],
+      [
+        "an aim of a cell the position does not give",
+        aimed("a in cells, b in adj8(a)"),
+        "go: the aim gives a, no cell the position gives",
+      ],
+      [
+        "an aim toward a neighbor of four",
+        aimed("a in cells where ball(a) = 1, b in adj4(a)"),
+        "go: the aim goes toward b, not a neighbor of a among the eight",
+      ],
+      [
+        "an aim of a move with a third binder",
+        aimed("a in cells where ball(a) = 1, b in adj8(a), d in cells"),
+        "go: the aim does not give d",
+      ],
+    ])("%s", (_, d, message) => {
+      expect(() => compile(d)).toThrow(message);
+    });
+
     it("not a held piece, whose layer is the one its move assigns", () => {
       expect(compile(held())).toContain(
         '"gesture":{"carries":"flip","pieces":"value","hold":"a","toward":"b"}',

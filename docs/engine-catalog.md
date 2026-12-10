@@ -1406,6 +1406,7 @@ change of the board was,
 or none and finds the line that takes them all off, `desc.ts` reads and writes its game ID, `input.ts` makes a tap a target
 verb, `hold.ts` is the input that holds a piece, by drag and by keyboard,
 `carry-input.ts` the one that carries a piece from a cell to a cell, or a tube's top to a tube (`target: col`, placed by `tubes-layout.ts`), by drag, two taps or the keys,
+`aim-input.ts` the one that sends a token one way of eight, by key, by the octant of a press or by a drag from the token,
 `slide-input.ts` the one that slides a line, by its arrows, a drag and the keys,
 `block-input.ts` the one that moves a block or moves it back,
 `look.ts` picks how its `draw:` is drawn (`render.ts` a pair,

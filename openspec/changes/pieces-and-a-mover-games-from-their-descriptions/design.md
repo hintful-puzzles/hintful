@@ -164,6 +164,19 @@ Sokoban's route (3.2) replaces that count and the straight line with the
 the token has reached it) stands. `PositionLook.moveTime` now takes the two
 positions as well as the board.
 
+Built in 2.3 (2026-12-10): `aim: b, toward: n` as drafted, except that it has
+no `does`: nothing consumes one (a hold has none, and the controls are the
+help page's), so the key is not there to rot. The binder `b` must be one the
+position gives and `n` an `adj8` neighbor of it, with no other binder, as the
+hold's two. The gesture is `aim-input.ts`: a key or digit (the top row's too,
+as Inertia reads them) names the neighbor, a press elsewhere the octant it
+falls in, a press on the token starts `ui.aim = -1` (held, no way yet), a drag
+sets it to the octant where the rules allow a move and -1 where they do not,
+and a release on -1 calls off. The hint's drag (`hint.ts`, token's middle to
+the neighbor's) is not run by a fixture, which has no planner: 2.5 tests it on
+Inertia's own hint, and 2.3 tests that the drag a hint draws is the drag that
+makes the move.
+
 These are drafts of shape, with `...` where the painters' names are chosen in
 the fixture of the task that adds them (§ 2.2, § 3.1); the `table` and
 `unplay` bodies are written when § 3 reads the generator's 260 lines against
