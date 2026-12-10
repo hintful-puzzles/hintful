@@ -25,6 +25,7 @@ import {
   CompileError,
   type Env,
   expect,
+  type Out,
   type Scope,
   type Sort,
   show,
@@ -288,6 +289,73 @@ function arrangeBlock(
     `  swaps: (${param("p", text)}: Position, ${param("sp", text)}: GridSpace, ${param("cl", text)}: Dealt): number[] => {`,
     ...lines,
     "  },",
+    "};",
+    "",
+  ];
+}
+
+/** A sprinkled start. Refused where a layer beside the two it makes is
+ * left unmade, or a view it reads is none of a cell. */
+function sprinkleBlock(
+  applied: PlanningApplied,
+  { layer, counts, once, fill, keep }: NonNullable<DealJson["sprinkle"]>,
+  env: Env,
+): string[] {
+  const { json } = applied;
+  const where = "deal sprinkle";
+  for (const name of [layer, once.layer])
+    if (!Object.hasOwn(json.position, name))
+      throw new CompileError(`${where}: no layer ${name}`);
+  if (layer === once.layer) throw new CompileError(`${where}: one layer twice`);
+  for (const other of Object.keys(json.position))
+    if (other !== layer && other !== once.layer)
+      throw new CompileError(`${where}: ${other}, which nothing makes`);
+  if (json.position[once.layer].once?.trim() !== "1")
+    throw new CompileError(`${where}: ${once.layer} is not 1 once`);
+  for (const name of [once.on, fill.where])
+    if ((json.views ?? []).includes(name) === false)
+      throw new CompileError(`${where}: ${name} is no view`);
+  const sized: Env = { ...bareOf(env), sizes: env.sizes };
+  const num = (at: string, src: string, out: Out): string => {
+    const v = compileExpr(parsed(json.game, at, src), new Map(), sized, out);
+    expect(v, "num", at);
+    return v.code;
+  };
+  const countLines = body(sized, 2, (out) => {
+    const each = Object.entries(counts).map(
+      ([value, src]) => `[${value}, ${num(`${where} counts ${value}`, src, out)}]`,
+    );
+    out.emit(`return [${each.join(", ")}];`);
+  });
+  const fillLines = body(sized, 2, (out) => {
+    out.emit(`return ${num(`${where} fill count`, fill.count, out)};`);
+  });
+  const at = [...countLines, ...fillLines].join("\n");
+  const own = `(${param("sp", at)}: GridSpace, ${param("cl", at)}: Dealt)`;
+  const view = (name: string): string =>
+    `(p: Position, sp: GridSpace, cl: Dealt): readonly number[] => views(sp, cl, []).${name}(p)`;
+  return [
+    "/** The start the engine deals: counts of each value of a layer shuffled",
+    " * over the board, the token on one cell, and a value on cells the rest",
+    " * of the board allows. */",
+    "export const start = {",
+    `  sprinkle: ${JSON.stringify(layer)},`,
+    `  counts: ${own}: readonly (readonly [number, number])[] => {`,
+    ...countLines,
+    "  },",
+    "  once: {",
+    `    layer: ${JSON.stringify(once.layer)},`,
+    `    on: ${view(once.on)},`,
+    "  },",
+    "  fill: {",
+    `    value: ${fill.value},`,
+    `    count: ${own}: number => {`,
+    ...fillLines,
+    "    },",
+    `    where: ${view(fill.where)},`,
+    "  },",
+    `  near: ${keep.near},`,
+    `  patience: ${keep.patience},`,
     "};",
     "",
   ];
@@ -591,6 +659,7 @@ export function positionDealBlock(
   const starts = [
     deal?.scramble,
     deal?.shuffle ?? deal?.arrange,
+    deal?.sprinkle,
     deal?.carve,
     deal?.lay,
     deal?.starts,
@@ -602,7 +671,7 @@ export function positionDealBlock(
   const stated = starts.filter((s) => s !== undefined).length;
   if (stated > 1)
     throw new CompileError(
-      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, carved, laid, random, built backward or shaped, one of them",
+      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, carved, laid, random, built backward or shaped, one of them",
     );
   if (deal?.limit !== undefined && deal.random === undefined)
     throw new CompileError("deal limit: and no start dealt at random");
@@ -653,6 +722,7 @@ export function positionDealBlock(
     if (deal.shuffle !== undefined)
       return shuffleBlock(applied, deal, moves, settings, turning, env, bare);
     if (deal.arrange !== undefined) return arrangeBlock(applied, deal.arrange, env);
+    if (deal.sprinkle !== undefined) return sprinkleBlock(applied, deal.sprinkle, env);
     if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves, env);
     if (deal.random !== undefined) return randomBlock(applied, deal.random, settings);
     if (deal.backward !== undefined) return backwardBlock(applied, deal.backward);

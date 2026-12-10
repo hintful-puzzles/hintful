@@ -1325,6 +1325,7 @@
                     "shuffle",
                     "network",
                     "arrange",
+                    "sprinkle",
                     "carve",
                     "lay",
                     "starts"
@@ -3493,6 +3494,74 @@
                 },
                 "extra": {
                   "type": "string"
+                }
+              }
+            },
+            "sprinkle": {
+              "type": "object",
+              "description": "A planning game's start (`engine/position/sprinkle.ts`): on `layer`, as many cells as each formula in `counts`, by the value it names, shuffled over the board, the rest 0; the layer `once.layer`, which is 1 once, set down on one of the cells the view `once.on` holds of; then `fill.count` of the cells that still hold 0 and that the view `fill.where` holds of, given `fill.value`. A board is dealt again unless there are that many such cells, and none of the board is more than `keep.near` steps, to any of the eight neighbors, from one; for every `keep.patience` boards dealt again, `keep.near` is one more. The two layers are the whole position, and the formulas read the sizes alone. Upstream inertia.c's `gengrid` deals so.",
+              "required": ["layer", "counts", "once", "fill", "keep"],
+              "additionalProperties": false,
+              "properties": {
+                "layer": {
+                  "type": "string"
+                },
+                "counts": {
+                  "type": "object",
+                  "minProperties": 1,
+                  "propertyNames": {
+                    "pattern": "^[0-9]+$"
+                  },
+                  "additionalProperties": {
+                    "$ref": "#/$defs/formula"
+                  }
+                },
+                "once": {
+                  "type": "object",
+                  "required": ["layer", "on"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "layer": {
+                      "type": "string"
+                    },
+                    "on": {
+                      "type": "string",
+                      "description": "A view of a cell."
+                    }
+                  }
+                },
+                "fill": {
+                  "type": "object",
+                  "required": ["value", "count", "where"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "value": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "count": {
+                      "$ref": "#/$defs/formula"
+                    },
+                    "where": {
+                      "type": "string",
+                      "description": "A view of a cell."
+                    }
+                  }
+                },
+                "keep": {
+                  "type": "object",
+                  "required": ["near", "patience"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "near": {
+                      "type": "integer",
+                      "minimum": 1
+                    },
+                    "patience": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
                 }
               }
             },

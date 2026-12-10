@@ -1,6 +1,6 @@
 ## Next
 
-2.6: `deal.sample` and the formula `returns(c)`, on the `gliding` fixture (it has no deal, so `positionGame` cannot build it yet; `tours.test.ts` composes its hint with `playOf` and `positionHint` for that reason: when 2.6 gives it a deal, use `positionGame` there).
+2.7: flip Inertia. The fixture `gliding` is its description in all but the help text, the `catalog`, the tiers and presets; read `inertia.description.yaml` against it, and its drafts in design.md § "Inertia" (the `deal.sample` there is `deal.sprinkle`).
 
 ## 1. The gap lists
 
@@ -24,7 +24,9 @@ its schema text and its guide (design.md § "Inertia").
 - [x] 2.5 The planner `tours` (hint and Solve), judged against the
       hand-written route on the menu boards (steps, cost): design.md
       § "Built in 2.5".
-- [ ] 2.6 `deal.sample` and the formula `returns(c)`; the deal's cost.
+- [x] 2.6 `deal.sprinkle` (the key is `sprinkle`: `deal.sample` is a fill
+      game's already) and a `define` beside `rests` for the squares a gem
+      may lie on; the deal's cost: design.md § "Built in 2.6".
 - [ ] 2.7 Flip Inertia: delete its TypeScript, `npm run flip -- inertia`,
       `npm run play-smoke -- inertia`, tick on the gate.
 

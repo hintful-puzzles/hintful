@@ -1,6 +1,6 @@
 /**
  * The planner `tours`, on the `gliding` fixture: the hint it says, rung by
- * rung, on boards dealt here (the fixture deals none), and the tour Solve
+ * rung, on boards made here, and the tour Solve
  * plays. It was first held to the hand-written Inertia's hint, which it
  * matched at all 36,096 steps of 3,600 boards of 5 by 5 to 10 by 8 (the same
  * slide and rung each time, and a refusal on the same boards); the pins are in
@@ -15,23 +15,13 @@ import { LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE } from "../input/pointer.ts";
 import { randomNew, randomUpto } from "../random/index.ts";
 import { describedSpace } from "../solve/describe-runtime.ts";
 import type { PositionState } from "./board.ts";
-import { playOf, positionParts } from "./game.ts";
-import { positionHint } from "./hint.ts";
+import { positionGame } from "./game.ts";
 import { tourer } from "./tours.ts";
 
-const parts = positionParts("gliding", gliding);
-const on = playOf("gliding", gliding);
-const { hint, solve } = positionHint(
-  gliding,
-  on,
-  gliding.play.gesture,
-  gliding.play.draw,
-  gliding.play.hintMarks,
-  null,
-  null,
-  gliding.play.id,
-);
-if (solve === undefined) throw new Error("gliding: no Solve");
+const parts = positionGame("gliding", gliding);
+const { hint, solve } = parts;
+if (hint === undefined || solve === undefined)
+  throw new Error("gliding: no hint or Solve");
 
 type State = PositionState<gliding.Position, gliding.Dealt>;
 type Slide = { readonly move: "slide"; readonly b: number; readonly n: number };

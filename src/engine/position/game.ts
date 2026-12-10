@@ -91,6 +91,7 @@ import {
 import { type Scatter, scatteredStart } from "./scatter.ts";
 import { type Shapes, shapesStart } from "./shapes-deal.ts";
 import { allowedSlides, slideInput } from "./slide-input.ts";
+import { type Sprinkle, sprinkled } from "./sprinkle.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
 import { type Tubes, tubesStart } from "./tubes-deal.ts";
@@ -187,6 +188,7 @@ export type BornPosition<
       | Backward
       | Tubes
       | Shapes
+      | Sprinkle<P, B>
       | RulesetStarts;
   };
 
@@ -206,7 +208,7 @@ const onTiles = (draw: TilesDraw) =>
   );
 
 /** The board `module` is played on, its held pieces' journeys included. */
-export const playOf = <
+const playOf = <
   P extends Layers,
   M extends { readonly move: string },
   B,
@@ -657,6 +659,8 @@ export function positionDeal<
         const easier = module.rules(sp, { ...dealt, [by]: own.harder }, variations);
         return scatteredStart(own, play, p, rules, easier, sp, rng);
       }
+      if ("sprinkle" in start)
+        return { position: sprinkled(start, sp, dealt, rng), par: null };
       if ("carve" in start) return carvedStart(start, play, p, rules, sp, rng);
       if ("lay" in start)
         return { position: laidStart(start, rules, sp, dealt, rng), par: null };

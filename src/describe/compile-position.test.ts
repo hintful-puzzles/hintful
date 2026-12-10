@@ -866,6 +866,53 @@ describe("the position compiler refuses an ill-formed move", () => {
       });
     });
 
+    describe("a start sprinkled", () => {
+      const gliding = loadDescriptionFile(
+        glidingYaml,
+        "gliding.description.yaml",
+      ) as PlanningJson;
+      const sprinkle = gliding.deal?.sprinkle as NonNullable<
+        NonNullable<PlanningJson["deal"]>["sprinkle"]
+      >;
+      const sprinkling = (over: object): PlanningJson => ({
+        ...gliding,
+        deal: { sprinkle: { ...sprinkle, ...over } },
+      });
+
+      it("is told the layers, the views and how far a board may be spread", () => {
+        const code = compile(gliding);
+        expect(code).toContain('sprinkle: "kind"');
+        expect(code).toContain("views(sp, cl, []).round(p)");
+        expect(code).toContain("near: 2,");
+      });
+
+      it.each<[string, object, string]>([
+        ["a layer that is none", { layer: "nothing" }, "no layer nothing"],
+        [
+          "a token on the layer it counts",
+          { once: { layer: "kind", on: "stopSquare" } },
+          "one layer twice",
+        ],
+        [
+          "a token that is not held once",
+          { layer: "ball", once: { layer: "kind", on: "stopSquare" } },
+          "kind is not 1 once",
+        ],
+        [
+          "a fill by a definition that is no view",
+          { fill: { ...sprinkle.fill, where: "halts" } },
+          "halts is no view",
+        ],
+        [
+          "a count that is no number",
+          { counts: { 4: "cells" } },
+          "deal sprinkle counts 4",
+        ],
+      ])("refuses %s", (_, over, message) => {
+        expect(() => compile(sprinkling(over))).toThrow(message);
+      });
+    });
+
     describe("a layer held once, marked in a stream of letters", () => {
       const marked = (mark: object, letters = "ab"): PlanningJson => ({
         ...aimed(),
@@ -2233,7 +2280,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a start both scrambled and arranged",
         { scramble, arrange: { layer: "value", mend: "odd", swap: "true" } },
-        "scrambled, shuffled, arranged, carved, laid, random, built backward or shaped, one of them",
+        "scrambled, shuffled, arranged, sprinkled, carved, laid, random, built backward or shaped, one of them",
       ],
       [
         "a scramble by no move",

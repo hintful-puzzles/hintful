@@ -1,0 +1,106 @@
+/** A planning game's start sprinkled: counts of each value shuffled onto the
+ * cells of a layer, a token set down on one of them, and then one more value
+ * on the cells where the rest of the board lets it be, kept only where those
+ * cells reach every part of the board. */
+
+import { shuffle } from "../board/shuffle.ts";
+import { retryLimit } from "../contract/retry-limit.ts";
+import { type RandomState, randomUpto } from "../random/index.ts";
+import type { GridSpace } from "../solve/describe-runtime.ts";
+import type { Layers } from "../solve/position-runtime.ts";
+
+/** The start a deal sprinkles. `counts` says how many cells of `layer` hold
+ * each of its values, the rest holding 0; the layer `once` has its 1 on one
+ * of the cells `on` holds of; and then `count` cells that `where` holds of,
+ * and that still hold 0, are given `value`. A board is dealt again unless
+ * there are enough such cells and no cell is more than `near` cells away from
+ * one, a step to any of the eight neighbors counting one; every `patience`
+ * boards dealt again, `near` is one more. */
+export interface Sprinkle<P extends Layers, B> {
+  readonly sprinkle: string;
+  counts(sp: GridSpace, dealt: B): readonly (readonly [number, number])[];
+  readonly once: {
+    readonly layer: string;
+    on(p: P, sp: GridSpace, dealt: B): readonly number[];
+  };
+  readonly fill: {
+    readonly value: number;
+    count(sp: GridSpace, dealt: B): number;
+    where(p: P, sp: GridSpace, dealt: B): readonly number[];
+  };
+  readonly near: number;
+  readonly patience: number;
+}
+
+/** The most steps, to any of the eight neighbors, from any of the cells of a
+ * `w` by `h` grid to the nearest of `from`. */
+export function farthest(w: number, h: number, from: readonly number[]): number {
+  const steps = new Int32Array(w * h).fill(-1);
+  const queue = [...from];
+  for (const c of from) steps[c] = 0;
+  let most = 0;
+  for (let head = 0; head < queue.length; head++) {
+    const c = queue[head];
+    most = Math.max(most, steps[c]);
+    const x = c % w;
+    const y = Math.floor(c / w);
+    for (let dy = -1; dy <= 1; dy++)
+      for (let dx = -1; dx <= 1; dx++) {
+        const [x2, y2] = [x + dx, y + dy];
+        if (x2 < 0 || y2 < 0 || x2 >= w || y2 >= h) continue;
+        const next = y2 * w + x2;
+        if (steps[next] >= 0) continue;
+        steps[next] = steps[c] + 1;
+        queue.push(next);
+      }
+  }
+  return steps.includes(-1) ? Number.POSITIVE_INFINITY : most;
+}
+
+/** A position `start` sprinkles on the grid `sp`. */
+export function sprinkled<P extends Layers, B>(
+  start: Sprinkle<P, B>,
+  sp: GridSpace,
+  dealt: B,
+  rng: RandomState,
+): P {
+  const { w, h } = sp;
+  const size = w * h;
+  const counts = start.counts(sp, dealt);
+  const total = counts.reduce((sum, [, count]) => sum + count, 0);
+  if (total > size) throw new Error("position: more cells counted than the board has");
+  const want = start.fill.count(sp, dealt);
+  let near = start.near;
+  let rejected = 0;
+  const attempt = retryLimit(`position: a sprinkled board (${w}x${h})`);
+  for (;;) {
+    attempt();
+    const values = new Int32Array(size);
+    let at = 0;
+    for (const [value, count] of counts) {
+      values.fill(value, at, at + count);
+      at += count;
+    }
+    const order = Array.from({ length: size }, (_, c) => values[c]);
+    shuffle(order, rng);
+    values.set(order);
+    const token = new Int32Array(size);
+    const p = { [start.sprinkle]: values, [start.once.layer]: token } as unknown as P;
+    const homes = start.once.on(p, sp, dealt);
+    if (homes.length === 0) continue;
+    token[homes[randomUpto(rng, homes.length)]] = 1;
+
+    const open = start.fill.where(p, sp, dealt).filter((c) => values[c] === 0);
+    if (open.length < want) continue;
+    if (farthest(w, h, open) > near) {
+      if (++rejected === start.patience) {
+        near++;
+        rejected = 0;
+      }
+      continue;
+    }
+    shuffle(open, rng);
+    for (const c of open.slice(0, want)) values[c] = start.fill.value;
+    return p;
+  }
+}

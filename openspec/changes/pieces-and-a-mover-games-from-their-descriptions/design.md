@@ -220,6 +220,27 @@ the fixture of the task that adds them (§ 2.2, § 3.1); the `table` and
 `unplay` bodies are written when § 3 reads the generator's 260 lines against
 the `pull` move.
 
+### Built in 2.6
+
+`deal.sprinkle`, not `deal.sample`: a fill game's deal already says `sample`
+of an answer, and `sampleOf` reads it for every game. Its keys are `layer`,
+`counts` (a value to a formula of the sizes), `once` (the token's layer and
+the view of the squares it may start on), `fill` (`value`, `count`, the view
+`where`) and `keep` (`near`, `patience`). The formula `returns(c)` of the
+draft is a `define` beside `rests` in `gliding`, and the view `round(g)` is
+what the hand-written `findGemCandidates` computed by a search over a square
+and a way: a slide from a square the token rests on crosses `g` and ends on one
+it returns from. Checked on 40 dealt boards against a search over a square
+and a way written in `sprinkle.test.ts`, and the planted loss of the
+`returns` condition fails it and Solve. The deal against the hand-written, 2026-12-10:
+1.1 ms against 0.6 ms at 10 by 8 and 21 ms against 2 ms at 20 by 15, under the
+100 ms that need not be reduced. Where the hand-written deal drew the ball on
+a square of the shuffle and made it a stop, the ball is set on one of the stops
+the counts made: a different board for a seed, which breaks nothing. The
+engine's lines: 103 of `sprinkle.ts`, 72 of the compiler, a schema entry.
+The cost of the hand-written deal it replaces is `generator.ts` (113) and the
+gem candidates of `solver.ts` (about 120).
+
 ### What the cost will be, and the risk
 
 Removed if both flip: about 4,800 lines. The engine will gain, by the tables

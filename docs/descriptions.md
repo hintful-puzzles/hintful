@@ -2289,6 +2289,24 @@ moves never listed).
   boards of 8 by 10, and 1.3 s against 3.4 s over 10 of 12 by 15. The
   search's budget is in states; a board it spends it on is out of reach, and
   one it exhausts is proved lost. Exemplar: `gliding`; the game is Inertia.
+- **A board of counted squares is dealt as `deal.sprinkle`**
+  ([`sprinkle.ts`](../src/engine/position/sprinkle.ts)): `counts` says how
+  many squares of the layer hold each value (formulas of the sizes, the rest
+  0) and the squares are shuffled over the board; the token's layer
+  (`once`, 1 once) is set on one square a view (`on`) holds of; then `fill`
+  gives `count` of the squares still 0 that a view holds of the value `value`.
+  The two layers are the whole position. The views read the board as it is
+  without the filled value, so a rule of where it may go is a `define`
+  beside the rules, as for Inertia's gems (`round`: the token comes back to
+  where it started after a slide that crosses the square). `keep` deals again
+  unless every square is within `near` steps (to any of the eight neighbors)
+  of a square the fill could use, `near` one more for every `patience` boards
+  refused. Named `sprinkle` and not `sample`, which a fill game's deal
+  already says of an answer. Measured 2026-12-10 on the `gliding` fixture
+  against the hand-written deal: 1.1 ms against 0.6 ms at 10 by 8, 21 ms
+  against 2 ms at 20 by 15, the cost of reading the rules for the squares
+  where the hand-written deal had its own search. Exemplar: `gliding`; the
+  game is Inertia.
 - **A board of pieces that jump has its line found by `hint.planner.finishes`**
   ([`jumps.ts`](../src/engine/position/jumps.ts)): the move that takes the
   piece on `from`, over the one beside it on `over`, into the hole on `to`,

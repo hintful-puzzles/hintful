@@ -1277,6 +1277,48 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/sprinkle.ts",
+    cases: [
+      {
+        within: "sprinkled",
+        why: "a board is dealt again where too few squares are left for the gems",
+        find: "if (open.length < want) continue;",
+        replace: "",
+      },
+      {
+        within: "sprinkled",
+        why: "a board is dealt again where a part of it is far from every square a gem could be on",
+        find: "if (farthest(w, h, open) > near) {",
+        replace: "if (farthest(w, h, open) > near + 100) {",
+      },
+      {
+        within: "sprinkled",
+        why: "a gem goes on a square that is bare, not on one a wall or a mine holds",
+        find: "filter((c) => values[c] === 0)",
+        replace: "filter(() => true)",
+      },
+      {
+        within: "sprinkled",
+        why: "the ball is set down on a square the deal names, not on any",
+        find: "token[homes[randomUpto(rng, homes.length)]] = 1;",
+        replace: "token[randomUpto(rng, size)] = 1;",
+      },
+      {
+        within: "sprinkled",
+        why: "the distance a board may be spread over relaxes as boards are refused",
+        find: "if (++rejected === start.patience) {",
+        replace: "if (++rejected === start.patience + 1e9) {",
+      },
+      {
+        within: "farthest",
+        why: "a step to a neighbor on a diagonal counts as one",
+        find: "for (let dx = -1; dx <= 1; dx++)",
+        replace: "for (let dx = 0; dx <= 0; dx++)",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/tours.ts",
     cases: [
       {

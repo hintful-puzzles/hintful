@@ -37,7 +37,7 @@
   "src/engine/testing/fixtures/fitting/fitting.description.yaml#cageCull": "68c917245ca5c048",
   "src/engine/testing/fixtures/flanking/flanking.description.yaml#flank": "56e80fad2815025b",
   "src/engine/testing/fixtures/flanking/flanking.description.yaml#rest": "6e61b93e00732628",
-  "src/engine/testing/fixtures/gliding/gliding.description.yaml#deadEnd:stranded": "8388c706c3ddb44c",
+  "src/engine/testing/fixtures/gliding/gliding.description.yaml#deadEnd:stranded": "a8ea8158c3ee6760",
   "src/engine/testing/fixtures/grading/grading.description.yaml#cageCull": "e7b7c3c2cc622f22",
   "src/engine/testing/fixtures/grading/grading.description.yaml#cageLast": "329a44525cb3e6b6",
   "src/engine/testing/fixtures/grading/grading.description.yaml#cageSets": "a8e15824d124ef0a",

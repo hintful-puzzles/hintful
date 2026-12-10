@@ -40,6 +40,17 @@ define:
   swept(g): >-
     exists n in adj8(g), b in ray(g, n) where rests(b) and kind(toward(b, g, n)) != 4,
     s = toward(b, g, n), R = ray(b, s): index(g, R) <= index(end(b, s), R)
+  # ... and, brought to rest on t, the ball can come back to where it started.
+  returns(c): >-
+    kind(c) != 2 and (ball(c) = 1 or exists n in adj8(c), b in ray(c, n)
+    where kind(n) != 4: returns(end(c, n)))
+  # A gem on g could be collected and the ball still come back: some slide from
+  # a square it rests on passes over g and stops on a square it returns from.
+  round(g): >-
+    kind(g) = 0 and exists n in adj8(g), b in ray(g, n) where rests(b) and kind(toward(b, g, n)) != 4,
+    s = toward(b, g, n), R = ray(b, s): index(g, R) <= index(end(b, s), R) and returns(end(b, s))
+  stopSquare(c): "kind(c) = 3"
+views: [stopSquare, round]
 moves:
   slide:
     for: "b in cells where ball(b) = 1, n in adj8(b) where kind(n) != 4"
@@ -130,6 +141,13 @@ play:
   hintMarks:
     ring: "the slide to make: the way to send the ball."
     outline: "the gem the slide is going for."
+deal:
+  sprinkle:
+    layer: kind
+    counts: { "4": "w * h / 5", "3": "w * h / 5", "2": "w * h / 5" }
+    once: { layer: ball, on: stopSquare }
+    fill: { value: 1, count: "w * h / 5", where: round }
+    keep: { near: 2, patience: 50 }
 hint:
   planner: { tours: slide, collects: 1, strands: stranded, budget: 200000 }
   say:
