@@ -1,6 +1,6 @@
 ## Next
 
-3.2: the token's travel as a route of a stated step move (design.md § "Sokoban"; extends 2.2). Inertia is flipped (2.7), its cost in design.md § "Built in 2.7", and `id.table` is built (3.1), for § 4.1.
+3.2a: `cells` of layers in order, with the barrel pushed ahead (design.md § "Built in 3.2"). Inertia is flipped (2.7), its cost in design.md § "Built in 2.7"; `id.table` (3.1) and the route (3.2) are built, their costs in § "Built in 3.1" and § "Built in 3.2", for § 4.1.
 
 ## 1. The gap lists
 
@@ -34,7 +34,10 @@ its schema text and its guide (design.md § "Inertia").
 
 - [x] 3.1 `id.table`: a letter for each tuple of layers; every desc loads as
       the same board.
-- [ ] 3.2 The token's travel as a route of a stated step move (extends 2.2).
+- [x] 3.2 The token's travel as a route of a stated step move (extends 2.2).
+- [ ] 3.2a `cells` of layers in order (Sokoban's ground, target and barrel,
+      with their painters), and a pushed piece drawn sliding ahead of the
+      token from the step at which it reaches it (design.md § "Built in 3.2").
 - [ ] 3.3 The key that steps and pushes (`otherwise`, a token as the source),
       and the run gesture `drag`/`along`/`count` with its preview.
 - [ ] 3.4 The planner `pushes`; read solver.ts against the cost lesson

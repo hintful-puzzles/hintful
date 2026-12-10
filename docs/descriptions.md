@@ -2354,13 +2354,21 @@ moves never listed).
   is the way it is sent, drawn in the ring's ink. A step's other marks
   are an outline on cells. A move that takes the token from one square to
   another travels it, read off the two positions: it glides along the
-  straight line between them, in 0.1 s times the root of the squares it
-  crosses, and a square that changed shows what it was until the token has
-  reached it, so a gem goes as the ball passes. An undo runs the same
+  straight line between them, or, where the mover names a move as
+  `travel: step`, along the fewest of that move from the one square to the
+  other, found in the earlier position, so a walk goes round a wall square
+  by square. A token that lands where a square of another layer changed,
+  and the one beyond changed too, pushed it: its route ends behind that
+  square. Where no route reaches, it goes along the line. It takes 0.1 s
+  times the root of the squares it crosses, and a square that changed shows
+  what it was until the token has reached it (one off its path, until it
+  arrives), so a gem goes as the ball passes. An undo runs the same
   travel backward, and Solve (`settled`) and a move that leaves the token
   where it was change at once. A painter is a name the engine owns, so a game with a kind of
   square none of them draws adds a painter, never a drawing of its own.
-  Exemplar: `gliding`.
+  The layer is written by the id as free values or by a `table`, whose
+  rows' values are the ones painted. Exemplars: `gliding`; `walking` for
+  `travel`.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
   (a layer only a losing move sets, a count `over: board`).
 - **A layer whose cells hold values free of one another is `values` in

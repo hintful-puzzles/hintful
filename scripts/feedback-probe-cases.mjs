@@ -1510,8 +1510,32 @@ export const MODULES = [
       {
         within: "redrawCells",
         why: "a gem the ball is still to reach is already gone",
-        find: "return along * travel.squares < reach ? before : now;",
+        find: "return along * steps < (reach < 0 ? steps : reach) ? before : now;",
         replace: "return now;",
+      },
+      {
+        within: "redrawCells",
+        why: "a square off the token's path changes as it sets out, so a pushed crate is there before the man reaches it",
+        find: "(reach < 0 ? steps : reach)",
+        replace: "(reach < 0 ? 0 : reach)",
+      },
+      {
+        within: "traveling",
+        why: "a token that travels by a step move goes along the line, through a wall",
+        find: "if (travel === null || rulesOn === null) return lineOf(board.w, from, to);",
+        replace: "return lineOf(board.w, from, to);",
+      },
+      {
+        within: "traveling",
+        why: "an undo's route is found in the later position, so it goes round what the move left",
+        find: "dir < 0 ? find(board, next, shown)?.toReversed() : find(board, shown, next)",
+        replace: "find(board, shown, next)",
+      },
+      {
+        within: "pushedFrom",
+        why: "a push is not read, so the man goes along the line onto the crate's square",
+        find: "if (changed(ay * w + ax)) return by * w + bx;",
+        replace: "if (changed(ay * w + ax)) return null;",
       },
       {
         within: "redrawCells",
@@ -1522,7 +1546,7 @@ export const MODULES = [
       {
         within: "cellsMoveTime",
         why: "a slide takes no time to show, so the ball jumps",
-        find: "return travel === null ? 0 : Math.sqrt(travel.squares) * SQUARE_TIME;",
+        find: "return timeOf(travelOf(board, was, now, dir));",
         replace: "return 0;",
       },
       {

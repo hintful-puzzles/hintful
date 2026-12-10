@@ -30,9 +30,9 @@ import type { Color, Point } from "../contract/types.ts";
 import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
-import type { Layers } from "../solve/position-runtime.ts";
+import type { Layers, PositionRules } from "../solve/position-runtime.ts";
 import { octantOf } from "./aim-input.ts";
-import type { PositionState } from "./board.ts";
+import type { PositionBoard, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import { border, type PositionDrawState } from "./render.ts";
 
@@ -48,6 +48,9 @@ export interface CellsDraw {
     readonly painters: readonly Painter[];
     /** The once layer of the token on top, if there is one. */
     readonly mover: string | null;
+    /** The move the token travels by, a square at a time, or null where it
+     * goes along the line between its two squares. */
+    readonly travel: string | null;
   };
 }
 
@@ -284,56 +287,170 @@ function tokenAt(token: ArrayLike<number>): number {
   return -1;
 }
 
-/** A token's travel between two positions: the squares from where it was to
- * where it is, which for a ray is the larger of the two offsets. Read off the
- * positions alone, so a move needs no record of its path. */
-function travelOf(
+/** The squares a token is on from one square to another, in order, both
+ * ends included. */
+type Path = readonly number[];
+
+/** How a token travels between two positions shown in turn: `dir` negative
+ * where the second is the earlier, an undo's. */
+export type TravelOf = (
+  board: PositionBoard<unknown>,
+  shown: Layers,
+  next: Layers,
+  dir: number,
+) => Path | null;
+
+/** The rules a token's route is found by, on a board. */
+export type RulesOn = (
+  board: PositionBoard<unknown>,
+) => PositionRules<Layers, { readonly move: string }>;
+
+/** The squares along the line from `from` to `to` where it is a ray, else
+ * the two ends. */
+function lineOf(w: number, from: number, to: number): Path {
+  const dx = (to % w) - (from % w);
+  const dy = Math.floor(to / w) - Math.floor(from / w);
+  const n = Math.max(Math.abs(dx), Math.abs(dy));
+  if (dx !== 0 && dy !== 0 && Math.abs(dx) !== Math.abs(dy)) return [from, to];
+  return Array.from(
+    { length: n + 1 },
+    (_, k) => from + k * (Math.sign(dy) * w + Math.sign(dx)),
+  );
+}
+
+/** The fewest moves `move` that take the token of layer `token` from `from`
+ * to `to` in `p`, each played with the token alone moved, so what else
+ * stands on the board stands in the way: null where none do. */
+function routeOf(
+  rules: PositionRules<Layers, { readonly move: string }>,
+  p: Layers,
+  token: string,
+  move: string,
+  from: number,
+  to: number,
+): Path | null {
+  const size = p[token].length;
+  const at = new Int32Array(size);
+  const moved: Layers = { ...p, [token]: at };
+  const prev = new Int32Array(size).fill(-1);
+  prev[from] = from;
+  const queue = [from];
+  for (let q = 0; q < queue.length && prev[to] < 0; q++) {
+    const c = queue[q];
+    at[c] = 1;
+    for (const m of rules.moves(moved, move)) {
+      if (m.move !== move) continue;
+      const n = tokenAt(rules.play(moved, m)[token]);
+      if (n < 0 || prev[n] >= 0) continue;
+      prev[n] = c;
+      queue.push(n);
+    }
+    at[c] = 0;
+  }
+  if (prev[to] < 0) return null;
+  const path = [to];
+  for (let c = to; c !== from; c = prev[c]) path.push(prev[c]);
+  return path.reverse();
+}
+
+/** Where the token, landing on `to`, pushes what stood there one square on:
+ * the square it pushes from, behind `to`. A push is read as a square of
+ * another layer that changed at `to`, and one beside it the opposite way from
+ * that square, which changed too. Null where there is none. */
+function pushedFrom(
   w: number,
-  was: ArrayLike<number>,
-  now: ArrayLike<number>,
-): { readonly from: number; readonly to: number; readonly squares: number } | null {
-  const from = tokenAt(was);
-  const to = tokenAt(now);
-  if (from < 0 || to < 0 || from === to) return null;
-  const dx = Math.abs((to % w) - (from % w));
-  const dy = Math.abs(Math.floor(to / w) - Math.floor(from / w));
-  return { from, to, squares: Math.max(dx, dy) };
+  h: number,
+  earlier: Layers,
+  later: Layers,
+  token: string,
+  to: number,
+): number | null {
+  const changed = (c: number): boolean =>
+    Object.keys(earlier).some((l) => l !== token && earlier[l][c] !== later[l][c]);
+  if (!changed(to)) return null;
+  const x = to % w;
+  const y = Math.floor(to / w);
+  for (const { x: dx, y: dy } of DIRECTIONS) {
+    const [ax, ay, bx, by] = [x + dx, y + dy, x - dx, y - dy];
+    if (ax < 0 || ay < 0 || ax >= w || ay >= h) continue;
+    if (bx < 0 || by < 0 || bx >= w || by >= h) continue;
+    if (changed(ay * w + ax)) return by * w + bx;
+  }
+  return null;
+}
+
+/** How the token of `draw` travels, its route found by `rulesOn`'s rules.
+ * The route is found in the earlier position and an undo plays it backward,
+ * so a move and its undo go the same way; it is kept for the pair of
+ * positions last asked of, which each frame of one travel asks again. */
+export function traveling(draw: CellsDraw, rulesOn: RulesOn | null): TravelOf {
+  const { mover, travel } = draw.cells;
+  let last: { shown: Layers; next: Layers; path: Path | null } | null = null;
+  const find = (
+    board: PositionBoard<unknown>,
+    earlier: Layers,
+    later: Layers,
+  ): Path | null => {
+    if (mover === null) return null;
+    const from = tokenAt(earlier[mover]);
+    const to = tokenAt(later[mover]);
+    if (from < 0 || to < 0 || from === to) return null;
+    if (travel === null || rulesOn === null) return lineOf(board.w, from, to);
+    const rules = rulesOn(board);
+    const route = routeOf(rules, earlier, mover, travel, from, to);
+    if (route !== null) return route;
+    const behind = pushedFrom(board.w, board.h, earlier, later, mover, to);
+    const walk =
+      behind === null ? null : routeOf(rules, earlier, mover, travel, from, behind);
+    return walk === null ? lineOf(board.w, from, to) : [...walk, to];
+  };
+  return (board, shown, next, dir) => {
+    if (last?.shown !== shown || last.next !== next) {
+      const path =
+        dir < 0 ? find(board, next, shown)?.toReversed() : find(board, shown, next);
+      last = { shown, next, path: path ?? null };
+    }
+    return last.path;
+  };
 }
 
 /** How long a move takes to show: the token's travel. */
 export function cellsMoveTime(
-  draw: CellsDraw,
-  w: number,
+  travelOf: TravelOf,
+  board: PositionBoard<unknown>,
   was: Layers,
   now: Layers,
+  dir: number,
 ): number {
-  const { mover } = draw.cells;
-  const travel = mover === null ? null : travelOf(w, was[mover], now[mover]);
-  return travel === null ? 0 : Math.sqrt(travel.squares) * SQUARE_TIME;
+  return timeOf(travelOf(board, was, now, dir));
 }
+
+/** How long the token takes along `travel`. */
+const timeOf = (travel: Path | null): number =>
+  travel === null ? 0 : Math.sqrt(travel.length - 1) * SQUARE_TIME;
 
 /** Paint the board `draw` describes. */
 export function redrawCells<P extends Layers, B, M>(
   draw: CellsDraw,
+  travelOf: TravelOf,
   isLost: (state: PositionState<P, B>) => boolean,
   dr: GameDrawing,
   ds: PositionDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M>,
 ): void {
-  const { state, prev, ui, flash, hint, animTime } = frame;
+  const { state, prev, ui, flash, hint, animTime, dir } = frame;
   const { w, h } = state.board;
   const { layer, painters, mover } = draw.cells;
   const ts = ds.tileSize;
   const b = border(ts);
   const token = mover === null ? null : state.position[mover];
-  // Mid-travel, the token is between two squares and each square that changed
-  // keeps what it was until the token reaches it.
+  // Mid-travel, the token is between two squares of its path and each square
+  // that changed keeps what it was until the token reaches it, one off the
+  // path until it arrives.
   const travel =
-    prev !== null && mover !== null
-      ? travelOf(w, prev.position[mover], state.position[mover])
-      : null;
-  const total =
-    prev === null ? 0 : cellsMoveTime(draw, w, prev.position, state.position);
+    prev === null ? null : travelOf(state.board, prev.position, state.position, dir);
+  const steps = travel === null ? 0 : travel.length - 1;
+  const total = timeOf(travel);
   const along = travel === null ? 0 : total > 0 ? Math.min(1, animTime / total) : 1;
   const kinds =
     travel === null || prev === null
@@ -341,20 +458,20 @@ export function redrawCells<P extends Layers, B, M>(
       : state.position[layer].map((now, c) => {
           const before = prev.position[layer][c];
           if (before === now) return now;
-          const reach = Math.max(
-            Math.abs((c % w) - (travel.from % w)),
-            Math.abs(Math.floor(c / w) - Math.floor(travel.from / w)),
-          );
-          return along * travel.squares < reach ? before : now;
+          const reach = travel.indexOf(c);
+          return along * steps < (reach < 0 ? steps : reach) ? before : now;
         });
-  const [tx, ty] =
-    travel === null
-      ? [0, 0]
-      : [
-          (travel.from % w) + along * ((travel.to % w) - (travel.from % w)),
-          Math.floor(travel.from / w) +
-            along * (Math.floor(travel.to / w) - Math.floor(travel.from / w)),
-        ];
+  const [tx, ty] = (() => {
+    if (travel === null) return [0, 0];
+    const f = along * steps;
+    const i = Math.min(Math.floor(f), steps - 1);
+    const k = f - i;
+    const [a, z] = [travel[i], travel[i + 1]];
+    return [
+      (a % w) * (1 - k) + (z % w) * k,
+      Math.floor(a / w) * (1 - k) + Math.floor(z / w) * k,
+    ];
+  })();
   const lost = isLost(state) && frame.prev === null;
   const outlined = new Set(
     stepMarks(hint)

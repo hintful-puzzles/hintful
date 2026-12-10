@@ -288,6 +288,45 @@ schema; what its flip deletes is the 83 lines of `parseDesc` and
 1 to 26) has no letter, as in the hand-written desc: it exists only in a
 board in play.
 
+### Built in 3.2
+
+`travel: step` on the mover, as drafted. The path is the fewest of the
+named move from the token's square to its new one, each played by the
+compiled rules with the token alone moved (no binder names are read), in
+the earlier position; an undo plays it backward. A push is read off the
+positions: the token lands on a square another layer changed at, and the
+square beyond changed too, so the route ends on the square behind it (the
+hand-written `motionBetween` read barrels; this reads any layer). Where no
+route reaches, the token goes along the line, as it did with no `travel`.
+The cells-leave rule is measured along the path; a square off it changes
+when the token arrives, which is where Sokoban's barrel lands until its
+painter (below) draws it pushed ahead.
+
+The route asks `rules.moves(p, "step")`: compiled `moves` now takes an
+optional move name and builds that move's instances alone. Without it the
+search built a walk's `reach` fixpoint at every square, 165 ms for a walk
+of 407 steps on a 30 by 30 comb of walls; with it, 1.4 ms (and 0.6 ms at
+20 by 20). `aimInput` asks the same way. The motion's timing is the
+engine's (0.1 s times the root of the squares), not `motion.ts`'s 0.06 s a
+square bounded to 0.1 to 0.45 s: 0.6 s for a walk of 36 squares, where the
+hand-written took 0.45 s. Consistent with Inertia, and changed in one place
+if a long walk drags.
+
+The fixture is `walking`. A game has one gesture with at most one
+`otherwise` (`gestureOf`), so its moves are `step` and `walk` and no push:
+the push's travel is tested on a position after a push built by hand,
+which the travel, reading only two positions, cannot tell from a played
+one. `cells` now also takes a layer a `table` writes, its values the rows'.
+Cost, net: 117 lines in `cells-draw.ts`, 32 in the compiler, 24 of
+wiring in `look.ts`, `game.ts` and `board.ts`, and the fixture's 63.
+What the flip deletes is `motion.ts` (153) and the motion in `render.ts`.
+
+Not done here, and Sokoban's draw needs it before 3.6: `cells` of layers
+in order (`ground`, `target`, `barrel` under and over, with the barrel and
+target painters), and the pushed barrel drawn sliding ahead of the man
+from the step at which he reaches it. Both are the `cells` painters' work,
+recorded as task 3.2a.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: about 4,800 lines. The engine will gain, by the tables

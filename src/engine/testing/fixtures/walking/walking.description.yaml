@@ -1,0 +1,63 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: a man who walks to any square he can reach, round
+# walls and crates, for the tests of a token's travel along a route of a
+# stated step move (`travel`): a walk goes square by square, a diagonal only
+# past a corner. No move pushes a crate, so the test of a push's travel
+# builds the position after one.
+game: walking
+help:
+  rules: Bring the man to the last square.
+  controls: A tap walks the man to a square he can reach.
+produces: position
+sizes:
+  w: { min: 2 }
+  h: { min: 2 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  # 0 floor, 1 a wall, 2 a crate, drawn as a gem.
+  kind: { domain: "range(0, 2)" }
+  man: { domain: "range(0, 1)", once: "1", on: "kind(c) = 0" }
+freedom: { kind: transition }
+define:
+  # The man can walk to c without pushing anything.
+  reach(c): "man(c) = 1 or (kind(c) = 0 and exists n in adj4(c): reach(n))"
+moves:
+  # A step to a floor square beside the man, a diagonal one only past a
+  # corner with floor beside both.
+  step:
+    for: >-
+      b in cells where man(b) = 1,
+      t in adj8(b) where kind(t) = 0 and (x(t) = x(b) or y(t) = y(b)
+      or kind(cell(x(t), y(b))) = 0 or kind(cell(x(b), y(t))) = 0)
+    set:
+      - for: "c = b"
+        man: "0"
+      - for: "c = t"
+        man: "1"
+  walk:
+    for: "t in cells where man(t) = 0 and reach(t)"
+    set:
+      - for: "c in cells where man(c) = 1"
+        man: "0"
+      - for: "c = t"
+        man: "1"
+finish:
+  - "forall c in cells where man(c) = 1: index(c, cells) = |cells| - 1"
+id:
+  - table: [kind, man]
+    rows:
+      s: [0, 0]
+      w: [1, 0]
+      g: [2, 0]
+      u: [0, 1]
+play:
+  gestures:
+    step: { tap: t, otherwise: walk, does: walk there }
+  draw:
+    - { cells: kind, painters: [floor, wall, gem] }
+    - { mover: man, travel: step }
+  boards: [5x4]
+  noMistakes: A walk can be taken back.

@@ -42,8 +42,9 @@ export interface RelationDeal {
 }
 
 export interface PositionRules<P extends Layers, M, D extends string = string> {
-  /** Every legal move from `p`, in the order the description binds them. */
-  moves(p: P): M[];
+  /** Every legal move from `p`, in the order the description binds them:
+   * where `only` names a move, that move's alone. */
+  moves(p: P, only?: string): M[];
   legal(p: P, m: M): boolean;
   /** The position after `m`, a new one: `p` is left as it was. `m` must be
    * legal. */

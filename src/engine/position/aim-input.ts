@@ -71,7 +71,7 @@ export function aimInput<
     (m as Readonly<Record<string, unknown>>)[name] as number;
   const movesOf = (s: State): M[] =>
     rulesOf(s)
-      .moves(s.position)
+      .moves(s.position, aims)
       .filter((m) => m.move === aims);
   /** The cell the position gives `aim`, the same in each move, or `null`
    * where the token has no move. */

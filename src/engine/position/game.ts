@@ -347,6 +347,7 @@ export function positionParts<
           waveSource(describedSpace(module.units, board.w, board.h)),
     // The look is type-erased, as the registry holds it.
     (s) => status(s as State) === "lost",
+    (board) => on.rulesOnBoard(board as PositionBoard<B>),
   );
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
   const paths = pathsOf(play);
@@ -542,8 +543,8 @@ export function positionParts<
           ? joinedSize(p, tileSize)
           : positionSize(p, tileSize, inset),
     newDrawState: (s, tileSize) => newDrawState(s.board, tileSize),
-    animLength: (from, to, _dir, { settled }) =>
-      settled === true ? 0 : moveTime(to.board, from.position, to.position),
+    animLength: (from, to, dir, { settled }) =>
+      settled === true ? 0 : moveTime(to.board, from.position, to.position, dir),
   } satisfies Partial<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>
   >;

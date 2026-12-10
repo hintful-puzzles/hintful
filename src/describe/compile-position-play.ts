@@ -680,27 +680,29 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
     if (draw.length > (mover === undefined ? 1 : 2))
       throw new CompileError("play draw: cells are drawn alone, with their mover");
     const { cells: layer, painters } = cells;
-    const free = freeValues(applied).find((f) => f.layer === layer);
-    if (free === undefined)
-      throw new CompileError(`play draw: ${layer}, no free values the id writes`);
-    if (
-      free.domainLeast.k !== "num" ||
-      free.domainLeast.v !== 0 ||
-      free.most.k !== "num" ||
-      free.most.v !== painters.length - 1
-    )
+    if (!paintsEachValue(applied, layer, painters.length))
       throw new CompileError(
         `play draw: ${layer} needs one painter for each value of its domain, from 0, and has ${painters.length}`,
       );
     const held = mover?.mover;
+    const travel = mover?.travel;
     if (held !== undefined) {
-      const { position } = applied;
+      const { position, moves } = applied;
       if (!(Object.hasOwn(position, held) && isBit(position[held])))
         throw new CompileError(`play draw: ${held} is no layer of 0 or 1 a cell`);
       if (position[held].once?.trim() !== "1")
         throw new CompileError(`play draw: the mover ${held} is not 1 once`);
+      if (
+        travel !== undefined &&
+        !(Object.hasOwn(moves, travel) && moves[travel].set.some((s) => held in s))
+      )
+        throw new CompileError(
+          `play draw: the mover travels by ${travel}, no move that sets ${held}`,
+        );
     }
-    return { cells: { layer, painters, mover: held ?? null } };
+    return {
+      cells: { layer, painters, mover: held ?? null, travel: travel ?? null },
+    };
   }
   const [tubes] = draw.flatMap((d) => ("tubes" in d ? [d] : []));
   if (tubes !== undefined) {
@@ -782,6 +784,33 @@ export const sizesWritten = (
  * desc holds and its domain's least, refused unless the domain is `range(a,
  * b)` of what the board is read with: numbers, the grid and the sizes no
  * segment writes. A segment's `least` is a number above the domain's. */
+/** Whether the values the id writes of `layer` are 0 to `count - 1`: free
+ * values from 0, or those of a table's rows. A layer the id writes neither
+ * way is no kind of square. */
+function paintsEachValue(applied: PlanningJson, layer: string, count: number): boolean {
+  const free = freeValues(applied).find((f) => f.layer === layer);
+  if (free !== undefined)
+    return (
+      free.domainLeast.k === "num" &&
+      free.domainLeast.v === 0 &&
+      free.most.k === "num" &&
+      free.most.v === count - 1
+    );
+  const table = (applied.id ?? []).flatMap((s) => ("table" in s ? [s] : []));
+  const [written] = table.filter((s) => s.table.includes(layer));
+  if (written === undefined)
+    throw new CompileError(
+      `play draw: ${layer}, no free values or table the id writes`,
+    );
+  const column = written.table.indexOf(layer);
+  const rows = [
+    ...Object.values(written.rows),
+    ...(written.series ? [written.series.row] : []),
+  ];
+  const values = new Set(rows.map((row) => row[column]));
+  return values.size === count && [...values].every((v) => v >= 0 && v < count);
+}
+
 export function freeValues({ id = [], position }: PlanningJson): {
   readonly layer: string;
   readonly least: Expr;

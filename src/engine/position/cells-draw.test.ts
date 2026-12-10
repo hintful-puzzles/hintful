@@ -2,14 +2,18 @@
  * A planning game's board of cells and its mover, drawn: on the `gliding`
  * fixture, a painter for each kind of square, the token and the splat it
  * becomes where it is lost, its aim arrow, a hint's outline, the win flash,
- * a diff that repaints only what changed, and the text format.
+ * a diff that repaints only what changed, and the text format; on `walking`,
+ * a token that travels by a route of its step move.
  */
 
 import { describe, expect, it } from "vitest";
 import * as gliding from "../../generated/engine/testing/fixtures/gliding/gliding.compiled.ts";
+import * as walking from "../../generated/engine/testing/fixtures/walking/walking.compiled.ts";
 import { COL_CURSOR, COL_ERROR, COL_HINT_OUTLINE } from "../color/roles.ts";
 import { CELL, mark, phrase, unshaped } from "../contract/hint-words.ts";
+import type { Point } from "../contract/types.ts";
 import { type Flash, NO_FLASH, WIN_BODY, WIN_NONE } from "../render/win-wave.ts";
+import { describedSpace } from "../solve/describe-runtime.ts";
 import {
   type DrawOp,
   opsOfKind,
@@ -293,5 +297,107 @@ describe("a token's travel", () => {
     expect(ballsOn(ops, 2, 3)).toHaveLength(1);
     expect(gemOn(ops, 3, 3)).toBe(true);
     expect(painted(ops, 1, 3)).toBe(false);
+  });
+});
+
+describe("a token's route", () => {
+  const walker = positionParts("walking", walking);
+  type Walked = ReturnType<typeof walker.newState>;
+  // A wall down the middle from the top, to one square short of the bottom:
+  // the man at (0,0) walks to (4,0) by the gap at (2,3), and no shorter way.
+  const start = walker.newState(
+    walker.decodeParams("5x4"),
+    ["uswss", "sswss", "sswss", "sssss"].join(""),
+  );
+  const across = walker.executeMove(start, { move: "walk", t: 4 });
+  const ui = walker.newUi(start);
+
+  /** The square the man is drawn whole on, `at` seconds from `prev` to `state`. */
+  function manAt(prev: Walked, state: Walked, at: number, dir = 1): Point | null {
+    const ds = walker.newDrawState(prev, TS);
+    const frame = (p: Walked | null, s: Walked, animTime: number) => {
+      const dr = new RecordingDrawing(walker.colors(DEFAULT_BACKGROUND));
+      walker.redraw(dr, ds, { prev: p, state: s, dir, ui, animTime, flash: NO_FLASH });
+      return dr.ops;
+    };
+    frame(null, prev, 0);
+    const men = opsOfKind(frame(prev, state, at), "circle").filter(
+      (o) => o.fill === COL_CURSOR,
+    );
+    const half = Math.floor(TS / 2);
+    // A tile beside the man's may draw him too, clipped, at the same point.
+    const points = new Set(men.map((o) => `${o.cx},${o.cy}`));
+    if (points.size !== 1) return null;
+    const [{ cx, cy }] = men;
+    return (cx - B - half) % TS === 0 && (cy - B - half) % TS === 0
+      ? { x: (cx - B - half) / TS, y: (cy - B - half) / TS }
+      : null;
+  }
+
+  it("goes round a wall by its steps, in the time of the squares it takes", () => {
+    const length = walker.animLength?.(start, across, 1, ui) ?? 0;
+    // Six steps: three down to the gap and three up, not the four across.
+    expect(length).toBeCloseTo(Math.sqrt(6) * 0.1);
+    expect(manAt(start, across, length / 2)).toEqual({ x: 2, y: 3 });
+    expect(manAt(start, across, length / 6)?.y).toBe(1);
+  });
+
+  it("finds it from the step move's moves alone, never the walk's", () => {
+    const rules = walking.rules(describedSpace(walking.units, 5, 4), {}, []);
+    const steps = rules.moves(start.position, "step");
+    expect(steps.length).toBeGreaterThan(0);
+    expect(steps.every((m) => m.move === "step")).toBe(true);
+    expect(rules.moves(start.position).some((m) => m.move === "walk")).toBe(true);
+  });
+
+  it("runs an undo back along the same route", () => {
+    const length = walker.animLength?.(across, start, -1, ui) ?? 0;
+    expect(length).toBeCloseTo(Math.sqrt(6) * 0.1);
+    expect(manAt(across, start, length / 2, -1)).toEqual({ x: 2, y: 3 });
+  });
+
+  it("walks round behind a crate it pushes, then steps after it", () => {
+    // A crate at (2,1), the man at (4,1): pushed east, the man must stand on
+    // (1,1) first, so he goes round the crate. No move of the fixture pushes,
+    // so the position after the push is built.
+    const before = walker.newState(
+      walker.decodeParams("5x4"),
+      ["sssss", "ssgsu", "sssss", "sssss"].join(""),
+    );
+    const kind = Int32Array.from(before.position.kind);
+    kind[7] = 0;
+    kind[8] = 2;
+    const man = new Int32Array(new ArrayBuffer(kind.length * 4));
+    man[7] = 1;
+    const after: Walked = { ...before, position: { ...before.position, kind, man } };
+    const length = walker.animLength?.(before, after, 1, ui) ?? 0;
+    // Three steps round to (1,1) and one into the crate's square.
+    expect(length).toBeCloseTo(Math.sqrt(4) * 0.1);
+    expect(manAt(before, after, (length * 3) / 4)).toEqual({ x: 1, y: 1 });
+    // Behind it, the crate has not moved yet.
+    const ds = walker.newDrawState(before, TS);
+    const frame = (p: Walked | null, s: Walked, animTime: number) => {
+      const dr = new RecordingDrawing(walker.colors(DEFAULT_BACKGROUND));
+      walker.redraw(dr, ds, {
+        prev: p,
+        state: s,
+        dir: 1,
+        ui,
+        animTime,
+        flash: NO_FLASH,
+      });
+      return dr.ops;
+    };
+    frame(null, before, 0);
+    const ops = frame(before, after, (length * 3) / 4);
+    const crateOn = (x: number, y: number) =>
+      opsOfKind(onSquare(ops, x, y), "polygon").some((o) => paintsWith(o, COL_GEM));
+    expect(crateOn(2, 1)).toBe(true);
+    expect(
+      ops.some((o) => o.op === "clip" && o.x === B + 3 * TS + 1 && o.y === B + TS + 1),
+    ).toBe(false);
+    // Undone, the man goes back the way he came, round the crate's old
+    // square, not the short way round the square it stands on now.
+    expect(walker.animLength?.(after, before, -1, ui)).toBeCloseTo(Math.sqrt(4) * 0.1);
   });
 });

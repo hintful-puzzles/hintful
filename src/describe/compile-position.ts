@@ -601,10 +601,13 @@ export function compilePlanning(
         ]),
     "",
     "  return {",
-    "    moves: (p) => {",
+    "    moves: (p, only) => {",
     "      const into: Move[] = [];",
     ...(loses ? ["      if (lost(p)) return into;"] : []),
-    ...moves.map((m) => `      ${m.name}Moves(p, into);`),
+    ...moves.map(
+      (m) =>
+        `      if (only === undefined || only === "${m.name}") ${m.name}Moves(p, into);`,
+    ),
     "      return into;",
     "    },",
     "    legal: (p, m) => {",

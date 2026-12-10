@@ -125,7 +125,7 @@ export function positionPlay<
   type Built = { readonly sp: GridSpace; readonly rules: PositionRules<P, M, D> };
   const built = new WeakMap<PositionBoard<B>, Built>();
 
-  const builtOf = ({ board }: State): Built => {
+  const builtOf = ({ board }: { readonly board: PositionBoard<B> }): Built => {
     const had = built.get(board);
     if (had !== undefined) return had;
     const sp = describedSpace(module.units, board.w, board.h);
@@ -240,6 +240,9 @@ export function positionPlay<
 
   return {
     rulesOf,
+    /** The rules on `board`, for what is drawn of it with no state. */
+    rulesOnBoard: (board: PositionBoard<B>): PositionRules<P, M, D> =>
+      builtOf({ board }).rules,
     placed,
     spaceOf: (s: State): GridSpace => builtOf(s).sp,
     executeMove(s: State, m: PositionMove<M>): State {

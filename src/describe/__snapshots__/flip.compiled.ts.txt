@@ -346,9 +346,9 @@ export function rules(sp: GridSpace, cl: Dealt, variations: readonly string[]): 
   const deadEnd = (_p: Position): DeadEndId | null => null;
 
   return {
-    moves: (p) => {
+    moves: (p, only) => {
       const into: Move[] = [];
-      pressMoves(p, into);
+      if (only === undefined || only === "press") pressMoves(p, into);
       return into;
     },
     legal: (p, m) => {

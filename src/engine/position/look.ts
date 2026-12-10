@@ -22,7 +22,9 @@ import {
   cellsColors,
   cellsMoveTime,
   newCellsDrawState,
+  type RulesOn,
   redrawCells,
+  traveling,
 } from "./cells-draw.ts";
 import {
   type ColorsDraw,
@@ -93,8 +95,14 @@ export type PositionDraw =
 
 /** What differs between the ways a planning game is drawn. */
 interface PositionLook {
-  /** How long a move takes to show on `board`. */
-  moveTime(board: PositionBoard<unknown>, was: Layers, now: Layers): number;
+  /** How long a move takes to show on `board`, from `was` to `now`: `dir`
+   * negative where `now` is the earlier, an undo's. */
+  moveTime(
+    board: PositionBoard<unknown>,
+    was: Layers,
+    now: Layers,
+    dir: number,
+  ): number;
   readonly paletteScheme?: Partial<PaletteScheme>;
   colors(background: Color): Color[];
   newDrawState(size: Size, tileSize: number): PositionDrawState;
@@ -109,7 +117,7 @@ interface PositionLook {
  * do, or whose blocks `blocks` turn, as tiles or as the wires of `network`;
  * as colors, whose win flash spreads from `waveSource`'s cell where there is
  * one. The board's one flash of its own is the blink of the move that loses
- * it. */
+ * it. A token of cells finds its route by `rulesOn`'s rules. */
 export function lookOf(
   draw: PositionDraw,
   sliding: SlidingLines | null = null,
@@ -117,8 +125,17 @@ export function lookOf(
   blocks: TurningBlocks | null = null,
   waveSource: WaveSource | null = null,
   lost: (state: PositionState<Layers, unknown>) => boolean = () => false,
+  rulesOn: RulesOn | null = null,
 ): PositionLook {
-  const look = drawnLook(draw, sliding, network ?? null, blocks, waveSource, lost);
+  const look = drawnLook(
+    draw,
+    sliding,
+    network ?? null,
+    blocks,
+    waveSource,
+    lost,
+    rulesOn,
+  );
   return {
     ...look,
     redraw: (dr, ds, frame) =>
@@ -133,6 +150,7 @@ function drawnLook(
   blocks: TurningBlocks | null,
   waveSource: WaveSource | null,
   lost: (state: PositionState<Layers, unknown>) => boolean,
+  rulesOn: RulesOn | null,
 ): PositionLook {
   if ("network" in draw) {
     // The compiler holds a drawn network to both.
@@ -185,14 +203,16 @@ function drawnLook(
       newDrawState: newDiscsDrawState,
       redraw: (dr, ds, frame) => redrawDiscs(draw, dr, ds, frame),
     };
-  if ("cells" in draw)
+  if ("cells" in draw) {
+    const travelOf = traveling(draw, rulesOn);
     return {
       // The token travels from its square to its new one.
-      moveTime: (board, was, now) => cellsMoveTime(draw, board.w, was, now),
+      moveTime: (board, was, now, dir) => cellsMoveTime(travelOf, board, was, now, dir),
       colors: cellsColors,
       newDrawState: newCellsDrawState,
-      redraw: (dr, ds, frame) => redrawCells(draw, lost, dr, ds, frame),
+      redraw: (dr, ds, frame) => redrawCells(draw, travelOf, lost, dr, ds, frame),
     };
+  }
   if ("tubes" in draw)
     return {
       // A pour flies from its tube to the other.
