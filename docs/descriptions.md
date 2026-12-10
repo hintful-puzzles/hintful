@@ -2256,6 +2256,39 @@ moves never listed).
   only copy: measured 2026-12-09 it is 1.5 times a packed copy's cost, 96 ms
   for 10 colors, 2 empty tubes and 4 slots, so no packed layer is kept.
   Exemplar: `reaching`.
+- **A token that slides until the rules stop it is planned by
+  `hint.planner.tours`** ([`tours.ts`](../src/engine/position/tours.ts)): the
+  move is a gesture's `aim`, and the layer of the `cells` draw has cells of
+  the value `collects` that the token gathers by crossing them (`finish` is
+  that none is left). The planner plays the compiled move from each square
+  the token can come to rest on, to at most `budget` plays, and reads off
+  where it ends, which cells it gathers and in what order, so the compiled
+  move is the only copy of how it goes. The graph it makes has two kinds of
+  place: a token at rest may go any way, and one crossing a cell it gathers
+  cannot turn there, so such a cell is one place for each way it is crossed.
+  A tour is grown from the cell cheapest to go out to and come back from and
+  from the dearest, by splicing a detour in, and shortened; the shorter is
+  Solve. Where neither finds one, a breadth-first search over the place and
+  the cells gathered finds the shortest, within `budget` states, and proves
+  there is none where it ends inside them: so a hint that leads a player
+  along never refuses at the next square, the rest of the tour it found
+  being a tour. The hint is a leg: the fewest slides to one that gathers a
+  cell, of the nearest that leaves a tour of the rest, else the tour's own
+  first leg. It plays no slide that loses the token. Its facts are `way`
+  and `grab` (compass points), `grabs`, `stranded`, `sweeps`, `left`,
+  `goal`, `verdict` (`none` or `only` where the other slides are all lost
+  or there are none) and `relation`; a step's `ring` is `{n}`, the square
+  its slide goes through, and its outline the `goal`. `strands` names the
+  dead-end claim whose witnesses a grab leaves out of reach. Measured
+  2026-12-10 against the hand-written Inertia on its generated boards and on
+  3,600 random ones of 5 by 5 to 10 by 8: the same slide and rung at all
+  36,096 steps of the hint (before the search was added, which changes only a
+  board the grown tours miss), the same refusals, Solve's tours as short on 27
+  of 35 boards, shorter on 2 and longer on 6 (1,433 slides against 1,429), and
+  the hint with Solve in 0.47 s against the hand-written hint's 0.70 s over 25
+  boards of 8 by 10, and 1.3 s against 3.4 s over 10 of 12 by 15. The
+  search's budget is in states; a board it spends it on is out of reach, and
+  one it exhausts is proved lost. Exemplar: `gliding`; the game is Inertia.
 - **A board of pieces that jump has its line found by `hint.planner.finishes`**
   ([`jumps.ts`](../src/engine/position/jumps.ts)): the move that takes the
   piece on `from`, over the one beside it on `over`, into the hole on `to`,
@@ -2298,7 +2331,9 @@ moves never listed).
   line it shares with another wall. The `mover` is a layer of 0 and 1 that
   is `once: "1"`, drawn as a ball on its square, and, where the position is
   lost (`lose`), as a splat that hides the mine under it. It takes the arrow
-  of `ui.aim`, which the gesture sets while a swipe is held. A step's marks
+  of `ui.aim`, which the gesture sets while a swipe is held, and where none
+  is held, the way a step's `ring` names: the ringed square beside the token
+  is the way it is sent, drawn in the hint's ink. A step's other marks
   are an outline on cells. A move that takes the token from one square to
   another travels it, read off the two positions: it glides along the
   straight line between them, in 0.1 s times the root of the squares it

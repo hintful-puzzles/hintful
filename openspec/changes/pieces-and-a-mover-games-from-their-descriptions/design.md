@@ -177,6 +177,44 @@ the neighbor's) is not run by a fixture, which has no planner: 2.5 tests it on
 Inertia's own hint, and 2.3 tests that the drag a hint draws is the drag that
 makes the move.
 
+Built in 2.5 (2026-12-10): the planner `tours` on the `gliding` fixture
+(which gained Inertia's `stranded` claim, its steps and a hint), as
+`{ tours: slide, collects: 1, strands: stranded, budget }`, not the draft's
+`{ tours: slide, budget }`: the value its token collects is a key, since
+reading it off `finish` would parse a formula for one number. Its graph is the
+compiled `slide` played from every square the ball can rest on (`rests`),
+with the cells it crosses in the order it crosses them; the hand-written
+`canGo`/`slideTo` are not copied. Its step's ring is `{n}`, the neighbor the
+slide goes through, and `cells-draw.ts` draws the arrow on the token toward a
+ringed neighbor in the hint's ink (the player's aim wins). The facts are
+`way`, `grab` (compass points, `COMPASS`), `grabs`, `stranded`, `sweeps`,
+`left`, `goal`, `verdict`, `relation`; `terms` formulas now read a fact that is
+one of several words as a `when` does (`verdict != unsettled`).
+
+Judged against the hand-written Inertia (the walk `tours.test.ts` quotes):
+on 3,600 random boards of 5 by 5 to 10 by 8 and 35 generated ones of the 8 by
+10 and 12 by 15 presets, the hint's first slide and rung were the same at
+every one of 36,096 steps, the refusals the same, and Solve's tour as short
+on 27 of 35 boards (1,433 slides against 1,429). The 16 by 20 preset was not
+walked. The hint with Solve ran in 0.47 s against 0.70 s (8 by 10, 25 boards)
+and 1.3 s against 3.4 s (12 by 15, 10 boards). Two things differ, both on
+purpose. The grown tours (nearest and farthest, as the hand-written) are a
+heuristic and miss a tour on about one board in 200 along a hint's own path,
+where the hand-written hint then refused ("no solution from here") on a board
+it had led the player along; `tours` finds the tour there by a breadth-first
+search over (place, cells collected), within `budget` states, so a hint that
+leads never refuses at the next square, and a board it exhausts is proved
+lost (`lost`) where one it cannot is out of reach. And `grab` is a compass
+point, where the hand-written `strands` words said "sliding east".
+
+Cost, for § 4.1: `tours.ts` is 672 lines (the graph, the growth, splice and
+shortening, the search, the legs, the facts), plus 47 in the compiler, 27 in
+the hint, 34 of facts and 31 in `cells-draw.ts`; what its flip deletes is the
+673 of `solver.ts` (the tour, 400 of them, and the gem candidates, which 2.6's
+`deal.sample` replaces) and the 431 of `hint.ts`. The tour's growth is moved,
+not removed (about 330 lines of `tours.ts`); the rest of the planner is new
+and the hand-written 431 of narration is gone for a `say` of 30 lines.
+
 These are drafts of shape, with `...` where the painters' names are chosen in
 the fixture of the task that adds them (§ 2.2, § 3.1); the `table` and
 `unplay` bodies are written when § 3 reads the generator's 260 lines against

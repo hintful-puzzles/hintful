@@ -1417,6 +1417,7 @@ paths, and their leaving, each in an art of `path-art.ts`), `line-draw.ts`
 draws a sliding line on its way and the arrows, whatever is on the squares,
 `tubes-draw.ts` balls in tubes standing in rows, a run lifted out and a pour in flight,
 `cells-draw.ts` kinds of square by painter with a token on them,
+`tours.ts` plans a token that slides until stopped: its tour, and its hint's leg to the nearest cell it can gather,
 `text.ts` writes it, `params.ts` makes its params of its size and settings,
 `deal.ts` deals its relations, and its start by a scramble or a shuffle of the
 finished board or a random arrangement, `network.ts` reads and writes wires

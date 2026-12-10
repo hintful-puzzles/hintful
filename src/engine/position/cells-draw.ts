@@ -31,6 +31,7 @@ import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
 import type { Layers } from "../solve/position-runtime.ts";
+import { octantOf } from "./aim-input.ts";
 import type { PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import { border, type PositionDrawState } from "./render.ts";
@@ -103,6 +104,8 @@ const JOIN_UP = 1 << 8;
 const JOIN_CORNER = 1 << 9;
 /** One more than the arrow's direction, from bit 10. */
 const AIM_SHIFT = 10;
+/** The arrow is the hint's, not the player's. */
+const HINTED = 1 << 14;
 
 function drawCell(
   dr: GameDrawing,
@@ -169,7 +172,16 @@ function drawCell(
   // On the square's edge, clear of a stop square's own circle.
   if (flags & OUTLINED)
     drawMarkSides(dr, { box: face, outer: 0, inner: 2 }, MARK_ALL, COL_HINT_OUTLINE);
-  if (flags & TOKEN) drawToken(dr, ts, x, y, lost, (flags >> AIM_SHIFT) - 1);
+  if (flags & TOKEN)
+    drawToken(
+      dr,
+      ts,
+      x,
+      y,
+      lost,
+      ((flags >> AIM_SHIFT) & 15) - 1,
+      (flags & HINTED) !== 0,
+    );
   else if (travel !== null) drawToken(dr, ts, x + travel.x, y + travel.y, false, -1);
   dr.unclip();
   // A wall's block runs over the grid line it shares with another wall, so
@@ -189,6 +201,7 @@ function drawToken(
   y: number,
   lost: boolean,
   aim: number,
+  hinted = false,
 ): void {
   const half = Math.floor(ts / 2);
   if (lost) {
@@ -222,7 +235,7 @@ function drawToken(
     COL_CURSOR,
     COL_OUTLINE,
   );
-  if (aim >= 0) drawArrow(dr, ts, x, y, aim, COL_AIM);
+  if (aim >= 0) drawArrow(dr, ts, x, y, aim, hinted ? COL_HINT_OUTLINE : COL_AIM);
 }
 
 /** An arrow out from the middle of the square at `x`, `y` along direction
@@ -351,9 +364,16 @@ export function redrawCells<P extends Layers, B, M>(
   );
   const walls = (x: number, y: number): boolean =>
     x >= 0 && y >= 0 && painters[kinds[y * w + x]] === "wall";
-  // The swipe the player is aiming, which shows on a settled board only.
-  const aim = frame.prev === null ? (ui.aim ?? -1) : -1;
-
+  // On a settled board, the swipe the player is aiming, else the way the hint
+  // sends the token: toward the square it rings.
+  const settled = frame.prev === null;
+  const at = token === null ? -1 : tokenAt(token);
+  const [ring] = settled && at >= 0 ? stepMarks(hint).of("ring", CELL) : [];
+  const hinted =
+    ring === undefined || (ui.aim !== null && ui.aim !== undefined)
+      ? -1
+      : octantOf(ring.x - (at % w), ring.y - Math.floor(at / w));
+  const aim = settled ? (ui.aim ?? hinted) : -1;
   if (ds.tiles.firstFrame()) {
     // Rule the grid.
     for (let y = 0; y <= h; y++)
@@ -379,7 +399,12 @@ export function redrawCells<P extends Layers, B, M>(
     const wall = painter === "wall";
     const here = travel === null && token !== null && token[c] !== 0;
     let flags = outlined.has(c) ? OUTLINED : 0;
-    if (here) flags |= TOKEN | (lost ? LOST : 0) | ((aim + 1) << AIM_SHIFT);
+    if (here)
+      flags |=
+        TOKEN |
+        (lost ? LOST : 0) |
+        ((aim + 1) << AIM_SHIFT) |
+        (hinted >= 0 && aim === hinted ? HINTED : 0);
     if (wall && walls(x - 1, y)) flags |= JOIN_LEFT;
     if (wall && walls(x, y - 1)) flags |= JOIN_UP;
     if (wall && walls(x - 1, y) && walls(x, y - 1) && walls(x - 1, y - 1))

@@ -19,6 +19,19 @@ interface FactKinds {
   readonly relation: Relation | null;
 }
 
+/** The compass points of the eight ways a token is sent, clockwise from
+ * north: the words of the `tours` planner's `way`. */
+export const COMPASS = [
+  "north",
+  "north-east",
+  "east",
+  "south-east",
+  "south",
+  "south-west",
+  "west",
+  "north-west",
+] as const;
+
 export const PLANNER_FACTS = {
   /** A move that flips a layer of two values on a relation's cells: how many
    * presses the position still takes, and whether no other set of them
@@ -144,6 +157,27 @@ export const PLANNER_FACTS = {
     roomiest: "flag",
     verdict: ["unsettled", "only"],
     rival: "cells",
+    relation: "relation",
+  },
+  /** A slide of a token that goes on until the rules stop it, on the leg the
+   * tour (`tours.ts`) goes to the nearest cell it can collect by, told by: the
+   * way it is sent, and the way another slide from the same square would
+   * collect the leg's goal at once, with whether one would and how many cells
+   * that leaves out of reach (the claim it names, `strands`); how many cells
+   * the slide collects; the slides of the leg left, this one included; the
+   * cell the leg is for; the rival judging's claim, `none` where the token
+   * has no other slide, `only` where every other one loses it, else
+   * `unsettled`; and the relation the judging put between the look and the
+   * move. */
+  tours: {
+    way: COMPASS,
+    grab: COMPASS,
+    grabs: "flag",
+    stranded: "number",
+    sweeps: "number",
+    left: "number",
+    goal: "cell",
+    verdict: ["unsettled", "none", "only"],
     relation: "relation",
   },
   /** A move tried ahead and made where its position is best by a measure,

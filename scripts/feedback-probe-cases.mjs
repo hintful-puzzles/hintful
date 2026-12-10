@@ -1277,6 +1277,78 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/tours.ts",
+    cases: [
+      {
+        within: "tourer",
+        why: "a slide that runs the token onto a loss is no slide",
+        find: "if (rules.lost(after)) continue;",
+        replace: "",
+      },
+      {
+        within: "tourer",
+        why: "the cells a slide collects are in the order it crosses them",
+        find: ".sort((a, b) => along(a) - along(b));",
+        replace: ".sort((a, b) => along(b) - along(a));",
+      },
+      {
+        within: "tourer",
+        why: "a leg is taken only where a tour of the rest is found from where it ends",
+        find: "if (left.size === 0 || route(left, edges[edges.length - 1].to) !== null) {",
+        replace: "if (true) {",
+      },
+      {
+        within: "tourer",
+        why: "the search for a tour counts the cells it has collected along the way",
+        find: "const mask = had[i] | bitOf(v);",
+        replace: "const mask = had[i];",
+      },
+      {
+        within: "tourer",
+        why: "the search for a tour spends only its budget",
+        find: 'if (at.length > how.budget) return "over";',
+        replace: 'if (at.length > how.budget + 100000) return "over";',
+      },
+      {
+        within: "tourer",
+        why: "a grab that runs the token onto a loss is no grab",
+        find: "if (rules.lost(there)) continue;",
+        replace: "",
+      },
+      {
+        within: "tourer",
+        why: "what a grab strands is counted on the board it leaves",
+        find: "rules.witnesses(how.strands as D, rules.play(p, grab)).length",
+        replace: "rules.witnesses(how.strands as D, p).length",
+      },
+      {
+        within: "tourer",
+        why: "a slide with no rival that is safe is the only one, and one every rival loses is too",
+        find: 'claim.kind === "none" ? "none" : claim.kind === "only" ? "only" : "unsettled",',
+        replace: '"unsettled",',
+      },
+      {
+        within: "growTour",
+        why: "one tour reaches for the cell dearest to go out to and back from, and one the cheapest",
+        find: 'reach === "nearest" ? cost < bestCost : cost > bestCost',
+        replace: "cost < bestCost",
+      },
+      {
+        within: "spliceDetour",
+        why: "a diverted step costs one slide fewer than the two paths it is built of",
+        find: "out + onwards - 1 < bestCost",
+        replace: "out + onwards < bestCost",
+      },
+      {
+        within: "shortenTour",
+        why: "a tour is shortened sweeping both ways",
+        find: "tour = shortenPass(g, tour, -1);",
+        replace: "",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/tubes-draw.ts",
     cases: [
       {
@@ -1372,8 +1444,20 @@ export const MODULES = [
       {
         within: "redrawCells",
         why: "the ball never shows the way the swipe is aimed",
-        find: "| ((aim + 1) << AIM_SHIFT);",
-        replace: "| 0;",
+        find: "((aim + 1) << AIM_SHIFT) |",
+        replace: "0 |",
+      },
+      {
+        within: "redrawCells",
+        why: "the hint's arrow is drawn in the player's ink",
+        find: "(hinted >= 0 && aim === hinted ? HINTED : 0)",
+        replace: "0",
+      },
+      {
+        within: "redrawCells",
+        why: "the hint's arrow points the way of the square it rings, as the player's does",
+        find: "octantOf(ring.x - (at % w), ring.y - Math.floor(at / w))",
+        replace: "octantOf(ring.y - Math.floor(at / w), ring.x - (at % w))",
       },
       {
         within: "redrawCells",

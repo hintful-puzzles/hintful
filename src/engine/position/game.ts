@@ -206,7 +206,7 @@ const onTiles = (draw: TilesDraw) =>
   );
 
 /** The board `module` is played on, its held pieces' journeys included. */
-const playOf = <
+export const playOf = <
   P extends Layers,
   M extends { readonly move: string },
   B,

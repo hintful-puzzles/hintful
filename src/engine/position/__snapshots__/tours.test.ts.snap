@@ -1,0 +1,32 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a planner that tours, on \`gliding\` > finds the tours the hand-written Inertia's found, as short 1`] = `1556`;
+
+exports[`a planner that tours, on \`gliding\` > says its first slide on each of these boards as it is pinned 1`] = `
+[
+  "positioning: Working on the outlined gem: no slide reaches it yet. Slide south-east: one more slide sweeps it up.",
+  "collect: Slide north: it sweeps up the outlined gem.",
+  "positioning: Working on the outlined gem: no slide reaches it yet. Slide north-east: one more slide sweeps it up.",
+  "positioning: Working on the outlined gem: no slide reaches it yet. Slide north-east: one more slide sweeps it up.",
+  "positioning: Working on the outlined gem: no slide reaches it yet. Slide south-east: one more slide sweeps it up.",
+  "collect: Slide north: it sweeps up the outlined gem.",
+  "collect: Slide north: it sweeps up the outlined gem.",
+  "collect: Slide south: it sweeps up the outlined gem.",
+  "positioning: Working on the outlined gem: no slide reaches it yet. Slide north: one more slide sweeps it up.",
+  "refused",
+  "collect: Slide north: it sweeps up the outlined gem.",
+  "collect: Slide north: it sweeps up the outlined gem.",
+  "collect: Slide south: it sweeps up the outlined gem.",
+  "collect: Slide west: it sweeps up the outlined gem.",
+  "refused",
+  "forced: Working on the outlined gem: every other way you can go runs you onto a mine, so slide north-west.",
+  "refused",
+  "positioning: Working on the outlined gem: no slide reaches it yet. Slide south-east: one more slide sweeps it up.",
+  "collect: Slide north-east: it sweeps up the outlined gem.",
+  "collect: Slide north: it sweeps up two gems and then the outlined gem.",
+  "refused",
+  "collect: Slide west: it sweeps up the outlined gem.",
+  "collect: Slide south-east: it sweeps up a gem and then the outlined gem.",
+  "collect: Every other way you can go runs you onto a mine. Slide south: it sweeps up the outlined gem.",
+]
+`;

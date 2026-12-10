@@ -46,6 +46,8 @@ interface Shown {
   readonly state?: State;
   readonly aim?: number;
   readonly outline?: { readonly x: number; readonly y: number };
+  /** The square the hint rings: the ball's way is toward it. */
+  readonly ring?: { readonly x: number; readonly y: number };
   readonly flash?: Flash;
 }
 
@@ -65,7 +67,7 @@ function drawn(frames: readonly Shown[]): DrawOp[][] {
       ui,
       animTime: 0,
       flash: shown.flash ?? NO_FLASH,
-      ...(shown.outline === undefined
+      ...(shown.outline === undefined && shown.ring === undefined
         ? {}
         : {
             hint: {
@@ -73,7 +75,9 @@ function drawn(frames: readonly Shown[]): DrawOp[][] {
               rung: "test",
               explanation: "test",
               words: unshaped(
-                phrase`${mark.as("outline", CELL, [shown.outline], "the gem")}.`,
+                shown.ring === undefined
+                  ? phrase`${mark.as("outline", CELL, [shown.outline ?? shown.ring ?? { x: 0, y: 0 }], "the gem")}.`
+                  : phrase`${mark.as("ring", CELL, [shown.ring], "the way")}.`,
                 "callout",
               ),
             },
@@ -149,6 +153,22 @@ describe("a board of cells", () => {
     // East: every point is at or to the right of the ball's middle.
     const middle = B + 2 * TS + TS / 2;
     expect(arrow[0].points.every(([px]) => px >= middle - 4)).toBe(true);
+  });
+
+  it("draws the hint's way as an arrow in the hint's ink, and the player's aim over it", () => {
+    // The ball is at (2, 1): the ringed square to its east is the way.
+    const ring = { x: 3, y: 1 };
+    const [hinted, aimed] = drawn([{ ring }, { ring, aim: 0 }]);
+    const arrow = opsOfKind(onSquare(hinted, 2, 1), "polygon");
+    expect(arrow).toHaveLength(1);
+    expect(arrow[0].fill).toBe(COL_HINT_OUTLINE);
+    // Level with the ball's middle and out to its right.
+    const [mx, my] = [B + 2 * TS + TS / 2, B + TS + TS / 2];
+    expect(arrow[0].points.every(([, py]) => Math.abs(py - my) <= 6)).toBe(true);
+    expect(Math.max(...arrow[0].points.map(([px]) => px))).toBeGreaterThan(mx + 8);
+    expect(opsOfKind(onSquare(aimed, 2, 1), "polygon")[0].fill).toBe(COL_AIM);
+    // Nothing is drawn on the square it rings.
+    expect(opsOfKind(onSquare(hinted, 3, 1), "polygon")).toHaveLength(0);
   });
 
   it("outlines the square a hint names, on its edge", () => {

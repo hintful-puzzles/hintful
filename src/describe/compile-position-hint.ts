@@ -169,6 +169,7 @@ type LooksJson = Extract<PlannerJson, { looks: string }>;
 type ClearsJson = Extract<PlannerJson, { clears: string }>;
 type FinishesJson = Extract<PlannerJson, { finishes: string }>;
 type ReachesJson = Extract<PlannerJson, { reaches: string }>;
+type ToursJson = Extract<PlannerJson, { tours: string }>;
 type SlidesJson = Extract<PlannerJson, { slides: string }>;
 type StagesJson = Extract<PlannerJson, { stages: string }>;
 
@@ -418,6 +419,40 @@ function reachedTubes(
   return { layer: tubes.tubes };
 }
 
+/**
+ * What the planner `tours` reads beside what the description gives it: the
+ * binders of the aim that makes its move, and the layers of the token and of
+ * the cells it collects, which a `cells` draw names. Refused unless the board
+ * is a grid, the move is the game's one and is an aim, the board draws a
+ * token over cells, and `strands`, where it is given, is a dead-end claim.
+ */
+function toured(
+  applied: PlanningApplied,
+  moves: readonly MoveBinders[],
+  { tours, strands }: ToursJson,
+): { from: string; to: string; token: string; layer: string } {
+  const refuse = (why: string): never => {
+    throw new CompileError(
+      `hint planner: ${why}, and tours plans the one move of a game on a grid that aims a token over cells it draws, which the token collects`,
+    );
+  };
+  const { space, play } = applied.json;
+  if (space.grid === undefined) refuse("the board is no grid");
+  if (moves.length !== 1) refuse(`the game has moves beside ${tours}`);
+  const gestures = play?.gestures ?? {};
+  const gesture = Object.hasOwn(gestures, tours) ? gestures[tours] : undefined;
+  if (gesture === undefined || !("aim" in gesture)) refuse(`no aim makes ${tours}`);
+  const drawn = play?.draw ?? [];
+  const cells = drawn.flatMap((d) => ("cells" in d ? [d] : []))[0];
+  const mover = drawn.flatMap((d) => ("mover" in d ? [d] : []))[0];
+  if (cells === undefined || mover === undefined)
+    return refuse("the board draws no token over cells");
+  if (strands !== undefined && !applied.deadEnds.some((c) => c.id === strands))
+    refuse(`${strands} is no dead-end claim`);
+  const { aim, toward } = gesture as { aim: string; toward: string };
+  return { from: aim, to: toward, token: mover.mover, layer: cells.cells };
+}
+
 /** What the planner `journeys`, and a deal that carves for it, read: the
  * held piece's move, the main piece and the budget. Refused unless the move is
  * one a `hold` makes, and the ID's pieces have a main one. */
@@ -543,7 +578,12 @@ function spoken(
   out: Out,
 ): string {
   const term = (part: string, src: string): Val =>
-    compileExpr(parsed(game, `${where} ${part}`, src), scope, env, out);
+    compileExpr(
+      wordsRead(parsed(game, `${where} ${part}`, src), where, wordFacts, scope),
+      scope,
+      env,
+      out,
+    );
   const set = (part: string, src: string): string => {
     const v = term(part, src);
     if (v.sort.k !== "set" || v.sort.of.k !== "elem" || v.sort.of.e !== "cell")
@@ -752,7 +792,9 @@ export function positionHintBlock(
                     ? (["finishes", planner.finishes] as const)
                     : "reaches" in planner
                       ? (["reaches", planner.reaches] as const)
-                      : (["journeys", planner.journeys] as const);
+                      : "tours" in planner
+                        ? (["tours", planner.tours] as const)
+                        : (["journeys", planner.journeys] as const);
   const waiting = kind === "follows";
   const move = plannedMove(moves, named);
   let told: object = planner;
@@ -786,6 +828,8 @@ export function positionHintBlock(
     };
   } else if ("reaches" in planner) {
     told = { ...planner, ...reachedTubes(applied, moves, planner) };
+  } else if ("tours" in planner) {
+    told = { ...planner, ...toured(applied, moves, planner) };
   } else if ("looks" in planner) {
     const { from, ...rest } = planner;
     checkLooks(applied, moves, planner);
@@ -920,7 +964,7 @@ export function positionHintBlock(
     ...facts.map(([name, of]) => `  readonly ${name}: ${typeOf(of)};`),
     "}",
     "",
-    `import type { StepClause as SaidStep${kind === "clears" || kind === "finishes" || kind === "reaches" ? ", Relation" : ""} } from "${stepVoice}";`,
+    `import type { StepClause as SaidStep${kind === "clears" || kind === "finishes" || kind === "reaches" || kind === "tours" ? ", Relation" : ""} } from "${stepVoice}";`,
     "",
     "/** The step the planner's move `m` is said as, on the position before it. */",
     `export function say(${[

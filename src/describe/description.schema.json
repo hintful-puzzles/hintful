@@ -4569,6 +4569,18 @@
                     "to": { "type": "string" },
                     "budget": { "type": "integer", "minimum": 1 }
                   }
+                },
+                {
+                  "type": "object",
+                  "description": "`tours: M`: the game's one move `M` is a `play.gestures` `aim`, which sends the token (the `mover` of a `cells` draw) through a neighbor, and the token goes on until the rules stop it, collecting each cell of the `cells` layer that holds the value `collects` that it crosses; `finish` is that no cell holds it. The planner plays the compiled move from every square the token can come to rest on, at most `budget` plays, and reads a graph off it of what the token can do, where a token crossing a cell it collects cannot turn there. Its tour is grown by splicing in a detour to one cell after another, from the nearest and from the farthest, and shortened; the shorter is Solve, and a position it finds no tour from is one the hint says has no solution from there. The hint is a leg: the fewest slides to a slide that collects a cell, of the nearest that leaves a tour of the rest, from which the cell the slide ends on is the leg's goal; where the nearest ones all leave none, the tour's own first leg. It plays no move that loses the token. Its facts are `way`, the compass point the slide is sent; `grabs`, whether another slide from the same square collects the leg's goal at once and does not lose, with `grab` its point (`way` where none does) and `stranded` how many cells the claim `strands`, a dead-end claim of the game, names after it; `sweeps`, how many cells the slide collects; `left`, how many slides the leg has, this one included; `goal`, the cell the leg is for; `verdict`, `none` where the token has no other slide, `only` where every other one loses it, else `unsettled`; and `relation`.",
+                  "required": ["tours", "collects", "budget"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "tours": { "type": "string" },
+                    "collects": { "type": "integer", "minimum": 0 },
+                    "strands": { "type": "string" },
+                    "budget": { "type": "integer", "minimum": 1 }
+                  }
                 }
               ]
             },

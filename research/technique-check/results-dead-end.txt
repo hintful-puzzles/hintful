@@ -465,6 +465,14 @@ flood w=4 h=4 colors=2 limit=3: 327680 positions, 115400 can finish, 26260 that 
   short in w=4 h=4 colors=2 limit=3: holds of 186020, 0 of them can finish
 flood short: sound (6.4s for the game)
 flood short planted: unsound, as it must be
+gliding w=2 h=2: 2500 positions, 2224 can finish, 244 that cannot are claimed by none
+gliding w=2 h=3: 93750 positions, 77108 can finish, 12930 that cannot are claimed by none
+gliding w=3 h=2: 93750 positions, 77108 can finish, 12930 that cannot are claimed by none
+  stranded in w=2 h=2: holds of 32, 0 of them can finish
+  stranded in w=2 h=3: holds of 3712, 0 of them can finish
+  stranded in w=3 h=2: holds of 3712, 0 of them can finish
+gliding stranded: sound (0.6s for the game)
+gliding stranded planted: unsound, as it must be
 inertia w=2 h=2: 2500 positions, 2224 can finish, 244 that cannot are claimed by none
 inertia w=2 h=3: 93750 positions, 77108 can finish, 12930 that cannot are claimed by none
 inertia w=3 h=2: 93750 positions, 77108 can finish, 12930 that cannot are claimed by none

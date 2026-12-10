@@ -1,6 +1,6 @@
 ## Next
 
-2.5: the planner `tours`. Carry from 2.3: when 2.5 gives Inertia a hint, assert `hint.gesture` makes the aim's drag (the fixture has no planner to run it).
+2.6: `deal.sample` and the formula `returns(c)`, on the `gliding` fixture (it has no deal, so `positionGame` cannot build it yet; `tours.test.ts` composes its hint with `playOf` and `positionHint` for that reason: when 2.6 gives it a deal, use `positionGame` there).
 
 ## 1. The gap lists
 
@@ -21,8 +21,9 @@ its schema text and its guide (design.md § "Inertia").
       on the token, the hint's drag derived from it.
 - [x] 2.4 `id` writing a once layer's cell as its own letter in the stream (`values`' `mark`; a desc starts the ball on a stop square,
       so a test that rests it elsewhere moves it in the state).
-- [ ] 2.5 The planner `tours` (hint and Solve), judged against the
-      hand-written route on the menu boards (steps, cost).
+- [x] 2.5 The planner `tours` (hint and Solve), judged against the
+      hand-written route on the menu boards (steps, cost): design.md
+      § "Built in 2.5".
 - [ ] 2.6 `deal.sample` and the formula `returns(c)`; the deal's cost.
 - [ ] 2.7 Flip Inertia: delete its TypeScript, `npm run flip -- inertia`,
       `npm run play-smoke -- inertia`, tick on the gate.

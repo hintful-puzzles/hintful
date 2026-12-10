@@ -77,6 +77,7 @@ import { plannedSlides, type SlidesMove, slideLeft } from "./slide-plan.ts";
 import { plannedStages, type StagesMove } from "./stage-plan.ts";
 import { pieceKind } from "./tiles.ts";
 import { canToggle, fewestToggles, type Toggling } from "./toggles.ts";
+import { type ToursMove, tourer } from "./tours.ts";
 import { tubeCenter } from "./tubes-layout.ts";
 import { type FollowsMove, followWaits } from "./wait-plan.ts";
 import { WAIT, type Wait } from "./waits.ts";
@@ -113,6 +114,7 @@ interface PlannerMoves {
   readonly clears: ClearsMove;
   readonly finishes: FinishesMove;
   readonly reaches: ReachesMove;
+  readonly tours: ToursMove;
 }
 
 /** The moves a planner plans: the compiled ones, journeys, slides, or marks
@@ -556,8 +558,33 @@ export function positionHint<
     };
   };
 
+  /** The leg `tours` goes by to the nearest cell it can collect, and what is
+   * said of each slide of it; Solve is the whole tour. */
+  const tours = (how: ToursMove): Planner<State, M> => {
+    const on = (s: State) => tourer<P, M, D>(how, spaceOf(s), s.position, rulesOf(s));
+    return {
+      plan(s) {
+        if (rulesOf(s).lost(s.position)) return { ok: false, error: GAME_OVER };
+        const found = on(s).leg();
+        if (found.kind === "leg")
+          return found.line.map((move, i) => ({ move, facts: found.facts[i] }));
+        if (found.kind !== "found") return searchRefusal(found);
+        // A finished board, which the midend answers before asking.
+        return [];
+      },
+      solve: (start, s) =>
+        solveBySearch(
+          start,
+          s,
+          (from) => on(from).find(),
+          (from, line) => (from === s ? { line } : { line, restart: true }),
+        ),
+    };
+  };
+
   const plannerOf = (): Planner<State, M> => {
     const { planner } = module;
+    if ("tours" in planner) return tours(planner);
     if ("finishes" in planner) return finishes(planner);
     if ("reaches" in planner) return reaches(planner);
     if ("clears" in planner) return clears(planner);

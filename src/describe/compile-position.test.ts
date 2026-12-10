@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fallingYaml from "../engine/testing/fixtures/falling/falling.description.yaml?raw";
+import glidingYaml from "../engine/testing/fixtures/gliding/gliding.description.yaml?raw";
 import pouringYaml from "../engine/testing/fixtures/pouring/pouring.description.yaml?raw";
 import tubingYaml from "../engine/testing/fixtures/tubing/tubing.description.yaml?raw";
 import { compilePlanning } from "./compile-position.ts";
@@ -816,6 +817,53 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(compile(aimed())).toContain(
         '"gesture":{"aims":"go","aim":"a","toward":"b"}',
       );
+    });
+
+    describe("the planner that tours a token", () => {
+      const gliding = loadDescriptionFile(
+        glidingYaml,
+        "gliding.description.yaml",
+      ) as PlanningJson;
+      const touring = (over: Record<string, unknown>): PlanningJson =>
+        ({
+          ...gliding,
+          ...over,
+          hint: {
+            ...gliding.hint,
+            planner: {
+              ...(gliding.hint?.planner as object),
+              ...(over["planner"] as object),
+            },
+          },
+        }) as PlanningJson;
+
+      it("is told the aim's binders and the layers of the token and the cells", () => {
+        const code = compile(gliding);
+        expect(code).toContain(
+          '"tours":"slide","collects":1,"strands":"stranded","budget":200000,"from":"b","to":"n","token":"ball","layer":"kind"',
+        );
+      });
+
+      it.each<[string, Record<string, unknown>, string]>([
+        [
+          "a claim that is not one of the game's",
+          { planner: { strands: "nothing" } },
+          "nothing is no dead-end claim",
+        ],
+        ["a move no aim makes", { planner: { tours: "other" } }, "other"],
+        [
+          "a board that draws no token",
+          {
+            play: {
+              ...gliding.play,
+              draw: (gliding.play?.draw ?? []).filter((d) => !("mover" in d)),
+            },
+          },
+          "the board draws no token over cells",
+        ],
+      ])("refuses %s", (_, over, message) => {
+        expect(() => compile(touring(over))).toThrow(message);
+      });
     });
 
     describe("a layer held once, marked in a stream of letters", () => {
