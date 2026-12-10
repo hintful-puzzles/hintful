@@ -2351,7 +2351,7 @@ moves never listed).
   lost (`lose`), as a splat that hides the mine under it. It takes the arrow
   of `ui.aim`, which the gesture sets while a swipe is held, and where none
   is held, the way a step's `ring` names: the ringed square beside the token
-  is the way it is sent, drawn in the hint's ink. A step's other marks
+  is the way it is sent, drawn in the ring's ink. A step's other marks
   are an outline on cells. A move that takes the token from one square to
   another travels it, read off the two positions: it glides along the
   straight line between them, in 0.1 s times the root of the squares it

@@ -235,7 +235,7 @@ function drawToken(
     COL_CURSOR,
     COL_OUTLINE,
   );
-  if (aim >= 0) drawArrow(dr, ts, x, y, aim, hinted ? COL_HINT_OUTLINE : COL_AIM);
+  if (aim >= 0) drawArrow(dr, ts, x, y, aim, hinted ? "hint" : COL_AIM);
 }
 
 /** An arrow out from the middle of the square at `x`, `y` along direction
@@ -247,7 +247,7 @@ function drawArrow(
   x: number,
   y: number,
   dir: number,
-  color: number,
+  color: number | "hint",
 ): void {
   const half = Math.floor(ts / 2);
   const { x: dx, y: dy } = DIRECTIONS[dir];
@@ -260,19 +260,18 @@ function drawArrow(
   const ox = x + half;
   const oy = y + half;
   const t = (n: number, d: number): number => Math.trunc(n / d);
-  dr.drawPolygon(
-    [
-      { x: ox + t(px, 9), y: oy + t(py, 9) },
-      { x: ox + t(px, 9) + t(ax * 2, 3), y: oy + t(py, 9) + t(ay * 2, 3) },
-      { x: ox + t(px, 3) + t(ax * 2, 3), y: oy + t(py, 3) + t(ay * 2, 3) },
-      { x: ox + ax, y: oy + ay },
-      { x: ox - t(px, 3) + t(ax * 2, 3), y: oy - t(py, 3) + t(ay * 2, 3) },
-      { x: ox - t(px, 9) + t(ax * 2, 3), y: oy - t(py, 9) + t(ay * 2, 3) },
-      { x: ox - t(px, 9), y: oy - t(py, 9) },
-    ],
-    color,
-    COL_OUTLINE,
-  );
+  const shape = [
+    { x: ox + t(px, 9), y: oy + t(py, 9) },
+    { x: ox + t(px, 9) + t(ax * 2, 3), y: oy + t(py, 9) + t(ay * 2, 3) },
+    { x: ox + t(px, 3) + t(ax * 2, 3), y: oy + t(py, 3) + t(ay * 2, 3) },
+    { x: ox + ax, y: oy + ay },
+    { x: ox - t(px, 3) + t(ax * 2, 3), y: oy - t(py, 3) + t(ay * 2, 3) },
+    { x: ox - t(px, 9) + t(ax * 2, 3), y: oy - t(py, 9) + t(ay * 2, 3) },
+    { x: ox - t(px, 9), y: oy - t(py, 9) },
+  ];
+  // The hint's arrow is the step's ring, so it is drawn in the ring's ink.
+  if (color === "hint") dr.drawRingInkPolygon(shape, COL_OUTLINE);
+  else dr.drawPolygon(shape, color, COL_OUTLINE);
 }
 
 /** Seconds a token takes to cross one square, before the root of the

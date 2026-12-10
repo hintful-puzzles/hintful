@@ -155,13 +155,13 @@ describe("a board of cells", () => {
     expect(arrow[0].points.every(([px]) => px >= middle - 4)).toBe(true);
   });
 
-  it("draws the hint's way as an arrow in the hint's ink, and the player's aim over it", () => {
+  it("draws the hint's way as an arrow in the ring's ink, and the player's aim over it", () => {
     // The ball is at (2, 1): the ringed square to its east is the way.
     const ring = { x: 3, y: 1 };
     const [hinted, aimed] = drawn([{ ring }, { ring, aim: 0 }]);
     const arrow = opsOfKind(onSquare(hinted, 2, 1), "polygon");
     expect(arrow).toHaveLength(1);
-    expect(arrow[0].fill).toBe(COL_HINT_OUTLINE);
+    expect(arrow[0].hintControl).toBe(true);
     // Level with the ball's middle and out to its right.
     const [mx, my] = [B + 2 * TS + TS / 2, B + TS + TS / 2];
     expect(arrow[0].points.every(([, py]) => Math.abs(py - my) <= 6)).toBe(true);
