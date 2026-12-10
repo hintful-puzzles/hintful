@@ -39,7 +39,8 @@ export interface PositionParams {
     | { readonly w: ParamBounds; readonly h: ParamBounds }
     | {
         readonly sum: { readonly w: readonly string[]; readonly h: readonly string[] };
-      };
+      }
+    | ListSize;
   /** What the sides alone cannot say of a board: the most squares it may
    * have, where that is fewer than any game's, or the least. */
   readonly bounds?: SizeBounds;
@@ -52,6 +53,20 @@ export interface PositionParams {
    * read in any order, changing nothing, and never written. */
   readonly unused?: readonly string[];
 }
+
+/** A board whose cells are a list, not a grid's (Numgame's places): the size
+ * its length is, and that length where it is fixed. Inside it is a strip,
+ * `w` its length and `h` 1, which its painter lays out. Where the length is
+ * not fixed a number setting gives the size, and the params write it as
+ * that setting; they write no width or height. */
+export interface ListSize {
+  readonly list: string;
+  readonly length?: number;
+}
+
+/** Whether a board's cells are a list. */
+export const isList = (size: PositionParams["size"]): size is ListSize =>
+  "list" in size;
 
 const kindOf = (s: Setting): SettingKind<Setting> =>
   // `s.kind` names the kind whose entry `s` is.
@@ -69,14 +84,19 @@ export function positionParams(play: PositionParams) {
     },
   };
   const { size } = play;
-  const sums = "sum" in size ? size.sum : null;
-  /** A board's sides, as its sizes say them, where they are sums of sizes. */
+  const list = isList(size) ? size : null;
+  const sums =
+    "sum" in size ? size.sum : list === null ? null : { w: [list.list], h: [] };
+  /** A board's sides, as its sizes say them, where they are sums of sizes,
+   * or the strip a list is. */
   const settle = (p: BoardParams): void => {
     if (sums === null) return;
+    // A list's fixed length is a size the rules read as any other.
+    if (list?.length !== undefined) p.sizes = { ...p.sizes, [list.list]: list.length };
     const sum = (terms: readonly string[]) =>
       terms.reduce((n, t) => n + (p.sizes?.[t] ?? 0), 0);
     p.w = sum(sums.w);
-    p.h = sum(sums.h);
+    p.h = list === null ? sum(sums.h) : 1;
   };
   /** The params of a menu's board. */
   const paramsOf = (board: PositionPreset): BoardParams => {
@@ -94,7 +114,7 @@ export function positionParams(play: PositionParams) {
   const defaultParams = (): BoardParams => paramsOf(play.default);
   const items = settings.flatMap((s) => kindOf(s).items(s, cx));
   const paramConfig: ParamConfigItem<BoardParams>[] = [
-    ...("sum" in size
+    ...(!("w" in size)
       ? // A field that sets a size sets the sides the sizes sum to.
         []
       : dimensionParamConfig<BoardParams>({

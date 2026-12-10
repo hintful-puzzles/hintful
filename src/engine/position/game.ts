@@ -16,7 +16,7 @@ import {
 } from "../contract/game.ts";
 import type { MarkedDeadEnd } from "../contract/hint-refusal.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
-import { GATED } from "../contract/sections.ts";
+import { GATED, LISTED } from "../contract/sections.ts";
 import { NO_SOLUTION, SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
 import type { Point, Size } from "../contract/types.ts";
 import { transposeDimensions } from "../game-id/params.ts";
@@ -79,7 +79,12 @@ import { lookOf, type PositionDraw } from "./look.ts";
 import { looksLine } from "./looks.ts";
 import type { Across, PoweredNetwork } from "./network.ts";
 import { wiredKind } from "./network-draw.ts";
-import { type PositionParams, type PositionPreset, positionParams } from "./params.ts";
+import {
+  isList,
+  type PositionParams,
+  type PositionPreset,
+  positionParams,
+} from "./params.ts";
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
 import { reacher } from "./reaches.ts";
@@ -260,7 +265,13 @@ export function positionParts<
     play.boards.flatMap((b) =>
       b.named === undefined
         ? []
-        : [[params.encodeParams(paramsOf(b), true), `${b.w}x${b.h} ${b.named}`]],
+        : [
+            [
+              params.encodeParams(paramsOf(b), true),
+              // A list has no sides to name.
+              isList(play.size) ? b.named : `${b.w}x${b.h} ${b.named}`,
+            ],
+          ],
     ),
   );
   const { gesture } = play;
@@ -370,6 +381,12 @@ export function positionParts<
     (board) => on.rulesOnBoard(board as PositionBoard<B>),
   );
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
+  /** Why the board is never turned on its side, where it is not. */
+  const unturned = gated
+    ? GATED
+    : isList(play.size)
+      ? LISTED
+      : (play.noTranspose ?? null);
   const paths = pathsOf(play);
   /** On a board of paths, whether they cannot all leave, as it was dealt: so
    * a lost board, which Undo brings back, is not one with no solution. Solve
@@ -474,7 +491,7 @@ export function positionParts<
             title: (p: BoardParams) => titles.get(params.encodeParams(p, true)) ?? null,
           }),
     },
-    ...(gated || play.noTranspose !== undefined
+    ...(unturned !== null
       ? {}
       : { transposeParams: transposeDimensions<BoardParams>() }),
     newState(p, desc): State {
@@ -540,11 +557,7 @@ export function positionParts<
     ),
     notApplicable: {
       ...(play.noMistakes === undefined ? {} : { findMistakes: play.noMistakes }),
-      ...(gated
-        ? { transposeParams: GATED }
-        : play.noTranspose === undefined
-          ? {}
-          : { transposeParams: play.noTranspose }),
+      ...(unturned === null ? {} : { transposeParams: unturned }),
     },
     statusbarText: (s, ui) =>
       `${progress(s)}${powered(s)}${selectedText(s, ui)}${ui.deaths ? `   ${play.losses}: ${ui.deaths}` : ""}`,

@@ -251,6 +251,28 @@ hint:
     - { step: travel, ring: "{dest(s, r)}", marks: { outline: { square: "{goal}" } } }
 ```
 
+### The list board (task 2.1)
+
+- **A list board is `space.cells` with a `play:`, and no new key.** The draft's
+  `play.size` would say again what `space.cells` and `sizes` say, so the
+  compiled `play.size` is `{ list, length }` read off them: `length` where
+  the size's least and most are one number (Numgame's six), and none where
+  a number setting gives the size (Untangle's bare count), which the
+  params then write as any setting.
+- **Inside, the list is a strip: `w` its length, `h` 1**, as the hand-written
+  games already build it (`describedSpace(units, n, 1)`). No rule reads its
+  shape, since the compiler refuses the grid's geometry on cells. A menu's
+  board is read as the strip and the settings after it, so a fixed list
+  names only settings (`l1de`) and a given one leads with its count (`10`).
+- **Its layout is its painter's.** The grid's painters draw the strip as one
+  row, which a fixture needs and no game shows; `cards` lays its list in
+  rows (2.2), Cube's tiling in polygons, Untangle's points where they stand.
+  A list is never turned on its side, so `transposeParams` is not
+  applicable to it, and `noTranspose` is refused as said already.
+- **Numgame's `id` is `values`, not `list`.** `values` already writes free
+  values with commas between; `list` writes an arrangement of the finished
+  board, so it stays as it is.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The

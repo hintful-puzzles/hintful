@@ -63,6 +63,10 @@ export const HEXAGON =
 export const GATED =
   "The gate is in one side of the board, so a board turned on its side would be a different puzzle.";
 
+/** The `transposeParams` reason of a game whose places are a list. */
+export const LISTED =
+  "The places are a list, not a grid, so the board has no sides to turn.";
+
 export type SectionState =
   | { readonly kind: "implemented" }
   | { readonly kind: "notApplicable"; readonly reason: string }

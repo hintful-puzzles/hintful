@@ -265,3 +265,61 @@ describe("a grid that is the sum of sizes", () => {
     expect([p.w, p.h]).toEqual([10, 5]);
   });
 });
+
+describe("a list of cells", () => {
+  const large = {
+    kind: "number",
+    id: "large",
+    letter: "l",
+    kw: "large",
+    name: "Large",
+    doc: "How many are large.",
+    min: 0,
+    max: 4,
+    default: 1,
+  } as const;
+
+  it("of a fixed length is a strip of it, the length a size, and writes settings alone", () => {
+    const fixed = positionParams({
+      size: { list: "places", length: 6 },
+      settings: [large],
+      default: { w: 6, h: 1 },
+    });
+    expect(fixed.defaultParams()).toMatchObject({ w: 6, h: 1, sizes: { places: 6 } });
+    const p = fixed.decodeParams("l3");
+    expect(p).toMatchObject({
+      w: 6,
+      h: 1,
+      sizes: { places: 6 },
+      settings: { large: 3 },
+    });
+    expect(fixed.encodeParams(p, true)).toBe("l3");
+    expect(fixed.paramConfig.map((i) => i.kw)).toEqual(["large"]);
+  });
+
+  it("of a length a setting gives writes it bare first, and a Custom field sets the strip", () => {
+    const given = positionParams({
+      size: { list: "n" },
+      settings: [
+        {
+          ...large,
+          id: "n",
+          gives: "size",
+          letter: "",
+          kw: "n",
+          min: 4,
+          max: 20,
+          default: 10,
+        },
+      ],
+      default: { w: 10, h: 1 },
+    });
+    expect(given.decodeParams("15")).toMatchObject({ w: 15, h: 1 });
+    expect(given.encodeParams(given.decodeParams("15"), true)).toBe("15");
+    const p = given.defaultParams();
+    const field = given.paramConfig.find((i) => i.kw === "n");
+    if (field?.type !== "string") throw new Error("no field n");
+    field.set(p, "7");
+    expect([p.w, p.h]).toEqual([7, 1]);
+  });
+});

@@ -861,7 +861,7 @@
         },
         "cells": {
           "$ref": "#/$defs/formula",
-          "description": "A planning game's board that is not a rectangle: this many cells and no geometry, so `x`, `y`, `cell`, the neighbors, rays and lines are refused on it. In place of `grid`."
+          "description": "A planning game's board that is not a rectangle: this many cells and no geometry, so `x`, `y`, `cell`, the neighbors, rays and lines are refused on it. In place of `grid`. With `play`, a list board: a size, fixed where its least and most are one (Numgame's six places), else given by a number setting; the params write no width or height, a menu's board names its settings alone or leads with the length bare, and its painter lays it out. It is never turned on its side."
         },
         "faces": {
           "$ref": "#/$defs/formula",

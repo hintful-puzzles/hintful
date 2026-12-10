@@ -1,0 +1,51 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: a row of seats, each empty or taken, for the tests
+# of a board whose cells are a list and not a grid's (`space.cells`): its
+# length a size a setting gives, written bare first in the params (`5`) with
+# no width or height, and the rules reading that size.
+game: seating
+help:
+  rules: Empty every seat.
+  controls: A tap on a taken seat empties it.
+produces: position
+sizes:
+  # The seats in the row.
+  seats: { min: 2, max: 9 }
+space:
+  cells: "seats"
+  units: []
+position:
+  # 1 where the seat is taken.
+  taken: { domain: "range(0, 1)" }
+freedom: { kind: transition }
+moves:
+  leave:
+    for: "a in cells where taken(a) = 1"
+    set:
+      - for: "c = a"
+        taken: "0"
+finish:
+  - "count(c in cells where taken(c) = 0) = seats"
+settings:
+  seats:
+    kind: number
+    gives: size
+    letter: ""
+    kw: seats
+    name: Seats
+    doc: How many seats the row has.
+    min: 2
+    max: 9
+    default: 5
+    words: "{n} seats"
+id:
+  - { values: taken }
+play:
+  gestures:
+    leave: { tap: a, does: empty it }
+  draw:
+    - { pair: taken, first: 0, glyphs: { 0: ".", 1: "o" } }
+  boards: ["3", "5", "9"]
+  default: "5"
+  noMistakes: Emptying a seat cannot be a mistake.

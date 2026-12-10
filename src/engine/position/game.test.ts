@@ -3,12 +3,14 @@
  * and its game ID on the `stepping` fixture, which has no deal or planner,
  * on `toggling` its rulesets, its deal, its hint and its Solve, and on
  * `tinting` a limit the desc writes, the board lost at it and the blink of
- * the move that loses it, and on `scoring` the score the status bar says.
+ * the move that loses it, on `scoring` the score the status bar says, and
+ * on `seating` a board whose cells are a list.
  */
 
 import { describe, expect, it } from "vitest";
 import * as hauling from "../../generated/engine/testing/fixtures/hauling/hauling.compiled.ts";
 import * as scoring from "../../generated/engine/testing/fixtures/scoring/scoring.compiled.ts";
+import * as seating from "../../generated/engine/testing/fixtures/seating/seating.compiled.ts";
 import * as stepping from "../../generated/engine/testing/fixtures/stepping/stepping.compiled.ts";
 import * as tinting from "../../generated/engine/testing/fixtures/tinting/tinting.compiled.ts";
 import * as toggling from "../../generated/engine/testing/fixtures/toggling/toggling.compiled.ts";
@@ -19,8 +21,9 @@ import {
   descBadCharacter,
 } from "../contract/desc-error.ts";
 import { PUZZLE_NOT_REASONABLE } from "../contract/hint-refusal.ts";
-import { GATED, sectionState } from "../contract/sections.ts";
+import { GATED, LISTED, sectionState } from "../contract/sections.ts";
 import { NO_SOLUTION } from "../contract/solve-failure.ts";
+import { describeParams } from "../game-id/param-label.ts";
 import { rulesetField } from "../game-id/ruleset.ts";
 import { randomNew } from "../random/index.ts";
 import { type Flash, LOSS_BLINK_S, NO_FLASH, ownFlash } from "../render/win-wave.ts";
@@ -223,6 +226,45 @@ describe("a planning game's board turned on its side", () => {
     expect(sectionState(gated, "transposeParams")).toEqual({
       kind: "notApplicable",
       reason: GATED,
+    });
+  });
+});
+
+describe("a board whose cells are a list, on `seating`", () => {
+  const seat = positionParts("seating", seating);
+
+  it("offers boards by the setting that gives its length, written bare, named by its words", () => {
+    expect(seat.menu.boards.map((p) => seat.encodeParams(p, true))).toEqual([
+      "3",
+      "5",
+      "9",
+    ]);
+    expect(seat.encodeParams(seat.defaultParams(), true)).toBe("5");
+    expect(describeParams(seat, seat.decodeParams("7"))).toBe("7 seats");
+    expect(seat.validateParams(seat.decodeParams("12"), true)).not.toBeNull();
+  });
+
+  it("is a strip of its length, whose length the rules read, and loads and writes its ID", () => {
+    const p = seat.decodeParams("4");
+    expect(p).toMatchObject({ w: 4, h: 1 });
+    let s = seat.newState(p, "1,0,1,0");
+    expect([...s.position.taken]).toEqual([1, 0, 1, 0]);
+    expect(
+      encodePosition(seating.play.id, 4, { position: s.position, ...s.board }),
+    ).toBe("1,0,1,0");
+    s = seat.executeMove(s, { move: "leave", a: 0 });
+    expect(seat.status(s)).toBe("ongoing");
+    s = seat.executeMove(s, { move: "leave", a: 2 });
+    expect(seat.status(s)).toBe("solved");
+    // The finish counts the empty seats against the length: a shorter
+    // length read would leave it unfinished, a longer one never finish.
+    expect(seat.status(seat.newState(seat.decodeParams("3"), "0,0,0"))).toBe("solved");
+  });
+
+  it("is never turned on its side", () => {
+    expect(sectionState(seat, "transposeParams")).toEqual({
+      kind: "notApplicable",
+      reason: LISTED,
     });
   });
 });

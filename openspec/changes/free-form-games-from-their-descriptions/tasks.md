@@ -1,6 +1,7 @@
 ## Next
 
-2.1: the list board, on a fixture of its own.
+2.2: `draw.cards`, laying the list board out in rows (the `seating`
+fixture's strip is the grid painters' one row).
 
 ## 1. The gap lists
 
@@ -13,9 +14,8 @@
 Each capability on a fixture of its own with a plant for `npm run probe`,
 its schema text and its guide (design.md § "Numgame").
 
-- [ ] 2.1 The list board: cells a list whose length the sizes give, params
-      that write no `WxH` (`play.size`), laid out by its draw; shared with
-      Cube and Untangle.
+- [x] 2.1 The list board, params writing no `WxH`, laid out by its painter
+      (the `seating` fixture; design.md § "The list board (task 2.1)").
 - [ ] 2.2 `draw.cards`: numbers in rows, a line beneath from carried layers,
       a size drawn as a target box; its text format; the merge animation
       read off two positions.
@@ -27,7 +27,10 @@ its schema text and its guide (design.md § "Numgame").
       its combining read off the compiled moves; judged against the
       hand-written on every menu board (steps, cost).
 - [ ] 2.5 `deal.cards` and a size dealt from the planner's count
-      (`deal.aim`); tiers as that count; the deal's cost.
+      (`deal.aim`); tiers as that count; the deal's cost. A tier's refusal
+      in `game-id/settings/` (`choice.ts`, `number.ts`, `flag.ts`) says
+      `${p.w}x${p.h} puzzle`, which on a list board reads `6x1`: name it
+      by the size's words there.
 - [ ] 2.6 Flip Numgame: the carried sum layers, delete its TypeScript,
       `npm run flip -- numgame`, `npm run play-smoke -- numgame`, every
       difference from the hand-written listed, tick on the gate.

@@ -2724,6 +2724,15 @@ moves never listed).
   built by the game's own code once a board. `space.faces: <size>` is a
   second sort, which a layer `over: faces` is a value of (Cube's paint); an
   element of one sort where the other is read is refused.
+- **With `play:`, a board of cells is a list board**: inside, a strip as long
+  as the size `space.cells` names and one high, the params writing no width
+  or height. The length is fixed where the size's least and most are one,
+  and a menu's board then names its settings alone (`l1de`); otherwise a
+  number setting gives it, written first and bare (`10`). Its painter lays
+  the list out, the grid's painters as one row, and it is never turned on
+  its side. Exemplar: the
+  [`seating`](../src/engine/testing/fixtures/seating/seating.description.yaml)
+  fixture.
 - **A definition that reads itself is its least fixed point**: the least set
   of cells its last parameter makes it true of, computed once at the top of
   the function that reads it (Pegs' `arrive`, Inertia's `rests`), or, with

@@ -3,6 +3,7 @@ import fallingYaml from "../engine/testing/fixtures/falling/falling.description.
 import glidingYaml from "../engine/testing/fixtures/gliding/gliding.description.yaml?raw";
 import pouringYaml from "../engine/testing/fixtures/pouring/pouring.description.yaml?raw";
 import pushingYaml from "../engine/testing/fixtures/pushing/pushing.description.yaml?raw";
+import seatingYaml from "../engine/testing/fixtures/seating/seating.description.yaml?raw";
 import tubingYaml from "../engine/testing/fixtures/tubing/tubing.description.yaml?raw";
 import walkingYaml from "../engine/testing/fixtures/walking/walking.description.yaml?raw";
 import { compilePlanning } from "./compile-position.ts";
@@ -3402,6 +3403,78 @@ describe("the position compiler refuses an ill-formed move", () => {
         ],
       ])("refuses %s", (_, over, message) => {
         expect(() => compile(tubed(over))).toThrow(message);
+      });
+    });
+
+    describe("a board whose cells are a list,", () => {
+      const seating = loadDescriptionFile(
+        seatingYaml,
+        "seating.description.yaml",
+      ) as PlanningJson;
+      const seated = (over: Partial<PlanningJson>): PlanningJson =>
+        ({ ...seating, ...over }) as PlanningJson;
+      const play = seating.play as NonNullable<PlanningJson["play"]>;
+      /** Six seats always, and a setting that is no size, as Numgame's. */
+      const fixed = seated({
+        sizes: { seats: { min: 6, max: 6 }, large: { min: 0, max: 4 } },
+        settings: {
+          large: {
+            kind: "number",
+            gives: "size",
+            letter: "l",
+            kw: "large",
+            name: "Large",
+            doc: "How many are large.",
+            min: 0,
+            max: 4,
+            default: 1,
+          },
+        } as PlanningJson["settings"],
+        play: { ...play, boards: ["l1", "l3"], default: "l3" },
+      });
+
+      it("compiles the fixture's length as the size a setting gives, and its boards as strips", () => {
+        const code = compile(seating);
+        expect(code).toContain('"size":{"list":"seats"}');
+        expect(code).toContain(
+          '"boards":[{"w":3,"h":1,"sizes":{"seats":3}},{"w":5,"h":1,"sizes":{"seats":5}},{"w":9,"h":1,"sizes":{"seats":9}}]',
+        );
+      });
+
+      it("compiles a fixed length, its boards named by their settings alone", () => {
+        const code = compile(fixed);
+        expect(code).toContain('"size":{"list":"seats","length":6}');
+        expect(code).toContain('"default":{"w":6,"h":1,"sizes":{"large":3,"seats":6}}');
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "cells that are no size",
+          seated({ space: { ...seating.space, cells: "seats + 1" } }),
+          "play: a list board's cells are a size, not seats + 1",
+        ],
+        [
+          "a length neither fixed nor given",
+          seated({ settings: {} }),
+          "play: no setting gives the size seats",
+        ],
+        [
+          "a reason it is not turned",
+          seated({ play: { ...play, noTranspose: "It is a row." } }),
+          "play noTranspose: a list board is never turned",
+        ],
+        [
+          "a board that does not begin with its length",
+          seated({ play: { ...play, boards: ["x5"], default: "x5" } }),
+          "play boards: x5 does not begin with the list's seats",
+        ],
+        [
+          "a board of a fixed length that writes one",
+          seated({ ...fixed, play: { ...play, boards: ["6l1"], default: "6l1" } }),
+          "play boards: 6l1 writes the list's seats, which is fixed",
+        ],
+      ])("refuses %s", (_, json, message) => {
+        expect(() => compile(json)).toThrow(message);
       });
     });
 

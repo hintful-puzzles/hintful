@@ -51,23 +51,51 @@ function sumBoard(json: SettingsJson, b: string, w: string[], h: string[]) {
   return { w: side(w), h: side(h), sizes };
 }
 
+/** A menu's board: its sides, and the sizes, settings and variations it names. */
+interface MenuBoard {
+  w: number;
+  h: number;
+  sizes?: Record<string, number>;
+  settings?: Record<string, number>;
+  variations?: string[];
+  tally?: number;
+}
+
+/** A board of a list of cells, as its params write it: the settings alone
+ * where the list's length is fixed (`l1de`), or its length bare first where
+ * a setting gives it (`10`); read as the strip it is, `length`x1. */
+function listBoard(
+  json: SettingsJson,
+  cells: string,
+  b: string,
+  read: (b: string) => MenuBoard,
+): MenuBoard {
+  const range = json.sizes[cells];
+  const bare = Object.entries(json.settings ?? {}).find(([, s]) => s.letter === "");
+  const fixed = range !== undefined && range.min === range.max ? range.min : null;
+  const lead = fixed === null ? /^\d+/.exec(b)?.[0] : "";
+  if (lead === undefined || (fixed === null && bare?.[0] !== cells))
+    throw new CompileError(`play boards: ${b} does not begin with the list's ${cells}`);
+  if (fixed !== null && /^\d/.test(b))
+    throw new CompileError(
+      `play boards: ${b} writes the list's ${cells}, which is fixed`,
+    );
+  const board = read(`${fixed ?? lead}x1${b.slice(lead.length)}`);
+  return { ...board, sizes: { ...board.sizes, [cells]: board.w } };
+}
+
 /** A board's `WxH` as its size, and each setting it names after it by its
  * letter and number (`8x8s2`, two stars), by a choice's code (`6x6T`) or,
  * where the menu `switches` variations, by a flag's letter; a size it does
  * not name at its least. A letter no setting's is refused. */
 export const sizeOf =
   (json: SettingsJson, switches = false) =>
-  (
-    b: string,
-  ): {
-    w: number;
-    h: number;
-    sizes?: Record<string, number>;
-    settings?: Record<string, number>;
-    variations?: string[];
-    tally?: number;
-  } => {
-    const { grid } = json.space;
+  (b: string): MenuBoard => {
+    const { cells, ...space } = json.space;
+    // Read as a strip, by the grid's reader.
+    if (cells !== undefined)
+      return listBoard(json, cells, b, sizeOf({ ...json, space }, switches));
+    const { grid } = space;
     const wide = grid === undefined ? null : sumTerms(grid.w);
     const high = grid === undefined ? null : sumTerms(grid.h);
     if (

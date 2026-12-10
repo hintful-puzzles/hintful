@@ -1065,6 +1065,12 @@ export const MODULES = [
       },
       {
         within: "positionParts",
+        why: "a list of places is turned on its side as a grid is",
+        find: "? LISTED",
+        replace: "? null",
+      },
+      {
+        within: "positionParts",
         why: "a board that was not shuffled has a target of 0",
         find: "shuffles === 0 ? null : shuffles",
         replace: "shuffles",
@@ -2536,8 +2542,20 @@ export const MODULES = [
       {
         within: "positionParams",
         why: "a board whose sides are sums of sizes keeps the sides it was dealt, not the sizes' sums",
-        find: "p.h = sum(sums.h);",
-        replace: "p.h = p.h || sum(sums.h);",
+        find: "p.h = list === null ? sum(sums.h) : 1;",
+        replace: "p.h = p.h || (list === null ? sum(sums.h) : 1);",
+      },
+      {
+        within: "positionParams",
+        why: "a list's strip is as high as it is long",
+        find: "p.h = list === null ? sum(sums.h) : 1;",
+        replace: "p.h = list === null ? sum(sums.h) : p.w;",
+      },
+      {
+        within: "positionParams",
+        why: "a list's fixed length is no size the rules read",
+        find: "if (list?.length !== undefined) p.sizes = { ...p.sizes, [list.list]: list.length };",
+        replace: "",
       },
       {
         within: "positionParams",

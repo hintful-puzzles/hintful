@@ -911,6 +911,7 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
     for (const n of env.sizes.names)
       if (
         !written.includes(n) &&
+        !(n === json.space.cells && fixedLength(json, n) !== null) &&
         !out.some((s) => s.id === n && "gives" in s && s.gives === "size")
       )
         throw new CompileError(`play: no setting gives the size ${n}`);
@@ -1479,6 +1480,29 @@ function gridSums(
   return { sum: { w, h } };
 }
 
+/** Size `n`'s one value, where its least and most are one. */
+const fixedLength = (json: PlanningJson, n: string): number | null => {
+  const { min, max } = json.sizes[n];
+  return min === max ? min : null;
+};
+
+/**
+ * The size a board's list of cells is (`space.cells`), and its length where
+ * the size fixes it: what the params write in place of a width and a height.
+ * A length that is not fixed is a size a number setting gives, which the
+ * params write as that setting (`positionSettings` holds it to one).
+ */
+function listSize(
+  cells: string,
+  json: PlanningJson,
+): { readonly list: string; readonly length?: number } {
+  const e = parse(cells);
+  if (e.k !== "name" || !Object.hasOwn(json.sizes, e.name))
+    throw new CompileError(`play: a list board's cells are a size, not ${cells}`);
+  const length = fixedLength(json, e.name);
+  return length === null ? { list: e.name } : { list: e.name, length };
+}
+
 /** `play`, what the engine builds the game from, or nothing where the
  * description has no `play:`. */
 export function positionPlayBlock(
@@ -1491,17 +1515,21 @@ export function positionPlayBlock(
   const { play } = json;
   if (play === undefined) return [];
   checkGestures(json, applied, play.gestures, moves);
-  const { grid } = json.space;
-  if (grid === undefined || grid.w === grid.h)
+  const { grid, cells } = json.space;
+  const list = cells === undefined ? null : listSize(cells, json);
+  if (list === null && (grid === undefined || grid.w === grid.h))
     throw new CompileError("play: a grid with a width and a height of its own");
-  const sums = gridSums(grid, json, settings);
-  const w = json.sizes[grid.w];
-  const h = json.sizes[grid.h];
+  const sums = grid === undefined ? null : gridSums(grid, json, settings);
+  const w = grid === undefined ? undefined : json.sizes[grid.w];
+  const h = grid === undefined ? undefined : json.sizes[grid.h];
   if (
+    list === null &&
     sums === null &&
     (w === undefined || h === undefined || (w.step ?? h.step) !== undefined)
   )
     throw new CompileError("play: a width and height in steps of 1");
+  if (list !== null && play.noTranspose !== undefined)
+    throw new CompileError("play noTranspose: a list board is never turned");
   const { tiers, dealt, ...bounds } = play.bounds ?? {};
   if (tiers !== undefined)
     throw new CompileError("play bounds: of a planning game, which has no tiers");
@@ -1606,7 +1634,7 @@ export function positionPlayBlock(
   });
   const boardOf = sizeOf(boardJson(json), true);
   const out = {
-    size: sums ?? { w, h },
+    size: list ?? sums ?? { w, h },
     ...(Object.keys(bounds).length === 0 ? {} : { bounds }),
     ...(dealt === undefined || Object.keys(dealt).length === 0 ? {} : { dealt }),
     settings,
