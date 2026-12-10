@@ -262,7 +262,7 @@ export class PuzzleEndNotification extends SignalWatcher(LitElement) {
     "You got it!",
   ] as const;
 
-  static lostMessages = ["Out of moves"] as const;
+  static lostMessages = ["Can’t go on from here"] as const;
 
   static override styles = [
     cssWATweaks,

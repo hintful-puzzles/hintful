@@ -286,7 +286,12 @@ export function positionParts<
    * a held piece's and a line's are their own. */
   const input = (): Input => {
     if ("carries" in gesture) return holdInput(gesture, on);
-    if ("aims" in gesture) return aimInput(gesture, rulesOf);
+    if ("aims" in gesture)
+      return aimInput(
+        gesture,
+        rulesOf,
+        "cells" in play.draw ? play.draw.cells.mover : null,
+      );
     if ("lifts" in gesture) return liftInput(gesture, rulesOf);
     if ("slides" in gesture) return slideInput(gesture, on);
     if ("block" in gesture) return blockInput(gesture, rulesOf);
@@ -409,6 +414,13 @@ export function positionParts<
   const progress = ({ board, count, position }: State): string => {
     if (play.left !== undefined && paths !== null)
       return `${play.left} left: ${pathsLeft(paths, position)}`;
+    if (play.left !== undefined && "cells" in play.draw) {
+      const { layer, painters } = play.draw.cells;
+      const gems = Array.from(position[layer] as ArrayLike<number>).filter(
+        (v) => painters[v] === "gem",
+      ).length;
+      return `${play.left}: ${gems}`;
+    }
     const { par, target, dealt } = board;
     const least = par === null ? "" : ` (min ${par})`;
     const aim = target === null ? "" : ` (target ${target})`;

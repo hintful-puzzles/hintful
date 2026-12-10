@@ -1,6 +1,12 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: inertia
+catalog:
+  name: Inertia
+  description: Gem-collecting puzzle
+  objective: Collect all the gems without running into any of the mines.
+  collection: original
+  family: moves
 help:
   rules: |-
     Slide the ball around the grid picking up the gems. Every time the
@@ -62,45 +68,42 @@ help:
       says: "{outline stop: a stop square} stops the ball, as a wall does"
 produces: position
 sizes:
-  # The game deals six squares at the least; 99 stands for no bound.
   w: { min: 2, max: 99 }
   h: { min: 2, max: 99 }
 space:
   grid: { w: "w", h: "h" }
   units: []
 position:
-  # What each square is: 0 blank, 1 a gem, 2 a mine, 3 a stop square, 4 a
-  # wall. Only a gem changes, to blank, as the ball passes over it.
-  kind: { domain: "{0, 1, 2, 3, 4}" }
-  # 1 on the square the ball is on.
-  ball: { domain: "{0, 1}", once: "1" }
+  # What each square is: 0 floor, 1 a gem, 2 a mine, 3 a stop square, 4 a wall.
+  kind: { domain: "range(0, 4)" }
+  ball: { domain: "range(0, 1)", once: "1" }
 freedom: { kind: transition }
 define:
-  # The ball is on a mine.
-  dead: "exists c in cells: ball(c) = 1 and kind(c) = 2"
-  # A slide along the squares R stops on its square c: a mine or a stop
-  # square catches it, or the square beyond is a wall or off the board.
   halts(R, c): >-
     kind(c) = 2 or kind(c) = 3 or index(c, R) + 1 = |R|
     or kind(nth(R, index(c, R) + 1)) = 4
-  # Where the ball setting off from b through its neighbor n stops.
   end(b, n): "first(set(c over R = ray(b, n), c in R where halts(R, c)))"
-  # The square a step from b toward c, where n is c's neighbor on the far side
-  # from b.
   toward(b, c, n): "cell(x(b) + x(c) - x(n), y(b) + y(c) - y(n))"
-  # The ball can come to rest on c: it is there, or some slide that ends
-  # there safely sets off from a square it can come to rest on.
+  # The ball can come to rest on c.
   rests(c): >-
     ball(c) = 1 or (kind(c) != 2 and exists n in adj8(c), b in ray(c, n)
     where rests(b) and kind(toward(b, c, n)) != 4: end(b, toward(b, c, n)) = c)
-  # Some slide from a square the ball can come to rest on passes over g,
-  # whether or not it then ends on a mine.
+  # Some slide from a square the ball can rest on passes over g.
   swept(g): >-
     exists n in adj8(g), b in ray(g, n) where rests(b) and kind(toward(b, g, n)) != 4,
     s = toward(b, g, n), R = ray(b, s): index(g, R) <= index(end(b, s), R)
+  # ... and, brought to rest on t, the ball can come back to where it started.
+  returns(c): >-
+    kind(c) != 2 and (ball(c) = 1 or exists n in adj8(c), b in ray(c, n)
+    where kind(n) != 4: returns(end(c, n)))
+  # A gem on g could be collected and the ball still come back: some slide from
+  # a square it rests on passes over g and stops on a square it returns from.
+  round(g): >-
+    kind(g) = 0 and exists n in adj8(g), b in ray(g, n) where rests(b) and kind(toward(b, g, n)) != 4,
+    s = toward(b, g, n), R = ray(b, s): index(g, R) <= index(end(b, s), R) and returns(end(b, s))
+  stopSquare(c): "kind(c) = 3"
+views: [stopSquare, round]
 moves:
-  # The ball on b sets off through its neighbor n, which is no wall, and
-  # collects every gem on its way to where it stops.
   slide:
     for: "b in cells where ball(b) = 1, n in adj8(b) where kind(n) != 4"
     set:
@@ -115,17 +118,11 @@ moves:
 finish:
   - "forall c in cells: kind(c) != 1"
 lose:
-  - "dead"
+  - "exists c in cells: ball(c) = 1 and kind(c) = 2"
 deadEnds:
-  # No slide the ball can ever make passes over the gem, so it is never
-  # collected.
-  stranded: "not dead and exists g in cells where kind(g) = 1: not swept(g)"
+  # No slide the ball can ever make passes over the gem.
+  stranded: "not (exists c in cells: ball(c) = 1 and kind(c) = 2) and exists g in cells where kind(g) = 1: not swept(g)"
 steps:
-  # One slide of the planner's route to the gem its leg is going for
-  # (outlined), the way to slide ringed by its arrow and said as a compass
-  # point. Every branch says what `hint.ts` checked: where a slide is the
-  # only one (walls block the rest, or every other runs onto a mine), the
-  # rival judging says whether "so" may follow.
   # The slide sweeps up the goal gem, after `extras` others on the way.
   collect:
     ring: arrow
@@ -134,7 +131,7 @@ steps:
     wordings:
       - when: "only and extras = 0"
         look: &why "{if mines: every other way you can go runs you onto a mine | walls block every other direction}"
-        move: &slide "slide {ring: {way}}"
+        move: &slide "slide {way} ({ring: the ringed arrow})"
         effect: &sweep "it sweeps up {outline gem: the outlined gem}"
       - when: "only"
         look: *why
@@ -161,14 +158,13 @@ steps:
     look: "sliding {grab} grabs {outline gem: the outlined gem} but strands {stranded: a gem | {spelled stranded} gems}"
     answers: "One safe way"
     move: *slide
-  # A grab the route declines for a reason the hint cannot prove: it says
-  # only that the route comes at the gem from another side, which is true.
+  # A grab the route declines for a reason the hint cannot prove.
   declined:
     ring: arrow
     terms: { way: *way }
     marks: { outline: [gem] }
     aim: *gem
-    look: "you could grab it now, but the route comes at it from another side"
+    look: "you could grab it now, but the route goes another way"
     move: *slide
   # No slide reaches the gem yet; `oneMore` when the plan's next slide does.
   positioning:
@@ -178,9 +174,59 @@ steps:
     aim: *gem
     look: "no slide reaches it yet"
     move: *slide
-    effect: "{if oneMore: one more slide sweeps it up | it works the ball round toward it}"
+    effect: "{if oneMore: one more slide sweeps it up | it works the ball toward it}"
+id:
+  # The ball's square is written `S`, in place of the stop square's `s` it
+  # stands on.
+  - { values: kind, letters: bgmsw, mark: { layer: ball, letter: S, of: 3 } }
+play:
+  # A key, a tap's octant or a drag from the ball gives the neighbor the ball
+  # slides through.
+  gestures:
+    slide: { aim: b, toward: n }
+  draw:
+    - { cells: kind, painters: [floor, gem, mine, stop, wall] }
+    - { mover: ball }
+  bounds: { area: { min: 6 } }
+  boards: [8x10, 12x15, 16x20]
+  losses: Deaths
+  left: Gems
+  noMistakes: Any route that collects every gem wins, so there is no answer to check a move against.
+  hintMarks:
+    ring: "the slide to make: the way to send the ball."
+    outline: "the gem the slide is going for."
 deal:
-  start: >-
-    about a fifth each of walls, stop squares and mines, as many gems as
-    mines, each where the ball can collect it and come back, and the ball on
-    a stop square
+  sprinkle:
+    layer: kind
+    counts: { "4": "w * h / 5", "3": "w * h / 5", "2": "w * h / 5" }
+    once: { layer: ball, on: stopSquare }
+    fill: { value: 1, count: "w * h / 5", where: round }
+    keep: { near: 2, patience: 50 }
+hint:
+  planner: { tours: slide, collects: 1, strands: stranded, budget: 200000 }
+  say:
+    - step: collect
+      when: "sweeps > 0"
+      ring: "{n}"
+      marks: { outline: { gem: "{goal}" } }
+      terms: { way: way, extras: "sweeps - 1", only: "verdict != unsettled", mines: "verdict = only" }
+    - step: forced
+      when: "verdict != unsettled"
+      ring: "{n}"
+      marks: { outline: { gem: "{goal}" } }
+      terms: { way: way, mines: "verdict = only" }
+      relation: judged
+    - step: strands
+      when: "grabs and stranded > 0"
+      ring: "{n}"
+      marks: { outline: { gem: "{goal}" } }
+      terms: { way: way, grab: grab, stranded: stranded }
+    - step: declined
+      when: grabs
+      ring: "{n}"
+      marks: { outline: { gem: "{goal}" } }
+      terms: { way: way }
+    - step: positioning
+      ring: "{n}"
+      marks: { outline: { gem: "{goal}" } }
+      terms: { way: way, oneMore: "left = 2" }

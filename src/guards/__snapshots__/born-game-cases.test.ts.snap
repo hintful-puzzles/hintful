@@ -120,6 +120,15 @@ exports[`group: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`inertia: pinned hint positions > says, at each pin 1`] = `
+{
+  "collect": "Slide south-east (the ringed arrow): it sweeps up the outlined gem.",
+  "forced": "Working on the outlined gem: every other way you can go runs you onto a mine, so slide south-east (the ringed arrow).",
+  "positioning": "Working on the outlined gem: no slide reaches it yet. Slide north-east (the ringed arrow): one more slide sweeps it up.",
+  "strands": "Sliding east grabs the outlined gem but strands a gem. One safe way: slide north (the ringed arrow).",
+}
+`;
+
 exports[`kakurasu: pinned hint positions > says, at each pin 1`] = `
 {
   "everyWay": "This row still needs 22, and every way to make it from its open squares shades the ringed square, so it must be shaded.",

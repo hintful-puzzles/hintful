@@ -2052,7 +2052,7 @@
             "left": {
               "type": "string",
               "minLength": 1,
-              "description": "What the status bar of a planning game of paths calls them, with how many are left (`Threads`, for `Threads left: 12`), in place of the moves. Only where the `id` writes paths."
+              "description": "What the status bar of a planning game of paths calls them, with how many are left (`Threads`, for `Threads left: 12`), in place of the moves. Only where the `id` writes paths, or the board draws `cells`, whose squares painted as a gem it counts (`Gems: 4`)."
             },
             "noMistakes": {
               "type": "string",

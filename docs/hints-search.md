@@ -71,8 +71,8 @@ Before writing a line, ask what you can measure or prove about this move that
 the player can check, and narrate that. A game with no forced move still has a
 number that changes or a consequence that can be proved, so an empty
 `explanation` is never the answer. Exemplars:
-[`inertia/hint.ts`](../src/games/inertia/hint.ts), whose proof is
-`unreachableGems` in its `solver.ts`, and for a measurement
+[`inertia.description.yaml`](../src/games/inertia/inertia.description.yaml),
+whose proof is its `stranded` dead end, and for a measurement
 [`untangle/hint.ts`](../src/games/untangle/hint.ts).
 
 - **Organize the narration as verified claims**, one branch per claim the code
@@ -207,8 +207,8 @@ where the game's other overlays ride a sprite repainted every frame
 Exemplars: the engine's `homing` planner
 ([`homing.ts`](../src/engine/position/homing.ts)), whose `goal`
 [`fifteen.description.yaml`](../src/games/fifteen/fifteen.description.yaml)
-says, and [`inertia/hint.ts`](../src/games/inertia/hint.ts) for an unnamed
-goal.
+says, and [`inertia.description.yaml`](../src/games/inertia/inertia.description.yaml) for an
+unnamed goal.
 
 ## Recompute-stable plans
 
@@ -224,8 +224,8 @@ a non-negative integer every hinted move provably lowers.
 - **Otherwise go for the nearest goal**, so each move shortens the distance to
   a still-valid goal by one. Where the greedy choice is unsafe, filter the
   candidates by a safety check (play the leg out and solve again) and keep the
-  monotonicity ([`inertia/hint.ts`](../src/games/inertia/hint.ts),
-  `nextLeg`).
+  monotonicity ([`tours.ts`](../src/engine/position/tours.ts),
+  which Inertia's hint runs).
 - **Where the game has no natural potential, the potential is the true
   distance to the goal**, and only a search that returns a genuinely shortest
   plan has it (§ "Sliding-permutation games"). The rest of a shortest line is

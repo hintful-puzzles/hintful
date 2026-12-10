@@ -1,0 +1,69 @@
+# Inertia's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts). Each expectation is worked out from the
+# rules by hand.
+#
+# A board is written a row at a time: b blank, g gem, m mine, s stop square,
+# w wall, and S the ball on its stop square. Squares are numbered along the
+# rows, so on a board 5 wide the second row begins at 5.
+
+hint:
+  params:
+    - {w: 8, h: 10}
+    - {w: 12, h: 15}
+  seeds: 6
+  unreached:
+    declined: >-
+      needs a gem the ball could take now without stranding any, which the route then leaves for another way. 0 of 14,816 positions walked on 1,020 boards of 5x5 to 12x15 reached it, and nor did the hand-written hint's walks, whose nearest-gem route takes any grab that does not strand.
+  pins:
+    # Held on 586 of 586 positions walked.
+    collect: "8x10:wgwmmwsbbgssgbsgbbwgmgwbwmgmgsggmbwswsbwwgmbbmsgsmSmsmwsssmbbbsmwgwbgbmgwgwmsbmw"
+    # Held on 31 of 586 positions walked.
+    forced: "8x10:mbbwbsgwmmmgggmssbsmwmsggsbbwwwsmgwmsmmgbwbmssgwsbbwgwggmgmbswwwSmbmswsbwbgbbsgg"
+    # By hand: one slide south leaves the ball against a wall, where sliding
+    # east takes the gem and strands the one below it (a mine is the pocket's
+    # only way out).
+    strands: {id: "8x6:bbSbsbbbbbbwbbwwmbbbgbbbwwwwbwwwwwwwswwwwwwwgwww", moves: [{move: slide, b: 2, n: 10}]}
+    # Held on 326 of 586 positions walked.
+    positioning: "8x10:bwggwgmbmwwsbmmmsssbggmsbSsgbmwmwwsmbggwgbbwbsmsbggwwgwbgmgwwsmbgsbwsmbbmsgmwssm"
+
+ids:
+  - {id: "3x2:sSgbbb", writesBack: true}
+  - {id: "4x2:bSbgwwww", writesBack: true}
+  - {id: "3x2:sSgbb", refused: DESC_TOO_SHORT}
+  - {id: "3x2:sSgbbbb", refused: DESC_TOO_LONG}
+  - {id: "3x2:sSgbbz", refused: '/"z"/'}
+  # One start. A board with no gem is solved already, which the rules do not forbid.
+  - {id: "3x2:ssgbbb", refused: '/This game ID/'}
+  - {id: "3x2:sSSbbb", refused: '/This game ID/'}
+  - {id: "3x2:sSbbbb", writesBack: true}
+
+params:
+  - {read: 15x12, full: 15x12, brief: 15x12}
+  - {read: "9", full: 9x9, brief: 9x9}
+  - {read: 1x8, refused: Width must be at least 2.}
+  - {read: 8x1, refused: Height must be at least 2.}
+  - {read: 2x2, refused: The number of squares must be at least 6.}
+  - {read: 3x2, refused: false}
+
+positions:
+  # The ball stops before the wall, taking the gems it crossed.
+  - {id: "5x2:Sggbwwwwww", statusbar: "Gems: 2"}
+  - id: "5x2:Sggbwwwwww"
+    moves: [{move: slide, b: 0, n: 1}]
+    holds: {position.ball: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0], position.kind: [3, 0, 0, 0, 4, 4, 4, 4, 4, 4]}
+  # A stop square catches it before the gem.
+  - id: "5x2:Sbsbgwwwww"
+    moves: [{move: slide, b: 0, n: 1}]
+    holds: {position.ball: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0]}
+  # A mine kills it, and the gem before the mine is taken first.
+  - id: "5x2:Sgmbbwwwww"
+    moves: [{move: slide, b: 0, n: 1}]
+    holds: {position.ball: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0]}
+  # The last gem taken wins.
+  - id: "4x2:Sggbwwww"
+    moves: [{move: slide, b: 0, n: 1}]
+    status: solved
+  # A slide runs on the diagonal, through a gem, to the far corner.
+  - id: "4x4:Sbbbbbbbbbgbbbbb"
+    moves: [{move: slide, b: 0, n: 5}]
+    holds: {position.ball: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]}

@@ -229,7 +229,7 @@
   "src/games/guess/guess.description.yaml#noRepeats": "5cedaa3ba228cb25",
   "src/games/guess/guess.description.yaml#scoredNothing": "d4d3015afa54de42",
   "src/games/guess/guess.description.yaml#totalAccounted": "b9825eb9e2ac8d71",
-  "src/games/inertia/inertia.description.yaml#deadEnd:stranded": "46fedbaf0783f317",
+  "src/games/inertia/inertia.description.yaml#deadEnd:stranded": "a8ea8158c3ee6760",
   "src/games/kakurasu/kakurasu.description.yaml#everyWay": "ce38d96f97145173",
   "src/games/kakurasu/kakurasu.description.yaml#lineFull": "3b34f80a08d728c0",
   "src/games/kakurasu/kakurasu.description.yaml#lineMet": "130d3ee03e341884",

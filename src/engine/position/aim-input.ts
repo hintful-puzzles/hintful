@@ -61,6 +61,10 @@ export function aimInput<
 >(
   { aims, aim, toward }: AimingMove,
   rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
+  /** The once layer of the token the board draws, where its square is known
+   * with no move to read it from: a lost board has none, and the keys that
+   * cannot act there are still found at the token. */
+  tokenLayer: string | null = null,
 ) {
   type State = PositionState<P, B>;
   const cellOf = (m: M, name: string): number =>
@@ -104,7 +108,12 @@ export function aimInput<
 
     /** The token's middle, which a key acts at. */
     keysActAt(s: State, _ui: PositionUi, { tileSize }: { readonly tileSize: number }) {
-      const token = tokenOf(movesOf(s));
+      const layer = tokenLayer === null ? undefined : s.position[tokenLayer as keyof P];
+      const drawn =
+        layer === undefined
+          ? -1
+          : Array.from(layer as ArrayLike<number>).findIndex((v) => v !== 0);
+      const token = tokenOf(movesOf(s)) ?? (drawn < 0 ? null : drawn);
       if (token === null) return null;
       const { x, y } = squareAt(token, s.board);
       const inset = border(tileSize);

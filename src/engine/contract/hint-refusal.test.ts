@@ -137,13 +137,11 @@ for (const [key, text] of Object.entries(sources)) {
 describe("a game's own hint refusal", () => {
   it("is not vacuous — the tree was read and the escapes' calls were found", () => {
     // An unmatched glob yields `{}`, and every assertion below would then pass
-    // over nothing. Inertia's two sentences, one marked, are the known
-    // positives.
+    // over nothing. The games that still write a refusal by hand (Mines,
+    // Numgame, Sokoban) are the known positives, one of them marked.
     expect(filesScanned).toBeGreaterThan(300);
-    expect(calls.filter((c) => c.owner === "inertia").length).toBeGreaterThanOrEqual(2);
-    expect(calls.some((c) => c.via === "markedDeadEnd" && c.owner === "inertia")).toBe(
-      true,
-    );
+    expect(calls.length).toBeGreaterThanOrEqual(2);
+    expect(calls.some((c) => c.via === "markedDeadEnd")).toBe(true);
     expect(calls.some((c) => c.sentence?.includes(HOLE))).toBe(true);
   });
 

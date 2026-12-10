@@ -1,6 +1,6 @@
 ## Next
 
-2.7: flip Inertia. The fixture `gliding` is its description in all but the help text, the `catalog`, the tiers and presets; read `inertia.description.yaml` against it, and its drafts in design.md § "Inertia" (the `deal.sample` there is `deal.sprinkle`).
+3.1: `id.table` for Sokoban (design.md § "Sokoban"). Inertia is flipped (2.7); its cost is in design.md § "Built in 2.7", for § 4.1.
 
 ## 1. The gap lists
 
@@ -27,7 +27,7 @@ its schema text and its guide (design.md § "Inertia").
 - [x] 2.6 `deal.sprinkle` (the key is `sprinkle`: `deal.sample` is a fill
       game's already) and a `define` beside `rests` for the squares a gem
       may lie on; the deal's cost: design.md § "Built in 2.6".
-- [ ] 2.7 Flip Inertia: delete its TypeScript, `npm run flip -- inertia`,
+- [x] 2.7 Flip Inertia: delete its TypeScript, `npm run flip -- inertia`,
       `npm run play-smoke -- inertia`, tick on the gate.
 
 ## 3. The second game: Sokoban

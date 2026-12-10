@@ -278,7 +278,8 @@ exports[`encoded params are byte-stable > inertia 1`] = `
 preset:12x15  full=12x15
 preset:16x20  full=16x20
 bump:w  full=9x10
-bump:h  full=8x11"
+bump:h  full=8x11
+bump:diff  full=8x10"
 `;
 
 exports[`encoded params are byte-stable > kakurasu 1`] = `

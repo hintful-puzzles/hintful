@@ -241,6 +241,35 @@ engine's lines: 103 of `sprinkle.ts`, 72 of the compiler, a schema entry.
 The cost of the hand-written deal it replaces is `generator.ts` (113) and the
 gem candidates of `solver.ts` (about 120).
 
+### Built in 2.7
+
+Inertia's description is the fixture `gliding` plus its `catalog`, its help,
+its callouts, `bounds` (area at least 6) and `boards` (the three presets); its
+TypeScript (2,431 lines with its two test files' 1,442) is deleted, and
+`inertia.cases.yaml` holds its ids, params, five moves and the hint's pins.
+The game-lines ceiling fell by 2,431. What the flip needed of the engine, each
+for any cells game or any lost board:
+
+- `play.left` counts the squares drawn as a gem on a `cells` board (`Gems: 4`),
+  where it counted paths only: the status bar had said "Moves: n".
+- `aimInput` finds the token's square from its once layer when the rules have
+  no move to give it (a dead ball), so `keysActAt` still says where the keys
+  act and a zoomed board follows the ball after it dies.
+- The end notification's message for a lost board is "Can’t go on from here",
+  where it said "Out of moves": a mine, a snag and a spent limit are all a
+  lost board, and the first two are not a count of moves.
+- `play-smoke` closes an open end notification before it clicks Undo.
+
+Where the flip differs from the hand-written game, on purpose: a hit mine now
+ends the board as `lost`, so the end notification opens with Start over and
+Undo (the hand-written ball was "ongoing", with DEAD! in the status bar); the
+status bar has no DEAD! (the splat and the notification say it); a desc with no
+gem loads, as a board already solved, where the hand-written refused it; the
+step's ring is said "slide north (the ringed arrow)" (the guard needs a noun
+for a ring) and `positioning`'s "round" is gone to keep 120 characters.
+`declined` is not reached by 14,816 positions walked on 1,020 boards and nor
+was it by the hand-written walks: `unreached` says so in the cases.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: about 4,800 lines. The engine will gain, by the tables

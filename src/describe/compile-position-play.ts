@@ -1276,8 +1276,14 @@ export function positionPlayBlock(
     throw new CompileError(`play default: ${byDefault} is not in boards`);
   const id = segmentsOf(json, applied, turning);
   const shuffles = json.deal?.shuffle?.times;
-  if (left !== undefined && !id.some((s) => "paths" in s))
-    throw new CompileError("play left: a count of paths, and the id writes none");
+  if (
+    left !== undefined &&
+    !id.some((s) => "paths" in s) &&
+    !draw.some((d) => "cells" in d)
+  )
+    throw new CompileError(
+      "play left: a count of paths or of gems, and the id writes no paths and the board draws no cells",
+    );
   if (
     limit !== undefined &&
     (left !== undefined || !sizesWritten(json.id).includes(limit))

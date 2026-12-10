@@ -128,6 +128,7 @@ interface Page {
   screenshot(o: { path: string }): Promise<unknown>;
   evaluate<T>(fn: () => T | Promise<T>): Promise<T>;
   getByRole(role: string, o: { name: RegExp | string; exact?: boolean }): Locator;
+  locator(selector: string): Locator;
   on(event: string, fn: (x: never) => void): void;
   mouse: {
     move(x: number, y: number): Promise<void>;
@@ -208,6 +209,17 @@ async function walk(page: Page, o: WalkOptions): Promise<WalkReport> {
     await page.waitForTimeout(150);
   };
   const undo = page.getByRole("button", { name: "Undo", exact: true }).first();
+  // A move that loses the board (a mine, a snag) opens the end notification
+  // over the toolbar: it is closed first, as a player would close it.
+  const undoOnce = async () => {
+    const open = page.locator("puzzle-end-notification dialog[open]");
+    if ((await open.count()) > 0) {
+      await page.keyboard.press("Escape");
+      for (let t = 0; t < 30 && (await open.count()) > 0; t++)
+        await page.waitForTimeout(100);
+    }
+    await undo.click();
+  };
 
   // 1. The deal.
   await page.goto(o.url);
@@ -259,7 +271,7 @@ async function walk(page: Page, o: WalkOptions): Promise<WalkReport> {
       }
       const moved = !(await undo.isDisabled());
       for (let k = 0; k < 20 && !(await undo.isDisabled()); k++) {
-        await undo.click();
+        await undoOnce();
         await page.waitForTimeout(100);
       }
       await page.keyboard.press("Escape");
@@ -338,7 +350,7 @@ async function walk(page: Page, o: WalkOptions): Promise<WalkReport> {
   await shot("zoomed");
   await zoomed(0);
   for (let k = 0; k < 20 && !(await undo.isDisabled()); k++) {
-    await undo.click();
+    await undoOnce();
     await page.waitForTimeout(100);
   }
   await page.keyboard.press("Escape");

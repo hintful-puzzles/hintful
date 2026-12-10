@@ -52,7 +52,7 @@ export interface CellsDraw {
 }
 
 const COL_GRID = FIRST_GAME_SLOT;
-const COL_FLOOR = FIRST_GAME_SLOT + 1;
+export const COL_FLOOR = FIRST_GAME_SLOT + 1;
 export const COL_WALL = FIRST_GAME_SLOT + 2;
 export const COL_GEM = FIRST_GAME_SLOT + 3;
 const COL_MINE = FIRST_GAME_SLOT + 4;

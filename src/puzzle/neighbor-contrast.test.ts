@@ -24,9 +24,9 @@ import { resolvePalette } from "../engine/color/color-mkhighlight.ts";
 import { REGION_FILLS } from "../engine/color/colors.ts";
 import type { Color } from "../engine/contract/types.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
+import * as cells from "../engine/position/cells-draw.ts";
 import { expectLedger } from "../engine/testing/ledger.ts";
 import { inSweep } from "../engine/testing/slow.ts";
-import * as inertia from "../games/inertia/render.ts";
 import * as sokoban from "../games/sokoban/render.ts";
 import { puzzleIds } from "./catalog.ts";
 import {
@@ -149,7 +149,7 @@ describe("neighbors stand apart in the dark scheme", () => {
   // being applied to it and not merely to its neighbors.
   for (const [id, wall, floor] of [
     ["sokoban", sokoban.COL_WALL, sokoban.COL_FLOOR],
-    ["inertia", inertia.COL_WALL, inertia.COL_FLOOR],
+    ["inertia", cells.COL_WALL, cells.COL_FLOOR],
   ] as const) {
     it(`${id}: the wall beside the floor is one of the pairs measured`, () => {
       const pair = schemeNeighbors(id).find(

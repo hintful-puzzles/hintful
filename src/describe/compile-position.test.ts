@@ -446,7 +446,9 @@ describe("the position compiler refuses an ill-formed move", () => {
           ...played({ once: "1" }, tap("b")),
           play: { ...none, left: "Trains" },
         }),
-      ).toThrow("play left: a count of paths, and the id writes none");
+      ).toThrow(
+        "play left: a count of paths or of gems, and the id writes no paths and the board draws no cells",
+      );
     });
 
     it("nor a lost position, with what its losses are called", () => {

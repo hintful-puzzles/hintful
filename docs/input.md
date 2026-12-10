@@ -176,7 +176,8 @@ too.** `MOD_NUM_KEYPAD | '7'` fires only with Num Lock on. With it off the
 key is `Home`, which `puzzleKeyMap` does not carry, and a laptop may have no
 numpad. Where the game gives those digits no other meaning, read a bare digit
 as the pad's: `numpadDirection(button | MOD_NUM_KEYPAD)`. Exemplar:
-[`inertia/index.ts`](../src/games/inertia/index.ts) (`keyDirection`).
+[`aim-input.ts`](../src/engine/position/aim-input.ts), which Inertia's
+`aim` gesture runs.
 
 The keypad bit rides a digit and nothing else. With Num Lock off the pad's 8
 is the plain `CURSOR_UP` and its Enter the plain `CURSOR_SELECT`.
@@ -740,7 +741,7 @@ in the `Ui` and hold to four rules:
   differs on a finger's lift;
 - the preview and `executeMove` share one legality function (in `moves.ts`).
 
-Exemplars: `inertia/index.ts` (an octant off the ball); `galaxies/index.ts`
+Exemplars: `engine/position/aim-input.ts` (an octant off the ball); `galaxies/index.ts`
 (a snapped drop tile, either end of the pair moving).
 
 **Where either end of a pair can be the one that moves**, write the legality,

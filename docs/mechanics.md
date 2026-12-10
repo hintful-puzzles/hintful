@@ -153,7 +153,7 @@ the code cannot, and a name answers its own question".
   and upstream may read them back, while `splice` and `concat` destroy them,
   so the port fails only on the narrow case that read them. The tell is an
   overlapping `memmove` or a buffer read past its logical end. Exemplar:
-  `spliceDetour` in [`inertia/solver.ts`](../src/games/inertia/solver.ts).
+  `spliceDetour` in [`tours.ts`](../src/engine/position/tours.ts).
 - **Share the parts of state that never change, by reference, typed
   `readonly`.** A component fixed at `newState` is shared by every cloned
   state, so a move copies only what moves. The type is the whole guarantee:
