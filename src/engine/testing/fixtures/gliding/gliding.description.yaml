@@ -43,8 +43,9 @@ finish:
 lose:
   - "exists c in cells: ball(c) = 1 and kind(c) = 2"
 id:
-  - { values: kind, letters: bgmsw }
-  - { bits: ball, before: "," }
+  # The ball's square is written `S`, in place of the stop square's `s` it
+  # stands on.
+  - { values: kind, letters: bgmsw, mark: { layer: ball, letter: S, of: 3 } }
 play:
   # A key, a tap's octant or a drag from the ball gives the neighbor the ball
   # slides through.

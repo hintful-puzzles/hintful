@@ -818,6 +818,57 @@ describe("the position compiler refuses an ill-formed move", () => {
       );
     });
 
+    describe("a layer held once, marked in a stream of letters", () => {
+      const marked = (mark: object, letters = "ab"): PlanningJson => ({
+        ...aimed(),
+        id: [{ values: "value", letters, mark } as never],
+      });
+      const mark = { layer: "ball", letter: "B", of: 1 };
+
+      it("gives the reader the value the layer's 1 is held by", () => {
+        expect(compile(marked(mark))).toContain(
+          '"mark":{"layer":"ball","letter":"B","of":1,"once":1}',
+        );
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "a layer that is no bit held once",
+          {
+            ...marked({ ...mark, layer: "loose" }),
+            position: { ...aimed().position, loose: { domain: "range(0, 1)" } },
+          },
+          "id: values of value, marked by loose, no layer of 0 and 1 that is 1 once",
+        ],
+        [
+          "a place the letters lack",
+          marked({ ...mark, of: 2 }),
+          "id: values of value, marked by ball, which has no letter at place 2",
+        ],
+        [
+          "a letter that is not the other case of the place's",
+          marked({ ...mark, letter: "C" }),
+          "id: values of value, marked by ball, whose letter is not the other case of b",
+        ],
+        [
+          "the place's own letter",
+          marked({ ...mark, letter: "b" }),
+          "id: values of value, marked by ball, whose letter is not the other case of b",
+        ],
+      ])("refuses %s", (_, d, message) => {
+        expect(() => compile(d)).toThrow(message);
+      });
+
+      it("refuses a layer another segment writes too", () => {
+        expect(() =>
+          compile({
+            ...marked(mark),
+            id: [...(marked(mark).id ?? []), { bits: "ball" }],
+          }),
+        ).toThrow("id: ball is written twice");
+      });
+    });
+
     it.each<[string, PlanningJson, string]>([
       [
         "an aim of a binder the move lacks",

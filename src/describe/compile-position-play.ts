@@ -974,11 +974,32 @@ function writtenBy(
       ? [s.list]
       : [s.list, turning.layer];
   if ("bits" in s) return [s.bits];
-  if ("values" in s) return [s.values];
+  if ("values" in s)
+    return s.mark === undefined ? [s.values] : [s.values, s.mark.layer];
   if ("tubes" in s) return [s.tubes];
   if ("at" in s) return [s.at];
   if ("number" in s) return [s.number];
   return [s.pieces, s.wall, s.gate].filter((n) => n !== undefined);
+}
+
+/** Refuses a `mark` unless its layer is of 0 and 1 that is 1 once, `letters`
+ * are given, and the letter is the other case of the one at `of`. */
+function checkMark(
+  s: Extract<PositionSegmentJson, { values: string }>,
+  { layer, letter, of }: { layer: string; letter: string; of: number },
+  applied: PlanningJson,
+): void {
+  const where = `id: values of ${s.values}, marked by ${layer}`;
+  const marker = Object.hasOwn(applied.position, layer)
+    ? applied.position[layer]
+    : null;
+  if (marker === null || !isBit(marker) || marker.once?.trim() !== "1")
+    throw new CompileError(`${where}, no layer of 0 and 1 that is 1 once`);
+  const place = s.letters?.[of];
+  if (place === undefined)
+    throw new CompileError(`${where}, which has no letter at place ${of}`);
+  if (letter === place || letter.toLowerCase() !== place.toLowerCase())
+    throw new CompileError(`${where}, whose letter is not the other case of ${place}`);
 }
 
 /** Refuses letters for how pieces are turned unless `list` is of the pieces
@@ -1029,7 +1050,10 @@ function segmentsOf(
         throw new CompileError(`id: blank ${s.blank}, no layer that can be all 0`);
       continue;
     }
-    if ("values" in s) continue;
+    if ("values" in s) {
+      if (s.mark !== undefined) checkMark(s, s.mark, applied);
+      continue;
+    }
     if ("tubes" in s) {
       tubesBounds(s, applied.position, sizesWritten(id));
       continue;
@@ -1104,8 +1128,10 @@ function segmentsOf(
     if ("at" in s) return { ...s, once: 1 };
     // `valueBounds` carries the least.
     if ("values" in s) {
-      const { least: _, ...values } = s;
-      return values;
+      const { least: _, mark, ...values } = s;
+      if (mark === undefined) return values;
+      const once = parse(applied.position[mark.layer].once ?? "");
+      return { ...values, mark: { ...mark, once: once.k === "num" ? once.v : 1 } };
     }
     if ("blank" in s)
       return applied.position[s.blank].over === "board" ? { ...s, board: true } : s;

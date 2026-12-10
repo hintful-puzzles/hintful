@@ -2322,6 +2322,15 @@ moves never listed).
   letters. Exemplar: the
   [`pegging`](../src/engine/testing/fixtures/pegging/pegging.description.yaml)
   fixture.
+- **A layer held once may be written in a `values` stream** (`mark: { layer,
+  letter, of }`, Inertia's ball), where the desc says where it is by the
+  letter of the cell it stands on: that cell, whose value is the one at place
+  `of`, is written `letter`, the other case of the value's own, and a desc
+  with none or two is refused. The layer is written by no other segment. A
+  start the layer cannot stand on at value `of` has no desc, so a test that
+  wants the ball elsewhere moves it in the state, as a game would. Exemplar:
+  the [`gliding`](../src/engine/testing/fixtures/gliding/gliding.description.yaml)
+  fixture.
 - **Balls in tubes are `tubes`** (Ball Sort): each column of the layer is a
   tube, written from its bottom up, a letter a ball (the letter at the
   value's place from 1, an empty slot, 0, left out) and the tubes split by

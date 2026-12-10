@@ -31,7 +31,11 @@ const middle = (x: number, y: number) => ({
 const KINDS = "bgmswwwbbwwwbbbbbbbb";
 
 function play() {
-  const s = game.newState(game.decodeParams("5x4"), `${KINDS},01000`);
+  const base = game.newState(game.decodeParams("5x4"), KINDS.replace("s", "S"));
+  // A desc starts the ball on a stop square; this one rests on the floor.
+  const ball = new Int32Array(base.position.ball.length);
+  ball[7] = 1;
+  const s = { ...base, position: { ...base.position, ball } };
   const ui = game.newUi(s);
   const ds = game.newDrawState(s, TS);
   return {

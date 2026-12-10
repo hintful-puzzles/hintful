@@ -28,9 +28,17 @@ const params = game.decodeParams("5x4");
 /** A floor, a gem, a mine, a stop square and a wall along the top; walls
  * below on the left that touch; the ball at (2, 1). */
 const KINDS = "bgmswwwbbwwwbbbbbbbb";
-const made = game.newState(params, `${KINDS},01000`);
+/** A board of `desc` with the ball moved to cell `c`: a desc starts the ball on
+ * a stop square, and a game is played to the rest. */
+const ballAt = (desc: string, c: number): ReturnType<typeof game.newState> => {
+  const s = game.newState(params, desc);
+  const ball = new Int32Array(new ArrayBuffer(s.position.ball.length * 4));
+  ball[c] = 1;
+  return { ...s, position: { ...s.position, ball } };
+};
+const made = ballAt(KINDS.replace("s", "S"), 7);
 /** The same board with the ball on the mine. */
-const dead = game.newState(params, `${KINDS},20000`);
+const dead = ballAt(KINDS.replace("s", "S"), 2);
 
 type State = typeof made;
 
@@ -194,7 +202,7 @@ describe("a board of cells", () => {
 describe("a token's travel", () => {
   // A row of floor along the bottom with a gem at (1,3) and (3,3); the ball
   // at its west end slides east to the wall's edge.
-  const row = game.newState(params, "wwwwwwwwwwwwwwwbgbgb,00010");
+  const row = ballAt("Swwwwwwwwwwwwwwbgbgb", 15);
   const slid = game.executeMove(row, { move: "slide", b: 15, n: 16 });
   const ui = game.newUi(row);
 

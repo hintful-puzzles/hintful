@@ -2791,6 +2791,28 @@
                     "type": "integer",
                     "description": "The least value a desc holds, where it is above the domain's least: a value below it is one no board starts with (Same Game's empty square, 0)."
                   },
+                  "mark": {
+                    "type": "object",
+                    "required": ["layer", "letter", "of"],
+                    "additionalProperties": false,
+                    "description": "Writes a layer that is 1 on one cell (`once`) in this stream: that cell, whose value is the one at place `of` in `letters`, is written `letter` in place of that value's own letter, and reading `letter` gives that value and the layer's 1 there (Inertia's ball, `S` for the stop square `s` it stands on). The layer is written by no other segment, and needs `letters`.",
+                    "properties": {
+                      "layer": {
+                        "type": "string",
+                        "description": "A layer of 0 and 1 that is 1 once."
+                      },
+                      "letter": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z]$",
+                        "description": "The other case of the letter at place `of`, so it is no letter of its own."
+                      },
+                      "of": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "description": "The value whose cell the layer marks."
+                      }
+                    }
+                  },
                   "before": {
                     "type": "string"
                   }

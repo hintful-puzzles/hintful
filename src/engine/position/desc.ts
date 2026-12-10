@@ -68,6 +68,14 @@ interface ValuesSegment {
   readonly values: string;
   readonly digits?: true;
   readonly letters?: string;
+  /** The one cell of layer `layer` that holds `once`, written as `letter` in
+   * place of value `of`'s own letter. */
+  readonly mark?: {
+    readonly layer: string;
+    readonly letter: string;
+    readonly of: number;
+    readonly once: number;
+  };
   readonly before?: string;
 }
 
@@ -292,7 +300,14 @@ export function encodePosition(
             throw new Error(
               `position: ${s.values} past its letters, which its desc writes`,
             );
-          return `${s.before ?? ""}${values.map((v) => letters[v]).join("")}`;
+          const { mark } = s;
+          const marked =
+            mark === undefined ? null : position[mark.layer].indexOf(mark.once);
+          return `${s.before ?? ""}${values
+            .map((v, c) =>
+              c === marked && mark !== undefined ? mark.letter : letters[v],
+            )
+            .join("")}`;
         }
         return `${s.before ?? ""}${values.join(s.digits === true ? "" : ",")}`;
       }
@@ -375,10 +390,18 @@ export const decodePosition = (
       if ("values" in s) {
         const [least, most] = bounds()[s.values];
         const layer = new Int32Array(size);
+        let marked: number | null = null;
         for (let c = 0; c < size; c++) {
           if (s.letters !== undefined) {
-            const { letters } = s;
-            layer[c] = letters.indexOf(r.char((l) => letters.includes(l)));
+            const { letters, mark } = s;
+            const l = r.char(
+              (l) => letters.includes(l) || (mark !== undefined && l === mark.letter),
+            );
+            if (mark !== undefined && l === mark.letter) {
+              if (marked !== null) r.fail(DESC_REPEATED);
+              marked = c;
+              layer[c] = mark.of;
+            } else layer[c] = letters.indexOf(l);
             continue;
           }
           if (s.digits === true) {
@@ -390,6 +413,12 @@ export const decodePosition = (
           layer[c] = r.int(least, most);
         }
         position[s.values] = layer;
+        if (s.mark !== undefined) {
+          if (marked === null) r.fail(DESC_MALFORMED);
+          const on = new Int32Array(size);
+          on[marked ?? 0] = s.mark.once;
+          position[s.mark.layer] = on;
+        }
         continue;
       }
       if ("tubes" in s) {

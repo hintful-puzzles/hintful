@@ -1,6 +1,6 @@
 ## Next
 
-2.4: `id` writing a once layer's cell as its own letter in the stream. Carry from 2.3: when 2.5 gives Inertia a hint, assert `hint.gesture` makes the aim's drag (the fixture has no planner to run it).
+2.5: the planner `tours`. Carry from 2.3: when 2.5 gives Inertia a hint, assert `hint.gesture` makes the aim's drag (the fixture has no planner to run it).
 
 ## 1. The gap lists
 
@@ -19,7 +19,8 @@ its schema text and its guide (design.md § "Inertia").
       cells leaving as the token passes (shared with § 3.2).
 - [x] 2.3 The gesture `aim`: keys, the octant of a click, press-drag-release
       on the token, the hint's drag derived from it.
-- [ ] 2.4 `id` writing a once layer's cell as its own letter in the stream.
+- [x] 2.4 `id` writing a once layer's cell as its own letter in the stream (`values`' `mark`; a desc starts the ball on a stop square,
+      so a test that rests it elsewhere moves it in the state).
 - [ ] 2.5 The planner `tours` (hint and Solve), judged against the
       hand-written route on the menu boards (steps, cost).
 - [ ] 2.6 `deal.sample` and the formula `returns(c)`; the deal's cost.

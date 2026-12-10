@@ -6,11 +6,14 @@
  */
 
 import { describe, expect, it } from "vitest";
+import * as gliding from "../../generated/engine/testing/fixtures/gliding/gliding.compiled.ts";
 import * as pegging from "../../generated/engine/testing/fixtures/pegging/pegging.compiled.ts";
 import * as scoring from "../../generated/engine/testing/fixtures/scoring/scoring.compiled.ts";
 import * as tinting from "../../generated/engine/testing/fixtures/tinting/tinting.compiled.ts";
 import {
+  DESC_MALFORMED,
   DESC_OUT_OF_RANGE,
+  DESC_REPEATED,
   DESC_TOO_LONG,
   DESC_TOO_SHORT,
   descBadCharacter,
@@ -22,6 +25,7 @@ import { positionParts } from "./game.ts";
 
 const game = positionParts("tinting", tinting);
 const pegged = positionParts("pegging", pegging);
+const glided = positionParts("gliding", gliding);
 
 /** `desc` on the board `params` gives, and what it starts from. */
 const read = (params: string, desc: string) =>
@@ -176,5 +180,24 @@ describe("a game ID of letters", () => {
     expect(error("opopHpopo")).toBe(descBadCharacter("o"));
     expect(error("OPOPHPOP")).toBe(DESC_TOO_SHORT);
     expect(error(`${DESC}P`)).toBe(DESC_TOO_LONG);
+  });
+});
+
+describe("a layer held once, written as a letter in the stream of another", () => {
+  const params = glided.decodeParams("3x2");
+  const error = (desc: string) => validateDesc(glided, params, desc);
+
+  it("is read as the value's letter and the layer's 1 on that cell", () => {
+    const s = glided.newState(params, "bgSwwb");
+    expect([...s.position.kind]).toEqual([0, 1, 3, 4, 4, 0]);
+    expect([...s.position.ball]).toEqual([0, 0, 1, 0, 0, 0]);
+    expect(encodePosition(gliding.play.id, 3, { ...s.board, ...s })).toBe("bgSwwb");
+  });
+
+  it("holds the desc to one such cell, and to its letter standing on that value", () => {
+    expect(error("bgSwwb")).toBeNull();
+    expect(error("bgswwb")).toBe(DESC_MALFORMED);
+    expect(error("bgSwSb")).toBe(DESC_REPEATED);
+    expect(error("bgSwwS")).toBe(DESC_REPEATED);
   });
 });

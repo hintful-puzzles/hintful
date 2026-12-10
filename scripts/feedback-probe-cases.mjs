@@ -2168,9 +2168,8 @@ export const MODULES = [
       {
         within: "decodePosition",
         why: "a letter of a square is read as the value of its place from the other end",
-        find: "layer[c] = letters.indexOf(r.char((l) => letters.includes(l)));",
-        replace:
-          "layer[c] = letters.length - 1 - letters.indexOf(r.char((l) => letters.includes(l)));",
+        find: "} else layer[c] = letters.indexOf(l);",
+        replace: "} else layer[c] = letters.length - 1 - letters.indexOf(l);",
       },
       {
         within: "decodePosition",
@@ -2189,6 +2188,24 @@ export const MODULES = [
         why: "a size the desc writes is read and not kept as the board's",
         find: "else dealt[s.number] = r.int(",
         replace: "else void r.int(",
+      },
+      {
+        within: "decodePosition",
+        why: "a second marked letter is taken for another ball",
+        find: "if (marked !== null) r.fail(DESC_REPEATED);",
+        replace: "",
+      },
+      {
+        within: "decodePosition",
+        why: "a desc with no marked letter starts a board with no ball",
+        find: "if (marked === null) r.fail(DESC_MALFORMED);",
+        replace: "",
+      },
+      {
+        within: "encodePosition",
+        why: "the marked cell is written as its value's own letter",
+        find: "c === marked && mark !== undefined ? mark.letter : letters[v],",
+        replace: "letters[v],",
       },
       {
         within: "decodePosition",
