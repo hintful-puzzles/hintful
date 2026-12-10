@@ -1,6 +1,6 @@
 ## Next
 
-3.4 to 3.6 wait on the owner's choice in design.md § "Read in 3.4": the reading is done, and Sokoban's search would be moved, not removed. Once answered, 3.4 is the planner (or the `custom` key) and the marks its steps draw; its walk is the first to play the run's hint drag (design.md § "Built in 3.3"). Inertia is flipped (2.7), its cost in design.md § "Built in 2.7"; `id.table` (3.1), the route (3.2), the layered cells with the pushed barrel (3.2a) and the three gestures (3.3) are built, their costs in § "Built in 3.1" to § "Built in 3.3", for § 4.1.
+3.4: the owner chose to move the search into the engine (design.md § "Read in 3.4", its last paragraph says how). 3.4 is the planner `pushes`, its facts and `say`, and the marks its steps draw; its walk is the first to play the run's hint drag (design.md § "Built in 3.3"). Inertia is flipped (2.7), its cost in design.md § "Built in 2.7"; `id.table` (3.1), the route (3.2), the layered cells with the pushed barrel (3.2a) and the three gestures (3.3) are built, their costs in § "Built in 3.1" to § "Built in 3.3", for § 4.1.
 
 ## 1. The gap lists
 
@@ -40,9 +40,9 @@ its schema text and its guide (design.md § "Inertia").
       token from the step at which it reaches it (design.md § "Built in 3.2").
 - [x] 3.3 The key that steps and pushes (`otherwise`, a token as the source),
       and the run gesture `drag`/`along`/`count` with its preview.
-- [ ] 3.4 The planner `pushes`; read solver.ts against the cost lesson
-      before moving a line (design.md § "What the cost will be"). Raise to
-      the owner if its lines would be moved and not removed. With it, the
+- [ ] 3.4 The planner `pushes`: `solver.ts` moved into the engine, reading
+      the layers the description names, as the owner chose (design.md
+      § "Read in 3.4"). With it, the
       marks its steps draw on cells: a push's ring across its two squares,
       an outlined push as an arrow, a striped push, an outlined barrel or
       target (`render.ts` draws them today; `cells` draws an outline only).

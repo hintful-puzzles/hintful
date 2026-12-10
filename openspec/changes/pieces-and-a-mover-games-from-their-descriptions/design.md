@@ -464,6 +464,20 @@ flip removes about 1,800 and the ratio is about the same.
 3. **Leave Sokoban hand-written.** 3.1 to 3.3 stay for the games after it,
    with fixtures as their only users; 3.4 to 3.6 are dropped.
 
+**The owner chose 1, 2026-12-10.** The search goes into the engine as
+`pushes` and the generator as `deal.unplay`; § 4.1 records the family's
+ratio as missing § "Judging" (1), with the additions named for the push
+games to come. What carries the move: the planner reads the layers the
+description names (the pushed piece, its goal, the ground and its values a
+piece cannot enter, fills or sinks into, the token) and the move it plans
+(`push`), and keeps its own bit arrays and its own push generation, since
+the compiled moves would cost 15 to 25 times as much; a planted change to
+the description's `push` must still be caught, so a test compares the
+planner's pushes and their results with the compiled `push` on dealt
+boards, as `journey-search.test.ts` does for journeys. The narration's
+choices (`shutBy`, `clearedBy`, `runHome`, the trap, the rivals' verdicts)
+become the planner's facts, and `hint.ts`'s branch order a `say`.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: about 4,800 lines. The engine will gain, by the tables
