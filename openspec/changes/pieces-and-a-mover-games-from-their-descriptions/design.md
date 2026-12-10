@@ -563,6 +563,42 @@ square. The fixture `pushing` draws all four (`cells-draw.test.ts`), and
 Cost: about 80 lines in `cells-draw.ts`. What the flip deletes for it is
 `render.ts`'s marks (about 60 of its 414 lines).
 
+### Built in 3.5
+
+`deal.unplay` as `{ move, budget }`, not the draft's
+`{ move: pull, from: finished, rock: untouched, keep }`. Read against the
+`pull` the draft wanted stated: the generator's pull is no move of the
+position. Its rock is no value of any layer (a square that is neither wall
+nor floor until a round touches it), a pull may invent a piece on a goal out
+of that rock, and a route to the pull carves it by a heap that counts only
+rock; none of it is a reverse of the compiled `push`, and a stated `pull`
+would be a second copy of the push no rule plays. So the key names the
+planner's move, and the deal reads the planner's layers as `pushes` does:
+it is the deal of that concept, as `tubes` is of balls sorted. `from` and
+`rock` named what never varies, and `keep` is the planner's search within
+`budget` (20,000, a fifth of the hint's, where the hand-written deal's was),
+the tries growing with the area as the hand-written `dealTries`.
+
+`unplay.ts` (244 lines) is `generator.ts`'s 260 moved, reading layer names:
+the pull, the route, upstream's heap and draws, and the tries. It deals the
+same level as the hand-written from the same seed on 42 boards of 4 by 4 to
+16 by 20 (`sokoban-planner.test.ts`, until the flip deletes both), in the
+same time: 6.6 ms at 10 by 12 both, 181 ms against 189 ms at 16 by 20. The
+fixture `pushing` deals by it, so `pushes.test.ts` no longer stubs a start;
+`unplay.test.ts` holds a level's shape, the keep test at a budget that
+rejects about one level in three, the last level kept, and a level pinned
+from the hand-written deal; `npm run probe` catches 5 of 5 plants. A layer
+the planner does not read is refused unless `carried` (Sokoban's `label`,
+0 on a dealt level).
+
+Found for the flip (3.6): a 4 by 4 board deals an empty level, already
+finished, as the hand-written did. Its inside is 2 by 2, and a pull needs
+three squares in a line, so no round pulls. The bounds must ask for a line
+of three inside the wall (the longer side at least 5).
+
+Cost, for § 4.1: `unplay.ts` 244, the compiler 33, the schema 16, `game.ts`
+7, `pushes.ts` 14. What the flip deletes for it is `generator.ts` (260).
+
 ### What the cost will be, and the risk
 
 Removed if both flip: about 4,800 lines. The engine will gain, by the tables

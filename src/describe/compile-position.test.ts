@@ -1032,6 +1032,38 @@ describe("the position compiler refuses an ill-formed move", () => {
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json)).toThrow(message);
       });
+
+      it("deals by unplaying its pushes, the layers it reads made", () => {
+        expect(compile(pushing)).toContain(
+          'export const start = {"unplay":"push","budget":20000,"zero":[]} as const;',
+        );
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "a move the planner does not push by",
+          {
+            ...pushing,
+            deal: { unplay: { move: "walk", budget: 10 } },
+          } as PlanningJson,
+          "walk, which the hint's planner pushes by none",
+        ],
+        [
+          "a ground whose 0 is a wall",
+          pushed({ ground: { layer: "kind", walls: [0], fills: [2], sinks: [3] } }),
+          "kind 0 is no floor",
+        ],
+        [
+          "a layer it does not read that a rule does",
+          {
+            ...pushing,
+            position: { ...pushing.position, glow: { domain: "{0, 1}" } },
+          } as PlanningJson,
+          "glow, which nothing makes",
+        ],
+      ])("refuses to unplay %s", (_, json, message) => {
+        expect(() => compile(json)).toThrow(message);
+      });
     });
 
     describe("a start sprinkled", () => {
@@ -2513,7 +2545,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       [
         "a start both scrambled and arranged",
         { scramble, arrange: { layer: "value", mend: "odd", swap: "true" } },
-        "scrambled, shuffled, arranged, sprinkled, carved, laid, random, built backward or shaped, one of them",
+        "scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward or shaped, one of them",
       ],
       [
         "a scramble by no move",

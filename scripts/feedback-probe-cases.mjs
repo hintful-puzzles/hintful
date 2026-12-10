@@ -1319,6 +1319,42 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/unplay.ts",
+    cases: [
+      {
+        within: "unplayed",
+        why: "a level is unplayed again where the planner's search does not finish it",
+        find: "if (finishesWithin(how, w, h, p, start.budget)) break;",
+        replace: "break;",
+      },
+      {
+        within: "unplayLevel",
+        why: "a route counts only the rock it carves, so it keeps to open ground",
+        find: "dist[next] = dist[c] + (kind[next] === ROCK ? 1 : 0);",
+        replace: "dist[next] = dist[c] + 1;",
+      },
+      {
+        within: "unplayLevel",
+        why: "a piece invented out of rock is on a goal",
+        find: "if (kind[from] === ROCK) goal[from] = 1;",
+        replace: "",
+      },
+      {
+        within: "unplayLevel",
+        why: "rock no round touched is wall",
+        find: "if (kind[c] === ROCK) kind[c] = WALL;",
+        replace: "",
+      },
+      {
+        within: "Heap.pop",
+        why: "squares of equal distance leave the heap in upstream's order",
+        find: "const child = this.above(l, r) ? r : l;",
+        replace: "const child = this.above(r, l) ? l : r;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/pushes.ts",
     cases: [
       {

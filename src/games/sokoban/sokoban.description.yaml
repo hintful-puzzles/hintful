@@ -404,7 +404,8 @@ hint:
       ring: "{o, t}"
       terms: { way: way }
 deal:
-  start: >-
-    the game played backward from a finished board, the player pulling
-    barrels out of targets and carving corridors through the rock, dealt
-    again until the hint's search finishes the level
+  # The hint's pushes played backward, dealt again until its search finishes
+  # the level within a fifth of the hint's budget: a level it rejects costs
+  # the whole budget and another is cheap, and the levels that take the
+  # search longest from the opening are those whose every hint is slowest.
+  unplay: { move: push, budget: 20000 }

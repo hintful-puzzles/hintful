@@ -563,6 +563,40 @@ function backwardBlock(applied: PlanningApplied, layer: string): string[] {
   ];
 }
 
+/** `start` unplayed. Refused unless the hint's planner pushes by `move`, its
+ * ground has a wall value and floor is 0, and every layer it does not read is
+ * carried. */
+function unplayBlock(
+  applied: PlanningApplied,
+  { move, budget }: NonNullable<DealJson["unplay"]>,
+): string[] {
+  const { json } = applied;
+  const where = "deal unplay";
+  const planner = json.hint?.planner;
+  if (planner === undefined || !("pushes" in planner) || planner.pushes !== move)
+    throw new CompileError(
+      `${where}: ${move}, which the hint's planner pushes by none`,
+    );
+  const { ground } = planner;
+  if (ground.walls.length === 0) throw new CompileError(`${where}: no wall`);
+  if ([...ground.walls, ...ground.fills, ...ground.sinks].includes(0))
+    throw new CompileError(`${where}: ${ground.layer} 0 is no floor`);
+  const token = (json.play?.draw ?? []).find((d) => "mover" in d);
+  const read = [ground.layer, planner.goals, planner.pieces, token?.mover];
+  const zero = Object.entries(json.position)
+    .filter(([name]) => !read.includes(name))
+    .map(([name, layer]) => {
+      if (layer.carried !== true)
+        throw new CompileError(`${where}: ${name}, which nothing makes`);
+      return name;
+    });
+  return [
+    "/** The start the engine deals: its planner's pushes played backward. */",
+    `export const start = ${JSON.stringify({ unplay: move, budget, zero })} as const;`,
+    "",
+  ];
+}
+
 /** `start` of balls shuffled into tubes. Refused unless `layer` is the
  * position's only layer, the ID writes it as tubes, and its values start at 0
  * (an empty slot) and go up by color from 1. */
@@ -660,6 +694,7 @@ export function positionDealBlock(
     deal?.scramble,
     deal?.shuffle ?? deal?.arrange,
     deal?.sprinkle,
+    deal?.unplay,
     deal?.carve,
     deal?.lay,
     deal?.starts,
@@ -671,7 +706,7 @@ export function positionDealBlock(
   const stated = starts.filter((s) => s !== undefined).length;
   if (stated > 1)
     throw new CompileError(
-      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, carved, laid, random, built backward or shaped, one of them",
+      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward or shaped, one of them",
     );
   if (deal?.limit !== undefined && deal.random === undefined)
     throw new CompileError("deal limit: and no start dealt at random");
@@ -723,6 +758,7 @@ export function positionDealBlock(
       return shuffleBlock(applied, deal, moves, settings, turning, env, bare);
     if (deal.arrange !== undefined) return arrangeBlock(applied, deal.arrange, env);
     if (deal.sprinkle !== undefined) return sprinkleBlock(applied, deal.sprinkle, env);
+    if (deal.unplay !== undefined) return unplayBlock(applied, deal.unplay);
     if (deal.lay !== undefined) return layBlock(applied, deal.lay, moves, env);
     if (deal.random !== undefined) return randomBlock(applied, deal.random, settings);
     if (deal.backward !== undefined) return backwardBlock(applied, deal.backward);

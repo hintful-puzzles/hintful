@@ -156,3 +156,5 @@ hint:
     - step: plain
       ring: "{o, t}"
       terms: { way: way }
+deal:
+  unplay: { move: push, budget: 20000 }

@@ -930,6 +930,23 @@ function backSide(board: PushBoard, start: Position): Side {
   return side;
 }
 
+/** Whether the search finds a line from `p`, on a `w` by `h` board, within
+ * `budget` positions: what a deal keeps (`unplay.ts`). */
+export function finishesWithin(
+  how: PushesMove,
+  w: number,
+  h: number,
+  p: Layers,
+  budget: number,
+): boolean {
+  const board = new PushBoard(how, w, h, p);
+  const start = board.positionOf(p);
+  return (
+    searchFrom(board, start, budget, { left: Number.POSITIVE_INFINITY }).kind ===
+    "found"
+  );
+}
+
 /** How many times more of the board a push must open to the token for the
  * push to free it: enough that "boxed in" is plainly true of where it was. */
 const FREED = 4;

@@ -17,11 +17,7 @@ import type { PositionState } from "./board.ts";
 import { positionGame } from "./game.ts";
 import { pusher } from "./pushes.ts";
 
-// The fixture deals nothing, which neither the hint nor Solve reads.
-const parts = positionGame("pushing", {
-  ...pushing,
-  start: { random: "crate", zero: [], limit: null },
-} as never);
+const parts = positionGame("pushing", pushing);
 const { hint, solve } = parts;
 if (hint === undefined || solve === undefined)
   throw new Error("pushing: no hint or Solve");

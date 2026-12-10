@@ -2326,6 +2326,20 @@ moves never listed).
   walks of 172 dealt boards of 6 by 6 to 12 by 16: the same push, rung and
   words at all 2,328 steps, every rung met, in 28.9 s against 27.6 s.
   Exemplar: `pushing`; the game is Sokoban.
+- **A board for `pushes` is dealt as `deal.unplay`**
+  ([`unplay.ts`](../src/engine/position/unplay.ts)): the planner's pushes
+  played backward from a ring of wall round untouched rock, as upstream's
+  Sokoban generator does, pulls inventing pieces on goals out of rock and
+  routes carving it, the rock no round touched left wall. It reads the
+  planner's layers and writes no others, so a layer beside them must be
+  `carried` (a crate's letter), and is 0. A level is kept where the
+  planner's search finishes it within `budget` positions, a fifth of the
+  hint's, so that no board is dealt whose hint refuses from the start; after
+  a number of tries that grows with the area the last is kept. The `pull` is
+  not a stated move: no reverse of `push` is compiled, and the pull's rock
+  is no value of any layer. Measured 2026-12-10 against the hand-written
+  deal: the same level from the same seed, 6.6 ms at 10 by 12 both, 181 ms
+  against 189 ms at 16 by 20. Exemplar: `pushing`; the game is Sokoban.
 - **A board of counted squares is dealt as `deal.sprinkle`**
   ([`sprinkle.ts`](../src/engine/position/sprinkle.ts)): `counts` says how
   many squares of the layer hold each value (formulas of the sizes, the rest

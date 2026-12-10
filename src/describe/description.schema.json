@@ -1327,6 +1327,7 @@
                     "network",
                     "arrange",
                     "sprinkle",
+                    "unplay",
                     "carve",
                     "lay",
                     "starts"
@@ -3516,6 +3517,21 @@
             "backward": {
               "type": "string",
               "description": "A planning game's start: each cell of this layer, which the ID writes as free values (`id` `values`) and whose values from 1 are colors, a board built backward from the empty one by upstream samegame.c's `gen_grid` (`engine/position/backward-deal.ts`): blobs of two squares dropped in one at a time, each where removing it, with what is above falling and the columns closing, gives back the board before. Every other layer is 0. The engine's falling removal of a group undoes it, so the formula of a move is read nowhere, and each board is cleared by the line it was built by. Any game of groups that fall: Same Game."
+            },
+            "unplay": {
+              "type": "object",
+              "description": "A planning game's start for the hint's `pushes` planner (`engine/position/unplay.ts`), dealt by playing its pushes backward as upstream sokoban.c's `sokoban_generate` does: a ring of wall round untouched rock and the token on one square of it, then each round one pull at random of a piece drawn one square toward the token, a piece invented on a goal where rock is pulled, the token's route to it carved through as little rock as it can, and the rock no round touched wall. `move` is the planner's move. A level is unplayed again until the planner's search finishes it within `budget` positions, up to a number of tries that grows with the board's area, the last kept as it is. The planner's layers are made (the ground its first wall value or 0, the goals, the pieces and the token); every other layer must be `carried`, and is 0. Any game where a token pushes pieces onto goals: Sokoban.",
+              "required": ["move", "budget"],
+              "additionalProperties": false,
+              "properties": {
+                "move": {
+                  "type": "string"
+                },
+                "budget": {
+                  "type": "integer",
+                  "minimum": 1
+                }
+              }
             },
             "tubes": {
               "type": "string",

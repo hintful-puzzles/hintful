@@ -28,3 +28,20 @@ gap lists.
 - **THEN** the move is made from each square the piece reaches, at most `n`
   times and while each is legal, as one move of the player's, and while the
   pointer is down an arrow and an outline show where the piece will stop
+
+### Requirement: A board of pushes is dealt by unplaying them
+
+Where a description's deal is `unplay`, the engine SHALL deal a level by
+playing the hint's `pushes` planner's move backward from a finished board
+carved out of rock, and SHALL keep a level only where the planner's search
+finishes it within the deal's budget, up to a number of tries that grows with
+the board's area, after which the last level is kept.
+
+#### Scenario: A dealt level can be finished by the hint from the start
+
+- **WHEN** a board is dealt and the planner's search finishes one of the
+  levels tried
+- **THEN** the board dealt is such a level: walled round, its open ground one
+  region, as many pieces as goals, and the hint offers a push from its
+  opening
+

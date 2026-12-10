@@ -1,9 +1,10 @@
 /**
- * The description's hint, its planner `pushes`, held to the hand-written one
- * until the flip deletes both this and that (task 3.6 of
- * `pieces-and-a-mover-games-from-their-descriptions`): along a walk that
- * follows the hand-written hint on dealt boards, each says the same push, by
- * the same rung, in the same words, and refuses where the other does.
+ * The description's hint and deal, its planner `pushes` and `deal.unplay`,
+ * held to the hand-written ones until the flip deletes both this and those
+ * (task 3.6 of `pieces-and-a-mover-games-from-their-descriptions`): along a
+ * walk that follows the hand-written hint on dealt boards, each says the same
+ * push, by the same rung, in the same words, and refuses where the other
+ * does; and from one seed the two deal the same level.
  */
 
 import { describe, expect, it } from "vitest";
@@ -17,11 +18,9 @@ import { hint } from "./hint.ts";
 import { executeMove, sokobanGame } from "./index.ts";
 import { type SokobanMove, type SokobanState, status } from "./state.ts";
 
-// The description deals nothing yet (task 3.5) and has no legend until it is
-// born, neither of which a hint reads.
+// The description has no legend until it is born, which no hint reads.
 const described = positionGame("sokoban", {
   ...sokoban,
-  start: { random: "barrel", zero: [], limit: null },
   play: { ...sokoban.play, hintMarks: {} },
 } as never);
 const told = described.hint;
@@ -90,5 +89,34 @@ describe("the description's pushes against the hand-written hint", () => {
     // 329 steps on 2026-12-10, every rung but `alsoThese`.
     expect(steps).toBeGreaterThan(300);
     expect(rungs.size).toBeGreaterThan(8);
+  });
+});
+
+describe("the description's deal against the hand-written one", () => {
+  it("unplays the same level from the same seed", () => {
+    let levels = 0;
+    for (const [w, h] of [
+      [4, 4],
+      [5, 4],
+      [6, 6],
+      [8, 7],
+      [10, 12],
+      [12, 16],
+      [16, 20],
+    ])
+      for (let n = 0; n < 6; n++) {
+        const seed = `unplay-${w}-${h}-${n}`;
+        const hand = newSokobanDesc(
+          sokobanGame.decodeParams(`${w}x${h}`),
+          randomNew(seed),
+        );
+        const mine = described.newDesc(
+          described.decodeParams(`${w}x${h}`),
+          randomNew(seed),
+        );
+        expect(mine.desc, seed).toBe(hand.desc);
+        levels++;
+      }
+    expect(levels).toBe(42);
   });
 });

@@ -1,12 +1,13 @@
 ## Next
 
-3.5: `deal.unplay` from the generator's 260 lines (design.md § "The gap
-lists", Sokoban's `deal` row, and § "Read in 3.4" on the generator's shape:
-rock untouched becomes wall, barrels invented on targets out of rock, routes
-carve it, kept where the planner `pushes` finishes the level). Read
-`generator.ts` against the `pull` move first, and write the key's body in
-design.md before building. Then 3.6, the flip. § "Built in 2.7" to
-§ "Built in 3.4a" hold the costs for § 4.1.
+3.6, the flip of Sokoban, as 2.7 was Inertia's: delete its TypeScript (and
+`sokoban-planner.test.ts`, which holds the description to it), give the
+description its `catalog`, help, legend and `bounds`, `npm run flip --
+sokoban`, `npm run play-smoke -- sokoban`, and a drag and a key by hand in
+Chrome. With it: `keepTrack` across a walk, the stuck barrel outlined when
+the hint refuses (§ "Built in 3.4"), and bounds that refuse a board with no
+line of three inside the wall (§ "Built in 3.5": 4 by 4 deals an empty
+level). § "Built in 2.7" to § "Built in 3.5" hold the costs for § 4.1.
 
 ## 1. The gap lists
 
@@ -51,10 +52,12 @@ its schema text and its guide (design.md § "Inertia").
       § "Read in 3.4", § "Built in 3.4").
 - [x] 3.4a The marks its steps draw on cells: a push's ring, stripes and
       arrow, an outlined barrel or target (design.md § "Built in 3.4a").
-- [ ] 3.5 `deal.unplay` from the generator's 260 lines.
+- [x] 3.5 `deal.unplay` from the generator's 260 lines (design.md
+      § "Built in 3.5").
 - [ ] 3.6 Flip Sokoban, as 2.7. With it: a step kept across a walk
-      (`keepTrack`), and the stuck barrel outlined when the hint refuses
-      (design.md § "Built in 3.4").
+      (`keepTrack`), the stuck barrel outlined when the hint refuses
+      (design.md § "Built in 3.4"), and bounds with a line of three inside
+      the wall (§ "Built in 3.5").
 
 ## 4. Judged
 

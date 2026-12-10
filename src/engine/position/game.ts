@@ -97,6 +97,7 @@ import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
 import { type Tubes, tubesStart } from "./tubes-deal.ts";
 import { PREFERRED_TUBES_TILE, tubesSize } from "./tubes-layout.ts";
+import { type Unplay, unplayed } from "./unplay.ts";
 import { waitInput } from "./wait-input.ts";
 import { falseWaits, type Wait } from "./waits.ts";
 
@@ -190,6 +191,7 @@ export type BornPosition<
       | Tubes
       | Shapes
       | Sprinkle<P, B>
+      | Unplay
       | RulesetStarts;
   };
 
@@ -695,6 +697,12 @@ export function positionDeal<
       }
       if ("sprinkle" in start)
         return { position: sprinkled(start, sp, dealt, rng), par: null };
+      if ("unplay" in start) {
+        const { planner } = module;
+        if (planner === undefined || !("pushes" in planner))
+          throw new Error("position: a start unplayed, and no planner pushes");
+        return { position: unplayed<P>(start, planner, w, h, rng), par: null };
+      }
       if ("carve" in start) return carvedStart(start, play, p, rules, sp, rng);
       if ("lay" in start)
         return { position: laidStart(start, rules, sp, dealt, rng), par: null };
