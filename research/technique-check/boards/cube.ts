@@ -6,10 +6,9 @@
  * search whole.
  */
 
-import { gridArea } from "../../../src/games/cube/grid.ts";
 import { dealtOf } from "../../../src/games/cube/roll.ts";
 import { SOLIDS } from "../../../src/games/cube/solids.ts";
-import { newState, validateParams } from "../../../src/games/cube/state.ts";
+import { areaOf, newState, validateParams } from "../../../src/games/cube/state.ts";
 import type { DealtBoard } from "../dead-end-check.ts";
 
 export function boards(): DealtBoard[] {
@@ -19,7 +18,7 @@ export function boards(): DealtBoard[] {
       for (let d2 = 0; d2 <= 4; d2++) {
         const p = { solid, d1, d2 };
         if (validateParams(p, true) !== null) continue;
-        const n = gridArea(d1, d2, SOLIDS[solid].order);
+        const n = areaOf(p);
         // Any desc of the arena: its table is the arena's alone.
         const s = newState(p, `${"0".repeat(Math.ceil(n / 4))},0`);
         const dealt = dealtOf(s);

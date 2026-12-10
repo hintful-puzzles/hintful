@@ -1,60 +1,83 @@
 /**
- * Grid-square enumeration for Cube's two topologies, a port of
- * `enum_grid_squares` in cube.c. The cube (face order 4) rolls on a
- * square grid; the tetra/octa/icosa (order 3) roll on a triangular grid
- * whose d1/d2 shape it into a hexagon (d1==d2), a triangle (d2==0), or a
- * general hexagon. The game description indexes blue squares by
- * enumeration order, so changing the order changes every game ID.
+ * The tilings a list board's cells may be laid out as (`space.tiles`): a
+ * grid of squares, or a patch of triangles, each sized by two numbers, its
+ * tiles listed in upstream cube.c's order (`enum_grid_squares`), which a
+ * game ID's index into them reads. Changing the order changes every such ID.
+ *
+ * A patch of triangles is six-sided, its top edge `d1` triangles long and its
+ * bottom edge `d2`, or one large triangle where either is 0.
  */
 
-import { SOLIDS } from "./solids.ts";
+/** What a list board's cells may be laid out as. */
+export type Tiling = "squares" | "triangles";
 
-/** Roll directions, matching the `enum` order in cube.c. */
-export enum Direction {
-  Left = 0,
-  Right = 1,
-  Up = 2,
-  Down = 3,
-  UpLeft = 4,
-  UpRight = 5,
-  DownLeft = 6,
-  DownRight = 7,
-}
+/** The tiling the faces of each regular solid make, by its name, lowercase:
+ * a solid rolls over the tiles its own faces tile. */
+export const SOLID_TILINGS: Readonly<Record<string, Tiling>> = {
+  tetrahedron: "triangles",
+  cube: "squares",
+  octahedron: "triangles",
+  icosahedron: "triangles",
+};
 
-export interface GridSquare {
+/** The ways a key may roll toward, in cube.c's `enum` order. */
+export const Direction = {
+  Left: 0,
+  Right: 1,
+  Up: 2,
+  Down: 3,
+  UpLeft: 4,
+  UpRight: 5,
+  DownLeft: 6,
+  DownRight: 7,
+} as const;
+/** A way, by its number: any index into a tile's `directions`. */
+export type Direction = number;
+
+/** One tile, in grid units, a square's side or a triangle's 1 long. */
+export interface Tile {
+  /** Its center. */
   x: number;
   y: number;
   npoints: number;
-  /** npoints * 2 polygon corner coordinates. */
+  /** npoints * 2 corner coordinates. */
   points: number[];
-  /** 8 entries (indexed by Direction): bitmask of the corner points that
-   * the polyhedron rolls over for that direction; 0 = no such move. */
+  /** 8 entries, by `Direction`: the corners of the side a roll that way
+   * crosses, as a bitmask; 0 where it crosses none. */
   directions: number[];
-  /** True for a down-pointing triangle (seats a reflected solid). */
+  /** Whether it is a triangle pointing down. */
   flip: boolean;
-  /** Equivalence class for the tetrahedron's four faces. */
+  /** Which of four classes of triangle it is, those a tetrahedron's faces
+   * each rest on alone. */
   tetraClass: number;
 }
 
-/** Total squares in the arena. Mirrors `grid_area`. */
-export function gridArea(d1: number, d2: number, order: number): number {
-  if (order === 4) return d1 * d2;
+/** How many tiles a tiling of sides `d1` and `d2` has. */
+export function tilingArea(tiling: Tiling, d1: number, d2: number): number {
+  if (tiling === "squares") return d1 * d2;
   return d1 * d1 + d2 * d2 + 4 * d1 * d2;
 }
 
-/**
- * Enumerate the arena's grid squares in canonical order. `solidIndex`
- * selects the topology via the solid's face order.
- */
-export function enumGridSquares(
-  solidIndex: number,
-  d1: number,
-  d2: number,
-): GridSquare[] {
-  const solid = SOLIDS[solidIndex];
-  const out: GridSquare[] = [];
+/** Why a tiling of sides `d1` and `d2` is no board, or `null`: upstream's
+ * bounds, a grid of squares at least two each way and a patch of triangles
+ * with a side. */
+export function tilingRefusal(tiling: Tiling, d1: number, d2: number): string | null {
+  if (tiling === "squares")
+    return d1 <= 1 || d2 <= 1 ? "Both grid dimensions must be greater than one." : null;
+  return d1 <= 0 && d2 <= 0
+    ? "At least one grid dimension must be greater than zero."
+    : null;
+}
 
-  if (solid.order === 4) {
+/** Whether a tiling's two sides exchanged are it turned on its side: a
+ * patch of triangles with them exchanged is the same patch upside down. */
+export const turns = (tiling: Tiling): boolean => tiling === "squares";
+
+/** The tiles of a tiling of sides `d1` and `d2`, in their order. */
+export function tilesOf(tiling: Tiling, d1: number, d2: number): Tile[] {
+  const out: Tile[] = [];
+
+  if (tiling === "squares") {
     for (let y = 0; y < d2; y++) {
       for (let x = 0; x < d1; x++) {
         const directions = new Array(8).fill(0);
@@ -164,7 +187,7 @@ export function enumGridSquares(
   return out;
 }
 
-/** Bounding box of the arena in grid units. Mirrors `find_bbox`. */
+/** The box round tiles, in grid units. Mirrors `find_bbox`. */
 export interface Bbox {
   l: number;
   r: number;
@@ -172,17 +195,17 @@ export interface Bbox {
   d: number;
 }
 
-export function findBbox(squares: GridSquare[]): Bbox {
+export function findBbox(tiles: readonly Tile[]): Bbox {
   const bb: Bbox = {
     l: Number.POSITIVE_INFINITY,
     r: Number.NEGATIVE_INFINITY,
     u: Number.POSITIVE_INFINITY,
     d: Number.NEGATIVE_INFINITY,
   };
-  for (const sq of squares) {
-    for (let i = 0; i < sq.npoints; i++) {
-      const px = sq.points[i * 2];
-      const py = sq.points[i * 2 + 1];
+  for (const t of tiles) {
+    for (let i = 0; i < t.npoints; i++) {
+      const px = t.points[i * 2];
+      const py = t.points[i * 2 + 1];
       if (bb.l > px) bb.l = px;
       if (bb.r < px) bb.r = px;
       if (bb.u > py) bb.u = py;

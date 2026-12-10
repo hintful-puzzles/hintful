@@ -8,7 +8,6 @@ import { type Flash, NO_FLASH } from "../../engine/render/win-wave.ts";
 import { opsOfKind, RecordingDrawing } from "../../engine/testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../../engine/testing/render-scenario.ts";
 import { expectWinFlashTravels, winFlashRun } from "../../engine/testing/win-flash.ts";
-import { gridArea } from "./grid.ts";
 import { cubeGame } from "./index.ts";
 import {
   COL_BORDER,
@@ -21,7 +20,7 @@ import {
 } from "./render.ts";
 import { executeMove } from "./roll.ts";
 import { SOLIDS, SolidType } from "./solids.ts";
-import { type CubeParams, type CubeState, newState } from "./state.ts";
+import { areaOf, type CubeParams, type CubeState, newState } from "./state.ts";
 
 const PALETTE = cubeGame.colors(DEFAULT_BACKGROUND);
 
@@ -37,7 +36,7 @@ const redraw = cubeGame.redraw as NonNullable<typeof cubeGame.redraw>;
  * non-blue square, sized at the preferred tile size. */
 function freshCube() {
   const p: CubeParams = { solid: SolidType.Cube, d1: 4, d2: 4 };
-  const area = gridArea(p.d1, p.d2, SOLIDS[p.solid].order);
+  const area = areaOf(p);
   // Square 0 blue (top nibble bit 0x8), start on square 5.
   const desc = `8${"0".repeat(Math.floor((area + 3) / 4) - 1)},5`;
   const state = newState(p, desc);
@@ -155,7 +154,7 @@ describe("Cube rendering", () => {
   ] as const)("sweeps the win flash over a %s arena from the bottom left", (_name, solid, d1, d2) => {
     // No square painted, as on a won board, where the solid holds the paint.
     const p: CubeParams = { solid, d1, d2 };
-    const area = gridArea(p.d1, p.d2, SOLIDS[p.solid].order);
+    const area = areaOf(p);
     const state = newState(p, `${"0".repeat(Math.floor((area + 3) / 4))},0`);
     // The squares of the arena filled in either tone of the flash, by index.
     const tones = new Set<number>();

@@ -10,16 +10,21 @@
  */
 
 import { type RandomState, randomUpto } from "../../engine/random/index.ts";
-import { enumGridSquares } from "./grid.ts";
 import { SOLIDS } from "./solids.ts";
-import { type CubeParams, classCount, encodeDesc, squareClass } from "./state.ts";
+import {
+  arenaOf,
+  type CubeParams,
+  classCount,
+  encodeDesc,
+  squareClass,
+} from "./state.ts";
 
 export function newDesc(p: CubeParams, rng: RandomState): { desc: string } {
   const solid = SOLIDS[p.solid];
   const nclasses = classCount(p.solid);
 
   // Group square indices by equivalence class, in enumeration order.
-  const squares = enumGridSquares(p.solid, p.d1, p.d2);
+  const squares = arenaOf(p);
   const classSquares: number[][] = Array.from({ length: nclasses }, () => []);
   squares.forEach((sq, idx) => {
     classSquares[squareClass(sq, nclasses)].push(idx);

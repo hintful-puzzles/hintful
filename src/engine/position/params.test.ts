@@ -1,6 +1,7 @@
 /** A planning game's params: each side's own range, the most squares, a
  * limit that may be none, a number left out at its default, a size no more
- * than the shorter side, a decimal, and a retired letter. */
+ * than the shorter side, a decimal, a retired letter, a list, and a list of
+ * a tiling's tiles. */
 
 import { describe, expect, it } from "vitest";
 import { describeParams } from "../game-id/param-label.ts";
@@ -321,5 +322,100 @@ describe("a list of cells", () => {
     if (field?.type !== "string") throw new Error("no field n");
     field.set(p, "7");
     expect([p.w, p.h]).toEqual([7, 1]);
+  });
+});
+
+describe("a list of a tiling's tiles", () => {
+  const solid = {
+    kind: "choice",
+    id: "solid",
+    gives: "size",
+    kw: "type-of-solid",
+    name: "Type of solid",
+    doc: "Which solid.",
+    from: 0,
+    default: 1,
+    choices: [
+      { name: "Tetrahedron", code: "t" },
+      { name: "Cube", code: "c" },
+      { name: "Octahedron", code: "o" },
+      { name: "Icosahedron", code: "i" },
+    ],
+  } as const;
+  const board = (s: number, d1: number, d2: number) => ({
+    w: 0,
+    h: 1,
+    sizes: { solid: s, d1, d2 },
+  });
+  const tiled = positionParams({
+    size: {
+      list: "tiles",
+      tiles: {
+        by: "solid",
+        tilings: ["triangles", "squares", "triangles", "triangles"],
+        w: "d1",
+        h: "d2",
+        area: { min: 1, max: 100 },
+      },
+    },
+    settings: [solid],
+    default: board(1, 4, 4),
+    boards: [board(1, 4, 4), board(0, 1, 2)],
+  });
+
+  it("writes its choice's code first, then its sides, and is a strip of its tiles", () => {
+    const p = tiled.decodeParams("t1x2");
+    expect(p).toMatchObject({
+      w: 13,
+      h: 1,
+      sizes: { solid: 0, d1: 1, d2: 2, tiles: 13 },
+    });
+    expect(tiled.encodeParams(p, false)).toBe("t1x2");
+    // The default's choice where none is written, a square where one side is.
+    expect(tiled.encodeParams(tiled.decodeParams("3"), true)).toBe("c3x3");
+    expect(tiled.decodeParams("c3x5")).toMatchObject({
+      w: 15,
+      sizes: { d1: 3, d2: 5 },
+    });
+    expect(tiled.defaultParams()).toMatchObject({ w: 16, h: 1, sizes: { tiles: 16 } });
+  });
+
+  it("puts its choice's field first, then its sides, and a field settles the strip", () => {
+    expect(tiled.paramConfig.map((i) => i.kw)).toEqual([
+      "type-of-solid",
+      "width-top",
+      "height-bottom",
+    ]);
+    const p = tiled.defaultParams();
+    const [kind, top] = tiled.paramConfig;
+    if (kind.type !== "choices" || top.type !== "string") throw new Error("fields");
+    top.set(p, "2");
+    expect([p.w, p.h]).toEqual([8, 1]);
+    kind.set(p, 2);
+    expect(p.w).toBe(2 * 2 + 4 * 4 + 4 * 2 * 4);
+  });
+
+  it("names its choice always, and its sides where they are not its menu board's", () => {
+    expect(describeParams(tiled, tiled.decodeParams("c4x4"))).toBe("Cube");
+    expect(describeParams(tiled, tiled.decodeParams("t1x2"))).toBe("Tetrahedron");
+    expect(describeParams(tiled, tiled.decodeParams("c4x5"))).toBe("4x5 Cube");
+    expect(describeParams(tiled, tiled.decodeParams("o1x2"))).toBe("1x2 Octahedron");
+  });
+
+  it.each([
+    ["c1x5", "Both grid dimensions must be greater than one."],
+    ["t0x0", "At least one grid dimension must be greater than zero."],
+    ["c10x11", "The grid must hold at most 100 squares."],
+    ["c2x2", null],
+    ["t1x0", null],
+  ])("refuses %s as its tiling does", (text, refusal) => {
+    expect(tiled.validateParams(tiled.decodeParams(text), true)).toBe(refusal);
+  });
+
+  it("turns a grid of squares on its side, and never a patch of triangles", () => {
+    const turned = tiled.transposeParams?.(tiled.decodeParams("c3x5")) ?? null;
+    expect(turned === null ? null : tiled.encodeParams(turned, true)).toBe("c5x3");
+    expect(turned?.sizes?.["tiles"]).toBe(15);
+    expect(tiled.transposeParams?.(tiled.decodeParams("t1x2"))).toBeNull();
   });
 });

@@ -11,7 +11,7 @@
  * triangular grid.
  */
 
-import type { GridSquare } from "./grid.ts";
+import { SOLID_TILINGS, type Tile, type Tiling } from "../../engine/position/tiling.ts";
 
 export interface Solid {
   nvertices: number;
@@ -36,6 +36,10 @@ export enum SolidType {
   Octahedron = 2,
   Icosahedron = 3,
 }
+
+/** The tiling solid `solidIndex`, a `SolidType`, rolls over. */
+export const tilingOf = (solidIndex: number): Tiling =>
+  SOLID_TILINGS[SolidType[solidIndex].toLowerCase()];
 
 const TETRAHEDRON: Solid = {
   nvertices: 4,
@@ -214,7 +218,7 @@ export function transformPoly(
  * matched vertex indices (one per square corner), or `null` if any
  * corner fails to match exactly one vertex. Mirrors `align_poly`.
  */
-export function alignPolyKeys(solid: Solid, sq: GridSquare): number[] | null {
+export function alignPolyKeys(solid: Solid, sq: Tile): number[] | null {
   const flip = sq.flip ? -1 : +1;
 
   let zmin = 0.0;

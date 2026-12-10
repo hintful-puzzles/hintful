@@ -10,6 +10,7 @@
 import { describe, expect, it } from "vitest";
 import * as combining from "../../generated/engine/testing/fixtures/combining/combining.compiled.ts";
 import * as hauling from "../../generated/engine/testing/fixtures/hauling/hauling.compiled.ts";
+import * as paving from "../../generated/engine/testing/fixtures/paving/paving.compiled.ts";
 import * as scoring from "../../generated/engine/testing/fixtures/scoring/scoring.compiled.ts";
 import * as seating from "../../generated/engine/testing/fixtures/seating/seating.compiled.ts";
 import * as stepping from "../../generated/engine/testing/fixtures/stepping/stepping.compiled.ts";
@@ -291,6 +292,44 @@ describe("a board whose cells are a list, on `seating`", () => {
       kind: "notApplicable",
       reason: LISTED,
     });
+  });
+});
+
+describe("a list board of a tiling's tiles, on `paving`", () => {
+  const pave = positionParts("paving", paving);
+
+  it("offers its menu's boards, each a strip of its tiles, named by its solid", () => {
+    expect(pave.menu.boards.map((p) => pave.encodeParams(p, true))).toEqual([
+      "c4x4",
+      "t1x2",
+      "o2x2",
+      "i3x3",
+    ]);
+    expect(pave.menu.boards.map((p) => p.w)).toEqual([16, 13, 24, 54]);
+    expect(pave.menu.boards.map((p) => describeParams(pave, p))).toEqual([
+      "Cube",
+      "Tetrahedron",
+      "Octahedron",
+      "Icosahedron",
+    ]);
+  });
+
+  it("loads a board of its tiles, whose count the rules read", () => {
+    const p = pave.decodeParams("t1x2");
+    const lit = Array.from({ length: 13 }, (_, i) => (i === 12 ? 1 : 0));
+    let s = pave.newState(p, lit.join(","));
+    expect(pave.status(s)).toBe("ongoing");
+    s = pave.executeMove(s, { move: "out", a: 12 });
+    // The finish counts the dark tiles against the tiles: read as any other
+    // count, the board would not finish.
+    expect(pave.status(s)).toBe("solved");
+  });
+
+  it("turns a grid of squares on its side, and not a patch of triangles", () => {
+    expect(sectionState(pave, "transposeParams")).toEqual({ kind: "implemented" });
+    const turned = pave.transposeParams?.(pave.decodeParams("c3x5")) ?? null;
+    expect(turned === null ? null : pave.encodeParams(turned, true)).toBe("c5x3");
+    expect(pave.transposeParams?.(pave.decodeParams("i3x3"))).toBeNull();
   });
 });
 

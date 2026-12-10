@@ -47,6 +47,29 @@
 
 export const MODULES = [
   {
+    module: "src/engine/position/tiling.ts",
+    cases: [
+      {
+        within: "tilesOf",
+        why: "a patch's triangles are read into the tetrahedron's four classes one along",
+        find: "if (firstix < 0) firstix = ix & 3;",
+        replace: "if (firstix < 0) firstix = (ix + 1) & 3;",
+      },
+      {
+        within: "tilingArea",
+        why: "a patch of triangles counts its sides' cross term once, not four times",
+        find: "return d1 * d1 + d2 * d2 + 4 * d1 * d2;",
+        replace: "return d1 * d1 + d2 * d2 + d1 * d2;",
+      },
+      {
+        within: "tilingRefusal",
+        why: "a grid of squares one wide is a board",
+        find: "d1 <= 1 || d2 <= 1",
+        replace: "d1 <= 0 || d2 <= 0",
+      },
+    ],
+  },
+  {
     module: "src/engine/position/block-input.ts",
     testedVia: "src/engine/position/game.ts",
     cases: [
@@ -1062,6 +1085,12 @@ export const MODULES = [
         why: "a board of another list's settings has a named board's title",
         find: "titles.get(params.encodeParams(p, true))",
         replace: "titles.get(params.encodeParams(play.boards.map(paramsOf)[0], true))",
+      },
+      {
+        within: "positionParts",
+        why: "a tiling's grid of squares is never turned, as a list is",
+        find: "isList(play.size) && play.size.tiles === undefined",
+        replace: "isList(play.size)",
       },
       {
         within: "positionParts",
@@ -2754,6 +2783,36 @@ export const MODULES = [
   {
     module: "src/engine/position/params.ts",
     cases: [
+      {
+        within: "positionParams",
+        why: "a tiling's tiles are counted as a grid's, one side times the other",
+        find: "[list.list]: t.tiling === null ? 0 : tilingArea(t.tiling, t.d1, t.d2),",
+        replace: "[list.list]: t.d1 * t.d2,",
+      },
+      {
+        within: "positionParams",
+        why: "a patch of triangles is turned on its side, as a grid of squares is",
+        find: "if (t?.tiling == null || !turns(t.tiling)) return null;",
+        replace: "if (t?.tiling == null) return null;",
+      },
+      {
+        within: "positionParams",
+        why: "a tiled board's name leaves its default solid unsaid",
+        find: 's !== tiler || i.type !== "choices"',
+        replace: "true",
+      },
+      {
+        within: "positionParams",
+        why: "a menu's tiled board loses its sides",
+        find: "[tiles.w]: board.sizes?.[tiles.w] ?? 0,",
+        replace: "[tiles.w]: 0,",
+      },
+      {
+        within: "positionParams",
+        why: "a tiling's sides are written after the settings, not straight after its choice",
+        find: "...(tiles === null ? [] : [dims(paramConfig, TILE_SIDES.w, TILE_SIDES.h)]),",
+        replace: "",
+      },
       {
         within: "positionParams",
         why: "an old ID's retired letter is refused",

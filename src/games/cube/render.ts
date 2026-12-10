@@ -25,12 +25,18 @@ import {
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
 import { SQUARE, stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Point, Size } from "../../engine/contract/types.ts";
+import { type Bbox, findBbox } from "../../engine/position/tiling.ts";
 import { strokeScaledPolygon } from "../../engine/render/draw.ts";
 import { NOTHING_TO_CLEAR } from "../../engine/render/ring.ts";
 import { sweepStep, winSlot } from "../../engine/render/win-wave.ts";
-import { type Bbox, enumGridSquares, findBbox } from "./grid.ts";
 import { SOLIDS, transformPoly } from "./solids.ts";
-import type { CubeMove, CubeParams, CubeState, KeyPair } from "./state.ts";
+import {
+  arenaOf,
+  type CubeMove,
+  type CubeParams,
+  type CubeState,
+  type KeyPair,
+} from "./state.ts";
 
 export const ROLLTIME = 0.13;
 
@@ -99,7 +105,7 @@ export function newDrawState(state: CubeState, tileSize: number): CubeDrawState 
 }
 
 export function computeSize(p: CubeParams, tileSize: number): Size {
-  const bb = findBbox(enumGridSquares(p.solid, p.d1, p.d2));
+  const bb = findBbox(arenaOf(p));
   const border = SOLIDS[p.solid].border;
   return {
     w: Math.trunc((bb.r - bb.l + 2 * border) * tileSize),

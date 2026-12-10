@@ -430,6 +430,47 @@ hint:
   every legal roll both ways from the board at each hint and throws where
   they differ; the planner's tests plant a roll that disagrees.
 
+### The tiling (task 3.2)
+
+- **`space.tiles: { by, w, h }`, not the draft's `space.tiling`**, which is
+  Loopy's dealt tiling already, and not a list of tilings by choice: the
+  tiling is the one the faces of the solid a choice names tile, read off
+  the choice's names (`SOLID_TILINGS` in `engine/position/tiling.ts`), so
+  the solid is said once, and 3.3's rolls read the same choice.
+- **Inside it is a list board's strip**, `w` its tiles and `h` 1, the sides
+  sizes of their own in `p.sizes`, and the tiles' count the tiling's
+  (`d1² + d2² + 4·d1·d2` on triangles), held to the cells' size's range.
+- **The tiling's choice is written first, and no `leads` key says so**: the
+  sides are read by the tiling it names, so it is the one choice that comes
+  before them. The params are then the codes segment and `dims`, which the
+  codec already had; `c4x4`, `4x4` and `o2` read as the hand-written reads
+  them.
+- **The bounds that are the tiling's are the engine's** (squares at least 2
+  each way, a patch with a side, at most the cells' most), word for word
+  the hand-written's. The room for one painted square a face in each class
+  and a plain square for the solid is the deal's, 3.3: the hand-written
+  refuses `c2x3`, `t2x0` and `o0x3` there, the tiling alone does not yet.
+- **The turn is the board's**: a tiled board's params turn a grid of squares
+  and return none for a patch of triangles, so `transposeParams` is
+  implemented, not "not applicable".
+- **A tiled board's name always says its choice, and its sides only where
+  they are not that choice's menu board's** ("Cube", "3x5 Cube"), the
+  hand-written's naming: the sides alone do not say what the tiles are.
+- **The Custom fields are the hand-written's**, `width-top` and
+  `height-bottom`, their docs said of squares and triangles where they said
+  "the cube" and "the other solids"; the second loses "room for every
+  painted square" until the deal states it (3.3).
+- **Judged against the hand-written** (2026-12-10, `cube.test.ts`): every
+  menu board, and custom boards each side of each bound but the deal's,
+  read as the same sizes, tile count, params text, refusal, name and turn;
+  the fields are the same, in the same order. The rest of a game ID, the
+  hex bits and the solid's index, is 3.3's.
+- **`grid.ts` moved verbatim** (its body diffed) to
+  `engine/position/tiling.ts`, keyed by the tiling, and Cube's code reads
+  it there until it flips. `Direction` is a const object: node's type
+  stripping, which `npm run describe` loads the compiler under, refuses an
+  `enum`.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The

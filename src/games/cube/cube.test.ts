@@ -15,15 +15,18 @@ import {
   CURSOR_UP,
   LEFT_BUTTON,
 } from "../../engine/input/pointer.ts";
+import { positionParts } from "../../engine/position/game.ts";
+import { Direction, tilesOf, tilingArea } from "../../engine/position/tiling.ts";
 import { randomNew, randomUpto } from "../../engine/random/index.ts";
+import * as paving from "../../generated/engine/testing/fixtures/paving/paving.compiled.ts";
 import { newDesc } from "./generator.ts";
-import { Direction, enumGridSquares, gridArea } from "./grid.ts";
 import { type CubeUi, cubeGame } from "./index.ts";
 import type { CubeDrawState } from "./render.ts";
 import { DIR_CHARS, executeMove, rollDest } from "./roll.ts";
 import { SOLIDS, SolidType } from "./solids.ts";
 import { finishingRolls, Packer, rollsOf } from "./solver.ts";
 import {
+  areaOf,
   type CubeMove,
   type CubeParams,
   type CubeState,
@@ -31,6 +34,7 @@ import {
   defaultParams,
   encodeParams,
   newState,
+  validateParams,
 } from "./state.ts";
 
 const PRESETS: CubeParams[] = [
@@ -143,9 +147,9 @@ describe("cube generation + description", () => {
 
   it("enumerates the documented number of squares", () => {
     // Square grid: d1*d2. Triangular: d1^2 + d2^2 + 4*d1*d2.
-    expect(enumGridSquares(SolidType.Cube, 4, 4).length).toBe(gridArea(4, 4, 4));
-    expect(enumGridSquares(SolidType.Tetrahedron, 1, 2).length).toBe(gridArea(1, 2, 3));
-    expect(enumGridSquares(SolidType.Icosahedron, 3, 3).length).toBe(gridArea(3, 3, 3));
+    expect(tilesOf("squares", 4, 4).length).toBe(tilingArea("squares", 4, 4));
+    expect(tilesOf("triangles", 1, 2).length).toBe(tilingArea("triangles", 1, 2));
+    expect(tilesOf("triangles", 3, 3).length).toBe(tilingArea("triangles", 3, 3));
   });
 });
 
@@ -196,7 +200,7 @@ describe("cube rolling", () => {
     const p: CubeParams = { solid: SolidType.Cube, d1: 4, d2: 4 };
     // Hand-built description: blue squares are irrelevant for reversal;
     // pick start square index 5 (interior: x=1,y=1) with no blue squares.
-    const area = gridArea(p.d1, p.d2, SOLIDS[p.solid].order);
+    const area = areaOf(p);
     const desc = `${"0".repeat(Math.floor((area + 3) / 4))},5`;
     const start = newState(p, desc);
 
@@ -215,7 +219,7 @@ describe("cube rolling", () => {
     // completion exactly when it does. This exercises the full
     // roll → face-permutation → paint-swap → completion machinery.
     const p: CubeParams = { solid: SolidType.Cube, d1: 3, d2: 3 };
-    const area = gridArea(p.d1, p.d2, SOLIDS[p.solid].order);
+    const area = areaOf(p);
     const fullHexDigits = "F".repeat(Math.floor(area / 4));
     const rem = area % 4;
     const tail = rem ? "0123456789ABCDEF"[((1 << rem) - 1) << (4 - rem)] : "";
@@ -368,13 +372,13 @@ describe("cube Game wiring", () => {
   });
 
   it("reports a directions mask for square grids with no diagonals", () => {
-    const sq = enumGridSquares(SolidType.Cube, 4, 4)[0];
+    const sq = tilesOf("squares", 4, 4)[0];
     expect(sq.directions[Direction.UpLeft]).toBe(0);
     expect(sq.directions[Direction.Left]).not.toBe(0);
   });
 
   it("triangular grids carry diagonal direction masks", () => {
-    const squares = enumGridSquares(SolidType.Tetrahedron, 1, 2);
+    const squares = tilesOf("triangles", 1, 2);
     // At least one triangle exposes a diagonal roll.
     expect(squares.some((s) => s.directions[Direction.UpLeft] !== 0)).toBe(true);
   });
@@ -391,7 +395,7 @@ const newDrawState = cubeGame.newDrawState as NonNullable<typeof cubeGame.newDra
  * grid scale + origin for click-bearing maths. */
 function interiorCube(): { state: CubeState; ui: CubeUi; ds: CubeDrawState } {
   const p: CubeParams = { solid: SolidType.Cube, d1: 4, d2: 4 };
-  const area = gridArea(p.d1, p.d2, SOLIDS[p.solid].order);
+  const area = areaOf(p);
   const state = newState(p, `${"0".repeat(Math.floor((area + 3) / 4))},5`);
   const ds = newDrawState(state, cubeGame.preferredTileSize);
   return { state, ui: newUi(state), ds };
@@ -504,7 +508,7 @@ describe("cube rolling on triangular grids", () => {
     // square to prove the geometry seats across the whole arena, both
     // triangle orientations included.
     for (const p of PRESETS) {
-      const area = gridArea(p.d1, p.d2, SOLIDS[p.solid].order);
+      const area = areaOf(p);
       const hexlen = Math.floor((area + 3) / 4);
       for (let sq = 0; sq < area; sq++) {
         // No blue squares; start the solid on square `sq`.
@@ -557,5 +561,53 @@ describe("the planner's roll", () => {
     }
     expect(rolls).toBeGreaterThan(500);
     expect(swaps).toBeGreaterThan(100);
+  });
+});
+
+describe("the engine's tiling of a list board (the `paving` fixture)", () => {
+  const pave = positionParts("paving", paving);
+  // Every menu board, and custom boards each side of every bound but the
+  // room the deal needs for the painted squares and the solid (c2x2, t2x0
+  // and o0x3 the hand-written refuses), which is the deal's.
+  const written = [
+    ...cubeGame.menu.boards.map((p) => encodeParams(p, true)),
+    "4x4",
+    "7",
+    "c3x5",
+    "c2x4",
+    "c1x9",
+    "t0x0",
+    "t3x0",
+    "o0x4",
+    "i40x40",
+    "c100x100",
+    "c101x100",
+    "i41x41",
+  ];
+
+  it.each(written)("reads %s as the hand-written does", (text) => {
+    const own = decodeParams(text);
+    const p = pave.decodeParams(text);
+    expect(p.sizes).toEqual({
+      solid: own.solid,
+      d1: own.d1,
+      d2: own.d2,
+      tiles: areaOf(own),
+    });
+    expect(p.w).toBe(areaOf(own));
+    expect(pave.encodeParams(p, true)).toBe(encodeParams(own, true));
+    expect(pave.validateParams(p, true)).toBe(validateParams(own, true));
+    expect(describeParams(pave, p)).toBe(describeParams(cubeGame, own));
+    const turned = pave.transposeParams?.(p) ?? null;
+    const ownTurned = cubeGame.transposeParams?.(own) ?? null;
+    expect(turned === null ? null : pave.encodeParams(turned, true)).toBe(
+      ownTurned === null ? null : encodeParams(ownTurned, true),
+    );
+  });
+
+  it("offers the hand-written's Custom fields, in its order", () => {
+    expect(pave.paramConfig.map((i) => [i.kw, i.name])).toEqual(
+      cubeGame.paramConfig.map((i) => [i.kw, i.name]),
+    );
   });
 });

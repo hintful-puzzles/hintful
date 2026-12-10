@@ -1,0 +1,59 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: the tiles a regular solid's faces tile, each lit or
+# not, for the tests of a list board laid out as a tiling (`space.tiles`): a
+# grid of squares under the cube, a patch of triangles under the others, its
+# tiles in upstream's order, the solid written first in the params by its
+# code and the tiling's sides after it (`c4x4`).
+game: paving
+help:
+  rules: Put out every tile.
+  controls: A tap on a lit tile puts it out.
+produces: position
+sizes:
+  # The tiles the tiling has.
+  tiles: { min: 1, max: 10000 }
+  # The tiling's two sides.
+  d1: { min: 0 }
+  d2: { min: 0 }
+  # The solid whose faces tile it.
+  solid: { min: 0, max: 3 }
+space:
+  cells: "tiles"
+  tiles: { by: solid, w: d1, h: d2 }
+  units: []
+position:
+  # 1 where the tile is lit.
+  lit: { domain: "range(0, 1)" }
+freedom: { kind: transition }
+moves:
+  out:
+    for: "a in cells where lit(a) = 1"
+    set:
+      - for: "c = a"
+        lit: "0"
+finish:
+  - "count(c in cells where lit(c) = 0) = tiles"
+settings:
+  solid:
+    kind: choice
+    gives: size
+    kw: type-of-solid
+    name: Type of solid
+    doc: Which solid's faces tile the board.
+    choices:
+      - { name: Tetrahedron, code: t }
+      - { name: Cube, code: c }
+      - { name: Octahedron, code: o }
+      - { name: Icosahedron, code: i }
+    default: 1
+id:
+  - { values: lit }
+play:
+  gestures:
+    out: { tap: a, does: put it out }
+  draw:
+    - { pair: lit, first: 0, glyphs: { 0: ".", 1: "o" } }
+  boards: [c4x4, t1x2, o2x2, i3x3]
+  default: c4x4
+  noMistakes: Putting out a tile cannot be a mistake.

@@ -1,9 +1,9 @@
 ## Next
 
-3.2: the tiling. 3.1 decided `gathers` plays the dealt tables, held to the
-compiled roll by `agrees` (design.md § "The roll `gathers` plays (task 3.1)"). At the archive, the route goes on to
-`born-candidate-note-family-last`, not Untangle (`describe-the-whole-catalog`
-design.md § "The order").
+3.3: `deal.rolls`, `sprinkle` by class, `at` as an index and hex `bits`.
+3.2 built the tiling (`paving` fixture; design.md § "The tiling (task
+3.2)"). At the archive, the route goes on to `born-candidate-note-family-last`,
+not Untangle (`describe-the-whole-catalog` design.md § "The order").
 
 ## 1. The gap lists
 
@@ -38,11 +38,14 @@ its schema text and its guide (design.md § "Numgame").
 - [x] 3.1 Measure first: `gathers`' search playing the compiled roll against
       the hand-written packed one on each solid's menu board; decide which it
       plays (design.md § "The planners").
-- [ ] 3.2 A tiling the sizes name (squares, a patch of triangles) in
-      upstream's order, its bounds, a choice written before the size, a
-      turn by the ruleset; every menu board's ID loads as the same board.
+- [x] 3.2 A tiling a solid names, in upstream's order, its bounds and turn,
+      its choice written first (`paving`; design.md § "The tiling (task 3.2)").
 - [ ] 3.3 `deal.rolls`: the roll tables dealt from a named solid on the
-      tiling; `sprinkle` by class; `at` as an index and hex `bits`.
+      tiling; `sprinkle` by class; `at` as an index and hex `bits`. The
+      deal's room refused as the hand-written does (`c2x3`, `t2x0`,
+      `o0x3`: a class short of squares, no plain square for the solid),
+      said in the `height-bottom` field's doc; every menu board's whole
+      game ID loads as the same board.
 - [ ] 3.4 `aim` on a tiling's sides (keys, the sector of a press, the
       hint's click).
 - [ ] 3.5 `draw.tiling` and `draw.solid`, the roll animated about its edge

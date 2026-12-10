@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import combiningYaml from "../engine/testing/fixtures/combining/combining.description.yaml?raw";
 import fallingYaml from "../engine/testing/fixtures/falling/falling.description.yaml?raw";
 import glidingYaml from "../engine/testing/fixtures/gliding/gliding.description.yaml?raw";
+import pavingYaml from "../engine/testing/fixtures/paving/paving.description.yaml?raw";
 import pouringYaml from "../engine/testing/fixtures/pouring/pouring.description.yaml?raw";
 import pushingYaml from "../engine/testing/fixtures/pushing/pushing.description.yaml?raw";
 import seatingYaml from "../engine/testing/fixtures/seating/seating.description.yaml?raw";
@@ -3821,6 +3822,85 @@ describe("the position compiler refuses an ill-formed move", () => {
             play: { ...combining.play, boards: ["6l1dh"] },
           } as PlanningJson,
           "play boards: 6l1dh: h is no tier's letter",
+        ],
+      ])("refuses %s", (_, json, message) => {
+        expect(() => compile(json)).toThrow(message);
+      });
+    });
+
+    describe("a list board of a tiling's tiles,", () => {
+      const paving = loadDescriptionFile(
+        pavingYaml,
+        "paving.description.yaml",
+      ) as PlanningJson;
+      const paved = (over: Partial<PlanningJson>): PlanningJson =>
+        ({ ...paving, ...over }) as PlanningJson;
+      const play = paving.play as NonNullable<PlanningJson["play"]>;
+      const settings = paving.settings as NonNullable<PlanningJson["settings"]>;
+      const { d1: _d1, ...withoutD1 } = paving.sizes;
+      const { d2: _d2, ...withoutD2 } = paving.sizes;
+      const tiles = (over: object) => ({
+        space: { ...paving.space, tiles: { by: "solid", w: "d1", h: "d2", ...over } },
+      });
+
+      it("compiles the tiling each solid's faces make, and its boards as strips of their tiles", () => {
+        const code = compile(paving);
+        expect(code).toContain(
+          '"size":{"list":"tiles","tiles":{"by":"solid","tilings":["triangles","squares","triangles","triangles"],"w":"d1","h":"d2","area":{"min":1,"max":10000}}}',
+        );
+        expect(code).toContain(
+          '{"w":13,"h":1,"sizes":{"solid":0,"tiles":13,"d1":1,"d2":2}}',
+        );
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "tiles by no choice",
+          paved(tiles({ by: "d1" })),
+          "space tiles: by d1, no choice of a size written by codes",
+        ],
+        [
+          "a choice that is no solid",
+          paved({
+            settings: {
+              ...settings,
+              solid: {
+                ...settings["solid"],
+                choices: [
+                  { name: "Tetrahedron", code: "t" },
+                  { name: "Cube", code: "c" },
+                  { name: "Octahedron", code: "o" },
+                  { name: "Dodecahedron", code: "x" },
+                ],
+              },
+            } as PlanningJson["settings"],
+          }),
+          "space tiles: Dodecahedron is no solid whose faces tile",
+        ],
+        [
+          "a side that is the choice's size",
+          paved({ ...tiles({ w: "solid" }), sizes: withoutD1 }),
+          "space tiles: solid is no size of the tiling's own",
+        ],
+        [
+          "one size for both sides",
+          paved({ ...tiles({ h: "d1" }), sizes: withoutD2 }),
+          "space tiles: one size for both sides",
+        ],
+        [
+          "a fixed number of tiles",
+          paved({ sizes: { ...paving.sizes, tiles: { min: 16, max: 16 } } }),
+          "space tiles: the tiling gives tiles, which is fixed",
+        ],
+        [
+          "tiles and no play",
+          paved({ play: undefined }),
+          "paving: tiles lay out the cells of a list board",
+        ],
+        [
+          "a board that writes no sides",
+          paved({ play: { ...play, boards: ["cx"], default: "cx" } }),
+          "play boards: cx writes no sides of a tiling",
         ],
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json)).toThrow(message);

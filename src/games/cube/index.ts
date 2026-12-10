@@ -6,7 +6,7 @@
  * Cube is a route puzzle: no roll is wrong, only longer, so there is no
  * mistake-checking and no text format. Its hint plans a line of rolls by
  * search (`solver.ts`, `hint.ts`). The hard part is the 3-D geometry (in
- * `solids.ts`) and the two grid topologies (`grid.ts`); a roll is `roll.ts`.
+ * `solids.ts`) and the two tilings (`engine/position/tiling.ts`); a roll is `roll.ts`.
  * State carries only key-point indices + a roll angle + paint; the
  * transformed geometry is re-derived each frame in `render.ts`.
  */
@@ -26,9 +26,9 @@ import {
   numpadDirection,
 } from "../../engine/input/pointer.ts";
 import { registerGame } from "../../engine/midend/registry.ts";
+import { Direction } from "../../engine/position/tiling.ts";
 import { nothingToDeduce } from "../../engine/solve/hint-finishes.ts";
 import { newDesc } from "./generator.ts";
-import { Direction } from "./grid.ts";
 import { CUBE_RUNGS, hint, hintKeepTrack } from "./hint.ts";
 import {
   type CubeDrawState,

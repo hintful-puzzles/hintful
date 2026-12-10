@@ -27,8 +27,8 @@
 
 import { hashWords, PositionStore } from "../../engine/hint/position-store.ts";
 import type { SearchOutcome } from "../../engine/hint/search-outcome.ts";
+import type { Tile } from "../../engine/position/tiling.ts";
 import { perBoard } from "../../engine/solve/describe-runtime.ts";
-import type { GridSquare } from "./grid.ts";
 import { dealtOf } from "./roll.ts";
 import type { CubeState } from "./state.ts";
 
@@ -51,24 +51,22 @@ interface Rolls {
 }
 
 /** The arena's rolls, packed from the roll table the description reads. */
-const rollsOfArena = perBoard(
-  (_grid: readonly GridSquare[], state: CubeState): Rolls => {
-    const table = dealtOf(state);
-    const nfaces = table.nfaces;
-    const nsquares = state.grid.length;
-    const dest = new Int32Array(nsquares * 4).fill(-1);
-    const perm = new Int8Array(nsquares * 4 * nfaces);
-    for (let sq = 0; sq < nsquares; sq++) {
-      for (const r of ROLLS) {
-        dest[sq * 4 + r] = table.dest[sq][r];
-        table.source[sq][r].forEach((j, i) => {
-          perm[(sq * 4 + r) * nfaces + i] = j;
-        });
-      }
+const rollsOfArena = perBoard((_grid: readonly Tile[], state: CubeState): Rolls => {
+  const table = dealtOf(state);
+  const nfaces = table.nfaces;
+  const nsquares = state.grid.length;
+  const dest = new Int32Array(nsquares * 4).fill(-1);
+  const perm = new Int8Array(nsquares * 4 * nfaces);
+  for (let sq = 0; sq < nsquares; sq++) {
+    for (const r of ROLLS) {
+      dest[sq * 4 + r] = table.dest[sq][r];
+      table.source[sq][r].forEach((j, i) => {
+        perm[(sq * 4 + r) * nfaces + i] = j;
+      });
     }
-    return { nfaces, nsquares, bottom: table.down, dest, perm };
-  },
-);
+  }
+  return { nfaces, nsquares, bottom: table.down, dest, perm };
+});
 
 export const rollsOf = (state: CubeState): Rolls => rollsOfArena(state.grid, state);
 

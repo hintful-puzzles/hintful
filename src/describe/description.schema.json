@@ -863,6 +863,29 @@
           "$ref": "#/$defs/formula",
           "description": "A planning game's board that is not a rectangle: this many cells and no geometry, so `x`, `y`, `cell`, the neighbors, rays and lines are refused on it. In place of `grid`. With `play`, a list board: a size, fixed where its least and most are one (Numgame's six places), else given by a number setting; the params write no width or height, a menu's board names its settings alone or leads with the length bare, and its painter lays it out. It is never turned on its side."
         },
+        "tiles": {
+          "type": "object",
+          "required": ["by", "w", "h"],
+          "additionalProperties": false,
+          "properties": {
+            "by": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A choice setting that gives a size, each choice a regular solid by its name (Tetrahedron, Cube, Octahedron or Icosahedron), written by codes and first in the params: the board's tiles are the tiling the solid's faces make."
+            },
+            "w": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The size that is the tiling's first side, a grid of squares' width or a patch of triangles' top edge."
+            },
+            "h": {
+              "type": "string",
+              "minLength": 1,
+              "description": "The size that is its second side, a grid of squares' height or a patch of triangles' bottom edge."
+            }
+          },
+          "description": "With `cells` and `play`, a list board laid out as a tiling (`engine/position/tiling.ts`, Cube's arena): a grid of squares, or a patch of triangles, six-sided, or one large triangle where a side is 0. The tiles are listed in upstream's order, and the tiling gives `cells` its length, held to that size's range. The params write the choice's code, then `wxh` (`c4x4`, a bare `4x4` the default's), and a menu's board is written so. A grid of squares is at least 2 each way and turns on its side; a patch of triangles has a side not 0 and never turns. `w` and `h` are sizes no rule reads."
+        },
         "faces": {
           "$ref": "#/$defs/formula",
           "description": "A planning game's second sort of element: a size the board deals, how many faces. `faces` names them, and a layer `over: faces` holds a value a face."

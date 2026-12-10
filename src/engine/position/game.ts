@@ -407,10 +407,11 @@ export function positionParts<
         },
   );
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
-  /** Why the board is never turned on its side, where it is not. */
+  /** Why the board is never turned on its side, where it is not: a
+   * tiling's params turn it, or not, by its tiling. */
   const unturned = gated
     ? GATED
-    : isList(play.size)
+    : isList(play.size) && play.size.tiles === undefined
       ? LISTED
       : (play.noTranspose ?? null);
   const paths = pathsOf(play);
@@ -517,7 +518,7 @@ export function positionParts<
             title: (p: BoardParams) => titles.get(params.encodeParams(p, true)) ?? null,
           }),
     },
-    ...(unturned !== null
+    ...(unturned !== null || isList(play.size)
       ? {}
       : { transposeParams: transposeDimensions<BoardParams>() }),
     newState(p, desc): State {

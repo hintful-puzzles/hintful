@@ -41,9 +41,8 @@
  * ## What it does not do
  *
  * Float-valued params (Rectangles' expansion factor, Net's barrier
- * probability) and a leading letter before the dimensions (Cube) are **not**
- * expressible by these factories, and
- * those games keep hand-written codecs as first-class citizens. A grammar that
+ * probability) are **not** expressible by these factories, and those games
+ * keep hand-written codecs as first-class citizens. A grammar that
  * swallowed them would have to grow an escape hatch per game, which is two
  * ways plus a seam rather than one obvious way.
  *

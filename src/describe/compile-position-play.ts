@@ -5,6 +5,9 @@
  * menu's boards, and the game ID's segments.
  */
 
+import { MAX_BOARD_AREA } from "../engine/game-id/params.ts";
+import type { ListSize } from "../engine/position/params.ts";
+import { SOLID_TILINGS } from "../engine/position/tiling.ts";
 import { compileExpr } from "./compile-expr.ts";
 import { body, bound, param, parsed } from "./compile-position-code.ts";
 import { CompileError, type Env, expect, type Sort, show } from "./compile-sorts.ts";
@@ -1035,6 +1038,11 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
       if (
         !written.includes(n) &&
         !(n === json.space.cells && fixedLength(json, n) !== null) &&
+        // A tiling's sides are the params' `WxH`, and it gives the cells.
+        !(
+          json.space.tiles !== undefined &&
+          [json.space.cells, json.space.tiles.w, json.space.tiles.h].includes(n)
+        ) &&
         !out.some((s) => s.id === n && "gives" in s && s.gives === "size")
       )
         throw new CompileError(`play: no setting gives the size ${n}`);
@@ -1685,17 +1693,52 @@ const fixedLength = (json: PlanningJson, n: string): number | null => {
  * The size a board's list of cells is (`space.cells`), and its length where
  * the size fixes it: what the params write in place of a width and a height.
  * A length that is not fixed is a size a number setting gives, which the
- * params write as that setting (`positionSettings` holds it to one).
+ * params write as that setting (`positionSettings` holds it to one), or the
+ * tiling the cells are tiles of gives.
  */
-function listSize(
-  cells: string,
-  json: PlanningJson,
-): { readonly list: string; readonly length?: number } {
+function listSize(cells: string, json: PlanningJson): ListSize {
   const e = parse(cells);
   if (e.k !== "name" || !Object.hasOwn(json.sizes, e.name))
     throw new CompileError(`play: a list board's cells are a size, not ${cells}`);
   const length = fixedLength(json, e.name);
-  return length === null ? { list: e.name } : { list: e.name, length };
+  const { tiles } = json.space;
+  if (tiles === undefined)
+    return length === null ? { list: e.name } : { list: e.name, length };
+  if (length !== null)
+    throw new CompileError(`space tiles: the tiling gives ${e.name}, which is fixed`);
+  const by = json.settings?.[tiles.by];
+  if (by?.kind !== "choice" || by.gives !== "size" || by.letter !== undefined)
+    throw new CompileError(
+      `space tiles: by ${tiles.by}, no choice of a size written by codes`,
+    );
+  const tilings = (by.choices ?? []).map((c) => {
+    const tiling = SOLID_TILINGS[c.name.toLowerCase()];
+    if (tiling === undefined)
+      throw new CompileError(`space tiles: ${c.name} is no solid whose faces tile`);
+    return tiling;
+  });
+  const written = sizesWritten(json.id);
+  for (const side of [tiles.w, tiles.h])
+    if (
+      !Object.hasOwn(json.sizes, side) ||
+      [e.name, tiles.by].includes(side) ||
+      written.includes(side) ||
+      Object.hasOwn(json.settings ?? {}, side)
+    )
+      throw new CompileError(`space tiles: ${side} is no size of the tiling's own`);
+  if (tiles.w === tiles.h)
+    throw new CompileError("space tiles: one size for both sides");
+  const { min, max } = json.sizes[e.name];
+  return {
+    list: e.name,
+    tiles: {
+      by: tiles.by,
+      tilings,
+      w: tiles.w,
+      h: tiles.h,
+      area: { min, max: Math.min(max ?? MAX_BOARD_AREA, MAX_BOARD_AREA) },
+    },
+  };
 }
 
 /** `play`, what the engine builds the game from, or nothing where the

@@ -9,8 +9,8 @@ import {
   parseDimensions,
   transposeDimensions,
 } from "../../engine/game-id/params.ts";
-import { enumGridSquares, type GridSquare, gridArea } from "./grid.ts";
-import { alignPolyKeys, SOLIDS, SolidType } from "./solids.ts";
+import { type Tile, tilesOf, tilingArea } from "../../engine/position/tiling.ts";
+import { alignPolyKeys, SOLIDS, SolidType, tilingOf } from "./solids.ts";
 
 export interface CubeParams {
   /** A `SolidType`. */
@@ -41,7 +41,7 @@ export interface CubeState {
   readonly params: CubeParams;
   readonly solidIndex: number;
   /** The arena, derived from params; never changes, so clones share it. */
-  readonly grid: GridSquare[];
+  readonly grid: Tile[];
   /** Paint per polyhedron face: 1 = blue, 0 = blank. */
   readonly faceColors: Int32Array;
   /** Paint per grid square: 1 = blue, 0 = blank. */
@@ -63,6 +63,14 @@ export interface CubeState {
 }
 
 // --- params ----------------------------------------------------------
+
+/** The arena's squares or triangles, in their order. */
+export const arenaOf = (p: CubeParams): Tile[] =>
+  tilesOf(tilingOf(p.solid), p.d1, p.d2);
+
+/** How many squares or triangles the arena has. */
+export const areaOf = (p: CubeParams): number =>
+  tilingArea(tilingOf(p.solid), p.d1, p.d2);
 
 export function defaultParams(): CubeParams {
   return { solid: SolidType.Cube, d1: 4, d2: 4 };
@@ -135,13 +143,13 @@ export function validateParams(p: CubeParams, _full: boolean): string | null {
   }
   // The engine's bound on a board, held here because on triangles the grid is
   // no product of the two numbers. Before the count below, which walks it.
-  if (gridArea(p.d1, p.d2, solid.order) > MAX_BOARD_AREA)
+  if (areaOf(p) > MAX_BOARD_AREA)
     return `The grid must hold at most ${MAX_BOARD_AREA} squares.`;
 
   // Enough squares in each equivalence class to host that class's faces?
   const nclasses = classCount(p.solid);
   const counts = new Array(nclasses).fill(0);
-  for (const sq of enumGridSquares(p.solid, p.d1, p.d2)) {
+  for (const sq of arenaOf(p)) {
     counts[squareClass(sq, nclasses)]++;
   }
   const facesPerClass = solid.nfaces / nclasses;
@@ -150,7 +158,7 @@ export function validateParams(p: CubeParams, _full: boolean): string | null {
       return "The grid is too small to place all the painted squares.";
   }
 
-  if (gridArea(p.d1, p.d2, solid.order) < solid.nfaces + 1)
+  if (areaOf(p) < solid.nfaces + 1)
     return "The grid is too small to place the solid on an empty square.";
 
   return null;
@@ -165,7 +173,7 @@ export function classCount(solidIndex: number): number {
   return 1;
 }
 
-export function squareClass(sq: GridSquare, nclasses: number): number {
+export function squareClass(sq: Tile, nclasses: number): number {
   if (nclasses === 4) return sq.tetraClass;
   if (nclasses === 2) return sq.flip ? 1 : 0;
   return 0;
@@ -184,7 +192,7 @@ function parseDesc(
   p: CubeParams,
   desc: string,
 ): DescParse<{ blue: Int32Array; start: number }> {
-  const area = gridArea(p.d1, p.d2, SOLIDS[p.solid].order);
+  const area = areaOf(p);
   return readDesc(desc, (r) => {
     const blue = new Int32Array(area);
     for (let i = 0; i < area; i += 4) {
@@ -205,7 +213,7 @@ function parseDesc(
 export function newState(p: CubeParams, desc: string): CubeState {
   const { blue, start: current } = descValue(parseDesc(p, desc));
   const solid = SOLIDS[p.solid];
-  const grid = enumGridSquares(p.solid, p.d1, p.d2);
+  const grid = arenaOf(p);
 
   // Seat the solid on its start square to get the resting key points.
   const pkey = alignPolyKeys(solid, grid[current]);

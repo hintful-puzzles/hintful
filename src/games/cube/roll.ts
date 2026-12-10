@@ -5,9 +5,9 @@
  */
 
 import { rejectMove } from "../../engine/contract/assert-never.ts";
+import { Direction, type Tile } from "../../engine/position/tiling.ts";
 import { describedSpace, perBoard } from "../../engine/solve/describe-runtime.ts";
 import * as cube from "../../generated/games/cube/cube.compiled.ts";
-import { Direction, type GridSquare } from "./grid.ts";
 import {
   alignPolyKeys,
   flipPoly,
@@ -28,7 +28,7 @@ export const DIR_CHARS: readonly RollLetter[] = ["L", "R", "U", "D"];
  * if the roll runs off the grid. Mirrors `find_move_dest`.
  */
 function findMoveDest(
-  grid: readonly GridSquare[],
+  grid: readonly Tile[],
   current: number,
   direction: Direction,
 ): { dest: number; skey: [number, number] } | null {
@@ -76,7 +76,7 @@ interface RollGeometry {
  * the arena. */
 function rollGeometry(
   solidIndex: number,
-  grid: readonly GridSquare[],
+  grid: readonly Tile[],
   current: number,
   direction: Direction,
 ): RollGeometry | null {
@@ -128,7 +128,7 @@ function rollGeometry(
  * destination toward each of the four directions, and each face's source,
  * read off the geometry once an arena. */
 const dealtOfArena = perBoard(
-  (grid: readonly GridSquare[], solidIndex: number): cube.Dealt => {
+  (grid: readonly Tile[], solidIndex: number): cube.Dealt => {
     const solid = SOLIDS[solidIndex];
     const rolls = grid.map((_, sq) =>
       DIR_CHARS.map((_, r) => rollGeometry(solidIndex, grid, sq, r)),

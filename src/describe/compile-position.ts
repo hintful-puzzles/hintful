@@ -441,6 +441,11 @@ export function compilePlanning(
   const grid = d.space.grid ?? null;
   if ((grid === null) === (d.space.cells === undefined))
     throw new CompileError(`${json.game}: a space is a grid or cells, one of them`);
+  if (
+    d.space.tiles !== undefined &&
+    (d.space.cells === undefined || d.play === undefined)
+  )
+    throw new CompileError(`${json.game}: tiles lay out the cells of a list board`);
   const elemOf = (s: "cell" | "face" | "num"): Sort =>
     s === "num" ? { k: "num" } : { k: "elem", e: s };
   for (const [l, layer] of Object.entries(d.position))

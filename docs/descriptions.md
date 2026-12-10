@@ -2808,6 +2808,19 @@ moves never listed).
   its side. Exemplar: the
   [`seating`](../src/engine/testing/fixtures/seating/seating.description.yaml)
   fixture.
+- **`space.tiles` lays a list board out as a tiling**
+  (`engine/position/tiling.ts`): a grid of squares or a patch of triangles,
+  the one a regular solid's faces tile, the solid named by a choice setting
+  that gives a size and is written by codes (`by`). Its two sides are sizes
+  no rule reads and no setting gives (`w`, `h`), and the tiles, listed in
+  upstream cube.c's order, are the list, whose size's range bounds their
+  count. The params write the choice's code first, then `wxh` (`c4x4`; a
+  bare `4x4` is the default's), and a menu's board is written so; its name
+  always says the choice, and the sides only where they are not its menu
+  board's. A grid of squares turns on its side and a patch of triangles
+  never does, so the turn is the board's, not the game's. Exemplar: the
+  [`paving`](../src/engine/testing/fixtures/paving/paving.description.yaml)
+  fixture.
 - **A definition that reads itself is its least fixed point**: the least set
   of cells its last parameter makes it true of, computed once at the top of
   the function that reads it (Pegs' `arrive`, Inertia's `rests`), or, with

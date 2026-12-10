@@ -15,6 +15,19 @@ refines this with the gap lists.
   of a fixed length is named by its settings alone, and the board is never
   turned on its side
 
+#### Scenario: A list board laid out as a solid's tiling
+
+- **WHEN** a description's cells are the tiles of a tiling a choice of
+  regular solids names, its two sides sizes of its own
+- **THEN** the board is a grid of squares under the cube and a patch of
+  triangles under the other three, its tiles in upstream's order and as
+  many as the sides make; the params write the choice's code then the
+  sides (`c4x4`, a bare `4x4` the cube's), and a menu's board is named by
+  its solid, with its sides where they are not that solid's menu board's;
+  a grid of squares narrower than 2, a patch of triangles with no side and
+  more tiles than the cells' size allows are refused; and a grid of squares
+  is turned on its side, a patch of triangles never
+
 #### Scenario: A move on places without a grid is made
 
 - **WHEN** the player picks the places and the move a legal move binds

@@ -5,6 +5,7 @@
  */
 
 import { NONE } from "../../engine/game-id/settings/number.ts";
+import { SOLID_TILINGS, tilingArea } from "../../engine/position/tiling.ts";
 import { CompileError } from "../compile-sorts.ts";
 import type { DescriptionJson, PlayJson } from "../description.ts";
 import { type Expr, parse } from "../expr.ts";
@@ -71,6 +72,7 @@ function listBoard(
   read: (b: string) => MenuBoard,
 ): MenuBoard {
   const range = json.sizes[cells];
+  if (json.space.tiles !== undefined) return tiledBoard(json, cells, b, read);
   const bare = Object.entries(json.settings ?? {}).find(([, s]) => s.letter === "");
   const fixed = range !== undefined && range.min === range.max ? range.min : null;
   const lead = fixed === null ? /^\d+/.exec(b)?.[0] : "";
@@ -82,6 +84,49 @@ function listBoard(
     );
   const board = read(`${fixed ?? lead}x1${b.slice(lead.length)}`);
   return { ...board, sizes: { ...board.sizes, [cells]: board.w } };
+}
+
+/** A board of a tiling's tiles, as its params write it: the code of the
+ * tiling's choice, the default's where it writes none, then its sides as
+ * `WxH` (`c4x4`) and the settings after them; read as the strip of its
+ * tiles. */
+function tiledBoard(
+  json: SettingsJson,
+  cells: string,
+  b: string,
+  read: (b: string) => MenuBoard,
+): MenuBoard {
+  const tiles = json.space.tiles;
+  const by = tiles === undefined ? undefined : json.settings?.[tiles.by];
+  if (tiles === undefined || by?.choices === undefined)
+    throw new CompileError(`play boards: ${b}, and the tiling is by no choice`);
+  const { choices } = by;
+  const coded = choices
+    .flatMap((c, i) =>
+      c.code === undefined || c.code === "" ? [] : [[c.code, i] as const],
+    )
+    .sort(([x], [y]) => y.length - x.length)
+    .find(([code]) => b.startsWith(code));
+  const index = coded?.[1] ?? by.default ?? 0;
+  const rest = b.slice(coded?.[0].length ?? 0);
+  const m = /^(\d+)(?:x(\d+))?/.exec(rest);
+  if (m === null)
+    throw new CompileError(`play boards: ${b} writes no sides of a tiling`);
+  const [d1, d2] = [Number(m[1]), Number(m[2] ?? m[1])];
+  const tiling = SOLID_TILINGS[choices[index].name.toLowerCase()];
+  const area = tiling === undefined ? 0 : tilingArea(tiling, d1, d2);
+  const board = read(`${area}x1${rest.slice(m[0].length)}`);
+  const from = json.sizes[tiles.by]?.min ?? 0;
+  return {
+    ...board,
+    sizes: {
+      ...board.sizes,
+      [cells]: area,
+      [tiles.by]: from + index,
+      [tiles.w]: d1,
+      [tiles.h]: d2,
+    },
+  };
 }
 
 /** A board's `WxH` as its size, and each setting it names after it by its
