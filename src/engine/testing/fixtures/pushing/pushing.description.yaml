@@ -1,0 +1,158 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: a man who walks and pushes crates onto goals, over
+# floor, walls, pits a crate fills and deep pits that take one, for the tests
+# of the planner `pushes`, its hint's steps and the marks of a push, on a
+# description that names no game.
+game: pushing
+help:
+  rules: Push every crate onto a goal.
+  controls: >-
+    A tap walks the man to a square he can reach. A key steps him, and
+    pushes a crate he steps into; a drag pushes a crate a run of squares.
+  hints: |-
+    **Hint** shows the next push of a line of pushes that finishes.
+
+    {{hint-marks}}
+produces: position
+sizes:
+  w: { min: 2 }
+  h: { min: 2 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+position:
+  # 0 floor, 1 a wall, 2 a pit, 3 a deep pit.
+  kind: { domain: "range(0, 3)" }
+  # 1 on a goal, which is floor.
+  goal: { domain: "{0, 1}", on: "kind(c) = 0" }
+  # 1 where a crate stands, on floor.
+  crate: { domain: "{0, 1}", on: "kind(c) = 0" }
+  man: { domain: "range(0, 1)", once: "1", on: "kind(c) = 0 and crate(c) = 0" }
+freedom: { kind: transition }
+define:
+  free(c): "kind(c) = 0 and crate(c) = 0"
+  reach(c): "man(c) = 1 or (free(c) and exists n in adj4(c): reach(n))"
+  # A crate can be pushed onto c: floor with no crate, or a pit of either
+  # kind.
+  takes(c): "crate(c) = 0 and kind(c) != 1"
+moves:
+  walk:
+    for: "t in cells where man(t) = 0 and reach(t)"
+    set:
+      - for: "c in cells where man(c) = 1"
+        man: "0"
+      - for: "c = t"
+        man: "1"
+  # From square s the man can reach, the crate beside it on o pushed onto
+  # t: floor, a pit, which it fills, or a deep pit, which takes it.
+  push:
+    for: >-
+      s in cells where reach(s),
+      o in adj4(s) where crate(o) = 1 and on_grid(2 * x(o) - x(s), 2 * y(o) - y(s)),
+      t = cell(2 * x(o) - x(s), 2 * y(o) - y(s)) where takes(t)
+    set:
+      - for: "c in cells where man(c) = 1"
+        man: "0"
+      - for: "c = o"
+        man: "1"
+        crate: "0"
+      - for: "c = t where kind(t) = 0"
+        crate: "1"
+      - for: "c = t where kind(t) = 2"
+        kind: "0"
+finish:
+  - >-
+    (forall c in cells: crate(c) = 0 or goal(c) = 1) or
+    (forall c in cells: kind(c) < 2 and (goal(c) = 0 or crate(c) = 1))
+steps:
+  # The crate's other push, the striped one, would leave a crate stuck.
+  trap:
+    ring: push
+    terms: { way: &way [left, up, right, down], own: flag }
+    marks: { outline: [victim], stripes: [push] }
+    look: "{stripes push: the striped push} would leave {if own: it | {outline victim: the outlined crate}} stuck for good"
+    move: "push {ring: this crate} {way}"
+  # The crate's other pushes were settled; those with arrows can finish.
+  judged:
+    ring: push
+    terms: { way: *way }
+    marks: { outline: [push] }
+    look: "{ring: this crate} can still finish only along {outline push: the arrow | the arrows}"
+    move: "push it {way}"
+  # A run of pushes of one crate onto a goal.
+  run:
+    ring: push
+    terms: { way: *way }
+    move: "push {ring: this crate} {way}"
+  # A crate on the outlined goal would wall off the one this push fills.
+  first:
+    ring: push
+    terms: { way: *way }
+    marks: { outline: [goal] }
+    look: "A crate on {outline goal: the outlined goal} would wall off {ring: the ringed one}"
+    move: "push it {way}"
+  plain:
+    ring: push
+    terms: { way: *way }
+    move: "push {ring: this crate} {way}"
+id:
+  - table: [kind, goal, crate, man]
+    rows:
+      s: [0, 0, 0, 0]
+      w: [1, 0, 0, 0]
+      p: [2, 0, 0, 0]
+      d: [3, 0, 0, 0]
+      t: [0, 1, 0, 0]
+      b: [0, 0, 1, 0]
+      f: [0, 1, 1, 0]
+      u: [0, 0, 0, 1]
+      v: [0, 1, 0, 1]
+play:
+  gestures:
+    walk: { tap: t, does: walk there }
+    push: { drag: o, behind: s }
+  draw:
+    - { cells: kind, painters: [floor, wall, pit, deepPit] }
+    - { cells: goal, painters: [floor, target] }
+    - { cells: crate, painters: [floor, barrel] }
+    - { mover: man, pushes: push }
+  boards: [6x5]
+  noMistakes: Any line of pushes that finishes wins.
+  hintMarks:
+    ring: "the push to make: the crate, and the square it is pushed onto."
+    outline: "a crate a push would leave stuck, a goal to fill after, or, as arrows, the pushes that can still finish."
+    stripes: "another push of the crate that would leave a crate stuck."
+hint:
+  planner:
+    pushes: push
+    pieces: crate
+    goals: goal
+    ground: { layer: kind, walls: [1], fills: [2], sinks: [3] }
+    budget: 20000
+    rivals: { allowance: 40000, proof: 4000 }
+  say:
+    - step: trap
+      when: trap
+      ring: "{o, t}"
+      terms: { way: way, own: own }
+      marks: { outline: { victim: victim }, stripes: { push: rival } }
+    - step: judged
+      when: "verdict = onlyThese or verdict = alsoThese"
+      ring: "{o, t}"
+      terms: { way: way }
+      marks: { outline: { push: goods } }
+      relation: judged
+    - step: run
+      when: "run != none"
+      ring: "{o, t}"
+      terms: { way: way }
+      relation: judged
+    - step: first
+      when: "|shuts| > 0"
+      ring: "{o, t}"
+      terms: { way: way }
+      marks: { outline: { goal: shuts } }
+    - step: plain
+      ring: "{o, t}"
+      terms: { way: way }

@@ -2050,6 +2050,10 @@
                       "travel": {
                         "type": "string",
                         "description": "A move of the description that takes the token one square: a move that takes it further travels the shortest series of these, in the position before it, so a walk goes round what is in its way. Where no series reaches, the board changes at once."
+                      },
+                      "pushes": {
+                        "type": "string",
+                        "description": "The sort of a step's mark that is a whole push, named by two cells, the piece's and the square it is pushed onto, in pairs: a ring round both squares, stripes across them, or, outlined, an arrow from the one to the other (the pushes a step sets against its own). With it, a step of the board may stripe."
                       }
                     }
                   },
@@ -4750,6 +4754,45 @@
                     "collects": { "type": "integer", "minimum": 0 },
                     "strands": { "type": "string" },
                     "budget": { "type": "integer", "minimum": 1 }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "`pushes: M`: on a grid whose `cells` draw has a `mover`, the token, the move `M` is a push the token walks to and makes: a `play.gestures` drag of the piece (`drag`) with the token `behind` it, the move's third binder the square beyond, onto which the piece goes. The piece is a cell of the layer `pieces` that is not 0, its goal one of `goals`; `ground` names the layer of what a square is, its values no piece enters (`walls`), that a piece fills and leaves as 0 (`fills`), and that take a piece for good (`sinks`). Where there are no pits and no more pieces than goals, every piece is needed, and one that can never reach a goal ends the board. The planner searches pushes from both ends, forward from the board and back from the finished one, best first, at most `budget` positions, playing its own pushes and throwing where the compiled move allows other pushes, or leaves another board, on the position the hint is asked of. The hint offers a push of its line that shortens the line after it, else the line's first, and sets it against the piece's other pushes: one that leaves a piece stuck for good is read first, else each is judged within `rivals`, an `allowance` of positions for all of them and a `proof` for each. Its facts are `way` (`left`, `up`, `right` or `down`); `trap`, with `why` (`corner`, `dead` or `frozen`), `own` (the piece stuck is the move's own), `victim` (the piece, where it is another) and `rival` (that push's two cells); `verdict`, one of `unsettled`, `none`, `every`, `only`, `onlyThese` and `alsoThese`, judged where there is no trap, with `goods`, the pushes that can still finish in pairs of cells, the move's own first; `shuts`, an empty goal a piece on which would wall off the one the move fills; `blocked`, a piece that cannot reach a goal while this one stands where it is and can once it is pushed, where the push does not free the token; `lands`, whether the piece lands on a goal; `frees`, whether the push opens four times the squares the token can walk to; `run` (`none`, `first`, `next` or `last`) and `continues`, a run of two to five pushes of one piece onto a goal, each shortening the line, told where nothing else is said of its first push; and `relation`, the judging's, or a run's place in it. Solve is the whole line. Any game of a token that pushes pieces onto goals: Sokoban.",
+                  "required": [
+                    "pushes",
+                    "pieces",
+                    "goals",
+                    "ground",
+                    "budget",
+                    "rivals"
+                  ],
+                  "additionalProperties": false,
+                  "properties": {
+                    "pushes": { "type": "string" },
+                    "pieces": { "type": "string" },
+                    "goals": { "type": "string" },
+                    "ground": {
+                      "type": "object",
+                      "required": ["layer", "walls", "fills", "sinks"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "layer": { "type": "string" },
+                        "walls": { "type": "array", "items": { "type": "integer" } },
+                        "fills": { "type": "array", "items": { "type": "integer" } },
+                        "sinks": { "type": "array", "items": { "type": "integer" } }
+                      }
+                    },
+                    "budget": { "type": "integer", "minimum": 1 },
+                    "rivals": {
+                      "type": "object",
+                      "required": ["allowance", "proof"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "allowance": { "type": "integer", "minimum": 1 },
+                        "proof": { "type": "integer", "minimum": 1 }
+                      }
+                    }
                   }
                 }
               ]

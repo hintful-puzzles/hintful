@@ -133,8 +133,6 @@ const speak = sokoban.voice<number | Push>({
   kind: BARREL as MarkKind<number | Push>,
   kinds: {
     push: PUSH as MarkKind<number | Push>,
-    rival: PUSH as MarkKind<number | Push>,
-    goods: PUSH as MarkKind<number | Push>,
     goal: GOAL as MarkKind<number | Push>,
   },
   value: String,
@@ -313,7 +311,7 @@ export function hint(
           terms: { way: WAY[m.dir], why: trap.why, own },
           marks: {
             outline: { victim: own ? [] : [trap.victim] },
-            stripes: { rival: [trap.r] },
+            stripes: { push: [trap.r] },
           },
         }),
       };
@@ -331,7 +329,7 @@ export function hint(
         rung: c.kind,
         words: speak.sentence(c.kind, {
           ...pushed(m),
-          marks: { outline: { goods: [m, ...c.goods] } },
+          marks: { outline: { push: [m, ...c.goods] } },
           relation: c.relation,
         }),
       };

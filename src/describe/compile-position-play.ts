@@ -666,8 +666,14 @@ export function markedOn({ play }: PlanningJson): {
     if ("tubes" in d)
       return { sort: d.tubes, striped: true, squares: null, onCells: true };
     // Only an outline stands on a square of cells, which has no stripes.
+    // A push stands on two squares, which are striped across.
     if ("cells" in d)
-      return { sort: "cell", striped: false, squares: null, onCells: true };
+      return {
+        sort: "cell",
+        striped: (play?.draw ?? []).some((m) => "mover" in m && m.pushes !== undefined),
+        squares: null,
+        onCells: true,
+      };
     if ("pieces" in d) return { ...marked, sort: d.pieces, striped: true };
     if ("paths" in d) return { ...marked, sort: d.paths, striped: true };
   }
@@ -817,6 +823,7 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
       throw new CompileError("play draw: too many layers of cells for a tile's key");
     const held = mover?.mover;
     const travel = mover?.travel;
+    const pushes = mover?.pushes;
     if (held !== undefined) {
       const { position, moves } = applied;
       if (!(Object.hasOwn(position, held) && isBit(position[held])))
@@ -832,7 +839,12 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
         );
     }
     return {
-      cells: { layers, mover: held ?? null, travel: travel ?? null },
+      cells: {
+        layers,
+        mover: held ?? null,
+        travel: travel ?? null,
+        ...(pushes === undefined ? {} : { pushes }),
+      },
     };
   }
   const [tubes] = draw.flatMap((d) => ("tubes" in d ? [d] : []));

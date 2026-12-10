@@ -71,6 +71,7 @@ import { type LooksMove, looksLine } from "./looks.ts";
 import { wiredKind } from "./network-draw.ts";
 import type { PathLayers } from "./paths.ts";
 import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
+import { type PushesMove, pusher } from "./pushes.ts";
 import { type ReachesMove, reacher, type Table } from "./reaches.ts";
 import { borderOf, membersOf, type PositionDrawState } from "./render.ts";
 import { plannedSlides, type SlidesMove, slideLeft } from "./slide-plan.ts";
@@ -115,6 +116,7 @@ interface PlannerMoves {
   readonly finishes: FinishesMove;
   readonly reaches: ReachesMove;
   readonly tours: ToursMove;
+  readonly pushes: PushesMove;
 }
 
 /** The moves a planner plans: the compiled ones, journeys, slides, or marks
@@ -165,6 +167,10 @@ export type PlannedModule<P extends Layers, M, B, R extends string> = PlannedBy<
   ): Readonly<Record<string, (p: P, ...a: number[]) => readonly number[]>>;
   /** Every step `say` may give, each a rung. */
   readonly rungs: readonly R[];
+  /** Each step's ring, the sort it decides, by the step's name. */
+  readonly STEPS?: Readonly<
+    Record<string, { readonly ring: string | readonly string[] }>
+  >;
   /** The sorts of a step's ring that are squares, on a board whose other
    * marks are on its tiles. */
   readonly squareSorts?: readonly string[];
@@ -582,8 +588,32 @@ export function positionHint<
     };
   };
 
+  /** The push, or one piece's run of pushes, the search's line opens with,
+   * and what is said of each; Solve is the whole line. */
+  const pushes = (how: PushesMove): Planner<State, M> => {
+    const on = (s: State) => pusher<P, M, D>(how, spaceOf(s), s.position, rulesOf(s));
+    return {
+      plan(s) {
+        const planner = on(s);
+        planner.agrees();
+        const found = planner.plan();
+        if (found.kind !== "planned") return searchRefusal(found);
+        // A finished board gives none, which the midend answers before asking.
+        return found.line.map((move, i) => ({ move, facts: found.facts[i] }));
+      },
+      solve: (start, s) =>
+        solveBySearch(
+          start,
+          s,
+          (from) => on(from).find(),
+          (from, line) => (from === s ? { line } : { line, restart: true }),
+        ),
+    };
+  };
+
   const plannerOf = (): Planner<State, M> => {
     const { planner } = module;
+    if ("pushes" in planner) return pushes(planner);
     if ("tours" in planner) return tours(planner);
     if ("finishes" in planner) return finishes(planner);
     if ("reaches" in planner) return reaches(planner);
@@ -611,7 +641,13 @@ export function positionHint<
     ]);
     // A jump is two cells, the piece's and the hole's, and a set of them is
     // those in pairs.
-    const jumpSort = "discs" in draw ? draw.discs.jumps : undefined;
+    // A push is two cells too, the piece's and the square it goes onto.
+    const jumpSort =
+      "discs" in draw
+        ? draw.discs.jumps
+        : "cells" in draw
+          ? draw.cells.pushes
+          : undefined;
     const jumpKinds =
       jumpSort === undefined
         ? []
@@ -643,9 +679,21 @@ export function positionHint<
     };
     return (s: State, step: R, said: Said): Sentence => {
       const at = (cells: readonly number[]): E[] => cells.map((c) => placeOf(s, c));
+      /** Cells in pairs, each a mark of two: a jump's, or a push's. */
+      const pairs = (cells: readonly number[]): E[] =>
+        Array.from(
+          { length: cells.length / 2 },
+          (_, i) =>
+            ({
+              from: placeOf(s, cells[2 * i]),
+              to: placeOf(s, cells[2 * i + 1]),
+            }) as unknown as E,
+        );
       const { ring = [] } = said;
       const ringed = isCells(ring)
-        ? at(ring)
+        ? jumpSort !== undefined && module.STEPS?.[step].ring === jumpSort
+          ? pairs(ring)
+          : at(ring)
         : Object.fromEntries(
             Object.entries(ring).map(([sort, cells]) => [
               sort,
@@ -665,14 +713,7 @@ export function positionHint<
                     waitOf(s, isCells(ring) ? ring : [], c),
                   ) as unknown as E[])
                 : sort === jumpSort
-                  ? Array.from(
-                      { length: cells.length / 2 },
-                      (_, i) =>
-                        ({
-                          from: placeOf(s, cells[2 * i]),
-                          to: placeOf(s, cells[2 * i + 1]),
-                        }) as unknown as E,
-                    )
+                  ? pairs(cells)
                   : at(cells),
             ]),
           ),

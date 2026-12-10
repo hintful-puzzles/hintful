@@ -170,6 +170,7 @@ type ClearsJson = Extract<PlannerJson, { clears: string }>;
 type FinishesJson = Extract<PlannerJson, { finishes: string }>;
 type ReachesJson = Extract<PlannerJson, { reaches: string }>;
 type ToursJson = Extract<PlannerJson, { tours: string }>;
+type PushesJson = Extract<PlannerJson, { pushes: string }>;
 type SlidesJson = Extract<PlannerJson, { slides: string }>;
 type StagesJson = Extract<PlannerJson, { stages: string }>;
 
@@ -454,6 +455,42 @@ function toured(
     refuse(`${strands} is no dead-end claim`);
   const { aim, toward } = gesture as { aim: string; toward: string };
   return { from: aim, to: toward, token: mover.mover, layer: cells.cells };
+}
+
+/**
+ * What the planner `pushes` reads beside what the description gives it: the
+ * binders of its move, the square pushed from and the piece's, as the drag
+ * that makes it names them, and the one beyond, the move's third; and the
+ * token, the `mover` of a `cells` draw. Refused unless the board is a grid,
+ * the move is made by a drag from the piece with the token behind it, and
+ * the layers named are the position's.
+ */
+function pushedBy(
+  applied: PlanningApplied,
+  move: MoveBinders,
+  { pushes, pieces, goals, ground }: PushesJson,
+): { from: string; piece: string; to: string; token: string } {
+  const refuse = (why: string): never => {
+    throw new CompileError(
+      `hint planner: ${why}, and pushes plans a move of a game on a grid that a drag makes from the piece, the token behind it, drawn over cells`,
+    );
+  };
+  const { space, play, position } = applied.json;
+  if (space.grid === undefined) refuse("the board is no grid");
+  for (const layer of [pieces, goals, ground.layer])
+    if (!Object.hasOwn(position, layer)) refuse(`${layer} is no layer of the position`);
+  const gestures = play?.gestures ?? {};
+  const gesture = Object.hasOwn(gestures, pushes) ? gestures[pushes] : undefined;
+  if (gesture === undefined || !("drag" in gesture) || !("behind" in gesture))
+    refuse(`no drag makes ${pushes}`);
+  const { drag, behind } = gesture as { drag: string; behind: string };
+  const binders = [...move.sorts.keys()];
+  const to = binders.filter((b) => b !== drag && b !== behind);
+  if (binders.length !== 3 || to.length !== 1)
+    refuse(`${pushes} has binders beside ${behind}, ${drag} and the square beyond`);
+  const mover = (play?.draw ?? []).flatMap((d) => ("mover" in d ? [d] : []))[0];
+  if (mover === undefined) return refuse("the board draws no token");
+  return { from: behind, piece: drag, to: to[0], token: mover.mover };
 }
 
 /** What the planner `journeys`, and a deal that carves for it, read: the
@@ -797,7 +834,9 @@ export function positionHintBlock(
                       ? (["reaches", planner.reaches] as const)
                       : "tours" in planner
                         ? (["tours", planner.tours] as const)
-                        : (["journeys", planner.journeys] as const);
+                        : "pushes" in planner
+                          ? (["pushes", planner.pushes] as const)
+                          : (["journeys", planner.journeys] as const);
   const waiting = kind === "follows";
   const move = plannedMove(moves, named);
   let told: object = planner;
@@ -833,6 +872,8 @@ export function positionHintBlock(
     told = { ...planner, ...reachedTubes(applied, moves, planner) };
   } else if ("tours" in planner) {
     told = { ...planner, ...toured(applied, moves, planner) };
+  } else if ("pushes" in planner) {
+    told = { ...planner, ...pushedBy(applied, move, planner) };
   } else if ("looks" in planner) {
     const { from, ...rest } = planner;
     checkLooks(applied, moves, planner);
@@ -967,7 +1008,7 @@ export function positionHintBlock(
     ...facts.map(([name, of]) => `  readonly ${name}: ${typeOf(of)};`),
     "}",
     "",
-    `import type { StepClause as SaidStep${kind === "clears" || kind === "finishes" || kind === "reaches" || kind === "tours" ? ", Relation" : ""} } from "${stepVoice}";`,
+    `import type { StepClause as SaidStep${"relation" in PLANNER_FACTS[kind] ? ", Relation" : ""} } from "${stepVoice}";`,
     "",
     "/** The step the planner's move `m` is said as, on the position before it. */",
     `export function say(${[

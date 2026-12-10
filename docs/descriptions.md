@@ -2304,6 +2304,28 @@ moves never listed).
   boards of 8 by 10, and 1.3 s against 3.4 s over 10 of 12 by 15. The
   search's budget is in states; a board it spends it on is out of reach, and
   one it exhausts is proved lost. Exemplar: `gliding`; the game is Inertia.
+- **A token that walks and pushes pieces onto goals is planned by
+  `hint.planner.pushes`** ([`pushes.ts`](../src/engine/position/pushes.ts)):
+  the move is a `drag` of the piece with the token `behind` it, its third
+  binder the square beyond, and the description names the layers of the
+  pieces, their goals and the ground, with the ground's values a piece
+  cannot enter, fills, or sinks into. Unlike `tours` and `reaches`, the
+  planner does not play the compiled move: its search over pushes from both
+  ends keeps its own bit arrays, its own pushes and its own dead-end tests,
+  because the compiled `push` moves of a position cost 15 to 25 times as
+  much and the search generates up to 100,000 of them a request. So there
+  are two copies of the push, and `agrees` holds them to one board on every
+  hint (which pushes there are, and what each leaves), as `pushes.test.ts`
+  does on boards with pits and deep pits. The hint offers one push, or a run
+  of one piece's pushes onto a goal, and its facts are what it settled of the
+  piece's other pushes and of the order the pieces go home in; the
+  description's `say` chooses the words by them, so the hand-written branch
+  order is a list of steps. A push is one mark across two squares, the sort
+  the `mover`'s `pushes` names: its ring, its stripes, and outlined, an
+  arrow. Measured 2026-12-10 against the hand-written Sokoban along hint
+  walks of 172 dealt boards of 6 by 6 to 12 by 16: the same push, rung and
+  words at all 2,328 steps, every rung met, in 28.9 s against 27.6 s.
+  Exemplar: `pushing`; the game is Sokoban.
 - **A board of counted squares is dealt as `deal.sprinkle`**
   ([`sprinkle.ts`](../src/engine/position/sprinkle.ts)): `counts` says how
   many squares of the layer hold each value (formulas of the sizes, the rest

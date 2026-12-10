@@ -230,19 +230,19 @@ steps:
   trap:
     ring: push
     terms: { way: &way [left, up, right, down], why: [corner, dead, frozen], own: flag }
-    marks: { outline: [victim], stripes: [rival] }
+    marks: { outline: [victim], stripes: [push] }
     answers: "One way to avoid that"
     move: "push it {way}"
     wordings:
       - when: "why = corner"
         look: >-
-          {ring: this barrel}'s {stripes rival: striped push} would wedge {it}
+          {ring: this barrel}'s {stripes push: striped push} would wedge {it}
           in a corner it can never leave
       - when: "why = dead"
         look: >-
-          {ring: this barrel}'s {stripes rival: striped push} would leave {it}
+          {ring: this barrel}'s {stripes push: striped push} would leave {it}
           where no push can bring it to a target
-      - look: "{ring: this barrel}'s {stripes rival: striped push} would jam {it} so it can never move"
+      - look: "{ring: this barrel}'s {stripes push: striped push} would jam {it} so it can never move"
   # Every other push of this barrel was searched to the end and none can
   # finish.
   only:
@@ -255,16 +255,16 @@ steps:
   onlyThese:
     ring: push
     terms: { way: *way }
-    marks: { outline: [goods] }
-    look: "{ring: this barrel} can still finish only along {outline goods: the arrow | the arrows}"
+    marks: { outline: [push] }
+    look: "{ring: this barrel} can still finish only along {outline push: the arrow | the arrows}"
     move: "push it {way}"
   # Those with arrows can finish, at least one other cannot, and some were
   # not settled.
   alsoThese:
     ring: push
     terms: { way: *way }
-    marks: { outline: [goods] }
-    look: "{ring: this barrel} can still finish along {outline goods: the arrow | the arrows}, but not every way"
+    marks: { outline: [push] }
+    look: "{ring: this barrel} can still finish along {outline push: the arrow | the arrows}, but not every way"
     move: "push it {way}"
   # A barrel on the outlined target would shut off the one this push fills:
   # no barrel could be pushed onto it from any square. Every target has to
@@ -322,6 +322,87 @@ steps:
     ring: push
     terms: { way: *way }
     move: "{push}"
+play:
+  gestures:
+    walk: { tap: t, does: walk there }
+    step: { keys: b, toward: t, otherwise: { move: push, keys: s, toward: o } }
+    push: { drag: o, behind: s }
+  draw:
+    - { cells: ground, painters: [floor, wall, pit, deepPit] }
+    - { cells: target, painters: [floor, target] }
+    - { cells: barrel, painters: [floor, barrel], letters: label }
+    - { mover: man, travel: step, pushes: push }
+  boards: [10x12, 12x16, 16x20]
+  noMistakes: >-
+    Sokoban has no single answer to check your pushes against, so Check & save
+    asks what the hint asks: whether a barrel is already stuck for good.
+hint:
+  planner:
+    pushes: push
+    pieces: barrel
+    goals: target
+    ground: { layer: ground, walls: [1], fills: [2], sinks: [3] }
+    budget: 100000
+    rivals: { allowance: 200000, proof: 20000 }
+  say:
+    - step: trap
+      when: trap
+      ring: "{o, t}"
+      terms: { way: way, why: why, own: own }
+      marks: { outline: { victim: victim }, stripes: { push: rival } }
+    - step: only
+      when: "verdict = only"
+      ring: "{o, t}"
+      terms: { way: way }
+      relation: judged
+    - step: onlyThese
+      when: "verdict = onlyThese"
+      ring: "{o, t}"
+      terms: { way: way }
+      marks: { outline: { push: goods } }
+      relation: judged
+    - step: alsoThese
+      when: "verdict = alsoThese"
+      ring: "{o, t}"
+      terms: { way: way }
+      marks: { outline: { push: goods } }
+      relation: judged
+    - step: fillFirst
+      when: "|shuts| > 0"
+      ring: "{o, t}"
+      terms: { way: way }
+      marks: { outline: { goal: shuts } }
+    - step: clearsWay
+      when: "|blocked| > 0"
+      ring: "{o, t}"
+      terms: { way: way }
+      marks: { outline: { victim: blocked } }
+    - step: onTarget
+      when: lands
+      ring: "{o, t}"
+      terms: { way: way }
+    - step: freesYou
+      when: frees
+      ring: "{o, t}"
+      terms: { way: way }
+    - step: runFirst
+      when: "run = first"
+      ring: "{o, t}"
+      terms: { way: way }
+      relation: judged
+    - step: runNext
+      when: "run = next"
+      ring: "{o, t}"
+      terms: { way: way }
+      relation: judged
+    - step: runLast
+      when: "run = last"
+      ring: "{o, t}"
+      terms: { way: way }
+      relation: judged
+    - step: plain
+      ring: "{o, t}"
+      terms: { way: way }
 deal:
   start: >-
     the game played backward from a finished board, the player pulling

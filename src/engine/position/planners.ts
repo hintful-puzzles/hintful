@@ -180,6 +180,39 @@ export const PLANNER_FACTS = {
     verdict: ["unsettled", "none", "only"],
     relation: "relation",
   },
+  /** A push of a piece by a token that walks, on a line the search over
+   * pushes (`pushes.ts`) found, told by: the way it goes; whether another
+   * push of the same piece would leave a piece stuck for good (`trap`), and
+   * `why` (in a corner, where no push brings it to a goal, or jammed), whether
+   * it is that piece itself (`own`), the piece otherwise (`victim`) and that
+   * push's two cells (`rival`); the rival judging's claim of the piece's other
+   * pushes, judged only where none springs a trap, with the cells of those
+   * that can still finish in pairs, the move's own first (`goods`); an empty
+   * goal a piece on which would wall off the one this push fills (`shuts`); a
+   * piece that cannot reach a goal while this one stands where it is, and can
+   * once it is pushed, where the push does not free the token (`blocked`);
+   * whether the push puts its piece on a goal (`lands`); whether it opens four
+   * times the squares the token could walk to (`frees`); where it stands in a
+   * run of pushes of one piece onto a goal (`run`), told where nothing else
+   * is said of the run's first push, and whether it `continues` one; and the
+   * relation, the judging's, or a run's place in it. */
+  pushes: {
+    way: ["left", "up", "right", "down"],
+    trap: "flag",
+    why: ["corner", "dead", "frozen"],
+    own: "flag",
+    victim: "cells",
+    rival: "cells",
+    verdict: ["unsettled", "none", "every", "only", "onlyThese", "alsoThese"],
+    goods: "cells",
+    shuts: "cells",
+    blocked: "cells",
+    lands: "flag",
+    frees: "flag",
+    run: ["none", "first", "next", "last"],
+    continues: "flag",
+    relation: "relation",
+  },
   /** A move tried ahead and made where its position is best by a measure,
    * which proves nothing of its rivals, so it says nothing more of it. */
   looks: {},

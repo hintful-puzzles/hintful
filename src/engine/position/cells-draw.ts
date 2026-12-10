@@ -74,6 +74,9 @@ export interface CellsDraw {
     /** The move the token travels by, a square at a time, or null where it
      * goes along the line between its two squares. */
     readonly travel: string | null;
+    /** The sort of a step's mark that is a push, named by two cells, the
+     * piece's and the square it goes onto. */
+    readonly pushes?: string;
   };
 }
 

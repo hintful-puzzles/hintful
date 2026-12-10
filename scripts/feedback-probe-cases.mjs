@@ -1319,6 +1319,54 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/pushes.ts",
+    cases: [
+      {
+        within: "pusher",
+        why: "the planner refuses a compiled move that allows other pushes",
+        find: "if (theirs.size !== ours.size || [...ours].some((k) => !theirs.has(k)))",
+        replace: "if (false)",
+      },
+      {
+        within: "PushBoard.apply",
+        why: "a crate pushed into a pit fills it",
+        find: "terrain[t] = FLOOR;",
+        replace: "",
+      },
+      {
+        within: "PushBoard.pushes",
+        why: "no crate is pushed into a wall",
+        find: "if (t < 0 || barrels[t] || terrain[t] === WALLED) continue;",
+        replace: "if (t < 0 || barrels[t]) continue;",
+      },
+      {
+        within: "pusher",
+        why: "a rival push that leaves a crate stuck is a trap",
+        find: "facts.trap = true;",
+        replace: "facts.trap = false;",
+      },
+      {
+        within: "pusher",
+        why: "the rivals' judging is told",
+        find: "facts.verdict = claim.kind;",
+        replace: 'facts.verdict = "unsettled";',
+      },
+      {
+        within: "pusher",
+        why: "a goal that a crate would wall off the one a push fills is told",
+        find: "if (from.every((d, c) => c === target || d < 0)) return x;",
+        replace: "",
+      },
+      {
+        within: "pusher",
+        why: "a run of pushes of one crate onto a goal is told as one",
+        find: "!telling && offered === planned.line[0] ? runHome(planned.line, next) : null;",
+        replace: "null;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/tours.ts",
     cases: [
       {

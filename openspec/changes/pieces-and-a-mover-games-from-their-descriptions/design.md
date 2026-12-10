@@ -478,6 +478,74 @@ boards, as `journey-search.test.ts` does for journeys. The narration's
 choices (`shutBy`, `clearedBy`, `runHome`, the trap, the rivals' verdicts)
 become the planner's facts, and `hint.ts`'s branch order a `say`.
 
+### Built in 3.4
+
+`pushes.ts` is `solver.ts`'s search moved whole, reading the layers the
+description names, and `hint.ts`'s choice of push and its branches turned
+into facts. The key is
+
+```yaml
+planner:
+  pushes: push
+  pieces: barrel
+  goals: target
+  ground: { layer: ground, walls: [1], fills: [2], sinks: [3] }
+  budget: 100000
+  rivals: { allowance: 200000, proof: 20000 }
+```
+
+with the binders and the token read off the drag (`push: { drag: o, behind:
+s }`, the third binder the square beyond) and the `mover`, as `tours` reads
+its aim. Not the draft's `rivals: { allowance }` alone: the proof of one
+rival is the hand-written's too (`finishes` states both). The planner keeps
+its own pushes (design § "Read in 3.4"), so `agrees` holds them to the
+compiled `push` at every hint: the same pushes, and each leaves the same
+pieces, terrain and token. `pushes.test.ts` runs it along random pushes of
+80 boards with pits and deep pits (over 1,000 pushes compared), and a rules
+object that drops a push or leaves the crates where they were is thrown on.
+
+The facts are the hand-written branches' (`planners.ts`): `trap` with
+`why`, `own`, `victim` and `rival`; `verdict` with `goods`; `shuts`;
+`blocked`; `lands`; `frees`; `run` and `continues`; `relation`. Three of
+them say when they are computed, which is where the hand-written order
+survives in the planner rather than in `say`: the rivals are judged only
+where no rival springs a trap (the judging is the costly part, up to
+200,000 positions), `blocked` only where the push does not free the token,
+and a run only where nothing else is said of its first push (the planner
+has to know whether to plan one move or several). The relation of a run's
+push is its place in the run, given through `relation: judged`, which reads
+the planner's relation whatever made it.
+
+A push is one mark of two squares: the `mover` draw's new `pushes` names the
+sort, and the hint's speaker makes a mark `{ from, to }` of a pair of cells
+of that sort, as it does of Pegs' `jumps`, the ring included where the
+step's ring is that sort. With it, a board of cells may stripe. Sokoban's
+steps now call their striped and outlined pushes `push`, where they said
+`rival` and `goods`; the hand-written hint names them so too.
+
+Judged against the hand-written Sokoban, its description given `play` and
+`hint` (it is not born, so its game is still the hand-written one), along
+walks that follow the hand-written hint on dealt boards: on 172 boards (60
+of 6 by 6, 60 of 8 by 7, 40 of 10 by 12, 12 of 12 by 16), the same push,
+the same rung and the same words at all 2,328 steps, every rung met
+(`alsoThese` twice), and no refusal on either side; the hand-written hints
+took 27.6 s and the description's 28.9 s, `agrees` and `say` included.
+`sokoban-planner.test.ts` keeps a walk of 24 boards (329 steps) of it until
+the flip deletes both. The fixture `pushing` pins the rungs the fixture's
+own walks do not meet, and `npm run probe` catches 7 of 7 plants.
+
+Not done here: the marks drawn on cells. `cells-draw.ts` draws an outlined
+cell and the tour's arrow only, so a push's ring, its stripes and an
+outlined push as an arrow (Sokoban's `render.ts` draws them) are task 3.4a.
+And for the flip (3.6): the engine's `keepTrack` drops a step at any other
+move, where the hand-written kept it across a walk; and `hasNoSolution`
+answers a boolean, where the hand-written outlined the stuck barrel.
+
+Cost, for § 4.1: `pushes.ts` is 1,246 lines (the search's 853 and the
+hint's 400 moved), the compiler 57, the hint's wiring 47, the facts 33, the
+schema 36. What the flip deletes for it is `solver.ts` (853) and `hint.ts`
+(525), `hint-marks.ts` once the legend is the description's.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: about 4,800 lines. The engine will gain, by the tables

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import fallingYaml from "../engine/testing/fixtures/falling/falling.description.yaml?raw";
 import glidingYaml from "../engine/testing/fixtures/gliding/gliding.description.yaml?raw";
 import pouringYaml from "../engine/testing/fixtures/pouring/pouring.description.yaml?raw";
+import pushingYaml from "../engine/testing/fixtures/pushing/pushing.description.yaml?raw";
 import tubingYaml from "../engine/testing/fixtures/tubing/tubing.description.yaml?raw";
 import walkingYaml from "../engine/testing/fixtures/walking/walking.description.yaml?raw";
 import { compilePlanning } from "./compile-position.ts";
@@ -988,6 +989,48 @@ describe("the position compiler refuses an ill-formed move", () => {
         ],
       ])("refuses %s", (_, over, message) => {
         expect(() => compile(touring(over))).toThrow(message);
+      });
+    });
+
+    describe("the planner of pushes", () => {
+      const pushing = loadDescriptionFile(
+        pushingYaml,
+        "pushing.description.yaml",
+      ) as PlanningJson;
+      const planner = pushing.hint?.planner as object;
+      const pushed = (
+        over: Record<string, unknown>,
+        play = pushing.play,
+      ): PlanningJson =>
+        ({
+          ...pushing,
+          play,
+          hint: { ...pushing.hint, planner: { ...planner, ...over } },
+        }) as PlanningJson;
+
+      it("is told the drag's binders, the square beyond and the token", () => {
+        expect(compile(pushing)).toContain(
+          '"budget":20000,"rivals":{"allowance":40000,"proof":4000},"from":"s","piece":"o","to":"t","token":"man"',
+        );
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "a layer the position has not",
+          pushed({ goals: "goalz" }),
+          "goalz is no layer",
+        ],
+        ["a move no drag makes", pushed({ pushes: "walk" }), "no drag makes walk"],
+        [
+          "a board that draws no token",
+          pushed({}, {
+            ...pushing.play,
+            draw: (pushing.play?.draw ?? []).filter((d) => !("mover" in d)),
+          } as PlanningJson["play"]),
+          "the board draws no token",
+        ],
+      ])("refuses %s", (_, json, message) => {
+        expect(() => compile(json)).toThrow(message);
       });
     });
 

@@ -1,6 +1,12 @@
 ## Next
 
-3.4: the owner chose to move the search into the engine (design.md § "Read in 3.4", its last paragraph says how). 3.4 is the planner `pushes`, its facts and `say`, and the marks its steps draw; its walk is the first to play the run's hint drag (design.md § "Built in 3.3"). Inertia is flipped (2.7), its cost in design.md § "Built in 2.7"; `id.table` (3.1), the route (3.2), the layered cells with the pushed barrel (3.2a) and the three gestures (3.3) are built, their costs in § "Built in 3.1" to § "Built in 3.3", for § 4.1.
+3.4a: the marks a push's step draws on cells (design.md § "Built in 3.4",
+its "Not done here"): a push's ring across its two squares, its stripes, an
+outlined push as an arrow, and an outlined barrel or target, as Sokoban's
+`render.ts` draws them, from the marks of the `mover`'s `pushes` sort, on the
+`pushing` fixture. Then 3.5. The planner `pushes` is built (3.4); Inertia is
+flipped (2.7), its cost in design.md § "Built in 2.7"; § "Built in 3.1" to
+§ "Built in 3.4" hold the costs for § 4.1.
 
 ## 1. The gap lists
 
@@ -40,14 +46,17 @@ its schema text and its guide (design.md § "Inertia").
       token from the step at which it reaches it (design.md § "Built in 3.2").
 - [x] 3.3 The key that steps and pushes (`otherwise`, a token as the source),
       and the run gesture `drag`/`along`/`count` with its preview.
-- [ ] 3.4 The planner `pushes`: `solver.ts` moved into the engine, reading
+- [x] 3.4 The planner `pushes`: `solver.ts` moved into the engine, reading
       the layers the description names, as the owner chose (design.md
-      § "Read in 3.4"). With it, the
-      marks its steps draw on cells: a push's ring across its two squares,
-      an outlined push as an arrow, a striped push, an outlined barrel or
-      target (`render.ts` draws them today; `cells` draws an outline only).
+      § "Read in 3.4", § "Built in 3.4").
+- [ ] 3.4a The marks its steps draw on cells: a push's ring across its two
+      squares, an outlined push as an arrow, a striped push, an outlined
+      barrel or target (`render.ts` draws them today; `cells` draws an
+      outline only).
 - [ ] 3.5 `deal.unplay` from the generator's 260 lines.
-- [ ] 3.6 Flip Sokoban, as 2.7.
+- [ ] 3.6 Flip Sokoban, as 2.7. With it: a step kept across a walk
+      (`keepTrack`), and the stuck barrel outlined when the hint refuses
+      (design.md § "Built in 3.4").
 
 ## 4. Judged
 
