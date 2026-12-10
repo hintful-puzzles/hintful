@@ -1,8 +1,7 @@
 ## Next
 
-3.1: measure `gathers`' search on the compiled roll against Cube's
-hand-written packed one, each solid's menu board, before building on it
-(design.md § "The planners"). At the archive, the route goes on to
+3.2: the tiling. 3.1 decided `gathers` plays the dealt tables, held to the
+compiled roll by `agrees` (design.md § "The roll `gathers` plays (task 3.1)"). At the archive, the route goes on to
 `born-candidate-note-family-last`, not Untangle (`describe-the-whole-catalog`
 design.md § "The order").
 
@@ -36,7 +35,7 @@ its schema text and its guide (design.md § "Numgame").
 
 ## 3. The second game: Cube
 
-- [ ] 3.1 Measure first: `gathers`' search playing the compiled roll against
+- [x] 3.1 Measure first: `gathers`' search playing the compiled roll against
       the hand-written packed one on each solid's menu board; decide which it
       plays (design.md § "The planners").
 - [ ] 3.2 A tiling the sizes name (squares, a patch of triangles) in

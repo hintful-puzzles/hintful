@@ -406,6 +406,30 @@ hint:
   it; and `transposeParams` says the places are a list. Game IDs load as
   the same boards.
 
+### The roll `gathers` plays (task 3.1)
+
+- **`gathers` plays the dealt tables on packed words, not the compiled
+  roll**, as `pushes` plays its own push. Measured 2026-12-10, six dealt
+  boards on each solid's menu board, the hand-written search run twice, as
+  it is and with each roll the compiled `play` on layers unpacked from the
+  node and packed back (once a node): the same line and the same positions
+  stored on all 24, at 2.9 to 3.8 times the cost on the tetrahedron and the
+  cube, 4.9 on the octahedron (whose worst request stores 854,000
+  positions) and 6.6 on the icosahedron, past the twice the design allowed.
+- **A better compiled play would not close it.** Per call the compiled
+  `play` is 15 to 30 times the packed roll: it copies the three layers, and
+  it evaluates `painted`, a loop over the faces, again for each face, 400
+  reads a roll on the icosahedron. Written with `painted` evaluated once, as
+  a compiler hoisting a loop-invariant quantifier would, the search is still
+  2.3 to 5.4 times: the rest is a copy of every square a roll, which a
+  move over layers makes on any board.
+- **The roll is then said twice, so the two are held to one**: the
+  planner's roll is the description's tables and the one rule a solid's
+  roll has (the face that comes down swaps paint with the square, unless
+  every face is painted), and an `agrees` check, as `pushes` has, plays
+  every legal roll both ways from the board at each hint and throws where
+  they differ; the planner's tests plant a roll that disagrees.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The
