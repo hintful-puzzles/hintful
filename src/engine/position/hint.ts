@@ -850,31 +850,55 @@ export function positionHint<
                     return [drag(on(m.wait), on(m.on))];
                   },
                 }
-              : "tap" in gesture && gesture.selects !== undefined
+              : "tap" in gesture && gesture.run !== undefined
                 ? {
-                    // A press selects the move's cells and a second makes it, so
-                    // where they are selected, one press makes it.
-                    gesture(s, ui, { tileSize }, m) {
-                      if (!("move" in m))
-                        throw new Error("position: a hint makes one tap at a time");
-                      const cell = cellOf(m, tapOf());
-                      const at = click(middle(s, tileSize, cell));
-                      return ui.selected?.cells.includes(cell) === true
-                        ? [at]
-                        : [at, at];
+                    // A run's move is a drag of one square from the cell it
+                    // drags; a tap's, a press.
+                    gesture(s, _ui, { tileSize }, m) {
+                      const { run } = gesture;
+                      if (!("move" in m) || run === undefined)
+                        throw new Error("position: a hint makes one move at a time");
+                      if (m.move === gesture.move || m.move === gesture.otherwise)
+                        return [click(middle(s, tileSize, cellOf(m, tapOf())))];
+                      if (m.move !== run.runs)
+                        throw new Error(
+                          `position: a hint's ${m.move}, which no pointer makes`,
+                        );
+                      const { w } = s.board;
+                      const [from, back] = [cellOf(m, run.drag), cellOf(m, run.behind)];
+                      const to =
+                        from +
+                        (Math.floor(from / w) - Math.floor(back / w)) * w +
+                        (from % w) -
+                        (back % w);
+                      return [drag(middle(s, tileSize, from), middle(s, tileSize, to))];
                     },
                   }
-                : {
-                    targets(s, m) {
-                      // A tap makes neither a line nor a journey.
-                      if (!("move" in m))
-                        throw new Error("position: a hint makes one tap at a time");
-                      const of = "of" in gesture ? gesture.of : undefined;
-                      const pressed =
-                        of === undefined ? cellOf(m, tapOf()) : showing(s, m, of);
-                      return [squareAt(pressed, s.board)];
-                    },
-                  }),
+                : "tap" in gesture && gesture.selects !== undefined
+                  ? {
+                      // A press selects the move's cells and a second makes it, so
+                      // where they are selected, one press makes it.
+                      gesture(s, ui, { tileSize }, m) {
+                        if (!("move" in m))
+                          throw new Error("position: a hint makes one tap at a time");
+                        const cell = cellOf(m, tapOf());
+                        const at = click(middle(s, tileSize, cell));
+                        return ui.selected?.cells.includes(cell) === true
+                          ? [at]
+                          : [at, at];
+                      },
+                    }
+                  : {
+                      targets(s, m) {
+                        // A tap makes neither a line nor a journey.
+                        if (!("move" in m))
+                          throw new Error("position: a hint makes one tap at a time");
+                        const of = "of" in gesture ? gesture.of : undefined;
+                        const pressed =
+                          of === undefined ? cellOf(m, tapOf()) : showing(s, m, of);
+                        return [squareAt(pressed, s.board)];
+                      },
+                    }),
   };
 
   // A game with no dead-end claim, whose planner only searches, proves nothing.

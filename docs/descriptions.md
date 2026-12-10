@@ -2131,6 +2131,21 @@ moves never listed).
   token (`ui.aim`) points to. Letting go on the token, or aimed at a wall,
   calls the swipe off. No key names `does`: the controls are the help page's.
   A hint's gesture is that drag, from the token to the neighbor.
+- **Beside a tap, the keys and a drag may each make a move of their own**
+  (`keys` and `drag` in `play.gestures`; the `walking` fixture, Sokoban's
+  three). The press is the tap's, and no key moves a cursor. `keys` is an
+  aim by its keys alone ([`aim-input.ts`](../src/engine/position/aim-input.ts)),
+  and its `otherwise` names the move a key makes where the step is not
+  legal and the two binders the key gives it, the token's cell and the
+  neighbor: a step into a crate pushes it. `drag` is a run of one move
+  ([`run-input.ts`](../src/engine/position/run-input.ts)): `drag` and
+  `behind` are two cells of it side by side, and dragging the first away
+  from the second, or the second toward the first where the tap makes no
+  move there, makes the move again from each square reached, one a square
+  dragged, while each is legal; the run is one move of the player's, a
+  `line`. **A run is read off the positions as a push**: the token's travel
+  looks for a push before a route, since a run may end where a walk round
+  the piece could have gone too.
 - **A line's slide names the line and a distance with a way**, since the
   compiled move takes its distance round the line and so has no way
   ([`line-slide.ts`](../src/engine/position/line-slide.ts)). Its gesture

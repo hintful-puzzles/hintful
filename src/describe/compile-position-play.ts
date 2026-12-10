@@ -20,6 +20,7 @@ import {
   type PositionPlayJson,
   type PositionSegmentJson,
   piecesStarts,
+  type RunJson,
   type SlideJson,
 } from "./description.ts";
 import { type Binder, conjuncts, type Expr, names, parse } from "./expr.ts";
@@ -84,8 +85,28 @@ function checkGestures(
     const [key, other] =
       "block" in gesture
         ? ["back", gesture.back.move]
-        : ["otherwise", "tap" in gesture ? gesture.otherwise : undefined];
+        : [
+            "otherwise",
+            "tap" in gesture
+              ? gesture.otherwise
+              : "keys" in gesture
+                ? gesture.otherwise?.move
+                : undefined,
+          ];
     if (other === undefined) continue;
+    if ("keys" in gesture && gesture.otherwise !== undefined) {
+      // The other move has a gesture of its own, or the keys alone make it.
+      const { keys, toward } = gesture.otherwise;
+      const made = moves.find((m) => m.name === other);
+      if (made !== undefined)
+        checkNamed(
+          `play gestures ${name} otherwise`,
+          "the keys give",
+          [keys, toward],
+          made,
+        );
+      if (Object.hasOwn(gestures, other)) continue;
+    }
     if (!moves.some((m) => m.name === other) || other === name)
       throw new CompileError(`play gestures ${name}: ${key} ${other}, no other move`);
     others.set(other, gesture);
@@ -101,6 +122,19 @@ function checkGestures(
     }
     if ("aim" in gesture) {
       checkAim(where, gesture, binders, sorts, [json, applied]);
+      continue;
+    }
+    if ("keys" in gesture) {
+      // A move only the keys make, as another's otherwise, was checked above.
+      if (Object.hasOwn(gestures, name))
+        checkAim(where, { aim: gesture.keys, toward: gesture.toward }, binders, sorts, [
+          json,
+          applied,
+        ]);
+      continue;
+    }
+    if ("drag" in gesture) {
+      checkRun(where, gesture, { name, binders, sorts });
       continue;
     }
     if ("carry" in gesture) {
@@ -215,6 +249,45 @@ function checkCarry(
     )
       throw new CompileError(`${where}: the carry gives ${name}, no cell of its move`);
   }
+}
+
+/** Refuses a gesture's `named` binders where one is not a cell of `move`.
+ * The move's other binders are the ones the legal move fixes. */
+function checkNamed(
+  where: string,
+  what: string,
+  named: readonly string[],
+  { binders, sorts }: MoveBinders,
+): void {
+  for (const name of named) {
+    const sort = sorts.get(name);
+    if (
+      !binders.some((b) => b.name === name) ||
+      sort?.k !== "elem" ||
+      sort.e !== "cell"
+    )
+      throw new CompileError(`${where}: ${what} ${name}, no cell of its move`);
+  }
+}
+
+/** Refuses a run whose dragged cell and the cell behind it are not two cells
+ * of its move, one beside the other: the line the drag goes along. */
+function checkRun(where: string, { drag, behind }: RunJson, move: MoveBinders): void {
+  checkNamed(where, "the drag gives", [drag, behind], move);
+  const besideOf = (a: string, b: string): boolean => {
+    const binder = move.binders.find((x) => x.name === a);
+    return (
+      binder?.kind === "in" &&
+      binder.of.k === "call" &&
+      binder.of.fn === "adj4" &&
+      binder.of.args[0].k === "name" &&
+      binder.of.args[0].name === b
+    );
+  };
+  if (!besideOf(drag, behind) && !besideOf(behind, drag))
+    throw new CompileError(
+      `${where}: the drag goes along ${behind} and ${drag}, not one in adj4 of the other`,
+    );
 }
 
 /** Refuses a hold whose binders are not its move's whole binding, a cell and
@@ -371,18 +444,58 @@ function pathsAlong(
 
 /** The one gesture, which the engine plays. A press on a cell makes one move,
  * or the one it makes `otherwise`, so it could not tell another from it. A
- * block has one move for each button. */
+ * block has one move for each button. Beside a tap, the keys may make a move
+ * of their own, and a drag a run of another: each has its own input. */
 export function gestureOf(
   gestures: PositionPlayJson["gestures"],
   applied: PlanningJson,
   moves: readonly MoveBinders[],
 ) {
-  const [first, second] = Object.entries(gestures);
-  if (second !== undefined)
+  const entries = Object.entries(gestures);
+  const keyed = entries.filter(([, g]) => "keys" in g);
+  const runs = entries.filter(([, g]) => "drag" in g);
+  const [first, second] = entries.filter(([, g]) => !("keys" in g || "drag" in g));
+  if (first === undefined)
+    throw new CompileError("play gestures: the keys and a drag beside no tap");
+  if (second !== undefined || keyed.length > 1 || runs.length > 1)
     throw new CompileError(
-      `play gestures: a press makes both ${first[0]} and ${second[0]}`,
+      `play gestures: a press makes both ${first[0]} and ${(second ?? keyed[1] ?? runs[1])[0]}`,
     );
   const [move, gesture] = first;
+  if (
+    (keyed.length > 0 || runs.length > 0) &&
+    !("tap" in gesture && gesture.arrows === undefined && gesture.selects === undefined)
+  )
+    throw new CompileError(
+      `play gestures ${move}: the keys and a drag stand beside a tap with no arrows and no selection`,
+    );
+  const [keys] = keyed.flatMap(([name, g]) =>
+    "keys" in g
+      ? [
+          {
+            aims: name,
+            aim: g.keys,
+            toward: g.toward,
+            ...(g.otherwise === undefined
+              ? {}
+              : {
+                  otherwise: {
+                    aims: g.otherwise.move,
+                    aim: g.otherwise.keys,
+                    toward: g.otherwise.toward,
+                  },
+                }),
+          },
+        ]
+      : [],
+  );
+  const [run] = runs.flatMap(([name, g]) =>
+    "drag" in g ? [{ runs: name, drag: g.drag, behind: g.behind }] : [],
+  );
+  const beside = {
+    ...(keys === undefined ? {} : { keys }),
+    ...(run === undefined ? {} : { run }),
+  };
   if ("hold" in gesture) return carryingOf(move, gesture, applied);
   if ("aim" in gesture) return { aims: move, ...gesture };
   if ("carry" in gesture) {
@@ -397,6 +510,8 @@ export function gestureOf(
   }
   if ("line" in gesture) return { slides: move, ...gesture };
   if ("block" in gesture) return { move, ...gesture };
+  if ("keys" in gesture || "drag" in gesture)
+    throw new Error("position: the keys or a drag taken for the press");
   const { tap, does, otherwise, arrows, of, selects } = gesture;
   const made = otherwise === undefined ? [move] : [move, otherwise];
   const along = pathsAlong(tap, made, applied, moves);
@@ -413,6 +528,7 @@ export function gestureOf(
     ...(selects === undefined ? {} : { selects }),
     ...(along === null ? {} : { along }),
     ...(arrows === undefined ? {} : { arrows }),
+    ...beside,
   };
 }
 

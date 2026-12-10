@@ -30,7 +30,7 @@ import {
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { CELL, stepMarks } from "../contract/hint-words.ts";
 import type { Color, Point } from "../contract/types.ts";
-import { glyphFont } from "../render/draw.ts";
+import { drawMoveArrow, drawRectOutline, glyphFont } from "../render/draw.ts";
 import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
 import { drawPiece } from "../render/piece.ts";
 import { TileCache } from "../render/tile-cache.ts";
@@ -116,7 +116,7 @@ export function cellsColors(background: Color): Color[] {
 export const newCellsDrawState = (
   { w, h }: { readonly w: number; readonly h: number },
   tileSize: number,
-): PositionDrawState => ({ tileSize, tiles: new TileCache(w * h, { words: 5 }) });
+): PositionDrawState => ({ tileSize, tiles: new TileCache(w * h, { words: 6 }) });
 
 /** The eight directions, as the offsets the token's arrow points along,
  * clockwise from north. */
@@ -171,6 +171,10 @@ function drawCell(
   piece: Sprite | null,
   /** Where the traveling token's middle is from this square's, in pixels. */
   travel: Point | null,
+  /** The run a drag aims across this square, if it does: the arrow from
+   * the middle of the square it drags to the one it ends on, and whether
+   * this is that square, which shows an outline where the piece will be. */
+  run: { readonly from: Point; readonly to: Point; readonly ends: boolean } | null,
 ): void {
   const { x, y } = at;
   const face = { x: x + 1, y: y + 1, w: ts - 1, h: ts - 1 };
@@ -205,6 +209,23 @@ function drawCell(
       (flags & HINTED) !== 0,
     );
   else if (travel !== null) drawToken(dr, ts, x + travel.x, y + travel.y, false, -1);
+  if (run !== null) {
+    drawMoveArrow(dr, ts, run.from, run.to, COL_AIM);
+    // Three nested squares, a line that reads, where the piece will stand:
+    // a run of one square has an arrow too short to see under a finger.
+    const r = Math.floor((ts * 2) / 7);
+    const half = Math.floor(ts / 2);
+    if (run.ends)
+      for (let k = 0; k < 3; k++)
+        drawRectOutline(
+          dr,
+          x + half - r - k,
+          y + half - r - k,
+          2 * (r + k) + 1,
+          2 * (r + k) + 1,
+          COL_AIM,
+        );
+  }
   dr.unclip();
   dr.drawUpdate({ x, y, w: ts, h: ts });
 }
@@ -393,14 +414,15 @@ function tokenAt(token: ArrayLike<number>): number {
 type Path = readonly number[];
 
 /** A token's way from one position shown to the next: its squares, and the
- * piece it pushes, which goes from square `from` to `onto` while the token
- * goes from `path[at]` to `path[at + 1]`. */
+ * piece it pushes, which goes `steps` squares from square `from` to `onto`
+ * while the token goes from `path[at]` to `path[at + steps]`. */
 export interface Travel {
   readonly path: Path;
   readonly push: {
     readonly from: number;
     readonly onto: number;
     readonly at: number;
+    readonly steps: number;
   } | null;
 }
 
@@ -466,10 +488,13 @@ function routeOf(
   return path.reverse();
 }
 
-/** Where the token, landing on `to`, pushes what stood there one square on:
- * the square it pushes from, behind `to`. A push is read as a square of
- * another layer that changed at `to`, and one beside it the opposite way from
- * that square, which changed too. Null where there is none. */
+/** Where the token, landing on `to`, pushed what stood on its line a run of
+ * squares on, ahead of it: the square it pushed from, the one the piece
+ * stood on and the one it lands on. A push is read as a square of another
+ * layer that changed beside `to`, and the nearest square behind it, `to`
+ * itself or one further back the opposite way, that changed too: a piece
+ * pushed once stood on `to`, one pushed a run of squares further back. Null
+ * where there is none. */
 function pushedFrom(
   w: number,
   h: number,
@@ -477,17 +502,22 @@ function pushedFrom(
   later: Layers,
   token: string,
   to: number,
-): number | null {
+): { behind: number; from: number; onto: number } | null {
   const changed = (c: number): boolean =>
     Object.keys(earlier).some((l) => l !== token && earlier[l][c] !== later[l][c]);
-  if (!changed(to)) return null;
+  const on = (x: number, y: number) => x >= 0 && y >= 0 && x < w && y < h;
   const x = to % w;
   const y = Math.floor(to / w);
   for (const { x: dx, y: dy } of DIRECTIONS) {
-    const [ax, ay, bx, by] = [x + dx, y + dy, x - dx, y - dy];
-    if (ax < 0 || ay < 0 || ax >= w || ay >= h) continue;
-    if (bx < 0 || by < 0 || bx >= w || by >= h) continue;
-    if (changed(ay * w + ax)) return by * w + bx;
+    if (!on(x + dx, y + dy) || !changed((y + dy) * w + x + dx)) continue;
+    let [fx, fy] = [x, y];
+    while (on(fx, fy) && !changed(fy * w + fx)) [fx, fy] = [fx - dx, fy - dy];
+    if (!on(fx, fy) || !on(fx - dx, fy - dy)) continue;
+    return {
+      behind: (fy - dy) * w + fx - dx,
+      from: fy * w + fx,
+      onto: (y + dy) * w + x + dx,
+    };
   }
   return null;
 }
@@ -511,17 +541,26 @@ export function traveling(draw: CellsDraw, rulesOn: RulesOn | null): TravelOf {
     const line = { path: lineOf(board.w, from, to), push: null };
     if (travel === null || rulesOn === null) return line;
     const rules = rulesOn(board);
-    const route = routeOf(rules, earlier, mover, travel, from, to);
-    if (route !== null) return { path: route, push: null };
-    const behind = pushedFrom(board.w, board.h, earlier, later, mover, to);
-    const walk =
-      behind === null ? null : routeOf(rules, earlier, mover, travel, from, behind);
+    // A push first: a run of them may end where a walk round the piece
+    // could have gone too.
+    const pushed = pushedFrom(board.w, board.h, earlier, later, mover, to);
+    if (pushed === null) {
+      const route = routeOf(rules, earlier, mover, travel, from, to);
+      return route === null ? null : { path: route, push: null };
+    }
+    const walk = routeOf(rules, earlier, mover, travel, from, pushed.behind);
     // A move the route cannot explain (a barrel a deep pit took, which
     // changes nothing beyond it) changes at once, never through a wall.
-    if (behind === null || walk === null) return null;
+    if (walk === null) return null;
+    const run = lineOf(board.w, pushed.from, to);
     return {
-      path: [...walk, to],
-      push: { from: to, onto: 2 * to - behind, at: walk.length - 1 },
+      path: [...walk, ...run],
+      push: {
+        from: pushed.from,
+        onto: pushed.onto,
+        at: walk.length - 1,
+        steps: run.length,
+      },
     };
   };
   /** A travel played from its end: the push goes back over the same step. */
@@ -530,7 +569,12 @@ export function traveling(draw: CellsDraw, rulesOn: RulesOn | null): TravelOf {
     push:
       push === null
         ? null
-        : { from: push.onto, onto: push.from, at: path.length - 2 - push.at },
+        : {
+            from: push.onto,
+            onto: push.from,
+            at: path.length - 1 - push.at - push.steps,
+            steps: push.steps,
+          },
   });
   return (board, shown, next, dir) => {
     if (last?.shown !== shown || last.next !== next) {
@@ -617,7 +661,8 @@ export function redrawCells<P extends Layers, B, M>(
     const before = prev.position[layer][c];
     if (before === now) return now;
     if (push !== null && c === push.from) return f < push.at ? before : now;
-    if (push !== null && c === push.onto) return f < push.at + 1 ? before : now;
+    if (push !== null && c === push.onto)
+      return f < push.at + push.steps ? before : now;
     const reach = path.indexOf(c);
     return f < (reach < 0 ? steps : reach) ? before : now;
   };
@@ -632,13 +677,14 @@ export function redrawCells<P extends Layers, B, M>(
   // The pushed piece, while it is on its way: what its square's layers that
   // the push changes painted there before.
   const piece = (() => {
-    if (push === null || prev === null || f < push.at || f >= push.at + 1) return null;
+    if (push === null || prev === null || f < push.at || f >= push.at + push.steps)
+      return null;
     const changed = layers.filter(
       (l) => prev.position[l.layer][push.from] !== state.position[l.layer][push.from],
     );
     const before = (l: string) => prev.position[l][push.from];
     return {
-      at: pointAt(push.from, push.onto, f - push.at),
+      at: pointAt(push.from, push.onto, (f - push.at) / push.steps),
       paints: paintsOf(changed, before).filter((p) => p.painter !== "floor"),
       code: codeOf(changed, before) + 1,
     };
@@ -664,6 +710,13 @@ export function redrawCells<P extends Layers, B, M>(
       ? -1
       : octantOf(ring.x - (at % w), ring.y - Math.floor(at / w));
   const aim = settled ? (ui.aim ?? hinted) : -1;
+  // The run a drag aims, from the square it drags to the one it ends on.
+  const run = settled && ui.run && ui.run.from >= 0 ? ui.run : null;
+  const middle = (c: number): Point => ({
+    x: b + (c % w) * ts + Math.floor(ts / 2),
+    y: b + Math.floor(c / w) * ts + Math.floor(ts / 2),
+  });
+  const runs = new Set(run === null ? [] : lineOf(w, run.from, run.onto));
   if (ds.tiles.firstFrame()) {
     // Rule the grid.
     for (let y = 0; y <= h; y++)
@@ -719,6 +772,7 @@ export function redrawCells<P extends Layers, B, M>(
         key(ball),
         key(pushed),
         pushed === null || piece === null ? 0 : piece.code,
+        run !== null && runs.has(c) ? run.from * w * h + run.onto + 1 : 0,
       )
     )
       continue;
@@ -731,6 +785,9 @@ export function redrawCells<P extends Layers, B, M>(
       tone ? winSlot(tone) : COL_FLOOR,
       pushed === null || piece === null ? null : { paints: piece.paints, at: pushed },
       ball,
+      run !== null && runs.has(c)
+        ? { from: middle(run.from), to: middle(run.onto), ends: c === run.onto }
+        : null,
     );
   }
 }

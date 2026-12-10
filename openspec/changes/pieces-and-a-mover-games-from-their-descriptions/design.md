@@ -362,6 +362,48 @@ line, through a wall if one stood there. Cost, net: 193 lines in
 is `render.ts`'s tile painting and motion (about 250 of its 414; its hint
 marks and the aimed push's preview are 3.3's and 3.4's).
 
+### Built in 3.3
+
+Three gestures beside one another, the tap's and two new kinds that stand
+only beside a tap with no arrows and no selection:
+
+```yaml
+walk: { tap: t, does: walk there }
+step: { keys: b, toward: t, otherwise: { move: push, keys: s, toward: o } }
+push: { drag: o, behind: s }
+```
+
+Not the draft's `tap: t, arrows: { beside: man }, otherwise: push`: the
+keys are an aim's (eight ways, the pad's and the top row's digits, a
+diagonal that only walks), so `keys` is an aim by its keys alone, and its
+`otherwise` names the two binders the key gives the other move, since the
+step's `b`, `t` are the push's `s`, `o`. And not `along: s, count: n`: a
+run counts as the weights say, so `count` would name nothing a rule reads.
+A press is the tap's, at once, where the hand-written walked on the release;
+a press on a cell a legal push drags (a barrel), or on one behind it where
+the tap makes no move (the man), is the drag's. No key moves a cursor, and
+Enter and Space do nothing, as in the hand-written game.
+
+The run is one move of the player's, `{ line }` of its pushes (a single
+push alone), counted push by push. While the pointer is down,
+`PositionUi.run` is drawn as the hand-written preview was: the aim's arrow
+from the barrel to where it stops and three nested squares there, in the
+aim's ink; a tile's key gains a sixth word for it (`TileCache` now takes
+six). Its travel: `pushedFrom` reads a run (the piece's square is the
+nearest changed one behind the token's), and a push is read before a route,
+since a run may end where a walk round the barrel could have gone too: the
+walk was drawn there, the barrel jumping. The hint's gesture for the run's
+move is a drag of one square from the barrel, tested as the drag that makes
+the push; it is walked by 3.4's planner.
+
+Not run in the app: no fixture is, and Sokoban's `play` comes with its flip
+(3.6), whose `play-smoke` and a drag by hand in Chrome check the gestures.
+Inertia, whose aim input changed, played through (`play-smoke`). Cost: 210
+lines of `run-input.ts`, about 60 in `aim-input.ts`, 120 in the compiler, 40
+in `cells-draw.ts`, 25 in `hint.ts`, 20 in `game.ts`, 46 of schema. What the
+flip deletes: the input of `index.ts` (`interpretMove`, `aimAt`, `keyStep`,
+`changedState`, about 150 lines) and the preview in `render.ts` (about 40).
+
 ### What the cost will be, and the risk
 
 Removed if both flip: about 4,800 lines. The engine will gain, by the tables

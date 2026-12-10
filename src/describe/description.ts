@@ -118,6 +118,9 @@ export type HoldJson = Extract<PositionPlayJson["gestures"][string], { hold: str
 /** A gesture that sends a token one way of eight. */
 export type AimJson = Extract<PositionPlayJson["gestures"][string], { aim: string }>;
 
+/** A gesture that drags a run of one move along a line. */
+export type RunJson = Extract<PositionPlayJson["gestures"][string], { drag: string }>;
+
 /** A gesture that carries one cell's piece to another. */
 export type CarryJson = Extract<PositionPlayJson["gestures"][string], { carry: true }>;
 

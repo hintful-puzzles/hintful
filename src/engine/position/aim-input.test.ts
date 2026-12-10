@@ -6,8 +6,10 @@
 
 import { describe, expect, it } from "vitest";
 import * as gliding from "../../generated/engine/testing/fixtures/gliding/gliding.compiled.ts";
+import * as walking from "../../generated/engine/testing/fixtures/walking/walking.compiled.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import {
+  CURSOR_DOWN,
   CURSOR_LEFT,
   CURSOR_RIGHT,
   CURSOR_UP,
@@ -126,6 +128,59 @@ describe("a token aimed by key, press and drag", () => {
       q.at(x, y, LEFT_DRAG);
       expect(q.at(x, y, LEFT_RELEASE)).toEqual(slide(n));
     }
+  });
+});
+
+describe("the keys alone, beside a tap", () => {
+  // The walking fixture: the keys step its man, and push a crate he steps
+  // into, and a press walks.
+  const walker = positionParts("walking", walking);
+  const at = (x: number, y: number) => middle(x, y);
+  const play = (rows: readonly string[] = ["ssssss", "usBssw", "ssssss", "ssssss"]) => {
+    const s = walker.newState(walker.decodeParams("6x4"), rows.join(""));
+    const ui = walker.newUi(s);
+    const ds = walker.newDrawState(s, TS);
+    return {
+      s,
+      ui,
+      at: (p: { x: number; y: number }, button: number) =>
+        walker.interpretMove(s, ui, ds, p, button),
+      key: (button: number) => walker.interpretMove(s, ui, ds, { x: 0, y: 0 }, button),
+    };
+  };
+
+  it("steps the man, and pushes what it steps into", () => {
+    const p = play(["ssssss", "suBssw", "ssssss", "ssssss"]);
+    expect(p.key(CURSOR_DOWN)).toMatchObject({ move: "step", b: 7, t: 13 });
+    expect(p.key(CURSOR_RIGHT)).toMatchObject({ move: "push", s: 7, o: 8, t: 9 });
+    expect(p.key(CURSOR_LEFT)).toMatchObject({ move: "step", b: 7, t: 6 });
+    // The pad's three, south-east, steps diagonally past an open corner.
+    expect(p.key("3".charCodeAt(0))).toMatchObject({ move: "step", b: 7, t: 14 });
+  });
+
+  it("makes nothing where neither move is legal", () => {
+    // The crate against the wall cannot go, nor can the man step into it.
+    const p = play(["ssssss", "sssuBw", "ssssss", "ssssss"]);
+    expect(p.key(CURSOR_RIGHT)).toBeNull();
+    // A diagonal never pushes.
+    const q = play(["ssssss", "suwsss", "ssBsss", "ssssss"]);
+    expect(q.key("3".charCodeAt(0))).toBeNull();
+  });
+
+  it("pushes from where the man is, where crates leave him no step", () => {
+    const p = play(["uBssss", "BBssss", "ssssss", "ssssss"]);
+    expect(p.key(CURSOR_RIGHT)).toMatchObject({ move: "push", s: 0, o: 1, t: 2 });
+    expect(p.key(CURSOR_DOWN)).toMatchObject({ move: "push", s: 0, o: 6, t: 12 });
+  });
+
+  it("is acted on at the man", () => {
+    const p = play();
+    expect(walker.keysActAt?.(p.s, p.ui, { tileSize: TS } as never)).toEqual(at(0, 1));
+  });
+
+  it("leave a press to the tap", () => {
+    const p = play();
+    expect(p.at(at(4, 2), LEFT_BUTTON)).toMatchObject({ move: "walk", t: 16 });
   });
 });
 

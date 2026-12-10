@@ -1,14 +1,16 @@
 # yaml-language-server: $schema=../../../../describe/description.schema.json
 
 # A fixture, not a game: a man who walks to any square he can reach, round
-# walls and crates, for the tests of a token's travel along a route of a
-# stated step move (`travel`) and of cells drawn in layers: a walk goes square
-# by square, a diagonal only past a corner. No move pushes a crate, so the
-# test of a push's travel builds the position after one.
+# walls and crates, and pushes a crate, for the tests of a token's travel
+# along a route of a stated step move (`travel`), of cells drawn in layers,
+# and of Sokoban's three gestures: a tap walks, the keys step and push what
+# they step into, and a drag pushes a crate a run of squares.
 game: walking
 help:
   rules: Bring the man to the last square.
-  controls: A tap walks the man to a square he can reach.
+  controls: >-
+    A tap walks the man to a square he can reach. A key steps him, and
+    pushes a crate he steps into; a drag pushes a crate a run of squares.
 produces: position
 sizes:
   w: { min: 2 }
@@ -32,6 +34,9 @@ define:
   free(c): "kind(c) = 0 and crate(c) = 0"
   # The man can walk to c without pushing anything.
   reach(c): "man(c) = 1 or (free(c) and exists n in adj4(c): reach(n))"
+  # A crate can be pushed onto c: floor with no crate, or a pit, which it
+  # fills.
+  takes(c): "crate(c) = 0 and kind(c) != 1"
 moves:
   # A step to a square beside the man he can stand on, a diagonal one only
   # past a corner with such a square beside both.
@@ -52,6 +57,25 @@ moves:
         man: "0"
       - for: "c = t"
         man: "1"
+  # From square s the man can reach, the crate beside it on o pushed one
+  # square on, onto t. The man ends on o.
+  push:
+    for: >-
+      s in cells where reach(s),
+      o in adj4(s) where crate(o) = 1 and on_grid(2 * x(o) - x(s), 2 * y(o) - y(s)),
+      t = cell(2 * x(o) - x(s), 2 * y(o) - y(s)) where takes(t)
+    set:
+      - for: "c in cells where man(c) = 1"
+        man: "0"
+      - for: "c = o"
+        man: "1"
+        crate: "0"
+        tag: "0"
+      - for: "c = t where kind(t) = 0"
+        crate: "1"
+        tag: "tag(o)"
+      - for: "c = t where kind(t) = 2"
+        kind: "0"
 finish:
   - "forall c in cells where man(c) = 1: index(c, cells) = |cells| - 1"
 id:
@@ -68,7 +92,9 @@ id:
     series: { letters: ABCDEFGHIJKLMNOPQRSTUVWXYZ, layer: tag, row: [0, 0, 1, 1, 0] }
 play:
   gestures:
-    step: { tap: t, otherwise: walk, does: walk there }
+    walk: { tap: t, does: walk there }
+    step: { keys: b, toward: t, otherwise: { move: push, keys: s, toward: o } }
+    push: { drag: o, behind: s }
   draw:
     - { cells: kind, painters: [floor, wall, pit] }
     - { cells: goal, painters: [floor, target] }

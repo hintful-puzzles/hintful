@@ -1674,7 +1674,7 @@
           "properties": {
             "gestures": {
               "type": "object",
-              "description": "A planning game's gesture for its move, by the move's name. A `tap`, a `hold`, an `aim`, a `carry`, a slide of a `line` or a move of a `block`. Of a tap: `tap`, the binder the pressed cell gives, and `does`, what the press does, as the controls say it after \"Click a square to\". Without `arrows` the arrow keys move a cursor. `arrows` has them make the move instead: each presses the cell beside the one the position gives its binder `beside`, on the side the arrow points away from, so the piece there moves the way the arrow points, and `does` is what they do, as the controls say it after \"the arrow keys\". The position gives a binder `g in cells where L(g) = v` whose layer `L` is `arranged: \"1\"` or has `v` as its `once`. A free binder neither gives is refused, and so is a second gesture, which the one press could not tell from the first. `otherwise` names the move the press makes where this one is not legal: it has no gesture of its own, and its binder of the same name is given the same cell. On a board of `paths` (`id`), where the tapped binder of each move is `a in cells where head(a) = 1`, a press on any of a path's cells gives its head. A hold (`engine/position/hold.ts`) takes a piece of several cells, the cells of the one layer its move assigns that hold its number: `hold` is the binder that is the piece's first cell, `toward` the neighbor of it (`in adj4`) it goes to, and the move has no other binder. The player drags the piece, or picks it up at the cursor, walks it and puts it down, anywhere a line of that move of it alone can bring it, and the whole journey is one move. An aim (`engine/position/aim-input.ts`) is a token sent one way of eight: `aim` is the binder that is the token's cell, which the position gives (`b in cells where L(b) = v`), `toward` the neighbor of it (`in adj8`) it goes to, and the move has no other binder. An arrow key or a number-pad digit names the neighbor in its direction, a press on another cell the one in the octant it falls in, and a press on the token, dragged out and let go, the one the arrow drawn on the token points to, where letting go on the token calls it off. A slide (`engine/position/slide-input.ts`) has `line`, the binder that is the line (`in lines`), `to`, the cell of it that its first cell's piece goes to (`in cells(L)`), and `by`, that cell's place along it (`= index(t, cells(L))`). The move has no other binder, and `freedom` is `permute`. An arrow stands at each end of a line that may slide one square toward it: a left click or Enter slides it that way, and a right click or Space the other. The cursor walks the arrows. `squares: true` is for a game whose squares slide their lines too, by any distance the move allows: the player drags a line by one of them, the cursor walks them as well, Ctrl and Shift with an arrow key slide the line under it, and Enter and Space on a square lock the arrow keys to one or the other. The player's move says which way the line went, as the compiled one cannot. A tap `of` a layer `L` gives its binder, a number, the pressed cell's value of `L` and not the cell: so a press makes the move that names the value it shows (Flood's fill of a square's color). Its move is made by any cell of that value, and the hint presses the first in reading order beside a cell whose value of `L` the move changes, or else the first. A tap that `selects` a view `V`, a definition of two cells, makes its move in two presses: the first selects the cells `V` holds of with the pressed cell as its first parameter, where the binder of a legal move is among them, and a second press on one of them makes that move. The right button selects as the first press does, and on selected cells lets them go, as a press where no move is does; the status bar says how many are selected and what the move would add to `score`, and the hint presses twice where its move's cells are not selected. Such a tap gives a cell, and has no `of`, `otherwise` or `arrows`.",
+              "description": "A planning game's gesture for its move, by the move's name. A `tap`, a `hold`, an `aim`, a `carry`, a slide of a `line` or a move of a `block`. Of a tap: `tap`, the binder the pressed cell gives, and `does`, what the press does, as the controls say it after \"Click a square to\". Without `arrows` the arrow keys move a cursor. `arrows` has them make the move instead: each presses the cell beside the one the position gives its binder `beside`, on the side the arrow points away from, so the piece there moves the way the arrow points, and `does` is what they do, as the controls say it after \"the arrow keys\". The position gives a binder `g in cells where L(g) = v` whose layer `L` is `arranged: \"1\"` or has `v` as its `once`. A free binder neither gives is refused, and so is a second gesture, which the one press could not tell from the first, but for `keys` and `drag` beside a tap: the keys have the one, the drag the other, and the tap a press that starts no drag. `otherwise` names the move the press makes where this one is not legal: it has no gesture of its own, and its binder of the same name is given the same cell. On a board of `paths` (`id`), where the tapped binder of each move is `a in cells where head(a) = 1`, a press on any of a path's cells gives its head. A hold (`engine/position/hold.ts`) takes a piece of several cells, the cells of the one layer its move assigns that hold its number: `hold` is the binder that is the piece's first cell, `toward` the neighbor of it (`in adj4`) it goes to, and the move has no other binder. The player drags the piece, or picks it up at the cursor, walks it and puts it down, anywhere a line of that move of it alone can bring it, and the whole journey is one move. An aim (`engine/position/aim-input.ts`) is a token sent one way of eight: `aim` is the binder that is the token's cell, which the position gives (`b in cells where L(b) = v`), `toward` the neighbor of it (`in adj8`) it goes to, and the move has no other binder. An arrow key or a number-pad digit names the neighbor in its direction, a press on another cell the one in the octant it falls in, and a press on the token, dragged out and let go, the one the arrow drawn on the token points to, where letting go on the token calls it off. A slide (`engine/position/slide-input.ts`) has `line`, the binder that is the line (`in lines`), `to`, the cell of it that its first cell's piece goes to (`in cells(L)`), and `by`, that cell's place along it (`= index(t, cells(L))`). The move has no other binder, and `freedom` is `permute`. An arrow stands at each end of a line that may slide one square toward it: a left click or Enter slides it that way, and a right click or Space the other. The cursor walks the arrows. `squares: true` is for a game whose squares slide their lines too, by any distance the move allows: the player drags a line by one of them, the cursor walks them as well, Ctrl and Shift with an arrow key slide the line under it, and Enter and Space on a square lock the arrow keys to one or the other. The player's move says which way the line went, as the compiled one cannot. A tap `of` a layer `L` gives its binder, a number, the pressed cell's value of `L` and not the cell: so a press makes the move that names the value it shows (Flood's fill of a square's color). Its move is made by any cell of that value, and the hint presses the first in reading order beside a cell whose value of `L` the move changes, or else the first. A tap that `selects` a view `V`, a definition of two cells, makes its move in two presses: the first selects the cells `V` holds of with the pressed cell as its first parameter, where the binder of a legal move is among them, and a second press on one of them makes that move. The right button selects as the first press does, and on selected cells lets them go, as a press where no move is does; the status bar says how many are selected and what the move would add to `score`, and the hint presses twice where its move's cells are not selected. Such a tap gives a cell, and has no `of`, `otherwise` or `arrows`.",
               "minProperties": 1,
               "additionalProperties": {
                 "oneOf": [
@@ -1808,6 +1808,50 @@
                         "type": "string"
                       },
                       "toward": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["keys", "toward"],
+                    "additionalProperties": false,
+                    "description": "A token stepped one way of eight by the keys alone (`engine/position/aim-input.ts`), beside a tap that has the press: `keys` is the binder that is the token's cell, which the position gives, and `toward` its neighbor (`in adj8`), as an aim's. An arrow key or a number-pad digit (the top row's too) names the neighbor that way. `otherwise` is the move a key makes where this one is not legal: the legal one of move `move` whose binder `keys` is the token's cell and `toward` that neighbor, its other binders fixed by them (Sokoban's step that pushes what it walks into).",
+                    "properties": {
+                      "keys": {
+                        "type": "string"
+                      },
+                      "toward": {
+                        "type": "string"
+                      },
+                      "otherwise": {
+                        "type": "object",
+                        "required": ["move", "keys", "toward"],
+                        "additionalProperties": false,
+                        "properties": {
+                          "move": {
+                            "type": "string"
+                          },
+                          "keys": {
+                            "type": "string"
+                          },
+                          "toward": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["drag", "behind"],
+                    "additionalProperties": false,
+                    "description": "A run of one move, dragged along a line (`engine/position/run-input.ts`), beside a tap that has the press: `drag` is the binder that is the cell dragged, `behind` its neighbor (`in adj4`) on the other side from the way it goes, and the move's other binders are fixed by them. A press on a cell that is some legal move's `drag`, or its `behind` where the tap makes no move, and a drag along the line away from `behind` makes the move, then again from the square it reached, one square for each square dragged, as far as the moves are legal: one move a square, all of them one move of the player's. An arrow from the dragged cell, and an outline on the square it ends on, show where it will stop; letting go back on the square pressed calls it off. The hint's gesture is a drag of one square.",
+                    "properties": {
+                      "drag": {
+                        "type": "string"
+                      },
+                      "behind": {
                         "type": "string"
                       }
                     }

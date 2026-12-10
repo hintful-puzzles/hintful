@@ -7,12 +7,13 @@ import { squareAt } from "../hint/callouts.ts";
 import { cursorDelta, type GridCursor, newCursor } from "../input/pointer.ts";
 import { squareGrid, type TargetVerbs } from "../input/target-verb.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
-import type { AimingMove } from "./aim-input.ts";
+import type { AimingMove, KeyedMove } from "./aim-input.ts";
 import type { BlockGesture } from "./block-input.ts";
 import type { PositionMove, PositionState } from "./board.ts";
 import type { CarryingMove, HeldPiece } from "./journey.ts";
 import type { SlidingMove } from "./line-slide.ts";
 import { border } from "./render.ts";
+import type { Run, RunningMove } from "./run-input.ts";
 import type { LineDrag } from "./slide-input.ts";
 
 /** The gesture that makes the move named `move`: a press gives its binder
@@ -39,6 +40,11 @@ export interface TapGesture {
    * points away from, so the piece there moves the way the arrow points.
    * `does` is what they do, as the controls say it. */
   readonly arrows?: { readonly beside: string; readonly does: string };
+  /** The move the keys make, a token's step, where they make one of their
+   * own and move no cursor (`aim-input.ts`). */
+  readonly keys?: KeyedMove;
+  /** The move a drag makes a run of (`run-input.ts`). */
+  readonly run?: RunningMove;
 }
 
 /** The move `lifts`, which takes the piece on its binder `from` to its
@@ -105,6 +111,9 @@ export interface PositionUi {
   /** The cell pressed and the cells it selected, in a game whose press
    * selects first, until a move or the other button lets them go. */
   selected?: Selected | null;
+  /** The run a drag is aiming while the pointer is down, in a game whose
+   * drag makes one. */
+  run?: Run | null;
 }
 
 /** A piece lifted from the cell `from`: dragged by the pointer, or picked up

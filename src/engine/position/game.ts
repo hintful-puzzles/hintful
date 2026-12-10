@@ -17,7 +17,7 @@ import {
 import { retryLimit } from "../contract/retry-limit.ts";
 import { GATED } from "../contract/sections.ts";
 import { NO_SOLUTION, SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
-import type { Size } from "../contract/types.ts";
+import type { Point, Size } from "../contract/types.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
@@ -30,7 +30,7 @@ import { LOSS_BLINK_S } from "../render/win-wave.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import type { Layers, PositionRules, RelationDeal } from "../solve/position-runtime.ts";
-import { aimInput } from "./aim-input.ts";
+import { aimInput, keysBeside } from "./aim-input.ts";
 import { type Backward, backwardStart } from "./backward-deal.ts";
 import { blockKind, type TurningBlocks } from "./block-draw.ts";
 import { blockInput } from "./block-input.ts";
@@ -88,6 +88,7 @@ import {
   PREFERRED_TILE_SIZE,
   positionSize,
 } from "./render.ts";
+import { runInput } from "./run-input.ts";
 import { type Scatter, scatteredStart } from "./scatter.ts";
 import { type Shapes, shapesStart } from "./shapes-deal.ts";
 import { allowedSlides, slideInput } from "./slide-input.ts";
@@ -304,10 +305,26 @@ export function positionParts<
       },
     );
     const { waits } = play;
-    if (waits === undefined || paths === null)
-      return { ...keys, ...playedByTargetVerbs(verbs) };
     const isLost = (s: State): boolean => rulesOf(s).lost(s.position);
-    return { ...keys, ...waitInput(verbs, paths, waits, isLost) };
+    const tapped: Input =
+      waits === undefined || paths === null
+        ? { ...keys, ...playedByTargetVerbs(verbs) }
+        : { ...keys, ...waitInput(verbs, paths, waits, isLost) };
+    const mover = "cells" in play.draw ? play.draw.cells.mover : null;
+    const keyed =
+      gesture.keys === undefined
+        ? tapped
+        : keysBeside(tapped, aimInput(gesture.keys, rulesOf, mover));
+    if (gesture.run === undefined) return keyed;
+    return runInput(
+      keyed,
+      gesture.run,
+      rulesOf,
+      (s: State, at: Point, ui: PositionUi) => {
+        const made = verbs.primary.apply(s, at, ui);
+        return made !== null && made !== UI_UPDATE;
+      },
+    );
   };
   /** `own`, counting each move the player makes that loses the board. Undo
    * and Redo make no move, so neither changes the count. */

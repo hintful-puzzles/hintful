@@ -11,6 +11,9 @@ import type { Point } from "../contract/types.ts";
 import { squareAt } from "../hint/callouts.ts";
 import {
   cursorDelta,
+  isMouseDown,
+  isMouseDrag,
+  isMouseRelease,
   LEFT_BUTTON,
   LEFT_DRAG,
   LEFT_RELEASE,
@@ -30,6 +33,13 @@ export interface AimingMove {
   readonly aims: string;
   readonly aim: string;
   readonly toward: string;
+}
+
+/** An aim whose keys alone make it, beside a tap that has the press, and
+ * the move a key makes `otherwise`, where the aim's is not legal: the legal
+ * one whose binder `aim` is the token's cell and `toward` the neighbor. */
+export interface KeyedMove extends AimingMove {
+  readonly otherwise?: AimingMove;
 }
 
 /** The eight directions' steps, clockwise from north: the order of
@@ -59,7 +69,7 @@ export function aimInput<
   B,
   D extends string,
 >(
-  { aims, aim, toward }: AimingMove,
+  { aims, aim, toward, otherwise }: KeyedMove,
   rulesOf: (s: PositionState<P, B>) => PositionRules<P, M, D>,
   /** The once layer of the token the board draws, where its square is known
    * with no move to read it from: a lost board has none, and the keys that
@@ -77,16 +87,40 @@ export function aimInput<
    * where the token has no move. */
   const tokenOf = (moves: readonly M[]): number | null =>
     moves.length === 0 ? null : cellOf(moves[0], aim);
-  /** The move that sends the token `octant`, if the rules allow it. */
+  /** The token's square the board draws, or `null`. */
+  const drawnOf = (s: State): number | null => {
+    const layer = tokenLayer === null ? undefined : s.position[tokenLayer as keyof P];
+    const drawn =
+      layer === undefined
+        ? -1
+        : Array.from(layer as ArrayLike<number>).findIndex((v) => v !== 0);
+    return drawn < 0 ? null : drawn;
+  };
+  /** The move that sends the token `octant`, if the rules allow it, or
+   * else the one they allow `otherwise` from the token's square that way. A
+   * token with no move of its own may have the other (a step walled in by
+   * what it could push), so its square is then the one drawn. */
   const sending = (s: State, octant: number): M | null => {
     const moves = movesOf(s);
-    const token = tokenOf(moves);
+    const token = tokenOf(moves) ?? (otherwise === undefined ? null : drawnOf(s));
     if (token === null) return null;
     const { x, y } = squareAt(token, s.board);
     const step = OCTANTS[octant];
     const [nx, ny] = [x + step.x, y + step.y];
     if (nx < 0 || ny < 0 || nx >= s.board.w || ny >= s.board.h) return null;
-    return moves.find((m) => cellOf(m, toward) === ny * s.board.w + nx) ?? null;
+    const to = ny * s.board.w + nx;
+    const own = moves.find((m) => cellOf(m, toward) === to);
+    if (own !== undefined || otherwise === undefined) return own ?? null;
+    return (
+      rulesOf(s)
+        .moves(s.position, otherwise.aims)
+        .find(
+          (m) =>
+            m.move === otherwise.aims &&
+            cellOf(m, otherwise.aim) === token &&
+            cellOf(m, otherwise.toward) === to,
+        ) ?? null
+    );
   };
   /** The octant a key names, or `null`. The top row's digits are read as the
    * pad's: a laptop has no pad, and a pad gives a digit only with Num Lock
@@ -108,12 +142,7 @@ export function aimInput<
 
     /** The token's middle, which a key acts at. */
     keysActAt(s: State, _ui: PositionUi, { tileSize }: { readonly tileSize: number }) {
-      const layer = tokenLayer === null ? undefined : s.position[tokenLayer as keyof P];
-      const drawn =
-        layer === undefined
-          ? -1
-          : Array.from(layer as ArrayLike<number>).findIndex((v) => v !== 0);
-      const token = tokenOf(movesOf(s)) ?? (drawn < 0 ? null : drawn);
+      const token = tokenOf(movesOf(s)) ?? drawnOf(s);
       if (token === null) return null;
       const { x, y } = squareAt(token, s.board);
       const inset = border(tileSize);
@@ -136,7 +165,8 @@ export function aimInput<
         x: fromCoord(p.x, tileSize, inset),
         y: fromCoord(p.y, tileSize, inset),
       };
-      const token = tokenOf(movesOf(s));
+      const token =
+        tokenOf(movesOf(s)) ?? (otherwise === undefined ? null : drawnOf(s));
       if (token === null) {
         // No move: nothing to aim, and an aim that was is put away.
         if (ui.aim === null || ui.aim === undefined) return null;
@@ -181,4 +211,29 @@ export function aimInput<
       return octant === null ? null : sending(s, octant);
     },
   };
+}
+
+/** `inner`'s input with the keys taken by `keyed`, an aim's input: an arrow
+ * or a digit steps the token, and no key moves a cursor, so every key is the
+ * aim's and every press `inner`'s. */
+export function keysBeside<
+  S,
+  Ds,
+  I extends {
+    interpretMove(s: S, ui: PositionUi, ds: Ds, p: Point, button: number): unknown;
+  },
+  K extends Pick<I, "interpretMove"> & {
+    keysActAt(s: S, ui: PositionUi, ds: Ds): Point | null;
+  },
+>(inner: I, keyed: K): I & Pick<K, "keysActAt"> {
+  return {
+    ...inner,
+    keysActAt: keyed.keysActAt,
+    interpretMove(s: S, ui: PositionUi, ds: Ds, p: Point, rawButton: number) {
+      const button = stripModifiers(rawButton);
+      const pointer =
+        isMouseDown(button) || isMouseDrag(button) || isMouseRelease(button);
+      return (pointer ? inner : keyed).interpretMove(s, ui, ds, p, rawButton);
+    },
+  } as I & Pick<K, "keysActAt">;
 }

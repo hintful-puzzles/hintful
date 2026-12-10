@@ -1459,6 +1459,66 @@ export const MODULES = [
         find: "ui.aim = null;\n    },\n\n    /** The token's middle",
         replace: "\n    },\n\n    /** The token's middle",
       },
+      {
+        within: "aimInput",
+        why: "a key into a crate steps nowhere, where it should push it",
+        find: "if (own !== undefined || otherwise === undefined) return own ?? null;",
+        replace: "return own ?? null;",
+      },
+      {
+        within: "aimInput",
+        why: "a man boxed in by crates has no step, so no key finds him to push",
+        find: "const token = tokenOf(moves) ?? (otherwise === undefined ? null : drawnOf(s));",
+        replace: "const token = tokenOf(moves);",
+      },
+      {
+        within: "keysBeside",
+        why: "a press goes to the keys, so a tap walks nowhere",
+        find: "return (pointer ? inner : keyed).interpretMove(",
+        replace: "return keyed.interpretMove(",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/position/run-input.ts",
+    cases: [
+      {
+        within: "runInput",
+        why: "a press beside a crate starts a drag, where it should walk there",
+        find: "if (on && !taps(s, sq, ui) && starts(s, at)) {",
+        replace: "if (on && starts(s, at)) {",
+      },
+      {
+        within: "runInput",
+        why: "a drag pushes one square however far it goes",
+        find: "const n = Math.round(along / ts);",
+        replace: "const n = Math.min(1, Math.round(along / ts));",
+      },
+      {
+        within: "runInput",
+        why: "a drag off the board still aims a run",
+        find: "if (p.x < inset || p.y < inset || p.x >= inset + w * ts || p.y >= inset + h * ts)",
+        replace: "if (false)",
+      },
+      {
+        within: "runInput",
+        why: "a drag from the man toward a crate aims nothing",
+        find: "for (const from of [at, ...ahead]) {",
+        replace: "for (const from of [at]) {",
+      },
+      {
+        within: "runInput",
+        why: "a run outlives the move that changed the board",
+        find: "ui.run = null;\n      inner.changedState",
+        replace: "inner.changedState",
+      },
+      {
+        within: "runLine",
+        why: "a drag past where the crate can go aims nothing, where it should stop at the wall",
+        find: "if (m === undefined) break;",
+        replace: "if (m === undefined) return [];",
+      },
     ],
   },
 
@@ -1534,8 +1594,21 @@ export const MODULES = [
       {
         within: "pushedFrom",
         why: "a push is not read, so the man goes along the line onto the crate's square",
-        find: "if (changed(ay * w + ax)) return by * w + bx;",
-        replace: "if (changed(ay * w + ax)) return null;",
+        find: "if (!on(x + dx, y + dy) || !changed((y + dy) * w + x + dx)) continue;",
+        replace: "continue;",
+      },
+      {
+        within: "pushedFrom",
+        why: "a run of pushes is not read, so the man walks round the crate and it jumps to its square",
+        find: "while (on(fx, fy) && !changed(fy * w + fx))",
+        replace: "while (false)",
+      },
+      {
+        within: "traveling",
+        why: "a run of pushes that ends where a walk could reach is drawn as that walk",
+        find: "if (pushed === null) {",
+        replace:
+          "if (pushed === null || routeOf(rules, earlier, mover, travel, from, to) !== null) {",
       },
       {
         within: "redrawCells",
@@ -1558,8 +1631,8 @@ export const MODULES = [
       {
         within: "traveling",
         why: "a move no route explains sends the man along the line, through a wall",
-        find: "if (behind === null || walk === null) return null;",
-        replace: "if (behind === null || walk === null) return line;",
+        find: "return route === null ? null : { path: route, push: null };",
+        replace: "return route === null ? line : { path: route, push: null };",
       },
       {
         within: "drawCell",
@@ -1570,8 +1643,26 @@ export const MODULES = [
       {
         within: "redrawCells",
         why: "a pushed crate jumps to its square at the end, not sliding ahead of the man",
-        find: "if (push === null || prev === null || f < push.at || f >= push.at + 1) return null;",
-        replace: "return null;",
+        find: "if (push === null || prev === null || f < push.at || f >= push.at + push.steps)",
+        replace: "if (true)",
+      },
+      {
+        within: "redrawCells",
+        why: "a drag's run is not previewed",
+        find: "const run = settled && ui.run && ui.run.from >= 0 ? ui.run : null;",
+        replace: "const run = null as typeof ui.run;",
+      },
+      {
+        within: "redrawCells",
+        why: "a run called off leaves its arrow on the squares it crossed",
+        find: "run !== null && runs.has(c) ? run.from * w * h + run.onto + 1 : 0,",
+        replace: "0,",
+      },
+      {
+        within: "redrawCells",
+        why: "a crate pushed a run of squares slides one square and jumps the rest",
+        find: "at: pointAt(push.from, push.onto, (f - push.at) / push.steps),",
+        replace: "at: pointAt(push.from, push.onto, Math.min(1, f - push.at)),",
       },
       {
         within: "redrawCells",
@@ -1582,8 +1673,8 @@ export const MODULES = [
       {
         within: "traveling",
         why: "an undo slides the crate back over the man's last step, not his first",
-        find: ": { from: push.onto, onto: push.from, at: path.length - 2 - push.at },",
-        replace: ": { from: push.onto, onto: push.from, at: push.at },",
+        find: "at: path.length - 1 - push.at - push.steps,",
+        replace: "at: push.at,",
       },
       {
         within: "redrawCells",

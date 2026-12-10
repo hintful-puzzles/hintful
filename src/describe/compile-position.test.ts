@@ -868,6 +868,82 @@ describe("the position compiler refuses an ill-formed move", () => {
       });
     });
 
+    describe("the keys and a drag beside a tap", () => {
+      const walking = loadDescriptionFile(
+        walkingYaml,
+        "walking.description.yaml",
+      ) as PlanningJson;
+      type Gestures = NonNullable<PlanningJson["play"]>["gestures"];
+      const gesturing = (gestures: Gestures): PlanningJson =>
+        ({ ...walking, play: { ...walking.play, gestures } }) as PlanningJson;
+      const walk = { tap: "t", does: "walk there" };
+      const step = {
+        keys: "b",
+        toward: "t",
+        otherwise: { move: "push", keys: "s", toward: "o" },
+      };
+      const push = { drag: "o", behind: "s" };
+
+      it("are the tap's, each with its move", () => {
+        expect(compile(walking)).toContain(
+          '"gesture":{"move":"walk","tap":"t","does":"walk there","keys":{"aims":"step","aim":"b","toward":"t","otherwise":{"aims":"push","aim":"s","toward":"o"}},"run":{"runs":"push","drag":"o","behind":"s"}}',
+        );
+      });
+
+      it("let the keys alone make the move they make otherwise", () => {
+        expect(compile(gesturing({ walk, step }))).toContain(
+          '"keys":{"aims":"step","aim":"b","toward":"t","otherwise":{"aims":"push","aim":"s","toward":"o"}}}',
+        );
+      });
+
+      // With no walk, so that the gestures' only fault is the one named.
+      const { walk: _, ...walkless } = walking.moves;
+      it.each<[string, Gestures, string]>([
+        ["the keys and a drag with no tap", { step, push }, "beside no tap"],
+        [
+          "a drag beside a tap that has arrows",
+          {
+            step: { tap: "t", arrows: { beside: "b", does: "step" }, does: "step" },
+            push,
+          },
+          "beside a tap with no arrows and no selection",
+        ],
+      ])("refuse %s", (_, gestures, message) => {
+        expect(() => compile({ ...gesturing(gestures), moves: walkless })).toThrow(
+          message,
+        );
+      });
+
+      it.each<[string, Gestures, string]>([
+        [
+          "an otherwise of a binder the other move lacks",
+          {
+            walk,
+            step: { ...step, otherwise: { ...step.otherwise, toward: "z" } },
+            push,
+          },
+          "step otherwise: the keys give z, no cell of its move",
+        ],
+        [
+          "a drag along two cells not side by side",
+          { walk, step, push: { drag: "t", behind: "s" } },
+          "push: the drag goes along s and t, not one in adj4 of the other",
+        ],
+        [
+          "a drag of no cell of its move",
+          { walk, step, push: { drag: "z", behind: "s" } },
+          "push: the drag gives z, no cell of its move",
+        ],
+        [
+          "a move no gesture makes",
+          { walk, step: { keys: "b", toward: "t" } },
+          "push: the move has no gesture",
+        ],
+      ])("refuse %s", (_, gestures, message) => {
+        expect(() => compile(gesturing(gestures))).toThrow(message);
+      });
+    });
+
     describe("the planner that tours a token", () => {
       const gliding = loadDescriptionFile(
         glidingYaml,
