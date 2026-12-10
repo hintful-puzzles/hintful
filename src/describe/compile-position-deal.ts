@@ -18,6 +18,7 @@ import {
   isBit,
   type MoveBinders,
   networkOf,
+  rollsOf,
   sizesWritten,
   type Turning,
   tiersOf,
@@ -297,10 +298,12 @@ function arrangeBlock(
 }
 
 /** A sprinkled start. Refused where a layer beside the two it makes is
- * left unmade, or a view it reads is none of a cell. */
+ * left unmade, or a view it reads is none of a cell; where a fill comes
+ * without its keep, or the other way; or where it is spread over classes off
+ * a solid's tiling, or without the words of its room. */
 function sprinkleBlock(
   applied: PlanningApplied,
-  { layer, counts, once, fill, keep }: NonNullable<DealJson["sprinkle"]>,
+  { layer, counts, once, fill, keep, spread, room }: NonNullable<DealJson["sprinkle"]>,
   env: Env,
 ): string[] {
   const { json } = applied;
@@ -309,14 +312,25 @@ function sprinkleBlock(
     if (!Object.hasOwn(json.position, name))
       throw new CompileError(`${where}: no layer ${name}`);
   if (layer === once.layer) throw new CompileError(`${where}: one layer twice`);
+  const faces = Object.keys(json.position).filter(
+    (name) => json.position[name].over === "faces",
+  );
   for (const other of Object.keys(json.position))
-    if (other !== layer && other !== once.layer)
+    if (other !== layer && other !== once.layer && !faces.includes(other))
       throw new CompileError(`${where}: ${other}, which nothing makes`);
   if (json.position[once.layer].once?.trim() !== "1")
     throw new CompileError(`${where}: ${once.layer} is not 1 once`);
-  for (const name of [once.on, fill.where])
+  if ((fill === undefined) !== (keep === undefined))
+    throw new CompileError(`${where}: a fill and its keep, each with the other`);
+  for (const name of [once.on, ...(fill === undefined ? [] : [fill.where])])
     if ((json.views ?? []).includes(name) === false)
       throw new CompileError(`${where}: ${name} is no view`);
+  if (spread !== undefined && json.space.tiles === undefined)
+    throw new CompileError(`${where}: spread over ${spread}, and no solid's tiling`);
+  if (spread !== undefined && room === undefined)
+    throw new CompileError(
+      `${where}: spread over ${spread}, and no words for its room`,
+    );
   const sized: Env = { ...bareOf(env), sizes: env.sizes };
   const num = (at: string, src: string, out: Out): string => {
     const v = compileExpr(parsed(json.game, at, src), new Map(), sized, out);
@@ -329,8 +343,18 @@ function sprinkleBlock(
     );
     out.emit(`return [${each.join(", ")}];`);
   });
-  const fillLines = body(sized, 2, (out) => {
-    out.emit(`return ${num(`${where} fill count`, fill.count, out)};`);
+  const fillLines =
+    fill === undefined
+      ? []
+      : body(sized, 3, (out) => {
+          out.emit(`return ${num(`${where} fill count`, fill.count, out)};`);
+        });
+  const { faces: faceCount } = json.space;
+  const faceLines = body(sized, 2, (out) => {
+    const n = faceCount === undefined ? "0" : num(`${where} faces`, faceCount, out);
+    out.emit(
+      `return { ${faces.map((name) => `${name}: new Int32Array(${n})`).join(", ")} };`,
+    );
   });
   const at = [...countLines, ...fillLines].join("\n");
   const own = `(${param("sp", at)}: GridSpace, ${param("cl", at)}: Dealt)`;
@@ -345,19 +369,29 @@ function sprinkleBlock(
     `  counts: ${own}: readonly (readonly [number, number])[] => {`,
     ...countLines,
     "  },",
+    `  spread: ${spread !== undefined},`,
+    // A layer over the faces starts at 0 on every face.
+    `  faces: (${param("cl", faceLines.join("\n"))}: Dealt): Readonly<Record<string, Int32Array>> => {`,
+    ...faceLines,
+    "  },",
     "  once: {",
     `    layer: ${JSON.stringify(once.layer)},`,
     `    on: ${view(once.on)},`,
     "  },",
-    "  fill: {",
-    `    value: ${fill.value},`,
-    `    count: ${own}: number => {`,
-    ...fillLines,
-    "    },",
-    `    where: ${view(fill.where)},`,
-    "  },",
-    `  near: ${keep.near},`,
-    `  patience: ${keep.patience},`,
+    ...(fill === undefined || keep === undefined
+      ? ["  fill: null,"]
+      : [
+          "  fill: {",
+          `    value: ${fill.value},`,
+          `    count: ${own}: number => {`,
+          ...fillLines,
+          "    },",
+          `    where: ${view(fill.where)},`,
+          `    near: ${keep.near},`,
+          `    patience: ${keep.patience},`,
+          "  },",
+        ]),
+    `  room: ${room === undefined ? "null" : JSON.stringify(room)},`,
     "};",
     "",
   ];
@@ -811,8 +845,12 @@ export function positionDealBlock(
   }
   if (deal.network !== undefined && deal.shuffle === undefined)
     throw new CompileError("deal network: and nothing shuffles it");
+  const rolled = Object.values(rollsOf(applied.json) ?? {});
   for (const table of Object.keys(space.tables ?? {}))
-    if (deal.network === undefined || table !== networkOf(applied.json).across)
+    if (
+      !rolled.includes(table) &&
+      (deal.network === undefined || table !== networkOf(applied.json).across)
+    )
       throw new CompileError(`deal: nothing makes the table ${table}`);
   const dealt = Object.keys(space.relations ?? {});
   for (const name of dealt)

@@ -9,8 +9,14 @@ import {
   parseDimensions,
   transposeDimensions,
 } from "../../engine/game-id/params.ts";
+import {
+  alignPolyKeys,
+  restClass,
+  SOLIDS,
+  SolidType,
+  tilingOf,
+} from "../../engine/position/solids.ts";
 import { type Tile, tilesOf, tilingArea } from "../../engine/position/tiling.ts";
-import { alignPolyKeys, SOLIDS, SolidType, tilingOf } from "./solids.ts";
 
 export interface CubeParams {
   /** A `SolidType`. */
@@ -147,13 +153,12 @@ export function validateParams(p: CubeParams, _full: boolean): string | null {
     return `The grid must hold at most ${MAX_BOARD_AREA} squares.`;
 
   // Enough squares in each equivalence class to host that class's faces?
-  const nclasses = classCount(p.solid);
-  const counts = new Array(nclasses).fill(0);
+  const counts = new Array(solid.classes).fill(0);
   for (const sq of arenaOf(p)) {
-    counts[squareClass(sq, nclasses)]++;
+    counts[restClass(solid, sq)]++;
   }
-  const facesPerClass = solid.nfaces / nclasses;
-  for (let i = 0; i < nclasses; i++) {
+  const facesPerClass = solid.nfaces / solid.classes;
+  for (let i = 0; i < solid.classes; i++) {
     if (counts[i] < facesPerClass)
       return "The grid is too small to place all the painted squares.";
   }
@@ -162,21 +167,6 @@ export function validateParams(p: CubeParams, _full: boolean): string | null {
     return "The grid is too small to place the solid on an empty square.";
 
   return null;
-}
-
-/** How many equivalence classes the solid divides its grid into: the
- * tetrahedron has one per face (4, by `tetraClass`), the octahedron two
- * (by `flip`), the others one. Mirrors the `nclasses` logic in cube.c. */
-export function classCount(solidIndex: number): number {
-  if (solidIndex === SolidType.Tetrahedron) return 4;
-  if (solidIndex === SolidType.Octahedron) return 2;
-  return 1;
-}
-
-export function squareClass(sq: Tile, nclasses: number): number {
-  if (nclasses === 4) return sq.tetraClass;
-  if (nclasses === 2) return sq.flip ? 1 : 0;
-  return 0;
 }
 
 // --- game description -------------------------------------------------

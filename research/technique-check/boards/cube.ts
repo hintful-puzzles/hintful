@@ -6,8 +6,8 @@
  * search whole.
  */
 
+import { SOLIDS } from "../../../src/engine/position/solids.ts";
 import { dealtOf } from "../../../src/games/cube/roll.ts";
-import { SOLIDS } from "../../../src/games/cube/solids.ts";
 import { areaOf, newState, validateParams } from "../../../src/games/cube/state.ts";
 import type { DealtBoard } from "../dead-end-check.ts";
 

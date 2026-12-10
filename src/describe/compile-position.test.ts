@@ -8,9 +8,10 @@ import pushingYaml from "../engine/testing/fixtures/pushing/pushing.description.
 import seatingYaml from "../engine/testing/fixtures/seating/seating.description.yaml?raw";
 import summingYaml from "../engine/testing/fixtures/summing/summing.description.yaml?raw";
 import tubingYaml from "../engine/testing/fixtures/tubing/tubing.description.yaml?raw";
+import tumblingYaml from "../engine/testing/fixtures/tumbling/tumbling.description.yaml?raw";
 import walkingYaml from "../engine/testing/fixtures/walking/walking.description.yaml?raw";
 import { compilePlanning } from "./compile-position.ts";
-import { markedOn } from "./compile-position-play.ts";
+import { markedOn, rollsOf } from "./compile-position-play.ts";
 import { CompileError } from "./compile-sorts.ts";
 import type { MoveJson, PlanningJson } from "./description.ts";
 import { loadDescriptionFile } from "./load.ts";
@@ -3846,7 +3847,7 @@ describe("the position compiler refuses an ill-formed move", () => {
       it("compiles the tiling each solid's faces make, and its boards as strips of their tiles", () => {
         const code = compile(paving);
         expect(code).toContain(
-          '"size":{"list":"tiles","tiles":{"by":"solid","tilings":["triangles","squares","triangles","triangles"],"w":"d1","h":"d2","area":{"min":1,"max":10000}}}',
+          '"size":{"list":"tiles","tiles":{"by":"solid","solids":["tetrahedron","cube","octahedron","icosahedron"],"w":"d1","h":"d2","area":{"min":1,"max":10000}}}',
         );
         expect(code).toContain(
           '{"w":13,"h":1,"sizes":{"solid":0,"tiles":13,"d1":1,"d2":2}}',
@@ -3904,6 +3905,81 @@ describe("the position compiler refuses an ill-formed move", () => {
         ],
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json)).toThrow(message);
+      });
+    });
+
+    describe("a solid rolled over its tiling,", () => {
+      const tumbling = loadDescriptionFile(
+        tumblingYaml,
+        "tumbling.description.yaml",
+      ) as PlanningJson;
+      const tumbled = (over: (d: PlanningJson) => object): PlanningJson =>
+        ({ ...tumbling, ...over(tumbling) }) as PlanningJson;
+      const deal = tumbling.deal as NonNullable<PlanningJson["deal"]>;
+      const sprinkle = deal.sprinkle as NonNullable<typeof deal.sprinkle>;
+
+      it("compiles its rolls, its faces' count and its ID's index and capitals", () => {
+        const code = compile(tumbling);
+        expect(code).toContain('"faces":"nfaces"');
+        expect(code).toContain(
+          '"rolls":{"lands":"dest","carries":"source","down":"down"}',
+        );
+        expect(code).toContain(
+          '"id":[{"bits":"blue","upper":true},{"at":"at","before":",","once":1,"index":true},{"blank":"paint","faces":"nfaces"}]',
+        );
+        expect(code).toContain("spread: true,");
+        expect(code).toContain("fill: null,");
+        expect(code).toContain("return { paint: new Int32Array(cl.nfaces) };");
+      });
+
+      it.each<[string, (d: PlanningJson) => object, string]>([
+        [
+          "tables no deal makes",
+          () => ({ deal: { sprinkle } }),
+          "deal: nothing makes the table dest",
+        ],
+        [
+          "tables in each other's roles",
+          () => ({
+            deal: {
+              ...deal,
+              rolls: { lands: "source", carries: "dest", down: "down" },
+            },
+          }),
+          "deal rolls: lands source, no table of cell,num cell",
+        ],
+        [
+          "a spread with no words for its room",
+          () => ({ deal: { ...deal, sprinkle: { ...sprinkle, room: undefined } } }),
+          "deal sprinkle: spread over classes, and no words for its room",
+        ],
+        [
+          "a fill with no keep",
+          () => ({
+            deal: {
+              ...deal,
+              sprinkle: { ...sprinkle, fill: { value: 1, count: "1", where: "plain" } },
+            },
+          }),
+          "deal sprinkle: a fill and its keep, each with the other",
+        ],
+        [
+          "a faces size a setting gives",
+          (d) => ({ id: [...(d.id ?? []), { number: "nfaces", before: "/" }] }),
+          "space tiles: the faces nfaces, no size of the solid's own",
+        ],
+      ])("refuses %s", (_, over, message) => {
+        expect(() => compile(tumbled(over))).toThrow(message);
+      });
+
+      it("refuses rolls off a solid's tiling with faces", () => {
+        for (const space of [
+          { ...tumbling.space, tiles: undefined },
+          { ...tumbling.space, faces: undefined },
+        ])
+          expect(() => rollsOf({ ...tumbling, space } as PlanningJson)).toThrow(
+            "deal rolls: and no solid's tiling with faces",
+          );
       });
     });
 

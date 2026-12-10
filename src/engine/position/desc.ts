@@ -33,19 +33,23 @@ export type PositionSegment =
   | ValuesSegment;
 
 /** The one cell where layer `at` holds `once`, as its column, a comma and
- * its row. Every other cell holds 0. */
+ * its row, or where `index` (a list board's), its place in the list. Every
+ * other cell holds 0. */
 interface AtSegment {
   readonly at: string;
   readonly before?: string;
   readonly once: number;
+  readonly index?: true;
 }
 
 /** Layer `blank`, which the desc does not write: it starts at 0 on every
- * cell, or where it is `board`, of the board's one value; held exactly where
- * its domain is `open`. */
+ * cell, or where it is `board`, of the board's one value, or where it is of
+ * `faces`, on each of as many faces as that size; held exactly where its
+ * domain is `open`. */
 interface BlankSegment {
   readonly blank: string;
   readonly board?: true;
+  readonly faces?: string;
   readonly open?: true;
 }
 
@@ -197,6 +201,8 @@ interface PathsSegment extends PathLayers {
  * set. */
 interface BitsSegment {
   readonly bits: string;
+  /** Written in capitals. */
+  readonly upper?: true;
   readonly before?: string;
   readonly once?: number;
   readonly relation?: true;
@@ -430,7 +436,7 @@ export function encodePosition(
       }
       if ("at" in s) {
         const c = position[s.at].indexOf(s.once);
-        return `${s.before ?? ""}${c % w},${Math.floor(c / w)}`;
+        return `${s.before ?? ""}${s.index === true ? c : `${c % w},${Math.floor(c / w)}`}`;
       }
       if ("list" in s) {
         const turned = turnedOn(s, variations);
@@ -451,7 +457,7 @@ export function encodePosition(
       if ("pieces" in s) return `${s.before ?? ""}${writePieces(s, position)}`;
       if ("paths" in s) return `${s.before ?? ""}${writePaths(s, position)}`;
       const bits = bitsOf(s);
-      return `${s.before ?? ""}${encodeBitmap(bits, bits.length)}`;
+      return `${s.before ?? ""}${encodeBitmap(bits, bits.length, s.upper === true)}`;
     })
     .join("");
 }
@@ -478,9 +484,11 @@ export const decodePosition = (
         position[s.blank] =
           s.board === true
             ? new Float64Array(1)
-            : s.open === true
-              ? new Float64Array(size)
-              : new Int32Array(size);
+            : s.faces !== undefined
+              ? new Int32Array(board.sizes?.[s.faces] ?? 0)
+              : s.open === true
+                ? new Float64Array(size)
+                : new Int32Array(size);
         continue;
       }
       if ("number" in s && s.optional === true && r.peek() === null) continue;
@@ -555,10 +563,13 @@ export const decodePosition = (
         continue;
       }
       if ("at" in s) {
-        const x = r.int(0, w - 1);
-        r.expect(",");
         const layer = new Int32Array(size);
-        layer[r.int(0, h - 1) * w + x] = s.once;
+        if (s.index === true) layer[r.int(0, size - 1)] = s.once;
+        else {
+          const x = r.int(0, w - 1);
+          r.expect(",");
+          layer[r.int(0, h - 1) * w + x] = s.once;
+        }
         position[s.at] = layer;
         continue;
       }
@@ -606,13 +617,14 @@ export const decodePosition = (
         continue;
       }
       const { bits, once, relation } = s;
+      const upper = s.upper === true;
       if (relation === true) {
-        const pairs = readBitmap(r, size * size);
+        const pairs = readBitmap(r, size * size, upper);
         const cells = Array.from({ length: size }, (_, c) => c);
         dealt[bits] = cells.map((c) => cells.filter((d) => pairs[c * size + d] === 1));
         continue;
       }
-      const layer = Int32Array.from(readBitmap(r, size));
+      const layer = Int32Array.from(readBitmap(r, size, upper));
       // A gesture finds the one cell that holds it.
       if (once !== undefined && layer.filter((v) => v === once).length !== 1)
         r.fail(DESC_MALFORMED);

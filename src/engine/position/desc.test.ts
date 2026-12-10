@@ -93,7 +93,7 @@ describe("a carried layer the desc leaves blank", () => {
       undefined,
       bounds,
     );
-    if (!start.ok) throw new Error(start.error);
+    if (!start.ok) throw new Error(String(start.error));
     const { made, sign } = start.value.position;
     expect(made).toBeInstanceOf(Float64Array);
     expect([...made]).toEqual([0, 0]);
@@ -108,7 +108,7 @@ describe("a carried layer the desc leaves blank", () => {
       undefined,
       () => ({ value: [1, 100] as const }),
     );
-    if (!start.ok) throw new Error(start.error);
+    if (!start.ok) throw new Error(String(start.error));
     expect(start.value.position["value"]).toBeInstanceOf(Float64Array);
     expect([...start.value.position["value"]]).toEqual([1, 100]);
   });
@@ -125,7 +125,7 @@ describe("free values with commas between them", () => {
 
   it("are as many as the cells, each in the bounds, and are written back", () => {
     const start = decoded("12,1,7;30");
-    if (!start.ok) throw new Error(start.error);
+    if (!start.ok) throw new Error(String(start.error));
     const { position, dealt, par } = start.value;
     expect([...position["tint"]]).toEqual([12, 1, 7]);
     expect(dealt["limit"]).toBe(30);
@@ -289,5 +289,29 @@ describe("layers written together as a letter a cell", () => {
     expect(() =>
       encodePosition(tabling.play.id, 3, { ...s.board, ...s, position: named }),
     ).toThrow("no letter");
+  });
+});
+
+describe("a list board's desc, as upstream cube.c writes it", () => {
+  const id: readonly PositionSegment[] = [
+    { bits: "blue", upper: true },
+    { at: "at", before: ",", once: 1, index: true },
+    { blank: "paint", faces: "nfaces" },
+  ];
+  const board = { w: 6, h: 1, sizes: { nfaces: 4 } };
+
+  it("writes a layer of bits in capital hex, a cell as its index and the faces as none", () => {
+    const start = decodePosition(id, board, "A4,3");
+    if (!start.ok) throw new Error(String(start.error));
+    const { position } = start.value;
+    expect([...position["blue"]]).toEqual([1, 0, 1, 0, 0, 1]);
+    expect([...position["at"]]).toEqual([0, 0, 0, 1, 0, 0]);
+    expect([...position["paint"]]).toEqual([0, 0, 0, 0]);
+    expect(encodePosition(id, 6, { ...start.value, dealt: {} })).toBe("A4,3");
+  });
+
+  it("refuses lowercase hex, an index past the list, and a column and row", () => {
+    for (const desc of ["a4,3", "A4,6", "A4,3,0"])
+      expect(decodePosition(id, board, desc).ok).toBe(false);
   });
 });

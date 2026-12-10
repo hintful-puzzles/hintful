@@ -16,6 +16,7 @@ import * as seating from "../../generated/engine/testing/fixtures/seating/seatin
 import * as stepping from "../../generated/engine/testing/fixtures/stepping/stepping.compiled.ts";
 import * as tinting from "../../generated/engine/testing/fixtures/tinting/tinting.compiled.ts";
 import * as toggling from "../../generated/engine/testing/fixtures/toggling/toggling.compiled.ts";
+import * as tumbling from "../../generated/engine/testing/fixtures/tumbling/tumbling.compiled.ts";
 import { COL_ERROR } from "../color/roles.ts";
 import {
   DESC_MALFORMED,
@@ -35,7 +36,9 @@ import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { PositionState } from "./board.ts";
 import { decodePosition, encodePosition } from "./desc.ts";
-import { positionGame, positionParts } from "./game.ts";
+import { positionDeal, positionGame, positionParts } from "./game.ts";
+import { rollTables, solidTiles } from "./rolls.ts";
+import { SOLIDS, SolidType } from "./solids.ts";
 
 const game = positionParts("stepping", stepping);
 const { id } = stepping.play;
@@ -330,6 +333,48 @@ describe("a list board of a tiling's tiles, on `paving`", () => {
     const turned = pave.transposeParams?.(pave.decodeParams("c3x5")) ?? null;
     expect(turned === null ? null : pave.encodeParams(turned, true)).toBe("c5x3");
     expect(pave.transposeParams?.(pave.decodeParams("i3x3"))).toBeNull();
+  });
+});
+
+describe("a solid rolled over its tiling, on `tumbling`", () => {
+  const tumble = positionParts("tumbling", tumbling);
+  const deal = positionDeal(tumbling);
+
+  it("loads a board with the tables its solid's rolls fill, and rolls by them", () => {
+    const p = tumble.decodeParams("c4x4");
+    let s = tumble.newState(p, "0F00,0");
+    const cube = SOLIDS[SolidType.Cube];
+    expect(s.board.dealt).toMatchObject(rollTables(solidTiles(cube, 4, 4), cube));
+    expect(s.position.paint).toHaveLength(6);
+    // Down onto a painted square: the face that comes down takes its paint.
+    s = tumble.executeMove(s, { move: "roll", s: 0, t: 4, r: 3 });
+    expect(s.position.at.indexOf(1)).toBe(4);
+    expect(s.position.blue[4]).toBe(0);
+    expect([...s.position.paint].filter((v) => v === 1)).toHaveLength(1);
+  });
+
+  it("refuses a board short of its deal's room, in the deal's words", () => {
+    expect(tumble.validateParams(tumble.decodeParams("c2x3"), true)).toBe(
+      "The grid is too small to place the solid on an empty square.",
+    );
+    expect(tumble.validateParams(tumble.decodeParams("o0x3"), true)).toBe(
+      "The grid is too small to place all the painted squares.",
+    );
+  });
+
+  it("deals a face's worth of paint to each class of tile, the solid on a plain one", () => {
+    const p = tumble.decodeParams("t1x2");
+    const tetra = SOLIDS[SolidType.Tetrahedron];
+    const tiles = solidTiles(tetra, 1, 2);
+    const rng = randomNew("tumbling");
+    for (let n = 0; n < 20; n++) {
+      const s = tumble.newState(p, deal(p, rng).desc);
+      const painted = tiles.flatMap((t, c) =>
+        s.position.blue[c] === 1 ? [t.tetraClass] : [],
+      );
+      expect(painted.sort()).toEqual([0, 1, 2, 3]);
+      expect(s.position.blue[s.position.at.indexOf(1)]).toBe(0);
+    }
   });
 });
 

@@ -11,7 +11,7 @@ import { describedSpace } from "../solve/describe-runtime.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import type { PositionState } from "./board.ts";
 import { positionGame } from "./game.ts";
-import { farthest, type Sprinkle, sprinkled } from "./sprinkle.ts";
+import { farthest, type Sprinkle, sprinkled, sprinkleRoom } from "./sprinkle.ts";
 
 const game = positionGame("gliding", gliding);
 type State = PositionState<gliding.Position, gliding.Dealt>;
@@ -162,9 +162,16 @@ describe("the cells a start fills with its value", () => {
       sprinkle: "kind",
       counts: () => [[4, walls]],
       once: { layer: "ball", on: (p) => [p["kind"].length - 1] },
-      fill: { value: 1, count: () => gems, where: () => where(calls++) },
-      near: keep[0],
-      patience: keep[1],
+      spread: false,
+      faces: () => ({}),
+      fill: {
+        value: 1,
+        count: () => gems,
+        where: () => where(calls++),
+        near: keep[0],
+        patience: keep[1],
+      },
+      room: null,
     };
     const p = sprinkled(start, describedSpace([], w, 1), {}, randomNew("row"));
     return { p, calls };
@@ -190,5 +197,63 @@ describe("the cells a start fills with its value", () => {
     // steps more, after three boards each.
     const { calls } = row(9, () => [0], [2, 3], 0);
     expect(calls).toBe(3 * 6 + 1);
+  });
+});
+
+describe("counts spread over classes of tile", () => {
+  /** Two of value 1 and four of value 2 spread over `classes` on a row of
+   * cells, the token on a cell that holds 0. */
+  const start: Sprinkle<Layers, object> = {
+    sprinkle: "kind",
+    counts: () => [
+      [1, 2],
+      [2, 4],
+    ],
+    spread: true,
+    faces: () => ({ paint: new Int32Array(3) }),
+    once: {
+      layer: "at",
+      on: (p) => [...p["kind"].keys()].filter((c) => p["kind"][c] === 0),
+    },
+    fill: null,
+    room: { counts: "Too few of a class.", once: "No cell left.", doc: "" },
+  };
+  const row = (n: number) => describedSpace([], n, 1);
+  const classes = { of: [0, 1, 0, 1, 0, 1, 0, 1], count: 2 };
+
+  it("give each class its share of each count, the token on a cell left 0", () => {
+    const rng = randomNew("spread");
+    for (let n = 0; n < 30; n++) {
+      const p = sprinkled(start, row(8), {}, rng, classes);
+      for (const k of [0, 1]) {
+        const own = classes.of.flatMap((c, i) => (c === k ? [p["kind"][i]] : []));
+        expect(own.filter((v) => v === 1)).toHaveLength(1);
+        expect(own.filter((v) => v === 2)).toHaveLength(2);
+      }
+      expect(p["kind"][p["at"].indexOf(1)]).toBe(0);
+      expect([...p["paint"]]).toEqual([0, 0, 0]);
+    }
+  });
+
+  it("refuse a board with a class short of its share, or no cell left over", () => {
+    expect(sprinkleRoom(start, row(8), {}, classes)).toBeNull();
+    expect(
+      sprinkleRoom(start, row(8), {}, { of: [0, 0, 0, 0, 0, 0, 1, 1], count: 2 }),
+    ).toBe("Too few of a class.");
+    expect(sprinkleRoom(start, row(6), {}, { of: [0, 1, 0, 1, 0, 1], count: 2 })).toBe(
+      "No cell left.",
+    );
+    const unspread = { ...start, spread: false };
+    expect(sprinkleRoom(unspread, row(5), {}, null)).toBe("Too few of a class.");
+    expect(sprinkleRoom(unspread, row(7), {}, null)).toBeNull();
+  });
+
+  it("is refused where a count does not divide among the classes", () => {
+    expect(() =>
+      sprinkled(start, row(9), {}, randomNew("thirds"), {
+        of: [0, 1, 2, 0, 1, 2, 0, 1, 2],
+        count: 3,
+      }),
+    ).toThrow(/unevenly/);
   });
 });

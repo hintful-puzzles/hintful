@@ -2396,9 +2396,18 @@ moves never listed).
   where it started after a slide that crosses the square). `keep` deals again
   unless every square is within `near` steps (to any of the eight neighbors)
   of a square the fill could use, `near` one more for every `patience` boards
-  refused. Named `sprinkle` and not `sample`, which a fill game's deal
-  already says of an answer. Measured 2026-12-10 on the `gliding` fixture
-  against the hand-written deal: 1.1 ms against 0.6 ms at 10 by 8, 21 ms
+  refused. `fill` and `keep` come together or not at all. With `spread:
+  classes`, on a board of `space.tiles`, each count is shared evenly among
+  the classes of tile the solid's faces rest on, each class's share shuffled
+  over its own tiles (Cube's one painted square a face); it states `room`,
+  what a board with a class short of its share, or no cell left over for
+  the token, is too small to place (the params refuse it as "The grid is
+  too small to place all the painted squares."), and the sentence the
+  Custom form says of it. The engine writes the refusal's sentence, so the
+  params-refusal scan (`src/guards/params-refusal.test.ts`) still reads
+  one. A layer over the faces starts at 0. Named `sprinkle` and not
+  `sample`, which a fill game's deal already says of an answer. Measured
+  2026-12-10 on the `gliding` fixture against the hand-written deal: 1.1 ms against 0.6 ms at 10 by 8, 21 ms
   against 2 ms at 20 by 15, the cost of reading the rules for the squares
   where the hand-written deal had its own search. Exemplar: `gliding`; the
   game is Inertia.
@@ -2821,6 +2830,21 @@ moves never listed).
   never does, so the turn is the board's, not the game's. Exemplar: the
   [`paving`](../src/engine/testing/fixtures/paving/paving.description.yaml)
   fixture.
+- **A solid rolls over its tiling by `deal.rolls`**
+  ([`rolls.ts`](../src/engine/position/rolls.ts), the solids in
+  [`solids.ts`](../src/engine/position/solids.ts)): it names the three
+  tables a roll reads, where a roll across a side lands (`lands`, `of:
+  [cell, num]`, the side 0 to 3 left, right, up, down), which face's paint
+  each face then carries (`carries`) and the face down (`down`). They are
+  read off the solid's geometry for each board the params name, at load as
+  at the deal, so no ID writes them and a description says the solid once,
+  by the choice `space.tiles` reads. With `space.faces`, the solid gives
+  that size its faces' count. Upstream cube.c's ID writes a layer of bits in
+  capitals (`bits` with `upper`), the token's tile on a list board as its
+  index (`at`), and the faces as nothing (`blank` of a layer over faces).
+  Exemplar: the
+  [`tumbling`](../src/engine/testing/fixtures/tumbling/tumbling.description.yaml)
+  fixture, judged against the hand-written Cube in `cube.test.ts`.
 - **A definition that reads itself is its least fixed point**: the least set
   of cells its last parameter makes it true of, computed once at the top of
   the function that reads it (Pegs' `arrive`, Inertia's `rests`), or, with

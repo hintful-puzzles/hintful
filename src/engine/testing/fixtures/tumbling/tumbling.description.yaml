@@ -1,0 +1,106 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: a regular solid rolled over the tiling its faces
+# tile, for the tests of what a board deals from the solid. The roll tables
+# are read off the solid's geometry (`deal.rolls`), never written; the
+# painted tiles are sprinkled one a face, spread evenly over the classes of
+# tile the faces rest on, the solid on a plain one; the ID writes the
+# painted tiles as capital hex and the solid's tile as its index.
+game: tumbling
+help:
+  rules: Gather the paint onto every face of the solid.
+  controls: A press rolls the solid toward it.
+produces: position
+sizes:
+  # The tiles the tiling has.
+  tiles: { min: 1, max: 10000 }
+  # The tiling's two sides.
+  d1: { min: 0 }
+  d2: { min: 0 }
+  # The solid whose faces tile it.
+  solid: { min: 0, max: 3 }
+  # Its faces.
+  nfaces: { min: 4, max: 20 }
+space:
+  cells: "tiles"
+  tiles: { by: solid, w: d1, h: d2 }
+  faces: "nfaces"
+  units: []
+  tables:
+    # The tile the solid on s lands on, rolled toward r.
+    dest: { of: [cell, num], to: cell }
+    # The face whose paint face f carries after that roll.
+    source: { of: [cell, num, face], to: face }
+    # The face resting on the tiling.
+    down: { of: [], to: face }
+position:
+  # 1 on a painted tile.
+  blue: { domain: "{0, 1}" }
+  # 1 on the tile the solid stands on.
+  at: { domain: "{0, 1}", once: "1" }
+  # 1 on a painted face.
+  paint: { domain: "{0, 1}", over: faces }
+freedom: { kind: transition }
+define:
+  # Every face carries paint.
+  painted: "forall f in faces: paint(f) = 1"
+  # A tile with no paint.
+  plain(c): "blue(c) = 0"
+views: [plain]
+moves:
+  # The solid on s rolls onto t, toward r. A tap on the tile it lands on
+  # rolls it, until a gesture aims on a tiling.
+  roll:
+    for: >-
+      s in cells where at(s) = 1,
+      t in cells where exists q in {0, 1, 2, 3}: dest(s, q) = t,
+      r = min(q in {0, 1, 2, 3} where dest(s, q) = t of q)
+    set:
+      - for: "c = s"
+        at: "0"
+      - for: "c = dest(s, r)"
+        at: "1"
+      - for: "f in faces where f != down or painted"
+        paint: "paint(source(s, r, f))"
+      - for: "f = down where not painted"
+        paint: "blue(dest(s, r))"
+      - for: "c = dest(s, r) where not painted"
+        blue: "paint(source(s, r, down))"
+finish:
+  - "painted"
+settings:
+  solid:
+    kind: choice
+    gives: size
+    kw: type-of-solid
+    name: Type of solid
+    doc: Which solid rolls.
+    choices:
+      - { name: Tetrahedron, code: t }
+      - { name: Cube, code: c }
+      - { name: Octahedron, code: o }
+      - { name: Icosahedron, code: i }
+    default: 1
+id:
+  - { bits: blue, upper: true }
+  - { at: at, before: "," }
+  - { blank: paint }
+play:
+  gestures:
+    roll: { tap: t, does: roll onto it }
+  draw:
+    - { pair: blue, first: 0, glyphs: { 0: ".", 1: "o" } }
+  boards: [c4x4, t1x2, o2x2, i3x3]
+  default: c4x4
+  noMistakes: No roll can be a mistake, only longer.
+deal:
+  rolls: { lands: dest, carries: source, down: down }
+  sprinkle:
+    layer: blue
+    counts: { "1": "nfaces" }
+    spread: classes
+    once: { layer: at, on: plain }
+    room:
+      counts: all the painted squares
+      once: the solid on an empty square
+      doc: Either way the grid needs room for every painted square with a square to spare for the solid to start on.

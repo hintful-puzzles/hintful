@@ -4,6 +4,7 @@
 // squares in COL_PAINT), the projected solid's faces, and a final update.
 import { describe, expect, it } from "vitest";
 import { COL_BACKGROUND, COL_FLASH, COL_FLASH_LEAD } from "../../engine/color/roles.ts";
+import { SOLIDS, SolidType } from "../../engine/position/solids.ts";
 import { type Flash, NO_FLASH } from "../../engine/render/win-wave.ts";
 import { opsOfKind, RecordingDrawing } from "../../engine/testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../../engine/testing/render-scenario.ts";
@@ -19,7 +20,6 @@ import {
   ROLLTIME,
 } from "./render.ts";
 import { executeMove } from "./roll.ts";
-import { SOLIDS, SolidType } from "./solids.ts";
 import { areaOf, type CubeParams, type CubeState, newState } from "./state.ts";
 
 const PALETTE = cubeGame.colors(DEFAULT_BACKGROUND);

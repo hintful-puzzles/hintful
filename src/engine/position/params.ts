@@ -21,7 +21,14 @@ import {
   type Setting,
   settingRefusal,
 } from "../game-id/settings/settings.ts";
-import { type Tiling, tilingArea, tilingRefusal, turns } from "./tiling.ts";
+import { type Solid, solidNamed } from "./solids.ts";
+import {
+  SOLID_TILINGS,
+  type Tiling,
+  tilingArea,
+  tilingRefusal,
+  turns,
+} from "./tiling.ts";
 
 /** A board the menu offers: its size, and the settings it names. */
 export interface PositionPreset extends PresetSettings {
@@ -84,14 +91,17 @@ export interface ListSize {
 }
 
 /** A list board whose cells are the tiles of a tiling (Cube's arena), in
- * the tiling's order. A choice setting names the tiling, and the params
- * write it first, by its code, then the tiling's two sides as `WxH`: sizes
- * no rule reads. The tiling gives the list its length, held to `area`. */
+ * the tiling's order. A choice setting names the solid whose faces tile it,
+ * and the params write it first, by its code, then the tiling's two sides
+ * as `WxH`: sizes no rule reads. The tiling gives the list its length, held
+ * to `area`, and the solid its faces their count, the size `faces`. */
 export interface TiledSize {
-  /** The choice setting naming the tiling. */
+  /** The choice setting naming the solid. */
   readonly by: string;
-  /** The tiling each of its choices names, by the choice's index. */
-  readonly tilings: readonly Tiling[];
+  /** The solid each of its choices names, by the choice's index. */
+  readonly solids: readonly string[];
+  /** The size the solid's faces count, where the board has faces. */
+  readonly faces?: string;
   /** The sizes the tiling's two sides are. */
   readonly w: string;
   readonly h: string;
@@ -102,6 +112,53 @@ export interface TiledSize {
 /** The Custom fields of a tiling's two sides. */
 const TILE_SIDES = { w: "width-top", h: "height-bottom" } as const;
 
+/** Where the deal needs more room than a board has: what the board is too
+ * small to place, said for each board it refuses, and what the Custom form
+ * says of it. */
+export interface DealRoom {
+  refusal(p: BoardParams): string | null;
+  readonly doc: string;
+}
+
+/** The solid a tiled board's choice names, and the tiling's sides. */
+export interface TiledBoard {
+  readonly solid: Solid;
+  readonly tiling: Tiling;
+  readonly d1: number;
+  readonly d2: number;
+}
+
+/** A tiled board's solid and sides, or `null` on any other board, or where
+ * its choice names no solid. */
+function tiledBoard(
+  tiles: TiledSize,
+  settings: readonly Setting[],
+  p: BoardParams,
+): TiledBoard | null {
+  const tiler = settings.filter(isChoice).find((s) => s.id === tiles.by);
+  if (tiler === undefined)
+    throw new Error(`params: the tiling's ${tiles.by} is no choice`);
+  const name = tiles.solids[choiceOf(tiler, p)];
+  const solid = name === undefined ? null : solidNamed(name);
+  if (solid === null) return null;
+  return {
+    solid,
+    tiling: SOLID_TILINGS[name],
+    d1: p.sizes?.[tiles.w] ?? 0,
+    d2: p.sizes?.[tiles.h] ?? 0,
+  };
+}
+
+/** The solid of board `p` and its tiling's sides, or `null` where the board
+ * is no tiling. */
+export function solidOf(
+  { size, settings }: Pick<PositionParams, "size" | "settings">,
+  p: BoardParams,
+): TiledBoard | null {
+  const tiles = isList(size) ? (size.tiles ?? null) : null;
+  return tiles === null ? null : tiledBoard(tiles, settings, p);
+}
+
 /** Whether a board's cells are a list. */
 export const isList = (size: PositionParams["size"]): size is ListSize =>
   "list" in size;
@@ -110,7 +167,7 @@ const kindOf = (s: Setting): SettingKind<Setting> =>
   // `s.kind` names the kind whose entry `s` is.
   SETTING_KINDS[s.kind] as SettingKind<Setting>;
 
-export function positionParams(play: PositionParams) {
+export function positionParams(play: PositionParams, room: DealRoom | null = null) {
   const { settings } = play;
   const deal = { settings };
   const tiers = play.tiers ?? null;
@@ -123,17 +180,9 @@ export function positionParams(play: PositionParams) {
       : (settings.filter(isChoice).find((s) => s.id === tiles.by) ?? null);
   if (tiles !== null && tiler === null)
     throw new Error(`params: the tiling's ${tiles.by} is no choice`);
-  /** A tiled board's tiling and its two sides, or `null` on any other. */
-  const tiled = (
-    p: BoardParams,
-  ): { tiling: Tiling | null; d1: number; d2: number } | null =>
-    tiles === null || tiler === null
-      ? null
-      : {
-          tiling: tiles.tilings[choiceOf(tiler, p)] ?? null,
-          d1: p.sizes?.[tiles.w] ?? 0,
-          d2: p.sizes?.[tiles.h] ?? 0,
-        };
+  /** A tiled board's solid and its two sides, or `null` on any other. */
+  const tiled = (p: BoardParams): TiledBoard | null =>
+    tiles === null ? null : tiledBoard(tiles, settings, p);
   const cx: SettingContext = {
     deal,
     tiers: tiers?.names ?? [],
@@ -163,10 +212,12 @@ export function positionParams(play: PositionParams) {
     if (list?.length !== undefined) p.sizes = { ...p.sizes, [list.list]: list.length };
     // A tiling's tiles are as many as its sides make.
     const t = tiled(p);
-    if (list !== null && t !== null)
+    if (list !== null && tiles !== null)
       p.sizes = {
         ...p.sizes,
-        [list.list]: t.tiling === null ? 0 : tilingArea(t.tiling, t.d1, t.d2),
+        [list.list]: t === null ? 0 : tilingArea(t.tiling, t.d1, t.d2),
+        // The solid gives its faces their count.
+        ...(tiles.faces === undefined ? {} : { [tiles.faces]: t?.solid.nfaces ?? 0 }),
       };
     const sum = (terms: readonly string[]) =>
       terms.reduce((n, t) => n + (p.sizes?.[t] ?? 0), 0);
@@ -248,7 +299,7 @@ export function positionParams(play: PositionParams) {
             label: { slot: "size", words: (p) => (menuSides(p) ? null : cx.size(p)) },
           }),
           sideItem(tiles.h, TILE_SIDES.h, "Height / bottom", {
-            doc: `On a grid of squares, its height; on a grid of triangles, the length of its bottom edge. On a grid of squares both numbers must be at least 2; on a grid of triangles one of them may be 0, as long as the other is not. The grid holds at most ${tiles.area.max} squares.`,
+            doc: `On a grid of squares, its height; on a grid of triangles, the length of its bottom edge. On a grid of squares both numbers must be at least 2; on a grid of triangles one of them may be 0, as long as the other is not.${room === null ? "" : ` ${room.doc}`} The grid holds at most ${tiles.area.max} squares.`,
           }),
         ].map(settling);
   const leading = tiler === null ? 0 : kindOf(tiler).items(tiler, cx).length;
@@ -313,7 +364,7 @@ export function positionParams(play: PositionParams) {
         if (settingRefusal(s, p, full, cx) !== null)
           return settingRefusal(s, p, full, cx);
       const t = tiled(p);
-      if (tiles !== null && t?.tiling != null) {
+      if (tiles !== null && t !== null) {
         if (tilingRefusal(t.tiling, t.d1, t.d2) !== null)
           return tilingRefusal(t.tiling, t.d1, t.d2);
         const n = tilingArea(t.tiling, t.d1, t.d2);
@@ -322,6 +373,9 @@ export function positionParams(play: PositionParams) {
         if (n < tiles.area.min)
           return `The grid must hold at least ${tiles.area.min} squares.`;
       }
+      // The deal's room, on a board that is one.
+      const short = room?.refusal(p) ?? null;
+      if (short !== null) return `The grid is too small to place ${short}.`;
       const outside =
         (play.bounds === undefined ? null : beyond(play.bounds, p)) ??
         (full && play.dealt !== undefined ? beyond(play.dealt, p) : null);
@@ -333,7 +387,7 @@ export function positionParams(play: PositionParams) {
       : {
           transposeParams(p: BoardParams): BoardParams | null {
             const t = tiled(p);
-            if (t?.tiling == null || !turns(t.tiling)) return null;
+            if (t === null || !turns(t.tiling)) return null;
             const q = { ...p, sizes: { ...p.sizes, [tiles.w]: t.d2, [tiles.h]: t.d1 } };
             settle(q);
             return q;

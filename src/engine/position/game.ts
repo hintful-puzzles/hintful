@@ -85,6 +85,7 @@ import { looksLine } from "./looks.ts";
 import type { Across, PoweredNetwork } from "./network.ts";
 import { wiredKind } from "./network-draw.ts";
 import {
+  type DealRoom,
   isList,
   type PositionParams,
   type PositionPreset,
@@ -100,11 +101,12 @@ import {
   PREFERRED_TILE_SIZE,
   positionSize,
 } from "./render.ts";
+import { type Rolls, rolledTables, tileClasses } from "./rolls.ts";
 import { runInput } from "./run-input.ts";
 import { type Scatter, scatteredStart } from "./scatter.ts";
 import { type Shapes, shapesStart } from "./shapes-deal.ts";
 import { allowedSlides, slideInput } from "./slide-input.ts";
-import { type Sprinkle, sprinkled } from "./sprinkle.ts";
+import { type Sprinkle, sprinkled, sprinkleRoom } from "./sprinkle.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
 import { type Tubes, tubesStart } from "./tubes-deal.ts";
@@ -150,7 +152,13 @@ export interface PlayedPosition<P extends Layers, M, B, D extends string>
     /** Whether the cursor wraps round the board's edges. */
     readonly wrap?: true;
     readonly id: readonly PositionSegment[];
+    /** The tables a solid's rolls over its tiling fill, in a game that rolls
+     * one. */
+    readonly rolls?: Rolls;
   };
+  /** How the deal makes the starting position, where the game deals: the
+   * params read the room it needs. */
+  readonly start?: DealtStart<P, M, B>;
   /** The cells a press on `s` selects, where the gesture's press selects
    * first. */
   selection?(
@@ -192,21 +200,24 @@ export type BornPosition<
     /** How the deal makes each relation the board deals. */
     relations(sp: GridSpace): Readonly<Record<string, RelationDeal>>;
     /** How the deal makes the starting position. */
-    readonly start:
-      | Scramble
-      | Shuffle<P, M, B>
-      | Arrange<P, B>
-      | Carve
-      | Lay<P, B>
-      | RandomStart
-      | Backward
-      | Tubes
-      | Shapes
-      | Sprinkle<P, B>
-      | Unplay
-      | Cards
-      | RulesetStarts;
+    readonly start: DealtStart<P, M, B>;
   };
+
+/** How a deal makes the starting position. */
+type DealtStart<P extends Layers, M, B> =
+  | Scramble
+  | Shuffle<P, M, B>
+  | Arrange<P, B>
+  | Carve
+  | Lay<P, B>
+  | RandomStart
+  | Backward
+  | Tubes
+  | Shapes
+  | Sprinkle<P, B>
+  | Unplay
+  | Cards
+  | RulesetStarts;
 
 /** How the deal makes the start under each value of the size `by`, the
  * ruleset's, from `from` up. */
@@ -214,6 +225,25 @@ interface RulesetStarts {
   readonly by: string;
   readonly from: number;
   readonly starts: readonly (Carve | Scatter)[];
+}
+
+/** The room `module`'s deal needs, which its params refuse a board short of,
+ * where the deal says so. */
+function roomOf<P extends Layers, M, B, D extends string>(
+  module: PlayedPosition<P, M, B, D>,
+): DealRoom | null {
+  const { start, play, units } = module;
+  if (start === undefined || !("sprinkle" in start) || start.room === null) return null;
+  return {
+    doc: start.room.doc,
+    refusal: (p) =>
+      sprinkleRoom(
+        start,
+        describedSpace(units, p.w, p.h),
+        { ...p.sizes } as B,
+        tileClasses(play, p),
+      ),
+  };
 }
 
 /** A callout's cell on a board of tiles: the tile that stands there. */
@@ -267,7 +297,7 @@ export function positionParts<
   const { play } = module;
   const { rulesOf, spaceOf, executeMove, status } = on;
   type State = PositionState<P, B>;
-  const { paramsOf, ...params } = positionParams(play);
+  const { paramsOf, ...params } = positionParams(play, roomOf(module));
   const titles = new Map(
     play.boards.flatMap((b) =>
       b.named === undefined
@@ -522,7 +552,9 @@ export function positionParts<
       ? {}
       : { transposeParams: transposeDimensions<BoardParams>() }),
     newState(p, desc): State {
-      const { w, h, sizes } = p;
+      const { w, h } = p;
+      // A board's sizes, and the tables its solid's rolls fill.
+      const sizes = { ...p.sizes, ...rolledTables(play, p) };
       const variations = variationsOf(p);
       const sp = describedSpace(module.units, w, h);
       const shuffles = play.shuffles === undefined ? 0 : shufflesOf(play.shuffles, p);
@@ -705,7 +737,7 @@ export function positionDeal<
     const variations = variationsOf(p);
     const sp = describedSpace(module.units, w, h);
     const relations = dealRelations(module.relations(sp), play, p, w * h, rng);
-    const dealt = { ...p.sizes, ...relations } as B;
+    const dealt = { ...p.sizes, ...rolledTables(play, p), ...relations } as B;
     if ("times" in start && start.tree !== null) {
       const { tree } = start;
       const dealtOf = (across: Across) => ({ ...dealt, [tree.across]: across }) as B;
@@ -767,7 +799,10 @@ export function positionDeal<
         return scatteredStart(own, play, p, rules, easier, sp, rng);
       }
       if ("sprinkle" in start)
-        return { position: sprinkled(start, sp, dealt, rng), par: null };
+        return {
+          position: sprinkled(start, sp, dealt, rng, tileClasses(play, p)),
+          par: null,
+        };
       if ("unplay" in start) {
         const { planner } = module;
         if (planner === undefined || !("pushes" in planner))

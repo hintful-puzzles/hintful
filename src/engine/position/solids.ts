@@ -1,17 +1,16 @@
 /**
- * The four regular solids Cube can roll, and the 3-D transforms that
- * roll them. Port of the geometry in `puzzles/cube.c`: vertices
- * (3 floats each), faces (`order` vertex indices each), per-face outward
- * normals, an isometric `shear` for nice 2-D projection, and the `border`
- * margin each needs around the arena.
+ * The four regular solids that roll over the tiling their faces tile, and
+ * the 3-D transforms that roll them. Port of the geometry in
+ * `puzzles/cube.c`: vertices (3 floats each), faces (`order` vertex indices
+ * each), per-face outward normals, an isometric `shear` for nice 2-D
+ * projection, and the `border` margin each needs around the tiling.
  *
  * A `Solid` is immutable reference data; the transforms return a fresh
- * oriented copy. The grid topology is tied to the solid: a face order of 4
- * (only the cube) means a square grid; order 3 (tetra/octa/icosa) means a
- * triangular grid.
+ * oriented copy. A face order of 4 (only the cube) means a grid of squares;
+ * order 3 (tetra/octa/icosa) a patch of triangles.
  */
 
-import { SOLID_TILINGS, type Tile, type Tiling } from "../../engine/position/tiling.ts";
+import { SOLID_TILINGS, type Tile, type Tiling } from "./tiling.ts";
 
 export interface Solid {
   nvertices: number;
@@ -26,20 +25,30 @@ export interface Solid {
   normals: number[];
   shear: number;
   border: number;
+  /** How many classes the tiles it rolls over fall in, a face resting only
+   * on tiles of its own class, and as many faces on each: the
+   * tetrahedron's four (`tetraClass`), the octahedron's two (pointing up or
+   * down), the others one. Upstream cube.c's `nclasses`. */
+  classes: number;
 }
 
 /** Solid identity, matching the `enum` order in cube.c (and the encoded
- * param letters "tcoi"). */
-export enum SolidType {
-  Tetrahedron = 0,
-  Cube = 1,
-  Octahedron = 2,
-  Icosahedron = 3,
-}
+ * param letters "tcoi"). A const object, since node's type stripping, which
+ * `npm run describe` loads the compiler under, refuses an `enum`. */
+export const SolidType = {
+  Tetrahedron: 0,
+  Cube: 1,
+  Octahedron: 2,
+  Icosahedron: 3,
+} as const;
+export type SolidType = (typeof SolidType)[keyof typeof SolidType];
+
+/** Each solid's name, lowercase, by its `SolidType`. */
+const SOLID_NAMES = ["tetrahedron", "cube", "octahedron", "icosahedron"] as const;
 
 /** The tiling solid `solidIndex`, a `SolidType`, rolls over. */
 export const tilingOf = (solidIndex: number): Tiling =>
-  SOLID_TILINGS[SolidType[solidIndex].toLowerCase()];
+  SOLID_TILINGS[SOLID_NAMES[solidIndex]];
 
 const TETRAHEDRON: Solid = {
   nvertices: 4,
@@ -56,6 +65,7 @@ const TETRAHEDRON: Solid = {
   ],
   shear: 0.0,
   border: 0.3,
+  classes: 4,
 };
 
 const CUBE: Solid = {
@@ -73,6 +83,7 @@ const CUBE: Solid = {
   ],
   shear: 0.3,
   border: 0.5,
+  classes: 1,
 };
 
 const OCTAHEDRON: Solid = {
@@ -94,6 +105,7 @@ const OCTAHEDRON: Solid = {
   ],
   shear: 0.0,
   border: 0.5,
+  classes: 2,
 };
 
 const ICOSAHEDRON: Solid = {
@@ -130,10 +142,25 @@ const ICOSAHEDRON: Solid = {
   ],
   shear: 0.0,
   border: 0.8,
+  classes: 1,
 };
 
 /** Indexed by `SolidType`. */
 export const SOLIDS: readonly Solid[] = [TETRAHEDRON, CUBE, OCTAHEDRON, ICOSAHEDRON];
+
+/** The solid of this name, any case, or `null` where none is. */
+export function solidNamed(name: string): Solid | null {
+  const i = SOLID_NAMES.indexOf(name.toLowerCase() as (typeof SOLID_NAMES)[number]);
+  return i < 0 ? null : SOLIDS[i];
+}
+
+/** The class of tile `t` that `solid`'s faces rest on, from 0 to below its
+ * `classes`. */
+export function restClass(solid: Solid, t: Tile): number {
+  if (solid.classes === 4) return t.tetraClass;
+  if (solid.classes === 2) return t.flip ? 1 : 0;
+  return 0;
+}
 
 /**
  * `out = M * v`, where the 9-element `m` is column-major exactly as in

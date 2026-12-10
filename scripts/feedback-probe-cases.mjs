@@ -1341,8 +1341,26 @@ export const MODULES = [
       {
         within: "sprinkled",
         why: "the distance a board may be spread over relaxes as boards are refused",
-        find: "if (++rejected === start.patience) {",
-        replace: "if (++rejected === start.patience + 1e9) {",
+        find: "if (++rejected === fill.patience) {",
+        replace: "if (++rejected === fill.patience + 1e9) {",
+      },
+      {
+        within: "sprinkled",
+        why: "a count spread over classes gives each class the whole count",
+        find: "const share = shareOf(count, groups.length);",
+        replace: "const share = count;",
+      },
+      {
+        within: "sprinkleRoom",
+        why: "a class with exactly its share of tiles is called too small",
+        find: "classCells(classes).some((cells) => cells.length < need)",
+        replace: "classCells(classes).some((cells) => cells.length <= need)",
+      },
+      {
+        within: "sprinkleRoom",
+        why: "a board whose every cell is counted is called room enough for the token",
+        find: "return total >= size ? room.once : null;",
+        replace: "return total > size ? room.once : null;",
       },
       {
         within: "farthest",
@@ -2781,19 +2799,54 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/rolls.ts",
+    cases: [
+      {
+        within: "findMoveDest",
+        why: "a roll lands on a tile that shares one rolled-over corner, not both",
+        find: "if (match === 2) return { dest: i, skey: [skey[0], skey[1]] };",
+        replace: "if (match >= 1) return { dest: i, skey: [skey[0], skey[1]] };",
+      },
+      {
+        within: "rollGeometry",
+        why: "each face takes the paint of the face that takes its own: the permutation inverted",
+        find: "if (dist < 0.1) source[i] = j;",
+        replace: "if (dist < 0.1) source[j] = i;",
+      },
+      {
+        within: "rollTables",
+        why: "the face resting on the tiling is the first, not the lowest",
+        find: "down: lowestFace(solid),",
+        replace: "down: 0,",
+      },
+    ],
+  },
+  {
     module: "src/engine/position/params.ts",
     cases: [
       {
         within: "positionParams",
+        why: "a tiled board's faces are not given their solid's count",
+        find: "...(tiles.faces === undefined ? {} : { [tiles.faces]: t?.solid.nfaces ?? 0 }),",
+        replace: "",
+      },
+      {
+        within: "positionParams",
+        why: "a board short of the deal's room is not refused",
+        find: "if (short !== null) return `The grid is too small to place ${short}.`;",
+        replace: "",
+      },
+      {
+        within: "positionParams",
         why: "a tiling's tiles are counted as a grid's, one side times the other",
-        find: "[list.list]: t.tiling === null ? 0 : tilingArea(t.tiling, t.d1, t.d2),",
-        replace: "[list.list]: t.d1 * t.d2,",
+        find: "[list.list]: t === null ? 0 : tilingArea(t.tiling, t.d1, t.d2),",
+        replace: "[list.list]: t === null ? 0 : t.d1 * t.d2,",
       },
       {
         within: "positionParams",
         why: "a patch of triangles is turned on its side, as a grid of squares is",
-        find: "if (t?.tiling == null || !turns(t.tiling)) return null;",
-        replace: "if (t?.tiling == null) return null;",
+        find: "if (t === null || !turns(t.tiling)) return null;",
+        replace: "if (t === null) return null;",
       },
       {
         within: "positionParams",
@@ -2849,6 +2902,30 @@ export const MODULES = [
   {
     module: "src/engine/position/desc.ts",
     cases: [
+      {
+        within: "decodePosition",
+        why: "a list board's cell is read as a column and a row",
+        find: "if (s.index === true) layer[r.int(0, size - 1)] = s.once;",
+        replace: "if (false) layer[r.int(0, size - 1)] = s.once;",
+      },
+      {
+        within: "encodePosition",
+        why: "a list board's cell is written as a column and a row",
+        find: "s.index === true ? c :",
+        replace: "false ? c :",
+      },
+      {
+        within: "decodePosition",
+        why: "a layer over the faces is left as long as the cells",
+        find: "? new Int32Array(board.sizes?.[s.faces] ?? 0)",
+        replace: "? new Int32Array(size)",
+      },
+      {
+        within: "decodePosition",
+        why: "capital hex is read as lowercase",
+        find: "const layer = Int32Array.from(readBitmap(r, size, upper));",
+        replace: "const layer = Int32Array.from(readBitmap(r, size));",
+      },
       {
         within: "decodePosition",
         why: "a tube's letter is read as the color before it",
@@ -2955,9 +3032,9 @@ export const MODULES = [
       {
         within: "decodePosition",
         why: "a carried layer of any integer left blank is held as 32 bits, and a large product wraps",
-        find: "              ? new Float64Array(size)\n              : new Int32Array(size);",
+        find: "                ? new Float64Array(size)\n                : new Int32Array(size);",
         replace:
-          "              ? new Int32Array(size)\n              : new Int32Array(size);",
+          "                ? new Int32Array(size)\n                : new Int32Array(size);",
       },
       {
         within: "decodePosition",

@@ -888,7 +888,7 @@
         },
         "faces": {
           "$ref": "#/$defs/formula",
-          "description": "A planning game's second sort of element: a size the board deals, how many faces. `faces` names them, and a layer `over: faces` holds a value a face."
+          "description": "A planning game's second sort of element: a size the board deals, how many faces. `faces` names them, and a layer `over: faces` holds a value a face. With `tiles`, the faces are the solid's and it gives the size their count, which no setting gives and the ID does not write."
         },
         "tables": {
           "type": "object",
@@ -2938,10 +2938,13 @@
                 "type": "object",
                 "required": ["bits"],
                 "additionalProperties": false,
-                "description": "A layer of a planning game's position, a value of 0 or 1 a cell, or a relation its board deals, as a bitmap in lowercase hex: a layer's is a bit a cell in reading order, set where it is 1, and a relation's a bit for each pair of cells, set where the second is in the first's set, the first cell's set first. The first bit is the highest of its digit and the last digit's unused bits are clear. `before` is written before it.",
+                "description": "A layer of a planning game's position, a value of 0 or 1 a cell, or a relation its board deals, as a bitmap in lowercase hex, or capitals with `upper` (upstream cube.c's): a layer's is a bit a cell in reading order, set where it is 1, and a relation's a bit for each pair of cells, set where the second is in the first's set, the first cell's set first. The first bit is the highest of its digit and the last digit's unused bits are clear. `before` is written before it.",
                 "properties": {
                   "bits": {
                     "type": "string"
+                  },
+                  "upper": {
+                    "const": true
                   },
                   "before": {
                     "type": "string"
@@ -3147,7 +3150,7 @@
                 "type": "object",
                 "required": ["at"],
                 "additionalProperties": false,
-                "description": "The cell where a layer of a planning game's position, of 0 and 1 a cell and 1 `once`, is 1: its column, a comma and its row. `before` is written before it.",
+                "description": "The cell where a layer of a planning game's position, of 0 and 1 a cell and 1 `once`, is 1: its column, a comma and its row, or on a list board its index. `before` is written before it.",
                 "properties": {
                   "at": {
                     "type": "string"
@@ -3808,14 +3811,58 @@
                 }
               }
             },
+            "rolls": {
+              "type": "object",
+              "required": ["lands", "carries", "down"],
+              "additionalProperties": false,
+              "properties": {
+                "lands": {
+                  "type": "string",
+                  "description": "A table `of: [cell, num], to: cell`: the tile the solid on a tile lands on, rolled across its side to the left (0), right (1), up (2) or down (3), a triangle's sloping side read as left or right; none off the tiling."
+                },
+                "carries": {
+                  "type": "string",
+                  "description": "A table `of: [cell, num, face], to: face`: after that roll, the face whose paint each face's place carries, the solid sitting on every tile in one pose."
+                },
+                "down": {
+                  "type": "string",
+                  "description": "A table `of: [], to: face`: the face resting on the tiling."
+                }
+              },
+              "description": "The tables a regular solid's rolls over the tiling its faces tile are (`engine/position/rolls.ts`, upstream cube.c's), read off the solid's geometry for each board the params name, never written in the ID, on a board of `space.tiles` with `space.faces`."
+            },
             "sprinkle": {
               "type": "object",
-              "description": "A planning game's start (`engine/position/sprinkle.ts`): on `layer`, as many cells as each formula in `counts`, by the value it names, shuffled over the board, the rest 0; the layer `once.layer`, which is 1 once, set down on one of the cells the view `once.on` holds of; then `fill.count` of the cells that still hold 0 and that the view `fill.where` holds of, given `fill.value`. A board is dealt again unless there are that many such cells, and none of the board is more than `keep.near` steps, to any of the eight neighbors, from one; for every `keep.patience` boards dealt again, `keep.near` is one more. The two layers are the whole position, and the formulas read the sizes alone. Upstream inertia.c's `gengrid` deals so.",
-              "required": ["layer", "counts", "once", "fill", "keep"],
+              "description": "A planning game's start (`engine/position/sprinkle.ts`): on `layer`, as many cells as each formula in `counts`, by the value it names, shuffled over the board, the rest 0; the layer `once.layer`, which is 1 once, set down on one of the cells the view `once.on` holds of; then, with `fill` and `keep`, `fill.count` of the cells that still hold 0 and that the view `fill.where` holds of, given `fill.value`. A board is dealt again unless there are that many such cells, and none of the board is more than `keep.near` steps, to any of the eight neighbors, from one; for every `keep.patience` boards dealt again, `keep.near` is one more. The two layers are the whole position, and the formulas read the sizes alone. Upstream inertia.c's `gengrid` deals so, and cube.c's `new_game_desc` with `spread`.",
+              "required": ["layer", "counts", "once"],
               "additionalProperties": false,
               "properties": {
                 "layer": {
                   "type": "string"
+                },
+                "spread": {
+                  "enum": ["classes"],
+                  "description": "On a board of `space.tiles`, each count is spread evenly over the classes of tile the solid's faces rest on (the tetrahedron's four, the octahedron's two, one for the others), each class's share shuffled over its own tiles. States `room`."
+                },
+                "room": {
+                  "type": "object",
+                  "required": ["counts", "once", "doc"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "counts": {
+                      "type": "string",
+                      "description": "What a board with too few cells, or too few of a class, for the counts is too small to place, said as `The grid is too small to place <counts>.`"
+                    },
+                    "once": {
+                      "type": "string",
+                      "description": "What a board with no cell left over for `once.layer` is too small to place, said as `The grid is too small to place <once>.`"
+                    },
+                    "doc": {
+                      "type": "string",
+                      "description": "What the Custom form says of the room, a sentence after the tiling's second side's bounds."
+                    }
+                  },
+                  "description": "The deal's room, which the params refuse a board short of, naming what it is too small to place, as they refuse the tiling's bounds."
                 },
                 "counts": {
                   "type": "object",

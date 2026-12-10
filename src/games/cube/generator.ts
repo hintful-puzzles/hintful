@@ -9,30 +9,23 @@
  * board from its opening (`solver.ts`), so no deal is checked against it.
  */
 
+import { restClass, SOLIDS } from "../../engine/position/solids.ts";
 import { type RandomState, randomUpto } from "../../engine/random/index.ts";
-import { SOLIDS } from "./solids.ts";
-import {
-  arenaOf,
-  type CubeParams,
-  classCount,
-  encodeDesc,
-  squareClass,
-} from "./state.ts";
+import { arenaOf, type CubeParams, encodeDesc } from "./state.ts";
 
 export function newDesc(p: CubeParams, rng: RandomState): { desc: string } {
   const solid = SOLIDS[p.solid];
-  const nclasses = classCount(p.solid);
 
   // Group square indices by equivalence class, in enumeration order.
   const squares = arenaOf(p);
-  const classSquares: number[][] = Array.from({ length: nclasses }, () => []);
+  const classSquares: number[][] = Array.from({ length: solid.classes }, () => []);
   squares.forEach((sq, idx) => {
-    classSquares[squareClass(sq, nclasses)].push(idx);
+    classSquares[restClass(solid, sq)].push(idx);
   });
 
   // In each class, paint one square per face blue, drawing without
   // replacement from the class's squares in order.
-  const facesPerClass = solid.nfaces / nclasses;
+  const facesPerClass = solid.nfaces / solid.classes;
   const flags = new Uint8Array(squares.length);
   for (const list of classSquares) {
     for (let f = 0; f < facesPerClass; f++) {

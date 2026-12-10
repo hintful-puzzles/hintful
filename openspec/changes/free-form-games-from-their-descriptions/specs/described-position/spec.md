@@ -28,6 +28,19 @@ refines this with the gap lists.
   more tiles than the cells' size allows are refused; and a grid of squares
   is turned on its side, a patch of triangles never
 
+#### Scenario: A solid's rolls and its board dealt from the solid
+
+- **WHEN** such a description has faces and states `deal.rolls`, and
+  sprinkles a layer spread over the classes of tile
+- **THEN** the faces are as many as the solid's, the roll tables are read
+  off its geometry for every board, loaded or dealt, and are written in no
+  ID; each class of tile the solid's faces rest on gets its share of each
+  count, and the token a cell left 0; a board with a class short of its
+  share, or no cell left over, is refused as too small to place what the
+  description names, which the Custom form says; and the ID writes the painted tiles in capital hex,
+  the token's tile as its index and the faces as nothing, as upstream
+  cube.c does, so every ID it writes loads as the same board
+
 #### Scenario: A move on places without a grid is made
 
 - **WHEN** the player picks the places and the move a legal move binds

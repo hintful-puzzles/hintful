@@ -15,15 +15,22 @@ import {
   CURSOR_UP,
   LEFT_BUTTON,
 } from "../../engine/input/pointer.ts";
-import { positionParts } from "../../engine/position/game.ts";
+import { encodePosition } from "../../engine/position/desc.ts";
+import { positionDeal, positionParts } from "../../engine/position/game.ts";
+import {
+  restClass,
+  SOLIDS,
+  SolidType,
+  tilingOf,
+} from "../../engine/position/solids.ts";
 import { Direction, tilesOf, tilingArea } from "../../engine/position/tiling.ts";
 import { randomNew, randomUpto } from "../../engine/random/index.ts";
 import * as paving from "../../generated/engine/testing/fixtures/paving/paving.compiled.ts";
+import * as tumbling from "../../generated/engine/testing/fixtures/tumbling/tumbling.compiled.ts";
 import { newDesc } from "./generator.ts";
 import { type CubeUi, cubeGame } from "./index.ts";
 import type { CubeDrawState } from "./render.ts";
-import { DIR_CHARS, executeMove, rollDest } from "./roll.ts";
-import { SOLIDS, SolidType } from "./solids.ts";
+import { DIR_CHARS, dealtOf, executeMove, rollDest } from "./roll.ts";
 import { finishingRolls, Packer, rollsOf } from "./solver.ts";
 import {
   areaOf,
@@ -609,5 +616,90 @@ describe("the engine's tiling of a list board (the `paving` fixture)", () => {
     expect(pave.paramConfig.map((i) => [i.kw, i.name])).toEqual(
       cubeGame.paramConfig.map((i) => [i.kw, i.name]),
     );
+  });
+});
+
+describe("the engine's solid rolled over its tiling (the `tumbling` fixture)", () => {
+  const tumble = positionParts("tumbling", tumbling);
+  const deal = positionDeal(tumbling);
+  const menuBoards = cubeGame.menu.boards.map((p) => encodeParams(p, true));
+
+  // The room the deal needs is refused as the hand-written refuses it: a
+  // class short of squares (c2x2's cube on four, t2x0's tetrahedron on one
+  // a class), and no square left for the solid (o0x3, c2x3).
+  it.each([
+    ...menuBoards,
+    "c2x2",
+    "c2x3",
+    "c3x3",
+    "t2x0",
+    "t3x0",
+    "o0x3",
+    "o0x4",
+    "i1x1",
+  ])("refuses %s as the hand-written does", (text) => {
+    const own = decodeParams(text);
+    const p = tumble.decodeParams(text);
+    expect(p.sizes?.["nfaces"]).toBe(SOLIDS[own.solid].nfaces);
+    expect(tumble.validateParams(p, true)).toBe(validateParams(own, true));
+  });
+
+  it("says the room in the second side's doc", () => {
+    const doc = tumble.paramConfig.find((i) => i.kw === "height-bottom")?.doc ?? "";
+    expect(doc).toContain(
+      "the grid needs room for every painted square with a square to spare for the solid to start on",
+    );
+  });
+
+  it.each(menuBoards)("loads each of %s's game IDs as the same board", (text) => {
+    const own = decodeParams(text);
+    const p = tumble.decodeParams(text);
+    const rng = randomNew(`tumbling ${text}`);
+    for (let k = 0; k < 20; k++) {
+      const { desc } = newDesc(own, rng);
+      const hand = newState(own, desc);
+      const s = tumble.newState(p, desc);
+      expect([...s.position.blue]).toEqual([...hand.blue]);
+      expect(s.position.at.indexOf(1)).toBe(hand.current);
+      expect([...s.position.paint]).toEqual([...hand.faceColors]);
+      expect(
+        encodePosition(tumbling.play.id, p.w, { ...s.board, position: s.position }),
+      ).toBe(desc);
+      // The tables the rules read are the hand-written's.
+      const { dest, source, down } = dealtOf(hand);
+      expect(s.board.dealt).toMatchObject({ dest, source, down });
+    }
+  });
+
+  it("refuses an ID in lowercase hex, as the hand-written does", () => {
+    const p = tumble.decodeParams("c4x4");
+    expect(validateDesc(tumble, p, "0f00,5")).not.toBeNull();
+    expect(validateDesc(tumble, p, "0F00,5")).toBeNull();
+    expect(validateDesc(cubeGame, decodeParams("c4x4"), "0f00,5")).not.toBeNull();
+  });
+
+  it.each(menuBoards)("deals %s as the hand-written does", (text) => {
+    const own = decodeParams(text);
+    const p = tumble.decodeParams(text);
+    const solid = SOLIDS[own.solid];
+    const tiles = tilesOf(tilingOf(own.solid), own.d1, own.d2);
+    const rng = randomNew(`tumbling deal ${text}`);
+    const starts = new Set<number>();
+    for (let k = 0; k < 40; k++) {
+      const { desc } = deal(p, rng);
+      // A board the hand-written loads, a face's worth of paint in each
+      // class and the solid on a plain square.
+      const hand = newState(own, desc);
+      const perClass = new Array<number>(solid.classes).fill(0);
+      hand.blue.forEach((b, c) => {
+        perClass[restClass(solid, tiles[c])] += b;
+      });
+      expect(perClass).toEqual(
+        new Array(solid.classes).fill(solid.nfaces / solid.classes),
+      );
+      expect(hand.blue[hand.current]).toBe(0);
+      starts.add(hand.current);
+    }
+    expect(starts.size).toBeGreaterThan(5);
   });
 });

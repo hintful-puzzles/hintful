@@ -1,9 +1,10 @@
 ## Next
 
-3.3: `deal.rolls`, `sprinkle` by class, `at` as an index and hex `bits`.
-3.2 built the tiling (`paving` fixture; design.md § "The tiling (task
-3.2)"). At the archive, the route goes on to `born-candidate-note-family-last`,
-not Untangle (`describe-the-whole-catalog` design.md § "The order").
+3.4: `aim` on a tiling's sides (keys, the sector of a press, the hint's
+click), which turns the `tumbling` fixture's tap into Cube's roll. 3.3 built
+the rolls and the deal (design.md § "The rolls and the deal (task 3.3)").
+At the archive, the route goes on to `born-candidate-note-family-last`, not
+Untangle (`describe-the-whole-catalog` design.md § "The order").
 
 ## 1. The gap lists
 
@@ -40,12 +41,9 @@ its schema text and its guide (design.md § "Numgame").
       plays (design.md § "The planners").
 - [x] 3.2 A tiling a solid names, in upstream's order, its bounds and turn,
       its choice written first (`paving`; design.md § "The tiling (task 3.2)").
-- [ ] 3.3 `deal.rolls`: the roll tables dealt from a named solid on the
-      tiling; `sprinkle` by class; `at` as an index and hex `bits`. The
-      deal's room refused as the hand-written does (`c2x3`, `t2x0`,
-      `o0x3`: a class short of squares, no plain square for the solid),
-      said in the `height-bottom` field's doc; every menu board's whole
-      game ID loads as the same board.
+- [x] 3.3 `deal.rolls`, `sprinkle` spread by class with its room, `at` as
+      an index and capital `bits` (`tumbling`; design.md § "The rolls and
+      the deal (task 3.3)").
 - [ ] 3.4 `aim` on a tiling's sides (keys, the sector of a press, the
       hint's click).
 - [ ] 3.5 `draw.tiling` and `draw.solid`, the roll animated about its edge

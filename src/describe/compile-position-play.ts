@@ -1038,10 +1038,16 @@ export function positionSettings(json: PlanningJson, env: Env): SettingOut[] {
       if (
         !written.includes(n) &&
         !(n === json.space.cells && fixedLength(json, n) !== null) &&
-        // A tiling's sides are the params' `WxH`, and it gives the cells.
+        // A tiling's sides are the params' `WxH`, it gives the cells, and
+        // its solid the faces.
         !(
           json.space.tiles !== undefined &&
-          [json.space.cells, json.space.tiles.w, json.space.tiles.h].includes(n)
+          [
+            json.space.cells,
+            json.space.tiles.w,
+            json.space.tiles.h,
+            json.space.faces,
+          ].includes(n)
         ) &&
         !out.some((s) => s.id === n && "gives" in s && s.gives === "size")
       )
@@ -1423,6 +1429,35 @@ function checkTurned(
     );
 }
 
+/** The tables the solid's rolls fill (`deal.rolls`), by the role each plays,
+ * or `null` where the deal states none. Refused off a solid's tiling with
+ * faces, or where a table is not of the shape its role reads. */
+export function rollsOf({ deal, space }: PlanningJson): {
+  readonly lands: string;
+  readonly carries: string;
+  readonly down: string;
+} | null {
+  const rolls = deal?.rolls;
+  if (rolls === undefined) return null;
+  const where = "deal rolls";
+  if (space.tiles === undefined || space.faces === undefined)
+    throw new CompileError(`${where}: and no solid's tiling with faces`);
+  const shapes = {
+    lands: "cell,num cell",
+    carries: "cell,num,face face",
+    down: " face",
+  } as const;
+  for (const role of ["lands", "carries", "down"] as const) {
+    const name = rolls[role];
+    const table = Object.hasOwn(space.tables ?? {}, name)
+      ? space.tables?.[name]
+      : undefined;
+    if (table === undefined || `${table.of} ${table.to}` !== shapes[role])
+      throw new CompileError(`${where}: ${role} ${name}, no table of ${shapes[role]}`);
+  }
+  return rolls;
+}
+
 /** The game ID's segments, refused unless they write each layer once, and
  * nothing the board deals is left unwritten. */
 function segmentsOf(
@@ -1448,9 +1483,14 @@ function segmentsOf(
       const layer = Object.hasOwn(applied.position, s.blank)
         ? applied.position[s.blank]
         : null;
+      // A layer over faces of a size: 0 on each.
+      const onFaces =
+        layer?.over === "faces" &&
+        isBit({ ...layer, over: undefined }) &&
+        Object.hasOwn(applied.sizes, applied.space.faces ?? "");
       if (
         layer === null ||
-        !(isBit(layer) || isCount(layer) || isCarriedFromNothing(layer)) ||
+        !(onFaces || isBit(layer) || isCount(layer) || isCarriedFromNothing(layer)) ||
         layer.once !== undefined
       )
         throw new CompileError(`id: blank ${s.blank}, no layer that can be all 0`);
@@ -1524,10 +1564,12 @@ function segmentsOf(
     if (layer !== null && !isBit(layer))
       throw new CompileError(`id: bits of ${bits}, not a 0 or 1 a cell`);
   }
+  // The tables a solid's rolls fill are read off the board's params.
+  const rolled = Object.values(rollsOf(applied) ?? {});
   const dealt = [
     ...Object.keys(applied.position),
     ...Object.keys(applied.space.relations ?? {}),
-    ...Object.keys(applied.space.tables ?? {}),
+    ...Object.keys(applied.space.tables ?? {}).filter((t) => !rolled.includes(t)),
   ];
   for (const name of dealt)
     if (!written.includes(name))
@@ -1535,7 +1577,13 @@ function segmentsOf(
   // A value a layer holds once, which the ID's reader holds it to, and the
   // range of a size it writes and of a count it leaves blank.
   return id.map((s) => {
-    if ("at" in s) return { ...s, once: 1 };
+    // On a list board the cell is its index, as no column and row are.
+    if ("at" in s)
+      return {
+        ...s,
+        once: 1,
+        ...(applied.space.cells === undefined ? {} : { index: true }),
+      };
     if ("table" in s) {
       // The value each layer holds once is held on one cell.
       const once = Object.fromEntries(
@@ -1561,6 +1609,7 @@ function segmentsOf(
     if ("blank" in s) {
       const layer = applied.position[s.blank];
       if (layer.over === "board") return { ...s, board: true };
+      if (layer.over === "faces") return { ...s, faces: applied.space.faces };
       return layer.domain.trim() === OPEN_DOMAIN ? { ...s, open: true } : s;
     }
     if ("number" in s && s.number !== "par") {
@@ -1711,11 +1760,11 @@ function listSize(cells: string, json: PlanningJson): ListSize {
     throw new CompileError(
       `space tiles: by ${tiles.by}, no choice of a size written by codes`,
     );
-  const tilings = (by.choices ?? []).map((c) => {
-    const tiling = SOLID_TILINGS[c.name.toLowerCase()];
-    if (tiling === undefined)
+  const solids = (by.choices ?? []).map((c) => {
+    const solid = c.name.toLowerCase();
+    if (!Object.hasOwn(SOLID_TILINGS, solid))
       throw new CompileError(`space tiles: ${c.name} is no solid whose faces tile`);
-    return tiling;
+    return solid;
   });
   const written = sizesWritten(json.id);
   for (const side of [tiles.w, tiles.h])
@@ -1728,12 +1777,26 @@ function listSize(cells: string, json: PlanningJson): ListSize {
       throw new CompileError(`space tiles: ${side} is no size of the tiling's own`);
   if (tiles.w === tiles.h)
     throw new CompileError("space tiles: one size for both sides");
+  // The solid gives the faces their count, a size no rule's ID or setting
+  // writes.
+  const { faces } = json.space;
+  if (
+    faces !== undefined &&
+    (!Object.hasOwn(json.sizes, faces) ||
+      [e.name, tiles.by, tiles.w, tiles.h].includes(faces) ||
+      written.includes(faces) ||
+      Object.hasOwn(json.settings ?? {}, faces))
+  )
+    throw new CompileError(
+      `space tiles: the faces ${faces}, no size of the solid's own`,
+    );
   const { min, max } = json.sizes[e.name];
   return {
     list: e.name,
     tiles: {
       by: tiles.by,
-      tilings,
+      solids,
+      ...(faces === undefined ? {} : { faces }),
       w: tiles.w,
       h: tiles.h,
       area: { min, max: Math.min(max ?? MAX_BOARD_AREA, MAX_BOARD_AREA) },
@@ -1882,6 +1945,7 @@ export function positionPlayBlock(
       throw new CompileError(`unusedLetters: the letter ${letter} is taken`);
     return letter;
   });
+  const rolls = rollsOf(applied);
   const sized = sizeOf(boardJson(json), true);
   const boardOf = (b: string) => {
     const { board, diff } = boardTier(b, tiers);
@@ -1916,6 +1980,7 @@ export function positionPlayBlock(
     ...(unused.length === 0 ? {} : { unused }),
     ...(tiers === null ? {} : { tiers }),
     id,
+    ...(rolls === null ? {} : { rolls }),
     ...(play.hintMarks === undefined ? {} : { hintMarks: play.hintMarks }),
   };
   return [

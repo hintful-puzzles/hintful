@@ -471,6 +471,56 @@ hint:
   stripping, which `npm run describe` loads the compiler under, refuses an
   `enum`.
 
+### The rolls and the deal (task 3.3)
+
+- **`deal.rolls: { lands, carries, down }` names the tables by role**, not
+  the draft's `{ solid: solid }`: the solid is `space.tiles`' choice (3.2),
+  said once, and the tables are the description's own names. The compiler
+  holds each to its shape. They are read off the geometry for every board
+  the params name, at load as at the deal (`rolledTables` in `game.ts`), so
+  no ID writes them; a table no deal makes is still refused.
+- **`space.faces` on a tiled board is the solid's count**, settled with the
+  tiles' in the params, so no setting gives it and the deal, the ID's
+  blank faces and the room all read it from the sizes.
+- **The solid's geometry moved, not copied**: `solids.ts` to
+  `engine/position/solids.ts` (its `enum` a const object, as `Direction`),
+  each solid stating its `classes`; `findMoveDest`, `rollGeometry` and the
+  dihedral angle to `engine/position/rolls.ts`. Cube's code reads them
+  there until it flips; its `classCount` and `squareClass` are gone for
+  `restClass`.
+- **`sprinkle` gains `spread: classes`, not a new start**: the class is the
+  solid's (`restClass`), each count shared evenly among them. `fill` and
+  `keep` became optional together, and a layer over faces starts at 0. The
+  unspread path draws as it did, so Inertia's deals are unchanged.
+- **The room is the deal's, named in the description's words** (`room: {
+  counts, once, doc }`): what the board is too small to place, which the
+  params' own sentence says ("The grid is too small to place ..."), so the
+  refusal scan still reads a sentence; and the Custom form's second side
+  says `doc`. Generic words could not say "painted squares" and "the
+  solid", and the hand-written's are the ones a player has seen.
+  Measured against the hand-written: `o0x3` is a class short of squares,
+  `c2x3` and `t2x0` have none left for the solid (the task's list had them
+  the other way round).
+- **The ID**: `bits` with `upper` writes and reads capitals only, as the
+  hand-written did (upstream reads either case but writes capitals, so
+  nothing upstream writes is refused); `at` on a list board writes the
+  index, the compiler marking it, with no key; `blank` of a layer over faces
+  is as long as the faces' size.
+- **The fixture's roll is a tap on the tile it lands on** (`tumbling`), the
+  way `r` chosen as the least side toward it, until 3.4's `aim` on a tiling.
+- **Judged against the hand-written** (2026-12-10, `cube.test.ts`): on every
+  menu board, 20 game IDs each the hand-written dealt load as the same
+  painted squares, solid's square and faces, write back the same string,
+  and give the same three tables; 40 deals each load in the hand-written
+  with a face's worth of paint in each class and the solid on a plain
+  square; the refusals of every menu board and eight custom ones each side
+  of the room are the hand-written's, word for word.
+- **Its cost** (2026-12-10, 200 deals and loads each): 0.012 to 0.031 ms a
+  menu board against the hand-written 0.009 to 0.018. The tables are read
+  once a board, the last eight boards' tiles kept: on a custom `i20x20`
+  (2,000 tiles) that first read is about a second, upstream's search for
+  each roll's tile over every tile, which the hand-written Cube pays too.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The

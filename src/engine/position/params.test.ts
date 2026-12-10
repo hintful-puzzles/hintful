@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { describeParams } from "../game-id/param-label.ts";
 import { paramsError } from "../game-id/params.ts";
 import { NONE } from "../game-id/settings/number.ts";
+import type { BoardParams } from "../game-id/settings/setting.ts";
 import { type PositionParams, positionParams } from "./params.ts";
 
 const limit = {
@@ -347,17 +348,15 @@ describe("a list of a tiling's tiles", () => {
     h: 1,
     sizes: { solid: s, d1, d2 },
   });
+  const tiles = {
+    by: "solid",
+    solids: ["tetrahedron", "cube", "octahedron", "icosahedron"],
+    w: "d1",
+    h: "d2",
+    area: { min: 1, max: 100 },
+  };
   const tiled = positionParams({
-    size: {
-      list: "tiles",
-      tiles: {
-        by: "solid",
-        tilings: ["triangles", "squares", "triangles", "triangles"],
-        w: "d1",
-        h: "d2",
-        area: { min: 1, max: 100 },
-      },
-    },
+    size: { list: "tiles", tiles },
     settings: [solid],
     default: board(1, 4, 4),
     boards: [board(1, 4, 4), board(0, 1, 2)],
@@ -410,6 +409,37 @@ describe("a list of a tiling's tiles", () => {
     ["t1x0", null],
   ])("refuses %s as its tiling does", (text, refusal) => {
     expect(tiled.validateParams(tiled.decodeParams(text), true)).toBe(refusal);
+  });
+
+  it("gives its faces their count, the solid's, and refuses a board short of the deal's room", () => {
+    const room = {
+      refusal: (p: BoardParams) => ((p.sizes?.["tiles"] ?? 0) < 13 ? "the deal" : null),
+      doc: "Room for the deal.",
+    };
+    const faced = positionParams(
+      {
+        size: {
+          list: "tiles",
+          tiles: { ...tiles, faces: "nfaces" },
+        },
+        settings: [solid],
+        default: board(1, 4, 4),
+      },
+      room,
+    );
+    expect(faced.decodeParams("i1x1").sizes?.["nfaces"]).toBe(20);
+    expect(faced.decodeParams("t1x1").sizes?.["nfaces"]).toBe(4);
+    expect(faced.validateParams(faced.decodeParams("c3x4"), true)).toBe(
+      "The grid is too small to place the deal.",
+    );
+    expect(faced.validateParams(faced.decodeParams("c1x9"), true)).toBe(
+      "Both grid dimensions must be greater than one.",
+    );
+    expect(faced.validateParams(faced.decodeParams("c4x4"), true)).toBeNull();
+    expect(faced.paramConfig.find((i) => i.kw === "height-bottom")?.doc).toContain(
+      "is not. Room for the deal. The grid holds",
+    );
+    expect(tiled.decodeParams("i1x1").sizes).not.toHaveProperty("nfaces");
   });
 
   it("turns a grid of squares on its side, and never a patch of triangles", () => {
