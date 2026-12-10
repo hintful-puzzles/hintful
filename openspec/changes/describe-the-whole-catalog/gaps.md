@@ -255,6 +255,18 @@ for Pegs, 6 of 11 for Ball Sort (4 listed, 2 narrowed by Pegs). The hint's steps
 1.85 times and its deal 1.9 times the hand-written (the `reaches` sweep): task
 5.2 of that change, before the family is archived.
 
+**What Inertia and Sokoban showed (2026-12-10):** a mover with walls is done,
+at 1.13 to 1: 5,464 lines removed, 4,832 added net
+(`pieces-and-a-mover-games-from-their-descriptions`' design.md § "Judged
+(task 4.1, 2026-12-10)"). The ratio missed twice as the owner chose: the two
+planners, `pushes` and `tours`, were moved into the engine, not removed, and
+are 2,365 of the lines added. Met by need: 9 of 17 for Inertia, 9 of 13 for
+Sokoban when its turn came. Met for later games: cells drawn in layers and a
+token, a token's travel by a ray or a route, the aim gesture and the run, a
+key with `otherwise`, `id.table`, `deal.sprinkle` and `deal.unplay`, and a
+dead end's words. The lesson for the free-form games: say for each planner,
+before building, whether it is moved or replaced.
+
 ## Regions and partitions
 
 All eight hand-written. **Met for the group:** an edge answer dealt,
