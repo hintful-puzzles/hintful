@@ -2258,7 +2258,7 @@ moves never listed).
   Exemplar: `reaching`.
 - **A token that slides until the rules stop it is planned by
   `hint.planner.tours`** ([`tours.ts`](../src/engine/position/tours.ts)): the
-  move is a gesture's `aim`, and the layer of the `cells` draw has cells of
+  move is a gesture's `aim`, and the one layer of the `cells` draw has cells of
   the value `collects` that the token gathers by crossing them (`finish` is
   that none is left). The planner plays the compiled move from each square
   the token can come to rest on, to at most `budget` plays, and reads off
@@ -2345,8 +2345,12 @@ moves never listed).
   stands on them**
   ([`cells-draw.ts`](../src/engine/position/cells-draw.ts)): `painters` names
   the painter of each value of the layer from 0 (`floor`, `wall`, `gem`,
-  `mine`, `stop`), on the grid's thin line, and a wall's block runs over the
-  line it shares with another wall. The `mover` is a layer of 0 and 1 that
+  `mine`, `stop`, `pit`, `deepPit`, `target`, `barrel`), on the grid's thin
+  line, and a wall's block runs over the line it shares with another wall.
+  Several `cells` are layers painted in the order written, the first at the
+  bottom, so a barrel stands in a target's ring; `floor` paints nothing, so a
+  layer's 0 shows the layers under it. `letters` names a layer of 0 to 26
+  whose value is written on the barrel as A to Z. The `mover` is a layer of 0 and 1 that
   is `once: "1"`, drawn as a ball on its square, and, where the position is
   lost (`lose`), as a splat that hides the mine under it. It takes the arrow
   of `ui.aim`, which the gesture sets while a swipe is held, and where none
@@ -2359,7 +2363,9 @@ moves never listed).
   other, found in the earlier position, so a walk goes round a wall square
   by square. A token that lands where a square of another layer changed,
   and the one beyond changed too, pushed it: its route ends behind that
-  square. Where no route reaches, it goes along the line. It takes 0.1 s
+  square, and what that square's changed layers painted slides ahead of the
+  token over its last step, letter and all. Where no route reaches, the
+  board changes at once; with no `travel`, it goes along the line. It takes 0.1 s
   times the root of the squares it crosses, and a square that changed shows
   what it was until the token has reached it (one off its path, until it
   arrives), so a gem goes as the ball passes. An undo runs the same
@@ -2368,7 +2374,7 @@ moves never listed).
   square none of them draws adds a painter, never a drawing of its own.
   The layer is written by the id as free values or by a `table`, whose
   rows' values are the ones painted. Exemplars: `gliding`; `walking` for
-  `travel`.
+  `travel`, layers and a push.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0
   (a layer only a losing move sets, a count `over: board`).
 - **A layer whose cells hold values free of one another is `values` in

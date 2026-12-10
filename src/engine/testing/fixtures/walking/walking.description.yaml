@@ -2,9 +2,9 @@
 
 # A fixture, not a game: a man who walks to any square he can reach, round
 # walls and crates, for the tests of a token's travel along a route of a
-# stated step move (`travel`): a walk goes square by square, a diagonal only
-# past a corner. No move pushes a crate, so the test of a push's travel
-# builds the position after one.
+# stated step move (`travel`) and of cells drawn in layers: a walk goes square
+# by square, a diagonal only past a corner. No move pushes a crate, so the
+# test of a push's travel builds the position after one.
 game: walking
 help:
   rules: Bring the man to the last square.
@@ -17,21 +17,29 @@ space:
   grid: { w: "w", h: "h" }
   units: []
 position:
-  # 0 floor, 1 a wall, 2 a crate, drawn as a gem.
+  # 0 floor, 1 a wall, 2 a pit.
   kind: { domain: "range(0, 2)" }
-  man: { domain: "range(0, 1)", once: "1", on: "kind(c) = 0" }
+  # 1 on a target, which is floor.
+  goal: { domain: "{0, 1}", on: "kind(c) = 0" }
+  # 1 where a crate stands, on floor.
+  crate: { domain: "{0, 1}", on: "kind(c) = 0" }
+  # A crate's letter, 1 for A to 26 for Z, which no rule reads.
+  tag: { domain: "range(0, 26)", carried: true }
+  man: { domain: "range(0, 1)", once: "1", on: "kind(c) = 0 and crate(c) = 0" }
 freedom: { kind: transition }
 define:
+  # The man can stand on c.
+  free(c): "kind(c) = 0 and crate(c) = 0"
   # The man can walk to c without pushing anything.
-  reach(c): "man(c) = 1 or (kind(c) = 0 and exists n in adj4(c): reach(n))"
+  reach(c): "man(c) = 1 or (free(c) and exists n in adj4(c): reach(n))"
 moves:
-  # A step to a floor square beside the man, a diagonal one only past a
-  # corner with floor beside both.
+  # A step to a square beside the man he can stand on, a diagonal one only
+  # past a corner with such a square beside both.
   step:
     for: >-
       b in cells where man(b) = 1,
-      t in adj8(b) where kind(t) = 0 and (x(t) = x(b) or y(t) = y(b)
-      or kind(cell(x(t), y(b))) = 0 or kind(cell(x(b), y(t))) = 0)
+      t in adj8(b) where free(t) and (x(t) = x(b) or y(t) = y(b)
+      or free(cell(x(t), y(b))) or free(cell(x(b), y(t))))
     set:
       - for: "c = b"
         man: "0"
@@ -47,17 +55,24 @@ moves:
 finish:
   - "forall c in cells where man(c) = 1: index(c, cells) = |cells| - 1"
 id:
-  - table: [kind, man]
+  - table: [kind, goal, crate, tag, man]
     rows:
-      s: [0, 0]
-      w: [1, 0]
-      g: [2, 0]
-      u: [0, 1]
+      s: [0, 0, 0, 0, 0]
+      w: [1, 0, 0, 0, 0]
+      p: [2, 0, 0, 0, 0]
+      t: [0, 1, 0, 0, 0]
+      g: [0, 0, 1, 0, 0]
+      f: [0, 1, 1, 0, 0]
+      u: [0, 0, 0, 0, 1]
+      v: [0, 1, 0, 0, 1]
+    series: { letters: ABCDEFGHIJKLMNOPQRSTUVWXYZ, layer: tag, row: [0, 0, 1, 1, 0] }
 play:
   gestures:
     step: { tap: t, otherwise: walk, does: walk there }
   draw:
-    - { cells: kind, painters: [floor, wall, gem] }
+    - { cells: kind, painters: [floor, wall, pit] }
+    - { cells: goal, painters: [floor, target] }
+    - { cells: crate, painters: [floor, barrel], letters: tag }
     - { mover: man, travel: step }
   boards: [5x4]
   noMistakes: A walk can be taken back.

@@ -3,6 +3,7 @@ import fallingYaml from "../engine/testing/fixtures/falling/falling.description.
 import glidingYaml from "../engine/testing/fixtures/gliding/gliding.description.yaml?raw";
 import pouringYaml from "../engine/testing/fixtures/pouring/pouring.description.yaml?raw";
 import tubingYaml from "../engine/testing/fixtures/tubing/tubing.description.yaml?raw";
+import walkingYaml from "../engine/testing/fixtures/walking/walking.description.yaml?raw";
 import { compilePlanning } from "./compile-position.ts";
 import { markedOn } from "./compile-position-play.ts";
 import { CompileError } from "./compile-sorts.ts";
@@ -819,6 +820,52 @@ describe("the position compiler refuses an ill-formed move", () => {
       expect(compile(aimed())).toContain(
         '"gesture":{"aims":"go","aim":"a","toward":"b"}',
       );
+    });
+
+    describe("cells drawn in layers", () => {
+      const walking = loadDescriptionFile(
+        walkingYaml,
+        "walking.description.yaml",
+      ) as PlanningJson;
+      type Draw = NonNullable<PlanningJson["play"]>["draw"];
+      const drawing = (draw: Draw): PlanningJson =>
+        ({ ...walking, play: { ...walking.play, draw } }) as PlanningJson;
+      const [kind, goal, crate, mover] = walking.play?.draw ?? [];
+
+      it("are told each layer bottom first, its painters and its letters", () => {
+        expect(compile(walking)).toContain(
+          '"cells":{"layers":[{"layer":"kind","painters":["floor","wall","pit"],"letters":null},{"layer":"goal","painters":["floor","target"],"letters":null},{"layer":"crate","painters":["floor","barrel"],"letters":"tag"}],"mover":"man","travel":"step"}',
+        );
+      });
+
+      it.each<[string, Draw, string]>([
+        ["a layer drawn twice", [kind, goal, goal, mover], "goal is drawn twice"],
+        [
+          "letters on a layer that paints no barrel",
+          [
+            kind,
+            { cells: "goal", painters: ["floor", "target"], letters: "tag" },
+            mover,
+          ],
+          "it paints no barrel to write them on",
+        ],
+        [
+          "letters of no layer",
+          [
+            kind,
+            goal,
+            { cells: "crate", painters: ["floor", "barrel"], letters: "nothing" },
+          ],
+          "no layer of a value a cell",
+        ],
+        [
+          "something beside cells and their mover",
+          [kind, crate, { pair: "goal", first: 0, glyphs: ".+" }] as Draw,
+          "cells are drawn alone",
+        ],
+      ])("refuse %s", (_, draw, message) => {
+        expect(() => compile(drawing(draw))).toThrow(message);
+      });
     });
 
     describe("the planner that tours a token", () => {

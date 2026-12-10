@@ -1,22 +1,25 @@
 /**
- * A planning game's drawing where its description draws `cells`: a layer of
- * kinds of square, each value a painter (`floor`, `wall`, `gem`, `mine`,
- * `stop`), on the grid's thin line, and the `mover`, a token on a once layer,
- * on top. A cell's key holds everything it shows, the token and its arrow
- * included, so the board is the ordinary per-tile diff
+ * A planning game's drawing where its description draws `cells`: layers of
+ * kinds of square, each value a painter, painted bottom layer first on the
+ * grid's thin line, and the `mover`, a token on a once layer, on top. A
+ * cell's key holds everything it shows, the token and its arrow included, so
+ * the board is the ordinary per-tile diff
  * (docs/rendering.md § "The tile cache and the diff key") and a token that
  * moves repaints the two squares it leaves and reaches.
  */
 
+import { mkhighlight } from "../color/color-mkhighlight.ts";
 import { BLACK, WHITE } from "../color/colors.ts";
 import {
   cellSurface,
   DRAG_ADD,
   GOAL,
   INK,
+  MOVED,
   surfaceGrid,
   wallFill,
 } from "../color/palette.ts";
+import { sokobanPit } from "../color/palette-games.ts";
 import {
   COL_CURSOR,
   COL_ERROR,
@@ -27,7 +30,9 @@ import {
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import { CELL, stepMarks } from "../contract/hint-words.ts";
 import type { Color, Point } from "../contract/types.ts";
+import { glyphFont } from "../render/draw.ts";
 import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
+import { drawPiece } from "../render/piece.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
 import type { Layers, PositionRules } from "../solve/position-runtime.ts";
@@ -36,16 +41,34 @@ import type { PositionBoard, PositionState } from "./board.ts";
 import type { PositionUi } from "./input.ts";
 import { border, type PositionDrawState } from "./render.ts";
 
-export const PAINTERS = ["floor", "wall", "gem", "mine", "stop"] as const;
+export const PAINTERS = [
+  "floor",
+  "wall",
+  "gem",
+  "mine",
+  "stop",
+  "pit",
+  "deepPit",
+  "target",
+  "barrel",
+] as const;
 export type Painter = (typeof PAINTERS)[number];
+
+/** One layer of a board of cells, a painter for each of its values. */
+export interface CellsLayer {
+  readonly layer: string;
+  /** The painter of each value, from 0. */
+  readonly painters: readonly Painter[];
+  /** A layer whose value, 1 to 26, is written on this layer's piece as the
+   * letter A to Z, or null. */
+  readonly letters: string | null;
+}
 
 /** What a board of cells draws. */
 export interface CellsDraw {
   readonly cells: {
-    /** The layer each square's kind is. */
-    readonly layer: string;
-    /** The painter of each value, from 0. */
-    readonly painters: readonly Painter[];
+    /** The layers, the bottom one first. */
+    readonly layers: readonly CellsLayer[];
     /** The once layer of the token on top, if there is one. */
     readonly mover: string | null;
     /** The move the token travels by, a square at a time, or null where it
@@ -63,13 +86,24 @@ const COL_GLINT = FIRST_GAME_SLOT + 5;
 const COL_OUTLINE = FIRST_GAME_SLOT + 6;
 /** The swipe's aim arrow, "let go and you go this way". */
 export const COL_AIM = FIRST_GAME_SLOT + 7;
+const COL_PIT = FIRST_GAME_SLOT + 8;
+const COL_DEEP_PIT = FIRST_GAME_SLOT + 9;
+export const COL_BARREL = FIRST_GAME_SLOT + 10;
+const COL_LETTER = FIRST_GAME_SLOT + 11;
 
 export function cellsColors(background: Color): Color[] {
   const out = rolePalette(background);
   out[COL_GRID] = surfaceGrid(background);
   out[COL_FLOOR] = cellSurface(background);
   out[COL_WALL] = wallFill(background);
+  // A gem and a target are both where a piece is to go: a place, so a hue.
   out[COL_GEM] = GOAL;
+  out[COL_PIT] = sokobanPit(mkhighlight(background).lowlight);
+  out[COL_DEEP_PIT] = INK;
+  out[COL_BARREL] = MOVED;
+  // `WHITE`, not `PAPER`: the letter is read against the barrel's fill, which
+  // is one color in both schemes.
+  out[COL_LETTER] = WHITE;
   // `BLACK` and `WHITE`, not `INK` and `PAPER`: a mine is a black ball with a
   // glint on it in both schemes.
   out[COL_MINE] = BLACK;
@@ -82,7 +116,7 @@ export function cellsColors(background: Color): Color[] {
 export const newCellsDrawState = (
   { w, h }: { readonly w: number; readonly h: number },
   tileSize: number,
-): PositionDrawState => ({ tileSize, tiles: new TileCache(w * h, { words: 3 }) });
+): PositionDrawState => ({ tileSize, tiles: new TileCache(w * h, { words: 5 }) });
 
 /** The eight directions, as the offsets the token's arrow points along,
  * clockwise from north. */
@@ -97,41 +131,130 @@ const DIRECTIONS: readonly Point[] = [
   { x: -1, y: -1 },
 ];
 
-// What a cell shows besides its value (4 bits), packed above it.
-const TOKEN = 1 << 4;
-const LOST = 1 << 5;
-const OUTLINED = 1 << 6;
+// What a cell shows besides its values.
+const TOKEN = 1 << 0;
+const LOST = 1 << 1;
+const OUTLINED = 1 << 2;
 /** The walls beside a wall that its block joins: left, up, and the corner. */
-const JOIN_LEFT = 1 << 7;
-const JOIN_UP = 1 << 8;
-const JOIN_CORNER = 1 << 9;
-/** One more than the arrow's direction, from bit 10. */
-const AIM_SHIFT = 10;
+const JOIN_LEFT = 1 << 3;
+const JOIN_UP = 1 << 4;
+const JOIN_CORNER = 1 << 5;
+/** One more than the arrow's direction, from bit 6. */
+const AIM_SHIFT = 6;
 /** The arrow is the hint's, not the player's. */
-const HINTED = 1 << 14;
+const HINTED = 1 << 10;
+/** The win flash's tone, from bit 11. */
+const TONE_SHIFT = 11;
+
+/** What one layer paints on a square: its value's painter, and the letter
+ * written on it, 0 for none. */
+interface Paint {
+  readonly painter: Painter;
+  readonly letter: number;
+}
+
+/** A piece on its way across squares: what it paints, and where its middle is
+ * from the square's being drawn, in pixels. */
+interface Sprite {
+  readonly paints: readonly Paint[];
+  readonly at: Point;
+}
 
 function drawCell(
   dr: GameDrawing,
   at: Point,
   ts: number,
-  painter: Painter,
+  paints: readonly Paint[],
   flags: number,
   ground: number,
+  /** A pushed piece on its way across this square, if one is. */
+  piece: Sprite | null,
   /** Where the traveling token's middle is from this square's, in pixels. */
   travel: Point | null,
+): void {
+  const { x, y } = at;
+  const face = { x: x + 1, y: y + 1, w: ts - 1, h: ts - 1 };
+  const lost = (flags & LOST) !== 0;
+  // The square owns the grid lines on its left and top, so a piece crossing
+  // one is drawn over it. A wall's block runs over the line it shares with
+  // another wall, so walls that touch are one mass.
+  dr.clip({ x, y, w: ts, h: ts });
+  dr.drawRect(
+    { x, y: y + 1, w: 1, h: ts - 1 },
+    flags & JOIN_LEFT ? COL_WALL : COL_GRID,
+  );
+  dr.drawRect({ x: x + 1, y, w: ts - 1, h: 1 }, flags & JOIN_UP ? COL_WALL : COL_GRID);
+  dr.drawRect({ x, y, w: 1, h: 1 }, flags & JOIN_CORNER ? COL_WALL : COL_GRID);
+  dr.drawRect(face, ground);
+  for (const paint of paints) drawPaint(dr, at, ts, paint, ground, lost);
+  if (piece !== null)
+    for (const paint of piece.paints)
+      drawPaint(dr, { x: x + piece.at.x, y: y + piece.at.y }, ts, paint, ground, false);
+
+  // On the square's edge, clear of a stop square's own circle.
+  if (flags & OUTLINED)
+    drawMarkSides(dr, { box: face, outer: 0, inner: 2 }, MARK_ALL, COL_HINT_OUTLINE);
+  if (flags & TOKEN)
+    drawToken(
+      dr,
+      ts,
+      x,
+      y,
+      lost,
+      ((flags >> AIM_SHIFT) & 15) - 1,
+      (flags & HINTED) !== 0,
+    );
+  else if (travel !== null) drawToken(dr, ts, x + travel.x, y + travel.y, false, -1);
+  dr.unclip();
+  dr.drawUpdate({ x, y, w: ts, h: ts });
+}
+
+/** One layer's painter on the square at `at`, whose floor is `ground`. */
+function drawPaint(
+  dr: GameDrawing,
+  at: Point,
+  ts: number,
+  { painter, letter }: Paint,
+  ground: number,
+  lost: boolean,
 ): void {
   const { x, y } = at;
   const face = { x: x + 1, y: y + 1, w: ts - 1, h: ts - 1 };
   const half = Math.floor(ts / 2);
   const cx = x + half;
   const cy = y + half;
-  const lost = (flags & LOST) !== 0;
-  dr.clip(face);
-  dr.drawRect(face, ground);
+  // A pit, a target's ring: the width a piece leaves round itself.
+  const sunk = Math.floor((ts * 3) / 7);
+  const disc = (r: number, fill: number) =>
+    dr.drawCircle({ x: cx, y: cy }, r, fill, COL_OUTLINE);
 
   // The mine a lost token sits on is hidden by the splat.
   if (painter === "wall") dr.drawRect(face, COL_WALL);
-  else if (painter === "mine" && !lost) {
+  else if (painter === "pit") disc(sunk, COL_PIT);
+  else if (painter === "deepPit") disc(sunk, COL_DEEP_PIT);
+  else if (painter === "target") {
+    // A ring as wide as a barrel leaves round itself, so an empty target and
+    // a filled one are the same ring with and without the barrel in it.
+    disc(sunk, COL_GEM);
+    disc(Math.floor(ts / 3), ground);
+  } else if (painter === "barrel") {
+    // A square where the token is a disc, so the two are told apart by shape,
+    // its corners inside a target's ring.
+    const side = Math.floor((ts * 3) / 4);
+    drawPiece(
+      dr,
+      { x: cx - side / 2, y: cy - side / 2, w: side, h: side },
+      "square",
+      COL_BARREL,
+    );
+    if (letter > 0)
+      dr.drawText(
+        { x: cx, y: cy },
+        glyphFont(half),
+        COL_LETTER,
+        String.fromCharCode(64 + letter),
+      );
+  } else if (painter === "mine" && !lost) {
     const r = half - 3;
     const spike = Math.floor(r / 6);
     // The mine's shape in the outline's ink a pixel proud of it, then the
@@ -171,28 +294,6 @@ function drawCell(
       COL_OUTLINE,
     );
   }
-
-  // On the square's edge, clear of a stop square's own circle.
-  if (flags & OUTLINED)
-    drawMarkSides(dr, { box: face, outer: 0, inner: 2 }, MARK_ALL, COL_HINT_OUTLINE);
-  if (flags & TOKEN)
-    drawToken(
-      dr,
-      ts,
-      x,
-      y,
-      lost,
-      ((flags >> AIM_SHIFT) & 15) - 1,
-      (flags & HINTED) !== 0,
-    );
-  else if (travel !== null) drawToken(dr, ts, x + travel.x, y + travel.y, false, -1);
-  dr.unclip();
-  // A wall's block runs over the grid line it shares with another wall, so
-  // walls that touch are one mass.
-  if (flags & JOIN_LEFT) dr.drawRect({ x, y: y + 1, w: 1, h: ts - 1 }, COL_WALL);
-  if (flags & JOIN_UP) dr.drawRect({ x: x + 1, y, w: ts - 1, h: 1 }, COL_WALL);
-  if (flags & JOIN_CORNER) dr.drawRect({ x, y, w: 1, h: 1 }, COL_WALL);
-  dr.drawUpdate({ x, y, w: ts, h: ts });
 }
 
 /** The ball, or the splat it is where it is lost, on the square at `x`, `y`,
@@ -291,6 +392,18 @@ function tokenAt(token: ArrayLike<number>): number {
  * ends included. */
 type Path = readonly number[];
 
+/** A token's way from one position shown to the next: its squares, and the
+ * piece it pushes, which goes from square `from` to `onto` while the token
+ * goes from `path[at]` to `path[at + 1]`. */
+export interface Travel {
+  readonly path: Path;
+  readonly push: {
+    readonly from: number;
+    readonly onto: number;
+    readonly at: number;
+  } | null;
+}
+
 /** How a token travels between two positions shown in turn: `dir` negative
  * where the second is the earlier, an undo's. */
 export type TravelOf = (
@@ -298,7 +411,7 @@ export type TravelOf = (
   shown: Layers,
   next: Layers,
   dir: number,
-) => Path | null;
+) => Travel | null;
 
 /** The rules a token's route is found by, on a board. */
 export type RulesOn = (
@@ -385,32 +498,50 @@ function pushedFrom(
  * positions last asked of, which each frame of one travel asks again. */
 export function traveling(draw: CellsDraw, rulesOn: RulesOn | null): TravelOf {
   const { mover, travel } = draw.cells;
-  let last: { shown: Layers; next: Layers; path: Path | null } | null = null;
+  let last: { shown: Layers; next: Layers; travel: Travel | null } | null = null;
   const find = (
     board: PositionBoard<unknown>,
     earlier: Layers,
     later: Layers,
-  ): Path | null => {
+  ): Travel | null => {
     if (mover === null) return null;
     const from = tokenAt(earlier[mover]);
     const to = tokenAt(later[mover]);
     if (from < 0 || to < 0 || from === to) return null;
-    if (travel === null || rulesOn === null) return lineOf(board.w, from, to);
+    const line = { path: lineOf(board.w, from, to), push: null };
+    if (travel === null || rulesOn === null) return line;
     const rules = rulesOn(board);
     const route = routeOf(rules, earlier, mover, travel, from, to);
-    if (route !== null) return route;
+    if (route !== null) return { path: route, push: null };
     const behind = pushedFrom(board.w, board.h, earlier, later, mover, to);
     const walk =
       behind === null ? null : routeOf(rules, earlier, mover, travel, from, behind);
-    return walk === null ? lineOf(board.w, from, to) : [...walk, to];
+    // A move the route cannot explain (a barrel a deep pit took, which
+    // changes nothing beyond it) changes at once, never through a wall.
+    if (behind === null || walk === null) return null;
+    return {
+      path: [...walk, to],
+      push: { from: to, onto: 2 * to - behind, at: walk.length - 1 },
+    };
   };
+  /** A travel played from its end: the push goes back over the same step. */
+  const backward = ({ path, push }: Travel): Travel => ({
+    path: path.toReversed(),
+    push:
+      push === null
+        ? null
+        : { from: push.onto, onto: push.from, at: path.length - 2 - push.at },
+  });
   return (board, shown, next, dir) => {
     if (last?.shown !== shown || last.next !== next) {
-      const path =
-        dir < 0 ? find(board, next, shown)?.toReversed() : find(board, shown, next);
-      last = { shown, next, path: path ?? null };
+      const found = dir < 0 ? find(board, next, shown) : find(board, shown, next);
+      last = {
+        shown,
+        next,
+        travel: found === null ? null : dir < 0 ? backward(found) : found,
+      };
     }
-    return last.path;
+    return last.travel;
   };
 }
 
@@ -426,8 +557,32 @@ export function cellsMoveTime(
 }
 
 /** How long the token takes along `travel`. */
-const timeOf = (travel: Path | null): number =>
-  travel === null ? 0 : Math.sqrt(travel.length - 1) * SQUARE_TIME;
+const timeOf = (travel: Travel | null): number =>
+  travel === null ? 0 : Math.sqrt(travel.path.length - 1) * SQUARE_TIME;
+
+/** A mixed-radix code of what a square's layers paint, for its tile's key:
+ * each layer's value, and a letter of 27 (none, then A to Z). */
+function codeOf(
+  layers: readonly CellsLayer[],
+  value: (layer: string) => number,
+): number {
+  let code = 0;
+  for (const { layer, painters, letters } of layers) {
+    code = code * painters.length + value(layer);
+    if (letters !== null) code = code * 27 + value(letters);
+  }
+  return code;
+}
+
+/** What a square's layers paint, bottom first, read by `value`. */
+const paintsOf = (
+  layers: readonly CellsLayer[],
+  value: (layer: string) => number,
+): Paint[] =>
+  layers.map(({ layer, painters, letters }) => ({
+    painter: painters[value(layer)],
+    letter: letters === null ? 0 : value(letters),
+  }));
 
 /** Paint the board `draw` describes. */
 export function redrawCells<P extends Layers, B, M>(
@@ -440,37 +595,53 @@ export function redrawCells<P extends Layers, B, M>(
 ): void {
   const { state, prev, ui, flash, hint, animTime, dir } = frame;
   const { w, h } = state.board;
-  const { layer, painters, mover } = draw.cells;
+  const { layers, mover } = draw.cells;
   const ts = ds.tileSize;
   const b = border(ts);
   const token = mover === null ? null : state.position[mover];
   // Mid-travel, the token is between two squares of its path and each square
   // that changed keeps what it was until the token reaches it, one off the
-  // path until it arrives.
+  // path until it arrives. A pushed piece leaves its square as the token
+  // starts the step onto it and lands as the token ends that step.
   const travel =
     prev === null ? null : travelOf(state.board, prev.position, state.position, dir);
-  const steps = travel === null ? 0 : travel.length - 1;
+  const path = travel?.path ?? [];
+  const push = travel?.push ?? null;
+  const steps = Math.max(0, path.length - 1);
   const total = timeOf(travel);
   const along = travel === null ? 0 : total > 0 ? Math.min(1, animTime / total) : 1;
-  const kinds =
-    travel === null || prev === null
-      ? state.position[layer]
-      : state.position[layer].map((now, c) => {
-          const before = prev.position[layer][c];
-          if (before === now) return now;
-          const reach = travel.indexOf(c);
-          return along * steps < (reach < 0 ? steps : reach) ? before : now;
-        });
-  const [tx, ty] = (() => {
-    if (travel === null) return [0, 0];
-    const f = along * steps;
-    const i = Math.min(Math.floor(f), steps - 1);
-    const k = f - i;
-    const [a, z] = [travel[i], travel[i + 1]];
-    return [
-      (a % w) * (1 - k) + (z % w) * k,
-      Math.floor(a / w) * (1 - k) + Math.floor(z / w) * k,
-    ];
+  const f = along * steps;
+  const shown = (layer: string, c: number): number => {
+    const now = state.position[layer][c];
+    if (travel === null || prev === null) return now;
+    const before = prev.position[layer][c];
+    if (before === now) return now;
+    if (push !== null && c === push.from) return f < push.at ? before : now;
+    if (push !== null && c === push.onto) return f < push.at + 1 ? before : now;
+    const reach = path.indexOf(c);
+    return f < (reach < 0 ? steps : reach) ? before : now;
+  };
+  /** Where `path` is `f` steps along, in squares. */
+  const pointAt = (a: number, z: number, k: number): Point => ({
+    x: (a % w) * (1 - k) + (z % w) * k,
+    y: Math.floor(a / w) * (1 - k) + Math.floor(z / w) * k,
+  });
+  const i = Math.min(Math.floor(f), steps - 1);
+  const { x: tx, y: ty } =
+    travel === null ? { x: 0, y: 0 } : pointAt(path[i], path[i + 1], f - i);
+  // The pushed piece, while it is on its way: what its square's layers that
+  // the push changes painted there before.
+  const piece = (() => {
+    if (push === null || prev === null || f < push.at || f >= push.at + 1) return null;
+    const changed = layers.filter(
+      (l) => prev.position[l.layer][push.from] !== state.position[l.layer][push.from],
+    );
+    const before = (l: string) => prev.position[l][push.from];
+    return {
+      at: pointAt(push.from, push.onto, f - push.at),
+      paints: paintsOf(changed, before).filter((p) => p.painter !== "floor"),
+      code: codeOf(changed, before) + 1,
+    };
   })();
   const lost = isLost(state) && frame.prev === null;
   const outlined = new Set(
@@ -478,8 +649,11 @@ export function redrawCells<P extends Layers, B, M>(
       .of("outline", CELL)
       .map((p) => p.y * w + p.x),
   );
+  const paints = Array.from({ length: w * h }, (_, c) =>
+    paintsOf(layers, (l) => shown(l, c)),
+  );
   const walls = (x: number, y: number): boolean =>
-    x >= 0 && y >= 0 && painters[kinds[y * w + x]] === "wall";
+    x >= 0 && y >= 0 && paints[y * w + x].some((p) => p.painter === "wall");
   // On a settled board, the swipe the player is aiming, else the way the hint
   // sends the token: toward the square it rings.
   const settled = frame.prev === null;
@@ -511,8 +685,7 @@ export function redrawCells<P extends Layers, B, M>(
   for (let c = 0; c < w * h; c++) {
     const x = c % w;
     const y = (c - x) / w;
-    const painter = painters[kinds[c]];
-    const wall = painter === "wall";
+    const wall = walls(x, y);
     const here = travel === null && token !== null && token[c] !== 0;
     let flags = outlined.has(c) ? OUTLINED : 0;
     if (here)
@@ -528,21 +701,36 @@ export function redrawCells<P extends Layers, B, M>(
     // The win lights the squares the token can be on: a wall's block covers
     // its tile.
     const tone: WinTone = wall ? 0 : flash.win(sweepStep(x, y));
-    // The square the traveling token overlaps, and where it is from here.
-    const near =
-      travel !== null && Math.abs(tx - x) < 1 && Math.abs(ty - y) < 1
-        ? { x: Math.round((tx - x) * ts), y: Math.round((ty - y) * ts) }
+    // Where the traveling token, and the piece it pushes, are from here, on
+    // a square they overlap.
+    const near = (p: Point): Point | null =>
+      Math.abs(p.x - x) < 1 && Math.abs(p.y - y) < 1
+        ? { x: Math.round((p.x - x) * ts), y: Math.round((p.y - y) * ts) }
         : null;
-    const where = near === null ? 0 : ((near.x + ts) << 12) | (near.y + ts) | (1 << 24);
-    if (!ds.tiles.changed(c, kinds[c] | flags, tone, where)) continue;
+    const key = (p: Point | null): number =>
+      p === null ? 0 : ((p.x + ts) << 12) | (p.y + ts) | (1 << 24);
+    const ball = travel === null ? null : near({ x: tx, y: ty });
+    const pushed = piece === null ? null : near(piece.at);
+    if (
+      !ds.tiles.changed(
+        c,
+        codeOf(layers, (l) => shown(l, c)),
+        flags | (tone << TONE_SHIFT),
+        key(ball),
+        key(pushed),
+        pushed === null || piece === null ? 0 : piece.code,
+      )
+    )
+      continue;
     drawCell(
       dr,
       { x: b + x * ts, y: b + y * ts },
       ts,
-      painter,
+      paints[c],
       flags,
       tone ? winSlot(tone) : COL_FLOOR,
-      near,
+      pushed === null || piece === null ? null : { paints: piece.paints, at: pushed },
+      ball,
     );
   }
 }
@@ -555,13 +743,26 @@ export function cellsText(
   position: Layers,
   lost: boolean,
 ): string {
-  const { layer, painters, mover } = draw.cells;
+  const { layers, mover } = draw.cells;
   const glyphs: Readonly<Record<Painter, string>> = {
     floor: ".",
     wall: "#",
     gem: "*",
     mine: "x",
     stop: "o",
+    pit: "_",
+    deepPit: "=",
+    target: "+",
+    barrel: "$",
+  };
+  /** The glyph of the top layer that paints anything, a piece's letter for
+   * it where it has one. */
+  const glyphAt = (c: number): string => {
+    const top = paintsOf(layers, (l) => position[l][c]).findLast(
+      (p) => p.painter !== "floor",
+    );
+    if (top === undefined) return glyphs.floor;
+    return top.letter > 0 ? String.fromCharCode(64 + top.letter) : glyphs[top.painter];
   };
   const rows: string[] = [];
   for (let y = 0; y < h; y++) {
@@ -569,11 +770,7 @@ export function cellsText(
     for (let x = 0; x < w; x++) {
       const c = y * w + x;
       row +=
-        mover !== null && position[mover][c] !== 0
-          ? lost
-            ? "!"
-            : "@"
-          : glyphs[painters[position[layer][c]]];
+        mover !== null && position[mover][c] !== 0 ? (lost ? "!" : "@") : glyphAt(c);
     }
     rows.push(row);
   }

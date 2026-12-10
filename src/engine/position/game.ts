@@ -416,10 +416,14 @@ export function positionParts<
     if (play.left !== undefined && paths !== null)
       return `${play.left} left: ${pathsLeft(paths, position)}`;
     if (play.left !== undefined && "cells" in play.draw) {
-      const { layer, painters } = play.draw.cells;
-      const gems = Array.from(position[layer] as ArrayLike<number>).filter(
-        (v) => painters[v] === "gem",
-      ).length;
+      const gems = play.draw.cells.layers
+        .map(
+          ({ layer, painters }) =>
+            Array.from(position[layer] as ArrayLike<number>).filter(
+              (v) => painters[v] === "gem",
+            ).length,
+        )
+        .reduce((a, n) => a + n, 0);
       return `${play.left}: ${gems}`;
     }
     const { par, target, dealt } = board;

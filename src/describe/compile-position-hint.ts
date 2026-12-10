@@ -443,10 +443,13 @@ function toured(
   const gesture = Object.hasOwn(gestures, tours) ? gestures[tours] : undefined;
   if (gesture === undefined || !("aim" in gesture)) refuse(`no aim makes ${tours}`);
   const drawn = play?.draw ?? [];
-  const cells = drawn.flatMap((d) => ("cells" in d ? [d] : []))[0];
+  const layers = drawn.flatMap((d) => ("cells" in d ? [d] : []));
+  const [cells] = layers;
   const mover = drawn.flatMap((d) => ("mover" in d ? [d] : []))[0];
   if (cells === undefined || mover === undefined)
     return refuse("the board draws no token over cells");
+  if (layers.length > 1)
+    refuse("the board draws its cells in layers, of which it collects one");
   if (strands !== undefined && !applied.deadEnds.some((c) => c.id === strands))
     refuse(`${strands} is no dead-end claim`);
   const { aim, toward } = gesture as { aim: string; toward: string };

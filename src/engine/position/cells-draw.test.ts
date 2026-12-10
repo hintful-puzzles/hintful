@@ -21,7 +21,7 @@ import {
   RecordingDrawing,
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
-import { COL_AIM, COL_GEM, COL_WALL } from "./cells-draw.ts";
+import { COL_AIM, COL_BARREL, COL_FLOOR, COL_GEM, COL_WALL } from "./cells-draw.ts";
 import { positionParts } from "./game.ts";
 import { border } from "./render.ts";
 
@@ -95,14 +95,14 @@ function drawn(frames: readonly Shown[]): DrawOp[][] {
 function onSquare(ops: readonly DrawOp[], x: number, y: number): DrawOp[] {
   const at = { x: B + x * TS, y: B + y * TS };
   const inside = (o: DrawOp): boolean => {
-    if (o.op === "rect") return o.x >= at.x && o.x <= at.x + TS && o.y >= at.y;
+    // Not the grid lines on its left and top, which every square draws.
+    if (o.op === "rect")
+      return o.x > at.x && o.x <= at.x + TS && o.y > at.y && o.w > 1 && o.h > 1;
     if (o.op === "polygon" || o.op === "circle") return true;
     return false;
   };
   const clips = opsOfKind(ops, "clip");
-  const i = ops.findIndex(
-    (o) => o.op === "clip" && o.x === at.x + 1 && o.y === at.y + 1,
-  );
+  const i = ops.findIndex((o) => o.op === "clip" && o.x === at.x && o.y === at.y);
   expect(clips.length).toBeGreaterThan(0);
   const end = ops.findIndex((o, j) => j > i && o.op === "unclip");
   return ops.slice(i + 1, end).filter(inside);
@@ -133,7 +133,11 @@ describe("a board of cells", () => {
     const lines = (x: number, y: number) =>
       opsOfKind(first, "rect").filter(
         (o) =>
-          o.w === 1 && o.x === B + x * TS && o.y === B + y * TS + 1 && o.h === TS - 1,
+          o.w === 1 &&
+          o.x === B + x * TS &&
+          o.y === B + y * TS + 1 &&
+          o.h === TS - 1 &&
+          paintsWith(o, COL_WALL),
       );
     expect(lines(1, 1)).toHaveLength(1);
     expect(lines(4, 1)).toHaveLength(0);
@@ -259,9 +263,7 @@ describe("a token's travel", () => {
   const gemOn = (ops: readonly DrawOp[], x: number, y: number) =>
     opsOfKind(onSquare(ops, x, y), "polygon").some((o) => paintsWith(o, COL_GEM));
   const painted = (ops: readonly DrawOp[], x: number, y: number) =>
-    ops.some(
-      (o) => o.op === "clip" && o.x === B + x * TS + 1 && o.y === B + y * TS + 1,
-    );
+    ops.some((o) => o.op === "clip" && o.x === B + x * TS && o.y === B + y * TS);
 
   it("moves the ball between its squares, and repaints those it overlaps", () => {
     // Half way along the 4 squares the ball is on (2,3), whole.
@@ -350,32 +352,13 @@ describe("a token's route", () => {
     expect(rules.moves(start.position).some((m) => m.move === "walk")).toBe(true);
   });
 
-  it("runs an undo back along the same route", () => {
-    const length = walker.animLength?.(across, start, -1, ui) ?? 0;
-    expect(length).toBeCloseTo(Math.sqrt(6) * 0.1);
-    expect(manAt(across, start, length / 2, -1)).toEqual({ x: 2, y: 3 });
-  });
-
-  it("walks round behind a crate it pushes, then steps after it", () => {
-    // A crate at (2,1), the man at (4,1): pushed east, the man must stand on
-    // (1,1) first, so he goes round the crate. No move of the fixture pushes,
-    // so the position after the push is built.
-    const before = walker.newState(
-      walker.decodeParams("5x4"),
-      ["sssss", "ssgsu", "sssss", "sssss"].join(""),
-    );
-    const kind = Int32Array.from(before.position.kind);
-    kind[7] = 0;
-    kind[8] = 2;
-    const man = new Int32Array(new ArrayBuffer(kind.length * 4));
-    man[7] = 1;
-    const after: Walked = { ...before, position: { ...before.position, kind, man } };
-    const length = walker.animLength?.(before, after, 1, ui) ?? 0;
-    // Three steps round to (1,1) and one into the crate's square.
-    expect(length).toBeCloseTo(Math.sqrt(4) * 0.1);
-    expect(manAt(before, after, (length * 3) / 4)).toEqual({ x: 1, y: 1 });
-    // Behind it, the crate has not moved yet.
-    const ds = walker.newDrawState(before, TS);
+  it("changes a square off the route as the man arrives, not as he sets out", () => {
+    // A target appears at (4,3), which the walk to (4,0) never crosses.
+    const goal = Int32Array.from(across.position.goal);
+    goal[19] = 1;
+    const marked: Walked = { ...across, position: { ...across.position, goal } };
+    const length = walker.animLength?.(start, marked, 1, ui) ?? 0;
+    const ds = walker.newDrawState(start, TS);
     const frame = (p: Walked | null, s: Walked, animTime: number) => {
       const dr = new RecordingDrawing(walker.colors(DEFAULT_BACKGROUND));
       walker.redraw(dr, ds, {
@@ -388,16 +371,199 @@ describe("a token's route", () => {
       });
       return dr.ops;
     };
-    frame(null, before, 0);
-    const ops = frame(before, after, (length * 3) / 4);
-    const crateOn = (x: number, y: number) =>
-      opsOfKind(onSquare(ops, x, y), "polygon").some((o) => paintsWith(o, COL_GEM));
-    expect(crateOn(2, 1)).toBe(true);
+    frame(null, start, 0);
+    const ops = frame(start, marked, length / 2);
     expect(
-      ops.some((o) => o.op === "clip" && o.x === B + 3 * TS + 1 && o.y === B + TS + 1),
+      ops.some((o) => o.op === "clip" && o.x === B + 4 * TS && o.y === B + 3 * TS),
     ).toBe(false);
-    // Undone, the man goes back the way he came, round the crate's old
-    // square, not the short way round the square it stands on now.
-    expect(walker.animLength?.(after, before, -1, ui)).toBeCloseTo(Math.sqrt(4) * 0.1);
+    const end = frame(start, marked, length);
+    expect(onSquare(end, 4, 3).some((o) => paintsWith(o, COL_GEM))).toBe(true);
+  });
+
+  it("runs an undo back along the same route", () => {
+    const length = walker.animLength?.(across, start, -1, ui) ?? 0;
+    expect(length).toBeCloseTo(Math.sqrt(6) * 0.1);
+    expect(manAt(across, start, length / 2, -1)).toEqual({ x: 2, y: 3 });
+  });
+
+  describe("pushing a crate", () => {
+    // A crate lettered B at (2,1), the man at (4,1): pushed east, the man must
+    // stand on (1,1) first, so he goes round the crate. No move of the
+    // fixture pushes, so the position after the push is built.
+    const before = walker.newState(
+      walker.decodeParams("5x4"),
+      ["sssss", "ssBsu", "sssss", "sssss"].join(""),
+    );
+    const moved = (layer: Int32Array, value: number) => {
+      const out = Int32Array.from(layer);
+      out[7] = 0;
+      out[8] = value;
+      return out;
+    };
+    const man = new Int32Array(new ArrayBuffer(before.position.man.length * 4));
+    man[7] = 1;
+    const after: Walked = {
+      ...before,
+      position: {
+        ...before.position,
+        crate: moved(before.position.crate, 1),
+        tag: moved(before.position.tag, 2),
+        man,
+      },
+    };
+    const length = walker.animLength?.(before, after, 1, ui) ?? 0;
+
+    /** The ops of the frame `at` seconds from `prev` to `state`. */
+    const frameAt = (prev: Walked, state: Walked, at: number, dir = 1) => {
+      const ds = walker.newDrawState(prev, TS);
+      const frame = (p: Walked | null, s: Walked, animTime: number) => {
+        const dr = new RecordingDrawing(walker.colors(DEFAULT_BACKGROUND));
+        walker.redraw(dr, ds, {
+          prev: p,
+          state: s,
+          dir,
+          ui,
+          animTime,
+          flash: NO_FLASH,
+        });
+        return dr.ops;
+      };
+      frame(null, prev, 0);
+      return frame(prev, state, at);
+    };
+    /** The middles of the crates square `x`, `y` draws, in squares. */
+    const cratesOn = (ops: readonly DrawOp[], x: number, y: number) =>
+      opsOfKind(onSquare(ops, x, y), "polygon")
+        .filter((o) => o.fill === COL_BARREL)
+        .map((o) => {
+          const xs = o.points.map(([px]) => px);
+          const ys = o.points.map(([, py]) => py);
+          const mid = (v: number[]) => (Math.min(...v) + Math.max(...v)) / 2;
+          return {
+            x: (mid(xs) - B - TS / 2) / TS,
+            y: (mid(ys) - B - TS / 2) / TS,
+          };
+        });
+
+    it("walks round behind it, then steps after it", () => {
+      // Three steps round to (1,1) and one into the crate's square.
+      expect(length).toBeCloseTo(Math.sqrt(4) * 0.1);
+      expect(manAt(before, after, (length * 3) / 4)).toEqual({ x: 1, y: 1 });
+      // Undone, the man goes back the way he came, round the crate's old
+      // square, not the short way round the square it stands on now.
+      expect(walker.animLength?.(after, before, -1, ui)).toBeCloseTo(
+        Math.sqrt(4) * 0.1,
+      );
+    });
+
+    it("leaves the crate where it was until the man reaches it", () => {
+      // Short of the square behind it, at 2.8 steps of 4.
+      const ops = frameAt(before, after, length * 0.7);
+      expect(cratesOn(ops, 2, 1)).toHaveLength(1);
+      expect(cratesOn(ops, 2, 1)[0].x).toBeCloseTo(2, 1);
+      // The square it goes to is not repainted yet.
+      expect(
+        ops.some((o) => o.op === "clip" && o.x === B + 3 * TS && o.y === B + TS),
+      ).toBe(false);
+    });
+
+    it("slides the crate ahead of the man over his last step, its letter with it", () => {
+      // Half way through the last step the crate is half way along its push,
+      // drawn by both squares it overlaps, and the man half a square behind.
+      const ops = frameAt(before, after, (length * 7) / 8);
+      expect(cratesOn(ops, 2, 1).map((p) => p.x)).toEqual([expect.closeTo(2.5, 1)]);
+      expect(cratesOn(ops, 3, 1).map((p) => p.x)).toEqual([expect.closeTo(2.5, 1)]);
+      expect(opsOfKind(ops, "text").some((o) => o.text === "B")).toBe(true);
+      // The grid line between the two squares is the right one's, drawn
+      // under the crate, so it does not cut through it.
+      const right = ops.slice(
+        ops.findIndex((o) => o.op === "clip" && o.x === B + 3 * TS && o.y === B + TS),
+      );
+      const line = right.findIndex(
+        (o) => o.op === "rect" && o.x === B + 3 * TS && o.w === 1,
+      );
+      const crate = right.findIndex((o) => o.op === "polygon" && o.fill === COL_BARREL);
+      expect(line).toBeGreaterThan(0);
+      expect(crate).toBeGreaterThan(line);
+    });
+
+    it("changes at once where no route explains the move", () => {
+      // The crate is gone and nothing beyond it changed, as when a deep pit
+      // takes it: no push is read, and no step reaches its square.
+      const gone = (layer: Int32Array) => {
+        const out = Int32Array.from(layer);
+        out[7] = 0;
+        return out;
+      };
+      const taken: Walked = {
+        ...before,
+        position: {
+          ...before.position,
+          crate: gone(before.position.crate),
+          tag: gone(before.position.tag),
+          man,
+        },
+      };
+      expect(walker.animLength?.(before, taken, 1, ui)).toBe(0);
+    });
+
+    it("slides it back over the man's first step of an undo", () => {
+      const back = walker.animLength?.(after, before, -1, ui) ?? 0;
+      const ops = frameAt(after, before, back / 8, -1);
+      expect(cratesOn(ops, 3, 1).map((p) => p.x)).toEqual([expect.closeTo(2.5, 1)]);
+      // The crate is not also standing on either square.
+      expect(cratesOn(ops, 2, 1)).toHaveLength(1);
+    });
+  });
+});
+
+describe("cells in layers", () => {
+  const walker = positionParts("walking", walking);
+  // A pit at (0,0), a target at (1,0), a crate lettered C at (2,0), a crate
+  // on a target at (3,0), a wall at (4,0); the man at (0,1).
+  const state = walker.newState(
+    walker.decodeParams("5x4"),
+    ["ptCfw", "ussss", "sssss", "sssss"].join(""),
+  );
+  const ops = (() => {
+    const ds = walker.newDrawState(state, TS);
+    const dr = new RecordingDrawing(walker.colors(DEFAULT_BACKGROUND));
+    walker.redraw(dr, ds, {
+      prev: null,
+      state,
+      dir: 1,
+      ui: walker.newUi(state),
+      animTime: 0,
+      flash: NO_FLASH,
+    });
+    return dr.ops;
+  })();
+
+  it("paints each layer over the one below it", () => {
+    // The target's ring, then the crate on it.
+    const onTarget = onSquare(ops, 3, 0);
+    const ring = onTarget.findIndex((o) => paintsWith(o, COL_GEM));
+    const crate = onTarget.findIndex(
+      (o) => o.op === "polygon" && o.fill === COL_BARREL,
+    );
+    expect(ring).toBeGreaterThanOrEqual(0);
+    expect(crate).toBeGreaterThan(ring);
+    // An empty target is the same ring, with nothing on it: a disc of the
+    // goal's hue, and the floor in the middle of it.
+    const empty = opsOfKind(onSquare(ops, 1, 0), "circle");
+    expect(empty.map((o) => o.fill)).toEqual([COL_GEM, COL_FLOOR]);
+    expect(onSquare(ops, 1, 0).some((o) => paintsWith(o, COL_BARREL))).toBe(false);
+    // A pit is a disc, not the target's hue.
+    expect(opsOfKind(onSquare(ops, 0, 0), "circle")).toHaveLength(1);
+    expect(onSquare(ops, 0, 0).some((o) => paintsWith(o, COL_GEM))).toBe(false);
+  });
+
+  it("writes a crate's letter on it, and none on a crate without one", () => {
+    expect(opsOfKind(ops, "text").map((o) => o.text)).toEqual(["C"]);
+  });
+
+  it("is the top layer's character to a square as text", () => {
+    expect(walker.textFormat(state)?.split("\n")[0]).toBe("_+C$#");
+    expect(walker.textFormat(state)?.split("\n")[1]).toBe("@....");
   });
 });

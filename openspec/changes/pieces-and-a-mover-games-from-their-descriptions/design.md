@@ -327,6 +327,41 @@ target painters), and the pushed barrel drawn sliding ahead of the man
 from the step at which he reaches it. Both are the `cells` painters' work,
 recorded as task 3.2a.
 
+### Built in 3.2a
+
+`cells` of layers as several `cells` entries, painted in the order written,
+the first at the bottom, not the draft's `cells: [ground, target, barrel]`:
+each layer has its own painters, and `floor` paints nothing, so a layer's 0
+shows what is under it. Four painters join the engine's list, `pit`,
+`deepPit`, `target` and `barrel`, drawn as the hand-written Sokoban drew
+them, and `letters: label` on a layer writes its piece's letter, A to Z. A
+tile's key holds every layer's value as one mixed-radix code, the compiler
+refusing a board whose code would not fit a word. `tours` refuses a board
+of more than one layer of cells: it collects on the first, and which layer a
+token collects from is not stated.
+
+The pushed piece: `traveling` gives the push with the path (the square it
+leaves, the one it lands on, the step over which it goes), and an undo plays
+it back over the man's first step. Over that step the piece is drawn as a
+sprite of what the pushed square's changed layers painted before, its
+letter with it, and its square shows its later value. A square now owns
+its left and top grid lines, so a piece or a token crossing one is drawn
+over it: before, a line ran through a sliding ball (Inertia, since 2.2) and
+through the hand-written Sokoban's man and barrel. Inertia played through
+in Chrome after both changes (`play-smoke`).
+
+The fixture `walking` gained Sokoban's shape, ground with a pit, targets
+and lettered crates, read by a `table`. A pit or a deep pit that takes the
+barrel: the hand-written motion changed such a push at once; here a pit
+that is filled is a push (the square beyond changed), so the barrel slides
+into it, and a deep pit changes nothing beyond, so no route explains the
+move: where the mover states a `travel` and no route reaches, the board now
+changes at once, as the hand-written did, where 3.2 sent the man along the
+line, through a wall if one stood there. Cost, net: 193 lines in
+`cells-draw.ts`, 33 in the compiler, 8 in `game.ts`. What the flip deletes
+is `render.ts`'s tile painting and motion (about 250 of its 414; its hint
+marks and the aimed push's preview are 3.3's and 3.4's).
+
 ### What the cost will be, and the risk
 
 Removed if both flip: about 4,800 lines. The engine will gain, by the tables

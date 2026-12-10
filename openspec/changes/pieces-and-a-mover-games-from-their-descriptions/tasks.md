@@ -1,6 +1,6 @@
 ## Next
 
-3.2a: `cells` of layers in order, with the barrel pushed ahead (design.md § "Built in 3.2"). Inertia is flipped (2.7), its cost in design.md § "Built in 2.7"; `id.table` (3.1) and the route (3.2) are built, their costs in § "Built in 3.1" and § "Built in 3.2", for § 4.1.
+3.3: the key that steps and pushes, and the run gesture with its preview. Inertia is flipped (2.7), its cost in design.md § "Built in 2.7"; `id.table` (3.1), the route (3.2) and the layered cells with the pushed barrel (3.2a) are built, their costs in § "Built in 3.1", § "Built in 3.2" and § "Built in 3.2a", for § 4.1.
 
 ## 1. The gap lists
 
@@ -35,14 +35,17 @@ its schema text and its guide (design.md § "Inertia").
 - [x] 3.1 `id.table`: a letter for each tuple of layers; every desc loads as
       the same board.
 - [x] 3.2 The token's travel as a route of a stated step move (extends 2.2).
-- [ ] 3.2a `cells` of layers in order (Sokoban's ground, target and barrel,
+- [x] 3.2a `cells` of layers in order (Sokoban's ground, target and barrel,
       with their painters), and a pushed piece drawn sliding ahead of the
       token from the step at which it reaches it (design.md § "Built in 3.2").
 - [ ] 3.3 The key that steps and pushes (`otherwise`, a token as the source),
       and the run gesture `drag`/`along`/`count` with its preview.
 - [ ] 3.4 The planner `pushes`; read solver.ts against the cost lesson
       before moving a line (design.md § "What the cost will be"). Raise to
-      the owner if its lines would be moved and not removed.
+      the owner if its lines would be moved and not removed. With it, the
+      marks its steps draw on cells: a push's ring across its two squares,
+      an outlined push as an arrow, a striped push, an outlined barrel or
+      target (`render.ts` draws them today; `cells` draws an outline only).
 - [ ] 3.5 `deal.unplay` from the generator's 260 lines.
 - [ ] 3.6 Flip Sokoban, as 2.7.
 

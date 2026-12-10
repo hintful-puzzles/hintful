@@ -1966,7 +1966,7 @@
                     "type": "object",
                     "required": ["cells", "painters"],
                     "additionalProperties": false,
-                    "description": "A layer the `id` writes, from 0, each square drawn by the painter its value names (`engine/position/cells-draw.ts`), on the grid's thin line, with the `mover` of a once layer on top where one is given. `painters` is one name for each value, from 0: `floor` (nothing), `wall` (a flat block, joined to the walls beside it), `gem` (a diamond), `mine` (a black ball with spikes and a glint), `stop` (a broken ring). A step's marks are on cells: an outline on a square's edge. The win flash sweeps the squares that are not walls. The text format is a character to a square, the painter's: `.` floor, `#` wall, `*` gem, `x` mine, `o` stop, and `@` for the token, `!` once it is lost.",
+                    "description": "A layer the `id` writes, from 0, each square drawn by the painter its value names (`engine/position/cells-draw.ts`), on the grid's thin line, with the `mover` of a once layer on top where one is given. Several are drawn in the order written, the first at the bottom, each painting over the ones before it. `painters` is one name for each value, from 0: `floor` (nothing), `wall` (a flat block, joined to the walls beside it), `gem` (a diamond), `mine` (a black ball with spikes and a glint), `stop` (a broken ring), `pit` (a dark disc), `deepPit` (a disc in ink), `target` (a ring in the goal's hue, as wide as a barrel leaves round itself), `barrel` (a square piece). A step's marks are on cells: an outline on a square's edge. The win flash sweeps the squares that are not walls. The text format is a character to a square, the top painter's: `.` floor, `#` wall, `*` gem, `x` mine, `o` stop, `_` pit, `=` deep pit, `+` target, `$` barrel or its letter, and `@` for the token, `!` once it is lost.",
                     "properties": {
                       "cells": {
                         "type": "string"
@@ -1975,8 +1975,22 @@
                         "type": "array",
                         "minItems": 2,
                         "items": {
-                          "enum": ["floor", "wall", "gem", "mine", "stop"]
+                          "enum": [
+                            "floor",
+                            "wall",
+                            "gem",
+                            "mine",
+                            "stop",
+                            "pit",
+                            "deepPit",
+                            "target",
+                            "barrel"
+                          ]
                         }
+                      },
+                      "letters": {
+                        "type": "string",
+                        "description": "A layer of 0 to 26 a cell (`range(0, 26)` or less), its value written on this layer's `barrel` as the letter A to Z, 0 for none. A pushed barrel takes its letter with it."
                       }
                     }
                   },
@@ -1984,14 +1998,14 @@
                     "type": "object",
                     "required": ["mover"],
                     "additionalProperties": false,
-                    "description": "The token of a `cells` draw: a layer of 0 and 1 with one cell on (`once: \"1\"`), drawn as a ball on its square. Where the position is lost (the description's `lose`) it is a splat, and the board blinks once on the move that loses it. A swipe the player is aiming is an arrow out of the ball. A move that takes it to another square travels it along the line between the two, or with `travel` along the fewest of that move from the one to the other, in 0.1 s times the root of the squares crossed; a square that changed keeps its old kind until the token reaches it.",
+                    "description": "The token of a `cells` draw: a layer of 0 and 1 with one cell on (`once: \"1\"`), drawn as a ball on its square. Where the position is lost (the description's `lose`) it is a splat, and the board blinks once on the move that loses it. A swipe the player is aiming is an arrow out of the ball. A move that takes it to another square travels it along the line between the two, or with `travel` along the fewest of that move from the one to the other, in 0.1 s times the root of the squares crossed; a square that changed keeps its old kind until the token reaches it. Where the token lands on a square whose layers changed and the square beyond it changed too, it pushed what stood there: it travels to the square behind first, and what the pushed square's changed layers painted slides ahead of it over its last step.",
                     "properties": {
                       "mover": {
                         "type": "string"
                       },
                       "travel": {
                         "type": "string",
-                        "description": "A move of the description that takes the token one square: a move that takes it further travels the shortest series of these, in the position before it, so a walk goes round what is in its way. Where no series reaches, it goes along the line."
+                        "description": "A move of the description that takes the token one square: a move that takes it further travels the shortest series of these, in the position before it, so a walk goes round what is in its way. Where no series reaches, the board changes at once."
                       }
                     }
                   },

@@ -1466,7 +1466,7 @@ export const MODULES = [
     module: "src/engine/position/cells-draw.ts",
     cases: [
       {
-        within: "drawCell",
+        within: "drawPaint",
         why: "the mine a lost ball sits on shows through the splat",
         find: 'else if (painter === "mine" && !lost) {',
         replace: 'else if (painter === "mine") {',
@@ -1510,26 +1510,26 @@ export const MODULES = [
       {
         within: "redrawCells",
         why: "a gem the ball is still to reach is already gone",
-        find: "return along * steps < (reach < 0 ? steps : reach) ? before : now;",
+        find: "return f < (reach < 0 ? steps : reach) ? before : now;",
         replace: "return now;",
       },
       {
         within: "redrawCells",
-        why: "a square off the token's path changes as it sets out, so a pushed crate is there before the man reaches it",
+        why: "a square off the token's path changes as it sets out, not as it arrives",
         find: "(reach < 0 ? steps : reach)",
         replace: "(reach < 0 ? 0 : reach)",
       },
       {
         within: "traveling",
         why: "a token that travels by a step move goes along the line, through a wall",
-        find: "if (travel === null || rulesOn === null) return lineOf(board.w, from, to);",
-        replace: "return lineOf(board.w, from, to);",
+        find: "if (travel === null || rulesOn === null) return line;",
+        replace: "return line;",
       },
       {
         within: "traveling",
         why: "an undo's route is found in the later position, so it goes round what the move left",
-        find: "dir < 0 ? find(board, next, shown)?.toReversed() : find(board, shown, next)",
-        replace: "find(board, shown, next)",
+        find: "const found = dir < 0 ? find(board, next, shown) : find(board, shown, next);",
+        replace: "const found = find(board, shown, next);",
       },
       {
         within: "pushedFrom",
@@ -1552,8 +1552,69 @@ export const MODULES = [
       {
         within: "redrawCells",
         why: "the squares the ball overlaps between two of its own are not repainted",
-        find: "const where = near === null ? 0 :",
-        replace: "const where = near === null || true ? 0 :",
+        find: "const ball = travel === null ? null : near({ x: tx, y: ty });",
+        replace: "const ball = null;",
+      },
+      {
+        within: "traveling",
+        why: "a move no route explains sends the man along the line, through a wall",
+        find: "if (behind === null || walk === null) return null;",
+        replace: "if (behind === null || walk === null) return line;",
+      },
+      {
+        within: "drawCell",
+        why: "a square owns no grid line, so a piece crossing one is cut by it",
+        find: "dr.clip({ x, y, w: ts, h: ts });",
+        replace: "dr.clip(face);",
+      },
+      {
+        within: "redrawCells",
+        why: "a pushed crate jumps to its square at the end, not sliding ahead of the man",
+        find: "if (push === null || prev === null || f < push.at || f >= push.at + 1) return null;",
+        replace: "return null;",
+      },
+      {
+        within: "redrawCells",
+        why: "a pushed crate stays on its square while it slides away, drawn twice",
+        find: "if (push !== null && c === push.from) return f < push.at ? before : now;",
+        replace: "if (push !== null && c === push.from) return before;",
+      },
+      {
+        within: "traveling",
+        why: "an undo slides the crate back over the man's last step, not his first",
+        find: ": { from: push.onto, onto: push.from, at: path.length - 2 - push.at },",
+        replace: ": { from: push.onto, onto: push.from, at: push.at },",
+      },
+      {
+        within: "redrawCells",
+        why: "the pushed crate's letter is lost on its way",
+        find: 'paints: paintsOf(changed, before).filter((p) => p.painter !== "floor"),',
+        replace:
+          'paints: paintsOf(changed, () => 1).filter((p) => p.painter !== "floor"),',
+      },
+      {
+        within: "drawPaint",
+        why: "an empty target is a filled disc, not a ring",
+        find: "disc(Math.floor(ts / 3), ground);",
+        replace: "disc(Math.floor(ts / 3), COL_GEM);",
+      },
+      {
+        within: "drawPaint",
+        why: "a barrel's letter is not written",
+        find: "if (letter > 0)",
+        replace: "if (letter < 0)",
+      },
+      {
+        within: "redrawCells",
+        why: "the layers are painted top first, so a target covers its barrel",
+        find: "paintsOf(layers, (l) => shown(l, c)),\n  );",
+        replace: "paintsOf(layers, (l) => shown(l, c)).toReversed(),\n  );",
+      },
+      {
+        within: "cellsText",
+        why: "the text shows the bottom layer, so a barrel on a target reads as the target",
+        find: "const top = paintsOf(layers, (l) => position[l][c]).findLast(",
+        replace: "const top = paintsOf(layers, (l) => position[l][c]).find(",
       },
     ],
   },

@@ -672,18 +672,33 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
       },
     };
   }
-  const [cells] = draw.flatMap((d) => ("cells" in d ? [d] : []));
+  const cells = draw.flatMap((d) => ("cells" in d ? [d] : []));
   const [mover] = draw.flatMap((d) => ("mover" in d ? [d] : []));
-  if (mover !== undefined && cells === undefined)
+  if (mover !== undefined && cells.length === 0)
     throw new CompileError("play draw: a mover stands on cells, and none are drawn");
-  if (cells !== undefined) {
-    if (draw.length > (mover === undefined ? 1 : 2))
+  if (cells.length > 0) {
+    if (draw.length > cells.length + (mover === undefined ? 0 : 1))
       throw new CompileError("play draw: cells are drawn alone, with their mover");
-    const { cells: layer, painters } = cells;
-    if (!paintsEachValue(applied, layer, painters.length))
-      throw new CompileError(
-        `play draw: ${layer} needs one painter for each value of its domain, from 0, and has ${painters.length}`,
-      );
+    const layers = cells.map(({ cells: layer, painters, letters }) => {
+      if (!paintsEachValue(applied, layer, painters.length))
+        throw new CompileError(
+          `play draw: ${layer} needs one painter for each value of its domain, from 0, and has ${painters.length}`,
+        );
+      if (letters !== undefined) lettersLayer(applied, layer, letters, painters);
+      return { layer, painters, letters: letters ?? null };
+    });
+    const twice = layers.find(
+      (l, i) => layers.findIndex((m) => m.layer === l.layer) < i,
+    );
+    if (twice !== undefined)
+      throw new CompileError(`play draw: ${twice.layer} is drawn twice`);
+    // A tile's key holds every layer's value in one word.
+    const radix = layers.reduce(
+      (n, l) => n * l.painters.length * (l.letters === null ? 1 : 27),
+      1,
+    );
+    if (radix > 1 << 30)
+      throw new CompileError("play draw: too many layers of cells for a tile's key");
     const held = mover?.mover;
     const travel = mover?.travel;
     if (held !== undefined) {
@@ -701,7 +716,7 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
         );
     }
     return {
-      cells: { layer, painters, mover: held ?? null, travel: travel ?? null },
+      cells: { layers, mover: held ?? null, travel: travel ?? null },
     };
   }
   const [tubes] = draw.flatMap((d) => ("tubes" in d ? [d] : []));
@@ -809,6 +824,26 @@ function paintsEachValue(applied: PlanningJson, layer: string, count: number): b
   ];
   const values = new Set(rows.map((row) => row[column]));
   return values.size === count && [...values].every((v) => v >= 0 && v < count);
+}
+
+/** Refuses `letters` as the letters on `layer`'s piece unless it is a layer of
+ * a value a cell, 0 to 26 at most, and `layer` paints a barrel. */
+function lettersLayer(
+  { position }: PlanningJson,
+  layer: string,
+  letters: string,
+  painters: readonly string[],
+): void {
+  const where = `play draw: ${layer}'s letters ${letters}`;
+  if (!painters.includes("barrel"))
+    throw new CompileError(`${where}, and it paints no barrel to write them on`);
+  const held = Object.hasOwn(position, letters) ? position[letters] : null;
+  if (held === null || held.over !== undefined)
+    throw new CompileError(`${where}, no layer of a value a cell`);
+  const domain = parse(held.domain);
+  const [least, most] = domain.k === "call" && domain.fn === "range" ? domain.args : [];
+  if (least?.k !== "num" || least.v !== 0 || most?.k !== "num" || most.v > 26)
+    throw new CompileError(`${where}, whose domain is no range(0, n) of n up to 26`);
 }
 
 export function freeValues({ id = [], position }: PlanningJson): {
