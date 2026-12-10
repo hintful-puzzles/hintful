@@ -155,6 +155,15 @@ Inertia's `kind` domain must be `range(0, 4)` for `id.values` and `painters`
 to read it, which task 2.4 changes. The aim arrow is drawn from `ui.aim`
 (0 to 7, clockwise from north), which task 2.3's gesture sets.
 
+Built in 2.2 (2026-12-09): the travel has no key. It is read off the two
+positions whenever a `mover` is drawn (`cellsMoveTime`, `travelOf` in
+`cells-draw.ts`): a straight glide of the token's square to its new one, the
+larger of the two offsets being the squares crossed, which is a ray's length.
+Sokoban's route (3.2) replaces that count and the straight line with the
+`step` route; the cells-leave rule (a changed square keeps its old value until
+the token has reached it) stands. `PositionLook.moveTime` now takes the two
+positions as well as the board.
+
 These are drafts of shape, with `...` where the painters' names are chosen in
 the fixture of the task that adds them (§ 2.2, § 3.1); the `table` and
 `unplay` bodies are written when § 3 reads the generator's 260 lines against

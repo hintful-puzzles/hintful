@@ -2288,8 +2288,13 @@ moves never listed).
   is `once: "1"`, drawn as a ball on its square, and, where the position is
   lost (`lose`), as a splat that hides the mine under it. It takes the arrow
   of `ui.aim`, which the gesture sets while a swipe is held. A step's marks
-  are an outline on cells. The token lands at once until a task gives it a
-  travel. A painter is a name the engine owns, so a game with a kind of
+  are an outline on cells. A move that takes the token from one square to
+  another travels it, read off the two positions: it glides along the
+  straight line between them, in 0.1 s times the root of the squares it
+  crosses, and a square that changed shows what it was until the token has
+  reached it, so a gem goes as the ball passes. An undo runs the same
+  travel backward, and Solve (`settled`) and a move that leaves the token
+  where it was change at once. A painter is a name the engine owns, so a game with a kind of
   square none of them draws adds a painter, never a drawing of its own.
   Exemplar: `gliding`.
 - **A layer the desc does not write is `blank` in `id:`**, and starts at 0

@@ -1,6 +1,6 @@
 ## Next
 
-2.2: a token's travel on the `gliding` fixture (cells leave as the token passes).
+2.3: the gesture `aim` (keys, the octant of a click, press-drag-release on the token, the hint's drag derived from it) on the `gliding` fixture.
 
 ## 1. The gap lists
 
@@ -15,7 +15,7 @@ its schema text and its guide (design.md § "Inertia").
 
 - [x] 2.1 `draw.cells` (a painter for each value of a layer) and
       `draw.mover` (a token, `lost`), the aim arrow on the token.
-- [ ] 2.2 A token's travel: the animation read off two positions, a ray,
+- [x] 2.2 A token's travel: the animation read off two positions, a ray,
       cells leaving as the token passes (shared with § 3.2).
 - [ ] 2.3 The gesture `aim`: keys, the octant of a click, press-drag-release
       on the token, the hint's drag derived from it.

@@ -1345,6 +1345,30 @@ export const MODULES = [
         find: "let flags = outlined.has(c) ? OUTLINED : 0;",
         replace: "let flags = OUTLINED;",
       },
+      {
+        within: "redrawCells",
+        why: "a gem the ball is still to reach is already gone",
+        find: "return along * travel.squares < reach ? before : now;",
+        replace: "return now;",
+      },
+      {
+        within: "redrawCells",
+        why: "the ball leaves a trail: the square it left still shows it",
+        find: "const here = travel === null && token !== null && token[c] !== 0;",
+        replace: "const here = token !== null && token[c] !== 0;",
+      },
+      {
+        within: "cellsMoveTime",
+        why: "a slide takes no time to show, so the ball jumps",
+        find: "return travel === null ? 0 : Math.sqrt(travel.squares) * SQUARE_TIME;",
+        replace: "return 0;",
+      },
+      {
+        within: "redrawCells",
+        why: "the squares the ball overlaps between two of its own are not repainted",
+        find: "const where = near === null ? 0 :",
+        replace: "const where = near === null || true ? 0 :",
+      },
     ],
   },
 

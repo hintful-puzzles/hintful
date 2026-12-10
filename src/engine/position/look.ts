@@ -20,6 +20,7 @@ import type { PositionBoard, PositionState } from "./board.ts";
 import {
   type CellsDraw,
   cellsColors,
+  cellsMoveTime,
   newCellsDrawState,
   redrawCells,
 } from "./cells-draw.ts";
@@ -93,7 +94,7 @@ export type PositionDraw =
 /** What differs between the ways a planning game is drawn. */
 interface PositionLook {
   /** How long a move takes to show on `board`. */
-  moveTime(board: PositionBoard<unknown>): number;
+  moveTime(board: PositionBoard<unknown>, was: Layers, now: Layers): number;
   readonly paletteScheme?: Partial<PaletteScheme>;
   colors(background: Color): Color[];
   newDrawState(size: Size, tileSize: number): PositionDrawState;
@@ -186,8 +187,8 @@ function drawnLook(
     };
   if ("cells" in draw)
     return {
-      // The token lands at once; a travel is the animation of a later task.
-      moveTime: () => 0,
+      // The token travels from its square to its new one.
+      moveTime: (board, was, now) => cellsMoveTime(draw, board.w, was, now),
       colors: cellsColors,
       newDrawState: newCellsDrawState,
       redraw: (dr, ds, frame) => redrawCells(draw, lost, dr, ds, frame),

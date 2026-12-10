@@ -1968,7 +1968,7 @@
                     "type": "object",
                     "required": ["mover"],
                     "additionalProperties": false,
-                    "description": "The token of a `cells` draw: a layer of 0 and 1 with one cell on (`once: \"1\"`), drawn as a ball on its square. Where the position is lost (the description's `lose`) it is a splat, and the board blinks once on the move that loses it. A swipe the player is aiming is an arrow out of the ball.",
+                    "description": "The token of a `cells` draw: a layer of 0 and 1 with one cell on (`once: \"1\"`), drawn as a ball on its square. Where the position is lost (the description's `lose`) it is a splat, and the board blinks once on the move that loses it. A swipe the player is aiming is an arrow out of the ball. A move that takes it to another square travels it along the line between the two, in 0.1 s times the root of the squares crossed; a square that changed keeps its old kind until the token reaches it.",
                     "properties": {
                       "mover": {
                         "type": "string"

@@ -190,3 +190,80 @@ describe("a board of cells", () => {
     expect(game.textFormat(dead)).toBe([".*!o#", "##..#", "##...", "....."].join("\n"));
   });
 });
+
+describe("a token's travel", () => {
+  // A row of floor along the bottom with a gem at (1,3) and (3,3); the ball
+  // at its west end slides east to the wall's edge.
+  const row = game.newState(params, "wwwwwwwwwwwwwwwbgbgb,00010");
+  const slid = game.executeMove(row, { move: "slide", b: 15, n: 16 });
+  const ui = game.newUi(row);
+
+  /** The ops of the frame `at` seconds into the slide. */
+  function midway(at: number, reverse = false): DrawOp[] {
+    const ds = game.newDrawState(row, TS);
+    const frame = (prev: State | null, state: State, animTime: number) => {
+      const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
+      game.redraw(dr, ds, {
+        prev,
+        state,
+        dir: reverse ? -1 : 1,
+        ui,
+        animTime,
+        flash: NO_FLASH,
+      });
+      return dr.ops;
+    };
+    frame(null, reverse ? slid : row, 0);
+    return reverse ? frame(slid, row, at) : frame(row, slid, at);
+  }
+
+  it("takes the root of the squares it crosses to show", () => {
+    expect(game.animLength?.(row, slid, 1, ui)).toBeCloseTo(0.2);
+    expect(game.animLength?.(row, slid, 1, { ...ui, settled: true })).toBe(0);
+  });
+
+  const ballsOn = (ops: readonly DrawOp[], x: number, y: number) =>
+    opsOfKind(onSquare(ops, x, y), "circle").filter((o) => o.fill === COL_CURSOR);
+  const gemOn = (ops: readonly DrawOp[], x: number, y: number) =>
+    opsOfKind(onSquare(ops, x, y), "polygon").some((o) => paintsWith(o, COL_GEM));
+  const painted = (ops: readonly DrawOp[], x: number, y: number) =>
+    ops.some(
+      (o) => o.op === "clip" && o.x === B + x * TS + 1 && o.y === B + y * TS + 1,
+    );
+
+  it("moves the ball between its squares, and repaints those it overlaps", () => {
+    // Half way along the 4 squares the ball is on (2,3), whole.
+    const ops = midway(0.1);
+    expect(ballsOn(ops, 2, 3)).toHaveLength(1);
+    expect(ballsOn(ops, 2, 3)[0].cx).toBe(B + 2 * TS + Math.floor(TS / 2));
+    expect(painted(ops, 4, 3)).toBe(false);
+    // An eighth on, it is shared between two squares.
+    const between = midway(0.0125);
+    expect(ballsOn(between, 0, 3)).toHaveLength(1);
+    expect(ballsOn(between, 1, 3)).toHaveLength(1);
+    expect(painted(between, 2, 3)).toBe(false);
+  });
+
+  it("leaves no ball on the square it left", () => {
+    expect(ballsOn(midway(0.1), 0, 3)).toHaveLength(0);
+    expect(painted(midway(0.1), 0, 3)).toBe(true);
+  });
+
+  it("keeps a gem until the ball reaches it, then takes it", () => {
+    // Ball on (2,3): the near gem has gone, the far one has not changed.
+    const ops = midway(0.1);
+    expect(painted(ops, 1, 3)).toBe(true);
+    expect(gemOn(ops, 1, 3)).toBe(false);
+    expect(painted(ops, 3, 3)).toBe(false);
+    // Short of the near gem it is untouched.
+    expect(painted(midway(0.0125), 1, 3) && gemOn(midway(0.0125), 1, 3)).toBe(true);
+  });
+
+  it("runs an undo the other way, the gems returning as the ball leaves them", () => {
+    // Undo: the ball goes from (4,3) back, the far gem returns first.
+    const ops = midway(0.1, true);
+    expect(ballsOn(ops, 2, 3)).toHaveLength(1);
+    expect(gemOn(ops, 3, 3)).toBe(true);
+    expect(painted(ops, 1, 3)).toBe(false);
+  });
+});

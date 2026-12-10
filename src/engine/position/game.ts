@@ -526,8 +526,8 @@ export function positionParts<
           ? joinedSize(p, tileSize)
           : positionSize(p, tileSize, inset),
     newDrawState: (s, tileSize) => newDrawState(s.board, tileSize),
-    animLength: (_from, to, _dir, { settled }) =>
-      settled === true ? 0 : moveTime(to.board),
+    animLength: (from, to, _dir, { settled }) =>
+      settled === true ? 0 : moveTime(to.board, from.position, to.position),
   } satisfies Partial<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>
   >;

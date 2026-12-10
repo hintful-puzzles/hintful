@@ -78,7 +78,7 @@ export function cellsColors(background: Color): Color[] {
 export const newCellsDrawState = (
   { w, h }: { readonly w: number; readonly h: number },
   tileSize: number,
-): PositionDrawState => ({ tileSize, tiles: new TileCache(w * h, { words: 2 }) });
+): PositionDrawState => ({ tileSize, tiles: new TileCache(w * h, { words: 3 }) });
 
 /** The eight directions, as the offsets the token's arrow points along,
  * clockwise from north. */
@@ -111,6 +111,8 @@ function drawCell(
   painter: Painter,
   flags: number,
   ground: number,
+  /** Where the traveling token's middle is from this square's, in pixels. */
+  travel: Point | null,
 ): void {
   const { x, y } = at;
   const face = { x: x + 1, y: y + 1, w: ts - 1, h: ts - 1 };
@@ -168,6 +170,7 @@ function drawCell(
   if (flags & OUTLINED)
     drawMarkSides(dr, { box: face, outer: 0, inner: 2 }, MARK_ALL, COL_HINT_OUTLINE);
   if (flags & TOKEN) drawToken(dr, ts, x, y, lost, (flags >> AIM_SHIFT) - 1);
+  else if (travel !== null) drawToken(dr, ts, x + travel.x, y + travel.y, false, -1);
   dr.unclip();
   // A wall's block runs over the grid line it shares with another wall, so
   // walls that touch are one mass.
@@ -259,6 +262,44 @@ function drawArrow(
   );
 }
 
+/** Seconds a token takes to cross one square, before the root of the
+ * distance: a long slide is faster per square than a short one. */
+const SQUARE_TIME = 0.1;
+
+/** The square of a once layer's token, or -1. */
+function tokenAt(token: ArrayLike<number>): number {
+  for (let c = 0; c < token.length; c++) if (token[c] !== 0) return c;
+  return -1;
+}
+
+/** A token's travel between two positions: the squares from where it was to
+ * where it is, which for a ray is the larger of the two offsets. Read off the
+ * positions alone, so a move needs no record of its path. */
+function travelOf(
+  w: number,
+  was: ArrayLike<number>,
+  now: ArrayLike<number>,
+): { readonly from: number; readonly to: number; readonly squares: number } | null {
+  const from = tokenAt(was);
+  const to = tokenAt(now);
+  if (from < 0 || to < 0 || from === to) return null;
+  const dx = Math.abs((to % w) - (from % w));
+  const dy = Math.abs(Math.floor(to / w) - Math.floor(from / w));
+  return { from, to, squares: Math.max(dx, dy) };
+}
+
+/** How long a move takes to show: the token's travel. */
+export function cellsMoveTime(
+  draw: CellsDraw,
+  w: number,
+  was: Layers,
+  now: Layers,
+): number {
+  const { mover } = draw.cells;
+  const travel = mover === null ? null : travelOf(w, was[mover], now[mover]);
+  return travel === null ? 0 : Math.sqrt(travel.squares) * SQUARE_TIME;
+}
+
 /** Paint the board `draw` describes. */
 export function redrawCells<P extends Layers, B, M>(
   draw: CellsDraw,
@@ -267,13 +308,41 @@ export function redrawCells<P extends Layers, B, M>(
   ds: PositionDrawState,
   frame: Frame<PositionState<P, B>, PositionUi, M>,
 ): void {
-  const { state, ui, flash, hint } = frame;
+  const { state, prev, ui, flash, hint, animTime } = frame;
   const { w, h } = state.board;
   const { layer, painters, mover } = draw.cells;
   const ts = ds.tileSize;
   const b = border(ts);
-  const kinds = state.position[layer];
   const token = mover === null ? null : state.position[mover];
+  // Mid-travel, the token is between two squares and each square that changed
+  // keeps what it was until the token reaches it.
+  const travel =
+    prev !== null && mover !== null
+      ? travelOf(w, prev.position[mover], state.position[mover])
+      : null;
+  const total =
+    prev === null ? 0 : cellsMoveTime(draw, w, prev.position, state.position);
+  const along = travel === null ? 0 : total > 0 ? Math.min(1, animTime / total) : 1;
+  const kinds =
+    travel === null || prev === null
+      ? state.position[layer]
+      : state.position[layer].map((now, c) => {
+          const before = prev.position[layer][c];
+          if (before === now) return now;
+          const reach = Math.max(
+            Math.abs((c % w) - (travel.from % w)),
+            Math.abs(Math.floor(c / w) - Math.floor(travel.from / w)),
+          );
+          return along * travel.squares < reach ? before : now;
+        });
+  const [tx, ty] =
+    travel === null
+      ? [0, 0]
+      : [
+          (travel.from % w) + along * ((travel.to % w) - (travel.from % w)),
+          Math.floor(travel.from / w) +
+            along * (Math.floor(travel.to / w) - Math.floor(travel.from / w)),
+        ];
   const lost = isLost(state) && frame.prev === null;
   const outlined = new Set(
     stepMarks(hint)
@@ -308,7 +377,7 @@ export function redrawCells<P extends Layers, B, M>(
     const y = (c - x) / w;
     const painter = painters[kinds[c]];
     const wall = painter === "wall";
-    const here = token !== null && token[c] !== 0;
+    const here = travel === null && token !== null && token[c] !== 0;
     let flags = outlined.has(c) ? OUTLINED : 0;
     if (here) flags |= TOKEN | (lost ? LOST : 0) | ((aim + 1) << AIM_SHIFT);
     if (wall && walls(x - 1, y)) flags |= JOIN_LEFT;
@@ -318,7 +387,13 @@ export function redrawCells<P extends Layers, B, M>(
     // The win lights the squares the token can be on: a wall's block covers
     // its tile.
     const tone: WinTone = wall ? 0 : flash.win(sweepStep(x, y));
-    if (!ds.tiles.changed(c, kinds[c] | flags, tone)) continue;
+    // The square the traveling token overlaps, and where it is from here.
+    const near =
+      travel !== null && Math.abs(tx - x) < 1 && Math.abs(ty - y) < 1
+        ? { x: Math.round((tx - x) * ts), y: Math.round((ty - y) * ts) }
+        : null;
+    const where = near === null ? 0 : ((near.x + ts) << 12) | (near.y + ts) | (1 << 24);
+    if (!ds.tiles.changed(c, kinds[c] | flags, tone, where)) continue;
     drawCell(
       dr,
       { x: b + x * ts, y: b + y * ts },
@@ -326,6 +401,7 @@ export function redrawCells<P extends Layers, B, M>(
       painter,
       flags,
       tone ? winSlot(tone) : COL_FLOOR,
+      near,
     );
   }
 }
