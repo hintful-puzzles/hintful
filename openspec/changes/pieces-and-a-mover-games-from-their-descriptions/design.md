@@ -404,6 +404,66 @@ in `cells-draw.ts`, 25 in `hint.ts`, 20 in `game.ts`, 46 of schema. What the
 flip deletes: the input of `index.ts` (`interpretMove`, `aimAt`, `keyStep`,
 `changedState`, about 150 lines) and the preview in `render.ts` (about 40).
 
+### Read in 3.4: the search would be moved, not removed (a question for the owner)
+
+Read 2026-12-10 at `7cae92620`, as task 3.4 asks before a line moves.
+
+**What the search is.** `solver.ts`'s 853 lines are a best-first search over
+pushes run from both ends. Its strength, which is what lets the hint and the
+deal's check reach the 16 by 20 preset, is all in the concept "pieces pushed
+onto goals by a token that walks": the player's region as part of the key
+(`flood`, `key`), corrals that must be opened first (`searchPushes`, 80
+lines), the barrel that can never reach a goal or never move (`stuck`,
+`frozen`, 60), fences searched alone (`fenced`, 50), barrels paired with
+goals for the estimate (`pairing`, 60), the back side pulling from the
+finished board (`pulls`, `backSide`, 60) and the rank by distance from
+what is out of place (`farFrom`). None of it is in `deadEnds` or `moves`:
+the description's `homeward` and `loose` state what `stuck` proves, but the
+search asks it incrementally, of the barrel a push moved and those beside it.
+
+**What the compiled rules would cost it**, measured on ten boards each of
+10 by 12 and 16 by 20 dealt by `sokobanLevel`: the compiled `push` moves of
+a position take 0.0028 ms against `pushes`' 0.0001 to 0.0002 (15 to 25
+times), and playing one with the `dead` and `jammed` witnesses 0.010 to
+0.017 ms against `apply`, `stuck` and `key` together at 0.0025 to 0.003
+(4 to 6 times). The search spends 5 ms a board at 10 by 12 and 190 ms at
+16 by 20, 2 of 10 there out of reach at 100,000 positions; built on the
+compiled rules it would be several times that, past the 100 ms bar of
+`docs/descriptions.md` § "Judging a family moved onto its description" (4)
+on the larger presets, and each deal runs it up to `dealTries` times.
+
+So a `pushes` planner that keeps the search's reach is these 853 lines in
+`engine/position/`, reading layer names (piece, goal, ground, token) where
+they read barrels, targets and walls: moved, not removed. The narration
+(`hint.ts`, 525) would go to a `say` over facts the planner gives (`shutBy`,
+`clearedBy`, `runHome`, the rivals' verdicts and the trap), most of it moved
+too. The generator (3.5) is the same shape: rock untouched becomes wall,
+barrels are invented on targets out of rock, routes carve it; a generic
+`deal.unplay` would hold those, and its keep test runs this search.
+
+**The family's lines already miss the bar.** Since `3b5e74cbf` the engine
+and compiler gained 2,891 lines net (tests, JSON and fixtures excluded) and
+`src/games/` lost Inertia's 2,431. Were Sokoban's 3,031 all removed for
+nothing more added, the family would remove 5,462 against 2,891, 1.9 times,
+under § "Judging" (1)'s twice. With the search and narration moved (about
+1,100 more) it is about 1.3 times; with them kept as Sokoban's code, its
+flip removes about 1,800 and the ratio is about the same.
+
+**The choice, for the owner:**
+
+1. *Recommended:* **Move the search into the engine as `pushes`**, the
+   planner of any game where a token pushes pieces onto goals (a variant
+   with ice, or with pieces of two colors, would adopt it), and the
+   generator as `deal.unplay`. Sokoban is born; the family misses
+   § "Judging" (1) at about 1.3 times, recorded as such, the additions
+   named for the push games to come.
+2. **Keep the search and the generator as Sokoban's code**, named by the
+   description (`hint.planner: { custom }`, a new key), and flip the rest.
+   Sokoban is not born (its directory keeps TypeScript); the ratio is about
+   the same, and no other game can use the search.
+3. **Leave Sokoban hand-written.** 3.1 to 3.3 stay for the games after it,
+   with fixtures as their only users; 3.4 to 3.6 are dropped.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: about 4,800 lines. The engine will gain, by the tables

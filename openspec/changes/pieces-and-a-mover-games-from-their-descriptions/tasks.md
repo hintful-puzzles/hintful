@@ -1,6 +1,6 @@
 ## Next
 
-3.4: the planner `pushes`, read against the cost lesson first, and the marks its steps draw; its walk is the first to play the run's hint drag (design.md § "Built in 3.3"). Inertia is flipped (2.7), its cost in design.md § "Built in 2.7"; `id.table` (3.1), the route (3.2), the layered cells with the pushed barrel (3.2a) and the three gestures (3.3) are built, their costs in § "Built in 3.1" to § "Built in 3.3", for § 4.1.
+3.4 to 3.6 wait on the owner's choice in design.md § "Read in 3.4": the reading is done, and Sokoban's search would be moved, not removed. Once answered, 3.4 is the planner (or the `custom` key) and the marks its steps draw; its walk is the first to play the run's hint drag (design.md § "Built in 3.3"). Inertia is flipped (2.7), its cost in design.md § "Built in 2.7"; `id.table` (3.1), the route (3.2), the layered cells with the pushed barrel (3.2a) and the three gestures (3.3) are built, their costs in § "Built in 3.1" to § "Built in 3.3", for § 4.1.
 
 ## 1. The gap lists
 
