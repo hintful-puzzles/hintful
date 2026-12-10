@@ -1,6 +1,6 @@
 ## Next
 
-3.1: `id.table` for Sokoban (design.md § "Sokoban"). Inertia is flipped (2.7); its cost is in design.md § "Built in 2.7", for § 4.1.
+3.2: the token's travel as a route of a stated step move (design.md § "Sokoban"; extends 2.2). Inertia is flipped (2.7), its cost in design.md § "Built in 2.7", and `id.table` is built (3.1), for § 4.1.
 
 ## 1. The gap lists
 
@@ -32,7 +32,7 @@ its schema text and its guide (design.md § "Inertia").
 
 ## 3. The second game: Sokoban
 
-- [ ] 3.1 `id.table`: a letter for each tuple of layers; every desc loads as
+- [x] 3.1 `id.table`: a letter for each tuple of layers; every desc loads as
       the same board.
 - [ ] 3.2 The token's travel as a route of a stated step move (extends 2.2).
 - [ ] 3.3 The key that steps and pushes (`otherwise`, a token as the source),

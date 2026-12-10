@@ -1277,6 +1277,7 @@
                   { "required": ["list"] },
                   { "required": ["values"] },
                   { "required": ["tubes"] },
+                  { "required": ["table"] },
                   { "required": ["network"] },
                   { "required": ["pieces"] },
                   { "required": ["paths"] },
@@ -1344,6 +1345,7 @@
                       "list",
                       "values",
                       "tubes",
+                      "table",
                       "network",
                       "pieces",
                       "paths",
@@ -2812,6 +2814,43 @@
                         "minimum": 0,
                         "description": "The value whose cell the layer marks."
                       }
+                    }
+                  },
+                  "before": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["table", "rows"],
+                "additionalProperties": false,
+                "description": "The layers of a planning game's position that are written together, a letter a cell for the tuple of their values (Sokoban's `s` for floor, `w` for a wall, `b` for a barrel, `u` for the man). A run of one letter is the letter and its count, from 2, and a layer that holds a `once` is held on one cell, which a desc with none or two is refused. Each `rows` entry is a letter and the tuple of values it stands for, in the order of `table`; a cell whose tuple no letter stands for has no desc. No two letters stand for one tuple, and each layer is a value a cell, written by no other segment. `before` is written before it.",
+                "properties": {
+                  "table": {
+                    "type": "array",
+                    "minItems": 2,
+                    "items": { "type": "string" },
+                    "description": "The layers, each a value a cell."
+                  },
+                  "rows": {
+                    "type": "object",
+                    "propertyNames": { "pattern": "^[A-Za-z]$" },
+                    "additionalProperties": {
+                      "type": "array",
+                      "items": { "type": "integer" },
+                      "description": "The value of each layer of `table`, in its order."
+                    }
+                  },
+                  "series": {
+                    "type": "object",
+                    "required": ["letters", "layer", "row"],
+                    "additionalProperties": false,
+                    "description": "More letters, one for each next value of a layer (Sokoban's barrels named A to Z): the first letter stands for the tuple `row`, and each next letter for the same with `layer`'s value one higher.",
+                    "properties": {
+                      "letters": { "type": "string", "pattern": "^[A-Za-z]{2,26}$" },
+                      "layer": { "type": "string" },
+                      "row": { "type": "array", "items": { "type": "integer" } }
                     }
                   },
                   "before": {

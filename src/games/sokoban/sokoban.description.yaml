@@ -111,6 +111,22 @@ position:
   # 1 on the player's square, floor with no barrel.
   man: { domain: "{0, 1}", once: "1", on: "ground(c) = 0 and barrel(c) = 0" }
 freedom: { kind: transition }
+id:
+  # A letter a square, a run of one as the letter and its count: floor,
+  # a wall, a pit, a deep pit, a target, a barrel, a barrel on a target, the
+  # player (u), the player on a target (v), and a labeled barrel A to Z.
+  - table: [ground, target, barrel, label, man]
+    rows:
+      s: [0, 0, 0, 0, 0]
+      w: [1, 0, 0, 0, 0]
+      p: [2, 0, 0, 0, 0]
+      d: [3, 0, 0, 0, 0]
+      t: [0, 1, 0, 0, 0]
+      b: [0, 0, 1, 0, 0]
+      f: [0, 1, 1, 0, 0]
+      u: [0, 0, 0, 0, 1]
+      v: [0, 1, 0, 0, 1]
+    series: { letters: ABCDEFGHIJKLMNOPQRSTUVWXYZ, layer: label, row: [0, 0, 1, 1, 0] }
 define:
   # The player can stand on c.
   free(c): "ground(c) = 0 and barrel(c) = 0"

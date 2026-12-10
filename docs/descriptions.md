@@ -2384,6 +2384,19 @@ moves never listed).
   wants the ball elsewhere moves it in the state, as a game would. Exemplar:
   the [`gliding`](../src/engine/testing/fixtures/gliding/gliding.description.yaml)
   fixture.
+- **Layers written together are a `table`** (Sokoban): `table: [layers]`,
+  `rows: { letter: [a value of each layer] }` and, for names a layer counts
+  up, `series: { letters, layer, row }` (the first letter's tuple, each next
+  one's with `layer` one higher: a labeled barrel's A to Z). A letter a
+  square, a run as the letter and its count from 2; a layer that is held
+  `once` is held on one square, and a desc with none or two is refused. A
+  tuple no letter stands for has no desc, so a letter is stated for every
+  board the game deals, and no two stand for one tuple. A hand-made level's
+  letters that no rules read are a layer of their own (Sokoban's `label`).
+  Exemplar: the
+  [`tabling`](../src/engine/testing/fixtures/tabling/tabling.description.yaml)
+  fixture, and `sokoban.description.yaml`'s `id`, which reads every desc the
+  hand-written game does as the same board.
 - **Balls in tubes are `tubes`** (Ball Sort): each column of the layer is a
   tube, written from its bottom up, a letter a ball (the letter at the
   value's place from 1, an empty slot, 0, left out) and the tubes split by

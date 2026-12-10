@@ -2334,6 +2334,43 @@ export const MODULES = [
         replace: "letters[v],",
       },
       {
+        within: "readTable",
+        why: "a letter's count is read as one cell",
+        find: "const end = c + (r.peekIs(isDigit) ? r.int(2, size) : 1);\n    if (end > size) r.fail(DESC_TOO_LONG);\n    for (const [k, layer]",
+        replace:
+          "const end = c + 1;\n    if (end > size) r.fail(DESC_TOO_LONG);\n    for (const [k, layer]",
+      },
+      {
+        within: "readTable",
+        why: "a cell held once is counted by the cells it fills as one run",
+        find: "counts[k] += end - c;",
+        replace: "counts[k] += 1;",
+      },
+      {
+        within: "readTable",
+        why: "a desc with no cell held once, or two, loads",
+        find: "if (held[k] !== null && counts[k] !== 1)",
+        replace: "if (held[k] !== null && counts[k] > 1000)",
+      },
+      {
+        within: "tableRows",
+        why: "a series' next letter stands for the first's tuple",
+        find: "(v, k) => (k === at ? v + i : v)",
+        replace: "(v) => v",
+      },
+      {
+        within: "writeTable",
+        why: "a cell no letter stands for is written as the last letter",
+        find: "if (letter === undefined)",
+        replace: "if (letter === undefined && false)",
+      },
+      {
+        within: "writeTable",
+        why: "a run is written as one cell and a count of one",
+        find: "while (cells[end] === cells[c]) end++;",
+        replace: "",
+      },
+      {
         within: "decodePosition",
         why: "a count of the board left blank is a layer of cells",
         find: "s.board === true ? new Float64Array(1) : new Int32Array(size);",

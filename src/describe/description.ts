@@ -103,6 +103,7 @@ export type PositionSegmentJson = Extract<
   | { list: string }
   | { values: string }
   | { tubes: string }
+  | { table: readonly string[] }
   | { network: string }
   | { pieces: string }
   | { paths: string }

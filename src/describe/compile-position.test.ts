@@ -966,6 +966,71 @@ describe("the position compiler refuses an ill-formed move", () => {
       });
     });
 
+    describe("layers written together as a letter a cell", () => {
+      const tabled = (table: object): PlanningJson => ({
+        ...aimed(),
+        position: {
+          value: { domain: "range(0, 1)" },
+          ball: { domain: "range(0, 1)", once: "1" },
+        },
+        id: [{ table: ["value", "ball"], ...table } as never],
+      });
+      const rows = { s: [0, 0], w: [1, 0], u: [0, 1] };
+
+      it("gives the reader the value each layer held once holds", () => {
+        const text = compile(tabled({ rows }));
+        expect(text).toContain('"table":["value","ball"]');
+        expect(text).toContain('"once":{"ball":1}');
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "a letter whose tuple lacks a layer",
+          tabled({ rows: { ...rows, x: [0] } }),
+          "whose x is not a value for each layer",
+        ],
+        [
+          "a value outside a layer's domain",
+          tabled({ rows: { ...rows, x: [2, 0] } }),
+          "whose x is a value outside a domain",
+        ],
+        [
+          "two letters for one tuple",
+          tabled({ rows: { ...rows, x: [1, 0] } }),
+          "whose x stands for a tuple another does",
+        ],
+        [
+          "a series' letter a row has",
+          tabled({ rows, series: { letters: "sw", layer: "value", row: [1, 0] } }),
+          "whose letter s is twice",
+        ],
+        [
+          "a series of a layer the table lacks",
+          tabled({ rows, series: { letters: "ab", layer: "other", row: [1, 0] } }),
+          "whose series is of other",
+        ],
+        [
+          "a layer that is no value a cell",
+          {
+            ...tabled({ rows }),
+            id: [{ table: ["value", "nothing"], rows } as never],
+          },
+          "nothing no layer of a value a cell",
+        ],
+      ])("refuses %s", (_, d, message) => {
+        expect(() => compile(d)).toThrow(message);
+      });
+
+      it("refuses a layer another segment writes too", () => {
+        expect(() =>
+          compile({
+            ...tabled({ rows }),
+            id: [...(tabled({ rows }).id ?? []), { bits: "ball" }],
+          }),
+        ).toThrow("id: ball is written twice");
+      });
+    });
+
     it.each<[string, PlanningJson, string]>([
       [
         "an aim of a binder the move lacks",

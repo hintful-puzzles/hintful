@@ -28,6 +28,7 @@ export type PositionSegment =
   | NumberSegment
   | PathsSegment
   | PiecesSegment
+  | TableSegment
   | TubesSegment
   | ValuesSegment;
 
@@ -78,6 +79,47 @@ interface ValuesSegment {
   };
   readonly before?: string;
 }
+
+/**
+ * A letter a cell for the layers `table` lists together: the letter stands for
+ * the tuple of their values on that cell, the `rows`' first and the `series`'s
+ * after them. A run of one letter is the letter and its count, from 2, and a
+ * layer that is held `once` is held by exactly one cell (Sokoban's `swptdbfuv`
+ * and a barrel's capital).
+ */
+interface TableSegment {
+  readonly table: readonly string[];
+  /** The tuple of each letter, in the order of `table`. */
+  readonly rows: Readonly<Record<string, readonly number[]>>;
+  /** More letters: the first's tuple is `row`, and each next one's is the
+   * same with `layer` one higher. */
+  readonly series?: {
+    readonly letters: string;
+    readonly layer: string;
+    readonly row: readonly number[];
+  };
+  /** The value each layer held once holds on its one cell. */
+  readonly once: Readonly<Record<string, number>>;
+  readonly before?: string;
+}
+
+/** Each letter of a table, with the tuple it stands for. */
+const tableRows = ({
+  rows,
+  series,
+  table,
+}: TableSegment): Map<string, readonly number[]> => {
+  const all = new Map<string, readonly number[]>(Object.entries(rows));
+  if (series !== undefined) {
+    const at = table.indexOf(series.layer);
+    for (const [i, letter] of [...series.letters].entries())
+      all.set(
+        letter,
+        series.row.map((v, k) => (k === at ? v + i : v)),
+      );
+  }
+  return all;
+};
 
 /**
  * Each column of layer `tubes` from its bottom up, one of `letters` a ball,
@@ -261,6 +303,58 @@ function readPieces(
   };
 }
 
+/** The cells' letters of a table, a run of one letter as the letter and its
+ * count. */
+function writeTable(s: TableSegment, position: Layers): string {
+  const letterOf = new Map<string, string>();
+  for (const [letter, tuple] of tableRows(s)) letterOf.set(tuple.join(","), letter);
+  const layers = s.table.map((name) => position[name]);
+  const cells = Array.from(layers[0], (_, c) => {
+    const letter = letterOf.get(layers.map((layer) => layer[c]).join(","));
+    if (letter === undefined)
+      throw new Error(`position: a cell no letter of ${s.table.join(", ")} writes`);
+    return letter;
+  });
+  let out = "";
+  for (let c = 0; c < cells.length; ) {
+    let end = c + 1;
+    while (cells[end] === cells[c]) end++;
+    out += end - c > 1 ? `${cells[c]}${end - c}` : cells[c];
+    c = end;
+  }
+  return out;
+}
+
+/** Reads what {@link writeTable} writes into the layers `table` lists, and the check of the cells it holds once, for after the end. */
+function readTable(r: DescReader, s: TableSegment, size: number) {
+  const rows = tableRows(s);
+  const layers = s.table.map(() => new Int32Array(size));
+  const held = s.table.map((name) => s.once[name] ?? null);
+  const counts = s.table.map(() => 0);
+  for (let c = 0; c < size; ) {
+    const tuple = rows.get(r.char((l) => rows.has(l))) as readonly number[];
+    // One cell alone is written without a count.
+    const end = c + (r.peekIs(isDigit) ? r.int(2, size) : 1);
+    if (end > size) r.fail(DESC_TOO_LONG);
+    for (const [k, layer] of layers.entries()) {
+      layer.fill(tuple[k], c, end);
+      if (tuple[k] === held[k]) counts[k] += end - c;
+    }
+    c = end;
+  }
+  // A desc too long is the more obvious fault, so the cells held once are
+  // counted after the reader has found the end.
+  const check = () => {
+    for (const [k, name] of s.table.entries())
+      if (held[k] !== null && counts[k] !== 1)
+        r.fail(descNeedsOne(`starting square for the ${name}`, counts[k]));
+  };
+  return {
+    layers: Object.fromEntries(s.table.map((name, k) => [name, layers[k]])),
+    check,
+  };
+}
+
 /** The desc of a board `w` wide that starts so, `dealt` with its sizes, with
  * these `variations` on. */
 export function encodePosition(
@@ -311,6 +405,7 @@ export function encodePosition(
         }
         return `${s.before ?? ""}${values.join(s.digits === true ? "" : ",")}`;
       }
+      if ("table" in s) return `${s.before ?? ""}${writeTable(s, position)}`;
       if ("tubes" in s) {
         const { letters } = s;
         const layer = position[s.tubes];
@@ -419,6 +514,12 @@ export const decodePosition = (
           on[marked ?? 0] = s.mark.once;
           position[s.mark.layer] = on;
         }
+        continue;
+      }
+      if ("table" in s) {
+        const { layers, check } = readTable(r, s, size);
+        Object.assign(position, layers);
+        afterEnd.push(check);
         continue;
       }
       if ("tubes" in s) {

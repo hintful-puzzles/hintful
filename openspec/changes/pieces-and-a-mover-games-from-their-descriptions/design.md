@@ -270,6 +270,24 @@ for a ring) and `positioning`'s "round" is gone to keep 120 characters.
 `declined` is not reached by 14,816 positions walked on 1,020 boards and nor
 was it by the hand-written walks: `unreached` says so in the cases.
 
+### Built in 3.1
+
+`id.table` as `table: [layers]`, `rows` and a `series`, not the draft's
+`letters:` string: a tuple is stated, so a letter that stands for a value of
+no layer cannot be written. Runs are part of it (Sokoban's ids write them and
+`values` does not). A layer held `once` is counted over runs, and the check
+runs after the reader has found the end, as `tubes`' does. Its fixture is
+`tabling`; Sokoban's own `id` is in its description, but compiles only once
+the game has a `play` (3.3), so it was run against the hand-written parser
+by a throwaway test: 60 generated boards of 4 by 4 to 9 by 8 and three
+hand-made levels (labels A and Z, pits, a run of 15) read as the same five
+layers, and the 60 write back the text `encodeBoard` does. Cost: 94 lines in
+`desc.ts` (the read, the write, the type), 67 in the compiler's checks, 39 of
+schema; what its flip deletes is the 83 lines of `parseDesc` and
+`encodeBoard` in `state.ts`. A labeled barrel on a target (control character
+1 to 26) has no letter, as in the hand-written desc: it exists only in a
+board in play.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: about 4,800 lines. The engine will gain, by the tables

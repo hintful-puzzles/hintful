@@ -977,6 +977,7 @@ function writtenBy(
   if ("values" in s)
     return s.mark === undefined ? [s.values] : [s.values, s.mark.layer];
   if ("tubes" in s) return [s.tubes];
+  if ("table" in s) return [...s.table];
   if ("at" in s) return [s.at];
   if ("number" in s) return [s.number];
   return [s.pieces, s.wall, s.gate].filter((n) => n !== undefined);
@@ -1000,6 +1001,60 @@ function checkMark(
     throw new CompileError(`${where}, which has no letter at place ${of}`);
   if (letter === place || letter.toLowerCase() !== place.toLowerCase())
     throw new CompileError(`${where}, whose letter is not the other case of ${place}`);
+}
+
+/** Refuses a table unless its layers are each a value a cell, and its letters
+ * each stand for a tuple of them within their domains, no two for one tuple. */
+function checkTable(
+  s: Extract<PositionSegmentJson, { table: readonly string[] }>,
+  applied: PlanningJson,
+): void {
+  const where = `id: table of ${s.table.join(", ")}`;
+  const sets = s.table.map((name) => {
+    const layer = Object.hasOwn(applied.position, name) ? applied.position[name] : null;
+    if (layer === null || layer.over !== undefined || layer.arranged !== undefined)
+      throw new CompileError(`${where}, ${name} no layer of a value a cell`);
+    const domain = parse(layer.domain);
+    if (domain.k === "call" && domain.fn === "range" && domain.args.length === 2) {
+      const [least, most] = domain.args;
+      if (least.k === "num" && most.k === "num")
+        return (v: number) => v >= least.v && v <= most.v;
+    }
+    if (domain.k === "set" && domain.elems.every((i) => i.k === "num")) {
+      const has = domain.elems.map((i) => (i.k === "num" ? i.v : NaN));
+      return (v: number) => has.includes(v);
+    }
+    throw new CompileError(`${where}, whose ${name} has a domain it cannot read`);
+  });
+  const rows = Object.entries(s.rows);
+  if (s.series !== undefined) {
+    const { letters, layer, row } = s.series;
+    const at = s.table.indexOf(layer);
+    if (at < 0) throw new CompileError(`${where}, whose series is of ${layer}`);
+    for (const [i, letter] of [...letters].entries())
+      rows.push([letter, row.map((v, k) => (k === at ? v + i : v))]);
+  }
+  const seen = new Set<string>();
+  const tuples = new Set<string>();
+  for (const [letter, tuple] of rows) {
+    if (seen.has(letter))
+      throw new CompileError(`${where}, whose letter ${letter} is twice`);
+    seen.add(letter);
+    if (tuple.length !== s.table.length)
+      throw new CompileError(`${where}, whose ${letter} is not a value for each layer`);
+    if (!tuple.every((v, k) => sets[k](v)))
+      throw new CompileError(`${where}, whose ${letter} is a value outside a domain`);
+    if (tuples.has(tuple.join(",")))
+      throw new CompileError(
+        `${where}, whose ${letter} stands for a tuple another does`,
+      );
+    tuples.add(tuple.join(","));
+  }
+  for (const name of s.table) {
+    const once = applied.position[name].once;
+    if (once !== undefined && parse(once).k !== "num")
+      throw new CompileError(`${where}, whose ${name} is held once by a formula`);
+  }
 }
 
 /** Refuses letters for how pieces are turned unless `list` is of the pieces
@@ -1056,6 +1111,10 @@ function segmentsOf(
     }
     if ("tubes" in s) {
       tubesBounds(s, applied.position, sizesWritten(id));
+      continue;
+    }
+    if ("table" in s) {
+      checkTable(s, applied);
       continue;
     }
     if ("number" in s) {
@@ -1126,6 +1185,17 @@ function segmentsOf(
   // range of a size it writes and of a count it leaves blank.
   return id.map((s) => {
     if ("at" in s) return { ...s, once: 1 };
+    if ("table" in s) {
+      // The value each layer holds once is held on one cell.
+      const once = Object.fromEntries(
+        s.table.flatMap((name) => {
+          const held = applied.position[name].once;
+          const v = held === undefined ? null : parse(held);
+          return v?.k === "num" ? [[name, v.v]] : [];
+        }),
+      );
+      return { ...s, once };
+    }
     // `valueBounds` carries the least.
     if ("values" in s) {
       const { least: _, mark, ...values } = s;

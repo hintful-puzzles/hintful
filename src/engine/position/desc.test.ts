@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import * as gliding from "../../generated/engine/testing/fixtures/gliding/gliding.compiled.ts";
 import * as pegging from "../../generated/engine/testing/fixtures/pegging/pegging.compiled.ts";
 import * as scoring from "../../generated/engine/testing/fixtures/scoring/scoring.compiled.ts";
+import * as tabling from "../../generated/engine/testing/fixtures/tabling/tabling.compiled.ts";
 import * as tinting from "../../generated/engine/testing/fixtures/tinting/tinting.compiled.ts";
 import {
   DESC_MALFORMED,
@@ -17,6 +18,7 @@ import {
   DESC_TOO_LONG,
   DESC_TOO_SHORT,
   descBadCharacter,
+  descNeedsOne,
   validateDesc,
 } from "../contract/desc-error.ts";
 import { describeParams } from "../game-id/param-label.ts";
@@ -26,6 +28,7 @@ import { positionParts } from "./game.ts";
 const game = positionParts("tinting", tinting);
 const pegged = positionParts("pegging", pegging);
 const glided = positionParts("gliding", gliding);
+const tabled = positionParts("tabling", tabling);
 
 /** `desc` on the board `params` gives, and what it starts from. */
 const read = (params: string, desc: string) =>
@@ -199,5 +202,56 @@ describe("a layer held once, written as a letter in the stream of another", () =
     expect(error("bgswwb")).toBe(DESC_MALFORMED);
     expect(error("bgSwSb")).toBe(DESC_REPEATED);
     expect(error("bgSwwS")).toBe(DESC_REPEATED);
+  });
+});
+
+describe("layers written together as a letter a cell", () => {
+  const params = tabled.decodeParams("3x2");
+  const error = (desc: string) => validateDesc(tabled, params, desc);
+
+  it("are the tuple each letter stands for, a run as the letter and its count", () => {
+    const s = tabled.newState(params, "uAwBpC");
+    expect([...s.position.ground]).toEqual([0, 0, 1, 0, 2, 0]);
+    expect([...s.position.flag]).toEqual([0, 1, 0, 1, 0, 1]);
+    expect([...s.position.tag]).toEqual([0, 1, 0, 2, 0, 3]);
+    expect([...s.position.piece]).toEqual([1, 0, 0, 0, 0, 0]);
+    const runs = tabled.newState(params, "s3pvw");
+    expect([...runs.position.ground]).toEqual([0, 0, 0, 2, 0, 1]);
+    expect([...runs.position.piece]).toEqual([0, 0, 0, 0, 1, 0]);
+    expect([...runs.position.flag]).toEqual([0, 0, 0, 0, 1, 0]);
+  });
+
+  it("are written as a desc reads, a run counted from two", () => {
+    for (const desc of ["uAwBpC", "us3fw", "s4uw", "wwwwwu"]) {
+      const s = tabled.newState(params, desc);
+      const written = encodePosition(tabling.play.id, 3, { ...s.board, ...s });
+      expect(tabled.newState(params, written).position).toEqual(s.position);
+    }
+    const s = tabled.newState(params, "s2uwss");
+    expect(encodePosition(tabling.play.id, 3, { ...s.board, ...s })).toBe("s2uws2");
+    const alone = tabled.newState(params, "uw2s3");
+    expect(encodePosition(tabling.play.id, 3, { ...alone.board, ...alone })).toBe(
+      "uw2s3",
+    );
+  });
+
+  it("refuse a letter no row has, a count past the board, and a board of no piece or two", () => {
+    expect(error("us3fw")).toBeNull();
+    expect(error("usxfw")).toBe(descBadCharacter("x"));
+    expect(error("us4fw")).toBe(DESC_TOO_LONG);
+    expect(error("us3f")).toBe(DESC_TOO_SHORT);
+    expect(error("us3fwu")).toBe(DESC_TOO_LONG);
+    expect(error("s6")).toBe(descNeedsOne("starting square for the piece", 0));
+    expect(error("uu5")).toBe(descNeedsOne("starting square for the piece", 6));
+    expect(error("u2s4")).toBe(descNeedsOne("starting square for the piece", 2));
+    expect(error("uvs4")).toBe(descNeedsOne("starting square for the piece", 2));
+  });
+
+  it("have no desc for a board with a cell no letter stands for", () => {
+    const s = tabled.newState(params, "uAwBpC");
+    const named = { ...s.position, ground: Int32Array.of(3, 0, 0, 0, 0, 0) };
+    expect(() =>
+      encodePosition(tabling.play.id, 3, { ...s.board, ...s, position: named }),
+    ).toThrow("no letter");
   });
 });
