@@ -7,9 +7,9 @@ the fifth, a cell to another (Pegs, Ballsort), is archived
 2026-12-10). The seventh, free-form (Numgame, Cube), is
 `free-form-games-from-their-descriptions` (2026-12-10), whose tasks.md says
 where it stands; its gap list split Untangle off as the eighth and last,
-`untangle-from-its-description`, which waits for it. 1.2.2, `born-candidate-note-family-last`, waits on
-the owner's answers to its design.md § "Decisions" 7 and 15, and is taken up
-again once they come. § 0 and 1.1 are done.
+`untangle-from-its-description`, which waits for it. 1.2.2, `born-candidate-note-family-last`, has
+the owner's answers to its design.md § "Decisions" 7 and 15 (2026-12-10)
+and can go on. § 0 and 1.1 are done.
 
 ## 0. The refactor first
 

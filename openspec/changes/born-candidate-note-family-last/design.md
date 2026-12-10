@@ -166,6 +166,10 @@ correct the spec and the help to say what it deals. The hand-written game
 is left as it was until the answer; the flip (2.2f) needs it, and 2.2d and
 2.2e do not.
 
+**The owner's answer (2026-12-10): (a).** Both promises are kept, and the
+Custom dialog refuses, with a sentence, a symmetric size with no joined
+board with one answer (2xN for even N, turned, and 4x4).
+
 Besides the answer, the flip needs: the draft's `play.along` gains
 `panel: { record: number, site: run }` and its `words:` `value: digit`,
 which the panel's headings read, and `src/games/crossing/numbers.ts` goes
@@ -366,6 +370,8 @@ can't be +"), so it teaches with marks the player has, at the cost of more,
 smaller steps (measured at the flip against the hand-written walk); or (b)
 keep `?` the only note, and the engine gains a strike the board already
 shows, made by the walk and never spoken, which only Magnets would use now.
+
+**The owner's answer (2026-12-10): (a)**, candidate notes on every square.
 2.4a to 2.4c and the painters do not wait on it.
 
 ### 16. Subsets' gap list, read against `0cb9604be`, and its notes (2.5)
@@ -1075,9 +1081,10 @@ Filling (§ "Decisions" 28); Subsets' slots and band (`features.ts`,
 Crossing's capabilities (2.2a to 2.2e) have added +1,716 and Magnets'
 (2.4a to 2.4d, 2.4f) +691, with 3,923 and 3,423 hand-written lines left
 to remove. The family is at 19,878 removed against +9,292 if their two
-flips added nothing more: 2.14. So **the family meets the bar only if
-Crossing's and Magnets' flips together add at most 647 lines net** (half
-of 19,878, less 9,292). 3.3 judges it there, before the archive.
+flips added nothing more: 2.14. The bar of two is retired (the owner,
+2026-12-10, `docs/descriptions.md` § "Judging a family moved onto its
+description", 1): the two flips' lines are recorded, and judged by where
+they went.
 
 **2. Capabilities** are listed with their concepts in each flip's task and
 its decisions (§ "Decisions" 4 to 36).

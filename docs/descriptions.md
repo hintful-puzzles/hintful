@@ -2981,12 +2981,15 @@ game needs fewer new capabilities than the one before", which counted how
 different each game was more than how well the engine served it, and which
 two pilots failed while their families went on (the owner, 2026-11-22).
 
-1. **The game's lines go, and more of them than the engine gains.** The
-   hand-written TypeScript a flip removes under `src/games/`, against what
-   `src/engine/` and `src/describe/` gain net, tests and JSON excluded. A
-   flip that adds more than it removes says so and names the later games
-   its additions are for; across the family, the lines removed are at
-   least twice those added.
+1. **The game's lines go, and what replaces them is better organized.**
+   The hand-written TypeScript a flip removes under `src/games/`, against
+   what `src/engine/` and `src/describe/` gain net, tests and JSON
+   excluded, is recorded with no threshold: the code need not get much
+   shorter (the owner, 2026-12-10, retiring a bar of twice). What is
+   judged is where the lines went: each in the module of its concern, a
+   piece another game can take up rather than one game's code moved, and
+   what an earlier flip built reused (3). A flip that adds more than it
+   removes names the concepts its additions are.
 2. **Every capability is a concept, never a game.** Each key or engine
    capability a flip adds could be adopted by another game, whether or not
    one does yet (`docs/doctrine.md`): one user is fine, a name or a shape

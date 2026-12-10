@@ -1,18 +1,12 @@
 ## Next
 
-2.2f waits on the owner's answer to design.md § "Decisions" 7, and 2.4e
-and the flip 2.4g on § "Decisions" 15 (the board kind its notes need);
-Magnets' engine pieces are in (2.4a to 2.4d, 2.4f), and Subsets is born
-(2.5e, design.md § "Decisions" 26, and 2.5f), and so is Map (2.6g,
-§ "Decisions" 36), and a dark board's hint says maroon and brown (2.6h,
-§ "Decisions" 37), and a fill board is never cells alone (2.6i). The
-figures of the four flipped are in (3.1a); Crossing's and Magnets' are
-taken at their flips (3.1b), whose added lines the family's bar now
-bounds (design.md § "The figures (3.1)", 1), and the rises 3.1a left are
-read (3.1c), and their guides are (3.2a). All that is left waits on the
-owner's two answers. What 2.2f needs besides
-the owner's answer is
-§ "Decisions" 7's last paragraph.
+The owner answered § "Decisions" 7 and 15 on 2026-12-10, (a) both: 2.2f,
+Crossing's flip, keeps its two promises and refuses the sizes with no
+board in the Custom dialog (§ "Decisions" 7, whose last paragraph says
+what else the flip needs); 2.4e gives Magnets candidate notes on every
+square, then its flip 2.4g. Take 2.2f first. The four flipped are born and
+their figures in (3.1a); Crossing's and Magnets' are taken at their flips
+(3.1b), recorded with no bar on lines (design.md § "The figures (3.1)").
 
 ## 1. Design
 
@@ -94,7 +88,8 @@ order.
         `click` cycle by button, on `poling`.
   - [x] 2.4d Painters `plus`, `minus`, `neutral`, a tile's halves joined
         across its part (`joinsOf`), on `poling`.
-  - [ ] 2.4e The notes, by the owner's answer to § "Decisions" 15.
+  - [ ] 2.4e The notes, candidate notes on every square (§ "Decisions"
+        15, the owner's answer (a)).
   - [x] 2.4f A build's `count` first cells and `prefer`, on `poling`; `S`
         is `hide`'s `when`, as Boats'.
   - [ ] 2.4g The flip: the hint restated as `says`, cases, spec deltas,
@@ -183,9 +178,8 @@ order.
   - [x] 3.1a Undead, Rome, Subsets and Map (design.md § "The figures
         (3.1)"): Undead's used-up monster struck in one step at Easy again,
         and the reference check's patterns compiled once.
-  - [ ] 3.1b Crossing and Magnets, at their flips: together they may add
-        at most 647 engine lines net for the family's lines to meet the
-        bar of two.
+  - [ ] 3.1b Crossing and Magnets, at their flips: their engine lines
+        recorded, and judged by where they went.
   - [x] 3.1c The rises 3.1a did not explain, read by profile and tries, a
         deal's now printed by `compare-cost` (design.md § "The figures
         (3.1)", 4 and 5).

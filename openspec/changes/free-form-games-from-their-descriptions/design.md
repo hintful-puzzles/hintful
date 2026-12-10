@@ -27,7 +27,7 @@ and the drafts.
   is a move binding a source, a target and which of four moves.
 - Cube's tilings are the moving pieces' own, not the fill board's.
 - Cost lesson from Inertia and Sokoban: a planner moved into the engine is
-  moved, not removed, and counts against the line ratio; § 1.1 says for each
+  moved, not removed, and is counted with the lines added; § 1.1 says for each
   planner whether it is moved or replaced, and raises a planner kept as the
   game's own with the owner before building.
 
@@ -394,8 +394,9 @@ hint:
 - **Lines**: 1,634 of TypeScript removed; Numgame's tasks 2.1 to 2.6 added
   2,212 net to `src/engine/` and `src/describe/` (tests, JSON and fixtures
   out), the folds planner, the cards' painter and layout, the pick and the
-  deal among them. Numgame alone adds more than it removes; Cube's flip
-  takes the list board, and 4.1 judges the two.
+  deal among them. Numgame alone adds more than it removes, which is
+  fine where the lines are better organized (the owner, 2026-12-10); Cube's
+  flip takes the list board, and 4.1 judges the two.
 - **Differences from the hand-written**, each the engine's way for every
   position game: saves break (the position's layers are the description's,
   as the proposal allows); the status bar counts moves; a lost board says
@@ -409,8 +410,9 @@ hint:
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The
 planners moved are about 570 lines and the solid's geometry and painter about
-600, so for a ratio under twice the rest must average under 120 lines a
-capability. The risks: Cube's planner on compiled moves (measured first, in
+600. No bar holds the lines added (the owner, 2026-12-10, `docs/descriptions.md`
+§ "Judging a family moved onto its description", 1); each is judged by
+where it went. The risks: Cube's planner on compiled moves (measured first, in
 task 3.1), Cube's IDs (the tiling's order must be upstream's exactly, checked
 by every menu board's ID loading as the same board), and Numgame's `pick`,
 the first gesture with buttons off the board.
