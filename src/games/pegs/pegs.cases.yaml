@@ -136,6 +136,13 @@ positions:
     moves: [{move: jump, f: 2, o: 3, t: 4}]
     holds: {position.grid: [1, 1, 0, 0, 1]}
     status: ongoing
+  # The jump leaves its peg where no peg can ever come beside it, while the
+  # pair on the left can still jump, and the hint outlines it.
+  - id: "9x1:PPHOHHHPP"
+    moves: [{move: jump, f: 8, o: 7, t: 6}]
+    undo:
+      says: "The outlined peg is cut off, so the game can never finish with one peg. Undo."
+      outlines: [6]
   - id: "5x1:OPPHO"
     text: "21102\n"
   # Solve finishes a board dealt, from where the player is.

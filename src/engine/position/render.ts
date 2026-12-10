@@ -148,7 +148,7 @@ export function redrawPosition<P extends Layers, B, M>(
   const { layer, first } = draw.pair;
   const values = state.position[layer];
   const was = animTime > 0 && prev !== null ? prev.position[layer] : values;
-  const named = stepMarks(hint);
+  const named = stepMarks(hint ?? frame.deadEnd);
   const marks = new MarkOutlines(named.of("ring", CELL), named.of("outline", CELL), {
     words: named,
   });

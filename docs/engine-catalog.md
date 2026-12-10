@@ -1946,7 +1946,7 @@ the player's position if a line is found there and else from the board as
 dealt. The search, its budgets (counted in positions) and the move Solve
 makes stay the game's. A game that hands its outcome to `searchRefusal` is
 in `SEARCH_REACH_GAMES` (`testing/hint-games.ts`). Exemplar:
-`sokoban/solver.ts`.
+`engine/position/pushes.ts`.
 
 ### `finish-search.ts` — the depth-first search that finds a line or proves none
 

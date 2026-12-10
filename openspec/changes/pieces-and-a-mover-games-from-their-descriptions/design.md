@@ -599,6 +599,44 @@ of three inside the wall (the longer side at least 5).
 Cost, for § 4.1: `unplay.ts` 244, the compiler 33, the schema 16, `game.ts`
 7, `pushes.ts` 14. What the flip deletes for it is `generator.ts` (260).
 
+### Built in 3.6
+
+Sokoban's description is its rules, `play`, `hint` and `deal` of 3.1 to 3.5
+plus its `catalog`, the help's legend (`hintMarks`) and `bounds`: sides of 4
+at the least, one of 5 (a pull needs a line of three inside the wall), and
+1,200 squares at the most. `sizes` stays 1 to 99, so the dead-end claims are
+still checked on every board of a few squares; the bounds are `play`'s. Its
+TypeScript (3,031 lines, with its four test files' 1,727) is deleted, and
+`sokoban.cases.yaml` holds its ids, params, pushes, the dead ends' words and
+the hand-written hint's pins, which the description says at the same rungs
+(`run` is `runFirst`, `runNext`, `runLast`). What the flip needed of the
+engine, each for any game:
+
+- **A dead end says why** (`hint.undo`, descriptions.md § "What a dead end
+  says"): a claim's words, outlining the cells its `exists` names, refuse the
+  hint and Check & save with "Undo." closing them. Pegs and Inertia had lost
+  their outlined dead ends at their flips (their help still promised them);
+  both have them back, and every position look now draws a dead end's marks,
+  which only the joined look did. The hand-written Sokoban's third sentence,
+  a barrel "wedged in a corner", is the `dead` claim's, which a corner is
+  one case of.
+- **A step kept across a walk**: `keepTrack` keeps a step through a move of
+  the `mover`'s layer alone while the step's move is still the board's,
+  where any other move dropped it.
+- **Keys taken by an aim declare no target verbs** (`keysBeside`): the tap's
+  verbs promised a cursor and Enter, which no key reaches, and the help's
+  generated Controls said so.
+
+Where the flip differs from the hand-written game, on purpose: a game ID
+under 4 a side, of 4 by 4, or of more than 1,200 squares is refused as well as
+not dealt (the hand-written refused the first only, and loaded the others; a
+4 by 4 level dealt is empty and finished, and none past 1,200 was ever
+dealt); the status bar counts moves; the drag's preview is an arrow and an
+outline (the help said a ghost barrel). Played in Chrome: a key's push, a
+drag's preview and its push walked round to, a tap's walk, Undo, the hint's
+refusal outlining a barrel pushed into a corner, and `play-smoke` to the
+finish in both schemes.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: about 4,800 lines. The engine will gain, by the tables

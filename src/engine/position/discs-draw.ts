@@ -172,7 +172,7 @@ export function redrawDiscs<P extends Layers, B, M>(
     x: b + (c % w) * ts,
     y: b + Math.floor(c / w) * ts,
   });
-  const named = stepMarks(hint);
+  const named = stepMarks(hint ?? frame.deadEnd);
   const ringed = new Set(named.of("ring", CELL).map((p) => p.y * w + p.x));
   const outlined = new Set(named.of("outline", CELL).map((p) => p.y * w + p.x));
   const index = (p: Point) => p.y * w + p.x;

@@ -1,0 +1,114 @@
+# Sokoban's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the hand-written port's IDs, params and
+# pushes, the dead ends the hint outlines, and a position for every rung of
+# its hint. The planner is tested on the `pushing` fixture (pushes.test.ts),
+# the deal in unplay.test.ts, the controls in run-input.test.ts and
+# aim-input.test.ts, and the drawing in cells-draw.test.ts.
+#
+# A board is written a row at a time, a letter a square with a run as the
+# letter and its count: w wall, s floor, t target, b barrel, f a barrel on a
+# target, u the player, v the player on a target, p a pit, d a deep pit, and
+# A to Z a labeled barrel. Squares are numbered along the rows, so on a board
+# 5 wide the second row begins at 5.
+
+hint:
+  params:
+    - {w: 10, h: 12}
+  seeds: 40
+  pins:
+    # The hand-written hint's pins, said the same by the description's
+    # (design § "Built in 3.4"), each with how many of the positions its scan
+    # walked held the rung: of 937 on 40 boards (2026-10-04), or of 3824 on
+    # 160 (2026-10-05).
+    # Held on 86 of 937 (a push that would jam the barrel).
+    trap: "10x12:w12s3twf2w3b2s5w2stsfs4w2bs2btsbsw2t2st2stbw2sb2sbs2tw2s3fs4w2bs4fsfw2t2sbus3w3tbs5w11"
+    # Held on 109 of 3824.
+    only: "10x12:w24s2tw7sbw8s3btw7stsw7sb2w4tbs3tw6s2b2w6sbt2w5futbtw11"
+    # Held on 6 of 937.
+    onlyThese: "10x12:w11s2fsfs2fw2s5fs2w2s2fsfs2fw2us2ts2btw2fs2bs4w2fbt2sbt2w2tsb2tbsbw2ts4tbsw2bs2bs4w2s3tsfs2w11"
+    # Held on 4 of 3824.
+    alsoThese: "10x12:w13tbsw6tbs3w7tbtbtw5bsbtw3tw2sus2w3bs3fs3w2s2wstswsw2tbs2bsbtw4sbtsbsw6tbstw11"
+    # Held on 8 of 937.
+    fillFirst: "10x12:w11tbtbs2btw3s4btw4fws2bstw3s3fs3w2tbs4tbw2s2tsfbstw2sb2susf2w2fsts5w2s2fs4fw3fs3w14"
+    # Held on 77 of 937.
+    clearsWay: "10x12:w11tbtbs2btw3s4btw4fws4tw3s3tbs2w2tbs2bstbw2s2tstbstw2sb2sbsf2w2tbts5w2s2fus3fw3fs3w14"
+    # Held on 454 of 937.
+    onTarget: "10x12:w11s2tsfs2fw2sbs3fs2w2s2fstbufw2bs2ts2btw2ts2bsbs2w2fbt2s2t2w2ts2btbsbw2tsbs2tbsw2sbsbsbs2w2s3tsts2w11"
+    # Held on 22 of 937.
+    freesYou: "10x12:w12s3twt2w3b2s2bsbw2stsfs4w2bs3tsbsw2t2sftstbw2sb2ubs2tw2s3fs4w2bs4fsfw2t2s3bs2w3tbs5w11"
+    # Held on 119 of 937, a run's first push, its next and its last.
+    runFirst: "10x12:w11tbtbs2btw3s4btw4fws4tw3s3tbs2w2tbs2bstbw2s2tstbstw2sb2sbsf2w2tbtsbs3w2s2ts3ufw3fs3w14"
+    runNext: "10x12:w11tbtbs2btw3s4btw4fws4tw3s3tbs2w2tbs2bstbw2s2tstbstw2sb2sbsf2w2tbtsbs3w2s2ts3ufw3fs3w14"
+    runLast: "10x12:w11tbtbs2btw3s4btw4fws4tw3s3tbs2w2tbs2bstbw2s2tstbstw2sb2sbsf2w2tbtsbs3w2s2ts3ufw3fs3w14"
+    # Held on 66 of 937.
+    plain: "10x12:w11s2fsfs2fw2s5fs2w2s2fsfs2fw2s3fs3fw2fs2us4w2fbt2sbt2w2tsb2tbsbw2ts4tbsw2bs2bs4w2s3tsfs2w11"
+
+ids:
+  # The player beside a barrel, a target beyond it.
+  - {id: "5x5:w6ubtw2s3w2s3w6", writesBack: true}
+  - {id: "5x5:w6ubtw2s3w2s3w5", refused: DESC_TOO_SHORT}
+  - {id: "5x5:w6ubtw2s3w2s3w7", refused: DESC_TOO_LONG}
+  - {id: "5x5:w6ubtw2s3w2s3z6", refused: '/"z"/'}
+  # The generator's untouched square is no letter of an ID.
+  - {id: "5x5:w6ubti2s3w2s3w6", refused: '/"i"/'}
+  # One player, and only one.
+  - {id: "5x5:w6sbtw2s3w2s3w6", refused: '/This game ID/'}
+  - {id: "5x5:w6ubuw2s4w2s2w6", refused: '/This game ID/'}
+  - {id: "5x5:w6u2tw2s3w2s3w6", refused: '/This game ID/'}
+  # A hand-made level's labeled barrel, pit and deep pit.
+  - {id: "5x5:w6uAtw2p3w2s3w6", writesBack: true}
+  - {id: "5x5:w6ubdw2s3w2s3w6", writesBack: true}
+  # A barrel in a corner that is no target cannot be finished.
+  - {id: "5x4:w6bsuw2stsw6", refused: DESC_NO_SOLUTION}
+
+params:
+  - {read: 16x12, full: 16x12, brief: 16x12}
+  - {read: "8", full: 8x8, brief: 8x8}
+  - {read: 3x10, refused: Width and height must both be at least 4.}
+  - {read: 10x3, refused: Width and height must both be at least 4.}
+  # Inside the wall a pull needs three squares in a line.
+  - {read: 4x4, refused: Width or height must be at least 5.}
+  - {read: 5x4, refused: false}
+  - {read: 30x40, refused: false}
+  - {read: 40x31, refused: '/1200/'}
+
+positions:
+  # A push onto the target finishes the level, the player stepping behind.
+  - {id: "5x5:w6ubtw2s3w2s3w6", status: ongoing}
+  - id: "5x5:w6ubtw2s3w2s3w6"
+    moves: [{move: push, s: 6, o: 7, t: 8}]
+    holds: {position.man: [0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}
+    status: solved
+  # The barrel starts on its target, and pushing it off unfinishes the level.
+  - {id: "6x4:w7ufs2w2s4w7", status: solved}
+  - id: "6x4:w7ufs2w2s4w7"
+    moves: [{move: push, s: 7, o: 8, t: 9}]
+    status: ongoing
+  # A pit takes the barrel and is floor after; a deep pit takes it and stays.
+  - id: "5x5:w6ubpw2s3w2s3w6"
+    moves: [{move: push, s: 6, o: 7, t: 8}]
+    holds: {position.ground: [1, 1, 1, 1, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1]}
+  - id: "5x5:w6ubdw2s3w2s3w6"
+    moves: [{move: push, s: 6, o: 7, t: 8}]
+    holds: {position.ground: [1, 1, 1, 1, 1, 1, 0, 0, 3, 1, 1, 0, 0, 0, 1, 1, 0, 0, 0, 1, 1, 1, 1, 1, 1]}
+  # The only target filled, a spare barrel has nowhere to go: finished.
+  - id: "7x5:w8ubtsbw2s5w2s5w8"
+    moves: [{move: push, s: 8, o: 9, t: 10}]
+    status: solved
+  # A labeled barrel takes its letter with it.
+  - id: "5x5:w6uAtw2p3w2s3w6"
+    moves: [{move: push, s: 6, o: 7, t: 8}]
+    holds: {position.label: [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}
+    status: solved
+  # Pushed into the corner, the barrel can never reach the target below.
+  - id: "6x4:w7sbutw2s4w7"
+    moves: [{move: push, s: 9, o: 8, t: 7}]
+    undo:
+      says: "No push can bring the outlined barrel to a target. Undo."
+      outlines: [7]
+  # Pushed against the other under the wall, neither barrel can move again.
+  - id: "8x4:w9tbsbutw2s6w9"
+    moves: [{move: push, s: 13, o: 12, t: 11}]
+    undo:
+      says: "The outlined barrels can never move again. Undo."
+      outlines: [10, 11]

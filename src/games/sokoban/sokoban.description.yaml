@@ -1,6 +1,13 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: sokoban
+catalog:
+  name: Sokoban
+  description: Barrel-pushing puzzle
+  objective: Push all the barrels into the target squares.
+  collection: original
+  family: moves
+  similar: Sokoban (倉庫番)
 help:
   rules: |-
     Push each barrel (a {{pair:0}}) into a target (a ring). Barrels can
@@ -11,7 +18,7 @@ help:
 
     To push, drag a barrel the way you want it to go, and you walk round
     behind it first; or press on your character and drag toward a barrel
-    beside you. An arrow, and a ghost barrel on the square it ends on,
+    beside you. An arrow, and an outline on the square it ends on,
     show where the barrel will stop: one square
     further for each square you drag, as far as it can go before a wall
     or another barrel. A barrel you can't get behind shows no arrow. Let
@@ -72,8 +79,7 @@ help:
     barrels have shut you into a small part of the board.
 
     The hint refuses when there is nothing to search for: if a barrel off
-    its target is already stuck, it outlines that barrel and asks you to
-    undo, and it asks the same when the search proves no line of pushes from
+    its target is already stuck, it outlines it and asks you to undo, and it asks the same when the search proves no line of pushes from
     here can finish. A position can also be too tangled for the search to
     settle, and the hint says so; *Show solution…* then shows the finished
     board, from the board as it was dealt if not from yours. Boards are dealt
@@ -89,8 +95,9 @@ help:
       says: "{outline barrel: a barrel} has been pushed into a target"
 produces: position
 sizes:
-  # The game deals sides of four at the least, and loads a board of any size
-  # with its desc; 99 stands for no bound.
+  # Small enough for the dead-end claims to be checked on every board of a
+  # few squares; `play.bounds` holds what a level may be. 99 stands for no
+  # bound.
   w: { min: 1, max: 99 }
   h: { min: 1, max: 99 }
 space:
@@ -333,6 +340,26 @@ play:
     - { cells: barrel, painters: [floor, barrel], letters: label }
     - { mover: man, travel: step, pushes: push }
   boards: [10x12, 12x16, 16x20]
+  # A level is dealt inside a wall round the board, four squares a side at
+  # the least, and a pull needs three squares in a line there, so one side is
+  # five at the least. A deal makes
+  # levels until the hint's search finishes one, and past 1,200 squares the
+  # time goes on levels it gives up on: measured 2026-10-06, the mean deal
+  # was 4.5 s at 30 by 30 and 30 s at 40 by 40, where the search finished 3
+  # levels in 100.
+  bounds: { shorter: { min: 4 }, longer: { min: 5 }, area: { max: 1200 } }
+  hintMarks:
+    ring: "the push to make: the barrel, and the square it is pushed into."
+    outline: >-
+      a barrel stuck for good, which can never reach a target or never move
+      again, or one the ringed barrel keeps
+      from reaching a target (*the outlined barrel*); a target to leave empty
+      until the ringed one is filled (*the outlined target*); or, as arrows
+      from the ringed barrel, the ways it can be pushed and still finish (*the
+      arrows*).
+    stripes: >-
+      another way to push the ringed barrel that would leave a barrel stuck for
+      good (*the striped push*).
   noMistakes: >-
     Sokoban has no single answer to check your pushes against, so Check & save
     asks what the hint asks: whether a barrel is already stuck for good.
@@ -344,6 +371,9 @@ hint:
     ground: { layer: ground, walls: [1], fills: [2], sinks: [3] }
     budget: 100000
     rivals: { allowance: 200000, proof: 20000 }
+  undo:
+    dead: "no push can bring {outline barrel: the outlined barrel | the outlined barrels} to a target"
+    jammed: "{outline barrel: the outlined barrel | the outlined barrels} can never move again"
   say:
     - step: trap
       when: trap

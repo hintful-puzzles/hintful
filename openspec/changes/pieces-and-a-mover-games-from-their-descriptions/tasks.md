@@ -1,13 +1,9 @@
 ## Next
 
-3.6, the flip of Sokoban, as 2.7 was Inertia's: delete its TypeScript (and
-`sokoban-planner.test.ts`, which holds the description to it), give the
-description its `catalog`, help, legend and `bounds`, `npm run flip --
-sokoban`, `npm run play-smoke -- sokoban`, and a drag and a key by hand in
-Chrome. With it: `keepTrack` across a walk, the stuck barrel outlined when
-the hint refuses (§ "Built in 3.4"), and bounds that refuse a board with no
-line of three inside the wall (§ "Built in 3.5": 4 by 4 deals an empty
-level). § "Built in 2.7" to § "Built in 3.5" hold the costs for § 4.1.
+4.1: judge the two flips, from design.md § "Built in 2.6" to § "Built in
+3.6" (lines removed and added, what each used, the walk and the deal against
+the hand-written), recorded in design.md; then `npm run test:hint-sweeps`,
+the gate, and the archive.
 
 ## 1. The gap lists
 
@@ -54,10 +50,8 @@ its schema text and its guide (design.md § "Inertia").
       arrow, an outlined barrel or target (design.md § "Built in 3.4a").
 - [x] 3.5 `deal.unplay` from the generator's 260 lines (design.md
       § "Built in 3.5").
-- [ ] 3.6 Flip Sokoban, as 2.7. With it: a step kept across a walk
-      (`keepTrack`), the stuck barrel outlined when the hint refuses
-      (design.md § "Built in 3.4"), and bounds with a line of three inside
-      the wall (§ "Built in 3.5").
+- [x] 3.6 Flip Sokoban, as 2.7, with a dead end's words, `keepTrack`
+      across a walk and bounds (design.md § "Built in 3.6").
 
 ## 4. Judged
 

@@ -204,6 +204,8 @@ deal:
     keep: { near: 2, patience: 50 }
 hint:
   planner: { tours: slide, collects: 1, strands: stranded, budget: 200000 }
+  undo:
+    stranded: "the ball can no longer reach {outline gem: the outlined gem | the outlined gems}"
   say:
     - step: collect
       when: "sweeps > 0"

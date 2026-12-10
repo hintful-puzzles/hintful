@@ -173,7 +173,7 @@ export function redrawColors<P extends Layers, B, M>(
     );
 
   const values = state.position[draw.colors.layer];
-  const named = stepMarks(hint);
+  const named = stepMarks(hint ?? frame.deadEnd);
   const marks = new MarkOutlines(named.of("ring", CELL), named.of("outline", CELL), {
     words: named,
   });

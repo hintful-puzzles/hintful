@@ -308,7 +308,7 @@ export function redrawBlocks<P extends Layers, B, M>(
   }
 
   const kind = blockKind(draw);
-  const marks = stepMarks(hint);
+  const marks = stepMarks(hint ?? frame.deadEnd);
   const ring = marks.of("ring", kind)[0];
   const ringed = ring === undefined ? null : { x: ring % w, y: Math.floor(ring / w) };
   const outlined = new Set(marks.of("outline", kind));

@@ -744,7 +744,7 @@ export function redrawCells<P extends Layers, B, M>(
     };
   })();
   const lost = isLost(state) && frame.prev === null;
-  const named = stepMarks(hint);
+  const named = stepMarks(hint ?? frame.deadEnd);
   const index = (p: Point) => p.y * w + p.x;
   const outlined = new Set(named.of("outline", CELL).map(index));
   // A push is marked on the piece's square and the one it goes onto.

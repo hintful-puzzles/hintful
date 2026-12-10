@@ -12,6 +12,8 @@ import type {
 } from "../contract/game.ts";
 import {
   GAME_OVER,
+  type MarkedDeadEnd,
+  markedDeadEnd,
   NO_MOVE_WORTH_MAKING,
   PUZZLE_NOT_REASONABLE,
   SEARCH_OUT_OF_REACH,
@@ -33,7 +35,7 @@ import {
 } from "../contract/solve-failure.ts";
 import type { Point } from "../contract/types.ts";
 import { NARRATION_LIMIT } from "../contract/wording-rules.ts";
-import { squareAt } from "../hint/callouts.ts";
+import { squareAt, undoWords } from "../hint/callouts.ts";
 import {
   type SearchOutcome,
   searchRefusal,
@@ -159,6 +161,8 @@ export type PlannedModule<P extends Layers, M, B, R extends string> = PlannedBy<
 > & {
   /** The dead-end claims `deadEnd` tries. */
   readonly deadEnds: readonly string[];
+  /** The words the hint refuses with where a claim holds, by its id. */
+  readonly undo?: Readonly<Record<string, string>>;
   /** The definitions the module reads beside its rules, where it has any. */
   views?(
     sp: GridSpace,
@@ -225,6 +229,27 @@ export function positionHint<
     if ("block" in gesture) return gesture.block;
     if (!("tap" in gesture)) throw new Error("position: a hint's tap, and no tap");
     return gesture.tap;
+  };
+
+  /** The layer of the token a board of cells draws, where it draws one. */
+  const token = "cells" in draw ? draw.cells.mover : null;
+  /** Whether `m`, one of the rules' moves, changes the token's layer alone. */
+  const movesTokenAlone = (s: PositionState<P, B>, m: object): boolean => {
+    if (token === null || !("move" in m)) return false;
+    const after = rulesOf(s).play(s.position, m as M);
+    return Object.keys(after).every(
+      (layer) =>
+        layer === token ||
+        after[layer].every((v: number, c: number) => v === s.position[layer][c]),
+    );
+  };
+  /** Whether the step's move `asked` is still the board's after `m`. */
+  const stillAllowed = (s: PositionState<P, B>, m: object, asked: object): boolean => {
+    if (!("move" in asked)) return false;
+    const after = rulesOf(s).play(s.position, m as M);
+    return rulesOf(s)
+      .moves(after, (asked as M).move)
+      .some((move) => sameMove(move, asked));
   };
 
   /** Binder `name` of `m`, a cell. */
@@ -816,9 +841,14 @@ export function positionHint<
     marks: { roles },
     keepTrack(m, step, s) {
       const [made, asked] = [asLineSlide(m), asLineSlide(step.move)];
-      // Any other move changes what is left to do.
-      if (made === null || asked === null)
-        return sameMove(m, step.move) ? "completed" : "off";
+      if (made === null || asked === null) {
+        if (sameMove(m, step.move)) return "completed";
+        // A move of the token alone (a walk) keeps the step while the board
+        // still allows it; any other move changes what is left to do.
+        return movesTokenAlone(s, m) && stillAllowed(s, m, step.move)
+          ? "onTrack"
+          : "off";
+      }
       const n = spaceOf(s).lineCells[asked.slide].length;
       const left = slideLeft(made, asked, n);
       if (left === null) return "off";
@@ -944,12 +974,23 @@ export function positionHint<
 
   // A game with no dead-end claim, whose planner only searches, proves nothing.
   const proves = module.deadEnds.length > 0 || canFinish !== undefined;
+  const { undo = {} } = module;
+  const undoSaid = undoWords<State>();
   return {
     hint,
     ...(proves
       ? {
-          hasNoSolution: (s: State): boolean =>
-            rulesOf(s).deadEnd(s.position) !== null || canFinish?.(s) === false,
+          hasNoSolution: (s: State): boolean | MarkedDeadEnd => {
+            const rules = rulesOf(s);
+            const claim = rules.deadEnd(s.position);
+            const says = claim === null ? undefined : undo[claim];
+            // A claim with words says why, outlining the cells it names.
+            if (claim !== null && says !== undefined)
+              return markedDeadEnd(
+                undoSaid(says, rules.witnesses(claim, s.position), s, s.board),
+              );
+            return claim !== null || canFinish?.(s) === false;
+          },
         }
       : {}),
     ...(solve === undefined ? {} : { solve }),

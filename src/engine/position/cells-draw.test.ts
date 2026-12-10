@@ -11,6 +11,7 @@ import * as gliding from "../../generated/engine/testing/fixtures/gliding/glidin
 import * as pushing from "../../generated/engine/testing/fixtures/pushing/pushing.compiled.ts";
 import * as walking from "../../generated/engine/testing/fixtures/walking/walking.compiled.ts";
 import { COL_CURSOR, COL_ERROR, COL_HINT_OUTLINE } from "../color/roles.ts";
+import { markedDeadEnd } from "../contract/hint-refusal.ts";
 import { CELL, JOURNEY, mark, phrase, unshaped } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import { type Flash, NO_FLASH, WIN_BODY, WIN_NONE } from "../render/win-wave.ts";
@@ -53,6 +54,8 @@ interface Shown {
   readonly outline?: { readonly x: number; readonly y: number };
   /** The square the hint rings: the ball's way is toward it. */
   readonly ring?: { readonly x: number; readonly y: number };
+  /** The square a dead end's words outline, shown with no hint. */
+  readonly deadEnd?: { readonly x: number; readonly y: number };
   readonly flash?: Flash;
 }
 
@@ -72,6 +75,13 @@ function drawn(frames: readonly Shown[]): DrawOp[][] {
       ui,
       animTime: 0,
       flash: shown.flash ?? NO_FLASH,
+      ...(shown.deadEnd === undefined
+        ? {}
+        : {
+            deadEnd: markedDeadEnd(
+              phrase`${mark.as("outline", CELL, [shown.deadEnd], "the gem")} is lost. Undo.`,
+            ),
+          }),
       ...(shown.outline === undefined && shown.ring === undefined
         ? {}
         : {
@@ -187,6 +197,13 @@ describe("a board of cells", () => {
     );
     expect(onSquare(hinted, 0, 0).some((o) => paintsWith(o, COL_HINT_OUTLINE))).toBe(
       false,
+    );
+  });
+
+  it("outlines the square a dead end's words name, with no hint shown", () => {
+    const [refused] = drawn([{ deadEnd: { x: 1, y: 0 } }]);
+    expect(onSquare(refused, 1, 0).some((o) => paintsWith(o, COL_HINT_OUTLINE))).toBe(
+      true,
     );
   });
 

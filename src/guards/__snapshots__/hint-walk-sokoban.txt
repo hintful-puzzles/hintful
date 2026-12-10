@@ -1,1 +1,1 @@
-10x12 #0: 18 steps, solved, 931382519ad23c7f [clearsWay:1 freesYou:1 onTarget:8 run:6 trap:2]
+10x12 #0: 18 steps, solved, 98ca2338901987ce [clearsWay:1 freesYou:1 onTarget:8 runFirst:3 runLast:3 trap:2]

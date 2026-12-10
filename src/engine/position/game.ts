@@ -14,6 +14,7 @@ import {
   type SolveResult,
   UI_UPDATE,
 } from "../contract/game.ts";
+import type { MarkedDeadEnd } from "../contract/hint-refusal.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { GATED } from "../contract/sections.ts";
 import { NO_SOLUTION, SOLUTION_UNKNOWN } from "../contract/solve-failure.ts";
@@ -782,6 +783,13 @@ export function positionGame<
     solve,
     ...(proofs.length === 0
       ? {}
-      : { hasNoSolution: (s) => proofs.some((proof) => proof(s)) }),
+      : {
+          // The first proof that holds, with its words where it has them.
+          hasNoSolution: (s) =>
+            proofs.reduce<boolean | MarkedDeadEnd>(
+              (found, proof) => found || proof(s),
+              false,
+            ),
+        }),
   };
 }

@@ -505,7 +505,7 @@ export function redrawTubes<P extends Layers, B, M>(
   }
 
   // The displayed step's marks, read from its words and from nowhere else.
-  const marks = stepMarks(hint);
+  const marks = stepMarks(hint ?? frame.deadEnd);
   const ringed = new Set(marks.of("ring", CELL).map((p) => p.y * w + p.x));
   const striped = new Set(marks.of("stripes", CELL).map((p) => p.y * w + p.x));
   const cursor = ui.cursor;

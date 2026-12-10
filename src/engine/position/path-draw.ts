@@ -236,6 +236,8 @@ export function redrawPaths<P extends Layers, B, M>(
   frame: Frame<PositionState<P, B>, PositionUi, M, unknown, Wait>,
 ): void {
   const { prev, state, ui, animTime, flash, hint, mistakes = [] } = frame;
+  // A dead end's outline shows where no hint does.
+  const marked = hint ?? frame.deadEnd;
   const { w, h } = state.board;
   const ts = ds.tileSize;
   const b = border(ts);
@@ -274,7 +276,7 @@ export function redrawPaths<P extends Layers, B, M>(
     [
       [COL_WAIT, state.waits.filter((m) => near.has(m.wait) || near.has(m.on))],
       [COL_ERROR, mistakes],
-      [COL_HINT_OUTLINE, stepMarks(hint).of("outline", WAIT)],
+      [COL_HINT_OUTLINE, stepMarks(marked).of("outline", WAIT)],
     ],
     w,
   );
@@ -286,7 +288,7 @@ export function redrawPaths<P extends Layers, B, M>(
   const reach = (Math.max(2, ts / 8) + 1) / ts;
   const shownLines = ds.lines ?? [];
 
-  const { marks, striped, rings } = pieceMarks(hint, numbers, w);
+  const { marks, striped, rings } = pieceMarks(marked, numbers, w);
   const tones = pieceTones(numbers, w, flash);
   const boxAt = (x: number, y: number): Rect => ({
     x: x < 0 ? 0 : b + x * ts,

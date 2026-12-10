@@ -214,7 +214,7 @@ export function redrawNetwork<P extends Layers, B, M>(
       )
     : null;
 
-  const marks = stepMarks(hint);
+  const marks = stepMarks(hint ?? frame.deadEnd);
   const kind = wiredKind(draw);
   const outlined = new Set(marks.of("outline", kind));
   // The step stays until its slide has been shown, so its mark names the cell

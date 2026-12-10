@@ -2131,7 +2131,6 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
   },
   {
     "drawState": [
-      "looks",
       "tileSize",
       "tiles",
     ],
@@ -2141,18 +2140,21 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "callouts",
       "changedState",
       "finishesByDeduction",
+      "flashLength",
       "hasNoSolution",
       "hint",
       "hint.gesture",
       "ignoresSecondaryButton",
       "keysActAt",
       "notApplicable",
+      "statusbarText",
+      "textFormat",
       "transposeParams",
       "validateParams",
     ],
     "ui": [
-      "aim",
-      "grab",
+      "cursor",
+      "run",
     ],
   },
   {

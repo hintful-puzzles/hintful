@@ -125,6 +125,7 @@ and techniques, and:
 | What the compiler checks of a wording | you write a wording, or `npm run describe` reports one |
 | Checking a technique sound | you state or edit a technique, or the gate reports one unchecked |
 | A planning game's position and moves | you describe a planning game, or its moves or finish change |
+| What a dead end says | a dead-end claim names cells a player can see |
 | Checking a dead-end claim sound | you state or edit a dead-end claim, a move or a finish, or the gate reports a claim unchecked |
 | What a candidate inherits | you plan a new game's ladder, or ask what another game's techniques would do under a game's rules |
 | Judging a family moved onto its description | you move hand-written games onto their descriptions, or judge a change that did |
@@ -2779,6 +2780,18 @@ Its comparison with the code it replaced is in the `report.md` of
 `openspec/changes/archive/*-describe-moves-and-finishes`,
 `*-describe-guarded-moves`, `*-describe-pushes-blocks-and-solids` and
 `*-describe-components-and-open-domains`.
+
+## What a dead end says
+
+A claim that holds refuses the hint as having no solution from here, with
+nothing marked, unless `hint.undo` gives it words: then the hint says them,
+outlining the cells the claim's last conjunct names (an `exists` of one
+binder, as `claimWitnesses` reads it), and closes on "Undo.". Check & save
+refuses with the same words. Write them for any claim whose cells a player
+can see: Pegs' cut-off pegs, Inertia's stranded gems, Sokoban's stuck
+barrels. A reference may say `{outline name: one | several}`, the second of
+more than one cell, since a claim may name several. Each game's cases pin
+its words and cells (`undo` in a position).
 
 ## Checking a dead-end claim sound
 

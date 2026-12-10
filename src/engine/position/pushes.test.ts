@@ -201,6 +201,30 @@ describe("a planner of pushes, on `pushing`", () => {
     }
   });
 
+  it("keeps its step across a walk, and drops it at another push", () => {
+    let walks = 0;
+    for (let n = 0; n < 10; n++) {
+      const s = load(8, 7, board(randomNew(`pushes-track-${n}`), 8, 7, 3));
+      // A board made finished has no step to keep.
+      if (parts.status(s) !== "ongoing") continue;
+      const got = hint.plan(s);
+      if (!got.ok) throw new Error(got.error);
+      const [step] = got.steps;
+      const moves = rulesOf(s).moves(s.position);
+      for (const m of moves) {
+        const verdict = hint.keepTrack(m, step, s);
+        if (m.move === "walk") {
+          walks++;
+          expect(verdict).toBe("onTrack");
+        } else
+          expect(verdict).toBe(
+            JSON.stringify(m) === JSON.stringify(step.move) ? "completed" : "off",
+          );
+      }
+    }
+    expect(walks).toBeGreaterThan(50);
+  });
+
   it("solves with a line of pushes that finishes", () => {
     for (let n = 0; n < 10; n++) {
       const rng = randomNew(`pushes-solve-${n}`);

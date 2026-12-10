@@ -21,10 +21,13 @@
  * template's words are read with each substitution as a hole, a
  * `markedDeadEnd`'s through its `phrase` template,
  * and a call whose argument is none of these fails, since its sentence could
- * not be read.
+ * not be read. A call whose argument is words `undoWords` makes relays a
+ * description's: its sentences are each description's `hint.undo`, read as
+ * the engine says them, each the description's game's.
  */
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
+import { calloutPieces } from "../hint/stated-clauses.ts";
 import { parsed, resolveSpecifier, usesOf, where } from "../testing/syntax.ts";
 import {
   ALREADY_SOLVED,
@@ -52,6 +55,12 @@ const sources = {
     eager: true,
   }),
 };
+
+/** Each description's `hint.undo`, as its compiled module holds it. */
+const undos = import.meta.glob<Readonly<Record<string, string>>>(
+  "../../generated/games/*/*.compiled.ts",
+  { import: "undo", eager: true },
+);
 
 /** Every kind a game's `hint` can return. */
 const REFUSAL_KINDS: readonly HintRefusal[] = [
@@ -91,6 +100,7 @@ function ownerOf(path: string): string {
 }
 
 const REFUSAL = "src/engine/contract/hint-refusal.ts";
+const UNDO_WORDS = { module: "src/engine/hint/callouts.ts", name: "undoWords" };
 const PHRASE = { module: "src/engine/contract/hint-words.ts", name: "phrase" };
 
 function templateText(t: ts.TemplateLiteral): string {
@@ -112,7 +122,20 @@ function sentenceOf(via: string, arg?: ts.Expression): string | null {
   return null;
 }
 
+/** The names `sf` binds to words `undoWords` makes. */
+function undoSayers(sf: ts.SourceFile): Set<string> {
+  const names = new Set<string>();
+  for (const { node, kind } of usesOf(sf, UNDO_WORDS)) {
+    if (kind !== "call") continue;
+    const made = node.parent.parent;
+    if (ts.isVariableDeclaration(made) && ts.isIdentifier(made.name))
+      names.add(made.name.text);
+  }
+  return names;
+}
+
 const calls: Call[] = [];
+let relays = 0;
 let filesScanned = 0;
 for (const [key, text] of Object.entries(sources)) {
   const path = resolveSpecifier("src/engine/contract/x.ts", key);
@@ -121,10 +144,21 @@ for (const [key, text] of Object.entries(sources)) {
   const sf = parsed(path, text);
   // Bound through the import, so a renamed import is read and a local
   // function of the same name is not.
+  const sayers = undoSayers(sf);
   for (const via of ESCAPES)
     for (const { node, kind } of usesOf(sf, { module: REFUSAL, name: via })) {
       if (kind !== "call") continue;
       const call = node.parent as ts.CallExpression;
+      const [arg] = call.arguments;
+      if (
+        arg !== undefined &&
+        ts.isCallExpression(arg) &&
+        ts.isIdentifier(arg.expression) &&
+        sayers.has(arg.expression.text)
+      ) {
+        relays++;
+        continue;
+      }
       calls.push({
         sentence: sentenceOf(via, call.arguments[0]),
         via,
@@ -134,15 +168,38 @@ for (const [key, text] of Object.entries(sources)) {
     }
 }
 
+// A description's dead-end words, as the engine says them: each reference
+// in its first form, the sentence capitalized and closed on "Undo.".
+for (const [key, undo] of Object.entries(undos)) {
+  const game = /\/games\/([^/]+)\//.exec(key)?.[1] ?? key;
+  const path = `src/games/${game}/${game}.description.yaml`;
+  for (const [id, says] of Object.entries(undo ?? {})) {
+    const words = calloutPieces(says, true)
+      .map((p) => p.text)
+      .join("");
+    calls.push({
+      sentence: `${words.charAt(0).toUpperCase()}${words.slice(1)}. Undo.`,
+      via: "markedDeadEnd",
+      owner: ownerOf(path),
+      where: `${path}: hint undo ${id}`,
+    });
+  }
+}
+
 describe("a game's own hint refusal", () => {
   it("is not vacuous — the tree was read and the escapes' calls were found", () => {
     // An unmatched glob yields `{}`, and every assertion below would then pass
     // over nothing. The games that still write a refusal by hand (Mines,
-    // Numgame, Sokoban) are the known positives, one of them marked.
+    // Numgame) are the known positives, one of them marked.
     expect(filesScanned).toBeGreaterThan(300);
     expect(calls.length).toBeGreaterThanOrEqual(2);
     expect(calls.some((c) => c.via === "markedDeadEnd")).toBe(true);
     expect(calls.some((c) => c.sentence?.includes(HOLE))).toBe(true);
+    // The engine relays the descriptions' words, and they were read.
+    expect(relays).toBeGreaterThan(0);
+    expect(
+      calls.some((c) => c.where.endsWith(".description.yaml: hint undo frozen")),
+    ).toBe(true);
   });
 
   it("is a sentence the scan can read", () => {

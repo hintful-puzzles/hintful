@@ -273,15 +273,19 @@ function splitForms(words: string, most = 2): string[] {
  * what it marks under a name. */
 interface CalloutPiece {
   readonly text: string;
+  /** A reference's words where it marks more than one element. */
+  readonly several?: string;
   readonly ref: { readonly role: "outline" | "stripes"; readonly name: string } | null;
 }
 
 /**
  * A callout's words (`help.callouts`), which are literal words and
  * `{role name: words}` references alone: the help page says them with no
- * board to read a term or a count from. Throws on any other slot.
+ * board to read a term or a count from. Throws on any other slot. Where the
+ * marks are `counted`, as a dead end's words are (`hint.undo`), a reference
+ * may say `{role name: one | several}`.
  */
-export function calloutPieces(says: string): CalloutPiece[] {
+export function calloutPieces(says: string, counted = false): CalloutPiece[] {
   return parseClause(says).map((p) => {
     if ("text" in p) return { text: p.text, ref: null };
     const { role, name, words } = p;
@@ -290,15 +294,18 @@ export function calloutPieces(says: string): CalloutPiece[] {
       (role !== "outline" && role !== "stripes") ||
       name === "" ||
       only === undefined ||
-      more.length > 0 ||
+      more.length > (counted ? 1 : 0) ||
       p.derived !== undefined ||
-      only.some((q) => "name" in q)
+      [only, ...more].some((form) => form.some((q) => "name" in q))
     )
       throw new Error(
-        `a callout says literal words and {outline name: words} or {stripes name: words}, in "${says}"`,
+        `a callout says literal words and {outline name: words} or {stripes name: words}${counted ? ", or {outline name: one | several}" : ""}, in "${says}"`,
       );
+    const said = (form: typeof only) =>
+      form.map((q) => ("text" in q ? q.text : "")).join("");
     return {
-      text: only.map((q) => ("text" in q ? q.text : "")).join(""),
+      text: said(only),
+      ...(more[0] === undefined ? {} : { several: said(more[0]) }),
       ref: { role, name },
     };
   });

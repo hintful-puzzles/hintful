@@ -272,6 +272,8 @@ hint:
     alone: alone
     budget: { proof: 300000, beams: [300, 3000] }
     rivals: { allowance: 400000, proof: 10000 }
+  undo:
+    frozen: "{outline peg: the outlined peg is | the outlined pegs are} cut off, so the game can never finish with one peg"
   say:
     - step: last
       when: "left = 0"

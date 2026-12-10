@@ -4813,6 +4813,13 @@
                 }
               ]
             },
+            "undo": {
+              "type": "object",
+              "description": "What the hint says, by a dead-end claim's id, where that claim holds: why to undo, the engine adding \"Undo.\". Its words are literal and at most one `{outline name: words}` reference, which outlines every cell the claim's `exists` names; `{outline name: one | several}` says the first of one cell and the second of more. A claim it says nothing of refuses the hint as having no solution from here, with nothing marked.",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
             "say": {
               "type": "array",
               "minItems": 1,

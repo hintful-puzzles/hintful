@@ -59,6 +59,13 @@ positions:
   - id: "5x2:Sgmbbwwwww"
     moves: [{move: slide, b: 0, n: 1}]
     holds: {position.ball: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0]}
+  # Sliding east takes the gem and leaves the ball where every way out runs
+  # onto a mine, and the hint outlines the gem it strands.
+  - id: "8x6:bbSbsbbbbbbwbbwwmbbbgbbbwwwwbwwwwwwwswwwwwwwgwww"
+    moves: [{move: slide, b: 2, n: 10}, {move: slide, b: 18, n: 19}]
+    undo:
+      says: "The ball can no longer reach the outlined gem. Undo."
+      outlines: [44]
   # The last gem taken wins.
   - id: "4x2:Sggbwwww"
     moves: [{move: slide, b: 0, n: 1}]

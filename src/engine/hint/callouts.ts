@@ -17,7 +17,12 @@ import {
 } from "../contract/hint-words.ts";
 import type { RulesOf } from "../contract/rules.ts";
 import type { Point } from "../contract/types.ts";
-import type { CalloutRole, FoundCallouts } from "../solve/describe-runtime.ts";
+import type {
+  CalloutMarks,
+  CalloutRole,
+  FoundCallouts,
+  StatedCallout,
+} from "../solve/describe-runtime.ts";
 import { calloutPieces } from "./stated-clauses.ts";
 
 /** The words of a reference to the elements of one sort that `indices` name
@@ -57,6 +62,29 @@ export const squareAt = (i: number, { w }: { readonly w: number }): Point => ({
 /** What each sort a callout marks is drawn as, by the sort's name. */
 type Drawn<State> = Readonly<Record<string, DrawnAs<State>>>;
 
+/** The words of `says`, each reference marking what `marks` gives it, drawn
+ * as `drawn` draws its sort; a reference's `several` words where it marks
+ * more than one element. */
+function said<State>(
+  says: string,
+  counted: boolean,
+  sorts: StatedCallout["sorts"],
+  marks: CalloutMarks,
+  state: State,
+  drawn: Drawn<State>,
+): Narration {
+  const words = calloutPieces(says, counted).map(({ text, several, ref }) => {
+    if (ref === null) return Narration.plain(text);
+    const { role, name } = ref;
+    const sort = sorts[role]?.[name] ?? "";
+    const on = drawn[sort];
+    if (on === undefined) throw new Error(`"${says}": the game draws no ${sort}`);
+    const marked = marks[role]?.[name] ?? [];
+    return on(role, marked, marked.length > 1 ? (several ?? text) : text, state);
+  });
+  return Narration.join(words);
+}
+
 function spoken<State>(
   { stated, found }: FoundCallouts,
   state: State,
@@ -65,18 +93,34 @@ function spoken<State>(
   return found.map((marks, i) => {
     if (marks === null) return null;
     const { says, sorts } = stated[i];
-    const words = calloutPieces(says).map(({ text, ref }) => {
-      if (ref === null) return Narration.plain(text);
-      const { role, name } = ref;
-      const sort = sorts[role]?.[name] ?? "";
-      const on = drawn[sort];
-      if (on === undefined)
-        throw new Error(`callout "${says}": the game draws no ${sort}`);
-      return on(role, marks[role]?.[name] ?? [], text, state);
-    });
-    return unshaped(phrase`${Narration.join(words)}.`.capitalized(), "callout");
+    const words = said(says, false, sorts, marks, state, drawn);
+    return unshaped(phrase`${words}.`.capitalized(), "callout");
   });
 }
+
+/** A dead end's words (`hint.undo`), each reference outlining `cells`, the
+ * claim's witnesses, drawn as the board draws a callout's cell, and closed
+ * on the advice every dead end gives. */
+export const undoWords =
+  <State>(drawn: Drawn<State> = {}) =>
+  (
+    says: string,
+    cells: readonly number[],
+    state: State,
+    at: { readonly w: number },
+  ) => {
+    const names = calloutPieces(says, true).flatMap(({ ref }) =>
+      ref === null ? [] : [ref.name],
+    );
+    const outline = Object.fromEntries(names.map((name) => [name, cells]));
+    const sorts = Object.fromEntries(names.map((name) => [name, "cell"]));
+    const cell = drawnAs(CELL, (i) => squareAt(i, at));
+    const words = said(says, true, { outline: sorts }, { outline }, state, {
+      cell,
+      ...drawn,
+    });
+    return phrase`${words}. Undo.`.capitalized();
+  };
 
 /** The callouts `rules` finds, each cell drawn as the board's `CELL` but where
  * `drawn` says otherwise. The midend speaks `Game.rules`' so for a game that

@@ -781,7 +781,8 @@ exports[`encoded params are byte-stable > sokoban 1`] = `
 preset:12x16  full=12x16
 preset:16x20  full=16x20
 bump:w  full=11x12
-bump:h  full=10x13"
+bump:h  full=10x13
+bump:diff  full=10x12"
 `;
 
 exports[`encoded params are byte-stable > solo 1`] = `

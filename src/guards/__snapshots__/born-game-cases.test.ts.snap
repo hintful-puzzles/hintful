@@ -311,6 +311,23 @@ exports[`slide: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`sokoban: pinned hint positions > says, at each pin 1`] = `
+{
+  "alsoThese": "This barrel can still finish along the arrows, but not every way. One of them: push it up.",
+  "clearsWay": "This barrel keeps the outlined barrel from reaching a target. Push it left: that opens a way.",
+  "fillFirst": "A barrel on the outlined target would wall off the ringed one. Fill that one first: push this barrel left.",
+  "freesYou": "Barrels box you in. Push this barrel up: that lets you out.",
+  "onTarget": "Push this barrel left: that puts it on a target.",
+  "only": "No other push of this barrel can still finish, so push it up.",
+  "onlyThese": "This barrel can still finish only along the arrows. One of them: push it right.",
+  "plain": "Push this barrel down.",
+  "runFirst": "A run of pushes puts this barrel on a target. First, push it left.",
+  "runLast": "Last, push this barrel left: that puts it on a target.",
+  "runNext": "Next, push this barrel down.",
+  "trap": "This barrel's striped push would jam it so it can never move. One way to avoid that: push it left.",
+}
+`;
+
 exports[`solo: pinned hint positions > says, at each pin 1`] = `
 {
   "cageMinMax": "This cage's open cells make 7; the others leave no room for 7, 8 or 9, so this cell can only be 1, 2, 3, 4, 5 or 6.",

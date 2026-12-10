@@ -752,8 +752,9 @@ lifted off a source that never had one.
 
 **An aim can carry a distance as well as a direction.** Take the direction
 from the drag's main axis off the square it started on, and the length from
-how many tiles the drag reaches, clamped to what is legal. Exemplar: `aimAt`
-in [`sokoban/index.ts`](../src/games/sokoban/index.ts). Then:
+how many tiles the drag reaches, clamped to what is legal. Exemplar: the run
+in [`engine/position/run-input.ts`](../src/engine/position/run-input.ts).
+Then:
 
 - **A drag off the board aims at nothing.** The canvas captures the pointer,
   so positions past its edge keep arriving; clear the aim for any of them.
@@ -839,7 +840,7 @@ a finger still down on a cell goes into it. A key's move ends every `GridDrag`
 and closes the open press, and no more. So **write a `changedState` that
 clears a pointer drag only for a key's move**, and only where the drag is in
 fields of the game's own and a key can move the board while it is held.
-Exemplar: `sokoban/index.ts`. Do not write one for Undo. What else
+Exemplar: `engine/position/run-input.ts`. Do not write one for Undo. What else
 `changedState` is for is in [`mechanics.md`](./mechanics.md) §
 "changedState".
 

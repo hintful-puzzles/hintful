@@ -27,7 +27,6 @@ import { getTsGame } from "../engine/midend/registry.ts";
 import * as cells from "../engine/position/cells-draw.ts";
 import { expectLedger } from "../engine/testing/ledger.ts";
 import { inSweep } from "../engine/testing/slow.ts";
-import * as sokoban from "../games/sokoban/render.ts";
 import { puzzleIds } from "./catalog.ts";
 import {
   colorDistance,
@@ -148,7 +147,7 @@ describe("neighbors stand apart in the dark scheme", () => {
   // The pair this guard exists for is on the frames it reads, so the floor is
   // being applied to it and not merely to its neighbors.
   for (const [id, wall, floor] of [
-    ["sokoban", sokoban.COL_WALL, sokoban.COL_FLOOR],
+    ["sokoban", cells.COL_WALL, cells.COL_FLOOR],
     ["inertia", cells.COL_WALL, cells.COL_FLOOR],
   ] as const) {
     it(`${id}: the wall beside the floor is one of the pairs measured`, () => {

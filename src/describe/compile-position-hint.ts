@@ -5,6 +5,8 @@
  * planner gives.
  */
 
+import { adjectiveDefect, unboundDefect } from "../engine/contract/wording-rules.ts";
+import { calloutPieces } from "../engine/hint/stated-clauses.ts";
 import { PLANNER_FACTS } from "../engine/position/planners.ts";
 import { WAIT } from "../engine/position/waits.ts";
 import { bindingLoops, compileExpr } from "./compile-expr.ts";
@@ -37,7 +39,7 @@ import {
   parseBinders,
   type Step,
 } from "./description.ts";
-import { children, type Expr } from "./expr.ts";
+import { children, conjuncts, type Expr } from "./expr.ts";
 
 /** Whether `e` reads a layer of the position, itself or through a
  * definition. */
@@ -799,6 +801,61 @@ function wordsRead(
   return { ...e, a: again(e.a), b: again(e.b) };
 }
 
+/**
+ * `undo`, the words the hint refuses with where a dead-end claim holds, by
+ * the claim's id. Refused unless each is a claim's, its words those a callout
+ * may say, a `{one | several}` reference too, with at most one name, in the
+ * role `outline`, and a reference only on a claim that names cells: one whose
+ * last conjunct is `exists` with one binder, as `claimWitnesses` reads it.
+ */
+function undoBlock(applied: PlanningApplied): string[] {
+  const { game, hint } = applied.json;
+  const undo = hint?.undo ?? {};
+  for (const [id, says] of Object.entries(undo)) {
+    const where = `${game} hint undo ${id}`;
+    const claim = applied.deadEnds.find((c) => c.id === id);
+    if (claim === undefined)
+      throw new CompileError(`${where}: no dead-end claim ${id}`);
+    let pieces: ReturnType<typeof calloutPieces>;
+    try {
+      pieces = calloutPieces(says, true);
+    } catch (e) {
+      throw new CompileError(`${where}: ${(e as Error).message}`);
+    }
+    const names = new Set<string>();
+    for (const { text, several, ref } of pieces) {
+      for (const words of [text, ...(several === undefined ? [] : [several])]) {
+        const why =
+          ref === null ? unboundDefect(words) : adjectiveDefect(ref.role, words);
+        if (why !== null) throw new CompileError(`${where}: ${why}`);
+      }
+      if (ref === null) continue;
+      if (ref.role !== "outline")
+        throw new CompileError(`${where}: a dead end outlines, and says {${ref.role}}`);
+      names.add(ref.name);
+    }
+    if (names.size > 1)
+      throw new CompileError(
+        `${where}: names ${[...names].join(" and ")}, not one mark`,
+      );
+    const parts = conjuncts(parsed(game, `deadEnds ${id}`, claim.src));
+    const last = parts[parts.length - 1];
+    const witnessed =
+      last.k === "quant" && last.q === "exists" && last.binders.length === 1;
+    if (names.size > 0 && !witnessed)
+      throw new CompileError(
+        `${where}: outlines what the claim names, and it names no cell: its last conjunct is no exists of one binder`,
+      );
+  }
+  return Object.keys(undo).length === 0
+    ? []
+    : [
+        "/** The words the hint refuses with where a dead-end claim holds. */",
+        `export const undo: Readonly<Partial<Record<DeadEndId, string>>> = ${JSON.stringify(undo)};`,
+        "",
+      ];
+}
+
 /** `planner`, `rungs` and `say`, or nothing where the description has no
  * `hint:`. `stepVoice` is the specifier the module imports
  * `step-voice.ts` by. */
@@ -988,6 +1045,7 @@ export function positionHintBlock(
       ? []
       : [...new Set(ringed)].filter((sort) => sort !== marked.sort);
   return [
+    ...undoBlock(applied),
     ...(squares.length === 0
       ? []
       : [

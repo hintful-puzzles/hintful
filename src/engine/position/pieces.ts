@@ -221,7 +221,7 @@ export function redrawPieces<P extends Layers, B, M>(
   { pieces: draw }: PiecesDraw,
   dr: GameDrawing,
   ds: PositionDrawState,
-  { state, ui, flash, hint }: Frame<PositionState<P, B>, PositionUi, M>,
+  { state, ui, flash, hint, deadEnd }: Frame<PositionState<P, B>, PositionUi, M>,
 ): void {
   const { w, h } = state.board;
   const ts = ds.tileSize;
@@ -255,7 +255,7 @@ export function redrawPieces<P extends Layers, B, M>(
       }
   }
 
-  const { marks, striped, rings } = pieceMarks(hint, pieces, w);
+  const { marks, striped, rings } = pieceMarks(hint ?? deadEnd, pieces, w);
   const tones = pieceTones(pieces, w, flash);
   const boxAt = (x: number, y: number): Rect => ({
     x: coord(x, ts, border(ts)),

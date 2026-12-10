@@ -992,6 +992,63 @@ describe("the position compiler refuses an ill-formed move", () => {
       });
     });
 
+    describe("the words of a dead end", () => {
+      const gliding = loadDescriptionFile(
+        glidingYaml,
+        "gliding.description.yaml",
+      ) as PlanningJson;
+      const undoing = (
+        undo: Record<string, string>,
+        deadEnds: Record<string, string> = {},
+      ): PlanningJson =>
+        ({
+          ...gliding,
+          deadEnds: { ...gliding.deadEnds, ...deadEnds },
+          hint: { ...gliding.hint, undo },
+        }) as PlanningJson;
+      const gem =
+        "the ball can no longer reach {outline gem: the outlined gem | the outlined gems}";
+
+      it("are written by the claim's id", () => {
+        expect(compile(undoing({ stranded: gem }))).toContain(
+          `export const undo: Readonly<Partial<Record<DeadEndId, string>>> = ${JSON.stringify({ stranded: gem })};`,
+        );
+      });
+
+      it.each<[string, Record<string, string>, Record<string, string>, string]>([
+        ["a claim the game has not", { nothing: gem }, {}, "no dead-end claim nothing"],
+        [
+          "a mark in another role",
+          { stranded: "{stripes gem: the striped gem} is lost" },
+          {},
+          "a dead end outlines, and says {stripes}",
+        ],
+        [
+          "two marks",
+          {
+            stranded:
+              "{outline gem: the outlined gem} and {outline ball: the outlined ball}",
+          },
+          {},
+          "names gem and ball, not one mark",
+        ],
+        [
+          "a mark on a claim that names no cell",
+          { bare: gem },
+          { bare: "forall c in cells: kind(c) != 1" },
+          "it names no cell",
+        ],
+        [
+          "three forms",
+          { stranded: "{outline gem: one | two | three}" },
+          {},
+          "more than two forms",
+        ],
+      ])("refuse %s", (_, undo, deadEnds, message) => {
+        expect(() => compile(undoing(undo, deadEnds))).toThrow(message);
+      });
+    });
+
     describe("the planner of pushes", () => {
       const pushing = loadDescriptionFile(
         pushingYaml,

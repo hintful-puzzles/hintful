@@ -31,7 +31,8 @@
  *   counts), the hint's `steps` (from the first, or each at the `step` it
  *   names), `within` (how many moves finish the board at most, each the first
  *   of a hint asked afresh, so where it is the least there are, each is one
- *   move nearer), `holds`, `brings` (what the last
+ *   move nearer), `undo` (the words a dead end refuses the hint with,
+ *   `says`, and the cells they `outlines`), `holds`, `brings` (what the last
  *   move's placement rules out, `Game.rulesOut`), `draws` (ops counted by
  *   shape and color: a role, or one of the collection's colors) and
  *   `circled` (the text inside each circle the hint draws), the frame drawn
@@ -71,7 +72,7 @@ import * as roles from "../color/roles.ts";
 import * as descErrors from "../contract/desc-error.ts";
 import { loadDesc, readBoard } from "../contract/desc-error.ts";
 import type { HintStep } from "../contract/game.ts";
-import { CELL } from "../contract/hint-words.ts";
+import { CELL, stepMarks } from "../contract/hint-words.ts";
 import type { Color, ConfigValues, Point } from "../contract/types.ts";
 import { type Clues, type FillBoard, type FillModule, spaceOf } from "../fill/board.ts";
 import { encodeDesc } from "../fill/desc.ts";
@@ -93,6 +94,7 @@ import { describeAbsentTiers, describeDealtTiers } from "./absent-tiers.ts";
 import { holdsDiffers } from "./case-fields.ts";
 import type { AnyGame } from "./enrollment.ts";
 import { everyAnswer } from "./every-answer.ts";
+import { deadEndBindingDefects } from "./hint-binding.ts";
 import { describeHintPins, type HintKind } from "./hint-positions.ts";
 import {
   checkInput,
@@ -189,6 +191,9 @@ export interface PositionCase extends At {
   /** The most moves that finish the board, each the first step of a hint
    * asked afresh. */
   readonly within: number | null;
+  /** The words the hint refuses with where the game proves no line finishes
+   * (`Game.hasNoSolution`), and the cells they outline, in reading order. */
+  readonly undo: { readonly says: Said; readonly outlines: readonly number[] } | null;
   /** Whether the case runs in the slow tier alone. */
   readonly slow: boolean;
   readonly holds: Readonly<Record<string, unknown>>;
@@ -591,6 +596,7 @@ export function parseGameCases(text: string, path: string): GameCases {
         "mistakes",
         "steps",
         "within",
+        "undo",
         "slow",
         "holds",
         "brings",
@@ -649,6 +655,15 @@ export function parseGameCases(text: string, path: string): GameCases {
             ? null
             : planSteps(e.get("steps"), `${where}.steps`),
         within: opt(e.get("within"), (n) => num(n, `${where}.within`)),
+        undo: opt(e.get("undo"), (n) => {
+          const u = entries(n, `${where}.undo`, ["says", "outlines"]);
+          return {
+            says: said(u.get("says") as Node, `${where}.undo.says`),
+            outlines: items(u.get("outlines"), `${where}.undo.outlines`).map((m, k) =>
+              num(m, `${where}.undo.outlines[${k}]`),
+            ),
+          };
+        }),
         slow: opt(e.get("slow"), (n) => bool(n, `${where}.slow`)) ?? false,
         holds: holds(e.get("holds"), `${where}.holds`),
         ...(e.has("brings")
@@ -1145,6 +1160,22 @@ export function checkPosition(game: AnyGame, c: PositionCase): string[] {
           step === undefined ? "is not in the plan" : stepDiffers(want, step);
         if (differs !== null) out.push(`step ${want.step} ${differs}`);
       }
+  }
+  if (c.undo !== null) {
+    const proof = game.hasNoSolution?.(state);
+    if (typeof proof !== "object") out.push(`no dead end says why: ${String(proof)}`);
+    else {
+      const text = proof.words.text;
+      if (!saysAs(c.undo.says, text))
+        out.push(`says "${text}", not ${shown(c.undo.says)}`);
+      const { w } = game.decodeParams(splitId(c.id)[0]) as { readonly w: number };
+      const outlined = stepMarks(proof)
+        .of("outline", CELL)
+        .map(({ x, y }) => y * w + x)
+        .sort((a, b) => a - b);
+      was("outlines", outlined, c.undo.outlines);
+      out.push(...deadEndBindingDefects(game, state, game.newUi(state), proof));
+    }
   }
   if (c.within !== null) {
     const { solved, steps } = walkHint(game, state, {

@@ -237,7 +237,7 @@ a non-negative integer every hinted move provably lowers.
   the search finds after it is shorter than the one it finds now, else the
   first rival whose line is. The search must be deterministic and its budget
   only truncate, so a line's length is a function of the position
-  ([`sokoban/hint.ts`](../src/games/sokoban/hint.ts)).
+  ([`position/pushes.ts`](../src/engine/position/pushes.ts)).
 - **Where the natural count can rise on the way, staging on the count
   cycles** (a plan must put down what it will pick up again): after a step
   back, the recomputed plan undoes it. Use a potential over a window of
@@ -353,8 +353,8 @@ rivals, one allowance counted in positions and a judge of one rival, and
 returns the claim the verdicts allow, with the relation the sentence must use.
 The judge, the
 search behind it, the traps the step leads with and what to say on an
-`unsettled` claim stay the game's. Exemplars:
-[`sokoban/hint.ts`](../src/games/sokoban/hint.ts) and
+`unsettled` claim stay the planner's. Exemplars:
+[`position/pushes.ts`](../src/engine/position/pushes.ts) and
 [`position/jumps.ts`](../src/engine/position/jumps.ts), which search;
 `git grep -l rival-judging src/games` for those whose rivals a deduction or a
 rule settles.
@@ -380,7 +380,7 @@ rule settles.
 In a game of pushing or placing pieces, which move comes next is rarely the
 hard part, and which piece goes first is. Say so with claims the hint can
 check without searching the whole board
-([`sokoban/hint.ts`](../src/games/sokoban/hint.ts)):
+([`position/pushes.ts`](../src/engine/position/pushes.ts)):
 
 - **A goal that filling another first would wall off**: take the other as a
   wall and ask whether anything can still reach this one.
@@ -405,7 +405,7 @@ boards are past the hint's search from their first move, have the generator
 deal the first board the search finishes within a smaller trial budget. Run
 that check on the board as dealt, after every step that turns the generated
 level into the desc, never on a roomier intermediate. Exemplar:
-[`sokoban/generator.ts`](../src/games/sokoban/generator.ts).
+[`position/unplay.ts`](../src/engine/position/unplay.ts).
 
 ## Read one plan out loud
 
