@@ -820,10 +820,6 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
   },
   {
     "drawState": [
-      "pbgX",
-      "pbgY",
-      "playerBackground",
-      "playerBgSaved",
       "tileSize",
       "tiles",
     ],
@@ -842,17 +838,13 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "notApplicable",
       "statusbarText",
       "textFormat",
-      "timerHolds",
       "transposeParams",
+      "uiCodec",
       "validateParams",
     ],
     "ui": [
-      "aimDir",
-      "aiming",
-      "animLength",
+      "aim",
       "deaths",
-      "justDied",
-      "justMadeMove",
     ],
   },
   {
