@@ -68,8 +68,9 @@ export interface NumberSetting extends SettingBase, SettingField {
   readonly zero?: "default";
   /** Of a size, a board's name leaves it out where it is its default; or,
    * of any number, where it is this value, and says its default (upstream
-   * flood.c's extra moves, unsaid at 0). */
-  readonly unsaid?: "default" | number;
+   * flood.c's extra moves, unsaid at 0); or never left out, so a menu's
+   * boards each say it (Numgame's large numbers). */
+  readonly unsaid?: "default" | "never" | number;
   /** Where an ID leaves it out, one for every this many squares, rounded
    * down, in place of `default` (upstream map.c's regions, one in 8). */
   readonly onePer?: number;
@@ -209,11 +210,13 @@ export const number: SettingKind<NumberSetting> = {
             const usual =
               typeof s.unsaid === "number"
                 ? s.unsaid
-                : s.gives !== "size"
-                  ? cx.usual(p, s.id)
-                  : s.unsaid === "default"
-                    ? s.default
-                    : null;
+                : s.unsaid === "never"
+                  ? null
+                  : s.gives !== "size"
+                    ? cx.usual(p, s.id)
+                    : s.unsaid === "default"
+                      ? s.default
+                      : null;
             const v = numberOf(s, p);
             return v === usual ? null : wordsOf(s, v);
           },

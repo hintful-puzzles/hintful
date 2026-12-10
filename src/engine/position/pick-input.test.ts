@@ -1,14 +1,11 @@
 /**
  * The gesture `pick`, on the `combining` fixture: a card, a button and
- * another card make the button's move in either order, as the hand-written
- * Numgame's input did; the keys, Escape and the cursor's row of buttons; and
+ * another card make the button's move in either order; the keys, Escape and the cursor's row of buttons; and
  * the hint's taps, played through the input from every pick a player can
  * hold. How the buttons are drawn is `cards-draw.test.ts`'s.
  */
 
 import { describe, expect, it } from "vitest";
-import { numgameGame } from "../../games/numgame/index.ts";
-import { layout as numgameLayout } from "../../games/numgame/render.ts";
 import * as combining from "../../generated/engine/testing/fixtures/combining/combining.compiled.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
@@ -45,17 +42,20 @@ function press(points: readonly Point[], ui: PositionUi = fixture.newUi(dealt)) 
 }
 
 describe("a pick", () => {
-  it("lays its buttons where Numgame laid its operators", () => {
-    const theirs = numgameLayout(TS);
-    expect(layout.buttons).toEqual(theirs.rects.slice(6, 10));
-    expect(layout.size).toEqual(theirs.size);
-    expect(fixture.computeSize(fixture.decodeParams("6"), TS)).toEqual(theirs.size);
+  it("lays its buttons in a row under the cards, the target above them", () => {
+    const below = Math.max(...layout.places.map((r) => r.y + r.h));
+    for (const [k, r] of layout.buttons.entries()) {
+      expect(r.y).toBeGreaterThan(below);
+      if (k > 0) expect(r.x).toBeGreaterThan(layout.buttons[k - 1].x);
+    }
+    expect(layout.target?.y).toBeLessThan(Math.min(...layout.places.map((r) => r.y)));
+    expect(fixture.computeSize(fixture.decodeParams("6"), TS)).toEqual(layout.size);
   });
 
-  it("says its controls as Numgame did", () => {
-    const [ours, theirs] = [fixture.targetVerbs, numgameGame.targetVerbs];
-    if (ours === undefined || theirs === undefined) throw new Error("no verbs");
-    expect(controlsMarkdown(ours)).toBe(controlsMarkdown(theirs));
+  it("says its controls", () => {
+    const verbs = fixture.targetVerbs;
+    if (verbs === undefined) throw new Error("no verbs");
+    expect(controlsMarkdown(verbs)).toMatchSnapshot();
   });
 
   it("makes a button's move from a card, the button and another card, in either order", () => {
@@ -110,37 +110,30 @@ describe("a pick", () => {
     expect(key(CURSOR_SELECT)).toBeNull();
   });
 
-  it("walks the cursor down the rows and along the buttons as Numgame's did", () => {
-    const ours = fixture.newUi(dealt);
-    const theirs = numgameGame.newUi(
-      numgameGame.newState({ large: 2, diff: 1 }, NUMBERS),
-    );
-    for (const button of [
+  it("walks the cursor down the rows and along the buttons, kept to each row", () => {
+    const ui = fixture.newUi(dealt);
+    const walked = [
       CURSOR_RIGHT,
       CURSOR_DOWN,
       CURSOR_DOWN,
       CURSOR_RIGHT,
       CURSOR_RIGHT,
-    ]) {
-      fixture.interpretMove(dealt, ours, ds, { x: 0, y: 0 }, button);
-      numgameGame.targetVerbs?.geometry.moveCursor(dealt as never, theirs, button);
-      const t = fixture.targetVerbs?.geometry.cursorTarget(dealt, ours);
-      expect(
-        t === null || t === undefined
-          ? null
-          : fixture.targetVerbs?.geometry.pointAt(dealt, ds, t, ours),
-      ).toEqual(
-        numgameGame.targetVerbs?.geometry.pointAt(
-          dealt as never,
-          numgameGame.newDrawState(dealt as never, TS),
-          numgameGame.targetVerbs.geometry.cursorTarget(
-            dealt as never,
-            theirs,
-          ) as number,
-          theirs,
-        ),
-      );
-    }
+    ].map((button) => {
+      fixture.interpretMove(dealt, ui, ds, { x: 0, y: 0 }, button);
+      const t = fixture.targetVerbs?.geometry.cursorTarget(dealt, ui);
+      return t === null || t === undefined
+        ? null
+        : fixture.targetVerbs?.geometry.pointAt(dealt, ds, t, ui);
+    });
+    // From the second card, down to the fifth, down onto the buttons' row
+    // at the same place, then along it.
+    expect(walked).toEqual([
+      atCard(1),
+      atCard(4),
+      atButton(1),
+      atButton(2),
+      atButton(3),
+    ]);
   });
 
   it("taps a hint's move from every pick a player can hold", () => {

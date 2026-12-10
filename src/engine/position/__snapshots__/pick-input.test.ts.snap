@@ -1,0 +1,7 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a pick > says its controls 1`] = `
+"Click a number or operator to pick it: a number, then an operator, then another number combines the two numbers.
+
+With the keyboard, the arrow keys move a cursor around the board. Enter or Space does what a click does to the number or operator under it."
+`;

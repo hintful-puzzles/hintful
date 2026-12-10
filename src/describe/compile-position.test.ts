@@ -3570,9 +3570,11 @@ describe("the position compiler refuses an ill-formed move", () => {
         "combining.description.yaml",
       ) as PlanningJson;
       const { large: _large, ...settings } = loaded.settings ?? {};
+      // With no deck, the ID's values are bounded by their domain.
       const combining = {
         ...loaded,
         settings,
+        position: { value: { domain: "range(0, 999999)" } },
         play: { ...loaded.play, boards: ["6"], default: "6" },
       } as PlanningJson;
       const play = combining.play as NonNullable<PlanningJson["play"]>;
@@ -3648,6 +3650,11 @@ describe("the position compiler refuses an ill-formed move", () => {
             },
           } as PlanningJson,
           "play draw: a pick's buttons are laid under cards, and none are drawn",
+        ],
+        [
+          "values of every integer that no deck deals",
+          { ...combining, position: loaded.position } as PlanningJson,
+          "id: values of value, of every integer, and no deck deals it",
         ],
       ])("refuses %s", (_, json, message) => {
         expect(() => compile(json)).toThrow(message);
@@ -3739,7 +3746,9 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(out).toContain(
           '"decks":[{"values":[25,50,75,100],"copies":1,"count":"large"},{"values":[1,2,3,4,5,6,7,8,9,10],"copies":2,"count":null}]',
         );
-        expect(out).toContain('"tiers":{"names":["Easy","Normal"],"letters":"en"}');
+        expect(out).toContain(
+          '"tiers":{"names":["Easy","Normal"],"letters":"en","doc":"<p>The tier is the fewest moves that make the target: 1 at <em>Easy</em> and 2 at <em>Normal</em>.</p>"}',
+        );
         expect(out).toContain(
           '"default":{"w":6,"h":1,"sizes":{"places":6},"settings":{"large":1},"diff":1}',
         );
@@ -3763,13 +3772,24 @@ describe("the position compiler refuses an ill-formed move", () => {
         ],
         [
           "a card the layer does not hold",
-          dealt({
-            cards: {
-              ...cards,
-              decks: [large, { ...small, values: [1000000, ...small.values] }],
-            },
-          }),
+          {
+            ...dealt({
+              cards: {
+                ...cards,
+                decks: [large, { ...small, values: [1000000, ...small.values] }],
+              },
+            }),
+            position: { value: { domain: "range(0, 999999)" } },
+          } as PlanningJson,
           "deal cards: 1000000, which value does not hold",
+        ],
+        [
+          "values of every integer written as digits",
+          {
+            ...combining,
+            id: [{ values: "value", digits: true }, ...(combining.id ?? []).slice(1)],
+          } as PlanningJson,
+          "id: values of value, of every integer, written as more than numbers",
         ],
         [
           "an aim with no cards",

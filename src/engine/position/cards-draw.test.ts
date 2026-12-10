@@ -1,18 +1,14 @@
 /**
- * A list board drawn as `cards`, on the `summing` fixture: held op for op to
- * the hand-written Numgame's places and target on the same numbers, and the
- * merge, the cursor, a hint's marks and the win flash as snapshots, in both
- * schemes; the layout a press reads, the text format and the merge read off
- * two positions. With a `pick`'s buttons, on the `combining` fixture, the
- * whole board op for op to Numgame's: its operators, the pick lit, and the
- * numbers it cannot join dimmed.
+ * A list board drawn as `cards`, on the `summing` fixture: the places and
+ * target, the merge, the cursor, a hint's marks and the win flash as
+ * snapshots, in both schemes; the layout a press reads, the text format and
+ * the merge read off two positions. With a `pick`'s buttons, on the
+ * `combining` fixture, as snapshots: its operators, the pick lit, and the
+ * numbers it cannot join dimmed. Each was held op for op to the hand-written
+ * Numgame's before its flip.
  */
 
 import { describe, expect, it } from "vitest";
-import { numgameGame } from "../../games/numgame/index.ts";
-import { SIGN, TILE } from "../../games/numgame/kinds.ts";
-import { layout as numgameLayout } from "../../games/numgame/render.ts";
-import type { NumgameUi } from "../../games/numgame/state.ts";
 import * as combining from "../../generated/engine/testing/fixtures/combining/combining.compiled.ts";
 import * as summing from "../../generated/engine/testing/fixtures/summing/summing.compiled.ts";
 import { CELL, type MarkKind, mark, phrase, unshaped } from "../contract/hint-words.ts";
@@ -21,7 +17,7 @@ import { CURSOR_DOWN, CURSOR_RIGHT, LEFT_BUTTON } from "../input/pointer.ts";
 import { type Flash, NO_FLASH, WIN_BODY, WIN_NONE } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
-import { cardsColors, MERGE_SECONDS, mergeOf } from "./cards-draw.ts";
+import { MERGE_SECONDS, mergeOf } from "./cards-draw.ts";
 import { cardsLayout } from "./cards-layout.ts";
 import { positionParts } from "./game.ts";
 import { BUTTON, type Picked } from "./pick-input.ts";
@@ -91,79 +87,10 @@ function theFixture(
   return dr.ops;
 }
 
-/** The hand-written Numgame's first frame of the same numbers, after the 3
- * is added to the 50 where `combined`. */
-function handWritten(shown: Shown, combined: boolean): DrawOp[] {
-  const g = numgameGame;
-  const dealt = g.newState({ large: 2, diff: 1 }, "25,50,3,7,8,1=952");
-  const s = combined
-    ? g.executeMove(dealt, { kind: "combine", from: 2, into: 1, op: "+" })
-    : dealt;
-  const ui = g.newUi(s);
-  ui.cursor = {
-    x: (shown.cursor ?? 0) % 3,
-    y: Math.floor((shown.cursor ?? 0) / 3),
-    visible: shown.cursor !== undefined,
-  };
-  const sentence = words(shown, TILE, (c) => c);
-  const dr = new RecordingDrawing(g.colors(DEFAULT_BACKGROUND));
-  g.redraw(dr, g.newDrawState(s, TS), {
-    prev: null,
-    state: s,
-    dir: 1,
-    ui,
-    animTime: 0,
-    flash: NO_FLASH,
-    ...(sentence === null
-      ? {}
-      : {
-          hint: {
-            move: { kind: "combine", from: 0, into: 0, op: "+" },
-            rung: "test",
-            explanation: sentence.text,
-            words: sentence,
-          },
-        }),
-  });
-  return dr.ops;
-}
-
-/** The target's ops: its box cleared, its ground and its number. */
-const TARGET_OPS = 3;
-
 describe("a board of cards", () => {
-  it("lays its places and target where Numgame did", () => {
-    const ours = cardsLayout({ places: 6, row: 3, target: true, buttons: 0 }, TS);
-    const theirs = numgameLayout(TS);
-    expect(ours.places).toEqual(theirs.rects.slice(0, 6));
-    expect(ours.target).toEqual(theirs.rects[10]);
-    expect(ours.span).toEqual(theirs.places);
-  });
-
-  it("shares Numgame's palette", () => {
-    expect(cardsColors(DEFAULT_BACKGROUND)).toEqual(
-      numgameGame.colors(DEFAULT_BACKGROUND),
-    );
-  });
-
-  // Numgame draws its operators' buttons between its places and its target,
-  // which a board of cards draws only with a `pick`.
-  for (const [name, shown, combined] of [
-    ["dealt numbers", {}, false],
-    ["a made number, with its sum beneath", { state: after }, true],
-    ["the cursor on a number", { cursor: 4 }, false],
-    ["a hint's ring and outline", { ring: [0, 2], outline: [5] }, false],
-  ] as const)
-    it(`draws ${name} as Numgame did, op for op`, () => {
-      const ours = theFixture(shown);
-      const theirs = handWritten(shown, combined);
-      const places = ours.length - TARGET_OPS;
-      expect(ours.slice(0, places)).toEqual(theirs.slice(0, places));
-      expect(ours.slice(places)).toEqual(theirs.slice(-TARGET_OPS));
-    });
-
   const SCENES: Record<string, readonly Shown[]> = {
     "a settled board": [{}, {}],
+    "a hint's ring and outline": [{ ring: [0, 2], outline: [5] }],
     "the cursor, moved": [{ cursor: 0 }, { cursor: 4 }, {}],
     "a merge in flight": [
       { merging: MERGE_SECONDS * 0.1 },
@@ -211,14 +138,9 @@ describe("a board of cards", () => {
     expect(fixture.animLength(after, made, -1, {})).toBe(0);
   });
 
-  it("writes its text as Numgame did", () => {
+  it("writes its text: the target, then the rows, a made number with its sum", () => {
     expect(fixture.textFormat?.(after)).toBe(
-      numgameGame.textFormat?.(
-        numgameGame.executeMove(
-          numgameGame.newState({ large: 2, diff: 1 }, "25,50,3,7,8,1=952"),
-          { kind: "combine", from: 2, into: 1, op: "+" },
-        ),
-      ),
+      "Target: 952\n25  53 (50 + 3)  -\n7  8  1\n",
     );
     const five = fixture.newState(fixture.decodeParams("5"), "1,2,3,4,5,1,0,0,0,0=9");
     expect(fixture.textFormat?.(five)).toBe("Target: 9\n1  2  3\n4  5\n");
@@ -254,10 +176,9 @@ describe("a board of cards", () => {
 });
 
 const combined = positionParts("combining", combining);
-/** Six numbers to join, as Numgame dealt them. */
+/** Six numbers to join. */
 const SIX = "25,50,3,7,8,1=952";
 const dealtSix = combined.newState(combined.decodeParams("6"), SIX);
-const OPS = ["+", "-", "*", "/"] as const;
 
 /** What a frame shows of a pick, in the fixture's terms. */
 interface PickShown {
@@ -305,42 +226,6 @@ function picking(shown: PickShown): DrawOp[] {
   return dr.ops;
 }
 
-function pickedByHand(shown: PickShown): DrawOp[] {
-  const g = numgameGame;
-  const s = g.newState({ large: 2, diff: 1 }, SIX);
-  const ui: NumgameUi = g.newUi(s);
-  ui.selected = shown.pick?.at ?? null;
-  const k = shown.pick?.button;
-  ui.op = k === null || k === undefined ? null : OPS[k];
-  ui.cursor = {
-    x: shown.cursor?.y === 1 ? shown.cursor.x : (shown.cursor?.x ?? 0) % 3,
-    y: shown.cursor?.y === 1 ? 2 : Math.floor((shown.cursor?.x ?? 0) / 3),
-    visible: shown.cursor !== undefined,
-  };
-  const sentence =
-    shown.ringSign === undefined ? null : ringOn(SIGN, OPS[shown.ringSign]);
-  const dr = new RecordingDrawing(g.colors(DEFAULT_BACKGROUND));
-  g.redraw(dr, g.newDrawState(s, TS), {
-    prev: null,
-    state: s,
-    dir: 1,
-    ui,
-    animTime: 0,
-    flash: shown.flash ?? NO_FLASH,
-    ...(sentence === null
-      ? {}
-      : {
-          hint: {
-            move: { kind: "combine", from: 0, into: 0, op: "+" },
-            rung: "test",
-            explanation: sentence.text,
-            words: sentence,
-          },
-        }),
-  });
-  return dr.ops;
-}
-
 describe("a board of cards with a pick's buttons", () => {
   for (const [name, shown] of [
     ["dealtSix numbers and the buttons", {}],
@@ -363,8 +248,8 @@ describe("a board of cards with a pick's buttons", () => {
       },
     ],
   ] as const)
-    it(`draws ${name} as Numgame did, op for op`, () => {
-      expect(picking(shown)).toEqual(pickedByHand(shown));
+    it(`draws ${name}`, () => {
+      expect(picking(shown)).toMatchSnapshot();
     });
 
   it("dims the numbers a chosen button cannot join with the picked one", () => {

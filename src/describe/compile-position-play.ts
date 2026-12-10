@@ -1098,7 +1098,7 @@ function lettersLayer(
     throw new CompileError(`${where}, whose domain is no range(0, n) of n up to 26`);
 }
 
-export function freeValues({ id = [], position }: PlanningJson): {
+export function freeValues({ id = [], position, deal }: PlanningJson): {
   readonly layer: string;
   readonly least: Expr;
   readonly most: Expr;
@@ -1112,6 +1112,21 @@ export function freeValues({ id = [], position }: PlanningJson): {
     const layer = Object.hasOwn(position, s.values) ? position[s.values] : null;
     if (layer === null || layer.over !== undefined || layer.arranged !== undefined)
       throw new CompileError(`${where}, no layer of a value a cell`);
+    // A layer of every integer is bounded where it is read by the cards its
+    // decks hold: the one statement of what a board may start with.
+    if (layer.domain.trim() === OPEN_DOMAIN) {
+      if (deal?.cards?.layer !== s.values)
+        throw new CompileError(`${where}, of every integer, and no deck deals it`);
+      if (s.letters !== undefined || s.digits !== undefined || s.least !== undefined)
+        throw new CompileError(
+          `${where}, of every integer, written as more than numbers`,
+        );
+      const held = deal.cards.decks.flatMap((d) => d.values);
+      const [least, most] = [Math.min(...held), Math.max(...held)].map((v) =>
+        parse(String(v)),
+      );
+      return [{ layer: s.values, least, most, domainLeast: least }];
+    }
     const domain = parse(layer.domain);
     if (domain.k !== "call" || domain.fn !== "range" || domain.args.length !== 2)
       throw new CompileError(`${where}, whose domain is no range(a, b)`);
@@ -1526,7 +1541,11 @@ function segmentsOf(
     }
     // `valueBounds` carries the least.
     if ("values" in s) {
-      const { least: _, mark, ...values } = s;
+      const { least: _, mark, ...plain } = s;
+      const values =
+        applied.position[s.values].domain.trim() === OPEN_DOMAIN
+          ? { ...plain, open: true as const }
+          : plain;
       if (mark === undefined) return values;
       const once = parse(applied.position[mark.layer].once ?? "");
       return { ...values, mark: { ...mark, once: once.k === "num" ? once.v : 1 } };
@@ -1621,17 +1640,25 @@ function gridSums(
 /** A planning game's tiers, each written in a full ID as `d` and its first
  * letter, lowercase, or `null` where it has none. Refused where two share a
  * letter, or nothing the deal aims at counts by them. */
-export function tiersOf(
-  json: PlanningJson,
-): { readonly names: string[]; readonly letters: string } | null {
+export function tiersOf(json: PlanningJson): {
+  readonly names: string[];
+  readonly letters: string;
+  readonly doc: string;
+} | null {
   const names = json.tiers ?? [];
   if (names.length === 0) return null;
   const letters = names.map((t) => t[0]?.toLowerCase() ?? "").join("");
   if (!/^[a-z]+$/.test(letters) || new Set(letters).size !== names.length)
     throw new CompileError(`tiers: ${letters} is not one letter a tier`);
-  if (json.deal?.aim === undefined)
+  const aim = json.deal?.aim;
+  if (aim === undefined)
     throw new CompileError("tiers: and the deal aims at no count by them");
-  return { names, letters };
+  // The Custom form says what each tier's count is.
+  const each = names.map((n, i) => `${aim.fewest[i]} at <em>${n}</em>`);
+  const listed =
+    each.length === 1 ? each[0] : `${each.slice(0, -1).join(", ")} and ${each.at(-1)}`;
+  const doc = `<p>The tier is the fewest moves that make the ${aim.size}: ${listed}.</p>`;
+  return { names, letters, doc };
 }
 
 /** Board `b` of a menu as its params write it, its tier `d` and a letter

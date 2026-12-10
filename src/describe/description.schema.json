@@ -3723,7 +3723,7 @@
             },
             "cards": {
               "type": "object",
-              "description": "A planning game's start of numbers dealt from decks onto a list board (`engine/position/cards-deal.ts`): each deck in order gives `count` cards, a number setting only the deal reads, or where it names none the places the others leave, drawn without replacement from its `values`, each `copies` times; the cards fill `layer`, which the ID writes as free values, in the decks' order. Every other layer is `blank` in the ID and starts at 0. The compiler holds the decks to fill every board the settings allow: at most one names no count, and each holds as many cards as it may be asked for. Any game of numbers dealt as cards: Countdown's numbers round.",
+              "description": "A planning game's start of numbers dealt from decks onto a list board (`engine/position/cards-deal.ts`): each deck in order gives `count` cards, a number setting only the deal reads, or where it names none the places the others leave, drawn without replacement from its `values`, each `copies` times; the cards fill `layer`, which the ID writes as free values, in the decks' order; a `layer` of `integers` is held exactly, and its ID's values read from the least card to the most. Every other layer is `blank` in the ID and starts at 0. The compiler holds the decks to fill every board the settings allow: at most one names no count, and each holds as many cards as it may be asked for. Any game of numbers dealt as cards: Countdown's numbers round.",
               "required": ["layer", "decks"],
               "additionalProperties": false,
               "properties": {
@@ -4996,6 +4996,10 @@
                 "type": "string"
               }
             },
+            "lost": {
+              "type": "string",
+              "description": "What the hint says where the planner proves that nothing finishes from the board, and no dead-end claim holds: why to undo, in literal words, the engine adding \"Undo.\" (Numgame's \"The numbers left can no longer make the target\"). Only a planner that searches every line proves it: the game is refused on load where its planner does not. With none, the hint refuses as having no solution from here."
+            },
             "say": {
               "type": "array",
               "minItems": 1,
@@ -5670,8 +5674,12 @@
               "description": "An ID's 0, or its letter with no number after it, is read as the default, where the number is never 0 (upstream twiddle.c's block)."
             },
             "unsaid": {
-              "oneOf": [{ "const": "default" }, { "type": "integer" }],
-              "description": "Where a board's name leaves it out. `default`, of a size, at its default, where it says any other size it has `words` for; a setting that is no size goes unsaid at its default with no word. A number, of any setting, at that value, so its default is said (upstream flood.c's extra moves, unsaid at 0)."
+              "oneOf": [
+                { "const": "default" },
+                { "const": "never" },
+                { "type": "integer" }
+              ],
+              "description": "Where a board's name leaves it out. `default`, of a size, at its default, where it says any other size it has `words` for; a setting that is no size goes unsaid at its default with no word. A number, of any setting, at that value, so its default is said (upstream flood.c's extra moves, unsaid at 0). `never`: every board's name says it, so a menu whose boards differ by it names each (Numgame's large numbers)."
             },
             "onePer": {
               "type": "integer",

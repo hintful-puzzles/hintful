@@ -438,7 +438,8 @@ Exemplars: `borderGridGeometry` in
 [`engine/mechanics/border-grid.ts`](../src/engine/mechanics/border-grid.ts) (an edge between two
 cells); [`magnets/index.ts`](../src/games/magnets/index.ts) (tiles and the
 clues round them); `net/index.ts` (a scrolled origin);
-[`numgame/index.ts`](../src/games/numgame/index.ts) (a board that is no grid).
+[`cards-layout.ts`](../src/engine/position/cards-layout.ts) (a board that is
+no grid, its cards and a row of buttons).
 
 ### A move picked in parts
 
@@ -456,7 +457,8 @@ doing something. Two things are the game's own:
 - **A key for a part picks the part under the cursor too** where nothing is
   picked yet, so the keyboard needs no more presses than the pointer.
 
-Exemplars: `numgame/index.ts` (three parts);
+Exemplars: [`pick-input.ts`](../src/engine/position/pick-input.ts), Numgame's
+(three parts: `pick`);
 [`samegame`](../src/games/samegame/samegame.description.yaml) (two: a group
 highlighted, then removed or let go: `selects`).
 

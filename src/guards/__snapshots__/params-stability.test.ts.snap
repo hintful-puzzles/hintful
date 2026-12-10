@@ -483,17 +483,20 @@ bump:h  full=6x7de  brief=6x7"
 
 exports[`encoded params are byte-stable > numgame 1`] = `
 "default  full=l1dn  brief=l1
-preset:1 large Easy  full=l1de  brief=l1
-preset:1 large Tricky  full=l1dt  brief=l1
-preset:1 large Hard  full=l1dh  brief=l1
-preset:2 large Easy  full=l2de  brief=l2
-preset:2 large Normal  full=l2dn  brief=l2
-preset:2 large Tricky  full=l2dt  brief=l2
-preset:2 large Hard  full=l2dh  brief=l2
-preset:4 large Easy  full=l4de  brief=l4
-preset:4 large Normal  full=l4dn  brief=l4
-preset:4 large Tricky  full=l4dt  brief=l4
-preset:4 large Hard  full=l4dh  brief=l4"
+preset:Easy, 1 large  full=l1de  brief=l1
+preset:Tricky, 1 large  full=l1dt  brief=l1
+preset:Hard, 1 large  full=l1dh  brief=l1
+preset:Easy, 2 large  full=l2de  brief=l2
+preset:Normal, 2 large  full=l2dn  brief=l2
+preset:Tricky, 2 large  full=l2dt  brief=l2
+preset:Hard, 2 large  full=l2dh  brief=l2
+preset:Easy, 4 large  full=l4de  brief=l4
+preset:Normal, 4 large  full=l4dn  brief=l4
+preset:Tricky, 4 large  full=l4dt  brief=l4
+preset:Hard, 4 large  full=l4dh  brief=l4
+bump:w  full=l1dn  brief=l1
+bump:h  full=l1dn  brief=l1
+bump:sizes.places  full=l1dn  brief=l1"
 `;
 
 exports[`encoded params are byte-stable > palisade 1`] = `

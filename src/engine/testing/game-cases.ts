@@ -1121,7 +1121,9 @@ export function checkPosition(game: AnyGame, c: PositionCase): string[] {
       : [`brings ${got}, not ${JSON.stringify(c.brings)}`];
   })();
   if (c.solve) {
-    const solved = game.solve(state, state);
+    // From the board as played, the start being the board as loaded, as the
+    // midend asks.
+    const solved = game.solve(loaded.state, state);
     if (!solved.ok) return [`no answer to play: ${solved.error}`];
     state = game.executeMove(state, solved.move);
     moves.push(solved.move);

@@ -168,6 +168,8 @@ export type PlannedModule<P extends Layers, M, B, R extends string> = PlannedBy<
   readonly deadEnds: readonly string[];
   /** The words the hint refuses with where a claim holds, by its id. */
   readonly undo?: Readonly<Record<string, string>>;
+  /** The words the hint refuses with where the planner proves the board lost. */
+  readonly lost?: string;
   /** The definitions the module reads beside its rules, where it has any. */
   views?(
     sp: GridSpace,
@@ -1046,7 +1048,11 @@ export function positionHint<
 
   // A game with no dead-end claim, whose planner only searches, proves nothing.
   const proves = module.deadEnds.length > 0 || canFinish !== undefined;
-  const { undo = {} } = module;
+  const { undo = {}, lost } = module;
+  if (lost !== undefined && canFinish === undefined)
+    throw new Error(
+      "position: the hint says why a board is lost, and its planner proves none",
+    );
   const undoSaid = undoWords<State>();
   return {
     hint,
@@ -1061,7 +1067,11 @@ export function positionHint<
               return markedDeadEnd(
                 undoSaid(says, rules.witnesses(claim, s.position), s, s.board),
               );
-            return claim !== null || canFinish?.(s) === false;
+            if (claim !== null) return true;
+            const finishes = canFinish?.(s) ?? true;
+            if (finishes || lost === undefined) return !finishes;
+            // Words with no reference, which outline nothing.
+            return markedDeadEnd(undoSaid(lost, [], s, s.board));
           },
         }
       : {}),

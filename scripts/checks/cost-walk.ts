@@ -46,10 +46,11 @@ function load(id: string): AnyGame {
   return game;
 }
 
-/** The squares a board has, read off its encoded params, which every game
+/** The squares a board has, read off its encoded params, which a grid game
  * begins with its size as upstream's IDs do: `WxH`, or one side `N` of a
  * square (Star Battle's). A params record names its fields as each game
- * chose, and a hand-written game's differ from its born one's. */
+ * chose, and a hand-written game's differ from its born one's. A board of
+ * places that are no grid (Numgame's) writes no size, and has none. */
 function area(encoded: string): number | null {
   const size = /^(\d+)(?:x(\d+))?/.exec(encoded);
   if (size === null) return null;
@@ -73,10 +74,8 @@ function list(): CostRun {
     const ids: string[] = [];
     const entries = leafPresets(game).map(({ params }) => {
       const encoded = game.encodeParams(params, true);
-      const a = area(encoded);
-      if (a === null)
-        throw new Error(`cost-walk: ${id}'s params ${encoded} give no size`);
-      return { params, encoded, area: a };
+      // A board with no size is never too large to walk.
+      return { params, encoded, area: area(encoded) ?? 0 };
     });
     menu[id] = entries.map(({ encoded }) => encoded);
     // A game whose every menu board is larger is walked on its smallest

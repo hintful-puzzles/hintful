@@ -8,6 +8,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import * as combining from "../../generated/engine/testing/fixtures/combining/combining.compiled.ts";
 import * as hauling from "../../generated/engine/testing/fixtures/hauling/hauling.compiled.ts";
 import * as scoring from "../../generated/engine/testing/fixtures/scoring/scoring.compiled.ts";
 import * as seating from "../../generated/engine/testing/fixtures/seating/seating.compiled.ts";
@@ -213,6 +214,30 @@ describe("a planning game's proof that a board has no solution", () => {
     expect(positionGame("hauling", hauling).hasNoSolution).toBeUndefined();
     const claiming = { ...hauling, deadEnds: ["jammed" as never] };
     expect(positionGame("hauling", claiming).hasNoSolution).toBeDefined();
+  });
+
+  it("refuses words for a lost board where the planner proves none", () => {
+    expect(() => positionGame("hauling", { ...hauling, lost: "Stuck" })).toThrow(
+      /its planner proves none/,
+    );
+    expect(() =>
+      positionGame("toggling", { ...toggling, lost: "Stuck" }),
+    ).not.toThrow();
+  });
+
+  it("refuses a board the planner proves lost in its words, closed on Undo", () => {
+    const game = positionGame("combining", {
+      ...combining,
+      lost: "Nothing left makes it",
+    });
+    const p = game.decodeParams("6");
+    // Five products of 1 leave a lone 1, which makes no 7.
+    let s = game.newState(p, "1,1,1,1,1,1=7");
+    for (const b of [1, 2, 3, 4, 5])
+      s = game.executeMove(s, { move: "multiply", a: 0, b });
+    expect(game.hasNoSolution?.(s)).toMatchObject({
+      words: { text: "Nothing left makes it. Undo." },
+    });
   });
 });
 

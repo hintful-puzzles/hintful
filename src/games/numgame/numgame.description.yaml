@@ -1,6 +1,14 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: numgame
+catalog:
+  name: Target
+  aliases: [Countdown, Numbers game, Digits]
+  description: Arithmetic target puzzle
+  objective: Combine the numbers with + − × ÷ to make the target.
+  collection: own
+  family: numbers
+  similar: Countdown numbers round, Digits
 help:
   rules: |-
     You are given six numbers and a target from 100 to 999. Combine the numbers two at a time with +, −, × and ÷ until one of them is the target.
@@ -42,6 +50,11 @@ position:
   # The number on each place, 0 where a combination has emptied it. A
   # product has no bound but the numbers dealt.
   value: { domain: "integers" }
+  # How a made number was made, the larger number, the sign and the smaller,
+  # which no rule reads: 0 on a number as dealt.
+  hi: { domain: "integers", carried: true }
+  sign: { domain: "range(0, 4)", carried: true }
+  lo: { domain: "integers", carried: true }
 freedom: { kind: transition }
 define:
   # Of two places holding numbers, a is the one a result lands on: the
@@ -59,6 +72,9 @@ moves:
     set:
       - for: "c = a"
         value: "value(a) + value(b)"
+        hi: "value(a)"
+        sign: "1"
+        lo: "value(b)"
       - for: "c = b"
         value: "0"
   subtract:
@@ -66,6 +82,9 @@ moves:
     set:
       - for: "c = a"
         value: "value(a) - value(b)"
+        hi: "value(a)"
+        sign: "2"
+        lo: "value(b)"
       - for: "c = b"
         value: "0"
   multiply:
@@ -73,6 +92,9 @@ moves:
     set:
       - for: "c = a"
         value: "value(a) * value(b)"
+        hi: "value(a)"
+        sign: "3"
+        lo: "value(b)"
       - for: "c = b"
         value: "0"
   divide:
@@ -80,22 +102,24 @@ moves:
     set:
       - for: "c = a"
         value: "value(a) / value(b)"
+        hi: "value(a)"
+        sign: "4"
+        lo: "value(b)"
       - for: "c = b"
         value: "0"
 finish:
   - "exists c in cells: value(c) = target"
 steps:
-  # A step is the first combination of a shortest line the solver found. The
-  # two numbers and the sign are what it decides, ringed, the larger number
-  # first; whether "so" may be said is the rival judging's (`hint.ts`), so
-  # "so" is said only where every other start was proved to need more.
+  # A step is the first combination of a shortest line the planner found. The
+  # two numbers and the operator's button are what it decides, ringed, the
+  # larger number first.
   # One of several ways to start a shortest line; `ways` counts boards, so
   # two equal numbers used alike are one way.
   starts:
-    ring: &sum [high, sign, low]
+    ring: &sum [high, button, low]
     terms: { fewest: number, ways: number, hi: number, op: &op ["+", "−", "×", "÷"], lo: number, makes: number }
     look: "you can finish in {fewest: 1 more operation | {fewest} more operations}, starting {ways} ways"
-    move: &combine "{ring high: {hi}} {ring sign: {op}} {ring low: {lo}} = {makes}"
+    move: &combine "{ring high: {hi}} {ring button: {op}} {ring low: {lo}} = {makes}"
   # The one way to start a shortest line.
   onlyStart:
     ring: *sum
@@ -106,8 +130,73 @@ steps:
   last:
     ring: *sum
     terms: { hi: number, op: *op, lo: number, makes: number }
-    move: "{ring high: {hi}} {ring sign: {op}} {ring low: {lo}} = {makes}, the target"
+    move: "{ring high: {hi}} {ring button: {op}} {ring low: {lo}} = {makes}, the target"
+settings:
+  large:
+    kind: number
+    letter: l
+    kw: large
+    name: Large numbers
+    doc: How many of the six numbers are drawn from the large ones, 25, 50, 75 and 100; the rest are drawn from two each of 1 to 10.
+    min: 0
+    max: 4
+    default: 1
+    words: "{n} large"
+    unsaid: never
+    brief: true
+# Each the fewest combinations a target is made in, which the deal aims at.
+tiers: [Easy, Normal, Tricky, Hard]
 deal:
-  start: >-
-    two small cards of each of 1 to 10 and the large ones, as Countdown
-    deals them, and a target made in exactly the operations the tier asks
+  cards:
+    layer: value
+    decks:
+      - { values: [25, 50, 75, 100], count: large }
+      - { values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], copies: 2 }
+  aim: { size: target, within: [100, 999], fewest: [2, 3, 4, 5] }
+hint:
+  planner: { folds: combine }
+  lost: The numbers left can no longer make the target
+  say:
+    - step: last
+      when: "left = 1"
+      ring: &ringed { high: "{a}", button: move, low: "{b}" }
+      terms: { hi: "value(a)", op: sign, lo: "value(b)", makes: makes }
+    - step: onlyStart
+      when: "verdict = none or verdict = only"
+      ring: *ringed
+      terms: { fewest: left, hi: "value(a)", op: sign, lo: "value(b)", makes: makes }
+      relation: judged
+    - step: starts
+      ring: *ringed
+      terms: { fewest: left, ways: ways, hi: "value(a)", op: sign, lo: "value(b)", makes: makes }
+      relation: judged
+id:
+  - { values: value }
+  - { number: target, before: "=" }
+  - { blank: hi }
+  - { blank: sign }
+  - { blank: lo }
+play:
+  gestures:
+    combine:
+      pick: [a, b]
+      noun: operator
+      does: "pick it: a number, then an operator, then another number combines the two numbers"
+      buttons:
+        add: { sign: "+", keys: "+" }
+        subtract: { sign: "−", keys: "-" }
+        multiply: { sign: "×", keys: "*xX" }
+        divide: { sign: "÷", keys: "/" }
+  draw:
+    - cards: value
+      sort: number
+      row: 3
+      target: target
+      beneath: [hi, { layer: sign, glyphs: ["", "+", "−", "×", "÷"] }, lo]
+  # Normal by default, so that the first board's hint walks a split with a
+  # step on each side of it: the board the cross-game guards deal is this one.
+  boards: [l1de, l2de, l4de]
+  default: l1dn
+  noMistakes: Any combination that still leaves the target within reach is fine, so there is no single answer to check a move against.
+  hintMarks:
+    ring: the two numbers to combine, and the operator to combine them with.

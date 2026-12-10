@@ -1,28 +1,20 @@
 /**
  * The planner `folds`, on the `combining` fixture, whose moves are Numgame's:
- * its hint and Solve held to the hand-written Numgame's, step by step along
- * the hint's own walk on boards dealt for each of Numgame's menu boards and
- * tiers, its ring on the two cards and the move's button, its proof of a
- * lost board, and a fold that lands on the place it binds second. The deal
+ * along the hint's own walk on dealt boards, each step one move fewer and
+ * ringed on the two cards and the move's button, and Solve as short as the
+ * hint's count; its proof of a lost board, and a fold that lands on the place
+ * it binds second. The deal
  * `cards` and its `aim` are tested beside it, since the aim is what the
  * planner measures.
  */
 
 import { describe, expect, it } from "vitest";
-import { numgameHint } from "../../games/numgame/hint.ts";
-import { numgameGame } from "../../games/numgame/index.ts";
-import { OPS } from "../../games/numgame/solver.ts";
-import {
-  type NumgameMove,
-  type NumgameState,
-  executeMove as numgameMove,
-  newState as numgameState,
-} from "../../games/numgame/state.ts";
 import * as combining from "../../generated/engine/testing/fixtures/combining/combining.compiled.ts";
 import { tierNameOf } from "../contract/difficulty.ts";
 import { CELL, stepMarks } from "../contract/hint-words.ts";
 import { randomNew } from "../random/index.ts";
 import type { PositionRules } from "../solve/position-runtime.ts";
+import { cardsPosition } from "./cards-deal.ts";
 import { folder } from "./folds.ts";
 import { positionGame } from "./game.ts";
 import { BUTTON } from "./pick-input.ts";
@@ -31,69 +23,56 @@ const fixture = positionGame("combining", combining);
 type State = ReturnType<typeof fixture.newState>;
 const P = fixture.decodeParams("6");
 
-/** The compiled move the hand-written combination is. */
-const asCompiled = (m: NumgameMove) => {
-  if (m.kind !== "combine") throw new Error("a line, not a combination");
-  return {
-    move: combining.planner.moves[OPS.indexOf(m.op)],
-    a: m.into,
-    b: m.from,
-  };
-};
-
-/** Boards dealt for each of Numgame's menu boards, and its default at each
- * tier. */
-const BOARDS = ["l1de", "l2de", "l4de", "l1dn", "l1dt", "l1dh"].flatMap((params) => {
-  const p = numgameGame.decodeParams(params);
+/** Boards the fixture deals at each of its tiers, with one and two large. */
+const BOARDS = ["6l1de", "6l2de", "6l1dn", "6l2dn"].flatMap((params) => {
+  const p = fixture.decodeParams(params);
   const rng = randomNew(`folds ${params}`);
-  return Array.from({ length: 4 }, () => numgameGame.newDesc(p, rng).desc);
+  return Array.from({ length: 6 }, () => fixture.newDesc(p, rng).desc);
 });
 
 describe("the planner folds", () => {
-  it("says every step of the hand-written Numgame's hint, on its walk to the target", () => {
+  it("says a step that leaves one move fewer, ringing its two cards and its button", () => {
     let steps = 0;
     for (const desc of BOARDS) {
-      let theirs: NumgameState = numgameState(numgameGame.decodeParams("l1dn"), desc);
-      let ours: State = fixture.newState(P, desc);
-      while (fixture.status(ours) !== "solved") {
-        const [want, got] = [numgameHint(theirs), fixture.hint.plan(ours)];
-        if (!want.ok || !got.ok) throw new Error(`${desc}: a hint refused`);
-        const [w, g] = [want.steps[0], got.steps[0]];
-        expect(g.explanation, desc).toBe(w.explanation);
-        expect(g.rung, desc).toBe(w.rung);
-        expect(g.move, desc).toEqual(asCompiled(w.move));
-        // The two cards and the move's own button are ringed.
-        const { move, a, b } = asCompiled(w.move);
-        const marks = stepMarks(g);
-        expect(marks.of("ring", BUTTON), desc).toEqual([move]);
+      let s: State = fixture.newState(P, desc);
+      let left: number | null = null;
+      while (fixture.status(s) !== "solved") {
+        const planned = fixture.hint.plan(s);
+        if (!planned.ok) throw new Error(`${desc}: a hint refused`);
+        const [step] = planned.steps;
+        const m = step.move as { move: string; a: number; b: number };
+        // The count the step says is one fewer than the last step's.
+        const said = /finish in (\d+) more/.exec(step.explanation);
+        const now = step.rung === "last" ? 1 : Number(said?.[1]);
+        if (left !== null) expect(now, desc).toBe(left - 1);
+        left = now;
+        const marks = stepMarks(step);
+        expect(marks.of("ring", BUTTON), desc).toEqual([m.move]);
         expect(new Set(marks.of("ring", CELL).map((p) => p.x)), desc).toEqual(
-          new Set([a, b]),
+          new Set([m.a, m.b]),
         );
-        theirs = numgameMove(theirs, w.move);
-        ours = fixture.executeMove(ours, g.move);
+        s = fixture.executeMove(s, step.move);
         steps++;
       }
-      expect(numgameGame.status(theirs), desc).toBe("solved");
+      expect(left, desc).toBe(1);
     }
-    expect(steps).toBeGreaterThan(BOARDS.length * 2);
+    // Each board is walked in its tier's count: one move at Easy, two at Normal.
+    expect(steps).toBe(12 * 1 + 12 * 2);
   });
 
-  it("solves as the hand-written Numgame did, and finishes the board", () => {
+  it("solves in as few moves as the hint first counts, and finishes the board", () => {
     for (const desc of BOARDS) {
-      const theirs = numgameState(numgameGame.decodeParams("l1dn"), desc);
-      const ours = fixture.newState(P, desc);
-      const [want, got] = [
-        numgameGame.solve(theirs, theirs),
-        fixture.solve(ours, ours),
-      ];
-      if (!want.ok || got === undefined || !got.ok)
+      const s = fixture.newState(P, desc);
+      const planned = fixture.hint.plan(s);
+      const solved = fixture.solve(s, s);
+      if (!planned.ok || solved === undefined || !solved.ok || !("line" in solved.move))
         throw new Error(`${desc}: unsolved`);
-      if (want.move.kind !== "solve" || !("line" in got.move))
-        throw new Error("a solve, not a line");
-      expect(got.move.line, desc).toEqual(
-        want.move.steps.map((s) => asCompiled({ kind: "combine", ...s })),
+      const [step] = planned.steps;
+      const said = /finish in (\d+) more/.exec(step.explanation);
+      expect(solved.move.line.length, desc).toBe(
+        step.rung === "last" ? 1 : Number(said?.[1]),
       );
-      expect(fixture.status(fixture.executeMove(ours, got.move)), desc).toBe("solved");
+      expect(fixture.status(fixture.executeMove(s, solved.move)), desc).toBe("solved");
     }
   });
 
@@ -110,6 +89,29 @@ describe("the planner folds", () => {
     if (solved === undefined || !solved.ok || !("line" in solved.move))
       throw new Error("no line from the deal");
     expect(solved.move).toMatchObject({ restart: true });
+  });
+
+  it("holds a product past what an Int32Array holds, read from an ID or dealt", () => {
+    const product = (s: State) => {
+      for (const b of [1, 2, 3, 4, 5])
+        s = fixture.executeMove(s, { move: "multiply", a: 0, b });
+      return s.position.value[0];
+    };
+    expect(product(fixture.newState(P, "100,100,100,75,50,25=999"))).toBe(
+      100 * 100 * 100 * 75 * 50 * 25,
+    );
+    // The decks bound what an ID may start with.
+    expect(() => fixture.newState(P, "101,1,1,1,1,1=999")).toThrow();
+    const p = fixture.decodeParams("6l2dn");
+    const { desc } = fixture.newDesc(p, randomNew("held"));
+    const dealt = fixture.newState(p, desc);
+    expect(dealt.position.value).toBeInstanceOf(Float64Array);
+    // The deal's own position, which the planner measures its target on.
+    expect(
+      cardsPosition(combining.start, Int32Array.of(1, 2, 3, 4, 5, 6)),
+    ).toMatchObject({
+      value: expect.any(Float64Array),
+    });
   });
 
   it("follows a fold that lands its value on its second place", () => {

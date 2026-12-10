@@ -59,7 +59,12 @@ export interface PositionParams {
   readonly unused?: readonly string[];
   /** The tiers, easiest first, each written in a full ID as `d` and its
    * letter, where the game has any: what its deal aims at. */
-  readonly tiers?: { readonly names: readonly string[]; readonly letters: string };
+  readonly tiers?: {
+    readonly names: readonly string[];
+    readonly letters: string;
+    /** What the Custom form says of the tiers. */
+    readonly doc: string;
+  };
 }
 
 /** A board whose cells are a list, not a grid's (Numgame's places): the size
@@ -143,7 +148,9 @@ export function positionParams(play: PositionParams) {
             ? {}
             : { maxArea: play.bounds.area.max }),
         })),
-    ...(tiers === null ? [] : [difficultyItem(tiers.names, "diff")]),
+    ...(tiers === null
+      ? []
+      : [difficultyItem(tiers.names, "diff", { doc: tiers.doc })]),
     ...(sums === null
       ? items
       : items.map((i) =>

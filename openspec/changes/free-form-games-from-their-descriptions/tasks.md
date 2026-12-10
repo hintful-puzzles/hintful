@@ -1,10 +1,8 @@
 ## Next
 
-2.6: flip Numgame. Its description needs `tiers`, `large` (`brief`, so a
-brief ID keeps `l` as the hand-written writes it), `deal.cards` and
-`deal.aim` as the `combining` fixture has them (design.md § "The deal (task
-2.5)"), and an `id:`; `value`'s domain is `integers`, which `values` refuses
-today (`freeValues` asks for `range(a, b)`), so that is settled first.
+3.1: measure `gathers`' search on the compiled roll against Cube's
+hand-written packed one, each solid's menu board, before building on it
+(design.md § "The planners").
 
 ## 1. The gap lists
 
@@ -30,9 +28,9 @@ its schema text and its guide (design.md § "Numgame").
 - [x] 2.5 `deal.cards` and a size dealt from the planner's count
       (`deal.aim`); tiers as that count; the deal's cost; a tier's refusal
       naming a list board by its words (design.md § "The deal (task 2.5)").
-- [ ] 2.6 Flip Numgame: the carried sum layers, delete its TypeScript,
-      `npm run flip -- numgame`, `npm run play-smoke -- numgame`, every
-      difference from the hand-written listed, tick on the gate.
+- [x] 2.6 Flip Numgame: its TypeScript deleted, played in the browser,
+      every difference from the hand-written listed (design.md § "The flip
+      (task 2.6)").
 
 ## 3. The second game: Cube
 

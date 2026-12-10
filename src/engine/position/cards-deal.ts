@@ -27,10 +27,11 @@ export interface Aim {
 }
 
 /** The start a deal of cards makes: layer `cards` filled from `decks` in
- * their order, every layer of `zero` 0, held exactly where it is `open`, and
- * the size `aim` names, where it names one. */
+ * their order, held exactly where it is `open`, every layer of `zero` 0, held
+ * exactly where it is `open`, and the size `aim` names, where it names one. */
 export interface Cards {
   readonly cards: string;
+  readonly open: boolean;
   readonly decks: readonly Deck[];
   readonly zero: readonly { readonly layer: string; readonly open: boolean }[];
   readonly aim: Aim | null;
@@ -67,7 +68,9 @@ export function dealtCards(
 /** The position `start` deals: its cards, and every other layer 0. */
 export function cardsPosition<P extends Layers>(start: Cards, cards: Int32Array): P {
   const size = cards.length;
-  const p: Record<string, Int32Array | Float64Array> = { [start.cards]: cards };
+  const p: Record<string, Int32Array | Float64Array> = {
+    [start.cards]: start.open ? Float64Array.from(cards) : cards,
+  };
   for (const { layer, open } of start.zero)
     p[layer] = open ? new Float64Array(size) : new Int32Array(size);
   return p as P;

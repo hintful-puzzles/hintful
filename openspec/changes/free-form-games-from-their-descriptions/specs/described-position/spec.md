@@ -59,4 +59,18 @@ refines this with the gap lists.
   replacement and the rest deck the places left; the size is a value in its
   range that the cards make in exactly the tier's count, and the hint's walk
   takes that many moves; a board is solved at its tier and not below it; and
-  a full ID writes the tier as `d` and its letter, a brief one leaving it out
+  a full ID writes the tier as `d` and its letter, a brief one leaving it
+  out; the Custom form says each tier's count
+
+#### Scenario: Cards of every integer, read from an ID within the decks
+
+- **WHEN** the dealt layer's domain is `integers` and the ID writes it as
+  values
+- **THEN** every value it holds, a product past 32 bits included, is held
+  exactly, and an ID's value outside the least and most card is refused
+
+#### Scenario: A lost board refused in the description's words
+
+- **WHEN** the planner proves nothing finishes from the board and the
+  description's `hint.lost` gives words
+- **THEN** the hint refuses with those words and "Undo."

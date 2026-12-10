@@ -855,6 +855,11 @@ function spoken(
     if ((kind !== "number" && kind !== "flag") || typeof given !== "string")
       throw new CompileError(`${where}: no formula gives its step's term ${name}`);
     const v = term(`terms ${name}`, given);
+    // A number held exactly is said as a number while a layer holds it.
+    if (kind === "number" && v.sort.k === "int") {
+      env.used.add("held");
+      return `${name}: held(${v.code})`;
+    }
     expect(v, kind === "flag" ? "bool" : "num", `${where} terms ${name}`);
     return `${name}: ${v.code}`;
   });
@@ -951,13 +956,27 @@ function undoBlock(applied: PlanningApplied): string[] {
         `${where}: outlines what the claim names, and it names no cell: its last conjunct is no exists of one binder`,
       );
   }
-  return Object.keys(undo).length === 0
-    ? []
-    : [
-        "/** The words the hint refuses with where a dead-end claim holds. */",
-        `export const undo: Readonly<Partial<Record<DeadEndId, string>>> = ${JSON.stringify(undo)};`,
-        "",
-      ];
+  const lost = hint?.lost;
+  if (lost !== undefined) {
+    const why = unboundDefect(lost);
+    if (why !== null) throw new CompileError(`${game} hint lost: ${why}`);
+  }
+  return [
+    ...(Object.keys(undo).length === 0
+      ? []
+      : [
+          "/** The words the hint refuses with where a dead-end claim holds. */",
+          `export const undo: Readonly<Partial<Record<DeadEndId, string>>> = ${JSON.stringify(undo)};`,
+          "",
+        ]),
+    ...(lost === undefined
+      ? []
+      : [
+          "/** The words the hint refuses with where the planner proves the board lost. */",
+          `export const lost = ${JSON.stringify(lost)};`,
+          "",
+        ]),
+  ];
 }
 
 /** `planner`, `rungs` and `say`, or nothing where the description has no

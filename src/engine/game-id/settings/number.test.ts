@@ -1,7 +1,7 @@
 /** A number that bounds the balls a board has by another setting's value. */
 
 import { describe, expect, it } from "vitest";
-import { type NumberSetting, numberRefusal } from "./number.ts";
+import { type NumberSetting, number, numberRefusal } from "./number.ts";
 import { type BoardParams, gridSize, type SettingContext } from "./setting.ts";
 
 const size = (id: string, name: string, extra: Partial<NumberSetting> = {}) =>
@@ -74,5 +74,31 @@ describe("a tier's least, refused in words for the board", () => {
   it("names a grid by its sides, and a list of fixed length by nothing", () => {
     expect(on(gridSize)).toBe("No 6x1 puzzle with 1 large is Hard.");
     expect(on(() => "")).toBe("No puzzle with 1 large is Hard.");
+  });
+});
+
+describe("a number in a board's name", () => {
+  const large = (unsaid?: NumberSetting["unsaid"]) =>
+    ({
+      kind: "number",
+      id: "large",
+      name: "Large numbers",
+      letter: "l",
+      min: 0,
+      max: 4,
+      default: 1,
+      words: "{n} large",
+      ...(unsaid === undefined ? {} : { unsaid }),
+    }) as NumberSetting;
+  const named = (s: NumberSetting, n: number) =>
+    number
+      .items(s, cx)[0]
+      ?.label?.words?.({ w: 6, h: 1, diff: 0, settings: { large: n } });
+
+  it("leaves a setting out at its usual value, and says it at every value where never", () => {
+    expect(named(large(), 1)).toBeNull();
+    expect(named(large(), 2)).toBe("2 large");
+    expect(named(large("never"), 1)).toBe("1 large");
+    expect(named(large("never"), 2)).toBe("2 large");
   });
 });

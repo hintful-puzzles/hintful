@@ -369,6 +369,42 @@ hint:
   board against the hand-written 2.6 to 4.1, at Easy and Normal with one and
   two large; the compiled moves are the difference, as for the hint.
 
+### The flip (task 2.6)
+
+- **A layer of every integer written as `values` is bounded by the decks**:
+  an ID reads any number from the least card to the most (1 to 100, the
+  hand-written's bounds), and the layer is a `Float64Array` read, dealt and
+  played, so a product of six numbers is held exactly. The decks are the one
+  statement of what a board starts with; a layer with no deck is refused.
+- **Gained for it, each a concept**: `hint.lost`, the words a planner that
+  proves a board lost says (Numgame's "The numbers left can no longer make
+  the target"); `unsaid: never`, a number every board's name says, so the
+  menu reads "Easy, 1 large" beside "Easy, 2 large"; the tier's doc in the
+  Custom form read off `deal.aim` ("2 at Easy, ..."); a number term read off
+  an exact layer said as a number; a planning game with tiers held to them
+  in place of `finishesByDeduction`; and a case's Solve asked from the board
+  as loaded, as the midend asks, so a lost board's Solve starts again.
+- **Judged against the hand-written** (2026-12-10, 48 boards it dealt over
+  eight params): the same step, rung, move, words and text format at all
+  162 steps of the hint's walk, the same tier verdict at every cap, and
+  Solve's line as long. The steps on the cost walk's 12 boards: 42 and 42.
+  Cost: the walk 2.3 and the deal 3.2 times the instructions, the compiled
+  moves (as 2.4 and 2.5 measured); the slowest deal of 144 is 63 ms, every
+  menu board's median 12 to 32 ms, none over 100.
+- **Lines**: 1,634 of TypeScript removed; Numgame's tasks 2.1 to 2.6 added
+  2,212 net to `src/engine/` and `src/describe/` (tests, JSON and fixtures
+  out), the folds planner, the cards' painter and layout, the pick and the
+  deal among them. Numgame alone adds more than it removes; Cube's flip
+  takes the list board, and 4.1 judges the two.
+- **Differences from the hand-written**, each the engine's way for every
+  position game: saves break (the position's layers are the description's,
+  as the proposal allows); the status bar counts moves; a lost board says
+  "the target" where it said the number; the Custom form puts Difficulty
+  before Large numbers; the menu names a board "Easy, 1 large" where it said
+  "1 large Easy"; the last number left cannot be picked, since no move uses
+  it; and `transposeParams` says the places are a list. Game IDs load as
+  the same boards.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The

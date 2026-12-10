@@ -99,6 +99,19 @@ describe("a carried layer the desc leaves blank", () => {
     expect([...made]).toEqual([0, 0]);
     expect(sign).toBeInstanceOf(Int32Array);
   });
+
+  it("is held exactly as free values of any integer, the dealt layer itself", () => {
+    const start = decodePosition(
+      [{ values: "value", open: true }],
+      { w: 2, h: 1, sizes: {} },
+      "1,100",
+      undefined,
+      () => ({ value: [1, 100] as const }),
+    );
+    if (!start.ok) throw new Error(start.error);
+    expect(start.value.position["value"]).toBeInstanceOf(Float64Array);
+    expect([...start.value.position["value"]]).toEqual([1, 100]);
+  });
 });
 
 describe("free values with commas between them", () => {

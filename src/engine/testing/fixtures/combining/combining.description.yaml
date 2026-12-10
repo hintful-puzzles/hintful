@@ -25,9 +25,9 @@ space:
   cells: "places"
   units: []
 position:
-  # The number on each place, 0 where a move has emptied it. Numgame's has
-  # no bound; a test's numbers stay far below this one.
-  value: { domain: "range(0, 999999)" }
+  # The number on each place, 0 where a move has emptied it. A product has
+  # no bound but the numbers dealt, and an ID's are the decks'.
+  value: { domain: "integers" }
 freedom: { kind: transition }
 define:
   # Of two places holding numbers, a is the one a result lands on: the

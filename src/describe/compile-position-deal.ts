@@ -608,7 +608,7 @@ function cardsBlock(
     );
   return [
     "/** The start the engine deals: cards from decks onto the list. */",
-    `export const start = ${JSON.stringify({ cards: layer, decks: out, zero, aim: aimOf(applied) })} as const;`,
+    `export const start = ${JSON.stringify({ cards: layer, open: json.position[layer].domain.trim() === OPEN_DOMAIN, decks: out, zero, aim: aimOf(applied) })} as const;`,
     "",
   ];
 }

@@ -1,0 +1,90 @@
+# Numgame's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the hand-written port's IDs, params and
+# refusals, a combination either way round, a product past 32 bits, a win,
+# a lost board, Solve, and a position for each rung of its hint, in the
+# hand-written hint's words. The planner, the deal and the pick are tested on
+# the `combining` fixture (folds.test.ts, pick-input.test.ts), and the cards'
+# drawing in cards-draw.test.ts.
+
+ids:
+  - id: "l1dn:100,75,50,25,6,3=952"
+    holds: {position.value: [100, 75, 50, 25, 6, 3], position.hi: [0, 0, 0, 0, 0, 0]}
+    writesBack: true
+  # Five numbers, seven, and no target.
+  - {id: "l1dn:100,75,50,25,6=952", refused: '/"="/'}
+  - {id: "l1dn:100,75,50,25,6,3,1=952", refused: '/","/'}
+  - {id: "l1dn:100,75,50,25,6,3", refused: DESC_TOO_SHORT}
+  # A number no card holds: below the least, or past the most.
+  - {id: "l1dn:100,75,50,25,6,0=952", refused: DESC_OUT_OF_RANGE}
+  - {id: "l1dn:101,75,50,25,6,3=952", refused: DESC_OUT_OF_RANGE}
+  # Four digits fill the target's box.
+  - {id: "l1dn:100,75,50,25,6,3=10000", refused: DESC_OUT_OF_RANGE}
+  - {id: "l1dn:100,75,50,25,6,3=95x", refused: DESC_TOO_LONG}
+  # Six small numbers make nothing as large as 952.
+  - {id: "l0dn:1,1,2,2,3,3=952", refused: DESC_NO_SOLUTION}
+
+params:
+  # The tier is written in a full ID alone; the large numbers in both.
+  - {read: l2dt, full: l2dt, brief: l2}
+  - {read: l4de, full: l4de, brief: l4}
+  - {read: l5, refused: Large numbers must be at most 4.}
+
+positions:
+  # The result goes on the larger number's place and the smaller's empties,
+  # whichever was picked first, and says beneath it how it was made.
+  - id: "l1dn:100,75,50,25,6,3=952"
+    moves: [{move: add, a: 0, b: 4}]
+    holds: {position.value: [106, 75, 50, 25, 0, 3], position.hi: [100, 0, 0, 0, 0, 0], position.sign: [1, 0, 0, 0, 0, 0], position.lo: [6, 0, 0, 0, 0, 0]}
+    text: "Target: 952\n106 (100 + 6)  75  50\n25  -  3\n"
+  # Two equal numbers: the result goes on the lower place.
+  - id: "l1dn:2,2,3,4,5,6=100"
+    moves: [{move: multiply, a: 0, b: 1}]
+    holds: {position.value: [4, 0, 3, 4, 5, 6]}
+  # The smaller is taken from the larger, or divided into it.
+  - id: "l1dn:100,75,50,25,6,3=952"
+    moves: [{move: subtract, a: 1, b: 5}]
+    holds: {position.value: [100, 72, 50, 25, 6, 0]}
+  - id: "l1dn:100,75,50,25,6,3=952"
+    moves: [{move: divide, a: 1, b: 5}]
+    holds: {position.value: [100, 25, 50, 25, 6, 0]}
+  # Five products of 100 make 10^12, past a 32-bit integer, held exactly.
+  - id: "l1dn:100,100,100,100,100,100=1"
+    moves: [{move: multiply, a: 0, b: 1}, {move: multiply, a: 0, b: 2}, {move: multiply, a: 0, b: 3}, {move: multiply, a: 0, b: 4}, {move: multiply, a: 0, b: 5}]
+    holds: {position.value: [1000000000000, 0, 0, 0, 0, 0]}
+  # Countdown's 952: 100 + 6 = 106, × 3 = 318, × 75 = 23850, − 50 = 23800,
+  # ÷ 25 = 952.
+  - id: "l1dn:100,75,50,25,6,3=952"
+    moves: [{move: add, a: 0, b: 4}, {move: multiply, a: 0, b: 5}, {move: multiply, a: 0, b: 1}, {move: subtract, a: 0, b: 2}]
+    status: ongoing
+  - id: "l1dn:100,75,50,25,6,3=952"
+    moves: [{move: add, a: 0, b: 4}, {move: multiply, a: 0, b: 5}, {move: multiply, a: 0, b: 1}, {move: subtract, a: 0, b: 2}, {move: divide, a: 0, b: 3}]
+    status: solved
+    text: "Target: 952\n952 (23800 ÷ 25)  -  -\n-  -  -\n"
+  # Solve plays a line that makes the target.
+  - id: "l1dn:100,75,50,25,6,3=952"
+    solve: true
+    status: solved
+  # Five products of 1 leave a lone 1, which makes no 7; Solve starts again
+  # from the numbers dealt.
+  - id: "l1dn:1,1,1,1,1,1=7"
+    moves: [{move: multiply, a: 0, b: 1}, {move: multiply, a: 0, b: 2}, {move: multiply, a: 0, b: 3}, {move: multiply, a: 0, b: 4}, {move: multiply, a: 0, b: 5}]
+    undo:
+      says: "The numbers left can no longer make the target. Undo."
+  - id: "l1dn:1,1,1,1,1,1=7"
+    moves: [{move: multiply, a: 0, b: 1}, {move: multiply, a: 0, b: 2}, {move: multiply, a: 0, b: 3}, {move: multiply, a: 0, b: 4}, {move: multiply, a: 0, b: 5}]
+    solve: true
+    status: solved
+
+  # The hint's words, a position for each rung, as the hand-written hint said
+  # them on the same boards.
+  - id: "l1dn:75,6,1,2,8,3=434"
+    steps:
+      - {rung: starts, says: "You can finish in 3 more operations, starting 4 ways. One of them: 75 × 6 = 450."}
+  - id: "l1dn:75,6,1,2,8,3=434"
+    moves: [{move: multiply, a: 0, b: 1}]
+    steps:
+      - {rung: onlyStart, says: "You can finish in 2 more operations, and only one first combination does it, so 8 × 2 = 16."}
+  - id: "l1de:75,1,3,9,7,6=612"
+    moves: [{move: subtract, a: 0, b: 4}]
+    steps:
+      - {rung: last, says: "68 × 9 = 612, the target."}

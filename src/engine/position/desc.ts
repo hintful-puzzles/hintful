@@ -69,6 +69,8 @@ const MOST = 1_000_000;
  * `letters` each, the value's place in them. */
 interface ValuesSegment {
   readonly values: string;
+  /** Held exactly: a layer of every integer. */
+  readonly open?: true;
   readonly digits?: true;
   readonly letters?: string;
   /** The one cell of layer `layer` that holds `once`, written as `letter` in
@@ -490,7 +492,7 @@ export const decodePosition = (
       }
       if ("values" in s) {
         const [least, most] = bounds()[s.values];
-        const layer = new Int32Array(size);
+        const layer = s.open === true ? new Float64Array(size) : new Int32Array(size);
         let marked: number | null = null;
         for (let c = 0; c < size; c++) {
           if (s.letters !== undefined) {

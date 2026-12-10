@@ -62,6 +62,12 @@ const undos = import.meta.glob<Readonly<Record<string, string>>>(
   { import: "undo", eager: true },
 );
 
+/** Each description's `hint.lost`, as its compiled module holds it. */
+const losts = import.meta.glob<string>("../../generated/games/*/*.compiled.ts", {
+  import: "lost",
+  eager: true,
+});
+
 /** Every kind a game's `hint` can return. */
 const REFUSAL_KINDS: readonly HintRefusal[] = [
   CONTRADICTION_UNLOCALIZED,
@@ -169,11 +175,14 @@ for (const [key, text] of Object.entries(sources)) {
 }
 
 // A description's dead-end words, as the engine says them: each reference
-// in its first form, the sentence capitalized and closed on "Undo.".
+// in its first form, the sentence capitalized and closed on "Undo.". A lost
+// board's words (`hint.lost`) are said the same way.
 for (const [key, undo] of Object.entries(undos)) {
   const game = /\/games\/([^/]+)\//.exec(key)?.[1] ?? key;
   const path = `src/games/${game}/${game}.description.yaml`;
-  for (const [id, says] of Object.entries(undo ?? {})) {
+  const lost = losts[key];
+  const said = { ...undo, ...(lost === undefined ? {} : { lost }) };
+  for (const [id, says] of Object.entries(said)) {
     const words = calloutPieces(says, true)
       .map((p) => p.text)
       .join("");
@@ -189,12 +198,29 @@ for (const [key, undo] of Object.entries(undos)) {
 describe("a game's own hint refusal", () => {
   it("is not vacuous — the tree was read and the escapes' calls were found", () => {
     // An unmatched glob yields `{}`, and every assertion below would then pass
-    // over nothing. The games that still write a refusal by hand (Mines,
-    // Numgame) are the known positives, one of them marked.
+    // over nothing. The games that still write a refusal by hand (Mines) and
+    // the descriptions' words are the known positives, some of them marked.
     expect(filesScanned).toBeGreaterThan(300);
     expect(calls.length).toBeGreaterThanOrEqual(2);
     expect(calls.some((c) => c.via === "markedDeadEnd")).toBe(true);
-    expect(calls.some((c) => c.sentence?.includes(HOLE))).toBe(true);
+    expect(calls.some((c) => c.where.endsWith("hint undo lost"))).toBe(true);
+    // A template's substitution is read as a hole, which no call in the tree
+    // has for now.
+    const sf = ts.createSourceFile(
+      "x.ts",
+      `f(\`a $${"{x}"} b\`);`,
+      ts.ScriptTarget.Latest,
+      true,
+    );
+    const [statement] = sf.statements;
+    if (
+      !ts.isExpressionStatement(statement) ||
+      !ts.isCallExpression(statement.expression)
+    )
+      throw new Error("no call");
+    expect(sentenceOf("puzzleDeadEnd", statement.expression.arguments[0])).toBe(
+      `a ${HOLE} b`,
+    );
     // The engine relays the descriptions' words, and they were read.
     expect(relays).toBeGreaterThan(0);
     expect(

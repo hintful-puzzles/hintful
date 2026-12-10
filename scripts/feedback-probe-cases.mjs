@@ -1581,6 +1581,12 @@ export const MODULES = [
     testedVia: "src/engine/position/game.ts",
     cases: [
       {
+        within: "cardsPosition",
+        why: "cards of any integer are dealt as 32 bits, and a large product wraps",
+        find: "[start.cards]: start.open ? Float64Array.from(cards) : cards,",
+        replace: "[start.cards]: cards,",
+      },
+      {
         within: "aimedCards",
         why: "a target made in fewer moves than the tier's count is dealt at that tier",
         find: "if (moves === fewest && value >= least && value <= most) sizes.push(value);",
@@ -2342,6 +2348,18 @@ export const MODULES = [
     cases: [
       {
         within: "positionHint",
+        why: "words for a lost board load on a planner that proves none, and are never said",
+        find: "if (lost !== undefined && canFinish === undefined)",
+        replace: "if (false)",
+      },
+      {
+        within: "positionHint",
+        why: "a lost board's words go unsaid, the hint refusing as having no solution",
+        find: "if (finishes || lost === undefined) return !finishes;",
+        replace: "return !finishes;",
+      },
+      {
+        within: "positionHint",
         why: "a board whose values can no longer make the goal is not proved lost",
         find: "canFinish: (s) => on(s).fewest() !== null,",
         replace: "canFinish: () => true,",
@@ -2586,6 +2604,12 @@ export const MODULES = [
   {
     module: "src/engine/game-id/settings/number.ts",
     cases: [
+      {
+        within: "number",
+        why: "a number never unsaid goes unsaid at its default, and a menu's first board names it not",
+        find: ': s.unsaid === "never"\n                  ? null\n',
+        replace: ": false\n                  ? null\n",
+      },
       {
         within: "number",
         why: "a 0 in an ID is read as 0 where it is the default",
@@ -2872,8 +2896,15 @@ export const MODULES = [
       {
         within: "decodePosition",
         why: "a carried layer of any integer left blank is held as 32 bits, and a large product wraps",
-        find: "s.open === true",
-        replace: "false",
+        find: "              ? new Float64Array(size)\n              : new Int32Array(size);",
+        replace:
+          "              ? new Int32Array(size)\n              : new Int32Array(size);",
+      },
+      {
+        within: "decodePosition",
+        why: "values of any integer read from an ID are held as 32 bits, and a large product wraps",
+        find: "s.open === true ? new Float64Array(size) : new Int32Array(size)",
+        replace: "new Int32Array(size)",
       },
     ],
   },

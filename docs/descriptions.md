@@ -2367,7 +2367,10 @@ moves never listed).
   without replacement from its `values`, each `copies` times, and one deck
   names no count and gives the places the others leave. The compiler holds
   the decks to fill every length the list may have, the values to the
-  layer's domain, and every other layer to be `blank`. With `deal.aim`, a
+  layer's domain, and every other layer to be `blank`. A layer of
+  `integers` (a product of the cards has no bound) is held exactly, and the
+  ID's `values` of it read any number from the least card to the most: the
+  decks are the one statement of what a board starts with. With `deal.aim`, a
   size the ID writes is dealt from what `folds` makes of the cards: a value
   in `within` made in exactly the tier's count (`fewest`, one a tier),
   picked at random from them sorted, the cards dealt again where none is.
@@ -2737,7 +2740,9 @@ moves never listed).
 - **A menu's lists by name may have one called `(unnamed)`**, whose boards
   its settings name, as upstream leaves Flood's boards of three and four
   colors; and a number's `unsaid` may be a value, which a board's name then
-  leaves out in place of the default (Flood's extra moves, at 0).
+  leaves out in place of the default (Flood's extra moves, at 0), or
+  `never`, where a menu's boards differ by it and each should say it
+  (Numgame's large numbers).
 - **Wires are the description's `network`**
   ([`network.ts`](../src/engine/position/network.ts)): the layer of arms,
   the dealt table of what is across each side, and the size that says
@@ -2872,6 +2877,11 @@ can see: Pegs' cut-off pegs, Inertia's stranded gems, Sokoban's stuck
 barrels. A reference may say `{outline name: one | several}`, the second of
 more than one cell, since a claim may name several. Each game's cases pin
 its words and cells (`undo` in a position).
+
+A planner that searches every line proves a board lost with no claim
+(`folds`, Numgame's): `hint.lost` gives the words it says then, literal,
+closed on "Undo.". A game whose planner proves nothing is refused on load
+where it states them.
 
 ## Checking a dead-end claim sound
 

@@ -865,10 +865,12 @@ export function positionGame<
   return {
     ...parts,
     newDesc: positionDeal(module),
-    finishesByDeduction: nothingToDeduce,
     ...planned,
     solve,
-    ...(difficulty === null ? {} : { difficulty }),
+    // A pasted board is held to the tiers where there are any.
+    ...(difficulty === null
+      ? { finishesByDeduction: nothingToDeduce }
+      : { difficulty }),
     ...(proofs.length === 0
       ? {}
       : {
