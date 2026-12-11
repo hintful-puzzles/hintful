@@ -298,6 +298,29 @@ describe("a role a step marks several sorts in holds a set of each", () => {
       /says marks outline line is not a set of lines/,
     );
   });
+
+  it("and refuses a bare set of a sort between squares, which squares would draw", () => {
+    const bare = (outline: string) => () =>
+      compileLibrary(
+        {
+          library: "t",
+          techniques: {
+            x: {
+              for: "c in cells where known(c)",
+              conclude: "forall d in adj4(c): strike(d, 1)",
+              says: { marks: { outline } },
+            },
+          },
+        },
+        "t",
+        "./runtime.ts",
+        "./step-voice.ts",
+      );
+    expect(bare("{e in edges where known(c)}")).toThrow(
+      /says marks outline is a set of edges: name its sort/,
+    );
+    expect(bare("{c}")).not.toThrow();
+  });
 });
 
 describe("a stated clause names only what its technique states", () => {

@@ -7,10 +7,12 @@ import {
   type Clues,
   type FillBoard,
   type FillModule,
+  listOf,
   ruledValues,
   spaceOf,
 } from "../../board.ts";
 import { breaksAlone } from "../../claims.ts";
+import { kindsAt } from "../../game-id.ts";
 
 /** Each board's finished cells, a board being immutable. */
 const finishedBoards = new WeakMap<object, Uint8Array>();
@@ -37,5 +39,35 @@ export function finishedOf<C extends Clues<C>>(
     if (oneRegion(G, sp, b.dealt) && !breaksAlone(module, b, sp, g, G))
       for (const c of G) out[c] = 1;
   finishedBoards.set(b, out);
+  return out;
+}
+
+/**
+ * Per cell of board `b`, 1 where it lies in a finished region holding a
+ * dark clue at a center, one of a value past its kind's least (upstream
+ * Galaxies' black dot); `null` where the board has no such kind.
+ */
+export function darkOf<C extends Clues<C>>(
+  module: FillModule<C>,
+  b: FillBoard<C>,
+): Uint8Array | null {
+  const kinds = kindsAt("centers", module.deal) as (keyof C & string)[];
+  const finished = kinds.length === 0 ? null : finishedOf(module, b);
+  const wall = module.play?.primary;
+  if (finished === null || wall === undefined) return null;
+  const sp = spaceOf(module, b);
+  const groupOf = new Map<number, readonly number[]>();
+  for (const G of wallGroups(ruledValues(module, b), sp, wall).cells.values())
+    for (const c of G) groupOf.set(c, G);
+  const out = new Uint8Array(sp.cells.length);
+  for (const kind of kinds) {
+    const list = listOf(b.dealt, kind);
+    const least = module.deal?.least?.[kind] ?? 0;
+    list.at.forEach((p, k) => {
+      const first = sp.centerCells[p][0];
+      if (list.v[k] === least || finished[first] !== 1) return;
+      for (const c of groupOf.get(first) ?? []) out[c] = 1;
+    });
+  }
   return out;
 }

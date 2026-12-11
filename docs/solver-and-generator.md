@@ -1648,9 +1648,7 @@ but if each wall is a real solution boundary it is partial progress.
 
 Exemplars: [`engine/fill/answer.ts`](../src/engine/fill/answer.ts),
 whose claims (`play.claims`) read a rectangle drawn short of its clue as no
-mistake, [`tracks/index.ts`](../src/games/tracks/index.ts), and
-[`galaxies/index.ts`](../src/games/galaxies/index.ts), which also flags an
-interior wall set inside a single region. A game that stores a mark per
+mistake, and [`tracks/index.ts`](../src/games/tracks/index.ts). A game that stores a mark per
 `square-edges.ts` edge passes its marks and its answer's lines to
 `edgeMistakes` in [`engine/mechanics/line-drawing.ts`](../src/engine/mechanics/line-drawing.ts),
 which says this rule once: `skeleton/edges/index.ts`.

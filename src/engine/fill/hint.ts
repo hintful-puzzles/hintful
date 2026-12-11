@@ -14,7 +14,7 @@
  */
 
 import type { RulesOut } from "../contract/game.ts";
-import type { MarkKind } from "../contract/hint-words.ts";
+import { CELL, type MarkKind } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import {
   describedFiringHint,
@@ -45,7 +45,15 @@ import type { CandidateFillHint } from "./candidates.ts";
 import { elementAtPoint, pointOfElement } from "./edge-target.ts";
 import { aimedKind } from "./game-id.ts";
 import { isSign, numberWords } from "./glyphs.ts";
-import { AIM, ASKED_EDGE, type FillAim, type FillLink, LINK } from "./marks.ts";
+import {
+  AIM,
+  ASKED_EDGE,
+  CENTER,
+  type FillAim,
+  type FillLink,
+  LINK,
+  SIDE,
+} from "./marks.ts";
 import { applyMove, type FillMove } from "./notes.ts";
 import type { FillPlay } from "./play.ts";
 
@@ -241,6 +249,19 @@ export function fillHint<C extends object>(
     ...(module.SAYS_LEGS === undefined ? {} : { legs: module.SAYS_LEGS }),
     ...(module.RULES_OUT === undefined ? {} : { rulesOut: module.RULES_OUT }),
     width: (b) => b.w,
+    // What a step reasons from beside squares: a clue at a center, drawn at
+    // its half-grid point, and on the edges an edge.
+    sorts: {
+      cell: { at: (b, c) => ({ x: c % b.w, y: Math.floor(c / b.w) }), kind: CELL },
+      center: {
+        at: (b, p) => ({
+          x: (p % (2 * b.w - 1)) + 1,
+          y: Math.floor(p / (2 * b.w - 1)) + 1,
+        }),
+        kind: CENTER,
+      },
+      edge: { at: (b, e) => pointOfElement(spaceOf(module, b), e), kind: SIDE },
+    },
     // On the edges a step names an edge by its half-grid point, where the
     // gesture clicks, and rings it there.
     ...(module.answerSort !== "edge"

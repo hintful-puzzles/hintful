@@ -226,8 +226,10 @@ const label = (modulePath) => modulePath.replace(`${ENGINE}/`, "");
 
 function testsFor(mod, files) {
   // `testedVia`: a module reached only through another, whose own tests are
-  // the other's.
-  const tests = ownTests(mod.testedVia ?? mod.module, files);
+  // the other's; or through several, whose tests are all of theirs (a
+  // fixture whose own tests draw what the module paints).
+  const via = [mod.testedVia ?? mod.module].flat();
+  const tests = [...new Set(via.flatMap((m) => ownTests(m, files)))];
   if (!tests.length) {
     throw new Error(
       `${mod.module}: no engine test file imports it — that is itself the finding,\n` +

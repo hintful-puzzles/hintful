@@ -15,8 +15,9 @@
 
 import { describe, expect, it } from "vitest";
 import * as orbiting from "../../generated/engine/testing/fixtures/orbiting/orbiting.compiled.ts";
-import { DRAG_ADD } from "../color/palette.ts";
-import { COL_ERROR } from "../color/roles.ts";
+import { game as galaxies } from "../../generated/games/galaxies/galaxies.game.ts";
+import { DRAG_ADD, darkRegion } from "../color/palette.ts";
+import { COL_ERROR, COL_HINT_OUTLINE } from "../color/roles.ts";
 import {
   DESC_TOO_LONG,
   DESC_TOO_SHORT,
@@ -47,7 +48,8 @@ import { aimBranch } from "./aim-search.ts";
 import { type FillBoard, marksOf, solveBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
-import { searchBoard } from "./search.ts";
+import type { FillMove } from "./notes.ts";
+import { searchAgainst, searchBoard, searchedPositions } from "./search.ts";
 
 const game = fillGame("orbiting", orbiting);
 type Board = FillBoard<orbiting.Dealt>;
@@ -80,6 +82,29 @@ describe("a clue at a center in the desc", () => {
     expect(Array.from(b.dealt.dot.at)).toEqual([8, 12, 36, 40]);
     expect(Array.from(b.dealt.dot.v)).toEqual([1, 1, 1, 2]);
     expect(written(b)).toBe(FOUR);
+  });
+
+  it("is printed where it sits, a white dot an o and a black one an O", () => {
+    // A white dot at the first square's middle and on the edge after the
+    // second square, and a black one at the first square's corner.
+    expect(game.textFormat?.(board(3, 3, "acC"))?.split("\n")).toEqual([
+      "+---+---+---+",
+      "| o x   o   |",
+      "+ x O x +   +",
+      "|   x       |",
+      "+   +   +   +",
+      "|           |",
+      "+---+---+---+",
+      "",
+    ]);
+  });
+
+  it("gives a square under a dot's middle to the dot from the deal", () => {
+    // A 3x3 board's middle square, under the one dot's middle; a dot on an
+    // edge gives its two squares to no one until the ladder runs.
+    expect(marksOf(orbiting, board(3, 3, "m")).marks.markOf(4)).toBe(0);
+    const edge = marksOf(orbiting, board(4, 3, "p")).marks;
+    expect([edge.markOf(4), edge.markOf(5)]).toEqual([-1, -1]);
   });
 
   it("reads a z as 25 centers with no dot, whichever color follows", () => {
@@ -155,6 +180,15 @@ describe("a search on a board of arrows", () => {
     expect(searchBoard(orbiting, b, 100).kind).toBe("one");
   });
 
+  it("meets another answer before the one it is held against", () => {
+    // Three dots on a 3x4 board, which two divisions of it both satisfy.
+    const b = board(3, 4, "occ");
+    const two = searchedPositions(orbiting, b, { budget: 2000 }, 2) ?? [];
+    expect(two).toHaveLength(2);
+    for (const answer of two)
+      expect(searchAgainst(orbiting, b, answer).kind).toBe("several");
+  });
+
   it("branches on an open square, one branch a dot it may be, with its mirror", () => {
     const b = board(5, 5, STUCK);
     const sp = spaceOf(orbiting, b);
@@ -162,7 +196,8 @@ describe("a search on a board of arrows", () => {
     const branch = aimBranch(orbiting, b, sp, (m) => m.fork());
     const got = branch?.(marks) ?? [];
     expect(got.length).toBeGreaterThan(0);
-    const markedIn = (m: CellMarks) => sp.cells.filter((x) => m.markOf(x) >= 0);
+    const markedIn = (m: CellMarks) =>
+      sp.cells.filter((x) => m.markOf(x) >= 0 && marks.markOf(x) < 0);
     // The square assumed is in every branch, a different dot each.
     const shared = markedIn(got[0]).filter((x) => got.every((m) => m.markOf(x) >= 0));
     expect(shared.length).toBeGreaterThan(0);
@@ -281,6 +316,22 @@ describe("a clue at a center drawn", () => {
     expect(ds.every((d) => d.outline !== COL_ERROR)).toBe(true);
   });
 
+  it("fills a finished region dark round a black dot, and only there", () => {
+    const b = board(4, 4, FOUR);
+    const { values } = solveBoard(orbiting, b, orbiting.TIER.easy);
+    const o = (game.computeSize(params(4), TS).w - 4 * TS) / 2;
+    const dark = JSON.stringify(darkRegion(DEFAULT_BACKGROUND));
+    const squares = new Set(
+      draw({ ...b, values }).flatMap((op) =>
+        op.op === "rect" && JSON.stringify(colors[op.color]) === dark
+          ? [`${Math.floor((op.x - o) / TS)},${Math.floor((op.y - o) / TS)}`]
+          : [],
+      ),
+    );
+    // The black dot is the last, at the corner of the bottom right four.
+    expect([...squares].sort()).toEqual(["2,2", "2,3", "3,2", "3,3"]);
+  });
+
   it("draws a dot at a square's middle and at an edge's", () => {
     // A 3x3 board's middle square, 12 of its 5x5 centers; a 4x3 board's
     // edge between its first two squares of the middle row, 15 of 7x5.
@@ -379,6 +430,46 @@ describe("a square's arrow aimed at a dot", () => {
     // Each ring holds its arrow, aimed at the dot in the middle of the four.
     const arrows = lines(r.recording.ops);
     expect(arrows.length).toBeGreaterThanOrEqual(12);
+    // The outlined dot, at the corner of the top left four, wears a halo.
+    const ts = Math.floor(r.size.w / 4);
+    const o = (r.size.w - 4 * ts) / 2;
+    const halos = r.recording.ops.flatMap((op) =>
+      op.op === "circle" && op.fill === COL_HINT_OUTLINE
+        ? [[op.cx - o, op.cy - o]]
+        : [],
+    );
+    expect(halos).toEqual([[ts, ts]]);
+  });
+
+  it("draws an outlined line in the outline's color, where it lies", () => {
+    // No technique of the fixture outlines a line, so Galaxies' does: the
+    // 30th step on this board mirrors a line through a dot. Its side is on
+    // the half grid, here the line under the square at (2, 4).
+    const id = "7x7dn:mkibeyrzadbdkzb";
+    const moves: FillMove[] = [];
+    for (let i = 0; i < 29; i++) {
+      const step = renderScenario({ game: galaxies, id, moves, showHint: true }).hint;
+      if (step === undefined) throw new Error("the hint ran out");
+      moves.push(step.move);
+    }
+    const r = renderScenario({ game: galaxies, id, moves, showHint: true });
+    expect(r.hint?.explanation).toMatch(/like the outlined one\.$/);
+    const sides = (r.hint?.words?.refs ?? []).filter((ref) => ref.kind.name === "side");
+    expect(sides.flatMap((ref) => ref.elements)).toEqual([{ x: 5, y: 10 }]);
+    const ts = Math.floor(r.size.w / 7);
+    const o = (r.size.w - 7 * ts) / 2;
+    const [x, y] = [o + 2.5 * ts, o + 5 * ts - 1];
+    // The square above the line is not outlined, so only the line is here.
+    const inOutline = r.recording.ops.filter(
+      (op) =>
+        op.op === "rect" &&
+        op.color === COL_HINT_OUTLINE &&
+        op.x <= x &&
+        x < op.x + op.w &&
+        op.y <= y &&
+        y < op.y + op.h,
+    );
+    expect(inOutline.length).toBeGreaterThan(0);
   });
 
   it("is read by the ladder: squares side by side pointing at different dots are walled apart", () => {

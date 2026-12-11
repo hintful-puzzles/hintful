@@ -373,18 +373,35 @@ function gridFormat<C extends Clues<C>>(
     gap !== undefined && inside(x, y) && inside(x2, y2)
       ? gap(board, y * w + x, y2 * w + x2)
       : null;
+  // A clue at a center by its point on the half grid, a square's middle, an
+  // edge or a corner, `2x` and `2y` at a corner.
+  const dots = new Map<number, string>();
+  const { centerClues } = reading;
+  for (const kind of centerClues?.kinds ?? []) {
+    const list = listOf(dealt, kind);
+    const least = centerClues?.least[kind] ?? 0;
+    list.at.forEach((p, k) => {
+      const [hx, hy] = [(p % (2 * w - 1)) + 1, Math.floor(p / (2 * w - 1)) + 1];
+      dots.set(hy * (2 * w + 1) + hx, list.v[k] === least ? "o" : "O");
+    });
+  }
+  const dotAt = (hx: number, hy: number): string | null =>
+    dots.get(hy * (2 * w + 1) + hx) ?? null;
   return boxedGridText(w + margin, h + margin, {
     corner: (x, y) =>
       margin && x === w + 1 && y === h + 1
         ? ""
-        : walled(x - 1, y - 1, x, y - 1) ||
-            walled(x - 1, y, x, y) ||
-            walled(x - 1, y - 1, x - 1, y) ||
-            walled(x, y - 1, x, y)
-          ? "+"
-          : " ",
+        : (dotAt(2 * x, 2 * y) ??
+          (walled(x - 1, y - 1, x, y - 1) ||
+          walled(x - 1, y, x, y) ||
+          walled(x - 1, y - 1, x - 1, y) ||
+          walled(x, y - 1, x, y)
+            ? "+"
+            : " ")),
     top: (x, y) => {
       if (margin && y === h + 1 && x === w) return "   ";
+      const dot = dotAt(2 * x + 1, 2 * y);
+      if (dot !== null) return across(` ${dot} `);
       const g = between(x, y - 1, x, y);
       if (g !== null) return ` ${g} `;
       const e = edgeText(x, y - 1, x, y, "above");
@@ -394,6 +411,7 @@ function gridFormat<C extends Clues<C>>(
     left: (x, y) => {
       if (margin && x === w + 1 && y === h) return " ";
       return (
+        dotAt(2 * x, 2 * y + 1) ??
         between(x - 1, y, x, y) ??
         edgeText(x - 1, y, x, y, "beside") ??
         (walled(x - 1, y, x, y) ? "|" : " ")
@@ -404,7 +422,9 @@ function gridFormat<C extends Clues<C>>(
       // A row's line is its index; a column's comes after the rows.
       if (x === w) return clue(y);
       if (y === h) return clue(h + x);
-      if (edges !== undefined) return ` ${edgeCell(x, y).padStart(cellWidth - 2)} `;
+      const dot = dotAt(2 * x + 1, 2 * y + 1);
+      if (edges !== undefined)
+        return ` ${(dot ?? edgeCell(x, y)).padStart(cellWidth - 2)} `;
       // A number on a cell the player fills sits inside the glyph of what the
       // cell holds, where the glyph leaves its middle blank (Singles' `[3]`).
       for (const kind of reading.numbers ?? []) {

@@ -127,6 +127,18 @@ exports[`flip: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`galaxies: pinned hint positions > says, at each pin 1`] = `
+{
+  "dotTile": "The outlined dot sits on the side between two squares, so both ringed squares must belong to its galaxy.",
+  "enclosed": "One ringed square opens only onto the outlined squares, in the striped galaxy, so both ringed squares must join it.",
+  "exclave": "The striped square can reach the outlined dot only through one of the ringed squares, so it and its partner must be the dot's too.",
+  "mirrorWall": "The outlined square mirrors itself about the outlined dot, so the ringed edge must be a line, like the border opposite.",
+  "onlyReach": "Only the outlined dot's galaxy can still reach this pair of squares, so both ringed squares must join its striped reach.",
+  "separate": "The outlined squares belong to the two outlined dots, one each, so the ringed edge must be a line.",
+  "soleOwner": "No galaxy but the outlined dot's can stretch to this pair of squares, so both ringed squares must belong to that dot.",
+}
+`;
+
 exports[`group: pinned hint positions > says, at each pin 1`] = `
 {
   "associativity": "In any group, (a·d)·f = a·(d·f), and a·d = c, d·f = e and a·(d·f) = a, so (a·d)·f must also be a.",

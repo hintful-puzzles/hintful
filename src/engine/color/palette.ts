@@ -487,3 +487,8 @@ export function wallFill(background: Color): Color {
 /** **A pit**, a hole in the floor a piece can fill: half the floor's own
  * lowlight, so it reads as a hole rather than as something placed on it. */
 export const pitFill = (lowlight: Color): Color => divide(lowlight, 2);
+
+/** **This finished region is dark**: one holding a dark clue (upstream
+ * Galaxies' black dot), at three tenths of the board, so it reads as filled
+ * without becoming ink. */
+export const darkRegion = (background: Color): Color => scale(background, 0.3);

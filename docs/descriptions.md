@@ -1544,7 +1544,11 @@ stated clause names the sort it is over (`{outline face: this {n}}`), never the
 bare role, and a wording's `when` reads each set by the role and the sort
 (`|outlineFace| = 0`). A game whose steps mark several kinds states
 every role this way, so its hint reads each kind by its sort and never by which
-technique fired (Loopy's `outlineOf`, `solver.ts`).
+technique fired (Loopy's `outlineOf`, `solver.ts`). **A role of a sort between
+squares (an edge, a corner, a center) is keyed even alone**
+(`outline: { center: "{at(q)}" }`), and the compiler refuses it bare: a fill
+game draws a bare role on squares, and a dot's outline drawn so would land on
+the square its index names, not on the dot.
 
 **A technique whose squares are each their own argument says `shown: each`**:
 `describedFiringHint` then makes a step for every square the firing decides,

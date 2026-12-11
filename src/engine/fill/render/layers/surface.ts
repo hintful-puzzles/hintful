@@ -44,6 +44,7 @@ import {
   FIXED,
   HINT_LINE,
   NOTES_MODE,
+  TINT_DARK,
   TINT_FILL,
   TONE_SHIFT,
   WASHED,
@@ -167,21 +168,23 @@ export function paintSurface(
           : null;
   const ground = tone
     ? winSlot(tone)
-    : (frame.tint & TINT_FILL) > 0
-      ? pal.COL_TINT + (frame.tint & TINT_FILL) - 1
-      : word & FINISHED
-        ? pal.COL_FINISHED
-        : along !== null
-          ? along
-          : piece !== null && piece.painter.surface !== null
-            ? piece.slot[piece.painter.surface]
-            : frame.highlight >= 0
-              ? pal.COL_HIGHLIGHT_PAINT + frame.highlight
-              : word & FIXED
-                ? pal.COL_GIVEN
-                : lineWord & WASHED
-                  ? pal.COL_WASH
-                  : (part?.fill ?? COL_CELL);
+    : (frame.tint & TINT_FILL) === TINT_DARK
+      ? pal.COL_DARK_FINISHED
+      : (frame.tint & TINT_FILL) > 0
+        ? pal.COL_TINT + (frame.tint & TINT_FILL) - 1
+        : word & FINISHED
+          ? pal.COL_FINISHED
+          : along !== null
+            ? along
+            : piece !== null && piece.painter.surface !== null
+              ? piece.slot[piece.painter.surface]
+              : frame.highlight >= 0
+                ? pal.COL_HIGHLIGHT_PAINT + frame.highlight
+                : word & FIXED
+                  ? pal.COL_GIVEN
+                  : lineWord & WASHED
+                    ? pal.COL_WASH
+                    : (part?.fill ?? COL_CELL);
   // Under the content, so the piece stays whole.
   const lay = (surface: Rect) => {
     drawCellBackground(dr, surface, highlight, pal.COL_HIGHLIGHT, ground);

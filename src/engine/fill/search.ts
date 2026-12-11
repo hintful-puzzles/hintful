@@ -128,7 +128,10 @@ export function searchedPositions<C>(
     next.striking = striking;
     return next;
   };
-  const aims = aimBranch(module, board, sp, fork);
+  const aims = aimBranch(module, board, sp, fork, {
+    ...(from.last === undefined ? {} : { last: from.last }),
+    ...(from.random === undefined ? {} : { random: from.random }),
+  });
   /** A solved position's values, each open edge inside a region none. */
   const valuesOf = (m: CellMarks | null): Uint8Array =>
     Uint8Array.from(m === null ? [] : (decidedValues(module, board, m.grid) ?? m.grid));

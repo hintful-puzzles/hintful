@@ -24,9 +24,11 @@ import {
   AIM,
   ASKED_EDGE,
   type AskedEdge,
+  CENTER,
   type FillAim,
   type FillLink,
   LINK,
+  SIDE,
 } from "../marks.ts";
 import type { FillDrawState, FillFrame } from "../render.ts";
 import type { CellLayout } from "./cell-text.ts";
@@ -42,9 +44,11 @@ import {
   BALL,
   BLOCK_SHIFT,
   dirTo,
+  HINT_CENTER,
   HINT_LINE,
   HINT_LINK_SHIFT,
   HINT_NUMBER,
+  HINT_SIDE_SHIFT,
 } from "./tile-word.ts";
 
 /** What the hint pass gives the tiles and the sites after them. */
@@ -353,6 +357,22 @@ export function hintPass<C extends Clues<C>>(
   const whole = (l: FillLink): boolean => ringed.has(l.cell) && ringed.has(l.to);
   const inPill = new Set(askedLinks.filter(whole).flatMap((l) => [l.cell, l.to]));
   const unlinked = targets.filter((c) => !inPill.has(c.y * w + c.x));
+  // The edges and the clues at centers it reasons from, drawn in the
+  // outline's color, the line on its tiles and the halo after them.
+  if (cx.onEdges)
+    for (const e of marks.of("outline", SIDE)) {
+      const [a, b] = squaresOfEdge(e);
+      const d = dirTo(w, a.y * w + a.x, b.y * w + b.x);
+      hintWord[a.y * w + a.x] |= 1 << (HINT_SIDE_SHIFT + d);
+      hintWord[b.y * w + b.x] |= 1 << (HINT_SIDE_SHIFT + ((d + 2) % 4));
+    }
+  const outlinedCenters = marks.of("outline", CENTER);
+  if (outlinedCenters.length > 0) {
+    const sp = spaceOf(cx.module, state);
+    for (const { x, y } of outlinedCenters)
+      for (const c of sp.centerCells[(y - 1) * (2 * w - 1) + x - 1])
+        hintWord[c] |= HINT_CENTER;
+  }
   const stripes = marks.of("stripes", CELL).filter(onGrid);
   for (const p of stripes) hintWord[p.y * w + p.x] |= HINT_LINE;
   // The striped line, where the stripes are the whole of one: a line of one

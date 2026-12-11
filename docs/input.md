@@ -279,11 +279,12 @@ button means:
 - **A meaning the drag keeps: continue the drag on the button class.** Test
   `isMouseDrag` and `isMouseRelease`, not `LEFT_DRAG`, so a promoted press
   starts and finishes its own right-button drag. Exemplar:
-  [`galaxies/index.ts`](../src/games/galaxies/index.ts).
+  [`slant/index.ts`](../src/games/slant/index.ts).
 - **Best: put the gesture on the left button too**, so a touch player never
   triggers the promotion. The left button then has two meanings
-  (§ "A button with two meanings resolves on the release"). Exemplar:
-  [`galaxies/index.ts`](../src/games/galaxies/index.ts).
+  (§ "A button with two meanings resolves on the release"). Exemplar: the
+  fill engine's arrow drag from a dot, which either button starts
+  ([`engine/fill/aim-drag.ts`](../src/engine/fill/aim-drag.ts)).
 
 The tell of a stranded touch player is a drag lifecycle that matches
 `LEFT_DRAG` where `isMouseDrag` is meant. The detector's timings are pinned
@@ -742,8 +743,9 @@ in the `Ui` and hold to four rules:
   differs on a finger's lift;
 - the preview and `executeMove` share one legality function (in `moves.ts`).
 
-Exemplars: `engine/position/aim-input.ts` (an octant off the ball); `galaxies/index.ts`
-(a snapped drop tile, either end of the pair moving).
+Exemplars: `engine/position/aim-input.ts` (an octant off the ball);
+`engine/fill/aim-drag.ts` (a snapped drop square, either end of the pair
+moving).
 
 **Where either end of a pair can be the one that moves**, write the legality,
 the preview and the commit in terms of the pair. The second direction then
@@ -770,7 +772,7 @@ Then:
 records where it landed and returns `UI_UPDATE` (§ "A press you do not act on
 must still be consumed"). Travel beyond a few pixels makes it a drag from the
 press point, and a release that never traveled is the click. Exemplar:
-`galaxies/index.ts`.
+`engine/fill/aim-drag.ts`.
 
 - **Measure the release against the press, not against a flag.** A release can
   arrive far from its press with no drag event the game took as one. A

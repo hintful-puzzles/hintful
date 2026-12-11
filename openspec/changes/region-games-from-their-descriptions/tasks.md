@@ -1,13 +1,8 @@
 ## Next
 
-Galaxies 2.4f, the reasons as `says`, which the flip (2.4g) may take in one
-commit: the `orbiting` fixture's hint already words each step from its
-techniques' `says` through the engine, so Galaxies' words can move into
-its techniques' `says` and be checked against the hand-written hint's
-sentences on the same boards before `hint.ts`, `reasonOf`, `steps` and
-`hint-marks.ts` go. A square under its own dot's middle draws no arrow;
-Galaxies' `dotTile` marks one, which 2.4g weighs. The owner asked
-(2026-12-11) that the session halt once Galaxies is done, not hand on.
+2.5 Slant born: read its gap list in design.md against the tree first, as
+2.4 did: Galaxies' flip built a clue at a corner and an edge's domain read
+from its clues, which its list names.
 
 ## 1. Design
 
@@ -105,10 +100,12 @@ Subtasks are added as each game starts.
           drag, the reach and finished-region refusals, the preview in blue.
   - [x] 2.4e The search's branch (4): measured first, as Decisions 5 and 9;
         needed, and built (`aim-search.ts`), design.md § "Decisions" 17.
-  - [ ] 2.4f The reasons as `says`: `steps`, `reasonOf` and
-        `hint-marks.ts` gone.
-  - [ ] 2.4g The flip: the cross on the right button (6), 7's status line
-        and `hold`, a black dot's finished region, Decision 4's check.
+  - [x] 2.4f The reasons as `says`: `steps`, `reasonOf` and
+        `hint-marks.ts` gone; a mark between squares keyed by its sort
+        (Decision 18). Taken in one commit with 2.4g.
+  - [x] 2.4g The flip: the cross on the right button (6), the status line
+        and `hold` dropped, a black dot's finished region dark, its dots in
+        the text, Decision 4's check (2.4e's 600 boards).
 - [ ] 2.5 Slant born.
 - [ ] 2.6 Filling born.
 - [ ] 2.7 Dominosa born.

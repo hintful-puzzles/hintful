@@ -64,6 +64,7 @@ import {
   type FillParams,
   fillParams,
   givenOf,
+  kindsAt,
   partitionOfKind,
   partKindsOf,
   sizesOf,
@@ -269,6 +270,7 @@ export function fillGame<C extends Clues<C> & object>(
   const gapKinds = gapKindsOf<C>(play);
   const partKinds = partKindsOf(deal) as (keyof C & string)[];
   const cornerKinds = cornerKindsOf(deal) as (keyof C & string)[];
+  const centerKinds = kindsAt("centers", deal) as (keyof C & string)[];
   const valueGlyphs = Object.fromEntries(
     Object.entries({ ...play.given, ...play.values }).flatMap(([v, { glyph }]) =>
       glyph === undefined ? [] : [[Number(v), glyph]],
@@ -348,6 +350,9 @@ export function fillGame<C extends Clues<C> & object>(
               cornerRange(deal, module.clueMax, kind, spaceOf(module, b), b.dealt),
           },
         }),
+    ...(centerKinds.length === 0
+      ? {}
+      : { centerClues: { kinds: centerKinds, least: deal.least ?? {} } }),
     ...(gapKinds.length === 0
       ? {}
       : {

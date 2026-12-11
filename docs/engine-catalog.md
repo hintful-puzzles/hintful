@@ -428,7 +428,7 @@ Read this part when you need connectivity or a board's geometry, or port a
 ### `dsf.ts` — union-find
 
 Reach for `Dsf` for any partition or connectivity question. Exemplar:
-`galaxies/state.ts`. Where a description must know whether two edges have
+`engine/fill/divide.ts`. Where a description must know whether two edges have
 the same or the opposite value, it states the relation and the runtime keeps
 it (`EdgeRelation` in `describe-runtime/marks.ts`).
 

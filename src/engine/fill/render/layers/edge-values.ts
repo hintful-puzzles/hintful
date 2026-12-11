@@ -3,10 +3,11 @@
  * drawn by its edge painter (`pieces/edge-value.ts`), each of the edge's two
  * squares its half in its own clip, red where a rule breaks at the edge or
  * Check & Save found it wrong; the rim as a wall where a value is painted
- * one; and the half-grid cursor where it rests on an edge or a corner.
+ * one; in the hint's outline color where a step reasons from the edge; and
+ * the half-grid cursor where it rests on an edge or a corner.
  */
 
-import { COL_CURSOR, COL_ERROR } from "../../../color/roles.ts";
+import { COL_CURSOR, COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
 import type { GridCursor } from "../../../input/pointer.ts";
 import { drawRectCorners } from "../../../render/draw.ts";
 import type { FillMistake } from "../../answer.ts";
@@ -21,6 +22,7 @@ import {
   EDGE_ERR_SHIFT,
   EDGE_MISTAKE_SHIFT,
   EDGE_VALUE_BITS,
+  HINT_SIDE_SHIFT,
   TINT_FILL,
   TINT_INSIDE_SHIFT,
   TINT_SIDE_BITS,
@@ -121,11 +123,18 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame): void {
     const bad =
       f.edgeWord & ((1 << (EDGE_ERR_SHIFT + d)) | (1 << (EDGE_MISTAKE_SHIFT + d)));
     const line = (f.tint >> (TINT_SIDE_SHIFT + TINT_SIDE_BITS * d)) & TINT_FILL;
+    const reasoned = (f.hintWord & (1 << (HINT_SIDE_SHIFT + d))) !== 0;
     placed.painter.paint(
       f.dr,
       f.tile,
       d,
-      bad !== 0 ? COL_ERROR : line > 0 ? pal.COL_TINT_LINE + line - 1 : placed.slot[0],
+      bad !== 0
+        ? COL_ERROR
+        : reasoned
+          ? COL_HINT_OUTLINE
+          : line > 0
+            ? pal.COL_TINT_LINE + line - 1
+            : placed.slot[0],
     );
   }
 }

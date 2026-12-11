@@ -262,8 +262,9 @@ marked.
   by position in the sentence and skip its ring in the renderer, the two
   changing together.
 
-Exemplar: [`galaxies/hint-marks.ts`](../src/games/galaxies/hint-marks.ts),
-where the deduced cell is ringed twice and its 180° partner once.
+Exemplar: the fill engine's dot
+([`engine/fill/render/sites/centers.ts`](../src/engine/fill/render/sites/centers.ts)),
+an outlined dot a filled halo under its disc.
 
 ### Why a fill cannot work, whatever color it is
 
@@ -312,8 +313,7 @@ erase and repaint undo it.
   does. Its hint bits ride the sidecar, never its own tile word. Exemplar:
   the fill engine's tile ([`engine/fill/render/tile.ts`](../src/engine/fill/render/tile.ts)).
 - **Inset**, inside the cell body, where the cell border is where a wall
-  lives and a mark there would read as one. Exemplars:
-  [`galaxies/render.ts`](../src/games/galaxies/render.ts), a board of walls
+  lives and a mark there would read as one. Exemplar: a board of walls
   ([`engine/fill/render/tile.ts`](../src/engine/fill/render/tile.ts)).
   A wall or block a step outlines as a clue of its own is inset too, with a
   white line inside the outline to part it from the wall's gray (Light Up,
@@ -823,8 +823,7 @@ step then says "this cell" while its move fills two.
 **Mask scratch state out of the comparison**: a rung that rewrites a scratch
 bit whether or not it fires otherwise reports a firing at the end of every
 plan. Decide whether a rung fired from its return value, and what it did from
-the masked diff. Exemplar:
-[`galaxies/hint.ts`](../src/games/galaxies/hint.ts).
+the masked diff.
 
 ### Bound a plan by the steps it offers
 
@@ -834,7 +833,7 @@ in a row spend a firing budget and turn it into a refusal on a board with
 moves left. Any bound on a plan is a bound on its output. Never let a cap cut
 a journey in half. Requirement "Hidden firings spend the step budget and not
 the plan cap"; exemplar: the cap in
-[`galaxies/hint.ts`](../src/games/galaxies/hint.ts).
+[`engine/hint/hint-plan.ts`](../src/engine/hint/hint-plan.ts).
 
 ### A run the player writes in one go is one journey
 
@@ -1229,6 +1228,5 @@ which the resume guard catches.
 **Rung order is a narration decision, and measurement picks it.** Where
 solver order lets the hardest rule win every race, split it into rungs and
 demote the hard one to last, as a parameter that defaults to the solver's
-behavior so the generator's path is unchanged. Exemplar: the wall rungs in
-[`galaxies/hint.ts`](../src/games/galaxies/hint.ts), with requirement "The
-hint plan finishes the board with walls" in its spec.
+behavior so the generator's path is unchanged. A described game orders
+its techniques in its description, the hint's order and the solver's alike.

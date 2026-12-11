@@ -484,8 +484,8 @@ into shared ids as the params codec is.
   ([`engine-catalog.md`](./engine-catalog.md) § "`desc-error.ts` — why a
   game ID will not load").
 - **State is immutable.** `executeMove` returns a new state, and a state of
-  parallel typed arrays clones cheaply. Exemplar:
-  [`galaxies/state.ts`](../src/games/galaxies/state.ts).
+  parallel typed arrays clones cheaply. Exemplar: a fill board
+  ([`engine/fill/board.ts`](../src/engine/fill/board.ts)).
 
 ### Read a desc once
 

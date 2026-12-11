@@ -62,20 +62,21 @@ export const filledBy = (taken: Taken): number[] => {
  * apart, those it decides, and what it says it reads beyond them. A line it
  * only hatches is not read. */
 export const premiseOf = (taken: Taken): number[] => {
-  type Marked = {
-    outline?: readonly number[];
-    strand?: readonly number[];
-    reads?: readonly number[];
-  };
+  /** A role's elements: one set, or where it marks several sorts a set of
+   * each by the sort's name. */
+  type Role = readonly number[] | Readonly<Record<string, readonly number[]>>;
+  type Marked = { outline?: Role; strand?: Role; reads?: Role };
   const { marks, facts } = spokenOf<{
     marks: Marked;
     facts?: readonly { marks: Marked }[];
   }>(taken).says;
+  const elements = (r?: Role): readonly number[] =>
+    r === undefined ? [] : Array.isArray(r) ? r : Object.values(r).flat();
   return [
     ...[marks, ...(facts ?? []).map((x) => x.marks)].flatMap((x) => [
-      ...(x.reads ?? []),
-      ...(x.outline ?? []),
-      ...(x.strand ?? []),
+      ...elements(x.reads),
+      ...elements(x.outline),
+      ...elements(x.strand),
     ]),
     ...filledBy(taken),
   ];

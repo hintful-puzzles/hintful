@@ -34,7 +34,7 @@ import {
 } from "../solve/ladder-runtime.ts";
 import { LATIN_LIBRARY } from "../solve/latin.ts";
 import { claimedValues } from "./claims.ts";
-import type { FillDeal } from "./game-id.ts";
+import { aimedKind, type FillDeal } from "./game-id.ts";
 import { partsStore } from "./parts.ts";
 import type { FillPlay } from "./play.ts";
 
@@ -559,6 +559,14 @@ export function marksOf<C>(
   marks.striking = striking;
   const ok = marks.seed(values, (c) => module.domainOf(sp, board.dealt, c));
   marks.marked.set(board.mark);
+  // A square an arrow's clue sits in the middle of has nothing to aim at, so
+  // the player draws none there, and it is the clue's.
+  const aimed = aimedKind(module);
+  if (aimed !== null)
+    (board.dealt[aimed as keyof C] as ClueList).at.forEach((p, q) => {
+      const under = sp.centerCells[p];
+      if (under.length === 1) marks.marked[under[0]] = q;
+    });
   return { marks, ok, entries };
 }
 

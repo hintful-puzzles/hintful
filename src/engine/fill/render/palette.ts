@@ -20,6 +20,7 @@ import {
   cellSurface,
   clueDoneColor,
   DRAG_ADD,
+  darkRegion,
   ERROR_TEXT,
   ERROR_WASH,
   GOAL_WASH,
@@ -184,6 +185,8 @@ export interface FillPalette {
   /** An arrow a drag under way would draw, and the ring round a clue it may
    * aim at (`aim-drag.ts`). */
   readonly COL_DRAG: number;
+  /** A finished region holding a dark clue at a center. */
+  readonly COL_DARK_FINISHED: number;
   readonly PENCIL_STYLE: PencilIndicatorStyle;
   colors(background: Color): Color[];
 }
@@ -288,6 +291,9 @@ export function fillPalette(
       : colored
         ? COL_TINT_LINE
         : COL_TINT;
+  /** A finished region holding a dark clue at a center (Galaxies' black
+   * dot), past the drag's color. */
+  const COL_DARK_FINISHED = COL_DRAG + 1;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -367,6 +373,7 @@ export function fillPalette(
       });
     // An authored color, not a tint of the board: the player steers by it.
     if (aiming) out[COL_DRAG] = DRAG_ADD;
+    if (centered && play.closed === true) out[COL_DARK_FINISHED] = darkRegion(bg);
     for (const { painter, slot } of painted.values())
       painter.colors(bg).forEach((c, i) => {
         out[slot[i]] = c;
@@ -402,6 +409,7 @@ export function fillPalette(
     COL_TINT,
     COL_TINT_LINE,
     COL_DRAG,
+    COL_DARK_FINISHED,
     PENCIL_STYLE,
     colors,
   };

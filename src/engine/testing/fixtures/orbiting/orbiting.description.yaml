@@ -108,8 +108,8 @@ techniques:
     conclude: "forall c in T: mark(c, q)"
     says:
       terms: { anchor: "T" }
-      marks: { outline: "{at(q)}" }
-      look: "{outline: the outlined dot} touches {ring mark: these squares}"
+      marks: { outline: { center: "{at(q)}" } }
+      look: "{outline center: the outlined dot} touches {ring mark: these squares}"
       move: "each must point at it"
   # Two squares side by side pointing at different dots are in different
   # regions: the edge between them is a wall.
@@ -121,8 +121,8 @@ techniques:
     conclude: "place(e, 1)"
     says:
       terms: { anchor: "{end1(e), end2(e)}" }
-      marks: { outline: "{at(p), at(q)}" }
-      look: "{ring: this edge} runs between squares pointing at {outline: two different dots}"
+      marks: { outline: { center: "{at(p), at(q)}" } }
+      look: "{ring: this edge} runs between squares pointing at {outline center: two different dots}"
       move: "it must be a wall"
   # A region is the same turned about its dot, so the edge beside one of
   # its squares is as the edge beside the square opposite, or a wall where
@@ -139,8 +139,8 @@ techniques:
       and (b2 != none implies place(e, value(edge(a2, b2))))
     says:
       terms: { anchor: "R" }
-      marks: { outline: "{at(q)}", stripes: R }
-      look: "{stripes: this region} turns about {outline: the outlined dot}"
+      marks: { outline: { center: "{at(q)}" }, stripes: R }
+      look: "{stripes: this region} turns about {outline center: the outlined dot}"
       move: "{ring: this edge} must match its mirror"
   # Two groups round different dots are different regions: the edge between
   # them is a wall.
@@ -153,8 +153,8 @@ techniques:
     conclude: "place(e, 1)"
     says:
       terms: { anchor: "{end1(e), end2(e)}" }
-      marks: { outline: "{at(nth(P, 0)), at(nth(Q, 0))}" }
-      look: "{ring: this edge} runs between {outline: two dots'} regions"
+      marks: { outline: { center: "{at(nth(P, 0)), at(nth(Q, 0))}" } }
+      look: "{ring: this edge} runs between {outline center: two dots'} regions"
       move: "it must be a wall"
   # Two squares side by side that the open edges already join are one
   # region: the edge between them is open.

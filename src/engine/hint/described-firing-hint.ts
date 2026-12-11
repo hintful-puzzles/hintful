@@ -210,6 +210,11 @@ interface FiringShape<
    * target's point, and the kind and noun its ring is drawn and said on,
    * keyed by that point. The marks the step reasons from stay squares. */
   elements?: AnswerElements<State, Target>;
+  /** Where a role marks elements of several sorts, each a set by its sort's
+   * name (`outline: { center: … }`), the point each sort's element is drawn
+   * at and the kind it is drawn on, by the sort's name; a role of one set
+   * marks squares. */
+  sorts?: Readonly<Record<string, MarkedSort<State>>>;
   /** Whether the values `grid` decide a fact they hold no mark for, as the
    * board reads them, for Check & save's verdict: an open edge inside a
    * region the walls close off, which no technique opens. */
@@ -274,6 +279,58 @@ interface FiringShape<
       state: State,
     ) => Sentence;
   };
+}
+
+/** How the elements of one sort a role marks are drawn
+ * (`FiringHintParts.sorts`): at a point, on a kind. */
+interface MarkedSort<State> {
+  at(state: State, element: number): Point;
+  readonly kind: MarkKind<Point>;
+}
+
+/** Role `role`'s elements `r`, as a step states them: a set of squares,
+ * added to `squares`; or sets by sort's name, each drawn by its sort
+ * (`sortOf`) and added to `bySort` under the role and the sort. `where`
+ * names the step for a sort no part of the game can draw. */
+function addRole<State>(
+  squares: Set<number>,
+  bySort: Map<string, Point[]>,
+  role: string,
+  r: unknown,
+  sortOf: (sort: string) => MarkedSort<State> | null,
+  state: State,
+  where: string,
+): void {
+  if (r === undefined) return;
+  if (Array.isArray(r)) {
+    for (const c of r as readonly number[]) squares.add(c);
+    return;
+  }
+  for (const [sort, es] of Object.entries(
+    r as Readonly<Record<string, readonly number[]>>,
+  )) {
+    const drawn = sortOf(sort);
+    if (drawn === null)
+      throw new Error(`${where} ${role} ${sort}, a sort it cannot draw`);
+    const key = `${role} ${sort}`;
+    bySort.set(key, [...(bySort.get(key) ?? []), ...es.map((e) => drawn.at(state, e))]);
+  }
+}
+
+/** Role `role` as a step's words take it: its `squares`, or where it marks
+ * sorts besides (`bySort`), a set of each by the sort's name, the squares
+ * as `cell`. */
+function roleBySort(
+  bySort: ReadonlyMap<string, readonly Point[]>,
+  role: string,
+  squares: readonly Point[],
+): readonly Point[] | Readonly<Record<string, readonly Point[]>> {
+  const sorted = [...bySort].filter(([k]) => k.startsWith(`${role} `));
+  if (sorted.length === 0) return squares;
+  return Object.fromEntries([
+    ...(squares.length === 0 ? [] : [["cell", squares] as const]),
+    ...sorted.map(([k, ps]) => [k.slice(role.length + 1), ps] as const),
+  ]);
 }
 
 /** An answer's elements by the points its targets name them by, where they
@@ -405,6 +462,15 @@ export function describedFiringHint<
    * Judging a move, the walk is aimed at its facts and runs until `judging`
    * says they are made, past the plan's length. */
   const plan = spec.plan ?? DEFAULT_PLAN;
+  /** The kind each sort a role may mark is drawn on, for the words. */
+  const sortKinds =
+    spec.sorts === undefined
+      ? {}
+      : {
+          kinds: Object.fromEntries(
+            Object.entries(spec.sorts).map(([k, v]) => [k, v.kind]),
+          ),
+        };
   const stepsAt = (state: State, cap: number, judging?: Judging): Step[] => {
     const walked = spec.walk(state, cap);
     if (walked === null) return [];
@@ -480,17 +546,37 @@ export function describedFiringHint<
         const fills = squaresOf(each ? cells.map(index) : filledBy(f));
         // What the squares of this step have of their own joins the firing's.
         const squares = cells.map(index);
-        const marksOf = (role: "outline" | "stripes" | "strand"): number[] => [
-          ...new Set([
-            ...(says.marks[role] ?? []),
-            ...squares.flatMap((c) => own.get(c)?.marks[role] ?? []),
-          ]),
-        ];
+        // A role of one set marks squares; one of several sorts, a set by
+        // sort's name, is drawn by `sorts`, apart from the squares.
+        const bySort = new Map<string, Point[]>();
+        const marksOf = (role: "outline" | "stripes" | "strand"): number[] => {
+          const out = new Set<number>();
+          for (const r of [
+            says.marks[role],
+            ...squares.map((c) => own.get(c)?.marks[role]),
+          ]) {
+            addRole(
+              out,
+              bySort,
+              role,
+              r,
+              (sort) => spec.sorts?.[sort] ?? null,
+              state,
+              `${spec.name}: ${kind} marks`,
+            );
+          }
+          return [...out];
+        };
         const stripes = marksOf("stripes");
         const strand = marksOf("strand").filter((c) => !fills.has(c));
         const outline = marksOf("outline").filter(
           (c) => !fills.has(c) && !strand.includes(c),
         );
+        /** A role as the words take it: a set of squares, or one by sort. */
+        const roleOf = (
+          role: "outline" | "stripes" | "strand",
+          squares: readonly Point[],
+        ) => roleBySort(bySort, role, squares);
         const bare = (t: Point): Point => ({ x: t.x, y: t.y });
         // A ring of the answer's own elements keeps the value it asks, which
         // its mark draws inside it.
@@ -539,10 +625,14 @@ export function describedFiringHint<
                 marks: {
                   // What a step reasons from is not what its placing
                   // techniques drag along.
-                  outline: outline.filter((c) => !followedCells.has(c)).map(pointOf),
-                  stripes: stripes.map(pointOf),
-                  strand: strand.map(pointOf),
+                  outline: roleOf(
+                    "outline",
+                    outline.filter((c) => !followedCells.has(c)).map(pointOf),
+                  ),
+                  stripes: roleOf("stripes", stripes.map(pointOf)),
+                  strand: roleOf("strand", strand.map(pointOf)),
                 },
+                ...sortKinds,
                 terms: {
                   ...(says.terms as Record<string, unknown>),
                   ...(ownFact?.terms as Record<string, unknown> | undefined),

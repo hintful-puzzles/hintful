@@ -4069,6 +4069,18 @@ export const MODULES = [
     cases: [
       {
         within: "gridFormat",
+        why: "a black dot is printed as a white one",
+        find: 'dots.set(hy * (2 * w + 1) + hx, list.v[k] === least ? "o" : "O");',
+        replace: 'dots.set(hy * (2 * w + 1) + hx, "o");',
+      },
+      {
+        within: "gridFormat",
+        why: "a dot on an edge is printed as the edge's value",
+        find: "dotAt(2 * x, 2 * y + 1) ??",
+        replace: "",
+      },
+      {
+        within: "gridFormat",
         why: "a number on a board of walls is printed as its numeral where its values are letters",
         find: "if (n >= 0) return `${framed}${reading.numberText?.(kind, n) ?? n}`;",
         replace: "if (n >= 0) return `${framed}${n}`;",
@@ -4146,8 +4158,17 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/render/layers/tints.ts",
-    testedVia: "src/engine/fill/render.ts",
+    testedVia: [
+      "src/engine/fill/render.ts",
+      "src/generated/engine/testing/fixtures/orbiting/orbiting.compiled.ts",
+    ],
     cases: [
+      {
+        within: "tintsOf",
+        why: "a board with no colored clues fills no region dark",
+        find: "return dark === null ? null : Uint32Array.from(dark, (d) => (d ? TINT_DARK : 0));",
+        replace: "return null;",
+      },
       {
         within: "tintsOfClues",
         why: "every clue wears the one fill, so neighbors' are alike",
@@ -4171,7 +4192,10 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/render/layers/edge-values.ts",
-    testedVia: "src/engine/fill/render.ts",
+    testedVia: [
+      "src/engine/fill/render.ts",
+      "src/generated/engine/testing/fixtures/orbiting/orbiting.compiled.ts",
+    ],
     cases: [
       {
         within: "paintEdgeValues",
@@ -4182,16 +4206,44 @@ export const MODULES = [
       {
         within: "paintEdgeValues",
         why: "a claim's walls are ink, as if they were the region's end",
-        find: "line > 0 ? pal.COL_TINT_LINE + line - 1 : placed.slot[0],",
-        replace: "placed.slot[0],",
+        find: "? pal.COL_TINT_LINE + line - 1",
+        replace: "? placed.slot[0]",
+      },
+      {
+        within: "paintEdgeValues",
+        why: "a line a hint step reasons from is drawn as any line",
+        find: "const reasoned = (f.hintWord & (1 << (HINT_SIDE_SHIFT + d))) !== 0;",
+        replace: "const reasoned = false;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/layers/finished.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "darkOf",
+        why: "a finished region round a white dot is filled dark too",
+        find: "if (list.v[k] === least || finished[first] !== 1) return;",
+        replace: "if (finished[first] !== 1) return;",
       },
     ],
   },
 
   {
     module: "src/engine/fill/render/layers/surface.ts",
-    testedVia: "src/engine/fill/render.ts",
+    testedVia: [
+      "src/engine/fill/render.ts",
+      "src/generated/engine/testing/fixtures/orbiting/orbiting.compiled.ts",
+    ],
     cases: [
+      {
+        within: "paintSurface",
+        why: "a finished region round a black dot is painted as round a white one",
+        find: "(frame.tint & TINT_FILL) === TINT_DARK",
+        replace: "(frame.tint & TINT_FILL) === 99",
+      },
       {
         within: "paintSurface",
         why: "a colored clue's fill is painted nowhere",
@@ -4339,6 +4391,12 @@ export const MODULES = [
   {
     module: "src/engine/fill/board.ts",
     cases: [
+      {
+        within: "marksOf",
+        why: "a square under a dot's middle is open, so the hint gives it to its dot",
+        find: "if (under.length === 1) marks.marked[under[0]] = q;",
+        replace: "",
+      },
       {
         within: "marksOf",
         why: "the hint reads a claim's walls as the region's end before it holds",
@@ -4515,6 +4573,12 @@ export const MODULES = [
         why: "a square is assumed for a dot its region cannot reach",
         find: "if (reaches[q][c]) K.push(q);",
         replace: "K.push(q);",
+      },
+      {
+        within: "aimBranch",
+        why: "a search held against an answer meets it first, and calls a board of several answers one",
+        find: "if (fewest.includes(last)) fewest = [...fewest.filter((q) => q !== last), last];",
+        replace: "",
       },
     ],
   },
@@ -5614,7 +5678,10 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/render/sites/centers.ts",
-    testedVia: "src/engine/fill/game.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/orbiting/orbiting.compiled.ts",
+    ],
     cases: [
       {
         within: "centers",
@@ -5633,6 +5700,12 @@ export const MODULES = [
         why: "a broken dot's rim is drawn in ink",
         find: "err ? COL_ERROR : COL_INK",
         replace: "COL_INK",
+      },
+      {
+        within: "centers",
+        why: "a dot a hint step reasons from wears no halo",
+        find: "if (haloed) dr.drawCircle(at, r + halo, COL_HINT_OUTLINE, COL_HINT_OUTLINE);",
+        replace: "",
       },
       {
         within: "centers",

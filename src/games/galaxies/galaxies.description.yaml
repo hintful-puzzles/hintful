@@ -1,6 +1,14 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: galaxies
+catalog:
+  name: Galaxies
+  aliases: [Spiral Galaxies, Tentai Show]
+  description: Symmetric polyomino puzzle
+  objective: Divide the grid into rotationally symmetric regions around dots.
+  collection: original
+  family: regions
+  similar: Tentai Show, Spiral
 help:
   rules: |-
     Draw lines along grid edges so as to divide the grid up into connected
@@ -36,11 +44,8 @@ help:
     **Hint** explains the next step rather than simply making it. Most of
     what it says is about the arrows. The square opposite the dot, which the
     hint calls its *partner*, gets its arrow at the same time, as always, so
-    it is ringed once rather than twice: it comes along rather than being
-    what the hint is telling you about. The marks it reasons from are drawn
-    in a second color, so you can see the reason as well as read it. None of
-    these marks is a fill: a square's color is the dot it belongs to, which
-    is exactly what the hint is reasoning about.
+    a step about one square rings both. The squares, dots and lines it
+    reasons from are outlined, so you can see the reason as well as read it.
 
     {{hint-marks}}
 
@@ -82,10 +87,13 @@ space:
   centers: true
   units: []
 answer:
-  # The edge between two squares side by side: 1 a line, 2 none.
+  # The edge between two squares side by side: 1 a line, 2 none. No line
+  # runs between two squares under one dot.
   value:
     sort: edge
-    domain: "range(1, 2)"
+    domain: >-
+      {v in range(1, 2) where v = 2
+      or not (exists q in clues(dot): end1(c) in cells(at(q)) and end2(c) in cells(at(q)))}
 marks:
   # A square's arrow to a dot: the dot at the center of the square's galaxy.
   arrow:
@@ -141,19 +149,55 @@ shape:
     forall O = joined, c in cells:
     count(p in centers where clue(dot, p) != none and nth(cells(p), 0) in through(c, O)) = 1
 clues:
-  # A dot: its galaxy holds every square round it, and is the same turned
-  # half a turn about it.
+  # A dot, white (1) or black (2): its galaxy holds every square round it,
+  # and is the same turned half a turn about it.
   dot:
     at: center
-    value: "range(1, 1)"
+    value: "range(1, 2)"
     means: >-
       forall O = joined, R = through(nth(cells(at), 0), O):
       (forall c in cells(at): c in R) and (forall c in R: opp(c, at) in R)
 freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a line, key: W, paint: wall }
+    2: { does: mark no line, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  # The arrow a square points at its dot with, drawn with the arrow in the
+  # square opposite about the dot, which a galaxy holds as well.
+  links: arrow
+  mirrored: true
+  rings:
+    kw: galaxies-show-drag-candidates
+    name: While dragging from a square, ring the dots it could belong to
+  # A group the lines close off is one galaxy where it holds one dot or none.
+  closed: "|{p in clues(dot) where nth(cells(at(p)), 0) in G}| <= 1"
+  boards: [7x7, 10x10, 13x17]
+  bounds:
+    tiers:
+      # Measured 2026-10-06: none in 600,000 boards built. A 3x4 has them.
+      Unreasonable: { none: [3x3] }
+  hintMarks:
+    ring: the lines and arrows the step decides.
+    outline: the squares, dot or line the step reasons from.
+    stripes: the galaxy, or piece of one, the step is about.
 deal:
-  answer: the grid divided at random into galaxies, the wiggliest of ten
-  dot: one at the center of each galaxy
+  answer: the grid divided into parts grown each the same turned half a turn about its center, the wiggliest of ten
+  dot: one at the center of each galaxy, white
   tier: one of the tiers
+  sample: { walls: { symmetric: true } }
+  # A black dot is upstream's, which only an ID carries.
+  never: { dot: [2] }
+# Upstream's: a dot's letter the run of centers before it, its case its
+# color, and nothing after the last dot.
+id:
+  - dots: dot
+    cases: [1, 2]
+    closed: false
+# Upstream's difficulty letters: `n` for Normal, which is Easy here.
+tierLetters: nu
 tiers: [Easy, Unreasonable]
 names:
   dotTile: "the squares under a dot"
@@ -165,14 +209,23 @@ names:
   exclave: "a piece's only way to its dot"
   mirrorWall: "a galaxy's mirror symmetry"
 techniques:
-  # The squares under a dot are its galaxy's.
+  # The squares under a dot are its galaxy's. A square the dot sits in the
+  # middle of is the dot's already, as it has nothing to point at.
   - id: dotTile
     tier: Easy
-    for: "q in clues(dot) where exists c in cells(at(q)): arrow(c) != q"
-    conclude: "forall c in cells(at(q)): mark(c, q)"
+    for: >-
+      q in clues(dot), T = {c in cells(at(q)) where arrow(c) != q}
+      where |T| > 0
+    conclude: "forall c in T: mark(c, q)"
     says:
-      terms: { q: q }
-      marks: {}
+      terms: { corner: "|cells(at(q))| = 4" }
+      marks: { outline: { center: "{at(q)}" } }
+      look: >-
+        {outline center: the outlined dot} sits
+        {if corner: at the corner of four squares | on the side between two squares}
+      move: >-
+        {if corner: {ring mark: the ringed square | the {live} ringed squares}
+        | {ring mark: the ringed square | both ringed squares}} must belong to its galaxy
   # A line between two squares of one galaxy leaves the marks no answer.
   - id: split
     tier: Easy
@@ -186,8 +239,9 @@ techniques:
       q = arrow(end2(e)) where q != none and q != p
     conclude: "place(e, 1)"
     says:
-      terms: { e: e, p: p, q: q }
-      marks: {}
+      marks: { outline: { cell: "{end1(e), end2(e)}", center: "{at(p), at(q)}" } }
+      look: "{outline cell: the outlined squares} belong to {outline center: the two outlined dots}, one each"
+      move: "{ring: the ringed edge} must be a line"
   # A square whose every side without a line leads into dot q's galaxy is
   # in it, and so is the square opposite it about q. A square under a dot of
   # its own may be a galaxy alone, so it is passed over.
@@ -200,8 +254,11 @@ techniques:
       and not (exists p in clues(dot): opp(c, at(p)) = c)
     conclude: "mark(c, q) and mark(opp(c, at(q)), q)"
     says:
-      terms: { c: c, N: N, q: q }
-      marks: {}
+      marks: { outline: N, stripes: "{x in cells where arrow(x) = q and x not in N}" }
+      look: >-
+        {ring mark: the ringed square | one ringed square} opens only onto
+        {outline: the outlined square | the outlined squares}, in {stripes: the striped galaxy}
+      move: "{ring mark: that square | both ringed squares} must join it"
   # A square only one dot's galaxy could hold, by the dots and the finished
   # galaxies, is that dot's: the one dot a drag from it rings.
   - kind: one.cell
@@ -213,8 +270,11 @@ techniques:
       options: "{q in near(c) where not finished(opp(c, at(q)), O)}"
       move: "(forall q in U: mark(c, q) and mark(opp(c, at(q)), q))"
     says:
-      terms: { c: c, K: U }
-      marks: {}
+      marks: { outline: { center: "{at(nth(U, 0))}" } }
+      look: >-
+        no galaxy but {outline center: the outlined dot}'s can stretch to
+        {ring mark: this square | this pair of squares}
+      move: "{ring mark: the ringed square | both ringed squares} must belong to that dot"
   # A square only one dot's galaxy can still stretch to is that dot's.
   - kind: one.cell
     as: onlyReach
@@ -224,8 +284,13 @@ techniques:
       options: "{q in near(c) where c in reach(q)}"
       move: "(forall q in U: mark(c, q) and mark(opp(c, at(q)), q))"
     says:
-      terms: { c: c, K: U }
-      marks: {}
+      marks:
+        outline: { center: "{at(nth(U, 0))}" }
+        stripes: "{x in reach(nth(U, 0)) where x != c and x != opp(c, at(nth(U, 0)))}"
+      look: >-
+        only {outline center: the outlined dot}'s galaxy can still reach
+        {ring mark: this square | this pair of squares}
+      move: "{ring mark: the ringed square | both ringed squares} must join {stripes: its striped reach}"
   # A piece of dot q's galaxy that does not hold the dot must grow toward
   # it: where only one free square lies beside it across no line, that
   # square is q's. G is the piece, by its first square.
@@ -241,8 +306,12 @@ techniques:
         set(n over x in G, n in adj4(x) where arrow(n) = none and value(edge(x, n)) != 1)
       move: "(forall l in U: mark(l, q) and mark(opp(l, at(q)), q))"
     says:
-      terms: { q: q, G: G, L: U }
-      marks: {}
+      marks: { outline: { center: "{at(q)}" }, stripes: G }
+      look: >-
+        {stripes: the striped square | the striped squares} can reach
+        {outline center: the outlined dot} only through
+        {ring mark: the ringed square | one of the ringed squares}
+      move: "{ring mark: that square | it and its partner} must be the dot's too"
   # A galaxy is the same turned about its dot, so a line beside one of its
   # squares, or the grid's edge, stands beside the square opposite too.
   - id: mirrorWall
@@ -254,92 +323,16 @@ techniques:
       where b2 = none or value(edge(a2, b2)) = 1
     conclude: "place(e, 1)"
     says:
-      terms: { e: e, a: a, q: q, a2: a2 }
-      marks: {}
-# A step's sentence is spoken from the marks it still draws (`painted`,
-# `hint-marks.ts`), so a step the player has partly made re-reads from what
-# is left; the techniques above say only which firing it is. A step decides
-# a square (`focus`) and the square the game brings with it about the dot
-# (`partner`), or a dot's own squares (`cells`), and rings the dot they go
-# to; a dot that sits on squares being filled is not ringed, so it is named
-# by its color and where it sits.
-phrases:
-  # The square a step is about, and the partner the same move decides.
-  itAnd: "{if pair: it and {ring partner: its partner} | it}"
-  ringedDot: "{ring dot: the ringed {color} dot}"
-steps:
-  # The squares under a dot are its galaxy's.
-  dotTile:
-    ring: [cells, dot]
-    terms: { color: &color [black, white], where: [between them, at their shared corner, they touch] }
-    wordings:
-      - when: "|ringCells| = 2"
-        move: "{ring cells: both ringed squares} must belong to {ring dot: the {color} dot} {where}"
-      - move: "{ring cells: the ringed square | the {live} ringed squares} must belong to {ring dot: the {color} dot} {where}"
-  # A square that holds its own dot draws no arrow, there being nothing to
-  # point at from inside it, so the two squares "go with" their dots there:
-  # one shows an arrow, the other the dot.
-  separate:
-    ring: wall
-    terms: { points: flag }
-    marks: { outline: [cells, dots] }
-    look: >-
-      {outline cells: these two squares} {if points: point at | go with}
-      {outline dots: different outlined dots}
-    follows: "they're in different galaxies"
-    move: "{ring: the ringed edge | the ringed edges} must be a wall"
-  # A square the dot sits in the middle of is its own partner, and its walls
-  # mirror to its own other side. The mirrored wall is often the board's own
-  # rim, and calling that "the outlined wall" would have the player hunting
-  # for a wall they are looking at the edge of.
-  mirrorWall:
-    ring: wall
-    terms: { color: *color, edge: flag }
-    marks: { outline: [cells, dot, walls] }
-    move: >-
-      {ring: this wall | these walls} must match
-      {if edge: {outline walls: the outlined board edge} | {outline walls: the outlined wall | the outlined walls}}
-    wordings:
-      - when: "|outlineCells| = 1"
-        look: "{outline cells: the outlined square} is its own partner across {outline dot: the outlined {color} dot}"
-      - look: "{outline cells: the outlined squares} are partners across {outline dot: the outlined {color} dot}"
-  # Its walled sides are drawn on the board, and "its ways out" already
-  # excludes them; that a galaxy is connected is the rule, and the help
-  # teaches it (docs/hints.md § "Rules belong in the help").
-  enclosed:
-    ring: [focus, partner, dot]
-    terms: { color: *color, pair: flag }
-    marks: { outline: [ways], stripes: [galaxy] }
-    move: "{itAnd} must join {ringedDot}"
-    wordings:
-      - when: "|outlineWays| = 1"
-        look: "{ring focus: this square}'s only {outline ways: way out (outlined)} leads into {stripes galaxy: the striped galaxy}"
-      - look: "{ring focus: this square}'s {outline ways: ways out (outlined)} all lead into {stripes galaxy: the striped galaxy}"
-  # The claim is the rung's own condition, which the player checks with the
-  # gesture they have: drag from the square and count the rings. It names
-  # no one way a dot fails: a dot is dropped when the square's mirror is off
-  # the board or on a dot, when the square is past its reach, or when either
-  # lies in a finished galaxy.
-  soleOwner:
-    ring: [focus, partner, dot]
-    terms: { color: *color, pair: flag }
-    look: "no galaxy around another dot can stretch to {ring focus: this square}"
-    move: "{itAnd} must belong to {ringedDot}"
-  # "join its reach", not "lie in it": the square acted on carries the
-  # action's mark rather than the stripes, so the striped set is the reach
-  # less one square, and an absolute claim would be a shade off true.
-  onlyReach:
-    ring: [focus, partner, dot]
-    terms: { color: *color, pair: flag }
-    marks: { stripes: [reach] }
-    look: "no other galaxy reaches {ring focus: this square}"
-    move: "{itAnd} must join {ringedDot} and {stripes reach: its striped reach}"
-  exclave:
-    ring: [focus, partner, dot]
-    terms: { pair: flag }
-    marks: { stripes: [piece] }
-    move: "{itAnd} must be that dot's too"
-    wordings:
-      - when: "|stripesPiece| = 1"
-        look: "{stripes piece: the striped square} can reach {ring dot: its ringed dot} only through {ring focus: this square}"
-      - look: "{stripes piece: the striped squares} can reach {ring dot: their ringed dot} only through {ring focus: this square}"
+      terms: { rim: "b2 = none" }
+      marks:
+        outline:
+          cell: "{a, a2}"
+          center: "{at(q)}"
+          edge: "{f in edges where b2 != none and f = edge(a2, b2)}"
+      wordings:
+        - when: "a = a2"
+          look: "{outline cell: the outlined square} mirrors itself about {outline center: the outlined dot}"
+        - look: "{outline cell: the outlined squares} are partners about {outline center: the outlined dot}"
+      move: >-
+        {ring: the ringed edge} must be a line, like
+        {if rim: {fit: the board's edge opposite | the border opposite} | {outline edge: the outlined one}}

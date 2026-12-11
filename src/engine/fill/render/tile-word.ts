@@ -49,6 +49,12 @@ export const HINT_LINK_SHIFT = 9;
 export const BLOCK_SHIFT = 13;
 /** The number on the cell is one a step reasons from: circled. */
 export const HINT_NUMBER = 1 << 17;
+/** On an answer on the edges, the sides whose edge a step reasons from, a bit
+ * a direction: its line is drawn in the outline's color. */
+export const HINT_SIDE_SHIFT = 18;
+/** A clue at a center on the cell's corner, side or middle is one a step
+ * reasons from: the halo round it lies over the tile. */
+export const HINT_CENTER = 1 << 22;
 
 // --- the line word: a rule broken along a line -----------------------------
 /** A run the rules forbid passes through the cell: a bar along it, which
@@ -136,6 +142,9 @@ export const FEATURE_WRONG_SHIFT = 28;
 // --- the tint word: a colored clue's fill, and a claim's sides --------------
 /** One more than the fill the cell wears (`layers/tints.ts`), or 0. */
 export const TINT_FILL = 0b111;
+/** The fill of a finished region holding a dark clue at a center, past the
+ * colored clues' four. */
+export const TINT_DARK = 5;
 /** Side `d`'s wall bounds a claim not yet settled: one more than its clue's
  * line color, {@link TINT_SIDE_BITS} a side from this bit, or 0. */
 export const TINT_SIDE_SHIFT = 3;

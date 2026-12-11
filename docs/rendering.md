@@ -10,7 +10,7 @@ sizing, and the color palette. It rests on the specs
 verification). Gesture semantics are [`input.md`](./input.md), what a hint
 step draws is [`hints.md`](./hints.md), and the render test harness is
 [`testing.md`](./testing.md). A full game's renderer to read end to end is
-[`galaxies/render.ts`](../src/games/galaxies/render.ts).
+[`tracks/render.ts`](../src/games/tracks/render.ts).
 
 ## What every game does
 
@@ -428,9 +428,10 @@ border repaints only on the first frame.
   loop, not only the overlay you came to fix. A low-contrast affordance is
   an unreviewed one, so look hardest there.
 
-Exemplar: [`galaxies/render.ts`](../src/games/galaxies/render.ts) (the
-`overlay` sidecar holds the drag preview, the cursor position and the drag's
-candidate rings in one word).
+Exemplar: the fill engine's arrows
+([`engine/fill/render/layers/aims.ts`](../src/engine/fill/render/layers/aims.ts)),
+where a drag under way is drawn in each square it would mark, in that
+square's own repaint.
 
 ### A transient affordance needs an authored color
 

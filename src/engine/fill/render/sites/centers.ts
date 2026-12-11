@@ -3,21 +3,23 @@
  * tile across its radius, at the middle of the square, the edge or the corner
  * it names, white at its kind's least value and black at any other, its rim
  * red where it breaks; ringed in the drag's color where a drag from a square
- * may aim at it, thicker where it picked it. A disc lies over the tiles round it and the hint's
+ * may aim at it, thicker where it picked it; haloed in the hint's outline
+ * color where a step reasons from it. A disc lies over the tiles round it and the hint's
  * marks on them, so it is drawn after both: where its own look moved, where
  * a tile under it repainted, or where a mark, drawn every frame, lies on a
  * cell under it.
  */
 
-import { COL_ERROR } from "../../../color/roles.ts";
+import { COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
 import { RING_PICKED } from "../../aim-drag.ts";
 import { listOf, spaceOf } from "../../board.ts";
+import { CENTER } from "../../marks.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSite } from "./site.ts";
 
 export const centers: FillSite = {
   on: (cx) => cx.centered,
-  paint({ dr, ds, cx, lay, state: b, ui, errors, tiles }) {
+  paint({ dr, ds, cx, lay, state: b, ui, errors, tiles, hint }) {
     const broken = errors.centerErrors;
     const { centerKinds, module, pal } = cx;
     const ts = ds.tileSize;
@@ -31,6 +33,11 @@ export const centers: FillSite = {
     // A center's place on the half grid, in halves of a tile from the board's
     // corner: a square's middle is odd both ways.
     const across = 2 * b.w - 1;
+    // The clues a step reasons from, haloed.
+    const reasoned = new Set(
+      hint.marks.of("outline", CENTER).map(({ x, y }) => (y - 1) * across + x - 1),
+    );
+    const halo = Math.max(2, Math.floor(ts / 12));
     const valueAt = new Int16Array(sp.centers.length);
     const kindAt = new Int8Array(sp.centers.length);
     centerKinds.forEach((kind, i) => {
@@ -45,7 +52,11 @@ export const centers: FillSite = {
       const err = broken.has(p);
       const light = kind !== null && valueAt[p] === (module.deal?.least?.[kind] ?? 0);
       const ring = ringAt.get(p) ?? 0;
-      const key = kind === null ? 0 : 1 | (err ? 2 : 0) | (light ? 4 : 0) | (ring << 3);
+      const haloed = reasoned.has(p);
+      const key =
+        kind === null
+          ? 0
+          : 1 | (err ? 2 : 0) | (light ? 4 : 0) | (ring << 3) | (haloed ? 32 : 0);
       const under = sp.centerCells[p].map((c) => tiles[c]);
       const touched = under.some((t) => t !== null && (t.changed || t.hk !== 0));
       if (!ds.centers.changed(p, key) && !touched) continue;
@@ -54,6 +65,9 @@ export const centers: FillSite = {
         x: lay.coord(((p % across) + 1) / 2, ts),
         y: lay.coord((Math.floor(p / across) + 1) / 2, ts),
       };
+      // A filled halo with the disc drawn back over it: a stroke is a
+      // hairline however many are stacked.
+      if (haloed) dr.drawCircle(at, r + halo, COL_HINT_OUTLINE, COL_HINT_OUTLINE);
       dr.drawCircle(
         at,
         r,
@@ -64,7 +78,7 @@ export const centers: FillSite = {
       // repaint as it comes and goes (`layers/aims.ts`).
       const width = ring === RING_PICKED ? 3 : ring === 0 ? 0 : 1;
       for (let k = 0; k < width; k++) dr.drawCircle(at, r + 2 + k, -1, pal.COL_DRAG);
-      const out = r + 2 + width;
+      const out = Math.max(r + 2 + width, haloed ? r + halo : 0);
       dr.drawUpdate({ x: at.x - out, y: at.y - out, w: 2 * out + 1, h: 2 * out + 1 });
     }
   },

@@ -80,7 +80,7 @@ function calleeName(call: ts.CallExpression): string | null {
  * The `showMistakes` arm is file-wide and unconditional — the flag *is* a
  * driven mistake frame, by construction, so nothing further need be proved
  * about it. The other two are calls a test can make for reasons that have
- * nothing to do with painting (Galaxies' hint suite calls `findMistakes` to
+ * nothing to do with painting (a hint suite may call `findMistakes` to
  * check a *refusal message*), so they are required to sit in the same `it`
  * block as a redraw and an assertion about what it emitted. A block key rather
  * than a file key, deliberately: two of these games call `findMistakes` in one
@@ -97,8 +97,8 @@ function isCovered(sources: readonly ts.SourceFile[]): boolean {
       return (
         names.includes("findMistakes") &&
         // `[Rr]edraw` and not `redraw` alone: a game whose export collides
-        // with something in its own test file imports it aliased, as Galaxies
-        // calls `galaxiesRedraw(`.
+        // with something in its own test file imports it aliased, as
+        // `fooRedraw(`.
         names.some((name) => /[Rr]edraw/.test(name)) &&
         (names.includes("toMatchSnapshot") ||
           [...nodesOf(block)].some(

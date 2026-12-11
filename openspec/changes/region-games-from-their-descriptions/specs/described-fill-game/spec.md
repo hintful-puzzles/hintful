@@ -376,13 +376,71 @@ Where the mark is an arrow at a clue at a center and the ladder stops, the
 search SHALL assume the open square, under no clue, with the fewest clues
 whose region can still reach it, each such clue a branch with the square's
 mirror marked too where mirrored, and SHALL assume a value only where every
-such square has an arrow.
+such square has an arrow. A search held against an answer SHALL try last the
+clue whose region holds the square in that answer.
 
 #### Scenario: A board the ladder stops short of
 
 - **WHEN** the orbiting fixture's 5x5 desc `denrnddp` is searched with 100
   positions
 - **THEN** the search proves it has one answer
+
+#### Scenario: A board with two answers, held against either
+
+- **WHEN** the orbiting fixture's 3x4 desc `occ`, which two divisions
+  satisfy, is searched against either of them
+- **THEN** the search finds the other first, and reports several answers
+
+### Requirement: A hint's mark between squares is keyed by its sort and drawn where it lies
+
+A technique's `says.marks` role whose elements lie between squares (an
+edge, a corner or a center) SHALL be keyed by their sort, and the compiler
+SHALL refuse it unkeyed. On a board of lines, an outlined center SHALL be
+drawn as a halo round its clue and an outlined edge in the outline's color,
+where each lies, never through a square.
+
+#### Scenario: An outlined dot and an outlined line
+
+- **WHEN** a Galaxies step outlines a dot and a line
+- **THEN** the dot wears a halo and the line is drawn in the outline's
+  color, and the squares beside them are not outlined
+
+### Requirement: A square under a clue's middle is the clue's from the start
+
+Where a square's mark is an arrow aimed at a clue at a center, a square the
+clue sits in the middle of SHALL be read as the clue's by the ladder, the
+search and the hint from the deal on: it has nothing to aim at, and draws
+no arrow.
+
+#### Scenario: A dot in a square's middle
+
+- **WHEN** a board is dealt with a dot in the middle of a square
+- **THEN** no hint step gives that square to the dot
+
+### Requirement: A finished region round a dark clue at a center is filled dark
+
+On a board whose groups the walls close off are read as regions, a
+finished region holding a clue at a center at a value past its kind's
+least (Galaxies' black dot) SHALL be filled dark, at three tenths of the
+board's color, in place of the finished-region shade.
+
+#### Scenario: A finished region round a black dot
+
+- **WHEN** the orbiting fixture's 4x4 desc `idxD` is drawn solved
+- **THEN** the four squares round its black dot are filled dark, and no
+  other square is
+
+### Requirement: A clue at a center is printed where it sits
+
+A board's text SHALL print each clue at a center at its place: a square's
+middle, an edge or a corner. It SHALL be `o` at its kind's least value and
+`O` past it.
+
+#### Scenario: Three dots on a 3x3 board
+
+- **WHEN** the orbiting fixture's 3x3 desc `acC` is printed
+- **THEN** an `o` stands in the first square, an `o` on the edge after the
+  second square, and an `O` on the first square's bottom right corner
 
 ### Requirement: Check & Save judges a mark naming a clue by its meaning
 

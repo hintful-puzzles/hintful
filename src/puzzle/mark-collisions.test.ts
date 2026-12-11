@@ -19,11 +19,11 @@ import { COL_SYMBOL } from "../engine/position/tubes-draw.ts";
 import type { DrawOp } from "../engine/testing/recording-drawing.ts";
 import { FIRST_SHARE, ofThisShare } from "../engine/testing/sweep-share.ts";
 import * as dominosa from "../games/dominosa/render.ts";
-import * as galaxies from "../games/galaxies/render.ts";
 import * as path from "../games/path/render.ts";
 import * as untangle from "../games/untangle/render.ts";
 import * as wordtrail from "../games/wordtrail/render.ts";
 import * as boats from "../generated/games/boats/boats.compiled.ts";
+import * as galaxies from "../generated/games/galaxies/galaxies.compiled.ts";
 import * as mosaic from "../generated/games/mosaic/mosaic.compiled.ts";
 import * as rect from "../generated/games/rect/rect.compiled.ts";
 import * as rome from "../generated/games/rome/rome.compiled.ts";
@@ -87,9 +87,9 @@ const DECLARED: Record<string, Declared[]> = {
   ],
   galaxies: [
     {
-      among: [galaxies.COL_EDGE],
-      against: [galaxies.COL_ARROW],
-      why: "an arrow's shaft beside the grid in a black dot's region: the arrow has a head and sits inside a cell",
+      among: [COL_INK],
+      against: [fillSlots(galaxies.play, true).edgeByValue.get(1)?.slot[0] ?? -1],
+      why: "an arrow's shaft beside the half of a line a square draws: the arrow has a head and sits inside a square, the line on its edge",
     },
   ],
   mosaic: [

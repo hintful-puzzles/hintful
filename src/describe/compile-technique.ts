@@ -36,6 +36,13 @@ import { footprintOf } from "./footprint.ts";
 
 // --- a technique ------------------------------------------------------------
 
+/** The element sorts that lie between squares, which a role names. */
+const BETWEEN_SQUARES: ReadonlySet<string> = new Set([
+  "edge",
+  "corner",
+  "point",
+  "center",
+]);
 export const capitalized = (id: string): string => id[0].toUpperCase() + id.slice(1);
 
 /** The sorts each binder of a technique takes, for its binding's type. */
@@ -757,6 +764,18 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
           if (group === "marks" && !isArray(r.sort))
             throw new CompileError(
               `${t.id}: says marks ${name} is not a set of elements`,
+            );
+          // A role of one set is drawn by index, as squares are; an edge, a
+          // corner, a point or a center lies between squares, so its sort is
+          // named, for the engine to draw it there.
+          if (
+            group === "marks" &&
+            r.sort.k === "set" &&
+            r.sort.of.k === "elem" &&
+            BETWEEN_SQUARES.has(r.sort.of.e)
+          )
+            throw new CompileError(
+              `${t.id}: says marks ${name} is a set of ${r.sort.of.e}s: name its sort, \`${name}: { ${r.sort.of.e}: … }\``,
             );
           fields[group].push(`${name}: ${tsType(r.sort)};`);
           if (group === "terms") sorts.set(name, r.sort);

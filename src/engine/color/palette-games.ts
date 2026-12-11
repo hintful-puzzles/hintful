@@ -125,12 +125,6 @@ export const guessBoard = (defaultBackground: Color): Color => {
 export const guessAnswerWell = (defaultBackground: Color): Color =>
   token(scale(guessBoard(defaultBackground), 0.3), [0.09, 0.09, 0.09]);
 
-// --- galaxies -----------------------------------------------------------
-
-/** **This region is black** — one of Galaxies' two region fills, at three tenths
- * of the board so a black region reads as filled without becoming ink. */
-export const galaxiesBlackRegion = (background: Color): Color => scale(background, 0.3);
-
 // --- loopy --------------------------------------------------------------
 
 /**

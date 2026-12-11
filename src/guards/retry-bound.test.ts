@@ -133,7 +133,6 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "games/filling/generator.ts › makeBoard": [
     "each pass that goes round again merges two regions",
   ],
-  "games/galaxies/generator.ts › newGameDesc": ["counts `safety` to 20"],
   "games/guess/state.ts › newDesc": [
     "rejection sampling over colors, and validateParams keeps the pegs no more than the colors",
   ],

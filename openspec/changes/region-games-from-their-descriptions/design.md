@@ -513,6 +513,26 @@ place and the marks, as `aimRules`' is from the clues alone, so no
 description states it. The `orbiting` fixture gains an Unreasonable tier to
 test the branch on.
 
+The branch first ignored the order `searchAgainst` gives a value, the
+answer's last. A deal certifies one answer by meeting no other before it,
+so a board of several answers met its own answer first and was dealt as
+Unreasonable: two of three 3x4 boards the flip's tier check dealt. The
+branch now tries last the dot whose region holds the square in that
+answer. No player was dealt one: Galaxies dealt from its hand-written
+generator until its flip.
+
+### 18. A hint's mark between squares names its sort (2.4f)
+
+The fill engine's hint drew every outline and stripe through a square, so a
+dot's outline landed on the square its center index named, in Galaxies and
+in the `orbiting` fixture alike. A step's role now states the sort of each
+set it marks, and the engine draws a center as a halo round its clue and an
+edge in the outline's color. A role of a sort between squares stated bare is
+refused by the compiler, so the defect cannot come back unseen; a role over
+squares stays bare, as every game already writes it. The square under a
+dot's middle, which the hand-written `dotTile` marked by hand, is the dot's
+from the deal (`marksOf`), since it has nothing to aim at.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`
@@ -556,6 +576,29 @@ not load, as approved for every flip. Measured 2026-12-11 on 100 seeds
 (`compare-cost`), a deal's median is 1.0 to 1.7 times the hand-written
 one's and its slowest about the same: 15x15 Unreasonable 740 ms to 538,
 9x12 Patches Normal 114 to 112.
+
+**Galaxies (2.4).** The right button marks the nearest edge as no line, a
+cross, as on Rect's and Palisade's boards, where it did nothing on a square;
+a right press on a dot still drags an arrow from it, and either button does.
+The hint rings a square and its partner alike, where the square it was
+about had two rings and its partner one, and its sentence names them
+together ("both ringed squares"). It names a dot as the outlined one, drawn
+with a halo, where it named it by its color, and the squares, dots and lines
+it reasons from are outlined where each lies (Decision 18). A finished
+region round a white dot takes the collection's finished-region shade, not
+the lifted surface; one round a black dot is filled dark, as before. The
+status line no longer reads the tier the board grades at: no other game says
+it, and the tier dealt is in the params. A board's text prints its dots,
+`o` white and `O` black, and its lines and crosses, but no arrows. The dead
+`hold` move, which nothing made, is gone. The menu, its tiers, the drag
+and its rings and their preference are unchanged. Decision 4's check is
+2.4e's measurement: every one of 600 boards the hand-written generator
+dealt, 100 of each tier at 7x7, 10x10 and 13x17, proved at its tier. A seed
+deals a different board; a saved game of the hand-written Galaxies does not
+load, as approved for every flip. Measured 2026-12-11 (`compare-cost
+--quick`, a board a menu entry), a deal counts 1.5 times the hand-written
+one's instructions, 2.98 G to 1.95, and the hint's walk 1.5 times, 2.10 G
+to 1.42; the same two Unreasonable boards stop short of solved in both.
 
 ## Risks / Trade-offs
 

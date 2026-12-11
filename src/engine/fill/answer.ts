@@ -117,6 +117,13 @@ export interface AnswerReading<C> {
     readonly kinds: readonly (keyof C & string)[];
     readonly signs: Readonly<Record<string, string | readonly string[]>>;
   };
+  /** The clue kinds at centers, each clue printed where it sits, a square's
+   * middle, an edge or a corner: `o` at its kind's least value, `O` past it
+   * (upstream Galaxies' white and black dots). */
+  readonly centerClues?: {
+    readonly kinds: readonly (keyof C & string)[];
+    readonly least: Readonly<Record<string, number>>;
+  };
   /** The clue kinds at corners, each printed after the wall line its corner
    * lies on as its text (`signedText`), `.` at a corner without one, with
    * each kind's least and most value. */

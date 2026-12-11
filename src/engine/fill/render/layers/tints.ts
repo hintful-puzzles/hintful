@@ -17,12 +17,13 @@ import { claimsOf } from "../../claims.ts";
 import type { FillPlay } from "../../play.ts";
 import {
   dirTo,
+  TINT_DARK,
   TINT_FILL,
   TINT_INSIDE_SHIFT,
   TINT_SIDE_BITS,
   TINT_SIDE_SHIFT,
 } from "../tile-word.ts";
-import { finishedOf } from "./finished.ts";
+import { darkOf, finishedOf } from "./finished.ts";
 
 /** The number of fills the clues take turns at (`REGION_SURFACES`). */
 const FILLS = 4;
@@ -68,7 +69,8 @@ function tintsOfClues<C extends Clues<C>>(b: FillBoard<C>, kind: keyof C): Int32
  * fill it wears, or 0: its clue's, where it holds one of the colored kind;
  * on a finished region (`finished.ts`), the clue's it holds, on every square
  * of it; and on a claim not yet settled (`claims.ts`), its clue's, as a
- * patch the moment it is drawn. Beside it, each wall of such a claim in its
+ * patch the moment it is drawn; and with no colored kind or claims, the dark
+ * fill on a finished region holding a dark clue at a center. Beside it, each wall of such a claim in its
  * clue's line color, so it reads as the player's to shape and not as the
  * region's end, but against a group whose walls stand, whose wall it is;
  * and each edge inside a claim, whose open mark the fill says.
@@ -79,7 +81,10 @@ export function tintsOf<C extends Clues<C>>(
   b: FillBoard<C>,
 ): Uint32Array | null {
   const kind = play.colored as keyof C | undefined;
-  if (kind === undefined && play.claims === undefined) return null;
+  if (kind === undefined && play.claims === undefined) {
+    const dark = darkOf(module, b);
+    return dark === null ? null : Uint32Array.from(dark, (d) => (d ? TINT_DARK : 0));
+  }
   const clue =
     kind === undefined ? new Int32Array(b.w * b.h).fill(-1) : tintsOfClues(b, kind);
   const out = Uint32Array.from(clue, (t) => t + 1);
