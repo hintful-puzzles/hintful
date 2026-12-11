@@ -19,7 +19,7 @@ import {
 import { topFace } from "../../render/raised.ts";
 import { NOTHING_TO_CLEAR, type RingClear, textBox } from "../../render/ring.ts";
 import { type Clues, type FillBoard, spaceOf } from "../board.ts";
-import { squaresOfEdge } from "../edge-target.ts";
+import { elementAtPoint, pointOfElement, squaresOfEdge } from "../edge-target.ts";
 import { ASKED_EDGE, type AskedEdge, type FillLink, LINK } from "../marks.ts";
 import type { FillDrawState, FillFrame } from "../render.ts";
 import type { CellLayout } from "./cell-text.ts";
@@ -133,6 +133,100 @@ function cellText<C extends Clues<C>>(
   return enclosing([clueBox(lay, ts, [x, y, h], walls, ...tile, clue)]);
 }
 
+/**
+ * On an answer on the edges whose walls divide the board into regions, the
+ * rectangles of squares a step decides whole: once its edges `asked` are
+ * placed on `b`, every edge inside one is none and every side of it on the
+ * board a wall, and every edge the step asks that touches it is one of
+ * those, two at least, so a step that asks one edge of a region otherwise
+ * decided is still ringed edge by edge. Each with its squares and the edges
+ * it takes.
+ */
+function decidedRectangles<C extends Clues<C>>(
+  cx: FillSetup<C>,
+  b: FillBoard<C>,
+  asked: readonly AskedEdge[],
+): { cells: MarkCell[]; edges: AskedEdge[] }[] {
+  const { primary: wall, secondary: none } = cx.play;
+  // Only where the walls divide the board into regions (`closed`): a loop's
+  // rectangle of lines is no region.
+  if (asked.length < 2 || cx.module.oneRegion === undefined) return [];
+  if (wall === undefined || none === undefined) return [];
+  const sp = spaceOf(cx.module, b);
+  const { w, h } = b;
+  const byPoint = new Map(asked.map((e) => [`${e.x},${e.y}`, e]));
+  /** The value at half-grid point `(px, py)` once the step is placed. */
+  const after = (px: number, py: number): number =>
+    byPoint.get(`${px},${py}`)?.value ?? b.values[elementAtPoint(sp, { x: px, y: py })];
+  // The squares the edges open once the step is placed join, grouped, of
+  // those the step touches.
+  const parent = Int32Array.from({ length: w * h }, (_, i) => i);
+  const root = (c: number): number => {
+    while (parent[c] !== c) c = parent[c] = parent[parent[c]];
+    return c;
+  };
+  for (const e of sp.edges) {
+    const pt = pointOfElement(sp, e);
+    if (after(pt.x, pt.y) !== none) continue;
+    const [p, q] = squaresOfEdge(pt).map((s) => s.y * w + s.x);
+    parent[root(p)] = root(q);
+  }
+  const touched = new Set(
+    asked.flatMap((e) => squaresOfEdge(e).map((s) => root(s.y * w + s.x))),
+  );
+  const all = [...Array(w * h).keys()];
+  const groups = new Map<number, number[]>();
+  for (const c of all)
+    if (touched.has(root(c))) groups.set(root(c), [...(groups.get(root(c)) ?? []), c]);
+  const out: { cells: MarkCell[]; edges: AskedEdge[] }[] = [];
+  for (const group of groups.values()) {
+    const xs = group.map((c) => c % w);
+    const ys = group.map((c) => Math.floor(c / w));
+    const [x0, x1, y0, y1] = [
+      Math.min(...xs),
+      Math.max(...xs),
+      Math.min(...ys),
+      Math.max(...ys),
+    ];
+    // Each edge of the rectangle, by its half-grid point, inside or a side.
+    const inside: string[] = [];
+    const sides: string[] = [];
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        if (x < x1) inside.push(`${2 * x + 2},${2 * y + 1}`);
+        if (y < y1) inside.push(`${2 * x + 1},${2 * y + 2}`);
+      }
+    for (let x = x0; x <= x1; x++) {
+      if (y0 > 0) sides.push(`${2 * x + 1},${2 * y0}`);
+      if (y1 < h - 1) sides.push(`${2 * x + 1},${2 * y1 + 2}`);
+    }
+    for (let y = y0; y <= y1; y++) {
+      if (x0 > 0) sides.push(`${2 * x0},${2 * y + 1}`);
+      if (x1 < w - 1) sides.push(`${2 * x1 + 2},${2 * y + 1}`);
+    }
+    const at = (k: string) => k.split(",").map(Number) as [number, number];
+    const own = new Set([...inside, ...sides]);
+    const edges = asked.filter((e) => own.has(`${e.x},${e.y}`));
+    const whole =
+      (x1 - x0 + 1) * (y1 - y0 + 1) === group.length &&
+      inside.every((k) => after(...at(k)) === none) &&
+      sides.every((k) => after(...at(k)) === wall) &&
+      edges.length >= 2 &&
+      asked.every((e) => {
+        const [p, q] = squaresOfEdge(e);
+        const touches = [p, q].some(
+          (s) => s.x >= x0 && s.x <= x1 && s.y >= y0 && s.y <= y1,
+        );
+        return !touches || own.has(`${e.x},${e.y}`);
+      });
+    if (!whole) continue;
+    const cells: MarkCell[] = [];
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) cells.push({ x, y });
+    out.push({ cells, edges });
+  }
+  return out;
+}
+
 /** The hint pass over frame `frame`, its board as the drag would leave it
  * `shown`. */
 export function hintPass<C extends Clues<C>>(
@@ -160,7 +254,19 @@ export function hintPass<C extends Clues<C>>(
   // board ringed or outlined where the list draws it: neither lies on a tile.
   const onGrid = (c: { x: number; y: number }): boolean =>
     c.x >= 0 && c.y >= 0 && c.x < w && c.y < h;
-  const targets = byReading(marks.of("ring", CELL).filter(onGrid));
+  // A step that decides a rectangle of squares whole, every edge inside it
+  // open and every side a wall, rings the rectangle, not edge by edge.
+  const asked = cx.onEdges ? marks.of("ring", ASKED_EDGE) : [];
+  const regions = decidedRectangles(cx, shown, asked);
+  const inRegion = new Set(regions.flatMap((r) => r.edges));
+  const askedEdges = asked.filter((e) => !inRegion.has(e));
+  const regionOf = new Map(
+    regions.flatMap((r, k) => r.cells.map((c) => [c.y * w + c.x, k] as const)),
+  );
+  const targets = byReading([
+    ...marks.of("ring", CELL).filter(onGrid),
+    ...regions.flatMap((r) => r.cells),
+  ]);
   // An outlined number is the number the step reasons from: it is circled,
   // and its block outlined whole, apart from the rest of the area. A plain
   // number has no block, and outlined is a square of the area like any
@@ -175,7 +281,6 @@ export function hintPass<C extends Clues<C>>(
   // A game without links has no step that rings one.
   const askedLinks = linkClues === null ? [] : marks.of("ring", LINK);
   const hintWord = new Int32Array(w * h);
-  const askedEdges = cx.onEdges ? marks.of("ring", ASKED_EDGE) : [];
   const rung = [
     ...askedLinks,
     ...askedEdges.map((e) => {
@@ -226,6 +331,13 @@ export function hintPass<C extends Clues<C>>(
     words: marks,
     evidenceColor: COL_HINT_OUTLINE,
     ...lay.m.sides,
+    ...(regions.length === 0
+      ? {}
+      : {
+          joinTargets: (a: MarkCell, b: MarkCell) =>
+            regionOf.get(a.y * w + a.x) !== undefined &&
+            regionOf.get(a.y * w + a.x) === regionOf.get(b.y * w + b.x),
+        }),
   };
   const outlines = new MarkOutlines(targets, area, markStyle);
   const ringed = new Set(targets.map((c) => c.y * w + c.x));

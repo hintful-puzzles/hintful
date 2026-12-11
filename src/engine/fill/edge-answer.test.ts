@@ -363,6 +363,9 @@ describe("an answer on the edges", () => {
       expect(step?.explanation).not.toMatch(/square/);
     });
 
+    // The board's first step closes a rectangle of lines, which a loop does
+    // not make a region: this holds that only walls that divide the board
+    // ring a decided rectangle whole (`render/hint.ts`).
     it("with a ring across each edge's side, between its squares' numbers", () => {
       const { recording, hint } = shown();
       const asked = (hint?.highlights as { targets: { x: number; y: number }[] })

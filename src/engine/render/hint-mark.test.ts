@@ -30,6 +30,7 @@ import {
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import {
+  drawRings,
   evidenceSides,
   type HintMarkStyle,
   HintMarks,
@@ -336,6 +337,37 @@ describe("an outline joins cells only within one reference", () => {
     const outlines = new MarkOutlines([], [a, b], { words });
     expect(outlines.evidenceSides(0, 0)).toBe(sides(0, 0));
     expect(outlines.evidenceSides(1, 0)).toBe(sides(1, 0));
+  });
+});
+
+describe("a ring goes round each joined piece that fills its box", () => {
+  const TS = 20;
+  const rings = (targets: MarkCell[]) => {
+    const dr = new RecordingDrawing([[0, 0, 0]]);
+    drawRings(dr, targets, {
+      band: (x, y) => ({
+        box: { x: x * TS, y: y * TS, w: TS, h: TS },
+        outer: 2,
+        inner: 2,
+      }),
+      text: () => NOTHING_TO_CLEAR,
+      words: StepMarks.NONE,
+      evidenceColor: 0,
+      joinTargets: () => true,
+    });
+    return dr.ops.flatMap((o) => (o.op === "ring" ? [o] : []));
+  };
+  const cells = (...xy: [number, number][]) => xy.map(([x, y]) => ({ x, y }));
+
+  it("rings a block of two by two as one", () => {
+    const [ring, ...more] = rings(cells([0, 0], [1, 0], [0, 1], [1, 1]));
+    expect(more).toEqual([]);
+    expect(ring.w).toBeGreaterThan(TS * 1.5);
+    expect(ring.h).toBeGreaterThan(TS * 1.5);
+  });
+
+  it("rings each cell of a bent piece alone", () => {
+    expect(rings(cells([0, 0], [1, 0], [0, 1]))).toHaveLength(3);
   });
 });
 

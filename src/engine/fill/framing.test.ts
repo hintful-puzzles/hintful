@@ -14,7 +14,7 @@ import { NO_FLASH } from "../render/win-wave.ts";
 import { type ClueList, clueList } from "../solve/describe-runtime.ts";
 import { wallGroups } from "../solve/described-rules.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
-import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
 import { encodeAnswer } from "./answer.ts";
 import {
   type FillBoard,
@@ -477,5 +477,38 @@ describe("a colored clue: its square and its finished rectangle wear its fill", 
     const clue = closed.find((c) => number.valueAt[c] >= 0) as number;
     for (const c of closed)
       expect(after.surfaceAt(...at(c))).toBe(plain.surfaceAt(...at(clue)));
+  });
+});
+
+describe("a step that decides a rectangle whole rings it, not its edges", () => {
+  it("draws one ring, round the squares the step's edges bound", () => {
+    const p = params(7, 7);
+    const { desc } = dealt(p, "tinted");
+    const r = renderScenario({
+      game,
+      id: `${game.encodeParams(p, true)}:${desc}`,
+      showHint: true,
+    });
+    const asked = (r.hint?.highlights as { targets: { x: number; y: number }[] })
+      .targets;
+    expect(asked.length).toBeGreaterThan(1);
+    const rings = r.recording.ops.flatMap((o) => (o.op === "ring" ? [o] : []));
+    expect(rings).toHaveLength(1);
+    // The ring spans the squares either side of the edges the step decides
+    // inside the rectangle: those are all on its board and inside its box.
+    const [ring] = rings;
+    const ts = r.size.w / 7.5;
+    expect(ring.w * ring.h).toBeGreaterThan(1.5 * ts * ts);
+    for (const e of asked)
+      if (e.x % 2 === 0 || e.y % 2 === 0) {
+        const px = (e.x / 2) * ts;
+        const py = (e.y / 2) * ts;
+        expect(px > ring.x - ts && px < ring.x + ring.w + ts, `${e.x},${e.y}`).toBe(
+          true,
+        );
+        expect(py > ring.y - ts && py < ring.y + ring.h + ts, `${e.x},${e.y}`).toBe(
+          true,
+        );
+      }
   });
 });

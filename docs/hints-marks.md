@@ -205,6 +205,7 @@ hint color"). A box longer than it is wide is ringed by a pill.
 | A span between two elements | a pill round the span, with the part the move adds | `bridges/render.ts` |
 | A dot, a peg, a vertex | a circle round it | `engine/position/discs-draw.ts`, `untangle/render.ts` |
 | A straight piece | one pill round the piece | `dominosa/render.ts` |
+| A rectangle a step on walls decides whole | one ring round its squares | `engine/fill/render/hint.ts` |
 
 **A side of a square is the engine's `EDGE` mark**, and
 [`engine/mechanics/edge-hint.ts`](../src/engine/mechanics/edge-hint.ts) packs it into both
@@ -222,10 +223,13 @@ a shape the step does not ask for is never drawn in one.
 
 ### A piece is ringed as one shape
 
-**A straight target spanning several squares is one ring around the piece,
-a pill, not a ring a square** (requirement "A piece a hint acts on is ringed
-as one shape"). A bent piece takes a ring a square: a round ring round it
-would enclose board the piece is not on. The game says only which squares
+**A target spanning several squares that fills its box, a straight run or a
+block, is one ring around the piece, not a ring a square** (requirement "A
+piece a hint acts on is ringed as one shape"). A bent piece takes a ring a
+square: a round ring round it would enclose board the piece is not on. On a
+board of walls dividing it into regions, a step that decides a rectangle
+whole, every edge inside it open and every side a wall, rings its squares,
+not its edges one by one. The game says only which squares
 belong together: `HintMarkStyle.joinTargets(a, b)` for the target, and
 `joinEvidence` where evidence is whole pieces, so that two pieces side by
 side do not merge into a shape that is not on the board. Omitted, targets

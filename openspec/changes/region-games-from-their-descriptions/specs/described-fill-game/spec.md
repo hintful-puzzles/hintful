@@ -283,6 +283,20 @@ follow the clues alone, never the answer's division.
   ones, and every other square the plain surface
 - **AND** the rectangle the step closed wears its number's fill whole
 
+### Requirement: A step that decides a rectangle whole rings the rectangle
+
+On an answer on the edges whose walls divide the board into regions
+(`closed`), a hint step that, placed, leaves a rectangle of squares with
+every edge inside it open and every side a wall, and asks two or more of
+those edges and no other edge touching it, SHALL ring the rectangle's
+squares as one shape in place of its edges. A board whose edges are a line
+SHALL ring each edge.
+
+#### Scenario: The framing fixture's first step
+
+- **WHEN** a 7x7 board's first hint step decides a rectangle whole
+- **THEN** one ring is drawn, round the rectangle's squares
+
 ### Requirement: A born size may name the sizes at which no board is dealt
 
 Where a number that gives a size states `noBoard`, a truth of the sizes, a

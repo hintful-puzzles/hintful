@@ -274,8 +274,9 @@ export class MarkOutlines {
 
 /**
  * The targets as the pieces a ring goes round: each set of targets `join`
- * links, when it is one straight run, and every other target alone. A ring is
- * round, and round a bent piece it would enclose board the piece is not on.
+ * links, when it fills the rectangle it spans (a straight run, or a block),
+ * and every other target alone. A ring is round, and round a bent piece it
+ * would enclose board the piece is not on.
  */
 function ringPieces(
   targets: readonly MarkCell[],
@@ -297,9 +298,8 @@ function ringPieces(
         piece.push(n);
       }
     }
-    const straight =
-      piece.every((c) => c.x === start.x) || piece.every((c) => c.y === start.y);
-    if (straight) pieces.push(piece);
+    const box = bounds(piece.map((c) => ({ x: c.x, y: c.y, w: 1, h: 1 })));
+    if (box.w * box.h === piece.length) pieces.push(piece);
     else for (const c of piece) pieces.push([c]);
   }
   return pieces;
@@ -362,7 +362,7 @@ function drawPieceRing(
 }
 
 /**
- * The rings round `targets`, one round each straight piece `style` joins and
+ * The rings round `targets`, one round each block of them `style` joins and
  * one round each other cell: what {@link HintMarks} draws after the tile loop,
  * for a game whose outline is part of its tiles and whose rings cross them. It
  * keys each cell on its ring's sides ({@link MarkOutlines}), and calls this

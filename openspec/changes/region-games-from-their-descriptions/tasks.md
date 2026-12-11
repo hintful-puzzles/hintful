@@ -71,7 +71,8 @@ Subtasks are added as each game starts.
           (`play.frames`) and its `?` (a `said` sign), drawn and printed.
     - [x] 2.3e2 A color a clue, worn by its square and its closed region (3):
           `play.colored`; `framing` states `closed` (one number or none).
-    - [ ] 2.3e3 The ring round a region a step decides (4).
+    - [x] 2.3e3 The ring round a region a step decides (4): where walls
+          divide the board (`closed`); a joined block rings as one.
     - [ ] 2.3e4 A part claimed by a drag (2): drawn, erased inside, resized,
           by keyboard, and the hint's gesture.
   - [ ] 2.3f The flip. The engine's text format pads no column, so a

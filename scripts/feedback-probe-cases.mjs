@@ -4083,6 +4083,31 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/render/hint-mark.ts",
+    cases: [
+      {
+        within: "ringPieces",
+        why: "a joined block rings as cells alone, as only a straight run did",
+        find: "if (box.w * box.h === piece.length) pieces.push(piece);",
+        replace: "if (box.w === 1 || box.h === 1) pieces.push(piece);",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/hint.ts",
+    testedVia: "src/engine/fill/render.ts",
+    cases: [
+      {
+        within: "decidedRectangles",
+        why: "a step deciding a rectangle whole is ringed edge by edge",
+        find: "      edges.length >= 2 &&",
+        replace: "      edges.length >= 2000 &&",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/render/layers/tints.ts",
     testedVia: "src/engine/fill/render.ts",
     cases: [
