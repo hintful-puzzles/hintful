@@ -87,6 +87,16 @@ exports[`clusters: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`cube: pinned hint positions > says, at each pin 1`] = `
+{
+  "collect": "Roll onto the ringed square, leaving 5 painted squares.",
+  "comeRound": "Working on the outlined square: the roll onto it would land a painted face on it. Instead: roll onto the ringed square.",
+  "drop": "Working on the outlined square, roll onto the ringed square: it leaves paint, for another face to pick up.",
+  "forcedDrop": "Working on the outlined square: paint must go down before any comes up. Roll onto the ringed square: it leaves paint.",
+  "travel": "Working on the outlined square: roll onto the ringed square.",
+}
+`;
+
 exports[`fifteen: pinned hint positions > says, at each pin 1`] = `
 {
   "goalCloser": "Working on tile 1: slide it closer.",

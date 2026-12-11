@@ -1,11 +1,10 @@
 ## Next
 
-3.7: flip Cube as 2.6 flipped Numgame. The description takes the
-`tumbling` fixture's play, deal, hint and `hintMarks` (design.md § "The
-planner `gathers` (task 3.6)"); its TypeScript is deleted with the judging
-tests in `cube.test.ts` that read it; the app is run. At the archive, the
-route goes on to `born-candidate-note-family-last`, not Untangle
-(`describe-the-whole-catalog` design.md § "The order").
+4.1: judge the two flips, Numgame (design.md § "The flip (task 2.6)") and
+Cube (§ "The flip (task 3.7)"), then `npm run test:hint-sweeps` and the
+gate. At the archive, the route goes on to
+`born-candidate-note-family-last`, not Untangle (`describe-the-whole-catalog`
+design.md § "The order").
 
 ## 1. The gap lists
 
@@ -53,7 +52,7 @@ its schema text and its guide (design.md § "Numgame").
 - [x] 3.6 The planner `gathers` with its facts (hint and Solve), judged
       against the hand-written (design.md § "The planner `gathers` (task
       3.6)").
-- [ ] 3.7 Flip Cube, as 2.6.
+- [x] 3.7 Flip Cube, as 2.6 (design.md § "The flip (task 3.7)").
 
 ## 4. Judged
 

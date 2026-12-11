@@ -52,17 +52,17 @@ ballsort colors=4 capacity=1 spare=3: 78125 positions, 78125 can finish, 0 that 
   stuck in colors=4 capacity=1 spare=3: holds of 0, 0 of them can finish
 ballsort stuck: sound (1.9s for the game)
 ballsort stuck planted: unsound, as it must be
-cube solid=0 d1=0 d2=3 squares=9 nfaces=4: 73728 positions, 46305 can finish, 24021 that cannot are claimed by none
-cube solid=0 d1=3 d2=0 squares=9 nfaces=4: 73728 positions, 46305 can finish, 24021 that cannot are claimed by none
-cube solid=1 d1=2 d2=4 squares=8 nfaces=6: 131072 positions, 103288 can finish, 0 that cannot are claimed by none
-cube solid=1 d1=3 d2=3 squares=9 nfaces=6: 294912 positions, 250416 can finish, 0 that cannot are claimed by none
-cube solid=1 d1=4 d2=2 squares=8 nfaces=6: 131072 positions, 103288 can finish, 0 that cannot are claimed by none
-  short in solid=0 d1=0 d2=3 squares=9 nfaces=4: holds of 3402, 0 of them can finish
-  short in solid=0 d1=3 d2=0 squares=9 nfaces=4: holds of 3402, 0 of them can finish
-  short in solid=1 d1=2 d2=4 squares=8 nfaces=6: holds of 27784, 0 of them can finish
-  short in solid=1 d1=3 d2=3 squares=9 nfaces=6: holds of 44496, 0 of them can finish
-  short in solid=1 d1=4 d2=2 squares=8 nfaces=6: holds of 27784, 0 of them can finish
-cube short: sound (1.3s for the game)
+cube solid=0 d1=0 d2=3 tiles=9 nfaces=4: 73728 positions, 46305 can finish, 24021 that cannot are claimed by none
+cube solid=0 d1=3 d2=0 tiles=9 nfaces=4: 73728 positions, 46305 can finish, 24021 that cannot are claimed by none
+cube solid=1 d1=2 d2=4 tiles=8 nfaces=6: 131072 positions, 103288 can finish, 0 that cannot are claimed by none
+cube solid=1 d1=3 d2=3 tiles=9 nfaces=6: 294912 positions, 250416 can finish, 0 that cannot are claimed by none
+cube solid=1 d1=4 d2=2 tiles=8 nfaces=6: 131072 positions, 103288 can finish, 0 that cannot are claimed by none
+  short in solid=0 d1=0 d2=3 tiles=9 nfaces=4: holds of 3402, 0 of them can finish
+  short in solid=0 d1=3 d2=0 tiles=9 nfaces=4: holds of 3402, 0 of them can finish
+  short in solid=1 d1=2 d2=4 tiles=8 nfaces=6: holds of 27784, 0 of them can finish
+  short in solid=1 d1=3 d2=3 tiles=9 nfaces=6: holds of 44496, 0 of them can finish
+  short in solid=1 d1=4 d2=2 tiles=8 nfaces=6: holds of 27784, 0 of them can finish
+cube short: sound (1.4s for the game)
 cube short planted: unsound, as it must be
 falling: no move on any position, so not checked: w=1 h=1 colors=1; w=1 h=1 colors=2; w=1 h=1 colors=3; w=1 h=1 colors=4
 falling w=1 h=2 colors=1: 4 positions, 2 can finish, 0 that cannot are claimed by none

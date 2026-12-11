@@ -1,0 +1,98 @@
+# Cube's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the hand-written port's IDs, params and
+# refusals, a roll, Solve, and the hint's rungs, pinned on the menu boards.
+# The tiling, the rolls, the aim, the drawing and the planner are tested on
+# the `paving` and `tumbling` fixtures (tiling.test.ts, rolls.test.ts,
+# side-aim-input.test.ts, tiling-draw.test.ts, gathers.test.ts).
+
+hint:
+  params:
+    - {w: 16, h: 1, sizes: {solid: 1, tiles: 16, d1: 4, d2: 4}}
+    - {w: 13, h: 1, sizes: {solid: 0, tiles: 13, d1: 1, d2: 2}}
+    - {w: 24, h: 1, sizes: {solid: 2, tiles: 24, d1: 2, d2: 2}}
+    - {w: 54, h: 1, sizes: {solid: 3, tiles: 54, d1: 3, d2: 3}}
+  pins:
+    # Held on 2221 of 2221 positions walked.
+    collect: "c4x4:9C28,2"
+    # Held on 1985 of 2221 positions walked.
+    forcedDrop:
+      id: "t1x2:9408,1"
+      moves:
+        - {move: roll, s: 1, r: 1}
+        - {move: roll, s: 0, r: 1}
+        - {move: roll, s: 2, r: 3}
+    # Held on 1394 of 2221 positions walked.
+    drop:
+      id: "c4x4:2654,10"
+      moves:
+        - {move: roll, s: 10, r: 0}
+        - {move: roll, s: 9, r: 2}
+    # Held on 12 of 2221 positions walked.
+    comeRound:
+      id: "o2x2:D46006,7"
+      moves:
+        - {move: roll, s: 7, r: 0}
+        - {move: roll, s: 10, r: 0}
+        - {move: roll, s: 6, r: 2}
+        - {move: roll, s: 3, r: 0}
+        - {move: roll, s: 0, r: 0}
+        - {move: roll, s: 2, r: 3}
+        - {move: roll, s: 5, r: 1}
+        - {move: roll, s: 9, r: 1}
+        - {move: roll, s: 6, r: 2}
+        - {move: roll, s: 3, r: 1}
+        - {move: roll, s: 1, r: 0}
+        - {move: roll, s: 3, r: 3}
+    # Held on 1684 of 2221 positions walked.
+    travel: "c4x4:9452,12"
+
+ids:
+  # Six painted squares of a 3x3 grid, four a hex digit, the last three bits
+  # padding; the solid on the middle square.
+  - {id: "c3x3:E38,4", writesBack: true}
+  - {id: "c4x4:588C,2", writesBack: true}
+  # Squares counted along the rows, the first in a digit's high bit.
+  - id: "c4x4:3905,6"
+    holds: {position.blue: [0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 1], position.at: [0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0]}
+  # Triangles counted band by band from the top, a band's downward ones
+  # first.
+  - id: "t1x2:9048,4"
+    holds: {position.blue: [1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 1], position.at: [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]}
+  # The solid may start on a painted square.
+  - {id: "c4x4:3905,2", writesBack: true}
+  - {id: "c4x4:3905,16", refused: DESC_OUT_OF_RANGE}
+  # Five painted squares cannot cover six faces; a seventh is paint to
+  # spare, and loads.
+  - {id: "c4x4:3904,6", refused: DESC_NO_SOLUTION}
+  - {id: "c4x4:3915,6", writesBack: true}
+  # Capitals only, as the hand-written wrote and read them, and no padding
+  # bit set.
+  - {id: "c3x3:e38,4", refused: 'This game ID has "e" where it can''t have one.'}
+  - {id: "c3x3:E39,4", refused: 'This game ID has "9" where it can''t have one.'}
+  - {id: "c3x3:E38,9", refused: DESC_OUT_OF_RANGE}
+  - {id: "c3x3:E38,4x", refused: DESC_TOO_LONG}
+  - {id: "c3x3:E38,", refused: DESC_TOO_SHORT}
+  - {id: "c3x3:E38", refused: DESC_TOO_SHORT}
+
+params:
+  # The solid's letter first; none is the cube, and one side is a square.
+  - {read: c4x4, full: c4x4, brief: c4x4, label: Cube}
+  - {read: 4x4, full: c4x4}
+  - {read: o3, full: o3x3}
+  - {read: c5x5, label: 5x5 Cube}
+  - {read: "4", full: c4x4}
+  - {read: c1x4, refused: Both grid dimensions must be greater than one.}
+  - {read: o2x0, refused: The grid is too small to place all the painted squares.}
+  # No room for a face's worth of paint in each class and the solid.
+  - {read: c2x3, refused: The grid is too small to place the solid on an empty square.}
+  - {read: t2x0, refused: The grid is too small to place the solid on an empty square.}
+  - {read: o0x3, refused: The grid is too small to place all the painted squares.}
+
+positions:
+  - id: "c3x3:E38,4"
+    moves: [{move: roll, s: 4, r: 1}]
+    statusbar: "Moves: 1"
+    status: ongoing
+  - id: "c4x4:588C,2"
+    solve: true
+    status: solved

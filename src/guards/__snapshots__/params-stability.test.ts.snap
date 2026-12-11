@@ -165,9 +165,14 @@ exports[`encoded params are byte-stable > cube 1`] = `
 preset:Tetrahedron  full=t1x2
 preset:Octahedron  full=o2x2
 preset:Icosahedron  full=i3x3
-bump:solid  full=o4x4
-bump:d1  full=c5x4
-bump:d2  full=c4x5"
+bump:w  full=c4x4
+bump:h  full=c4x4
+bump:diff  full=c4x4
+bump:sizes.solid  full=o4x4
+bump:sizes.d1  full=c5x4
+bump:sizes.d2  full=c4x5
+bump:sizes.tiles  full=c4x4
+bump:sizes.nfaces  full=c4x4"
 `;
 
 exports[`encoded params are byte-stable > dominosa 1`] = `

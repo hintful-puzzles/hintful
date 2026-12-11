@@ -2391,8 +2391,7 @@ moves never listed).
   finish, and nothing is proved lost. Measured 2026-12-11 against the
   hand-written Cube on six boards of each menu board: the same plan, rung,
   words and marks at all 1,098 positions of the hint's walk, at 0.1 to 4.9
-  ms a request against 0.1 to 5.2 (`cube.test.ts` holds two boards each so
-  until Cube flips). Exemplar: `tumbling`; the game is Cube.
+  ms a request against 0.1 to 5.2. Exemplar: `tumbling`; the game is Cube.
 - **Numbers dealt as cards onto a list board are `deal.cards`**
   ([`cards-deal.ts`](../src/engine/position/cards-deal.ts)): each deck in
   order gives its `count`, a number setting only the deal reads, drawn
@@ -2889,7 +2888,7 @@ moves never listed).
   index (`at`), and the faces as nothing (`blank` of a layer over faces).
   Exemplar: the
   [`tumbling`](../src/engine/testing/fixtures/tumbling/tumbling.description.yaml)
-  fixture, judged against the hand-written Cube in `cube.test.ts`.
+  fixture; the game is Cube.
 - **A definition that reads itself is its least fixed point**: the least set
   of cells its last parameter makes it true of, computed once at the top of
   the function that reads it (Pegs' `arrive`, Inertia's `rests`), or, with

@@ -186,9 +186,7 @@ const SEARCH_REACH: Record<string, string> = {
     "within an allowance of positions, and a custom arena far larger than " +
     "the presets can outrun it. Every preset measured stays under a quarter " +
     "of it, and every hinted roll lowers a potential, so no walk has cycled " +
-    "or refused. Largest board on every commit: this walk, and " +
-    "cube-hint.test.ts walks every preset to solved on recomputed hints in " +
-    "the game's deep tier.",
+    "or refused. Largest board on every commit: this walk.",
   guess:
     "Enumerates the answers that still fit, and a huge custom board can exhaust " +
     "the enumeration budget before finding one. No preset reaches it. Largest " +

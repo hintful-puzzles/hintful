@@ -615,6 +615,43 @@ hint:
   cases on it. The rungs are named as the description's steps
   (`comeRound`, `forcedDrop`), which 3.7 lists if a pin reads them.
 
+### The flip (task 3.7)
+
+- **The description is the `tumbling` fixture's, word for word**, with
+  Cube's help, callouts, steps, dead end and catalog: the sizes, `space.tiles`,
+  the setting, the ID, the play, the deal and the planner. Nothing was gained
+  in the engine for it but the dead-end checker's boards, now read off the
+  description's own tiles and tables (`research/technique-check/boards/cube.ts`),
+  with the same counts as the hand-written's on every board it checks.
+- **Judged against the hand-written** (2026-12-11): `cube.test.ts`'s 81
+  judging tests, run with the compiled Cube in place of the fixture before
+  they were deleted, all pass (IDs, refusals, keys, presses, the draw op for
+  op, the planner on its boards). The pinned rungs say the hand-written's
+  words. On the same four boards, the walk takes the same 170 steps.
+- **Cost** (`compare-cost --quick --times 12`, against the commit before):
+  the walk 8.9% fewer instructions. The deal is 0.014 G against 0.274 G
+  over the four boards, the roll tables read off the geometry on a board's
+  first deal (3.3): a cold deal is 0.5 to 3.8 ms and a warm one 0.013 to
+  0.034 ms, none near the 100 ms bar.
+- **Lines**: 1,467 of TypeScript removed at the flip, 2,061 since the change
+  was filed (the tiling, the solids and the roll geometry moved to the
+  engine in 3.2 and 3.3); tasks 3.2 to 3.7 added 2,599 net to `src/engine/`
+  and `src/describe/`, tests, JSON and fixtures out: the tiling, the rolls and
+  their deal, the aim on a tiling, the tiling's and the solid's painter and
+  the planner `gathers`.
+- **What the spec said that was already untrue**, fixed in its delta: a
+  board with paint to spare loads, since the description's `short` refuses
+  too little paint alone (as the hand-written did, reading the same claim);
+  the right button clicks as the left, as in every game with no second
+  action; and the main row's digits roll as the keypad's (3.4).
+- **Differences from the hand-written**, each the engine's way: saves break;
+  the rungs are named as the description's steps (`forcedDrop`,
+  `comeRound`); the boards a seed deals moved, upstream's random sequence
+  not kept; Solve tries the board as dealt where a plan from the board
+  stops short (3.6). The cases' scan meets every rung by following the
+  hint, `comeRound` on 12 of 2,221 positions, so Cube needs no `stray` line
+  of play. Game IDs load as the same boards.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The

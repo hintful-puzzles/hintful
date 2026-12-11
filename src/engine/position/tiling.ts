@@ -260,7 +260,7 @@ export function beyondSide(tile: Tile, way: Direction): { x: number; y: number }
 }
 
 /** The box round tiles, in grid units. Mirrors `find_bbox`. */
-export interface Bbox {
+interface Bbox {
   l: number;
   r: number;
   u: number;
@@ -313,7 +313,7 @@ export const pixelOf = (
   y: Math.trunc(at.y * ts) + layout.oy,
 });
 
-export function findBbox(tiles: readonly Tile[]): Bbox {
+function findBbox(tiles: readonly Tile[]): Bbox {
   const bb: Bbox = {
     l: Number.POSITIVE_INFINITY,
     r: Number.NEGATIVE_INFINITY,

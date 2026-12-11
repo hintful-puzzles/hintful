@@ -2124,7 +2124,7 @@ seen. The game packs a position into a fixed number of words in a buffer it
 reuses, and the store keeps them in one pool with an open-addressed index,
 parent links and `lineTo`; a level's frontier is the index range the level
 before appended. Measured, it is several times faster than a string key in
-a `Map`. Exemplars: `cube/solver.ts`,
+a `Map`. Exemplars: `position/gathers.ts`,
 and the exact search in `slide-planner.ts`.
 
 ### `pencil-prefs.ts` — shared pencil `GamePref` declarations

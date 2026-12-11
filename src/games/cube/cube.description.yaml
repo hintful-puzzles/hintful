@@ -1,6 +1,12 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: cube
+catalog:
+  name: Cube
+  description: Rolling cube puzzle
+  objective: Pick up all the painted squares by rolling the cube over them.
+  collection: original
+  family: moves
 help:
   rules: |-
     Roll the cube around the grid, picking up the painted squares on its
@@ -64,20 +70,27 @@ help:
         {outline square: any square}
 produces: position
 sizes:
-  # The arena's squares, or triangles, and the solid's faces: 4, 6, 8 or 20.
-  squares: { min: 1, max: 9999 }
+  # The arena's squares, or triangles.
+  tiles: { min: 1, max: 10000 }
+  # The arena's two sides: a grid's width and height, or a patch of
+  # triangles' top and bottom edges.
+  d1: { min: 0 }
+  d2: { min: 0 }
+  # The solid, and its faces: 4, 6, 8 or 20.
+  solid: { min: 0, max: 3 }
   nfaces: { min: 4, max: 20 }
 space:
-  # Squares for the cube and triangles for the other three solids, in the
-  # order the arena lists them: no rectangle, so where a roll goes is the
-  # table the arena deals.
-  cells: "squares"
+  # Squares for the cube and triangles for the other three solids, the
+  # tiling the solid's own faces tile, in the order upstream lists them,
+  # which an ID's index of the solid's square reads.
+  cells: "tiles"
+  tiles: { by: solid, w: d1, h: d2 }
   faces: "nfaces"
   units: []
   tables:
-    # The square the solid on s lands on, rolled over its edge toward r: 0
-    # left, 1 right, 2 up, 3 down, a triangle's slanted edges read as one of
-    # these; none off the arena.
+    # The square the solid on s lands on, rolled across the side of its
+    # square that lies toward r: 0 left, 1 right, 2 up, 3 down, a triangle's
+    # slanted sides read as one of these; none off the arena.
     dest: { of: [cell, num], to: cell }
     # The face whose paint face f carries after that roll. The solid sits on
     # every square of a shape in one pose, so a roll moves paint between the
@@ -97,6 +110,9 @@ freedom: { kind: transition }
 define:
   # Every face carries paint.
   painted: "forall f in faces: paint(f) = 1"
+  # A square with no paint.
+  plain(c): "blue(c) = 0"
+views: [plain]
 moves:
   # The solid on s rolls toward r. Each face's paint goes with it, and the
   # face that comes down swaps paint with the square it lands on, unless
@@ -180,8 +196,76 @@ steps:
       - aim: *goal
         move: *roll
         effect: *paint
+settings:
+  solid:
+    kind: choice
+    gives: size
+    kw: type-of-solid
+    name: Type of solid
+    doc: >-
+      Which solid you roll: a <em>Tetrahedron</em>, a <em>Cube</em>, an
+      <em>Octahedron</em> or an <em>Icosahedron</em>. The cube rolls on a grid
+      of squares; the other three roll on a grid of triangles. There are always
+      as many painted squares as the solid has faces.
+    choices:
+      - { name: Tetrahedron, code: t }
+      - { name: Cube, code: c }
+      - { name: Octahedron, code: o }
+      - { name: Icosahedron, code: i }
+    default: 1
+id:
+  # The painted squares as capital hex, four a digit, then the index of the
+  # solid's square.
+  - { bits: blue, upper: true }
+  - { at: at, before: "," }
+  - { blank: paint }
+play:
+  gestures:
+    roll: { aim: s, toward: r }
+  draw:
+    - { tiling: blue, sort: square }
+    - { solid: at, faces: paint }
+  boards: [c4x4, t1x2, o2x2, i3x3]
+  default: c4x4
+  noMistakes: Every position of the solid is a step on the way to the answer, so no roll can be wrong, only longer.
+  hintMarks:
+    ring: "the square to roll onto, in the hint's color."
+    outline: "the painted square the hint is working toward, in a second color: *the outlined square*, in its words. It stays outlined through every roll on the way to it."
 deal:
   start: >-
     as many painted squares as the solid has faces, spread evenly over the
     classes of square its faces can rest on, and the solid on a plain square
     with no face painted
+  rolls: { lands: dest, carries: source, down: down }
+  sprinkle:
+    layer: blue
+    counts: { "1": "nfaces" }
+    spread: classes
+    once: { layer: at, on: plain }
+    room:
+      counts: all the painted squares
+      once: the solid on an empty square
+      doc: Either way the grid needs room for every painted square with a square to spare for the solid to start on.
+hint:
+  planner: { gathers: roll, budget: 2000000 }
+  say:
+    - step: collect
+      when: "lands = up"
+      ring: "{dest(s, r)}"
+      terms: { left: left }
+    - step: forcedDrop
+      when: "lands = down and forced"
+      ring: "{dest(s, r)}"
+      marks: { outline: { square: goal } }
+    - step: drop
+      when: "lands = down"
+      ring: "{dest(s, r)}"
+      terms: { another: "again = another", later: "again = later" }
+      marks: { outline: { square: goal } }
+    - step: comeRound
+      when: comesRound
+      ring: "{dest(s, r)}"
+      marks: { outline: { square: goal } }
+    - step: travel
+      ring: "{dest(s, r)}"
+      marks: { outline: { square: goal } }

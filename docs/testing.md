@@ -167,8 +167,7 @@ holds a rung's wording among them.
 - **A pin does not keep `aux`.** The scan asks the hint with none, so a kind
   that needs the generator's answer to fire cannot be pinned.
 
-Exemplars: `cube-hint.test.ts` (rungs, cases of a rung as kinds, a stray line
-of play), `pegs.cases.yaml` (a born game's pins, one kept by hand), `galaxies-hint.test.ts` (a ladder's rungs,
+Exemplars: `pegs.cases.yaml` (a born game's pins, one kept by hand), `galaxies-hint.test.ts` (a ladder's rungs,
 pinned mid-game) with `galaxies-hint-render.test.ts` (a frame from a pin).
 
 ### A rung the scan finds no position for
@@ -236,7 +235,7 @@ What a scan can be told:
 - **`ui`**: the `Ui` the hint is asked under, for a kind a candidate reading
   decides (`rome-hint.test.ts`).
 - **`stray`**: a second line of play on every board, steered by the game, for
-  a rung spoken only off the lines that finish (`cube-hint.test.ts`).
+  a rung spoken only off the lines that finish (`pearl-hint.test.ts`).
 
 A test file with positions of its own (a render test's frames, a second scan
 under another `ui`) takes `describeHintKindPins`. Its kinds are rung ids or

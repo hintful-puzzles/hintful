@@ -492,17 +492,15 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
   },
   {
     "drawState": [
-      "bbox",
-      "border",
-      "ox",
-      "oy",
       "tileSize",
+      "tiles",
     ],
     "id": "cube",
     "members": [
       "animLength",
       "callouts",
       "finishesByDeduction",
+      "flashLength",
       "hasNoSolution",
       "hint",
       "hint.gesture",
@@ -510,6 +508,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "keysActAt",
       "notApplicable",
       "statusbarText",
+      "textFormat",
       "transposeParams",
       "validateParams",
     ],

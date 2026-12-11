@@ -242,7 +242,7 @@ a non-negative integer every hinted move provably lowers.
   cycles** (a plan must put down what it will pick up again): after a step
   back, the recomputed plan undoes it. Use a potential over a window of
   targets a few below the count, each weighted per unit left plus the moves to
-  reach it ([`cube/solver.ts`](../src/games/cube/solver.ts), `potential`,
+  reach it ([`position/gathers.ts`](../src/engine/position/gathers.ts), `potential`,
   says how and why it falls). Make the weight more than any line to the next
   unit takes, or the value has no move that lowers it.
 - **A potential holds only where some move lowers it, so count the positions

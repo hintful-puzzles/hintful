@@ -60,6 +60,7 @@ export const SEARCH_REACH_GAMES: readonly string[] = (() => {
       !bornWithoutPlanner(id, [
         "clears",
         "finishes",
+        "gathers",
         "journeys",
         "pushes",
         "slides",

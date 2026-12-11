@@ -68,7 +68,7 @@ describe("capability surface", () => {
     // argument for deriving in miniature; Sokoban left when its push became a
     // drag held from the player (`walk-by-tap-push-by-drag`).
     const NO_UI_STATE: Record<string, string> = {
-      cube: "Rolls a solid across a fixed grid; a move is a direction from where the solid already is. `CubeUi` is `Record<string, never>`.",
+      cube: "Rolls a solid across a fixed grid; a move is a side of the square the solid already stands on, which its aim reads from a key or a press alone.",
     };
     // Arrow keys that act move no cursor, so the target-verb model itself says
     // such a game's `Ui` holds none.
