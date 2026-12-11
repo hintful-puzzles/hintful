@@ -6,8 +6,8 @@ reads 5.45:1 bare and 2.68:1 under the brightest stripes color (stripes 0's
 dark value, a light peach): 0.49 of its contrast gone, where
 `puzzle/hatch-contrast.test.ts` holds a symbol to losing at most 0.28 or
 staying at 4.5:1 (it needs 3.92). Measured 2026-12-11 with that test's own
-mix, over every stripes color in both schemes: light's worst is within the
-bound; dark's fails for the pencil (margin 0.68) and for the player's ink
+mix, over every stripes color in both schemes, on the cell surface: light's
+worst is within the bound (on the region fills it is not: design.md); dark's fails for the pencil (margin 0.68) and for the player's ink
 (`COL_ENTRY`, 2.39 against 3.51). Every fill game that keeps notes draws them
 so, under every step that stripes a line: Keen, Solo, Towers, ABCD and the
 rest. Only Magnets' symbols are measured by that test, so no guard sees it.

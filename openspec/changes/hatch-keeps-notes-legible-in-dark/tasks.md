@@ -1,7 +1,10 @@
 ## Next
 
-Start at 1.1: the measurement across every fill game with notes comes before
-any color is chosen (proposal.md says what fails today).
+**Waiting on the owner** (asked 2026-12-11, with a mock): retune the stripes
+(design.md § "What does fit every bar": fainter bands in both schemes, dark
+stripes 1 and 2 as pastels, a coverage per color), or halo the glyphs over a
+hatch (§ "The alternative that changes the bound's premise"). Then 1.1 and
+2.1 on the chosen way.
 
 ## 1. Measure
 
@@ -9,10 +12,7 @@ any color is chosen (proposal.md says what fails today).
       keeps notes: its pencil over its cell surface and each region fill,
       under each stripes color, in both schemes. See it fail on the dark
       pencil (2.68 against 3.92 under stripes 0, 2026-12-11).
-- [ ] 1.2 Measure each candidate in proposal.md § "What Changes" against
-      both bounds (the stripes' floor of 1.25 on every board and fill, the
-      symbol's ceiling), and pick the one that clears both with the most
-      margin. Record the figures in a design.md.
+- [x] 1.2 Measure each candidate against both bounds; figures in design.md.
 
 ## 2. Fix
 
