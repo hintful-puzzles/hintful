@@ -4,6 +4,7 @@
  * the params give.
  */
 
+import type { FillDivide } from "../../engine/fill/game-id.ts";
 import { CompileError, type Env } from "../compile-sorts.ts";
 import type {
   DescriptionJson,
@@ -15,11 +16,9 @@ import type {
   SettingJson,
 } from "../description.ts";
 import { parse } from "../expr.ts";
+import { divisionDeal, type SizeSettings } from "./division.ts";
 import { sizesFunction } from "./emit.ts";
 import { sampledValue } from "./sample.ts";
-
-/** The sizes the settings give (`sizes.ts`' `sizeSettings`). */
-type SizeSettings = readonly { id: string; from: number; values: number }[];
 
 /** The partitions the board deals, by name: a partition among the units
  * the board deals (Solo's jigsaw blocks) first, then the rest. */
@@ -88,49 +87,17 @@ export function checkPartitions(
       );
 }
 
-/** A divide of `deal.divide` as the deal reads it (`FillDivide`): a divide
- * by drawn sizes with `by` holds the setting's least, and one list a value
- * of it; one into equal parts names a number, `w` or a size. */
-function divideDeal(
-  divide: DivideJson,
-  settings: SizeSettings,
-  json: DescriptionJson,
-):
-  | Exclude<DivideJson, { sizes: number[][] }>
-  | { partition: string; sizes: number[][]; by?: { size: string; min: number } } {
-  if ("equal" in divide) {
-    const { equal } = divide;
-    if (typeof equal === "string" && equal !== "w" && json.sizes[equal] === undefined)
-      throw new CompileError(`deal divide: equal parts of ${equal}, which is no size`);
-    return divide;
-  }
-  if ("seeds" in divide && json.sizes[divide.seeds] === undefined)
-    throw new CompileError(`deal divide: seeds of ${divide.seeds}, which is no size`);
-  if (!("sizes" in divide)) return divide;
-  const { partition, sizes, by } = divide;
-  if (by === undefined) {
-    if (sizes.length !== 1)
-      throw new CompileError("deal divide: several lists of sizes, and no by");
-    return { partition, sizes };
-  }
-  const s = settings.find((x) => x.id === by);
-  if (s === undefined)
-    throw new CompileError(`deal divide: ${by} is no size the params give`);
-  if (sizes.length !== s.values)
-    throw new CompileError(`deal divide: not one list of sizes a value of ${by}`);
-  return { partition, sizes, by: { size: by, min: s.from } };
-}
-
 /** A divide as the deal reads it: a partition a variation deals is divided
  * only where it is on. */
 export function divideOn(
   x: DivideJson,
   settings: SizeSettings,
   json: DescriptionJson,
-): ReturnType<typeof divideDeal> & { variation?: string } {
+): FillDivide {
   const by = dealtBy(json, x.partition);
   return {
-    ...divideDeal(x, settings, json),
+    partition: x.partition,
+    ...divisionDeal(x, settings, json, "deal divide"),
     ...(by === null ? {} : { variation: by }),
   };
 }

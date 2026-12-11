@@ -15,6 +15,7 @@ import {
   type SampleJson,
   sampleOf,
 } from "../description.ts";
+import { divisionDeal } from "./division.ts";
 import { sizesFunction } from "./emit.ts";
 import type { SettingOut } from "./settings.ts";
 import { sizeSettings } from "./sizes.ts";
@@ -47,8 +48,7 @@ export function sampledValue(sample: SampleJson | null): number {
  * and its one other value inside one, so the deal and the drawing cannot
  * disagree on which is the wall. Refused where the answer is not on the
  * edges, where no value or more than one is painted a wall, or where the
- * play has no one other value; and a division into equal parts of a size
- * the params do not give.
+ * play has no one other value; and a division `divisionDeal` refuses.
  */
 export function dealtSample(
   json: DescriptionJson,
@@ -71,17 +71,18 @@ export function dealtSample(
     throw new CompileError(
       "deal sample walls: the play places two values, one painted wall",
     );
-  const { equal } = sample.walls;
-  if (typeof equal === "string" && equal !== "w" && json.sizes[equal] === undefined)
-    throw new CompileError(
-      `deal sample walls: equal parts of ${equal}, which is no size`,
-    );
   return {
     walls: {
-      division: { equal },
+      division: divisionDeal(
+        sample.walls,
+        sizeSettings(settings),
+        json,
+        "deal sample walls",
+      ),
       value: Number(walls[0][0]),
       rest: Number(others[0][0]),
     },
+    ...(sample.mend === true ? { mend: true } : {}),
   };
 }
 

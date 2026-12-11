@@ -47,6 +47,9 @@ export interface WallsSample {
     readonly value: number;
     readonly rest: number;
   };
+  /** Whether the division is mended until the lowest tier finishes it with
+   * every clue shown (`deal/mend-walls.ts`). */
+  readonly mend?: true;
 }
 
 /** The walls of `parts`, each cell's part, as `sample` paints them on `sp`'s

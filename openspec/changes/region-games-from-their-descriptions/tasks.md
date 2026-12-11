@@ -1,8 +1,8 @@
 ## Next
 
-2.1a, Palisade's mend: the first capability of the first flip. Read
-design.md § "The gap list (1.1)" § "Palisade" and § "Decisions" 4 first.
-No open question for the owner.
+2.1b, the partition branch in the search and the check of § "Decisions"
+4. Read design.md § "The gap list (1.1)" § "Palisade" first. No open
+question for the owner.
 
 ## 1. Design
 
@@ -22,9 +22,9 @@ reads its gap entry again against its tree and lists what it found met.
 Subtasks are added as each game starts.
 
 - [ ] 2.1 Palisade born: the first born edge answer.
-  - [ ] 2.1a A division mended where the ladder stops, whole parts
+  - [x] 2.1a A division mended where the ladder stops, whole parts
         redivided (Palisade's 1), on a fixture; `sample.walls` opened past
-        `equal`.
+        `equal`. Scored by edges left undecided; `mending` fixture.
   - [ ] 2.1b The partition branch in the search (2), and the check of
         § "Decisions" 4.
   - [ ] 2.1c Closed-group live errors (3), the finished region shaded

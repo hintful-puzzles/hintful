@@ -1,0 +1,222 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: `fencing`'s rules, walls dividing the board into
+# regions of three and each number counting the walls round its square, with
+# Palisade's techniques, which finish a large board only once the division
+# is mended. For
+# the fill engine's tests of a sampled division mended where the ladder
+# stops (`sample.mend`), on a description that names no game.
+game: mending
+produces: regions
+sizes:
+  w: { min: 2, max: 9 }
+  h: { min: 2, max: 9 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  units: []
+answer:
+  # The edge between two squares side by side: 1 a wall, 2 none.
+  value:
+    sort: edge
+    domain: "range(1, 2)"
+define:
+  # The edges known to have no wall.
+  joined: "{e in edges where value(e) = 2}"
+  # The edges round square c.
+  round(c): "set(edge(c, y) over y in adj4(c))"
+  # The walls round square c, the grid's rim included.
+  walls(c): "4 - |adj4(c)| + count(y in adj4(c) where value(edge(c, y)) = 1)"
+  # The sides of square c known to have no wall.
+  opens(c): "count(y in adj4(c) where value(edge(c, y)) = 2)"
+  # The squares beside c across an edge not yet decided.
+  ways(c): "{y in adj4(c) where not known(edge(c, y))}"
+  # The edges of S not yet decided.
+  open(S): "{e in S where not known(e)}"
+shape:
+  # A wall stands between two squares side by side exactly where they are in
+  # different regions.
+  - "forall O = joined, e in edges: value(e) = 1 iff end2(e) not in through(end1(e), O)"
+  # Every region holds three squares.
+  - "forall O = joined, c in cells: |through(c, O)| = 3"
+clues:
+  # The walls round a square, the grid's rim included.
+  number: { at: cell, value: "range(0, 4)", means: "4 - |adj4(at)| + count(e in round(at) where value(e) = 1) = v" }
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: build a wall, key: W, paint: wall }
+    2: { does: mark no wall, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  # A 3x3 board's regions of three are too many ways round for its ladder.
+  boards: [6x6, 9x9]
+  hintMarks:
+    ring: the edges the step decides.
+    outline: the number the step reasons from.
+    stripes: the region the step is about.
+deal:
+  answer: the board divided at random into regions of three, a wall between every two, divided again where the ladder stops short
+  number: every square's, then each hidden while the board still finishes
+  tier: the one tier
+  sample: { walls: { equal: 3 }, mend: true }
+  hide: number
+id:
+  - digits: number
+tiers: [Easy]
+kindWords:
+  # A number counts the walls round its square, the rim's included.
+  group: "q in clues(number), a = at(q)"
+  set: "set(edge(a, y) over y in adj4(a))"
+  need: "v(q) - walls(a)"
+  rest: 2
+  fill: 1
+  zero: "v(q) = 0"
+  mark: outline
+  marks: { outline: "{a}" }
+  unit: "this {clue}"
+  has: "{clue: its wall | all {clue} of its walls}"
+  items: "{n: wall | walls}"
+  slots: "open {n: edge | edges}"
+  restWord: "can't be a wall"
+  fillWord: "must be a wall"
+names:
+  cluesVersusRegionSize: "two clues side by side"
+  numberExhausted: "a clue's count of walls"
+  notTooBig: "a region that would grow too big"
+  notTooSmall: "a region's last way to grow"
+  noDanglingEdges: "a wall continuing at a corner"
+  equivalentEdges: "edges that share a fate"
+  inside: "a region already joined"
+techniques:
+  # Two numbers side by side, c and d: open, the edge between them would
+  # join their squares, each with its other open sides leading further into
+  # the region, and two squares side by side share no neighbor, so the
+  # region would hold at least 8 - c - d. Two 3s would make a region of the
+  # two alone.
+  - id: cluesVersusRegionSize
+    tier: Easy
+    for: >-
+      q in clues(number), a = at(q), b in adj4(a) where not known(edge(a, b)),
+      d = clue(number, b) where d != none
+      and (8 - v(q) - d > 3 or (v(q) = 3 and d = 3))
+    conclude: "place(edge(a, b), 1)"
+    says:
+      terms: { anchor: "{a}", c: "v(q)", d: d, size: "3", bound: "8 - v(q) - d" }
+      marks: { outline: "{a, b}" }
+      # Two 3s are the case where the bound is exact rather than a minimum:
+      # each keeps one side open and it has to be the shared one, so the
+      # region would be those two squares and nothing else, and the sentence
+      # shows that count. Elsewhere the bound is left to the outlined clues,
+      # which keeps the sentence short.
+      wordings:
+        - when: "c = 3 and d = 3"
+          look: >-
+            Open as each 3's only gap, {ring: the edge} between
+            {derived outline: these 3s} would seal 2 squares where regions
+            hold {size}
+          move: "it must be a wall"
+        - look: >-
+            {derived outline: this clue | these clues} would need a shared
+            region of at least {bound} squares
+          move: "{ring: the edge between them} must be a wall"
+      again: "{outline: the same outlined clue | the same outlined clues}"
+  # A number with all its walls has no more: its other edges are open. One
+  # that reaches its count only with every edge left a wall has them all.
+  # Each number's two readings come before the next number's.
+  - kind: count.both
+    as: numberExhausted
+    tier: Easy
+    with:
+      # `anchor`: the square the hint names the firing's edges from.
+      terms: { anchor: "{a}", placed: "n < v(q)", clue: "v(q)" }
+  # Two groups whose squares together outnumber a region are different
+  # regions.
+  - kind: region.apart
+    as: notTooBig
+    tier: Easy
+    with: { apart: "|A| + |B| > 3" }
+    says:
+      terms: { joined: "|A| + |B|" }
+      marks: { outline: A + B }
+      look: "Joining {outline: these two regions} would make {joined} squares"
+      again: "{outline: the same outlined region | the same outlined regions}"
+  - kind: region.grow
+    as: notTooSmall
+    tier: Easy
+    with: { size: "3" }
+  # A wall cannot stop at a corner where four squares meet: of the four
+  # edges there, never exactly one is a wall. With one wall and one edge
+  # left, that edge is a wall.
+  - id: noDanglingEdges
+    tier: Easy
+    for: >-
+      p in corners, C = cells(p),
+      F = set(edge(x, y) over x in C, y in adj4(x) where y in C),
+      f in F where not known(f)
+      and count(e in F where value(e) = 1) = 1
+      and count(e in F where not known(e)) = 1
+    conclude: "place(f, 1)"
+    says:
+      terms: { anchor: C }
+      marks: { outline: C }
+      look: "A wall must continue at {outline: this corner}"
+      move: "{ring: this edge} must be a wall"
+      again: "{outline: the same outlined corner}"
+  # Two edges still to decide between a number's square and one group: the
+  # square joins the group, both open, or is walled from it, both walls. So
+  # where both walls would pass the number, both are open, and where both
+  # open would leave it short, both are walls.
+  - id: equivalentEdges
+    tier: Easy
+    for: >-
+      O = joined, q in clues(number), c = at(q) where v(q) >= 1 and v(q) <= 3,
+      y in ways(c) where not known(edge(c, y)), R = through(y, O) where c not in R,
+      z in before(y, adj4(c)) where not known(edge(c, z)) and z in R
+    conclude: >-
+      (walls(c) + 2 > v(q) implies
+      place(edge(c, y), 2) and place(edge(c, z), 2))
+      and (walls(c) + 2 <= v(q) and opens(c) + 2 > 4 - v(q) implies
+      place(edge(c, y), 1) and place(edge(c, z), 1))
+    says:
+      terms:
+        anchor: "{c}"
+        clue: "v(q)"
+        # Whether the edges are walls (both open would leave the number short)
+        # or are open (both walls would pass it).
+        wall: "walls(c) + 2 <= v(q)"
+        # Whether the firing sets both edges, which the engine says.
+        multi: { supplied: several }
+      marks: { stripes: R, reads: "{c} + R" }
+      # Both edges border one region, so the number's square is inside all of
+      # it or walled from all of it, and that is what makes the count force
+      # them. Sharing a fate holds of every way the board can be completed.
+      look: >-
+        {if multi: {ring: Both ringed edges} border
+        {derived stripes: the same region} and share a fate;
+        {if wall: leaving both open leaves clue {clue} short |
+        walling both would exceed clue {clue}} |
+        {ring: this edge} borders {derived stripes: a region} clue {clue}
+        {if wall: can't fully open | can't wall off}}
+      move: >-
+        {if multi: {if wall: both must be walls | neither can be a wall} |
+        {if wall: it must be a wall | it can't be a wall}}
+      again: "{stripes: the same striped region}"
+  # Two squares side by side that the open edges already join are one
+  # region: the edge between them is open. With a wall on it, the marks are
+  # inconsistent.
+  - id: inside
+    tier: Easy
+    for: >-
+      O = joined, e in edges where value(e) != 2
+      and end2(e) in through(end1(e), O)
+    conclude: "place(e, 2)"
+    says:
+      terms: { anchor: "through(end1(e), O)" }
+      marks: { stripes: "through(end1(e), O)", reads: "through(end1(e), O)" }
+      look: >-
+        {stripes: this region} already holds the squares either side of
+        {ring: this edge}
+      move: "it can't be a wall"
+      again: "{stripes: the same striped region}"

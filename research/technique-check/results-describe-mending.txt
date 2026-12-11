@@ -1,0 +1,22 @@
+--  mending: no board of order 4 has an answer, so nothing is checked there
+ok  mending    cluesVersusRegionSize          3  sound    (want sound   )     9 queries    0.4s
+ok  mending    cluesVersusRegionSize (planted) 3  unsound  (want unsound )     1 queries    0.0s   at clue number 0
+ok  src/engine/testing/fixtures/mending/mending.description.yaml#cluesVersusRegionSize: recorded sound, proved whole on all 1 boards
+ok  mending    numberExhausted                3  sound    (want sound   )     9 queries    0.3s
+ok  mending    numberExhausted (planted)      3  unsound  (want unsound )     1 queries    0.0s   at clue number 0
+ok  src/engine/testing/fixtures/mending/mending.description.yaml#numberExhausted: recorded sound, proved whole on all 1 boards
+ok  mending    notTooBig                      3  sound    (want sound   )     1 queries    0.1s
+ok  mending    notTooBig (planted)            3  unsound  (want unsound )     1 queries    0.1s   at eset
+ok  src/engine/testing/fixtures/mending/mending.description.yaml#notTooBig: recorded sound, proved whole on all 1 boards
+ok  mending    notTooSmall                    3  sound    (want sound   )     1 queries    0.4s
+ok  mending    notTooSmall (planted)          3  unsound  (want unsound )     1 queries    0.1s   at eset
+ok  src/engine/testing/fixtures/mending/mending.description.yaml#notTooSmall: recorded sound, proved whole on all 1 boards
+ok  mending    noDanglingEdges                3  sound    (want sound   )     4 queries    0.1s
+ok  mending    noDanglingEdges (planted)      3  unsound  (want unsound )     1 queries    0.0s   at corner 0
+ok  src/engine/testing/fixtures/mending/mending.description.yaml#noDanglingEdges: recorded sound, proved whole on all 1 boards
+ok  mending    equivalentEdges                3  sound    (want sound   )     1 queries    0.1s
+ok  mending    equivalentEdges (planted)      3  unsound  (want unsound )     1 queries    0.1s   at eset
+ok  src/engine/testing/fixtures/mending/mending.description.yaml#equivalentEdges: recorded sound, proved whole on all 1 boards
+ok  mending    inside                         3  sound    (want sound   )     1 queries    0.1s
+ok  mending    inside (planted)               3  unsound  (want unsound )     1 queries    0.0s   at eset
+ok  src/engine/testing/fixtures/mending/mending.description.yaml#inside: recorded sound, proved whole on all 1 boards

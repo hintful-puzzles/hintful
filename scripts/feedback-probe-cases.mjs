@@ -3872,6 +3872,37 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/generate/redivide.ts",
+    cases: [
+      {
+        within: "redivide",
+        why: "a region divided again is grown to the first region's size, not its own",
+        find: "const piece = peel(p, pool, sizes.get(id) as number, rng, ringless);",
+        replace:
+          "const piece = peel(p, pool, sizes.get(ids[0]) as number, rng, ringless);",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/deal/mend-walls.ts",
+    cases: [
+      {
+        within: "mendedWalls",
+        why: "the division is returned as drawn, unmended",
+        find: "while (open.length > 0) {",
+        replace: "while (open.length < 0) {",
+      },
+      {
+        within: "mendedWalls",
+        why: "a step is kept however many more edges it leaves undecided",
+        find: "if (nextOpen.length > open.length + worse) continue;",
+        replace: "if (nextOpen.length > open.length + worse + 1000) continue;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/generate/symmetric-blacks.ts",
     cases: [
       {

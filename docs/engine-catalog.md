@@ -1484,9 +1484,10 @@ Reach for it in a generator that mends a division where it fails and does
 not draw a whole new one
 ([`solver-and-generator.md`](./solver-and-generator.md) § "A draw that
 fails often is mended, not retried"). `redivide` divides the cells of
-some neighboring regions among them again at random, `regionsBeside` names
-the neighbors to widen it by, and `ringless` grows each piece as a tree.
-Exemplar: `separate/generator.ts`.
+some neighboring regions among them again at random, each keeping its
+size, `regionsBeside` names the neighbors to widen it by, and `ringless`
+grows each piece as a tree. Exemplars: `separate/generator.ts`, and
+`fill/deal/mend-walls.ts` (a division sampled as walls, `sample.mend`).
 
 ### `divide.ts` — regions of unequal size
 

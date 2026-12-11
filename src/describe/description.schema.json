@@ -44,27 +44,31 @@
     },
     "divide": {
       "type": "object",
-      "description": "One partition `deal.divide` divides: by `pairs` and `most`, by `sizes`, into `equal` parts, into `dominoes`, or grown from `seeds`.",
+      "$ref": "#/$defs/division",
+      "description": "One partition `deal.divide` divides, cut as its division says.",
+      "required": ["partition"],
+      "properties": {
+        "partition": {
+          "type": "string"
+        }
+      },
+      "unevaluatedProperties": false
+    },
+    "division": {
+      "type": "object",
+      "description": "How a division cuts the board into connected parts: by `pairs` and `most`, by `sizes`, into `equal` parts, into `dominoes`, or grown from `seeds` (`engine/fill/divide.ts`).",
       "oneOf": [
         {
-          "required": ["partition", "dominoes"],
-          "additionalProperties": false,
+          "required": ["dominoes"],
           "properties": {
-            "partition": {
-              "type": "string"
-            },
             "dominoes": {
               "const": true
             }
           }
         },
         {
-          "required": ["partition", "pairs", "most"],
-          "additionalProperties": false,
+          "required": ["pairs", "most"],
           "properties": {
-            "partition": {
-              "type": "string"
-            },
             "pairs": {
               "type": "number",
               "exclusiveMinimum": 0,
@@ -77,12 +81,8 @@
           }
         },
         {
-          "required": ["partition", "sizes"],
-          "additionalProperties": false,
+          "required": ["sizes"],
           "properties": {
-            "partition": {
-              "type": "string"
-            },
             "by": {
               "type": "string"
             },
@@ -101,12 +101,8 @@
           }
         },
         {
-          "required": ["partition", "seeds"],
-          "additionalProperties": false,
+          "required": ["seeds"],
           "properties": {
-            "partition": {
-              "type": "string"
-            },
             "seeds": {
               "type": "string",
               "minLength": 1,
@@ -115,12 +111,8 @@
           }
         },
         {
-          "required": ["partition", "equal"],
-          "additionalProperties": false,
+          "required": ["equal"],
           "properties": {
-            "partition": {
-              "type": "string"
-            },
             "equal": {
               "oneOf": [
                 {
@@ -4505,28 +4497,17 @@
                 },
                 {
                   "type": "object",
-                  "description": "A partition of the cells as an answer on the edges (`answer.value.sort: edge`): the board tiled by connected parts of `equal` squares each (upstream divvy.c), a number, a size the params give, or `w`, the board's width; the value painted `wall` on each edge between two parts, and the play's other value on each edge inside one.",
+                  "description": "A partition of the cells as an answer on the edges (`answer.value.sort: edge`): the board cut as `walls` divides it (`equal` parts tile it, upstream divvy.c, of a number of squares, a size the params give, or `w`, the board's width); the value painted `wall` on each edge between two parts, and the play's other value on each edge inside one. With `mend`, where the lowest tier with every clue shown leaves an edge undecided, the parts round one such edge, and neighbors of theirs up to eight in all, are divided again among themselves at random, each keeping its size, and the step is kept unless it leaves more edges undecided, now and then by a few (Palisade's generator, which keeps a division where a fresh draw seldom solves: one in 18 at 6x6 in threes, none in a thousand at 9x9).",
                   "required": ["walls"],
                   "additionalProperties": false,
                   "properties": {
                     "walls": {
                       "type": "object",
-                      "required": ["equal"],
-                      "additionalProperties": false,
-                      "properties": {
-                        "equal": {
-                          "oneOf": [
-                            {
-                              "type": "integer",
-                              "minimum": 1
-                            },
-                            {
-                              "type": "string",
-                              "minLength": 1
-                            }
-                          ]
-                        }
-                      }
+                      "$ref": "#/$defs/division",
+                      "unevaluatedProperties": false
+                    },
+                    "mend": {
+                      "const": true
                     }
                   }
                 },

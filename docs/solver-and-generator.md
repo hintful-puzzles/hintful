@@ -1217,7 +1217,10 @@ states what it wants:
   it moves and keeps. The game supplies the judge, with its ladder
   capped at the tier asked for. Exemplar: the judge the fill deal hands
   `growPartition` ([`fill/deal/partition.ts`](../src/engine/fill/deal/partition.ts)).
-  `redivide.ts` mends only regions of one size.
+  Where the division is the answer and the clues are read off it
+  (Palisade's walls), the parts round an edge the ladder leaves open are
+  divided again whole, each keeping its size (`redivide.ts`;
+  [`fill/deal/mend-walls.ts`](../src/engine/fill/deal/mend-walls.ts), `sample.mend`).
 - **The draw gives a mend its places to start and its small regions; no
   mend does.** On a blank board the deductions start only from a region that
   all but names its answer (in Norinori, a region of two squares), and a mend

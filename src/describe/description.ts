@@ -183,6 +183,8 @@ export function dividesOf(json: DescriptionJson): readonly DivideJson[] {
 
 export type DivideJson = Schema.Divide;
 
+export type DivisionJson = Schema.Division;
+
 /** The kinds dealt one a part (`deal.oneKind`), or `null`. */
 export function oneKindOf(json: DescriptionJson): OneKindJson | null {
   return json.deal?.oneKind ?? null;

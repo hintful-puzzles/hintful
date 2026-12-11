@@ -32,6 +32,7 @@ import { buildAnswer, climbBuild, DEAD_END } from "./build.ts";
 import type { DealContext, Grown } from "./context.ts";
 import { firstLaid } from "./first-laid.ts";
 import { keepingAll } from "./keeping.ts";
+import { mendedWalls } from "./mend-walls.ts";
 import { divided } from "./partition.ts";
 
 /** The positions the search for an answer under a divided partition may try
@@ -144,7 +145,12 @@ const SAMPLERS: {
   },
   walls(sample, cx) {
     const parts = dividePartition(sample.walls.division, cx.sp, cx.sizes, cx.rs);
-    return answer(parts === null ? null : wallsOf(sample, cx.sp, parts));
+    if (parts === null) return answer(null);
+    return answer(
+      sample.mend === true
+        ? mendedWalls(sample, cx, parts)
+        : wallsOf(sample, cx.sp, parts),
+    );
   },
   uniform<C extends Clues<C>>(sample: UniformSample, cx: DealContext<C>) {
     const first =

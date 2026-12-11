@@ -3,17 +3,16 @@
  * that mends a division where it fails and does not throw it away.
  *
  * A division is each cell's region, as a label that says only which cells
- * share one, and every region holds `k` cells.
+ * share one. A region divided again keeps its size.
  */
 
 import { DX, DY, outOfBounds } from "../mechanics/border-grid.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 
-/** A grid divided into regions of `k`. */
+/** The grid a division is of. */
 export interface DivisionShape {
   w: number;
   h: number;
-  k: number;
 }
 
 /** The cells across each edge of `i` that is not on the rim. */
@@ -45,10 +44,10 @@ function connected(p: DivisionShape, cells: number[]): boolean {
 const PEEL_TRIES = 20;
 
 /**
- * A connected piece of `k` cells of `pool`, grown at random from a random
+ * A connected piece of `size` cells of `pool`, grown at random from a random
  * cell, whose removal leaves the rest connected. Null if no try gave one.
- * `pool` is connected and holds more than `k` cells, so a piece short of `k`
- * always has a cell of the pool beside it.
+ * `pool` is connected and holds more than `size` cells, so a piece short of
+ * `size` always has a cell of the pool beside it.
  *
  * A `ringless` piece takes only a cell beside one of its own, so that no four
  * of its cells are a square and none go round a cell outside it: its cells
@@ -57,12 +56,13 @@ const PEEL_TRIES = 20;
 function peel(
   p: DivisionShape,
   pool: number[],
+  size: number,
   rng: RandomState,
   ringless: boolean,
 ): number[] | null {
   for (let tries = 0; tries < PEEL_TRIES; tries++) {
     const piece = new Set([pool[randomUpto(rng, pool.length)]]);
-    for (let size = 1; size < p.k; size++) {
+    for (let n = 1; n < size; n++) {
       // A cell beside two of the piece is listed twice, and so likelier.
       let beside = [...piece]
         .flatMap((i) => adjacentCells(p, i))
@@ -73,7 +73,7 @@ function peel(
       piece.add(beside[randomUpto(rng, beside.length)]);
     }
     if (
-      piece.size === p.k &&
+      piece.size === size &&
       connected(
         p,
         pool.filter((i) => !piece.has(i)),
@@ -86,7 +86,8 @@ function peel(
 
 /**
  * Divide the cells of the regions `ids`, which are connected, among them
- * again at random. False if it could not, with `regions` left part-written.
+ * again at random, each region as many cells as it held. False if it could
+ * not, with `regions` left part-written.
  * With `ringless`, every region but the last is grown as a tree; the last is
  * what the others leave, and may not be one.
  */
@@ -98,12 +99,16 @@ export function redivide(
   ringless = false,
 ): boolean {
   let pool: number[] = [];
+  const sizes = new Map(ids.map((id) => [id, 0]));
   regions.forEach((region, i) => {
-    if (ids.includes(region)) pool.push(i);
+    const n = sizes.get(region);
+    if (n === undefined) return;
+    pool.push(i);
+    sizes.set(region, n + 1);
   });
   // The last region is what the others leave.
   for (const id of ids.slice(0, -1)) {
-    const piece = peel(p, pool, rng, ringless);
+    const piece = peel(p, pool, sizes.get(id) as number, rng, ringless);
     if (piece === null) return false;
     for (const i of piece) regions[i] = id;
     pool = pool.filter((i) => !piece.includes(i));

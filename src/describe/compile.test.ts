@@ -2449,6 +2449,19 @@ describe("what the fill board reads of a description", () => {
         j.deal.sample = { walls: { equal: "k" } };
       }),
     ).toThrow(/deal sample walls: equal parts of k, which is no size/);
+    // Any division, and a mend.
+    expect(
+      edited((j) => {
+        j.deal.sample = { walls: { dominoes: true }, mend: true };
+      }),
+    ).toContain(
+      '"walls":{"division":{"dominoes":true},"value":1,"rest":2},"mend":true',
+    );
+    expect(() =>
+      edited((j) => {
+        j.deal.sample = { walls: { seeds: "n" } };
+      }),
+    ).toThrow(/deal sample walls: seeds of n, which is no size/);
     expect(() =>
       compileTents((j: { deal: { sample: unknown } }) => {
         j.deal.sample = { walls: { equal: 3 } };
