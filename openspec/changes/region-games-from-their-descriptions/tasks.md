@@ -1,8 +1,9 @@
 ## Next
 
-2.2c, a precise `reads.at`, then Separate's flip (2.2d, 2.2e). Read
-design.md § "Decisions" 8 and § "The gap list (1.1)" § "Separate" first.
-No open question for the owner.
+Separate's flip (2.2d, 2.2e). Read design.md § "Decisions" 4 and 8 and
+§ "The gap list (1.1)" § "Separate" first. Separate's description states
+the `parting` fixture's techniques word for word. No open question for the
+owner.
 
 ## 1. Design
 
@@ -40,10 +41,9 @@ Subtasks are added as each game starts.
   - [x] 2.2b Letters once each a part (2), mended by swaps (3), the search
         tier by swaps (4): `deal.onceEach`, on the `parting` fixture;
         design.md § "Decisions" 8.
-  - [ ] 2.2c A technique's `reads.at` names only the bindings whose clue it
-        reads (design.md § "Decisions" 8): in the compiler, its effect on
-        the hide measured across the catalog (`compare-cost`, the hint
-        walks), then `parting`'s deal timed again against Separate's.
+  - [x] 2.2c A technique's `reads.at` names only the bindings whose clue it
+        reads (`clueReadsAt`): neutral across the catalog and on
+        `parting`'s deal, so not the gap; design.md § "Decisions" 8.
   - [ ] 2.2d The search's branch on Separate (6) and the check of
         § "Decisions" 4 on its old boards.
   - [ ] 2.2e The letter glyph and ID (5), the size limits, and the flip.

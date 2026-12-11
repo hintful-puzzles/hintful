@@ -29,7 +29,7 @@ import {
   type Val,
 } from "./compile-sorts.ts";
 import { checkStated, wordingIndex } from "./compile-stated.ts";
-import { freeNames, mentions, readsMarks } from "./compile-terms.ts";
+import { clueReadsAt, freeNames, mentions, readsMarks } from "./compile-terms.ts";
 import type { SaidTerm, SuppliedKind, Technique } from "./description.ts";
 import { type Binder, children, type Expr } from "./expr.ts";
 import { footprintOf } from "./footprint.ts";
@@ -1175,6 +1175,8 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
       t.premise,
       t.conclude,
     ].some((x) => x !== null && mentions(x, "cand", env.defs, new Set()));
+  const readAt = clueReadsAt(t.binders, [t.premise, t.conclude], env.defs);
+  const marked = env.markedKinds ?? new Set<string>();
   return {
     code: lines.join("\n"),
     clues: readsClues.yes,
@@ -1189,7 +1191,12 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
         sorts.flatMap((s) => {
           const e = named(s);
           const kinds = [...env.clues]
-            .filter(([, c]) => c.at.k === "elem" && c.at.e === e)
+            .filter(
+              ([k, c]) =>
+                c.at.k === "elem" &&
+                c.at.e === e &&
+                (marked.has(k) || readAt.get(s.name)?.has(k) === true),
+            )
             .map(([k]) => k);
           return kinds.length === 0 ? [] : [[s.name, kinds]];
         }),

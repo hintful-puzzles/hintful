@@ -375,6 +375,10 @@ export function compileGame(
     memo: false,
     scratch: null,
     readsClues: { yes: false },
+    markedKinds: new Set([
+      ...kindsRead(d.domain, d.defs),
+      ...(json.play?.dealt === undefined ? [] : [json.play.dealt]),
+    ]),
     hoist: null,
     boardRoot: null,
     epoch: null,

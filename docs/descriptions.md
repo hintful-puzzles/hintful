@@ -648,6 +648,20 @@ have is refused at compile time. The function is exported under the
 technique's id, beside the module's own tables, so an id such as `bounds`,
 `deal` or `tiers` is refused: rename the technique (Towers' `clueBounds`).
 
+**A firing reads a clue only where it names it.** The module's `techniques`
+says what a firing read of the clues (`reads`): the kinds it reads at each
+binding, by `clue(K, b)` in its binders, premise or conclusion, or in a
+definition it passes `b` to (`clueReadsAt` in
+[`compile-terms.ts`](../src/describe/compile-terms.ts)); and each binding
+that is a clue by its index. The hide keeps what a finishing run read
+([`clues-read.ts`](../src/engine/fill/deal/clues-read.ts)), and a kind dealt
+once each a part swaps the rest without solving again, so a binding named
+whose clue no step read keeps clues for nothing. A clue read at an element
+no binding names (a neighbor a quantifier binds) is no binding's, and what
+`says` reads is no firing's. A kind the marks hold from the start (the
+board's `play.dealt`, a kind the domain reads) is read at every binding of
+its element, since reading the marks there reads it.
+
 **A hint and a solve run the same function two ways.** A hint passes
 `fire`, is told each firing before any fact is made, and stops at the first,
 so its reasons read the marks the firing read. A solve passes `null` and

@@ -880,6 +880,89 @@ export function kindsRead(
 }
 
 /**
+ * The clue kinds a technique reads at each of its bindings, by the binding's
+ * name: a `clue(K, b)` (or a sightline bent by `K` from `b`) read where `b`
+ * names the binding itself, in its binders, premise or conclusion, and
+ * through the definitions they call with `b` as an argument. A clue read at
+ * any other element (a neighbor a quantifier binds, `nth(A, 0)`) is no
+ * binding's, and nothing `says` reads counts: the hide keeps what a firing
+ * read (`clues-read.ts`), and a clue read for a sentence alone forced
+ * nothing.
+ */
+export function clueReadsAt(
+  binders: readonly Binder[],
+  body: readonly (Expr | null)[],
+  defs: ReadonlyMap<string, Definition>,
+): Map<string, Set<string>> {
+  const out = new Map<string, Set<string>>();
+  const seen = new Set<string>();
+  const record = (binding: string, kind: string): void => {
+    const kinds = out.get(binding) ?? new Set<string>();
+    kinds.add(kind);
+    out.set(binding, kinds);
+  };
+  // The binding each name in scope stands for, or `null` for one bound
+  // inside the technique's terms.
+  type Bound = ReadonlyMap<string, string | null>;
+  const at = (x: Expr | null, scope: Bound): string | null =>
+    x?.k === "name" ? (scope.get(x.name) ?? null) : null;
+  const inner = (bs: readonly Binder[], scope: Bound): Map<string, string | null> => {
+    const now = new Map(scope);
+    for (const b of bs) {
+      walk(b.of, now);
+      now.set(b.name, null);
+      if (b.where !== null) walk(b.where, now);
+    }
+    return now;
+  };
+  const walk = (e: Expr, scope: Bound): void => {
+    switch (e.k) {
+      case "quant": {
+        walk(e.body, inner(e.binders, scope));
+        return;
+      }
+      case "agg": {
+        const now = inner(e.binders, scope);
+        if (e.where !== null) walk(e.where, now);
+        if (e.term !== null) walk(e.term, now);
+        return;
+      }
+      case "call": {
+        const kind = e.args[e.fn === "clue" ? 0 : 1];
+        const read =
+          e.fn === "clue"
+            ? (e.args[1] ?? null)
+            : isBentSight(e.fn, e.args)
+              ? e.args[0]
+              : null;
+        const b = at(read, scope);
+        if (b !== null && kind?.k === "name") record(b, kind.name);
+        const def = defs.get(e.fn);
+        if (def !== undefined && def.params.length === e.args.length) {
+          const passed = e.args.map((a) => at(a, scope));
+          const key = `${e.fn}(${passed.join(",")})`;
+          if (passed.some((p) => p !== null) && !seen.has(key)) {
+            seen.add(key);
+            walk(def.body, new Map(def.params.map((p, i) => [p, passed[i]])));
+          }
+        }
+        break;
+      }
+    }
+    for (const c of children(e)) walk(c, scope);
+  };
+  const scope = new Map<string, string | null>();
+  for (const b of binders) {
+    if (b.kind === "fill") continue;
+    walk(b.of, scope);
+    scope.set(b.name, b.name);
+    if (b.where !== null) walk(b.where, scope);
+  }
+  for (const e of body) if (e !== null) walk(e, scope);
+  return out;
+}
+
+/**
  * Refuse a read of `fn` in `e` that could make the set `fn` defines lose a
  * member as it gains one, so that its least fixed point is the set the
  * description means: a read is allowed where it stands positively, under

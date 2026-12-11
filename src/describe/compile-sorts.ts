@@ -479,6 +479,11 @@ export interface Env {
   /** Whether the code reads what the board deals, its clues or partitions,
    * so the function takes them. */
   readsClues: { yes: boolean };
+  /** The clue kinds a cell's marks hold from the start: the kind a board is
+   * dealt holding (`play.dealt`) and those its domain reads. A read of an
+   * element's marks reads its clue of these kinds; another kind's clue is
+   * read only by name (`clueReadsAt`). Empty outside a game's own module. */
+  markedKinds?: ReadonlySet<string>;
   /** Where set, a read of a size the params give is recorded here and not
    * as a read of the clues: code whose caller holds the sizes apart from
    * any clue (a sampled deal's derivation, before a clue is dealt). */

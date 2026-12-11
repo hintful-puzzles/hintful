@@ -335,15 +335,22 @@ against 0.6 and 5.3; 5x5 in fives 1.7 and 27 against 1.0 and 24; 6x7 in
 sixes 13 and 147 against 8.6 and 104; 6x8 in fours 5.3 and 74 against 5.2
 and 61.
 
-What is left of the gap is `reads.at`: a technique's `reads` names every
-binding of a square a clue kind sits at, not the squares whose clue it reads,
-so a swap counts letters read that no firing read (`walledApart` reads none,
-`sharedLetter` lists `b` beside `x` and `y`, `onlyWay` reads one for its
-sentence alone). Read as the hand-written generator does, 9x9 in nines took
-153 divisions for 12 boards against its 112, and 289 as the engine reads;
-the times came within the noise. The hide reads `reads` too, so a precise
-`reads.at` moves boards in other games: it is task 2.2c, measured across the
-catalog, before Separate's flip.
+`reads.at` named every binding of a square a clue kind sits at, not the
+squares whose clue a firing reads (`walledApart` read none, `sharedLetter`
+listed `b` beside `x` and `y`, `onlyWay` read one for its sentence alone),
+and was thought to be what was left of the gap at 9x9. It now names only a
+binding a `clue(K, b)` reads (task 2.2c), with a kind the marks hold from
+the start (givens, a kind the domain reads) still read at every binding of
+its element. It is not the gap: on one compiled module with only `reads.at`
+swapped back (2026-12-11), 6x7 in sixes dealt 60 boards in 72 divisions
+against 73; 8x8 in eights 129 against 95 on 30 seeds, then 232 against 250
+on 60 others; 9x9 in nines 530 against 424 on 30, then 438 against 449 on
+30 others, a board taking up to 90. The earlier 153 against 289 was the
+same noise on 12 boards. Across the catalog the games whose `reads` changed
+(abcd, Boats, Magnets, Palisade, Salad, Singles, Star Battle, Sticks, Towers)
+walk the same steps, and deal within 0.3% in instructions but Palisade's,
+2.5% fewer (`compare-cost --quick`). The deal's remaining cost against
+Separate's is its Unreasonable tier, 1.2 to 1.4 times, all under 150 ms.
 
 ## What each flip changed for a player
 
