@@ -201,7 +201,8 @@ export function fillHint<C extends object>(
       };
     },
     // Where an open cell reads as a value, the values can be the answer
-    // before every cell is decided, and a plan ends there.
+    // before every cell is decided, and a plan ends there. A wall a claim's
+    // reading takes as none is still drawn, and is read as the board has it.
     ...(module.play?.blank === undefined
       ? {}
       : {
@@ -209,7 +210,13 @@ export function fillHint<C extends object>(
             isAnswerOf(
               module,
               board,
-              Uint8Array.from(m.grid, (v) => (v === 0 ? (module.play?.blank ?? 0) : v)),
+              Uint8Array.from(m.grid, (v, c) =>
+                v !== 0
+                  ? v
+                  : board.values[c] !== 0
+                    ? board.values[c]
+                    : (module.play?.blank ?? 0),
+              ),
             ),
         }),
     tiers: { lowest: tierOf, count: module.tiers.length },
@@ -241,12 +248,16 @@ export function fillHint<C extends object>(
           holds: (b: FillBoard<C>, grid: CellMarks["grid"], f: MovedFact) =>
             f.kind === PLACE && heldValues(module, b, grid)[f.at] === f.value,
         }),
-    // Where a claim's inside is drawn as its fill, opening it draws nothing.
+    // Where a claim's inside is drawn as its fill, opening it draws nothing;
+    // but opening a wall the board draws, which a claim's reading takes as
+    // none, does.
     ...(module.oneRegion === undefined || module.play?.claims === undefined
       ? {}
       : {
           unseen: (b: FillBoard<C>, grid: CellMarks["grid"], f: MovedFact) =>
-            f.kind === PLACE && heldValues(module, b, grid)[f.at] === f.value,
+            f.kind === PLACE &&
+            b.values[f.at] === 0 &&
+            heldValues(module, b, grid)[f.at] === f.value,
         }),
     size: (b) => b.values.length,
     valueAt: (b, c) => b.values[c],

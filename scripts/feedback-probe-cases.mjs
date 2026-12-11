@@ -4207,6 +4207,18 @@ export const MODULES = [
     cases: [
       {
         within: "fillHint",
+        why: "a plan ends on a board whose claim's wall, read as none, the board still draws",
+        find: ": board.values[c] !== 0",
+        replace: ": false",
+      },
+      {
+        within: "fillHint",
+        why: "opening a wall the board draws is taken as no step where a claim reads it as none",
+        find: "b.values[f.at] === 0 &&",
+        replace: "true &&",
+      },
+      {
+        within: "fillHint",
         why: "a step only opening a walled region the board fills already is asked for",
         find: "...(module.oneRegion === undefined || module.play?.claims === undefined",
         replace: "...(true",

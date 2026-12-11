@@ -26,6 +26,7 @@ import { randomNew, randomUpto } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { type ClueList, clueList } from "../solve/describe-runtime.ts";
 import { wallGroups } from "../solve/described-rules.ts";
+import { hintFinishes } from "../solve/hint-finishes.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
 import { encodeAnswer } from "./answer.ts";
@@ -710,6 +711,25 @@ describe("a claim: a group walled round a number, open inside, its walls none un
       cleared = game.executeMove(cleared, m);
     expect(cleared.values[between]).toBe(0);
     expect(game.findMistakes?.(cleared)).toEqual([]);
+  });
+
+  it("lets the hint open a claim's wall the answer opens: the board draws it", () => {
+    const { board, answer, sp, q, R } = claimedBoard();
+    // Every other region as the answer has it, and the number walled round
+    // alone: a claim short of its size, whose walls toward the rest of its
+    // rectangle are wrong, though read as none. That rest is closed off,
+    // so the claim's reading holds the rectangle whole: no step's opening of
+    // a wall changes the values the hint reads.
+    const set: number[] = [];
+    for (const e of sp.edges) {
+      const [a, z] = [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]];
+      const inside = R.includes(a) && R.includes(z);
+      set.push(e, !inside ? answer[e] : a === q || z === q ? 1 : 0);
+    }
+    const b = game.executeMove(board, { set });
+    expect(claimsOf(framing, b, sp)?.owner[q]).toBe(q);
+    expect(game.findMistakes?.(b)).toEqual([]);
+    expect(hintFinishes(game, b)).toBe(true);
   });
 
   it("keeps a wall it shares with another claim or a region that holds", () => {
