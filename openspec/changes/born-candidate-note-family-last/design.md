@@ -963,6 +963,17 @@ says the two runs' numbers have only one digit in common, which the
 hint-quality listing of its long line no longer needs); `single` needs a
 name; the hand-written refusal of a side under 2 is kept by `sizes`.
 
+Built at 2.2f2, on `running`: a `places` leg of the walk, its move the
+dialect's `placeAll` (on a board of numbers an edit setting the run, as the
+list's press makes), read back by `readAll` so a player's own whole number
+completes the step and a digit typed narrows it. Its move culls nothing a
+placed value rules out, so the compiler refuses `whole` on a board with
+units or on a technique that strikes, and the walk throws where a placed
+value reaches a square. Found on the way, for 2.2f3: the draft's
+`onlyNumber` is placed as `one.cell`, which the walk reads as one of its
+own singles (`WALKS`) and never offers; that, not the frontier's choice, is
+why no step showed it.
+
 ## What each flip changed for a player
 
 Filled in by each flip.

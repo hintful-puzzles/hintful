@@ -696,6 +696,9 @@ export interface Says {
   /** Whether a step is made for each value the firing strikes, on a board of
    * notes. */
   byValue: boolean;
+  /** Whether the values a firing places are one step, on a board of notes,
+   * its move placing them all. */
+  whole: boolean;
   /** Whether a firing carries what held in its `where`s and `premise`. */
   witness: boolean;
   /** Whether a firing carries the elements its `where`s and `premise` read. */
@@ -1011,11 +1014,13 @@ function parseSays(stated: StatedSays, at: (part: string, src: string) => Expr):
           words: wordingsOf(stated.fact, "says fact", at),
         };
   const byValue = stated.shown === "value";
+  const whole = stated.shown === "whole";
   if (stated.arms === undefined)
     return {
       each,
       legs,
       byValue,
+      whole,
       witness,
       reads,
       fact,
@@ -1025,6 +1030,7 @@ function parseSays(stated: StatedSays, at: (part: string, src: string) => Expr):
     each,
     legs,
     byValue,
+    whole,
     witness,
     reads,
     fact,

@@ -101,7 +101,8 @@ techniques:
     with:
       square: "true"
       move: "(known(c) or place(c, first(U)))"
-  # A number that fits one run alone is read there.
+  # A number that fits one run alone is read there, written whole in one
+  # step.
   - id: onlyRun
     tier: Easy
     for: >-
@@ -111,6 +112,7 @@ techniques:
       where (exists x in R: not known(x))
     conclude: "forall x in R where not known(x): place(x, digit(k, x, R))"
     says:
+      shown: whole
       terms: { k: k }
       marks: { stripes: "R" }
       look: "{ring k: this number} fits only {stripes: this run}"

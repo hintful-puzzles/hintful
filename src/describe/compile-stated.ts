@@ -367,6 +367,7 @@ function checkStep(step: Step): void {
     each: false,
     legs: false,
     byValue: false,
+    whole: false,
     witness: false,
     reads: false,
     fact: null,

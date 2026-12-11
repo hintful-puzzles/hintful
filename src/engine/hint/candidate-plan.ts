@@ -53,9 +53,13 @@ export type PlanRung<Reason> =
 /** One leg of a firing: one step the player is shown. A `step` leg is a move the
  * canonical shapes have no room for (Salad's markers), built by the game and
  * applied to the working board by its own `apply`. A `place` leg's `reads` is
- * premise the walk knows and the game's words do not ({@link StepWords}'s). */
+ * premise the walk knows and the game's words do not ({@link StepWords}'s).
+ * A `places` leg places several values as one step, one move making them all
+ * (a number written whole along its run), and is worded as one placement:
+ * its words are its first mark's. */
 export type Leg<M, H, Reason> =
   | { place: Mark; reason: Reason; reads?: readonly Point[] }
+  | { places: readonly Mark[]; reason: Reason; reads?: readonly Point[] }
   | { strike: readonly Mark[]; reason: Reason }
   | { step: HintStep<M, H, PlanRung<Reason>>; apply(): void };
 

@@ -1466,7 +1466,12 @@ technique's own clauses may read them where its wording is the firing's
 A count a later leg would quote is stale by then, its first leg's move having
 changed the board, so a sentence that quotes one is `legs`, never `each`
 (Clusters' count steps). Only a cell game's `place` and
-`strike` read one; a fact made elsewhere throws.
+`strike` read one; a fact made elsewhere throws. **`shown: whole`** is the
+other way, on a board of notes: the squares a firing places, which the walk
+would show a step each, are one step whose move places them all, worded as
+its first fact with every square ringed (Crossing's number written along its
+run; [`hints-candidates.md`](./hints-candidates.md) § "Placements lead when
+the deductions are placements").
 
 **A technique may state its step's words**: `look`, `follows` and `move` on
 its `says`, on an arm, or on its `fact`. Each of those may also list

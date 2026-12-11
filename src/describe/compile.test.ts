@@ -879,6 +879,39 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/hintNotes: the hint reads notes, and `marks` declares none/);
   });
 
+  it("places a firing's values in one step on a board of notes whose values rule nothing out", () => {
+    type Json = {
+      space: { units: string[] };
+      marks: Record<string, unknown>;
+      techniques: { id?: string; conclude?: string; says?: Record<string, unknown> }[];
+    };
+    const running = "src/engine/testing/fixtures/running/running.description.yaml";
+    const technique = (j: Json, id: string) => {
+      const t = j.techniques.find((x) => x.id === id);
+      if (t?.says === undefined) throw new Error(`no ${id}`);
+      return t as { conclude: string; says: Record<string, unknown> };
+    };
+    expect(compileEdited(running, (j: Json) => j)).toContain("whole: true");
+    expect(() =>
+      compileEdited(running, (j: Json) => {
+        j.space.units = ["rows"];
+        return j;
+      }),
+    ).toThrow(/onlyRun: says shown whole, and a value it places rules others out/);
+    expect(() =>
+      compileEdited(running, (j: Json) => {
+        technique(j, "narrow").says["shown"] = "whole";
+        return j;
+      }),
+    ).toThrow(/narrow: says shown whole, and a value it places rules others out/);
+    expect(() =>
+      compileEdited(running, (j: Json) => {
+        delete j.marks["cand"];
+        return j;
+      }),
+    ).toThrow(/onlyRun: says shown whole, and the board keeps no notes/);
+  });
+
   it("holds a board of notes to the regions its walk reads, and their words", () => {
     const source = "src/engine/testing/fixtures/zoning/zoning.description.yaml";
     const zoning = sources.get(source);

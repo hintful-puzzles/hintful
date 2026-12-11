@@ -255,6 +255,8 @@ techniques:
       L in lines, c in cells(L) where head(L, c) and fits(k, run(L, c)), R = run(L, c)
     conclude: "forall x in R where not known(x): place(x, digit(k, x, R))"
     says:
+      # The number written whole, one step, as the list's press writes it.
+      shown: whole
       terms: { k: k }
       marks: { stripes: "R", outline: "clashing(k, R)" }
       wordings:

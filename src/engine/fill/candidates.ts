@@ -27,7 +27,6 @@ import type { Point } from "../contract/types.ts";
 import { variationFlags } from "../game-id/settings/settings.ts";
 import {
   type CandidateHighlights,
-  type CandidateMoveAdapter,
   type CandidatePlanPrefs,
   type CandidatePrefsUi,
   candidateHint,
@@ -88,7 +87,7 @@ import {
 } from "./board.ts";
 import { featuresSaid, strikePressesSaid } from "./features.ts";
 import { boardGlyphs, emptyOf, spokenOf } from "./glyphs.ts";
-import { type FillMove, isCandidateMove, reachOf } from "./notes.ts";
+import { type FillMove, fillCandidateMoves, reachOf } from "./notes.ts";
 import { recordPoint } from "./record-list.ts";
 import { slotPoint } from "./slots.ts";
 import { marginPoint, marginSidesOf } from "./value-margin.ts";
@@ -96,14 +95,6 @@ import { type WalkStep, WHOLE_BOARD, walkRungsOf, walkStepsOf } from "./walk-ste
 
 /** What a step of the candidate walk marks: the shared highlights. */
 export type CandidateFillHint = CandidateHighlights;
-
-/** A fill board's moves as the walk reads and makes them: its note-taking
- * cell's are the canonical shapes, and an edit (Solve, Clear, Reveal) is
- * none of them. */
-const FILL_CANDIDATE_MOVES: CandidateMoveAdapter<FillMove> = {
-  read: (m) => (isCandidateMove(m) ? m : null),
-  strike: (marks) => ({ type: "pencilStrike", marks }),
-};
 
 /** What the walk reads of a compiled module beside its ladder. */
 export interface CandidateFillModule<C> extends LadderedFillModule<C> {
@@ -412,7 +403,10 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
       };
     };
     const placed = new Set<number>();
-    const places: Firing<FillMove, CandidateFillHint, Reason>[number][] = [];
+    const places: Extract<
+      Firing<FillMove, CandidateFillHint, Reason>[number],
+      { place: Mark }
+    >[] = [];
     for (let k = 0; k < f.facts.length; k += 3) {
       if (f.facts[k] !== PLACE) continue;
       // A row's fact and a column's may both place one cell.
@@ -430,13 +424,27 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
         ...(reads === undefined ? {} : { reads }),
       });
     }
+    const split = module.techniques[id];
     if (places.length > 0) {
       for (let k = 0; k < f.facts.length; k += 3)
         if (f.facts[k] !== PLACE) throw new Error(`${kind} both places and strikes`);
-      return places;
+      if (split?.whole !== true) return places;
+      // One step placing them all, its words its first fact's with every
+      // square ringed.
+      const all = places.map((leg) => leg.place);
+      const { clauses, context } = wordsOf(0, all);
+      return [
+        {
+          places: all,
+          reason: {
+            kind,
+            say: (later) => statedSentence(clauses, { ...context, later }),
+          },
+          ...(reads === undefined ? {} : { reads }),
+        },
+      ];
     }
     const strikes = strikesOf(f, w);
-    const split = module.techniques[id];
     const legs =
       split?.byValue === true
         ? byValue(strikes)
@@ -498,7 +506,7 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
       grid,
       pencil,
       enc: { values: on.enc.values, all: (c) => module.domainOf(sp, board.dealt, c) },
-      moves: FILL_CANDIDATE_MOVES,
+      moves: fillCandidateMoves(w),
       reach: reachOf(module, board, grid),
       // The empty square is placed by the description's techniques, which
       // say why a square is empty; a single would call it a value.
@@ -765,7 +773,7 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
         step,
         board.pencil ?? [],
         board.w,
-        FILL_CANDIDATE_MOVES,
+        fillCandidateMoves(board.w),
       ),
     refreshStep: (step, board) =>
       refreshCandidateHintStep(
@@ -773,7 +781,7 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
         board.values,
         board.pencil ?? [],
         board.w,
-        FILL_CANDIDATE_MOVES,
+        fillCandidateMoves(board.w),
       ),
     rungs: [
       // Full notes are never unnoted, and their walk sets nothing up.

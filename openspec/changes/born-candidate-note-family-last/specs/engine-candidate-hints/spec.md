@@ -15,6 +15,34 @@ continue rule.
   among firings of one rung
 - **THEN** the step taken reads a number the last firing placed
 
+### Requirement: A firing whose placements are one act is one step
+
+A described technique on a board of notes MAY say `shown: whole`: the walk
+SHALL then show the values a firing places as one step, whose move places
+them all and whose sentence is the firing's, every square it places ringed.
+The step SHALL stay on track while the player places some of its values,
+typed one at a time or in one move, and SHALL be completed once all are
+placed; any other placement SHALL leave it. Shown again, it SHALL be
+narrowed to the squares still open.
+
+#### Scenario: A number only one run fits is written in one step
+
+- **WHEN** the `running` fixture's hint fires `onlyRun` for a four-digit
+  number
+- **THEN** one step writes the number down its run, and typing its digits
+  one at a time keeps that step on track until the last completes it
+
+### Requirement: A step placing values at once is only where it culls nothing
+
+The compiler SHALL refuse `shown: whole` on a board that keeps no notes, on
+a board with units, and on a technique that strikes, since the step's move
+culls nothing a placed value rules out.
+
+#### Scenario: A board with units refuses a whole placement
+
+- **WHEN** the `running` fixture is compiled with rows as its units
+- **THEN** the compiler refuses `onlyRun`'s `shown: whole`
+
 ## REMOVED Requirements
 
 ### Requirement: The hint frontier keys on whatever a game's steps act on

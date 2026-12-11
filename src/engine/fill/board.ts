@@ -215,6 +215,7 @@ export type LadderedFillModule<C> = FillModule<C> &
           readonly leads?: boolean;
           readonly byValue?: boolean;
           readonly byCell?: boolean;
+          readonly whole?: boolean;
           readonly rung?: string;
         }
       >

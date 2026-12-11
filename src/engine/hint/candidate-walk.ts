@@ -537,6 +537,8 @@ export class CandidateWalk<
     const facts: number[] = [];
     for (const leg of f) {
       if ("place" in leg) facts.push(PLACE, leg.place.y * w + leg.place.x, leg.place.n);
+      else if ("places" in leg)
+        for (const m of leg.places) facts.push(PLACE, m.y * w + m.x, m.n);
       else if ("strike" in leg)
         for (const m of leg.strike) facts.push(STRIKE, m.y * w + m.x, m.n);
     }
@@ -704,6 +706,7 @@ export class CandidateWalk<
         leg.strike,
         this.strikeWords(leg.strike, leg.reason, continues),
       );
+    if ("places" in leg) return this.placedAll(leg, continues);
     const { x, y, n } = leg.place;
     const { words, rung, ...rest } = this.plan.placeWords(
       leg.place,
@@ -730,6 +733,57 @@ export class CandidateWalk<
         } as unknown as H,
       },
       apply: () => this.placeOnBoard(leg.place),
+    };
+  }
+
+  /**
+   * A `places` leg's step: one move placing every value, worded as its first
+   * placement is. Its move culls nothing, as auto-pencil's typed value does,
+   * so it is taken only where a value placed rules itself out of no other
+   * square: a step that left a cull to the player under auto-pencil would
+   * leave the walk's notes ahead of theirs.
+   */
+  private placedAll(
+    leg: Extract<Leg<M, H, Reason>, { places: readonly Mark[] }>,
+    continues: boolean,
+  ): Built<M, H, PlanRung<Reason>> {
+    const { plan } = this;
+    const placeAll = plan.moves?.placeAll;
+    if (placeAll === undefined)
+      throw new Error(
+        `${plan.label}: a step placing values at once, and no move for it`,
+      );
+    const [first] = leg.places;
+    if (first === undefined) throw new Error(`${plan.label}: a step placing nothing`);
+    if (leg.places.some(({ x, y, n }) => this.reach(y * plan.w + x, n).length > 0))
+      throw new Error(`${plan.label}: a step placing values at once rules some out`);
+    const { words, rung, ...rest } = plan.placeWords(
+      first,
+      leg.reason,
+      continues && !this.judging,
+    );
+    const reads = [
+      ...(rest.reads ?? []),
+      ...(leg.reads ?? []),
+      ...reasonReads(leg.reason),
+    ];
+    return {
+      step: {
+        move: placeAll(leg.places),
+        rung: rung ?? rungOf<Reason>(leg.reason),
+        explanation: words.text,
+        words,
+        highlights: {
+          ...rest,
+          ...evidenceOf(words),
+          ...(reads.length > 0 ? { reads } : {}),
+          targets: leg.places.map(({ x, y }) => ({ x, y })),
+          marks: [],
+        } as unknown as H,
+      },
+      apply: () => {
+        for (const m of leg.places) this.placeOnBoard(m);
+      },
     };
   }
 
@@ -762,9 +816,11 @@ export class CandidateWalk<
     /** Each cell a leg places in, and the first leg to. */
     const placedAt = new Map<number, number>();
     f.forEach((leg, k) => {
-      if (!("place" in leg)) return;
-      const i = leg.place.y * w + leg.place.x;
-      if (!placedAt.has(i)) placedAt.set(i, k);
+      const marks = "place" in leg ? [leg.place] : "places" in leg ? leg.places : [];
+      for (const m of marks) {
+        const i = m.y * w + m.x;
+        if (!placedAt.has(i)) placedAt.set(i, k);
+      }
     });
     /** The index of `p` when it is a blank cell with no notes, whose candidates
      * are what leg `k`'s premise would have to show: not yet placed in by then. */

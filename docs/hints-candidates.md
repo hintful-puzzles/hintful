@@ -758,7 +758,15 @@ which place, strike nothing and read no notes, so the compiler marks them
 - **A placement that forces others is one firing.** A technique whose
   firing places several cells (Group's identity row and column) makes them
   one journey, a leg a cell, the cell that revealed it shaded on every leg,
-  not one hint per forced cell.
+  not one hint per forced cell. **Where the placements are one act**, a
+  number written whole along its run (Crossing's), the technique says
+  `shown: whole`: one step, one move placing every value (a `places` leg,
+  the dialect's `placeAll`), kept on track as the player types the values
+  one at a time or makes the move whole (`readAll`). A journey would repeat
+  one sentence a square and let the walk prefer it to a rung that fills the
+  same run in one. The move culls nothing, so the compiler takes it only on
+  a board with no units, and the walk throws where a placed value reaches
+  another square.
 - **Placing first means reading singles on a board with few notes**: the
   obvious clean runs ahead of the strikes, and a note-less cell reads by
   what its regions leave it (§ "Re-derive a placement's why").

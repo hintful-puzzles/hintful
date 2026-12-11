@@ -57,12 +57,18 @@ export function notesOf(
             `${t.id}: a step of arm ${arm} is no rung of the technique's (${t.rungs.join(", ")})`,
           );
     }
-  if (!notes)
-    for (const t of d.techniques)
-      if (t.says?.byValue === true)
-        throw new CompileError(
-          `${t.id}: says shown value, and the board keeps no notes`,
-        );
+  for (const t of d.techniques) {
+    if (!notes && t.says?.byValue === true)
+      throw new CompileError(`${t.id}: says shown value, and the board keeps no notes`);
+    if (t.says?.whole !== true) continue;
+    if (!notes)
+      throw new CompileError(`${t.id}: says shown whole, and the board keeps no notes`);
+    // One move places the values, and culls nothing they rule out.
+    if ((json.space?.units ?? []).length > 0 || concludes(t.conclude, "strike", env))
+      throw new CompileError(
+        `${t.id}: says shown whole, and a value it places rules others out: a step placing them at once is a board's whose units are none, and whose technique only places`,
+      );
+  }
   if (notes && p?.numbers === undefined)
     throw new CompileError(
       "marks: candidate notes are a board of numbers', and play has no `numbers`",

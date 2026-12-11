@@ -691,6 +691,14 @@ export interface CandidateMoveAdapter<M> {
    * hint plan to emit; `autoElim` is the auto-pencil preference, for a dialect
    * that bakes it into the move. Defaults to the Latin family's `set`. */
   place?(x: number, y: number, n: number, autoElim: boolean): M;
+  /** Build one move placing every value of `marks`, for a plan whose step
+   * places several at once (a `places` leg); a dialect without it takes no
+   * such step. */
+  placeAll?(marks: readonly Mark[]): M;
+  /** Read a game move as the values it places several at once, as
+   * `placeAll` builds them and the player's own such move makes them, or
+   * `null` where it is no such move. */
+  readAll?(m: M): Mark[] | null;
   /** The pencil-mask bit for candidate `n` — {@link NoteEncoding.bit}, carried
    * here too so a game wires the dialect in one object. Defaults to `1 << n`,
    * the `0`-means-empty encoding the Latin games share. */
@@ -845,6 +853,9 @@ export function keepCandidateHintTrack<M, H extends CandidateHighlights>(
   const dialect = adapterOf(adapter);
   const bit = noteBitOf(dialect);
   const pm = dialect.read(m);
+  const all = dialect.readAll?.(step.move) ?? null;
+  if (all !== null)
+    return keepPlacingAll(step, all, dialect.readAll?.(m) ?? pm, dialect);
   const sm = dialect.read(step.move);
   if (pm === null || sm === null) return "off";
   if (sm.type === "pencilAll") return pm.type === "pencilAll" ? "completed" : "off";
@@ -914,6 +925,53 @@ export function keepCandidateHintTrack<M, H extends CandidateHighlights>(
   return "off";
 }
 
+/** Whether marks `a` and `b` place the same value in the same cell. */
+const sameMark = (a: Mark, b: Mark): boolean =>
+  a.x === b.x && a.y === b.y && a.n === b.n;
+
+/**
+ * {@link keepCandidateHintTrack} for a step placing the values `all` at once:
+ * the player placing some of them, a value typed or several placed in one
+ * move, leaves the rest to place (`onTrack`, the step narrowed to them) or
+ * none (`completed`); anything else is `off`.
+ */
+function keepPlacingAll<M, H extends CandidateHighlights>(
+  step: HintStep<M, H>,
+  all: readonly Mark[],
+  made: CandidateMove | readonly Mark[] | null,
+  dialect: CandidateMoveAdapter<M>,
+): HintTrackVerdict {
+  const placed: readonly Mark[] | null = Array.isArray(made)
+    ? made
+    : made !== null && "type" in made && made.type === "set" && !made.pencil
+      ? [made]
+      : null;
+  if (placed === null || placed.length === 0) return "off";
+  if (!placed.every((k) => all.some((s) => sameMark(s, k)))) return "off";
+  const remaining = all.filter((s) => !placed.some((k) => sameMark(s, k)));
+  if (remaining.length === 0) return "completed";
+  Object.assign(step, placingOnly(step, remaining, dialect));
+  return "onTrack";
+}
+
+/** A step placing values at once, narrowed to placing `live`: its move, and
+ * the cells it acts on. Its words still ring every square: the sentence is
+ * the firing's, of the whole run. */
+function placingOnly<M, H extends CandidateHighlights>(
+  step: HintStep<M, H>,
+  live: readonly Mark[],
+  dialect: CandidateMoveAdapter<M>,
+): Pick<HintStep<M, H>, "move" | "highlights"> {
+  if (dialect.placeAll === undefined)
+    throw new Error("a step placing values at once, in a dialect that builds none");
+  return {
+    move: dialect.placeAll(live),
+    highlights: step.highlights
+      ? ({ ...step.highlights, targets: live.map((k) => ({ x: k.x, y: k.y })) } as H)
+      : step.highlights,
+  };
+}
+
 /** Re-validate a stored hint step against the current board before it is
  * (re-)displayed (the engine's "never show a stale step" guarantee). The way a
  * kept plan goes stale is auto-pencil: turning it on silently strikes a placed
@@ -936,6 +994,15 @@ export function refreshCandidateHintStep<
 ): HintStep<M, H, R> | null {
   const dialect = adapterOf(adapter);
   const bit = noteBitOf(dialect);
+  const all = dialect.readAll?.(step.move) ?? null;
+  if (all !== null) {
+    // A step placing values at once is left the squares still open.
+    const live = all.filter(({ x, y }) => grid[y * w + x] === 0);
+    if (live.length === 0) return null;
+    return live.length === all.length
+      ? step
+      : { ...step, ...placingOnly(step, live, dialect) };
+  }
   const m = dialect.read(step.move);
   if (m === null) return step;
   if (m.type === "pencilStrike" || m.type === "pencilAdd") {

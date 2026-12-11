@@ -329,6 +329,67 @@ describe("the washes", () => {
   });
 });
 
+describe("a number written whole by a hint (`shown: whole`)", () => {
+  /** The board's first step of `onlyRun`, which writes 2591 down the first
+   * column, its four digits placed at once. */
+  const firstOnlyRun = () => {
+    const got = game.hint.plan(empty);
+    if (!got.ok) throw new Error(got.error);
+    const step = got.steps.find((s) => s.rung === "onlyRun");
+    if (step === undefined) throw new Error("no onlyRun step");
+    return step;
+  };
+  const placing = (c: number, n: number): FillMove => ({
+    type: "set",
+    x: c % W,
+    y: Math.floor(c / W),
+    n,
+    pencil: false,
+  });
+
+  it("is one step, its move the number placed along the run, every square ringed", () => {
+    const step = firstOnlyRun();
+    expect(step.move).toEqual({ set: [0, 2, 5, 5, 10, 9, 15, 1] });
+    expect(step.explanation).toBe("This number fits only this run.");
+    expect(step.highlights?.targets).toEqual(
+      [0, 5, 10, 15].map((c) => ({ x: 0, y: c / W })),
+    );
+    expect(step.continuesPrevious).toBeUndefined();
+  });
+
+  it("is kept on track as its digits are typed one at a time", () => {
+    const step = firstOnlyRun();
+    const { keepTrack } = game.hint;
+    expect(keepTrack(placing(0, 2), step, empty)).toBe("onTrack");
+    expect(step.move).toEqual({ set: [5, 5, 10, 9, 15, 1] });
+    expect(step.highlights?.targets).toHaveLength(3);
+    expect(keepTrack(placing(5, 5), step, holding(0, 2))).toBe("onTrack");
+    expect(keepTrack(placing(10, 9), step, holding(0, 2, 5, 5))).toBe("onTrack");
+    expect(keepTrack(placing(15, 1), step, holding(0, 2, 5, 5, 10, 9))).toBe(
+      "completed",
+    );
+  });
+
+  it("is completed by the number taken from the list, and left by any other digit", () => {
+    const { keepTrack } = game.hint;
+    expect(keepTrack({ set: [0, 2, 5, 5, 10, 9, 15, 1] }, firstOnlyRun(), empty)).toBe(
+      "completed",
+    );
+    expect(keepTrack(placing(0, 3), firstOnlyRun(), empty)).toBe("off");
+    expect(keepTrack({ set: [0, 2, 1, 1] }, firstOnlyRun(), empty)).toBe("off");
+    expect(keepTrack({ set: [0, 0] }, firstOnlyRun(), empty)).toBe("off");
+  });
+
+  it("is narrowed to its squares still open when shown again, and gone once all are filled", () => {
+    const { refreshStep } = game.hint;
+    if (refreshStep === undefined) throw new Error("no refreshStep");
+    expect(refreshStep(firstOnlyRun(), holding(0, 2, 10, 9))?.move).toEqual({
+      set: [5, 5, 15, 1],
+    });
+    expect(refreshStep(firstOnlyRun(), holding(0, 2, 5, 5, 10, 9, 15, 1))).toBeNull();
+  });
+});
+
 describe("a hint's gesture", () => {
   /** The board the gesture `actions` leaves `b` as, from `ui`. */
   const replay = (b: Board, ui: FillUi, actions: readonly PointerAction[]): Board => {

@@ -499,8 +499,8 @@
           "additionalProperties": false,
           "properties": {
             "shown": {
-              "enum": ["each", "legs", "value"],
-              "description": "`each`: a step for every square the firing decides, each its own argument (its evidence is the outline less that square alone). `legs`: the same, the steps after the first continuing it. `value`: on a board of notes, a step for every value the firing strikes, from all the squares it strikes it in (Towers' heights). Absent, one step for the firing."
+              "enum": ["each", "legs", "value", "whole"],
+              "description": "`each`: a step for every square the firing decides, each its own argument (its evidence is the outline less that square alone). `legs`: the same, the steps after the first continuing it. `value`: on a board of notes, a step for every value the firing strikes, from all the squares it strikes it in (Towers' heights). `whole`: on a board of notes, the values the firing places are one step, its move placing them all (Crossing's number written along its run), where the walk would make a step a square; a placed value may rule itself out of no other square. Absent, one step for the firing, but on a board of notes, which makes a placement's squares a step each."
             },
             "witness": {
               "type": "boolean",

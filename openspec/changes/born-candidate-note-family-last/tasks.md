@@ -4,9 +4,8 @@ The owner answered § "Decisions" 7 and 15 on 2026-12-10, (a) both: 2.2f,
 Crossing's flip, keeps its two promises and refuses the sizes with no
 board in the Custom dialog (§ "Decisions" 7, whose last paragraph says
 what else the flip needs); 2.4e gives Magnets candidate notes on every
-square, then its flip 2.4g. Take 2.2f2 next, then 2.2f3: the flip's
-description and cases are drafted in `crossing-flip/`, and its walk
-waits on 2.2f2 (§ "Decisions" 38). The four flipped are born and
+square, then its flip 2.4g. Take 2.2f3 next: the flip's description and
+cases are drafted in `crossing-flip/`. The four flipped are born and
 their figures in (3.1a); Crossing's and Magnets' are taken at their flips
 (3.1b), recorded with no bar on lines (design.md § "The figures (3.1)").
 
@@ -66,18 +65,20 @@ order.
     - [x] 2.2f1 The symmetric sizes with no board refused in the Custom
           dialog (a deal flag's `noBoard`, on `opening`, design.md §
           "Decisions" 7).
-    - [ ] 2.2f2 A firing that writes a record whole along its site is one
-          step, its move the record placed whole, kept on track as its
-          digits are typed one at a time (design.md § "Decisions" 38), on
-          `running`.
+    - [x] 2.2f2 A record written whole along its site is one step, kept on
+          track as its digits are typed (`shown: whole`, on `running`,
+          design.md § "Decisions" 38); the draft's `onlyRun` says it.
     - [ ] 2.2f3 The flip, from `crossing-flip/` (moved to
           `src/games/crossing/`, the folder then deleted): the cases'
           pins scanned again after 2.2f2, `misread`, `twice` and `single`
           pinned or listed unreached, the soundness check of the seven
           techniques (`CHECK_GAMES=crossing`), the guards `npm run flip --
           crossing` names, the hint-quality listing for `crossRuns`
-          removed (its sentence no longer lists digits), and § "Decisions"
-          8's two hint behaviors weighed.
+          removed (its sentence no longer lists digits), § "Decisions"
+          8's two hint behaviors weighed, and `onlyNumber` restated as a
+          technique of its own with `shown: whole`: placed as `one.cell`,
+          the walk takes it for one of its own singles and never offers it
+          (design.md § "Decisions" 38).
 - [ ] 2.3 Rome born. Read against `0a9b3969b`: met beyond `gaps.md`,
       picture notes (`numbers.pictures`, 2.1b), values only the deal
       places (`play.given`, the goal), and a wash behind a preference
