@@ -466,7 +466,11 @@ description author acts on:
   until its rules hold they are no walls to the rules, the hint and Check &
   Save, and it wears its clue's colors. The open value inside is what tells
   a claim from a box walled off by chance, so nothing is saved beside the
-  edges. Exemplars: Palisade, Separate.
+  edges. On such a board a drag draws a rectangle in place of sweeping
+  edges, clears inside one with the right button, and moves a claim's
+  sides from inside it, and a press is a click on its release
+  (`fill/claim-drag.ts`, Rect's input moved whole); the hint plays a
+  rectangle it decides as that drag. Exemplars: Palisade, Separate.
 - **A diagonal neighbor is across an edge too where the space says
   `edges: king`** (Spokes' links between hubs): `edges` holds the
   diagonals, `edge(a, b)` names one between squares corner to corner,

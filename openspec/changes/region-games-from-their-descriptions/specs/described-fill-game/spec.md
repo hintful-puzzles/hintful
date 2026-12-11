@@ -331,6 +331,43 @@ square across is in another claim or in a region whose rules hold.
   walled round whose rules hold
 - **THEN** the wall between them is read as a wall
 
+### Requirement: A claim is drawn by a drag
+
+On a board that states `claims`, a left drag across squares SHALL draw the
+rectangle they span, its sides walls and its inside open where it holds one
+clue of the kind, else undecided; a right drag SHALL clear the edges inside
+it; and a left drag begun in a claim SHALL move the claim's sides, keeping a
+wall it shares with another claim, and stopping short of one. A press
+released where it began SHALL be the click at the edge it names.
+
+#### Scenario: Drawn, cleared and moved by the pointer
+
+- **WHEN** a drag on the framing fixture spans two squares of a number's
+  rectangle, then a right drag spans them, and then a drag from the number's
+  claim runs to the far corner of its rectangle
+- **THEN** the first makes them its claim, the second clears the edge between
+  them, and the third makes the whole rectangle its claim
+
+#### Scenario: A hint step played
+
+- **WHEN** a hint step decides a rectangle
+- **THEN** its gesture is one drag across it, which makes the step's board,
+  from a board with a claim the player drew short of its size too
+
+### Requirement: A claim is drawn from the keyboard
+
+On a board that states `claims`, Enter or Space on a square's middle SHALL
+begin the drag a left or a right press there begins, the arrows SHALL move
+its far end a square at a time, the same key again SHALL end it, and Escape
+SHALL drop it.
+
+#### Scenario: Drawn from the keyboard
+
+- **WHEN** Enter is pressed on a square's middle, the arrows stretch the drag
+  over the same squares, and Enter is pressed again
+- **THEN** the board is as the pointer's drag left it, and Escape in place of
+  the second Enter leaves it as it was
+
 ### Requirement: A step that decides a rectangle whole rings the rectangle
 
 On an answer on the edges whose walls divide the board into regions

@@ -10,7 +10,7 @@ import { descValue } from "../contract/desc-error.ts";
 import type { Game, HintStep, PresetBoards } from "../contract/game.ts";
 import type { MarkRole } from "../contract/hint-words.ts";
 import { HEXAGON, SQUARE_GRID } from "../contract/sections.ts";
-import type { Point } from "../contract/types.ts";
+import type { Point, Rect } from "../contract/types.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
@@ -50,6 +50,8 @@ import {
 } from "./board.ts";
 import { type FillInput, fillInput } from "./buttons.ts";
 import { type CandidateFillModule, candidateFill } from "./candidates.ts";
+import { claimSize } from "./claim-drag.ts";
+import { claimBox, claimsOf } from "./claims.ts";
 import { cornerKindsOf, cornerRange } from "./corners.ts";
 import { countedOf, countRecords } from "./counts.ts";
 import type { DealtFillModule } from "./deal/context.ts";
@@ -513,6 +515,7 @@ export function fillGame<C extends Clues<C> & object>(
     if (module.answerSort === "edge") {
       ui.cursor = newCursor(1, 1);
       delete ui.drag;
+      if (play.claims !== undefined) ui.claim = null;
     }
     // A hexagon's store has no cell at its top left; the cursor starts on
     // the first that is the board's.
@@ -618,13 +621,16 @@ export function fillGame<C extends Clues<C> & object>(
       ? {}
       : { reference: recordPanel(module, play.list, along, play.along.panel) }),
     // A plain number has no cells to be done with, so is never counted.
-    ...(!numbersCounted && play.status === undefined
+    ...(!numbersCounted && play.status === undefined && play.claims === undefined
       ? {}
       : {
-          // The stated line, then the numbers not yet done, while any is left.
-          statusbarText: (b: FillBoard<C>) => {
+          // The size of the box a claim drag spans while one does, the stated
+          // line, then the numbers not yet done, while any is left.
+          statusbarText: (b: FillBoard<C>, ui: FillUi) => {
             const left = numbersCounted ? render.numbersLeft(b) : 0;
+            const size = claimSize(ui);
             return [
+              ...(size === null ? [] : [size]),
               ...(play.status === undefined ? [] : [statusOf(play.status, b)]),
               ...(left > 0 ? [`Clues left: ${left}`] : []),
             ].join(" · ");
@@ -702,10 +708,40 @@ export function fillGame<C extends Clues<C> & object>(
       module.answerSort === "edge"
         ? pointOfElement(spaceOf(module, b), e)
         : { x: e % b.w, y: Math.floor(e / b.w) };
+    // A step that leaves a part claimed is a drag across it, where that drag
+    // makes the step's board.
+    const claim = input.claim;
+    if (claim !== null) {
+      const after = applyMove(module, b, move);
+      const claims = claimsOf(module, after, spaceOf(module, after));
+      for (const q of new Set(claims?.owner ?? [])) {
+        if (q < 0) continue;
+        const box = claimBox(claims?.owner ?? new Int32Array(0), q, b.w);
+        if (box === null || !touches(box)) continue;
+        const dragged = claim.gesture(b, ui, ds, box, after);
+        if (dragged !== null) return dragged;
+      }
+    }
+    /** Whether an edge the step sets has a square in box `r`. */
+    function touches(r: Rect): boolean {
+      const sp = spaceOf(module, b);
+      for (let i = 0; i < set.length; i += 2)
+        for (const c of [sp.edgeEnds[2 * set[i]], sp.edgeEnds[2 * set[i] + 1]]) {
+          const [x, y] = [c % b.w, Math.floor(c / b.w)];
+          if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return true;
+        }
+      return false;
+    }
     const clicks: Point[] = [];
+    // A value the board already holds is no click: a second would take it
+    // off. A claim's wall the hint reads as none is one.
     for (const ruling of [true, false])
       for (let i = 0; i < set.length; i += 2)
-        if (!linked.has(set[i]) && (set[i + 1] === play.secondary) === ruling)
+        if (
+          !linked.has(set[i]) &&
+          b.values[set[i]] !== set[i + 1] &&
+          (set[i + 1] === play.secondary) === ruling
+        )
           clicks.push(targetOf(set[i]));
     const drags: PointerAction[] = [];
     if (play.links !== undefined)

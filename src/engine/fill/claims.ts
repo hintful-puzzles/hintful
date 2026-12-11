@@ -8,6 +8,7 @@
  * is what tells a claim from a group walled off by chance.
  */
 
+import type { Rect } from "../contract/types.ts";
 import type { ClueList, GridSpace } from "../solve/describe-runtime.ts";
 import { regionsHeld, wallGroups } from "../solve/described-rules.ts";
 import type { FillBoard, FillModule } from "./board.ts";
@@ -152,4 +153,31 @@ export function claimedValues<C>(
 ): Uint8Array {
   if (module.play?.claims === undefined) return b.values;
   return claimsOf(module, b, space())?.values ?? b.values;
+}
+
+/** The box the squares of `owner` held by the claim of clue `q` span, on a
+ * board `w` wide, where they fill it; `null` where they do not, or none is
+ * held. */
+export function claimBox(owner: Int32Array, q: number, w: number): Rect | null {
+  let [x0, y0, x1, y1, n] = [
+    Number.POSITIVE_INFINITY,
+    Number.POSITIVE_INFINITY,
+    -1,
+    -1,
+    0,
+  ];
+  owner.forEach((o, c) => {
+    if (o !== q) return;
+    const [x, y] = [c % w, Math.floor(c / w)];
+    [x0, y0, x1, y1] = [
+      Math.min(x0, x),
+      Math.min(y0, y),
+      Math.max(x1, x),
+      Math.max(y1, y),
+    ];
+    n++;
+  });
+  if (n === 0) return null;
+  const box = { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+  return box.w * box.h === n ? box : null;
 }

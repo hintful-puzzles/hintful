@@ -1,13 +1,13 @@
 ## Next
 
-Rect 2.3e4, the claim drag, on `framing`. Read design.md § "The gap list
-(1.1)" § "Rect" and § "Decisions" 4, 5, 10 to 13 first. The model to port
-is `rect/moves.ts` (`readClaims`, `resizeEdges`, `drawnBoxAt`) and
-`rect/index.ts`'s drag: a box drawn opens its inner edges and wears its
-clue's tint (`render/layers/tints.ts`); its sides are walls only at its
-clue's size; a drag from inside a drawn box resizes it. The drawn boxes
-are read off the edges, so no save changes (§ "Decisions" 14). No open
-question for the owner yet.
+Rect 2.3f, the flip. Read design.md § "The gap list (1.1)" § "Rect" and
+§ "Decisions" 4, 10 to 14 first, re-read Rect's gap entry against the tree
+and list what is met; every item is now on `framing`. Its description takes
+`framing`'s play (`frames`, `colored`, `closed`, `claims`), its Patches a
+size's choice (Decision 13), and its `?` the one domain. Rect gains the
+no-wall mark (`X`), which upstream lacks: name it in the flip's player list,
+with Decision 14's three readings. Run it in the app: the drag, the
+keyboard, the colors. No open question for the owner yet.
 
 ## 1. Design
 
@@ -70,7 +70,7 @@ Subtasks are added as each game starts.
   - [x] 2.3d Patches (5) on `framing`'s Framed ruleset: `deal.beside`,
         `hide.to`, codes `A/S/T/W`, `said`; design.md § "Decisions" 13,
         which says what Rect's flip changes.
-  - [ ] 2.3e The board Rect's `render.ts` and `moves.ts` draw, a commit
+  - [x] 2.3e The board Rect's `render.ts` and `moves.ts` draw, a commit
         each on `framing`:
     - [x] 2.3e1 A Patches clue drawn: its shape's frame round the number
           (`play.frames`) and its `?` (a `said` sign), drawn and printed.
@@ -78,11 +78,11 @@ Subtasks are added as each game starts.
           `play.colored`; `framing` states `closed` (one number or none).
     - [x] 2.3e3 The ring round a region a step decides (4): where walls
           divide the board (`closed`); a joined block rings as one.
-    - [ ] 2.3e4 A part claimed by a drag (2); design.md § "Decisions" 14.
+    - [x] 2.3e4 A part claimed by a drag (2); design.md § "Decisions" 14.
       - [x] 2.3e4a The claim read off the edges (`play.claims`): its walls
             none until its rules hold, its squares and sides in its colors.
-      - [ ] 2.3e4b The drag: drawn, erased inside, resized, by keyboard,
-            its size on the status line, and the hint's gesture.
+      - [x] 2.3e4b The drag (`claim-drag.ts`): drawn, erased inside,
+            resized, by keyboard, its size on the status line, the hint's.
   - [ ] 2.3f The flip. The engine's text format pads no column, so a
         number of two digits misaligns its row; Rect's pads to the widest.
 - [ ] 2.4 Galaxies born.

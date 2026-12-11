@@ -56,6 +56,7 @@ import {
   listOf,
   spaceOf,
 } from "./board.ts";
+import { CLAIM_DRAG_SAYS, type ClaimInput, claimInput } from "./claim-drag.ts";
 import { type Button, clickOf } from "./click.ts";
 import { edgeGeometry, edgeReach, elementAtPoint } from "./edge-target.ts";
 import { applyEdit, type Edit } from "./edit.ts";
@@ -140,6 +141,9 @@ export interface FillInput<C, D> {
   pendingEdit(board: FillBoard<C>, ui: FillUi): Edit | null;
   /** The board as the live drag would leave it, for the renderer. */
   previewed(board: FillBoard<C>, ui: FillUi): FillBoard<C>;
+  /** On a board whose parts are claimed by a drag (`FillPlay.claims`), its
+   * drag, `null` on any other. */
+  readonly claim: ClaimInput<C, D> | null;
   /** The link edit joining cell `c` to the clue `q`'s cell, or parting them:
    * what a link drag between them makes. */
   linkEdit(board: FillBoard<C>, c: number, q: number): Edit;
@@ -238,16 +242,25 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
         ? clicking("secondary")
         : rulingOut(clicking("secondary")),
     keyOnly,
-    ...(onEdges
-      ? {
-          sweep: {
-            holds: (b: FillBoard<C>, t: Point) => b.values[elementAt(b, t)],
-            ...(play.sweepWith === undefined ? {} : { buttons: [play.sweepWith] }),
-            ...edgeReach<FillBoard<C>, D>(origin),
-          },
-        }
-      : { drags: dragWords(play, geometry.noun, axes !== null) }),
+    // A drag that claims a part is the board's own arm, beside the verbs'
+    // clicks; it is no sweep.
+    ...(onEdges && play.claims !== undefined
+      ? { drags: CLAIM_DRAG_SAYS }
+      : onEdges
+        ? {
+            sweep: {
+              holds: (b: FillBoard<C>, t: Point) => b.values[elementAt(b, t)],
+              ...(play.sweepWith === undefined ? {} : { buttons: [play.sweepWith] }),
+              ...edgeReach<FillBoard<C>, D>(origin),
+            },
+          }
+        : { drags: dragWords(play, geometry.noun, axes !== null) }),
   };
+
+  const claim =
+    onEdges && play.claims !== undefined
+      ? claimInput<C, D>(module, play, targetVerbs, origin)
+      : null;
 
   const links = play.links;
   const cluesOf = (b: FillBoard<C>): ClueList | null =>
@@ -298,6 +311,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
   }
 
   function pendingEdit(b: FillBoard<C>, ui: FillUi): Edit | null {
+    if (claim !== null) return claim.pending(b, ui);
     const drag = ui.drag;
     if (drag === undefined || !drag.live || !ui.dragOk || ui.dragButton < 0)
       return null;
@@ -493,6 +507,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     targetVerbs,
     pendingEdit,
     linkEdit,
+    claim,
     previewed(b, ui) {
       const edit = pendingEdit(b, ui);
       return edit === null ? b : applyEdit(module, b, edit);
@@ -500,7 +515,11 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     interpretMove(b, ui, ds, p, raw) {
       // On the edges the verbs are all of it: a drag is their sweep, and an
       // arrow with Shift or Ctrl moves the cursor as a bare one does.
-      if (onEdges) return interpretTargetVerbs(targetVerbs, b, ui, ds, p, raw);
+      if (onEdges) {
+        const claimed = claim?.interpret(b, ui, ds, p, raw) ?? "pass";
+        if (claimed !== "pass") return claimed;
+        return interpretTargetVerbs(targetVerbs, b, ui, ds, p, raw);
+      }
       const button = stripModifiers(raw);
       if (isMouseDown(button) || ui.dragButton >= 0) {
         ui.drag ??= newDrag();

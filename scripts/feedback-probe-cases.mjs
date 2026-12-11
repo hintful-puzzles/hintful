@@ -4399,6 +4399,57 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/claim-drag.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "claimInput",
+        why: "a box round no clue, or two, is drawn open inside",
+        find: "if (ia && iz) into.set(e, held === 1 ? none : 0);",
+        replace: "if (ia && iz) into.set(e, none);",
+      },
+      {
+        within: "claimInput",
+        why: "a resize takes up a wall its claim shares with another",
+        find: "else if ((ia && !held(z)) || (iz && !held(a))) into.set(e, 0);",
+        replace: "else if (ia || iz) into.set(e, 0);",
+      },
+      {
+        within: "claimInput",
+        why: "a right drag clears the box's sides as well as its inside",
+        find: `          inBox(box, a % b.w, Math.floor(a / b.w)) &&
+          inBox(box, z % b.w, Math.floor(z / b.w))`,
+        replace: `          inBox(box, a % b.w, Math.floor(a / b.w)) ||
+          inBox(box, z % b.w, Math.floor(z / b.w))`,
+      },
+      {
+        within: "claimInput",
+        why: "a resize grows over another claim",
+        find: "cd.box = tries.find(free) ?? cd.box;",
+        replace: "cd.box = tries[0];",
+      },
+      {
+        within: "claimInput",
+        why: "a drag is taken as a click, as it never leaves its press",
+        find: "if (ex !== cd.sx || ey !== cd.sy) cd.dragged = true;",
+        replace: "",
+      },
+      {
+        within: "claimInput",
+        why: "an arrow moves a keyboard drag's far end half a square",
+        find: "ui.cursor.x + 2 * delta.dx",
+        replace: "ui.cursor.x + delta.dx",
+      },
+      {
+        within: "claimInput",
+        why: "the hint's drag is refused, and its step played as clicks",
+        find: "? [drag(from, to)] : null;",
+        replace: "? null : null;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/claims.ts",
     cases: [
       {
@@ -4443,6 +4494,12 @@ export const MODULES = [
   {
     module: "src/engine/fill/game.ts",
     cases: [
+      {
+        within: "fillGame",
+        why: "the status line leaves out the size of the box a claim drag spans",
+        find: "...(size === null ? [] : [size]),",
+        replace: "",
+      },
       {
         within: "statusOf",
         why: "a status line's width is the board's height",

@@ -16,6 +16,7 @@ import {
 } from "../input/pointer.ts";
 import type { EdgePainterName } from "../render/pieces/edge.ts";
 import type { Way } from "./along.ts";
+import type { ClaimDrag } from "./claim-drag.ts";
 import type { ClickCycles } from "./click.ts";
 import type { ReorderDrag } from "./order.ts";
 import type { SelectShape } from "./select.ts";
@@ -235,6 +236,9 @@ export interface FillPlay {
 /** The engine's `Ui` for a fill game. */
 export interface FillUi {
   cursor: GridCursor;
+  /** On a board whose parts are claimed by a drag (`FillPlay.claims`), the
+   * drag under way, `null` where none is (`claim-drag.ts`). */
+  claim?: ClaimDrag | null;
   /** The drag: where it began, and where the pointer is. A board of numbers
    * keeps none: its one drag is the done marks' sweep, which the engine's
    * target verbs hold (`numbers.ts`); nor does an answer on the edges,

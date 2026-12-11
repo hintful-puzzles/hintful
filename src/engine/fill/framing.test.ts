@@ -9,6 +9,19 @@
 import { describe, expect, it } from "vitest";
 import * as framing from "../../generated/engine/testing/fixtures/framing/framing.compiled.ts";
 import { descValue } from "../contract/desc-error.ts";
+import { UI_UPDATE } from "../contract/game.ts";
+import {
+  CURSOR_DOWN,
+  CURSOR_RIGHT,
+  CURSOR_SELECT,
+  ESCAPE,
+  LEFT_BUTTON,
+  LEFT_DRAG,
+  LEFT_RELEASE,
+  RIGHT_BUTTON,
+  RIGHT_DRAG,
+  RIGHT_RELEASE,
+} from "../input/pointer.ts";
 import { randomNew, randomUpto } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { type ClueList, clueList } from "../solve/describe-runtime.ts";
@@ -35,7 +48,7 @@ import type { Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import { squareName } from "./hint.ts";
-import { type FillPlay, newFillUi } from "./play.ts";
+import { type FillPlay, type FillUi, newFillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
 import type { WallsSample } from "./sample.ts";
 import { searchBoard } from "./search.ts";
@@ -538,51 +551,51 @@ function boxEdit(
   return { set };
 }
 
-describe("a claim: a group walled round a number, open inside, its walls none until it holds", () => {
-  /** A 7x7 board, its answer's values, and a number whose rectangle is at
-   * least three squares, with the box of the number's square and the next
-   * square of its rectangle, and one square of the box past it. */
-  function claimed() {
-    const p = params(7, 7);
-    const { desc, aux } = dealt(p, "claimed");
-    const board = game.newState(p, desc);
-    const solved = game.solve(board, board, aux);
-    if (!solved.ok) throw new Error("no answer");
-    const answer = game.executeMove(board, solved.move).values;
-    const sp = spaceOf(framing, board);
-    const { number } = board.dealt;
-    const groups = [...wallGroups(answer, sp, 1).cells.values()];
-    for (const q of number.at) {
-      const R = groups.find((G) => G.includes(q)) as number[];
-      const [x, y] = [q % 7, Math.floor(q / 7)];
-      const next = [
-        [x + 1, y],
-        [x, y + 1],
-        [x - 1, y],
-        [x, y - 1],
-      ].find(([u, v]) => u >= 0 && v >= 0 && u < 7 && v < 7 && R.includes(v * 7 + u));
-      if (R.length < 3 || next === undefined) continue;
-      const box = [
-        Math.min(x, next[0]),
-        Math.min(y, next[1]),
-        Math.max(x, next[0]),
-        Math.max(y, next[1]),
-      ] as const;
-      const xs = R.map((c) => c % 7);
-      const ys = R.map((c) => Math.floor(c / 7));
-      const whole = [
-        Math.min(...xs),
-        Math.min(...ys),
-        Math.max(...xs),
-        Math.max(...ys),
-      ] as const;
-      return { board, answer, sp, q, box, whole, R };
-    }
-    throw new Error("no number with room to grow");
+/** A 7x7 board, its answer's values, and a number whose rectangle is at
+ * least three squares, with the box of the number's square and the next
+ * square of its rectangle, and one square of the box past it. */
+function claimedBoard() {
+  const p = params(7, 7);
+  const { desc, aux } = dealt(p, "claimed");
+  const board = game.newState(p, desc);
+  const solved = game.solve(board, board, aux);
+  if (!solved.ok) throw new Error("no answer");
+  const answer = game.executeMove(board, solved.move).values;
+  const sp = spaceOf(framing, board);
+  const { number } = board.dealt;
+  const groups = [...wallGroups(answer, sp, 1).cells.values()];
+  for (const q of number.at) {
+    const R = groups.find((G) => G.includes(q)) as number[];
+    const [x, y] = [q % 7, Math.floor(q / 7)];
+    const next = [
+      [x + 1, y],
+      [x, y + 1],
+      [x - 1, y],
+      [x, y - 1],
+    ].find(([u, v]) => u >= 0 && v >= 0 && u < 7 && v < 7 && R.includes(v * 7 + u));
+    if (R.length < 3 || next === undefined) continue;
+    const box = [
+      Math.min(x, next[0]),
+      Math.min(y, next[1]),
+      Math.max(x, next[0]),
+      Math.max(y, next[1]),
+    ] as const;
+    const xs = R.map((c) => c % 7);
+    const ys = R.map((c) => Math.floor(c / 7));
+    const whole = [
+      Math.min(...xs),
+      Math.min(...ys),
+      Math.max(...xs),
+      Math.max(...ys),
+    ] as const;
+    return { board, answer, sp, q, box, whole, R };
   }
+  throw new Error("no number with room to grow");
+}
 
+describe("a claim: a group walled round a number, open inside, its walls none until it holds", () => {
   it("reads the walls of a claim short of its size as none, to the rules, the hint and Check & Save", () => {
-    const { board, answer, sp, q, box, whole } = claimed();
+    const { board, answer, sp, q, box, whole } = claimedBoard();
     const b = game.executeMove(board, boxEdit(board, box, 2));
     const claims = claimsOf(framing, b, sp);
     expect(claims?.owner[q]).toBe(q);
@@ -611,7 +624,7 @@ describe("a claim: a group walled round a number, open inside, its walls none un
   });
 
   it("finds a claim that takes a square its rectangle does not wrong where it opens an edge the answer walls", () => {
-    const { board, answer, sp, q, R } = claimed();
+    const { board, answer, sp, q, R } = claimedBoard();
     const [x, y] = [q % 7, Math.floor(q / 7)];
     // A square beside the number's outside its rectangle, holding no number.
     const out = [
@@ -676,7 +689,7 @@ describe("a claim: a group walled round a number, open inside, its walls none un
   });
 
   it("draws its squares and sides in its clue's colors, and no open mark inside", () => {
-    const { board, sp, q, box } = claimed();
+    const { board, sp, q, box } = claimedBoard();
     const b = game.executeMove(board, boxEdit(board, box, 2));
     const plain = drawnBoard(board);
     const drawn = drawnBoard(b);
@@ -700,5 +713,183 @@ describe("a claim: a group walled round a number, open inside, its walls none un
     const before = colorsOf(plain.dr);
     const now = colorsOf(drawn.dr);
     expect([...now].some((c) => !before.has(c))).toBe(true);
+  });
+});
+
+describe("a part claimed by a drag", () => {
+  /** The pixel at `(x, y)` tiles from the top left of board `b`, drawn at
+   * tile size `TS`. */
+  const at = (b: FillBoard<framing.Dealt>, x: number, y: number) => {
+    const o = fillRender(
+      framing,
+      { play: framing.play, lineClues: [] },
+      (s) => s,
+    ).origin(TS, b);
+    return { x: o + x * TS, y: o + y * TS };
+  };
+  /** What a press at `from` with `button`, dragged to `to` and released
+   * there, makes on board `b`, and the size the status line said on the
+   * way. */
+  function dragged(
+    b: FillBoard<framing.Dealt>,
+    from: readonly [number, number],
+    to: readonly [number, number],
+    button: "left" | "right" = "left",
+  ) {
+    const ui = game.newUi(b);
+    const ds = game.newDrawState(b, TS);
+    const [down, move, up] =
+      button === "left"
+        ? [LEFT_BUTTON, LEFT_DRAG, LEFT_RELEASE]
+        : [RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE];
+    game.interpretMove(b, ui, ds, at(b, ...from), down);
+    game.interpretMove(b, ui, ds, at(b, ...to), move);
+    const size = game.statusbarText?.(b, ui) ?? "";
+    const made = game.interpretMove(b, ui, ds, at(b, ...to), up);
+    return { made, size, ui };
+  }
+  /** Board `b` after move `m`, which must be an edit. */
+  const played = (b: FillBoard<framing.Dealt>, m: unknown) => {
+    if (m === null || typeof m !== "object") throw new Error(`no move: ${String(m)}`);
+    return game.executeMove(b, m as Edit);
+  };
+
+  it("draws a rectangle dragged across squares round one number: its sides walls, its inside open", () => {
+    const { board, q, box } = claimedBoard();
+    const [x0, y0, x1, y1] = box;
+    const { made, size } = dragged(
+      board,
+      [x0 + 0.05, y0 + 0.05],
+      [x1 + 0.95, y1 + 0.95],
+    );
+    expect(size).toContain(`${x1 - x0 + 1}x${y1 - y0 + 1}`);
+    const b = played(board, made);
+    expect(b.values).toEqual(game.executeMove(board, boxEdit(board, box, 2)).values);
+    expect(claimsOf(framing, b, spaceOf(framing, b))?.owner[q]).toBe(q);
+  });
+
+  it("draws one round no number, or two, with its inside undecided", () => {
+    const board = game.newState(params(3, 2), "a4_3c");
+    const b = played(board, dragged(board, [0.1, 0.1], [2.9, 0.9]).made);
+    expect(b.values).toEqual(
+      game.executeMove(board, boxEdit(board, [0, 0, 2, 0], 0)).values,
+    );
+  });
+
+  it("takes a press that never leaves its point as a click on the edge it names", () => {
+    const board = game.newState(params(3, 2), "a4_3c");
+    const sp = spaceOf(framing, board);
+    const e = sp.edgeOf(0, 1);
+    expect(dragged(board, [1, 0.5], [1, 0.5]).made).toEqual({ set: [e, 1] });
+    expect(dragged(board, [1, 0.5], [1, 0.5], "right").made).toEqual({ set: [e, 2] });
+    // A press on a square's middle, or a corner, names no edge.
+    expect(dragged(board, [0.5, 0.5], [0.5, 0.5]).made).not.toHaveProperty("set");
+  });
+
+  it("clears the edges inside a rectangle dragged across with the right button", () => {
+    const { board, box } = claimedBoard();
+    const drawn = game.executeMove(board, boxEdit(board, box, 2));
+    const [x0, y0, x1, y1] = box;
+    const b = played(
+      drawn,
+      dragged(drawn, [x0 + 0.05, y0 + 0.05], [x1 + 0.95, y1 + 0.95], "right").made,
+    );
+    expect(b.values).toEqual(game.executeMove(board, boxEdit(board, box, 0)).values);
+  });
+
+  it("moves the sides of a claim a drag begins inside: grown to the number's rectangle, and back", () => {
+    const { board, q, box, whole } = claimedBoard();
+    const small = game.executeMove(board, boxEdit(board, box, 2));
+    const full = game.executeMove(board, boxEdit(board, whole, 2));
+    const [qx, qy] = [q % 7, Math.floor(q / 7)];
+    // From the number's square to the far corner of its rectangle.
+    const far: [number, number] = [
+      qx === whole[0] ? whole[2] : whole[0],
+      qy === whole[1] ? whole[3] : whole[1],
+    ];
+    const grown = played(
+      small,
+      dragged(small, [qx + 0.5, qy + 0.5], [far[0] + 0.5, far[1] + 0.5]).made,
+    );
+    expect(grown.values).toEqual(full.values);
+    // Dragged back from that corner to the number's square, it shrinks to
+    // the number's row or column of it.
+    const back = played(
+      full,
+      dragged(full, [far[0] + 0.5, far[1] + 0.5], [qx + 0.5, qy + 0.5]).made,
+    );
+    const claims = claimsOf(framing, back, spaceOf(framing, back));
+    expect(claims?.owner[q]).toBe(q);
+    expect(claims?.owner[far[1] * 7 + far[0]]).toBe(-1);
+  });
+
+  it("keeps a wall a resized claim shares with another, and stops its growth short of one", () => {
+    // A 4 claims two squares of the top row, and a 3 the column beside them.
+    const board = game.newState(params(3, 2), "a4_3c");
+    const sp = spaceOf(framing, board);
+    const both = game.executeMove(
+      game.executeMove(board, boxEdit(board, [0, 0, 1, 0], 2)),
+      boxEdit(board, [2, 0, 2, 1], 2),
+    );
+    // Shrunk to its first square, from its second, the 4's claim keeps the
+    // wall it shares with the 3's and gives up the one below.
+    const shrunk = played(both, dragged(both, [1.5, 0.5], [0.5, 0.5]).made);
+    expect(shrunk.values[sp.edgeOf(1, 2)]).toBe(1);
+    expect(shrunk.values[sp.edgeOf(1, 4)]).toBe(0);
+    expect(shrunk.values[sp.edgeOf(0, 1)]).toBe(1);
+    // Grown into the 3's column, it stops at the 3's claim: nothing changes.
+    expect(dragged(both, [1.5, 0.5], [2.5, 0.5]).made).toBe(UI_UPDATE);
+  });
+
+  it("draws the same from the keyboard: Enter on a square's middle, the arrows, Enter again; Escape drops it", () => {
+    const { board, box } = claimedBoard();
+    const [x0, y0, x1, y1] = box;
+    const ds = game.newDrawState(board, TS);
+    const press = (ui: FillUi, key: number) =>
+      game.interpretMove(board, ui, ds, { x: 0, y: 0 }, key);
+    const keyed = (end: number) => {
+      const ui = game.newUi(board);
+      ui.cursor = { ...ui.cursor, x: 2 * x0 + 1, y: 2 * y0 + 1, visible: true };
+      press(ui, CURSOR_SELECT);
+      for (let i = x0; i < x1; i++) press(ui, CURSOR_RIGHT);
+      for (let i = y0; i < y1; i++) press(ui, CURSOR_DOWN);
+      return { made: press(ui, end), ui };
+    };
+    const drawn = played(board, keyed(CURSOR_SELECT).made);
+    expect(drawn.values).toEqual(
+      game.executeMove(board, boxEdit(board, box, 2)).values,
+    );
+    const dropped = keyed(ESCAPE);
+    expect(dropped.made).toBe(UI_UPDATE);
+    expect(dropped.ui.claim).toBeNull();
+  });
+
+  it("plays each hint step, a rectangle decided, as a drag across it", () => {
+    const { board, box } = claimedBoard();
+    let steps = 0;
+    // From the bare board, and from one with a claim the player drew short of
+    // its number's size, which the drag across a step's rectangle resizes.
+    for (let start of [board, game.executeMove(board, boxEdit(board, box, 2))]) {
+      const ds = game.newDrawState(start, TS);
+      while (game.status(start) !== "solved") {
+        const ui = game.newUi(start);
+        const got = game.hint.plan(start, undefined, ui);
+        if (!got.ok) throw new Error("no plan");
+        const step = got.steps[0];
+        const actions = game.hint.gesture?.(start, ui, ds, step.move, step) ?? [];
+        expect(actions).toHaveLength(1);
+        const [a] = actions;
+        if (a.kind !== "drag") throw new Error(a.kind);
+        const fresh = game.newUi(start);
+        game.interpretMove(start, fresh, ds, a.from, LEFT_BUTTON);
+        game.interpretMove(start, fresh, ds, a.to, LEFT_DRAG);
+        const made = game.interpretMove(start, fresh, ds, a.to, LEFT_RELEASE);
+        const next = played(start, made);
+        expect(next.values).toEqual(game.executeMove(start, step.move).values);
+        start = next;
+        steps++;
+      }
+    }
+    expect(steps).toBeGreaterThan(10);
   });
 });

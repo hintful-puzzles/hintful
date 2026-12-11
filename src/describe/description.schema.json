@@ -2620,7 +2620,7 @@
             },
             "claims": {
               "type": "string",
-              "description": "On a board that states `closed`, the clue kind at a cell a group is claimed for: a group the walls close off, every edge inside it open, holding one clue of the kind, is that clue's claim, as a rectangle the player drags round a clue is (Rectangles'). Until its rules hold, read on it alone, its walls are read as none by the rules, the live errors, the hint and Check & Save, so it may still grow, but where the square across is in another claim or a finished region; and where the kind is `colored`, its squares and sides wear its clue's fill and line color. No open mark is drawn inside a claim."
+              "description": "On a board that states `closed`, the clue kind at a cell a group is claimed for: a group the walls close off, every edge inside it open, holding one clue of the kind, is that clue's claim, as a rectangle the player drags round a clue is (Rectangles'). Until its rules hold, read on it alone, its walls are read as none by the rules, the live errors, the hint and Check & Save, so it may still grow, but where the square across is in another claim or a finished region; and where the kind is `colored`, its squares and sides wear its clue's fill and line color. No open mark is drawn inside a claim. A drag across squares draws one in place of sweeping edges, a right drag clears inside a rectangle, a drag from inside a claim moves its sides, and Enter or Space on a square's middle does the same from the keyboard."
             },
             "frames": {
               "type": "string",
