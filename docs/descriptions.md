@@ -438,9 +438,9 @@ description author acts on:
   its search tier by more swaps while one answer stays. Its `play.closed`
   says when a group the walls close off is one region (`|G| <= k`), which
   the live errors and the finished shade read (`docs/rendering.md`
-  § "Live errors are the rules'"), and so does the finish test: a ladder
-  that has placed every wall has finished, its open edges inside regions
-  none. `play.status` states a size on the status line (`Region size: {k}`).
+  § "Live errors are the rules'"), and so do the finish test and Check &
+  save: a ladder that has placed every wall has finished, its open edges
+  inside regions none. `play.status` states a size on the status line (`Region size: {k}`).
   A numbered square is the given's surface with no disc, which marks an
   island lines run in to. Exemplar: Palisade.
 - **A diagonal neighbor is across an edge too where the space says

@@ -223,7 +223,8 @@ export interface FillUi {
   cursor: GridCursor;
   /** The drag: where it began, and where the pointer is. A board of numbers
    * keeps none: its one drag is the done marks' sweep, which the engine's
-   * target verbs hold (`numbers.ts`). */
+   * target verbs hold (`numbers.ts`); nor does an answer on the edges,
+   * whose drag is their sweep. */
   drag?: GridDrag;
   /** The cells a drag that follows the pointer has passed, in order, the
    * first the pressed one. */

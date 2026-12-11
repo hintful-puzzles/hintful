@@ -24,15 +24,17 @@ import {
 import { premiseOf } from "../hint/described-hint.ts";
 import type { DescribedRulesOut } from "../hint/described-rules-out.ts";
 import { glanceWalk } from "../hint/glance.ts";
+import type { MovedFact } from "../hint/move-judge.ts";
 import type { Clauses } from "../hint/stated.ts";
 import type { PairIndex } from "../render/piece.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
-import { type ClueList, MARK } from "../solve/describe-runtime.ts";
+import { type ClueList, MARK, PLACE } from "../solve/describe-runtime.ts";
 import {
   asDealt,
   capsOf,
   type FillBoard,
+  heldValues,
   isAnswerOf,
   type LadderedFillModule,
   marksOf,
@@ -216,6 +218,14 @@ export function fillHint<C extends object>(
             ringKind: ASKED_EDGE,
             ringNoun: "edge",
           },
+        }),
+    // A closed group's open edges are none, though no technique opens them
+    // (`play.closed`).
+    ...(module.oneRegion === undefined
+      ? {}
+      : {
+          holds: (b: FillBoard<C>, m: CellMarks, f: MovedFact) =>
+            f.kind === PLACE && heldValues(module, b, m.grid)[f.at] === f.value,
         }),
     size: (b) => b.values.length,
     valueAt: (b, c) => b.values[c],

@@ -55,7 +55,7 @@ import {
   techniqueOf,
 } from "./described-hint.ts";
 import { type DescribedRulesOut, describedRulesOut } from "./described-rules-out.ts";
-import { type Judging, judgeWalked } from "./move-judge.ts";
+import { type Judging, judgeWalked, type MovedFact } from "./move-judge.ts";
 import { type Clauses, statedSentence } from "./stated.ts";
 
 /** What a step's highlights hold: the squares it decides, each with the value
@@ -210,6 +210,10 @@ interface FiringShape<
    * target's point, and the kind and noun its ring is drawn and said on,
    * keyed by that point. The marks the step reasons from stay squares. */
   elements?: AnswerElements<State, Target>;
+  /** Whether the marks decide a fact of a player's move they hold no mark
+   * for, as the board reads them, for Check & save's verdict: an open edge
+   * inside a region the walls close off, which no technique opens. */
+  holds?(state: State, marks: CellMarks, fact: MovedFact): boolean;
   /** How many elements the answer has. */
   size(state: State): number;
   /** The value an element holds as the description reads it, 0 for none. */
@@ -588,7 +592,11 @@ export function describedFiringHint<
       before,
       after,
       (state) => spec.walk(state, cap)?.marks ?? null,
-      (judging) => stepsAt(before, cap, judging),
+      (judging) => {
+        const { holds } = spec;
+        if (holds) judging.holds = (m, fact) => holds(before, m, fact);
+        return stepsAt(before, cap, judging);
+      },
     );
   };
 

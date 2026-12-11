@@ -92,6 +92,11 @@ const UNREACHED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       "Its hint rings the tile to slide and no square; the engine's board of " +
       "tiles reads ringed squares for every game.",
   },
+  palisade: {
+    "ring|cell":
+      "Every step decides edges, so its hint rings edges and no square; the " +
+      "engine's fill board reads a ringed square for every game.",
+  },
   sokoban: {
     "ring|cell":
       "Its hint rings a push, the barrel and the square it goes into, and no " +

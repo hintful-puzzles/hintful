@@ -210,8 +210,8 @@ describe("both border-grid games use the shared renderer", () => {
     expect(SCANNED_SOURCE_FILES).toBeGreaterThan(100);
   });
 
-  it("is Palisade and Separate", () => {
-    expect(borderGrid.ids).toEqual(["palisade", "separate"]);
+  it("is Separate", () => {
+    expect(borderGrid.ids).toEqual(["separate"]);
   });
 
   it("every game using the border-grid input also uses its renderer", () => {

@@ -495,8 +495,12 @@ export function fillGame<C extends Clues<C> & object>(
     const ui = typed === null ? newFillUi() : typedUi(newFillUi(), play);
     if (play.highlights !== undefined) ui.highlights = play.highlights.map((h) => h.on);
     // On the edges the cursor is on the half grid (`edge-target.ts`), and
-    // starts in the first square's middle.
-    if (module.answerSort === "edge") ui.cursor = newCursor(1, 1);
+    // starts in the first square's middle; a drag is the target verbs'
+    // sweep, so no drag of buttons is kept.
+    if (module.answerSort === "edge") {
+      ui.cursor = newCursor(1, 1);
+      delete ui.drag;
+    }
     // A hexagon's store has no cell at its top left; the cursor starts on
     // the first that is the board's.
     if (module.hexagon !== undefined)

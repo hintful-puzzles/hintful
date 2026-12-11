@@ -50,6 +50,7 @@ play:
   # A letter counts nothing on the board.
   plain: [letter]
   closed: "|G| <= k"
+  status: "Letters: {k}"
   boards: [4x4n4, 6x6n4, 6x7n6]
   hintMarks:
     ring: the edges the step decides.
