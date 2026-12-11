@@ -33,11 +33,11 @@ import { gridComputeSize, gridFindIncenter } from "../../engine/board/grid/index
 import {
   clueDoneColor,
   INK,
-  lineMaybeColor,
   lineNoColor,
   PENCIL_BODY,
   pencilColor,
 } from "../../engine/color/palette.ts";
+import { loopyLineUnknown } from "../../engine/color/palette-games.ts";
 import {
   COL_BACKGROUND,
   COL_CURSOR,
@@ -210,10 +210,10 @@ function boardSize(type: GridType, w: number, h: number, tileSize: number): Size
 }
 
 /**
- * The palette, index-for-index with the `loopy.c` color enum. Every value is
- * a shared role: the undecided and ruled-out edges are `lineMaybeColor` and
- * `lineNoColor`, which Palisade and Separate draw with too, and the board
- * itself is whatever `resolvePalette` hands every game.
+ * The palette, index-for-index with the `loopy.c` color enum. The undecided
+ * edge is Loopy's own (`loopyLineUnknown`); the ruled-out edge is the shared
+ * `lineNoColor`, and the board itself is whatever `resolvePalette` hands
+ * every game.
  *
  * `COL_FAINT` and `COL_LINEUNKNOWN` derive from the background by moving
  * *towards black*, which upstream concedes fails on a dark host (`loopy.c`:
@@ -227,7 +227,7 @@ function boardSize(type: GridType, w: number, h: number, tileSize: number): Size
 export function colors(defaultBackground: Color): Color[] {
   const out = rolePalette(defaultBackground);
   out[COL_FOREGROUND] = INK;
-  out[COL_LINEUNKNOWN] = lineMaybeColor(defaultBackground);
+  out[COL_LINEUNKNOWN] = loopyLineUnknown(defaultBackground);
   // A deliberate, player-visible aid: upstream drew a satisfied clue in the
   // same black as an open one. Graying it retires the clue the way Magnets and
   // Towers do.

@@ -58,6 +58,7 @@ const SPREAD = [
   "src/guards/desc-error-games.test.ts",
   "src/guards/ladder-skip.test.ts",
   "src/puzzle/mark-collisions.test.ts",
+  "src/engine/solve/hint-frontier.test.ts",
 ];
 
 /** How many shares of a spread file one runner walks: CI's core count, so

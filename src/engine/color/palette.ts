@@ -281,25 +281,8 @@ export function regionHighlightWash(background: Color): Color {
 }
 
 /**
- * **Undecided**: an edge or line the player has explicitly marked as "I don't
- * know yet", distinct both from a drawn line and from an empty one. Loopy's
- * `COL_LINEUNKNOWN` and Palisade's and Separate's `COL_LINE_MAYBE`.
- *
- * A background-toned olive — the background's own brightness with blue removed,
- * so it reads as a *marked* edge without competing with a real line.
- *
- * **The dark value is authored, not derived**: derivation inverts the olive's
- * lightness and lands near the dark background, where the undecided edges are
- * almost invisible. A muted amber, clearly above a near-black background and
- * clearly below ink, is what the role wants there.
- */
-export function lineMaybeColor(background: Color): Color {
-  return token([0.9 * background[0], 0.9 * background[1], 0], [0.62, 0.54, 0.18]);
-}
-
-/**
  * **Ruled out**: an edge the player has marked as definitely *not* a line — the
- * sibling of {@link lineMaybeColor}, in the role of upstream's Loopy
+ * sibling of Loopy's undecided edge, in the role of upstream's Loopy
  * `COL_FAINT` and Palisade's and Separate's `COL_LINE_NO`.
  *
  * A mid gray in both schemes: clearly a step off the board, clearly not ink. A

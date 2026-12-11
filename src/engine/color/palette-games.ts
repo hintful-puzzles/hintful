@@ -131,6 +131,24 @@ export const guessAnswerWell = (defaultBackground: Color): Color =>
  * of the board so a black region reads as filled without becoming ink. */
 export const galaxiesBlackRegion = (background: Color): Color => scale(background, 0.3);
 
+// --- loopy --------------------------------------------------------------
+
+/**
+ * **Undecided**: an edge the player has not yet drawn or ruled out, distinct
+ * both from a drawn line and from a ruled-out one: upstream Loopy's
+ * `COL_LINEUNKNOWN`.
+ *
+ * A background-toned olive — the background's own brightness with blue removed,
+ * so it reads as a *marked* edge without competing with a real line.
+ *
+ * **The dark value is authored, not derived**: derivation inverts the olive's
+ * lightness and lands near the dark background, where the undecided edges are
+ * almost invisible. A muted amber, clearly above a near-black background and
+ * clearly below ink, is what the role wants there.
+ */
+export const loopyLineUnknown = (background: Color): Color =>
+  token([0.9 * background[0], 0.9 * background[1], 0], [0.62, 0.54, 0.18]);
+
 // --- slant --------------------------------------------------------------
 
 /** **This end of the line is anchored** — a segment already connected to a
