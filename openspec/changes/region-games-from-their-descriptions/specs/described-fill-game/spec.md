@@ -283,6 +283,54 @@ follow the clues alone, never the answer's division.
   ones, and every other square the plain surface
 - **AND** the rectangle the step closed wears its number's fill whole
 
+### Requirement: A group open inside round one clue is the clue's claim
+
+Where play names a clue kind at a cell as `claims` on a board that states
+`closed`, a group the walls close off, every edge inside it open, holding
+one clue of the kind SHALL be that clue's claim, and a group closed off with
+an edge inside it undecided SHALL be none. Nothing beside the edges SHALL be
+saved. No open mark SHALL be drawn inside a claim, and where the kind is
+`colored`, a claim whose rules do not hold SHALL wear its clue's fill on its
+squares and its clue's line color on its walls.
+
+#### Scenario: Two squares of a number's rectangle walled round
+
+- **WHEN** a 7x7 board of the framing fixture has two squares of a
+  number's rectangle walled round and open between them
+- **THEN** they are the number's claim, wear its fill, and their walls a
+  line color, with no cross drawn between them
+- **AND** walled round with the edge between undecided, they are no claim
+
+### Requirement: A claim's walls are none until its rules hold
+
+Until a claim's rules hold, read on it alone, its walls SHALL be read as
+none by the rules, the live errors, the hint and Check & Save, but where the
+square across is in another claim or in a region whose rules hold.
+
+#### Scenario: A claim short of its number's size
+
+- **WHEN** two squares of a number's rectangle are its claim
+- **THEN** their walls are read as none, no rule breaks, Check & Save finds
+  no mistake and the hint plans on
+
+#### Scenario: A claim that takes a square its rectangle does not
+
+- **WHEN** the claim takes the number's square and one beside it outside
+  its rectangle
+- **THEN** Check & Save finds the open edge between them wrong
+
+#### Scenario: A claim at its size, and a box walled round by chance
+
+- **WHEN** the number's whole rectangle is walled round and open inside, or
+  two of its squares are walled round with the edge between undecided
+- **THEN** the walls are read as walls
+
+#### Scenario: Walls a claim shares
+
+- **WHEN** a 4's claim short of its size meets another claim, or a region
+  walled round whose rules hold
+- **THEN** the wall between them is read as a wall
+
 ### Requirement: A step that decides a rectangle whole rings the rectangle
 
 On an answer on the edges whose walls divide the board into regions

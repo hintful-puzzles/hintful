@@ -11,6 +11,7 @@ import {
   GREEN_WASH,
   ORANGE_BOLD,
   REGION_FILLS,
+  REGION_LINES,
   WHITE,
   YELLOW_WASH,
 } from "../../color/colors.ts";
@@ -176,6 +177,9 @@ export interface FillPalette {
   /** The first of the four fills a colored clue wears (`play.colored`),
    * tint `t` this one plus `t`. */
   readonly COL_TINT: number;
+  /** The first of the four line colors a claim's walls take while it may
+   * still grow (`play.claims`), line `t` this one plus `t`. */
+  readonly COL_TINT_LINE: number;
   readonly PENCIL_STYLE: PencilIndicatorStyle;
   colors(background: Color): Color[];
 }
@@ -264,6 +268,8 @@ export function fillPalette(
   const COL_FINISHED = notes ? COL_HINT_STRIKE + 1 : COL_HINT_STRIKE;
   /** The colored clues' fills (`play.colored`), past the finished shade. */
   const COL_TINT = COL_FINISHED + 1;
+  /** The claims' line colors (`play.claims`), past the fills. */
+  const COL_TINT_LINE = COL_TINT + REGION_SURFACES.length;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -336,6 +342,10 @@ export function fillPalette(
       REGION_SURFACES.forEach((fill, k) => {
         out[COL_TINT + k] = fill;
       });
+    if (play.colored !== undefined && play.claims !== undefined)
+      REGION_LINES.forEach((line, k) => {
+        out[COL_TINT_LINE + k] = line;
+      });
     for (const { painter, slot } of painted.values())
       painter.colors(bg).forEach((c, i) => {
         out[slot[i]] = c;
@@ -369,6 +379,7 @@ export function fillPalette(
     COL_HINT_STRIKE,
     COL_FINISHED,
     COL_TINT,
+    COL_TINT_LINE,
     PENCIL_STYLE,
     colors,
   };

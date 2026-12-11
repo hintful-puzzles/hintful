@@ -5,9 +5,9 @@ Rect 2.3e4, the claim drag, on `framing`. Read design.md § "The gap list
 is `rect/moves.ts` (`readClaims`, `resizeEdges`, `drawnBoxAt`) and
 `rect/index.ts`'s drag: a box drawn opens its inner edges and wears its
 clue's tint (`render/layers/tints.ts`); its sides are walls only at its
-clue's size; a drag from inside a drawn box resizes it. Whether the drawn
-boxes are saved beside the edges is a save-format question: ask first.
-No open question for the owner yet.
+clue's size; a drag from inside a drawn box resizes it. The drawn boxes
+are read off the edges, so no save changes (§ "Decisions" 14). No open
+question for the owner yet.
 
 ## 1. Design
 
@@ -78,8 +78,11 @@ Subtasks are added as each game starts.
           `play.colored`; `framing` states `closed` (one number or none).
     - [x] 2.3e3 The ring round a region a step decides (4): where walls
           divide the board (`closed`); a joined block rings as one.
-    - [ ] 2.3e4 A part claimed by a drag (2): drawn, erased inside, resized,
-          by keyboard, and the hint's gesture.
+    - [ ] 2.3e4 A part claimed by a drag (2); design.md § "Decisions" 14.
+      - [x] 2.3e4a The claim read off the edges (`play.claims`): its walls
+            none until its rules hold, its squares and sides in its colors.
+      - [ ] 2.3e4b The drag: drawn, erased inside, resized, by keyboard,
+            its size on the status line, and the hint's gesture.
   - [ ] 2.3f The flip. The engine's text format pads no column, so a
         number of two digits misaligns its row; Rect's pads to the widest.
 - [ ] 2.4 Galaxies born.

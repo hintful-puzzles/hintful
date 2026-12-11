@@ -433,6 +433,24 @@ frame and the `?` the board draws are 2.3e's. At Rect's flip its
 `variations: Patches` becomes that size's choice, `number` takes the one
 domain, and `hint.ts`'s `clueName` goes.
 
+### 14. A claim is read off the edges, so no save holds the drawn boxes (2.3e4)
+
+Rect keeps the rectangles the player drew (`drawn`) beside the edges, so a
+box their lines close by chance is not one. On an edge answer the board
+already says what a drawn box says: the open value. A claim (`play.claims`)
+is a group the walls close off, every edge inside it open, holding one
+clue of the kind; a box closed by chance has its inside undecided, so it is
+none, and the save is the edges alone, with no format to ask about. Until
+its rules hold, read on it alone as the finished shade reads a group, its
+walls read as none (`claimedValues`) to the rules, the live errors, the
+hint and Check & Save, but where the square across is in another claim or
+a finished region; and its squares and sides wear its clue's fill and line
+color. Three readings differ from Rect's, none refusing a move: a box a
+player walls edge by edge and opens inside is a claim, as if dragged; a
+single walled square round a larger number is a claim too; and a box
+round a `?` is settled once drawn, as nothing it says can break, so a
+wrong one is a mistake, where Rect never judged its sides.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`

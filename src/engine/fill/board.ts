@@ -33,6 +33,7 @@ import {
   TIERS,
 } from "../solve/ladder-runtime.ts";
 import { LATIN_LIBRARY } from "../solve/latin.ts";
+import { claimedValues } from "./claims.ts";
 import type { FillDeal } from "./game-id.ts";
 import { partsStore } from "./parts.ts";
 import type { FillPlay } from "./play.ts";
@@ -172,25 +173,28 @@ export function boardSizeOf<C>(
   return module.hexagon === undefined ? { w: p.w, h: p.h } : hexStore(p.w, p.h);
 }
 
-/** The board's values with each open washed cell read as the secondary
- * value, as the rules and the live errors read them; the values themselves
- * where nothing is washed. */
+/** The board's values with each wall of a claim not yet settled read as
+ * none (`claims.ts`) and each open washed cell as the secondary value, as
+ * the rules and the live errors read them; the values themselves where
+ * neither changes one. */
 export function washedValues<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
 ): Uint8Array {
   const { washed } = module;
   const secondary = module.play?.secondary;
-  if (washed === undefined || secondary === undefined) return board.values;
+  const values = claimedValues(module, board, () => spaceOf(module, board));
+  if (washed === undefined || secondary === undefined) return values;
   const sp = spaceOf(module, board);
-  return Uint8Array.from(board.values, (v, c) =>
-    v === 0 && washed(board.values, sp, board.dealt, c) ? secondary : v,
+  return Uint8Array.from(values, (v, c) =>
+    v === 0 && washed(values, sp, board.dealt, c) ? secondary : v,
   );
 }
 
-/** The board's values as the rules and the live errors read them: each open
- * washed cell as the secondary value, and each open edge inside a closed
- * group as none ({@link heldValues}). */
+/** The board's values as the rules and the live errors read them: each wall
+ * of a claim not yet settled as none (`claims.ts`), each open washed cell as
+ * the secondary value, and each open edge inside a closed group as none
+ * ({@link heldValues}). */
 export function ruledValues<C>(module: FillModule<C>, board: FillBoard<C>): Uint8Array {
   return heldValues(module, board, washedValues(module, board));
 }
@@ -537,7 +541,9 @@ export function marksOf<C>(
   board: FillBoard<C>,
 ): { marks: CellMarks; ok: boolean; entries: Ladder["entries"] } {
   const sp = spaceOf(module, board);
-  const values = board.values.slice();
+  // A claim's walls are its squares' clue's, not the region's end, until it
+  // is settled: the ladder reads them as the player means them.
+  const values = claimedValues(module, board, () => sp).slice();
   const marks = new CellMarks(
     sp,
     domainMask(module, sp, board.dealt),

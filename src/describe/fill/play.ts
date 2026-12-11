@@ -18,13 +18,13 @@ import {
   isMask,
   NUM,
   Out,
-  setOf,
   type Val,
 } from "../compile-sorts.ts";
 import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 import type { Expr } from "../expr.ts";
 import { parse } from "../expr.ts";
 import { checkBeneath, recordHoldsOf } from "./beneath.ts";
+import { checkClosed, closedOf } from "./closed.ts";
 import { answerEnv, param } from "./emit.ts";
 import { checkFeatures, featuresOfFn } from "./features.ts";
 import { checkGaps, checkSigns, marginsOf } from "./locations.ts";
@@ -364,9 +364,7 @@ export function playOf(
     ...rest
   } = p;
   checkClick(p);
-  checkClosed(json, p);
-  if (p.colored !== undefined && d.clueKinds.get(p.colored)?.at !== "cell")
-    throw new CompileError(`play colored: ${p.colored} is no clue kind at a cell`);
+  checkClosed(json, d, p);
   checkWhole(json, whole);
   if (rest.covers !== undefined && values[rest.covers.value] === undefined)
     throw new CompileError(
@@ -583,60 +581,6 @@ function washedOf(
     env,
     measured,
   );
-}
-
-/**
- * Refuses `play.closed` off an answer on the edges with a wall and a none
- * to read a group's boundary and inside by, and a `{name}` in
- * `play.status` that is no size.
- */
-function checkClosed(json: DescriptionJson, p: PlayJson): void {
-  if (
-    p.closed !== undefined &&
-    (json.answer.value.sort !== "edge" ||
-      p.primary === undefined ||
-      p.secondary === undefined)
-  )
-    throw new CompileError(
-      "play closed: the answer is not on the edges, with a primary and a secondary value",
-    );
-  for (const [, name] of (p.status ?? "").matchAll(/\{([^}]*)\}/g))
-    if (name !== "w" && name !== "h" && json.sizes?.[name] === undefined)
-      throw new CompileError(`play status: {${name}} is no size`);
-}
-
-/**
- * `oneRegion(G, sp, cl)`: whether the group of cells `G` the walls close off is
- * one region, from `play.closed`. Nothing where the play states none.
- */
-function closedOf(
-  when: string | null,
-  env: Env,
-  measured: (e: Expr) => Expr,
-): string[] {
-  if (when === null) return [];
-  const scratch: string[] = [];
-  const out = new Out(1);
-  const v = compileExpr(
-    measured(parse(when)),
-    new Map<string, Val>([["G", { code: "G", sort: setOf(elem("cell")) }]]),
-    answerEnv(env, { yes: false }, scratch),
-    out,
-  );
-  expect(v, "bool", "play closed");
-  const body = [...scratch.map((s) => `  ${s}`), ...out.text(), `  return ${v.code};`];
-  return [
-    "",
-    "/** Whether the group of cells `G` the walls close off is one region",
-    " * (`play.closed`). */",
-    `export function oneRegion(${[
-      "G: readonly number[]",
-      param("sp", "GridSpace", body),
-      param("cl", "Dealt", body),
-    ].join(", ")}): boolean {`,
-    ...body,
-    "}",
-  ];
 }
 
 /**

@@ -2618,6 +2618,10 @@
               "type": "string",
               "description": "The clue kind at a cell each clue of which has a color of its own, one of four region fills, clues nearer each other than any third taking different ones: worn by its square, and, where the board shades a finished region (`closed`), by the finished region holding it (Rectangles', as LinkedIn's Patches colors its clues). A finished region holding none keeps the plain finished shade."
             },
+            "claims": {
+              "type": "string",
+              "description": "On a board that states `closed`, the clue kind at a cell a group is claimed for: a group the walls close off, every edge inside it open, holding one clue of the kind, is that clue's claim, as a rectangle the player drags round a clue is (Rectangles'). Until its rules hold, read on it alone, its walls are read as none by the rules, the live errors, the hint and Check & Save, so it may still grow, but where the square across is in another claim or a finished region; and where the kind is `colored`, its squares and sides wear its clue's fill and line color. No open mark is drawn inside a claim."
+            },
             "frames": {
               "type": "string",
               "description": "The clue kind at a cell drawn as a frame round its square's number, each value's frame named by what the kind says it is (`said`), every value of its `range(a, b)` said one: `square`, `tall` (higher than wide) or `wide` (Patches' shapes). The number inside is set smaller to fit, and the frame keeps inside the band a hint's outline draws round the square. A frame names its value nowhere else: the kind is drawn as no number."

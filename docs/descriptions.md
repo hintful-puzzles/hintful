@@ -459,8 +459,14 @@ description author acts on:
   square's number (`play.frames`, Framed's shapes), since a hint names a
   square as the board draws it. A kind `play.colored` gives each clue one
   of four fills, nearest clues apart, worn by its square and by the
-  finished region holding it (the `framing` fixture, Rectangles').
-  Exemplars: Palisade, Separate.
+  finished region holding it (the `framing` fixture, Rectangles'). A kind
+  `play.claims` reads a group walled round one of its clues, every edge
+  inside it open, as the clue's claim, which is what a rectangle the player
+  drags leaves (`fill/claims.ts`): its walls say whose its squares are, so
+  until its rules hold they are no walls to the rules, the hint and Check &
+  Save, and it wears its clue's colors. The open value inside is what tells
+  a claim from a box walled off by chance, so nothing is saved beside the
+  edges. Exemplars: Palisade, Separate.
 - **A diagonal neighbor is across an edge too where the space says
   `edges: king`** (Spokes' links between hubs): `edges` holds the
   diagonals, `edge(a, b)` names one between squares corner to corner,

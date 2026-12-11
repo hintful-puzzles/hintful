@@ -24,12 +24,14 @@ import {
   solveBoard,
   spaceOf,
 } from "./board.ts";
+import { claimsOf } from "./claims.ts";
 import { type DealContext, dealContext } from "./deal/context.ts";
 import { partsOf } from "./deal/once-each.ts";
 import { oneInMended } from "./deal/one-in.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, encodeDesc } from "./desc.ts";
 import { dividePartition } from "./divide.ts";
+import type { Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import { squareName } from "./hint.ts";
@@ -400,7 +402,7 @@ function drawnBoard(board: FillBoard<framing.Dealt>, play: FillPlay = framing.pl
     );
     return surface?.op === "rect" ? surface.color : -1;
   };
-  return { frameAt, texts, board, surfaceAt };
+  return { frameAt, texts, board, surfaceAt, dr };
 }
 
 /** The 3x2 Framed board of desc `desc`, drawn as `play` says. */
@@ -510,5 +512,193 @@ describe("a step that decides a rectangle whole rings it, not its edges", () => 
           true,
         );
       }
+  });
+});
+
+/** The edit that walls the box of squares `(x0, y0)` to `(x1, y1)`, both
+ * inclusive, round and sets each edge inside it to `inside`. */
+function boxEdit(
+  b: FillBoard<framing.Dealt>,
+  [x0, y0, x1, y1]: readonly [number, number, number, number],
+  inside: number,
+): Edit {
+  const sp = spaceOf(framing, b);
+  const within = (c: number) => {
+    const x = c % b.w;
+    const y = Math.floor(c / b.w);
+    return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+  };
+  const set: number[] = [];
+  for (const e of sp.edges) {
+    const a = within(sp.edgeEnds[2 * e]);
+    const z = within(sp.edgeEnds[2 * e + 1]);
+    if (a && z) set.push(e, inside);
+    else if (a || z) set.push(e, 1);
+  }
+  return { set };
+}
+
+describe("a claim: a group walled round a number, open inside, its walls none until it holds", () => {
+  /** A 7x7 board, its answer's values, and a number whose rectangle is at
+   * least three squares, with the box of the number's square and the next
+   * square of its rectangle, and one square of the box past it. */
+  function claimed() {
+    const p = params(7, 7);
+    const { desc, aux } = dealt(p, "claimed");
+    const board = game.newState(p, desc);
+    const solved = game.solve(board, board, aux);
+    if (!solved.ok) throw new Error("no answer");
+    const answer = game.executeMove(board, solved.move).values;
+    const sp = spaceOf(framing, board);
+    const { number } = board.dealt;
+    const groups = [...wallGroups(answer, sp, 1).cells.values()];
+    for (const q of number.at) {
+      const R = groups.find((G) => G.includes(q)) as number[];
+      const [x, y] = [q % 7, Math.floor(q / 7)];
+      const next = [
+        [x + 1, y],
+        [x, y + 1],
+        [x - 1, y],
+        [x, y - 1],
+      ].find(([u, v]) => u >= 0 && v >= 0 && u < 7 && v < 7 && R.includes(v * 7 + u));
+      if (R.length < 3 || next === undefined) continue;
+      const box = [
+        Math.min(x, next[0]),
+        Math.min(y, next[1]),
+        Math.max(x, next[0]),
+        Math.max(y, next[1]),
+      ] as const;
+      const xs = R.map((c) => c % 7);
+      const ys = R.map((c) => Math.floor(c / 7));
+      const whole = [
+        Math.min(...xs),
+        Math.min(...ys),
+        Math.max(...xs),
+        Math.max(...ys),
+      ] as const;
+      return { board, answer, sp, q, box, whole, R };
+    }
+    throw new Error("no number with room to grow");
+  }
+
+  it("reads the walls of a claim short of its size as none, to the rules, the hint and Check & Save", () => {
+    const { board, answer, sp, q, box, whole } = claimed();
+    const b = game.executeMove(board, boxEdit(board, box, 2));
+    const claims = claimsOf(framing, b, sp);
+    expect(claims?.owner[q]).toBe(q);
+    expect(claims?.settled[q]).toBe(0);
+    // Every wall round it is read as none: no square across is claimed.
+    const ruled = ruledValues(framing, b);
+    for (const e of sp.edges) if (b.values[e] === 1) expect(ruled[e], `${e}`).toBe(0);
+    expect(framing.violations(ruled, sp, b.dealt)).toEqual([]);
+    // Inside its number's rectangle, it is no mistake, and the hint goes on
+    // from it.
+    expect(game.findMistakes?.(b)).toEqual([]);
+    expect(game.hint.plan(b, undefined, game.newUi(b)).ok).toBe(true);
+    // Drawn whole, it holds: its walls are walls, and right.
+    const full = game.executeMove(board, boxEdit(board, whole, 2));
+    expect(claimsOf(framing, full, sp)?.settled[q]).toBe(1);
+    const walls = ruledValues(framing, full);
+    for (const e of sp.edges) if (full.values[e] === 1) expect(walls[e]).toBe(1);
+    expect(game.findMistakes?.(full)).toEqual([]);
+    // Walled the same with its inside undecided, it is no claim, and its
+    // walls stand: one between its two squares of a rectangle is wrong.
+    const chance = game.executeMove(board, boxEdit(board, box, 0));
+    expect(claimsOf(framing, chance, sp)?.owner[q]).toBe(-1);
+    const stood = ruledValues(framing, chance);
+    for (const e of sp.edges) if (chance.values[e] === 1) expect(stood[e]).toBe(1);
+    expect(answer.length).toBe(b.values.length);
+  });
+
+  it("finds a claim that takes a square its rectangle does not wrong where it opens an edge the answer walls", () => {
+    const { board, answer, sp, q, R } = claimed();
+    const [x, y] = [q % 7, Math.floor(q / 7)];
+    // A square beside the number's outside its rectangle, holding no number.
+    const out = [
+      [x + 1, y],
+      [x, y + 1],
+      [x - 1, y],
+      [x, y - 1],
+    ].find(
+      ([u, v]) =>
+        u >= 0 &&
+        v >= 0 &&
+        u < 7 &&
+        v < 7 &&
+        !R.includes(v * 7 + u) &&
+        board.dealt.number.valueAt[v * 7 + u] < 0,
+    );
+    if (out === undefined) throw new Error("no square outside beside the number");
+    const box = [
+      Math.min(x, out[0]),
+      Math.min(y, out[1]),
+      Math.max(x, out[0]),
+      Math.max(y, out[1]),
+    ] as const;
+    const b = game.executeMove(board, boxEdit(board, box, 2));
+    const between = sp.edgeOf(q, out[1] * 7 + out[0]);
+    expect(answer[between]).toBe(1);
+    expect(game.findMistakes?.(b)).toEqual([{ cell: between, kind: "value" }]);
+  });
+
+  it("keeps a wall it shares with another claim or a region that holds", () => {
+    // A 4 and a 3 side by side on the top row of a 3x2 board.
+    const board = game.newState(params(3, 2), "a4_3c");
+    const sp = spaceOf(framing, board);
+    const four = boxEdit(board, [0, 0, 1, 0], 2);
+    const between = sp.edgeOf(1, 2);
+    const below = sp.edgeOf(1, 4);
+    // The 3 claims its column, a square short of 3; or, a 2 in its place,
+    // the whole column, which holds; or the 2's column is walled round with
+    // its inside undecided, no claim, a region that holds.
+    for (const [desc, inside, owner, settled] of [
+      ["a4_3c", 2, 2, 0],
+      ["a4_2c", 2, 2, 1],
+      ["a4_2c", 0, -1, 0],
+    ] as const) {
+      const b0 = game.newState(params(3, 2), desc);
+      const b = game.executeMove(
+        game.executeMove(b0, four),
+        boxEdit(b0, [2, 0, 2, 1], inside),
+      );
+      const claims = claimsOf(framing, b, sp);
+      expect(claims?.owner[2]).toBe(owner);
+      expect(claims?.settled[2]).toBe(settled);
+      expect(claims?.standing[2]).toBe(desc === "a4_2c" ? 1 : 0);
+      const ruled = ruledValues(framing, b);
+      expect(ruled[between], desc).toBe(1);
+      // The 4's wall below is none, which its group, closed now by the 3's,
+      // reads as open. The column's own wall beside it is a wall where the
+      // column holds.
+      expect(ruled[below]).not.toBe(1);
+      expect(ruled[sp.edgeOf(4, 5)] === 1, desc).toBe(desc === "a4_2c");
+    }
+  });
+
+  it("draws its squares and sides in its clue's colors, and no open mark inside", () => {
+    const { board, sp, q, box } = claimed();
+    const b = game.executeMove(board, boxEdit(board, box, 2));
+    const plain = drawnBoard(board);
+    const drawn = drawnBoard(b);
+    const at = (c: number) => [c % 7, Math.floor(c / 7)] as const;
+    // Both squares wear the number's fill.
+    const [x0, y0, x1, y1] = box;
+    expect(drawn.surfaceAt(x0, y0)).toBe(plain.surfaceAt(...at(q)));
+    expect(drawn.surfaceAt(x1, y1)).toBe(plain.surfaceAt(...at(q)));
+    // Its walls are drawn in a line color, which no board without a claim
+    // draws, and no open mark is drawn inside it.
+    const opened = drawnBoard(
+      game.executeMove(board, { set: [sp.edgeOf(y0 * 7 + x0, y1 * 7 + x1), 2] }),
+    );
+    const colorsOf = (d: RecordingDrawing) =>
+      new Set(d.ops.flatMap((o) => ("color" in o ? [o.color] : [])));
+    // An open mark is a cross, of two slanted lines.
+    const slanted = (d: RecordingDrawing) =>
+      d.ops.filter((o) => o.op === "line" && o.x1 !== o.x2 && o.y1 !== o.y2).length;
+    expect(slanted(opened.dr)).toBeGreaterThan(slanted(plain.dr));
+    expect(slanted(drawn.dr)).toBe(slanted(plain.dr));
+    const before = colorsOf(plain.dr);
+    const now = colorsOf(drawn.dr);
+    expect([...now].some((c) => !before.has(c))).toBe(true);
   });
 });

@@ -30,7 +30,8 @@ export interface TileFrame {
   /** On an answer on the edges, the values on the tile's sides and their
    * errors (`tile-word.ts`'s edge word); 0 on one on the cells. */
   readonly edgeWord: number;
-  /** One more than the fill a colored clue gives the cell, or 0. */
+  /** The cell's tint word (`tile-word.ts`): one more than the fill a
+   * colored clue gives it, or 0, and a claim's sides. */
   readonly tint: number;
   /** The number on the cell, `-1` where it has none. */
   readonly n: number;

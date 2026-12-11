@@ -4043,6 +4043,12 @@ export const MODULES = [
     module: "src/engine/fill/answer.ts",
     cases: [
       {
+        within: "findMistakes",
+        why: "a wall of a claim that may still grow is found a mistake",
+        find: "const values = claimedValues(module, board, () => spaceOf(module, board));",
+        replace: "const values = board.values;",
+      },
+      {
         within: "gridFormat",
         why: "a number on a board of walls is printed as its numeral where its values are letters",
         find: "if (n >= 0) return ` ${framed}${reading.numberText?.(kind, n) ?? n} `;",
@@ -4123,6 +4129,31 @@ export const MODULES = [
         find: "for (const c of G) out[c] = clue[held] + 1;",
         replace: "",
       },
+      {
+        within: "tintsOf",
+        why: "a claim short of its size wears no fill until it holds",
+        find: "out[c] = (out[c] & ~TINT_FILL) | (clue[owner[c]] + 1);",
+        replace: "out[c] = out[c];",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/layers/edge-values.ts",
+    testedVia: "src/engine/fill/render.ts",
+    cases: [
+      {
+        within: "paintEdgeValues",
+        why: "an open mark is drawn inside a claim, whose fill says it",
+        find: "if (placed === undefined || f.tint & (1 << (TINT_INSIDE_SHIFT + d))) continue;",
+        replace: "if (placed === undefined) continue;",
+      },
+      {
+        within: "paintEdgeValues",
+        why: "a claim's walls are ink, as if they were the region's end",
+        find: "line > 0 ? pal.COL_TINT_LINE + line - 1 : placed.slot[0],",
+        replace: "placed.slot[0],",
+      },
     ],
   },
 
@@ -4133,8 +4164,8 @@ export const MODULES = [
       {
         within: "paintSurface",
         why: "a colored clue's fill is painted nowhere",
-        find: "frame.tint > 0",
-        replace: "frame.tint > 9",
+        find: "(frame.tint & TINT_FILL) > 0",
+        replace: "(frame.tint & TINT_FILL) > 9",
       },
     ],
   },
@@ -4260,6 +4291,12 @@ export const MODULES = [
     module: "src/engine/fill/board.ts",
     cases: [
       {
+        within: "marksOf",
+        why: "the hint reads a claim's walls as the region's end before it holds",
+        find: "const values = claimedValues(module, board, () => sp).slice();",
+        replace: "const values = board.values.slice();",
+      },
+      {
         within: "heldValues",
         why: "the live errors never read a closed region's open edges as none",
         find: "(G) => oneRegion(G, sp, board.dealt),",
@@ -4362,19 +4399,43 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/fill/render/layers/finished.ts",
+    module: "src/engine/fill/claims.ts",
     cases: [
       {
-        within: "finishedOf",
+        within: "breaksAlone",
         why: "a region is shaded finished though a number inside it is broken",
         find: '.some((v) => v.clue < 0 || !outside(v.rule.slice("clue.".length), v.clue));',
         replace: ".some((v) => v.clue < 0);",
       },
       {
-        within: "finishedOf",
+        within: "breaksAlone",
         why: "a group is judged on the whole board, so a neighbor's error takes its shade",
-        find: "alone.fill(0);",
-        replace: "alone.set(g);",
+        find: "const alone = new Uint8Array(g.length);",
+        replace: "const alone = Uint8Array.from(g);",
+      },
+      {
+        within: "readClaims",
+        why: "a group walled off by chance, its inside undecided, is read as a claim",
+        find: "if (r === of[sp.edgeEnds[2 * e + 1]] && g[e] !== none) shut.add(r);",
+        replace: "if (r === of[sp.edgeEnds[2 * e + 1]] && g[e] === wall) shut.add(r);",
+      },
+      {
+        within: "readClaims",
+        why: "a claim's walls read as none though its rules hold",
+        find: "owner[c] >= 0 && settled[c] === 0 && owner[d] < 0 && standing[d] === 0;",
+        replace: "owner[c] >= 0 && owner[d] < 0 && standing[d] === 0;",
+      },
+      {
+        within: "readClaims",
+        why: "a wall two claims share is read as none",
+        find: "owner[c] >= 0 && settled[c] === 0 && owner[d] < 0 && standing[d] === 0;",
+        replace: "owner[c] >= 0 && settled[c] === 0 && standing[d] === 0;",
+      },
+      {
+        within: "readClaims",
+        why: "a wall against a region that holds is read as none",
+        find: "owner[c] >= 0 && settled[c] === 0 && owner[d] < 0 && standing[d] === 0;",
+        replace: "owner[c] >= 0 && settled[c] === 0 && owner[d] < 0;",
       },
     ],
   },

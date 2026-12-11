@@ -133,6 +133,17 @@ export const FEATURE_CURSOR_SHIFT = 24;
  * features (`checkFeatures`). */
 export const FEATURE_WRONG_SHIFT = 28;
 
+// --- the tint word: a colored clue's fill, and a claim's sides --------------
+/** One more than the fill the cell wears (`layers/tints.ts`), or 0. */
+export const TINT_FILL = 0b111;
+/** Side `d`'s wall bounds a claim not yet settled: one more than its clue's
+ * line color, {@link TINT_SIDE_BITS} a side from this bit, or 0. */
+export const TINT_SIDE_SHIFT = 3;
+export const TINT_SIDE_BITS = 3;
+/** Side `d`'s edge lies inside a claim, a bit a side: its open mark is not
+ * drawn, as the claim's fill says it. */
+export const TINT_INSIDE_SHIFT = 15;
+
 /** A cell's walls and fill, its inset partition's walls (`-1` where the
  * board has none) and the diagonals through it: what a board never
  * changes, so no tile's key holds it. */
@@ -151,8 +162,7 @@ export type TileWords = {
   readonly nk: number;
   /** The edge word, 0 on an answer on the cells. */
   readonly ek: number;
-  /** One more than the fill a colored clue gives the cell, or 0
-   * (`layers/tints.ts`). */
+  /** The tint word (`layers/tints.ts`). */
   readonly tk: number;
   readonly n: number;
   /** The cell's clues as drawn, which change with its board alone. */

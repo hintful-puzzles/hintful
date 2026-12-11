@@ -38,6 +38,7 @@ import {
   solveBoard,
   spaceOf,
 } from "./board.ts";
+import { claimedValues } from "./claims.ts";
 import { cornerClueAt, signedText } from "./corners.ts";
 import type { CountRecord } from "./counts.ts";
 import type { Edit } from "./edit.ts";
@@ -269,9 +270,12 @@ export function findMistakes<C>(
 ): readonly FillMistake[] {
   const answer = answerOf(module, board);
   if (answer === null) return [];
+  // A wall of a claim that may still grow is no mistake: it says whose its
+  // squares are, which an open edge inside it the answer walls says wrong.
+  const values = claimedValues(module, board, () => spaceOf(module, board));
   const out: FillMistake[] = [];
   for (let c = 0; c < answer.length; c++)
-    if (board.values[c] !== 0 && board.values[c] !== answer[c])
+    if (values[c] !== 0 && values[c] !== answer[c])
       out.push({ cell: c, kind: "value" });
   const cells = (): FillMistake[] =>
     [...out, ...noteMistakes(module, board, answer)].map((m) =>

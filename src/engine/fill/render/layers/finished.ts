@@ -7,10 +7,10 @@ import {
   type Clues,
   type FillBoard,
   type FillModule,
-  listOf,
   ruledValues,
   spaceOf,
 } from "../../board.ts";
+import { breaksAlone } from "../../claims.ts";
 
 /** Each board's finished cells, a board being immutable. */
 const finishedBoards = new WeakMap<object, Uint8Array>();
@@ -33,24 +33,9 @@ export function finishedOf<C extends Clues<C>>(
   const sp = spaceOf(module, b);
   const g = ruledValues(module, b);
   const out = new Uint8Array(sp.cells.length);
-  const alone = new Uint8Array(g.length);
-  const universes = module.deal?.universes ?? {};
-  for (const G of wallGroups(g, sp, wall).cells.values()) {
-    if (!oneRegion(G, sp, b.dealt)) continue;
-    for (const c of G) out[c] = 1;
-    alone.fill(0);
-    for (const e of sp.edges)
-      if (out[sp.edgeEnds[2 * e]] === 1 || out[sp.edgeEnds[2 * e + 1]] === 1)
-        alone[e] = g[e];
-    const outside = (kind: string, k: number): boolean =>
-      universes[kind] === "cells" && out[listOf(b.dealt, kind as keyof C).at[k]] === 0;
-    const broken = module
-      .violations(alone, sp, b.dealt, b.variations)
-      .some((v) => v.clue < 0 || !outside(v.rule.slice("clue.".length), v.clue));
-    // Marked while it is judged, and kept only where it holds.
-    for (const c of G) out[c] = broken ? 0 : 2;
-  }
-  for (let c = 0; c < out.length; c++) out[c] = out[c] === 2 ? 1 : 0;
+  for (const G of wallGroups(g, sp, wall).cells.values())
+    if (oneRegion(G, sp, b.dealt) && !breaksAlone(module, b, sp, g, G))
+      for (const c of G) out[c] = 1;
   finishedBoards.set(b, out);
   return out;
 }

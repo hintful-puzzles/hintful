@@ -1,6 +1,7 @@
 /** The colors the clues of a colored kind wear (`play.colored`): each clue
- * one of four fills, worn by its square and by the finished region holding
- * it. `surface.ts` paints them. */
+ * one of four fills, worn by its square, by the finished region holding it,
+ * and by a claim for it (`play.claims`), whose walls take its line color.
+ * `surface.ts` paints the fills, and `edge-values.ts` the walls. */
 
 import { regionFills } from "../../../generate/region-fill.ts";
 import { wallGroups } from "../../../solve/described-rules.ts";
@@ -12,7 +13,15 @@ import {
   ruledValues,
   spaceOf,
 } from "../../board.ts";
+import { claimsOf } from "../../claims.ts";
 import type { FillPlay } from "../../play.ts";
+import {
+  dirTo,
+  TINT_FILL,
+  TINT_INSIDE_SHIFT,
+  TINT_SIDE_BITS,
+  TINT_SIDE_SHIFT,
+} from "../tile-word.ts";
 import { finishedOf } from "./finished.ts";
 
 /** The number of fills the clues take turns at (`REGION_SURFACES`). */
@@ -55,28 +64,64 @@ function tintsOfClues<C extends Clues<C>>(b: FillBoard<C>, kind: keyof C): Int32
 }
 
 /**
- * Per square of board `b`, one more than the fill it wears, or 0: its
- * clue's, where it holds one of the colored kind; and on a finished region
- * (`finished.ts`), the clue's it holds, on every square of it.
+ * Per square of board `b`, its tint word (`tile-word.ts`): one more than the
+ * fill it wears, or 0: its clue's, where it holds one of the colored kind;
+ * on a finished region (`finished.ts`), the clue's it holds, on every square
+ * of it; and on a claim not yet settled (`claims.ts`), its clue's, as a
+ * patch the moment it is drawn. Beside it, each wall of such a claim in its
+ * clue's line color, so it reads as the player's to shape and not as the
+ * region's end, but against a group whose walls stand, whose wall it is;
+ * and each edge inside a claim, whose open mark the fill says.
  */
 export function tintsOf<C extends Clues<C>>(
   module: FillModule<C>,
   play: FillPlay,
   b: FillBoard<C>,
-): Uint8Array | null {
+): Uint32Array | null {
   const kind = play.colored as keyof C | undefined;
-  if (kind === undefined) return null;
-  const clue = tintsOfClues(b, kind);
-  const out = Uint8Array.from(clue, (t) => t + 1);
+  if (kind === undefined && play.claims === undefined) return null;
+  const clue =
+    kind === undefined ? new Int32Array(b.w * b.h).fill(-1) : tintsOfClues(b, kind);
+  const out = Uint32Array.from(clue, (t) => t + 1);
   const finished = finishedOf(module, b);
   const wall = play.primary;
   if (finished === null || wall === undefined) return out;
-  const groups = wallGroups(ruledValues(module, b), spaceOf(module, b), wall);
+  const sp = spaceOf(module, b);
+  const groups = wallGroups(ruledValues(module, b), sp, wall);
   for (const G of groups.cells.values()) {
     if (finished[G[0]] !== 1) continue;
     const held = G.find((c) => clue[c] >= 0);
     if (held === undefined) continue;
     for (const c of G) out[c] = clue[held] + 1;
+  }
+  const claims = claimsOf(module, b, sp);
+  if (claims === null) return out;
+  const { owner, settled, standing } = claims;
+  const loose = (c: number): boolean => owner[c] >= 0 && settled[c] === 0;
+  for (let c = 0; c < out.length; c++)
+    if (loose(c) && clue[owner[c]] >= 0)
+      out[c] = (out[c] & ~TINT_FILL) | (clue[owner[c]] + 1);
+  /** The line color, one more, of the wall between `c` and `d` on `c`'s
+   * side: its own claim's, else the one's across, where the other side's
+   * walls do not stand. */
+  const lineOf = (c: number, d: number): number => {
+    const by =
+      loose(c) && standing[d] === 0 ? c : loose(d) && standing[c] === 0 ? d : -1;
+    return by < 0 ? 0 : clue[owner[by]] + 1;
+  };
+  for (const e of sp.edges) {
+    const a = sp.edgeEnds[2 * e];
+    const z = sp.edgeEnds[2 * e + 1];
+    for (const [c, d] of [
+      [a, z],
+      [z, a],
+    ] as const) {
+      const side = dirTo(b.w, c, d);
+      if (owner[c] >= 0 && owner[c] === owner[d])
+        out[c] |= 1 << (TINT_INSIDE_SHIFT + side);
+      else if (b.values[e] === wall)
+        out[c] |= lineOf(c, d) << (TINT_SIDE_SHIFT + TINT_SIDE_BITS * side);
+    }
   }
   return out;
 }

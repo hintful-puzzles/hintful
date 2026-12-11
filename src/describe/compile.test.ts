@@ -2575,6 +2575,17 @@ describe("what the fill board reads of a description", () => {
         (j.play as { colored?: string }).colored = "nothing";
       }),
     ).toThrow(/play colored: nothing is no clue kind at a cell/);
+    expect(edited(() => {})).toContain('"claims":"number"');
+    expect(() =>
+      edited((j) => {
+        (j.play as { claims?: string }).claims = "nothing";
+      }),
+    ).toThrow(/play claims: nothing is no clue kind at a cell/);
+    expect(() =>
+      edited((j) => {
+        delete (j.play as { closed?: string }).closed;
+      }),
+    ).toThrow(/play claims: a claim is a closed group/);
   });
 
   it("reads a closed group as a region, and a status line's sizes, only where they can be", () => {

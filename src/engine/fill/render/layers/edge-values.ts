@@ -21,6 +21,10 @@ import {
   EDGE_ERR_SHIFT,
   EDGE_MISTAKE_SHIFT,
   EDGE_VALUE_BITS,
+  TINT_FILL,
+  TINT_INSIDE_SHIFT,
+  TINT_SIDE_BITS,
+  TINT_SIDE_SHIFT,
 } from "../tile-word.ts";
 import type { TileFrame } from "./layer.ts";
 
@@ -104,14 +108,22 @@ export function paintEdgeCursor(f: TileFrame): void {
     }
 }
 
-/** The tile's half of the value on each of its sides. */
+/** The tile's half of the value on each of its sides: none inside a claim,
+ * whose fill says it, and a wall round a claim not yet settled in its
+ * clue's line color (`layers/tints.ts`). */
 export function paintEdgeValues(pal: FillPalette, f: TileFrame): void {
   for (let d = 0; d < 4; d++) {
     const v = (f.edgeWord >> (EDGE_VALUE_BITS * d)) & VALUE_MASK;
     const placed = v === 0 ? undefined : pal.edgeByValue.get(v);
-    if (placed === undefined) continue;
+    if (placed === undefined || f.tint & (1 << (TINT_INSIDE_SHIFT + d))) continue;
     const bad =
       f.edgeWord & ((1 << (EDGE_ERR_SHIFT + d)) | (1 << (EDGE_MISTAKE_SHIFT + d)));
-    placed.painter.paint(f.dr, f.tile, d, bad !== 0 ? COL_ERROR : placed.slot[0]);
+    const line = (f.tint >> (TINT_SIDE_SHIFT + TINT_SIDE_BITS * d)) & TINT_FILL;
+    placed.painter.paint(
+      f.dr,
+      f.tile,
+      d,
+      bad !== 0 ? COL_ERROR : line > 0 ? pal.COL_TINT_LINE + line - 1 : placed.slot[0],
+    );
   }
 }

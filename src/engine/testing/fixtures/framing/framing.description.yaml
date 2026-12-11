@@ -98,6 +98,9 @@ play:
   # A group the walls close off is one rectangle where it holds one number
   # or none.
   closed: "count(x in G where clue(number, x) != none) <= 1"
+  # A rectangle walled round a number, open inside, is the number's: its
+  # walls none until it has the number's size.
+  claims: number
   boards: [7x7, 8x10]
   hintMarks:
     ring: the edges the step decides.

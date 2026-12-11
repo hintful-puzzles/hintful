@@ -196,6 +196,12 @@ export interface FillPlay {
    * worn by its square and by the finished region holding it
    * (`render/layers/tints.ts`). */
   readonly colored?: string;
+  /** On a board whose closed groups are regions (`closed`), the clue kind
+   * at a cell a group is claimed for (`claims.ts`): one the walls close
+   * off, every edge inside it open, holding one clue of the kind. Its walls
+   * are read as none until its rules hold, so it may still grow; a drag
+   * draws one. */
+  readonly claims?: string;
   /** The clue kind at a cell drawn as a frame round its square's number,
    * each value's frame named by what its kind says it is (`said`):
    * `square`, `tall` or `wide`. */

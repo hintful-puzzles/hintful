@@ -44,6 +44,7 @@ import {
   FIXED,
   HINT_LINE,
   NOTES_MODE,
+  TINT_FILL,
   TONE_SHIFT,
   WASHED,
 } from "../tile-word.ts";
@@ -166,8 +167,8 @@ export function paintSurface(
           : null;
   const ground = tone
     ? winSlot(tone)
-    : frame.tint > 0
-      ? pal.COL_TINT + frame.tint - 1
+    : (frame.tint & TINT_FILL) > 0
+      ? pal.COL_TINT + (frame.tint & TINT_FILL) - 1
       : word & FINISHED
         ? pal.COL_FINISHED
         : along !== null
