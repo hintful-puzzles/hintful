@@ -158,6 +158,60 @@ describe("a part played whole", () => {
     expect(lone[0].right).toBeLessThan(magnet[0].right);
   });
 
+  it("notes a + red, a neutral green and a − in ink, each its mark alone and small", () => {
+    const colors = game.colors(DEFAULT_BACKGROUND);
+    const noted = game.executeMove(board(), {
+      type: "pencilAdd",
+      marks: [1, 2, 3].map((n) => ({ x: 0, y: 0, n })),
+    } as never);
+    const dr = new RecordingDrawing(colors);
+    game.redraw(dr, game.newDrawState(noted, TS), {
+      state: noted,
+      prev: null,
+      dir: 1,
+      ui: game.newUi(noted),
+      animTime: 0,
+      flash: NO_FLASH,
+    } as never);
+    // The first square's ops: the board's origin is its border, so every op
+    // the board draws lies at or past it.
+    const x0 = Math.min(...dr.ops.flatMap((op) => ("x" in op ? [op.x] : [])));
+    const inSquare = (x: number, y: number) =>
+      x > x0 && x < x0 + TS && y > x0 && y < x0 + TS;
+    const marks = dr.ops.flatMap((op) => {
+      if (op.op === "rect" && inSquare(op.x, op.y) && op.w < TS / 2)
+        return [
+          { color: colors[op.color], box: [op.x, op.y, op.x + op.w, op.y + op.h] },
+        ];
+      if (op.op === "line" && inSquare(op.x1, op.y1))
+        return [{ color: colors[op.color], box: [op.x1, op.y1, op.x2, op.y2] }];
+      return [];
+    });
+    // No tile half is drawn small: a note is no polygon.
+    expect(dr.ops.some((op) => op.op === "polygon")).toBe(false);
+    // The + is two bars, the − one, the neutral cross two strokes.
+    const of = (color: readonly number[]) => {
+      const own = marks.filter((m) => m.color === color).map((m) => m.box);
+      const xs = own.flatMap((b) => [b[0], b[2]]);
+      const ys = own.flatMap((b) => [b[1], b[3]]);
+      return {
+        n: own.length,
+        box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)],
+      };
+    };
+    const [p, n, m] = [of(RED), of(GREEN), of(INK)];
+    expect([p.n, n.n, m.n]).toEqual([2, 2, 1]);
+    // Each is small, and clear of the others: notes read apart.
+    for (const { box } of [p, n, m]) expect(box[2] - box[0]).toBeLessThan(TS / 2);
+    const apart = (a: number[], z: number[]) =>
+      a[2] < z[0] || z[2] < a[0] || a[3] < z[1] || z[3] < a[1];
+    expect([apart(p.box, n.box), apart(p.box, m.box), apart(n.box, m.box)]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
+
   it("selects a square in notes, where a key strikes a note, and a press leaves the value", () => {
     const ui = game.newUi(board());
     expect(input.interpretMove(board(), ui, ds, middle(0), PENCIL_MODE_BUTTON)).toBe(

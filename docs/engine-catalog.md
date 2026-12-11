@@ -930,7 +930,9 @@ overrun its slot there. A painter takes its sizes from its tile alone, so
 a caller may draw it at any size. A piece that points (`Painter.points`,
 the arrows of `arrow.ts`) is noted on the side of its square it points to,
 where every piece of the board points, and a painter whose piece would not
-read as a note small draws its own (`Painter.note`, an arrow in pencil).
+read as a note small draws its own (`Painter.note`): an arrow in pencil,
+or a pole's mark alone in its color, where a tile half drawn small would
+read as a placed tile (`pole.ts`).
 Each picture is named (`names`), and the
 name is the value everywhere a word stands for it: the hint says it with
 its article ("can only be a ghost", the vocabulary's `article`), and the

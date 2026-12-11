@@ -2,7 +2,8 @@
  * A magnet's poles and a neutral tile (upstream Magnets): each square's half
  * of the tile it lies in, joined across to the other half where that holds
  * a piece too, a + pole red, a − pole ink and a neutral tile green, its mark
- * drawn in the board's background.
+ * drawn in the board's background. A note is the mark alone, in the piece's
+ * color: a tile half drawn small would read as a placed tile.
  */
 
 import { GREEN, RED } from "../../color/colors.ts";
@@ -35,6 +36,19 @@ const tileHalf = (fill: Color, mark: Mark, dark: boolean): Painter => ({
   surface: null,
   dark,
   joins: true,
+  note(dr, box, slot) {
+    // Each mark spans half the box it is drawn for: drawn for a box half as
+    // large again as the note's, it spans three quarters of it, clear of
+    // the next note's.
+    const grown = {
+      x: box.x - box.w / 4,
+      y: box.y - box.h / 4,
+      w: (3 * box.w) / 2,
+      h: (3 * box.h) / 2,
+    };
+    if (mark === "cross") drawRuledOutCross(dr, grown, slot[0]);
+    else drawPole(dr, grown, mark, slot[0]);
+  },
   paint(dr, tile, slot, error, _grown, _occupied, joined = 0) {
     const cell = surfaceOf(tile);
     drawPiecePart(dr, cell, joined, slot[0], {
