@@ -117,13 +117,38 @@ its size or a wall inside one ends the branch at once.
 On an answer on the edges whose values paint a wall, a square holding a
 number SHALL be drawn on the surface of a given, with no disc: the disc
 marks an island that lines run in to (Bridges', Pearl's), and a square's
-own lift SHALL never be read from an edge's.
+own lift SHALL never be read from an edge's. Where every square holds a
+number there is nothing to tell the clues from, and no square SHALL be
+lifted.
 
 #### Scenario: A Palisade board
 
 - **WHEN** a Palisade board is opened
 - **THEN** each numbered square is lifted, its number plain, and no other
   square is
+
+#### Scenario: A Separate board
+
+- **WHEN** a Separate board, a letter on every square, is opened
+- **THEN** no square is lifted
+
+### Requirement: A clue's values may be letters
+
+A clue kind that states `letters` SHALL have its values, from 0, drawn on
+its cell, printed, said by a hint and written by the ID's `cells` as the
+capital at their place from `A`, and an ID SHALL be refused a character
+that is no capital or a letter past the kind's largest value. The compiler
+SHALL refuse `letters` on a kind that is not a number on its cell of
+`range(0, n)` up to Z, beside another number, on a board of numbers, or
+written by any segment but `cells`.
+
+#### Scenario: The parting fixture
+
+- **WHEN** `4x4n4:ABAADBBDCADCCDCB` is opened
+- **THEN** its squares hold the values 0, 1, 0, 0 and on, are drawn as the
+  letters, and the ID is written back the same
+- **AND** a hint says a letter, "These two As", never a numeral
+- **AND** `EBAA…` is refused as out of range at four letters
 
 ### Requirement: A born size may name the sizes at which no board is dealt
 

@@ -43,6 +43,7 @@ import {
 } from "./board.ts";
 import type { CandidateFillHint } from "./candidates.ts";
 import { elementAtPoint, pointOfElement } from "./edge-target.ts";
+import { numberWords } from "./glyphs.ts";
 import { ASKED_EDGE, type FillLink, LINK } from "./marks.ts";
 import { applyMove, type FillMove } from "./notes.ts";
 import type { FillPlay } from "./play.ts";
@@ -270,6 +271,11 @@ export function fillHint<C extends object>(
     },
     ...(module.STATED === undefined ? {} : { stated: module.STATED }),
     ...(pieces === null ? {} : { piece: (n: number) => pieces[n] }),
+    // A number term said as the board writes its numbers: a letter where
+    // they are letters.
+    ...(module.deal?.lettered === undefined
+      ? {}
+      : { value: numberWords(module.deal, module.numbers ?? []) }),
     // The number written on a square, the first of the kinds that has one.
     shows: (b, { x, y }) => {
       for (const kind of module.numbers ?? []) {

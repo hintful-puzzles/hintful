@@ -61,6 +61,31 @@ const a = "a".charCodeAt(0);
 /** The alphabet `letters: true` draws: capitals from A, in order. */
 const FROM_A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
 
+/** A clue's value as the board writes it: the capital at its place from A,
+ * 0 `A`, where its kind's values are letters (a clue's `letters`), else its
+ * numeral. */
+export function clueWord(
+  deal: { readonly lettered?: readonly string[] },
+  kind: string,
+  v: number,
+): string {
+  if (deal.lettered?.includes(kind) !== true) return String(v);
+  const letter = FROM_A[v];
+  if (letter === undefined) throw new Error(`clue ${kind}: no letter for ${v}`);
+  return letter;
+}
+
+/** A board's numbers as written: a capital where its number kind's values
+ * are letters, else the numeral. A board with letters has no other number
+ * (a clue's `letters`), so the text is the board's, not a kind's. */
+export function numberWords(
+  deal: { readonly lettered?: readonly string[] } = {},
+  numbers: readonly string[],
+): (n: number) => string {
+  const lettered = numbers.find((k) => deal.lettered?.includes(k) === true);
+  return lettered === undefined ? String : (n) => clueWord(deal, lettered, n);
+}
+
 /** The glyphs of an alphabet: value `v` drawn and said as the `v`-th letter
  * of `alphabet`, and typed by that letter in either case, or by a digit: as
  * the letter at its place from A where the alphabet is the first letters in

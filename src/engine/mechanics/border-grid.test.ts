@@ -1,43 +1,27 @@
-// Tier-1 tests for the shared border-marking mechanic (Palisade + Separate).
-//
-// The games' own suites exercise this through their render snapshots. These
-// tests pin the mechanic's contract *directly*, so a change to it fails here —
-// naming the rule it broke — rather than only as a moved snapshot in the games
-// that use it.
+// The half-grid edge geometry's contract, pinned directly so a change to it
+// fails here, naming the rule it broke, rather than only as a moved snapshot
+// in a game that aims at edges through it.
 import { describe, expect, it } from "vitest";
 import {
   CURSOR_DOWN,
   CURSOR_LEFT,
   CURSOR_RIGHT,
-  CURSOR_SELECT,
-  CURSOR_SELECT2,
   CURSOR_UP,
-  LEFT_BUTTON,
   newCursor,
-  RIGHT_BUTTON,
 } from "../input/pointer.ts";
-import { interpretTargetVerbs } from "../input/target-verb.ts";
 import {
-  BORDER,
-  type BorderEdit,
-  type BorderGridState,
+  type BorderGridSize,
   type BorderGridUi,
   borderGridGeometry,
-  borderGridVerbs,
-  buildDsf,
-  DISABLED,
-  edgeEdits,
-  FLIP,
-  initBorders,
-  pointerEdge,
+  outOfBounds,
 } from "./border-grid.ts";
 
 const TS = 32;
-const grid = (w: number, h: number, borders?: Uint8Array): BorderGridState => ({
-  w,
-  h,
-  borders: borders ?? initBorders(w, h),
-});
+const grid = (w: number, h: number): BorderGridSize => ({ w, h });
+const geometry = borderGridGeometry<BorderGridSize, { tileSize: number }>();
+/** The edge a press at `(px, py)` aims at. */
+const pointerEdge = (s: BorderGridSize, px: number, py: number, ts: number) =>
+  geometry.pointerTarget(s, { tileSize: ts }, { x: px, y: py }, ui());
 const ui = (x = 1, y = 1, show = false): BorderGridUi => ({
   cursor: newCursor(x, y, show),
 });
@@ -52,48 +36,17 @@ const edgeMidpoint = (x: number, y: number, dir: number) => {
   return { x: Math.round(cx + dx), y: Math.round(cy + dy) };
 };
 
-describe("border vocabulary", () => {
-  it("FLIP is an involution that faces the opposite direction", () => {
-    for (const dir of [0, 1, 2, 3]) {
-      expect(FLIP(FLIP(dir))).toBe(dir);
-      expect(FLIP(dir)).not.toBe(dir);
-    }
-  });
-
-  it("a border bit and its DISABLED companion never collide", () => {
-    for (const dir of [0, 1, 2, 3]) {
-      expect(BORDER(dir) & DISABLED(BORDER(dir))).toBe(0);
-    }
-  });
-
-  it("initBorders walls the rim and nothing else", () => {
-    const b = initBorders(3, 3);
-    // The center cell of a 3x3 touches no rim.
-    expect(b[4]).toBe(0);
-    // Every other cell has at least one rim wall.
-    for (const i of [0, 1, 2, 3, 5, 6, 7, 8]) expect(b[i]).not.toBe(0);
-  });
-});
-
-describe("buildDsf", () => {
-  it("black=true merges across an edge with no wall", () => {
-    // 2x1 grid, no interior wall: the two cells are one region.
-    const b = initBorders(2, 1);
-    expect(buildDsf(2, 1, b, true).equivalent(0, 1)).toBe(true);
-  });
-
-  it("black=true separates across a wall", () => {
-    const b = initBorders(2, 1);
-    b[0] |= BORDER(1); // wall on cell 0's right
-    expect(buildDsf(2, 1, b, true).equivalent(0, 1)).toBe(false);
-  });
-
-  it("black=false merges only across an edge marked NOT a wall", () => {
-    const b = initBorders(2, 1);
-    // Undecided proves nothing: the two are not yet committed to one region.
-    expect(buildDsf(2, 1, b, false).equivalent(0, 1)).toBe(false);
-    b[0] |= DISABLED(BORDER(1));
-    expect(buildDsf(2, 1, b, false).equivalent(0, 1)).toBe(true);
+describe("outOfBounds", () => {
+  it("is out past any of the four sides, and in on every square", () => {
+    for (const [x, y] of [
+      [-1, 0],
+      [3, 0],
+      [0, -1],
+      [0, 2],
+    ])
+      expect(outOfBounds(x, y, 3, 2), `${x},${y}`).toBe(true);
+    for (let y = 0; y < 2; y++)
+      for (let x = 0; x < 3; x++) expect(outOfBounds(x, y, 3, 2)).toBe(false);
   });
 });
 
@@ -129,45 +82,7 @@ describe("pointerEdge", () => {
   });
 });
 
-describe("edgeEdits", () => {
-  const edge = { x: 1, y: 1, dir: 1 };
-  const wall = [
-    { x: 1, y: 1, flag: BORDER(1) },
-    { x: 2, y: 1, flag: BORDER(FLIP(1)) },
-  ];
-  const notWall = [
-    { x: 1, y: 1, flag: DISABLED(BORDER(1)) },
-    { x: 2, y: 1, flag: DISABLED(BORDER(FLIP(1))) },
-  ];
-  const marked = (flag: number) => {
-    const b = initBorders(3, 3);
-    b[1 * 3 + 1] |= flag;
-    return grid(3, 3, b);
-  };
-
-  it("toward a wall: undecided → wall → undecided, on both cells", () => {
-    expect(edgeEdits(grid(3, 3), edge, true)).toEqual(wall);
-    expect(edgeEdits(marked(BORDER(1)), edge, true)).toEqual(wall);
-  });
-
-  it("toward not-a-wall: the disabled nibble, the same way", () => {
-    expect(edgeEdits(grid(3, 3), edge, false)).toEqual(notWall);
-    expect(edgeEdits(marked(DISABLED(BORDER(1))), edge, false)).toEqual(notWall);
-  });
-
-  it("an edge marked the other way switches straight over", () => {
-    const both = (a: BorderEdit[], b: BorderEdit[]) =>
-      a.map((e, i) => ({ ...e, flag: e.flag | b[i].flag }));
-    expect(edgeEdits(marked(DISABLED(BORDER(1))), edge, true)).toEqual(
-      both(wall, notWall),
-    );
-    expect(edgeEdits(marked(BORDER(1)), edge, false)).toEqual(both(wall, notWall));
-  });
-});
-
 describe("borderGridGeometry", () => {
-  const geometry = borderGridGeometry<BorderGridState, { tileSize: number }>();
-
   it("the cursor names an edge on a half-cell, and nothing on a corner or center", () => {
     const s = grid(3, 3);
     expect(geometry.cursorTarget(s, ui(2, 3))).toEqual({ x: 1, y: 1, dir: 3 });
@@ -199,23 +114,5 @@ describe("borderGridGeometry", () => {
     expect(u.cursor[axis]).toBe(limit);
     // The other axis did not drift while this one was clamped.
     expect(u.cursor[axis === "x" ? "y" : "x"]).toBe(3);
-  });
-});
-
-describe("borderGridVerbs", () => {
-  const verbs = borderGridVerbs<
-    BorderGridState,
-    BorderGridUi,
-    { tileSize: number },
-    BorderEdit[]
-  >((edits) => edits);
-  const run = (u: BorderGridUi, button: number, p = { x: 0, y: 0 }) =>
-    interpretTargetVerbs(verbs, grid(3, 3), u, { tileSize: TS }, p, button);
-
-  it("a click and a key on the same edge make the same edits", () => {
-    const p = edgeMidpoint(1, 1, 3); // left edge of the center cell
-    const u = ui();
-    expect(run(u, LEFT_BUTTON, p)).toEqual(run(ui(2, 3, true), CURSOR_SELECT));
-    expect(run(u, RIGHT_BUTTON, p)).toEqual(run(ui(2, 3, true), CURSOR_SELECT2));
   });
 });

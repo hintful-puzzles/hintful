@@ -201,7 +201,7 @@ hint color"). A box longer than it is wide is ringed by a pill.
 | The element | The ring, and what goes inside it | Exemplar |
 | --- | --- | --- |
 | A side between two squares | a pill across the side, with the game's own line or cross, through `engine/mechanics/edge-hint.ts` | `tracks/render.ts`, `skeleton/edges/render.ts` |
-| A side on the border grid | a pill along the side, with the wall or the cross | `engine/mechanics/border-grid-render.ts` |
+| A side on a board of walls | a pill along the side, with the wall or the cross | `engine/fill/render/hint.ts` |
 | A span between two elements | a pill round the span, with the part the move adds | `bridges/render.ts` |
 | A dot, a peg, a vertex | a circle round it | `engine/position/discs-draw.ts`, `untangle/render.ts` |
 | A straight piece | one pill round the piece | `dominosa/render.ts` |
@@ -212,8 +212,9 @@ squares' tile keys. A game declares how its line and cross look and where a
 side's ring goes (`EdgeShapes.ring`); both squares draw that one ring, each
 in its own clip, with the asked shape inside.
 
-On the border grid ([`engine/mechanics/border-grid-render.ts`](../src/engine/mechanics/border-grid-render.ts),
-`packHintMarks`) a wall and a not-wall share one shape, the edge: a wall ask
+On a board of walls (the fill engine's answer on the edges,
+[`engine/fill/render/hint.ts`](../src/engine/fill/render/hint.ts)) a wall
+and a not-wall share one shape, the edge: a wall ask
 is the edge in the ring's ink, and a not-wall ask a cross on the edge,
 because the edge in that ink would read as a wall. **A mark drawn in a hint
 ink cannot be covered**: the app repaints each ink's marks over the board, so
@@ -308,8 +309,8 @@ erase and repaint undo it.
   the fill engine's tile ([`engine/fill/render/tile.ts`](../src/engine/fill/render/tile.ts)).
 - **Inset**, inside the cell body, where the cell border is where a wall
   lives and a mark there would read as one. Exemplars:
-  [`galaxies/render.ts`](../src/games/galaxies/render.ts), the border grid
-  ([`border-grid-render.ts`](../src/engine/mechanics/border-grid-render.ts)).
+  [`galaxies/render.ts`](../src/games/galaxies/render.ts), a board of walls
+  ([`engine/fill/render/tile.ts`](../src/engine/fill/render/tile.ts)).
   A wall or block a step outlines as a clue of its own is inset too, with a
   white line inside the outline to part it from the wall's gray (Light Up,
   Sticks).
@@ -621,9 +622,7 @@ draws no boundary between two areas that touch. A lone square is named by
 what it holds. Two regions that cross at the target, and are named by their
 direction, may both be striped, since the crossing tells them apart
 (`crossRuns` in [`crossing.description.yaml`](../src/games/crossing/crossing.description.yaml)).
-The border grid's hint layer
-([`engine/mechanics/border-grid-hint.ts`](../src/engine/mechanics/border-grid-hint.ts)) carries
-both marks. Exemplar:
+A description's `says` gives each its own mark. Exemplar:
 [`separate.description.yaml`](../src/games/separate/separate.description.yaml).
 
 ## The engine colors the marks

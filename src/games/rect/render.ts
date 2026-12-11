@@ -692,8 +692,8 @@ export function redraw(
   const tints = lineTints(state, claims);
 
   // Wrong-edge overlay from findMistakes, and the sides of a drawn rectangle
-  // beyond mending, a broken rule shown live in the same red, as the
-  // border-grid games show theirs (`engine/mechanics/border-grid-render.ts`).
+  // beyond mending, a broken rule shown live in the same red, as a born
+  // board of walls shows its rules' live errors.
   const wrongH = new Uint8Array(w * h);
   const wrongV = new Uint8Array(w * h);
   if (mistakes) {

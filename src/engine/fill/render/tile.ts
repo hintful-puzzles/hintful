@@ -11,7 +11,7 @@ import { drawMistake, drawRectCorners } from "../../render/draw.ts";
 import { JOINED_OPEN } from "../../render/piece.ts";
 import { wallHalf } from "../../render/region-walls.ts";
 import { sweepStep } from "../../render/win-wave.ts";
-import type { Clues, FillBoard } from "../board.ts";
+import { type Clues, type FillBoard, listOf } from "../board.ts";
 import { partOf, strikesShown } from "../cycles.ts";
 import { dividerSides } from "../dividers.ts";
 import { isDone } from "../done.ts";
@@ -126,6 +126,13 @@ export function tileWordsOf<C extends Clues<C>>(
   );
   const washes = washesOf(cx, shown, ui);
   const finished = finishedOf(cx.module, shown);
+  // On a board of walls a numbered square is lifted as a given, telling the
+  // clues from the rest; where every square holds a number there is nothing
+  // to tell apart (Separate's letters), and none is.
+  const lifted =
+    cx.onEdges &&
+    cx.rimWall !== 0 &&
+    cx.numbers.reduce((n, kind) => n + listOf(shown.dealt, kind).at.length, 0) < w * h;
   const highlit = highlightsOf(cx, shown, ui);
   ds.highlit.clear();
   highlit.forEach((k, i) => {
@@ -146,7 +153,7 @@ export function tileWordsOf<C extends Clues<C>>(
       const n = shownNumber(cx, state, i, v, ui.hiddenShown);
       // On the edges `fixed` is an edge's: a square a number stands on, on a
       // board of walls, is the given, where on lines it is an island.
-      const given = cx.onEdges ? cx.rimWall !== 0 && n >= 0 : state.fixed[i] !== 0;
+      const given = cx.onEdges ? lifted && n >= 0 : state.fixed[i] !== 0;
       let k =
         words.word[i] | v | (given ? FIXED : 0) | (finished?.[i] === 1 ? FINISHED : 0);
       // On the edges the cursor is on the half grid, a square's middle its
@@ -332,7 +339,7 @@ function drawTile<C extends Clues<C>>(
   paintLinkHalves(frame);
   paintEdgeValues(pal, frame);
   paintDiamonds(frame);
-  paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0);
+  paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0, cx.numberText);
   paintNumberHint(pal, frame);
   if (word & MISTAKE && !raised) drawMistake(dr, ts, tx, ty);
   // A board of buttons draws the cursor's corners; a board of numbers shows

@@ -19,7 +19,7 @@ import { cornerKindsOf } from "../corners.ts";
 import { countedOf } from "../counts.ts";
 import { type ClueMax, partKindsOf } from "../game-id.ts";
 import { gapKindsOf } from "../gaps.ts";
-import { boardGlyphs } from "../glyphs.ts";
+import { boardGlyphs, numberWords } from "../glyphs.ts";
 import { tallyIn } from "../params/tally.ts";
 import type { FillPlay, FillUi } from "../play.ts";
 import { LIST_HEIGHT, listedOf, listPixels, listRows } from "../record-list.ts";
@@ -255,6 +255,9 @@ export function fillSetup<C extends Clues<C>>(
       ? tallyBeneath(tallyCounts(b, tallied.kind, tallied.count), b.w)
       : untalliedBeneath(b.w);
 
+  /** A number as drawn: a capital where its kind's values are letters. */
+  const numberText = numberWords(module.deal, numbers);
+
   /** The number on cell `c`, its kind and its index in the kind's list, or
    * `null`. */
   const numberAt = (
@@ -338,6 +341,7 @@ export function fillSetup<C extends Clues<C>>(
     untalliedBeneath,
     beneathOf,
     numberAt,
+    numberText,
     marginValues,
     marginSides,
     labelParts,

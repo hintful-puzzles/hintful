@@ -2,12 +2,10 @@
 
 ## Purpose
 
-The edge-marking mechanic Palisade and Separate share: that a game takes its
-input, its look and its hint notation from the engine's border-grid modules
-and owns no copy, what each button, drag and key does to an edge, which edges
-the board reddens, when a hinted edit completes its step, and that the shared
-renderer knows neither game. The clue layer that stays each game's own is
-stated in `palisade` and `separate`.
+The half-grid edge geometry of a square grid: which edge a press or the
+keyboard cursor addresses on a board whose answer is on the edges between
+squares. The fill engine's edge answer aims with it; what a born game does
+with an edge is `described-fill-game`'s.
 
 ## Requirements
 

@@ -103,9 +103,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `pencil-indicator.ts` — the pencil-mode indicator |
 | `mechanics/` — the mechanics several games share |
 | – `line-drawing.ts` — drawn lines |
-| – `border-grid.ts` — the shared border-marking mechanic |
-| – `border-grid-render.ts` — that mechanic's look |
-| – `border-grid-hint.ts` — that mechanic's explained hint |
+| – `border-grid.ts` — the half-grid edge geometry |
 | – `note-taking-cell.ts` — the shared highlight-and-type mechanic |
 | – `code-rows.ts` — the code-breaking mechanic |
 | – `wires.ts` — the Net/Netslide wire model |
@@ -1228,38 +1226,15 @@ compares whole. Draw such a line with `path-arrow.ts`. Adopting it:
 [`input.md`](./input.md) § "The line drag". Exemplars: `skeleton/edges/`,
 `path/`, `pearl/`, and `wordtrail/` for directed lines.
 
-### `border-grid.ts` — the shared border-marking mechanic
+### `border-grid.ts` — the half-grid edge geometry
 
-Reach for it when the player marks each edge between cells as wall, not a
-wall, or undecided. It gives the edge bits, the tile-size geometry and the
-input (`borderGridVerbs`, `borderGridGeometry`, `edgeEdits`). The game
-keeps its clues, solver, generator, completion test and its own `Move`: the
-shared code reports which edge and which cycle and the game's `toMove`
-wraps it, so no two save formats are coupled. Exemplar: `separate/index.ts`.
-The geometry and a drag's reach (`edgeSweepReach`) take the board's own
-border, so the fill engine aims at an answer on the edges with them, its
-target the edge's half-grid point (`fill/edge-target.ts`).
-
-### `border-grid-render.ts` — that mechanic's look
-
-Reach for it to draw a border-grid game's tile: the rules' live errors as
-red edges (`borderErrorMarks`), the
-half-grid cursor, the edges, the tile skeleton and the board geometry. The
-game supplies its palette indices as `BorderGridColors` and a `drawContent`
-callback for the middle of the tile. `packHintMarks` packs a hint step onto
-the draw state's sidecar and returns an `edge-hint.ts` word a cell; key the
-tile cache on the word and pass it to `drawBorderTile`. Exemplar:
-`separate/render.ts`.
-
-### `border-grid-hint.ts` — that mechanic's explained hint
-
-Reach for it in any border-grid game's hint: the `BorderHint` highlight,
-the journey one firing becomes and the keep-track verdict on a click. The
-game hands in its forced edges, its sentence per leg and the squares it
-cites, and wraps the edits in its own `Move`. `EDGE` keys an edge the same
-from either side; a later leg's sentence is `edgeContinuation` in
-`hint-text.ts`. The deduction and the sentences stay the game's. Exemplar:
-`separate/index.ts`.
+Reach for it to aim at the edges between the squares of a grid: a press
+takes the nearest interior edge, and the half-grid cursor steps between the
+edges and the squares' middles (`borderGridGeometry`); a drag takes each
+edge near its middle (`edgeSweepReach`). Both take the board's own border.
+The fill engine's answer on the edges aims with them, its target the edge's
+half-grid point (`fill/edge-target.ts`), and every born game on the edges
+takes them from there.
 
 ### `note-taking-cell.ts` — the shared highlight-and-type mechanic
 

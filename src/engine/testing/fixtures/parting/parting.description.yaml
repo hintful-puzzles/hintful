@@ -4,7 +4,8 @@
 # board into regions of k squares that each hold one of each of k letters.
 # For the fill engine's tests of a division whose parts are trees
 # (`division.trees`) and a kind each part holds once of each value
-# (`deal.onceEach`), on a description that names no game.
+# (`deal.onceEach`), and a clue whose values are letters (`letters`), on a
+# description that names no game.
 game: parting
 produces: regions
 sizes:
@@ -38,6 +39,7 @@ clues:
     at: cell
     value: "range(0, k - 1)"
     complete: true
+    letters: true
     means: "forall x in through(at, joined) where x != at: clue(letter, x) != v"
 freedom: { kind: fill }
 play:
@@ -78,8 +80,7 @@ deal:
   sample: { walls: { equal: k, trees: true } }
   onceEach: letter
 id:
-  - digits: letter
-    apart: _
+  - cells: letter
 tiers: [Easy, Unreasonable]
 names:
   sharedLetter: "letters that can't share a region"

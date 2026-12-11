@@ -45,7 +45,7 @@ import {
 } from "./fill/id-checks.ts";
 import { Letters } from "./fill/letters.ts";
 import { partsOfKinds, recordsOfKinds, universesOf } from "./fill/locations.ts";
-import { numbersOf } from "./fill/numbers.ts";
+import { letteredOf, numbersOf } from "./fill/numbers.ts";
 import { tierAliasesOf } from "./fill/params.ts";
 import {
   checkPartitions,
@@ -207,6 +207,12 @@ function dealOf(
   for (const letter of Object.keys(unusedLetters ?? {}))
     if (letters.has(letter))
       throw new CompileError(`unusedLetters: the letter ${letter} is taken`);
+  const lettered = letteredOf(json, d);
+  for (const seg of id)
+    if (!("cells" in seg))
+      for (const kind of segmentNames(seg))
+        if (lettered?.includes(kind) === true)
+          throw new CompileError(`id: ${kind} is letters, which only cells writes`);
   const deal = {
     ...(grid !== undefined && grid.w === grid.h ? { square: true } : {}),
     ...present("parts", partsSpaceOf(json)),
@@ -251,6 +257,7 @@ function dealOf(
     ...(ruledKinds(json).size === 0 ? {} : { idKinds: id.map(segmentNames) }),
     universes,
     ...present("perValue", perValue.length === 0 ? null : perValue),
+    ...present("lettered", lettered),
     ...present("perOf", Object.keys(perOf).length === 0 ? null : perOf),
     ...partsOf,
     ...records,

@@ -97,6 +97,9 @@ export interface AnswerReading<C> {
   /** The clue kinds written as numbers on their cells, printed there in
    * place of the cell's value. */
   readonly numbers?: readonly (keyof C)[];
+  /** A number as printed, where it is not its numeral: a capital where its
+   * kind's values are letters (`numberWords`). */
+  readonly numberText?: (n: number) => string;
   /** The clue kind that is the empty square's ball (`play.numbers.empty`),
    * printed on an open cell as the ball's letter. */
   readonly ball?: keyof C;
@@ -725,7 +728,7 @@ function gridFormat<C extends Clues<C>>(
       if (edges !== undefined) {
         for (const kind of reading.numbers ?? []) {
           const n = listOf(dealt, kind).valueAt[y * w + x];
-          if (n >= 0) return ` ${n} `;
+          if (n >= 0) return ` ${reading.numberText?.(n) ?? n} `;
         }
         return "   ";
       }

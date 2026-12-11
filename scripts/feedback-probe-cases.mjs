@@ -3699,20 +3699,14 @@ export const MODULES = [
       {
         within: "margin",
         why: "the half-tile margin is dropped, shifting every hit-test by half a cell",
-        find: "export const margin = (ts: number): number => Math.floor(ts / 2);",
-        replace: "export const margin = (ts: number): number => 0;",
+        find: "const margin = (ts: number): number => Math.floor(ts / 2);",
+        replace: "const margin = (ts: number): number => 0;",
       },
       {
         within: "pointerEdge",
         why: "a press names the engine's direction, not the bit its border is saved in",
         find: "    dir: SQUARE_DIRS.indexOf(side.dir),",
         replace: "    dir: side.dir,",
-      },
-      {
-        within: "edgeEdits",
-        why: "a toggle is applied to this cell but not mirrored on its neighbor",
-        find: "    ((gdiff >> dir) << FLIP(dir)) | ((gdiff >> (dir + 4)) << (FLIP(dir) + 4));",
-        replace: "    0;",
       },
       {
         within: "moveBorderCursor",
@@ -3945,6 +3939,69 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/segments/cells.ts",
+    testedVia: "src/engine/fill/desc.ts",
+    cases: [
+      {
+        within: "cells",
+        why: "a kind whose values are letters is written in the desc alphabet, 0 as `0`",
+        find: "out += lettered",
+        replace: "out += false",
+      },
+      {
+        within: "cells",
+        why: "a kind whose values are letters is read in the desc alphabet, `A` as 36",
+        find: "const read = deal.lettered?.includes(seg.cells) === true ? fromA : c2n;",
+        replace: "const read = c2n;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/glyphs.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "clueWord",
+        why: "a kind whose values are letters is written as its numeral",
+        find: "if (deal.lettered?.includes(kind) !== true) return String(v);",
+        replace: "return String(v);",
+      },
+      {
+        within: "numberWords",
+        why: "a board's numbers are their numerals though its number kind's values are letters",
+        find: "const lettered = numbers.find((k) => deal.lettered?.includes(k) === true);",
+        replace: "const lettered = undefined;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/answer.ts",
+    cases: [
+      {
+        within: "gridFormat",
+        why: "a number on a board of walls is printed as its numeral where its values are letters",
+        find: "if (n >= 0) return ` ${reading.numberText?.(n) ?? n} `;",
+        replace: "if (n >= 0) return ` ${n} `;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/hint.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "fillHint",
+        why: "a hint says a number term as its numeral where the board's numbers are letters",
+        find: ": { value: numberWords(module.deal, module.numbers ?? []) }),",
+        replace: ": {}),",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/divide.ts",
     cases: [
       {
@@ -4035,14 +4092,27 @@ export const MODULES = [
       {
         within: "tileWordsOf",
         why: "a number's square on a board of walls is not the given, and an edge's fixed lifts a square",
-        find: "const given = cx.onEdges ? cx.rimWall !== 0 && n >= 0 : state.fixed[i] !== 0;",
+        find: "const given = cx.onEdges ? lifted && n >= 0 : state.fixed[i] !== 0;",
         replace: "const given = state.fixed[i] !== 0;",
+      },
+      {
+        within: "tileWordsOf",
+        why: "a board of walls whose every square holds a number lifts them all as givens",
+        find: "cx.numbers.reduce((n, kind) => n + listOf(shown.dealt, kind).at.length, 0) < w * h;",
+        replace:
+          "cx.numbers.reduce((n, kind) => n + listOf(shown.dealt, kind).at.length, 0) <= w * h;",
       },
       {
         within: "drawTile",
         why: "a number on a board of walls stands on an island's disc",
-        find: "paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0);",
-        replace: "paintNumber(pal, frame, cx.onEdges);",
+        find: "paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0, cx.numberText);",
+        replace: "paintNumber(pal, frame, cx.onEdges, cx.numberText);",
+      },
+      {
+        within: "drawTile",
+        why: "a number whose values are letters is drawn as its numeral",
+        find: "paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0, cx.numberText);",
+        replace: "paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0, String);",
       },
     ],
   },

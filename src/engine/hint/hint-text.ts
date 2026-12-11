@@ -29,7 +29,6 @@ import {
   type Note,
   phrase,
   type Sentence,
-  sentence,
   so,
   unshaped,
   type Words,
@@ -37,7 +36,6 @@ import {
   wordsOf,
 } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
-import { EDGE, type ForcedBorderEdge } from "../mechanics/border-grid-hint.ts";
 import type { LatinWingReason } from "../solve/latin.ts";
 import { type GenericLatinReason, hiddenSingleLine } from "./latin-hint.ts";
 import { statedParts } from "./stated.ts";
@@ -49,27 +47,6 @@ export { indefinite, joinNums };
 
 /** Each value once, in order. */
 const distinct = (ns: number[]): number[] => [...new Set(ns)].sort((a, b) => a - b);
-
-// --- the border-grid games' later legs ---------------------------------------
-
-/**
- * A later leg of a firing that sets several edges (Palisade, Separate): short
- * and kind-specific, because the first leg gave the full reason. It still names
- * what the leg shows: the edges it rings, `left`, and `basis`, the evidence the
- * first leg reasoned from ("the same striped region", "clue 3").
- */
-export function edgeContinuation(
-  left: readonly ForcedBorderEdge[],
-  basis: Narration,
-): Sentence {
-  const edges = mark.this("ring", EDGE, left, "edge");
-  const many = left.length > 1;
-  const move =
-    left[0].kind === "wall"
-      ? phrase`${edges} must be ${many ? "walls" : "a wall"} too`
-      : phrase`${edges} can't be ${many ? "walls" : "a wall"} either`;
-  return sentence({ move, relation: { kind: "again", basis } });
-}
 
 // --- the candidate games' setup steps ---------------------------------------
 

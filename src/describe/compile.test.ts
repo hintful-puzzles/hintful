@@ -2507,6 +2507,36 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/deal onceEach: every clue is shown, and none hidden/);
   });
 
+  it("writes a clue as letters only where a hint can say it as one", () => {
+    const parting = "src/engine/testing/fixtures/parting/parting.description.yaml";
+    type Parting = {
+      clues: { letter: { value: string; letters?: boolean } };
+      play: { numbers?: unknown };
+      id: unknown[];
+    };
+    const edited = (edit: (j: Parting) => void) =>
+      compileEdited(parting, (j: Parting) => {
+        edit(j);
+        return j;
+      });
+    expect(edited(() => {})).toContain('"lettered":["letter"]');
+    expect(
+      edited((j) => {
+        delete j.clues.letter.letters;
+      }),
+    ).not.toContain("lettered");
+    expect(() =>
+      edited((j) => {
+        j.clues.letter.value = "range(1, k)";
+      }),
+    ).toThrow(/clue letter: letters, of no range\(0, n\) up to Z/);
+    expect(() =>
+      edited((j) => {
+        j.id = [{ digits: "letter", apart: "_" }];
+      }),
+    ).toThrow(/id: letter is letters, which only cells writes/);
+  });
+
   it("reads a closed group as a region, and a status line's sizes, only where they can be", () => {
     const fencing = "src/engine/testing/fixtures/fencing/fencing.description.yaml";
     type Fencing = { play: { closed?: string; status?: string; primary?: number } };

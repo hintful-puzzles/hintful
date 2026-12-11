@@ -1049,6 +1049,10 @@
           "glyph": {
             "const": true,
             "description": "Its number is one of the answer's values, drawn and printed as that value's glyph on a board of numbers (`play.numbers`): Salad's border letters. A clue at a slot."
+          },
+          "letters": {
+            "const": true,
+            "description": "Its values, from 0, are capitals from A: drawn on its cell, printed, said by a hint and written by the ID's `cells` as the letter (Separate's, upstream's `'A' + v`). A number on its cell of `range(0, n)`, n at most 25, on a board with no other number and not of numbers (`play.numbers`), since a hint says every number term as a letter."
           }
         }
       }

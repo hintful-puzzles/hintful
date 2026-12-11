@@ -442,7 +442,12 @@ description author acts on:
   save: a ladder that has placed every wall has finished, its open edges
   inside regions none. `play.status` states a size on the status line (`Region size: {k}`).
   A numbered square is the given's surface with no disc, which marks an
-  island lines run in to. Exemplar: Palisade.
+  island lines run in to, unless every square holds a number: then there
+  is nothing to tell the clues from, and none is lifted. A clue whose
+  values are letters (`letters`, 0 `A`) is drawn, printed, said by a hint
+  and written by the ID's `cells` as the letter; it is the board's only
+  number, since a hint says every number term as a letter. Exemplars:
+  Palisade, Separate.
 - **A diagonal neighbor is across an edge too where the space says
   `edges: king`** (Spokes' links between hubs): `edges` holds the
   diagonals, `edge(a, b)` names one between squares corner to corner,
@@ -1717,18 +1722,14 @@ here and in a worktree of `HEAD`, each step's marks listed with its words: the h
 a rare rung, and a wrong `reads` set on Pearl's `earlyThrough` passed every
 test while the dump moved 1,349 lines. The game's own `hint.keepTrack`
 stays: a bridge is drawn a drag at a time, which no fact is. **An edge game
-states its words as a cell game does** (Separate): its `STATED` goes to
+states its words as a cell game does** (Path, Dominosa): its `STATED` goes to
 `describedEdgeHint` with `ringKind` (what a `{ring}` reference is drawn on, the
 edges), `ring` (what a leg decides), `width` and `value`. A `{ring}` with no
 words says "this {noun}", and the game's noun names its squares, so a
 `{ring}` drawn on another sort, bare or with words that say `{noun}` (a
 kind's "the ringed {noun}"), is refused: give it words (`{ring: this edge |
 these edges}`), or the sort's noun (`ringNoun` on `describedEdgeHint`, a
-voice's `nouns`), which a ring's `{noun}` then says. A kind that states
-`again` has a later leg say it as the basis of the game's own `later` sentence
-(`edgeContinuation`), so a kind states its first leg's `move` only. That hook
-stays (Palisade, Separate) because the move says "a wall" or "walls" by the
-count of the leg's own ring, which no slot says without marking the words.
+voice's `nouns`), which a ring's `{noun}` then says.
 `{a term}` says a value with its article ("an A") and `{numeral term}` a plain
 count where `{term}` is a value the board draws another way (a letter). A
 clue's number is a count, not a value: Keen's `{numeral sum}`, as a bare

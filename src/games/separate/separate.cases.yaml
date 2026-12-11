@@ -1,0 +1,108 @@
+# Separate's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, boards graded as
+# they load, and the status line.
+
+values:
+  wall: 1
+  none: 2
+
+hint:
+  params:
+    - {w: 5, h: 5, diff: 0, sizes: {k: 5}}
+  pins:
+    # Held on 421 of 447 positions walked.
+    sharedLetter: "5x5n5de:AAEDCBCBECEEEAADBCBBDADCD"
+    # Held on 429 of 447 positions walked.
+    walledApart:
+      id: "5x5n5de:BBCDAEDCAEEACBBEDDCEBDCAA"
+      moves:
+        - {set: [0, 1]}
+        - {set: [5, 1]}
+        - {set: [10, 1]}
+        - {set: [14, 1]}
+        - {set: [19, 1]}
+        - {set: [24, 1]}
+        - {set: [29, 1]}
+        - {set: [30, 1]}
+        - {set: [39, 1]}
+        - {set: [1, 2]}
+        - {set: [9, 2]}
+    # Held on 434 of 447 positions walked.
+    onlyWay:
+      id: "5x5n5de:AAEDCBCBECEEEAADBCBBDADCD"
+      moves:
+        - {set: [0, 1]}
+        - {set: [8, 1]}
+        - {set: [18, 1]}
+        - {set: [20, 1]}
+        - {set: [24, 1]}
+        - {set: [28, 1]}
+        - {set: [33, 1]}
+
+tiers:
+  # The smallest boards that carry the tier, and sizes past the menu's.
+  dealt: [4x2n4du, 3x3n3du, 6x2n3du, 9x9n3du, 8x8n4du, 6x6n6du]
+  # A strip divides one way; with two letters some square always has one
+  # neighbor left; 3x2 in threes has no board of one answer that needs a
+  # search (every fill of it tried, 2026-10).
+  absent: [6x1n3du, 1x4n2du, 4x4n2du, 3x2n3du]
+
+ids:
+  # Upstream's: a capital a square, 0 `A`.
+  - id: "4x4n4:ABAADBBDCADCCDCB"
+    opens: 4x4n4de
+    holds:
+      dealt.letter.v: [0, 1, 0, 0, 3, 1, 1, 3, 2, 0, 3, 2, 2, 3, 2, 1]
+    writesBack: true
+  # One answer the ladder does not reach opens as Unreasonable, whatever the
+  # ID says.
+  - {id: "4x4n4:BACACCBBADCDBDDA", opens: 4x4n4du}
+  - {id: "4x4n4de:BACACCBBADCDBDDA", opens: 4x4n4du}
+  - {id: "4x4n4du:BACACCBBADCDBDDA", opens: 4x4n4du}
+  - {id: "4x4n4de:ABAADBBDCADCCDCB", opens: 4x4n4de}
+  - {id: "3x3n3:AABCBABCC", opens: 3x3n3du}
+  # A board of a size the deal would not find quickly still opens.
+  - {id: "3x6n9:HDEBIAGFCGAEIHFCBD", opens: 3x6n9du}
+  # Each row holds one of each letter, and so does each 2x2 block: two
+  # answers. Sixteen As: none.
+  - {id: "4x4n4:ABCDCDABABCDCDAB", refused: DESC_NOT_UNIQUE}
+  - {id: "4x4n4du:ABCDCDABABCDCDAB", refused: DESC_NOT_UNIQUE}
+  - {id: "4x4n4:AAAAAAAAAAAAAAAA", refused: DESC_CONTRADICTORY}
+  # Too few letters, too many, one past the letters, and a lowercase one.
+  - {id: "5x5n5:ABCDE", refused: DESC_TOO_SHORT}
+  - {id: "5x5n5:AAAAAAAAAAAAAAAAAAAAAAAAAA", refused: DESC_TOO_LONG}
+  - {id: "5x5n5:FFFFFFFFFFFFFFFFFFFFFFFFF", refused: DESC_OUT_OF_RANGE}
+  - {id: "5x5n5:aBCDE", refused: "/\"a\"/"}
+
+params:
+  # The brief form drops the tier, and one without it is Easy.
+  - {read: "6x6n4", full: "6x6n4de", brief: "6x6n4"}
+  - {read: "6x6n4du", full: "6x6n4du", brief: "6x6n4"}
+  # Upstream's: a lone size is square, and an ID without the letters has as
+  # many as the grid is wide.
+  - {read: "5", full: "5x5n5de"}
+  - {read: "6x4n4", label: "6x4 Easy, 4 letters"}
+  - {read: "0x5n5", refused: "/at least 1/"}
+  - {read: "5x5n3", refused: "/must divide/"}
+  - {read: "5x5n25", refused: "/less than the number of squares/"}
+  - {read: "5x5n1", refused: "/at least 2/"}
+  - {read: "2x27n27", refused: "/at most 26/"}
+  # Many letters on a large grid are dealt, however seldom.
+  - {read: "10x11n10", refused: false}
+  - {read: "12x14n8", refused: false}
+  - {read: "4x13n26", refused: false}
+  - {read: "5x5n5du", refused: false}
+  - {read: "6x1n3de", refused: false}
+  - {read: "6x1n3du", refused: "No 6x1 puzzle is Unreasonable."}
+  - {read: "4x4n2du", refused: "No 4x4 puzzle with 2 letters is Unreasonable."}
+  - {read: "2x3n3du", refused: "/No 2x3 puzzle.* is Unreasonable/"}
+
+positions:
+  # The status line states the letters; a letter counts nothing, so no
+  # clues are left to count.
+  - id: "4x4n4:ABAADBBDCADCCDCB"
+    statusbar: "4 letters per region"
+  - id: "4x4n4:ABAADBBDCADCCDCB"
+    solve: true
+    status: solved

@@ -4,13 +4,11 @@
 Separate: every cell of a `w × h` grid holds one of `k` letters, each letter
 occurring `w·h/k` times, and the player draws walls along the edges to divide
 the grid into connected regions of `k` cells that each hold one of each letter.
-This capability specifies the game's own part: what its params refuse and
-what a short params string means, its description, what counts as solved and
-as a mistake, what its generator promises, its solver's techniques and the
-search that counts a board's answers, its shading of completed regions, and
-its deduction hint and that hint's words. What the buttons, the drag and the
-cursor do to an edge, how the edges are stored and which of them redden are
-`border-grid`'s to state, the mechanic being shared with Palisade.
+The game is its description (`separate.description.yaml`); this capability
+states what its params refuse and what a short params string means, its
+description, its deal's tiers, its status bar and look, and its hint's words.
+What the board, its input, its live errors and its hint's walk do is
+`described-fill-game`'s.
 
 ## Requirements
 

@@ -338,6 +338,14 @@ exports[`seismic: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`separate: pinned hint positions > says, at each pin 1`] = `
+{
+  "onlyWay": "This A is walled in on every side but one, so this edge can't be a wall.",
+  "sharedLetter": "These two As can't share a region, so the edge between them must be a wall.",
+  "walledApart": "A wall already separates the striped square and the outlined region, so this edge between them must be a wall too.",
+}
+`;
+
 exports[`singles: pinned hint positions > says, at each pin 1`] = `
 {
   "besideCovered": "No shaded square may touch the outlined shaded square, so these squares (1, 3, 2 and 6) must be clear.",

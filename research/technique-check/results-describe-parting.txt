@@ -1,9 +1,9 @@
-ok  parting    sharedLetter                   3  sound    (want sound   )     1 queries    0.6s
+ok  parting    sharedLetter                   3  sound    (want sound   )     1 queries    1.5s
 ok  parting    sharedLetter (planted)         3  unsound  (want unsound )     1 queries    0.1s   at eset
 ok  src/engine/testing/fixtures/parting/parting.description.yaml#sharedLetter: recorded sound, proved whole on all 1 boards
 ok  parting    walledApart                    3  sound    (want sound   )     1 queries    0.2s
 ok  parting    walledApart (planted)          3  unsound  (want unsound )     1 queries    0.1s   at eset
 ok  src/engine/testing/fixtures/parting/parting.description.yaml#walledApart: recorded sound, proved whole on all 1 boards
-ok  parting    onlyWay                        3  sound    (want sound   )     1 queries    0.5s
+ok  parting    onlyWay                        3  sound    (want sound   )     1 queries    0.6s
 ok  parting    onlyWay (planted)              3  unsound  (want unsound )     1 queries    0.2s   at eset
 ok  src/engine/testing/fixtures/parting/parting.description.yaml#onlyWay: recorded sound, proved whole on all 1 boards

@@ -214,6 +214,8 @@ export interface FillDeal extends SettingDeal {
   /** The kinds dealt one a value at each element (`per: value`), each clue
    * at its element and value's place (`perPlace`). */
   readonly perValue?: readonly string[];
+  /** The kinds whose values, from 0, are capitals from A (`letters`). */
+  readonly lettered?: readonly string[];
   /** The values a kind of `perValue` is dealt for, by kind, where those are
    * some of the domain's alone (Magnets' + and −); else each from 1. */
   readonly perOf?: Readonly<Record<string, readonly number[]>>;

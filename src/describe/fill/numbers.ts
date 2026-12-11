@@ -12,7 +12,11 @@ import {
   type Val,
 } from "../compile-sorts.ts";
 import { freeNames } from "../compile-terms.ts";
-import type { Description, DescriptionJson } from "../description.ts";
+import type {
+  ClueKind as DescribedClue,
+  Description,
+  DescriptionJson,
+} from "../description.ts";
 import type { Expr } from "../expr.ts";
 import { children } from "../expr.ts";
 import { answerEnv, param } from "./emit.ts";
@@ -34,35 +38,9 @@ export function numbersOf(
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
-  if (json.play === undefined) return [];
-  const oneValued = (value: Expr | null): boolean => {
-    const [lo, hi] = value?.k === "call" ? value.args : [];
-    return lo?.k === "num" && hi?.k === "num" && lo.v === hi.v;
-  };
-  const shape = json.play.shape;
-  if (shape !== undefined && d.clueKinds.get(shape)?.at !== "cell")
-    throw new CompileError(`play shape: ${shape} is no clue kind at a cell`);
-  // A kind setting its cell's value, on a board where the deal alone places
-  // some values, is drawn as the value's piece (Undead's mirrors).
-  const dealOnly = Object.keys(json.play.given ?? {}).length > 0;
-  const setsItsValue = (means: Expr): boolean =>
-    means.k === "bin" &&
-    means.op === "=" &&
-    means.a.k === "call" &&
-    means.a.fn === "value" &&
-    means.a.args.length === 1 &&
-    means.a.args[0].k === "name" &&
-    means.a.args[0].name === "at";
-  const numbers = [...d.clueKinds].filter(
-    ([kind, c]) =>
-      c.at === "cell" &&
-      kind !== json.play?.dealt &&
-      kind !== shape &&
-      !oneValued(c.value) &&
-      !(dealOnly && setsItsValue(c.means)),
-  );
+  const numbers = numberKinds(json, d);
   if (numbers.length === 0) return [];
-  const plain = json.play.plain ?? [];
+  const plain = json.play?.plain ?? [];
   for (const kind of plain)
     if (!numbers.some(([k]) => k === kind))
       throw new CompileError(`play plain: ${kind} is no number on a cell`);
@@ -126,4 +104,66 @@ export function numbersOf(
     ...cells,
     "};",
   ];
+}
+
+/** The clue kinds written as a number on their cell, each with its kind:
+ * at a cell, of more than one value, and neither the kind the board is
+ * dealt holding nor the one shaping a cell's piece ({@link numbersOf}). */
+function numberKinds(json: DescriptionJson, d: Description): [string, DescribedClue][] {
+  if (json.play === undefined) return [];
+  const oneValued = (value: Expr | null): boolean => {
+    const [lo, hi] = value?.k === "call" ? value.args : [];
+    return lo?.k === "num" && hi?.k === "num" && lo.v === hi.v;
+  };
+  const shape = json.play.shape;
+  if (shape !== undefined && d.clueKinds.get(shape)?.at !== "cell")
+    throw new CompileError(`play shape: ${shape} is no clue kind at a cell`);
+  // A kind setting its cell's value, on a board where the deal alone places
+  // some values, is drawn as the value's piece (Undead's mirrors).
+  const dealOnly = Object.keys(json.play.given ?? {}).length > 0;
+  const setsItsValue = (means: Expr): boolean =>
+    means.k === "bin" &&
+    means.op === "=" &&
+    means.a.k === "call" &&
+    means.a.fn === "value" &&
+    means.a.args.length === 1 &&
+    means.a.args[0].k === "name" &&
+    means.a.args[0].name === "at";
+  return [...d.clueKinds].filter(
+    ([kind, c]) =>
+      c.at === "cell" &&
+      kind !== json.play?.dealt &&
+      kind !== shape &&
+      !oneValued(c.value) &&
+      !(dealOnly && setsItsValue(c.means)),
+  );
+}
+
+/**
+ * The clue kinds whose values are capitals from A (`letters`), drawn,
+ * printed, said and written so: a number on its cell of `range(0, n)`, n at
+ * most 25, on a board with no other number and none of numbers, since a hint
+ * says every number term as a letter; `null` where there is none.
+ */
+export function letteredOf(json: DescriptionJson, d: Description): string[] | null {
+  const lettered = Object.entries(json.clues ?? {})
+    .filter(([, c]) => c.letters === true)
+    .map(([k]) => k);
+  if (lettered.length === 0) return null;
+  const numbers = numberKinds(json, d);
+  for (const kind of lettered) {
+    const value = numbers.find(([k]) => k === kind)?.[1].value;
+    if (value === undefined)
+      throw new CompileError(`clue ${kind}: letters, and no number on its cell`);
+    const [lo, hi] = value?.k === "call" && value.fn === "range" ? value.args : [];
+    if (lo?.k !== "num" || lo.v !== 0 || (hi?.k === "num" && hi.v > 25))
+      throw new CompileError(`clue ${kind}: letters, of no range(0, n) up to Z`);
+  }
+  if (numbers.length > 1)
+    throw new CompileError(
+      `clue ${lettered[0]}: letters, beside another number a hint would say as one`,
+    );
+  if (json.play?.numbers !== undefined)
+    throw new CompileError(`clue ${lettered[0]}: letters, on a board of numbers`);
+  return lettered;
 }

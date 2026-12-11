@@ -480,9 +480,10 @@ preview shows only where the release will chord.
 
 **A renderer is shared when what it draws is a shared mechanic, not when it
 merely resembles another renderer**, which is true of almost any grid game.
-Exemplar: [`engine/mechanics/border-grid-render.ts`](../src/engine/mechanics/border-grid-render.ts),
-which Palisade and Separate both draw through; its header says what it owns
-and what each game supplies, and it never asks which game it is drawing.
+Exemplar: the fill engine's tile
+([`engine/fill/render/tile.ts`](../src/engine/fill/render/tile.ts)), which
+every born fill game draws through; each layer under `render/layers/` says
+what it owns, and none asks which game it is drawing.
 
 - **Use a callback when order is the point.** Content goes under the edges,
   and the clip, unclip and `drawUpdate` wrap all of it. Exporting separate
@@ -1153,12 +1154,10 @@ likewise).
 
 **Fill a completed and correct region with `REGION_DONE`**
 ([`palette.ts`](../src/engine/color/palette.ts)), never an invented hue.
-Compute validity per wall-bounded component, put an `F_CORRECT` bit in the
-packed cache key so it paints and clears as regions complete and break, and
-rank it below flash and hint fills. Exemplar:
-[`separate/render.ts`](../src/games/separate/render.ts). A fill game's
-answer on the edges states when a closed group is one region
-(`play.closed`), and the engine shades it
+Compute validity per wall-bounded component, key the tile cache on it so it
+paints and clears as regions complete and break, and rank it below flash and
+hint fills. A fill game's answer on the edges states when a closed group is
+one region (`play.closed`), and the engine shades it
 ([`render/layers/finished.ts`](../src/engine/fill/render/layers/finished.ts)).
 
 ### Dark mode is the app's concern

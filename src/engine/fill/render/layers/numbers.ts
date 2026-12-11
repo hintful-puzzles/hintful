@@ -105,11 +105,12 @@ export function paintNumber(
   pal: FillPalette,
   { dr, ts, tx, ty, lineWord, n, piece }: TileFrame,
   island: boolean,
+  text: (n: number) => string,
 ): void {
   if (n < 0) return;
   const full = numberText(ts, tx, ty);
   if (island) dr.drawCircle(full.origin, ts * 0.3, COL_CELL, COL_INK);
-  const text =
+  const shown =
     lineWord & NUMBER_UNDER
       ? {
           ...full,
@@ -122,11 +123,11 @@ export function paintNumber(
   const dark = piece?.painter.dark === true;
   let color = dark ? pal.COL_NUMBER_LIGHT : COL_INK;
   if (lineWord & NUMBER_BROKEN) {
-    if (piece !== null) dr.drawCircle(text.origin, ts * 0.32, COL_ERROR, COL_ERROR);
+    if (piece !== null) dr.drawCircle(shown.origin, ts * 0.32, COL_ERROR, COL_ERROR);
     color = piece !== null ? COL_ERRTEXT : COL_ERROR;
   } else if (lineWord & NUMBER_DONE)
     color = dark ? pal.COL_NUMBER_LIGHT_DONE : pal.COL_NUMBER_DONE;
-  dr.drawText(text.origin, text.options, color, String(n));
+  dr.drawText(shown.origin, shown.options, color, text(n));
 }
 
 /** The block of a number a step reasons from, inside the tile so its own

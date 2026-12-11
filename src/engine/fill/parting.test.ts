@@ -2,21 +2,25 @@
  * A division whose parts are trees (`division.trees`) and a kind each part
  * holds once of each value (`deal.onceEach`), on the `parting` fixture:
  * Separate's rules and techniques, whose ladder finishes no region with a
- * ring and few boards whose letters are dealt at random.
+ * ring and few boards whose letters are dealt at random; and a clue whose
+ * values are letters (`letters`), written, drawn, printed and said as one.
  */
 
 import { describe, expect, it } from "vitest";
 import * as parting from "../../generated/engine/testing/fixtures/parting/parting.compiled.ts";
 import { newDealCensus, takingCensus } from "../contract/deal-census.ts";
-import { descValue } from "../contract/desc-error.ts";
+import { DESC_OUT_OF_RANGE, descValue, validateDesc } from "../contract/desc-error.ts";
 import { ringless } from "../generate/redivide.ts";
 import { randomNew } from "../random/index.ts";
+import { renderScenario } from "../testing/render-scenario.ts";
 import { encodeAnswer } from "./answer.ts";
 import { newBoard, paramSpaceOf, solveBoard } from "./board.ts";
 import { partsOf } from "./deal/once-each.ts";
 import { dealFill } from "./deal.ts";
-import { decodeDesc } from "./desc.ts";
+import { decodeDesc, encodeDesc } from "./desc.ts";
 import { dividePartition } from "./divide.ts";
+import { fillGame } from "./game.ts";
+import { fillSlots } from "./render/palette.ts";
 import type { WallsSample } from "./sample.ts";
 import { searchBoard } from "./search.ts";
 
@@ -132,5 +136,55 @@ describe("letters once each a region of trees", () => {
       expect(ringless(sp, trees, 6)).toBe(true);
     }
     expect(ringed).toBeGreaterThan(6);
+  });
+});
+
+describe("a clue whose values are letters", () => {
+  const game = fillGame("parting", parting);
+  const sp = paramSpaceOf(parting, { w: 4, h: 4 });
+  // One of each of four letters in each 2x2 block, which the ladder finishes.
+  const desc = "ABAADBBDCADCCDCB";
+  const id = `4x4n4:${desc}`;
+  const p = { ...game.defaultParams(), w: 4, h: 4, sizes: { k: 4 } };
+
+  it("is written in the ID as a capital a square, 0 A, and read back", () => {
+    const clues = descValue(
+      decodeDesc<parting.Dealt>(parting.deal, sp, parting.clueMax, desc),
+    );
+    expect([...clues.letter.v]).toEqual([
+      0, 1, 0, 0, 3, 1, 1, 3, 2, 0, 3, 2, 2, 3, 2, 1,
+    ]);
+    expect(encodeDesc(parting, parting.deal, sp, { ...clues, k: 4 })).toBe(desc);
+    // E is past four letters; a lowercase letter and a digit are no capital.
+    expect(validateDesc(game, p, "EBAADBBDCADCCDCB")).toBe(DESC_OUT_OF_RANGE);
+    for (const bad of ["aBAADBBDCADCCDCB", "0BAADBBDCADCCDCB"])
+      expect(validateDesc(game, p, bad)).toMatch(/"[a0]"/);
+    expect(validateDesc(game, p, desc)).toBeNull();
+  });
+
+  it("is drawn and printed as its letter, on no lifted square", () => {
+    const ops = renderScenario({ game, id }).recording.ops;
+    const texts = ops.flatMap((o) => (o.op === "text" ? [o.text] : []));
+    expect(texts.sort()).toEqual([..."AAAABBBBCCCCDDDD"]);
+    // Every square holds a letter, so none is told apart as a given.
+    const given = fillSlots(parting.play, true).COL_GIVEN;
+    expect(ops.filter((o) => o.op === "rect" && o.color === given)).toEqual([]);
+    const state = game.newState(p, desc);
+    expect(game.textFormat?.(state)).toMatch(/\| A {3}B {3}A {3}A \|/);
+  });
+
+  it("is said by the hint as its letter", () => {
+    let at = game.newState(p, desc);
+    const said: string[] = [];
+    for (let k = 0; game.status(at) !== "solved" && k < 60; k++) {
+      const got = game.hint.plan(at, undefined, game.newUi(at));
+      if (!got.ok) throw new Error("no plan");
+      said.push(got.steps[0].explanation);
+      at = game.executeMove(at, got.steps[0].move);
+    }
+    expect(game.status(at)).toBe("solved");
+    const words = said.join("\n");
+    expect(words).toMatch(/\b(two [ABCD]s|this [ABCD])\b/);
+    expect(words).not.toMatch(/two [0-9]s|this [0-9]\b/);
   });
 });

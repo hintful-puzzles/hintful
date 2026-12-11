@@ -187,7 +187,7 @@ is one to weigh against a pointer.
   first, on a grid of squares; `engine-catalog.md` § "`dsf.ts` —
   union-find"; `engine-catalog.md` § "`findloop.ts` — loop/bridge finding";
   `engine-catalog.md` §
-  "`border-grid.ts` — the shared border-marking mechanic" where the player
+  "`border-grid.ts` — the half-grid edge geometry" where the player
   draws walls between regions.
 - `mechanics.md` § "Bespoke geometry" and `input.md` § "Giving a geometric
   game a keyboard", only where the board is not a grid of squares.

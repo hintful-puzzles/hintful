@@ -1,6 +1,12 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: separate
+catalog:
+  name: Separate
+  description: Rectangle-dividing puzzle
+  objective: Partition the grid into regions containing one of each letter.
+  collection: original
+  family: regions
 help:
   rules: |-
     Draw lines along the grid edges to divide the grid into connected
@@ -76,12 +82,77 @@ clues:
     at: cell
     value: "range(0, k - 1)"
     complete: true
+    # Upstream's: drawn and written as a capital, 0 `A`.
+    letters: true
     means: "forall x in through(at, joined) where x != at: clue(letter, x) != v"
 freedom: { kind: fill }
+play:
+  values:
+    1: { does: build a wall, key: W, paint: wall }
+    2: { does: mark no wall, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  # The answer is the walls alone: an open edge has none.
+  blank: 2
+  # A letter counts nothing on the board.
+  plain: [letter]
+  # A group the walls close off is one region where it holds no more than
+  # a region does.
+  closed: "|G| <= k"
+  status: "{k} letters per region"
+  boards: [4x4n4, 5x5n5, 6x7n6, 6x8n4]
+  default: 5x5n5
+  bounds:
+    tiers:
+      # A strip divides one way whatever the letters, and 3x2 in threes has
+      # no board of one answer the ladder stops short of
+      # (`separate-tier.test.ts` tried every fill of the small ones).
+      Unreasonable: { shorter: { min: 2 }, none: [3x2] }
+  hintMarks:
+    ring: >-
+      the edges the step decides, each as what it must become: a wall is the
+      edge itself in the hint color, and an edge that can't be a wall keeps
+      its look with a cross on it.
+    outline: >-
+      a second region the step reasons from, or a lone square, which the
+      sentence names by its letter or calls a square.
+    stripes: the region the sentence is about, which can be a lone square.
+settings:
+  k:
+    kind: number
+    gives: size
+    letter: n
+    kw: letters
+    name: Letters
+    doc: >-
+      How many different letters the grid uses, which is also how many
+      squares each region holds. It must divide the number of squares in the
+      grid exactly, and be fewer than them. With many letters on a large grid
+      a puzzle is rare, and the first can take minutes to appear or not be
+      found at all.
+    min: 2
+    max: 26
+    default: 5
+    words: "{n} letters"
+    # Upstream's: an ID that leaves the letters out, `5` or `5x6`, has as
+    # many as the grid is wide.
+    absent: w
+    # One region would be the whole board.
+    under: area
+    # With two letters a region is an A beside a B, and where such pairs fit
+    # one way only, some square has one neighbor left to take, which
+    # `onlyWay` reads.
+    tiers:
+      Unreasonable: { min: 3 }
 deal:
   answer: the grid divided at random into regions of k squares, none round another
   letter: one of each letter a region, swapped until the ladder finishes the board
   tier: one of the tiers
+  sample: { walls: { equal: k, trees: true } }
+  onceEach: letter
+# Upstream's game ID: a capital a square, its letter.
+id:
+  - cells: letter
 tiers: [Easy, Unreasonable]
 names:
   sharedLetter: "letters that can't share a region"

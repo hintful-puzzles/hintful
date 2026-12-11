@@ -20,7 +20,6 @@ import {
 import {
   CELL,
   type MarkKind,
-  type Narration,
   type Noun,
   type Sentence,
 } from "../contract/hint-words.ts";
@@ -37,12 +36,7 @@ import {
   techniqueOf,
 } from "./described-hint.ts";
 import { type Judging, judgeWalked, type MovedFact } from "./move-judge.ts";
-import {
-  type Clauses,
-  type StatedContext,
-  statedParts,
-  statedSentence,
-} from "./stated.ts";
+import { type Clauses, type StatedContext, statedSentence } from "./stated.ts";
 
 /** What a firing says, as the compiled module types it: its terms and the
  * elements it marks by role, and the arm that held where it has arms. */
@@ -165,13 +159,6 @@ export interface EdgeHintSpec<
   ringNoun?: Noun;
   /** What a leg decides, for a stated clause's `ring`. */
   ring?(marked: Marked): readonly Ring[];
-  /** A later leg's sentence (a leg after the firing's first): its move is the
-   * game's, from the ring it still has to make, and `basis` is what the kind's
-   * `again` clause says of the reasoning. Left out, a kind's `later` clause
-   * says the move. Palisade and Separate keep it (`edgeContinuation`): their
-   * move says "a wall" or "walls" by the count of the leg's ring, which no
-   * clause slot says without marking the words. */
-  later?(ring: readonly Ring[], basis: Narration): Sentence;
   /** What a leg supplies to each technique that declares a term or mark
    * `supplied` (the module's `SuppliedById`), by technique: the domino of the
    * spot a leg decides, which differs by leg and which no firing's binding
@@ -374,11 +361,7 @@ export function describedEdgeHint<
             value: (n) => spec.value?.(n, state) ?? String(n),
             later: leg > 0,
           };
-          const basis = leg > 0 ? statedParts(clauses, cx).again : undefined;
-          words =
-            basis !== undefined && spec.later !== undefined
-              ? spec.later(ring, basis)
-              : statedSentence(clauses, cx);
+          words = statedSentence(clauses, cx);
         } else
           words = (
             sayOf(technique) ??

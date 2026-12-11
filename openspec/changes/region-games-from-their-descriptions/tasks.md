@@ -1,9 +1,9 @@
 ## Next
 
-Separate's flip (2.2d, 2.2e). Read design.md § "Decisions" 4 and 8 and
-§ "The gap list (1.1)" § "Separate" first. Separate's description states
-the `parting` fixture's techniques word for word. No open question for the
-owner.
+Rect (2.3). Read design.md § "The gap list (1.1)" § "Rect" and
+§ "Decisions" 4 and 5 first, and re-derive each gap against the tree: the
+born engine has grown since the list was written. No open question for
+the owner.
 
 ## 1. Design
 
@@ -44,9 +44,12 @@ Subtasks are added as each game starts.
   - [x] 2.2c A technique's `reads.at` names only the bindings whose clue it
         reads (`clueReadsAt`): neutral across the catalog and on
         `parting`'s deal, so not the gap; design.md § "Decisions" 8.
-  - [ ] 2.2d The search's branch on Separate (6) and the check of
-        § "Decisions" 4 on its old boards.
-  - [ ] 2.2e The letter glyph and ID (5), the size limits, and the flip.
+  - [x] 2.2d The search's branch on Separate (6) and the check of
+        § "Decisions" 4 on its old boards: met with no new search;
+        design.md § "Decisions" 9.
+  - [x] 2.2e The letter glyph and ID (5): a clue's `letters`; the size
+        limits and the flip. The border-grid render, hint and border-byte
+        model, Separate their last user, are gone.
 - [ ] 2.3 Rect born.
 - [ ] 2.4 Galaxies born.
 - [ ] 2.5 Slant born.

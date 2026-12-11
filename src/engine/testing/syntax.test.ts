@@ -109,9 +109,13 @@ describe("a name's declaration", () => {
 
 describe("a guard keyed on an export", () => {
   it("refuses an export no game uses, rather than reading an empty population as health", () => {
-    expect(() => gamesUsing(["separate"], { ...REF, name: "borderGridVerbz" })).toThrow(
-      /renamed or moved/,
-    );
-    expect(gamesUsing(["separate"], REF)).toEqual(["separate"]);
+    const used = {
+      module: "src/engine/solve/answer-search.ts",
+      name: "searchTierContract",
+    };
+    expect(() =>
+      gamesUsing(["filling"], { ...used, name: "searchTierContracz" }),
+    ).toThrow(/renamed or moved/);
+    expect(gamesUsing(["filling"], used)).toEqual(["filling"]);
   });
 });

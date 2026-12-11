@@ -352,6 +352,17 @@ walk the same steps, and deal within 0.3% in instructions but Palisade's,
 2.5% fewer (`compare-cost --quick`). The deal's remaining cost against
 Separate's is its Unreasonable tier, 1.2 to 1.4 times, all under 150 ms.
 
+### 9. Separate's search needs no branch of its own (2.2d)
+
+Separate's hand-written search branched on the group with the fewest
+neighbors it could join (gap 6). The engine's does not, and need not:
+measured 2026-12-11 at `ef7042987`, of 100 boards each the hand-written
+generator dealt at 4x4n4, 5x5n5, 6x7n6 and 6x8n4 at both tiers, the
+engine's search on the `parting` fixture proved one answer in every one
+within its 2,000 positions, all but one within 100, and each opened at the
+tier it was dealt at. Decision 4's check holds with no `inside`, so
+Separate states none.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`
@@ -362,6 +373,15 @@ engine's sentences ("Region size must be less than the number of squares,
 25."; "No 4x4 puzzle has regions of size 2."). Boards and their grades are
 unchanged (Decision 7); a saved game of the hand-written Palisade does not
 load, as approved for every flip.
+
+**Separate (2.2).** The status line, `4 letters per region`, is
+unchanged, and still no square is lifted, now by the engine's rule for a
+board of walls numbered everywhere. The params' refusals are the engine's
+sentences ("No 6x1 puzzle is Unreasonable."). An ID letter past the
+board's count is refused as out of range rather than as a stray
+character. A seed deals a different board, as the deal is the engine's; a
+saved game of the hand-written Separate does not load, as approved for
+every flip.
 
 ## Risks / Trade-offs
 

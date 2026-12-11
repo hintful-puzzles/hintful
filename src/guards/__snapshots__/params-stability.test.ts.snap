@@ -716,7 +716,7 @@ preset:6x8 Easy, 4 letters  full=6x8n4de  brief=6x8n4
 preset:6x8 Unreasonable, 4 letters  full=6x8n4du  brief=6x8n4
 bump:w  full=6x5n5de  brief=6x5n5
 bump:h  full=5x6n5de  brief=5x6n5
-bump:k  full=5x5n6de  brief=5x5n6"
+bump:sizes.k  full=5x5n6de  brief=5x5n6"
 `;
 
 exports[`encoded params are byte-stable > signpost 1`] = `
