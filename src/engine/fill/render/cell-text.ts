@@ -211,9 +211,9 @@ export function cellLayoutOf(
   };
 
   /** Where a typed value goes in cell `(x, y)`, its tile at `(tx, ty)`: the
-   * tile's middle; on a board of clues at parts, the middle of the cell below
-   * a clue's line, at half a tile as upstream keen.c's, so a clue never sits
-   * under the value. */
+   * middle of the square inside its walls; on a board of clues at parts, the
+   * middle of the cell below a clue's line, at half a tile as upstream
+   * keen.c's, so a clue never sits under the value. */
   const valueText = (
     ts: number,
     at: readonly [number, number, number],
@@ -221,10 +221,17 @@ export function cellLayoutOf(
     tx: number,
     ty: number,
   ) => {
-    if (!labeled) return numberText(ts, tx, ty);
+    // A wall takes a strip off the side it stands on, so the tile's middle
+    // sits off the middle of a square on a part's edge.
+    const { box } = markBand(ts, at, walls);
+    const x = Math.floor(box.x + box.w / 2);
+    if (!labeled) {
+      const { options } = numberText(ts, tx, ty);
+      return { origin: { x, y: Math.floor(box.y + box.h / 2) }, options };
+    }
     const area = belowClue(ts, at, walls);
     return {
-      origin: { x: tx + Math.floor(ts / 2), y: Math.floor(area.y + area.h / 2) },
+      origin: { x, y: Math.floor(area.y + area.h / 2) },
       options: glyphFont(Math.floor(ts / 2)),
     };
   };

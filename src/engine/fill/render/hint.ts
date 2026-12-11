@@ -81,7 +81,7 @@ function cellText<C extends Clues<C>>(
   const text = numberText(ts, ...tile);
   // A part's clue is kept outside the ring, which goes round what the
   // cell holds below it.
-  const label = cx.labeled ? (labelsOf(cx, b).get(at) ?? null) : null;
+  const label = cx.labeledOn(b) ? (labelsOf(cx, b).get(at) ?? null) : null;
   const avoid: Rect[] = [];
   if (label !== null) {
     const t = lay.labelText(ts, [x, y, h], walls, label.text);

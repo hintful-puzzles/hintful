@@ -62,8 +62,7 @@ export function partClueBox<C extends Clues<C>>(
   c: number,
   wallsAt: (first: number) => number | null,
 ): { readonly box: Rect; readonly kind: string; readonly k: number } | null {
-  if (!cx.labeled) return null;
-  // A partition a variation adds is dealt only on a board with it on.
+  if (!cx.labeledOn(b)) return null;
   const parts = cx.labelParts(b);
   if (parts === null) return null;
   const { of, cells } = parts;

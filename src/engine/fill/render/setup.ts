@@ -84,7 +84,6 @@ export function fillSetup<C extends Clues<C>>(
   /** The kinds at the dealt partition's parts, each drawn at its part's
    * first cell as its number and its sign. */
   const partKinds = partKindsOf(module.deal) as (keyof C & string)[];
-  const labeled = partKinds.length > 0;
   /** The kinds at corners, each drawn on a disc where its four cells meet. */
   const cornerKinds = cornerKindsOf(module.deal) as (keyof C & string)[];
   const cornered = cornerKinds.length > 0;
@@ -283,6 +282,12 @@ export function fillSetup<C extends Clues<C>>(
       ? null
       : ((b.dealt[labeledBy] as Partition | undefined) ?? null);
 
+  /** Whether board `b` holds clues at its parts, which every square then
+   * keeps a line for above what it holds: a board without the partition a
+   * variation deals (a Solo board with Killer off) keeps none. */
+  const labeledOn = (b: FillBoard<C>): boolean =>
+    partKinds.length > 0 && labelParts(b) !== null;
+
   return {
     module,
     play,
@@ -305,7 +310,7 @@ export function fillSetup<C extends Clues<C>>(
     numbers,
     clueCells,
     partKinds,
-    labeled,
+    labeledOn,
     cornerKinds,
     cornered,
     gapKinds,

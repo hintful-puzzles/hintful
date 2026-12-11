@@ -288,7 +288,7 @@ export function fillRender<C extends Clues<C>>(
         threeD,
         top,
       }),
-      cx.labeled,
+      cx.labeledOn(b),
       cx.labelSizes,
     );
 
