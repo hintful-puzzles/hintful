@@ -1,8 +1,7 @@
 ## Next
 
-First: check that CI's Gate is green on `0ee5e0ee5`, which fixed the three
-guards Crossing's flip left red (design.md § "Decisions" 39). Then Magnets'
-flip, 2.4g: `poling` is the board Magnets is (§ "Decisions" 40 and 41). The five flipped have their figures in
+Magnets' flip, 2.4g: `poling` is the board Magnets is (design.md §
+"Decisions" 40 and 41). The five flipped have their figures in
 (3.1a, 3.1b's Crossing half); Magnets' are taken at its flip, recorded with
 no bar on lines (design.md § "The figures (3.1)").
 
