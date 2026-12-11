@@ -17,6 +17,41 @@ adds.
 - **THEN** a division is returned whose walls the ladder places every one
   of, every part three squares, within the deal's bar
 
+### Requirement: A division may be into parts that hold no ring
+
+A fill game's division into equal parts SHALL be able to ask that no part
+hold a ring, its squares joined edge to edge a tree, for a ladder that joins
+squares only through a last way to grow: a drawn division's ringed parts are
+divided again with their neighbors until none is left, and the draw is
+refused where that fails.
+
+#### Scenario: An 8x8 board in eights is divided into trees
+
+- **WHEN** an 8x8 board is divided into parts of eight that are trees
+- **THEN** every part holds eight squares in one piece and none holds four
+  in a square or goes round a square outside it
+
+### Requirement: A clue kind may be dealt once each value a part
+
+Where a fill game's answer is a partition as walls, its description SHALL
+be able to deal a clue kind at every square that each part holds once of
+each value, never derived from the answer, its clues swapped inside a part
+until the lowest tier finishes the board. Its search tier SHALL swap clues
+inside a part while the search proves one answer, so the answer dealt
+stays the board's.
+
+#### Scenario: A 6x7 board in sixes is dealt Easy
+
+- **WHEN** a 6x7 board of letters in sixes is dealt at the lowest tier
+- **THEN** each region holds each of the six letters once, and the ladder
+  finishes the board with the answer the deal drew
+
+#### Scenario: A 5x5 board in fives is dealt at the search tier
+
+- **WHEN** a 5x5 board in fives is dealt at the search tier
+- **THEN** the lowest tier stops short of it, and the search proves one
+  answer, the one the deal drew
+
 ### Requirement: A group the walls close off is read as one region where the description says
 
 Where a fill game's answer is a partition as walls, its description SHALL

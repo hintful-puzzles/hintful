@@ -26,7 +26,7 @@ import {
 } from "../description.ts";
 import type { Binder, Expr } from "../expr.ts";
 import { parse } from "../expr.ts";
-import { latinOf } from "./clue-steps.ts";
+import { latinOf, onceEachOf } from "./clue-steps.ts";
 import { answerEnv, param } from "./emit.ts";
 import { UNIVERSE } from "./locations.ts";
 import { dealtBy, dealtPartitions } from "./partitions.ts";
@@ -380,7 +380,12 @@ export function derivedClues(
   const outside = json.space.grid?.hexagon?.outside;
   const latinKind = latinOf(json, d)?.kind;
   const { kinds: neverKinds, values: neverValues } = neverOf(json, d);
-  const never = [...neverKinds, ...(latinKind === undefined ? [] : [latinKind])];
+  const onceEach = onceEachOf(json, d);
+  const never = [
+    ...neverKinds,
+    ...(latinKind === undefined ? [] : [latinKind]),
+    ...(onceEach === null ? [] : [onceEach]),
+  ];
   const tally = tallyKindOf(json) ?? undefined;
   /** Whether a kind sits at the dealt partition's parts, whose cells its
    * meaning reads off the partition. */

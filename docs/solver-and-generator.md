@@ -1105,7 +1105,11 @@ Then one of these mends:
   costs no solve: the solver goes on from where it was, and only a change to
   something a deduction read pays for a solve from nothing. Use both moves,
   since the free one alone has no way back and the dear one alone is slow.
-  Exemplar: [`separate/generator.ts`](../src/games/separate/generator.ts).
+  Aim each change at what the rules say forces a step: the swap that gives
+  two groups a letter in common, which no region holds twice, walls them
+  apart, where a swap at random cost a deal several times as much.
+  Exemplar: [`fill/deal/once-each.ts`](../src/engine/fill/deal/once-each.ts)
+  (`deal.onceEach`, Separate's).
 - **Add a clue where the ladder stalls, then take back what it did not
   need.** Where a clue settles what is around it, put one on something the
   stalled ladder left open, and run the ladder again until it finishes;

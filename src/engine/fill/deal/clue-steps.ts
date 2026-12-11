@@ -14,6 +14,7 @@ import type { FillDeal, FillParams } from "../game-id.ts";
 import type { DealContext } from "./context.ts";
 import { firstKindEach } from "./first-kind.ts";
 import { latinNumbers } from "./latin-numbers.ts";
+import { onceEachDealt } from "./once-each.ts";
 import { oneKindEach } from "./one-kind.ts";
 
 /** The draw a step works on: its answer, the board's units with the
@@ -58,6 +59,13 @@ export function withLatin<C extends Clues<C>>(
 
 export const CLUE_STEPS: readonly ClueStep[] = [
   (clues, cx, { g }) => withLatin(clues, cx.deal, cx.sp, g, cx.rs),
+  (clues, cx, { g }) => {
+    const { onceEach, sample } = cx.deal;
+    if (onceEach === undefined) return clues;
+    if (sample === null || !("walls" in sample))
+      throw new Error("deal: a kind once each a part, and no walls sampled");
+    return onceEachDealt(cx, sample, g, clues, onceEach);
+  },
   (clues, cx) => firstKindEach(cx.deal, cx.p, clues),
   (clues, cx, { on, tier }) =>
     oneKindEach(cx.module, cx.deal, on, clues, tier, aloneOn(cx.deal, cx.p), cx.rs) ??

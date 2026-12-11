@@ -27,7 +27,7 @@ export function divisionDeal(
     const { equal } = division;
     if (typeof equal === "string" && equal !== "w" && json.sizes[equal] === undefined)
       throw new CompileError(`${where}: equal parts of ${equal}, which is no size`);
-    return { equal };
+    return division.trees === true ? { equal, trees: true } : { equal };
   }
   if ("seeds" in division) {
     if (json.sizes[division.seeds] === undefined)

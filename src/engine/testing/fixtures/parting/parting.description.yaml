@@ -1,0 +1,153 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: Separate's rules and techniques, walls dividing the
+# board into regions of k squares that each hold one of each of k letters.
+# For the fill engine's tests of a division whose parts are trees
+# (`division.trees`) and a kind each part holds once of each value
+# (`deal.onceEach`), on a description that names no game.
+game: parting
+produces: regions
+sizes:
+  w: { min: 2, max: 16 }
+  h: { min: 2, max: 16 }
+  # How many letters, which is how many squares each region holds.
+  k: { min: 2, max: 26 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  units: []
+answer:
+  # The edge between two squares side by side: 1 a wall, 2 none.
+  value:
+    sort: edge
+    domain: "range(1, 2)"
+define:
+  # The edges known to have no wall.
+  joined: "{e in edges where value(e) = 2}"
+  # Whether a wall already stands between a square of A and one of B.
+  apart(A, B): "exists x in A, y in adj4(x) where y in B: value(edge(x, y)) = 1"
+shape:
+  # A wall stands between two squares side by side exactly where they are in
+  # different regions.
+  - "forall O = joined, e in edges: value(e) = 1 iff end2(e) not in through(end1(e), O)"
+  # Every region holds k squares.
+  - "forall O = joined, c in cells: |through(c, O)| = k"
+clues:
+  # A letter on every square, which no other square of its region holds.
+  letter:
+    at: cell
+    value: "range(0, k - 1)"
+    complete: true
+    means: "forall x in through(at, joined) where x != at: clue(letter, x) != v"
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: build a wall, key: W, paint: wall }
+    2: { does: mark no wall, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  # A letter counts nothing on the board.
+  plain: [letter]
+  closed: "|G| <= k"
+  boards: [4x4n4, 6x6n4, 6x7n6]
+  hintMarks:
+    ring: the edges the step decides.
+    outline: the square or region the step reasons from.
+    stripes: the region the step is about.
+settings:
+  k:
+    kind: number
+    gives: size
+    letter: n
+    kw: letters
+    name: Letters
+    doc: How many letters, which is how many squares each region holds.
+    min: 2
+    max: 26
+    default: 4
+    words: "{n} letters"
+    under: area
+    tiers:
+      Unreasonable: { min: 3 }
+deal:
+  answer: the grid divided at random into regions of k squares, none round another
+  letter: one of each letter a region, swapped until the ladder finishes the board
+  tier: one of the tiers
+  sample: { walls: { equal: k, trees: true } }
+  onceEach: letter
+id:
+  - digits: letter
+    apart: _
+tiers: [Easy, Unreasonable]
+names:
+  sharedLetter: "letters that can't share a region"
+  walledApart: "regions already walled apart"
+  onlyWay: "a square with one way out"
+techniques:
+  # Two groups side by side that hold a letter in common are different
+  # regions: wall every edge between them. The letter is the first they share.
+  - kind: region.apart
+    as: sharedLetter
+    tier: Easy
+    with:
+      # d is the first letter they share, held by x and y; the generator
+      # reads which squares' letters a deduction read.
+      apart: "not apart(A, B)"
+      more: >-
+        , d = min(x in A where exists y in B: clue(letter, y) = clue(letter, x)
+        of clue(letter, x)) where d != none,
+        x in A where clue(letter, x) = d, y in B where clue(letter, y) = d
+    # A lone square is named by its letter, so a pair with one lone square
+    # stripes the region and outlines the square, and two lone squares are
+    # both outlined and nothing is striped.
+    says:
+      terms: { letter: d }
+      marks:
+        stripes: "{x in A where |A| > 1} + {x in B where |A| = 1 and |B| > 1}"
+        outline: "{x in A where |A| = 1} + {x in B where |A| > 1 or |B| = 1}"
+        reads: A + B
+      wordings:
+        - when: "|stripes| = 0"
+          look: "{outline: These two {letter}s} can't share a region"
+          again: "{outline: the same two {letter}s}"
+        - when: "|outline| = 1"
+          look: "{stripes: the striped region} already holds {a letter}"
+          follows: "{outline: the outlined {letter}} can't join it"
+          again: "the same {stripes: striped region} and the {outline: outlined square}"
+        - look: "The {stripes: striped} and {outline: outlined regions} both hold {a letter}"
+          follows: "they can't join"
+          again: "the same {stripes: striped} and {outline: outlined regions}"
+  # Two groups with a wall between them already are different regions: wall
+  # the rest of the edges between them.
+  - kind: region.apart
+    as: walledApart
+    tier: Easy
+    with: { apart: "apart(A, B)" }
+    # Two lone squares, or two regions, are named together ("the striped and
+    # outlined regions"); one of each by its own noun.
+    says:
+      terms:
+        na: "|A|"
+        nb: "|B|"
+        alike: "(|A| = 1 and |B| = 1) or (|A| > 1 and |B| > 1)"
+      marks: { stripes: A, outline: B, reads: A + B }
+      look: >-
+        A wall already separates {if alike:
+        the {stripes: striped} and {outline: outlined {nb: squares | regions}} |
+        the {stripes: striped {na: square | region}} and the
+        {outline: outlined {nb: square | region}}}
+      again: >-
+        {if alike:
+        the same {stripes: striped} and {outline: outlined {nb: squares | regions}} |
+        the same {stripes: striped {na: square | region}} and the
+        {outline: outlined {nb: square | region}}}
+      move: "{ring: this edge between them | every other edge between them} must be a wall too"
+  # A lone square is named by its letter.
+  - kind: region.grow
+    as: onlyWay
+    tier: Easy
+    with:
+      size: k
+      lone: "this {letter}"
+      terms: { letter: "clue(letter, nth(A, 0))" }

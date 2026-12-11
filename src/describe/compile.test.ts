@@ -2470,6 +2470,43 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/deal sample walls: the answer is not on the edges/);
   });
 
+  it("divides into trees and deals a kind once each a part only where it can", () => {
+    const parting = "src/engine/testing/fixtures/parting/parting.description.yaml";
+    type Parting = {
+      clues: { letter: { complete?: boolean } };
+      deal: { sample: unknown; onceEach?: string; hide?: string };
+    };
+    const edited = (edit: (j: Parting) => void) =>
+      compileEdited(parting, (j: Parting) => {
+        edit(j);
+        return j;
+      });
+    expect(edited(() => {})).toContain(
+      '"walls":{"division":{"equal":"k","trees":true},"value":1,"rest":2}',
+    );
+    expect(edited(() => {})).toContain('"onceEach":"letter"');
+    expect(() =>
+      edited((j) => {
+        j.deal.sample = { walls: { equal: "k", trees: true }, mend: true };
+      }),
+    ).toThrow(/deal sample walls: a division of trees, mended/);
+    expect(() =>
+      edited((j) => {
+        j.clues.letter.complete = false;
+      }),
+    ).toThrow(/deal onceEach: letter is no clue kind at every cell/);
+    expect(() =>
+      edited((j) => {
+        j.deal.sample = { latin: true };
+      }),
+    ).toThrow(/deal onceEach: the answer is no walls sampled/);
+    expect(() =>
+      edited((j) => {
+        j.deal.hide = "letter";
+      }),
+    ).toThrow(/deal onceEach: every clue is shown, and none hidden/);
+  });
+
   it("reads a closed group as a region, and a status line's sizes, only where they can be", () => {
     const fencing = "src/engine/testing/fixtures/fencing/fencing.description.yaml";
     type Fencing = { play: { closed?: string; status?: string; primary?: number } };

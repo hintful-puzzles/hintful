@@ -174,6 +174,11 @@ export interface FillDeal extends SettingDeal {
    * which a cell is renumbered to repeat a number of its row or column
    * (`latin-numbers.ts`). */
   readonly latin?: { readonly kind: string; readonly under: number };
+  /** The kind at every cell each part of the answer's walls holds each of
+   * its values once, swapped inside a part until the lowest tier finishes
+   * the board (`deal/once-each.ts`); its search tier swaps them while the
+   * search proves one answer. */
+  readonly onceEach?: string;
   /** The symmetry the clues it leaves keep, or the setting that chooses it:
    * the clues at the squares of one orbit are hidden together. */
   readonly symmetric?: Symmetry | { readonly option: string };
@@ -255,7 +260,8 @@ export type FillDivide = FillDivision & {
  * neighboring part under `most` cells; a part at a time grown to a size
  * drawn from one of `sizes`, the first, or with `by` the one at the
  * setting's value less its least; the board tiled by parts of `equal`
- * cells, a number, a size the params give, or `w`, the board's width; or
+ * cells, a number, a size the params give, or `w`, the board's width, with
+ * `trees` none holding a ring; or
  * tiled by `dominoes`, a square left alone where the area is odd. */
 export type FillDivision =
   | { readonly dominoes: true }
@@ -264,7 +270,7 @@ export type FillDivision =
       readonly sizes: readonly (readonly number[])[];
       readonly by?: { readonly size: string; readonly min: number };
     }
-  | { readonly equal: number | string }
+  | { readonly equal: number | string; readonly trees?: true }
   | { readonly seeds: string };
 
 /** The divides of `deal` a board with `variations` on is dealt. */

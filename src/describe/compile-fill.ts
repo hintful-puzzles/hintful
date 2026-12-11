@@ -27,7 +27,13 @@ import {
   tallyKindOf,
 } from "./description.ts";
 import type { Expr } from "./expr.ts";
-import { firstKindOf, latinOf, oneKindDeal, suitsOf } from "./fill/clue-steps.ts";
+import {
+  firstKindOf,
+  latinOf,
+  onceEachOf,
+  oneKindDeal,
+  suitsOf,
+} from "./fill/clue-steps.ts";
 import { derivedClues } from "./fill/derive.ts";
 import { answerEnv, param, present, tierIndex } from "./fill/emit.ts";
 import { hideFormulasOf, hideOf, symmetricOf } from "./fill/hide.ts";
@@ -215,6 +221,7 @@ function dealOf(
     ...present("tierAliases", tierAliases),
     ...(typeof unpair === "string" ? { unpair } : {}),
     ...present("latin", latin),
+    ...present("onceEach", onceEachOf(json, d)),
     ...present("symmetric", symmetricDeal),
     ...present("thorough", thorough),
     ...present("divide", divided),

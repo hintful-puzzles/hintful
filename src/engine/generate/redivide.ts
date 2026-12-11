@@ -131,3 +131,73 @@ export function regionsBeside(
   });
   return [...beside];
 }
+
+/**
+ * The parts of `regions`, each `k` cells, that hold a ring, each once for
+ * every join it has beyond a tree's: four cells in a square, or cells going
+ * round one outside.
+ */
+function ringed(p: DivisionShape, regions: Int32Array, k: number): number[] {
+  const joins = new Map<number, number>();
+  regions.forEach((region, i) => {
+    let n = joins.get(region) ?? 0;
+    for (const j of adjacentCells(p, i)) if (regions[j] === region) n++;
+    joins.set(region, n);
+  });
+  return [...joins].flatMap(([region, n]) =>
+    new Array<number>(n / 2 - (k - 1)).fill(region),
+  );
+}
+
+/** The regions divided again at a time to be rid of a ring. */
+const RING_WIDTH = 3;
+
+/**
+ * The re-divisions tried before a division is given up for its rings.
+ *
+ * Measured on Separate 2026-10-10, no division of a board more than two wide
+ * in up to eleven was given up at any size swept, one was at 3x12 in
+ * twelves, and one in three at 3x13 in thirteens. Two rows are where it
+ * fails: 150 of 190 at 2x12 in twelves.
+ */
+const ringSteps = (p: DivisionShape, k: number): number => 500 + (100 * p.w * p.h) / k;
+
+/**
+ * `regions`, a division into parts of `k` cells, with no ring in any part:
+ * each part's cells joined edge to edge are a tree. Null if its rings could
+ * not be got rid of.
+ *
+ * A division drawn at random has one in most parts of six or more, so a
+ * ringed part is divided again with neighbors, each piece grown as a tree,
+ * and the step is kept if it leaves no more rings than before (Separate's
+ * generator).
+ */
+export function withoutRings(
+  p: DivisionShape,
+  regions: Int32Array,
+  k: number,
+  rng: RandomState,
+): Int32Array | null {
+  let at = regions;
+  let rings = ringed(p, at, k);
+  for (let steps = ringSteps(p, k); rings.length > 0; steps--) {
+    if (steps <= 0) return null;
+    const ids = [rings[randomUpto(rng, rings.length)]];
+    for (let width = 1; width < RING_WIDTH; width++) {
+      const beside = regionsBeside(p, at, ids);
+      if (beside.length === 0) break;
+      ids.push(beside[randomUpto(rng, beside.length)]);
+    }
+    const next = at.slice();
+    if (!redivide(p, next, ids, rng, true)) continue;
+    const nextRings = ringed(p, next, k);
+    if (nextRings.length > rings.length) continue;
+    at = next;
+    rings = nextRings;
+  }
+  return at;
+}
+
+/** Whether no part of `regions`, each `k` cells, holds a ring. */
+export const ringless = (p: DivisionShape, regions: Int32Array, k: number): boolean =>
+  ringed(p, regions, k).length === 0;

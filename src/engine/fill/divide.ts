@@ -13,7 +13,8 @@
  * - A part at a time, each grown to a size drawn from a list
  *   (`growToSize`): Seismic's areas, dealt before any number is.
  * - Into parts of one size that tile the board (`divvyRectangle`, upstream
- *   divvy.c): Solo's jigsaw blocks.
+ *   divvy.c): Solo's jigsaw blocks; with `trees`, each part's cells joined
+ *   edge to edge a tree (`withoutRings`): Separate's regions.
  * - Into dominoes (`dominoLayout`, upstream laydomino.c), a square left
  *   alone where the area is odd: Magnets' tiles.
  * - Grown from seeds (`growFromSeeds`, upstream map.c's `genmap`), as many
@@ -25,6 +26,7 @@ import { shuffle } from "../board/shuffle.ts";
 import { growFromSeeds, growToSize, scatterSeeds } from "../generate/divide.ts";
 import { divvyRectangle } from "../generate/divvy.ts";
 import { dominoLayout } from "../generate/laydomino.ts";
+import { withoutRings } from "../generate/redivide.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { FillDivision } from "./game-id.ts";
@@ -53,10 +55,9 @@ export function dividePartition(
   }
   if ("equal" in divide) {
     if (n !== sp.w * sp.h) throw new Error("divide: a board with holes tiled");
-    return numbered(
-      divvyRectangle(sp.w, sp.h, equalSize(divide, sp, sizes), rs),
-      sp.cells,
-    );
+    const k = equalSize(divide, sp, sizes);
+    const parts = numbered(divvyRectangle(sp.w, sp.h, k, rs), sp.cells);
+    return divide.trees === true ? withoutRings(sp, parts, k, rs) : parts;
   }
   if ("seeds" in divide) {
     if (n !== sp.w * sp.h) throw new Error("divide: seeds grown on a board with holes");

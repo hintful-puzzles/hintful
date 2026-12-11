@@ -1,8 +1,8 @@
 ## Next
 
-2.2, Separate's flip. Read design.md § "The gap list (1.1)" § "Separate"
-first, again against the tree Palisade's flip left. No open question for
-the owner.
+2.2c, a precise `reads.at`, then Separate's flip (2.2d, 2.2e). Read
+design.md § "Decisions" 8 and § "The gap list (1.1)" § "Separate" first.
+No open question for the owner.
 
 ## 1. Design
 
@@ -35,6 +35,18 @@ Subtasks are added as each game starts.
         area`, the size's `noBoard`) and the flip; design.md § "Decisions"
         7 and § "What each flip changed for a player".
 - [ ] 2.2 Separate born.
+  - [x] 2.2a A division whose parts are trees (Separate's 1):
+        `division.trees` (`withoutRings`), refused with the walls mend.
+  - [x] 2.2b Letters once each a part (2), mended by swaps (3), the search
+        tier by swaps (4): `deal.onceEach`, on the `parting` fixture;
+        design.md § "Decisions" 8.
+  - [ ] 2.2c A technique's `reads.at` names only the bindings whose clue it
+        reads (design.md § "Decisions" 8): in the compiler, its effect on
+        the hide measured across the catalog (`compare-cost`, the hint
+        walks), then `parting`'s deal timed again against Separate's.
+  - [ ] 2.2d The search's branch on Separate (6) and the check of
+        § "Decisions" 4 on its old boards.
+  - [ ] 2.2e The letter glyph and ID (5), the size limits, and the flip.
 - [ ] 2.3 Rect born.
 - [ ] 2.4 Galaxies born.
 - [ ] 2.5 Slant born.

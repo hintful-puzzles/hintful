@@ -124,6 +124,10 @@
                   "minLength": 1
                 }
               ]
+            },
+            "trees": {
+              "const": true,
+              "description": "No part holds a ring: its squares joined edge to edge are a tree, no four in a square and none going round a square outside it. A ringed part is divided again with its neighbors until none is left; the draw is refused where that fails (Separate's regions)."
             }
           }
         }
@@ -4037,6 +4041,10 @@
                   "type": "integer"
                 }
               }
+            },
+            "onceEach": {
+              "type": "string",
+              "description": "A clue kind at every cell, never derived from the answer, which each part of the answer's walls (`sample.walls`) holds each value of once, from the kind's least, in a random order; two clues inside a part are then swapped until the lowest tier finishes the board, unread ones first, the draw refused after 100 swaps that leave no fewer edges undecided (`engine/fill/deal/once-each.ts`). A search tier deals such a board and swaps its clues inside a part while the search still proves one answer. With no `hide` (Separate's letters)."
             },
             "refuse": {
               "type": "object",

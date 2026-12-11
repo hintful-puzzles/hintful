@@ -25,6 +25,7 @@ import { CLUE_STEPS } from "./deal/clue-steps.ts";
 import { type DealtFillModule, dealContext, type Grown } from "./deal/context.ts";
 import { hideOf } from "./deal/hide.ts";
 import { keepingOf, shownOf } from "./deal/keeping.ts";
+import { dealSwapped } from "./deal/once-each.ts";
 import { grownRound } from "./deal/partition.ts";
 import { rulesHeld } from "./deal/rules-held.ts";
 import { drawSample } from "./deal/samplers.ts";
@@ -105,8 +106,11 @@ export function dealFill<C extends Clues<C>>(
     return grown === null ? null : dealt(got.g, grown, tier, got.blank ?? []);
   };
 
-  if (searches(module) && p.diff === module.tiers.length - 1)
+  if (searches(module) && p.diff === module.tiers.length - 1) {
+    if (deal.onceEach !== undefined && "walls" in sample)
+      return dealSwapped(cx, draw, sample, deal.onceEach);
     return kind === null ? dealEveryClue(cx, draw) : dealStripped(cx, hide, draw);
+  }
 
   const refusal = refusalOf(cx);
   const attempt = retryLimit("fill: deal");

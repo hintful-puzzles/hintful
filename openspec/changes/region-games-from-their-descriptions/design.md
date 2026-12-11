@@ -319,6 +319,32 @@ completes. With both, all 800 old boards measured (5x5 in fives, 6x8 in
 sixes, 8x10 in eights and 6x6 in threes, a hundred at each tier) open at
 the tier they were dealt at.
 
+### 8. A kind once each a part is swapped where its own rule forces a step (2.2b)
+
+Separate's letters are `deal.onceEach`: dealt on the division, never derived,
+and swapped inside a part until the ladder finishes, the search tier by more
+swaps while the search proves one answer. A swap is aimed by the kind's own
+statement, that no part holds a value twice: it gives the group at one end
+of an undecided edge between two parts a value the other end's group holds,
+which sets them apart, at the groups nearest to being forced, and it is
+scored by the edges between parts left undecided. Unaimed, a swap inside a
+part cost a deal 3 to 12 times the hand-written generator's (measured
+2026-12-11, 8x8 in eights 1.9 s against 0.16 s). Aimed, on the menu's boards
+(12 to 30 seeds each), Easy and Unreasonable: 4x4 in fours 1.5 and 6.6 ms
+against 0.6 and 5.3; 5x5 in fives 1.7 and 27 against 1.0 and 24; 6x7 in
+sixes 13 and 147 against 8.6 and 104; 6x8 in fours 5.3 and 74 against 5.2
+and 61.
+
+What is left of the gap is `reads.at`: a technique's `reads` names every
+binding of a square a clue kind sits at, not the squares whose clue it reads,
+so a swap counts letters read that no firing read (`walledApart` reads none,
+`sharedLetter` lists `b` beside `x` and `y`, `onlyWay` reads one for its
+sentence alone). Read as the hand-written generator does, 9x9 in nines took
+153 divisions for 12 boards against its 112, and 289 as the engine reads;
+the times came within the noise. The hide reads `reads` too, so a precise
+`reads.at` moves boards in other games: it is task 2.2c, measured across the
+catalog, before Separate's flip.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`

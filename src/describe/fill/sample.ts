@@ -71,6 +71,9 @@ export function dealtSample(
     throw new CompileError(
       "deal sample walls: the play places two values, one painted wall",
     );
+  // The mend divides parts again with no regard to rings.
+  if (sample.mend === true && "trees" in sample.walls)
+    throw new CompileError("deal sample walls: a division of trees, mended");
   return {
     walls: {
       division: divisionDeal(

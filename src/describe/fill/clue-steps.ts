@@ -44,6 +44,22 @@ export function latinOf(
   return { kind, under };
 }
 
+/** `deal.onceEach`: a kind on every cell each part of the sampled walls
+ * holds each value of once (`engine/fill/deal/once-each.ts`), never derived
+ * from the answer; `null` where it deals none. */
+export function onceEachOf(json: DescriptionJson, d: Description): string | null {
+  const kind = json.deal?.onceEach;
+  if (kind === undefined) return null;
+  const c = d.clueKinds.get(kind);
+  if (c?.at !== "cell" || !c.complete)
+    throw new CompileError(`deal onceEach: ${kind} is no clue kind at every cell`);
+  if (json.deal?.sample === undefined || !("walls" in json.deal.sample))
+    throw new CompileError("deal onceEach: the answer is no walls sampled");
+  if (json.deal?.hide !== undefined)
+    throw new CompileError("deal onceEach: every clue is shown, and none hidden");
+  return kind;
+}
+
 /** `deal.oneKind` with `pick: first`: kinds at one place of which each
  * element keeps the first the answer makes there; `null` where there is
  * none. */

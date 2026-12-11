@@ -23,12 +23,21 @@ interface Reads {
  * finishing `board` at tier `cap`: each one a binding of the firing names,
  * by its element or by its index.
  */
-export function cluesRead<C extends Clues<C>>(
+export const cluesRead = <C extends Clues<C>>(
   module: SearchedFillModule<C>,
   board: FillBoard<C>,
   cap: number,
   kinds: readonly string[],
-): ReadonlySet<number> {
+): ReadonlySet<number> => readingRun(module, board, cap, kinds).read;
+
+/** The clues {@link cluesRead} reads, the values the ladder reached, and
+ * whether it proved the board inconsistent. */
+export function readingRun<C extends Clues<C>>(
+  module: SearchedFillModule<C>,
+  board: FillBoard<C>,
+  cap: number,
+  kinds: readonly string[],
+): { read: ReadonlySet<number>; values: Uint8Array; impossible: boolean } {
   const offsets = offsetsOf(board.dealt, kinds);
   const lists = kinds.map((k) => board.dealt[k as keyof C] as ClueList);
   const reads = module.techniques as unknown as Readonly<
@@ -66,12 +75,12 @@ export function cluesRead<C extends Clues<C>>(
   // Every firing of a pass, as the solve makes them: one a pass would read
   // the whole board again for each.
   marks.wholePasses = true;
-  runLadder(
+  const impossible = runLadder(
     marks,
     ladderTechniques(marks, entries, capsOf(module, cap), {}, (e) => {
       current = reads[e.id]?.reads ?? null;
       return 0;
     }),
   );
-  return read;
+  return { read, values: Uint8Array.from(marks.grid), impossible };
 }

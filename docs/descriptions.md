@@ -430,7 +430,12 @@ description author acts on:
   play paints `wall`, never a dealt partition: one in `deal.divide` is on
   the board, and its desc would give the answer away. A division the
   ladder seldom finishes as drawn is mended where it stops
-  (`sample.mend`, the `mending` fixture), not drawn again. Its `play.closed`
+  (`sample.mend`, the `mending` fixture), not drawn again; one into parts
+  of no ring (`trees`), whose squares the ladder joins only through a last
+  way to grow, is drawn as such. A kind every part holds once of each value
+  (`deal.onceEach`, the `parting` fixture) is dealt on the division, never
+  derived, and its clues swapped inside a part until the ladder finishes,
+  its search tier by more swaps while one answer stays. Its `play.closed`
   says when a group the walls close off is one region (`|G| <= k`), which
   the live errors and the finished shade read (`docs/rendering.md`
   § "Live errors are the rules'"), and so does the finish test: a ladder

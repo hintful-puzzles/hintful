@@ -3893,6 +3893,66 @@ export const MODULES = [
         replace:
           "const piece = peel(p, pool, sizes.get(ids[0]) as number, rng, ringless);",
       },
+      {
+        within: "withoutRings",
+        why: "a division is returned with its rings, unmended",
+        find: "for (let steps = ringSteps(p, k); rings.length > 0; steps--) {",
+        replace: "for (let steps = ringSteps(p, k); rings.length < 0; steps--) {",
+      },
+      {
+        within: "ringed",
+        why: "a part's joins are counted as a tree's one too few, so a square of four reads as no ring",
+        find: "new Array<number>(n / 2 - (k - 1)).fill(region),",
+        replace: "new Array<number>(Math.max(0, n / 2 - k)).fill(region),",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/deal/once-each.ts",
+    cases: [
+      {
+        within: "onceEachDealt",
+        why: "the letters are returned as first dealt, unmended, wherever the ladder stops",
+        find: "    step();",
+        replace: "    return dealt();",
+      },
+      {
+        within: "onceEachDealt",
+        why: "a part's cells take one value each in the same order, so a part can hold a value twice",
+        find: "const order = cells.map((_, j) => least + j);",
+        replace: "const order = cells.map((_, j) => least + Math.min(j, 1));",
+      },
+      {
+        within: "onceEachDealt",
+        why: "a swap of read letters is kept however many more edges it leaves undecided",
+        find: "if (next.open.length > at.open.length + worse) {",
+        replace: "if (next.open.length > at.open.length + worse + 1000) {",
+      },
+      {
+        within: "onceEachDealt",
+        why: "the swap that sets two groups apart takes a cell of the other part, not the one holding the value",
+        find: "const from = part.find((c) => v[c] === v[holder]);",
+        replace: "const from = part.find((c) => v[c] !== v[holder]);",
+      },
+      {
+        within: "dealSwapped",
+        why: "a swap is kept whether or not the search still proves one answer",
+        find: "if (one()) continue;",
+        replace: "if (one() || true) continue;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/divide.ts",
+    cases: [
+      {
+        within: "dividePartition",
+        why: "a division asked for as trees keeps the rings it was drawn with",
+        find: "return divide.trees === true ? withoutRings(sp, parts, k, rs) : parts;",
+        replace: "return parts;",
+      },
     ],
   },
 

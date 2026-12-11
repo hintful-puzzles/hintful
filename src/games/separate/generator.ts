@@ -8,11 +8,7 @@ import type { Dsf } from "../../engine/board/dsf.ts";
 import { shuffle } from "../../engine/board/shuffle.ts";
 import { retryLimit } from "../../engine/contract/retry-limit.ts";
 import { divvyRectangle } from "../../engine/generate/divvy.ts";
-import {
-  adjacentCells,
-  redivide,
-  regionsBeside,
-} from "../../engine/generate/redivide.ts";
+import { withoutRings } from "../../engine/generate/redivide.ts";
 import { type RandomState, randomUpto } from "../../engine/random/index.ts";
 import { DIFF_EASY, dealUnreasonable } from "../../engine/solve/answer-search.ts";
 import {
@@ -46,45 +42,8 @@ function squaresOf(regions: Int32Array, n: number): number[][] {
 }
 
 /**
- * The regions that hold a ring, each once for every join it has beyond a
- * tree's: four squares in a square, or squares going round one outside.
- *
- * The solver finishes no board with such a region, whatever its letters. Its
- * only join is of a component to the one square it can still grow into, and
- * a square on a ring always has two.
- */
-function ringed(p: SeparateShape, regions: Int32Array): number[] {
-  return squaresOf(regions, (p.w * p.h) / p.k).flatMap((squares, region) => {
-    const joins = squares
-      .flatMap((i) => adjacentCells(p, i))
-      .filter((j) => regions[j] === region).length;
-    return new Array<number>(joins / 2 - (p.k - 1)).fill(region);
-  });
-}
-
-/** The regions divided again at a time to be rid of a ring. */
-const RING_WIDTH = 3;
-
-/**
- * The re-divisions tried before a division is given up for its rings, and
- * another drawn.
- *
- * Measured 2026-10-10, no division of a board more than two wide in up to
- * eleven letters was given up at any size swept, one was at 3x12 in twelves,
- * and one in three at 3x13 in thirteens. Two rows are where it fails: 150 of
- * 190 at 2x12 in twelves.
- */
-function ringSteps(p: SeparateShape): number {
-  return 500 + (100 * p.w * p.h) / p.k;
-}
-
-/**
  * A division of the grid into regions of `k` with no ring, each square's
  * region numbered from 0. Null if its rings could not be got rid of.
- *
- * A division drawn at random has one in most regions of six or more, so the
- * ringed regions are divided again with their neighbors, each piece grown as
- * a tree, and the step is kept if it leaves no more rings than before.
  */
 function ringlessDivision(p: SeparateShape, rng: RandomState): Int32Array | null {
   const wh = p.w * p.h;
@@ -92,24 +51,8 @@ function ringlessDivision(p: SeparateShape, rng: RandomState): Int32Array | null
   const numbered = new Int32Array(wh).fill(-1);
   let n = 0;
   for (let i = 0; i < wh; i++) if (dsf.canonify(i) === i) numbered[i] = n++;
-  let regions = Int32Array.from({ length: wh }, (_, i) => numbered[dsf.canonify(i)]);
-  let rings = ringed(p, regions);
-  for (let steps = ringSteps(p); rings.length > 0; steps--) {
-    if (steps <= 0) return null;
-    const ids = [rings[randomUpto(rng, rings.length)]];
-    for (let width = 1; width < RING_WIDTH; width++) {
-      const beside = regionsBeside(p, regions, ids);
-      if (beside.length === 0) break;
-      ids.push(beside[randomUpto(rng, beside.length)]);
-    }
-    const next = regions.slice();
-    if (!redivide(p, next, ids, rng, true)) continue;
-    const nextRings = ringed(p, next);
-    if (nextRings.length > rings.length) continue;
-    regions = next;
-    rings = nextRings;
-  }
-  return regions;
+  const regions = Int32Array.from({ length: wh }, (_, i) => numbered[dsf.canonify(i)]);
+  return withoutRings(p, regions, p.k, rng);
 }
 
 // --- letters placed for the solver ------------------------------------------
