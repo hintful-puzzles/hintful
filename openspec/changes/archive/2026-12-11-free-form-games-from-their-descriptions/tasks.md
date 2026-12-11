@@ -1,11 +1,3 @@
-## Next
-
-4.1: judge the two flips, Numgame (design.md § "The flip (task 2.6)") and
-Cube (§ "The flip (task 3.7)"), then `npm run test:hint-sweeps` and the
-gate. At the archive, the route goes on to
-`born-candidate-note-family-last`, not Untangle (`describe-the-whole-catalog`
-design.md § "The order").
-
 ## 1. The gap lists
 
 - [x] 1.1 The gap lists, order, planners and drafts: design.md § "The gap
@@ -56,7 +48,7 @@ its schema text and its guide (design.md § "Numgame").
 
 ## 4. Judged
 
-- [ ] 4.1 Judge the two (lines removed and added, what each used, the walk
+- [x] 4.1 Judge the two (lines removed and added, what each used, the walk
       and the deal against the hand-written), recorded in design.md; a new
       game born only if § "A new game" changes its mind. Verify:
       `npm run test:hint-sweeps`, then the gate, pass.

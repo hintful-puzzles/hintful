@@ -652,6 +652,39 @@ hint:
   hint, `comeRound` on 12 of 2,221 positions, so Cube needs no `stray` line
   of play. Game IDs load as the same boards.
 
+### The two judged (task 4.1)
+
+By `docs/descriptions.md` § "Judging a family moved onto its description",
+2026-12-11, from § "The flip (task 2.6)" and § "The flip (task 3.7)".
+
+1. **Lines.** 3,695 of TypeScript gone from `src/games/` (Numgame 1,634,
+   Cube 2,061); 4,811 net added to `src/engine/` and `src/describe/`
+   (Numgame's tasks 2,212, Cube's 2,599, of which about 580 is the solid's
+   geometry and tilings moved verbatim). More is added than removed, each
+   in the module of its concern: the list board, the cards' painter and
+   layout, the pick, `deal.cards` with its aim and tiers, the planner
+   `folds`; the tiling, the rolls dealt from a solid, `sprinkle` spread by
+   class, the aim on a tiling's sides, the tiling's and the solid's painter
+   and the planner `gathers`.
+2. **Concepts.** Each is a key any game could take: places that are not a
+   grid, numbers dealt from decks, two places and a button picking a move,
+   values folded two at a time, a regular solid rolled over the tiling its
+   faces tile. None names a game; the solids are a table of geometry, as
+   the tilings are.
+3. **What was reused.** Numgame met 9 of 18 needs; Cube 9 of 19 with the
+   list board, the one thing the two share. The share did not rise, as the
+   gap lists said it would not: free-form games are each near a model of
+   their own, which is why Untangle was split off and the catalog's order
+   goes on to families that share more.
+4. **Cost.** Numgame's walk 2.3 and deal 3.2 times the instructions, the
+   compiled moves, its slowest deal 63 ms; Cube's walk 8.9% fewer, its deal
+   a few milliseconds once a board for the roll tables. No menu board's
+   deal or walk passes 100 ms.
+5. **Steps.** The same on the same boards: 42 and 42 for Numgame, 170 and
+   170 for Cube.
+6. **A new game.** None: § "A new game" stands. Numgame's every-number
+   variation is a setting, and neither flip made a new free-form game cheap.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The

@@ -155,19 +155,25 @@ triangles that point down from left to right and then the ones that point up.
 - **AND** the solid starts on triangle 4, the second band's second downward
   one
 
-### Requirement: Description: A Cube description loads only with exactly a solid's worth of paint
+### Requirement: Description: A Cube description with too little paint does not load
 
 `hasNoSolution` SHALL hold for a board whose painted squares and painted faces
-together do not number the solid's faces, so a description painting more
-squares or fewer does not load: a roll moves paint between a square and a face
-and never makes or loses any.
+together number fewer than the solid's faces, so such a description does not
+load: a roll moves paint between a square and a face and never makes or loses
+any. A board with paint to spare SHALL load, since it can be finished.
+
+#### Scenario: Five painted squares for six faces
+
+- **WHEN** `3904,6`, the first preset's board with its fourth digit changed to
+  leave five squares painted, is opened for `c4x4`
+- **THEN** it reads as a description and is refused as a puzzle with no
+  solution
 
 #### Scenario: A seventh painted square
 
 - **WHEN** `3915,6`, the first preset's board with its third digit changed to
   paint a seventh square, is opened for `c4x4`
-- **THEN** it reads as a description and is refused as a puzzle with no
-  solution
+- **THEN** it loads
 
 ### Requirement: Solver: Cube's Solve rolls a line that finishes the board
 
@@ -231,7 +237,8 @@ A left click SHALL roll the solid across the side of its square that faces the
 pointer, judged from the square's center: one of four sides on a square, split
 along its diagonals, and one of three on a triangle. A click exactly on that
 center, and a roll across a side with no square beyond it, SHALL do nothing.
-The right button SHALL do nothing.
+The right button SHALL click as the left does, as in every game with no
+second action.
 
 #### Scenario: A click far from the solid
 
@@ -251,8 +258,8 @@ The arrow keys, and `8`, `2`, `4` and `6` on the numeric keypad, SHALL roll
 the solid up, down, left and right. A triangle has no roll toward its point,
 and that key SHALL do nothing there. On a triangle the keypad's `7`, `9`, `1`
 and `3` SHALL roll too: the two that lean toward the triangle's flat side roll
-across it, and the other two roll left and right. On a square, and from the
-main row of digits, those four SHALL do nothing.
+across it, and the other two roll left and right. On a square those four
+SHALL do nothing. The main row's digits SHALL roll as the keypad's.
 
 #### Scenario: A triangle pointing down
 
@@ -264,6 +271,11 @@ main row of digits, those four SHALL do nothing.
 
 - **WHEN** the keypad's `7` is pressed on a grid of squares
 - **THEN** nothing moves
+
+#### Scenario: A digit of the main row
+
+- **WHEN** the main row's `8` is pressed on a grid of squares
+- **THEN** the solid rolls up, as the keypad's `8` rolls it
 
 ### Requirement: Hint: Cube has a hint that says what each roll collects
 
