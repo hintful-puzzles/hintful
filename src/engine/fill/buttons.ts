@@ -49,6 +49,7 @@ import {
   hexShift,
   inHexagon,
 } from "../solve/describe-runtime.ts";
+import { type AimInput, aimDragSays, aimInput } from "./aim-drag.ts";
 import {
   type Clues,
   type FillBoard,
@@ -60,6 +61,7 @@ import { CLAIM_DRAG_SAYS, type ClaimInput, claimInput } from "./claim-drag.ts";
 import { type Button, clickOf } from "./click.ts";
 import { edgeGeometry, edgeReach, elementAtPoint } from "./edge-target.ts";
 import { applyEdit, type Edit } from "./edit.ts";
+import { aimedKind } from "./game-id.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 
 /** Whether the painter named `paint` draws one of a pair of alike pieces. */
@@ -144,6 +146,9 @@ export interface FillInput<C, D> {
   /** On a board whose parts are claimed by a drag (`FillPlay.claims`), its
    * drag, `null` on any other. */
   readonly claim: ClaimInput<C, D> | null;
+  /** On a board whose arrows aim at clues at centers, their drag, `null` on
+   * any other. */
+  readonly aim: AimInput<C, D> | null;
   /** The link edit joining cell `c` to the clue `q`'s cell, or parting them:
    * what a link drag between them makes. */
   linkEdit(board: FillBoard<C>, c: number, q: number): Edit;
@@ -168,6 +173,9 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
   // On an answer on the edges, a target is an edge's half-grid point
   // (`edge-target.ts`), and a drag is the engine's sweep along the edges.
   const onEdges = module.answerSort === "edge";
+  // A mark naming a clue at a center is an arrow, which a drag aims.
+  const aimed = onEdges ? aimedKind(module) : null;
+  const mirrored = play.links?.mirrored === true;
   const geometry = onEdges
     ? edgeGeometry<FillBoard<C>, D>(origin)
     : module.hexagon === undefined
@@ -253,6 +261,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
               ...(play.sweepWith === undefined ? {} : { buttons: [play.sweepWith] }),
               ...edgeReach<FillBoard<C>, D>(origin),
             },
+            ...(aimed === null ? {} : { drags: aimDragSays(aimed, mirrored) }),
           }
         : { drags: dragWords(play, geometry.noun, axes !== null) }),
   };
@@ -261,6 +270,10 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     onEdges && play.claims !== undefined
       ? claimInput<C, D>(module, play, targetVerbs, origin)
       : null;
+  const aim =
+    aimed === null
+      ? null
+      : aimInput<C, D>(module, aimed, mirrored, targetVerbs, origin);
 
   const links = play.links;
   const cluesOf = (b: FillBoard<C>): ClueList | null =>
@@ -312,6 +325,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
 
   function pendingEdit(b: FillBoard<C>, ui: FillUi): Edit | null {
     if (claim !== null) return claim.pending(b, ui);
+    if (aim !== null) return aim.pending(b, ui);
     const drag = ui.drag;
     if (drag === undefined || !drag.live || !ui.dragOk || ui.dragButton < 0)
       return null;
@@ -508,6 +522,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     pendingEdit,
     linkEdit,
     claim,
+    aim,
     previewed(b, ui) {
       const edit = pendingEdit(b, ui);
       return edit === null ? b : applyEdit(module, b, edit);
@@ -516,7 +531,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       // On the edges the verbs are all of it: a drag is their sweep, and an
       // arrow with Shift or Ctrl moves the cursor as a bare one does.
       if (onEdges) {
-        const claimed = claim?.interpret(b, ui, ds, p, raw) ?? "pass";
+        const claimed = (claim ?? aim)?.interpret(b, ui, ds, p, raw) ?? "pass";
         if (claimed !== "pass") return claimed;
         return interpretTargetVerbs(targetVerbs, b, ui, ds, p, raw);
       }

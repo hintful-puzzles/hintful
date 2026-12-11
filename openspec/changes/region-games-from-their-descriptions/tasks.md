@@ -1,13 +1,15 @@
 ## Next
 
-Galaxies 2.4d2, on the `orbiting` fixture: read design.md § "The gap list
+Galaxies 2.4d3, on the `orbiting` fixture: read design.md § "The gap list
 (1.1)" § "Galaxies" and § "Decisions" 4 first. The arrow is drawn
-(`render/layers/aims.ts`), ringed by a step (`sites/aim-rings.ts`, the
-`AIM` kind) and judged (`markHolds`); `aimedKind` says where the mark is
-one. The hint's gesture skips an arrow (`buttonGesture` in
-`fill/game.ts`) until the drag from a dot exists, which 2.4d2 builds. A
-square under its own dot's middle draws no arrow; Galaxies' `dotTile`
-marks one, which 2.4g weighs. No open question for the owner yet.
+(`render/layers/aims.ts`), ringed by a step (`sites/aim-rings.ts`) and
+judged (`markHolds`), and dragged from its dot (`fill/aim-drag.ts`, its
+mirror by `play.mirrored`). `aimable` there is the one legality the rings
+of 2.4d3 must draw from: weigh adding Galaxies' reachability from the dot
+(`reachableFromDot`) and its refusal inside a finished region, which
+2.4d2 left out. A square under its own dot's middle draws no arrow;
+Galaxies' `dotTile` marks one, which 2.4g weighs. The owner asked
+(2026-12-11) that the session halt once Galaxies is done, not hand on.
 
 ## 1. Design
 
@@ -98,8 +100,9 @@ Subtasks are added as each game starts.
     - [x] 2.4d1 The arrow: a square's mark naming a dot, saved, drawn
           toward it, red when wrong (`markHolds`, design.md § "Decisions"
           16), read by the ladder and the hint.
-    - [ ] 2.4d2 The drag from a dot, its mirror placed with it, an arrow
-          moved or dropped off the board.
+    - [x] 2.4d2 The drag from a dot, its mirror placed with it
+          (`play.mirrored`), an arrow moved or dropped off the board, and
+          the hint's gesture; a press on a line sweeps edges.
     - [ ] 2.4d3 The reverse drag, its rings and their preference, and the
           keyboard's drag.
   - [ ] 2.4e The search's branch (4): measured first, as Decisions 5 and 9.

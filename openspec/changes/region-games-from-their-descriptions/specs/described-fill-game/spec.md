@@ -311,6 +311,37 @@ on an answer on the edges, and an arrow on one on the cells.
 - **AND** two squares side by side naming different dots are walled apart
   by the ladder
 
+### Requirement: An arrow is dragged from its clue
+
+On a board whose marks are arrows aimed at clues at centers, a drag from a
+clue to a square SHALL point the square at it, a drag from a square's arrow
+SHALL move the arrow, and one released off the board SHALL take it away; a
+press that never leaves its point SHALL be the click of the edge it names,
+and a press on a line SHALL sweep the edges. The drag SHALL be drawn under
+way as its release would leave the board, and the hint SHALL play arrows as
+such drags.
+
+#### Scenario: Dragging on the orbiting fixture
+
+- **WHEN** the 3x3 desc `m`'s dot is dragged to square 0
+- **THEN** squares 0 and 8 point at it
+- **AND** dragging square 0's arrow off the board takes both away
+- **AND** the first hint on the 4x4 desc `idxD` is played as two drags
+  from the top left dot
+
+### Requirement: A mirrored arrow is drawn with its mirror
+
+Where `play.mirrored`, an arrow SHALL be pointed, moved and taken away with
+the arrow in the square opposite about its clue, a square's old partner
+SHALL lose its arrow, and no arrow SHALL be drawn where either square is off
+the board or round another clue.
+
+#### Scenario: A mirror off the board
+
+- **WHEN** a square of the 4x3 desc `p` whose mirror about the dot is off
+  the board is dragged to from the dot
+- **THEN** no arrow is drawn
+
 ### Requirement: Check & Save judges a mark naming a clue by its meaning
 
 A cell mark naming a clue SHALL be found a mistake where its `means`, read

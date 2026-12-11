@@ -60,8 +60,10 @@ play:
   primary: 1
   secondary: 2
   blank: 2
-  # The arrow a square points at its dot with.
+  # The arrow a square points at its dot with, drawn with the arrow in the
+  # square opposite about the dot, which a region holds as well.
   links: arrow
+  mirrored: true
   # A group the walls close off is one region where it holds one dot or none.
   closed: "|dotsIn(G)| <= 1"
   boards: [5x5]

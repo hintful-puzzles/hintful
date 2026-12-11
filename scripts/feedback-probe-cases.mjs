@@ -4477,12 +4477,62 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/render.ts",
+    testedVia: "src/engine/fill/game.ts",
     cases: [
       {
         within: "fillRender",
         why: "a claim drag under way draws the board as it was, not as the drag would leave it",
-        find: "const dragging = ui.drag?.live === true || ui.claim?.dragged === true;",
-        replace: "const dragging = ui.drag?.live === true;",
+        find: "ui.drag?.live === true || ui.claim?.dragged === true || ui.aim?.dragged === true;",
+        replace: "ui.drag?.live === true || ui.aim?.dragged === true;",
+      },
+      {
+        within: "fillRender",
+        why: "an arrow drag under way draws the board as it was, not as the drag would leave it",
+        find: "ui.drag?.live === true || ui.claim?.dragged === true || ui.aim?.dragged === true;",
+        replace: "ui.drag?.live === true || ui.claim?.dragged === true;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/aim-drag.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "aimInput",
+        why: "an arrow aimed at a dot leaves the square opposite unaimed",
+        find: "const m = mirrored ? opp(sp, to, at[q]) : to;",
+        replace: "const m = to;",
+      },
+      {
+        within: "aimInput",
+        why: "an arrow may stand in a square round another dot",
+        find: "at.some((o, i) => i !== q && sp.centerCells[o].includes(s));",
+        replace: "false;",
+      },
+      {
+        within: "aimInput",
+        why: "a square pointed elsewhere leaves its old partner's arrow",
+        find: "for (const s of [to, m]) if (mark[s] !== q) lift(s);",
+        replace: "",
+      },
+      {
+        within: "aimInput",
+        why: "an arrow dragged off the board stays",
+        find: "if (ad.from < 0 && to < 0) return null;",
+        replace: "if (to < 0) return null;",
+      },
+      {
+        within: "aimInput",
+        why: "a press on an arrow by a line lifts the arrow, not the line",
+        find: 'if (c < 0 || b.mark[c] < 0 || onLine(b, ds, ui, p)) return "pass";',
+        replace: 'if (c < 0 || b.mark[c] < 0) return "pass";',
+      },
+      {
+        within: "aimInput",
+        why: "the hint drags to a square its mirror's drag already pointed",
+        find: "if (mirrored) done.add(opp(sp, c, at[q]));",
+        replace: "",
       },
     ],
   },

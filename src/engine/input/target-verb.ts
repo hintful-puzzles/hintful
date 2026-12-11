@@ -221,7 +221,7 @@ export interface TargetVerbs<State, Ui, DrawState, Target, Move> {
    * buttons reach by cycling. */
   readonly keyOnly?: readonly KeyOnlyVerb<State, Ui, Target, Move>[];
   /** The Controls paragraph's sentence about a drag the game's own arm makes,
-   * where it declares no `sweep`. */
+   * after the `sweep`'s where it declares one. */
   readonly drags?: string;
   /** What the arrows do in place of moving a cursor. */
   readonly arrows?: ArrowKeys<State, Target>;
@@ -662,9 +662,10 @@ export function doneCluesMarkdown<S, U, D, T, M>(verbs: Verbs<S, U, D, T, M>): s
 
 /** The Controls paragraph's sentence about the drag. */
 function sweepWords<S, U, D, T, M>(verbs: Verbs<S, U, D, T, M>): string {
+  const own = verbs.drags === undefined ? "" : ` ${verbs.drags}`;
   const sweep = verbs.sweep;
-  if (!sweep) return verbs.drags === undefined ? "" : ` ${verbs.drags}`;
-  if (sweep.says !== undefined) return ` ${sweep.says}`;
+  if (!sweep) return own;
+  if (sweep.says !== undefined) return ` ${sweep.says}${own}`;
   const both = !sweep.buttons || (sweep.buttons.length === 2 && verbs.secondary);
   const which = both
     ? "Keep the button down"
@@ -673,7 +674,7 @@ function sweepWords<S, U, D, T, M>(verbs: Verbs<S, U, D, T, M>): string {
       : "Keep the right button down";
   return (
     ` ${which} and drag to do the same to every ${verbs.geometry.noun} ` +
-    `you pass over that looked the same as the first.`
+    `you pass over that looked the same as the first.${own}`
   );
 }
 

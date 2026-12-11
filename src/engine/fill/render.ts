@@ -305,9 +305,10 @@ export function fillRender<C extends Clues<C>>(
     const { ui } = stored;
     // The live errors, on the board as the drag would leave it: read on the
     // board as it is stored, where its rules hold.
-    // A drag under way, the sweep's or a claim's, is drawn as it would leave
-    // the board.
-    const dragging = ui.drag?.live === true || ui.claim?.dragged === true;
+    // A drag under way, the sweep's, a claim's or an arrow's, is drawn as it
+    // would leave the board.
+    const dragging =
+      ui.drag?.live === true || ui.claim?.dragged === true || ui.aim?.dragged === true;
     const previewedStored = dragging ? previewed(stored.state, ui) : stored.state;
     const live = liveErrors(cx.rules, previewedStored);
     // A board in an order is drawn as its view, each cell at its place.

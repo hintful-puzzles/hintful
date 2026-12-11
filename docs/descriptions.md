@@ -402,7 +402,15 @@ description author acts on:
   only while nothing is placed. `play.links` lets the player draw it: a
   link to the clue's square beside it, or, where the clue sits at a center
   on an answer on the edges, an arrow in the square aimed at it, drawn in
-  none where the clue is the square's own middle.
+  none where the clue is the square's own middle. An arrow is dragged from
+  its clue to the square, moved by a drag from its square, and taken away
+  by one off the board; a press on a clue, or on an arrow away from a line,
+  is a click on its release, and any other is the edges' sweep
+  (`fill/aim-drag.ts`). `play.mirrored` draws, moves and takes away each
+  arrow with the one in the square opposite about its clue, a square's old
+  partner losing its arrow with it, and refuses an arrow either of whose
+  squares is off the board or round another clue (Galaxies'). The hint
+  plays an arrow as that drag, one for each pair of squares.
 - **`through(c, E)` is `c` and the cells reached from it across the edges
   `E`**, each between two squares side by side: Slant's squares marked
   alike with one. Bind `E` once by `=`, since it is a set over every edge.

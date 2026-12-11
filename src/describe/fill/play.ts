@@ -24,10 +24,10 @@ import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 import type { Expr } from "../expr.ts";
 import { parse } from "../expr.ts";
 import { checkBeneath, recordHoldsOf } from "./beneath.ts";
-import { aimsAtCenters } from "./cell-only.ts";
 import { checkClosed, closedOf } from "./closed.ts";
 import { answerEnv, param } from "./emit.ts";
 import { checkFeatures, featuresOfFn } from "./features.ts";
+import { linksOf } from "./links.ts";
 import { checkGaps, checkSigns, marginsOf } from "./locations.ts";
 import { boundsOf, menuOf, sizeOf } from "./menu.ts";
 import { checkWalkSteps, notesOf } from "./notes.ts";
@@ -371,15 +371,6 @@ export function playOf(
         `play numbers empty: ${empty.ball} is not a clue at a square holding no value`,
       );
   }
-  if (p.links !== undefined && p.links !== env.cellMark?.name)
-    throw new CompileError(
-      `play: links names ${p.links}, not the cell mark naming a clue`,
-    );
-  // A link on a board of squares is dragged to the clue's square beside it.
-  if (p.links !== undefined && d.answerSort === "cell" && aimsAtCenters(json))
-    throw new CompileError(
-      "play links: an arrow aimed at a center is drawn on an answer on the edges",
-    );
   // A dealt kind whose meaning says more than its cell's value is drawn
   // with a dot on the piece (Clusters' dot, which also counts its like
   // neighbors).
@@ -394,9 +385,10 @@ export function playOf(
     dotted = !isValueAt(means);
   }
   const {
-    links,
-    glance,
-    askBefore,
+    links: _links,
+    mirrored: _mirrored,
+    glance: _glance,
+    askBefore: _askBefore,
     labels,
     boards,
     hintMarks,
@@ -420,23 +412,7 @@ export function playOf(
     throw new CompileError(
       `play covers: ${rest.covers.value} is not a value the player places`,
     );
-  const rungs = d.techniques.filter((t) => t.on === null).map((t) => t.id);
-  for (const [key, ids] of [
-    ["glance", glance],
-    ["askBefore", askBefore],
-  ] as const)
-    for (const id of ids ?? [])
-      if (!rungs.includes(id))
-        throw new CompileError(`play ${key}: ${id} is no technique of the ladder`);
-  if (glance !== undefined && links === undefined)
-    throw new CompileError(
-      "play glance: a glance reads links, and there is no `links`",
-    );
-  if (askBefore !== undefined && glance === undefined)
-    throw new CompileError("play askBefore: a link is asked for only beside `glance`");
-  for (const id of askBefore ?? [])
-    if (glance?.includes(id))
-      throw new CompileError(`play askBefore: ${id} is read at a glance`);
+  const linked = linksOf(json, d, env);
   const { notes, fullNotes, distinctParts } = notesOf(json, d, env);
   // Features want notes kept full before the walk's steps are asked for.
   checkFeatures(p.numbers, fullNotes);
@@ -526,16 +502,7 @@ export function playOf(
           })),
         }),
   };
-  const play =
-    links === undefined
-      ? plainPlay
-      : {
-          ...plainPlay,
-          links: {
-            clue: env.cellMark?.kind,
-            ...(glance === undefined ? {} : { glance, askBefore: askBefore ?? [] }),
-          },
-        };
+  const play = linked === null ? plainPlay : { ...plainPlay, links: linked };
   const margins = marginsOf(d, env, labels?.start !== undefined);
   // A rule over a dealt partition's parts breaks at the cells it counts, which
   // may happen to lie in a row and still are no run.

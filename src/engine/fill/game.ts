@@ -516,6 +516,7 @@ export function fillGame<C extends Clues<C> & object>(
       ui.cursor = newCursor(1, 1);
       delete ui.drag;
       if (play.claims !== undefined) ui.claim = null;
+      if (aimedKind(module) !== null) ui.aim = null;
     }
     // A hexagon's store has no cell at its top left; the cursor starts on
     // the first that is the board's.
@@ -698,7 +699,10 @@ export function fillGame<C extends Clues<C> & object>(
     const at = (c: number) =>
       geometry.pointAt(b, ds, { x: c % b.w, y: Math.floor(c / b.w) }, ui);
     const marks = move.mark ?? [];
-    const linked = new Set(marks.filter((_, i) => i % 2 === 0));
+    // A link drag places its square's value; an arrow is a square's and
+    // places none, so names no element of an answer on the edges.
+    const aim = input.aim;
+    const linked = new Set(aim !== null ? [] : marks.filter((_, i) => i % 2 === 0));
     const set = move.set ?? [];
     // The squares the secondary value rules out go first: a placement
     // may bring that value onto them (`rulesOut`), and a click after
@@ -743,9 +747,10 @@ export function fillGame<C extends Clues<C> & object>(
           (set[i + 1] === play.secondary) === ruling
         )
           clicks.push(targetOf(set[i]));
-    const drags: PointerAction[] = [];
-    // An arrow is no link dragged to a square beside it.
-    if (play.links !== undefined && aimedKind(module) === null)
+    // An arrow is dragged from its clue, a link to the clue's square beside
+    // it.
+    const drags: PointerAction[] = aim !== null ? aim.gesture(b, ds, marks) : [];
+    if (play.links !== undefined && aim === null)
       for (let i = 0; i < marks.length; i += 2)
         drags.push(drag(at(marks[i]), at(linkedCell(b, play.links, marks[i + 1]))));
     return [

@@ -2900,7 +2900,11 @@
             },
             "links": {
               "type": "string",
-              "description": "The cell mark naming a clue, which the player draws: a link between a cell and the clue's cell beside it, or, where the clue sits at a center on an answer on the edges, an arrow in the square aimed at it."
+              "description": "The cell mark naming a clue, which the player draws: a link between a cell and the clue's cell beside it, or, where the clue sits at a center on an answer on the edges, an arrow in the square aimed at it, by a drag from the clue to the square, an arrow dragged to another square moving it and off the board taking it away."
+            },
+            "mirrored": {
+              "const": true,
+              "description": "Needs `links` drawn as arrows: an arrow is drawn, moved and taken away with the arrow in the square opposite about its clue, half a turn round it, so a drag that would leave either off the board or in a square round another clue draws neither (Galaxies')."
             },
             "glance": {
               "type": "array",

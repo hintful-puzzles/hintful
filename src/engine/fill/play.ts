@@ -15,6 +15,7 @@ import {
   newDrag,
 } from "../input/pointer.ts";
 import type { EdgePainterName } from "../render/pieces/edge.ts";
+import type { AimDrag } from "./aim-drag.ts";
 import type { Way } from "./along.ts";
 import type { ClaimDrag } from "./claim-drag.ts";
 import type { ClickCycles } from "./click.ts";
@@ -227,6 +228,9 @@ export interface FillPlay {
    * between a cell and the clue's cell beside it. */
   readonly links?: {
     readonly clue: string;
+    /** Where the clue sits at a center, whether an arrow is drawn, moved and
+     * taken away with the square opposite about it (`aim-drag.ts`). */
+    readonly mirrored?: true;
     /** The hint's reading of the links: `engine/hint/glance.ts`. */
     readonly glance?: readonly string[];
     readonly askBefore?: readonly string[];
@@ -239,6 +243,9 @@ export interface FillUi {
   /** On a board whose parts are claimed by a drag (`FillPlay.claims`), the
    * drag under way, `null` where none is (`claim-drag.ts`). */
   claim?: ClaimDrag | null;
+  /** On a board whose arrows aim at clues at centers (`aim-drag.ts`), the
+   * drag under way, `null` where none is. */
+  aim?: AimDrag | null;
   /** The drag: where it began, and where the pointer is. A board of numbers
    * keeps none: its one drag is the done marks' sweep, which the engine's
    * target verbs hold (`numbers.ts`); nor does an answer on the edges,
