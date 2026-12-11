@@ -8,7 +8,13 @@ import type { Painter } from "../../render/pieces/index.ts";
 import type { Partition } from "../../solve/describe-runtime.ts";
 import { rulesOf } from "../answer.ts";
 import { type BandGrid, bandText, bandValues } from "../band.ts";
-import { type Clues, type FillBoard, listOf, spaceOf } from "../board.ts";
+import {
+  type Clues,
+  type FillBoard,
+  listOf,
+  spaceOf,
+  walledPlayedWhole,
+} from "../board.ts";
 import { cornerKindsOf } from "../corners.ts";
 import { countedOf } from "../counts.ts";
 import { type ClueMax, partKindsOf } from "../game-id.ts";
@@ -138,6 +144,7 @@ export function fillSetup<C extends Clues<C>>(
     numbers.length > 0,
     walled !== undefined,
     module.answerSort === "edge",
+    walled !== undefined && !walledPlayedWhole(module),
   );
   /** Whether the answer sits on the edges: each tile then draws its four
    * sides' values (`tile-word.ts`'s edge word), and holds none of its own. */

@@ -91,6 +91,14 @@ function capabilities(description: Json): Set<string> {
         for (const v of Object.values(play[section]))
           if (isObject(v) && typeof v["paint"] === "string")
             out.add(`paint: ${v["paint"]}`);
+  // A painter is one capability wherever it is named: a value's, a given's,
+  // or a picture's.
+  const numbers = isObject(play) ? play["numbers"] : undefined;
+  const pictures = isObject(numbers) ? numbers["pictures"] : undefined;
+  const painted = isObject(pictures) ? pictures["paint"] : undefined;
+  if (isObject(painted))
+    for (const name of Object.values(painted))
+      if (typeof name === "string") out.add(`paint: ${name}`);
   out.add(`produces: ${String(description["produces"])}`);
   const freedom = description["freedom"];
   if (isObject(freedom)) out.add(`freedom: ${String(freedom["kind"])}`);

@@ -42,8 +42,9 @@ describe("no hinting game writes an em-dash", () => {
   it("scanned a populated source tree", () => {
     // Vacuity: an unmatched `import.meta.glob` yields `{}`, and the assertions
     // below then pass over nothing at all while reporting health.
-    expect(SCANNED_SOURCE_FILES).toBeGreaterThan(100);
-    expect(SCANNED_ENGINE_FILES).toBeGreaterThan(50);
+    // Not counts of the tree, which shrinks as games are born.
+    expect(SCANNED_SOURCE_FILES).toBeGreaterThan(0);
+    expect(SCANNED_ENGINE_FILES).toBeGreaterThan(0);
     expect(HINT_GAMES.length).toBeGreaterThan(25);
   });
 

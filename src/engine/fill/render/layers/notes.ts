@@ -85,26 +85,23 @@ export function paintNotes(
       const inset = Math.floor((grown - box.w) / 2);
       const piece = { x: box.x - inset, y: box.y - inset, w: grown, h: grown };
       const middle = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
-      if (placed?.painter.note !== undefined) placed.painter.note(dr, box, placed.slot);
-      else if (placed !== null) placed.painter.paint(dr, piece, placed.slot, false);
-      else
+      // The ink a strike through the note keeps: a note's own, a piece's
+      // outline's, a glyph's the pencil's.
+      let ink = COL_PENCIL;
+      if (placed?.painter.note !== undefined)
+        ink = placed.painter.note(dr, box, placed.slot);
+      else if (placed !== null) {
+        placed.painter.paint(dr, piece, placed.slot, false);
+        ink = COL_INK;
+      } else
         dr.drawText(
           middle,
           glyphFont(Math.floor(box.w / 2)),
           COL_PENCIL,
           glyph(shown[j]),
         );
-      // A piece's own ink is its outline's, which a strike through it
-      // keeps; a glyph's, and a note drawn as one, the pencil's.
       if (struck & (1 << shown[j]))
-        drawStrike(
-          dr,
-          middle,
-          Math.floor((box.w * 2) / 3),
-          placed === null || placed.painter.note !== undefined ? COL_PENCIL : COL_INK,
-          tile,
-          { slant: true },
-        );
+        drawStrike(dr, middle, Math.floor((box.w * 2) / 3), ink, tile, { slant: true });
     });
     return;
   }

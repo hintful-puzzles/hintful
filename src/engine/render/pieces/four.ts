@@ -28,6 +28,7 @@ function four(k: number): Painter {
         slot[1],
         slot[1],
       );
+      return slot[1];
     },
   };
 }

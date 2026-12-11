@@ -110,9 +110,11 @@ describe("a deal's clues are as its description says", () => {
           if (universe === undefined)
             throw new Error(`${born.id}: ${flag.kind} sits nowhere`);
           const sp = spaceOf(module, b);
-          // A clue one a value (ABCD's counts) sits once a value at each place.
+          // A clue one a value (ABCD's counts) sits once a value at each place,
+          // for the values its kind lists where it lists them (Magnets' poles).
           const perValue = (module.deal?.perValue ?? []).includes(flag.kind)
-            ? perValuesOf(module, sp, b.dealt)
+            ? (module.deal?.perOf?.[flag.kind]?.length ??
+              perValuesOf(module, sp, b.dealt))
             : 1;
           const places =
             (sp as unknown as Record<string, unknown[]>)[universe].length * perValue;

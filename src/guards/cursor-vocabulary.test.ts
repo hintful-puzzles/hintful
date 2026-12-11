@@ -167,7 +167,8 @@ describe("one keyboard-cursor vocabulary", () => {
       eager: true,
     });
     // Vacuity: an unmatched glob yields `{}` and every assertion below passes.
-    expect(Object.keys(sources).length).toBeGreaterThan(300);
+    // Not a count of the tree, which shrinks as games are born.
+    expect(Object.keys(sources).length).toBeGreaterThan(0);
 
     // A member declared under a retired name: a field of a type, a class or
     // an object literal, whatever its type and however it is modified.

@@ -171,13 +171,14 @@ export interface FillPalette {
 }
 
 /** The palette of a board of `play`, with numbers on cells where `numbered`,
- * a partition drawn as walls and fills where `walled`, and its values on the
- * edges where `onEdges`. */
+ * a partition drawn as walls where `walled`, filled where `filled` too, and
+ * its values on the edges where `onEdges`. */
 export function fillPalette(
   play: FillPlay,
   numbered: boolean,
   walled: boolean,
   onEdges: boolean,
+  filled = walled,
 ): FillPalette {
   const { painted, byValue, edgeByValue, COL_GIVEN, COL_NUMBER_LIGHT } = fillSlots(
     play,
@@ -283,7 +284,9 @@ export function fillPalette(
     // pieces and must read as the board, lit, not as an object on it.
     if (play.wash !== undefined) out[COL_WASH] = YELLOW_WASH;
     if (typed) {
-      out[COL_HIGHLIGHT] = !walled ? highlightWash(bg) : regionHighlightWash(bg);
+      // The region wash is tuned to sit among the fills; on the cell surface
+      // the cells' own wash stands apart from it.
+      out[COL_HIGHLIGHT] = filled ? regionHighlightWash(bg) : highlightWash(bg);
       out[COL_ENTRY] = playerEntryColor(bg);
       if (notes) {
         out[COL_PENCIL] = pencilColor(bg);

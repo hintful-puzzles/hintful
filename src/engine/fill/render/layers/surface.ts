@@ -27,8 +27,8 @@ import {
   type Clues,
   type FillBoard,
   spaceOf,
-  walledName,
   walledParts,
+  walledPlayedWhole,
 } from "../../board.ts";
 import { dividerSides } from "../../dividers.ts";
 import type { FillDrawState } from "../../render.ts";
@@ -71,11 +71,7 @@ export function partsOf<C extends Clues<C>>(
       : ((b.dealt as Readonly<Record<string, unknown>>)[inset] as
           | Partition
           | undefined);
-  // A part played whole is a piece its value paints across (Magnets' tile),
-  // which a fill would read as one placed: its walls alone tell it apart,
-  // on the cell surface.
-  const plain =
-    module.play?.whole !== undefined && module.play.whole.part === walledName(module);
+  const plain = walledPlayedWhole(module);
   return {
     walls: regionWalls(b.w, b.h, of),
     fills: Uint8Array.from(of, (r) => (plain ? COL_CELL : pal.COL_REGION + fills[r])),

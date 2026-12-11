@@ -20,7 +20,9 @@
  *  2. **With sticky pencil mode on, a right tap never hides a showing
  *     highlight.** The sticky toggle is a *mode switch*: it deliberately leaves
  *     the highlight alone, and "alone" means "hidden" in a game whose press has
- *     already taken it down.
+ *     already taken it down. A member whose right tap switches the mode nowhere
+ *     selects with it as with the left (Magnets', whose plain press goes round
+ *     a cycle and which selects in notes alone), and rule 1 holds it.
  *
  * **Neither rule carries a roster of exemptions.** Rule 1's escape is derived
  * from what the game does — Crossing flips `ui.dir` between across and down
@@ -41,6 +43,7 @@ import type { Point } from "../engine/contract/types.ts";
 import {
   LEFT_BUTTON,
   LEFT_RELEASE,
+  PENCIL_MODE_BUTTON,
   RIGHT_BUTTON,
   RIGHT_RELEASE,
 } from "../engine/input/pointer.ts";
@@ -75,7 +78,7 @@ function member(game: AnyGame, id: string) {
   // without the preference (Group) simply never gains the field, which is how
   // it stays out of rule 2 without anybody keeping a roster.
   const board = probeBoard(game, id, { preferences: { "sticky-pencil-mode": true } });
-  const { m, reset } = board;
+  const { m } = board;
 
   const selection = (): Selection => {
     const ui = board.ui() as Record<string, unknown>;
@@ -90,6 +93,18 @@ function member(game: AnyGame, id: string) {
   const tap = (p: Point, button: number) => {
     m.processInput(p.x, p.y, button);
     m.processInput(p.x, p.y, button === RIGHT_BUTTON ? RIGHT_RELEASE : LEFT_RELEASE);
+  };
+  // A board whose plain press goes round a cycle (Magnets') selects in notes
+  // alone: where no plain tap selects anywhere, each fresh board starts in
+  // notes, switched on as its player does.
+  const selectsPlain = probePoints(m.preferredSize()).some((p) => {
+    board.reset();
+    tap(p, LEFT_BUTTON);
+    return selection().visible;
+  });
+  const reset = () => {
+    board.reset();
+    if (!selectsPlain) m.processInput(0, 0, PENCIL_MODE_BUTTON);
   };
   return { m, selection, tap, reset };
 }
@@ -187,6 +202,11 @@ describe("the select-or-drag gesture answers like every other press", () => {
       if (home === null) continue;
 
       let carveOuts = 0;
+      // Whether a right tap switched the mode anywhere: a board whose right
+      // button selects in notes as the left does (Magnets') has no sticky
+      // branch for the sweep to reach.
+      let switches = 0;
+      const hides: string[] = [];
       for (const q of points) {
         // Most members have no cell that refuses a mark until the player has
         // filled one — a fresh Keen or Rome is empty everywhere the pointer can
@@ -212,7 +232,7 @@ describe("the select-or-drag gesture answers like every other press", () => {
 
           tap(q, RIGHT_BUTTON);
           const after = selection();
-          if (!after.visible) hidden.push(`${id}: at (${q.x},${q.y})`);
+          if (!after.visible) hides.push(`${id}: at (${q.x},${q.y})`);
 
           // The carve-out reached, proved from the two facts that define it and
           // from nothing about the highlight — which is the state under test, so
@@ -220,10 +240,14 @@ describe("the select-or-drag gesture answers like every other press", () => {
           // defect it is measuring. The cell holds something (so it refuses a
           // mark, in every member's vocabulary), and the mode switched (so the
           // sticky branch is the one that ran).
+          if (after.pencilMode !== before.pencilMode) switches++;
           if (filled && after.pencilMode !== before.pencilMode) carveOuts++;
         }
       }
-      if (carveOuts === 0) unreached.push(id);
+      // A right tap that switches nothing selects as the left does, and rule 1
+      // holds it instead.
+      if (switches > 0) hidden.push(...hides);
+      if (carveOuts === 0 && switches > 0) unreached.push(id);
       checked.push(id);
     }
 

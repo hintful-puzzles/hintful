@@ -1134,6 +1134,19 @@ engine gained, each a concept:
   only be neutral").
 - **`perValuesOf` reads the listed values** where every kind lists its own,
   so the domain, which reads the dealt tiles, is not read before the deal.
+- **What the full guard run found**, past the commit's narrowed one: under
+  the implicit reading a strike folded into a placement wrote a tile's other
+  end, and the next fold placed it again (`settled` now reads `alsoPlaces`);
+  a struck note drawn by a painter's `note` was struck in pencil, a color no
+  pictured board draws, so `note` returns the slot it inked and the strike
+  keeps it (Rome's and Map's struck notes too); the selection's region
+  wash, tuned to sit among the fills, sat too close to the dark cell surface
+  a partition played whole is drawn on, so the palette takes the cells' wash
+  where the regions are not filled. Six guards' floors were
+  counts of the games tree, which every flip lowers; each is now what an
+  unmatched glob or a blind scan reads, none. Four guards assumed a move
+  writes one square, a tap selects outside notes, a right tap switches the
+  mode, or a count sits at every value; each now reads it off the game.
 
 ## What each flip changed for a player
 

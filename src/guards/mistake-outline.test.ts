@@ -6,8 +6,9 @@
  * answer disagrees with and no rule refuses yet is shown only by Check &
  * Save, and only if the overlay draws it. So on a board dealt from a fixed
  * seed, the first open cell whose other value draws no error is given that
- * value; Check & Save then counts one mistake, and the frame draws in the
- * error color. `mistake-overlay-coverage.test.ts` counts a born game covered
+ * value; Check & Save then counts a mistake for each square that move
+ * wrote wrong (one, or a tile's two ends), and the frame draws in the error
+ * color. `mistake-overlay-coverage.test.ts` counts a born game covered
  * by this.
  *
  * The population is the born games (`testing/born-games.ts`) on the fill
@@ -57,8 +58,14 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
           if (v === answer[c]) continue;
           const moves = [{ set: [c, v] }];
           if (errorOps(renderScenario({ game, id: board, moves })) > 0) continue;
+          // A square played whole with its part writes the part's others too.
+          const after = (game.executeMove(fresh, moves[0]) as FillBoard).values;
+          const wrong = after.filter(
+            (x, d) => x !== fresh.values[d] && x !== answer[d],
+          ).length;
+          expect(wrong, `${board}: ${v} at ${c}, written wrong`).toBeGreaterThan(0);
           const shown = renderScenario({ game, id: board, moves, showMistakes: true });
-          expect(shown.mistakeCount, `${board}: ${v} at ${c}`).toBe(1);
+          expect(shown.mistakeCount, `${board}: ${v} at ${c}`).toBe(wrong);
           expect(errorOps(shown), `${board}: ${v} at ${c}, drawn`).toBeGreaterThan(0);
           return;
         }

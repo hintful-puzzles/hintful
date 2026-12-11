@@ -867,13 +867,20 @@ export class CandidateWalk<
 
   /** Whether a fold earlier in the firing has already dealt with `m`: its cell
    * was placed, or kept only values `m` is not, or the value placed beside it
-   * in a region is `m`'s, which the placement's cull takes. */
+   * in a region is `m`'s, which the placement's cull takes, or a placement
+   * wrote it with its own (`alsoPlaces`, a tile's other end). */
   private settled({ x, y, n }: Mark, folded: ReadonlyMap<number, Folded>): boolean {
     const i = y * this.plan.w + x;
     const own = folded.get(i);
     if (own) return own.placed !== null || (own.bits & this.bit(n)) === 0;
-    for (const [j, fold] of folded)
+    for (const [j, fold] of folded) {
       if (fold.placed === n && this.rulesOut(j, n, i)) return true;
+      if (
+        fold.placed !== null &&
+        this.plan.alsoPlaces?.(j, fold.placed).some(([p]) => p === i) === true
+      )
+        return true;
+    }
     return false;
   }
 

@@ -53,8 +53,9 @@ export interface Painter {
   given?(dr: GameDrawing, tile: Rect, slot: readonly number[]): void;
   /** What a note of the piece draws in `box`, in place of {@link paint}
    * small, where the piece in the player's colors would not read as a note
-   * (Rome's arrow, a stroke the same weight whoever drew it). */
-  note?(dr: GameDrawing, box: Rect, slot: readonly number[]): void;
+   * (Rome's arrow, a stroke the same weight whoever drew it). It returns the
+   * slot it drew in, which a strike through the note keeps. */
+  note?(dr: GameDrawing, box: Rect, slot: readonly number[]): number;
   /**
    * Draw the piece in `tile`, the cell's whole box, the color at index `i`
    * of {@link colors} in slot `slot[i]`. `error` where a rule breaks at the
