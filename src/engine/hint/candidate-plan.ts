@@ -253,6 +253,11 @@ export interface CandidatePlan<
    * read in the ones that hold every value, and unless {@link reach} says otherwise, a
    * placed value rules itself out of all of them. */
   regionsOf: (x: number, y: number) => readonly Reg[];
+  /** The other cells a value placed at cell `c` writes with it, each with
+   * its value: a part played whole (Magnets' tile), whose move writes them
+   * too. Each is placed on the working board as the move places it, its own
+   * cull taught after the placement's. */
+  alsoPlaces?: (c: number, n: number) => readonly (readonly [number, number])[];
   /** The cells a value rules itself out of, where that depends on the value (a
    * Seismic 3 reaches three cells along its row and column). The placement cull,
    * the obvious clean and a note-less cell's implied candidates all read it.

@@ -58,13 +58,15 @@ drawn in the mistake color.
 
 ### Requirement: Params: Subsets accepts only the 4×4 board over four letters
 
-Parameters SHALL be a width, a height, a universe size `n` and a difficulty
-tier. Validation SHALL accept only `4×4` with `n = 4`.
+Parameters SHALL be a width, a height, a number of letters `n` and a
+difficulty tier. Validation SHALL accept only `4×4` with `n = 4`, refusing
+any other by the field it breaks.
 
 #### Scenario: Unsupported parameters are rejected
 
-- **WHEN** parameters other than `4×4` with `n = 4` are validated
-- **THEN** they are rejected: "Currently only 4x4 puzzles are supported."
+- **WHEN** `6x6n5` and `4x4n3` are validated
+- **THEN** they are rejected: "Width must be at most 4." and "Letters must be
+  at least 4."
 
 ### Requirement: Params: The Custom dialog offers the tier alone
 
@@ -92,14 +94,14 @@ a string with no `n` as four letters, and a string with no `d` as Easy.
 
 ### Requirement: Params: A Subsets preset is titled by its board and its tier
 
-There SHALL be one preset for each tier, titled `4x4 Size 4` and then the
-tier's name, where Size is the number of letters the sets are drawn from.
+There SHALL be one preset for each tier, titled `4x4`, the tier's name and
+the number of letters the sets are drawn from.
 
 #### Scenario: The Type menu
 
 - **WHEN** the presets are listed
-- **THEN** they read "4x4 Size 4 Easy" and "4x4 Size 4 Normal", for the params
-  `4x4n4de` and `4x4n4dt`
+- **THEN** they read "4x4 Easy, 4 letters" and "4x4 Normal, 4 letters", for
+  the params `4x4n4de` and `4x4n4dt`
 
 ### Requirement: Description: Subsets descriptions use the per-cell arrow encoding
 
@@ -141,7 +143,7 @@ as 4 and D as 8, so that 0 is the empty set. An arrow letter SHALL be written
 on the cell whose set contains its neighbor's, and SHALL name the side that
 neighbor is on. A cell's arrow letters SHALL come in the order `U`, `R`, `D`,
 `L`, each at most once. `newState` SHALL refuse arrow letters in another
-order, and a set given to two cells.
+order, and a board giving one set to two cells, which no answer fits.
 
 #### Scenario: A dealt board is read
 
@@ -152,119 +154,25 @@ order, and a set given to two cells.
 
 #### Scenario: Letters out of order, and a set given twice
 
-- **WHEN** the `13RD` of that description is changed to `13DR`, or its `6R` to
-  `13R`
+- **WHEN** the `13RD` of that description is changed to `13DR`, or a board
+  gives the set 3 to its first two cells
 - **THEN** the first is refused as having an `R` where it cannot have one, and
-  the second as giving the same number twice
+  the second as clues that contradict each other
 
-### Requirement: Generation: The higher tier adds the mirror half of the advanced arrow rule
+### Requirement: Generation: Subsets' tiers are its description's techniques
 
-Above the lowest tier the solver SHALL additionally apply the **mirror half**
-of the advanced arrow rule: where an arrow forces `set(head) ⊂ set(tail)`, a
-surviving candidate at the head that fits inside no surviving candidate at the
-tail SHALL be eliminated.
+The tiers SHALL be the techniques Subsets' description states: at Easy, a
+placed set leaving every other cell, a clue's horseshoe carried into or out
+of a cell, a cell with no horseshoe beside it, a cell with one set left, a
+set with one cell left, and room for a smaller set inside; at Normal,
+additionally, room for a bigger set around. A dealt board SHALL be finished
+at its tier and not at the tier below.
 
-#### Scenario: A board above the lowest tier needs its tier
+#### Scenario: A board that needs a bigger set is not solved at Easy
 
-- **WHEN** a board generated above the lowest tier is solved with the ladder
-  capped one tier below it
-- **THEN** the solver does not reach a complete solution
-
-### Requirement: Generation: Subsets generates uniqueness-gated boards
-
-The generator SHALL assign every set-value to the grid by a single shuffle,
-derive all arrow clues from the subset relation, then blank cells in a shuffled
-order, keeping a cell blank only while the solver, capped at the requested
-tier, still reaches a complete solution.
-
-#### Scenario: A cell the capped solver needs stays given
-
-- **WHEN** blanking a cell leaves a board the solver, capped at the requested
-  tier, does not complete
-- **THEN** that cell is given again, and the blanking goes on to the next
-
-### Requirement: Generation: A Subsets candidate the tier below solves is redrawn whole
-
-Where a candidate board above the lowest tier is one the tier below already
-solves, the generator SHALL redraw a wholly fresh board, not perturb the
-rejected one: every candidate consumes fresh randomness, so a plain retry
-cannot re-derive what it rejected.
-
-#### Scenario: A candidate the lower tier solves is thrown away
-
-- **WHEN** a board is generated above the lowest tier
-- **THEN** the solver capped one tier below it does not reach a complete
-  solution, and the solver capped at its own tier does
-
-### Requirement: Solver: Subsets solves by candidate elimination
-
-Subsets SHALL provide a solver that reports whether a board is complete,
-unfinished or invalid, driven by the ladder `subsets.description.yaml` states,
-run to a fixpoint over the sets each cell may still hold. Whether a whole
-board is solved SHALL be the description's rules to say.
-
-#### Scenario: The lowest tier's techniques
-
-- **WHEN** a board is solved at the lowest tier
-- **THEN** the solver carries a letter every set a horseshoe's closed end can
-  hold has into its open end, and one no set the open end can hold has out of
-  its closed end; strikes the empty and the full set beside a missing
-  horseshoe, and across one every set that holds or lies inside a decided
-  neighbor's; places a cell down to one set and a set only one cell can hold;
-  and strikes from a horseshoe's open end a set with no smaller partner the
-  closed end can hold
-
-#### Scenario: The solver classifies a board
-
-- **WHEN** a solvable board, an ambiguous board and a rule-violating board are each
-  solved
-- **THEN** the solver reports complete, unfinished and invalid respectively
-
-#### Scenario: A board no answer fits is invalid
-
-- **WHEN** the solver is given a board with no horseshoes, where no cell can
-  hold the empty set
-- **THEN** it reports the board invalid
-
-### Requirement: Solver: The solver takes an explicit difficulty cap
-
-The grading solver, `subsetsSolveGame`, SHALL take an explicit difficulty cap,
-with no default: an implicit cap is how a caller silently measures a tier it
-did not mean. At the lowest tier the rule set SHALL be upstream's compiled
-strength exactly, without upstream's disabled advanced-rule branch. `solve`,
-`findMistakes` and `hint` SHALL run at the top tier whatever tier the board
-states, and `solve` SHALL refuse a board that leaves unfinished.
-
-#### Scenario: A lowest-tier board is solved at the lowest cap
-
-- **WHEN** a board generated at the lowest tier is solved with the cap named as
-  the lowest tier
-- **THEN** the solver reaches a complete solution
-
-#### Scenario: Solve on a board dealt at the lowest tier
-
-- **WHEN** Solve is asked for on a board whose ID states the lowest tier
-- **THEN** the solver runs with the top tier's rules and the board is filled
-
-#### Scenario: A board whose arrows settle nothing
-
-- **WHEN** `solve` is given a board with no givens, which no tier finishes
-- **THEN** it returns "This puzzle's solution can't be determined." and no
-  partly filled board
-
-### Requirement: Solver: The mirror elimination is sound
-
-The mirror elimination SHALL never remove a set-value that the board's own
-solution places in that cell: a puzzle whose one solution the solver has ruled
-out is worse than a weak solver. Soundness SHALL be checked against the
-generator's known assignment, and SHALL NOT be checked against the other cap.
-
-#### Scenario: The restored elimination never removes the true answer
-
-- **WHEN** a generated board is re-solved from its description with the ladder at
-  its top
-- **THEN** the solved board matches, cell for cell, the assignment the generator
-  blanked to produce it
+- **WHEN** a board whose solution needs room for a bigger set around, and
+  nothing above it, is solved with the Easy techniques
+- **THEN** it is left unfinished, and the Normal techniques finish it
 
 ### Requirement: Controls: Subsets' verbs cycle one letter slot, and a given slot does not change
 
@@ -293,50 +201,54 @@ cell blocks.
 
 ### Requirement: Controls: Subsets offers a two-way placement reference aid
 
-Subsets SHALL let the player explore where sets and cells can go, judged
-shallowly from the visible board and never from a solver or the solution. The
-judgment SHALL read a cell's own marks and rule-outs, the horseshoe and
-missing-horseshoe relations to decided neighbors, that the empty set and the
-full set need every edge of their cell to point the one way, and the
-exactly-once rule.
+Subsets SHALL let the player explore where sets and cells can go, judged from
+the visible board and never from a solver or the solution: each cell's sets
+are those its notes still hold, which the player's letters and rule-outs
+narrow and every placed set leaves.
 
 #### Scenario: A rule-out leaves the cell's list
 
 - **WHEN** the player rules a set out of the cell in focus
-- **THEN** that set is no longer highlighted as one the cell could hold, and no
+- **THEN** that set is struck in the tally while the cell is in focus, and no
   longer spotlights the cell
+
+#### Scenario: A placed set leaves every other cell
+
+- **WHEN** a set is placed in a cell
+- **THEN** no other cell's notes hold it, and a spotlight of it shows the
+  cell holding it alone
 
 ### Requirement: Controls: Selecting a set shows where it can go
 
-Selecting a **set** from the tally band, with no undecided cell in focus, SHALL
-spotlight every cell it can still legally go in. If the set is already placed,
-its home cell SHALL be shown in a distinct color: where it *is*, versus where
-it could go.
+Selecting a **set** from the tally band, with no cell in focus, SHALL
+spotlight every cell whose notes still hold it, and the cell holding it where
+it is placed.
 
 #### Scenario: Spotlighting a set's placements
 
 - **WHEN** the player clicks an unplaced set in the tally band
-- **THEN** every cell where that set could still legally go is spotlit, and
-  clicking it again clears the spotlight
+- **THEN** every cell where that set can still go is spotlit, and clicking it
+  again clears the spotlight
 
 #### Scenario: A placed set shows where it sits
 
 - **WHEN** the player clicks a set that is already placed
-- **THEN** its home cell is highlighted in the distinct "placed" color, not the
-  "could go here" spotlight color
+- **THEN** the cell holding it is spotlit, and no other, since every other
+  cell's notes have lost it
 
 ### Requirement: Controls: Focusing a cell shows the sets it can hold
 
-Focusing a **cell** SHALL highlight in the tally every set that cell could
-still hold. A cell SHALL be focused by its dedicated inspect icon, or by moving
-the keyboard cursor onto it. The icon SHALL be a touch-sized badge in the
-margin above the cell block, and SHALL do nothing but inspect, never editing.
+Focusing a **cell** SHALL strike in the tally every set the cell can no
+longer hold. A cell SHALL be focused by its dedicated inspect icon, a
+touch-sized badge in the margin above the cell block, or by moving the
+keyboard cursor down from it into the tally; the badge SHALL do nothing but
+focus, never editing.
 
 #### Scenario: A cell shows the sets it can still hold
 
 - **WHEN** the player taps an undecided cell's inspect icon
-- **THEN** every set that could still legally go in it is highlighted in the
-  tally band, and nothing about the cell is edited
+- **THEN** every set it can no longer hold is struck in the tally band, and
+  nothing about the cell is edited
 
 ### Requirement: Controls: The aid's two directions are exclusive and ephemeral
 
@@ -349,26 +261,6 @@ ephemeral UI state, never persisted.
 - **WHEN** a set is spotlit and the player taps a cell's inspect icon
 - **THEN** the set's spotlight is gone and the tally shows the sets that cell
   could hold
-
-### Requirement: Controls: Subsets players can rule a set out of a cell
-
-The game SHALL let the player rule any set-value out of any cell, stored per
-cell as a set of ruled-out set-values and set or cleared by an absolute `rule`
-move so that replaying one is harmless. With an undecided cell in focus in the
-reference aid, a press on a tally entry SHALL rule that set out of the cell, or
-take the rule-out back; with no cell in focus, or a decided one, it SHALL
-spotlight the set.
-
-#### Scenario: A tally press rules a set out of the cell in focus
-
-- **WHEN** an undecided cell is in focus and a tally entry is pressed
-- **THEN** the move rules that set out of the cell, and pressing it again takes
-  the rule-out back
-
-#### Scenario: Saves from before rule-outs still load
-
-- **WHEN** a move log holding only letter moves is replayed
-- **THEN** it produces the same board, with nothing ruled out
 
 ### Requirement: Controls: The keyboard reaches the tally band
 
@@ -383,123 +275,42 @@ back, and Up from the band's top row SHALL return to the grid.
 - **THEN** the cursor is in the tally band and the entry under it is ruled out of
   the cell in focus
 
-### Requirement: Hint: The hint narrates every deduction the solver may use
+### Requirement: Controls: A set is ruled out of a square from the tally
 
-The recorder SHALL be able to narrate every deduction the solver may use,
-including the rules available only above the lowest tier: a board whose tier
-the recorder cannot reach stalls mid-plan with nothing to say.
+The game SHALL let the player rule any set out of any open square, as a
+strike of the square's notes. With an open square in focus, a press on a
+tally entry SHALL rule that set out of the square, or give it back; with no
+square in focus, or a placed one, it SHALL spotlight the set. A square left
+one set SHALL hold it. A save of the hand-written game's moves is not read.
 
-#### Scenario: A board above the lowest tier is fully narratable
+#### Scenario: A tally press rules a set out of the square in focus
 
-- **WHEN** a hint plan is computed from the opening position of a board
-  generated above the lowest tier
-- **THEN** the plan reaches a complete solution, and the same recorder capped
-  one tier lower does not
+- **WHEN** an open square is in focus and a tally entry is pressed
+- **THEN** the move rules that set out of the square, and pressing it again
+  gives it back
 
-### Requirement: Hint: The hint reaches for the higher rules last
+### Requirement: Hint: The Subsets hint is the candidate walk, worded in letters and sets
 
-The rules available only above the lowest tier SHALL be reached for **only
-once the cheaper rules are exhausted**, so a board at the lowest tier is
-planned exactly as a recorder lacking them would plan it. That equivalence
-SHALL be asserted by comparison against a capped recorder, not assumed:
-running a stronger rule unconditionally is sound and still silently re-plans
-easier boards.
+`hint` SHALL be the described game's candidate walk over each cell's notes,
+each step one cell's strike or placement, said by its technique: a letter a
+horseshoe carries in or out, a set ruled out beside a missing horseshoe, a
+set with no smaller or bigger partner across one, and a set's only cell. A
+strike SHALL be said as letters "present" or "crossed out" where it can,
+else as its sets ({A,C}). A board of either tier SHALL be walked to its end.
 
-#### Scenario: The lowest tier's plan is unchanged by the higher rules
+#### Scenario: A carried letter
 
-- **WHEN** a board at the lowest tier is planned by the full recorder and by one
-  capped below the higher rules
-- **THEN** both produce the same firings, in the same order
+- **WHEN** a hint step carries into a horseshoe's open end the letters B and
+  C, which every set its closed end can hold has
+- **THEN** it says "This square's set holds its neighbor's, whose sets all
+  contain {B,C}, so B and C must be present.", and crosses out in the tally
+  each set it strikes
 
-### Requirement: Hint: A hint step rests only on what the board shows
+#### Scenario: A preset's board walked to its end
 
-A step SHALL rest only on what the board shows: letters, rule-outs, horseshoes
-and placed sets. Each step's highlights and claims SHALL be read off the board
-as that step is shown.
-
-#### Scenario: A collapse's survivors agree on the letters
-
-- **WHEN** a step decides a cell's letters because only some sets can still go
-  in it
-- **THEN** the sets the tally shows for the cell at that step all agree on those
-  letters
-
-### Requirement: Hint: A firing's rule-outs are placed before it
-
-Every set a firing needs gone from a cell that the board does not already rule
-out SHALL be ruled out by an earlier step of its own, in the same journey,
-narrated by the horseshoe that leaves it no partner: no set the neighbor across
-it can still hold is a smaller set inside it (or a bigger set holding it).
-Every set that step's own premise needs gone SHALL be ruled out before it, and
-no rule-out SHALL be placed that no firing uses.
-
-#### Scenario: A collapse rests on rule-outs the plan placed
-
-- **WHEN** the plan decides a cell's letters because only some sets can still go
-  in it, and the board alone does not rule the others out
-- **THEN** each set it needs gone is ruled out by an earlier step in the same
-  journey, naming the horseshoe and boxing the sets the neighbor can still hold
-- **AND** when the letters are decided, the sets the tally shows for the cell all
-  agree on them
-
-### Requirement: Hint: Touching the reference aid dismisses a displayed hint
-
-Because the aid and a hint draw in the same overlay space, touching the aid
-while a hint is displayed SHALL dismiss the hint and its status text, so the
-aid is shown and not silently suppressed. The exception SHALL be a hint step
-that rules a set out of a cell, which SHALL stay: following it by hand starts
-with that cell's inspect icon.
-
-#### Scenario: The reference aid dismisses a displayed hint
-
-- **WHEN** the player interacts with the reference aid while a hint step that
-  marks a letter is on display
-- **THEN** the hint is dismissed and the aid is shown
-
-#### Scenario: A rule-out step is followed by hand
-
-- **WHEN** the displayed hint step rules a set out of a cell and the player taps
-  that cell's inspect icon
-- **THEN** the hint stays on display
-
-### Requirement: Hint: The Subsets hint carries a letter across a horseshoe
-
-Where a letter is marked present in the cell at a horseshoe's closed end and
-not in the cell at its open end, a step SHALL mark it present there ("…has C
-marked, so C must be here too"). Where a letter is cleared at the open end and
-not at the closed end, a step SHALL clear it there ("…which has no B, so B
-can't be here either"). Several letters from one horseshoe SHALL be one
-journey.
-
-#### Scenario: A given set clears a letter from the cell inside it
-
-- **WHEN** a hint is asked for on
-  `13RD,_,6R,_,_,_,_D,_UL,_R,12D,_,_DL,_UR,_,3U,10` with nothing marked
-- **THEN** its plan clears B in the second cell of the top row, whose set lies
-  inside the top-left cell's {A,C,D}, by that horseshoe
-
-### Requirement: Hint: The Subsets hint walks its ladder from its last step
-
-`hint` SHALL take its steps from the firings of the description's ladder, each
-the one that continues from the cells the last step read, never one of a
-higher tier than the ladder's own next firing. A firing SHALL make a step, as
-it is made, wherever it decides letters: those a horseshoe carries; a set only
-one cell can hold, placed; or every letter a cell's remaining sets agree on,
-a collapse.
-
-#### Scenario: A carried letter and its cell's collapse are one after the other
-
-- **WHEN** a hint is asked for on
-  `13RD,_,6R,_,_,_,_D,_UL,_R,12D,_,_DL,_UR,_,3U,10` with nothing marked
-- **THEN** the first step marks C and D present in the first cell of the
-  third row, across the horseshoe to {C,D} beside it, and the next marks B
-  present and clears A there, since only {B,C,D} still fits it
-
-#### Scenario: A hidden single is shown with its placement spotlight
-
-- **WHEN** a set has exactly one cell it can still legally occupy
-- **THEN** the hint places it there and spotlights that cell as the only
-  candidate
+- **WHEN** a hint plan is computed from the opening position of each preset's
+  first board
+- **THEN** the plan solves the board
 
 ### Requirement: Look: Subsets draws its letter slots, its horseshoes and a tally of every set
 
@@ -515,12 +326,13 @@ than once.
 
 ### Requirement: Look: The tally strikes through what is ruled out of its cell
 
-While a cell is in focus, or a hint step is about it, the tally SHALL draw
-every set ruled out of that cell struck through.
+While a cell is in focus, the tally SHALL draw every set its notes no longer
+hold struck through; while a hint step is shown, it SHALL cross out each set
+the step rules out.
 
 #### Scenario: A rule-out is struck through while its cell is in focus
 
-- **WHEN** a set is ruled out of the undecided cell in focus
+- **WHEN** a set is ruled out of the open cell in focus
 - **THEN** the set's tally entry is drawn struck through while the cell is in
   focus
 

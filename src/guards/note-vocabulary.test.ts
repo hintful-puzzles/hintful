@@ -98,8 +98,9 @@ function declarations(sf: ts.SourceFile): ts.Node[] {
 
 describe("one note-taking vocabulary", () => {
   it("read the games tree, so the scan below is not vacuous", () => {
-    // An unmatched glob yields `{}` and every assertion here passes over nothing.
-    expect(sources.size).toBeGreaterThan(300);
+    // An unmatched glob yields `{}` and every assertion here passes over
+    // nothing. Not a count of the tree, which shrinks as games are born.
+    expect(sources.size).toBeGreaterThan(0);
     // And the scan finds the shape it claims to: prove it on declarations
     // that must fail, so a scan broken by an edit cannot report a clean tree.
     const planted = parsed(

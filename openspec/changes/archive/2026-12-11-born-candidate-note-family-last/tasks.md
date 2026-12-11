@@ -1,9 +1,7 @@
 ## Next
 
-Magnets' flip, 2.4g: `poling` is the board Magnets is (design.md §
-"Decisions" 40 and 41). The five flipped have their figures in
-(3.1a, 3.1b's Crossing half); Magnets' are taken at its flip, recorded with
-no bar on lines (design.md § "The figures (3.1)").
+Every task is done: 3.3 archives the change with its last commit, and marks
+the route's task 1.2.2 done.
 
 ## 1. Design
 
@@ -80,7 +78,7 @@ order.
   - [x] 2.3e The ID (the walls, then the clue stream with `U D L R X`),
         read against what is met, and the flip (design.md § "Decisions"
         13; § "What each flip changed for a player", Rome).
-- [ ] 2.4 Magnets born. Read against `7379eafb8` (design.md § "Decisions"
+- [x] 2.4 Magnets born. Read against `7379eafb8` (design.md § "Decisions"
       14); its notes are the owner's (§ "Decisions" 15).
   - [x] 2.4a A domino tiling as a divide, a leftover square where the
         area is odd, and the ID's `pairs` segment, on `tiling`.
@@ -102,7 +100,7 @@ order.
           "Decisions" 41). In the app at 2.4g.
   - [x] 2.4f A build's `count` first cells and `prefer`, on `poling`; `S`
         is `hide`'s `when`, as Boats'.
-  - [ ] 2.4g The flip: the hint restated as `says`, cases, spec deltas,
+  - [x] 2.4g The flip: the hint restated as `says`, cases, spec deltas,
         guides. In the browser: an empty tile drawn as the partition's
         pastel fill against upstream's rounded tile, the hint's clicks, and
         the poles' notes beside a placed tile, and the `?` across a tile.
@@ -110,7 +108,7 @@ order.
       16), each piece on the `holding` fixture.
   - [x] 2.5a The horseshoe painter, `shoe`, on `holding`. In the app at
         2.5e.
-  - [ ] 2.5b A value drawn and played as its features over notes that are
+  - [x] 2.5b A value drawn and played as its features over notes that are
         its candidates, full from the deal; the hint's strike given as
         letter presses where it is a union of letter halves. In steps,
         each on `holding` (which gains `marks: cand` and the walk's
@@ -183,22 +181,22 @@ order.
 
 ## 3. Finish
 
-- [ ] 3.1 The figures of `docs/descriptions.md` § "Judging a family moved
+- [x] 3.1 The figures of `docs/descriptions.md` § "Judging a family moved
       onto its description", per game, against this change's baseline,
       recorded in design.md.
   - [x] 3.1a Undead, Rome, Subsets and Map (design.md § "The figures
         (3.1)"): Undead's used-up monster struck in one step at Easy again,
         and the reference check's patterns compiled once.
-  - [ ] 3.1b Crossing and Magnets, at their flips: their engine lines
+  - [x] 3.1b Crossing and Magnets, at their flips: their engine lines
         recorded, and judged by where they went. Crossing's are in, with
         its deal cut to a tenth (§ "Decisions" 39); Magnets' remain.
   - [x] 3.1c The rises 3.1a did not explain, read by profile and tries, a
         deal's now printed by `compare-cost` (design.md § "The figures
         (3.1)", 4 and 5).
-- [ ] 3.2 Update the guides for what the family added.
+- [x] 3.2 Update the guides for what the family added.
   - [x] 3.2a The four flipped: each flip's updates read against what it
         added, and a deal's cost read on 100 seeds (`docs/method.md`).
-  - [ ] 3.2b Crossing and Magnets, at their flips (`play.click` is in no
+  - [x] 3.2b Crossing and Magnets, at their flips (`play.click` is in no
         guide yet). Crossing's: a technique concluding a truth alone
         (`docs/hints-candidates.md`); Magnets' remain.
-- [ ] 3.3 Commit, push, archive; mark the route's task 1.2 done.
+- [x] 3.3 Commit, push, archive; mark the route's task 1.2 done.

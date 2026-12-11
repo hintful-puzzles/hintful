@@ -276,12 +276,17 @@ export function topValue<C>(module: FillModule<C>, sp: GridSpace, dealt: C): num
 
 /** The values a clue one a value is dealt for at each element on a board
  * dealt `dealt` (the desc's `values`), 0 where no kind is one a value: the
- * domain of a module with one is a size's, so the sizes alone give it. */
-export const perValuesOf = <C>(
-  module: FillModule<C>,
-  sp: GridSpace,
-  dealt: C,
-): number => (module.deal?.perValue === undefined ? 0 : topValue(module, sp, dealt));
+ * largest a kind lists (`per: [1, 3]`), where each lists its own, which the
+ * params alone give where the domain reads the dealt partition (Magnets'
+ * lone square); else the domain's top, a size's, so the sizes alone give
+ * it. */
+export function perValuesOf<C>(module: FillModule<C>, sp: GridSpace, dealt: C): number {
+  const kinds = module.deal?.perValue;
+  if (kinds === undefined) return 0;
+  const lists = kinds.map((k) => module.deal?.perOf?.[k]);
+  if (lists.every((l) => l !== undefined)) return Math.max(...lists.flat());
+  return topValue(module, sp, dealt);
+}
 
 /** Each module's units by the variations on, kept, since a space is found
  * again by its units' identity first. */
@@ -328,6 +333,11 @@ export function spaceOf<C>(module: FillModule<C>, b: SpaceOf): GridSpace {
   return describedSpace(units, b.w, b.h, blocks(bw, bh));
 }
 
+/** The partition a board draws as walls and fills, by name: its boxes,
+ * else the first it deals. */
+export const walledName = <C>(module: FillModule<C>): string | null =>
+  module.boxes?.name ?? module.deal?.partitions?.[0] ?? null;
+
 /** Each cell's part of the partition a board is walled by: the one among
  * its units where it has one (a Sudoku's blocks, cut or dealt), else the
  * first it deals; null where it has neither, or the partition is one a
@@ -337,8 +347,8 @@ export function walledParts<C>(
   b: SpaceOf,
 ): ArrayLike<number> | null {
   const dealt = b.dealt as Readonly<Record<string, unknown>>;
-  const name = module.boxes?.name ?? module.deal?.partitions?.[0];
-  if (name === undefined) return null;
+  const name = walledName(module);
+  if (name === null) return null;
   const parts = dealt[name] as Partition | undefined;
   if (parts !== undefined) return parts.of;
   if (module.boxes === undefined) return null;

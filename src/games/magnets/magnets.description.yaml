@@ -1,6 +1,13 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: magnets
+catalog:
+  name: Magnets
+  description: Magnet-placing puzzle
+  objective: Place magnets to satisfy the clues and avoid like poles touching.
+  collection: original
+  family: objects
+  similar: Magnete
 help:
   rules: |-
     Each tile covers two squares. Fill each one with either a magnet
@@ -11,36 +18,56 @@ help:
     number of − poles must match the clues along the bottom and right. Two + poles may not be
     orthogonally adjacent to each other, and similarly two − poles.
   controls: |-
-    {{controls}}
+    Click a tile to make it a magnet with its + in the end you click; click
+    again to turn it round, and a third time to empty it. Right-click a tile
+    to make it neutral; right-click again for a ? mark, saying it is a magnet
+    but you don't yet know which way round, and once more to empty it. Keep
+    the button down and drag to do the same to each tile you pass over that
+    held what the first one did.
 
     A tile marked ? that lies along a row or column brings exactly one +
     and one − to that line, whichever way round it turns out, so it
     counts toward both of the line's numbers.
 
-    {{done-clues}} The keyboard's cursor can step off the grid onto the
-    clues, where Enter does the same.
+    Press **Marks** below the grid, or Enter, to make clicks select a square
+    instead, and the +, neutral and − buttons then add or remove that
+    value as a pencil mark in it, a value you think the square might hold.
+    Press **Marks** again to go back. {{sticky-pencil}} {{mark-all}} A
+    square's pencil marks are the values it can still hold, so **Check &
+    save** flags a set of marks that leaves out the square's real value. A ?
+    is a square's neutral mark crossed out at both ends of its tile.
+
+    {{done-clues}}
+
+    With the keyboard, the arrow keys move the selection around the grid.
+    The keys 1, 2 and 3 place +, neutral and − in the selected square, and
+    0, Space, Backspace and Delete clear it. Shift or Ctrl with an arrow key
+    marks the number at that end of the selected square's row or column as
+    done.
   hints: |-
     **Hint** explains the next step rather than simply making it. It reasons
-    only from the numbers, the tiles you have filled in and your ? marks, so
-    it carries on from wherever you are, as long as none of those is wrong;
-    if one is, it asks you to fix the highlighted mistakes first.
+    only from the numbers, your tiles and your pencil marks, so it carries on
+    from wherever you are, as long as none of your tiles is wrong and no
+    square's pencil marks leave out its real value; if one does, it asks you
+    to fix the highlighted mistakes first.
 
     {{hint-marks}}
 
-    When a step says a tile must be a magnet but not which way round, it
-    asks you for a ? mark: right-click the tile until the ? shows. Since a ?
-    tile lying along a line brings one + and one − to it, the hint counts it
-    toward both of the line's numbers.
+    A ? counts as a square whose neutral mark is crossed out, so a step that
+    says a tile must be a magnet but not which way round asks for one:
+    right-click the tile until the ? shows. Since a ? tile lying along a line
+    brings one + and one − to it, the hint counts it toward both of the
+    line's numbers.
 
     A few ideas are worth learning by name:
 
     * **Like poles repel.** A pole can't go beside the same pole, so a tile
       whose two ends both touch a + can't be a magnet at all.
-    * **A full line.** Once a row has all its +s, no tile lying along it can
-      be a magnet, and no other square in it can be +.
-    * **No room to spare.** When a line's numbers need a + or − in every one
-      of its empty squares, every tile there is a magnet; when they leave
-      room for just one more neutral square, every tile lying along it is.
+    * **A full line.** Once a row has all its +s, no other square in it can
+      be +.
+    * **No room to spare.** When a line needs as many more of a pole as it
+      has squares that can still take one, each of them takes it; when it
+      needs one from every tile still open along it, none of them is neutral.
     * **The odd gap.** When a line's empty squares must all hold poles, they
       alternate. If the line needs one more + than −, the extra + comes from
       its one odd-length gap, which must start with +.
@@ -51,6 +78,15 @@ help:
     - for: "q in clues(count), L = at(q), S = {c in cells(L) where value(c) = 1} where per(q) = 1 and L in rows and |S| > 0"
       marks: { outline: { plus: "S" } }
       says: "the number at the left of a row counts {outline plus: its + poles}, and the number at its right counts its − poles"
+words:
+  cell: square
+  # A square holds a +, a − or neutral, none of them a number.
+  value: value
+  # A sign or an adjective, said bare: "it must be neutral", not "a neutral".
+  be: be
+  # A note is drawn as its pole's mark, and is called one where it is struck:
+  # "the struck − mark", where "the −" alone could be one placed.
+  note: mark
 produces: numbers
 sizes:
   # A line's count is one character of the game ID's alphabet.
@@ -64,21 +100,27 @@ space:
   units: []
 answer:
   # 1 is a + pole, 2 a neutral square and 3 a − pole, so the other end of a
-  # tile holds 4 less the value. A square no tile covers is neutral.
+  # tile holds 4 less the value. A square no tile covers is 4, neutral too,
+  # which the tiles alone place.
   value:
     sort: cell
-    domain: "{d in range(1, 3) where d = 2 or |cells(tile(c))| = 2}"
+    domain: "{d in range(1, 4) where (d = 4) = (|cells(tile(c))| = 1)}"
 marks:
   # A tile marked ? is a magnet either way round: neither end is neutral,
   # which the candidates say.
-  cand: { sort: cell, notation: "set of range(1, 3)" }
-  # A play aid with no meaning for the answer.
-  done: { sort: slot, notation: "bool" }
+  cand: { sort: cell, notation: "set of range(1, 4)" }
 define:
   # The other squares of c's tile.
   others(c): "{p in cells(tile(c)) where p != c}"
-  # How many of value d line L holds.
-  holds(L, d): "count(c in cells(L) where value(c) = d)"
+  # How many of value d line L holds, a square no tile covers among the
+  # neutral ones, whatever its marks.
+  holds(L, d): "count(c in cells(L) where value(c) = d or (d = 2 and |cells(tile(c))| = 1))"
+  # Whether L's numbers are both shown, and then its neutral squares: the
+  # squares its poles leave.
+  both(L): "clue(count, L, 1) >= 0 and clue(count, L, 3) >= 0"
+  twos(L): "|cells(L)| - clue(count, L, 1) - clue(count, L, 3)"
+  # The numbers shown beside L.
+  shown(L): "{q in clues(count) where at(q) = L}"
   # Whether c is an open end of a magnet lying along line L, either way
   # round: neither it nor the tile's other end can be neutral.
   inMagnet(L, c): >-
@@ -90,26 +132,107 @@ shape:
   # A tile is a magnet, + at one end and − at the other, or neutral.
   - "forall c in cells, p in others(c): value(p) = 4 - value(c)"
   # Like poles do not touch.
-  - "forall c in cells where value(c) != 2, p in adj4(c): value(p) != value(c)"
+  - "forall c in cells where value(c) = 1 or value(c) = 3, p in adj4(c): value(p) != value(c)"
 clues:
   # A number round the grid: how many + poles (1) or − poles (3) a row or
-  # column holds. Where a line has both, the game deals its neutral squares'
-  # count (2) too, the squares the poles leave.
+  # column holds. Its neutral squares are the rest, neither drawn nor
+  # written.
   count:
     at: line
-    per: value
+    per: [1, 3]
     value: "range(0, |cells(at)|)"
     means: "holds(at, per) = v"
 freedom: { kind: fill }
+play:
+  numbers:
+    pictures:
+      paint: { 1: plus, 2: neutral, 3: minus }
+      names: { 1: "+", 2: neutral, 3: "−" }
+  # A square no tile covers.
+  given:
+    4: { glyph: " * ", paint: neutral }
+  # Upstream's: the left button goes round empty, + where pressed and −
+  # where pressed; the right round empty, neutral and `?`, a magnet either
+  # way round, which is neutral struck from both ends.
+  click:
+    primary: [1, 3]
+    secondary: [2]
+    strike: { button: secondary, value: 2, glyph: "?" }
+  whole: { part: tile, others: "4 - d" }
+  # The + counts along the top and left, the − counts along the bottom and
+  # right.
+  ends: { start: [1], end: [3] }
+  done: { count: number }
+  # Upstream's three sizes.
+  boards: [5x6, 7x8, 9x10]
+  # Upstream's default, 5x6 Tricky (Normal here) with its clues stripped.
+  default: 5x6S
+  defaultTier: Normal
+  variants:
+    - { board: 5x6, with: [stripClues], tier: Normal }
+    - { board: 7x8, with: [stripClues], tier: Normal }
+    - { board: 9x10, with: [stripClues], tier: Normal }
+  # Upstream's: a side of 3 at least, and of 5 above Easy. No 3x6 is Normal:
+  # none in 900,000 boards built (2026-10-06), where a 3x5 is one in 1,000
+  # and a 3x7 one in 400.
+  bounds:
+    longer: { min: 3 }
+    tiers:
+      Normal: { longer: { min: 5 }, none: [3x6] }
+  hintMarks:
+    ring: the square the step decides, or whose notes it crosses out.
+    strike: the notes the step crosses out.
+    outline: >-
+      what the step reasons from: the numbers it reads, the poles a square
+      would touch, or the tile ends that give a line its poles.
+    stripes: the row or column the step is about.
 deal:
-  tiles: a random tiling, each tile two squares, one square left over where the area is odd
-  answer: a few neutral tiles, then a magnet wherever one fits
-  count: every number, or as many hidden as the answer stays unique at its tier
+  tiles: a random tiling, a square left alone where the area is odd
+  answer: a tenth of the squares neutral, at most five, then a + wherever one fits, else a −
+  count: every number, or as many hidden as the board stays at its tier where asked
   tier: one of the tiers
+  divide: { partition: tile, dominoes: true }
+  sample:
+    # Upstream magnets.c's: a tenth of the squares neutral first, no more
+    # than five past a hundred squares, then a + wherever one fits, else a
+    # −.
+    build:
+      value: 2
+      count: "max(x in range(0, 10) where 10 * x <= w * h and (w * h <= 100 or x <= 5) of x)"
+      prefer: [1, 3, 2]
+  hide: { count: { when: stripClues } }
+settings:
+  stripClues:
+    kind: flag
+    after: tier
+    letter: S
+    kw: strip-clues
+    name: Strip clues
+    doc: Remove numbers from around the edge, one at a time, for as long as the puzzle still has only one solution at its difficulty. Some rows and columns then have no number for + or − at all.
+    words: strip clues
+# Upstream magnets.c's: the + counts of the columns and then the rows, the −
+# counts likewise, each a character with a comma after it and `.` where it
+# is hidden; then each square's place in its tile.
+id:
+  - numbers: count
+    alphabet: true
+    byValue: true
+    order: columns
+    hidden: "."
+    closed: true
+  - pairs: tile
 tiers: [Easy, Normal]
+tierLetters: et
 names:
-  single: "a square with one choice left"
-  count: "a line's counts"
+  dup: "a placed pole's neighbors"
+  single: "the only value left in a square"
+  regionsFull: "every other value ruled out"
+  pair: "the other end of a placed tile"
+  tile: "what a tile's other end can't be"
+  full: "a line with all of a pole"
+  room: "a line with just enough room for a pole"
+  fullNeutral: "a line with all its neutral squares"
+  roomNeutral: "a line with just enough room for its neutral squares"
   oddGap: "the odd gap"
   marked: "magnets already counted in a line"
   oneNeutral: "room for just one more neutral"
@@ -122,18 +245,33 @@ techniques:
     tier: Easy
     for: "c in cells where known(c), p in others(c) where not known(p)"
     conclude: "place(p, 4 - value(c))"
-  # A placed pole leaves the squares beside it.
+    says:
+      terms: { n: "value(c)", e: "4 - value(c)" }
+      marks: { outline: "{c}" }
+      look: "{outline: The other end} of {ring}'s tile holds {n}"
+      move: "it must be {e}"
+  # A placed pole leaves the squares beside it, its tile's other end aside,
+  # which the placement writes.
   - kind: peer.placed
     as: repel
     tier: Easy
+    rung: dup
     with:
-      peer: "p in adj4(c) where n != 2"
-  # A value struck from one end of a tile leaves the other end's opposite.
+      peer: "p in adj4(c) where (n = 1 or n = 3) and not known(p) and p not in others(c)"
+  # A value one end of a tile cannot hold leaves the other end's opposite.
   - id: tile
-    on: strike
     tier: Easy
-    for: "c in cells, p in others(c)"
-    conclude: "forall d in range(1, 3) where d not in cand(c): strike(p, 4 - d)"
+    for: >-
+      c in cells where not known(c), p in others(c) where not known(p),
+      d in range(1, 3) where d not in cand(c) and 4 - d in cand(p)
+    conclude: "strike(p, 4 - d)"
+    says:
+      terms: { d: d, e: "4 - d" }
+      marks: { outline: "{c}" }
+      wordings:
+        - when: "d = 2"
+          look: "{outline: The other end} of {ring}'s tile can't be neutral, so the tile is a magnet"
+        - look: "{outline: The other end} of {ring}'s tile can't be {d}"
   # A square down to one value holds it. One with none left, placed or not,
   # makes the marks inconsistent.
   - kind: one.cell
@@ -142,36 +280,76 @@ techniques:
     with:
       square: "true"
       move: "(known(c) or place(c, first(U)))"
-    says:
-      terms: { c: c }
-      marks: { reads: "cells(tile(c))" }
-  # Upstream scans the columns, then the rows, reading each count of a line
-  # in turn. A line holding all of a value its count asks has no room for
-  # another; one with just as many open squares able to take it as it still
-  # needs takes it in every one. A line holding more, or with too little
-  # room, makes the marks inconsistent.
-  - kind: count.value
-    as: count
+  # A line holding all of a pole its number asks has no room for another.
+  # One holding more makes the marks inconsistent.
+  - id: full
     tier: Easy
-    with:
-      group: "L in cols + rows, d in range(1, 3), v = clue(count, L, d) where v >= 0"
-      set: cells(L)
-      value: d
-      need: v - holds(L, d)
+    for: "q in clues(count), L = at(q), d = per(q), v = v(q) where holds(L, d) >= v"
+    conclude: "holds(L, d) = v and (forall c in cells(L) where not known(c): strike(c, d))"
     says:
-      terms: { L: L, d: d }
-      marks: { reads: "cells(L)" }
-      arms:
-        # The line holds all of the value its count asks.
-        full:
-          when: "holds(L, d) = v"
-          terms: {}
-          marks: {}
-        # The line needs as many more as it has squares able to take them.
-        exact:
-          when: "holds(L, d) < v"
-          terms: {}
-          marks: {}
+      shown: value
+      terms: { d: d, v: v, q: q }
+      marks:
+        stripes: "cells(L)"
+        outline: "{c in cells(L) where known(c) and value(c) = d}"
+      wordings:
+        - when: "v = 0"
+          look: "{stripes: this {unit}} must hold {outline q: no {d}}"
+        - look: "{stripes: this {unit}} already holds {outline q: all {numeral v} of its {d}s}"
+  # The same of a line's neutral squares, where both its numbers say how
+  # many.
+  - id: fullNeutral
+    tier: Easy
+    for: "L in cols + rows where both(L), v = twos(L) where holds(L, 2) >= v"
+    conclude: "holds(L, 2) = v and (forall c in cells(L) where not known(c): strike(c, 2))"
+    says:
+      shown: value
+      terms: { v: v, Q: "shown(L)" }
+      marks: { stripes: "cells(L)" }
+      wordings:
+        - when: "v = 0"
+          look: "{stripes: this {unit}}'s {outline Q: numbers} leave no room for a neutral square"
+        - look: "{stripes: this {unit}}'s {outline Q: numbers} leave room for {numeral v} neutral {v: square | squares}, and it holds them all"
+  # A line with just as many squares left able to take a pole as it still
+  # needs takes it in each. One with too few makes the marks inconsistent.
+  - id: room
+    tier: Easy
+    for: >-
+      q in clues(count), L = at(q), d = per(q), v = v(q) where v > holds(L, d),
+      O = {c in cells(L) where not known(c) and d in cand(c)}
+      where |O| <= v - holds(L, d)
+    conclude: "|O| = v - holds(L, d) and (forall c in O: place(c, d))"
+    says:
+      shown: legs
+      terms: { d: d, q: q, need: "v - holds(L, d)" }
+      marks: { stripes: "cells(L)", outline: "O" }
+      again: "{stripes: the same striped {unit}}"
+      later: "{ring} must be {d} too"
+      move: "{ring} must be {d}"
+      wordings:
+        - when: "|O| = 1"
+          look: "{stripes: this {unit}} needs {outline q: one more {d}}, and only {ring} can still take one"
+        - look: "{stripes: this {unit}} needs {outline q: {numeral need} more {d}s}, and only {outline: the outlined squares} can still take one"
+  # The same of a line's neutral squares.
+  - id: roomNeutral
+    tier: Easy
+    for: >-
+      L in cols + rows where both(L), v = twos(L) where v > holds(L, 2),
+      O = {c in cells(L) where not known(c) and 2 in cand(c)}
+      where |O| <= v - holds(L, 2)
+    conclude: "|O| = v - holds(L, 2) and (forall c in O: place(c, 2))"
+    says:
+      shown: legs
+      terms: { Q: "shown(L)", need: "v - holds(L, 2)" }
+      marks: { stripes: "cells(L)", outline: "O" }
+      again: "{stripes: the same striped {unit}}"
+      later: "{ring} must be neutral too"
+      move: "{ring} must be neutral"
+      wordings:
+        - when: "|O| = 1"
+          look: "Only {ring} in {stripes: this {unit}} can take the last neutral square {outline Q: its numbers} leave"
+          move: "it must be neutral"
+        - look: "{stripes: this {unit}} needs {numeral need} more neutral squares by {outline Q: its numbers}, all of {outline: the outlined ones}"
   # Where a line's neutral squares are all placed, its open squares are
   # poles, alternating along each stretch, so an even stretch holds as many
   # + as −. A line needing one more of a pole than of the other has it from
@@ -179,385 +357,103 @@ techniques:
   - id: oddGap
     tier: Easy
     for: >-
-      L in cols + rows, n = clue(count, L, 2) where n >= 0 and holds(L, 2) = n,
-      d in range(1, 3) where d != 2 and clue(count, L, d) >= 0 and clue(count, L, 4 - d) >= 0
-      and clue(count, L, d) - holds(L, d) = clue(count, L, 4 - d) - holds(L, 4 - d) + 1,
-      O = {c in cells(L) where not known(c)},
+      L in cols + rows where both(L) and holds(L, 2) = twos(L),
+      d in {1, 3} where clue(count, L, d) - holds(L, d) = clue(count, L, 4 - d) - holds(L, 4 - d) + 1,
+      O = {c in cells(L) where not known(c) and |cells(tile(c))| = 2},
       S = {c in O where index(c, stretch(L, c, O)) = 0 and |stretch(L, c, O)| mod 2 = 1}
       where |S| = 1
     conclude: "place(first(S), d)"
     says:
-      terms: { L: L, d: d }
-      marks: { reads: "cells(L)" }
+      terms: { d: d, Q: "shown(L)" }
+      marks: { stripes: "cells(L)", outline: "stretch(L, first(S), O)" }
+      look: "{stripes: this {unit}}'s open squares alternate, {outline Q: its numbers} asking an extra {d}"
+      move: "{ring} must be {d}, starting {outline: its odd gap}"
   # A magnet lying along a line brings it one + and one −, whichever way
   # round, so where the line's magnets, both ends of each in M, make up its
   # count of a pole, no other open square of it holds that pole.
   - id: marked
     tier: Normal
     for: >-
-      L in cols + rows, M = {c in cells(L) where inMagnet(L, c)} where |M| > 0,
-      d in range(1, 3) where d != 2, v = clue(count, L, d)
-      where v >= 0 and 2 * (v - holds(L, d)) = |M|
+      q in clues(count), L = at(q), d = per(q), v = v(q),
+      M = {c in cells(L) where inMagnet(L, c)}
+      where |M| > 0 and 2 * (v - holds(L, d)) = |M|
     conclude: "forall c in cells(L) where not known(c) and c not in M: strike(c, d)"
     says:
-      terms: { L: L }
-      marks: { reads: "cells(L)" }
+      shown: value
+      terms: { d: d, q: q }
+      marks: { stripes: "cells(L)", outline: "M" }
+      look: "{outline: The outlined magnets} along {stripes: this {unit}} bring it {outline q: all its missing {d}s}"
   # An open tile lying along a line, neutral, would bring it two neutral
   # squares, so a line with room for one more has none.
   - id: oneNeutral
     tier: Normal
-    for: "L in cols + rows, n = clue(count, L, 2) where n >= 0 and holds(L, 2) + 1 = n"
+    for: "L in cols + rows where both(L) and holds(L, 2) + 1 = twos(L)"
     conclude: >-
       forall c in cells(L) where not known(c),
       p in others(c) where p in cells(L) and not known(p):
       strike(c, 2)
     says:
-      terms: { L: L }
-      marks: { reads: "cells(L)" }
+      terms: { Q: "shown(L)" }
+      marks: { stripes: "cells(L)" }
+      look: "{stripes: this {unit}}'s {outline Q: numbers} leave room for one more neutral square, too few for a tile"
   # A tile brings a line at most one of a pole, so a line needing as many of
   # one as it has open tiles has a pole from each, and none is neutral.
   - id: everyTile
     tier: Normal
     for: >-
-      L in cols + rows, d in range(1, 3) where d != 2, v = clue(count, L, d) where v >= 0,
+      q in clues(count), L = at(q), d = per(q), v = v(q),
       T = set(tile(c) over c in cells(L) where not known(c))
       where |T| > 0 and v - holds(L, d) = |T|
     conclude: "forall c in cells(L) where not known(c): strike(c, 2)"
     says:
-      terms: { L: L, d: d }
-      marks: { reads: "cells(L)" }
+      terms: { d: d, q: q, n: "|T|" }
+      marks: { stripes: "cells(L)" }
+      wordings:
+        - when: "n = 1"
+          look: "{stripes: this {unit}} needs {outline q: one more {d}} from its one open tile"
+        - look: "{stripes: this {unit}} needs {outline q: {numeral n} more {d}s} from its {numeral n} open tiles, one from each"
   # A line needing as many of a pole as it has tiles able to bring one has
   # it from each, so a tile with one end able to holds it there.
   - id: onlyEnd
     tier: Normal
     for: >-
-      L in cols + rows, d in range(1, 3) where d != 2, v = clue(count, L, d) where v >= 0,
+      q in clues(count), L = at(q), d = per(q), v = v(q),
       O = {c in cells(L) where not known(c) and d in cand(c)},
       T = set(tile(c) over c in O)
       where |T| > 0 and v - holds(L, d) = |T|
     conclude: "forall c in O where not (exists p in others(c): p in O): place(c, d)"
     says:
-      terms: { L: L, d: d }
-      marks: { reads: "cells(L)" }
-# What the hint says. A step is the board as its reading finds it, not a
-# firing's formula: the game reads why a pole cannot go where (a pole beside
-# it, a line whose count is met, the other end of the tile) off the squares and
-# numbers the player sees (`reading.ts`), and supplies each reason as flags and
-# the squares and clue digits it names. A line is "this row" or "this column"
-# (`axis`, and `across` for the other way) and never a number, since the board
-# draws none.
-phrases:
-  # The pole a step is about (`plus`), and the other one.
-  pole: "{if plus: + | −}"
-  other: "{if plus: − | +}"
-  # A line, striped where it is the one the sentence hatches.
-  lineName: "{if hatched: {stripes line: {axis}} | {axis}}"
-  # Why the pole cannot go at an end: a like pole beside it (`touch`), or its
-  # line's count met (`marked`: only by counting the marked magnets along it).
-  because: >-
-    {if touch: beside {outline touched: another {pole}} | as its {lineName}
-    {if marked: has | already has} {outline clue: all its {pole}s}}
-  # The count of the pole a line still needs, `n` of them (`one`: one).
-  needs: "{outline clue: {if one: one more {pole} | {n} more {pole}s}}"
-  # What the pole would do at the line's other open squares, each ruled out by
-  # name: `tiles0`, `tiles1` (the squares are not tiles; one tile), a touch
-  # (`touchOwn`: the square's own, `touchPartner`: its other end's, both said
-  # as one) and a count met (`fullOwn`, `fullPartner`, `fullMany`: of several
-  # squares).
-  touches: >-
-    {if touchOwn: {if touchPartner: make {outline touchAt: like poles} touch |
-    touch {outline touchAt: a {pole}}} | put a {other} beside {outline touchAt:
-    a {other}}}
-  exceeds: >-
-    {if fullOwn: {if fullPartner: exceed {outline fullClues: a clue} | exceed
-    {outline fullClues: {if fullMany: a clue | its clue}}} | exceed {outline
-    fullClues: a clue}}
-  wouldBreak: >-
-    a {pole} {outline ruled: {if tiles0: in an outlined square | {if tiles1: in
-    the outlined tile | in an outlined tile}}} would {if touchAny: {if fullAny:
-    {touches} or {exceeds} | {touches}} | {exceeds}}
+      shown: legs
+      terms: { d: d, q: q, n: "|T|" }
+      marks: { stripes: "cells(L)", outline: "O" }
+      again: "{stripes: the same striped {unit}}"
+      move: "{ring} must be {d}, its tile's only end that can"
+      later: "{ring} must be {d} too"
+      wordings:
+        - when: "n = 1"
+          look: "{stripes: this {unit}} needs {outline q: one more {d}}, and only {outline: one tile} can give it"
+        - look: "{stripes: this {unit}} needs {outline q: {numeral n} more {d}s}, one from each of {outline: {numeral n} tiles}"
+# The candidate walk's own steps. A pole rules out its like beside it, and a
+# placed tile's other end is written with it.
 steps:
-  # A marked magnet whose pole `plus` cannot go at this end, so the end takes
-  # the other pole; `hatched` says the sentence's own line is the one met.
-  magnetHere:
-    ring: square
-    terms: { plus: flag, touch: flag, hatched: flag, axis: unit, marked: flag }
-    marks: { outline: [magnet, touched, clue], stripes: [line] }
-    look: "{outline magnet: This magnet}'s {ring: ringed end} can't be {pole}, {because}"
-    move: "it must be {other}"
-  # The same, the pole ruled out at the other end of the tile.
-  magnetThere:
-    ring: square
-    terms: { plus: flag, touch: flag, hatched: flag, axis: unit, marked: flag }
-    marks: { outline: [magnet, touched, clue], stripes: [line] }
-    look: "{outline magnet: This magnet's other end} can't be {pole}, {because}"
-    move: "{ring: the ringed end} must be {pole}"
-  # Both ends touch the same pole. A tile is a magnet or neutral, so "it can't
-  # be a magnet" would only restate that it is neutral.
-  bothEndsTouch:
-    ring: square
-    terms: { plus: flag }
-    marks: { outline: [touched] }
-    look: "Both ends of {ring: this tile} touch {outline touched: a {pole}}"
-    move: "it must be neutral"
-  # The tile lies along a line whose count of the pole is met.
-  alongFull:
-    ring: square
-    terms: { plus: flag, hatched: flag, axis: unit }
-    marks: { outline: [clue], stripes: [line] }
-    look: "{ring: This tile} lies along a {lineName} with {outline clue: all its {pole}s}"
-    move: "it must be neutral"
-  # Each end is in its own line of one axis, both counts met.
-  bothInFull:
-    ring: square
-    terms: { plus: flag, axis: unit }
-    marks: { outline: [clue] }
-    look: "Both ends of {ring: this tile} are in {axis}s with {outline clue: all their {pole}s}"
-    move: "it must be neutral"
-  # Neither end can take the pole, for a different reason at each: `fullBoth`,
-  # a count met at each end (in lines of one axis, or of two); else a pole
-  # touched at one end and, at the other, another pole (`bTouch`) or a count
-  # met.
-  neitherEnd:
-    ring: square
-    terms:
-      plus: flag
-      fullBoth: flag
-      sameAxis: flag
-      bTouch: flag
-      hatched: flag
-      axis: unit
-      across: unit
-    marks: { outline: [touched, otherTouched, clue, otherClue], stripes: [line] }
-    move: "it must be neutral"
+  clean:
+    ring: cell
+    move: "any pole already beside it, and what its tile's other end rules out"
+  note:
+    ring: cell
+    terms: { vs: values, unruled: flag }
     wordings:
-      - when: "fullBoth and sameAxis"
-        look: >-
-          No {pole} fits in {ring: this tile}: it would exceed {outline clue: its
-          {axis}'s clue} at both ends
-      - when: "fullBoth"
-        look: >-
-          No {pole} fits in {ring: this tile}: it would exceed {outline clue: its
-          {axis}'s clue} at one end and {outline otherClue: its {across}'s} at the
-          other
-      - look: >-
-          No {pole} fits in {ring: this tile}: it would touch {outline touched: a
-          {pole}} at one end and {if bTouch: touch {outline otherTouched: a {pole}}
-          | exceed its {lineName}'s {outline clue: clue}} at the other
-  # One end can take neither pole: `kindTouch`, a pole touched of each kind;
-  # `kindFull`, both counts met (`sameAxis`: in lines of one axis); else one
-  # pole touched and the other pole's count met (`plus`: the pole the count
-  # is met of).
-  oneEndNeither:
-    ring: square
-    terms:
-      plus: flag
-      kindTouch: flag
-      kindFull: flag
-      sameAxis: flag
-      hatched: flag
-      axis: unit
-      across: unit
-    marks: { outline: [plusAt, minusAt, touched, clue, otherClue], stripes: [line] }
-    move: "it must be neutral"
-    wordings:
-      - when: "kindTouch"
-        look: >-
-          One end of {ring: this tile} can't be + or −: it touches both {outline plusAt:
-          a +} and {outline minusAt: a −}
-      - when: "kindFull and sameAxis"
-        look: >-
-          One end of {ring: this tile} can't be + or −: a + or − would exceed its
-          {lineName}'s {outline clue: clues}
-      - when: "kindFull"
-        look: >-
-          One end of {ring: this tile} can't be + or −: a + would exceed its
-          {lineName}'s {outline clue: clue}, and a − {outline otherClue: its
-          {across}'s}
-      - look: >-
-          One end of {ring: this tile} can't be + or −: it touches {outline touched: a
-          {other}}, and a {pole} would exceed its {lineName}'s {outline clue: clue}
-  # Every empty square of the line needs a pole. `k` is how many of the line's
-  # clue digits are outlined.
-  polesEverywhere:
-    ring: square
-    terms: { axis: unit, k: number }
-    marks: { outline: [clue], stripes: [line] }
-    look: >-
-      {stripes line: this {axis}}'s {outline clue: clue | clues} {k: needs | need}
-      a + or − in every one of its empty squares
-    move: "{ring: each ringed tile} must be a magnet"
-  # The line has room for one more neutral square, so none of its tiles lying
-  # along it can be neutral. `one`: there is one such tile.
-  oneNeutralLeft:
-    ring: square
-    terms: { axis: unit, k: number, one: flag }
-    marks: { outline: [clue], stripes: [line] }
-    look: >-
-      {stripes line: this {axis}}'s {outline clue: clue | clues} {k: leaves |
-      leave} room for just one more neutral square
-    move: >-
-      {ring: {if one: the ringed tile | each ringed tile}} lying along it must be a
-      magnet
-  # The line needs as many more of a pole as it has undecided tiles.
-  tilesNeeded:
-    ring: square
-    terms: { plus: flag, axis: unit, n: number }
-    marks: { outline: [clue], stripes: [line] }
-    wordings:
-      - when: "n = 1"
-        look: >-
-          {stripes line: this {axis}} needs {outline clue: one more {pole}} and has
-          only {ring: this undecided tile}
-        move: "it must be a magnet"
-      - look: >-
-          {stripes line: this {axis}} needs {outline clue: {n} more {pole}s} and has
-          only {n} undecided tiles
-        move: "{ring: each ringed tile} must be a magnet"
-  # The line needs `n` more of a pole and has exactly `n` squares that can
-  # still take one. Where `rest`, each of its other open squares is ruled out by
-  # name (`wouldBreak`).
-  lineExact:
-    ring: square
-    long: >-
-      The count premise and why every other empty square of the line can't
-      take the pole are two premises, already cut to one clause per kind of
-      reason (owner, 2026-10-18). Naming the ruled-out squares and the poles
-      they would touch by their marks, not "elsewhere", costs the room on a
-      line needing several poles (name-every-reference-by-its-mark).
-    terms:
-      plus: flag
-      axis: unit
-      n: number
-      one: flag
-      several: flag
-      rest: flag
-      tiles0: flag
-      tiles1: flag
-      touchAny: flag
-      touchOwn: flag
-      touchPartner: flag
-      fullAny: flag
-      fullOwn: flag
-      fullPartner: flag
-      fullMany: flag
-    marks: { outline: [clue, ruled, touchAt, fullClues], stripes: [line] }
-    wordings:
-      - when: "rest"
-        look: "{stripes line: this {axis}} needs {needs}; {wouldBreak}"
-        move: >-
-          {ring: this square | these {live} squares} must be {pole}{if several: s
-          | }
-      - when: "one"
-        look: >-
-          {stripes line: this {axis}} needs {outline clue: one more {pole}} and only
-          {ring: this square} can take one
-        move: "it must be {pole}"
-      - look: >-
-          {stripes line: this {axis}} needs {outline clue: {n} more {pole}s} and only
-          {ring: these {n} squares} can take one
-        move: "they must be {pole}s"
-  # Every empty square of the line is neutral: its counts leave no room for
-  # another pole.
-  noPolesLeft:
-    ring: square
-    terms: { axis: unit, k: number }
-    marks: { outline: [clue], stripes: [line] }
-    look: >-
-      {stripes line: this {axis}}'s {outline clue: clue | clues} {k: leaves |
-      leave} no room for another + or −
-    move: "{ring: all its empty squares} must be neutral"
-  # The line needs `n` more neutral squares and exactly `n` are not in
-  # marked magnets.
-  neutralExact:
-    ring: square
-    terms: { axis: unit, n: number }
-    marks: { outline: [clue, marked], stripes: [line] }
-    wordings:
-      - when: "n = 1"
-        look: >-
-          {stripes line: this {axis}} needs {outline clue: 1 more neutral square};
-          only {ring: the ringed one} isn't in {outline marked: a marked magnet
-          (outlined)}
-        move: "it must be neutral"
-      - look: >-
-          {stripes line: this {axis}} needs {outline clue: {n} more neutral
-          squares}; only {ring: these {n}} aren't in {outline marked: marked
-          magnets (outlined)}
-        move: "they must be neutral"
-  # Every empty square of the line holds a pole, alternating, with one more
-  # of a pole than of the other: only the one odd-length gap can supply it.
-  oddGap:
-    ring: square
-    terms: { plus: flag, axis: unit }
-    marks: { outline: [clue], stripes: [line] }
-    look: >-
-      {stripes line: this {axis}}'s empty squares take alternating poles,
-      {outline clue: one more {pole} than {other}}
-    move: "{ring: this odd-length gap} must start with {pole}"
-  # The line needs a pole from each tile that can still give one, so each
-  # tile crossing it gives it at its one square there.
-  onlyEndCrosses:
-    ring: square
-    long: &onlyEnd >-
-      Where a tile lies along the line, its count premise carries three: the
-      line's count of tiles, why each other square of it cannot take the pole,
-      and why the tile's far end cannot. The owner's 2026-09-22 playtest found
-      the second missing, and a step that rests on a fact has to say it.
-    terms:
-      plus: flag
-      axis: unit
-      n: number
-      one: flag
-      several: flag
-      rest: flag
-      tiles0: flag
-      tiles1: flag
-      touchAny: flag
-      touchOwn: flag
-      touchPartner: flag
-      fullAny: flag
-      fullOwn: flag
-      fullPartner: flag
-      fullMany: flag
-    marks: { outline: [clue, ruled, touchAt, fullClues], stripes: [line] }
-    look: >-
-      {stripes line: this {axis}} needs {needs} from {if one: only {ring: this
-      tile} | just {n} tiles}{if rest: ; {wouldBreak} | }
-    move: >-
-      {ring: this square | these {live} squares} must be {pole}{if several: s | }
-  # The same where the tile lies along the line: the count picks the tile, then
-  # its far end is ruled out (`endTouch`: a like pole beside it; `endPartnerTouch`:
-  # the opposite pole beside its other end; else a count met, of one clue
-  # (`endOne`) or of several) to pick the end.
-  onlyEndAlong:
-    ring: square
-    long: *onlyEnd
-    terms:
-      plus: flag
-      axis: unit
-      n: number
-      one: flag
-      rest: flag
-      tiles0: flag
-      tiles1: flag
-      touchAny: flag
-      touchOwn: flag
-      touchPartner: flag
-      fullAny: flag
-      fullOwn: flag
-      fullPartner: flag
-      fullMany: flag
-      endTouch: flag
-      endPartnerTouch: flag
-      endOne: flag
-    marks:
-      outline: [clue, ruled, touchAt, fullClues, far, endAt, endClue]
-      stripes: [line]
-    look: >-
-      {stripes line: this {axis}} needs {needs} from {if one: only {ring: this
-      tile} | just {n} tiles}{if rest: ; {wouldBreak} | }. A {pole} at {outline
-      far: its far end} would {if endTouch: touch {outline endAt: a {pole}} | {if
-      endPartnerTouch: put a {other} beside {outline endAt: a {other}} | exceed
-      {outline endClue: {if endOne: its clue | a clue}}}}
-    move: "it must go in {ring: the ringed square}"
+      - when: unruled
+        look: "Nothing rules a value out of {ring} yet"
+        move: "pencil in every one"
+      - look: "Only {vs} {vs: is | are} still possible in {ring}"
+        move: "pencil {vs: it | them} in"
+  cull:
+    ring: cell
+    terms: { n: number }
+    move: "neighbors"
+  regionsFull:
+    ring: cell
+    terms: { n: number }
+    look: "Every other value is ruled out of {ring}"
+    move: "it must be {n}"

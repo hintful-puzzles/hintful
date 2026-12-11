@@ -61,6 +61,7 @@ import {
 import { pressedRaised } from "../render/raised.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import { type AlongInput, alongInput, arrowWay, NONE_HELD } from "./along.ts";
+import { BALL_KEYS, ballMove, EMPTY_KEYS } from "./ball-keys.ts";
 import {
   type Clues,
   type FillBoard,
@@ -71,6 +72,7 @@ import {
   topValue,
 } from "./board.ts";
 import { carryInput } from "./carry.ts";
+import { cycleDrag } from "./cycle-drag.ts";
 import { cyclesInput } from "./cycles.ts";
 import {
   type DividerMove,
@@ -193,36 +195,6 @@ function noteTaking(ui: FillUi): NoteTakingUi {
 const KEY_A = "A".charCodeAt(0);
 const KEY_a = "a".charCodeAt(0);
 
-/** The empty square's keys (upstream Salad's), and the ball's. */
-const EMPTY_KEYS = ["X", "x", "-", "_"].map((k) => k.charCodeAt(0));
-const BALL_KEYS = ["O", "o", "+", "="].map((k) => k.charCodeAt(0));
-
-/** The note move `O` makes on open cell `c` of a board `w` wide, whose notes
- * are `noted`, empty square `empty` and domain `all`: the empty square
- * struck, from every value where the cell has no notes; or, where it is
- * struck already, put back, which leaves a cell noted every other value with
- * none. */
-function ballMove(
-  c: number,
-  w: number,
-  noted: number,
-  empty: number,
-  all: number,
-): CandidateMove {
-  const at = (n: number) => ({ x: c % w, y: Math.floor(c / w), n });
-  const values = (mask: number) => {
-    const out = [];
-    for (let n = 1; n < 32; n++) if (mask & (1 << n)) out.push(at(n));
-    return out;
-  };
-  const bit = 1 << empty;
-  const rest = all & ~bit;
-  if (noted === 0) return { type: "pencilAdd", marks: values(rest) };
-  if (noted & bit) return { type: "pencilStrike", marks: [at(empty)] };
-  if (noted === rest) return { type: "pencilStrike", marks: values(rest) };
-  return { type: "pencilAdd", marks: [at(empty)] };
-}
-
 /** A board of numbers' input: `interpretMove`, the keypad, and the taps and
  * keys that make a move, which a hint's gesture shows. */
 export interface NumberInput<C, D> {
@@ -331,6 +303,8 @@ export function numberInput<
   const cycles = cyclesInput(module);
   const selectsWith = (button: number): number =>
     cycles === null ? button : cycles.selectsWith;
+  const cycleDragging =
+    cycles === null ? null : cycleDrag<C, D>(cycles, geometry, noteTaking);
   const select = module.play?.select;
   const dividers = module.play?.dividers === true;
   const ordered = module.play?.order === true;
@@ -439,6 +413,17 @@ export function numberInput<
     ui.reorder = null;
     if (drag.moved) return { type: "reorder", line: drag.line, to: drag.to };
     return (dividers ? dividerAt(b, o, pitch, drag.press) : null) ?? UI_UPDATE;
+  }
+  /** A press of either button on a divider rules it. */
+  function dividerPress(
+    b: FillBoard<C>,
+    ds: D,
+    p: Point,
+    button: number,
+  ): ReturnType<typeof dividerAt> | null {
+    if (!dividers || (button !== LEFT_BUTTON && button !== RIGHT_BUTTON)) return null;
+    const ts = ds.tileSize;
+    return dividerAt(b, origin(ts, b), ts + gap(ts), p);
   }
   /** The done mark's input: a press on a clue marks it done, and a drag on
    * marks those that looked the same; a Shift or Ctrl arrow is the mark's
@@ -551,11 +536,11 @@ export function numberInput<
         const selected = selecting(select, b, fillUi, ds, p, button);
         if (selected !== PASS) return selected;
       }
-      if (dividers && (button === LEFT_BUTTON || button === RIGHT_BUTTON)) {
-        const ts = ds.tileSize;
-        const ruled = dividerAt(b, origin(ts, b), ts + gap(ts), p);
-        if (ruled !== null) return ruled;
-      }
+      const ruledOrSwept =
+        dividerPress(b, ds, p, button) ??
+        cycleDragging?.drag(b, fillUi, ds, p, button) ??
+        null;
+      if (ruledOrSwept !== null) return ruledOrSwept;
       if (done !== null && raisedAt === null) {
         const marked = markingDone(done, b, fillUi, ds, p, raw);
         if (marked !== PASS) return marked;
@@ -566,7 +551,7 @@ export function numberInput<
       // A press selects a cell the player may type into, or with the right
       // button one that may take notes: an open one, empty for notes. A given
       // is neither, and is not left highlighted.
-      const cycled = cycles?.press(b, ui, at, button);
+      const cycled = cycleDragging?.press(b, fillUi, at, p, button);
       if (cycled) return cycled;
       if (
         at !== null &&

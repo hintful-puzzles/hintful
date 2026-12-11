@@ -12,7 +12,7 @@ import { JOINED_OPEN } from "../../render/piece.ts";
 import { wallHalf } from "../../render/region-walls.ts";
 import { sweepStep } from "../../render/win-wave.ts";
 import type { Clues, FillBoard } from "../board.ts";
-import { strikesShown } from "../cycles.ts";
+import { partOf, strikesShown } from "../cycles.ts";
 import { dividerSides } from "../dividers.ts";
 import { isDone } from "../done.ts";
 import { draggedCells } from "../order.ts";
@@ -115,7 +115,13 @@ export function tileWordsOf<C extends Clues<C>>(
   const frac = Math.min(1, animTime / PLACE_ANIM_TIME);
   const states = numberStates(cx, shown);
   const joins = joinsOf(cx, shown);
-  const strikes = strikesShown(cx.module, shown);
+  // A part a step rings or outlines shows its notes: a ring round one of its
+  // squares would cross the glyph across both.
+  const strikes = strikesShown(
+    cx.module,
+    shown,
+    (c) => (words.hintWord(c % w, Math.floor(c / w)) & 0xff) !== 0,
+  );
   const washes = washesOf(cx, shown, ui);
   const highlit = highlightsOf(cx, shown, ui);
   ds.highlit.clear();
@@ -144,7 +150,14 @@ export function tileWordsOf<C extends Clues<C>>(
         (cx.onEdges ? cx0 === 2 * x + 1 && cy0 === 2 * y + 1 : selected.has(i))
       )
         k |= CURSOR | (ui.linkArmed || (ui.armed ?? null) !== null ? ARMED : 0);
-      k |= flash.win(sweepStep(x, y)) << TONE_SHIFT;
+      // A part played whole lights whole, at its middle (upstream Magnets'
+      // domino).
+      const whole = partOf(cx.module, state, i);
+      k |=
+        flash.win(
+          whole.reduce((s, c) => s + sweepStep(c % w, Math.floor(c / w)), 0) /
+            whole.length,
+        ) << TONE_SHIFT;
       const hk = words.hintWord(x, y);
       let lk =
         words.lineWord[i] |
@@ -297,7 +310,7 @@ function drawTile<C extends Clues<C>>(
   // square's features are its notes, drawn above.
   // A hint's strike on a struck part's notes shows them.
   else if (lineWord & STRUCK_WHOLE && struck === 0 && typeof play.click === "object")
-    paintStrike(pal.COL_PENCIL, play.click.strike?.glyph ?? "?", frame);
+    paintStrike(pal.COL_STRIKE, play.click.strike?.glyph ?? "?", frame);
   else if (cx.features === null)
     paintNotes(alongInk ?? pal.COL_PENCIL, glyph, frame, pictured ? pieceOf : null);
   paintBreach(frame);

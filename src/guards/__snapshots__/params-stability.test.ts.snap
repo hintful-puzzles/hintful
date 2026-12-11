@@ -358,13 +358,14 @@ preset:5x6 Easy  full=5x6de  brief=5x6
 preset:5x6 Normal  full=5x6dt  brief=5x6
 preset:7x8 Easy  full=7x8de  brief=7x8
 preset:7x8 Normal  full=7x8dt  brief=7x8
-preset:7x8 Normal, strip clues  full=7x8dtS  brief=7x8
 preset:9x10 Easy  full=9x10de  brief=9x10
 preset:9x10 Normal  full=9x10dt  brief=9x10
+preset:7x8 Normal, strip clues  full=7x8dtS  brief=7x8
 preset:9x10 Normal, strip clues  full=9x10dtS  brief=9x10
 tier:0  full=5x6deS  brief=5x6
 bump:w  full=6x6dtS  brief=6x6
-bump:h  full=5x7dtS  brief=5x7"
+bump:h  full=5x7dtS  brief=5x7
+bump:settings.stripClues  full=5x6dt  brief=5x6"
 `;
 
 exports[`encoded params are byte-stable > map 1`] = `

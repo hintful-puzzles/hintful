@@ -11,6 +11,8 @@ export interface SizeBounds {
   readonly area?: Bound;
   readonly shorter?: Bound;
   readonly longer?: Bound;
+  /** Sizes, `WxH`, with no board, either way round. */
+  readonly none?: readonly string[];
 }
 
 /** What the sizes alone cannot say of a board, and of a board of a tier, by
@@ -24,7 +26,7 @@ export interface BoardBounds {
  * above it is told, which ends with the bound. */
 const MEASURES: Readonly<
   Record<
-    keyof SizeBounds,
+    Exclude<keyof SizeBounds, "none">,
     { of(w: number, h: number): number; below: string; above: string }
   >
 > = {
@@ -57,8 +59,10 @@ export const within = (bounds: SizeBounds, p: BoardParams): boolean =>
 /** What a board `p` past one of `bounds` is told, without its full stop, or
  * `null` within them. */
 export function beyond(bounds: SizeBounds, p: BoardParams): string | null {
+  if (bounds.none?.some((s) => s === `${p.w}x${p.h}` || s === `${p.h}x${p.w}`))
+    return `There is no ${p.w}x${p.h} board`;
   for (const [name, m] of Object.entries(MEASURES)) {
-    const b = bounds[name as keyof SizeBounds];
+    const b = bounds[name as keyof typeof MEASURES];
     if (b === undefined) continue;
     const n = m.of(p.w, p.h);
     if (b.min !== undefined && n < b.min) return `${m.below} ${b.min}`;

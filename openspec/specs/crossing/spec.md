@@ -10,25 +10,28 @@ no cell a clue cannot reach, and the hint explains one deduction at a time.
 
 ### Requirement: Rules: A full run that reads as no clue number is flagged live
 
-Crossing SHALL frame in the error color, as soon as its digits make it
-certain and with no mistake check asked for (`Game.rules`), a run that can no
-longer read any listed number: one with a digit that every number of its
-length disagrees with, full or not. A listed number written into two runs, or
-with no run left that could read it, SHALL be drawn in the error color in the
-number list and shown in conflict in the Numbers panel.
+Crossing SHALL show in the error color, as soon as its digits make it
+certain and with no mistake check asked for (`Game.rules`), every digit of
+a run that can no longer read any listed number: one with a digit that
+every number of its length disagrees with, full or not, wherever in the run
+that digit stands. A listed number written into two runs, or with no run
+left that could read it, SHALL be drawn in the error color in the number
+list and shown in conflict in the Numbers panel.
 
 #### Scenario: A run filled with an unlisted number is framed at once
 
 - **WHEN** the last empty cell of a run is filled so that the run reads as a
   number the list does not hold
-- **THEN** the run carries the error highlight without Check & Save being
-  invoked
+- **THEN** every digit of the run is drawn in the error color without Check &
+  Save being invoked
 
 #### Scenario: A run is framed before it is full
 
-- **WHEN** a digit is written into a run that no listed number of the run's
-  length has in that square
-- **THEN** the run is framed, with its other squares still empty
+- **WHEN** a digit is written into the middle square of a three-square run,
+  whose first square is empty, that no listed three-digit number has in that
+  square
+- **THEN** that digit and every other digit of the run are drawn in the
+  error color
 
 #### Scenario: A number written twice is red in the list
 
@@ -76,13 +79,33 @@ difficulty letter SHALL decode as Easy.
 ### Requirement: Params: Crossing refuses a board with no side of 4
 
 `validateParams` SHALL refuse a board whose width and height are both below
-4, whether it is to be dealt or comes with its description.
+4, and a board with a side below 2, whether it is to be dealt or comes with
+its description.
 
 #### Scenario: Both sides below the minimum
 
 - **WHEN** parameters are validated with both width and height below 4
 - **THEN** `validateParams` refuses them with "Width or height must be at
   least 4."
+
+#### Scenario: A side of one square
+
+- **WHEN** a 1x9 board is validated
+- **THEN** it is refused with "Width must be at least 2."
+
+### Requirement: Params: A symmetric size with no board is refused
+
+A symmetric-walls size with no joined layout that has one answer SHALL be
+refused, for a deal and in the Custom dialog, with a sentence naming it: a
+board two squares wide and an even number long, either way round, and 4×4.
+The same sizes without symmetric walls SHALL be dealt.
+
+#### Scenario: The sizes with no symmetric board
+
+- **WHEN** `2x6Sde`, `8x2Sde` and `4x4Sde` are validated
+- **THEN** each is refused, "No 2x6 puzzle has symmetric walls." for the
+  first
+- **AND** `2x6de`, `4x4de` and `2x7Sde` are accepted
 
 ### Requirement: Description: Crossing descriptions use the upstream run-length encoding
 
@@ -101,10 +124,18 @@ length and then lexicographically, the order the description emits.
 
 Reading a description SHALL reject a character its place cannot hold, in the
 wall section or in a clue number, whose digits are `1` to `9`. It SHALL reject
-wall data that covers more cells than the board holds or fewer, a clue number
-shorter than 2 digits or longer than 9, and a duplicate clue number. It SHALL
-reject a clue list whose lengths do not match the lengths of the board's runs
-one for one.
+wall data that covers more cells than the board holds or fewer, a duplicate
+clue number, and a clue list that the board's runs cannot read one for one,
+a number too long for any run included. It SHALL reject a board with more
+than one answer. An open square in no run, which upstream dealt, SHALL be
+read as a wall.
+
+#### Scenario: Upstream's open square in no run loads as a wall
+
+- **WHEN** upstream's `4x4de:1a2a2a2a1a3,12,16,55,65,66,528,846`, whose top
+  left square is open with a wall right of it and below it, is loaded
+- **THEN** it loads, that square is drawn as a wall, and the board is
+  finished without a digit there
 
 #### Scenario: A description with an unknown wall character is rejected
 
@@ -115,128 +146,48 @@ one for one.
 #### Scenario: A description with a duplicate clue number is rejected
 
 - **WHEN** a description whose clue list repeats a number is validated
-- **THEN** it is rejected as containing a duplicate number
+- **THEN** it is rejected as clues that contradict each other
 
 #### Scenario: A description cut short is rejected
 
 - **WHEN** a description ends before its wall section has covered the board
 - **THEN** it is rejected as too short
 
-### Requirement: Generation: Crossing never generates a cell no clue can reach
+#### Scenario: Two runs that read either number
 
-Generation SHALL reject a candidate board containing an open cell that belongs
-to no run, since no clue number can reach it: it would stay blank on a finished
-board, and, the completion check inspecting only runs, would accept any digit
-the player put there.
-
-#### Scenario: Every open cell of a generated board lies in a run
-
-- **WHEN** a board is generated for any preset or legal size
-- **THEN** every cell that is not a wall belongs to at least one horizontal or
-  vertical run
-
-### Requirement: Generation: An Unreasonable Crossing board keeps the shape an Easy one has
-
-Crossing's Unreasonable boards SHALL be dealt by the engine's deal
-(`engine-difficulty`, "The engine deals the Unreasonable board of a game that
-searches"), from the candidates an Easy deal draws. Such a board SHALL keep
-what an Easy one keeps: no 2×2 block fully closed, the open cells connected,
-and no cell that no clue can reach.
-
-#### Scenario: A dealt Unreasonable board leaves no cell out of a run
-
-- **WHEN** `newDesc` produces Unreasonable boards from 4×2 to 9×9, with
-  symmetric walls and without
-- **THEN** every open cell of each lies in a run
-
-#### Scenario: The smallest boards carry the tier
-
-- **WHEN** an Unreasonable 4×2, 2×4 or 4×3 board is dealt
-- **THEN** it is dealt, and the lowest difficulty that solves it is
-  Unreasonable
-
-### Requirement: Generation: A Crossing board is Easy where the solver and the hint both finish it
-
-A board SHALL count as Easy where the solver and the hint finish it, and as
-Unreasonable where it has exactly one answer that they do not reach.
-
-#### Scenario: A board that needs search opens as Unreasonable
-
-- **WHEN** a 5×5 ID whose board has one answer the solver does not reach is
-  entered with no difficulty letter, with `de`, and with `du`
-- **THEN** each opens, and the board's params read `5x5du`
+- **WHEN** `4x3:4d4,1234,5678`, two four-square runs and two four-digit
+  numbers, is read
+- **THEN** it is refused as having more than one solution
 
 ### Requirement: Generation: Crossing's generator deals only uniquely solvable boards
 
-At Easy the generator SHALL accept a board only when the solver reports it
-valid, so that the board has one solution and deduction alone reaches it, and
-SHALL retry otherwise. On a generated board no 2×2 block SHALL be fully closed
-and the open cells SHALL be connected. An Easy deal SHALL keep a board that
-needs the solver's third deduction, which upstream's generator throws away.
+A dealt board SHALL have one answer, and an Easy one SHALL be finished by the
+description's techniques alone. On a dealt board no 2×2 block SHALL be fully
+closed, the open cells SHALL be connected, and every open cell SHALL lie in a
+run of two squares or more. Symmetric walls SHALL be the same turned half
+round.
 
 #### Scenario: A generated board is valid and connected
 
 - **WHEN** an Easy board is generated
-- **THEN** the solver reports it valid, no 2×2 block of it is fully closed, and
-  its open cells are connected
+- **THEN** the description's techniques finish it, no 2×2 block of it is
+  fully closed, and its open cells are connected
 
-### Requirement: Solver: Crossing's solver propagates what the fitting numbers allow
+### Requirement: Solver: Crossing's techniques are its description's
 
-Crossing's solver SHALL find the unique solution, or report the board not
-fully determined or contradictory, by its description's ladder: strike from a
-run's cells the digits no still-fitting number puts there, place a digit all
-of them agree on, give a number that fits one run only that run, and iterate.
-The hint SHALL read its steps off the same ladder.
+Crossing's solver and hint SHALL run the techniques its description states,
+each checked sound by the soundness check with a planted defect it finds:
+a run only one number fits, a number only one run fits, a digit every fitting
+number shares, crossing runs, the digits a run's numbers allow, and the two
+checks that make the marks inconsistent, a full run that reads no number and
+a number read twice. A check that only finds the marks inconsistent SHALL
+never be a hint step.
 
-#### Scenario: The solver finds the unique solution
+#### Scenario: The soundness of each technique
 
-- **WHEN** a generated board is solved
-- **THEN** the solver fills every open cell so that each clue number appears
-  exactly once across the runs, and reports the board valid
-
-#### Scenario: A number with one run left takes it
-
-- **WHEN** the solver runs on the 4×2 board `a5a1,26,41,46,414`, where with
-  414 written in every run still fits two numbers or three and 26 fits the
-  across run alone
-- **THEN** it writes 26 into that run and reports the board valid
-
-### Requirement: Solver: Crossing's search assumes each candidate digit of an empty cell in turn
-
-Crossing's search for a board's answers SHALL run over the solver's
-deductions, assuming each candidate digit of an empty cell in turn where they
-stop. Its budget SHALL be 2,000 positions, and SHALL NOT be lowered: a board
-already dealt, which a saved game holds, loads only within it.
-
-#### Scenario: The search tells one answer from several and from none
-
-- **WHEN** the search runs on a board the solver finishes, on one with one
-  answer that it does not reach, on two four-cell runs that share no cell with
-  two numbers to hold, and on an across run and a down run from one cell whose
-  numbers start with different digits
-- **THEN** it reports one answer for the first two, several for the third and
-  none for the fourth
-
-#### Scenario: The search agrees with a count that has no search in it
-
-- **WHEN** the walls of dealt boards from 4×3 to 6×6 are given the numbers of
-  a fresh random fill, and the same with one number changed, and each board's
-  answers are counted by writing whole numbers into its runs
-- **THEN** the search reports one answer exactly where one way fits, several
-  where more do and none where none does
-
-### Requirement: Solver: Crossing's solver says when a cell is left with no digit
-
-The solver SHALL report a position in which an empty cell has no candidate
-digit left as contradictory, and not as one it merely cannot finish.
-
-#### Scenario: Two runs that cannot share their cell
-
-- **WHEN** the solver runs on an across run and a down run from one cell
-  whose only numbers start with different digits
-- **THEN** it reports the board contradictory
-- **AND** it reports a board of two separate runs that two numbers fit either
-  way as not fully determined
+- **WHEN** the soundness check runs on Crossing
+- **THEN** each of its seven techniques is sound, and each planted defect is
+  found unsound
 
 ### Requirement: Controls: Crossing is played by selecting a cell and entering a digit
 
@@ -432,28 +383,26 @@ colored by where each clue fits: that is the reference's "Fits".
 
 ### Requirement: Hint: The hint names the technique, not the candidate elimination
 
-The solver reports which candidates a run's still-fitting numbers rule out and
-carries no name for the technique. The hint SHALL re-derive the named
-technique: that only one listed number still fits the run, that a listed
-number still fits one run only, that every still-fitting number agrees on a
-digit in this position, or that the across and down numbers crossing in a
-square admit only one digit in common. It SHALL NOT narrate the bare candidate
-elimination.
+The hint SHALL say the named technique of each step: that only one listed
+number still fits the run, that a listed number still fits one run only,
+that every still-fitting number agrees on a digit in this position, or that
+the across and down numbers crossing in a square have only one digit in
+common there. A note struck from a square SHALL be said as the digits no
+still-fitting number of its run puts there.
 
 #### Scenario: A positional deduction names what the fitting numbers agree on
 
 - **WHEN** every listed number that still fits a run carries the same digit at
   one position
 - **THEN** that cell is offered as that digit, and the explanation states that
-  every number still fitting the run agrees on it
+  every number still fitting the run has it there
 
 #### Scenario: Two crossing numbers agreeing on one digit is offered as its own deduction
 
-- **WHEN** the numbers that can still go in a square's across run admit one set of
-  digits there, the numbers that can still go in its down run admit another, and
-  the two sets share exactly one digit
-- **THEN** that square is offered as that digit, and the explanation names what
-  each of the two runs allows
+- **WHEN** the numbers that can still go in a square's across run and those
+  that can still go in its down run share exactly one digit there
+- **THEN** that square is offered as that digit, and the explanation says the
+  across and down numbers have only that digit in common
 
 #### Scenario: A run determined by a single remaining number is offered whole
 
@@ -483,32 +432,6 @@ reading of the board it is shown on.
   listed number would put there
 - **THEN** the hint does not count that number among those still fitting the run
 
-### Requirement: Hint: A placement the board does not yet support waits for its notes
-
-Where the board shows no placement but the ladder's narrowing reaches one, the
-hint SHALL NOT assert it. It SHALL first write as note steps only the rule-outs
-that placement rests on, traced back to what the board shows, each narrated by
-the run whose still-fitting numbers decide it. Where no placement follows at
-all, it SHALL only strike from the player's own notes what their runs rule
-out.
-
-#### Scenario: A placement the board does not yet support is preceded by the notes it needs
-
-- **WHEN** the solver's propagation forces a placement, but a player checking the
-  clue list against the board's digits and notes would still see several numbers
-  fitting
-- **THEN** the hint first offers note steps, each naming the run whose
-  still-fitting numbers leave those digits in that square, and offers the
-  placement only once the notes on the board support it
-
-#### Scenario: Only the notes the placement rests on are written
-
-- **WHEN** the hint is asked on the 5×5 board
-  `3a1a1a4a1a1a6a1,11,22,33,73,84,112,361,576,764,811,838`, on which no
-  placement shows
-- **THEN** it writes notes in three squares and then places the digit they
-  show, and writes no note that placement does not rest on
-
 ### Requirement: Hint: The narration states the elimination that does the work
 
 Where one named technique can be forced by more than one kind of elimination,
@@ -536,26 +459,6 @@ visible where the numbers are.
 - **THEN** those numbers are highlighted in the clue list as well as the run
   being highlighted on the grid
 
-### Requirement: Hint: One deduction is one hint
-
-A single deduction that forces several cells SHALL be presented as one hint and
-not as one hint per cell, most importantly a whole run determined by the single
-remaining number that fits it. Notes that one run's still-fitting numbers
-decide in several of its squares are one deduction with different digits per
-square, and SHALL be presented as one journey with a sentence per square.
-
-#### Scenario: A run filled by one deduction is a single hint
-
-- **WHEN** a deduction determines every cell of a run at once
-- **THEN** one hint is presented covering the whole run, not one hint per cell
-
-#### Scenario: One run's notes in several squares are one journey
-
-- **WHEN** the plan writes notes that one run's still-fitting numbers decide into
-  two or more of its squares in a row
-- **THEN** the later squares continue the first one's journey, each with its own
-  sentence
-
 ### Requirement: Hint: Each kind of hinted action has its own mark
 
 The four kinds of action Crossing admits, placing a whole number into a run,
@@ -570,35 +473,19 @@ whole cell.
 - **WHEN** a hint rules a digit out of a cell's pencil notes
 - **THEN** a line is drawn through that digit among the cell's notes
 
-### Requirement: Hint: A displayed hint gives the board back as soon as the player acts
-
-A displayed hint SHALL be dismissed, and the board's ordinary coloring
-restored, by any interaction that changes the display without making a move:
-selecting a square, moving the cursor, switching to pencil marks, or picking a
-clue up from the list. The exception is an interaction that leaves the
-selection on one of the squares the hint is about, after which the hint SHALL
-remain displayed, so that selecting a hinted square to type its number in by
-hand does not delete the explanation.
-
-#### Scenario: Clicking away from the hint puts it away
-
-- **WHEN** a hint is displayed and the player selects a square the hint does not mark
-- **THEN** the hint is dismissed and the board returns to showing the runs through
-  the selected square
-
 ### Requirement: Hint: A displayed hint owns the board's coloring
 
 While a hint is displayed, the wash that marks the runs through the selected
 square SHALL be suppressed, so that a washed square never means two things at
-once. A selection on a square the hint marks SHALL still be shown by a cue that
-remains legible against the hint's own colors.
+once. The selected square SHALL still be shown, on a square the hint marks
+and off it.
 
 #### Scenario: Clicking into the hint keeps it, and shows where the cursor is
 
-- **WHEN** a hint is displayed and the player selects one of the squares it marks, in
-  order to enter the answer by hand
-- **THEN** the hint remains displayed, and the selected square shows a cursor cue
-  that is legible against the hint's highlight
+- **WHEN** a hint is displayed and the player selects a square, one it marks
+  or another
+- **THEN** the hint stays displayed, the selected square shows its cue, and
+  the runs through it are not washed until the hint is put away
 
 ### Requirement: Hint: Crossing's hint finishes an Unreasonable board from digits tried rightly
 
@@ -637,13 +524,11 @@ fit no other run under the reading every step is held to.
 
 ### Requirement: Hint: Crossing's hint looks for a whole run first and a note last
 
-Each firing SHALL be the first the board shows of: a run only one listed
-number still fits; a number that still fits only one run; a square all of a
-run's still-fitting numbers agree on; a square whose across and down numbers
-share one digit. Where the board shows none, it SHALL be the earliest note
-step that a placement the solver's propagation reaches rests on. Where that
-reaches none, it SHALL strike a note no number still fitting one of the
-square's runs supports, or the plan ends.
+Each step SHALL be the first the board shows of: a run only one listed number
+still fits; a number that still fits only one run; a square all of a run's
+still-fitting numbers agree on; a square whose across and down numbers share
+one digit; and a strike of the digits no still-fitting number of a run puts
+in one of its squares, its notes written first where the square has none.
 
 #### Scenario: A whole run before a single square
 
@@ -653,9 +538,8 @@ square's runs supports, or the plan ends.
 
 #### Scenario: A note nothing supports, where deduction has run out
 
-- **WHEN** no placement follows on an Unreasonable board even by propagation,
-  and a square's notes hold a digit that no number still fitting its across
-  run has in that place
+- **WHEN** no placement follows on an Unreasonable board, and a square's notes
+  hold a digit that no number still fitting its across run has in that place
 - **THEN** the hint's step strikes that digit from the square's notes
 
 ### Requirement: Hint: A Crossing step about both runs through a square stripes both
@@ -671,6 +555,25 @@ by its direction.
 - **THEN** the step rings the square and stripes both runs
 - **AND** its sentence names one as the across run and the other as the down
   run
+
+### Requirement: Hint: A number written whole is one step
+
+A single deduction that forces several cells SHALL be presented as one hint and
+not as one hint per cell, most importantly a whole run determined by the
+single remaining number that fits it. The step SHALL stay on track while the
+player types the number in a digit at a time.
+
+#### Scenario: A run filled by one deduction is a single hint
+
+- **WHEN** a deduction determines every cell of a run at once
+- **THEN** one hint is presented covering the whole run, not one hint per cell
+
+#### Scenario: A whole number typed by hand
+
+- **WHEN** the hint offers a five-digit number for a run and the player types
+  its digits along the run one at a time
+- **THEN** the step stays displayed with its remaining squares ringed, and
+  the last digit completes it
 
 ### Requirement: Look: Selecting a cell marks its runs and leaves the list plain
 
@@ -763,26 +666,6 @@ clue already written into the board SHALL indicate the run it occupies.
 - **WHEN** a clue that has been written into a run is clicked
 - **THEN** the run it occupies is indicated
 
-### Requirement: Look: Crossing draws flat squares on a quiet surface
-
-`redraw` SHALL draw the board without a bevel: nothing on it is a thing the
-player moves. An empty square SHALL be the collection's cell surface, a square
-holding a digit SHALL be the collection's lifted surface with the digit in ink,
-so "placed" is told by the square under the digit, and a wall SHALL be one
-flat, strong fill that is told from both surfaces in both schemes.
-
-#### Scenario: Nothing on the board is beveled
-
-- **WHEN** a board holding walls and digits is drawn
-- **THEN** each wall is one flat fill and each square holding a digit is one
-  flat fill of the lifted surface
-- **AND** no filled polygon is drawn
-
-#### Scenario: Placed is told by the square under the digit
-
-- **WHEN** a digit is entered into an empty square
-- **THEN** the square changes from the cell surface to the lifted surface
-
 ### Requirement: Look: A wash replaces a square's surface, empty or filled
 
 A run's direction wash SHALL replace the surface of an empty square and of a
@@ -800,17 +683,13 @@ in both schemes.
 
 ### Requirement: Look: The completion flash lights the squares holding digits and never a wall
 
-The elements the completion flash lights SHALL be the squares holding digits,
-each at the position of its place in the grid (`ts-engine`, "A game gives
-each element a position, and the route is which position it gives"). A wall
-SHALL never be lit. The selection SHALL be hidden while the flash runs.
+The completion flash SHALL sweep the squares holding digits, and a wall SHALL
+never be lit.
 
 #### Scenario: A wall takes no part in the flash
 
 - **WHEN** the completion flash runs
-- **THEN** each square holding a digit is filled with the flash colors for one
-  stretch of frames and is on the lifted surface otherwise, and each wall keeps
-  its fill
+- **THEN** squares holding digits are lit in turn, and each wall keeps its fill
 
 ### Requirement: Look: The number list sits below the grid and shows how often each clue is placed
 
@@ -823,3 +702,17 @@ one, and in the error color where it is in more.
 
 - **WHEN** exactly one run on the board reads as a listed number
 - **THEN** that number is drawn in the list in the used-up color
+
+### Requirement: Look: Crossing's squares are flat, a digit told by its ink
+
+`redraw` SHALL draw the board without a bevel: nothing on it is a thing the
+player moves. An open square SHALL be the collection's cell surface, a digit
+on it in the entry ink, and a wall SHALL be one flat, strong fill that is told
+from the surface in both schemes.
+
+#### Scenario: Nothing on the board is beveled
+
+- **WHEN** a board holding walls and digits is drawn
+- **THEN** each wall is one flat fill and each open square one flat fill of
+  the cell surface
+- **AND** no filled polygon is drawn

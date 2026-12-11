@@ -18,6 +18,7 @@ export function drawFrame<C extends Clues<C>>(
   dr: GameDrawing,
   ds: FillDrawState,
   state: FillBoard<C>,
+  pictured: boolean,
 ): void {
   const { coord, cellX } = lay;
   const ts = ds.tileSize;
@@ -38,13 +39,30 @@ export function drawFrame<C extends Clues<C>>(
       { x: coord(0, ts), y: coord(0, ts), w: w * ts + 1, h: h * ts + 1 },
       ds.parts === null ? COL_GRID : cx.pal.COL_WALL,
     );
-  // Each value heading its clues in the margin, as large as they are.
+  // Each value heading its clues in the margin, as large as they are: on a
+  // board drawn as pictures, as its note, the piece's mark alone (Magnets'
+  // + and −, upstream's headings), where its painter draws one.
   if (cx.margined)
-    for (const { x, y, v } of marginHeadings(w, h, cx.marginSides(state)))
-      dr.drawText(
-        { x: coord(x, ts) + Math.floor(ts / 2), y: coord(y, ts) + Math.floor(ts / 2) },
-        glyphFont(Math.floor(ts / 2)),
-        COL_LABEL,
-        cx.glyphOf(state)(v),
-      );
+    for (const { x, y, v } of marginHeadings(w, h, cx.marginSides(state))) {
+      const note = pictured ? cx.pal.byValue.get(v) : undefined;
+      if (note?.painter.note !== undefined) {
+        const quarter = Math.floor(ts / 4);
+        const box = {
+          x: coord(x, ts) + quarter,
+          y: coord(y, ts) + quarter,
+          w: 2 * quarter,
+          h: 2 * quarter,
+        };
+        note.painter.note(dr, box, note.slot);
+      } else
+        dr.drawText(
+          {
+            x: coord(x, ts) + Math.floor(ts / 2),
+            y: coord(y, ts) + Math.floor(ts / 2),
+          },
+          glyphFont(Math.floor(ts / 2)),
+          COL_LABEL,
+          cx.glyphOf(state)(v),
+        );
+    }
 }

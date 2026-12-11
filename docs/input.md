@@ -436,8 +436,7 @@ do nothing there, and the guard walks through it without pressing.
 
 Exemplars: `borderGridGeometry` in
 [`engine/mechanics/border-grid.ts`](../src/engine/mechanics/border-grid.ts) (an edge between two
-cells); [`magnets/index.ts`](../src/games/magnets/index.ts) (tiles and the
-clues round them); `net/index.ts` (a scrolled origin);
+cells); `net/index.ts` (a scrolled origin);
 [`cards-layout.ts`](../src/engine/position/cards-layout.ts) (a board that is
 no grid, its cards and a row of buttons).
 

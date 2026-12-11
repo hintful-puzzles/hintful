@@ -46,12 +46,12 @@ dimension fields, so a plain width-by-height game declares them in one line.
 ### Requirement: The midend builds the Custom form from paramConfig and applies it
 
 The `Midend` SHALL build the app's `ConfigDescription` and initial
-`ConfigValues` from `paramConfig` and the current params. It SHALL apply a
-submitted form by mapping the values onto a copy of the params and checking
-them with `paramsError`: on success it adopts the new params, so the app
-generates a new game at them, and on failure it returns the refusal and
-applies nothing. `paramConfig` is required of every game; for one with no
-fields the form SHALL be empty.
+`ConfigValues` from `paramConfig` and the current params, leaving out a
+field whose bounds allow one value. It SHALL apply a submitted form to a
+copy of the params checked with `paramsError`: on success it adopts them,
+so the app generates a new game at them, and on failure it returns the
+refusal and applies nothing. `paramConfig` is required of every game; for
+one with no fields the form SHALL be empty.
 
 #### Scenario: Valid values are applied
 
@@ -68,6 +68,13 @@ fields the form SHALL be empty.
 
 - **WHEN** a game's `paramConfig` is empty
 - **THEN** its form has no fields and a submission changes nothing
+
+#### Scenario: A field with one value is left out
+
+- **WHEN** the Custom dialog is opened for Subsets, whose width, height and
+  letters are each bounded to 4
+- **THEN** it holds the difficulty alone, and Normal submitted deals a
+  `4x4n4dt` board
 
 ### Requirement: No game ships an empty custom-params dialog
 

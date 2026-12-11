@@ -57,6 +57,22 @@ function wholeOf<C>(
   return { cells, of, others };
 }
 
+/** The other squares a value `v` placed at `c` writes, each with its value,
+ * where `module` plays `c`'s part whole (`play.whole`); none elsewhere. A
+ * fixed square is left as it is. */
+export function wholeWrites<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  c: number,
+  v: number,
+): (readonly [number, number])[] {
+  const whole = wholeOf(module, board);
+  if (whole === null) return [];
+  return (whole.cells[whole.of[c]] ?? [])
+    .filter((p) => p !== c && !board.fixed[p])
+    .map((p) => [p, v === 0 ? 0 : whole.others(v)] as const);
+}
+
 /**
  * The board after `edit`: its values, then its notes, then its marks, then
  * every mark whose `while` the new values break dropped. A fixed cell, a
@@ -83,15 +99,12 @@ export function applyEdit<C>(
     values[c] = v;
     if (pencil !== null && v !== 0) pencil[c] = 0;
   };
-  const whole = wholeOf(module, board);
   for (let i = 0; i < set.length; i += 2) {
     const c = cellOf(set[i]);
     if (board.fixed[c]) throw new Error(`edit: cell ${c} is fixed`);
     const v = set[i + 1];
     put(c, v);
-    if (whole === null) continue;
-    for (const p of whole.cells[whole.of[c]] ?? [])
-      if (p !== c && !board.fixed[p]) put(p, v === 0 ? 0 : whole.others(v));
+    for (const [p, w] of wholeWrites(module, board, c, v)) put(p, w);
   }
   const notes = edit.notes ?? [];
   for (let i = 0; i < notes.length; i += 2) {

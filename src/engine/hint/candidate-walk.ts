@@ -1060,7 +1060,7 @@ export class CandidateWalk<
    * it reaches: silently under auto-pencil, whose move does the same on the
    * real board, and otherwise as a leg continuing the placement's journey, so
    * the player is taught the cull they must make by hand. */
-  private placeOnBoard({ x, y, n }: Mark): void {
+  private placeOne({ x, y, n }: Mark): void {
     const { plan } = this;
     const { grid, pencil, w } = plan;
     grid[y * w + x] = n;
@@ -1083,5 +1083,14 @@ export class CandidateWalk<
     );
     step.continuesPrevious = true;
     plan.steps.push(step);
+  }
+
+  /** Write a placement, and each cell its move writes with it
+   * (`alsoPlaces`), to the working board, each with its cull. */
+  private placeOnBoard(m: Mark): void {
+    const { grid, w } = this.plan;
+    this.placeOne(m);
+    for (const [p, n] of this.plan.alsoPlaces?.(m.y * w + m.x, m.n) ?? [])
+      if (grid[p] === 0) this.placeOne({ x: p % w, y: Math.floor(p / w), n });
   }
 }

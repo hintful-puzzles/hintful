@@ -417,10 +417,9 @@ nothing about why they are out.
 - **Where a reason varies by row and column, merge the axes** ("its row or
   column") before reaching for the long-narration ledger.
 
-Exemplar: `tellCount` in [`magnets/hint.ts`](../src/games/magnets/hint.ts),
-with requirement "A Magnets count premise marks what rules each square out"
-in its spec. Its test pins boards as descs for the plural case, which a
-seeded sample rarely deals.
+Exemplar: Magnets' `everyTile` and `onlyEnd`, in its description, whose
+look merges a row's and a column's clue into "this {unit}", and outlines the
+clue it reads.
 
 ### Whether the target belongs in its own evidence
 
@@ -584,7 +583,7 @@ game on `OverlaySidecar` names the cells as stripes in its words and calls
 `ds.hint.drawHatch`. A game
 with its own tile word calls `dr.drawHatch(tileRect, hatchPeriod(ts))` and
 puts the flag in the tile's diff key
-([`magnets/render.ts`](../src/games/magnets/render.ts)). The bands are laid on
+([`position/cells-draw.ts`](../src/engine/position/cells-draw.ts)). The bands are laid on
 the canvas and not the rect, so tiles striped one at a time join. A clue slot
 on the line paints even when its clue was stripped, since stripes can arrive
 on it and leave.
@@ -769,7 +768,8 @@ shrink mid-hint.
 
 A game whose input is a press cycle answers `"onTrack"` for a press that is
 on the way to the leg's value, or the first press drops the plan
-(`magnetsKeepTrack` in [`magnets/hint.ts`](../src/games/magnets/hint.ts)).
+(`pressTrack` in [`fill/cycles.ts`](../src/engine/fill/cycles.ts), which also
+takes a press on a part's other square that writes the leg's square).
 `verbClicks` hands the same judge each button's click and takes the one that
 completes the step, then one that shrinks it, so a press only on the way is
 never the gesture's. Guard: walk a real journey and assert each leg's verdict
@@ -806,9 +806,8 @@ step then says "this cell" while its move fills two.
 **Mask scratch state out of the comparison**: a rung that rewrites a scratch
 bit whether or not it fires otherwise reports a firing at the end of every
 plan. Decide whether a rung fired from its return value, and what it did from
-the masked diff. Exemplars:
-[`galaxies/hint.ts`](../src/games/galaxies/hint.ts) and
-[`magnets/hint.ts`](../src/games/magnets/hint.ts).
+the masked diff. Exemplar:
+[`galaxies/hint.ts`](../src/games/galaxies/hint.ts).
 
 ### Bound a plan by the steps it offers
 
@@ -957,7 +956,6 @@ notation a decision and names its size.
   already drawn, state that reading in one module and hold every bit the
   solver sets to it in a test. Only then may the hint hide the firings that
   set them (`hints.md` § "Show only what the board does not already say").
-  Exemplar: [`magnets/reading.ts`](../src/games/magnets/reading.ts).
 - **Ask whether the hidden fact is ever needed, not only whether it exists.**
   Build the forgetful solver, which re-reads everything off the board before
   each firing, and compare its verdicts with the real one on the boards the

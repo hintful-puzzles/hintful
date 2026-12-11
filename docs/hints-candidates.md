@@ -945,10 +945,11 @@ The shared helpers assume `0` for empty, `{x, y}` cells on a grid of stride
 `w`, and a step that shrinks as `{...highlights, targets, marks}`. A game
 that breaks these does not adapt onto them: an adapter that rebuilds the
 highlights supplies the logic itself, and the helper then keeps none. It
-writes its own plan and says so. Exemplar:
-[`magnets/hint.ts`](../src/games/magnets/hint.ts) (a domino's poles, not a
-cell's values). A board whose cells are regions is not such a game: it is a
-born board of parts, on the shared walk (§ "A board of parts (Map)").
+writes its own plan and says so. Neither a board whose cells are regions is
+such a game, a born board of parts on the shared walk (§ "A board of parts
+(Map)"), nor one whose parts are played whole, each square's placement
+writing its part's others, which the walk writes too (`play.whole`,
+Magnets' dominoes).
 
 Everything else in this guide still applies to it: reading the notes only
 where the mistake check vouches for them, `pencilStrike`, the naked-single-first walk with lazy populate, the stale

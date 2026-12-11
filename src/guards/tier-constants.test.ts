@@ -61,9 +61,10 @@ describe("tier constants", () => {
   it("each names the tier it holds, read from the description", () => {
     const { scanned, declared, out } = findings();
     // Vacuity: an unmatched glob, or a pattern that stopped matching, would
-    // pass with nothing read.
-    expect(scanned).toBeGreaterThanOrEqual(200);
-    expect(declared).toBeGreaterThanOrEqual(50);
+    // pass with nothing read. Not a count of the tree, which shrinks as games
+    // are born.
+    expect(scanned).toBeGreaterThan(0);
+    expect(declared).toBeGreaterThan(0);
     expect(out).toEqual([]);
   });
 });

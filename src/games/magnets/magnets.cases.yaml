@@ -1,0 +1,150 @@
+# Magnets' cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): the hand-written port's IDs read and
+# written back, its params and refusals, and a position for every rung its
+# hint takes.
+
+hint:
+  params:
+    - {w: 5, h: 6, diff: 0}
+    - {w: 5, h: 6, diff: 1}
+    - {w: 7, h: 8, diff: 1}
+    - {w: 7, h: 8, diff: 1, settings: {stripClues: 1}}
+  unreached:
+    note: >-
+      spoken under the reading that pencils in only as needed, and Magnets' hint starts on the one that pencils every candidate in first (play.hintNotes)
+    regionsFull: >-
+      spoken under the reading that pencils in only as needed: where every candidate is penciled in first, a square every other value is ruled out of is a single
+  pins:
+    # Held on 103 of 2285 positions walked.
+    populate: "5x6de:32302,212212,22222,112222,LRLRTTLRTBBTTBTTBBTBBLRBTLRLRB"
+    # Held on 537 of 2285 positions walked.
+    clean:
+      id: "5x6de:23322,213222,23232,212322,TTLRTBBLRBTLRTTBTTBBTBBLRBLRLR"
+      moves:
+        - {type: set, x: 0, y: 2, n: 1, pencil: false, autoElim: false}
+        - {type: pencilAll}
+    # Held on 1930 of 2285 positions walked.
+    dup: "5x6de:23322,213222,23232,212322,TTLRTBBLRBTLRTTBTTBBTBBLRBLRLR"
+    # Held on 2136 of 2285 positions walked.
+    single:
+      id: "5x6dt:13132,122212,31312,222202,LRLRTLRTTBTTBBTBBTTBLRBBTLRLRB"
+      moves:
+        - {type: pencilAll}
+        - {type: pencilStrike, marks: [{x: 0, y: 4, n: 3}, {x: 1, y: 4, n: 3}, {x: 2, y: 4, n: 3}, {x: 3, y: 4, n: 3}, {x: 4, y: 4, n: 3}]}
+        - {type: pencilStrike, marks: [{x: 1, y: 4, n: 1}]}
+    # Held on 1696 of 2285 positions walked.
+    tile:
+      id: "5x6de:32302,212212,22222,112222,LRLRTTLRTBBTTBTTBBTBBLRBTLRLRB"
+      moves:
+        - {type: pencilAll}
+        - {type: pencilStrike, marks: [{x: 3, y: 0, n: 1}, {x: 3, y: 1, n: 1}, {x: 3, y: 2, n: 1}, {x: 3, y: 3, n: 1}, {x: 3, y: 4, n: 1}, {x: 3, y: 5, n: 1}]}
+    # Held on 1645 of 2285 positions walked.
+    full:
+      id: "5x6de:32302,212212,22222,112222,LRLRTTLRTBBTTBTTBBTBBLRBTLRLRB"
+      moves:
+        - {type: pencilAll}
+    # Held on 1432 of 2285 positions walked.
+    fullNeutral:
+      id: "5x6dt:21133,121222,21223,221122,TLRLRBTLRTTBLRBBLRLRTLRTTBLRBB"
+      moves:
+        - {type: pencilAll}
+    # Held on 1777 of 2285 positions walked.
+    room:
+      id: "5x6dt:21312,202212,23112,221211,TLRLRBTTTTTBBBBBTTLRTBBLRBLRLR"
+      moves:
+        - {type: pencilAll}
+        - {type: pencilStrike, marks: [{x: 0, y: 1, n: 1}, {x: 1, y: 1, n: 1}, {x: 2, y: 1, n: 1}, {x: 3, y: 1, n: 1}, {x: 4, y: 1, n: 1}]}
+        - {type: pencilStrike, marks: [{x: 0, y: 0, n: 3}]}
+        - {type: pencilStrike, marks: [{x: 1, y: 2, n: 3}]}
+        - {type: pencilStrike, marks: [{x: 2, y: 2, n: 3}]}
+        - {type: pencilStrike, marks: [{x: 3, y: 2, n: 3}]}
+        - {type: pencilStrike, marks: [{x: 4, y: 2, n: 3}]}
+    # Held on 775 of 2285 positions walked.
+    roomNeutral:
+      id: "5x6dt:23221,212122,23311,112222,TTLRTBBTTBLRBBTTTLRBBBLRTLRLRB"
+      moves:
+        - {type: pencilAll}
+        - {type: pencilStrike, marks: [{x: 1, y: 0, n: 2}, {x: 1, y: 1, n: 2}, {x: 1, y: 2, n: 2}, {x: 1, y: 3, n: 2}, {x: 1, y: 4, n: 2}, {x: 1, y: 5, n: 2}]}
+        - {type: pencilStrike, marks: [{x: 0, y: 2, n: 2}]}
+        - {type: pencilStrike, marks: [{x: 0, y: 5, n: 2}]}
+        - {type: pencilStrike, marks: [{x: 2, y: 1, n: 2}, {x: 2, y: 2, n: 2}]}
+    # Held on 875 of 2285 positions walked.
+    oddGap: "5x6de:23322,213222,23232,212322,TTLRTBBLRBTLRTTBTTBBTBBLRBLRLR"
+    # Held on 409 of 2285 positions walked.
+    marked:
+      id: "5x6dt:21133,121222,21223,221122,TLRLRBTLRTTBLRBBLRLRTLRTTBLRBB"
+      moves:
+        - {type: pencilAll}
+        - {type: pencilStrike, marks: [{x: 4, y: 0, n: 2}, {x: 4, y: 1, n: 2}, {x: 4, y: 2, n: 2}, {x: 4, y: 3, n: 2}, {x: 4, y: 4, n: 2}, {x: 4, y: 5, n: 2}]}
+        - {type: pencilStrike, marks: [{x: 3, y: 0, n: 2}]}
+        - {type: pencilStrike, marks: [{x: 3, y: 3, n: 2}]}
+    # Held on 711 of 2285 positions walked.
+    oneNeutral:
+      id: "7x8dtS:.....3.,3.13..24,2.31.2.,3..2.2..,TTLRLRTBBLRLRBTLRTTTTBLRBBBBTTLRTLRBBTTBLRLRBBTLRLRLRBLR"
+      moves:
+        - {type: pencilAll}
+    # Held on 222 of 2285 positions walked.
+    everyTile:
+      id: "7x8dtS:.....3.,3.13..24,2.31.2.,3..2.2..,TTLRLRTBBLRLRBTLRTTTTBLRBBBBTTLRTLRBBTTBLRLRBBTLRLRLRBLR"
+      moves:
+        - {type: pencilAll}
+        - {type: pencilStrike, marks: [{x: 2, y: 0, n: 2}, {x: 3, y: 0, n: 2}, {x: 4, y: 0, n: 2}, {x: 5, y: 0, n: 2}]}
+    # Held on 453 of 2285 positions walked.
+    onlyEnd:
+      id: "7x8dtS:.....3.,3.13..24,2.31.2.,3..2.2..,TTLRLRTBBLRLRBTLRTTTTBLRBBBBTTLRTLRBBTTBLRLRBBTLRLRLRBLR"
+      moves:
+        - {type: pencilAll}
+        - {type: pencilStrike, marks: [{x: 2, y: 0, n: 2}, {x: 3, y: 0, n: 2}, {x: 4, y: 0, n: 2}, {x: 5, y: 0, n: 2}]}
+        - {type: pencilStrike, marks: [{x: 0, y: 7, n: 2}, {x: 1, y: 7, n: 2}, {x: 2, y: 7, n: 2}, {x: 3, y: 7, n: 2}, {x: 4, y: 7, n: 2}, {x: 5, y: 7, n: 2}, {x: 6, y: 7, n: 2}]}
+        - {type: pencilStrike, marks: [{x: 4, y: 6, n: 2}]}
+
+ids:
+  # Boards the hand-written port dealt, read and written back.
+  - {id: "6x5de:212212,13132,122203,12223,LRLRLRLRLRTTLRLRBBLRTTTTLRBBBB", writesBack: true}
+  - {id: "6x5de:131223,32322,312222,32331,LRLRLRLRTLRTLRBTTBLRTBBTLRBLRB", writesBack: true}
+  - {id: "5x6dt:22311,111222,13212,211131,TTLRTBBTTBLRBBTLRLRBTLRLRBLRLR", writesBack: true}
+  - {id: "5x6de:23322,213222,23232,212322,TTLRTBBLRBTLRTTBTTBBTBBLRBLRLR", writesBack: true}
+  - {id: "7x8dt:3231433,33212314,3323332,33303133,TTTLRTTBBBLRBBTLRLRLRBLRTLRTTTTBLRBBBBTTLRTLRBBLRBLRLRLR", writesBack: true}
+  - {id: "5x6de:21312,112302,21222,113130,LRLRTTTLRBBBTTTTTBBBBBTTTLRBBB", writesBack: true}
+  - {id: "5x6dtS:..22.,3....2,..22.,.1.1.2,TLRLRBLRLRTTTLRBBBLRTTLRTBBLRB", writesBack: true}
+  # Squares no tile covers, which are neutral; and every number hidden,
+  # which leaves several answers.
+  - {id: "2x2de:0.,..,..,..,****", writesBack: true}
+  - {id: "2x2de:2.,..,..,..,****", refused: DESC_CONTRADICTORY}
+  - {id: "2x2de:..,..,..,..,LRLR", refused: "This game ID's puzzle needs trial and error, and only puzzles that deduction alone solves can be played here."}
+  # A tile whose ends do not point at each other, the ID cut short or run
+  # on, a comma among the tiles, a number past its line, and a hidden
+  # number's dot where its comma goes.
+  - {id: "3x3de:...,...,...,...,LLLLLLLLL", refused: "This game ID has a pair of squares that don't point at each other."}
+  - {id: "3x3de:...", refused: DESC_TOO_SHORT}
+  - {id: "2x2de:..,..,..,..,LRLRx", refused: DESC_TOO_LONG}
+  - {id: "2x2de:..,..,..,..,LR,LR", refused: "This game ID has \",\" where it can't have one."}
+  - {id: "2x2de:3.,..,..,..,LRLR", refused: DESC_OUT_OF_RANGE}
+  - {id: "2x2de:..,..,..,.3,LRLR", refused: DESC_OUT_OF_RANGE}
+  - {id: "2x2de:..,..,..,...LRLR", refused: "This game ID has \".\" where it can't have one."}
+
+params:
+  # The board, the tier, then the stripped clues; a bare width is square.
+  - {read: "5x6dtS", full: "5x6dtS", brief: "5x6"}
+  - {read: "10x9dtS", full: "10x9dtS", label: "10x9 Normal, strip clues"}
+  - {read: "6x5de", full: "6x5de", brief: "6x5", label: "6x5 Easy"}
+  - {read: "8x7", full: "8x7dt"}
+  # Upstream's: a side of 3 at least, and of 5 above Easy; and each side at
+  # most what one character of the ID counts.
+  - {read: "2x2de", refused: "Width or height must be at least 3."}
+  - {read: "4x4dt", refused: "No 4x4 puzzle is Normal."}
+  - {read: "5x4dt", full: "5x4dt"}
+  # No 3x6 is Normal, either way round, and its neighbors are.
+  - {read: "3x6dt", refused: "No 3x6 puzzle is Normal."}
+  - {read: "6x3dtS", refused: "No 6x3 puzzle is Normal."}
+  - {read: "3x6de", full: "3x6de"}
+  - {read: "3x7dt", full: "3x7dt"}
+  - {read: "1x6de", refused: "Width must be at least 2."}
+  - {read: "6x62de", refused: "Height must be at most 61."}
+  - {read: "61x6de", full: "61x6de"}
+
+positions:
+  # The board solved.
+  - id: "6x5de:212212,13132,122203,12223,LRLRLRLRLRTTLRLRBBLRTTTTLRBBBB"
+    solve: true
+    status: solved

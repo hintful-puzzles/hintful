@@ -8,20 +8,21 @@
 
 import { describe, expect, it } from "vitest";
 import * as poling from "../../generated/engine/testing/fixtures/poling/poling.compiled.ts";
-import { GREEN, RED } from "../color/colors.ts";
-import { INK, pencilColor } from "../color/palette.ts";
+import { BLUE_BOLD, GREEN, RED } from "../color/colors.ts";
+import { INK } from "../color/palette.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import type { PointerAction } from "../input/hint-gesture.ts";
 import {
   LEFT_BUTTON,
+  LEFT_DRAG,
   LEFT_RELEASE,
   PENCIL_MODE_BUTTON,
   RIGHT_BUTTON,
   RIGHT_RELEASE,
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
-import { NO_FLASH } from "../render/win-wave.ts";
+import { type Flash, NO_FLASH, WIN_NONE } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
@@ -71,8 +72,8 @@ const ends = (b: Board) => [b.values[0], b.values[1]];
 
 const colors = game.colors(DEFAULT_BACKGROUND);
 
-/** The ops of a first frame of board `b`. */
-function drawn(b: Board): readonly DrawOp[] {
+/** The ops of a first frame of board `b`, under `flash`. */
+function drawn(b: Board, flash: Flash = NO_FLASH): readonly DrawOp[] {
   const dr = new RecordingDrawing(colors);
   game.redraw(dr, game.newDrawState(b, TS), {
     state: b,
@@ -80,7 +81,7 @@ function drawn(b: Board): readonly DrawOp[] {
     dir: 1,
     ui: game.newUi(b),
     animTime: 0,
-    flash: NO_FLASH,
+    flash,
   } as never);
   return dr.ops;
 }
@@ -237,13 +238,12 @@ describe("a part played whole", () => {
     ]);
   });
 
-  it("draws a domino with neutral struck from both ends as one `?` across it, in pencil", () => {
+  it("draws a domino with neutral struck from both ends as one `?` across it, in bold blue", () => {
     const marked = clicked(
       clicked(board(), 0, RIGHT_BUTTON) as Board,
       0,
       RIGHT_BUTTON,
     ) as Board;
-    const pencil = pencilColor(DEFAULT_BACKGROUND);
     const asks = (b: Board) =>
       drawn(b).flatMap((op) => (op.op === "text" && op.text === "?" ? [op] : []));
     // Each end draws the whole `?`, clipped to its square, at the line
@@ -251,7 +251,7 @@ describe("a part played whole", () => {
     const [left, right] = asks(marked);
     expect(asks(marked)).toHaveLength(2);
     expect([right.x - left.x, right.y - left.y]).toEqual([0, 0]);
-    expect(colors[left.color]).toEqual(pencil);
+    expect(colors[left.color]).toEqual(BLUE_BOLD);
     // In place of the ends' notes: no + is drawn small.
     const notesOf = (b: Board) =>
       drawn(b).filter(
@@ -265,6 +265,44 @@ describe("a part played whole", () => {
     } as never);
     expect(asks(own)).toHaveLength(0);
     expect(notesOf(own)).toBe(4);
+  });
+
+  it("lights a domino whole in the win flash, at the middle of its two squares", () => {
+    // Each square asks where it lies on the flash's route: both ends of a
+    // domino side by side ask its middle, half a diagonal past the first.
+    const asked: number[] = [];
+    drawn(board(), {
+      time: 0,
+      winning: true,
+      win: (position) => {
+        asked.push(position);
+        return WIN_NONE;
+      },
+    });
+    expect(asked).toHaveLength(16);
+    // Row y's dominoes lie at 0.5 - y and 2.5 - y: never a square's own.
+    expect(new Set(asked)).toEqual(new Set([-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]));
+  });
+
+  it("repeats a press across the squares a drag passes that held what the pressed one held", () => {
+    // Squares 0, 4 and 8 are the left ends of three dominoes down a column;
+    // 4 is neutral, so the drag passes over it.
+    let b = applyEdit(poling, board(), { set: [4, 2] });
+    const ui = game.newUi(b);
+    const send = (c: number, button: number) => {
+      const got = input.interpretMove(b, ui, ds, middle(c), button);
+      if (got !== null && got !== UI_UPDATE) b = game.executeMove(b, got as FillMove);
+    };
+    send(0, LEFT_BUTTON);
+    send(4, LEFT_DRAG);
+    send(8, LEFT_DRAG);
+    send(8, LEFT_RELEASE);
+    expect([b.values[0], b.values[1]]).toEqual([1, 3]);
+    expect([b.values[4], b.values[5]]).toEqual([2, 2]);
+    expect([b.values[8], b.values[9]]).toEqual([1, 3]);
+    // Released, a drag makes nothing.
+    send(12, LEFT_DRAG);
+    expect(b.values[12]).toBe(0);
   });
 
   it("selects a square in notes, where a key strikes a note, and a press leaves the value", () => {
@@ -364,10 +402,13 @@ describe("the hint's gesture on a board of cycles", () => {
       expect(actions.every((a) => a.kind === "click")).toBe(true);
       expect(ends(replay(from, ui, actions))).toEqual(want);
     }
-    // Two presses of the left button make a −, one of each empties a +
-    // and makes the square neutral.
-    expect(gesture(board(), game.newUi(board()), { set: [0, 3] }).length).toBe(2);
-    expect(gesture(magnet, game.newUi(magnet), { set: [0, 2] }).length).toBe(3);
+    // A − is one press, of the left button on the domino's other end, which
+    // makes a + there. A magnet goes neutral by two, on its − end: the left
+    // button empties it and the right makes it neutral.
+    const minus = gesture(board(), game.newUi(board()), { set: [0, 3] });
+    expect(minus).toHaveLength(1);
+    expect(minus).toEqual(gesture(board(), game.newUi(board()), { set: [1, 1] }));
+    expect(gesture(magnet, game.newUi(magnet), { set: [0, 2] }).length).toBe(2);
   });
 
   it("makes a note in notes, switched on first and off after", () => {

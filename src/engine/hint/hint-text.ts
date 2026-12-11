@@ -246,10 +246,11 @@ export function candidateConclusions(vocab: {
       const values = (values: readonly number[]): Words => {
         const ns = distinct([...values]);
         // A `where` that says what they go from follows the reference, so
-        // the reference says which notes by their role.
+        // the reference says which notes by their role; a value struck twice
+        // is struck from several squares, which the struck mark names.
         if (note !== undefined)
           return wordsOf(
-            `${where ? (from ? "the struck" : "the") : `this ${cell}'s`} `,
+            `${where ? (from ? "the struck" : "the") : values.length > ns.length ? "the struck" : `this ${cell}'s`} `,
             joinWords(ns.map(v)),
             ` ${values.length === 1 ? note : `${note}s`}`,
           );

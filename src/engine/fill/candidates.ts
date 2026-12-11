@@ -56,11 +56,7 @@ import {
   placedRulesOut,
   populateText,
 } from "../hint/hint-text.ts";
-import {
-  type CellRegion,
-  type GenericLatinReason,
-  singleReasonOf,
-} from "../hint/latin-hint.ts";
+import { type GenericLatinReason, singleReasonOf } from "../hint/latin-hint.ts";
 import {
   byCell,
   byWrittenCell,
@@ -70,12 +66,7 @@ import {
 import { type Clauses, statedParts, statedSentence } from "../hint/stated.ts";
 import { type StepTable, type StepType, stepVoice } from "../hint/step-voice.ts";
 import { CellMarks, type DupReason } from "../solve/cell-marks.ts";
-import {
-  type GridSpace,
-  type Partition,
-  PLACE,
-  popcount,
-} from "../solve/describe-runtime.ts";
+import { type GridSpace, PLACE } from "../solve/describe-runtime.ts";
 import type { Firing as LadderFiring, Said } from "../solve/ladder-runtime.ts";
 import {
   capsOf,
@@ -85,13 +76,21 @@ import {
   listOf,
   spaceOf,
 } from "./board.ts";
+import { type FillRegion, regionsOf } from "./candidate-regions.ts";
+import { pressTrack } from "./cycles.ts";
+import { wholeWrites } from "./edit.ts";
 import { featuresSaid, strikePressesSaid } from "./features.ts";
 import { boardGlyphs, emptyOf, spokenOf } from "./glyphs.ts";
-import { type FillMove, fillCandidateMoves, reachOf } from "./notes.ts";
+import {
+  type FillMove,
+  fillCandidateMoves,
+  isCandidateMove,
+  reachOf,
+} from "./notes.ts";
 import { recordPoint } from "./record-list.ts";
 import { slotPoint } from "./slots.ts";
 import { marginPoint, marginSidesOf } from "./value-margin.ts";
-import { type WalkStep, WHOLE_BOARD, walkRungsOf, walkStepsOf } from "./walk-steps.ts";
+import { type WalkStep, walkRungsOf, walkStepsOf } from "./walk-steps.ts";
 
 /** What a step of the candidate walk marks: the shared highlights. */
 export type CandidateFillHint = CandidateHighlights;
@@ -136,18 +135,6 @@ interface UntypedStep extends StepType {
   readonly terms: never;
   readonly marks: never;
 }
-
-/** A region the walk reads a value's places in: a row or a column, or a
- * diagonal, a block or a part, named `diagonal` or by its partition's name. */
-type FillRegion = CellRegion &
-  (
-    | { readonly line: "row" | "col"; readonly index: number }
-    | { readonly line?: undefined; readonly name: string; readonly cells: number[] }
-  );
-
-/** The units that are lines: rows, columns and diagonals. Any other unit is
- * the one partition among a space's units. */
-const LINE_UNITS: ReadonlySet<string> = new Set(["rows", "cols", "lines", "diagonals"]);
 
 /** Whether a placed value on a board of `units` rules itself out of its row
  * and column alone, which the walk says in its own words; elsewhere the
@@ -216,12 +203,6 @@ export type CandidateFillHooks<C, Ui> = Pick<
   "plan" | "judgeMove" | "keepTrack" | "refreshStep" | "rungs"
 >;
 
-/**
- * The candidate walk of `module`'s boards. `tierOf` is a board's tier, past
- * which the hint teaches nothing, as the ladder that graded it ran nothing
- * past it; `uiOf` is the `Ui` a fresh game starts with, whose reading a hint
- * asked for with none is walked under.
- */
 /** A stated clause's `{unit}`: the board's unit holding every cell of
  * `cells`, by its noun, a row and a column before a box (`box`, the
  * partition's name) and a diagonal. */
@@ -235,6 +216,12 @@ function unitName(sp: GridSpace, box: string, cells: readonly number[]): string 
   throw new Error("stated clause: {unit} names cells no one unit holds");
 }
 
+/**
+ * The candidate walk of `module`'s boards. `tierOf` is a board's tier, past
+ * which the hint teaches nothing, as the ladder that graded it ran nothing
+ * past it; `uiOf` is the `Ui` a fresh game starts with, whose reading a hint
+ * asked for with none is walked under.
+ */
 export function candidateFill<C, Ui extends CandidatePrefsUi>(
   module: CandidateFillModule<C>,
   tierOf: (board: FillBoard<C>) => number,
@@ -418,6 +405,9 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
       const c = f.facts[k + 1];
       if (placed.has(c)) continue;
       placed.add(c);
+      // A part played whole has its other squares written by this one, so a
+      // later fact placing one of them is no leg of its own.
+      for (const [p] of wholeWrites(module, board, c, f.facts[k + 2])) placed.add(p);
       const place = { ...at(c), n: f.facts[k + 2] };
       const { clauses, context } = wordsOf(k / 3, [place]);
       places.push({
@@ -500,7 +490,7 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
       enc: { values: 31 - Math.clz32(domain) },
     };
     const out: HintStep<FillMove, CandidateFillHint, PlanRung<Reason>>[] = [];
-    const regions = regionsOf(board, sp);
+    const regions = regionsOf(module, board, sp);
     const words = walkWords(board);
     const last = lastWords(board);
     const partSingle = partWords(board);
@@ -513,6 +503,7 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
       enc: { values: on.enc.values, all: (c) => module.domainOf(sp, board.dealt, c) },
       moves: fillCandidateMoves(w),
       reach: reachOf(module, board, grid),
+      alsoPlaces: (c, n) => wholeWrites(module, board, c, n),
       // The empty square is placed by the description's techniques, which
       // say why a square is empty; a single would call it a value.
       ...(empty === null ? {} : { placeable: (m: Mark) => m.n !== empty }),
@@ -630,52 +621,6 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
     return out;
   }
 
-  /** Each cell's regions, in the order a hidden single is named by: its
-   * units in the description's order, then its part of each partition the
-   * rules hold distinct. A region holds every value where its cells' domains
-   * hold as many as it has cells, a value a line holds more than once
-   * counted as its copies (Salad's empty square). */
-  function regionsOf(board: FillBoard<C>, sp: GridSpace): FillRegion[][] {
-    const repeat = module.repeatOf?.(sp, board.dealt) ?? null;
-    const holdsEvery = (cells: readonly number[]): boolean => {
-      let held = 0;
-      for (const c of cells) held |= module.domainOf(sp, board.dealt, c);
-      const copies =
-        repeat !== null && held & (1 << repeat.value) ? repeat.times - 1 : 0;
-      return popcount(held) + copies === cells.length;
-    };
-    const box = module.units.find((u) => !LINE_UNITS.has(u)) ?? "";
-    const units = sp.units.map((L): FillRegion => {
-      const cells = [...sp.lineCells[L]];
-      const every = holdsEvery(cells);
-      if (L < sp.h) return { line: "row", index: L, cells, holdsEvery: every };
-      if (L < sp.h + sp.w)
-        return { line: "col", index: L - sp.h, cells, holdsEvery: every };
-      const name = sp.diagonals.includes(L) ? "diagonal" : box;
-      return { name, cells, holdsEvery: every };
-    });
-    const unitAt = new Map(sp.units.map((L, k) => [L, units[k]]));
-    // The whole board is one part, every cell's.
-    const partition = (name: string): Pick<Partition, "cells" | "of"> =>
-      name === WHOLE_BOARD
-        ? { cells: [sp.cells], of: new Int32Array(sp.cells.length) }
-        : (board.dealt[name as keyof C] as Partition);
-    const partitions = (module.distinctParts ?? []).map(partition);
-    const parts = partitions.map((p, k) =>
-      p.cells.map(
-        (cells): FillRegion => ({
-          name: (module.distinctParts ?? [])[k],
-          cells: [...cells],
-          holdsEvery: holdsEvery(cells),
-        }),
-      ),
-    );
-    return sp.cells.map((c) => [
-      ...sp.unitsOf[c].map((L) => unitAt.get(L) as FillRegion),
-      ...partitions.map((p, k) => parts[k][p.of[c]]),
-    ]);
-  }
-
   /** The walk's words the description states for `board`, each told the
    * board's sizes beside its own terms; `null` where it states none, and
    * the walk says a row and a column. */
@@ -772,14 +717,24 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
     plan: (board, _aux, ui) => candidateHint(board, ui ?? uiOf(board), buildSteps),
     judgeMove: (before, after, ui) =>
       candidateJudge(before, after, ui ?? uiOf(before), buildSteps, names),
-    keepTrack: (m, step, board) =>
-      keepCandidateHintTrack(
-        m,
-        step,
-        board.pencil ?? [],
-        board.w,
-        fillCandidateMoves(board.w),
-      ),
+    keepTrack: (m, step, board) => {
+      // A press placing a value round its cycle, on a board of cycles.
+      const target = step.move;
+      const pressed =
+        isCandidateMove(m) || !isCandidateMove(target) || target.type !== "set"
+          ? null
+          : pressTrack(module, board, m, target);
+      return (
+        pressed ??
+        keepCandidateHintTrack(
+          m,
+          step,
+          board.pencil ?? [],
+          board.w,
+          fillCandidateMoves(board.w),
+        )
+      );
+    },
     refreshStep: (step, board) =>
       refreshCandidateHintStep(
         step,

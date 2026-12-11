@@ -12,6 +12,7 @@ import { HINT_REFERENCE_COLORS } from "../engine/color/colors.ts";
 import { COL_BACKGROUND } from "../engine/color/roles.ts";
 import type { Narration } from "../engine/contract/hint-words.ts";
 import type { Color } from "../engine/contract/types.ts";
+import { COL_CELL, fillPalette } from "../engine/fill/render/palette.ts";
 import { Midend } from "../engine/midend/midend.ts";
 import { HATCH_OPACITY } from "../engine/render/hatch.ts";
 import { beginDealt } from "../engine/testing/dealt.ts";
@@ -19,7 +20,7 @@ import { gamesCallingMethod, REGISTERED_IDS } from "../engine/testing/enrollment
 import { gatePresets, HINT_GAMES } from "../engine/testing/hint-games.ts";
 import { opsOfKind, RecordingDrawing } from "../engine/testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../engine/testing/render-scenario.ts";
-import * as magnets from "../games/magnets/render.ts";
+import * as magnets from "../generated/games/magnets/magnets.compiled.ts";
 import { schemeOf, schemePalettes } from "./scheme-palettes.ts";
 
 const relLum = (c: Color): number => {
@@ -175,13 +176,20 @@ describe("a step that names a line or region draws it, and only then", () => {
 // paints are built in this layer, which no game may import.
 describe("Magnets under the hatch", () => {
   it("keeps every symbol legible on a hatched square, in both schemes", () => {
-    // Each domino fill, with the symbol drawn on it. The `?` on an empty domino
-    // is the weakest to begin with.
+    // Each pole's fill, with its mark drawn on it in the background's color,
+    // and the `?` on an empty tile, the cell surface: a partition played
+    // whole is drawn as walls alone.
+    const pal = fillPalette(magnets.play, false, true, false);
+    const pole = (v: number): number => {
+      const slot = pal.byValue.get(v)?.slot[0];
+      if (slot === undefined) throw new Error(`Magnets paints no value ${v}`);
+      return slot;
+    };
     const pairs = [
-      [magnets.COL_CELL, magnets.COL_NOT],
-      [magnets.COL_POSITIVE, COL_BACKGROUND],
-      [magnets.COL_NEGATIVE, COL_BACKGROUND],
-      [magnets.COL_NEUTRAL, COL_BACKGROUND],
+      [COL_CELL, pal.COL_STRIKE],
+      [pole(1), COL_BACKGROUND],
+      [pole(3), COL_BACKGROUND],
+      [pole(2), COL_BACKGROUND],
     ];
     const { light, dark } = schemePalettes("magnets");
     // Each of the stripes' colors, as the app repaints a reference's stripes

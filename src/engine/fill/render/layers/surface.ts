@@ -23,7 +23,13 @@ import {
 } from "../../../render/region-walls.ts";
 import { type WinTone, winSlot } from "../../../render/win-wave.ts";
 import type { Partition } from "../../../solve/describe-runtime.ts";
-import { type Clues, type FillBoard, spaceOf, walledParts } from "../../board.ts";
+import {
+  type Clues,
+  type FillBoard,
+  spaceOf,
+  walledName,
+  walledParts,
+} from "../../board.ts";
 import { dividerSides } from "../../dividers.ts";
 import type { FillDrawState } from "../../render.ts";
 import { COL_CELL, COL_GRID, type FillPalette, REGION_SURFACES } from "../palette.ts";
@@ -65,9 +71,14 @@ export function partsOf<C extends Clues<C>>(
       : ((b.dealt as Readonly<Record<string, unknown>>)[inset] as
           | Partition
           | undefined);
+  // A part played whole is a piece its value paints across (Magnets' tile),
+  // which a fill would read as one placed: its walls alone tell it apart,
+  // on the cell surface.
+  const plain =
+    module.play?.whole !== undefined && module.play.whole.part === walledName(module);
   return {
     walls: regionWalls(b.w, b.h, of),
-    fills: Uint8Array.from(of, (r) => pal.COL_REGION + fills[r]),
+    fills: Uint8Array.from(of, (r) => (plain ? COL_CELL : pal.COL_REGION + fills[r])),
     inset: insetParts === undefined ? null : regionWalls(b.w, b.h, insetParts.of),
     diagonal,
   };

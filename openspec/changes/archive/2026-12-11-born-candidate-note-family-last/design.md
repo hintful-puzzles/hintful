@@ -1095,6 +1095,46 @@ piece never uses, beside a line-word bit of its own (`STRUCK_WHOLE`), so a
 change at either end redraws both. A hint's strike on such a square shows
 its notes instead, so the strike is seen.
 
+### 42. Magnets' flip, and what it found (2.4g)
+
+The description's techniques are the hand-written hint's, each a line or a
+tile, on notes; the soundness check found two holes on the way, each a
+lone square: `holds` counts a lone square as neutral by the tiling, before it
+is placed, and the odd gap's open stretch leaves lone squares out. What the
+engine gained, each a concept:
+
+- **A part played whole is played whole by the walk too.** The walk's
+  working board did not know that placing one end writes the other, so a
+  later step struck notes from a square already placed and a firing placed
+  the second end as a leg of its own, a no-op step. The plan takes
+  `alsoPlaces` (`wholeWrites`, `edit.ts`), and a firing's later fact on a
+  square an earlier one wrote is no leg (`candidates.ts`).
+- **The fewest presses are over the part's squares** (`cycles.ts`): a − is a
+  + on the other end, one press and not two; and a press on the way to the
+  step's value keeps the hint (`pressTrack`), the gesture failing without it.
+- **A drag on from a press repeats it**, the engine's sweep given the cycles'
+  verbs (`numbers.ts`), as upstream's and the hand-written game's did.
+- **A partition played whole is drawn as walls alone**, no pastel fill, which
+  read as a value placed across the tile; the spec asked for the cell surface.
+  Its `?` is bold blue, upstream's color: the pencil fell under the hint's
+  stripes to 4.14:1 on a pastel in light and 2.68:1 on the cell in dark,
+  against the 4.34 and 3.92 the hatch test asks. The dark figure is every
+  fill game's notes, filed as `hatch-keeps-notes-legible-in-dark`: no single
+  coverage per scheme clears both the stripes' floor and the notes' ceiling.
+  A part a step rings or outlines shows its notes, the ring otherwise
+  crossing the `?`. The win flash lights a part whole, at its middle.
+- **A pictured board's corner headings are the values' notes**, + and −,
+  where they were the numerals 1 and 3.
+- **A tier's bounds name sizes with no board** (`none`, 3x6 Normal, as the
+  hand-written game measured), and **`play.default` names a board with a deal
+  flag on by its letter** (`5x6S`, upstream's default with clues stripped).
+- **A struck note named by `words.note` says "the struck"** wherever the
+  value is struck twice, which is from several squares (Rome's and Map's
+  sentences unchanged), and Magnets says its values bare (`be: be`, "it can
+  only be neutral").
+- **`perValuesOf` reads the listed values** where every kind lists its own,
+  so the domain, which reads the dealt tiles, is not read before the deal.
+
 ## What each flip changed for a player
 
 Filled in by each flip.
@@ -1240,6 +1280,30 @@ Filled in by each flip.
 - **A game in progress saved by the hand-written game starts again**: its
   moves are not the born game's.
 
+### Magnets (2.4g)
+
+- **Every square takes notes**, +, neutral and −, the poles' drawn small as
+  their marks; the `?` is neutral struck from both ends, drawn across the
+  tile in bold blue. Marks and the keys `1` to `3` place and note as on
+  every born board.
+- **The hint is the candidate walk's**, in more and smaller steps (652
+  against 389 on the nine menu boards): every candidate penciled in first,
+  then each strike a step the player can repeat, in the description's words
+  ("This row needs 4 more +s from its 4 open tiles, one from each, so the
+  struck neutral marks must go.").
+- **The hint's gesture places a − by one press on the tile's other end**.
+- **A clue is marked done by Shift or Ctrl and an arrow**, as on every game
+  with done marks; the cursor no longer walks onto the clues.
+- **A lone square is drawn as a neutral tile**, given, where upstream left
+  it bare: it counts as a neutral square in its line's numbers.
+- **An empty tile is the cell surface with its walls**, as the spec asked.
+- **The stripped-clue boards follow the menu's grid**, as every game's
+  variants do; the default is still 5x6 Normal with its clues stripped.
+- **Refusals read differently**: an inconsistent layout is "a pair of squares
+  that don't point at each other", an ID needing trial and error is refused,
+  and a tier with no board reads "No 4x4 puzzle is Normal."
+- **A game in progress saved by the hand-written game starts again**.
+
 ## The figures (3.1)
 
 Taken 2026-11-28 against `fd9ed95f9`, the change's baseline (the lines at
@@ -1286,6 +1350,18 @@ cases 106. The 1,760 went to a list of records read off the answer and drawn
 beneath the board, walls dealt by an opening, typing along a run and a
 record placed whole, and the Numbers panel (2.2a to 2.2e): what any fill
 game with a list of answers to place would use.
+
+**Magnets at its flip** (2.4g, 2026-12-11): 3,415 hand-written lines
+removed, against +691 for its capabilities and +224 for the flip itself
+(§ "Decisions" 42), so +915 in all. The description is 457 lines and its
+cases 150. The 915 went to the domino tiling and its ID segment, the counts
+split across a line's two ends, the part played whole with its presses,
+drag and flash, the pole painters, and the strike: Dominosa takes the first
+and the part played whole. Cost, against the hand-written game by
+`compare-cost --quick --times 12` on its nine menu boards: the walk 0.963 to
+3.495 G instructions (+263%), in 652 steps against 389, the notes' smaller
+steps (§ "Decisions" 15); the deal 1.83 to 3.04 G (+67%). No median deal
+passes 17 ms, nor any seed of twelve 100 ms.
 
 **2. Capabilities** are listed with their concepts in each flip's task and
 its decisions (§ "Decisions" 4 to 36).

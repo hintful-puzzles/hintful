@@ -185,6 +185,25 @@ exports[`lightup: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`magnets: pinned hint positions > says, at each pin 1`] = `
+{
+  "clean": "Now clear the easy ones: cross out any pole already beside it, and what its tile's other end rules out.",
+  "dup": "The − just placed can't repeat in its neighbors, so the struck − mark must go from the other squares.",
+  "everyTile": "This row needs 4 more +s from its 4 open tiles, one from each, so the struck neutral marks must go.",
+  "full": "This column must hold no +, so the struck + marks must go.",
+  "fullNeutral": "This column's numbers leave no room for a neutral square, so the struck neutral marks must go.",
+  "marked": "The outlined magnets along this row bring it all its missing +s, so the struck + marks must go.",
+  "oddGap": "This row's open squares alternate, its numbers asking an extra +, so this square must be +, starting its odd gap.",
+  "oneNeutral": "This row's numbers leave room for one more neutral square, too few for a tile, so the struck neutral marks must go.",
+  "onlyEnd": "This row needs 4 more +s, one from each of 4 tiles, so this square must be +, its tile's only end that can.",
+  "populate": "Start by penciling every candidate value into each empty square.",
+  "room": "This row needs one more −, and only this square can still take one, so this square must be −.",
+  "roomNeutral": "This row needs 3 more neutral squares by its numbers, all of the outlined ones, so this square must be neutral.",
+  "single": "Every other value has been ruled out in this square, so it can only be neutral.",
+  "tile": "The other end of this square's tile can't be +, so this square's − mark must go.",
+}
+`;
+
 exports[`map: pinned hint positions > says, at each pin 1`] = `
 {
   "clean": "Now clear the easy ones: cross out any color already on a neighbor of its region.",

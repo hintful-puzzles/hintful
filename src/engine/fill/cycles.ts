@@ -5,9 +5,9 @@
  * as the left; the hint's gesture makes its move by those presses.
  */
 
-import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
+import { type HintTrackVerdict, UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
-import { candidateGesture } from "../hint/candidate-hint.ts";
+import { candidateGesture, type Mark } from "../hint/candidate-hint.ts";
 import { click, key, markAllPress, type PointerAction } from "../input/hint-gesture.ts";
 import { LEFT_BUTTON, PENCIL_MODE_BUTTON, RIGHT_BUTTON } from "../input/pointer.ts";
 import type { NoteTakingUi } from "../mechanics/note-taking-cell.ts";
@@ -19,8 +19,14 @@ import {
   type LadderedFillModule,
   spaceOf,
 } from "./board.ts";
-import { type ClickStrike, cycleNext, pressesTo } from "./click.ts";
-import { applyEdit, type Edit } from "./edit.ts";
+import {
+  type Button,
+  type ClickCycles,
+  type ClickStrike,
+  cycleNext,
+  pressesTo,
+} from "./click.ts";
+import { applyEdit, type Edit, wholeWrites } from "./edit.ts";
 import { boardGlyphs } from "./glyphs.ts";
 import { type FillMove, isCandidateMove, markAll } from "./notes.ts";
 
@@ -57,7 +63,7 @@ const isStruck = <C>(b: FillBoard<C>, c: number, bit: number): boolean => {
 
 /** Square `c` and the other squares of its part played whole, or `c` alone
  * on a board that plays none whole. */
-function partOf<C>(
+export function partOf<C>(
   module: FillModule<C>,
   b: FillBoard<C>,
   c: number,
@@ -107,10 +113,14 @@ function strikePress<C>(
  * Where `b` draws its strike's glyph (`play.click.strike`): each square of a
  * part whose open squares all hold just the values but the struck one, the
  * side its part's other square lies on (`JOIN_*`), 0 for a part of one
- * square; -1 on every other square, and on every square of a board with no
- * strike.
+ * square; -1 on every other square, on every square of a part with a square
+ * `marked`, and on every square of a board with no strike.
  */
-export function strikesShown<C>(module: FillModule<C>, b: FillBoard<C>): Int8Array {
+export function strikesShown<C>(
+  module: FillModule<C>,
+  b: FillBoard<C>,
+  marked: (c: number) => boolean = () => false,
+): Int8Array {
   const out = new Int8Array(b.values.length).fill(-1);
   const strike =
     typeof module.play?.click === "object" ? module.play.click.strike : undefined;
@@ -121,11 +131,65 @@ export function strikesShown<C>(module: FillModule<C>, b: FillBoard<C>): Int8Arr
     isStruck(b, p, bit) && b.pencil?.[p] === (module.domainOf(sp, b.dealt, p) & ~bit);
   for (const c of sp.cells) {
     const part = partOf(module, b, c);
-    if (!part.every(just)) continue;
+    if (!part.every(just) || part.some(marked)) continue;
     const other = part.find((p) => p !== c);
     out[c] = other === undefined ? 0 : joinToward(b.w, c, other);
   }
   return out;
+}
+
+/** The square of `c`'s part to press, and the fewest presses there, that
+ * leave `c` holding `n`: a press on another square of a part played whole
+ * writes `c` too (upstream Magnets' − is a press on its tile's other end),
+ * so the fewest over the part's squares, `c`'s own where it ties. */
+function fewestPresses<C>(
+  module: FillModule<C>,
+  cycles: ClickCycles,
+  b: FillBoard<C>,
+  c: number,
+  n: number,
+): readonly [number, readonly Button[]] {
+  const values = [...new Set([...cycles.primary, ...cycles.secondary])];
+  let best: readonly [number, readonly Button[]] = [
+    c,
+    pressesTo(cycles, b.values[c], n),
+  ];
+  for (const q of partOf(module, b, c)) {
+    if (q === c || b.fixed[q]) continue;
+    for (const m of values) {
+      if (!wholeWrites(module, b, q, m).some(([p, v]) => p === c && v === n)) continue;
+      const presses = pressesTo(cycles, b.values[q], m);
+      if (presses.length < best[1].length) best = [q, presses];
+    }
+  }
+  return best;
+}
+
+/**
+ * How move `edit`, a press setting a value at one square, keeps to a step placing
+ * `target`, where `b` is the board it is made on: completed where it leaves
+ * the target's square holding the value, on track where it changes it to
+ * another value of the cycle that goes round to it (a + on the way to a −,
+ * pressed there or on its tile's other end), and off otherwise. `null`
+ * where the edit is no press's.
+ */
+export function pressTrack<C>(
+  module: FillModule<C>,
+  b: FillBoard<C>,
+  edit: FillMove,
+  target: Mark,
+): HintTrackVerdict | null {
+  const cycles = module.play?.click;
+  if (typeof cycles !== "object" || "type" in edit) return null;
+  const set = edit.set ?? [];
+  if (set.length !== 2 || edit.notes !== undefined) return null;
+  const c = target.y * b.w + target.x;
+  const after = applyEdit(module, b, edit);
+  if (after.values[c] === target.n) return "completed";
+  const round = cycles.primary.includes(target.n) ? cycles.primary : cycles.secondary;
+  return after.values[c] !== b.values[c] && round.includes(after.values[c])
+    ? "onTrack"
+    : "off";
 }
 
 /** The cycles of `module`'s board, `null` where its presses select. */
@@ -188,11 +252,11 @@ export function cyclesInput<C>(module: LadderedFillModule<C>): CyclesInput<C> | 
       const out: PointerAction[] = ui.pencilMode ? [key(PENCIL_MODE_BUTTON)] : [];
       let now = b;
       for (let i = 0; i < set.length; i += 2) {
-        const c = set[i];
-        for (const button of pressesTo(cycles, now.values[c], set[i + 1])) {
-          out.push(click(pointAt(c), button));
+        const [at, presses] = fewestPresses(module, cycles, now, set[i], set[i + 1]);
+        for (const button of presses) {
+          out.push(click(pointAt(at), button));
           now = applyEdit(module, now, {
-            set: [c, cycleNext(cycles, button, now.values[c])],
+            set: [at, cycleNext(cycles, button, now.values[at])],
           });
         }
       }

@@ -215,6 +215,15 @@ export const sizeOf =
           continue;
         }
         const coded = named.find(([, s]) => s.choices?.some((c) => c.code === letter));
+        // A deal flag's letter alone turns it on, as the ID writes it
+        // (Magnets' `5x6S`, clues stripped).
+        const on = named.find(
+          ([, s]) => s.kind === "flag" && s.gives === undefined && s.letter === letter,
+        );
+        if (coded === undefined && on !== undefined) {
+          settings[on[0]] = 1;
+          continue;
+        }
         if (coded === undefined)
           throw new CompileError(`play boards: ${b}: ${letter} is no choice's code`);
         const [id, s] = coded;
@@ -273,10 +282,19 @@ export function menuOf(
     if (i < 0) throw new CompileError(`play ${where}: ${name} is no tier`);
     return i;
   };
+  // The default may be a board of `boards` with a deal flag on.
   const board = (b: string, where: string) => {
-    if (!boards?.includes(b))
+    const got = sizeOf(json)(b);
+    const sized = (x: MenuBoard) => JSON.stringify([x.w, x.h, x.sizes ?? {}]);
+    if (
+      !boards?.includes(b) &&
+      !(
+        where === "default" &&
+        boards?.some((x) => sized(sizeOf(json)(x)) === sized(got))
+      )
+    )
       throw new CompileError(`play ${where}: ${b} is not in boards`);
-    return sizeOf(json)(b);
+    return got;
   };
   // The default board is offered at its tier.
   const first = boards?.[0];

@@ -262,7 +262,7 @@ function encodingOf<C>(
 /** The cells a value placed at `c` rules out of their notes: those sharing a
  * unit with it, which no value repeats in, and those the techniques run on
  * placing strike it from where every cell could hold anything (a `zoning`
- * area and its neighbors). A value a unit holds more than once (Salad's
+ * area and its neighbors), but for a cell they place. A value a unit holds more than once (Salad's
  * empty square) is struck from the rest of a unit only once the unit holds
  * every copy, the copies `values` holds counted: the board's, or the
  * working grid of a walk that places them as it goes. The one reach
@@ -290,7 +290,10 @@ export function reachOf<C>(
     for (const p of sp.cells) if (grid[p] !== 0) m.cands[p] = 1 << n;
     for (const run of placing) run(m, c);
     const out = new Set(repeats ? [] : sp.peers[c]);
-    for (const p of sp.cells) if (p !== c && ((m.cands[p] >> n) & 1) === 0) out.add(p);
+    // A cell they place holds a value, and is decided, not struck (Magnets'
+    // tile's other end, which the placement writes).
+    for (const p of sp.cells)
+      if (p !== c && grid[p] === 0 && ((m.cands[p] >> n) & 1) === 0) out.add(p);
     // The peers in the space's order, as a hint's marks list them.
     const cells = [...out];
     reached.set(key, cells);

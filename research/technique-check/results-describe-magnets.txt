@@ -1,30 +1,13 @@
-ok  magnets    pair                           3  sound    (want sound   )     9 queries    0.3s
-ok  magnets    pair (planted)                 3  unsound  (want unsound )     1 queries    0.1s   at cell 0
-ok  src/games/magnets/magnets.description.yaml#pair: recorded sound, proved whole on all 1 boards
-ok  magnets    repel                          3  sound    (want sound   )     9 queries    0.2s
-ok  magnets    repel (planted)                3  unsound  (want unsound )     1 queries    0.1s   at cell 0
-ok  src/games/magnets/magnets.description.yaml#repel: recorded sound, proved whole on all 1 boards
-ok  magnets    tile                           3  sound    (want sound   )     9 queries    0.3s
-ok  magnets    tile (planted)                 3  unsound  (want unsound )     1 queries    0.1s   at cell 0
-ok  src/games/magnets/magnets.description.yaml#tile: recorded sound, proved whole on all 1 boards
-ok  magnets    single                         3  sound    (want sound   )     9 queries    0.2s
-ok  magnets    single (planted)               3  unsound  (want unsound )     1 queries    0.1s   at cell 0
-ok  src/games/magnets/magnets.description.yaml#single: recorded sound, proved whole on all 1 boards
-ok  magnets    count                          3  sound    (want sound   )     6 queries    0.4s
-ok  magnets    count (planted)                3  unsound  (want unsound )     1 queries    0.1s   at line 3
-ok  src/games/magnets/magnets.description.yaml#count: recorded sound, proved whole on all 1 boards
-ok  magnets    oddGap                         3  sound    (want sound   )     6 queries    0.3s
-ok  magnets    oddGap (planted)               3  unsound  (want unsound )     1 queries    0.1s   at line 3
-ok  src/games/magnets/magnets.description.yaml#oddGap: recorded sound, proved whole on all 1 boards
-ok  magnets    marked                         3  sound    (want sound   )     6 queries    0.2s
-ok  magnets    marked (planted)               3  unsound  (want unsound )     1 queries    0.1s   at line 3
-ok  src/games/magnets/magnets.description.yaml#marked: recorded sound, proved whole on all 1 boards
-ok  magnets    oneNeutral                     3  sound    (want sound   )     6 queries    0.2s
-ok  magnets    oneNeutral (planted)           3  unsound  (want unsound )     1 queries    0.1s   at line 3
-ok  src/games/magnets/magnets.description.yaml#oneNeutral: recorded sound, proved whole on all 1 boards
-ok  magnets    everyTile                      3  sound    (want sound   )     6 queries    0.8s
-ok  magnets    everyTile (planted)            3  unsound  (want unsound )     1 queries    0.1s   at line 3
-ok  src/games/magnets/magnets.description.yaml#everyTile: recorded sound, proved whole on all 1 boards
-ok  magnets    onlyEnd                        3  sound    (want sound   )     6 queries    1.2s
-ok  magnets    onlyEnd (planted)              3  unsound  (want unsound )     1 queries    0.1s   at line 3
-ok  src/games/magnets/magnets.description.yaml#onlyEnd: recorded sound, proved whole on all 1 boards
+ok  magnets    pair                           current: recorded src/games/magnets/magnets.description.yaml#pair 77b8101c332d49f2
+ok  magnets    repel                          current: recorded src/games/magnets/magnets.description.yaml#repel 61386d8aeac7d09a
+ok  magnets    tile                           current: recorded src/games/magnets/magnets.description.yaml#tile 328a09230e2a6fcd
+ok  magnets    single                         current: recorded src/games/magnets/magnets.description.yaml#single 08f515bf8679feaf
+ok  magnets    full                           current: recorded src/games/magnets/magnets.description.yaml#full 4acafdb6a8eac896
+ok  magnets    fullNeutral                    current: recorded src/games/magnets/magnets.description.yaml#fullNeutral a22e0687b7240ad1
+ok  magnets    room                           current: recorded src/games/magnets/magnets.description.yaml#room b4754c4422d6ada8
+ok  magnets    roomNeutral                    current: recorded src/games/magnets/magnets.description.yaml#roomNeutral f7211049b173aa77
+ok  magnets    oddGap                         current: recorded src/games/magnets/magnets.description.yaml#oddGap bbc9b007f5b6d09b
+ok  magnets    marked                         current: recorded src/games/magnets/magnets.description.yaml#marked 9a0bb8bec70796f8
+ok  magnets    oneNeutral                     current: recorded src/games/magnets/magnets.description.yaml#oneNeutral fc40d53675206fec
+ok  magnets    everyTile                      current: recorded src/games/magnets/magnets.description.yaml#everyTile 03befd4d070dc8a5
+ok  magnets    onlyEnd                        current: recorded src/games/magnets/magnets.description.yaml#onlyEnd d279433a8efb8ab0

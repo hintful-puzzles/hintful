@@ -94,22 +94,27 @@ sentence for an area too large.
 
 ### Requirement: Params: Map refuses a tier that a map has no board at
 
-When a board is to be dealt above Easy, `validateParams` SHALL refuse, as
+When a board is to be dealt above Easy, the params SHALL be refused, as
 having no board at the tier: a map of 7 regions or fewer, a map two squares
 wide or tall, a map whose every square is a region, and a map of 8 regions
-above Normal. The refusal SHALL name the map and the tier and say there is
-none. None of these SHALL be refused at Easy, or when a game ID is loaded.
+above Normal. The refusal SHALL be the collection's sentence for a tier with
+no such puzzle, naming the map's size, its regions and the tier. None of
+these SHALL be refused at Easy.
 
 #### Scenario: Seven regions have only Easy boards
 
-- **WHEN** `4x4n7dn`, a 4x4 map of 7 regions at Normal, is validated for a deal
-- **THEN** it is refused with "No map of 7 regions is Normal."
-- **AND** the same params validated for loading are accepted
+- **WHEN** `5x5n7dn`, a 5x5 map of 7 regions at Normal, is read for a deal
+- **THEN** it is refused with "No 5x5 puzzle with 7 regions is Normal."
 
 #### Scenario: Eight regions stop at Normal
 
-- **WHEN** `4x4n8dh`, a 4x4 map of 8 regions at Tricky, is validated for a deal
-- **THEN** it is refused with "No map of 8 regions is Tricky."
+- **WHEN** `4x4n8dh`, a 4x4 map of 8 regions at Tricky, is read for a deal
+- **THEN** it is refused with "No 4x4 puzzle with 8 regions is Tricky."
+
+#### Scenario: A map two squares wide
+
+- **WHEN** `2x6n9dn` is read for a deal
+- **THEN** it is refused with "No 2x6 puzzle is Normal."
 
 ### Requirement: Description: Map descriptions use the upstream two-part encoding
 
@@ -160,29 +165,6 @@ desc alone, so a desc draws the same map every time it is opened.
 - **WHEN** `newState` is given one desc twice
 - **THEN** both states split the same cells along the same diagonals
 
-### Requirement: Generation: Map's solver is graded by tier
-
-The solver SHALL have its full graded deductive power over the
-region-adjacency graph: at Easy, place a region that has exactly one possible
-color left; at Normal, additionally exclude a shared color pair from the
-common neighbors of an adjacent same-two-possibilities pair; at Tricky,
-additionally weigh every color of one region, each read off its neighbors'
-dots; at Unreasonable, additionally recurse (guess and verify).
-
-#### Scenario: A board that needs a pair is not solved at Easy
-
-- **WHEN** a board whose solution needs the shared-pair deduction, and nothing
-  above it, is solved with the Easy cap
-- **THEN** the solver does not report a unique solution
-- **AND** with the Normal cap it does
-
-#### Scenario: A board that needs a forcing chain longer than three is Unreasonable
-
-- **WHEN** a board whose ID says Tricky needs a forcing chain the
-  weighing does not reach
-- **THEN** it opens as Unreasonable, keeps its ID, and its hint refuses where
-  the chain was, as on any Unreasonable board
-
 ### Requirement: Generation: Map's generator never removes the last clue of a color
 
 The clues of a generated board SHALL be reduced without ever removing the
@@ -194,6 +176,22 @@ last clue of a color, so every color is on the board to be picked up.
   color
 - **THEN** that clue stays given, whether or not the board would have one
   solution without it
+
+### Requirement: Generation: Map's tiers are its description's techniques
+
+The tiers SHALL be the techniques Map's description states: at Easy, a
+region whose neighbors show every color but one takes that one, and a
+region with one color left takes it; at Normal, additionally, two touching
+regions down to the same two colors use both, so a region touching both can
+be neither; at Tricky, additionally, the weighing of every color a middle
+region can take; at Unreasonable, the engine's answer search.
+
+#### Scenario: A board that needs a pair is not solved at Easy
+
+- **WHEN** a board whose solution needs the shared-pair deduction, and nothing
+  above it, is solved with the Easy techniques
+- **THEN** they do not finish it
+- **AND** with the Normal techniques they do
 
 ### Requirement: Solver: Solve uses the generator's answer when it has one
 
@@ -208,24 +206,23 @@ clues at maximum difficulty.
 
 ### Requirement: Controls: A drag carries a color or its marks
 
-`interpretMove` SHALL support a press that picks up the color of the region
-under the pointer (or, on a blank region, its pencil marks) into a floating
-drag blob, and a release that drops the held color onto the region under the
-pointer. The region under a pixel SHALL be found by the quadrant hit-test of a
-diagonally-split cell.
+A press SHALL pick up the color of the region under the pointer, or on a
+blank region its dots, and draw it under the pointer; the release SHALL drop
+the held color onto the region under the pointer (`play.carry`). The region
+under a pixel SHALL be found by the quadrant hit-test of a diagonally-split
+square.
 
 #### Scenario: A drag colors a region
 
 - **WHEN** the player presses on a colored region and releases on an adjacent
   blank region
-- **THEN** `interpretMove` yields a move whose execution sets the blank region to
-  the held color
+- **THEN** the blank region takes the held color
 
 #### Scenario: A no-op drop yields no move
 
-- **WHEN** the player drops a color onto the border, or onto an immutable clue
-  region
-- **THEN** `interpretMove` yields no move (returns null or a UI update only)
+- **WHEN** the player drops a color onto an immutable clue region, or back on
+  the region it came from
+- **THEN** no move is made, and the release selects as a tap
 
 ### Requirement: Controls: A right-drag pencils one color
 
@@ -238,19 +235,6 @@ rejected.
 - **WHEN** the player right-drags from a colored region onto a blank region
 - **THEN** the blank region gains a dot of that color and stays blank
 - **AND** the same right-drag again removes the dot
-
-### Requirement: Controls: The keyboard cursor picks and drops
-
-`interpretMove` SHALL support a keyboard cursor that picks and drops via the
-select keys, naming its region by the same quadrant hit-test of a
-diagonally-split cell that the pointer uses.
-
-#### Scenario: Select carries a color to another region
-
-- **WHEN** notes mode is off, the cursor is shown on a colored region, the
-  primary select key is pressed, the cursor is moved to a blank region and the
-  primary select key is pressed again
-- **THEN** the blank region takes the color that was picked up
 
 ### Requirement: Controls: Map offers one key per color, and a tap selects a region
 
@@ -325,8 +309,7 @@ diagonally-split cell names one of the regions it holds.
 ### Requirement: Controls: Dragging and select work beside the color keys
 
 Dragging a color from one region to another SHALL work as it does without the
-keys, and so SHALL the keyboard's pick-and-drop by select. The panel is a
-second way in and SHALL NOT replace either.
+keys. The panel is a second way in and SHALL NOT replace it.
 
 #### Scenario: A drag still colors while a region is selected
 
@@ -349,19 +332,17 @@ SHALL stay.
 - **THEN** every blank region shows as dots exactly the colors no neighbor shows, and
   a third press is no move
 
-### Requirement: Controls: A drag from off the map or from a blank region carries no color
+### Requirement: Controls: A press off the map picks nothing up, and a blank region's dots are carried
 
-A press that is on no region SHALL pick up no color and no dots, and a press
-on a blank region SHALL pick up no color and that region's dots. Dropped by a
-left-drag, outside notes mode, on a region that is not a clue, either SHALL
-clear the region's color and leave it exactly the dots carried. A right-drag carrying no color
-SHALL do the same to a blank region and SHALL change nothing on a colored one.
+A press that is on no region SHALL pick up nothing, and its release SHALL
+make no move. A press on a blank region SHALL pick up no color and that
+region's dots.
 
-#### Scenario: A drag from outside the grid erases
+#### Scenario: A press off the map picks nothing up
 
 - **WHEN** the player presses outside the grid and releases on a region they
   colored earlier
-- **THEN** the region is blank and has no dots
+- **THEN** the region keeps its color
 
 #### Scenario: A blank region's dots are copied
 
@@ -370,57 +351,18 @@ SHALL do the same to a blank region and SHALL change nothing on a colored one.
 - **THEN** the second region shows the same two dots and the first keeps its
   own
 
-### Requirement: Controls: Notes mode makes every drop a pencil drop
+### Requirement: Controls: In notes mode every drop is a pencil drop
 
-While notes mode is on, the release of a left-drag and the primary select key
-SHALL drop what is carried as a right-drag's release does: a carried color
-toggles its dot on a blank region, and nothing is changed on a colored one.
-The Marks key SHALL only switch the mode and SHALL make no move.
+While notes mode is on, the release of a left-drag SHALL drop what is carried
+as a right-drag's release does: a carried color toggles its dot on a blank
+region, and nothing is changed on a colored one. Enter, like the Marks key,
+SHALL switch the mode, as on every board of numbers, and SHALL make no move.
 
 #### Scenario: A left-drag dots while the mode is on
 
 - **WHEN** the Marks key has been pressed and the player left-drags from a
   colored region onto a blank one
 - **THEN** the blank region gains a dot of that color and stays blank
-
-#### Scenario: A colored region cannot be erased by a drag in notes mode
-
-- **WHEN** notes mode is on and the player drags from outside the grid onto a
-  region they colored
-- **THEN** no move is made, and the gesture resolves as a tap on that region
-  does in notes mode: the highlight moves there and is not shown, since a
-  colored region takes no dot
-
-### Requirement: Controls: A second select where the color was picked up erases, and the secondary select dots
-
-A select key pressed while the cursor is hidden SHALL only show the cursor.
-A second select with the cursor not moved since the pick-up SHALL drop "no
-color" there, which, by the primary key with notes mode off, erases a region
-the player colored. The secondary select key SHALL drop what is carried as a
-right-drag's release does, toggling a carried color's dot on a blank region,
-whatever the notes mode.
-
-#### Scenario: Select twice erases
-
-- **WHEN** notes mode is off, the cursor is shown on a region the player
-  colored, and the primary select key is pressed twice without an arrow
-  between
-- **THEN** the region is blank
-
-#### Scenario: The secondary select leaves a dot
-
-- **WHEN** a color is picked up with the primary select key, the cursor is
-  moved to a blank region and the secondary select key is pressed
-- **THEN** that region gains a dot of the color and stays blank
-
-### Requirement: Preferences: The `l` key shows and hides the region numbers
-
-The `l`/`L` key SHALL toggle the `show-numbers` preference in play.
-
-#### Scenario: A key shows and hides the region numbers
-
-- **WHEN** the region numbers are hidden and `l` is pressed during play
-- **THEN** the region numbers are shown, and pressing it again hides them
 
 ### Requirement: Preferences: The stipple-style preference sizes the dots
 
@@ -436,11 +378,10 @@ a seventh of a tile under "Small", the default, and a quarter of a tile under
 ### Requirement: Hint: A blank region's colors are read from its dots
 
 A blank region's colors SHALL be read as its dots, or all four colors when it
-has none, less every color a neighbor shows. That is sound because
-`findMistakes` flags any dots leaving out a region's answer. The plan SHALL
-place dots only where a deduction rules out a color no neighbor shows, or
-where a pair's or weighing's premise needs them, so an Easy board's plan
-places none.
+has none, less every color a neighbor shows. That is sound because the
+mistake check flags any dots leaving out a region's answer. Under the
+implicit reading the hint SHALL write dots only where a step rests on them,
+so an Easy board's plan places few or none.
 
 #### Scenario: The hint's dots are the next step's premise
 
@@ -451,20 +392,20 @@ places none.
 
 ### Requirement: Hint: The hint's deductions are the solver's three rungs
 
-The deductions SHALL be the solver's three rungs, reported by the same
-functions the solver runs: a region with one color left must take it; two
-touching regions down to the same two colors use both, so a region touching
-both can be neither; and a weighing, in which every color a middle region can
-take but one, `x`, leaves a neighbor dotted with that color and `x` with `x`
-alone, so a region touching every such neighbor, and the middle region where
-it could be `x`, cannot be `x`.
+The hint's deductions SHALL be the techniques the tiers are graded by, each a
+firing of the compiled technique: a region whose neighbors leave it one
+color, a region with one color left, a pair, and a weighing, in which every
+color a middle region can take leaves a region touching the target, or the
+middle region itself, that color, so the target cannot be it. The walk's own
+steps SHALL clean a color a neighbor shows out of a region's dots, and dot a
+region before a step reads it.
 
 #### Scenario: A region whose neighbors show three colors takes the fourth
 
 - **WHEN** a blank region with no dots touches regions of three different colors
   and a hint is requested
 - **THEN** the step colors it the fourth, rings it, outlines nothing else, and
-  names the three colors and the fourth
+  says every other color is beside it
 
 #### Scenario: A three-region chain is a weighing
 
@@ -486,10 +427,10 @@ never shows a pair and a Normal board's never shows a weighing.
 
 ### Requirement: Hint: A narrowing step says what it does
 
-A narrowing step SHALL color its region when one color is left, remove the
-struck dots when the region has dots, and otherwise dot the colors left, and
-its sentence SHALL say which. One firing that narrows several regions SHALL be
-one journey, a leg per region.
+A narrowing step SHALL color its region when one color is left, and remove
+the struck dots when the region has dots, and its sentence SHALL say which.
+One firing that narrows several regions SHALL be one journey, a leg per
+region.
 
 #### Scenario: A pair strikes dots the player made
 
@@ -499,9 +440,10 @@ one journey, a leg per region.
 
 ### Requirement: Hint: A hint step rings the region it acts on
 
-The ring's band on the region a step acts on SHALL be the only hint mark on
-any region boundary. A region with one color left SHALL outline nothing else,
-because its neighbors' fills are its premise.
+The ring round the region a step acts on SHALL be drawn at its label point,
+the point its number is drawn at, and SHALL be the only hint mark on the
+region. A region whose neighbors leave it one color SHALL outline nothing
+else, because its neighbors' fills are its premise.
 
 #### Scenario: A single's neighbors carry no mark
 
@@ -535,57 +477,48 @@ apart from the ring" state.
 
 ### Requirement: Hint: The populate reading opens with the Mark-all press
 
-Under `populate` the plan SHALL open with the Mark-all press's moves, the fill
-and then the clean, each only when the board needs it, as one journey, and
-SHALL then plan from the dotted board by the same rungs. A player move equal
-to a setup step's move, such as the Mark-all press itself, SHALL complete that
-step.
+Under `populate` the plan SHALL open with the Mark-all press's moves, each
+only when the board needs it, and SHALL then plan from the dotted board by
+the same techniques. A player move equal to a setup step's move, such as the
+Mark-all press itself, SHALL complete that step.
 
 #### Scenario: The populate reading opens with the press
 
 - **WHEN** the player has chosen "Every candidate first" and asks for a hint on a
   fresh board
-- **THEN** the first step dots all four colors into each blank region, the second
-  continues it by removing the colors neighbors show, and pressing Mark-all while the
-  first is shown completes it
-
-### Requirement: Hint: A pair or weighing first dots its premise
-
-A pair or weighing firing SHALL open its journey with a leg for each region
-its premise rests on that does not already show exactly its colors as dots,
-dotting them (or removing the dots a neighbor's color rules out), so that when
-the pair or weighing step is spoken every one of those regions shows its
-colors and the deduction can be followed on the board without being worked
-out. Such a leg SHALL ring the region it dots and outline nothing.
-
-#### Scenario: A pair's undotted region is dotted before the pair is stated
-
-- **WHEN** the next deduction is a pair one of whose regions shows no dots
-- **THEN** the journey's first step rings that region, outlines nothing, dots
-  the two colors its neighbors leave it, and the pair step follows with both
-  regions showing their two dots
-
-#### Scenario: A weighing's conclusion is dotted onto an unmarked region
-
-- **WHEN** the next deduction is a weighing striking a color from a region
-  with no dots
-- **THEN** the journey first dots the middle region and each end without them
-  with their colors, then its last step dots that region with the colors it
-  has left and outlines the middle region and the ends
+- **THEN** the first step says "Start by penciling every candidate color into
+  each empty region." and dots the colors into each blank region, and
+  pressing Mark-all while it is shown completes it
 
 ### Requirement: Hint: The weighing step names its middle region and its ends
 
 The weighing step SHALL name the middle region and the ends, each a reference
-of its own, and say that whatever goes in the middle region, it or an
-outlined region beside the ringed region must have the struck color. The ends
-SHALL take no noun of their own. The dots its regions show are the ways, and
-the sentence SHALL NOT recite them color by color.
+of its own, and say that whatever color the middle region takes, the ringed
+region touches it or an outlined region that must then be the struck color.
+The ends SHALL take no noun of their own. The dots its regions show are the
+ways, and the sentence SHALL NOT recite them color by color.
 
 #### Scenario: A weighing is named by its parts
 
 - **WHEN** a weighing step is spoken
 - **THEN** pressing "the middle region" finds that region alone, and pressing
-  "an outlined region" finds the ends
+  "a region" finds the ends
+
+### Requirement: Hint: A step first dots the undotted regions it reads
+
+Under the implicit reading, a pair or weighing firing SHALL open its journey
+with a leg for each blank region without dots that its premise outlines or
+reads, or that it strikes from, dotting the colors its neighbors leave it, so
+that when the pair or weighing step is spoken every one of those regions
+shows its colors and the deduction can be followed on the board without
+being worked out.
+
+#### Scenario: A pair's undotted region is dotted before the pair is stated
+
+- **WHEN** the next deduction is a pair one of whose regions shows no dots
+- **THEN** the journey's first step rings that region and dots the two
+  colors its neighbors leave it, and the pair step follows with both regions
+  showing their two dots
 
 ### Requirement: Look: Map's adjacency error markers are always on
 
@@ -638,20 +571,6 @@ SHALL NOT change, because in this game the fill is the answer.
 - **THEN** every cell on that region's boundary carries the band, the band
   covers well under half of the region, and in notes mode the corner triangle
   appears in the region's first cell
-
-### Requirement: Look: A color carried by the keyboard sits in the triangle the cursor names
-
-A color carried by the keyboard SHALL be drawn inside the triangle the cursor
-names on a divided cell, at that triangle's centroid, a third of a tile from
-the cell's center, so the carried color says which half of a divided cell its
-drop will land in.
-
-#### Scenario: The carried color sits on the cursor's side of a diagonal
-
-- **WHEN** a color is picked up by a select key with the cursor on a divided
-  cell
-- **THEN** the color is drawn within the triangle the cursor names, and not on
-  the diagonal
 
 ### Requirement: Look: Map draws an uncolored region on the collection's quiet surface
 

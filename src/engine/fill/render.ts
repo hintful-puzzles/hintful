@@ -311,7 +311,7 @@ export function fillRender<C extends Clues<C>>(
     const shown = lines === null ? previewedStored : viewOf(previewedStored, lines);
 
     eraseCarried(dr, ds.carried, ts);
-    if (ds.tiles.firstFrame()) drawFrame(cx, lay, dr, ds, state);
+    if (ds.tiles.firstFrame()) drawFrame(cx, lay, dr, ds, state, cx.pictured(ui));
 
     const viewed = lines === null ? live : viewedErrors(state.w, lines, live);
     const { word, lineWord, edgeErrors, ...errors } = errorWords(cx, state, viewed);

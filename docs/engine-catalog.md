@@ -498,8 +498,8 @@ it does that the helper would not.
 
 Write `textFormat` with it: the game gives each place's text, and the walk
 writes the rows, the lines between them and the newlines. `gridText` for
-cells in rows, joined by edges (`slant/state.ts`) or with a clue at each
-end (`magnets/state.ts`); `boxedGridText` for a rim round every cell
+cells in rows, joined by edges (`slant/state.ts`) or with clues on them
+(`pearl/state.ts`); `boxedGridText` for a rim round every cell
 (`rect/moves.ts`). A clue row above or below is the game's own line.
 
 **A game whose text is not a walk over its places keeps its own and says

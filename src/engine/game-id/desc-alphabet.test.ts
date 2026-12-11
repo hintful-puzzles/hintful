@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { magnetsGame } from "../../games/magnets/index.ts";
-import { DIFF_EASY, clueChar as magnetsClueChar } from "../../games/magnets/state.ts";
+import { game as magnetsGame } from "../../generated/games/magnets/magnets.game.ts";
 import { game as singlesGame } from "../../generated/games/singles/singles.game.ts";
 import {
   c2n,
@@ -64,11 +63,7 @@ describe("the desc digit alphabet", () => {
       paramsError(singlesGame, singlesGame.decodeParams(`${n}x${n}`), true),
     );
     const magnetsMax = largest((n) =>
-      paramsError(
-        magnetsGame,
-        { w: n, h: n, diff: DIFF_EASY, stripclues: false },
-        true,
-      ),
+      paramsError(magnetsGame, magnetsGame.decodeParams(`${n}x${n}de`), true),
     );
 
     expect(singlesMax).toBeGreaterThan(10); // vacuity: a real board, not 2×2
@@ -77,11 +72,8 @@ describe("the desc digit alphabet", () => {
     expect(c2n(n2c(magnetsMax))).toBe(magnetsMax);
   });
 
-  it("leaves Magnets' no-clue sentinel with Magnets", () => {
-    expect(magnetsClueChar(-1)).toBe(".");
-    expect(magnetsClueChar(0)).toBe("0");
-    expect(magnetsClueChar(61)).toBe("Z");
-    // The sentinel is not in the shared alphabet, in either direction.
+  it("leaves a hidden number's sentinel out of the alphabet", () => {
+    // Magnets writes a hidden number as `.` (its description's `hidden`).
     expect(c2n(".")).toBeNull();
   });
 });

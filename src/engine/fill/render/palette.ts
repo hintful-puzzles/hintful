@@ -164,6 +164,8 @@ export interface FillPalette {
   readonly COL_PREVIEW: number;
   /** Highlight `k`'s slot is this one plus `k`. */
   readonly COL_HIGHLIGHT_PAINT: number;
+  /** A struck part's glyph, where the board's presses strike. */
+  readonly COL_STRIKE: number;
   readonly PENCIL_STYLE: PencilIndicatorStyle;
   colors(background: Color): Color[];
 }
@@ -238,6 +240,11 @@ export function fillPalette(
       : marksDone
         ? COL_DONE + 1
         : COL_DONE;
+  /** A struck part's glyph (`play.click.strike`), past the highlights and
+   * the band's spotlight. */
+  const struck = typeof play.click === "object" && play.click.strike !== undefined;
+  const COL_STRIKE =
+    COL_HIGHLIGHT_PAINT + (play.highlights?.length ?? 0) + (play.band === true ? 1 : 0);
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -299,6 +306,9 @@ export function fillPalette(
     // or the selection's wash takes.
     if (play.band === true)
       out[COL_HIGHLIGHT_PAINT + (play.highlights?.length ?? 0)] = GREEN_WASH;
+    // Upstream Magnets' blue `?`, bold: the notes' pencil is too pale to
+    // stay legible under the hint's stripes on the dark cell.
+    if (struck) out[COL_STRIKE] = BLUE_BOLD;
     for (const { painter, slot } of painted.values())
       painter.colors(bg).forEach((c, i) => {
         out[slot[i]] = c;
@@ -328,6 +338,7 @@ export function fillPalette(
     COL_ALONG_INK,
     COL_PREVIEW,
     COL_HIGHLIGHT_PAINT,
+    COL_STRIKE,
     PENCIL_STYLE,
     colors,
   };

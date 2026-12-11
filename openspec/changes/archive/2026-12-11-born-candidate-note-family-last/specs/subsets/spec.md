@@ -111,6 +111,21 @@ the step rules out.
 
 ## ADDED Requirements
 
+### Requirement: Generation: Subsets' tiers are its description's techniques
+
+The tiers SHALL be the techniques Subsets' description states: at Easy, a
+placed set leaving every other cell, a clue's horseshoe carried into or out
+of a cell, a cell with no horseshoe beside it, a cell with one set left, a
+set with one cell left, and room for a smaller set inside; at Normal,
+additionally, room for a bigger set around. A dealt board SHALL be finished
+at its tier and not at the tier below.
+
+#### Scenario: A board that needs a bigger set is not solved at Easy
+
+- **WHEN** a board whose solution needs room for a bigger set around, and
+  nothing above it, is solved with the Easy techniques
+- **THEN** it is left unfinished, and the Normal techniques finish it
+
 ### Requirement: Controls: A set is ruled out of a square from the tally
 
 The game SHALL let the player rule any set out of any open square, as a
