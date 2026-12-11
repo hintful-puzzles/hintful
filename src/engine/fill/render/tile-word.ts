@@ -26,6 +26,9 @@ export const TONE_SHIFT = 21;
 export const LINK_SHIFT = 23;
 /** The links from this cell found to be mistakes. */
 export const BAD_LINK_SHIFT = 27;
+/** The cell lies in a finished region (`play.closed`): its surface is the
+ * finished region's. */
+export const FINISHED = 1 << 31;
 
 // --- the note word: a cell's notes, bit `v` a value's ----------------------
 /** The selection on the cell takes notes: bit 0, which no value's note is. */

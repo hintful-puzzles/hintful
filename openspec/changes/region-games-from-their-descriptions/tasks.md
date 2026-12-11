@@ -1,8 +1,8 @@
 ## Next
 
-2.1c, closed-group live errors, the finished region shaded and the size
-line. Read design.md § "The gap list (1.1)" § "Palisade" first. No open
-question for the owner.
+2.1d, the ID's omitted size, the size limits and Palisade's flip. Read
+design.md § "The gap list (1.1)" § "Palisade" first. No open question for
+the owner.
 
 ## 1. Design
 
@@ -28,10 +28,13 @@ Subtasks are added as each game starts.
   - [x] 2.1b The partition branch in the search (2): met, design.md
         § "Decisions" 5. The check of § "Decisions" 4 is repeated at the
         flip on Palisade's own sizes.
-  - [ ] 2.1c Closed-group live errors (3), the finished region shaded
-        (4), the size line (5).
+  - [x] 2.1c Closed-group live errors (3) and the finished shade (4) as
+        `play.closed`, design.md § "Decisions" 6; the size line (5) as
+        `play.status`. Looked at in the browser at the flip.
   - [ ] 2.1d The ID's omitted size (6) and the size limits (7); the
-        flip.
+        flip, run in the app: the finished shade, the status line, and a
+        number's square on an edge answer (the tile reads `fixed` by cell,
+        which on the edges is by edge: check a clue's surface).
 - [ ] 2.2 Separate born.
 - [ ] 2.3 Rect born.
 - [ ] 2.4 Galaxies born.

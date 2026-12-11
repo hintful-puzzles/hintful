@@ -430,7 +430,11 @@ description author acts on:
   play paints `wall`, never a dealt partition: one in `deal.divide` is on
   the board, and its desc would give the answer away. A division the
   ladder seldom finishes as drawn is mended where it stops
-  (`sample.mend`, the `mending` fixture), not drawn again.
+  (`sample.mend`, the `mending` fixture), not drawn again. Its `play.closed`
+  says when a group the walls close off is one region (`|G| <= k`), which
+  the live errors and the finished shade read (`docs/rendering.md`
+  § "Live errors are the rules'"), and `play.status` states a size on the
+  status line (`Region size: {k}`).
 - **A diagonal neighbor is across an edge too where the space says
   `edges: king`** (Spokes' links between hubs): `edges` holds the
   diagonals, `edge(a, b)` names one between squares corner to corner,

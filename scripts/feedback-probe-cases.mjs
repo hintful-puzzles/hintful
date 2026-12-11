@@ -3903,6 +3903,66 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/solve/described-rules.ts",
+    cases: [
+      {
+        within: "wallGroups",
+        why: "a wall no longer parts the squares either side of it into two groups",
+        find: "if (values[e] === wall) continue;",
+        replace: "if (values[e] === -1) continue;",
+      },
+      {
+        within: "regionsHeld",
+        why: "an open edge inside every closed group is read as none, one region or not",
+        find: "r === of[sp.edgeEnds[2 * e + 1]] && isOne(r))",
+        replace: "r === of[sp.edgeEnds[2 * e + 1]])",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/board.ts",
+    cases: [
+      {
+        within: "ruledValues",
+        why: "the live errors never read a closed region's open edges as none",
+        find: "(G) => oneRegion(G, sp, board.dealt),",
+        replace: "() => false,",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/layers/finished.ts",
+    cases: [
+      {
+        within: "finishedOf",
+        why: "a region is shaded finished though a number inside it is broken",
+        find: '.some((v) => v.clue < 0 || !outside(v.rule.slice("clue.".length), v.clue));',
+        replace: ".some((v) => v.clue < 0);",
+      },
+      {
+        within: "finishedOf",
+        why: "a group is judged on the whole board, so a neighbor's error takes its shade",
+        find: "alone.fill(0);",
+        replace: "alone.set(g);",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "statusOf",
+        why: "a status line's width is the board's height",
+        find: 'String(name === "w" ? b.w : name === "h" ? b.h : sizes[name]),',
+        replace: 'String(name === "w" ? b.h : name === "h" ? b.h : sizes[name]),',
+      },
+    ],
+  },
+
+  {
     module: "src/engine/generate/symmetric-blacks.ts",
     cases: [
       {

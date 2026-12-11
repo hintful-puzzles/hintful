@@ -80,7 +80,7 @@ const valuesOf = (sp: GridSpace, borders: Uint8Array): Uint8Array =>
 export const rules: RulesOf<SeparateState> = describedRules(separate, {
   grid: (s) => {
     const sp = describedSpace(separate.units, s.w, s.h);
-    return regionsHeld(valuesOf(sp, s.borders), sp, s.k, WALL, OPEN);
+    return regionsHeld(valuesOf(sp, s.borders), sp, (G) => G.length <= s.k, WALL, OPEN);
   },
   size: (s) => [s.w, s.h],
   deals: (s) => [dealtOf(s, s.letters)],

@@ -29,6 +29,7 @@ import {
 } from "./layers/edge-values.ts";
 import { ballsOf, emptyIn, paintEmpty } from "./layers/empty.ts";
 import { paintFeatures } from "./layers/features.ts";
+import { finishedOf } from "./layers/finished.ts";
 import type { TileFrame } from "./layers/layer.ts";
 import { paintLinkHalves } from "./layers/links.ts";
 import { paintBars, paintDiamonds } from "./layers/live-errors.ts";
@@ -59,6 +60,7 @@ import {
   CURSOR,
   DIVIDER_SHIFT,
   FEATURE_CURSOR_SHIFT,
+  FINISHED,
   FIXED,
   JOIN_SHIFT,
   LABEL_DONE,
@@ -123,6 +125,7 @@ export function tileWordsOf<C extends Clues<C>>(
     (c) => (words.hintWord(c % w, Math.floor(c / w)) & 0xff) !== 0,
   );
   const washes = washesOf(cx, shown, ui);
+  const finished = finishedOf(cx.module, shown);
   const highlit = highlightsOf(cx, shown, ui);
   ds.highlit.clear();
   highlit.forEach((k, i) => {
@@ -140,7 +143,11 @@ export function tileWordsOf<C extends Clues<C>>(
       const i = y * w + x;
       const label = labels.get(i) ?? null;
       const v = valueAt(i);
-      let k = words.word[i] | v | (state.fixed[i] ? FIXED : 0);
+      let k =
+        words.word[i] |
+        v |
+        (state.fixed[i] ? FIXED : 0) |
+        (finished?.[i] === 1 ? FINISHED : 0);
       // On the edges the cursor is on the half grid, a square's middle its
       // own point.
       // On a board of features it is on a slot, and the edge word says which.

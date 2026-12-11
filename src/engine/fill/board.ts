@@ -21,6 +21,7 @@ import {
   type StatedCallout,
   type Violation,
 } from "../solve/describe-runtime.ts";
+import { regionsHeld } from "../solve/described-rules.ts";
 import {
   type Caps,
   type CompiledLadder,
@@ -133,6 +134,10 @@ export interface FillModule<C> {
   /** Whether cell `c` is washed on the values `g` (`play.wash`): an open one
    * then reads as the secondary value, which a piece there would break. */
   washed?(g: ArrayLike<number>, sp: GridSpace, cl: C, c: number): boolean;
+  /** On an answer on the edges whose primary value is a wall
+   * (`play.closed`): whether the group of cells `G`, in reading order, that
+   * the walls close off is a single region whatever its open edges hold. */
+  oneRegion?(G: readonly number[], sp: GridSpace, cl: C): boolean;
   /** Each highlight's test (`play.highlights`), in their order: whether it
    * holds at cell `c` on the values `g`. */
   readonly highlighted?: readonly ((
@@ -180,6 +185,27 @@ export function washedValues<C>(
   const sp = spaceOf(module, board);
   return Uint8Array.from(board.values, (v, c) =>
     v === 0 && washed(board.values, sp, board.dealt, c) ? secondary : v,
+  );
+}
+
+/** The board's values as the rules and the live errors read them: each open
+ * washed cell as the secondary value, and on a board whose closed groups are
+ * regions (`play.closed`) each open edge inside one as the secondary value,
+ * none. */
+export function ruledValues<C>(module: FillModule<C>, board: FillBoard<C>): Uint8Array {
+  const washed = washedValues(module, board);
+  const { oneRegion } = module;
+  const wall = module.play?.primary;
+  const none = module.play?.secondary;
+  if (oneRegion === undefined || wall === undefined || none === undefined)
+    return washed;
+  const sp = spaceOf(module, board);
+  return regionsHeld(
+    washed === board.values ? washed.slice() : washed,
+    sp,
+    (G) => oneRegion(G, sp, board.dealt),
+    wall,
+    none,
   );
 }
 

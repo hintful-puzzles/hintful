@@ -2470,6 +2470,38 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/deal sample walls: the answer is not on the edges/);
   });
 
+  it("reads a closed group as a region, and a status line's sizes, only where they can be", () => {
+    const fencing = "src/engine/testing/fixtures/fencing/fencing.description.yaml";
+    type Fencing = { play: { closed?: string; status?: string; primary?: number } };
+    const edited = (edit: (j: Fencing) => void) =>
+      compileEdited(fencing, (j: Fencing) => {
+        edit(j);
+        return j;
+      });
+    expect(edited(() => {})).toContain("return (G.length <= 3);");
+    expect(() =>
+      edited((j) => {
+        delete j.play.primary;
+      }),
+    ).toThrow(/play closed: the answer is not on the edges, with a primary/);
+    expect(() =>
+      compileTents((j: { play: { closed?: string } }) => {
+        j.play.closed = "|G| <= 3";
+        return j;
+      }),
+    ).toThrow(/play closed: the answer is not on the edges/);
+    expect(
+      edited((j) => {
+        j.play.status = "Board {w} by {h}";
+      }),
+    ).toContain('"status":"Board {w} by {h}"');
+    expect(() =>
+      edited((j) => {
+        j.play.status = "Region size: {k}";
+      }),
+    ).toThrow(/play status: \{k\} is no size/);
+  });
+
   it("writes a partition as each cell's partner only where the deal lays it as dominoes", () => {
     const tiling = "src/engine/testing/fixtures/tiling/tiling.description.yaml";
     type Tiling = { deal: { divide: unknown } };

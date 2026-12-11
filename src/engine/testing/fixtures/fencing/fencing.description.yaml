@@ -5,7 +5,8 @@
 # rim's included (Palisade's rules, its regions fixed at three). For the fill
 # engine's tests of a partition of the cells stated as an answer on the
 # edges, sampled as the walls between the parts of a division, drawn as
-# walls, played and hinted, on a description that names no game.
+# walls, played and hinted, a group the walls close off read as a region
+# and shaded finished (`play.closed`), on a description that names no game.
 game: fencing
 produces: regions
 sizes:
@@ -47,6 +48,9 @@ play:
   primary: 1
   secondary: 2
   blank: 2
+  # A group the walls close off is one region where it holds no more than
+  # a region does.
+  closed: "|G| <= 3"
   # A 3x3 board's regions of three are too many ways round for its ladder.
   boards: [3x4, 6x4]
   hintMarks:

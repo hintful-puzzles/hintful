@@ -102,20 +102,15 @@ export function oneLoopHeld(
 }
 
 /**
- * `values`, one per edge of `sp`, `wall`, `none` or 0 where undecided, with
- * what "the walls divide the grid into regions of `k` squares" makes certain
- * of every answer read in place: an open edge between two squares of a group
- * the walls close off, of `k` squares or fewer, holds none, since a region
- * holding either square is the whole group. So a wall inside such a group
- * already stands inside a region (Palisade's and Separate's).
+ * The groups the walls close off on the edge values `values`: each cell's
+ * group, by the least cell of it, and each group's cells in reading order,
+ * by that cell. A group is the squares the edges not holding `wall` join.
  */
-export function regionsHeld(
-  values: Uint8Array,
+export function wallGroups(
+  values: ArrayLike<number>,
   sp: GridSpace,
-  k: number,
   wall: number,
-  none: number,
-): Uint8Array {
+): { readonly of: Int32Array; readonly cells: ReadonlyMap<number, readonly number[]> } {
   const n = sp.cells.length;
   const parent = Int32Array.from({ length: n }, (_, i) => i);
   const root = (c: number): number => {
@@ -125,13 +120,49 @@ export function regionsHeld(
   for (const e of sp.edges) {
     if (values[e] === wall) continue;
     const [ra, rb] = [root(sp.edgeEnds[2 * e]), root(sp.edgeEnds[2 * e + 1])];
-    if (ra !== rb) parent[ra] = rb;
+    // The least cell is the root, so a group is named the same however it
+    // was joined.
+    if (ra < rb) parent[rb] = ra;
+    else if (rb < ra) parent[ra] = rb;
   }
-  const size = new Int32Array(n);
-  for (let c = 0; c < n; c++) size[root(c)]++;
+  const of = new Int32Array(n);
+  const cells = new Map<number, number[]>();
+  for (let c = 0; c < n; c++) {
+    of[c] = root(c);
+    const list = cells.get(of[c]);
+    if (list === undefined) cells.set(of[c], [c]);
+    else list.push(c);
+  }
+  return { of, cells };
+}
+
+/**
+ * `values`, one per edge of `sp`, `wall`, `none` or 0 where undecided, with
+ * what the rules make certain of every answer read in place: an open edge
+ * between two squares of a group the walls close off holds none where `one`
+ * holds of the group's cells, which says the group is a single region
+ * whatever its open edges hold (Palisade's: it holds no more squares than a
+ * region). So a wall inside such a group already stands inside a region.
+ */
+export function regionsHeld(
+  values: Uint8Array,
+  sp: GridSpace,
+  one: (group: readonly number[]) => boolean,
+  wall: number,
+  none: number,
+): Uint8Array {
+  const { of, cells } = wallGroups(values, sp, wall);
+  const held = new Map<number, boolean>();
+  const isOne = (r: number): boolean => {
+    const known = held.get(r);
+    if (known !== undefined) return known;
+    const got = one(cells.get(r) ?? []);
+    held.set(r, got);
+    return got;
+  };
   for (const e of sp.edges) {
-    const r = root(sp.edgeEnds[2 * e]);
-    if (values[e] === 0 && r === root(sp.edgeEnds[2 * e + 1]) && size[r] <= k)
+    const r = of[sp.edgeEnds[2 * e]];
+    if (values[e] === 0 && r === of[sp.edgeEnds[2 * e + 1]] && isOne(r))
       values[e] = none;
   }
   return values;

@@ -108,7 +108,7 @@ export function isSolved(
 export const rules: RulesOf<PalisadeState> = describedRules(palisade, {
   grid: (s) => {
     const sp = describedSpace(palisade.units, s.w, s.h);
-    return regionsHeld(valuesOf(sp, s.borders), sp, s.k, WALL, OPEN);
+    return regionsHeld(valuesOf(sp, s.borders), sp, (G) => G.length <= s.k, WALL, OPEN);
   },
   size: (s) => [s.w, s.h],
   deals: (s) => [dealtOf(s, s.clues)],

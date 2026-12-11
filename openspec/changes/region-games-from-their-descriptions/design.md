@@ -291,6 +291,18 @@ Palisade's generator, the engine's search on the `mending` fixture proved
 one answer in every one, within 30 positions as Palisade's did. Separate,
 Rect and Galaxies state an `inside` of their own, or need this again.
 
+### 6. One statement serves the live errors and the finished shade (2.1c)
+
+`play.closed` says when a group the walls close off is one region (`|G| <=
+k`; Rect and Galaxies, one number or dot in it). The live errors read its
+open edges as none; the shade colors it where no rule breaks in it. A
+group's own breaks are found by reading the rules with every edge it does
+not touch undecided: a group too small reports its error on its walls,
+which its neighbor shares, so locating violations by their edges would
+take the shade from a finished neighbor, which upstream's Palisade does not.
+A wash (`play.wash`) was the near fit and was not used: it is a cell's,
+drawn, and silences the hint's consequences.
+
 ## What each flip changed for a player
 
 ## Risks / Trade-offs

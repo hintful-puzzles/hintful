@@ -2581,6 +2581,14 @@
                 }
               }
             },
+            "closed": {
+              "$ref": "#/$defs/formula",
+              "description": "On an answer on the edges whose `primary` value is a wall and `secondary` none (a partition as walls), when a group the walls close off is a single region whatever its open edges hold: a formula of `G`, the group's squares, true where it is (Palisade's `|G| <= k`, a group no larger than a region). The live errors read each open edge inside such a group as none, so a number inside counts its walls and a wall left standing inside is a wall inside a region; and the group is shaded finished where no rule breaks inside it: at an edge both of whose squares it holds, or at a clue at one of its squares."
+            },
+            "status": {
+              "type": "string",
+              "description": "The status line, each `{name}` in it replaced by the board's size of that name (Palisade's `Region size: {k}`). It comes before the count of clues left, where the board has one."
+            },
             "highlights": {
               "type": "array",
               "minItems": 1,

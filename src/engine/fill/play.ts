@@ -188,6 +188,13 @@ export interface FillPlay {
   /** Where the open cells a definition holds of are washed (`washed`), the
    * preference that draws the secondary piece on one, on by default. */
   readonly wash?: { readonly pref?: { readonly kw: string; readonly name: string } };
+  /** On an answer on the edges whose primary value is a wall, where a group
+   * the walls close off is a single region (`oneRegion`): such a group, its
+   * rules all holding there, is shaded finished. */
+  readonly closed?: true;
+  /** The status line, each `{name}` in it the board's size of that name
+   * (`Region size: {k}`). */
+  readonly status?: string;
   /** Washes the player switches on and off (`highlighted`), in the order
    * the first that holds at a cell paints it: each one's paint, its
    * preference, and whether that is on by default. */

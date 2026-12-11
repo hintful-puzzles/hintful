@@ -165,6 +165,15 @@ type Size = { readonly w: number; readonly h: number };
  * size, its counts the size's default. */
 type Board = Size & TallyPreset;
 
+/** The status line `template` states on board `b`: each `{name}` the
+ * board's size of that name, its width or height or one its params give. */
+function statusOf<C>(template: string, b: FillBoard<C>): string {
+  const sizes = b.dealt as Readonly<Record<string, unknown>>;
+  return template.replace(/\{([^}]*)\}/g, (_, name: string) =>
+    String(name === "w" ? b.w : name === "h" ? b.h : sizes[name]),
+  );
+}
+
 /** Whether params `p` are those of the board `b`. */
 const isBoard = (p: FillParams, b: Board): boolean =>
   p.w === b.w &&
@@ -254,6 +263,7 @@ export function fillGame<C extends Clues<C> & object>(
   const ordered = play.order === true;
   const prefs = fillPrefs(module, play);
   const numbered = module.numbers ?? [];
+  const numbersCounted = numbered.some((k) => module.clueCells?.[k] !== undefined);
   const gapKinds = gapKindsOf<C>(play);
   const partKinds = partKindsOf(deal) as (keyof C & string)[];
   const cornerKinds = cornerKindsOf(deal) as (keyof C & string)[];
@@ -591,13 +601,16 @@ export function fillGame<C extends Clues<C> & object>(
       ? {}
       : { reference: recordPanel(module, play.list, along, play.along.panel) }),
     // A plain number has no cells to be done with, so is never counted.
-    ...(!numbered.some((k) => module.clueCells?.[k] !== undefined)
+    ...(!numbersCounted && play.status === undefined
       ? {}
       : {
-          // The numbers not yet done, while any is left.
+          // The stated line, then the numbers not yet done, while any is left.
           statusbarText: (b: FillBoard<C>) => {
-            const left = render.numbersLeft(b);
-            return left > 0 ? `Clues left: ${left}` : "";
+            const left = numbersCounted ? render.numbersLeft(b) : 0;
+            return [
+              ...(play.status === undefined ? [] : [statusOf(play.status, b)]),
+              ...(left > 0 ? [`Clues left: ${left}`] : []),
+            ].join("   ");
           },
         }),
     ...(rulesOut === undefined ? {} : { rulesOut }),

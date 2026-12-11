@@ -34,9 +34,9 @@ import {
   type FillModule,
   isAnswerOf,
   listOf,
+  ruledValues,
   solveBoard,
   spaceOf,
-  washedValues,
 } from "./board.ts";
 import { cornerClueAt, signedText } from "./corners.ts";
 import type { CountRecord } from "./counts.ts";
@@ -366,12 +366,13 @@ export function revealOne<C>(board: FillBoard<C>, solved: FillBoard<C>): Edit | 
 export function rulesOf<C>(module: FillModule<C>): RulesOf<FillBoard<C>> {
   // The live checks read the values alone: a mark is judged against the
   // answer (`findMistakes`), never live. A washed cell holds the secondary
-  // value, which a piece there would break.
+  // value, which a piece there would break, and so does an open edge inside
+  // a group the walls close off that is one region.
   const { units, violations, isAnswer, CALLOUTS, callouts } = module;
   return describedRules(
     { units, violations, isAnswer, CALLOUTS, callouts },
     {
-      grid: (b) => washedValues(module, b),
+      grid: (b) => ruledValues(module, b),
       // The board's own space: the units its variations have, and its
       // blocks, cut or dealt.
       space: (b) => spaceOf(module, b),

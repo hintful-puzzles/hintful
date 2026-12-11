@@ -31,6 +31,7 @@ import {
   pencilColor,
   playerEntryColor,
   previewInk,
+  REGION_DONE,
   regionHighlightWash,
   surfaceGrid,
 } from "../../color/palette.ts";
@@ -169,6 +170,9 @@ export interface FillPalette {
   readonly COL_STRIKE: number;
   /** The ink a hint's strike through a note is drawn in. */
   readonly COL_HINT_STRIKE: number;
+  /** A finished region's surface, where the board shades one
+   * (`play.closed`). */
+  readonly COL_FINISHED: number;
   readonly PENCIL_STYLE: PencilIndicatorStyle;
   colors(background: Color): Color[];
 }
@@ -252,6 +256,9 @@ export function fillPalette(
   /** On a board that keeps notes, the ink a hint strikes one in
    * (`HINT_STRIKE`), past the struck part's glyph where the board has one. */
   const COL_HINT_STRIKE = struck ? COL_STRIKE + 1 : COL_STRIKE;
+  /** A finished region's surface (`play.closed`), past the hint's strike
+   * where the board keeps notes. */
+  const COL_FINISHED = notes ? COL_HINT_STRIKE + 1 : COL_HINT_STRIKE;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -319,6 +326,7 @@ export function fillPalette(
     // stay legible under the hint's stripes on the dark cell.
     if (struck) out[COL_STRIKE] = BLUE_BOLD;
     if (notes) out[COL_HINT_STRIKE] = HINT_STRIKE;
+    if (play.closed === true) out[COL_FINISHED] = REGION_DONE;
     for (const { painter, slot } of painted.values())
       painter.colors(bg).forEach((c, i) => {
         out[slot[i]] = c;
@@ -350,6 +358,7 @@ export function fillPalette(
     COL_HIGHLIGHT_PAINT,
     COL_STRIKE,
     COL_HINT_STRIKE,
+    COL_FINISHED,
     PENCIL_STYLE,
     colors,
   };

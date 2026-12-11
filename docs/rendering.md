@@ -620,9 +620,14 @@ grid while a gesture is live, and paints only what they say:
   and Pearl) an open edge at a dot with two lines is none, and every open
   edge is once a loop closes, so the loop and the lines apart from it are
   each finished, and a clue it leaves short shows; and in a game of regions
-  of `k` squares (`regionsHeld`, Palisade and Separate) an open edge inside
-  a group the walls close off at `k` squares or fewer is none, so a wall
-  left inside it shows. A game whose space is
+  as walls (`regionsHeld`) an open edge inside a group the walls close off
+  that must be one region is none, so a wall left inside it, or a number
+  inside it short or over, shows. A described game states which groups
+  those are (`play.closed`, a formula of the group `G`: `|G| <= k` in
+  regions of `k`); the fill board reads it for the live errors and shades
+  such a group finished where its own rules hold, judged with every edge
+  it does not touch undecided, so a neighbor in error takes nothing from
+  it (`render/layers/finished.ts`). A game whose space is
   no grid passes `space` instead of `size` (Loopy's tiling).
 - **A mark the description reads through its `of` goes in as the last of
   `deals`**, a mask of values per element (Tracks' square marked track;
