@@ -1100,6 +1100,12 @@ Then one of these mends:
   nothing new is left unsettled. Exemplar:
   [`fill/deal/mend-walls.ts`](../src/engine/fill/deal/mend-walls.ts)
   (`sample.mend`, Palisade's).
+- **Move the clue the other answer reads differently.** Where a search
+  finds a second answer, a clue whose group differs there moves to a square
+  of its own group outside the other's, which takes that answer away. Ask
+  the search with the dealt answer tried last, and its first answer is the
+  other. Exemplar: [`fill/deal/one-in.ts`](../src/engine/fill/deal/one-in.ts)
+  (`deal.oneIn` at a search tier, Rect's numbers).
 - **Place the fill.** Where a draw is filled at random for a solver to pass,
   change the fill where the solver stops. A change that undoes no deduction
   costs no solve: the solver goes on from where it was, and only a change to

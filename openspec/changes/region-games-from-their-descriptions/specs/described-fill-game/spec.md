@@ -52,6 +52,28 @@ writes in its full form alone and only where it is not 0.
 - **THEN** its full ID reads `8x10e0.5` before its tier, and its short ID
   `8x10`
 
+### Requirement: A kind dealt one in a group is moved at the search tier while another answer stands
+
+Where a fill game deals a clue kind one in each group of its answer
+(`deal.oneIn`) and its last tier is the search's, its deal SHALL, where
+the search finds an answer other than the one dealt, move a clue whose
+group differs in that answer to a square of its own group outside the
+other's, until the search finds no other, rather than draw the board
+again.
+
+#### Scenario: A board of several answers is mended to one
+
+- **WHEN** a 7x7 board of rectangles is numbered at a random square of each
+  and the search finds a second answer
+- **THEN** the mend leaves a board whose one answer is the one dealt, each
+  rectangle still holding one number, its size
+
+#### Scenario: A 7x7 board is dealt at the search tier
+
+- **WHEN** a 7x7 board of rectangles is dealt at the search tier
+- **THEN** the lowest tier stops short of it, and the search proves one
+  answer, the one the deal drew
+
 ### Requirement: A clue kind may be dealt once each value a part
 
 Where a fill game's answer is a partition as walls, its description SHALL

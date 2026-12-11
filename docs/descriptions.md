@@ -435,8 +435,10 @@ description author acts on:
   way to grow, is drawn as such. A kind every part holds once of each value
   (`deal.onceEach`, the `parting` fixture) is dealt on the division, never
   derived, and its clues swapped inside a part until the ladder finishes,
-  its search tier by more swaps while one answer stays. Its `play.closed`
-  says when a group the walls close off is one region (`|G| <= k`), which
+  its search tier by more swaps while one answer stays. A kind dealt one
+  in a group (`deal.oneIn`, the `framing` fixture) is moved inside its
+  group at the search tier while the search meets another answer. A
+  division's `play.closed` says when a group the walls close off is one region (`|G| <= k`), which
   the live errors and the finished shade read (`docs/rendering.md`
   § "Live errors are the rules'"), and so do the finish test and Check &
   save: a ladder that has placed every wall has finished, its open edges

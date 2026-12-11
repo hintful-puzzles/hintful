@@ -26,6 +26,7 @@ import { type DealtFillModule, dealContext, type Grown } from "./deal/context.ts
 import { hideOf } from "./deal/hide.ts";
 import { keepingOf, shownOf } from "./deal/keeping.ts";
 import { dealSwapped } from "./deal/once-each.ts";
+import { oneInMended } from "./deal/one-in.ts";
 import { grownRound } from "./deal/partition.ts";
 import { rulesHeld } from "./deal/rules-held.ts";
 import { drawSample } from "./deal/samplers.ts";
@@ -109,7 +110,17 @@ export function dealFill<C extends Clues<C>>(
   if (searches(module) && p.diff === module.tiers.length - 1) {
     if (deal.onceEach !== undefined && "walls" in sample)
       return dealSwapped(cx, draw, sample, deal.onceEach);
-    return kind === null ? dealEveryClue(cx, draw) : dealStripped(cx, hide, draw);
+    if (kind !== null) return dealStripped(cx, hide, draw);
+    const { oneIn } = module;
+    if (oneIn === undefined) return dealEveryClue(cx, draw);
+    return dealEveryClue(cx, (tier) => {
+      const drawn = draw(tier);
+      if (drawn === null) return null;
+      const clues = oneInMended(cx, oneIn, drawn.g, drawn.clues);
+      return clues === null
+        ? drawRejected("fill: one-in mend found no board of one answer")
+        : { g: drawn.g, clues };
+    });
   }
 
   const refusal = refusalOf(cx);

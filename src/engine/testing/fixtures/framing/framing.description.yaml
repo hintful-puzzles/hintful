@@ -2,10 +2,11 @@
 
 # A fixture, not a game: Rectangles' rules, walls dividing the board into
 # rectangles each holding one number, its size, with the plainest three of
-# its techniques. For the fill engine's tests of an answer divided into
-# rectangles (`walls: rectangles`), stretched by a decimal setting, and a
-# number dealt at a random square of each (`deal.oneIn`), on a description
-# that names no game.
+# its techniques and the search tier. For the fill engine's tests of an
+# answer divided into rectangles (`walls: rectangles`), stretched by a
+# decimal setting, and a number dealt at a random square of each
+# (`deal.oneIn`), moved at the search tier while the search finds another
+# answer, on a description that names no game.
 game: framing
 produces: regions
 sizes:
@@ -86,14 +87,17 @@ settings:
     words: "{percent}% expansion"
 deal:
   answer: the board divided at random into rectangles, stretched by e
-  number: one in each rectangle, at a random square of it, the board drawn again where the ladder stops short
-  tier: the one tier
+  number: >-
+    one in each rectangle, at a random square of it, the board drawn again
+    where the ladder stops short; at Unreasonable, a number moved inside its
+    rectangle while the search finds a second answer
+  tier: one of the tiers
   sample: { walls: { rectangles: true, stretch: e } }
   oneIn: { number: "through(at, joined)" }
 id:
   - digits: number
     apart: _
-tiers: [Easy]
+tiers: [Easy, Unreasonable]
 names:
   fit: "a clue with only one fit"
   reach: "a square only one clue can reach"

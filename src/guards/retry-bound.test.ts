@@ -147,7 +147,7 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "games/net/generator.ts › shuffle": [
     "stalled rounds count to MAX_STALLED_ROUNDS, and a worse round reshuffles under `attempt`",
   ],
-  "games/rect/generator.ts › division": ["covers a square each pass"],
+  "engine/generate/rectangles.ts › rectangleDivision": ["covers a square each pass"],
   "games/rect/winnow.ts › winnowNumbers": [
     "a deduction fixpoint: each pass that goes round again rules a placement or a number's square out",
   ],

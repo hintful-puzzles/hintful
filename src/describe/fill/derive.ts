@@ -41,10 +41,11 @@ function oneInOf(json: DescriptionJson): Readonly<Record<string, string>> {
 
 /**
  * The deal of kind `kind` one in each group: for each cell no group so far
- * holds, its group's cells, one of them at random, and there the first of
- * its values whose clue holds as the only one of its kind (`clueHolds_` with
- * the clues `cl`). Emitted into `once`, which `deriveClues` runs after the
- * other kinds.
+ * holds, its group's cells (`oneInGroup_`), one of them at random, and there
+ * the first of its values whose clue holds as the only one of its kind
+ * (`oneInValue_`). The two are emitted into `holds`, where the deal's mend
+ * reads them too (`oneIn`), and the deal into `once`, which `deriveClues`
+ * runs after the other kinds.
  */
 function onceOf(
   kind: string,
@@ -53,45 +54,68 @@ function onceOf(
   sorts: ClueKind,
   env: Env,
   measured: (e: Expr) => Expr,
+  holds: string[],
   once: Out,
 ): void {
+  const groupLines = Out.own(`oneInGroup_${kind}`, () => {
+    const out = new Out(1);
+    out.emit("const out: number[] = [];");
+    bindingLoops(
+      [{ name: "_p", kind: "in", of: measured(parse(group)), where: null }],
+      new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),
+      { ...env, readsClues: { yes: false } },
+      out,
+      (sc) => out.emit(`out.push(${(sc.get("_p") as Val).code});`),
+    );
+    out.emit("return out;");
+    return out.text();
+  });
+  const valueLines = Out.own(`oneInValue_${kind}`, () => {
+    const out = new Out(1);
+    bindingLoops(
+      [{ name: "v", kind: "in", of: measured(c.value as Expr), where: null }],
+      new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),
+      { ...env, readsClues: { yes: false } },
+      out,
+      (sc) => {
+        const v = (sc.get("v") as Val).code;
+        out.emit(
+          `if (clueHolds_${kind}(g, sp, { ...cl, ${kind}: clueList([at], [${v}], sp.cells.length) }, at, ${v})) return ${v};`,
+        );
+      },
+    );
+    out.emit("return null;");
+    return out.text();
+  });
+  holds.push(
+    "",
+    `/** The cells a ${kind} clue at \`at\` is the one of on the whole board \`g\`. */`,
+    `export function oneInGroup_${kind}(${["g: ArrayLike<number>", param("sp", "GridSpace", groupLines), "at: number"].join(", ")}): number[] {`,
+    ...groupLines,
+    "}",
+    "",
+    `/** The value of a ${kind} clue at \`at\`, the only one of its kind beside the clues \`cl\`, on the whole board \`g\`; \`null\` where none holds. */`,
+    `export function oneInValue_${kind}(g: ArrayLike<number>, sp: GridSpace, cl: Dealt, at: number): number | null {`,
+    ...valueLines,
+    "}",
+  );
   const covered = Out.fresh("_covered");
   const members = Out.fresh("_members");
   const at = Out.fresh("_at");
   const vs = Out.fresh("_v");
   const pickAt = Out.fresh("_pick");
-  const found = Out.fresh("found");
+  const v = Out.fresh("_value");
   once.emit(`const ${covered} = new Uint8Array(sp.cells.length);`);
   once.emit(`const ${at}: number[] = [];`);
   once.emit(`const ${vs}: number[] = [];`);
   once.open("for (const _c of sp.cells) {");
   once.emit(`if (${covered}[_c]) continue;`);
-  once.emit(`const ${members}: number[] = [];`);
-  const groupExpr = measured(parse(group));
-  bindingLoops(
-    [{ name: "_p", kind: "in", of: groupExpr, where: null }],
-    new Map<string, Val>([["at", { code: "_c", sort: sorts.at }]]),
-    { ...env, readsClues: { yes: false } },
-    once,
-    (sc) => once.emit(`${members}.push(${(sc.get("_p") as Val).code});`),
-  );
+  once.emit(`const ${members} = oneInGroup_${kind}(g, sp, _c);`);
   once.emit(`if (${members}.length === 0) continue;`);
   once.emit(`for (const _m of ${members}) ${covered}[_m] = 1;`);
   once.emit(`const ${pickAt} = ${members}[pick(${members}.length)];`);
-  once.open(`${found}: {`);
-  bindingLoops(
-    [{ name: "v", kind: "in", of: measured(c.value as Expr), where: null }],
-    new Map<string, Val>([["at", { code: pickAt, sort: sorts.at }]]),
-    { ...env, readsClues: { yes: false } },
-    once,
-    (sc) => {
-      const v = (sc.get("v") as Val).code;
-      once.emit(
-        `if (clueHolds_${kind}(g, sp, { ...cl, ${kind}: clueList([${pickAt}], [${v}], sp.cells.length) }, ${pickAt}, ${v})) { ${at}.push(${pickAt}); ${vs}.push(${v}); break ${found}; }`,
-      );
-    },
-  );
-  once.close();
+  once.emit(`const ${v} = oneInValue_${kind}(g, sp, cl, ${pickAt});`);
+  once.emit(`if (${v} !== null) { ${at}.push(${pickAt}); ${vs}.push(${v}); }`);
   once.close();
   // The clues in cell order, as a list holds them.
   once.emit(
@@ -522,7 +546,7 @@ export function derivedClues(
     if (group !== undefined) {
       if (per !== null)
         throw new CompileError(`deal oneIn: ${kind} is a clue one a value`);
-      onceOf(kind, c, group, sorts, henv, measured, once);
+      onceOf(kind, c, group, sorts, henv, measured, holds, once);
       continue;
     }
     // Each element in order, then each value in the values' order: a value
@@ -660,7 +684,14 @@ export function derivedClues(
           ...once.text(),
           "  return cl;",
         ];
-  if (onceKinds.length > 0) env.used.add("clueList");
+  if (onceKinds.length > 0) {
+    env.used.add("clueList");
+    holds.push(
+      "",
+      "/** Each kind dealt one in a group: a clue's group and its value there. */",
+      `export const oneIn = { ${onceKinds.map((k) => `${k}: { group: oneInGroup_${k}, value: oneInValue_${k} }`).join(", ")} };`,
+    );
+  }
   return [
     ...holds,
     "",

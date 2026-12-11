@@ -1,7 +1,7 @@
 ## Next
 
-Rect (2.3b). Read design.md § "The gap list (1.1)" § "Rect" and
-§ "Decisions" 4, 5 and 10 first; 2.3's subtasks are the gap list re-read.
+Rect (2.3c). Read design.md § "The gap list (1.1)" § "Rect" and
+§ "Decisions" 4, 5, 10 and 11 first; 2.3's subtasks are the gap list re-read.
 No open question for the owner.
 
 ## 1. Design
@@ -56,17 +56,9 @@ Subtasks are added as each game starts.
   - [x] 2.3a The rectangles division (1), stretched by the decimal setting
         `e`, and the numbers dealt `oneIn` with no winnowing (6): the
         `framing` fixture; design.md § "Decisions" 10.
-  - [ ] 2.3b The Unreasonable deal: a number moved inside its rectangle
-        where the search finds a second answer (`mendedNumbers`; throwing
-        such draws away took 1,000 to 4,000 at 15x15 to 30x30), on
-        `framing` with a search tier. The shape read for it: the compiled
-        module exposes each `oneIn` kind's group (`describe/fill/derive.ts`'
-        `onceOf` holds the formula); `searchAgainst` (`fill/search.ts`)
-        tries the dealt answer last, so its first answer is the other; a
-        clue whose group there differs moves to a square of its own group
-        outside the other's, as upstream's does, in place of
-        `dealEveryClue`'s throw-away (`fill/deal.ts` picks the search
-        tier's deal).
+  - [x] 2.3b A number moved inside its rectangle while the search finds a
+        second answer (`deal/one-in.ts`), on `framing`; design.md
+        § "Decisions" 11, which leaves 2.3d whether Patches mends first.
   - [ ] 2.3c The reasons as `says` (7): each technique's words and marks
         from its binding, `reasonOf` and the game's voice gone.
   - [ ] 2.3d Patches (5): the shape kind, a number hidden to `?` rather

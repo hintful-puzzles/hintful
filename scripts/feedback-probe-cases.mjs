@@ -3939,6 +3939,30 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/deal/one-in.ts",
+    cases: [
+      {
+        within: "oneInMended",
+        why: "the board is kept as drawn whatever other answer the search meets",
+        find: "    if (other.every((v, c) => v === g[c])) return clues;",
+        replace: "    return clues;",
+      },
+      {
+        within: "oneInMended",
+        why: "a clue moves to a square the other answer also gives its group, which keeps that answer",
+        find: "const to = group(g, sp, at).filter((c) => !theirs.has(c));",
+        replace: "const to = group(g, sp, at).filter((c) => theirs.has(c));",
+      },
+      {
+        within: "oneInMended",
+        why: "a clue that strays is rewritten where it stands, so the other answer stays",
+        find: "const at = to[randomUpto(rs, to.length)];",
+        replace: "const at = list.at[i];",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/segments/cells.ts",
     testedVia: "src/engine/fill/desc.ts",
     cases: [

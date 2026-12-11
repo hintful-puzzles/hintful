@@ -1,30 +1,34 @@
 /**
  * An answer divided into rectangles (`walls: rectangles`), stretched by a
  * decimal setting (`stretch`), and a number dealt at a random square of each
- * (`deal.oneIn`), on the `framing` fixture: Rectangles' rules and the
+ * (`deal.oneIn`), moved inside it at the search tier while the search
+ * finds another answer, on the `framing` fixture: Rectangles' rules and the
  * plainest of its techniques.
  */
 
 import { describe, expect, it } from "vitest";
 import * as framing from "../../generated/engine/testing/fixtures/framing/framing.compiled.ts";
 import { descValue } from "../contract/desc-error.ts";
-import { randomNew } from "../random/index.ts";
+import { randomNew, randomUpto } from "../random/index.ts";
 import { encodeAnswer } from "./answer.ts";
 import { newBoard, paramSpaceOf, solveBoard } from "./board.ts";
+import { dealContext } from "./deal/context.ts";
 import { partsOf } from "./deal/once-each.ts";
+import { oneInMended } from "./deal/one-in.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc } from "./desc.ts";
 import { dividePartition } from "./divide.ts";
 import { fillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import type { WallsSample } from "./sample.ts";
+import { searchBoard } from "./search.ts";
 
 const game = fillGame("framing", framing);
 
-const params = (w: number, h: number, e = 0): FillParams => ({
+const params = (w: number, h: number, e = 0, diff = framing.TIER.easy): FillParams => ({
   w,
   h,
-  diff: framing.TIER.easy,
+  diff,
   ...(e === 0 ? {} : { settings: { e } }),
 });
 
@@ -106,5 +110,56 @@ describe("an answer divided into rectangles, a number in each", () => {
     expect(game.encodeParams(params(8, 10, 0.5), false)).toBe("8x10");
     expect(game.encodeParams(params(8, 10), true)).toBe("8x10de");
     expect(game.decodeParams("8x10e0.5de").settings?.["e"]).toBe(0.5);
+  });
+});
+
+describe("an Unreasonable board, its numbers moved while there is another answer", () => {
+  it("deals a board the ladder stops short of and the search proves has one answer", () => {
+    for (const [w, h] of [
+      [7, 7],
+      [8, 10],
+    ])
+      for (const seed of ["a", "b", "c"]) {
+        const p = params(w, h, 0, framing.TIER.unreasonable);
+        const { board, aux } = dealt(p, `u${w}x${h}${seed}`);
+        expect(solveBoard(framing, board, framing.TIER.easy).verdict).toBe("unsolved");
+        const found = searchBoard(framing, board);
+        expect(found.kind, `${w}x${h} ${seed}`).toBe("one");
+        if (found.kind === "one") expect(encodeAnswer(found.solution)).toBe(aux);
+      }
+  });
+
+  it("mends a board of several answers to one, each number still in its rectangle", () => {
+    const p = params(7, 7, 0, framing.TIER.unreasonable);
+    let several = 0;
+    let mended = 0;
+    for (let s = 0; s < 60; s++) {
+      // An answer, and its numbers each at a random square of its rectangle.
+      const { board, sp } = dealt(params(7, 7), `mend-${s}`);
+      const g = solveBoard(framing, board, framing.TIER.easy).values;
+      const rs = randomNew(`mend-pick-${s}`);
+      const cx = dealContext(framing, framing.deal, p, rs);
+      const drawn = framing.deriveClues(g, sp, {}, {}, (n) => randomUpto(rs, n));
+      if (searchBoard(framing, cx.board(drawn)).kind !== "several") continue;
+      several++;
+      const got = oneInMended(cx, framing.oneIn, g, drawn);
+      if (got === null) continue;
+      mended++;
+      const found = searchBoard(framing, cx.board(got));
+      expect(found.kind).toBe("one");
+      if (found.kind === "one")
+        expect(encodeAnswer(found.solution)).toBe(encodeAnswer(g));
+      for (const cells of partsOf(framing.deal.sample as WallsSample, sp, g)) {
+        const held = [...got.number.at.keys()].filter((q) =>
+          cells.includes(got.number.at[q]),
+        );
+        expect(held).toHaveLength(1);
+        expect(got.number.v[held[0]]).toBe(cells.length);
+      }
+    }
+    // Measured 2026-12-11 on these seeds: 19 of 60 draws had several answers,
+    // and the mend gave every one of them one.
+    expect(several).toBeGreaterThan(10);
+    expect(mended).toBeGreaterThan((several * 3) / 4);
   });
 });

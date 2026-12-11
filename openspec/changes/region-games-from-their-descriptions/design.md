@@ -378,6 +378,21 @@ does too: at 19x19, 13 ms at random against 8 winnowed, at 15x15 7 against
 is not built. Re-derived against `4bf047b12`: `e` was refused in a fill
 game as a decimal no deal reads, and is now the stretch's.
 
+### 11. A number one in a group moves off the other answer (2.3b)
+
+At a search tier, a board of `deal.oneIn` clues is mended toward one
+answer (`fill/deal/one-in.ts`), Rect's hand-written `mendedNumbers` moved
+into the engine: the search, its dealt answer tried last, meets another
+first where there is one, and a clue whose group there differs moves to a
+square of its own group outside the other's. The compiled module states
+each kind's group and value (`oneIn`), which its own derive reads too. The
+mend runs where every clue is shown; a deal that hides clues at the search
+tier (Rect's Patches, 2.3d) decides there whether it mends before it
+strips. Measured 2026-12-11 on `framing`, 10 boards a size: a board took
+17 draws at 7x7 against 44 thrown away, 20 against 41 at 10x10, 7 against
+25 at 12x12. Of 60 random numberings at 7x7, 19 had several answers and the
+mend gave each one.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`
