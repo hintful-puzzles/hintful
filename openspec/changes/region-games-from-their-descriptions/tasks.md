@@ -69,7 +69,8 @@ Subtasks are added as each game starts.
         each on `framing`:
     - [x] 2.3e1 A Patches clue drawn: its shape's frame round the number
           (`play.frames`) and its `?` (a `said` sign), drawn and printed.
-    - [ ] 2.3e2 A color a clue, worn by its square and its closed region (3).
+    - [x] 2.3e2 A color a clue, worn by its square and its closed region (3):
+          `play.colored`; `framing` states `closed` (one number or none).
     - [ ] 2.3e3 The ring round a region a step decides (4).
     - [ ] 2.3e4 A part claimed by a drag (2): drawn, erased inside, resized,
           by keyboard, and the hint's gesture.

@@ -93,6 +93,11 @@ play:
   plain: [number, shape]
   # A shape is drawn as a frame round its square's number.
   frames: shape
+  # Each number has a color, worn by its square and its finished rectangle.
+  colored: number
+  # A group the walls close off is one rectangle where it holds one number
+  # or none.
+  closed: "count(x in G where clue(number, x) != none) <= 1"
   boards: [7x7, 8x10]
   hintMarks:
     ring: the edges the step decides.

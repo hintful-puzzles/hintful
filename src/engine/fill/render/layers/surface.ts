@@ -166,19 +166,21 @@ export function paintSurface(
           : null;
   const ground = tone
     ? winSlot(tone)
-    : word & FINISHED
-      ? pal.COL_FINISHED
-      : along !== null
-        ? along
-        : piece !== null && piece.painter.surface !== null
-          ? piece.slot[piece.painter.surface]
-          : frame.highlight >= 0
-            ? pal.COL_HIGHLIGHT_PAINT + frame.highlight
-            : word & FIXED
-              ? pal.COL_GIVEN
-              : lineWord & WASHED
-                ? pal.COL_WASH
-                : (part?.fill ?? COL_CELL);
+    : frame.tint > 0
+      ? pal.COL_TINT + frame.tint - 1
+      : word & FINISHED
+        ? pal.COL_FINISHED
+        : along !== null
+          ? along
+          : piece !== null && piece.painter.surface !== null
+            ? piece.slot[piece.painter.surface]
+            : frame.highlight >= 0
+              ? pal.COL_HIGHLIGHT_PAINT + frame.highlight
+              : word & FIXED
+                ? pal.COL_GIVEN
+                : lineWord & WASHED
+                  ? pal.COL_WASH
+                  : (part?.fill ?? COL_CELL);
   // Under the content, so the piece stays whole.
   const lay = (surface: Rect) => {
     drawCellBackground(dr, surface, highlight, pal.COL_HIGHLIGHT, ground);

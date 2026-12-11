@@ -173,6 +173,9 @@ export interface FillPalette {
   /** A finished region's surface, where the board shades one
    * (`play.closed`). */
   readonly COL_FINISHED: number;
+  /** The first of the four fills a colored clue wears (`play.colored`),
+   * tint `t` this one plus `t`. */
+  readonly COL_TINT: number;
   readonly PENCIL_STYLE: PencilIndicatorStyle;
   colors(background: Color): Color[];
 }
@@ -259,6 +262,8 @@ export function fillPalette(
   /** A finished region's surface (`play.closed`), past the hint's strike
    * where the board keeps notes. */
   const COL_FINISHED = notes ? COL_HINT_STRIKE + 1 : COL_HINT_STRIKE;
+  /** The colored clues' fills (`play.colored`), past the finished shade. */
+  const COL_TINT = COL_FINISHED + 1;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -327,6 +332,10 @@ export function fillPalette(
     if (struck) out[COL_STRIKE] = BLUE_BOLD;
     if (notes) out[COL_HINT_STRIKE] = HINT_STRIKE;
     if (play.closed === true) out[COL_FINISHED] = REGION_DONE;
+    if (play.colored !== undefined)
+      REGION_SURFACES.forEach((fill, k) => {
+        out[COL_TINT + k] = fill;
+      });
     for (const { painter, slot } of painted.values())
       painter.colors(bg).forEach((c, i) => {
         out[slot[i]] = c;
@@ -359,6 +368,7 @@ export function fillPalette(
     COL_STRIKE,
     COL_HINT_STRIKE,
     COL_FINISHED,
+    COL_TINT,
     PENCIL_STYLE,
     colors,
   };

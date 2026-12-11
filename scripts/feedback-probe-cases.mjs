@@ -4083,6 +4083,38 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/render/layers/tints.ts",
+    testedVia: "src/engine/fill/render.ts",
+    cases: [
+      {
+        within: "tintsOfClues",
+        why: "every clue wears the one fill, so neighbors' are alike",
+        find: "out[c] = fills[k];",
+        replace: "out[c] = 0;",
+      },
+      {
+        within: "tintsOf",
+        why: "a finished rectangle keeps the plain finished shade, not its clue's fill",
+        find: "for (const c of G) out[c] = clue[held] + 1;",
+        replace: "",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/layers/surface.ts",
+    testedVia: "src/engine/fill/render.ts",
+    cases: [
+      {
+        within: "paintSurface",
+        why: "a colored clue's fill is painted nowhere",
+        find: "frame.tint > 0",
+        replace: "frame.tint > 9",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/render/setup.ts",
     testedVia: "src/engine/fill/render.ts",
     cases: [

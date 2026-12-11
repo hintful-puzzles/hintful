@@ -365,6 +365,8 @@ export function playOf(
   } = p;
   checkClick(p);
   checkClosed(json, p);
+  if (p.colored !== undefined && d.clueKinds.get(p.colored)?.at !== "cell")
+    throw new CompileError(`play colored: ${p.colored} is no clue kind at a cell`);
   checkWhole(json, whole);
   if (rest.covers !== undefined && values[rest.covers.value] === undefined)
     throw new CompileError(

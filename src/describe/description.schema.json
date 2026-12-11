@@ -2614,6 +2614,10 @@
               "$ref": "#/$defs/formula",
               "description": "On an answer on the edges whose `primary` value is a wall and `secondary` none (a partition as walls), when a group the walls close off is a single region whatever its open edges hold: a formula of `G`, the group's squares, true where it is (Palisade's `|G| <= k`, a group no larger than a region). The live errors read each open edge inside such a group as none, so a number inside counts its walls and a wall left standing inside is a wall inside a region; and the group is shaded finished where no rule breaks inside it: at an edge both of whose squares it holds, or at a clue at one of its squares."
             },
+            "colored": {
+              "type": "string",
+              "description": "The clue kind at a cell each clue of which has a color of its own, one of four region fills, clues nearer each other than any third taking different ones: worn by its square, and, where the board shades a finished region (`closed`), by the finished region holding it (Rectangles', as LinkedIn's Patches colors its clues). A finished region holding none keeps the plain finished shade."
+            },
             "frames": {
               "type": "string",
               "description": "The clue kind at a cell drawn as a frame round its square's number, each value's frame named by what the kind says it is (`said`), every value of its `range(a, b)` said one: `square`, `tall` (higher than wide) or `wide` (Patches' shapes). The number inside is set smaller to fit, and the frame keeps inside the band a hint's outline draws round the square. A frame names its value nowhere else: the kind is drawn as no number."

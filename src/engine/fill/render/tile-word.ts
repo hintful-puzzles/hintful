@@ -151,6 +151,9 @@ export type TileWords = {
   readonly nk: number;
   /** The edge word, 0 on an answer on the cells. */
   readonly ek: number;
+  /** One more than the fill a colored clue gives the cell, or 0
+   * (`layers/tints.ts`). */
+  readonly tk: number;
   readonly n: number;
   /** The cell's clues as drawn, which change with its board alone. */
   readonly clue: ShownClue | null;

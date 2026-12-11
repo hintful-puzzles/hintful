@@ -49,6 +49,7 @@ import {
   paintLeadingDiagonal,
   paintSurface,
 } from "./layers/surface.ts";
+import { tintsOf } from "./layers/tints.ts";
 import { highlightsOf, washesOf } from "./layers/wash.ts";
 import type { FillSetup } from "./setup.ts";
 import { paintRaised, repainted } from "./three-d.ts";
@@ -126,6 +127,7 @@ export function tileWordsOf<C extends Clues<C>>(
   );
   const washes = washesOf(cx, shown, ui);
   const finished = finishedOf(cx.module, shown);
+  const tints = tintsOf(cx.module, cx.play, shown);
   // On a board of walls a numbered square is lifted as a given, telling the
   // clues from the rest; where every square holds a number there is nothing
   // to tell apart (Separate's letters), and none is.
@@ -209,6 +211,7 @@ export function tileWordsOf<C extends Clues<C>>(
           : lk & BALL_BARE
             ? noted & NOTES_MODE
             : noted;
+      const tk = tints?.[i] ?? 0;
       const ek =
         words.edgeWord[i] |
         (cx.onEdges ? edgeCursorBits(ui.cursor, x, y) : 0) |
@@ -230,6 +233,7 @@ export function tileWordsOf<C extends Clues<C>>(
         lk,
         nk,
         ek,
+        tk,
         n,
         clue,
         part,
@@ -237,7 +241,7 @@ export function tileWordsOf<C extends Clues<C>>(
         breach,
         highlight: highlit[i] - 1,
         anim: grows ? { from: before[i], frac } : null,
-        changed: grows || ds.tiles.changed(i, k, hk, lk, nk, ek),
+        changed: grows || ds.tiles.changed(i, k, hk, lk, nk, ek, tk),
       };
     }
   return tiles;
@@ -286,6 +290,7 @@ function drawTile<C extends Clues<C>>(
     lineWord,
     noteWord,
     edgeWord,
+    tint: t.tk,
     n: t.n,
     clue: t.clue,
     part,

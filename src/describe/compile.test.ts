@@ -2569,6 +2569,12 @@ describe("what the fill board reads of a description", () => {
         j.play.frames = "nothing";
       }),
     ).toThrow(/play frames: nothing is no number on its cell/);
+    expect(edited(() => {})).toContain('"colored":"number"');
+    expect(() =>
+      edited((j) => {
+        (j.play as { colored?: string }).colored = "nothing";
+      }),
+    ).toThrow(/play colored: nothing is no clue kind at a cell/);
   });
 
   it("reads a closed group as a region, and a status line's sizes, only where they can be", () => {

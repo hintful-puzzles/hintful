@@ -268,6 +268,21 @@ frame.
   `?` and `4`
 - **AND** the text format prints `S?`, `3`, `W2`, `?` and `T4`
 
+### Requirement: A clue kind may give each clue a color
+
+Where play names a clue kind at a cell as `colored`, each clue of it SHALL
+wear one of four region fills, clues nearer each other than any third
+taking different ones, on its square, and on every square of the finished
+region holding it where the board shades one (`closed`). The fills SHALL
+follow the clues alone, never the answer's division.
+
+#### Scenario: A board of the framing fixture
+
+- **WHEN** a 7x7 board is drawn, and drawn again after its first hint step
+- **THEN** each number's square wears a fill, two side by side different
+  ones, and every other square the plain surface
+- **AND** the rectangle the step closed wears its number's fill whole
+
 ### Requirement: A born size may name the sizes at which no board is dealt
 
 Where a number that gives a size states `noBoard`, a truth of the sizes, a

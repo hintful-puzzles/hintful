@@ -192,6 +192,10 @@ export interface FillPlay {
    * the walls close off is a single region (`oneRegion`): such a group, its
    * rules all holding there, is shaded finished. */
   readonly closed?: true;
+  /** The clue kind at a cell each clue of which has a color of its own,
+   * worn by its square and by the finished region holding it
+   * (`render/layers/tints.ts`). */
+  readonly colored?: string;
   /** The clue kind at a cell drawn as a frame round its square's number,
    * each value's frame named by what its kind says it is (`said`):
    * `square`, `tall` or `wide`. */

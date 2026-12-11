@@ -457,7 +457,10 @@ description author acts on:
   kind says is a sign (`said`, Framed's `?`) is drawn and printed as the
   sign, and a kind said in words is drawn only as a frame round its
   square's number (`play.frames`, Framed's shapes), since a hint names a
-  square as the board draws it. Exemplars: Palisade, Separate.
+  square as the board draws it. A kind `play.colored` gives each clue one
+  of four fills, nearest clues apart, worn by its square and by the
+  finished region holding it (the `framing` fixture, Rectangles').
+  Exemplars: Palisade, Separate.
 - **A diagonal neighbor is across an edge too where the space says
   `edges: king`** (Spokes' links between hubs): `edges` holds the
   diagonals, `edge(a, b)` names one between squares corner to corner,

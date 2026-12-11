@@ -12,10 +12,18 @@ import { descValue } from "../contract/desc-error.ts";
 import { randomNew, randomUpto } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { type ClueList, clueList } from "../solve/describe-runtime.ts";
+import { wallGroups } from "../solve/described-rules.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { encodeAnswer } from "./answer.ts";
-import { newBoard, paramSpaceOf, solveBoard } from "./board.ts";
+import {
+  type FillBoard,
+  newBoard,
+  paramSpaceOf,
+  ruledValues,
+  solveBoard,
+  spaceOf,
+} from "./board.ts";
 import { type DealContext, dealContext } from "./deal/context.ts";
 import { partsOf } from "./deal/once-each.ts";
 import { oneInMended } from "./deal/one-in.ts";
@@ -25,7 +33,7 @@ import { dividePartition } from "./divide.ts";
 import { fillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import { squareName } from "./hint.ts";
-import { newFillUi } from "./play.ts";
+import { type FillPlay, newFillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
 import type { WallsSample } from "./sample.ts";
 import { searchBoard } from "./search.ts";
@@ -344,63 +352,67 @@ describe("a Framed board: a shape beside each number, sizes hidden to ?", () => 
   });
 });
 
-describe("a Framed clue drawn: its shape a frame round its number, a size of 0 a ?", () => {
-  /** The frame drawn round square `(x, y)`'s number on a 3x2 board drawn at
-   * tile size `TS`, by its four lines, as its width and height; `null`
-   * where none is. */
-  const TS = 48;
-  function drawn(desc: string) {
-    const p = framed(3, 2);
-    const board = newBoard(framing, 3, 2, decoded(p, desc));
-    const render = fillRender(framing, { play: framing.play, lineClues: [] }, (b) => b);
-    const dr = new RecordingDrawing(render.colors(DEFAULT_BACKGROUND));
-    const ds = render.newDrawState(board, TS);
-    render.redraw(dr, ds, {
-      state: board,
-      prev: null,
-      dir: 1,
-      ui: newFillUi(),
-      animTime: 0,
-      flash: NO_FLASH,
-    });
-    const origin = render.origin(TS, board);
-    const frameAt = (x: number, y: number): { w: number; h: number } | null => {
-      const inTile = (px: number, py: number) =>
-        px > origin + x * TS &&
-        px < origin + (x + 1) * TS &&
-        py > origin + y * TS &&
-        py < origin + (y + 1) * TS;
-      const lines = dr.ops.flatMap((o) =>
-        o.op === "line" && inTile(o.x1, o.y1) && inTile(o.x2, o.y2) ? [o] : [],
-      );
-      if (lines.length === 0) return null;
-      const xs = lines.flatMap((l) => [l.x1, l.x2]);
-      const ys = lines.flatMap((l) => [l.y1, l.y2]);
-      return {
-        w: Math.max(...xs) - Math.min(...xs),
-        h: Math.max(...ys) - Math.min(...ys),
-      };
+/** The frame drawn round square `(x, y)`'s number on a 3x2 board drawn at
+ * tile size `TS`, by its four lines, as its width and height; `null`
+ * where none is. */
+const TS = 48;
+function drawnBoard(board: FillBoard<framing.Dealt>, play: FillPlay = framing.play) {
+  const render = fillRender(framing, { play, lineClues: [] }, (b) => b);
+  const dr = new RecordingDrawing(render.colors(DEFAULT_BACKGROUND));
+  const ds = render.newDrawState(board, TS);
+  render.redraw(dr, ds, {
+    state: board,
+    prev: null,
+    dir: 1,
+    ui: newFillUi(),
+    animTime: 0,
+    flash: NO_FLASH,
+  });
+  const origin = render.origin(TS, board);
+  const frameAt = (x: number, y: number): { w: number; h: number } | null => {
+    const inTile = (px: number, py: number) =>
+      px > origin + x * TS &&
+      px < origin + (x + 1) * TS &&
+      py > origin + y * TS &&
+      py < origin + (y + 1) * TS;
+    const lines = dr.ops.flatMap((o) =>
+      o.op === "line" && inTile(o.x1, o.y1) && inTile(o.x2, o.y2) ? [o] : [],
+    );
+    if (lines.length === 0) return null;
+    const xs = lines.flatMap((l) => [l.x1, l.x2]);
+    const ys = lines.flatMap((l) => [l.y1, l.y2]);
+    return {
+      w: Math.max(...xs) - Math.min(...xs),
+      h: Math.max(...ys) - Math.min(...ys),
     };
-    const texts = dr.ops.flatMap((o) => (o.op === "text" ? [o.text] : []));
-    /** The color of square `(x, y)`'s surface, the rect a pixel inside its
-     * grid line. */
-    const surfaceAt = (x: number, y: number): number => {
-      const surface = dr.ops.findLast(
-        (o) =>
-          o.op === "rect" &&
-          o.x === origin + x * TS + 1 &&
-          o.y === origin + y * TS + 1 &&
-          o.w === TS - 1 &&
-          o.h === TS - 1,
-      );
-      return surface?.op === "rect" ? surface.color : -1;
-    };
-    return { frameAt, texts, board, surfaceAt };
-  }
+  };
+  const texts = dr.ops.flatMap((o) => (o.op === "text" ? [o.text] : []));
+  /** The color of square `(x, y)`'s surface, the rect a pixel inside its
+   * grid line. */
+  const surfaceAt = (x: number, y: number): number => {
+    const surface = dr.ops.findLast(
+      (o) =>
+        o.op === "rect" &&
+        o.x === origin + x * TS + 1 &&
+        o.y === origin + y * TS + 1 &&
+        o.w === TS - 1 &&
+        o.h === TS - 1,
+    );
+    return surface?.op === "rect" ? surface.color : -1;
+  };
+  return { frameAt, texts, board, surfaceAt };
+}
 
+/** The 3x2 Framed board of desc `desc`, drawn as `play` says. */
+const drawn = (desc: string, play?: FillPlay) =>
+  drawnBoard(newBoard(framing, 3, 2, decoded(framed(3, 2), desc)), play);
+
+describe("a Framed clue drawn: its shape a frame round its number, a size of 0 a ?", () => {
   it("frames a square, a tall and a wide clue as named, and draws a size of 0 as ?", () => {
     // S: a square ?; _3; W2: a wide 2; A: a ? naming no shape; T4: a tall 4.
-    const { frameAt, texts, surfaceAt } = drawn("S_3W2AT4a");
+    const { frameAt, texts } = drawn("S_3W2AT4a");
+    // Drawn with no colors, which would cover the givens' surface.
+    const { surfaceAt } = drawn("S_3W2AT4a", { ...framing.play, colored: undefined });
     const square = frameAt(0, 0);
     const wide = frameAt(2, 0);
     const tall = frameAt(1, 1);
@@ -423,5 +435,47 @@ describe("a Framed clue drawn: its shape a frame round its number, a size of 0 a
     const rows = (game.textFormat?.(board) ?? "").split("\n");
     expect(rows[1]).toMatch(/ S\? .* 3 .* W2 /);
     expect(rows[3]).toMatch(/ \? .* T4 /);
+  });
+});
+
+describe("a colored clue: its square and its finished rectangle wear its fill", () => {
+  it("colors each number's square, nearest clues apart, and a rectangle once its walls close it", () => {
+    const p = params(7, 7);
+    const { desc } = dealt(p, "tinted");
+    const plain = drawnBoard(game.newState(p, desc));
+    const { number } = plain.board.dealt;
+    const at = (c: number) => [c % 7, Math.floor(c / 7)] as const;
+    const empty = [...Array(49).keys()].filter((c) => number.valueAt[c] < 0);
+    const ground = plain.surfaceAt(...at(empty[0]));
+    // Every number's square wears a fill, none the plain square's, and the
+    // board takes more than one.
+    const fills = number.at.map((c) => plain.surfaceAt(...at(c)));
+    expect(fills).not.toContain(ground);
+    expect(new Set(fills).size).toBeGreaterThan(2);
+    for (const c of empty) expect(plain.surfaceAt(...at(c))).toBe(ground);
+    // Two numbers side by side are nearest each other, and differ.
+    for (const [k, c] of number.at.entries())
+      for (const [j, d] of number.at.entries())
+        if (
+          Math.abs((c % 7) - (d % 7)) +
+            Math.abs(Math.floor(c / 7) - Math.floor(d / 7)) ===
+          1
+        )
+          expect(fills[k], `${c} ${d}`).not.toBe(fills[j]);
+    // The first step decides a rectangle: closed by its walls, it wears its
+    // number's fill whole.
+    let b = game.newState(p, desc);
+    const got = game.hint.plan(b, undefined, game.newUi(b));
+    if (!got.ok) throw new Error("no plan");
+    b = game.executeMove(b, got.steps[0].move);
+    const after = drawnBoard(b);
+    const groups = wallGroups(ruledValues(framing, b), spaceOf(framing, b), 1).cells;
+    const closed = [...groups.values()].find(
+      (G) => G.length > 1 && G.filter((c) => number.valueAt[c] >= 0).length === 1,
+    );
+    if (closed === undefined) throw new Error("no rectangle closed");
+    const clue = closed.find((c) => number.valueAt[c] >= 0) as number;
+    for (const c of closed)
+      expect(after.surfaceAt(...at(c))).toBe(plain.surfaceAt(...at(clue)));
   });
 });

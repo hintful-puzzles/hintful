@@ -371,7 +371,7 @@ export function fillRender<C extends Clues<C>>(
       return {
         tileSize: metrics.tileOf(tileSize),
         parts: partsOf(cx, b),
-        tiles: new TileCache(b.w * b.h, { words: 5, overlays: [struck, highlit] }),
+        tiles: new TileCache(b.w * b.h, { words: 6, overlays: [struck, highlit] }),
         breaches: new Array<string | null>(b.w * b.h).fill(null),
         struck,
         highlit,
