@@ -5432,6 +5432,19 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/render/layers/edge-values.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "edgeWordsOf",
+        why: "an edge the board fixes open is drawn as a cross",
+        find: "shown.fixed[e] && shown.values[e] === blank ? 0",
+        replace: "shown.fixed[e] && shown.values[e] === -1 ? 0",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/render/sites/centers.ts",
     testedVia: "src/engine/fill/game.ts",
     cases: [

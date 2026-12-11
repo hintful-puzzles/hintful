@@ -4,7 +4,8 @@
  * techniques. Written as upstream Galaxies' dot runs, a black dot's letter
  * its capital and nothing after the last dot; dealt one at the middle of
  * each region, white; drawn as a disc there, white or black, red where its
- * region breaks it.
+ * region breaks it. No wall runs between two squares under one dot: the
+ * answer's domain fixes those edges open, drawn as none and never played.
  */
 
 import { describe, expect, it } from "vitest";
@@ -16,6 +17,9 @@ import {
   descBadCharacter,
   validateDesc,
 } from "../contract/desc-error.ts";
+import { UI_UPDATE } from "../contract/game.ts";
+import { LEFT_BUTTON, LEFT_RELEASE } from "../input/pointer.ts";
+import { sweepPending } from "../input/target-verb.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
@@ -113,21 +117,82 @@ describe("a clue at a center dealt", () => {
   });
 });
 
-describe("a clue at a center drawn", () => {
-  const TS = 48;
-  const colors = game.colors(DEFAULT_BACKGROUND);
-  const draw = (b: Board): readonly DrawOp[] => {
-    const dr = new RecordingDrawing(colors);
-    game.redraw(dr, game.newDrawState(b, TS), {
-      state: b,
-      prev: null,
-      dir: 1,
-      ui: game.newUi(b),
-      animTime: 0,
-      flash: NO_FLASH,
+describe("no wall between two squares under one dot", () => {
+  /** The edges board `b` deals fixed. */
+  const fixedEdges = (b: Board): number[] =>
+    spaceOf(orbiting, b).edges.filter((e) => b.fixed[e] === 1);
+
+  it("fixes open the edges a dot sits on or between: four at a corner, one on an edge, none in a square", () => {
+    const b = board(4, 4, FOUR);
+    const sp = spaceOf(orbiting, b);
+    // Each corner dot's four squares and the four edges among them.
+    const under = Array.from(b.dealt.dot.at).flatMap((p) => {
+      const C = sp.centerCells[p];
+      return sp.edges.filter(
+        (e) => C.includes(sp.edgeEnds[2 * e]) && C.includes(sp.edgeEnds[2 * e + 1]),
+      );
     });
-    return dr.ops;
-  };
+    expect(under.length).toBe(16);
+    expect(fixedEdges(b)).toEqual([...under].sort((x, y) => x - y));
+    for (const e of under) expect(b.values[e]).toBe(2);
+    const edged = board(4, 3, "p");
+    expect(fixedEdges(edged)).toEqual([spaceOf(orbiting, edged).edgeOf(4, 5)]);
+    expect(fixedEdges(board(3, 3, "m"))).toEqual([]);
+  });
+
+  it("finishes a dealt board with no technique for them", () => {
+    for (const seed of ["e", "f"]) {
+      const p = params(5);
+      const b = game.newState(p, game.newDesc(p, randomNew(seed)).desc);
+      expect(fixedEdges(b).length).toBeGreaterThan(0);
+      expect(solveBoard(orbiting, b, orbiting.TIER.easy).verdict).toBe("solved");
+    }
+  });
+
+  it("takes no click on a fixed edge, and draws it as none", () => {
+    const b = board(4, 3, "p");
+    const ds = game.newDrawState(b, TS);
+    const o = (game.computeSize(params(4, 3), TS).w - 4 * TS) / 2;
+    const click = (x: number) => {
+      const ui = game.newUi(b);
+      const at = { x: o + x * TS, y: o + 1.5 * TS };
+      const made: unknown[] = [];
+      for (const button of [LEFT_BUTTON, LEFT_RELEASE])
+        do {
+          const got = game.interpretMove(b, ui, ds, at, button);
+          if (got !== null && got !== UI_UPDATE) made.push(got);
+        } while (sweepPending(ui));
+      return made;
+    };
+    // The edge under the dot, between the middle row's first two squares,
+    // and the one beside it.
+    expect(click(1)).toEqual([]);
+    expect(click(2)).toEqual([{ set: [spaceOf(orbiting, b).edgeOf(5, 6), 1] }]);
+    const e = spaceOf(orbiting, b).edgeOf(4, 5);
+    const fixed = b.fixed.slice();
+    fixed[e] = 0;
+    const values = b.values.slice();
+    values[e] = 0;
+    expect(draw(b)).toEqual(draw({ ...b, fixed, values }));
+  });
+});
+
+const TS = 48;
+const colors = game.colors(DEFAULT_BACKGROUND);
+function draw(b: Board): readonly DrawOp[] {
+  const dr = new RecordingDrawing(colors);
+  game.redraw(dr, game.newDrawState(b, TS), {
+    state: b,
+    prev: null,
+    dir: 1,
+    ui: game.newUi(b),
+    animTime: 0,
+    flash: NO_FLASH,
+  });
+  return dr.ops;
+}
+
+describe("a clue at a center drawn", () => {
   const discs = (ops: readonly DrawOp[]) =>
     ops.flatMap((op) => (op.op === "circle" && op.r === TS / 4 ? [op] : []));
 

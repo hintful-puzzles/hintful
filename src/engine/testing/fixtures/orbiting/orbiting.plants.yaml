@@ -4,11 +4,6 @@
 # unsound.
 
 techniques:
-  # An edge with one end under the dot read as between its squares.
-  under:
-    for: >-
-      q in clues(dot), C = cells(at(q)),
-      e in edges where not known(e) and (end1(e) in C or end2(e) in C)
   # A group round no dot yet read as turning about the first dot.
   mirror:
     for: >-

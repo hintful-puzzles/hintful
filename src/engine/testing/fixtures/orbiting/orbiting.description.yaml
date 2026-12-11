@@ -16,10 +16,13 @@ space:
   centers: true
   units: []
 answer:
-  # The edge between two squares side by side: 1 a wall, 2 none.
+  # The edge between two squares side by side: 1 a wall, 2 none. No wall
+  # runs between two squares under one dot.
   value:
     sort: edge
-    domain: "range(1, 2)"
+    domain: >-
+      {v in range(1, 2) where v = 2
+      or not (exists q in clues(dot): end1(c) in cells(at(q)) and end2(c) in cells(at(q)))}
 define:
   # The edges known to have no wall.
   joined: "{e in edges where value(e) = 2}"
@@ -72,23 +75,10 @@ id:
     closed: false
 tiers: [Easy]
 names:
-  under: "the squares under a dot"
   mirror: "a region's half-turn symmetry"
   apart: "squares round different dots"
   inside: "a region already joined"
 techniques:
-  # The squares under a dot are one region: the edges between them are open.
-  - id: under
-    tier: Easy
-    for: >-
-      q in clues(dot), C = cells(at(q)),
-      e in edges where not known(e) and end1(e) in C and end2(e) in C
-    conclude: "place(e, 2)"
-    says:
-      terms: { anchor: "C" }
-      marks: { outline: "{at(q)}" }
-      look: "{ring: this edge} runs between squares under {outline: the outlined dot}"
-      move: "it can't be a wall"
   # A region is the same turned about its dot, so the edge beside one of
   # its squares is as the edge beside the square opposite, or a wall where
   # that is the grid's rim.

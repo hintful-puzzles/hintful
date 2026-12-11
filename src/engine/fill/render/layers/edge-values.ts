@@ -32,7 +32,8 @@ const VALUE_MASK = (1 << EDGE_VALUE_BITS) - 1;
 
 /** Each cell's edge word on `shown`, with `errors` the edges a rule breaks
  * at and `mistakes` those Check & Save found wrong; all 0 on an answer on
- * the cells. */
+ * the cells. An edge the board fixes at its blank value is drawn as none:
+ * the clue that fixes it (Galaxies' dot) says it. */
 export function edgeWordsOf<C extends Clues<C>>(
   cx: FillSetup<C>,
   shown: FillBoard<C>,
@@ -45,8 +46,9 @@ export function edgeWordsOf<C extends Clues<C>>(
   const sp = spaceOf(cx.module, shown);
   const wrong = new Set<number>();
   for (const m of mistakes) if (m.kind === "value") wrong.add(m.cell);
+  const blank = cx.module.play?.blank;
   for (const e of sp.edges) {
-    const v = shown.values[e];
+    const v = shown.fixed[e] && shown.values[e] === blank ? 0 : shown.values[e];
     if (v > VALUE_MASK) throw new Error(`edge ${e}: value ${v} has no room in a side`);
     const ends = [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]] as const;
     const flags =

@@ -86,7 +86,7 @@ Subtasks are added as each game starts.
   - [x] 2.4a Clues at centers (1): `at: center` in a fill game, the ID's dot
         runs over the centers with a black dot its capital (7, `dot` two
         values), a dot drawn as a disc at a cell, an edge or a point.
-  - [ ] 2.4b No line through a dot (5): an edge's domain narrowed by a
+  - [x] 2.4b No line through a dot (5): an edge's domain narrowed by a
         clue, refused as a move and read so by the ladder.
   - [ ] 2.4c The division grown symmetric about its dots, the wiggliest of
         ten (3), its dots dealt at the parts' centers.

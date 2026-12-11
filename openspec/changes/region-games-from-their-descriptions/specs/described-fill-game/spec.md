@@ -268,6 +268,18 @@ run past the last element and a closing letter.
 - **WHEN** the 4x4 desc `idxDi` is opened
 - **THEN** it is refused as too long, and `iZ` as holding a bad character
 
+### Requirement: An edge's domain may read its clues
+
+An answer on the edges SHALL take a domain that reads the edge `c` and the
+board's clues. An edge whose domain holds one value SHALL be dealt fixed at
+it, take no move, and be drawn as none where that value is `play.blank`.
+
+#### Scenario: No wall under a dot on the orbiting fixture
+
+- **WHEN** the 4x4 desc `idxD` is opened, its four dots at corners
+- **THEN** the sixteen edges among each dot's four squares are fixed open,
+  a click on one makes no move, and each draws as an edge left empty
+
 ### Requirement: A value said as a sign is drawn as the sign
 
 A value a clue kind says is a sign (`said`, no letter in it) SHALL be drawn

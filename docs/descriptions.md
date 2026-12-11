@@ -1091,6 +1091,11 @@ the search above the ladder is the fill engine's, not the marks'.
   in a technique. A wide domain's `domainOf` says whether a cell may hold a
   value, and the game keeps its marks in `WideCellMarks`, which seeds each
   cell by asking it of every value and keeps its candidates in words.
+  An edge's domain may read `c` too, and its clues: Galaxies keeps the wall
+  off an edge between two squares under one dot (`end1(c) in cells(at(q))`).
+  An element whose domain holds one value is dealt fixed, as a given is,
+  takes no move, and needs no technique; an edge fixed at `play.blank` is
+  drawn as none, since the clue that fixes it says it.
 - **A square that holds no line or piece is a value of its own, given by a
   clue** (Sticks' blocks): the clue's meaning places the value, and the
   domain, read off the clue, keeps it out of every other square. A technique
