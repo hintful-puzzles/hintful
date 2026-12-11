@@ -1,8 +1,13 @@
 ## Next
 
-Rect (2.3e, split into e1 to e4). Read design.md § "The gap list (1.1)" § "Rect" and
-§ "Decisions" 4, 5, 10 to 13 first; 2.3's subtasks are the gap list re-read.
-No open question for the owner.
+Rect 2.3e4, the claim drag, on `framing`. Read design.md § "The gap list
+(1.1)" § "Rect" and § "Decisions" 4, 5, 10 to 13 first. The model to port
+is `rect/moves.ts` (`readClaims`, `resizeEdges`, `drawnBoxAt`) and
+`rect/index.ts`'s drag: a box drawn opens its inner edges and wears its
+clue's tint (`render/layers/tints.ts`); its sides are walls only at its
+clue's size; a drag from inside a drawn box resizes it. Whether the drawn
+boxes are saved beside the edges is a save-format question: ask first.
+No open question for the owner yet.
 
 ## 1. Design
 
