@@ -38,6 +38,11 @@ export function checkClick(p: PlayJson): void {
     for (const v of [...p.click.primary, ...p.click.secondary])
       if (!Number.isInteger(v) || v < 1)
         throw new CompileError(`play click: ${v} is no value a square holds`);
+    const { strike } = p.click;
+    if (strike !== undefined && p.click[strike.button].at(-1) !== strike.value)
+      throw new CompileError(
+        `play click strike: ${strike.value} is not the last value ${strike.button} goes round`,
+      );
     return;
   }
   throw new CompileError(

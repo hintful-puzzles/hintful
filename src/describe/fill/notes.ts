@@ -21,7 +21,7 @@ import { parse } from "../expr.ts";
  * Whether the board keeps notes, and the dealt partitions whose parts the
  * walk of the notes reads. Refuses a technique the walk cannot name a step
  * of, notes on a board of buttons, a strike on a board of numbers that
- * keeps none, hint notes on a board without them or whose notes are full,
+ * keeps none (a technique's, or a click's), hint notes on a board without them or whose notes are full,
  * and `full` on a mark that is no candidate notes.
  */
 export function notesOf(
@@ -81,6 +81,10 @@ export function notesOf(
         throw new CompileError(
           `technique ${t.id}: it strikes, and a board of numbers strikes only in notes \`marks\` declares`,
         );
+  if (!notes && typeof p?.click === "object" && p.click.strike !== undefined)
+    throw new CompileError(
+      "play click strike: it strikes a note, and `marks` declares none",
+    );
   if (!notes && p?.hintNotes !== undefined)
     throw new CompileError(
       "play hintNotes: the hint reads notes, and `marks` declares none",

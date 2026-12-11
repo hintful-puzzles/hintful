@@ -1,9 +1,8 @@
 ## Next
 
-First: check that CI's Gate is green on `f29d91173`, which fixed the three
-guards Crossing's flip left red (design.md § "Decisions" 39). Then 2.4e3:
-Magnets is a board of numbers whose presses go round its cycles (design.md
-§ "Decisions" 40), and `poling` is that board now. Then its flip 2.4g. The five flipped have their figures in
+First: check that CI's Gate is green on `0ee5e0ee5`, which fixed the three
+guards Crossing's flip left red (design.md § "Decisions" 39). Then Magnets'
+flip, 2.4g: `poling` is the board Magnets is (§ "Decisions" 40 and 41). The five flipped have their figures in
 (3.1a, 3.1b's Crossing half); Magnets' are taken at its flip, recorded with
 no bar on lines (design.md § "The figures (3.1)").
 
@@ -92,7 +91,7 @@ order.
         `click` cycle by button, on `poling`.
   - [x] 2.4d Painters `plus`, `minus`, `neutral`, a tile's halves joined
         across its part (`joinsOf`), on `poling`.
-  - [ ] 2.4e The notes, candidate notes on every square (§ "Decisions"
+  - [x] 2.4e The notes, candidate notes on every square (§ "Decisions"
         15, the owner's answer (a)), on a board of numbers that takes
         `click` (§ "Decisions" 40), in steps, each on `poling`.
     - [x] 2.4e1 `poling` a board of numbers with notes; a press goes round
@@ -100,14 +99,14 @@ order.
           gesture by presses (`cycles.ts`).
     - [x] 2.4e2 The poles' notes drawn small, each its mark alone in its
           color (`Painter.note`). In the app at 2.4g.
-    - [ ] 2.4e3 The right cycle's `?`: neutral struck from both ends of a
-          tile, drawn as one `?` across a tile whose ends hold just + and −.
+    - [x] 2.4e3 The right cycle's `?`, `play.click.strike` (design.md §
+          "Decisions" 41). In the app at 2.4g.
   - [x] 2.4f A build's `count` first cells and `prefer`, on `poling`; `S`
         is `hide`'s `when`, as Boats'.
   - [ ] 2.4g The flip: the hint restated as `says`, cases, spec deltas,
         guides. In the browser: an empty tile drawn as the partition's
         pastel fill against upstream's rounded tile, the hint's clicks, and
-        the poles' notes beside a placed tile.
+        the poles' notes beside a placed tile, and the `?` across a tile.
 - [x] 2.5 Subsets born. Read against `0cb9604be` (design.md § "Decisions"
       16), each piece on the `holding` fixture.
   - [x] 2.5a The horseshoe painter, `shoe`, on `holding`. In the app at

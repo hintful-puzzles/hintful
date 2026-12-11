@@ -5,10 +5,23 @@
  * button goes round, from the value the square holds.
  */
 
-/** The values each button goes round after empty (`FillPlay.click`). */
+/** The values each button goes round after empty (`FillPlay.click`), and
+ * where one is, the press past its last value that strikes a note. */
 export interface ClickCycles {
   readonly primary: readonly number[];
   readonly secondary: readonly number[];
+  readonly strike?: ClickStrike;
+}
+
+/** A press of `button` past its last value that empties the square, and its
+ * part's other open squares where it is played whole, and strikes `value`
+ * from their notes; the next gives it back (upstream Magnets' `?`, a magnet
+ * either way round). A part whose open squares hold just the rest is drawn
+ * as `glyph` across it. */
+export interface ClickStrike {
+  readonly button: Button;
+  readonly value: number;
+  readonly glyph: string;
 }
 
 export type Button = "primary" | "secondary";

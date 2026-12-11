@@ -721,6 +721,27 @@ later cell the first value it may hold.
 - **THEN** its + half, red, reaches the line where its − half, ink, begins,
   and a domino of 2s is drawn green at both ends, each with its cross
 
+### Requirement: A press past a button's last value may strike a note
+
+Where `play.click.strike` names a button and its last value, a press of it
+on a square holding that value SHALL empty the square's part and strike the
+value from each open square's notes; on a square whose notes leave the value
+out it SHALL give the value back. A part whose open squares hold just the
+other values SHALL be drawn as the strike's glyph once across it, in pencil,
+in place of their notes.
+
+#### Scenario: Upstream Magnets' `?`
+
+- **WHEN** a `poling` domino is pressed twice with the right button
+- **THEN** both ends are empty, noting + and − alone, and one `?` is drawn
+  across the domino; a third press clears their notes
+
+#### Scenario: The player's own note
+
+- **WHEN** a `poling` square noting + alone is pressed with the right
+  button
+- **THEN** it notes + and neutral, and its domino's other end is unchanged
+
 ### Requirement: A born game's clue at an edge may be a horseshoe
 
 A born game's clue at an edge valued by which of its two cells holds the

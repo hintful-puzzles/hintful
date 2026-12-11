@@ -12,6 +12,7 @@ import { JOINED_OPEN } from "../../render/piece.ts";
 import { wallHalf } from "../../render/region-walls.ts";
 import { sweepStep } from "../../render/win-wave.ts";
 import type { Clues, FillBoard } from "../board.ts";
+import { strikesShown } from "../cycles.ts";
 import { dividerSides } from "../dividers.ts";
 import { isDone } from "../done.ts";
 import { draggedCells } from "../order.ts";
@@ -31,7 +32,7 @@ import { paintFeatures } from "./layers/features.ts";
 import type { TileFrame } from "./layers/layer.ts";
 import { paintLinkHalves } from "./layers/links.ts";
 import { paintBars, paintDiamonds } from "./layers/live-errors.ts";
-import { noteKey, notesIn, paintNotes } from "./layers/notes.ts";
+import { noteKey, notesIn, paintNotes, paintStrike } from "./layers/notes.ts";
 import {
   numberStates,
   paintNumber,
@@ -69,6 +70,7 @@ import {
   RAISED,
   type RaisedAt,
   SHAPE_OPEN,
+  STRUCK_WHOLE,
   THREE_D,
   type TileWords,
   TONE_SHIFT,
@@ -113,6 +115,7 @@ export function tileWordsOf<C extends Clues<C>>(
   const frac = Math.min(1, animTime / PLACE_ANIM_TIME);
   const states = numberStates(cx, shown);
   const joins = joinsOf(cx, shown);
+  const strikes = strikesShown(cx.module, shown);
   const washes = washesOf(cx, shown, ui);
   const highlit = highlightsOf(cx, shown, ui);
   ds.highlit.clear();
@@ -148,6 +151,8 @@ export function tileWordsOf<C extends Clues<C>>(
         (states.get(i) ?? 0) |
         ((joins[i] & 0xf) << JOIN_SHIFT) |
         (joins[i] & JOINED_OPEN ? SHAPE_OPEN : 0) |
+        // An open square joins no piece, so its join bits are the strike's.
+        (strikes[i] >= 0 ? STRUCK_WHOLE | (strikes[i] << JOIN_SHIFT) : 0) |
         washes[i] |
         along.line[i] |
         (along.preview[i] !== 0 ? PREVIEWED : 0) |
@@ -290,6 +295,9 @@ function drawTile<C extends Clues<C>>(
     });
   // The empty square's note is its glyph, an X (upstream Salad's); a
   // square's features are its notes, drawn above.
+  // A hint's strike on a struck part's notes shows them.
+  else if (lineWord & STRUCK_WHOLE && struck === 0 && typeof play.click === "object")
+    paintStrike(pal.COL_PENCIL, play.click.strike?.glyph ?? "?", frame);
   else if (cx.features === null)
     paintNotes(alongInk ?? pal.COL_PENCIL, glyph, frame, pictured ? pieceOf : null);
   paintBreach(frame);

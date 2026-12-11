@@ -33,7 +33,12 @@ play:
     pictures:
       paint: { 1: plus, 2: neutral, 3: minus }
       names: { 1: plus, 2: neutral, 3: minus }
-  click: { primary: [1, 3], secondary: [2] }
+  # Upstream Magnets': the right button goes round empty, neutral and `?`, a
+  # magnet either way round.
+  click:
+    primary: [1, 3]
+    secondary: [2]
+    strike: { button: secondary, value: 2, glyph: "?" }
   whole: { part: tile, others: "4 - d" }
   boards: [4x4, 5x3]
   hintMarks:

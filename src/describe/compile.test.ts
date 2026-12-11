@@ -2476,8 +2476,9 @@ describe("what the fill board reads of a description", () => {
   it("plays a dealt part whole, and refuses cycles by button beside another use of a press", () => {
     const poling = "src/engine/testing/fixtures/poling/poling.description.yaml";
     type Poling = {
+      marks?: unknown;
       play: {
-        click: Record<string, number[]>;
+        click: { primary: number[]; secondary: number[]; strike: { value: number } };
         whole: { part: string };
         carry?: boolean;
       };
@@ -2495,9 +2496,20 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/play click: a press goes round a cycle, and carry takes it/);
     expect(() =>
       edited((j) => {
-        j.play.click["secondary"] = [2, 0];
+        j.play.click.secondary = [2, 0];
       }),
     ).toThrow(/play click: 0 is no value a square holds/);
+    // A strike follows its button's last value, and strikes a note.
+    expect(() =>
+      edited((j) => {
+        j.play.click.strike.value = 3;
+      }),
+    ).toThrow(/play click strike: 3 is not the last value secondary goes round/);
+    expect(() =>
+      edited((j) => {
+        delete j.marks;
+      }),
+    ).toThrow(/play click strike: it strikes a note, and `marks` declares none/);
     expect(() =>
       edited((j) => {
         j.play.whole.part = "box";

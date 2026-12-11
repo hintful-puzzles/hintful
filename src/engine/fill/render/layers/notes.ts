@@ -7,10 +7,11 @@
  */
 
 import { drawStrike, glyphFont } from "../../../render/draw.ts";
+import { JOIN_DOWN, JOIN_LEFT, JOIN_RIGHT, JOIN_UP } from "../../../render/piece.ts";
 import type { FillBoard } from "../../board.ts";
 import type { FillUi } from "../../play.ts";
 import { COL_INK, type Placed } from "../palette.ts";
-import { BALL, NOTES_MODE } from "../tile-word.ts";
+import { BALL, JOIN_SHIFT, NOTES_MODE } from "../tile-word.ts";
 import type { TileFrame } from "./layer.ts";
 
 /** The values a note word holds, least first. */
@@ -30,6 +31,32 @@ export const noteKey = <C>(
 ): number =>
   (b.pencil?.[i] ?? 0) |
   (selected && (ui.pencilMode === true || ui.armed === "note") ? NOTES_MODE : 0);
+
+/** The steps across to the side each join names. */
+const ACROSS: ReadonlyMap<number, readonly [number, number]> = new Map([
+  [JOIN_UP, [0, -1]],
+  [JOIN_RIGHT, [1, 0]],
+  [JOIN_DOWN, [0, 1]],
+  [JOIN_LEFT, [-1, 0]],
+]);
+
+/** A struck part's glyph (`play.click.strike`), upstream Magnets' `?` at
+ * its size, centered on the side the cell's join names, where its part's
+ * other square draws the rest of it, or on the cell. */
+export function paintStrike(
+  color: number,
+  glyph: string,
+  { dr, ts, tx, ty, lineWord }: TileFrame,
+): void {
+  const [dx, dy] = ACROSS.get((lineWord >> JOIN_SHIFT) & 0xf) ?? [0, 0];
+  const half = Math.floor(ts / 2);
+  dr.drawText(
+    { x: tx + half + dx * half, y: ty + half + dy * half },
+    glyphFont(Math.floor((7 * ts) / 10)),
+    color,
+    glyph,
+  );
+}
 
 /** A cell's notes, each its glyph; or where `pieceOf` is given, the board
  * drawn as pictures, each its value's piece. */

@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 import * as poling from "../../generated/engine/testing/fixtures/poling/poling.compiled.ts";
 import { GREEN, RED } from "../color/colors.ts";
-import { INK } from "../color/palette.ts";
+import { INK, pencilColor } from "../color/palette.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import type { PointerAction } from "../input/hint-gesture.ts";
@@ -69,6 +69,22 @@ function clicked(
 /** Squares 0 and 1, a domino. */
 const ends = (b: Board) => [b.values[0], b.values[1]];
 
+const colors = game.colors(DEFAULT_BACKGROUND);
+
+/** The ops of a first frame of board `b`. */
+function drawn(b: Board): readonly DrawOp[] {
+  const dr = new RecordingDrawing(colors);
+  game.redraw(dr, game.newDrawState(b, TS), {
+    state: b,
+    prev: null,
+    dir: 1,
+    ui: game.newUi(b),
+    animTime: 0,
+    flash: NO_FLASH,
+  } as never);
+  return dr.ops;
+}
+
 describe("a part played whole", () => {
   it("goes round empty, a 1 where pressed and a 3 where pressed, by the left button", () => {
     let b = board();
@@ -98,6 +114,35 @@ describe("a part played whole", () => {
     expect(clicked(clicked(board(), 0) as Board, 0, RIGHT_BUTTON)).toBeNull();
   });
 
+  it("goes on from neutral to a `?` by the right button: neutral struck from both ends", () => {
+    const notes = (b: Board) => [b.pencil?.[0], b.pencil?.[1]];
+    const poles = (1 << 1) | (1 << 3);
+    const neutral = clicked(board(), 0, RIGHT_BUTTON) as Board;
+    const marked = clicked(neutral, 1, RIGHT_BUTTON) as Board;
+    expect([ends(marked), notes(marked)]).toEqual([
+      [0, 0],
+      [poles, poles],
+    ]);
+    // The next press gives neutral back, notes holding every value cleared;
+    // the left button's places a pole.
+    const back = clicked(marked, 0, RIGHT_BUTTON) as Board;
+    expect([ends(back), notes(back)]).toEqual([
+      [0, 0],
+      [0, 0],
+    ]);
+    expect(ends(clicked(marked, 0, LEFT_BUTTON) as Board)).toEqual([1, 3]);
+    // A square the player noted + alone has neutral given back, and an end
+    // with neutral still in its notes is left as it is.
+    const own = game.executeMove(board(), {
+      type: "pencilAdd",
+      marks: [{ x: 0, y: 0, n: 1 }],
+    } as never);
+    expect(notes(clicked(own, 0, RIGHT_BUTTON) as Board)).toEqual([
+      (1 << 1) | (1 << 2),
+      0,
+    ]);
+  });
+
   it("writes the other end by a key, and by any edit, and leaves a given", () => {
     const ui = game.newUi(board());
     Object.assign(ui.cursor, { x: 1, y: 0, visible: true });
@@ -117,21 +162,10 @@ describe("a part played whole", () => {
   });
 
   it("draws a placed tile's halves joined, red + to ink − or green both ends", () => {
-    const colors = game.colors(DEFAULT_BACKGROUND);
-    const draw = (b: Board) => {
-      const dr = new RecordingDrawing(colors);
-      game.redraw(dr, game.newDrawState(b, TS), {
-        state: b,
-        prev: null,
-        dir: 1,
-        ui: game.newUi(b),
-        animTime: 0,
-        flash: NO_FLASH,
-      } as never);
-      return dr.ops.filter(
+    const draw = (b: Board) =>
+      drawn(b).filter(
         (op): op is Extract<DrawOp, { op: "polygon" }> => op.op === "polygon",
       );
-    };
     /** Each piece's fill and its right edge, left to right. */
     const pieces = (b: Board) =>
       draw(b)
@@ -159,26 +193,17 @@ describe("a part played whole", () => {
   });
 
   it("notes a + red, a neutral green and a − in ink, each its mark alone and small", () => {
-    const colors = game.colors(DEFAULT_BACKGROUND);
     const noted = game.executeMove(board(), {
       type: "pencilAdd",
       marks: [1, 2, 3].map((n) => ({ x: 0, y: 0, n })),
     } as never);
-    const dr = new RecordingDrawing(colors);
-    game.redraw(dr, game.newDrawState(noted, TS), {
-      state: noted,
-      prev: null,
-      dir: 1,
-      ui: game.newUi(noted),
-      animTime: 0,
-      flash: NO_FLASH,
-    } as never);
+    const ops = drawn(noted);
     // The first square's ops: the board's origin is its border, so every op
     // the board draws lies at or past it.
-    const x0 = Math.min(...dr.ops.flatMap((op) => ("x" in op ? [op.x] : [])));
+    const x0 = Math.min(...ops.flatMap((op) => ("x" in op ? [op.x] : [])));
     const inSquare = (x: number, y: number) =>
       x > x0 && x < x0 + TS && y > x0 && y < x0 + TS;
-    const marks = dr.ops.flatMap((op) => {
+    const marks = ops.flatMap((op) => {
       if (op.op === "rect" && inSquare(op.x, op.y) && op.w < TS / 2)
         return [
           { color: colors[op.color], box: [op.x, op.y, op.x + op.w, op.y + op.h] },
@@ -188,7 +213,7 @@ describe("a part played whole", () => {
       return [];
     });
     // No tile half is drawn small: a note is no polygon.
-    expect(dr.ops.some((op) => op.op === "polygon")).toBe(false);
+    expect(ops.some((op) => op.op === "polygon")).toBe(false);
     // The + is two bars, the − one, the neutral cross two strokes.
     const of = (color: readonly number[]) => {
       const own = marks.filter((m) => m.color === color).map((m) => m.box);
@@ -210,6 +235,36 @@ describe("a part played whole", () => {
       true,
       true,
     ]);
+  });
+
+  it("draws a domino with neutral struck from both ends as one `?` across it, in pencil", () => {
+    const marked = clicked(
+      clicked(board(), 0, RIGHT_BUTTON) as Board,
+      0,
+      RIGHT_BUTTON,
+    ) as Board;
+    const pencil = pencilColor(DEFAULT_BACKGROUND);
+    const asks = (b: Board) =>
+      drawn(b).flatMap((op) => (op.op === "text" && op.text === "?" ? [op] : []));
+    // Each end draws the whole `?`, clipped to its square, at the line
+    // between them: the two halves read as one.
+    const [left, right] = asks(marked);
+    expect(asks(marked)).toHaveLength(2);
+    expect([right.x - left.x, right.y - left.y]).toEqual([0, 0]);
+    expect(colors[left.color]).toEqual(pencil);
+    // In place of the ends' notes: no + is drawn small.
+    const notesOf = (b: Board) =>
+      drawn(b).filter(
+        (op) => op.op === "rect" && colors[op.color] === RED && op.w < TS / 2,
+      ).length;
+    expect(notesOf(marked)).toBe(0);
+    // An end that notes + alone keeps its notes, and the domino draws no `?`.
+    const own = game.executeMove(marked, {
+      type: "pencilStrike",
+      marks: [{ x: 0, y: 0, n: 3 }],
+    } as never);
+    expect(asks(own)).toHaveLength(0);
+    expect(notesOf(own)).toBe(4);
   });
 
   it("selects a square in notes, where a key strikes a note, and a press leaves the value", () => {

@@ -11,8 +11,15 @@ import { candidateGesture } from "../hint/candidate-hint.ts";
 import { click, key, markAllPress, type PointerAction } from "../input/hint-gesture.ts";
 import { LEFT_BUTTON, PENCIL_MODE_BUTTON, RIGHT_BUTTON } from "../input/pointer.ts";
 import type { NoteTakingUi } from "../mechanics/note-taking-cell.ts";
-import { type FillBoard, type LadderedFillModule, spaceOf } from "./board.ts";
-import { cycleNext, pressesTo } from "./click.ts";
+import { joinToward } from "../render/piece.ts";
+import type { Partition } from "../solve/describe-runtime.ts";
+import {
+  type FillBoard,
+  type FillModule,
+  type LadderedFillModule,
+  spaceOf,
+} from "./board.ts";
+import { type ClickStrike, cycleNext, pressesTo } from "./click.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { boardGlyphs } from "./glyphs.ts";
 import { type FillMove, isCandidateMove, markAll } from "./notes.ts";
@@ -41,6 +48,86 @@ export interface CyclesInput<C> {
   ): PointerAction[];
 }
 
+/** Whether square `c` of `b` is open with notes that leave out the value
+ * of bit `bit`: where a strike's press gives the value back. */
+const isStruck = <C>(b: FillBoard<C>, c: number, bit: number): boolean => {
+  const notes = b.pencil?.[c] ?? 0;
+  return !b.fixed[c] && b.values[c] === 0 && notes !== 0 && (notes & bit) === 0;
+};
+
+/** Square `c` and the other squares of its part played whole, or `c` alone
+ * on a board that plays none whole. */
+function partOf<C>(
+  module: FillModule<C>,
+  b: FillBoard<C>,
+  c: number,
+): readonly number[] {
+  const part = module.play?.whole?.part;
+  if (part === undefined) return [c];
+  const { cells, of } = b.dealt[part as keyof C] as unknown as Partition;
+  return cells[of[c]] ?? [c];
+}
+
+/**
+ * A press of `strike`'s button on open square `c`: on a square whose notes
+ * leave the value out, the value given back to each of its part's squares
+ * that leave it out, notes that then hold every value cleared; on one holding
+ * the button's last value, its part emptied and the value struck from each
+ * open square's notes, none read as every value. `null` elsewhere, where the
+ * button's cycle goes on by value.
+ */
+function strikePress<C>(
+  module: FillModule<C>,
+  b: FillBoard<C>,
+  c: number,
+  strike: ClickStrike,
+  list: readonly number[],
+): Edit | null {
+  const bit = 1 << strike.value;
+  const back = isStruck(b, c, bit);
+  if (!back && b.values[c] !== list[list.length - 1]) return null;
+  const sp = spaceOf(module, b);
+  const notes: number[] = [];
+  for (const p of partOf(module, b, c)) {
+    if (b.fixed[p]) continue;
+    const every = module.domainOf(sp, b.dealt, p);
+    const now = b.pencil?.[p] ?? 0;
+    if (back) {
+      if (isStruck(b, p, bit)) notes.push(p, (now | bit) === every ? 0 : now | bit);
+      continue;
+    }
+    // A note left with no value would read as every value.
+    const left = (now === 0 ? every : now) & ~bit;
+    notes.push(p, left === 0 ? every & ~bit : left);
+  }
+  return back ? { notes } : { set: [c, 0], notes };
+}
+
+/**
+ * Where `b` draws its strike's glyph (`play.click.strike`): each square of a
+ * part whose open squares all hold just the values but the struck one, the
+ * side its part's other square lies on (`JOIN_*`), 0 for a part of one
+ * square; -1 on every other square, and on every square of a board with no
+ * strike.
+ */
+export function strikesShown<C>(module: FillModule<C>, b: FillBoard<C>): Int8Array {
+  const out = new Int8Array(b.values.length).fill(-1);
+  const strike =
+    typeof module.play?.click === "object" ? module.play.click.strike : undefined;
+  if (strike === undefined || b.pencil === null) return out;
+  const sp = spaceOf(module, b);
+  const bit = 1 << strike.value;
+  const just = (p: number) =>
+    isStruck(b, p, bit) && b.pencil?.[p] === (module.domainOf(sp, b.dealt, p) & ~bit);
+  for (const c of sp.cells) {
+    const part = partOf(module, b, c);
+    if (!part.every(just)) continue;
+    const other = part.find((p) => p !== c);
+    out[c] = other === undefined ? 0 : joinToward(b.w, c, other);
+  }
+  return out;
+}
+
 /** The cycles of `module`'s board, `null` where its presses select. */
 export function cyclesInput<C>(module: LadderedFillModule<C>): CyclesInput<C> | null {
   const cycles = module.play?.click;
@@ -55,6 +142,15 @@ export function cyclesInput<C>(module: LadderedFillModule<C>): CyclesInput<C> | 
       const c = at.y * b.w + at.x;
       Object.assign(ui.cursor, { x: at.x, y: at.y, visible: false });
       ui.cursorFromKeyboard = false;
+      const strike = cycles.strike;
+      if (
+        strike !== undefined &&
+        button === (strike.button === "primary" ? LEFT_BUTTON : RIGHT_BUTTON) &&
+        !b.fixed[c]
+      ) {
+        const made = strikePress(module, b, c, strike, cycles[strike.button]);
+        if (made !== null) return made;
+      }
       const v = cycleNext(
         cycles,
         button === LEFT_BUTTON ? "primary" : "secondary",

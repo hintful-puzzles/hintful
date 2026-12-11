@@ -1070,6 +1070,31 @@ The hint's gesture on such a board places a value by its button's presses
 from what the square holds, and makes a note with Marks on before the press
 that selects the square.
 
+### 41. Magnets' `?` is a strike its right button presses (2.4e2, 2.4e3)
+
+A pole's note is its mark alone, in its color and three quarters of its
+slot (`Painter.note`, `pole.ts`): a tile half drawn small would read as a
+placed one.
+
+The right button's `?` is a step of its cycle, `play.click.strike`: past
+the button's last value (neutral), a press empties the domino and strikes
+neutral from both ends' notes, none read as every value; on a square whose
+notes leave neutral out, the next gives it back, notes then holding every
+value cleared. So upstream's empty, neutral, `?`, empty holds, and a `?` is
+a note the hint reads as the player's. Its states are read off the notes
+alone: a square the player noted + alone through the keypad is struck too,
+and the right button gives neutral back to it, leaving an end that still
+notes neutral as it is. A state of its own would have been a second notes,
+which the walk cannot read.
+
+A domino whose open ends both note + and − alone is drawn as one `?`, in
+pencil at upstream's size, in place of their notes: each end draws the
+whole glyph centered on the line between them, clipped to its square, so
+the two halves meet. The side is the join bits, which an open square's
+piece never uses, beside a line-word bit of its own (`STRUCK_WHOLE`), so a
+change at either end redraws both. A hint's strike on such a square shows
+its notes instead, so the strike is seen.
+
 ## What each flip changed for a player
 
 Filled in by each flip.

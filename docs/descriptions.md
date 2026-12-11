@@ -485,7 +485,9 @@ description author acts on:
   press outside notes goes round its button's values at the square, and in
   notes selects it, so the hint's gesture places a value by the fewest
   presses there and makes a note with notes switched on first
-  (`engine/fill/cycles.ts`). A board of
+  (`engine/fill/cycles.ts`). Its `strike` is a press past a button's last
+  value that strikes the value from the part's notes, drawn as one glyph
+  across a part noting just the rest (Magnets' `?`). A board of
   parts offers upstream map.c's display preferences by their keys, with
   nothing to declare (`engine/fill/prefs.ts`): the parts' numbers at their
   label points, and the notes' dots small or large.

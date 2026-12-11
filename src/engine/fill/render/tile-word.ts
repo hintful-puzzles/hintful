@@ -102,6 +102,10 @@ export const ALONG_COLUMN = 1 << 29;
 /** The cell is empty, and a held record's value is previewed on it: its
  * note word holds that value's bit in place of its notes. */
 export const PREVIEWED = 1 << 30;
+/** The cell draws its part's strike (`play.click.strike`) in place of its
+ * notes, its glyph centered on the side the join bits name, or on the cell
+ * where they name none. */
+export const STRUCK_WHOLE = 1 << 31;
 
 // --- the edge word: on an answer on the edges, the tile's four sides --------
 /** Side `d`'s value (up, right, down, left), {@link EDGE_VALUE_BITS} a side
