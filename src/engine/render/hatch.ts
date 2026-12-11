@@ -18,6 +18,20 @@ import type { Point, Rect } from "../contract/types.ts";
  * `puzzle/hatch-contrast.test.ts`, in both schemes. */
 export const HATCH_OPACITY = 0.3;
 
+/**
+ * How wide the halo round a glyph drawn over a hatch is stroked: a quarter of
+ * its font size, so an eighth of it lies outside the glyph's edge. The canvas
+ * stamps the ground the hatch covered back through that stroke, so a glyph's
+ * edge always meets its bare ground and keeps the contrast it has there,
+ * whatever the stripe's color (maps halo a label over hatching the same way).
+ * A band alone can cost a light note half its contrast on the dark cell, and
+ * no coverage both shows on every ground and spares a note on each
+ * (the `hatch-keeps-notes-legible-in-dark` change's design.md).
+ * Only text is haloed: a shape drawn over a hatch (Magnets' poles) is held to
+ * its share of contrast by `puzzle/hatch-contrast.test.ts`.
+ */
+export const haloWidth = (fontSize: number): number => Math.max(2, fontSize / 4);
+
 /** The band pitch for a board of `tileSize`: a few bands per square at any
  * size, never so fine that they blur into a fill. */
 export const hatchPeriod = (tileSize: number): number =>

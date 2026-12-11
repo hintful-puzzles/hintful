@@ -19,29 +19,27 @@ pencil.
 
 ## What Changes
 
-- **A note stays legible under the hatch in both schemes**, by the bound the
-  hatch test states, on the cell surface and on every region fill.
-- **The guard measures it for every fill game's notes**, not only Magnets'
-  symbols.
+- **A glyph over the hatch is haloed in the ground the hatch covers**, by the
+  canvas, so a note, a digit or a clue keeps its bare contrast at its edge in
+  both schemes, on the cell surface and on every region fill. The stripes keep
+  their colors and coverage.
+- **The guard holds every hatching game to drawing its glyphs after the
+  hatch under them**, which is what the halo needs.
 
-What does not work, measured: one coverage per scheme. At dark coverage 0.13
-the pencil passes (4.0 against 3.92), but the darker stripes colors stop
-showing on the dark cell (stripes 1 at 1.18:1, against the 1.25 floor the
-same file holds). The window between the floor and the ceiling is empty for
-a single coverage over every stripes color. Candidates to measure: a darker
-dark value for the light stripes colors; a coverage by stripes color; a
-pencil ink for dark with more luminance.
+Retuning the stripes instead was measured and set aside (design.md): within
+every bar it fades the stripes to the floor in both schemes and turns two
+dark stripes colors to pastels.
 
 ## Capabilities
 
 ### Modified Capabilities
 
 - `engine-hints`: "A hatch lies over the square's ground and under what it
-  holds" gains that what it holds stays legible in both schemes.
+  holds" gains that what it holds stays legible in both schemes, by a halo.
 
 ## Impact
 
-`engine/render/hatch.ts`, `engine/color/` (the stripes colors' dark values,
-or the pencil's), `puzzle/hatch-contrast.test.ts`, `puzzle/drawing.ts` where
-the coverage is the canvas's. Player-visible: the dark scheme's hint stripes
-or its notes change color.
+`puzzle/drawing.ts` (the halo), `engine/render/hatch.ts` (its width),
+`puzzle/hatch-contrast.test.ts`, `puzzle/drawing.test.ts`,
+`docs/hints-marks.md`. Player-visible: a glyph over hint stripes sits in a
+pocket of its square's own ground.

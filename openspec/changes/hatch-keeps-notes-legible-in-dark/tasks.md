@@ -1,22 +1,18 @@
 ## Next
 
-**Waiting on the owner** (asked 2026-12-11, with a mock): retune the stripes
-(design.md § "What does fit every bar": fainter bands in both schemes, dark
-stripes 1 and 2 as pastels, a coverage per color), or halo the glyphs over a
-hatch (§ "The alternative that changes the bound's premise"). Then 1.1 and
-2.1 on the chosen way.
+**The owner is playtesting the halo** (chose it 2026-12-11). Fold what the
+playtest finds into 2.3, then archive.
 
 ## 1. Measure
 
-- [ ] 1.1 Extend `puzzle/hatch-contrast.test.ts` to every fill game that
-      keeps notes: its pencil over its cell surface and each region fill,
-      under each stripes color, in both schemes. See it fail on the dark
-      pencil (2.68 against 3.92 under stripes 0, 2026-12-11).
+- [x] 1.1 The guard: glyphs over a hatch are drawn after it, every hatching
+      game at rest (`hatch-contrast.test.ts`); the halo itself in
+      `drawing.test.ts`.
 - [x] 1.2 Measure each candidate against both bounds; figures in design.md.
 
 ## 2. Fix
 
-- [ ] 2.1 Make the change, with the guard green, and look at a striped hint
-      step in the dark scheme in the app (a Keen or Solo row with notes).
-- [ ] 2.2 The spec delta on `engine-hints`, and `docs/hints-marks.md` §
-      "Hatch the line the sentence names" where it states the bounds.
+- [x] 2.1 The canvas halos a glyph over a hatch in the ground it covered;
+      looked at in Keen, dark and light.
+- [x] 2.2 The spec delta on `engine-hints`, and `docs/hints-marks.md`.
+- [ ] 2.3 The owner's playtest.

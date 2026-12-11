@@ -11,7 +11,7 @@ import { darkValue } from "../engine/color/color-token.ts";
 import { HINT_REFERENCE_COLORS } from "../engine/color/colors.ts";
 import { COL_BACKGROUND } from "../engine/color/roles.ts";
 import type { Narration } from "../engine/contract/hint-words.ts";
-import type { Color } from "../engine/contract/types.ts";
+import type { Color, Point, Rect } from "../engine/contract/types.ts";
 import { COL_CELL, fillPalette } from "../engine/fill/render/palette.ts";
 import { Midend } from "../engine/midend/midend.ts";
 import { HATCH_OPACITY } from "../engine/render/hatch.ts";
@@ -54,11 +54,17 @@ const HATCHES_ON: Record<string, string> = {
   rect: "10x10e0.5:h6b12e3f6f18h8m18b15za7h7e",
 };
 
-/** The first palette index a game hatches with, from its own hint frames. */
-function hatchColor(id: string): number | null {
+/** Up to `most` of a game's hint frames that draw a hatch, each as its ops;
+ * each with the move before it landed where `atRest`. */
+function hatchFrames(
+  id: string,
+  most: number,
+  atRest = false,
+): RecordingDrawing["ops"][] {
   const game = HINT_GAMES.find(([g]) => g === id)?.[1];
-  if (!game) return null;
+  if (!game) return [];
   const palette = game.colors(DEFAULT_BACKGROUND);
+  const frames: RecordingDrawing["ops"][] = [];
   const begins: ((
     midend: Midend<unknown, unknown, unknown, unknown, unknown>,
   ) => string | null)[] = [];
@@ -74,15 +80,26 @@ function hatchColor(id: string): number | null {
     // guess, and only the next reads a scored row.
     for (let ask = 0; ask < 6 && !midend.hint(); ask++) {
       for (let step = 0; step < 24 && midend.activeHintStep(); step++) {
+        // A move landing settles the hint, which can step past a hatch
+        // (Ball Sort's, Sokoban's) that a frame mid-move shows.
+        if (atRest) midend.timer(10);
         const frame = new RecordingDrawing(palette);
         midend.redraw(frame);
-        const [hatch] = opsOfKind(frame.ops, "hatch");
-        if (hatch) return hatch.color;
+        if (opsOfKind(frame.ops, "hatch").length > 0) {
+          frames.push(frame.ops);
+          if (frames.length >= most) return frames;
+        }
         midend.executeHint();
       }
     }
   }
-  return null;
+  return frames;
+}
+
+/** The first palette index a game hatches with, from its own hint frames. */
+function hatchColor(id: string): number | null {
+  const [frame] = hatchFrames(id, 1);
+  return frame ? (opsOfKind(frame, "hatch")[0]?.color ?? null) : null;
 }
 
 describe("the hint's line hatch", () => {
@@ -116,6 +133,81 @@ describe("the hint's line hatch", () => {
         `${id} in ${scheme}`,
       ).toBeGreaterThan(VISIBLE);
     }
+  });
+});
+
+const holds = (r: Rect, { x, y }: Point): boolean =>
+  x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+/** Where two rects overlap; empty where they do not. */
+const meet = (a: Rect, b: Rect): Rect => {
+  const x = Math.max(a.x, b.x);
+  const y = Math.max(a.y, b.y);
+  return {
+    x,
+    y,
+    w: Math.max(0, Math.min(a.x + a.w, b.x + b.w) - x),
+    h: Math.max(0, Math.min(a.y + a.h, b.y + b.h) - y),
+  };
+};
+
+describe("a glyph over the hatch", () => {
+  // The canvas halos a glyph in the ground a hatch covered, which keeps its
+  // bare contrast (`haloWidth`), but only a glyph drawn after the hatch, in
+  // its rect: one drawn first lies under the bands, as a note did at half its
+  // contrast on the dark cell.
+  const striping = (id: string): boolean => {
+    const roles = HINT_GAMES.find(([g]) => g === id)?.[1].hint.marks?.roles ?? {};
+    return Object.keys(roles).length === 0 || "stripes" in roles;
+  };
+  const hatching = gamesCallingMethod(REGISTERED_IDS, "drawHatch").filter(striping);
+  const over = new Map<string, number>();
+
+  it.each(hatching)("%s: is drawn after the hatch under it", (id) => {
+    let n = 0;
+    // At rest: a block Twiddle turns carries its number across a neighbor's
+    // hatch, which stands still, for the length of the turn.
+    for (const ops of hatchFrames(id, 4, true)) {
+      // Each hatch as it lands: inside its rect and the clip it is drawn in,
+      // since a tile repaints the edge of its neighbor's, clipped to its own.
+      const hatches: { rect: Rect; i: number }[] = [];
+      const clips: Rect[] = [];
+      ops.forEach((op, i) => {
+        if (op.op === "clip") clips.push(op);
+        else if (op.op === "unclip") clips.pop();
+        else if (op.op === "hatch") {
+          const clip = clips.at(-1);
+          hatches.push({ rect: clip ? meet(op, clip) : op, i });
+        }
+      });
+      const shown = new Set<number>();
+      const open: Rect[] = [];
+      ops.forEach((op, i) => {
+        if (op.op === "clip") open.push(op);
+        else if (op.op === "unclip") open.pop();
+        else if (op.op === "text") {
+          const clip = open.at(-1);
+          if (!clip || holds(clip, op)) shown.add(i);
+        }
+      });
+      ops.forEach((op, i) => {
+        // A glyph outside its clip paints nothing: a Towers tile draws its
+        // neighbor's tower top, clipped to its own square.
+        if (op.op !== "text" || !shown.has(i)) return;
+        for (const { rect, i: at } of hatches) {
+          if (!holds(rect, op)) continue;
+          expect(
+            at,
+            `${id}: "${op.text}" at (${op.x}, ${op.y}) is drawn before its hatch`,
+          ).toBeLessThan(i);
+          n++;
+        }
+      });
+    }
+    over.set(id, n);
+  });
+
+  it("was looked at over the notes and digits of a game that keeps them", () => {
+    expect(over.get("keen") ?? 0, [...over].join(" ")).toBeGreaterThan(0);
   });
 });
 

@@ -12,7 +12,7 @@ import {
   paintsNothing,
   paletteInk,
 } from "../engine/render/drawing-rules.ts";
-import { HATCH_OPACITY, hatchBands } from "../engine/render/hatch.ts";
+import { HATCH_OPACITY, haloWidth, hatchBands } from "../engine/render/hatch.ts";
 import { type RingClear, ringShape } from "../engine/render/ring.ts";
 
 const defaultFontInfo: FontInfo = {
@@ -27,6 +27,16 @@ interface Blitter {
   imageData?: ImageData;
   $type: "blitter";
 }
+
+const contains = (r: Rect, { x, y }: Point): boolean =>
+  x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+
+/** Whether `outer` covers all of `inner`. */
+const covers = (outer: Rect, inner: Rect): boolean =>
+  outer.x <= inner.x &&
+  outer.y <= inner.y &&
+  outer.x + outer.w >= inner.x + inner.w &&
+  outer.y + outer.h >= inner.y + inner.h;
 
 /** The `GameDrawing` every game paints through: a 2D canvas context on the
  * `OffscreenCanvas` transferred to the worker. */
@@ -181,12 +191,14 @@ export class Drawing implements GameDrawing<Blitter> {
   private mathematicalBaselineOffset: Record<string, number> = {};
 
   drawText(
-    { x, y }: Point,
+    origin: Point,
     { align, baseline, fontType, size }: DrawTextOptions,
     color: number,
     text: string,
   ): void {
     if (paintsNothing.text(size)) return;
+    const { x } = origin;
+    let { y } = origin;
     this.context.font = [
       this.fontInfo.fontStyle,
       this.fontInfo.fontWeight,
@@ -213,12 +225,75 @@ export class Drawing implements GameDrawing<Blitter> {
     } else {
       this.context.textBaseline = baseline;
     }
+    const hatched = this.hatched.find(({ rect }) => contains(rect, origin));
+    if (hatched) this.halo(hatched, text, x, y, size);
     this.setUpContext({ fillColor: color });
     this.context.fillText(text, x, y);
   }
 
+  /**
+   * The rects hatched since the frame began, each with the ground it covered
+   * as the canvas held it: a glyph drawn inside one is haloed in that ground
+   * (`haloWidth`). Kept for one frame, since a tile drawn again in a later
+   * frame lays its hatch again, or none.
+   */
+  private hatched: { rect: Rect; ground: OffscreenCanvas }[] = [];
+
+  /** The ground under `rect` as the canvas holds it now, at its backing
+   * resolution. */
+  private groundUnder(rect: Rect): OffscreenCanvas {
+    const d = this.dpr;
+    const ground = new OffscreenCanvas(
+      Math.max(1, Math.ceil(rect.w * d)),
+      Math.max(1, Math.ceil(rect.h * d)),
+    );
+    ground
+      .getContext("2d")
+      ?.drawImage(
+        this.canvas,
+        (rect.x - this.origin.x) * d,
+        (rect.y - this.origin.y) * d,
+        ground.width,
+        ground.height,
+        0,
+        0,
+        ground.width,
+        ground.height,
+      );
+    return ground;
+  }
+
+  /** Stamp `hatched`'s ground through `text`'s outline, set as the context's
+   * font and alignment set it, so the bands stop short of the glyph. */
+  private halo(
+    { rect, ground }: { rect: Rect; ground: OffscreenCanvas },
+    text: string,
+    x: number,
+    y: number,
+    size: number,
+  ): void {
+    const mask = new OffscreenCanvas(ground.width, ground.height);
+    const m = mask.getContext("2d");
+    if (!m) return;
+    m.scale(this.dpr, this.dpr);
+    m.translate(-rect.x, -rect.y);
+    m.font = this.context.font;
+    m.textAlign = this.context.textAlign;
+    m.textBaseline = this.context.textBaseline;
+    m.lineWidth = haloWidth(size);
+    m.lineJoin = "round";
+    m.strokeText(text, x, y);
+    m.fillText(text, x, y);
+    m.setTransform(1, 0, 0, 1, 0, 0);
+    m.globalCompositeOperation = "source-in";
+    m.drawImage(ground, 0, 0);
+    this.context.drawImage(mask, rect.x, rect.y, rect.w, rect.h);
+  }
+
   drawRect({ x, y, w, h }: Rect, color: number): void {
     if (paintsNothing.rect({ x, y, w, h })) return;
+    // A rect painted over a hatched one takes its hatch away.
+    this.hatched = this.hatched.filter(({ rect }) => !covers({ x, y, w, h }, rect));
     this.setUpContext({ fillColor: color, strokeColor: color, lineWidth: 1 });
     this.context.fillRect(x, y, w, h);
   }
@@ -277,6 +352,10 @@ export class Drawing implements GameDrawing<Blitter> {
 
   drawHatch({ x, y, w, h }: Rect, period: number): void {
     if (paintsNothing.hatch({ x, y, w, h }, period)) return;
+    this.hatched.push({
+      rect: { x, y, w, h },
+      ground: this.groundUnder({ x, y, w, h }),
+    });
     this.context.save();
     this.context.beginPath();
     this.context.rect(x, y, w, h);
@@ -320,11 +399,15 @@ export class Drawing implements GameDrawing<Blitter> {
   // Invalidation region management (startDraw/drawUpdate/endDraw):
   // Because our offscreen canvas automatically syncs to the onscreen canvas,
   // there's no need to keep track of the dirty region or notify about updates.
-  startDraw(): void {}
+  startDraw(): void {
+    this.hatched = [];
+  }
 
   drawUpdate(_rect: Rect): void {}
 
-  endDraw(): void {}
+  endDraw(): void {
+    this.hatched = [];
+  }
 
   clip({ x, y, w, h }: Rect): void {
     this.context.save();

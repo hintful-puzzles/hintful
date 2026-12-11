@@ -76,5 +76,13 @@ coverage. The cost: the bands break around each glyph, which in a cell full
 of notes hides much of the hatch there, and every renderer that draws text
 over a hatch needs the ground color at the glyph.
 
-A mock of today, the retune and the halo in both schemes was put to the
-owner (2026-12-11). **Which way to go is the owner's call** (tasks.md § "Next").
+## Decision
+
+The halo (the owner, 2026-12-11, from a mock of today, the retune and the
+halo in both schemes). The canvas does it and no game: `drawHatch` keeps the
+ground under its rect for the frame, and `drawText` inside a kept rect stamps
+that ground through the glyph's stroked outline before filling it. So every
+game that draws its text after its hatch is haloed without a line of its own,
+and the guard holds every hatching game to that order. The SVG view and the
+recorder draw no halo; they show what a game draws, and the halo is the
+canvas's rendering of it.

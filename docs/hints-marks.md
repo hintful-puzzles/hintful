@@ -588,16 +588,26 @@ the canvas and not the rect, so tiles striped one at a time join. A clue slot
 on the line paints even when its clue was stripped, since stripes can arrive
 on it and leave.
 
+**Text over the stripes is haloed by the canvas, so draw it after them.** The
+canvas keeps the ground each hatch covers for the frame, and a glyph drawn
+later inside that rect is stroked in that ground first (`haloWidth`), so its
+edge meets its bare ground in either scheme. No coverage could do that alone:
+a light stripe that shows on the dark cell costs a light note half its
+contrast (the `hatch-keeps-notes-legible-in-dark` change's design.md). A glyph
+drawn before the hatch lies under the bands unhaloed;
+`puzzle/hatch-contrast.test.ts` holds every hatching game's glyphs, at rest,
+to coming after the hatch under them.
+
 **`HATCH_OPACITY` is held from both sides** by
 `puzzle/hatch-contrast.test.ts`: a floor at which the stripes show on every
 hatching game's board in both schemes, and a ceiling past which a symbol
-loses too much contrast (the bounds are in the test). The app repaints
-stripes at the hatch's own coverage, so the bounds hold for every stripes
-color a reference can take, and a game's legibility check under the hatch
-measures each. That check goes in the same file, because the app's palettes
-are built in `src/puzzle/`, which no game may import. The file also holds the
-cross-game guard "a step that names a line or region draws it, and only
-then".
+drawn as a shape, which no halo reaches, loses too much contrast (the bounds
+are in the test). The app repaints stripes at the hatch's own coverage, so
+the bounds hold for every stripes color a reference can take, and a game's
+legibility check for its shapes under the hatch measures each. That check
+goes in the same file, because the app's palettes are built in
+`src/puzzle/`, which no game may import. The file also holds the cross-game
+guard "a step that names a line or region draws it, and only then".
 
 ### Two regions in one sentence take two mark shapes
 

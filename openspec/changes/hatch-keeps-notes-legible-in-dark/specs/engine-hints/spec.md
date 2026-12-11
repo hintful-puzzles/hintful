@@ -2,12 +2,12 @@
 
 ### Requirement: A hatch lies over the square's ground and under what it holds
 
-A hatch SHALL be drawn after its square's ground and before what the square
-holds: a piece, a number, a clue, pencil marks. The ground is the background,
-a tile's face, and any faint mark of the surface, the clear square's cross for
-one. Its bands are translucent and cover half the square, so the content is
-drawn whole over them. It is the one hint mark that lies under content.
-What a square holds SHALL stay legible over the bands in both color schemes.
+A hatch SHALL be drawn after its square's ground (the background, a tile's
+face, a faint surface mark such as the clear square's cross) and before what
+the square holds: a piece, a number, a clue, pencil marks. Its translucent
+bands cover half the square, and the content is drawn whole over them. What
+the square holds SHALL stay legible in both color schemes: a glyph over the
+bands is haloed in the ground they cover.
 
 #### Scenario: The game's drawing and the overlay draw the same bands
 
@@ -15,10 +15,17 @@ What a square holds SHALL stay legible over the bands in both color schemes.
   `OverlaySidecar.drawHatch` over the same square
 - **THEN** the bands are the same
 
-#### Scenario: A symbol keeps its contrast under the bands
+#### Scenario: A note over the bands keeps its contrast
 
-- **WHEN** a symbol is drawn over bands of any stripes color, in either
-  scheme
+- **WHEN** a pencil note or a digit is drawn in a square a step stripes, in
+  either scheme
+- **THEN** a halo of the square's own ground surrounds it, the bands stop at
+  the halo, and the glyph's edge has the contrast it has on the bare ground
+
+#### Scenario: A shape under the bands keeps most of its contrast
+
+- **WHEN** a symbol drawn as a shape, not as text, lies over bands of any
+  stripes color, in either scheme
 - **THEN** it keeps at least 0.72 of its contrast with the ground, or at
   least 4.5:1
 
