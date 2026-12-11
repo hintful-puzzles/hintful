@@ -14,6 +14,7 @@ import type { Point, Rect } from "../contract/types.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
+import { drawnAs, rulesCallouts } from "../hint/callouts.ts";
 import { drag, type PointerAction } from "../input/hint-gesture.ts";
 import { LEFT_BUTTON, newCursor, stripModifiers } from "../input/pointer.ts";
 import { verbClicks } from "../input/target-verb.ts";
@@ -78,6 +79,7 @@ import {
   type FiringFillHint,
   fillHint,
   linkedCell,
+  markedSorts,
   tierOfBoard,
 } from "./hint.ts";
 import {
@@ -278,6 +280,7 @@ export function fillGame<C extends Clues<C> & object>(
   );
   const counted = countedOf(play);
   const listed = listedOf(play);
+  const rules = rulesOf(module);
   const reading: AnswerReading<C> = {
     blank: play.blank ?? null,
     numbers: numbered as readonly (keyof C)[],
@@ -606,7 +609,18 @@ export function fillGame<C extends Clues<C> & object>(
     status: (b) => status(module, reading, b),
 
     solve: (orig, curr, aux) => solve(module, orig, curr, aux),
-    rules: rulesOf(module),
+    rules,
+    // A callout marks what a step does, drawn the hint's way: a dot outlined
+    // where it sits, not on the square its index names.
+    callouts: rulesCallouts(
+      rules,
+      Object.fromEntries(
+        Object.entries(markedSorts(module)).map(([sort, { at, kind }]) => [
+          sort,
+          drawnAs(kind, (i: number, b: FillBoard<C>) => at(b, i)),
+        ]),
+      ),
+    ),
     difficulty: searches(module)
       ? searchTiers(module.tiers).contract({
           newState,

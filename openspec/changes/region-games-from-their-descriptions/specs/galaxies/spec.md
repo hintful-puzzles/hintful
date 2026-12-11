@@ -61,7 +61,15 @@ A step's action SHALL be a move the game already has: an arrow, or a line
 the board forces. A step that gives a square to a dot SHALL give its partner
 in the same move, as the drag does. The help's hints paragraph SHALL say why
 the two travel together: the partner is the square opposite the dot, and
-the same drag brings it along.
+the same drag brings it along. No step SHALL put an arrow in a square of a
+finished galaxy, which takes none: the board shows the square as its dot's.
+
+#### Scenario: A finished galaxy takes no arrow
+
+- **WHEN** the lines close a galaxy round its dot, by the player's hand or
+  by the steps of the plan being followed, and its squares show no arrows
+- **THEN** no later step asks for an arrow in any of its squares, and every
+  step's move can be made by its gesture
 
 #### Scenario: The partner comes in the same step
 

@@ -283,7 +283,7 @@ interface FiringShape<
 
 /** How the elements of one sort a role marks are drawn
  * (`FiringHintParts.sorts`): at a point, on a kind. */
-interface MarkedSort<State> {
+export interface MarkedSort<State> {
   at(state: State, element: number): Point;
   readonly kind: MarkKind<Point>;
 }

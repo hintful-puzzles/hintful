@@ -21,7 +21,13 @@
  *      or by an entry's key, with the test that writes each;
  *   5. the lines of the cross-game guards and checks that name the game's id
  *      as a string or an object's key: a list kept by hand, which a flip may have to edit, and
- *      which `docs/doctrine.md` would rather derive.
+ *      which `docs/doctrine.md` would rather derive;
+ *   6. the cross-game guards' tests of the game that fail, run filtered to its
+ *      id (a test titled without it is a harness defect: every title a
+ *      harness makes for a game leads with the game's id). The commit hook
+ *      runs only the tests the change touches and the push hook leaves some
+ *      guards to CI, so a guard a flip broke was found one gated run at a
+ *      time; filtered, they take under a minute. `--no-tests` leaves them out.
  *
  * It exits 0 whatever it finds: it is a report, and the gate holds the rules.
  */
@@ -40,6 +46,7 @@ function git(args: readonly string[]): string {
 }
 
 const game = process.argv[2];
+const runTests = !process.argv.includes("--no-tests");
 if (game === undefined || !/^[a-z]+$/.test(game)) {
   console.error("usage: npm run flip -- <game>");
   process.exit(2);
@@ -185,5 +192,34 @@ section(
     .map((l) => (l.length > 160 ? `${l.slice(0, 157)}...` : l)),
   "none",
 );
+
+// 6. The guards, filtered to the game.
+if (runTests) {
+  const run = spawnSync(
+    "npx",
+    ["vitest", "run", "src/guards", "src/puzzle", "-t", game, "--reporter=dot"],
+    { cwd: ROOT, encoding: "utf8", timeout: 600_000, env: { ...process.env, CI: "1" } },
+  );
+  const out = `${run.stdout}${run.stderr}`;
+  const failed = [
+    ...new Set(
+      out
+        .split("\n")
+        .filter((l) => /^ FAIL /.test(l))
+        .map((l) => l.replace(/^ FAIL +(\|[^|]+\| +)?/, "")),
+    ),
+  ];
+  const tally = out
+    .split("\n")
+    .find((l) => /^\s+Tests /.test(l))
+    ?.trim();
+  if (run.error !== undefined)
+    failed.unshift(`the run did not finish: ${run.error.message}`);
+  section(
+    `The guards' tests of ${game} that fail${tally === undefined ? "" : ` (${tally})`}`,
+    failed,
+    "none",
+  );
+}
 
 console.log(`What flipping ${game} has left\n\n${sections.join("\n\n")}`);

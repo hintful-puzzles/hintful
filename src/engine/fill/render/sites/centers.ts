@@ -12,7 +12,7 @@
 
 import { COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
 import { RING_PICKED } from "../../aim-drag.ts";
-import { listOf, spaceOf } from "../../board.ts";
+import { listOf, marksSort, spaceOf } from "../../board.ts";
 import { CENTER } from "../../marks.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSite } from "./site.ts";
@@ -35,7 +35,9 @@ export const centers: FillSite = {
     const across = 2 * b.w - 1;
     // The clues a step reasons from, haloed.
     const reasoned = new Set(
-      hint.marks.of("outline", CENTER).map(({ x, y }) => (y - 1) * across + x - 1),
+      (marksSort(module, "center") ? hint.marks.of("outline", CENTER) : []).map(
+        ({ x, y }) => (y - 1) * across + x - 1,
+      ),
     );
     const halo = Math.max(2, Math.floor(ts / 12));
     const valueAt = new Int16Array(sp.centers.length);

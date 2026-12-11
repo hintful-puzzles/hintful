@@ -612,6 +612,26 @@ export function compileGame(
                 "",
               ]
             : []),
+          ...((sorts) =>
+            sorts.length === 0
+              ? []
+              : [
+                  "/** The sorts besides squares a step's words mark, each drawn where it lies. */",
+                  `export const MARKED_SORTS: readonly string[] = ${JSON.stringify(sorts)};`,
+                  "",
+                ])(
+            [
+              ...new Set(
+                own.flatMap((t) =>
+                  (t.says?.variants ?? []).flatMap((v) =>
+                    v.marks.flatMap((m) =>
+                      m.sort === null || m.sort === "cell" ? [] : [m.sort],
+                    ),
+                  ),
+                ),
+              ),
+            ].sort(),
+          ),
           ...(own.some((t) => t.says?.each)
             ? [
                 "/** The techniques whose step is made for each square the firing decides. */",

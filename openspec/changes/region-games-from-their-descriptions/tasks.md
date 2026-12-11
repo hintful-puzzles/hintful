@@ -1,6 +1,6 @@
 ## Next
 
-2.5 Slant born: read its gap list in design.md against the tree first, as
+2.4i, then 2.4j, then 2.5. 2.5 Slant born: read its gap list in design.md against the tree first, as
 2.4 did: Galaxies' flip built a clue at a corner and an edge's domain read
 from its clues, which its list names.
 
@@ -106,6 +106,25 @@ Subtasks are added as each game starts.
   - [x] 2.4g The flip: the cross on the right button (6), the status line
         and `hold` dropped, a black dot's finished region dark, its dots in
         the text, Decision 4's check (2.4e's 600 boards).
+  - [x] 2.4h What the guards found filtered to Galaxies: callouts drawn the
+        hint's way, a sort read only where marked (`MARKED_SORTS`), no arrow
+        asked in a finished galaxy; `npm run flip` now runs those guards.
+  - [ ] 2.4i The fixtures as games: run the born-game guards (`play-out`,
+        `warm-repaint`, `mark-collisions`, the tier cells) on each fixture
+        under `src/describe/fixtures/` that deals, as on a game. `orbiting`
+        passed its own tests while it outlined a dot on the square its
+        index names and certified a board with two answers; both surfaced
+        only in Galaxies' flip. A fixture is a game in every way a guard
+        reads, so the guards derive the population from what deals, never
+        a list.
+  - [ ] 2.4j The uniqueness check against a count: a property test that on
+        small dealt boards of every fill game that searches,
+        `searchAgainst`'s verdict agrees with an exhaustive count of answers
+        (two or more is "not unique"). Every branch kind must try the
+        answer's choice last (Decision 17's addendum), and the arrow branch
+        did not until the tier cells caught it; a branch kind added later
+        is held by the property, not by a comment. Measure the count's cost
+        first and size the boards to it.
 - [ ] 2.5 Slant born.
 - [ ] 2.6 Filling born.
 - [ ] 2.7 Dominosa born.

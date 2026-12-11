@@ -18,7 +18,7 @@ import {
 } from "../../render/hint-mark.ts";
 import { topFace } from "../../render/raised.ts";
 import { NOTHING_TO_CLEAR, type RingClear, textBox } from "../../render/ring.ts";
-import { type Clues, type FillBoard, spaceOf } from "../board.ts";
+import { type Clues, type FillBoard, marksSort, spaceOf } from "../board.ts";
 import { elementAtPoint, pointOfElement, squaresOfEdge } from "../edge-target.ts";
 import {
   AIM,
@@ -359,14 +359,16 @@ export function hintPass<C extends Clues<C>>(
   const unlinked = targets.filter((c) => !inPill.has(c.y * w + c.x));
   // The edges and the clues at centers it reasons from, drawn in the
   // outline's color, the line on its tiles and the halo after them.
-  if (cx.onEdges)
+  if (marksSort(cx.module, "edge"))
     for (const e of marks.of("outline", SIDE)) {
       const [a, b] = squaresOfEdge(e);
       const d = dirTo(w, a.y * w + a.x, b.y * w + b.x);
       hintWord[a.y * w + a.x] |= 1 << (HINT_SIDE_SHIFT + d);
       hintWord[b.y * w + b.x] |= 1 << (HINT_SIDE_SHIFT + ((d + 2) % 4));
     }
-  const outlinedCenters = marks.of("outline", CENTER);
+  const outlinedCenters = marksSort(cx.module, "center")
+    ? marks.of("outline", CENTER)
+    : [];
   if (outlinedCenters.length > 0) {
     const sp = spaceOf(cx.module, state);
     for (const { x, y } of outlinedCenters)

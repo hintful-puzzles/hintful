@@ -210,11 +210,14 @@ names:
   mirrorWall: "a galaxy's mirror symmetry"
 techniques:
   # The squares under a dot are its galaxy's. A square the dot sits in the
-  # middle of is the dot's already, as it has nothing to point at.
+  # middle of is the dot's already, as it has nothing to point at. A square
+  # in a finished galaxy takes no arrow, here and in every technique that
+  # marks one: the board shows it, and a drag rings no dot for it.
   - id: dotTile
     tier: Easy
     for: >-
-      q in clues(dot), T = {c in cells(at(q)) where arrow(c) != q}
+      O = {e in edges where value(e) != 1}, q in clues(dot),
+      T = {c in cells(at(q)) where arrow(c) != q and not finished(c, O)}
       where |T| > 0
     conclude: "forall c in T: mark(c, q)"
     says:
@@ -252,6 +255,7 @@ techniques:
       N = {n in adj4(c) where value(edge(c, n)) != 1} where |N| > 0,
       q = arrow(nth(N, 0)) where q != none and (forall n in N: arrow(n) = q)
       and not (exists p in clues(dot): opp(c, at(p)) = c)
+      and not finished(c, {e in edges where value(e) != 1})
     conclude: "mark(c, q) and mark(opp(c, at(q)), q)"
     says:
       marks: { outline: N, stripes: "{x in cells where arrow(x) = q and x not in N}" }
@@ -280,7 +284,8 @@ techniques:
     as: onlyReach
     tier: Easy
     with:
-      square: "arrow(c) = none"
+      group: "O = {e in edges where value(e) != 1}, c in cells"
+      square: "arrow(c) = none and not finished(c, O)"
       options: "{q in near(c) where c in reach(q)}"
       move: "(forall q in U: mark(c, q) and mark(opp(c, at(q)), q))"
     says:
@@ -301,7 +306,9 @@ techniques:
       group: >-
         c in cells, q = arrow(c) where q != none,
         G = through(c, {e in edges where value(e) != 1 and arrow(end1(e)) = q and arrow(end2(e)) = q})
-      square: "nth(G, 0) = c and nth(cells(at(q)), 0) not in G"
+      square: >-
+        nth(G, 0) = c and nth(cells(at(q)), 0) not in G
+        and not finished(c, {e in edges where value(e) != 1})
       options: >-
         set(n over x in G, n in adj4(x) where arrow(n) = none and value(edge(x, n)) != 1)
       move: "(forall l in U: mark(l, q) and mark(opp(l, at(q)), q))"

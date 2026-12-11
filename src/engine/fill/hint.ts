@@ -20,6 +20,7 @@ import {
   describedFiringHint,
   type FiringHint,
   type FiringHintParts,
+  type MarkedSort,
 } from "../hint/described-firing-hint.ts";
 import { premiseOf } from "../hint/described-hint.ts";
 import type { DescribedRulesOut } from "../hint/described-rules-out.ts";
@@ -34,10 +35,12 @@ import {
   asDealt,
   capsOf,
   type FillBoard,
+  type FillModule,
   heldValues,
   isAnswerOf,
   type LadderedFillModule,
   marksOf,
+  marksSort,
   solveBoard,
   spaceOf,
 } from "./board.ts";
@@ -140,6 +143,39 @@ export function pairPieces(
   return pairs.length > 0 && pairs.every(([, p]) => p !== undefined)
     ? Object.fromEntries(pairs as (readonly [number, PairIndex])[])
     : null;
+}
+
+/**
+ * What a step or a callout marks beside squares, by the sort's name: a clue
+ * at a center, drawn at its half-grid point, and an edge, each where a step
+ * or a callout marks it (`marksSort`). The hint and the solved board's
+ * callouts draw each the same way.
+ */
+export function markedSorts<C>(
+  module: FillModule<C>,
+): Readonly<Record<string, MarkedSort<FillBoard<C>>>> {
+  return {
+    cell: { at: (b, c) => ({ x: c % b.w, y: Math.floor(c / b.w) }), kind: CELL },
+    ...(!marksSort(module, "center")
+      ? {}
+      : {
+          center: {
+            at: (b: FillBoard<C>, p: number) => ({
+              x: (p % (2 * b.w - 1)) + 1,
+              y: Math.floor(p / (2 * b.w - 1)) + 1,
+            }),
+            kind: CENTER,
+          },
+        }),
+    ...(!marksSort(module, "edge")
+      ? {}
+      : {
+          edge: {
+            at: (b: FillBoard<C>, e: number) => pointOfElement(spaceOf(module, b), e),
+            kind: SIDE,
+          },
+        }),
+  };
 }
 
 /** A board's tier: the lowest at which the ladder finishes it as dealt,
@@ -249,19 +285,7 @@ export function fillHint<C extends object>(
     ...(module.SAYS_LEGS === undefined ? {} : { legs: module.SAYS_LEGS }),
     ...(module.RULES_OUT === undefined ? {} : { rulesOut: module.RULES_OUT }),
     width: (b) => b.w,
-    // What a step reasons from beside squares: a clue at a center, drawn at
-    // its half-grid point, and on the edges an edge.
-    sorts: {
-      cell: { at: (b, c) => ({ x: c % b.w, y: Math.floor(c / b.w) }), kind: CELL },
-      center: {
-        at: (b, p) => ({
-          x: (p % (2 * b.w - 1)) + 1,
-          y: Math.floor(p / (2 * b.w - 1)) + 1,
-        }),
-        kind: CENTER,
-      },
-      edge: { at: (b, e) => pointOfElement(spaceOf(module, b), e), kind: SIDE },
-    },
+    sorts: markedSorts(module),
     // On the edges a step names an edge by its half-grid point, where the
     // gesture clicks, and rings it there.
     ...(module.answerSort !== "edge"

@@ -109,6 +109,8 @@ export interface FillModule<C> {
   /** Where the description states callouts, each as stated, and what each
    * marks. */
   readonly CALLOUTS?: readonly StatedCallout[];
+  /** The sorts besides squares a technique's step marks. */
+  readonly MARKED_SORTS?: readonly string[];
   callouts?(
     g: ArrayLike<number>,
     sp: GridSpace,
@@ -636,4 +638,16 @@ export function isAnswerOf<C>(
   g: ArrayLike<number>,
 ): boolean {
   return module.isAnswer(g, spaceOf(module, board), board.dealt, board.variations);
+}
+
+/** Whether a step or a callout of `module` marks an element of `sort`, which
+ * the board then draws: it reads none of a sort no step can mark. */
+export function marksSort<C>(module: FillModule<C>, sort: string): boolean {
+  return (
+    (module.MARKED_SORTS?.includes(sort) ?? false) ||
+    (module.CALLOUTS?.some((c) =>
+      Object.values(c.sorts).some((names) => Object.values(names).includes(sort)),
+    ) ??
+      false)
+  );
 }

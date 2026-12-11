@@ -40,6 +40,8 @@ import { dealRare } from "./dealt.ts";
 import { deepBudget, itSlow } from "./slow.ts";
 
 interface DealingGame<Params> {
+  /** Heads each block's title, so a run filtered to the game finds it. */
+  readonly id: string;
   paramConfig: readonly ParamConfigItem<Params>[];
   validateParams?(p: Params, full: boolean): string | null;
   decodeParams(s: string): Params;
@@ -66,7 +68,7 @@ export function describeDealtTiers<Params>(
 ): void {
   const seldom = opts.seldom ?? false;
   const deals = deepBudget(1, opts.deals ?? (seldom ? 1 : 3));
-  const title = seldom ? "a tier found seldom" : "a size that carries its tier";
+  const title = `${game.id}: ${seldom ? "a tier found seldom" : "a size that carries its tier"}`;
   describe(title, () => {
     (seldom ? itSlow : it).each(cells)(
       `%s deals ${deals === 1 ? "a board" : `${deals} boards`} that need it`,
@@ -99,7 +101,7 @@ export function describeAbsentTiers<Params>(
   opts: { readonly everyAnswer?: readonly string[] } = {},
 ): void {
   const sampled = cells.filter((c) => !opts.everyAnswer?.includes(c));
-  describe("a size with no board at a tier", () => {
+  describe(`${game.id}: a size with no board at a tier`, () => {
     it.each(cells)("%s is refused when a board is to be dealt", (cell) => {
       expect(paramsError(game, game.decodeParams(cell), true)).toMatch(/\.$/);
     });
