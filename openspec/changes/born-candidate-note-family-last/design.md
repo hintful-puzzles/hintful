@@ -1027,6 +1027,26 @@ longer lists digits. `single` is pinned by hand (a square the player has
 marked down to one digit); `clean` is listed unreached, as Undead's is, a
 placed digit ruling out no other square.
 
+Three guards the push hook leaves to CI found what the flip missed:
+
+- **Upstream's lone open square** (`upstream-descs`). Upstream's generator
+  dealt open squares no run passes through, and the hand-written game held
+  them blank. The born answer gave such a square any digit, so two of
+  upstream's IDs read as having several answers. The answer's domain now
+  holds 10 there, as at a wall, so the square is fixed and drawn as one;
+  the ID still reads and writes walls alone, and upstream's IDs write back
+  unchanged. It costs the quick deal 3.4% more instructions on the same
+  boards.
+- **Where the keys act** (`keys-in-view`). The cursor of a board typed along
+  its runs washes the runs through it, so a zoomed view could not follow
+  what it draws. Such a board answers `keysActAt` with its square's middle,
+  as the hand-written game did and a board of parts does (`numbers.ts`).
+- **The symmetry guard read an opened deal's flag as upstream's symmetry
+  number** (`dealt-symmetry`), so it checked an asymmetric board against a
+  mirror. It now reads `first.opened`: the flag off and on, and on, the
+  half turn's partners. Planted, a mirror read in its place fails on the
+  9x9 Symmetric board.
+
 ### 40. Magnets is a board of numbers whose presses go round its cycles (2.4e)
 
 Notes are a board of numbers' (`notesOf`: a key a value, the keypad, the

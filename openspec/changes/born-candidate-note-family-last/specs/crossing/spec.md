@@ -54,7 +54,15 @@ wall section or in a clue number, whose digits are `1` to `9`. It SHALL reject
 wall data that covers more cells than the board holds or fewer, a duplicate
 clue number, and a clue list that the board's runs cannot read one for one,
 a number too long for any run included. It SHALL reject a board with more
-than one answer.
+than one answer. An open square in no run, which upstream dealt, SHALL be
+read as a wall.
+
+#### Scenario: Upstream's open square in no run loads as a wall
+
+- **WHEN** upstream's `4x4de:1a2a2a2a1a3,12,16,55,65,66,528,846`, whose top
+  left square is open with a wall right of it and below it, is loaded
+- **THEN** it loads, that square is drawn as a wall, and the board is
+  finished without a digit there
 
 #### Scenario: A description with an unknown wall character is rejected
 

@@ -453,6 +453,7 @@ export function fillGame<C extends Clues<C> & object>(
     return boardGlyphs(module, spaceOf(module, b), b.dealt).keyCode(v);
   };
   const along = typed?.along ?? null;
+  const keysActAt = parts?.keysActAt ?? typed?.keysActAt ?? null;
   const takeRecord = along === null ? null : along.take;
   /** The input, a left press on a record of the row of counts typing its
    * value's key (`counts.ts`), one on a record of the list taking it where
@@ -527,7 +528,7 @@ export function fillGame<C extends Clues<C> & object>(
 
     ...inputs,
     interpretMove,
-    ...(parts === null ? {} : { keysActAt: parts.keysActAt }),
+    ...(keysActAt === null ? {} : { keysActAt }),
     ...(typed === null || typed.done === null ? {} : { doneClues: typed.done.verbs }),
     executeMove: (b, m) => applyMove(module, b, fillMoveOf(m, `${id}: executeMove`)),
     // Full notes are never unnoted and strike a placed value as it is

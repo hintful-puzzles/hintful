@@ -1,9 +1,8 @@
 ## Next
 
-First: CI's Gate is red on `748b953e7` (Crossing's flip), in three guards
-the push hook leaves to CI: `dealt-symmetry` (crossing's partners),
-`upstream-descs` and `keys-in-view`. Fix them, then 2.4e2, then 2.4e3:
-Magnets is a board of numbers whose presses go round its cycles (design.md
+First: check that CI's Gate is green on the commit fixing the three guards
+Crossing's flip left red (design.md § "Decisions" 39, its last list). Then
+2.4e2, then 2.4e3: Magnets is a board of numbers whose presses go round its cycles (design.md
 § "Decisions" 40), and `poling` is that board now. Then its flip 2.4g. The five flipped have their figures in
 (3.1a, 3.1b's Crossing half); Magnets' are taken at its flip, recorded with
 no bar on lines (design.md § "The figures (3.1)").

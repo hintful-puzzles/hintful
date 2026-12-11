@@ -249,6 +249,10 @@ export interface NumberInput<C, D> {
   /** Where typing goes along the list's sites (`play.along`), what a press
    * on a record of the list does; `null` on any other board. */
   readonly along: AlongInput<C> | null;
+  /** Where the cursor draws more than its square, the middle of its square,
+   * `null` while it is hidden (`Game.keysActAt`); `null` on a board whose
+   * cursor draws its square alone. */
+  readonly keysActAt: ((board: FillBoard<C>, ui: FillUi, ds: D) => Point | null) | null;
   /** Where the values are features, the verbs a press on a slot applies
    * (`features.ts`); `null` on any other board. */
   readonly targetVerbs: FeatureInput<C, D>["verbs"] | null;
@@ -509,6 +513,12 @@ export function numberInput<
   const input: NumberInput<C, D> = {
     done,
     along,
+    // The cursor of a board typed along its runs washes the runs through it.
+    keysActAt:
+      along === null
+        ? null
+        : (b, ui, ds) =>
+            ui.cursor.visible ? geometry.pointAt(b, ds, ui.cursor, ui) : null,
     targetVerbs: features?.verbs ?? null,
     previewed: (b, ui) => pointing?.previewed(b, ui) ?? b,
     interpretMove(b, fillUi, ds, p, raw) {
