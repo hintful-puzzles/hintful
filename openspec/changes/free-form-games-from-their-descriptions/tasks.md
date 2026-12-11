@@ -1,11 +1,12 @@
 ## Next
 
-3.5: `draw.tiling` and `draw.solid` on the `tumbling` fixture, sized and
-laid out by `tilingLayout` (`tiling.ts`), which 3.4's press and hint click
-already read (design.md § "The aim on a tiling (task 3.4)"); Cube's
-`render.ts` is the reference. At the archive, the route goes on to
-`born-candidate-note-family-last`, not Untangle (`describe-the-whole-catalog`
-design.md § "The order").
+3.6: the planner `gathers` (hint and Solve) on the `tumbling` fixture,
+playing the dealt tables on packed words with an `agrees` check against the
+compiled roll (design.md § "The roll `gathers` plays (task 3.1)"); Cube's
+`solver.ts` and `hint.ts` are the reference, and the tiling's marks are on
+cells (§ "The tiling and the solid drawn (task 3.5)"). At the archive, the
+route goes on to `born-candidate-note-family-last`, not Untangle
+(`describe-the-whole-catalog` design.md § "The order").
 
 ## 1. The gap lists
 
@@ -47,8 +48,9 @@ its schema text and its guide (design.md § "Numgame").
       the deal (task 3.3)").
 - [x] 3.4 `aim` on a tiling's sides (keys, the sector of a press, the
       hint's click; design.md § "The aim on a tiling (task 3.4)").
-- [ ] 3.5 `draw.tiling` and `draw.solid`, the roll animated about its edge
-      and a line of rolls quickened.
+- [x] 3.5 `draw.tiling` and `draw.solid`, the roll animated about its edge
+      and a line of rolls quickened (design.md § "The tiling and the solid
+      drawn (task 3.5)").
 - [ ] 3.6 The planner `gathers` with its facts (hint and Solve), judged
       against the hand-written.
 - [ ] 3.7 Flip Cube, as 2.6.

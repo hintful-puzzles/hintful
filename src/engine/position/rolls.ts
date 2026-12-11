@@ -166,14 +166,22 @@ function rolledOver(
     : { solid: board.solid, tiles: solidTiles(board.solid, board.d1, board.d2) };
 }
 
-/** The tiles of board `p` and its solid's margin round them, or `null` on a
- * board that is no tiling. */
+/** A tiled board: its tiles, the solid that rolls over them, and the
+ * solid's margin round them. */
+export interface SolidTiled extends Tiled {
+  readonly solid: Solid;
+}
+
+/** The tiles of board `p`, its solid and the solid's margin round them, or
+ * `null` on a board that is no tiling. */
 export function boardTiling(
   play: Pick<PositionParams, "size" | "settings">,
   p: BoardParams,
-): Tiled | null {
+): SolidTiled | null {
   const board = rolledOver(play, p);
-  return board === null ? null : { tiles: board.tiles, border: board.solid.border };
+  return board === null
+    ? null
+    : { tiles: board.tiles, border: board.solid.border, solid: board.solid };
 }
 
 /** The tables `rolls` names on board `p`, read off its solid's geometry, or

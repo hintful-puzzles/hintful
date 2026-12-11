@@ -2,8 +2,8 @@
  * (`render.ts`), tiles (`tiles.ts`, or `block-draw.ts` where blocks of them
  * turn), a network (`network-draw.ts`), pieces
  * (`pieces.ts`), paths (`path-draw.ts`), colors (`colors-draw.ts`), discs
- * (`discs-draw.ts`), tubes (`tubes-draw.ts`), cells (`cells-draw.ts`) or
- * cards (`cards-draw.ts`). */
+ * (`discs-draw.ts`), tubes (`tubes-draw.ts`), cells (`cells-draw.ts`),
+ * cards (`cards-draw.ts`) or a tiling (`tiling-draw.ts`). */
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, PaletteScheme, Size } from "../contract/types.ts";
@@ -74,6 +74,7 @@ import {
   positionColors,
   redrawPosition,
 } from "./render.ts";
+import type { SolidTiled } from "./rolls.ts";
 import {
   newTilesDrawState,
   redrawTiles,
@@ -81,6 +82,12 @@ import {
   tilesColors,
   tilesScheme,
 } from "./tiles.ts";
+import {
+  redrawTiling,
+  type TilingDraw,
+  tilingColors,
+  tilingMoveTime,
+} from "./tiling-draw.ts";
 import {
   newTubesDrawState,
   POUR_SECONDS,
@@ -101,17 +108,20 @@ export type PositionDraw =
   | DiscsDraw
   | TubesDraw
   | CellsDraw
-  | CardsDraw;
+  | CardsDraw
+  | TilingDraw;
 
 /** What differs between the ways a planning game is drawn. */
 interface PositionLook {
-  /** How long a move takes to show on `board`, from `was` to `now`: `dir`
-   * negative where `now` is the earlier, an undo's. */
+  /** How long a move takes to show on `board`, from `was` to `now` through
+   * the positions `via` a line passed: `dir` negative where `now` is the
+   * earlier, an undo's. */
   moveTime(
     board: PositionBoard<unknown>,
     was: Layers,
     now: Layers,
     dir: number,
+    via: readonly Layers[],
   ): number;
   readonly paletteScheme?: Partial<PaletteScheme>;
   colors(background: Color): Color[];
@@ -127,8 +137,9 @@ interface PositionLook {
  * do, or whose blocks `blocks` turn, as tiles or as the wires of `network`;
  * as colors, whose win flash spreads from `waveSource`'s cell where there is
  * one. The board's one flash of its own is the blink of the move that loses
- * it. A token of cells finds its route by `rulesOn`'s rules, and a board of
- * cards draws the buttons of `picking` and dims by them. */
+ * it. A token of cells finds its route by `rulesOn`'s rules, a board of
+ * cards draws the buttons of `picking` and dims by them, and a tiled board
+ * lies as `tiledOf` says. */
 export function lookOf(
   draw: PositionDraw,
   sliding: SlidingLines | null = null,
@@ -138,6 +149,7 @@ export function lookOf(
   lost: (state: PositionState<Layers, unknown>) => boolean = () => false,
   rulesOn: RulesOn | null = null,
   picking: Picking | null = null,
+  tiledOf: ((s: PositionState<Layers, unknown>) => SolidTiled) | null = null,
 ): PositionLook {
   const look = drawnLook(
     draw,
@@ -148,6 +160,7 @@ export function lookOf(
     lost,
     rulesOn,
     picking,
+    tiledOf,
   );
   return {
     ...look,
@@ -165,7 +178,19 @@ function drawnLook(
   lost: (state: PositionState<Layers, unknown>) => boolean,
   rulesOn: RulesOn | null,
   picking: Picking | null,
+  tiledOf: ((s: PositionState<Layers, unknown>) => SolidTiled) | null,
 ): PositionLook {
+  if ("tiling" in draw) {
+    // The compiler holds a drawn tiling to a tiled board.
+    if (tiledOf === null) throw new Error("position: a tiling drawn, and no tiles");
+    return {
+      // The solid rolls across each side it crosses.
+      moveTime: (_, was, now, _dir, via) => tilingMoveTime(draw, was, now, via),
+      colors: tilingColors,
+      newDrawState: newPositionDrawState,
+      redraw: (dr, ds, frame) => redrawTiling(draw, tiledOf, dr, ds, frame),
+    };
+  }
   if ("network" in draw) {
     // The compiler holds a drawn network to both.
     if (sliding === null || network === null)

@@ -2168,6 +2168,34 @@
                   },
                   {
                     "type": "object",
+                    "required": ["tiling", "sort"],
+                    "additionalProperties": false,
+                    "description": "A tiled board's layer of 0 and 1 (`space.tiles`), each tile its polygon, a plain surface inside the tiling's line where 0 and painted where 1 (`engine/position/tiling-draw.ts`), laid out as the tiling lies, with the margin its solid needs; with a `solid` drawn on top where one is given. The board is repainted whole each frame. `sort` names a tile as marks do, and a step's marks are on tiles: a ring, the circle inside its sides, or an outline, its polygon drawn in. The win flash sweeps the tiles by their centers. A tiled board has no text format.",
+                    "properties": {
+                      "tiling": {
+                        "type": "string"
+                      },
+                      "sort": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
+                    "required": ["solid", "faces"],
+                    "additionalProperties": false,
+                    "description": "The solid of a `tiling` draw, the one whose faces tile it: `solid` a layer of 0 and 1 with one tile on (`once: \"1\"`), the tile it stands on, and `faces` a layer of 0 and 1 over the faces, 1 a face drawn painted. It is drawn sheared, its hidden faces culled, seated on its tile. A move that takes it to the tile beyond a side rolls it about that side's edge, its faces painted as they were until it lands; an undo rolls it back. A line of moves (Solve's) rolls it one tile after another, quickened so the line takes no more than five seconds.",
+                    "properties": {
+                      "solid": {
+                        "type": "string"
+                      },
+                      "faces": {
+                        "type": "string"
+                      }
+                    }
+                  },
+                  {
+                    "type": "object",
                     "required": ["pair", "first", "glyphs"],
                     "additionalProperties": false,
                     "description": "A layer of 0 and 1 drawn as the two-state pair, `first` the value its first piece shows: a cell that changes shrinks its old piece, then grows its new one. `glyphs` is each value's character in the text format.",

@@ -62,6 +62,7 @@ function stateOf(
     block: null,
     start: position,
     waits: [],
+    via: [],
   };
 }
 

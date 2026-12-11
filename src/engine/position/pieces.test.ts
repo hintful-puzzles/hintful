@@ -104,6 +104,7 @@ const made: State = {
   slid: null,
   block: null,
   waits: [],
+  via: [],
   start: position,
 };
 

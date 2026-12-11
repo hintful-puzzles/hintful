@@ -3930,7 +3930,17 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(code).toContain("spread: true,");
         expect(code).toContain("fill: null,");
         expect(code).toContain("return { paint: new Int32Array(cl.nfaces) };");
+        expect(code).toContain(
+          '"draw":{"tiling":{"layer":"blue","sort":"square","solid":{"at":"at","faces":"paint"}}}',
+        );
       });
+
+      /** The description with `draw` in place of its own. */
+      const drawing =
+        (...draw: object[]) =>
+        (d: PlanningJson) => ({ play: { ...d.play, draw } });
+      const tiling = { tiling: "blue", sort: "square" };
+      const solid = { solid: "at", faces: "paint" };
 
       it.each<[string, (d: PlanningJson) => object, string]>([
         [
@@ -3987,8 +3997,53 @@ describe("the position compiler refuses an ill-formed move", () => {
           }),
           "play gestures roll: the keys step to a neighbor among the eight, and a tile's sides are an aim's",
         ],
+        [
+          "a solid with no tiling drawn",
+          drawing(solid),
+          "play draw: a solid rolls over a tiling, and none is drawn",
+        ],
+        [
+          "a tiling drawn beside a pair",
+          drawing(tiling, solid, {
+            pair: "blue",
+            first: 0,
+            glyphs: { 0: ".", 1: "o" },
+          }),
+          "play draw: a tiling is drawn alone, with its solid",
+        ],
+        [
+          "a tiling of a layer over the faces",
+          drawing({ ...tiling, tiling: "paint" }),
+          "play draw: paint is no layer of 0 or 1 a cell",
+        ],
+        [
+          "a solid on more than one tile",
+          (d) => ({
+            ...drawing(tiling, { ...solid, solid: "blue" })(d),
+          }),
+          "play draw: the solid blue is not 1 once",
+        ],
+        [
+          "a solid's faces a layer of the cells",
+          drawing(tiling, { ...solid, faces: "blue" }),
+          "play draw: blue is no layer of 0 or 1 a face",
+        ],
       ])("refuses %s", (_, over, message) => {
         expect(() => compile(tumbled(over))).toThrow(message);
+      });
+
+      it("refuses a tiling drawn on a list board that is no tiling", () => {
+        const seating = loadDescriptionFile(
+          seatingYaml,
+          "seating.description.yaml",
+        ) as PlanningJson;
+        const json = {
+          ...seating,
+          play: { ...seating.play, draw: [{ ...tiling, tiling: "taken" }] },
+        } as PlanningJson;
+        expect(() => compile(json)).toThrow(
+          "play draw: a tiling is a tiled board's, and cells are not tiles",
+        );
       });
 
       it("refuses rolls off a solid's tiling with faces", () => {

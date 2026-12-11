@@ -28,6 +28,7 @@ const start: State = {
   slid: null,
   block: null,
   waits: [],
+  via: [],
   start: position,
 };
 
@@ -71,7 +72,13 @@ describe("a line on the position board", () => {
   it("is played a move at a time, each from where the last ended", () => {
     const line = [step(0, 3), step(3, 4), step(4, 5)];
     const end = game.executeMove(start, { line });
-    expect(end).toEqual(line.reduce<State>(game.executeMove, start));
+    const states = [start];
+    for (const m of line) states.push(game.executeMove(states[states.length - 1], m));
+    // The same as the moves one at a time, and it keeps the positions between.
+    expect(end).toEqual({
+      ...states[3],
+      via: [states[1].position, states[2].position],
+    });
     expect([...end.position.piece]).toEqual([0, 0, 0, 0, 0, 1]);
     expect(end.count).toBe(3);
     expect(game.status(end)).toBe("solved");

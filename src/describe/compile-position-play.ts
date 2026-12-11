@@ -770,6 +770,8 @@ export function markedOn({ play }: PlanningJson): {
       return { sort: d.tubes, striped: true, squares: null, onCells: true };
     if ("cards" in d)
       return { sort: d.sort, striped: false, squares: null, onCells: true };
+    if ("tiling" in d)
+      return { sort: d.sort, striped: false, squares: null, onCells: true };
     // Only an outline stands on a square of cells, which has no stripes.
     // A push stands on two squares, which are striped across.
     if ("cells" in d)
@@ -837,6 +839,33 @@ function drawnCards(drawn: Extract<DrawJson, { cards: string }>, json: PlanningJ
     return term;
   });
   return { cards: { layer, row, target: target ?? null, beneath: terms } };
+}
+
+/** A tiled board's painted tiles and the solid on them: refused but on a
+ * tiled board, its tiles a bit each, the solid one tile once, and its faces
+ * a bit a face. */
+function drawnTiling(
+  drawn: Extract<DrawJson, { tiling: string }>,
+  solid: Extract<DrawJson, { solid: string }> | null,
+  { position, space }: PlanningJson,
+) {
+  const { tiling: layer, sort } = drawn;
+  if (space.tiles === undefined)
+    throw new CompileError(
+      "play draw: a tiling is a tiled board's, and cells are not tiles",
+    );
+  if (!Object.hasOwn(position, layer) || !isBit(position[layer]))
+    throw new CompileError(`play draw: ${layer} is no layer of 0 or 1 a cell`);
+  if (solid === null) return { tiling: { layer, sort, solid: null } };
+  const { solid: at, faces } = solid;
+  if (!(Object.hasOwn(position, at) && isBit(position[at])))
+    throw new CompileError(`play draw: ${at} is no layer of 0 or 1 a cell`);
+  if (position[at].once?.trim() !== "1")
+    throw new CompileError(`play draw: the solid ${at} is not 1 once`);
+  const held = Object.hasOwn(position, faces) ? position[faces] : null;
+  if (held === null || !isBit({ ...held, over: undefined }) || held.over !== "faces")
+    throw new CompileError(`play draw: ${faces} is no layer of 0 or 1 a face`);
+  return { tiling: { layer, sort, solid: { at, faces } } };
 }
 
 /** Refuses what no piece of one cell, called `sort`, can be marked as. */
@@ -993,6 +1022,15 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
   if (cards !== undefined) {
     if (draw.length > 1) throw new CompileError("play draw: cards are drawn alone");
     return drawnCards(cards, applied);
+  }
+  const [tiling] = draw.flatMap((d) => ("tiling" in d ? [d] : []));
+  const [solid] = draw.flatMap((d) => ("solid" in d ? [d] : []));
+  if (solid !== undefined && tiling === undefined)
+    throw new CompileError("play draw: a solid rolls over a tiling, and none is drawn");
+  if (tiling !== undefined) {
+    if (draw.length > (solid === undefined ? 1 : 2))
+      throw new CompileError("play draw: a tiling is drawn alone, with its solid");
+    return drawnTiling(tiling, solid ?? null, applied);
   }
   const [tubes] = draw.flatMap((d) => ("tubes" in d ? [d] : []));
   if (tubes !== undefined) {

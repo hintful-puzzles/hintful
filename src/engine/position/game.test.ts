@@ -179,7 +179,11 @@ describe("a whole planning game", () => {
 
         const solved = toggle.solve(start, start);
         if (!solved.ok) throw new Error("no solution");
-        expect(toggle.executeMove(start, solved.move)).toEqual(s);
+        // It lands where the steps did, the positions it passed kept beside.
+        expect(toggle.executeMove(start, solved.move)).toEqual({
+          ...s,
+          via: expect.any(Array),
+        });
       }
     // Vacuity: both claims of a planned step were held to the count of sets.
     expect(only).toBeGreaterThan(0);

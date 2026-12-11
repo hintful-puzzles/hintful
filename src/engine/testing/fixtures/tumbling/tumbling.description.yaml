@@ -85,7 +85,8 @@ play:
   gestures:
     roll: { aim: s, toward: r }
   draw:
-    - { pair: blue, first: 0, glyphs: { 0: ".", 1: "o" } }
+    - { tiling: blue, sort: square }
+    - { solid: at, faces: paint }
   boards: [c4x4, t1x2, o2x2, i3x3]
   default: c4x4
   noMistakes: No roll can be a mistake, only longer.

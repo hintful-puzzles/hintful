@@ -6,6 +6,15 @@ import {
   descBadCharacter,
   validateDesc,
 } from "../../engine/contract/desc-error.ts";
+import type { Frame, HintStep } from "../../engine/contract/game.ts";
+import {
+  CELL,
+  type MarkKind,
+  mark,
+  phrase,
+  SQUARE,
+  unshaped,
+} from "../../engine/contract/hint-words.ts";
 import { describeParams, presetMenu } from "../../engine/game-id/param-label.ts";
 import { paramsError } from "../../engine/game-id/params.ts";
 import {
@@ -28,6 +37,17 @@ import {
 } from "../../engine/position/solids.ts";
 import { Direction, tilesOf, tilingArea } from "../../engine/position/tiling.ts";
 import { randomNew, randomUpto } from "../../engine/random/index.ts";
+import {
+  type Flash,
+  NO_FLASH,
+  WIN_BODY,
+  WIN_NONE,
+} from "../../engine/render/win-wave.ts";
+import {
+  type DrawOp,
+  RecordingDrawing,
+} from "../../engine/testing/recording-drawing.ts";
+import { DEFAULT_BACKGROUND } from "../../engine/testing/render-scenario.ts";
 import * as paving from "../../generated/engine/testing/fixtures/paving/paving.compiled.ts";
 import * as tumbling from "../../generated/engine/testing/fixtures/tumbling/tumbling.compiled.ts";
 import { newDesc } from "./generator.ts";
@@ -399,6 +419,7 @@ describe("cube Game wiring", () => {
 const newUi = cubeGame.newUi.bind(cubeGame);
 const interpretMove = cubeGame.interpretMove.bind(cubeGame);
 const newDrawState = cubeGame.newDrawState as NonNullable<typeof cubeGame.newDrawState>;
+const cubeRedraw = cubeGame.redraw as NonNullable<typeof cubeGame.redraw>;
 
 /** A 4×4 cube board with the solid on the interior square (1,1) (index 5)
  * where all four orthogonal rolls are legal, sized so `ds` has a real
@@ -770,5 +791,150 @@ describe("the engine's solid rolled over its tiling (the `tumbling` fixture)", (
       }
     }
     expect(rolls).toBeGreaterThan(tiled.tiles.length * 50);
+  });
+
+  type Tumbled = ReturnType<typeof tumble.newState>;
+  /** What a frame shows beside the board. */
+  type Shown = { readonly flash?: Flash; readonly hint?: HintStep<unknown> };
+  const TS = cubeGame.preferredTileSize;
+
+  /** The hand-written's ops for a frame from `prev` to `state`. */
+  function handOps(
+    prev: CubeState | null,
+    state: CubeState,
+    dir: number,
+    animTime: number,
+    shown: Shown = {},
+  ): DrawOp[] {
+    const dr = new RecordingDrawing(cubeGame.colors(DEFAULT_BACKGROUND));
+    cubeRedraw(dr, newDrawState(state, TS), {
+      prev,
+      state,
+      dir,
+      ui: newUi(state),
+      animTime,
+      flash: NO_FLASH,
+      ...shown,
+    } as Frame<CubeState, CubeUi, CubeMove>);
+    return dr.ops;
+  }
+
+  /** The fixture's ops for the same frame. */
+  function engineOps(
+    prev: Tumbled | null,
+    state: Tumbled,
+    dir: number,
+    animTime: number,
+    shown: Shown = {},
+  ): DrawOp[] {
+    const dr = new RecordingDrawing(tumble.colors(DEFAULT_BACKGROUND));
+    tumble.redraw(dr, tumble.newDrawState(state, TS), {
+      prev,
+      state,
+      dir,
+      ui: tumble.newUi(state),
+      animTime,
+      flash: NO_FLASH,
+      ...shown,
+    } as Parameters<typeof tumble.redraw>[2]);
+    return dr.ops;
+  }
+
+  /** The hint's words, a ring on `ring` and an outline on `outline`, each a
+   * tile marked as `kind` names one. */
+  function marked<E>(
+    kind: MarkKind<E>,
+    of: (t: number) => E,
+    ring: number,
+    outline: number,
+  ): HintStep<unknown> {
+    const sentence = unshaped(
+      phrase`${mark.as("ring", kind, [of(ring)], "the ring")} beside ${mark.as("outline", kind, [of(outline)], "the outline")}.`,
+      "callout",
+    );
+    return { move: null, rung: "test", explanation: sentence.text, words: sentence };
+  }
+
+  // The board drawn at rest and at a hint's marks with the solid on every
+  // tile, every roll from there forward and undone at two points of it, and
+  // the win flash: the same ops as the hand-written, so the palette, layout,
+  // the solid's pose and the roll about its edge are the hand-written's.
+  it.each(menuBoards)("draws %s as the hand-written does", (text) => {
+    const own = decodeParams(text);
+    const p = tumble.decodeParams(text);
+    expect(tumble.preferredTileSize).toBe(TS);
+    expect(tumble.computeSize(p, TS)).toEqual(cubeGame.computeSize(own, TS));
+    expect(tumble.colors(DEFAULT_BACKGROUND)).toEqual(
+      cubeGame.colors(DEFAULT_BACKGROUND),
+    );
+    const { desc } = newDesc(own, randomNew(`tumbling draw ${text}`));
+    const painted = desc.split(",")[0];
+    const flash: Flash = {
+      time: 0.1,
+      winning: true,
+      win: (step) => (step > 0 ? WIN_BODY : WIN_NONE),
+    };
+    let rolls = 0;
+    for (let at = 0; at < areaOf(own); at++) {
+      const h = newState(own, `${painted},${at}`);
+      const s = tumble.newState(p, `${painted},${at}`);
+      expect(engineOps(null, s, 1, 0)).toEqual(handOps(null, h, 1, 0));
+      expect(engineOps(null, s, 1, 0, { flash })).toEqual(
+        handOps(null, h, 1, 0, { flash }),
+      );
+      const ring = (at + 1) % areaOf(own);
+      const onTile = (t: number) => ({ x: t, y: 0 });
+      expect(
+        engineOps(null, s, 1, 0, { hint: marked(CELL, onTile, ring, at) }),
+      ).toEqual(handOps(null, h, 1, 0, { hint: marked(SQUARE, (t) => t, ring, at) }));
+      for (let r = 0; r < 4; r++) {
+        if (rollDest(h, r) < 0) continue;
+        const h2 = executeMove(h, { dir: DIR_CHARS[r] });
+        const s2 = tumble.executeMove(s, { move: "roll", s: at, r });
+        expect(tumble.animLength?.(s, s2, 1, {})).toBeCloseTo(
+          cubeGame.animLength?.(h, h2, 1, {}) ?? -1,
+        );
+        for (const t of [0.04, 0.09]) {
+          expect(engineOps(s, s2, 1, t)).toEqual(handOps(h, h2, 1, t));
+          expect(engineOps(s2, s, -1, t)).toEqual(handOps(h2, h, -1, t));
+        }
+        rolls++;
+      }
+    }
+    expect(rolls).toBeGreaterThan(areaOf(own) * 2);
+  });
+
+  // A line of rolls, short and long enough to be quickened, played roll by
+  // roll forward and undone, as the hand-written plays Solve's line.
+  it.each([
+    ["a short line", 3],
+    ["a long line, quickened", 60],
+  ])("plays %s roll by roll as the hand-written does", (_name, length) => {
+    const own = decodeParams("c4x4");
+    const p = tumble.decodeParams("c4x4");
+    const { desc } = newDesc(own, randomNew("tumbling line"));
+    const h = newState(own, desc);
+    const s = tumble.newState(p, desc);
+    // Back and forth along a side the solid can roll across.
+    const r = [1, 0, 3, 2].find((w) => rollDest(h, w) >= 0) ?? -1;
+    const back = r ^ 1;
+    const ways = Array.from({ length }, (_, k) => (k % 2 ? back : r));
+    const letters = ways.map((w) => DIR_CHARS[w]);
+    const hLine = executeMove(h, { solution: letters });
+    const line = ways.map((w, k) => ({
+      move: "roll" as const,
+      s: k % 2 ? rollDest(h, r) : h.current,
+      r: w,
+    }));
+    const sLine = tumble.executeMove(s, { line });
+    expect(sLine.via).toHaveLength(length - 1);
+    const total = cubeGame.animLength?.(h, hLine, 1, {}) ?? -1;
+    expect(tumble.animLength?.(s, sLine, 1, {})).toBeCloseTo(total);
+    expect(tumble.animLength?.(sLine, s, -1, {})).toBeCloseTo(total);
+    for (const k of [0, 0.4, 1.5, length - 0.6]) {
+      const at = (k * total) / length;
+      expect(engineOps(s, sLine, 1, at)).toEqual(handOps(h, hLine, 1, at));
+      expect(engineOps(sLine, s, -1, at)).toEqual(handOps(hLine, h, -1, at));
+    }
   });
 });

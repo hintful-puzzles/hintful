@@ -207,7 +207,11 @@ describe("a game whose pieces are brought home", () => {
         expect(game.status(s)).toBe("solved");
         const solved = game.solve(start, start);
         if (!solved.ok) throw new Error("no solution");
-        expect(game.executeMove(start, solved.move)).toEqual(s);
+        // It lands where the steps did, the positions it passed kept beside.
+        expect(game.executeMove(start, solved.move)).toEqual({
+          ...s,
+          via: expect.any(Array),
+        });
       }
     expect([...rungs].sort()).toEqual(["aside", "parked"]);
   });

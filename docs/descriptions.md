@@ -2469,6 +2469,17 @@ moves never listed).
   layout and hand the gesture the strip's cell, so no gesture reads the rows.
   It reproduces the hand-written Numgame's places and target op for op, and
   its test holds it to that. Exemplar: `summing`.
+- **A tiled board's layer of bits is drawn as a `tiling`, with the `solid`
+  that rolls over it** ([`tiling-draw.ts`](../src/engine/position/tiling-draw.ts)):
+  each tile its polygon, painted or plain, laid out by `tilingLayout`, which
+  the press and the hint's click read too; the solid seated on its `once`
+  tile, sheared and culled, its `faces` layer painting its faces. A roll is
+  read off the two positions (the way whose roll lands on the new tile), so
+  the description says nothing of how it turns. A line of moves keeps the
+  positions it passed (`PositionState.via`), which the solid plays roll by
+  roll, quickened past five seconds. It has no text format, as the
+  hand-written Cube has none. It reproduces the hand-written Cube's board
+  op for op, rolls, undos and lines included. Exemplar: `tumbling`.
 - **Moves of the same two cells, chosen by a row of buttons, are a `pick`**
   (`play.gestures`; [`pick-input.ts`](../src/engine/position/pick-input.ts),
   the `combining` fixture). Its key names the gesture and is no move, since

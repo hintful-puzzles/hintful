@@ -101,7 +101,13 @@ import {
   PREFERRED_TILE_SIZE,
   positionSize,
 } from "./render.ts";
-import { boardTiling, type Rolls, rolledTables, tileClasses } from "./rolls.ts";
+import {
+  boardTiling,
+  type Rolls,
+  rolledTables,
+  type SolidTiled,
+  tileClasses,
+} from "./rolls.ts";
 import { runInput } from "./run-input.ts";
 import { type Scatter, scatteredStart } from "./scatter.ts";
 import { type Shapes, shapesStart } from "./shapes-deal.ts";
@@ -110,7 +116,7 @@ import { allowedSlides, slideInput } from "./slide-input.ts";
 import { type Sprinkle, sprinkled, sprinkleRoom } from "./sprinkle.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
-import type { Tiled } from "./tiling.ts";
+import { tilingLayout } from "./tiling.ts";
 import { type Tubes, tubesStart } from "./tubes-deal.ts";
 import { PREFERRED_TUBES_TILE, tubesSize } from "./tubes-layout.ts";
 import { type Unplay, unplayed } from "./unplay.ts";
@@ -285,13 +291,21 @@ const playOf = <
  * which a choice of solid and the tiling's sides are among. */
 const tiledOn =
   (play: Pick<PositionParams, "size" | "settings">) =>
-  (s: PositionState<Layers, unknown>): Tiled => {
+  (s: PositionState<Layers, unknown>): SolidTiled => {
     const { w, h, dealt } = s.board;
     const sizes = dealt as Readonly<Record<string, number>>;
-    const tiled = boardTiling(play, { w, h, diff: 0, sizes });
-    if (tiled === null) throw new Error("position: a tiled board, and no tiling");
-    return tiled;
+    return tilingOf(play, { w, h, diff: 0, sizes });
   };
+
+/** The tiles of board `p`, which is a tiled one. */
+function tilingOf(
+  play: Pick<PositionParams, "size" | "settings">,
+  p: BoardParams,
+): SolidTiled {
+  const tiled = boardTiling(play, p);
+  if (tiled === null) throw new Error("position: a tiled board, and no tiling");
+  return tiled;
+}
 
 /** The layers of the board's paths, where it has any: the compiler refuses a
  * second segment of them. */
@@ -455,6 +469,7 @@ export function positionParts<
           gesture: picking,
           rulesOn: (board) => on.rulesOnBoard(board as PositionBoard<B>),
         },
+    on.tiledOf,
   );
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
   /** Why the board is never turned on its side, where it is not: a
@@ -609,6 +624,7 @@ export function positionParts<
         block: null,
         start: position,
         waits: [],
+        via: [],
       };
     },
     ...(play.losses === undefined ? input() : countingLosses(input())),
@@ -659,12 +675,24 @@ export function positionParts<
         ? tubesSize(p, tileSize)
         : "cards" in play.draw
           ? cardsLayout(cardsShape(play.draw, p.w * p.h, picking), tileSize).size
-          : "colors" in play.draw && play.draw.colors.bounds === "joined"
-            ? joinedSize(p, tileSize)
-            : positionSize(p, tileSize, inset),
+          : "tiling" in play.draw
+            ? // A tiled board's size is its params', which name the tiling.
+              tilingLayout(tilingOf(play, p as BoardParams), tileSize).size
+            : "colors" in play.draw && play.draw.colors.bounds === "joined"
+              ? joinedSize(p, tileSize)
+              : positionSize(p, tileSize, inset),
     newDrawState: (s, tileSize) => newDrawState(s.board, tileSize),
     animLength: (from, to, dir, { settled }) =>
-      settled === true ? 0 : moveTime(to.board, from.position, to.position, dir),
+      settled === true
+        ? 0
+        : // An undo's line is the later state's, the one it is undone from.
+          moveTime(
+            to.board,
+            from.position,
+            to.position,
+            dir,
+            (dir < 0 ? from : to).via,
+          ),
   } satisfies Partial<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>
   >;

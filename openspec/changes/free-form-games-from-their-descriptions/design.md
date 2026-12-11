@@ -551,6 +551,35 @@ hint:
   a roll crosses makes that roll. One difference, the aim's for every game:
   the top row's digits roll as the pad's, since a laptop has no pad.
 
+### The tiling and the solid drawn (task 3.5)
+
+- **One draw, `tiling`, with its `solid` beside it**, as `cells` takes its
+  `mover`: the solid rolls over the tiles and is drawn on them, so the
+  compiler holds a `solid` to a drawn `tiling`, and a `tiling` to a board of
+  `space.tiles`. `tiling` is a layer of bits a tile and names a sort for
+  marks, which are on cells (`{ x: tile, y: 0 }`); `solid` is a once layer of
+  bits and `faces` a layer of bits over the faces.
+- **The solid's pose is read off the two positions**: at rest, seated on its
+  tile as `alignPolyKeys` seats it; rolling, the way of the four whose
+  `rollGeometry` lands on the new tile gives the edge and the angle. The
+  hand-written kept those keys in its state; nothing in the description
+  needs to say them. It needs the solid's geometry, not the dealt tables, so
+  `deal.rolls` is not required of it.
+- **A line keeps the positions it passed** (`PositionState.via`, set by
+  `executeMove`, none after one move), the first capability any position
+  draw has to play a line move by move; the look's `moveTime` reads it, the
+  later state's on an undo. Saves keep moves, not states, so no save
+  changes.
+- **No text format**, as the hand-written Cube has none.
+- **Judged against the hand-written** (2026-12-11, `cube.test.ts`): on every
+  menu board, the solid on every tile at rest, under the win flash and under
+  a hint's ring and outline, and every roll from each tile at two points
+  forward and undone, draw the same ops as the hand-written, with the same
+  size, palette and animation length; a line of 3 rolls and one of 60,
+  quickened, play roll by roll the same, forward and undone.
+  `tiling-draw.test.ts` holds the same without the hand-written, for the
+  flip, and `npm run probe` has five cases on it.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The

@@ -65,6 +65,9 @@ export interface PositionState<P extends Layers, B> {
   readonly start: P;
   /** The player's marks between two paths, in a game that has them. */
   readonly waits: readonly Wait[];
+  /** The positions a line of moves passed through on its way here, in
+   * order, so a draw may play it move by move; none after one move. */
+  readonly via: readonly P[];
 }
 
 /** A block a move moved: its first cell, and whether by the move back. */
@@ -248,9 +251,9 @@ export function positionPlay<
     executeMove(s: State, m: PositionMove<M>): State {
       // A compiled move may have a binder of either name.
       if (typeof m !== "object" || m === null || "move" in m)
-        return playOne(s, m as PlayedMove<M>);
-      if ("place" in m) return playPlacing(s, m);
-      if (!("line" in m)) return playOne(s, m);
+        return { ...playOne(s, m as PlayedMove<M>), via: [] };
+      if ("place" in m) return { ...playPlacing(s, m), via: [] };
+      if (!("line" in m)) return { ...playOne(s, m), via: [] };
       if (!Array.isArray(m.line)) rejectMove(m, `${game}: executeMove`);
       const from =
         m.restart === true
@@ -264,7 +267,12 @@ export function positionPlay<
               waits: [],
             }
           : s;
-      return m.line.reduce(playOne, from);
+      const states = [from];
+      for (const one of m.line) states.push(playOne(states[states.length - 1], one));
+      return {
+        ...states[states.length - 1],
+        via: states.slice(1, -1).map((t) => t.position),
+      };
     },
     status(s: State): GameStatus {
       const rules = rulesOf(s);

@@ -1630,6 +1630,42 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/tiling-draw.ts",
+    cases: [
+      {
+        within: "tilingMoveTime",
+        why: "a long line of rolls plays at a roll's own pace, never quickened",
+        find: "return rolls * rollTime(rolls);",
+        replace: "return rolls * ROLL_TIME;",
+      },
+      {
+        within: "redrawTiling",
+        why: "an undo plays the roll forward from its end",
+        find: "at = drawn === null ? 0 : tilingMoveTime(draw, was, now, via) - at;",
+        replace: "",
+      },
+      {
+        within: "redrawTiling",
+        why: "a tile's paint goes up into the solid before it lands",
+        find: "const shown = was ?? now;",
+        replace: "const shown = now;",
+      },
+      {
+        within: "rollPose",
+        why: "the solid turns about its edge the wrong way",
+        find: "angle: (roll.angle * t) / ROLL_TIME,",
+        replace: "angle: (-roll.angle * t) / ROLL_TIME,",
+      },
+      {
+        within: "drawSolid",
+        why: "the solid's hidden faces are drawn over its shown ones",
+        find: "if (v1x * v2y - v1y * v2x <= 0) continue;",
+        replace: "",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/cards-layout.ts",
     cases: [
       {
