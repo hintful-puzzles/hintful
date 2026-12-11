@@ -1,11 +1,10 @@
 ## Next
 
-The order is design.md § "The order" (the owner, 2026-12-10): Cube, in
-`free-form-games-from-their-descriptions` (its tasks.md says where it
-stands); then 1.2.2, `born-candidate-note-family-last` (Crossing and
-Magnets, the owner's answers in); then 1.3 regions, 1.4 lines and loops,
-then `untangle-from-its-description` (1.5's last, moved after 1.4), then
-1.6. § 0 and 1.1 are done.
+1.3, regions and partitions: `region-games-from-their-descriptions`
+(filed 2026-12-11; its tasks.md says where it stands). Then, by design.md
+§ "The order" (the owner, 2026-12-10), 1.4 lines and loops, then
+`untangle-from-its-description` (1.5's last, moved after 1.4), then 1.6.
+§ 0, 1.1 and 1.2 are done.
 
 ## 0. The refactor first
 
@@ -52,7 +51,8 @@ is archived, with its figures recorded in its own design.md.
   - [x] 1.2.2 Undead, Crossing, Rome, Magnets, Subsets, Map:
         `born-candidate-note-family-last` (filed 2026-11-28), archived with
         its figures in its design.md § "The figures (3.1)".
-- [ ] 1.3 Regions and partitions.
+- [ ] 1.3 Regions and partitions: `region-games-from-their-descriptions`
+      (filed 2026-12-11).
 - [ ] 1.4 Lines and loops.
 - [ ] 1.5 Moving pieces: `a-position-game-from-its-description` (the board,
       Flip and Fifteen; archived), then `one-model-for-moving-pieces`
@@ -62,8 +62,8 @@ is archived, with its figures recorded in its own design.md.
       `cell-to-cell-games-from-their-descriptions` (Pegs and Ballsort; archived),
       then `pieces-and-a-mover-games-from-their-descriptions` (Inertia and
       Sokoban; archived 2026-12-10), then
-      `free-form-games-from-their-descriptions` (Numgame and Cube; filed
-      2026-12-10), then `untangle-from-its-description` (split from it
+      `free-form-games-from-their-descriptions` (Numgame and Cube;
+      archived 2026-12-11), then `untangle-from-its-description` (split from it
       2026-12-10; after 1.4, design.md § "The order").
 - [ ] 1.6 Hidden information.
 - [ ] 1.7 The query in design.md § "Context" finds no hand-written game,

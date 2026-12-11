@@ -1,0 +1,290 @@
+## Context
+
+Filed 2026-12-11 at `a5fdd0a08` (this change's baseline), when
+`born-candidate-note-family-last` and
+`free-form-games-from-their-descriptions` were archived, as the route's
+task 1.3 (`describe-the-whole-catalog/design.md` § "The order"). The
+route's `gaps.md` § "Regions and partitions" was read at `fd9ed95f9`
+(2026-11-28); eight flips have added to the engine since, Map's board of
+parts and Subsets' band among them, so task 1.1 reads every game again
+against the baseline.
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Every game of this change played from its description, its directory
+  holding no TypeScript but tests.
+- The answer on edges, and a partition as walls, settled for the
+  lines-and-loops group that follows (route task 1.4).
+- The family judged by `docs/descriptions.md` § "Judging a family moved
+  onto its description", against a worktree of the baseline.
+
+**Non-Goals:**
+
+- The fill board on a tiling that is not a square grid (Loopy, Net): the
+  lines-and-loops group's, by the owner's order of 2026-12-10.
+
+## The rules
+
+The route's design.md § "What every group does", unchanged: a game a
+commit, run in the app before it is done; every capability adoptable,
+tested on a fixture of its own with a plant for `npm run probe`; a game
+may change to fit the engine, never significantly worse, each difference
+listed in its flip's task and in § "What each flip changed for a player";
+a flip moves the game's tests to its `cases.yaml` and updates the guides
+for what it added; a deal timed near the bar is timed on 100 seeds.
+
+## The gap list (1.1)
+
+Read at the baseline, one reader a game or two, each game's TypeScript and
+description against `src/engine/fill/`, `src/describe/` and the schema.
+*Met* names what does it; *new* names a concept and the games that would
+adopt it. Lines are non-test TypeScript at the baseline. Each flip reads
+its game's entry again against the tree it starts from.
+
+**What holds for all of them.** Every game's ladder, rules, answer check
+and hint words already run from its compiled description (each
+`solver.ts` takes `describedLadder`, `describedRules`, `isAnswer`; each
+hint is `describedEdgeHint`). What is hand-written is the deal, the params
+and ID codec, the drawing and the input glue. No born game has an edge
+answer yet: the `fencing` and `lacing` fixtures are its only fill boards,
+so Palisade's flip is the first.
+
+The route's `gaps.md` § "Regions and partitions" is wrong where it says:
+Palisade needs a stronger ladder (its description already states seven
+techniques; mending is what 9x9 needs); the dominoes division is new (met,
+`fill/divide.ts`, Magnets', with `seeds`, `sizes` and `pairs`; what is new
+is `sample.walls` admitting more than `equal`); Dominosa needs a two-cell
+address (a domino is one edge); Wordtrail's letters are a permutation
+(they are read off laid words); Separate's rule is "no ring" (its parts
+are trees: no ring and no 2x2 block).
+
+### Palisade (1,339)
+
+Met: the edge answer, `wall` and `cross`, the half-grid cursor and drag;
+`sample.walls.equal`; the Custom dialog's area check; `hide: number` and
+the search tier; upstream's run-letter ID (`digits: number`,
+`lastRun: false`); `play.blank: 2`.
+
+New:
+1. **A division mended where the ladder stops**: the parts round an open
+   edge divided again whole, kept unless the open count worsens, widened
+   from 4 to 8 parts as it stalls, an occasional worse step allowed
+   (`palisade/generator.ts:71`, on `engine/generate/redivide.ts`;
+   `mend-division.ts` moves single cells, which breaks equal sizes).
+   Separate, Rect, Galaxies.
+2. **A search that branches on a partition**: wall an edge, or join the
+   two groups across it and open every edge between them
+   (`palisade/solver.ts:296`). Separate, Rect, Galaxies, Slant.
+3. **Live errors reading a closed group's open edges as no wall**
+   (`regionsHeld`, `solve/described-rules.ts:112`; `fill/answer.ts:366`
+   passes raw values). Rect, Galaxies.
+4. **A finished region shaded**: right size, no wall inside, no rule
+   broken. Separate, Rect, Galaxies, Filling (Filling's through
+   `play.highlights`, whose paints lack a "done").
+5. **A status line that states a size** ("Region size: k") where the
+   engine shows "Clues left". Separate, Filling.
+6. **A size read as the width when an ID omits it** (`5` is 5x5, k=5).
+   Separate.
+7. **Size limits as formulas** (k below the area; k=2 only on a strip;
+   Unreasonable refused at k=1 or on a strip). Separate, Rect, Filling.
+
+At the flip: a saved or shared Unreasonable board the hand-written search
+proves in 2,000 positions must still load under the engine's search
+(design § "Decisions" 4).
+
+### Separate (1,477)
+
+Met: all Palisade's board; a clue on every cell (`complete: true`); what a
+firing read (`deal/clues-read.ts`); a hill-climb deal (`deal/climb.ts`).
+
+New:
+1. **A division whose parts are trees**: no ring, no 2x2 block, by
+   Palisade's mend with that score (`separate/generator.ts:31`). Filling.
+2. **A clue dealt one of each value a part, as a permutation**, not
+   derived from `means`. Dominosa.
+3. **Clues mended by swaps until the ladder finishes**, unread ones
+   first, giving up after 100 stalls (`separate/generator.ts:178`).
+   Dominosa, Rect (`mendedNumbers` moves a part's clue the same way).
+4. **A hardest tier dealt by swapping clues in a part while the search
+   still proves one answer**, not by hiding. Dominosa.
+5. **A clue drawn as a letter, its ID one letter a cell from `A`**
+   (`segments/cells.ts` writes `0-9a-zA-Z`).
+6. **The search's choice of group: fewest neighbors it could join**, on
+   Palisade's branch.
+
+### Rect (4,048)
+
+Met: ladder, words, plants; the plain ID (`apart: "_"`); the ruleset
+`gives: ruleset`; `e` a `decimal` setting (Netslide's `barriers`); `a`
+an `unusedLetters`; the menu; one number a part, `deal.oneIn`; stripping
+a tier at a time.
+
+New:
+1. **A rectangles division** for `sample.walls`: a base tiling, singletons
+   merged, stretched by `e` (`rect/generator.ts:141`).
+2. **A part claimed by a drag**: rectangles the player draws are the
+   edges' "joined" value, provisional until full size, tinted in the
+   clue's color; drag, erase inside, resize, Enter/Space/Escape, and the
+   hint's gesture (`rect/moves.ts:113`, `index.ts:151`). Dominosa (a
+   domino over two squares), Galaxies (squares tied to a dot).
+3. **A color a clue, worn by its square and its closed region.** Galaxies.
+4. **A ring drawn round the region a step decides**, not edge by edge.
+   Palisade, Separate, Galaxies, Dominosa.
+5. **Patches**: shape clues, `?`, the letters `A/S/T/W` (`codes` fits;
+   "one clue a rectangle" must count a shape clue), hiding a size to `?`.
+6. To measure before choosing: how often a random `oneIn` placement
+   finishes at Easy without winnowing (`winnow.ts`). To test: Rect writes
+   `S_3` where the stream's `apart` is documented only between numbers.
+7. Reasons computed in TypeScript (`solver.ts:162`) restated as `says`.
+
+### Galaxies (4,361)
+
+Met: sizes, tiers, `none: [3x3]` per tier; the edge answer; centers in
+expressions (`compile-geometry.ts`); a cell mark naming a clue
+(`cellMarkOf`, Tents' `play.links`); the search tier; the dot-run ID
+grammar (`game-id/dot-runs.ts`), nearly upstream's.
+
+New:
+1. **Clues at centers**: `center` in `universesOf` (`describe/fill/
+   locations.ts:23`), a site drawing a disc at a cell, edge or point, a
+   `dots` variant over the interior half grid. Slant (points), Loopy,
+   Bridges.
+2. **A cell mark on an edge answer** (`cell-only.ts` refuses `play.links`
+   there): aimed at a far clue, its mirror placed with it, moved or
+   dropped off the board, the reverse drag, rings on legal targets,
+   keyboard, red when wrong. Dominosa, Slant, Bridges.
+3. **A division grown symmetric about seeds**, best of N by a score.
+   Rect, Palisade, Separate (best of N).
+4. **A search that branches on a cell mark**, fewest candidates first.
+5. **An edge's domain narrowed by a clue** (no line through a dot). Slant.
+6. **An edge play with no secondary value**: the schema requires one;
+   Galaxies' right button is the arrow drag.
+7. Black dots: upstream descs may carry them, so `dot` needs two values or
+   they stop loading. The status line's difficulty, and the dead `hold`
+   move (no producer here or upstream), are decided at the flip.
+
+### Slant (3,363), joins (§ "Decisions" 1)
+
+Met: a cell answer of two values, `play.click: cycle`; `loop.never`;
+`hide`; the run-letter ID.
+
+New: clue sites at every point, rim included (`corner` covers inner points
+only), Galaxies' center universe; notes on edges on a cell answer (the
+`vee` marks; `describe/fill/notes.ts:228` refuses); a diagonal painter;
+loop live errors through points; the "readiest first" hide order, to
+check.
+
+### Filling (1,721)
+
+A cell answer with `play.numbers`, its division the deal's alone. Met:
+the ID, `WxH` and bare `W`, the `area.*` ladder, live errors by
+`violations`, the menu.
+
+New:
+1. **An answer valued from a division**: each square its part's size, two
+   touching parts of one size refused, lone squares merged
+   (`filling/generator.ts:28`); `deal.divide.sizes` has no such rule.
+2. **A free selection** typed into at once (`play.select` has only
+   `diagonal`).
+3. **Walls wherever neighbors' values differ.** Slant's and lines' boards
+   draw on the same edges.
+4. **A size derived from the grid** (`min(max(w,h,3),9)`). Dominosa.
+5. **A whole region's clues hidden before single ones.**
+6. **A tier refused on a list of shapes** (strips of 1, 3, 4). Rect.
+
+### Dominosa (2,363)
+
+Met: the edge answer; the dominoes divider (`fill/divide.ts`,
+`deal.divide`), though `sample.walls` admits only `equal`
+(`describe/fill/sample.ts:74`), which Rect's 1 opens; sides as formulas
+of a size; tier letters, `unusedLetters`, `tierAliases`; live errors and the
+clash; the search beneath the ladder.
+
+New:
+1. **Clue values dealt as a permutation of a set over the answer's
+   parts**, oriented at random, steered by refusing swappable 2x2s. Shares
+   Separate's 2.
+2. **Bracketed multi-digit numbers** in `cells` (`[%d]`, upstream's).
+3. **A grid from one size turned by a flag** (`t`); `transposeParams`
+   swaps w and h.
+4. **An edge edit with consequences**: a domino clears what overlaps it, a
+   barrier is refused beside one (`rulesOut` refused on an edge answer).
+   Bridges, Signpost, Path.
+5. **A domino painter** over both squares.
+6. **A spotlight keyed on a clue value**, from the board (the band's is
+   met). Wordtrail.
+7. **A reference panel of the whole set**: placed, doubled, where it can
+   still go (`play.band` is refused off a board of numbers).
+8. Barrier marks: Galaxies' cell mark on an edge answer (2), or an edge
+   value.
+
+### Wordtrail (1,967), leaves (§ "Decisions" 1)
+
+Its needs are the lines group's: a directed edge of three values with an
+arrow painter; the square-to-square drag with direction, two a square, no
+loops; fixed edges; a clue kind derived at load through the word list
+(`records.ts` refuses a field at cells); a deal laying paths, then words;
+its own ID (the fork's game, so a change breaks only its saves and links,
+the owner's call); a piece colored by its list slot. Met: `words` as
+`deal.records` and `play.list`, the `block` and `letter` clues, the
+ladder.
+
+## Decisions
+
+### 1. Wordtrail goes to lines and loops; Slant comes here (1.1)
+
+Everything Wordtrail lacks is the lines group's engine work: the line
+drag, two a square, no loops, fixed edges, directed chains. Here it would
+build the line drag alone, before Pearl; its catalog already says
+`family: "lines"`. Slant's answer is on cells, its no-loop rule is met,
+and its two needs, point sites and marks on a sort not the answer's, are
+what Galaxies builds. It needs nothing of the lines group's core, so it
+goes right after Galaxies. Both descriptions' `produces` and catalogs are
+set right in their flips.
+
+### 2. The order (1.1)
+
+Palisade, Separate, Rect, Galaxies, Slant, Filling, Dominosa:
+
+- **Palisade** is the base: the first born edge answer, the mend, the
+  partition branch, the finished region, closed-group live errors, the
+  size line. Every later game takes most of it.
+- **Separate** then needs only its tree score and the clue pieces
+  (permutation a part, swap mend, letters), which Dominosa reuses.
+- **Rect** adds the rectangles division, the claim drag, clue colors and
+  the region ring; Galaxies' marks and colors build on it.
+- **Galaxies** settles centers and a mark on an edge answer, its largest
+  and least-shared gaps; its ladder is ready, which lowers its risk.
+- **Slant** reuses both of Galaxies' at once.
+- **Filling** shares only the finished region; it stands anywhere after
+  Palisade, and goes here to sit beside Dominosa's derived sizes.
+- **Dominosa** last: it reuses Separate's permutation and Galaxies' mark,
+  and its panel and spotlight are its own.
+
+### 3. Where this change may split
+
+After Galaxies, if the change outgrows a session's reading: Slant,
+Filling and Dominosa go to a successor with this gap list, as the
+candidate-note group split.
+
+### 4. A board the hand-written search proves must still load
+
+Palisade's and Separate's Unreasonable boards are refused unless a search
+proves one answer in 2,000 positions. The engine's search branches
+differently (2 under Palisade), so an upstream or shared board could stop
+loading. Each flip checks a hundred dealt boards of each tier against the
+new search; a board that would break is raised with the owner as a
+compatibility break.
+
+## What each flip changed for a player
+
+## Risks / Trade-offs
+
+- [The group too large for one change] → it splits by the gap list's
+  order, as the candidate-note group did, recorded in § "Decisions".
+- [A deal the ladder cannot finish: the `fencing` fixture's three
+  techniques deal nothing at 9x9] → measured per game at its flip; a
+  stronger ladder, or a deal mended until the ladder finishes, is built
+  before the flip that needs it.

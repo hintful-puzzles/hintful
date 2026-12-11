@@ -269,6 +269,10 @@ before building, whether it is moved or replaced.
 
 ## Regions and partitions
 
+Superseded by `region-games-from-their-descriptions/design.md` § "The gap
+list (1.1)", read again 2026-12-11; its Wordtrail and Slant entries are
+read there for lines and loops too.
+
 All eight hand-written. **Met for the group:** an edge answer dealt,
 drawn, played on the half grid and hinted (`fill/board.ts`,
 `render/layers/edge-values.ts`, `fill/hint.ts`), the `wall`, `cross` and

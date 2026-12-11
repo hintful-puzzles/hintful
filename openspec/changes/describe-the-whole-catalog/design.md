@@ -98,7 +98,9 @@ regions and partitions, which settles the answer on edges and takes up
 Map's board of parts and Subsets' features; lines and loops, which builds
 the boards that are not a square grid (Loopy, Net); Untangle, on that
 board, since it shares little with anything before it and needs as much
-new as Numgame and Cube together; hidden information last. The engine's
+new as Numgame and Cube together; hidden information last. Wordtrail goes to lines and loops and Slant to regions
+(`region-games-from-their-descriptions/design.md` § "Decisions" 1,
+2026-12-11). The engine's
 lines need not shrink, so long as they are better organized
 (`docs/descriptions.md` § "Judging a family moved onto its description",
 1).
