@@ -14,6 +14,7 @@ import { aimsAtCenters } from "./cell-only.ts";
 export interface LinksPlay {
   readonly clue: string;
   readonly mirrored?: true;
+  readonly rings?: { readonly kw: string; readonly name: string };
   readonly glance?: readonly string[];
   readonly askBefore?: readonly string[];
 }
@@ -25,7 +26,7 @@ export function linksOf(
   env: Env,
 ): LinksPlay | null {
   const p = json.play ?? {};
-  const { links, mirrored, glance, askBefore } = p;
+  const { links, mirrored, rings, glance, askBefore } = p;
   if (links !== undefined && links !== env.cellMark?.name)
     throw new CompileError(
       `play: links names ${links}, not the cell mark naming a clue`,
@@ -38,6 +39,10 @@ export function linksOf(
   if (mirrored === true && (links === undefined || !aimsAtCenters(json)))
     throw new CompileError(
       "play mirrored: only an arrow aimed at a center has a mirror",
+    );
+  if (rings !== undefined && (links === undefined || !aimsAtCenters(json)))
+    throw new CompileError(
+      "play rings: only an arrow aimed at a center is dragged to a ring",
     );
   const rungs = d.techniques.filter((t) => t.on === null).map((t) => t.id);
   for (const [key, ids] of [
@@ -62,6 +67,7 @@ export function linksOf(
   return {
     clue: mark.kind,
     ...(mirrored === true ? { mirrored } : {}),
+    ...(rings === undefined ? {} : { rings }),
     ...(glance === undefined ? {} : { glance, askBefore: askBefore ?? [] }),
   };
 }

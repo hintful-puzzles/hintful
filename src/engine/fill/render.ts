@@ -330,7 +330,13 @@ export function fillRender<C extends Clues<C>>(
     const { word, lineWord, edgeErrors, ...errors } = errorWords(cx, state, viewed);
     const breaches = breachesOf(viewed.labels, cx.glyphOf(state));
     addLinks(cx, word, shown, mistakes ?? []);
-    const aimWord = aimWords(cx, shown, mistakes ?? []);
+    const aimWord = aimWords(
+      cx,
+      state,
+      shown,
+      mistakes ?? [],
+      cx.aims?.ringsOf(stored.state, ui) ?? null,
+    );
     const edgeWord = edgeWordsOf(cx, shown, edgeErrors, mistakes ?? []);
     if (!cx.onEdges) addMistakes(word, edgeWord, mistakes ?? []);
     const hint = hintPass(cx, lay, ds, frame, shown);

@@ -387,6 +387,7 @@ export function playOf(
   const {
     links: _links,
     mirrored: _mirrored,
+    rings: _rings,
     glance: _glance,
     askBefore: _askBefore,
     labels,

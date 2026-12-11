@@ -2,35 +2,43 @@
  * A square's arrow (`play.links` naming a clue at a center): the player's
  * mark that the square is in the region of the dot it names, drawn in the
  * square and aimed at the dot, in ink, red where Check & Save found it
- * wrong. A square the dot sits in the middle of has nothing to aim at, and
- * draws none. Upstream Galaxies' `draw_arrow`, as the hand-written port drew
- * it.
+ * wrong, and in the drag's color where a drag under way would place it. A
+ * square the dot sits in the middle of has nothing to aim at, and draws none.
+ * Upstream Galaxies' `draw_arrow`, as the hand-written port drew it.
  */
 
 import { COL_ERROR } from "../../../color/roles.ts";
 import type { GameDrawing } from "../../../contract/game.ts";
 import type { FillMistake } from "../../answer.ts";
-import { type Clues, type FillBoard, listOf } from "../../board.ts";
+import { type Clues, type FillBoard, listOf, spaceOf } from "../../board.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
 import type { TileFrame } from "./layer.ts";
 
 /** An aim word's bits: set where the square draws an arrow, the arrow
  * wrong, and its step to the dot in halves of a tile, each offset by
- * {@link AIM_ZERO} in {@link AIM_BITS} bits. */
+ * {@link AIM_ZERO} in {@link AIM_BITS} bits; then whether a drag under way
+ * places it, and the ring round a dot the square lies round, which
+ * `sites/centers.ts` draws over it. */
 const AIMED = 1;
 const AIM_WRONG = 2;
 const AIM_SHIFT = 2;
 const AIM_BITS = 10;
 const AIM_ZERO = 1 << (AIM_BITS - 1);
 const AIM_MASK = (1 << AIM_BITS) - 1;
+const AIM_PREVIEW = 1 << (AIM_SHIFT + 2 * AIM_BITS);
+const RING_SHIFT = AIM_SHIFT + 2 * AIM_BITS + 1;
 
-/** Each square's aim word on `shown`, 0 where it draws no arrow; `null` where
- * the board draws none. */
+/** Each square's aim word on `shown`, the board `state` as a drag under way
+ * would leave it, with `rings` round the dots it may aim at; 0 where it
+ * draws no arrow and lies round no ring; `null` where the board draws
+ * none. */
 export function aimWords<C extends Clues<C>>(
   cx: FillSetup<C>,
+  state: FillBoard<C>,
   shown: FillBoard<C>,
   mistakes: readonly FillMistake[],
+  rings: ReadonlyMap<number, number> | null,
 ): Int32Array | null {
   const kind = cx.aimClues;
   if (kind === null) return null;
@@ -46,9 +54,15 @@ export function aimWords<C extends Clues<C>>(
     out[c] =
       AIMED |
       (wrong.has(c) ? AIM_WRONG : 0) |
+      (q !== state.mark[c] ? AIM_PREVIEW : 0) |
       (((dx + AIM_ZERO) & AIM_MASK) << AIM_SHIFT) |
       (((dy + AIM_ZERO) & AIM_MASK) << (AIM_SHIFT + AIM_BITS));
   }
+  // A ring lies over the squares round its dot, which repaint as it comes
+  // and goes.
+  const sp = spaceOf(cx.module, shown);
+  for (const [q, ring] of rings ?? [])
+    for (const c of sp.centerCells[at[q]]) out[c] |= ring << RING_SHIFT;
   return out;
 }
 
@@ -60,7 +74,7 @@ const DOT_CLEARANCE = 1 / 8;
 /** The tile's arrow, where its aim word draws one: a shaft a third of a tile
  * either side of its middle, its point short of the dot where the dot is
  * near, and a head an eighth of a tile each way. */
-export function paintAim({ dr, ts, tx, ty, aim }: TileFrame): void {
+export function paintAim(drag: number, { dr, ts, tx, ty, aim }: TileFrame): void {
   if ((aim & AIMED) === 0) return;
   drawAim(
     dr,
@@ -71,7 +85,7 @@ export function paintAim({ dr, ts, tx, ty, aim }: TileFrame): void {
       ((aim >> AIM_SHIFT) & AIM_MASK) - AIM_ZERO,
       ((aim >> (AIM_SHIFT + AIM_BITS)) & AIM_MASK) - AIM_ZERO,
     ],
-    aim & AIM_WRONG ? COL_ERROR : COL_INK,
+    aim & AIM_WRONG ? COL_ERROR : aim & AIM_PREVIEW ? drag : COL_INK,
   );
 }
 

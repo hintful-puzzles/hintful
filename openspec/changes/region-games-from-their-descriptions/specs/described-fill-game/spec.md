@@ -329,6 +329,34 @@ such drags.
 - **AND** the first hint on the 4x4 desc `idxD` is played as two drags
   from the top left dot
 
+### Requirement: A square with no arrow is dragged toward its clue
+
+A drag from a square with no arrow SHALL point it at the clue nearest the
+pointer within a square that it may point at, and at none further. While
+it is under way, every clue it may point at SHALL be ringed in the drag's
+color, the picked one thicker, unless the player turns the rings off
+(`play.rings`). An arrow SHALL stand only where its clue's region could
+reach by the clues alone, and never in a finished region.
+
+#### Scenario: Seeking a dot on the orbiting fixture
+
+- **WHEN** square 6 of the 4x4 desc `qp` is dragged toward the dot in
+  square 5's middle
+- **THEN** squares 4 and 6 point at it
+- **AND** both dots are ringed while the drag is under way
+
+### Requirement: An arrow is dragged from the keyboard
+
+Enter or Space on a clue or a square's middle SHALL begin the drag from
+it, the arrows SHALL move its free end, the key again SHALL make it, and
+Escape SHALL drop it.
+
+#### Scenario: The keyboard on the orbiting fixture
+
+- **WHEN** Enter is pressed on the 4x4 desc `qp`'s first dot, the cursor
+  moved up twice and Enter pressed again
+- **THEN** squares 1 and 9 point at it
+
 ### Requirement: A mirrored arrow is drawn with its mirror
 
 Where `play.mirrored`, an arrow SHALL be pointed, moved and taken away with

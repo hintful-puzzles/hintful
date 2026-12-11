@@ -350,7 +350,7 @@ function drawTile<C extends Clues<C>>(
   if (play.dotted === true) paintDot(pal, frame);
   paintBars(frame);
   paintLinkHalves(frame);
-  paintAim(frame);
+  paintAim(pal.COL_DRAG, frame);
   paintEdgeValues(pal, frame);
   paintDiamonds(frame);
   paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0);

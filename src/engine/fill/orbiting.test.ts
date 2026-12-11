@@ -15,6 +15,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as orbiting from "../../generated/engine/testing/fixtures/orbiting/orbiting.compiled.ts";
+import { DRAG_ADD } from "../color/palette.ts";
 import { COL_ERROR } from "../color/roles.ts";
 import {
   DESC_TOO_LONG,
@@ -24,6 +25,10 @@ import {
 } from "../contract/desc-error.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import {
+  CURSOR_LEFT,
+  CURSOR_SELECT,
+  CURSOR_UP,
+  ESCAPE,
   LEFT_BUTTON,
   LEFT_DRAG,
   LEFT_RELEASE,
@@ -374,41 +379,50 @@ describe("an arrow dragged from a dot", () => {
     return { shown, made, ui };
   }
   const aimed = (b: Board, mark: number[]): Board => game.executeMove(b, { mark });
-  // A 3x3 board's one dot, in its middle square.
-  const MIDDLE = board(3, 3, "m");
+  const lines = (ops: readonly DrawOp[]) => ops.filter((op) => op.op === "line");
+  /** The drag's color: the board's own slot of the authored drag blue. */
+  const DRAG = colors.findIndex((c, i) => i > 0 && c === DRAG_ADD);
+  /** Board `b` drawn fresh with `ui`. */
+  function drawnWith(b: Board, ui: ReturnType<typeof game.newUi>): readonly DrawOp[] {
+    const dr = new RecordingDrawing(colors);
+    game.redraw(dr, game.newDrawState(b, TS), {
+      state: b,
+      prev: null,
+      dir: 1,
+      ui,
+      animTime: 0,
+      flash: NO_FLASH,
+    });
+    return dr.ops;
+  }
+  // A 4x4 board's two dots, in the middles of squares 5 and 10. A board of
+  // one dot is a finished region whole, which takes no arrow.
+  const TWO = board(4, 4, "qp");
 
   it("points the square and the one opposite about the dot at it, with either button", () => {
-    expect(dragged(MIDDLE, [1.5, 1.5], [0.5, 0.5]).made).toEqual({
-      mark: [0, 0, 8, 0],
-    });
+    expect(dragged(TWO, [1.5, 1.5], [1.5, 0.5]).made).toEqual({ mark: [1, 0, 9, 0] });
     const right = [RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE];
-    expect(dragged(MIDDLE, [1.5, 1.5], [2.5, 0.5], right).made).toEqual({
-      mark: [2, 0, 6, 0],
+    expect(dragged(TWO, [1.5, 1.5], [0.5, 1.5], right).made).toEqual({
+      mark: [4, 0, 6, 0],
     });
     // A dot at a corner, pressed within half a square of it.
     const four = board(4, 4, FOUR);
     expect(dragged(four, [1.3, 0.8], [1.5, 0.5]).made).toEqual({ mark: [1, 0, 4, 0] });
   });
 
-  it("is drawn while under way as its release would leave the board", () => {
-    const ds = game.newDrawState(MIDDLE, TS);
-    const ui = game.newUi(MIDDLE);
-    game.interpretMove(MIDDLE, ui, ds, px(MIDDLE, 1.5, 1.5), LEFT_BUTTON);
-    game.interpretMove(MIDDLE, ui, ds, px(MIDDLE, 0.5, 0.5), LEFT_DRAG);
-    const lines = (ops: readonly DrawOp[]) => ops.filter((op) => op.op === "line");
-    const ops = (u: typeof ui) => {
-      const dr = new RecordingDrawing(colors);
-      game.redraw(dr, ds, {
-        state: MIDDLE,
-        prev: null,
-        dir: 1,
-        ui: u,
-        animTime: 0,
-        flash: NO_FLASH,
-      });
-      return lines(dr.ops);
-    };
-    expect(ops(ui)).toEqual(lines(draw(aimed(MIDDLE, [0, 0, 8, 0]))));
+  it("is drawn while under way as its release would leave the board, in the drag's color", () => {
+    const ds = game.newDrawState(TWO, TS);
+    const ui = game.newUi(TWO);
+    game.interpretMove(TWO, ui, ds, px(TWO, 1.5, 1.5), LEFT_BUTTON);
+    game.interpretMove(TWO, ui, ds, px(TWO, 1.5, 0.5), LEFT_DRAG);
+    const shown = lines(drawnWith(TWO, ui));
+    const placed = lines(draw(aimed(TWO, [1, 0, 9, 0])));
+    const at = (l: DrawOp[]) =>
+      l.map((op) => JSON.stringify({ ...op, color: 0, rgb: "" }));
+    expect(at(shown)).toEqual(at(placed));
+    expect(shown).toHaveLength(6);
+    expect(new Set(shown.map((op) => op.color))).toEqual(new Set([DRAG]));
+    expect(placed.every((op) => op.color !== DRAG)).toBe(true);
   });
 
   it("makes no arrow where it or its mirror would be off the board or round another dot", () => {
@@ -420,31 +434,37 @@ describe("an arrow dragged from a dot", () => {
     // whose mirror, square 0, is free.
     expect(dragged(board(4, 4, "qp"), [1.5, 1.5], [2.5, 2.5]).made).toBe(UI_UPDATE);
     // Nor in the dot's own middle square, which has nothing to point at.
-    expect(dragged(MIDDLE, [1.5, 1.5], [1.6, 1.4]).made).toBe(UI_UPDATE);
+    expect(dragged(TWO, [1.5, 1.5], [1.6, 1.4]).made).toBe(UI_UPDATE);
+    // Nor in a region already finished: a 3x3 board's one dot's.
+    expect(dragged(board(3, 3, "m"), [1.5, 1.5], [0.5, 0.5]).made).toBe(UI_UPDATE);
+    // Nor in a square the dot's region cannot reach for the dots between:
+    // the dot in square 7's middle of a 5x3 board, walled in by the dots on
+    // the edges below squares 1 and 3, to square 0, whose mirror 14 is free.
+    expect(dragged(board(5, 3, "ldg"), [2.5, 1.5], [0.5, 0.5]).made).toBe(UI_UPDATE);
   });
 
   it("takes a square's old partner's arrow away with the square's", () => {
     // Dots in the middles of squares 5 and 10 of a 4x4 board: square 9
     // points at the first with square 1, then is dragged to the second,
     // which brings square 11 along.
-    const two = aimed(board(4, 4, "qp"), [1, 0, 9, 0]);
+    const two = aimed(TWO, [1, 0, 9, 0]);
     expect(dragged(two, [2.5, 2.5], [1.5, 2.5]).made).toEqual({
       mark: [1, -1, 9, 1, 11, 1],
     });
   });
 
   it("moves an arrow dragged from its square, and takes it away dragged off the board", () => {
-    const b = aimed(MIDDLE, [0, 0, 8, 0]);
-    expect(dragged(b, [0.5, 0.5], [2.5, 0.5]).made).toEqual({
-      mark: [0, -1, 2, 0, 6, 0, 8, -1],
+    const b = aimed(TWO, [1, 0, 9, 0]);
+    expect(dragged(b, [1.5, 0.5], [0.5, 1.5]).made).toEqual({
+      mark: [1, -1, 4, 0, 6, 0, 9, -1],
     });
-    expect(dragged(b, [0.5, 0.5], [-0.5, 0.5]).made).toEqual({ mark: [0, -1, 8, -1] });
+    expect(dragged(b, [1.5, 0.5], [1.5, -0.5]).made).toEqual({ mark: [1, -1, 9, -1] });
     // Back on its own square, it stays.
-    expect(dragged(b, [0.5, 0.5], [0.4, 0.6]).made).toBe(UI_UPDATE);
+    expect(dragged(b, [1.5, 0.5], [1.4, 0.6]).made).toBe(UI_UPDATE);
   });
 
   it("leaves a click on a dot or an arrow, and a drag from a line, the edges'", () => {
-    const b = aimed(MIDDLE, [0, 0, 8, 0]);
+    const b = aimed(TWO, [0, 0, 10, 0]);
     const sp = spaceOf(orbiting, b);
     // A click in the arrow's square, nearer its right side: that edge.
     expect(dragged(b, [0.7, 0.5], [0.7, 0.5]).made).toEqual({
@@ -496,7 +516,68 @@ describe("an arrow dragged from a dot", () => {
     expect(game.targetVerbs?.drags).toBe(
       "Drag from a dot to a square to point the square's arrow at the dot, and " +
         "the square opposite it about the dot points there too. Drag an arrow to " +
-        "another square to move it, or off the board to take it away.",
+        "another square to move it, or off the board to take it away. Drag from " +
+        "a square with no arrow toward a dot to point it there; the dots it may " +
+        "point at are ringed. With the cursor on a dot or a square's middle, " +
+        "Enter or Space begins the same, the arrows move its free end, the key " +
+        "again makes it, and Escape drops it.",
     );
+  });
+
+  /** Square 6, between the two dots, may point at either. */
+  const reverse = (ui = game.newUi(TWO)) => {
+    const ds = game.newDrawState(TWO, TS);
+    game.interpretMove(TWO, ui, ds, px(TWO, 2.5, 1.5), LEFT_BUTTON);
+    return { ui, ds };
+  };
+
+  it("points a square dragged from toward a dot at the nearest it may", () => {
+    expect(dragged(TWO, [2.5, 1.5], [1.7, 1.5]).made).toEqual({ mark: [4, 0, 6, 0] });
+    expect(dragged(TWO, [2.5, 1.5], [2.5, 2.3]).made).toEqual({ mark: [6, 1, 14, 1] });
+    // Square 1 may point at the first dot only: its mirror about the second
+    // is off the board.
+    expect(dragged(TWO, [1.5, 0.5], [2.5, 2.4]).made).toBe(UI_UPDATE);
+    // Further than a square from any dot, it picks none.
+    expect(dragged(TWO, [0.5, 3.5], [0.6, 3.2]).made).toBe(UI_UPDATE);
+  });
+
+  it("rings the dots a square dragged from may point at, the picked one thicker, as the player chooses", () => {
+    const { ui, ds } = reverse();
+    game.interpretMove(TWO, ui, ds, px(TWO, 1.7, 1.5), LEFT_DRAG);
+    const ringed = (u: typeof ui) =>
+      drawnWith(TWO, u).flatMap((op) =>
+        op.op === "circle" && op.outline === DRAG ? [op.cx] : [],
+      );
+    const o = px(TWO, 0, 0).x;
+    // Three circles round the first dot, one round the second.
+    expect(ringed(ui).map((x) => (x - o) / TS)).toEqual([1.5, 1.5, 1.5, 2.5]);
+    ui.aimRings = false;
+    expect(ringed(ui)).toEqual([]);
+    const pref = game.prefs?.find((p) => p.kw === "orbiting-rings");
+    expect(pref?.get(game.newUi(TWO))).toBe(true);
+  });
+
+  it("is begun, steered, made and dropped by the keyboard", () => {
+    const ds = game.newDrawState(TWO, TS);
+    const key = (ui: ReturnType<typeof game.newUi>, ...buttons: number[]) =>
+      buttons.map((b) => game.interpretMove(TWO, ui, ds, { x: 0, y: 0 }, b)).at(-1);
+    // From the first dot, at half-grid (3, 3), up to square 1's middle.
+    const ui = game.newUi(TWO);
+    ui.cursor = { x: 3, y: 3, visible: true };
+    expect(key(ui, CURSOR_SELECT, CURSOR_UP, CURSOR_UP, CURSOR_SELECT)).toEqual({
+      mark: [1, 0, 9, 0],
+    });
+    // From square 6, at (5, 3), the reverse drag: left to the first dot.
+    const back = game.newUi(TWO);
+    back.cursor = { x: 5, y: 3, visible: true };
+    expect(key(back, CURSOR_SELECT, CURSOR_LEFT, CURSOR_LEFT, CURSOR_SELECT)).toEqual({
+      mark: [4, 0, 6, 0],
+    });
+    // Escape drops it.
+    const dropped = game.newUi(TWO);
+    dropped.cursor = { x: 3, y: 3, visible: true };
+    key(dropped, CURSOR_SELECT, CURSOR_UP, CURSOR_UP);
+    expect(key(dropped, ESCAPE)).toBe(UI_UPDATE);
+    expect(dropped.aim).toBeNull();
   });
 });

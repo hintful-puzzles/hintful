@@ -1,13 +1,12 @@
 ## Next
 
-Galaxies 2.4d3, on the `orbiting` fixture: read design.md § "The gap list
-(1.1)" § "Galaxies" and § "Decisions" 4 first. The arrow is drawn
-(`render/layers/aims.ts`), ringed by a step (`sites/aim-rings.ts`) and
-judged (`markHolds`), and dragged from its dot (`fill/aim-drag.ts`, its
-mirror by `play.mirrored`). `aimable` there is the one legality the rings
-of 2.4d3 must draw from: weigh adding Galaxies' reachability from the dot
-(`reachableFromDot`) and its refusal inside a finished region, which
-2.4d2 left out. A square under its own dot's middle draws no arrow;
+Galaxies 2.4e, the search's branch on an arrow: read design.md § "The gap
+list (1.1)" § "Galaxies" and § "Decisions" 4, 5 and 9 first, and measure
+before building. The arrow is drawn (`render/layers/aims.ts`), judged
+(`markHolds`) and dragged (`fill/aim-drag.ts`: `play.mirrored`,
+`play.rings`, the reach and the finished refusal in `aimRules`). A
+drag's preview is drawn in the drag's blue (`COL_DRAG`), as Galaxies'
+was. A square under its own dot's middle draws no arrow;
 Galaxies' `dotTile` marks one, which 2.4g weighs. The owner asked
 (2026-12-11) that the session halt once Galaxies is done, not hand on.
 
@@ -96,15 +95,15 @@ Subtasks are added as each game starts.
         clue, refused as a move and read so by the ladder.
   - [x] 2.4c The division grown symmetric about its dots, the wiggliest of
         ten (3), its dots dealt at the parts' centers.
-  - [ ] 2.4d A cell mark on an edge answer (2), a commit each:
+  - [x] 2.4d A cell mark on an edge answer (2), a commit each:
     - [x] 2.4d1 The arrow: a square's mark naming a dot, saved, drawn
           toward it, red when wrong (`markHolds`, design.md § "Decisions"
           16), read by the ladder and the hint.
     - [x] 2.4d2 The drag from a dot, its mirror placed with it
           (`play.mirrored`), an arrow moved or dropped off the board, and
           the hint's gesture; a press on a line sweeps edges.
-    - [ ] 2.4d3 The reverse drag, its rings and their preference, and the
-          keyboard's drag.
+    - [x] 2.4d3 The reverse drag, its rings (`play.rings`), the keyboard's
+          drag, the reach and finished-region refusals, the preview in blue.
   - [ ] 2.4e The search's branch (4): measured first, as Decisions 5 and 9.
   - [ ] 2.4f The reasons as `says`: `steps`, `reasonOf` and
         `hint-marks.ts` gone.

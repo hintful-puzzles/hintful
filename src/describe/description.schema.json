@@ -2902,6 +2902,16 @@
               "type": "string",
               "description": "The cell mark naming a clue, which the player draws: a link between a cell and the clue's cell beside it, or, where the clue sits at a center on an answer on the edges, an arrow in the square aimed at it, by a drag from the clue to the square, an arrow dragged to another square moving it and off the board taking it away."
             },
+            "rings": {
+              "type": "object",
+              "description": "Needs `links` drawn as arrows: the preference that, while a drag from a square with no arrow seeks its clue, rings every clue the square may point at, the one picked thicker; on by default (Galaxies'). Without it they are always ringed. `kw` keys the saved choice and `name` is the Settings line.",
+              "required": ["kw", "name"],
+              "additionalProperties": false,
+              "properties": {
+                "kw": { "type": "string" },
+                "name": { "type": "string" }
+              }
+            },
             "mirrored": {
               "const": true,
               "description": "Needs `links` drawn as arrows: an arrow is drawn, moved and taken away with the arrow in the square opposite about its clue, half a turn round it, so a drag that would leave either off the board or in a square round another clue draws neither (Galaxies')."

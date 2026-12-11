@@ -49,7 +49,7 @@ import {
   hexShift,
   inHexagon,
 } from "../solve/describe-runtime.ts";
-import { type AimInput, aimDragSays, aimInput } from "./aim-drag.ts";
+import { type AimInput, aimDragSays, aimInput, aimRules } from "./aim-drag.ts";
 import {
   type Clues,
   type FillBoard,
@@ -273,7 +273,13 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
   const aim =
     aimed === null
       ? null
-      : aimInput<C, D>(module, aimed, mirrored, targetVerbs, origin);
+      : aimInput<C, D>(
+          module,
+          aimRules(module, aimed, mirrored),
+          mirrored,
+          targetVerbs,
+          origin,
+        );
 
   const links = play.links;
   const cluesOf = (b: FillBoard<C>): ClueList | null =>

@@ -64,6 +64,9 @@ play:
   # square opposite about the dot, which a region holds as well.
   links: arrow
   mirrored: true
+  rings:
+    kw: orbiting-rings
+    name: While dragging from a square, ring the dots it could belong to
   # A group the walls close off is one region where it holds one dot or none.
   closed: "|dotsIn(G)| <= 1"
   boards: [5x5]

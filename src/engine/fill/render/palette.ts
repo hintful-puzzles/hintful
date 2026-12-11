@@ -19,6 +19,7 @@ import {
   CLEAR_MARK,
   cellSurface,
   clueDoneColor,
+  DRAG_ADD,
   ERROR_TEXT,
   ERROR_WASH,
   GOAL_WASH,
@@ -180,6 +181,9 @@ export interface FillPalette {
   /** The first of the four line colors a claim's walls take while it may
    * still grow (`play.claims`), line `t` this one plus `t`. */
   readonly COL_TINT_LINE: number;
+  /** An arrow a drag under way would draw, and the ring round a clue it may
+   * aim at (`aim-drag.ts`). */
+  readonly COL_DRAG: number;
   readonly PENCIL_STYLE: PencilIndicatorStyle;
   colors(background: Color): Color[];
 }
@@ -274,6 +278,16 @@ export function fillPalette(
   const COL_TINT = COL_FINISHED + 1;
   /** The claims' line colors (`play.claims`), past the fills. */
   const COL_TINT_LINE = COL_TINT + REGION_SURFACES.length;
+  /** The aim drag's color, on a board whose arrows aim at clues at centers,
+   * past the slots above it uses. */
+  const colored = play.colored !== undefined;
+  const aiming = centered && play.links !== undefined;
+  const COL_DRAG =
+    colored && play.claims !== undefined
+      ? COL_TINT_LINE + REGION_LINES.length
+      : colored
+        ? COL_TINT_LINE
+        : COL_TINT;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -351,6 +365,8 @@ export function fillPalette(
       REGION_LINES.forEach((line, k) => {
         out[COL_TINT_LINE + k] = line;
       });
+    // An authored color, not a tint of the board: the player steers by it.
+    if (aiming) out[COL_DRAG] = DRAG_ADD;
     for (const { painter, slot } of painted.values())
       painter.colors(bg).forEach((c, i) => {
         out[slot[i]] = c;
@@ -385,6 +401,7 @@ export function fillPalette(
     COL_FINISHED,
     COL_TINT,
     COL_TINT_LINE,
+    COL_DRAG,
     PENCIL_STYLE,
     colors,
   };

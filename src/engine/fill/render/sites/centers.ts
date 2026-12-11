@@ -2,25 +2,32 @@
  * Each center's clue (`at: center`, Galaxies' dot): a disc a quarter of a
  * tile across its radius, at the middle of the square, the edge or the corner
  * it names, white at its kind's least value and black at any other, its rim
- * red where it breaks. A disc lies over the tiles round it and the hint's
+ * red where it breaks; ringed in the drag's color where a drag from a square
+ * may aim at it, thicker where it picked it. A disc lies over the tiles round it and the hint's
  * marks on them, so it is drawn after both: where its own look moved, where
  * a tile under it repainted, or where a mark, drawn every frame, lies on a
  * cell under it.
  */
 
 import { COL_ERROR } from "../../../color/roles.ts";
+import { RING_PICKED } from "../../aim-drag.ts";
 import { listOf, spaceOf } from "../../board.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSite } from "./site.ts";
 
 export const centers: FillSite = {
   on: (cx) => cx.centered,
-  paint({ dr, ds, cx, lay, state: b, errors, tiles }) {
+  paint({ dr, ds, cx, lay, state: b, ui, errors, tiles }) {
     const broken = errors.centerErrors;
     const { centerKinds, module, pal } = cx;
     const ts = ds.tileSize;
     const sp = spaceOf(module, b);
     const r = Math.floor(ts / 4);
+    // Each clue's ring, by the center it sits at.
+    const ringAt = new Map<number, number>();
+    const aimed = cx.aimClues === null ? null : listOf(b.dealt, cx.aimClues).at;
+    for (const [q, ring] of cx.aims?.ringsOf(b, ui) ?? [])
+      if (aimed !== null) ringAt.set(aimed[q], ring);
     // A center's place on the half grid, in halves of a tile from the board's
     // corner: a square's middle is odd both ways.
     const across = 2 * b.w - 1;
@@ -37,7 +44,8 @@ export const centers: FillSite = {
       const kind = kindAt[p] === 0 ? null : centerKinds[kindAt[p] - 1];
       const err = broken.has(p);
       const light = kind !== null && valueAt[p] === (module.deal?.least?.[kind] ?? 0);
-      const key = kind === null ? 0 : 1 | (err ? 2 : 0) | (light ? 4 : 0);
+      const ring = ringAt.get(p) ?? 0;
+      const key = kind === null ? 0 : 1 | (err ? 2 : 0) | (light ? 4 : 0) | (ring << 3);
       const under = sp.centerCells[p].map((c) => tiles[c]);
       const touched = under.some((t) => t !== null && (t.changed || t.hk !== 0));
       if (!ds.centers.changed(p, key) && !touched) continue;
@@ -52,7 +60,12 @@ export const centers: FillSite = {
         light ? pal.COL_DOT_LIGHT : pal.COL_DOT,
         err ? COL_ERROR : COL_INK,
       );
-      dr.drawUpdate({ x: at.x - r, y: at.y - r, w: 2 * r + 1, h: 2 * r + 1 });
+      // The ring stays inside the squares round the clue, whose tiles
+      // repaint as it comes and goes (`layers/aims.ts`).
+      const width = ring === RING_PICKED ? 3 : ring === 0 ? 0 : 1;
+      for (let k = 0; k < width; k++) dr.drawCircle(at, r + 2 + k, -1, pal.COL_DRAG);
+      const out = r + 2 + width;
+      dr.drawUpdate({ x: at.x - out, y: at.y - out, w: 2 * out + 1, h: 2 * out + 1 });
     }
   },
 };

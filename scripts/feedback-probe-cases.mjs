@@ -4505,10 +4505,10 @@ export const MODULES = [
         replace: "const m = to;",
       },
       {
-        within: "aimInput",
+        within: "aimRules",
         why: "an arrow may stand in a square round another dot",
-        find: "at.some((o, i) => i !== q && sp.centerCells[o].includes(s));",
-        replace: "false;",
+        find: "if (i !== q) for (const c of sp.centerCells[o]) out[c] = 1;",
+        replace: "",
       },
       {
         within: "aimInput",
@@ -4524,15 +4524,46 @@ export const MODULES = [
       },
       {
         within: "aimInput",
-        why: "a press on an arrow by a line lifts the arrow, not the line",
-        find: 'if (c < 0 || b.mark[c] < 0 || onLine(b, ds, ui, p)) return "pass";',
-        replace: 'if (c < 0 || b.mark[c] < 0) return "pass";',
+        why: "a press on a square by a line drags from the square, not the line",
+        find: 'if (q < 0 && (c < 0 || onLine(b, ds, ui, p))) return "pass";',
+        replace: 'if (q < 0 && c < 0) return "pass";',
       },
       {
         within: "aimInput",
         why: "the hint drags to a square its mirror's drag already pointed",
         find: "if (mirrored) done.add(opp(sp, c, at[q]));",
         replace: "",
+      },
+      {
+        within: "aimRules",
+        why: "an arrow stands where its dot's region cannot reach",
+        find: "if (reachOf(b, q)[c] !== 1) return false;",
+        replace: "",
+      },
+      {
+        within: "aimRules",
+        why: "an arrow stands in a finished region",
+        find: "return finished === null || (finished[c] === 0 && finished[m] === 0);",
+        replace: "return true;",
+      },
+      {
+        within: "aimRules",
+        why: "the rings show with the player's preference off",
+        find: "if (ad === null || ad === undefined || !ad.reverse || ui.aimRings === false)",
+        replace: "if (ad === null || ad === undefined || !ad.reverse)",
+      },
+      {
+        within: "aimInput",
+        why: "a reverse drag picks a dot however far the pointer is",
+        find: "return clueNear(b, ds, p, PICK_REACH, Math.hypot, (q) => aimable(b, ad.to, q));",
+        replace:
+          "return clueNear(b, ds, p, Number.POSITIVE_INFINITY, Math.hypot, (q) => aimable(b, ad.to, q));",
+      },
+      {
+        within: "aimInput",
+        why: "the keyboard's reverse drag picks no dot",
+        find: "ad.q = aimable(b, ad.to, q) ? q : -1;",
+        replace: "ad.q = -1;",
       },
     ],
   },
@@ -5578,6 +5609,12 @@ export const MODULES = [
         find: "err ? COL_ERROR : COL_INK",
         replace: "COL_INK",
       },
+      {
+        within: "centers",
+        why: "the dot a reverse drag picked is ringed as thinly as the others",
+        find: "const width = ring === RING_PICKED ? 3 : ring === 0 ? 0 : 1;",
+        replace: "const width = ring === 0 ? 0 : 1;",
+      },
     ],
   },
 
@@ -5596,6 +5633,12 @@ export const MODULES = [
         why: "an arrow Check & Save found wrong is drawn in ink",
         find: "(wrong.has(c) ? AIM_WRONG : 0) |",
         replace: "0 |",
+      },
+      {
+        within: "paintAim",
+        why: "an arrow a drag under way would place is drawn in ink",
+        find: "aim & AIM_WRONG ? COL_ERROR : aim & AIM_PREVIEW ? drag : COL_INK,",
+        replace: "aim & AIM_WRONG ? COL_ERROR : COL_INK,",
       },
       {
         within: "aimWords",

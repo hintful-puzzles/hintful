@@ -231,6 +231,10 @@ export interface FillPlay {
     /** Where the clue sits at a center, whether an arrow is drawn, moved and
      * taken away with the square opposite about it (`aim-drag.ts`). */
     readonly mirrored?: true;
+    /** The preference that rings the clues a square dragged from may point
+     * at (`aim-drag.ts`), on by default; without one they are always
+     * ringed. */
+    readonly rings?: { readonly kw: string; readonly name: string };
     /** The hint's reading of the links: `engine/hint/glance.ts`. */
     readonly glance?: readonly string[];
     readonly askBefore?: readonly string[];
@@ -246,6 +250,9 @@ export interface FillUi {
   /** On a board whose arrows aim at clues at centers (`aim-drag.ts`), the
    * drag under way, `null` where none is. */
   aim?: AimDrag | null;
+  /** On such a board, whether the player has the rings shown
+   * (`FillPlay.links.rings`): unset is on. */
+  aimRings?: boolean;
   /** The drag: where it began, and where the pointer is. A board of numbers
    * keeps none: its one drag is the done marks' sweep, which the engine's
    * target verbs hold (`numbers.ts`); nor does an answer on the edges,

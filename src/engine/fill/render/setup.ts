@@ -6,6 +6,7 @@
 
 import type { Painter } from "../../render/pieces/index.ts";
 import type { Partition } from "../../solve/describe-runtime.ts";
+import { aimRules } from "../aim-drag.ts";
 import { rulesOf } from "../answer.ts";
 import { type BandGrid, bandText, bandValues } from "../band.ts";
 import {
@@ -150,6 +151,11 @@ export function fillSetup<C extends Clues<C>>(
    * clue's square beside it, or, where the clue is at a center, as an arrow
    * aimed at it (`aimClues`). */
   const aimClues = aimedKind(module) as (keyof C & string) | null;
+  /** Where an arrow may stand, which the rings a drag draws show. */
+  const aims =
+    aimClues === null
+      ? null
+      : aimRules<C>(module, aimClues, play.links?.mirrored === true);
   const linkClues =
     play.links === undefined || aimClues !== null ? null : (play.links.clue as keyof C);
   const pal: FillPalette = fillPalette(
@@ -355,6 +361,7 @@ export function fillSetup<C extends Clues<C>>(
     features,
     linkClues,
     aimClues,
+    aims,
     onEdges,
     rimWall,
     pal,

@@ -71,6 +71,18 @@ export function fillPrefs(
           } satisfies GamePref<FillUi>,
         ]),
     ...(play.wash?.pref === undefined ? [] : [flag(play.wash.pref, "washedMarks")]),
+    ...(play.links?.rings === undefined
+      ? []
+      : [
+          {
+            ...play.links.rings,
+            type: "boolean",
+            get: (ui: FillUi) => ui.aimRings !== false,
+            set: (ui: FillUi, v: boolean) => {
+              ui.aimRings = v;
+            },
+          } satisfies GamePref<FillUi>,
+        ]),
     ...(play.covers === undefined ? [] : [flag(play.covers.pref, "hiddenShown")]),
     ...(play.highlights ?? []).map(
       ({ pref, on }, k): GamePref<FillUi> => ({
