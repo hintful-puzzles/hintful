@@ -31,6 +31,27 @@ refused where that fails.
 - **THEN** every part holds eight squares in one piece and none holds four
   in a square or goes round a square outside it
 
+### Requirement: A division may be into rectangles, stretched by a setting
+
+A fill game's division SHALL be able to cut the board into rectangles of
+two squares or more, as upstream Rectangles draws them: a base grid tiled
+at random, its lone squares merged into a neighbor, then stretched to the
+board's size by a decimal setting the description names, which an ID
+writes in its full form alone and only where it is not 0.
+
+#### Scenario: A stretched board has fewer, larger rectangles
+
+- **WHEN** 12x12 boards are divided into rectangles, unstretched and
+  stretched by 1
+- **THEN** every part is a rectangle of two squares or more, and the
+  stretched boards have fewer than half as many
+
+#### Scenario: The stretch is written in the full ID alone
+
+- **WHEN** an 8x10 board stretched by 0.5 is written
+- **THEN** its full ID reads `8x10e0.5` before its tier, and its short ID
+  `8x10`
+
 ### Requirement: A clue kind may be dealt once each value a part
 
 Where a fill game's answer is a partition as walls, its description SHALL

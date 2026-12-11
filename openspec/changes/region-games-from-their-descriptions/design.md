@@ -363,6 +363,21 @@ within its 2,000 positions, all but one within 100, and each opened at the
 tier it was dealt at. Decision 4's check holds with no `inside`, so
 Separate states none.
 
+### 10. Rect's numbers fall at random, with no winnowing (2.3a)
+
+Rect's division is the engine's (`walls: rectangles`, stretched by the
+decimal setting `e`, upstream's `rectangleDivision` moved whole), and its
+numbers are `deal.oneIn`: one at a random square of each rectangle, the
+board drawn again where the ladder stops short. The hand-written generator
+first narrows each number's squares by upstream's solver (`winnow.ts`).
+Measured 2026-12-11 on 200 divisions a size at Easy, a random placement
+finishes 72 in 200 at 7x7, 75 at 8x10, 67 at 11x11, 34 at 15x15 and 39 at
+19x19; winnowed, 141 to 160. A draw costs so little that a dealt board
+does too: at 19x19, 13 ms at random against 8 winnowed, at 15x15 7 against
+4. The winnowing is a second solver the description does not state, and it
+is not built. Re-derived against `4bf047b12`: `e` was refused in a fill
+game as a decimal no deal reads, and is now the stretch's.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`

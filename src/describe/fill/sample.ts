@@ -74,6 +74,10 @@ export function dealtSample(
   // The mend divides parts again with no regard to rings.
   if (sample.mend === true && "trees" in sample.walls)
     throw new CompileError("deal sample walls: a division of trees, mended");
+  // The mend divides parts again into parts of one size, which rectangles
+  // are not.
+  if (sample.mend === true && "rectangles" in sample.walls)
+    throw new CompileError("deal sample walls: a division into rectangles, mended");
   return {
     walls: {
       division: divisionDeal(

@@ -19,6 +19,8 @@
  *   alone where the area is odd: Magnets' tiles.
  * - Grown from seeds (`growFromSeeds`, upstream map.c's `genmap`), as many
  *   parts as a size says: Map's regions.
+ * - Into rectangles (`rectangleDivision`, upstream rect.c's), on a base grid
+ *   stretched by a decimal setting: Rectangles' answer.
  */
 
 import { Dsf } from "../board/dsf.ts";
@@ -26,6 +28,7 @@ import { shuffle } from "../board/shuffle.ts";
 import { growFromSeeds, growToSize, scatterSeeds } from "../generate/divide.ts";
 import { divvyRectangle } from "../generate/divvy.ts";
 import { dominoLayout } from "../generate/laydomino.ts";
+import { rectangleDivision } from "../generate/rectangles.ts";
 import { withoutRings } from "../generate/redivide.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
@@ -37,14 +40,31 @@ const CHANCE = 1 << 20;
 /** Each cell's part, numbered in the order the parts' first cells come;
  * `null` where a cell was left alone, which the deal draws again. `sizes`
  * are the board's sizes beyond the grid's, which a list of sizes may be
- * chosen by. */
+ * chosen by; `setting` reads a setting of the board by its id, which a
+ * stretch names. */
 export function dividePartition(
   divide: FillDivision,
   sp: GridSpace,
   sizes: Readonly<Record<string, number>>,
   rs: RandomState,
+  setting?: (id: string) => number,
 ): Int32Array | null {
   const n = sp.cells.length;
+  if ("rectangles" in divide) {
+    if (n !== sp.w * sp.h)
+      throw new Error("divide: rectangles laid on a board with holes");
+    const { stretch } = divide;
+    if (stretch !== undefined && setting === undefined)
+      throw new Error(`divide: stretched by ${stretch}, and no setting read`);
+    const by = stretch === undefined || setting === undefined ? 0 : setting(stretch);
+    const corners = rectangleDivision(sp.w, sp.h, by, rs);
+    // Each rectangle is named by its top-left square, its first in reading
+    // order.
+    const part = new Int32Array(n);
+    let parts = 0;
+    for (const c of sp.cells) part[c] = corners[c] === c ? parts++ : part[corners[c]];
+    return part;
+  }
   if ("dominoes" in divide) {
     if (n !== sp.w * sp.h)
       throw new Error("divide: dominoes laid on a board with holes");

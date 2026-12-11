@@ -116,6 +116,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `divide.ts` — regions of unequal size |
 | – `mend-division.ts` — mend a division until it has one answer |
 | – `laydomino.ts` — random domino tiling |
+| – `rectangles.ts` — random tiling by rectangles |
 | – `symmetric-blacks.ts` — symmetric black-square placement |
 | – `symmetry.ts` — the symmetries a pattern keeps, and their orbits |
 | – `loopgen.ts` — random loop generation |
@@ -1465,6 +1466,14 @@ size, `regionsBeside` names the neighbors to widen it by, and `ringless`
 grows each piece as a tree; `withoutRings` divides a division's ringed
 parts again until none holds a ring (`division.trees`). Exemplar:
 `fill/deal/mend-walls.ts` (a division sampled as walls, `sample.mend`).
+
+### `rectangles.ts` — random tiling by rectangles
+
+`rectangleDivision` divides a grid into rectangles of two squares or more,
+upstream rect.c's draw: a base grid tiled, its singletons merged, then
+stretched to the board's size. Its order deals the boards. Exemplar:
+`fill/divide.ts`, a division into rectangles (`sample.walls`'
+`rectangles`, stretched by a decimal setting).
 
 ### `divide.ts` — regions of unequal size
 

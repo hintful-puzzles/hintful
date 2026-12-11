@@ -6,6 +6,7 @@
  */
 
 import { drawRejected } from "../../contract/deal-census.ts";
+import { settingOf } from "../../game-id/settings/settings.ts";
 import { isUnder } from "../../game-id/settings/under.ts";
 import { inHexagon } from "../../solve/describe-runtime.ts";
 import { type Clues, elementsOf, topValue } from "../board.ts";
@@ -144,7 +145,9 @@ const SAMPLERS: {
     return answer(sampleOnce(cx.sp.cells.length, top, cx.rs));
   },
   walls(sample, cx) {
-    const parts = dividePartition(sample.walls.division, cx.sp, cx.sizes, cx.rs);
+    const parts = dividePartition(sample.walls.division, cx.sp, cx.sizes, cx.rs, (id) =>
+      settingOf(cx.deal, cx.p, id),
+    );
     if (parts === null) return answer(null);
     return answer(
       sample.mend === true

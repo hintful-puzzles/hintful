@@ -1194,6 +1194,7 @@ states what it wants:
 | Which neighboring regions may join, and how many regions there are to be | `mergeToCount`, with what a region holds and how two holdings join; it returns `null` where the rule cannot be met | [`fill/grow.ts`](../src/engine/fill/grow.ts) |
 | Where each region starts, or how many there are | `growFromSeeds`, over cells the game places or `scatterSeeds` draws | [`fill/divide.ts`](../src/engine/fill/divide.ts) (Map's `deal.divide` with `seeds`) |
 | How large a region may be | `growToSize`, with a size the game draws for each | [`fill/divide.ts`](../src/engine/fill/divide.ts) (Seismic's `deal.divide`) |
+| That every region is a rectangle | `rectangleDivision` (`rectangles.ts`), stretched by a decimal setting | [`fill/divide.ts`](../src/engine/fill/divide.ts) (`sample.walls`' `rectangles`) |
 
 - **The rule is a value and a function, never a walk.** A merge rule is what
   a region holds (`of`) and what two hold as one, or `null` (`join`). A rule

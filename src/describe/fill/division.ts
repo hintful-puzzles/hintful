@@ -15,7 +15,8 @@ export type SizeSettings = readonly { id: string; from: number; values: number }
  * A division as the deal reads it (`FillDivision`), `where` naming it in a
  * refusal: one by drawn sizes with `by` holds the setting's least, and one
  * list a value of it; one into equal parts names a number, `w` or a size;
- * one grown from seeds, a size.
+ * one grown from seeds, a size; one into rectangles stretched, a decimal
+ * setting.
  */
 export function divisionDeal(
   division: DivisionJson,
@@ -35,6 +36,14 @@ export function divisionDeal(
     return { seeds: division.seeds };
   }
   if ("dominoes" in division) return { dominoes: true };
+  if ("rectangles" in division) {
+    const { stretch } = division;
+    if (stretch === undefined) return { rectangles: true };
+    const s = json.settings?.[stretch];
+    if (s?.kind !== "number" || s.decimal !== true)
+      throw new CompileError(`${where}: stretched by ${stretch}, which is no decimal`);
+    return { rectangles: true, stretch };
+  }
   if ("pairs" in division) return { pairs: division.pairs, most: division.most };
   const { sizes, by } = division;
   if (by === undefined) {

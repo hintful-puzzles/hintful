@@ -263,10 +263,12 @@ export type FillDivide = FillDivision & {
  * drawn from one of `sizes`, the first, or with `by` the one at the
  * setting's value less its least; the board tiled by parts of `equal`
  * cells, a number, a size the params give, or `w`, the board's width, with
- * `trees` none holding a ring; or
- * tiled by `dominoes`, a square left alone where the area is odd. */
+ * `trees` none holding a ring; tiled by `dominoes`, a square left alone
+ * where the area is odd; or into `rectangles`, on a base grid stretched by
+ * the decimal setting `stretch`. */
 export type FillDivision =
   | { readonly dominoes: true }
+  | { readonly rectangles: true; readonly stretch?: string }
   | { readonly pairs: number; readonly most: number }
   | {
       readonly sizes: readonly (readonly number[])[];

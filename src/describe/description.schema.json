@@ -56,8 +56,22 @@
     },
     "division": {
       "type": "object",
-      "description": "How a division cuts the board into connected parts: by `pairs` and `most`, by `sizes`, into `equal` parts, into `dominoes`, or grown from `seeds` (`engine/fill/divide.ts`).",
+      "description": "How a division cuts the board into connected parts: by `pairs` and `most`, by `sizes`, into `equal` parts, into `dominoes`, into `rectangles`, or grown from `seeds` (`engine/fill/divide.ts`).",
       "oneOf": [
+        {
+          "required": ["rectangles"],
+          "properties": {
+            "rectangles": {
+              "const": true,
+              "description": "Into rectangles, none of one square and none as wide or as high as the board but on a board under four a side, at most a sixth of the board each, on a base grid then stretched to the board's size (upstream rect.c's, `engine/generate/rectangles.ts`)."
+            },
+            "stretch": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A decimal setting, upstream Rectangles' expansion factor: the base grid is the board's sides over one more than its value, and its rows and columns are stretched to the board's at random, which gives fewer and larger rectangles. 0, or with none, the base grid is the board."
+            }
+          }
+        },
         {
           "required": ["dominoes"],
           "properties": {

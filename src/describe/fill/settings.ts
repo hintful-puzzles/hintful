@@ -468,6 +468,18 @@ export function numberOut(
   };
 }
 
+/** Whether a division the deal draws is stretched by the setting `id`, the
+ * one reader a fill deal has of a decimal. */
+function stretchesBy(json: DescriptionJson, id: string): boolean {
+  const deal = json.deal;
+  const sample = deal?.sample;
+  const divisions = [
+    ...(sample !== undefined && "walls" in sample ? [sample.walls] : []),
+    ...[deal?.divide ?? []].flat(),
+  ];
+  return divisions.some((d) => "stretch" in d && d.stretch === id);
+}
+
 /** Setting `id` of the description, `s`, as the deal holds it, by its kind. */
 function settingOut(
   json: DescriptionJson,
@@ -492,7 +504,7 @@ function settingOut(
     case "number":
       if (s.gives === "size" && s.max === undefined)
         throw new CompileError(`settings ${id}: a fill game's size has a max`);
-      if (s.decimal === true)
+      if (s.decimal === true && !stretchesBy(json, id))
         throw new CompileError(`settings ${id}: a decimal, which no fill deal reads`);
       return numberOut(json, env, id, s, tiers, letters);
     case "choice":

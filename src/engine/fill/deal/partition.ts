@@ -5,6 +5,7 @@
 
 import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
+import { settingOf } from "../../game-id/settings/settings.ts";
 import {
   type GridSpace,
   type Partition,
@@ -33,7 +34,9 @@ export function divided<C extends Clues<C>>(cx: DealContext<C>): Grown | null {
     // A board of parts divides its squares, not its cells, which the parts
     // are.
     const on = divide.partition === squares ? squareSpace(cx.p) : cx.sp;
-    const parts = dividePartition(divide, on, cx.sizes, cx.rs);
+    const parts = dividePartition(divide, on, cx.sizes, cx.rs, (id) =>
+      settingOf(cx.deal, cx.p, id),
+    );
     if (parts === null) return drawRejected("fill: the division left a cell alone");
     const p = partitionOf(parts);
     out[divide.partition] = divide.partition === squares ? squaresOf(p, on.w, on.h) : p;

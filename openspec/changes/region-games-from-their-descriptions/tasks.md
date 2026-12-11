@@ -1,9 +1,8 @@
 ## Next
 
-Rect (2.3). Read design.md § "The gap list (1.1)" § "Rect" and
-§ "Decisions" 4 and 5 first, and re-derive each gap against the tree: the
-born engine has grown since the list was written. No open question for
-the owner.
+Rect (2.3b). Read design.md § "The gap list (1.1)" § "Rect" and
+§ "Decisions" 4, 5 and 10 first; 2.3's subtasks are the gap list re-read.
+No open question for the owner.
 
 ## 1. Design
 
@@ -50,7 +49,31 @@ Subtasks are added as each game starts.
   - [x] 2.2e The letter glyph and ID (5): a clue's `letters`; the size
         limits and the flip. The border-grid render, hint and border-byte
         model, Separate their last user, are gone.
-- [ ] 2.3 Rect born.
+- [ ] 2.3 Rect born. Its gap list re-read against `4bf047b12`: every
+      item but 6 is new; a number on a cell whose meaning measures its
+      region ranges over no block, so the flip states it `plain` or the
+      engine gains a block that is a region (the `framing` fixture is plain).
+  - [x] 2.3a The rectangles division (1), stretched by the decimal setting
+        `e`, and the numbers dealt `oneIn` with no winnowing (6): the
+        `framing` fixture; design.md § "Decisions" 10.
+  - [ ] 2.3b The Unreasonable deal: a number moved inside its rectangle
+        where the search finds a second answer (`mendedNumbers`; throwing
+        such draws away took 1,000 to 4,000 at 15x15 to 30x30), on
+        `framing` with a search tier. The shape read for it: the compiled
+        module exposes each `oneIn` kind's group (`describe/fill/derive.ts`'
+        `onceOf` holds the formula); `searchAgainst` (`fill/search.ts`)
+        tries the dealt answer last, so its first answer is the other; a
+        clue whose group there differs moves to a square of its own group
+        outside the other's, as upstream's does, in place of
+        `dealEveryClue`'s throw-away (`fill/deal.ts` picks the search
+        tier's deal).
+  - [ ] 2.3c The reasons as `says` (7): each technique's words and marks
+        from its binding, `reasonOf` and the game's voice gone.
+  - [ ] 2.3d Patches (5): the shape kind, a number hidden to `?` rather
+        than taken off, the `A/S/T/W` letters and `S_3` in the ID.
+  - [ ] 2.3e A part claimed by a drag (2), its clue's color (3) and the
+        ring round a region a step decides (4).
+  - [ ] 2.3f The flip.
 - [ ] 2.4 Galaxies born.
 - [ ] 2.5 Slant born.
 - [ ] 2.6 Filling born.

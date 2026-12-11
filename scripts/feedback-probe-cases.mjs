@@ -4010,6 +4010,37 @@ export const MODULES = [
         find: "return divide.trees === true ? withoutRings(sp, parts, k, rs) : parts;",
         replace: "return parts;",
       },
+      {
+        within: "dividePartition",
+        why: "a division into rectangles is stretched by nothing, whatever its setting",
+        find: "const by = stretch === undefined || setting === undefined ? 0 : setting(stretch);",
+        replace: "const by = 0;",
+      },
+      {
+        within: "dividePartition",
+        why: "every square of a rectangle is numbered a part of its own",
+        find: "for (const c of sp.cells) part[c] = corners[c] === c ? parts++ : part[corners[c]];",
+        replace: "for (const c of sp.cells) part[c] = parts++;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/generate/rectangles.ts",
+    cases: [
+      {
+        within: "rectangleDivision",
+        why: "a singleton is left alone, a region of one square",
+        find: "      if (dirs.length === 0) {",
+        replace:
+          "      if (dirs.length >= 0) continue;\n      if (dirs.length === 0) {",
+      },
+      {
+        within: "rectangleDivision",
+        why: "the base grid is the board, however far it is to be stretched",
+        find: "const denom = Math.fround(1 + Math.fround(stretch));",
+        replace: "const denom = 1;",
+      },
     ],
   },
 

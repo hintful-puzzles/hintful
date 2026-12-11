@@ -1,0 +1,143 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: Rectangles' rules, walls dividing the board into
+# rectangles each holding one number, its size, with the plainest three of
+# its techniques. For the fill engine's tests of an answer divided into
+# rectangles (`walls: rectangles`), stretched by a decimal setting, and a
+# number dealt at a random square of each (`deal.oneIn`), on a description
+# that names no game.
+game: framing
+produces: regions
+sizes:
+  w: { min: 2, max: 12 }
+  h: { min: 2, max: 12 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  units: []
+answer:
+  # The edge between two squares side by side: 1 a wall, 2 none.
+  value:
+    sort: edge
+    domain: "range(1, 2)"
+define:
+  # The edges known to have no wall.
+  joined: "{e in edges where value(e) = 2}"
+  # The rectangles round clue q's square of its size that take in no other
+  # clue.
+  allowed(q): >-
+    {r in rects(at(q), v(q))
+    where count(x in cells(r) where clue(number, x) != none) = 1}
+  # A clue's fits: the rectangles it is allowed that cross no wall and leave
+  # out no square an open edge joins to them.
+  fits(q): >-
+    {r in allowed(q) where not (exists e in inner(r): value(e) = 1)
+    and not (exists e in rim(r): value(e) = 2)}
+  # The clues with a fit over square x.
+  reachers(x): "{q in clues(number) where exists r in fits(q): x in cells(r)}"
+  # The squares every fit of clue q covers.
+  core(q): "{x in cells(nth(fits(q), 0)) where forall r in fits(q): x in cells(r)}"
+shape:
+  # A wall stands between two squares side by side exactly where they are in
+  # different regions.
+  - "forall O = joined, e in edges: value(e) = 1 iff end2(e) not in through(end1(e), O)"
+  # Every region is a rectangle: of the four squares round a corner, never
+  # three in one and the fourth in another.
+  - >-
+    forall p in corners, C = cells(p), a = nth(C, 0), b = nth(C, 1), c = nth(C, 2), d = nth(C, 3):
+    (value(edge(a, b)) = 1 iff value(edge(c, d)) = 1)
+    or (value(edge(a, c)) = 1 iff value(edge(b, d)) = 1)
+  # Every region holds one number.
+  - "forall O = joined, c in cells: count(x in through(c, O) where clue(number, x) != none) = 1"
+clues:
+  # How many squares the number's region has.
+  number:
+    at: cell
+    value: "range(1, w * h)"
+    means: "forall O = joined: |through(at, O)| = v"
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: build a wall, key: W, paint: wall }
+    2: { does: mark no wall, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  # A number measures its region, which no block of cells it reads is.
+  plain: [number]
+  boards: [7x7, 8x10]
+  hintMarks:
+    ring: the edges the step decides.
+    outline: the clue the step reasons from.
+    stripes: the squares another clue covers wherever it goes.
+settings:
+  # Upstream Rectangles' expansion factor.
+  e:
+    kind: number
+    decimal: true
+    letter: e
+    kw: expansion-factor
+    name: Expansion factor
+    doc: How much the board is stretched after it is built.
+    min: 0
+    max: 100
+    default: 0
+    omitted: true
+    words: "{percent}% expansion"
+deal:
+  answer: the board divided at random into rectangles, stretched by e
+  number: one in each rectangle, at a random square of it, the board drawn again where the ladder stops short
+  tier: the one tier
+  sample: { walls: { rectangles: true, stretch: e } }
+  oneIn: { number: "through(at, joined)" }
+id:
+  - digits: number
+    apart: _
+tiers: [Easy]
+names:
+  fit: "a clue with only one fit"
+  reach: "a square only one clue can reach"
+  overlap: "squares another clue must cover"
+techniques:
+  # A clue with one fit takes it: the wall round it drawn, none inside. A
+  # clue with no fit makes the marks inconsistent.
+  - id: fit
+    tier: Easy
+    for: "q in clues(number), F = fits(q)"
+    conclude: >-
+      |F| > 0 and (|F| = 1 implies (forall r in F:
+      (forall e in inner(r): place(e, 2)) and (forall e in rim(r): place(e, 1))))
+    says:
+      terms: { anchor: "{at(q)}" }
+      marks: { outline: "{at(q)}" }
+      look: "Only one rectangle fits {outline: this clue}"
+      move: "{ring: its edges} are decided"
+  # A square only one clue can reach is that clue's, and where one fit of it
+  # covers the square, the clue takes it.
+  - id: reach
+    tier: Easy
+    for: >-
+      c in cells, Q = reachers(c) where |Q| = 1, q = nth(Q, 0),
+      F = {r in fits(q) where c in cells(r)} where |F| = 1, r = nth(F, 0)
+    conclude: "(forall e in inner(r): place(e, 2)) and (forall e in rim(r): place(e, 1))"
+    says:
+      terms: { anchor: "{c}" }
+      marks: { outline: "{c}" }
+      look: "Only one clue can reach {outline: this square}"
+      move: "{ring: its rectangle's edges} are decided"
+  # Wherever clue p goes, it covers its core, so a fit of another clue q
+  # that takes a square of it is out. Where one fit of q is left, q takes
+  # it.
+  - id: overlap
+    tier: Easy
+    for: >-
+      p in clues(number), K = core(p) where |K| > 1,
+      q in clues(number) where q != p, F = fits(q) where |F| > 1,
+      G = {r in F where not (exists x in K: x in cells(r))} where |G| = 1 and |G| < |F|,
+      r = nth(G, 0)
+    conclude: "(forall e in inner(r): place(e, 2)) and (forall e in rim(r): place(e, 1))"
+    says:
+      terms: { anchor: "{at(q)}" }
+      marks: { stripes: K, outline: "{at(q)}" }
+      look: "{stripes: These squares} are another clue's wherever it goes"
+      move: "{ring: the one rectangle left to this clue} is decided"

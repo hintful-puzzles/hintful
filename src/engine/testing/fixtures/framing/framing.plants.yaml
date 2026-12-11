@@ -1,0 +1,22 @@
+# A defect planted in each of the techniques the description states, keyed by
+# its id: the statement with a condition loosened, or a quantity read too
+# finely, which the soundness checks under research/technique-check must find
+# unsound.
+
+techniques:
+  # A clue with two fits read as taking the first.
+  fit:
+    conclude: >-
+      |F| > 0 and (|F| <= 2 implies (forall r in {nth(F, 0)}: (forall e in
+      inner(r): place(e, 2)) and (forall e in rim(r): place(e, 1))))
+  # A square two clues can reach read as the first one's.
+  reach:
+    for: >-
+      c in cells, Q = reachers(c) where |Q| >= 1 and |Q| <= 2, q = nth(Q, 0), F
+      = {r in fits(q) where c in cells(r)} where |F| = 1, r = nth(F, 0)
+  # One fit of the other clue read as where it goes.
+  overlap:
+    for: >-
+      p in clues(number), K = cells(nth(fits(p), 0)) where |K| > 1, q in
+      clues(number) where q != p, F = fits(q), G = {r in F where not (exists x
+      in K: x in cells(r))} where |G| = 1 and |G| < |F|, r = nth(G, 0)
