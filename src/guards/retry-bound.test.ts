@@ -69,6 +69,9 @@ function sources(): Record<string, string> {
  * free square in 1,600 is refused 10,000 times running about once in 500.
  */
 const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
+  "engine/fill/answer.ts › clearMistakes": [
+    "empties a cell not yet emptied each pass, or ends",
+  ],
   "engine/generate/divide.ts › growFromSeeds": ["a region takes a free cell each pass"],
   "engine/generate/divide.ts › growToSize": [
     "claims a free cell each pass",
