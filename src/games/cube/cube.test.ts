@@ -14,9 +14,12 @@ import {
   CURSOR_RIGHT,
   CURSOR_UP,
   LEFT_BUTTON,
+  MOD_NUM_KEYPAD,
 } from "../../engine/input/pointer.ts";
 import { encodePosition } from "../../engine/position/desc.ts";
 import { positionDeal, positionParts } from "../../engine/position/game.ts";
+import { boardTiling } from "../../engine/position/rolls.ts";
+import { sideClick } from "../../engine/position/side-aim-input.ts";
 import {
   restClass,
   SOLIDS,
@@ -427,7 +430,6 @@ describe("cube input", () => {
 
   it("maps the numeric keypad to rolls", () => {
     const { state, ui, ds } = interiorCube();
-    const MOD_NUM_KEYPAD = 0x4000;
     // '6' = right, '4' = left, '8' = up, '2' = down on the keypad.
     expect(interpretMove(state, ui, ds, { x: 0, y: 0 }, MOD_NUM_KEYPAD | 0x36)).toEqual(
       {
@@ -701,5 +703,72 @@ describe("the engine's solid rolled over its tiling (the `tumbling` fixture)", (
       starts.add(hand.current);
     }
     expect(starts.size).toBeGreaterThan(5);
+  });
+
+  // Every key, and presses all round the solid near and far, from the solid
+  // on every square of a dealt board: the same roll as the hand-written, or
+  // none where it makes none. The angles miss every corner's ray, where the
+  // two part sectors on either side of a tie. A hint's click beyond the side
+  // makes that roll.
+  it.each(menuBoards)("aims across a side of %s as the hand-written does", (text) => {
+    const own = decodeParams(text);
+    const p = tumble.decodeParams(text);
+    const tiled = boardTiling(tumbling.play, p);
+    if (tiled === null) throw new Error("a tiled board");
+    const ts = cubeGame.preferredTileSize;
+    const { desc } = newDesc(own, randomNew(`tumbling aim ${text}`));
+    const painted = desc.split(",")[0];
+    const keys = [
+      CURSOR_LEFT,
+      CURSOR_RIGHT,
+      CURSOR_UP,
+      CURSOR_DOWN,
+      ...[..."123456789"].map((d) => MOD_NUM_KEYPAD | d.charCodeAt(0)),
+    ];
+    let rolls = 0;
+    for (let at = 0; at < tiled.tiles.length; at++) {
+      const hand = newState(own, `${painted},${at}`);
+      const handDs = newDrawState(hand, ts);
+      const s = tumble.newState(p, `${painted},${at}`);
+      const ui = tumble.newUi(s);
+      const ds = tumble.newDrawState(s, ts);
+      const { x, y } = tiled.tiles[at];
+      const center = {
+        x: Math.trunc(x * ts) + handDs.ox,
+        y: Math.trunc(y * ts) + handDs.oy,
+      };
+      const presses = [0.3, 0.7, 1.6].flatMap((r) =>
+        Array.from({ length: 36 }, (_, k) => {
+          const angle = ((k * 10 + 5.5) * Math.PI) / 180;
+          return {
+            x: center.x + r * ts * Math.cos(angle),
+            y: center.y + r * ts * Math.sin(angle),
+          };
+        }),
+      );
+      const asks = [
+        ...keys.map((k) => [center, k] as const),
+        ...presses.map((at) => [at, LEFT_BUTTON] as const),
+        [center, LEFT_BUTTON] as const,
+      ];
+      for (const [point, button] of asks) {
+        const made = tumble.interpretMove(s, ui, ds, point, button);
+        const expected = interpretMove(hand, newUi(hand), handDs, point, button);
+        const way =
+          made !== null && typeof made === "object" && "r" in made ? made.r : null;
+        expect(way === null ? null : { dir: DIR_CHARS[way as number] }).toEqual(
+          expected,
+        );
+        if (way !== null) rolls++;
+      }
+      expect(tumble.keysActAt?.(s, ui, ds)).toEqual(center);
+      for (let r = 0; r < 4; r++) {
+        if (rollDest(hand, r) < 0) continue;
+        const click = sideClick(tiled, ts, at, r);
+        const made = tumble.interpretMove(s, ui, ds, click, LEFT_BUTTON);
+        expect(made).toMatchObject({ s: at, r });
+      }
+    }
+    expect(rolls).toBeGreaterThan(tiled.tiles.length * 50);
   });
 });

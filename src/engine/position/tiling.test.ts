@@ -2,7 +2,20 @@
  * formula says, in upstream's order, which a game ID indexes. */
 
 import { describe, expect, it } from "vitest";
-import { Direction, tilesOf, tilingArea, tilingRefusal, turns } from "./tiling.ts";
+import {
+  beyondSide,
+  Direction,
+  pixelOf,
+  SIDE_WAYS,
+  type Tile,
+  tilesOf,
+  tilingArea,
+  tilingLayout,
+  tilingRefusal,
+  turns,
+  wayOfStep,
+  wayToward,
+} from "./tiling.ts";
 
 describe("a tiling", () => {
   it.each([
@@ -54,5 +67,75 @@ describe("a tiling", () => {
   it("turns squares alone", () => {
     expect(turns("squares")).toBe(true);
     expect(turns("triangles")).toBe(false);
+  });
+});
+
+describe("a tile's sides", () => {
+  const { Left, Right, Up, Down } = Direction;
+  const [square] = tilesOf("squares", 2, 2);
+  // The first triangle of a patch points down, its flat side up; the
+  // second points up.
+  const [down, up] = tilesOf("triangles", 1, 2);
+
+  it("aim a press across the side whose sector it is in, parted at the corners", () => {
+    const toward = (t: Tile, dx: number, dy: number) => wayToward(t, dx, dy);
+    expect([toward(square, 1, 0.9), toward(square, 0.9, 1)]).toEqual([Right, Down]);
+    expect([toward(square, -1, -0.9), toward(square, -0.9, -1)]).toEqual([Left, Up]);
+    expect(toward(square, 0, 0)).toBeNull();
+    // A triangle's thirds: on one pointing down, up crosses the flat side,
+    // and a press a little either side of straight down the sloping one.
+    expect([toward(down, 0, -1), toward(down, -0.1, 1), toward(down, 0.1, 1)]).toEqual([
+      Up,
+      Left,
+      Right,
+    ]);
+    expect([toward(up, 0, 1), toward(up, -1, -0.1), toward(up, 1, -0.1)]).toEqual([
+      Down,
+      Left,
+      Right,
+    ]);
+  });
+
+  it("aim a key's step across the side that lies that way", () => {
+    expect([wayOfStep(square, 1, 0), wayOfStep(square, 0, -1)]).toEqual([Right, Up]);
+    // A square has no diagonal.
+    expect(wayOfStep(square, 1, 1)).toBeNull();
+    // A triangle's diagonal crosses the side it leans toward, and a step at
+    // its corner crosses none.
+    expect([wayOfStep(down, -1, -1), wayOfStep(down, 1, -1)]).toEqual([Up, Up]);
+    expect([wayOfStep(down, -1, 1), wayOfStep(down, 1, 1)]).toEqual([Left, Right]);
+    expect(wayOfStep(down, 0, 1)).toBeNull();
+    expect([wayOfStep(up, -1, 1), wayOfStep(up, 1, -1)]).toEqual([Down, Right]);
+    expect(wayOfStep(up, 0, -1)).toBeNull();
+  });
+
+  it.each([
+    ["squares", 3, 3],
+    ["triangles", 2, 2],
+    ["triangles", 3, 0],
+  ] as const)("on %s %ix%i reflect a tile's center onto its neighbor's", (tiling, d1, d2) => {
+    const tiles = tilesOf(tiling, d1, d2);
+    let met = 0;
+    for (const t of tiles)
+      for (const way of SIDE_WAYS) {
+        if (t.directions[way] === 0) continue;
+        const { x, y } = beyondSide(t, way);
+        const near = tiles.filter((n) => Math.hypot(n.x - x, n.y - y) < 1e-9);
+        // Off the edge of the tiling there is none; else the one tile.
+        expect(near.length).toBeLessThanOrEqual(1);
+        met += near.length;
+        if (near.length === 1) expect(near[0]).not.toBe(t);
+      }
+    expect(met).toBeGreaterThan(tiles.length);
+  });
+});
+
+describe("a tiling's layout", () => {
+  it("lies in its box with its solid's border round it", () => {
+    const tiled = { tiles: tilesOf("squares", 4, 3), border: 0.5 };
+    const layout = tilingLayout(tiled, 10);
+    expect(layout.size).toEqual({ w: 50, h: 40 });
+    expect(pixelOf(layout, 10, tiled.tiles[0])).toEqual({ x: 10, y: 10 });
+    expect(pixelOf(layout, 10, tiled.tiles[11])).toEqual({ x: 40, y: 30 });
   });
 });

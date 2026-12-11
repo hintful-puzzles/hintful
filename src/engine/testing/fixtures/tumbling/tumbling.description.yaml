@@ -9,7 +9,7 @@
 game: tumbling
 help:
   rules: Gather the paint onto every face of the solid.
-  controls: A press rolls the solid toward it.
+  controls: A key or a press rolls the solid across the side of its tile that lies that way.
 produces: position
 sizes:
   # The tiles the tiling has.
@@ -48,13 +48,9 @@ define:
   plain(c): "blue(c) = 0"
 views: [plain]
 moves:
-  # The solid on s rolls onto t, toward r. A tap on the tile it lands on
-  # rolls it, until a gesture aims on a tiling.
+  # The solid on s rolls across the side of its tile that lies toward r.
   roll:
-    for: >-
-      s in cells where at(s) = 1,
-      t in cells where exists q in {0, 1, 2, 3}: dest(s, q) = t,
-      r = min(q in {0, 1, 2, 3} where dest(s, q) = t of q)
+    for: "s in cells where at(s) = 1, r in {0, 1, 2, 3} where dest(s, r) != none"
     set:
       - for: "c = s"
         at: "0"
@@ -87,7 +83,7 @@ id:
   - { blank: paint }
 play:
   gestures:
-    roll: { tap: t, does: roll onto it }
+    roll: { aim: s, toward: r }
   draw:
     - { pair: blue, first: 0, glyphs: { 0: ".", 1: "o" } }
   boards: [c4x4, t1x2, o2x2, i3x3]

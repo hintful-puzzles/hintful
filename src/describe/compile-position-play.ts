@@ -7,7 +7,7 @@
 
 import { MAX_BOARD_AREA } from "../engine/game-id/params.ts";
 import type { ListSize } from "../engine/position/params.ts";
-import { SOLID_TILINGS } from "../engine/position/tiling.ts";
+import { SIDE_WAYS, SOLID_TILINGS } from "../engine/position/tiling.ts";
 import { compileExpr } from "./compile-expr.ts";
 import { body, bound, param, parsed } from "./compile-position-code.ts";
 import { CompileError, type Env, expect, type Sort, show } from "./compile-sorts.ts";
@@ -81,6 +81,7 @@ function checkGestures(
   gestures: PositionPlayJson["gestures"],
   moves: readonly MoveBinders[],
 ): void {
+  const tiled = json.space.tiles !== undefined;
   /** The gesture that makes each move that is another's `otherwise` or `back`. */
   const others = new Map<string, PositionPlayJson["gestures"][string]>();
   for (const [name, gesture] of Object.entries(gestures)) {
@@ -142,16 +143,24 @@ function checkGestures(
       continue;
     }
     if ("aim" in gesture) {
-      checkAim(where, gesture, binders, sorts, [json, applied]);
+      checkAim(where, gesture, binders, sorts, [json, applied], tiled);
       continue;
     }
     if ("keys" in gesture) {
+      if (tiled)
+        throw new CompileError(
+          `${where}: the keys step to a neighbor among the eight, and a tile's sides are an aim's`,
+        );
       // A move only the keys make, as another's otherwise, was checked above.
       if (Object.hasOwn(gestures, name))
-        checkAim(where, { aim: gesture.keys, toward: gesture.toward }, binders, sorts, [
-          json,
-          applied,
-        ]);
+        checkAim(
+          where,
+          { aim: gesture.keys, toward: gesture.toward },
+          binders,
+          sorts,
+          [json, applied],
+          false,
+        );
       continue;
     }
     if ("drag" in gesture) {
@@ -223,13 +232,15 @@ function checkGestures(
 }
 
 /** Refuses an aim whose binders are not its move's whole binding: a token's
- * cell, which the position gives, and a neighbor of it among the eight. */
+ * cell, which the position gives, and a neighbor of it among the eight, or
+ * on a `tiled` board a way across a side of its tile. */
 function checkAim(
   where: string,
   { aim, toward }: AimJson,
   binders: readonly Binder[],
   sorts: ReadonlyMap<string, Sort>,
   positions: readonly PlanningJson[],
+  tiled: boolean,
 ): void {
   const [token, to] = [aim, toward].map((b) => binders.find((x) => x.name === b));
   const sort = sorts.get(aim);
@@ -242,16 +253,29 @@ function checkAim(
     throw new CompileError(
       `${where}: the aim gives ${aim}, no cell the position gives`,
     );
-  const beside =
-    to?.kind === "in" &&
-    to.of.k === "call" &&
-    to.of.fn === "adj8" &&
-    to.of.args[0].k === "name" &&
-    to.of.args[0].name === aim;
-  if (!beside)
-    throw new CompileError(
-      `${where}: the aim goes toward ${toward}, not a neighbor of ${aim} among the eight`,
-    );
+  if (tiled) {
+    // A way across a side, numbered as a roll table reads it.
+    const sides =
+      to?.kind === "in" &&
+      to.of.k === "set" &&
+      to.of.elems.length === SIDE_WAYS.length &&
+      to.of.elems.every((e, i) => e.k === "num" && e.v === i);
+    if (!sides)
+      throw new CompileError(
+        `${where}: the aim goes toward ${toward}, not a side of ${aim}'s tile in {0, 1, 2, 3}`,
+      );
+  } else {
+    const beside =
+      to?.kind === "in" &&
+      to.of.k === "call" &&
+      to.of.fn === "adj8" &&
+      to.of.args[0].k === "name" &&
+      to.of.args[0].name === aim;
+    if (!beside)
+      throw new CompileError(
+        `${where}: the aim goes toward ${toward}, not a neighbor of ${aim} among the eight`,
+      );
+  }
   for (const b of binders)
     if (b !== token && b !== to)
       throw new CompileError(`${where}: the aim does not give ${b.name}`);

@@ -2,8 +2,9 @@
  * which face's paint each face carries after it. */
 
 import { describe, expect, it } from "vitest";
-import { ROLL_WAYS, rollTables, solidTiles } from "./rolls.ts";
+import { rollTables, solidTiles } from "./rolls.ts";
 import { lowestFace, SOLIDS, SolidType } from "./solids.ts";
+import { SIDE_WAYS } from "./tiling.ts";
 
 /** Each solid on its menu board's tiling, upstream's sides. */
 const BOARDS = [
@@ -54,7 +55,7 @@ describe("a solid's rolls over its tiling", () => {
     // A tile on a patch has three sides, a square four, each crossed by a
     // roll unless it is the tiling's edge.
     expect(rolls).toBeGreaterThan(tiles.length);
-    expect(dest.every((ways) => ways.length === ROLL_WAYS.length)).toBe(true);
+    expect(dest.every((ways) => ways.length === SIDE_WAYS.length)).toBe(true);
   });
 
   it("are read off the same tiles once a board", () => {

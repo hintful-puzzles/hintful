@@ -1868,6 +1868,7 @@
                     "type": "object",
                     "required": ["aim", "toward"],
                     "additionalProperties": false,
+                    "description": "A token sent one way by the keys and a press (`engine/position/aim-input.ts`): `aim` is the binder that is the token's cell, which the position gives, and `toward` its neighbor (`in adj8`); a press on the token dragged out aims it too. On a board of `space.tiles`, `toward` is `in {0, 1, 2, 3}`, the side of the token's tile left, right, up or down that the move crosses (`engine/position/side-aim-input.ts`): a key crosses the side that lies its way, a press the side whose sector it falls in.",
                     "properties": {
                       "aim": {
                         "type": "string"

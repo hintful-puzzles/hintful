@@ -62,6 +62,13 @@ export function octantOf(dx: number, dy: number): number {
   return Math.floor(angle + 16) & 7;
 }
 
+/** The step of one of eight ways a key names, or `null`: an arrow, or a
+ * number-pad digit. The top row's digits are read as the pad's: a laptop
+ * has no pad, and a pad gives a digit only with Num Lock on, so the
+ * diagonals would else be out of reach. */
+export const keyStep = (button: number): { dx: number; dy: number } | null =>
+  numpadDirection(button | MOD_NUM_KEYPAD) ?? cursorDelta(button);
+
 /** The input of a game whose token is aimed by `aiming`. */
 export function aimInput<
   P extends Layers,
@@ -122,11 +129,9 @@ export function aimInput<
         ) ?? null
     );
   };
-  /** The octant a key names, or `null`. The top row's digits are read as the
-   * pad's: a laptop has no pad, and a pad gives a digit only with Num Lock
-   * on, so the diagonals would else be out of reach. */
+  /** The octant a key names, or `null`. */
   const keyOctant = (button: number): number | null => {
-    const step = numpadDirection(button | MOD_NUM_KEYPAD) ?? cursorDelta(button);
+    const step = keyStep(button);
     if (step === null) return null;
     const octant = OCTANTS.findIndex((o) => o.x === step.dx && o.y === step.dy);
     return octant < 0 ? null : octant;

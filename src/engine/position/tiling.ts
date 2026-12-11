@@ -187,6 +187,78 @@ export function tilesOf(tiling: Tiling, d1: number, d2: number): Tile[] {
   return out;
 }
 
+/** The ways across a side, in the order a roll table and an aim on a tiling
+ * number them: across the side to the left, right, up or down. A diagonal
+ * is one of these on a triangle, and none on a square. */
+export const SIDE_WAYS = [
+  Direction.Left,
+  Direction.Right,
+  Direction.Up,
+  Direction.Down,
+] as const;
+
+/** The way across the side whose corners are `mask`, or `null` for none. */
+const wayOfMask = (tile: Tile, mask: number): Direction | null =>
+  mask === 0 ? null : (SIDE_WAYS.find((w) => tile.directions[w] === mask) ?? null);
+
+/** The way of eight a step names, by `dy + 1` then `dx + 1`: the middle,
+ * a step nowhere, names none. */
+const STEP_WAYS: readonly (readonly (Direction | null)[])[] = [
+  [Direction.UpLeft, Direction.Up, Direction.UpRight],
+  [Direction.Left, null, Direction.Right],
+  [Direction.DownLeft, Direction.Down, Direction.DownRight],
+];
+
+/** The way across a side of `tile` a step of a key names (`dx`, `dy` each
+ * -1, 0 or 1), or `null` where it names no side: a square has no diagonal,
+ * and a triangle's diagonal crosses the side it leans toward. */
+export function wayOfStep(tile: Tile, dx: number, dy: number): Direction | null {
+  const way = STEP_WAYS[dy + 1]?.[dx + 1] ?? null;
+  return way === null ? null : wayOfMask(tile, tile.directions[way]);
+}
+
+/** The corners of `tile`'s side `i`: corner `i` and the next. */
+function sideCorners(tile: Tile, i: number) {
+  const j = (i + 1) % tile.npoints;
+  const { points: p } = tile;
+  return {
+    a: { x: p[2 * i], y: p[2 * i + 1] },
+    b: { x: p[2 * j], y: p[2 * j + 1] },
+    mask: (1 << i) | (1 << j),
+  };
+}
+
+/** The way across the side of `tile` that a ray from its center along
+ * (`dx`, `dy`) crosses, or `null` for no ray: a press is aimed across the
+ * side whose sector it falls in, the sectors parted by the rays to the
+ * corners, as upstream cube.c parts a square in quarters and a triangle in
+ * thirds. */
+export function wayToward(tile: Tile, dx: number, dy: number): Direction | null {
+  if (dx === 0 && dy === 0) return null;
+  const cross = (ux: number, uy: number, vx: number, vy: number) => ux * vy - uy * vx;
+  for (let i = 0; i < tile.npoints; i++) {
+    const { a, b, mask } = sideCorners(tile, i);
+    const [ax, ay, bx, by] = [a.x - tile.x, a.y - tile.y, b.x - tile.x, b.y - tile.y];
+    const turn = Math.sign(cross(ax, ay, bx, by));
+    if (turn * cross(ax, ay, dx, dy) >= 0 && turn * cross(dx, dy, bx, by) >= 0)
+      return wayOfMask(tile, mask);
+  }
+  return null;
+}
+
+/** `tile`'s center reflected across its side `way`, in grid units: the
+ * center of the tile a roll that way lands on, on both tilings. */
+export function beyondSide(tile: Tile, way: Direction): { x: number; y: number } {
+  for (let i = 0; i < tile.npoints; i++) {
+    const { a, b, mask } = sideCorners(tile, i);
+    if (tile.directions[way] !== mask) continue;
+    const [ex, ey] = [b.x - a.x, b.y - a.y];
+    const t = ((tile.x - a.x) * ex + (tile.y - a.y) * ey) / (ex * ex + ey * ey);
+    return { x: 2 * (a.x + t * ex) - tile.x, y: 2 * (a.y + t * ey) - tile.y };
+  }
+  throw new Error(`tiling: no side ${way}`);
+}
+
 /** The box round tiles, in grid units. Mirrors `find_bbox`. */
 export interface Bbox {
   l: number;
@@ -194,6 +266,52 @@ export interface Bbox {
   u: number;
   d: number;
 }
+
+/** A tiling's tiles, and the margin round them its solid needs, in grid
+ * units. */
+export interface Tiled {
+  readonly tiles: readonly Tile[];
+  readonly border: number;
+}
+
+/** Where a tiled board lies on the canvas, a grid unit `ts` pixels: its
+ * size, and the pixel of grid point 0, 0. Mirrors cube.c's `compute_size`
+ * and the origin its `game_set_size` keeps. */
+export interface TilingLayout {
+  readonly size: { readonly w: number; readonly h: number };
+  readonly ox: number;
+  readonly oy: number;
+}
+
+/** Each tiling's box, read once: a press reads the layout, and a custom
+ * board may have thousands of tiles. */
+const boxes = new WeakMap<readonly Tile[], Bbox>();
+
+export function tilingLayout({ tiles, border }: Tiled, ts: number): TilingLayout {
+  let bb = boxes.get(tiles);
+  if (bb === undefined) {
+    bb = findBbox(tiles);
+    boxes.set(tiles, bb);
+  }
+  return {
+    size: {
+      w: Math.trunc((bb.r - bb.l + 2 * border) * ts),
+      h: Math.trunc((bb.d - bb.u + 2 * border) * ts),
+    },
+    ox: Math.trunc(-(bb.l - border) * ts),
+    oy: Math.trunc(-(bb.u - border) * ts),
+  };
+}
+
+/** The pixel of grid point `at` on `layout`. */
+export const pixelOf = (
+  layout: TilingLayout,
+  ts: number,
+  at: { readonly x: number; readonly y: number },
+): { x: number; y: number } => ({
+  x: Math.trunc(at.x * ts) + layout.ox,
+  y: Math.trunc(at.y * ts) + layout.oy,
+});
 
 export function findBbox(tiles: readonly Tile[]): Bbox {
   const bb: Bbox = {

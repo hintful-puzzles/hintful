@@ -1,10 +1,11 @@
 ## Next
 
-3.4: `aim` on a tiling's sides (keys, the sector of a press, the hint's
-click), which turns the `tumbling` fixture's tap into Cube's roll. 3.3 built
-the rolls and the deal (design.md § "The rolls and the deal (task 3.3)").
-At the archive, the route goes on to `born-candidate-note-family-last`, not
-Untangle (`describe-the-whole-catalog` design.md § "The order").
+3.5: `draw.tiling` and `draw.solid` on the `tumbling` fixture, sized and
+laid out by `tilingLayout` (`tiling.ts`), which 3.4's press and hint click
+already read (design.md § "The aim on a tiling (task 3.4)"); Cube's
+`render.ts` is the reference. At the archive, the route goes on to
+`born-candidate-note-family-last`, not Untangle (`describe-the-whole-catalog`
+design.md § "The order").
 
 ## 1. The gap lists
 
@@ -44,8 +45,8 @@ its schema text and its guide (design.md § "Numgame").
 - [x] 3.3 `deal.rolls`, `sprinkle` spread by class with its room, `at` as
       an index and capital `bits` (`tumbling`; design.md § "The rolls and
       the deal (task 3.3)").
-- [ ] 3.4 `aim` on a tiling's sides (keys, the sector of a press, the
-      hint's click).
+- [x] 3.4 `aim` on a tiling's sides (keys, the sector of a press, the
+      hint's click; design.md § "The aim on a tiling (task 3.4)").
 - [ ] 3.5 `draw.tiling` and `draw.solid`, the roll animated about its edge
       and a line of rolls quickened.
 - [ ] 3.6 The planner `gathers` with its facts (hint and Solve), judged

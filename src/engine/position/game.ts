@@ -101,14 +101,16 @@ import {
   PREFERRED_TILE_SIZE,
   positionSize,
 } from "./render.ts";
-import { type Rolls, rolledTables, tileClasses } from "./rolls.ts";
+import { boardTiling, type Rolls, rolledTables, tileClasses } from "./rolls.ts";
 import { runInput } from "./run-input.ts";
 import { type Scatter, scatteredStart } from "./scatter.ts";
 import { type Shapes, shapesStart } from "./shapes-deal.ts";
+import { sideAimInput } from "./side-aim-input.ts";
 import { allowedSlides, slideInput } from "./slide-input.ts";
 import { type Sprinkle, sprinkled, sprinkleRoom } from "./sprinkle.ts";
 import { positionText } from "./text.ts";
 import { pieceKind, type TilesDraw } from "./tiles.ts";
+import type { Tiled } from "./tiling.ts";
 import { type Tubes, tubesStart } from "./tubes-deal.ts";
 import { PREFERRED_TUBES_TILE, tubesSize } from "./tubes-layout.ts";
 import { type Unplay, unplayed } from "./unplay.ts";
@@ -263,17 +265,33 @@ const playOf = <
   id: string,
   module: PlayedPosition<P, M, B, D>,
 ) => {
-  const { gesture } = module.play;
+  const { play } = module;
+  const { gesture } = play;
   const carrying = "carries" in gesture ? gesture : null;
-  return positionPlay(id, module, {
-    carrying,
-    sliding: "slides" in gesture ? gesture : null,
-    blocks: "block" in gesture ? gesture : null,
-    paths: pathsOf(module.play),
-    marks: module.play.waits !== undefined,
-    places: module.play.places,
-  });
+  return {
+    ...positionPlay(id, module, {
+      carrying,
+      sliding: "slides" in gesture ? gesture : null,
+      blocks: "block" in gesture ? gesture : null,
+      paths: pathsOf(play),
+      marks: play.waits !== undefined,
+      places: play.places,
+    }),
+    tiledOf: isList(play.size) && play.size.tiles !== undefined ? tiledOn(play) : null,
+  };
 };
+
+/** The tiles a board of `play`'s lies on, read off the sizes it was dealt,
+ * which a choice of solid and the tiling's sides are among. */
+const tiledOn =
+  (play: Pick<PositionParams, "size" | "settings">) =>
+  (s: PositionState<Layers, unknown>): Tiled => {
+    const { w, h, dealt } = s.board;
+    const sizes = dealt as Readonly<Record<string, number>>;
+    const tiled = boardTiling(play, { w, h, diff: 0, sizes });
+    if (tiled === null) throw new Error("position: a tiled board, and no tiling");
+    return tiled;
+  };
 
 /** The layers of the board's paths, where it has any: the compiler refuses a
  * second segment of them. */
@@ -350,6 +368,8 @@ export function positionParts<
       return pickInput(gesture, rulesOf, cardsOn(cards));
     }
     if ("carries" in gesture) return holdInput(gesture, on);
+    if ("aims" in gesture && on.tiledOf !== null)
+      return sideAimInput(gesture, rulesOf, on.tiledOf);
     if ("aims" in gesture)
       return aimInput(
         gesture,

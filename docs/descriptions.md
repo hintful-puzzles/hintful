@@ -2132,6 +2132,18 @@ moves never listed).
   token (`ui.aim`) points to. Letting go on the token, or aimed at a wall,
   calls the swipe off. No key names `does`: the controls are the help page's.
   A hint's gesture is that drag, from the token to the neighbor.
+  **On a board of `space.tiles` the aim crosses a side of the token's tile**
+  ([`side-aim-input.ts`](../src/engine/position/side-aim-input.ts), the
+  `tumbling` fixture): `toward` is `in {0, 1, 2, 3}`, the side left, right,
+  up or down, numbered as `deal.rolls`' `lands` reads it. A key's way crosses
+  the side that lies that way (a triangle's diagonal the side it leans
+  toward; a square has none), and a press anywhere, the token's tile
+  included, crosses the side whose sector it falls in, the sectors parted by
+  the rays to the tile's corners, as upstream cube.c reads a click. There is
+  no drag: a polygon's sides are not the eight octants an arrow points
+  along. A hint's gesture is a click on the token's center reflected across
+  the side, the center of the tile beyond. The `keys` gesture is refused on
+  a tiling, whose ways are an aim's.
 - **Beside a tap, the keys and a drag may each make a move of their own**
   (`keys` and `drag` in `play.gestures`; the `walking` fixture, Sokoban's
   three). The press is the tap's, and no key moves a cursor. `keys` is an

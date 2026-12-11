@@ -3968,6 +3968,25 @@ describe("the position compiler refuses an ill-formed move", () => {
           (d) => ({ id: [...(d.id ?? []), { number: "nfaces", before: "/" }] }),
           "space tiles: the faces nfaces, no size of the solid's own",
         ],
+        [
+          "an aim toward fewer ways than a tile's sides",
+          (d) => ({
+            moves: {
+              roll: {
+                ...d.moves?.["roll"],
+                for: "s in cells where at(s) = 1, r in {0, 1, 2} where dest(s, r) != none",
+              },
+            },
+          }),
+          "play gestures roll: the aim goes toward r, not a side of s's tile in {0, 1, 2, 3}",
+        ],
+        [
+          "keys that step to a neighbor",
+          (d) => ({
+            play: { ...d.play, gestures: { roll: { keys: "s", toward: "r" } } },
+          }),
+          "play gestures roll: the keys step to a neighbor among the eight, and a tile's sides are an aim's",
+        ],
       ])("refuses %s", (_, over, message) => {
         expect(() => compile(tumbled(over))).toThrow(message);
       });

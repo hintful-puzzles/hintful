@@ -41,6 +41,17 @@ refines this with the gap lists.
   the token's tile as its index and the faces as nothing, as upstream
   cube.c does, so every ID it writes loads as the same board
 
+#### Scenario: A token is aimed across a side of its tile
+
+- **WHEN** such a description's move is aimed, toward a side numbered 0 to
+  3 as its roll tables read them
+- **THEN** an arrow key or a number-pad digit makes the move across the
+  side that lies that way, a triangle's diagonal the side it leans toward
+  and a square's none; a press anywhere but the exact center of the token's
+  tile makes the move across the side whose sector, parted by the rays to
+  the tile's corners, it falls in; a side with no tile beyond makes none;
+  and a hint's gesture is a click on the center of the tile beyond the side
+
 #### Scenario: A move on places without a grid is made
 
 - **WHEN** the player picks the places and the move a legal move binds

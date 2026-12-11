@@ -347,7 +347,7 @@ describe("a solid rolled over its tiling, on `tumbling`", () => {
     expect(s.board.dealt).toMatchObject(rollTables(solidTiles(cube, 4, 4), cube));
     expect(s.position.paint).toHaveLength(6);
     // Down onto a painted square: the face that comes down takes its paint.
-    s = tumble.executeMove(s, { move: "roll", s: 0, t: 4, r: 3 });
+    s = tumble.executeMove(s, { move: "roll", s: 0, r: 3 });
     expect(s.position.at.indexOf(1)).toBe(4);
     expect(s.position.blue[4]).toBe(0);
     expect([...s.position.paint].filter((v) => v === 1)).toHaveLength(1);

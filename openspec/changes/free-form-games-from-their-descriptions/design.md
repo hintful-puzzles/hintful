@@ -521,6 +521,36 @@ hint:
   (2,000 tiles) that first read is about a second, upstream's search for
   each roll's tile over every tile, which the hand-written Cube pays too.
 
+### The aim on a tiling (task 3.4)
+
+- **`aim` keeps its keys, and the board says what `toward` is**: on a board
+  of `space.tiles` it is `in {0, 1, 2, 3}`, the side crossed, numbered as
+  `deal.rolls`' `lands` reads it, and the compiler refuses any other set
+  (`SIDE_WAYS` in `tiling.ts`, which `rolls.ts` reads too). No new gesture
+  key: a tiling's aim is the aim, read on the tiles it has.
+- **A press reads its sector at once, and there is no drag**: a press
+  anywhere but the exact center of the token's tile, the tile itself
+  included, crosses the side whose sector it falls in, parted by the rays
+  to the tile's corners. That is one rule for any polygon, and on a square
+  and a triangle it is upstream's quarters and thirds. The grid's aim, a
+  press on the token dragged out, is left off: its arrow points along one of
+  eight octants, which are not a polygon's sides, and on Cube the solid
+  covers its whole tile, so a drag would take the press nearest the solid.
+- **The hint's click is the token's center reflected across the side**
+  (`beyondSide`), which on both tilings is the center of the tile beyond, the
+  hand-written's click, read off the tile alone with no table.
+- **The layout is the tiling's** (`tilingLayout`, `pixelOf`): its box with
+  the solid's border, a grid unit a tile's size, cube.c's `compute_size` and
+  origin. The press and the hint read it now, and 3.5's draw and size will.
+  The `keys` gesture is refused on a tiling: its ways are an aim's.
+- **Judged against the hand-written** (2026-12-11, `cube.test.ts`): on every
+  menu board, the solid on every tile, 13 keys (the arrows and the pad's
+  nine) and 109 presses at three distances and 36 angles that miss every
+  corner's ray each make the same roll as the hand-written, or none where it
+  makes none; the keys act at the same pixel; and the click beyond each side
+  a roll crosses makes that roll. One difference, the aim's for every game:
+  the top row's digits roll as the pad's, since a laptop has no pad.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The

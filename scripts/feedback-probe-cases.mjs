@@ -67,6 +67,48 @@ export const MODULES = [
         find: "d1 <= 1 || d2 <= 1",
         replace: "d1 <= 0 || d2 <= 0",
       },
+      {
+        within: "wayToward",
+        why: "a press is aimed across the side past the one whose sector it is in",
+        find: "turn * cross(dx, dy, bx, by) >= 0",
+        replace: "turn * cross(dx, dy, bx, by) <= 0",
+      },
+      {
+        within: "wayOfStep",
+        why: "a triangle's diagonal key crosses no side",
+        find: "return way === null ? null : wayOfMask(tile, tile.directions[way]);",
+        replace:
+          "return way === null || way > Direction.Down ? null : wayOfMask(tile, tile.directions[way]);",
+      },
+      {
+        within: "beyondSide",
+        why: "a hint's click lands on the side's midpoint, not past it",
+        find: "return { x: 2 * (a.x + t * ex) - tile.x, y: 2 * (a.y + t * ey) - tile.y };",
+        replace: "return { x: a.x + t * ex, y: a.y + t * ey };",
+      },
+      {
+        within: "tilingLayout",
+        why: "the tiling lies with no border round it",
+        find: "ox: Math.trunc(-(bb.l - border) * ts),",
+        replace: "ox: Math.trunc(-bb.l * ts),",
+      },
+    ],
+  },
+  {
+    module: "src/engine/position/side-aim-input.ts",
+    cases: [
+      {
+        within: "sideAimInput",
+        why: "a press is read from the tiling's corner, not the solid's tile",
+        find: "way = wayToward(tile, p.x - center.x, p.y - center.y);",
+        replace: "way = wayToward(tile, p.x, p.y);",
+      },
+      {
+        within: "sideAimInput",
+        why: "a key that names no side rolls the first legal way",
+        find: "if (way === null) return null;",
+        replace: "if (way === null) return moves[0] ?? null;",
+      },
     ],
   },
   {
@@ -1782,7 +1824,7 @@ export const MODULES = [
         replace: "return octant;",
       },
       {
-        within: "aimInput",
+        within: "keyStep",
         why: "the top row's digits are no directions, so the diagonals are out of reach",
         find: "numpadDirection(button | MOD_NUM_KEYPAD) ?? cursorDelta(button)",
         replace: "numpadDirection(button) ?? cursorDelta(button)",

@@ -20,17 +20,7 @@ import {
   transformPoly,
 } from "./solids.ts";
 import type { TileClasses } from "./sprinkle.ts";
-import { Direction, type Tile, tilesOf } from "./tiling.ts";
-
-/** The ways a roll goes, in the order a roll table reads them: across the
- * side to the left, right, up or down. A diagonal on triangles is one of
- * these. */
-export const ROLL_WAYS = [
-  Direction.Left,
-  Direction.Right,
-  Direction.Up,
-  Direction.Down,
-] as const;
+import { Direction, SIDE_WAYS, type Tile, type Tiled, tilesOf } from "./tiling.ts";
 
 /**
  * The tile that rolling `direction` from tile `current` lands on, and
@@ -134,7 +124,7 @@ export function rollGeometry(
 }
 
 /** The tables a solid's rolls over a tiling are: each tile's destination
- * toward each of {@link ROLL_WAYS} (-1 off the tiling), each face's source
+ * toward each of {@link SIDE_WAYS} (-1 off the tiling), each face's source
  * there (none off it), and the face resting on the tiling. */
 interface RollTables {
   readonly dest: readonly (readonly number[])[];
@@ -147,7 +137,7 @@ interface RollTables {
 export const rollTables = perBoard(
   (tiles: readonly Tile[], solid: Solid): RollTables => {
     const rolls = tiles.map((_, t) =>
-      ROLL_WAYS.map((way) => rollGeometry(solid, tiles, t, way)),
+      SIDE_WAYS.map((way) => rollGeometry(solid, tiles, t, way)),
     );
     return {
       dest: rolls.map((rs) => rs.map((g) => g?.dest ?? -1)),
@@ -174,6 +164,16 @@ function rolledOver(
   return board === null
     ? null
     : { solid: board.solid, tiles: solidTiles(board.solid, board.d1, board.d2) };
+}
+
+/** The tiles of board `p` and its solid's margin round them, or `null` on a
+ * board that is no tiling. */
+export function boardTiling(
+  play: Pick<PositionParams, "size" | "settings">,
+  p: BoardParams,
+): Tiled | null {
+  const board = rolledOver(play, p);
+  return board === null ? null : { tiles: board.tiles, border: board.solid.border };
 }
 
 /** The tables `rolls` names on board `p`, read off its solid's geometry, or
