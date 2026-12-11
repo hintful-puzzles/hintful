@@ -16,7 +16,7 @@ import type {
   PlayJson,
   SettingJson,
 } from "../description.ts";
-import { tierIndex } from "./emit.ts";
+import { sizesFunction, tierIndex } from "./emit.ts";
 import type { Letters } from "./letters.ts";
 import { blocksOf, fillBlocksOf } from "./partitions.ts";
 import { checkAlphabet } from "./play.ts";
@@ -216,10 +216,23 @@ export function flagOut(
   letters: Letters,
 ): SettingOut {
   const letter = letterOf(id, s, letters);
-  const { kind: _kind, letter: _letter, gives, after, offBounds, ...rest } = s;
+  // The sizes with no board are the module's `noBoard`, not the deal's data.
+  const {
+    kind: _kind,
+    letter: _letter,
+    gives,
+    after,
+    offBounds,
+    noBoard: _noBoard,
+    ...rest
+  } = s;
   if (offBounds !== undefined && gives === "variation")
     throw new CompileError(
       `settings ${id}: a variation's bounds hold where it is on, in \`bounds\``,
+    );
+  if (s.noBoard !== undefined && gives === "variation")
+    throw new CompileError(
+      `settings ${id}: a variation's sizes with no board are its \`bounds\``,
     );
   if (gives === "variation") {
     const v = json.variations?.[id];
@@ -528,4 +541,26 @@ export function dealFlag(
   if (s?.kind !== "flag" || s.gives !== undefined)
     throw new CompileError(`${where}: ${id} is no flag of the deal's`);
   return id;
+}
+
+/** `noBoard(sp, cl, setting)`, whether a board of these sizes has none with
+ * the deal flag `setting` on (a flag's `noBoard`); nothing where no flag
+ * states one. */
+export function noBoardOf(json: DescriptionJson, env: Env): string[] {
+  const stated = Object.entries(json.settings ?? {}).flatMap(([id, s]) =>
+    s.kind === "flag" && s.noBoard !== undefined ? [[id, s.noBoard] as const] : [],
+  );
+  if (stated.length === 0) return [];
+  return sizesFunction(
+    env,
+    "settings noBoard",
+    "/** Whether a board of these sizes has none with the deal flag `setting` on. */",
+    "noBoard",
+    "boolean",
+    (term) =>
+      stated
+        .map(([id, f]) => `(setting === ${JSON.stringify(id)} && ${term(f)})`)
+        .join(" || "),
+    ["setting: string"],
+  );
 }

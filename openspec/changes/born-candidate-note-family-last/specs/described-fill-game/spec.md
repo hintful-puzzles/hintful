@@ -400,6 +400,20 @@ lay its orbit with it.
 - **THEN** every board with it on is the same turned half round, and some
   with it off are not
 
+### Requirement: A born game's deal flag may name the sizes with no board
+
+A deal flag MAY state `noBoard`, a truth of the sizes. Where it holds and
+the flag is on, params to deal a board from SHALL be refused as "No WxH
+puzzle has" the flag's name in lower case; the same sizes with the flag
+off, and params read from a game ID, SHALL NOT be refused for it.
+
+#### Scenario: A symmetric 4x4 on the opening fixture
+
+- **WHEN** `4x4Sde`, `4x4de` and `4x5Sde` are validated to deal from, and
+  `4x4S` as read from an ID
+- **THEN** only the first is refused, "No 4x4 puzzle has symmetric
+  walls."
+
 ### Requirement: The compiler refuses an opening laid any other way besides
 
 The compiler SHALL refuse first cells `opened` with a share, a symmetry

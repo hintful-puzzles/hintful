@@ -161,6 +161,57 @@ describe("first cells an opening leaves", () => {
   });
 });
 
+describe("a size with no symmetric board (the flag's noBoard)", () => {
+  /** The half-turn symmetric layouts of a `w` by `h` board an opening could
+   * leave: no block open whole, every open square beside another, and the
+   * open squares joined. */
+  function symmetricLayouts(w: number, h: number): Uint8Array[] {
+    const n = w * h;
+    const half = Math.ceil(n / 2);
+    const out: Uint8Array[] = [];
+    for (let bits = 0; bits < 1 << half; bits++) {
+      const walls = new Uint8Array(n);
+      for (let c = 0; c < half; c++) walls[c] = walls[n - 1 - c] = (bits >> c) & 1;
+      if (blocks(walls, w, h).includes(0) || alone(walls, w, h).length > 0) continue;
+      const open = [...walls.keys()].filter((c) => walls[c] === 0);
+      if (open.length === 0) continue;
+      const seen = new Set([open[0]]);
+      for (const c of seen)
+        for (const d of [c - 1, c + 1, c - w, c + w])
+          if (
+            d >= 0 &&
+            d < n &&
+            (d % w === c % w || Math.floor(d / w) === Math.floor(c / w)) &&
+            walls[d] === 0
+          )
+            seen.add(d);
+      if (seen.size === open.length) out.push(walls);
+    }
+    return out;
+  }
+
+  it("refuses the size with the flag on, and deals it with the flag off", () => {
+    // What the claim rests on: each layout is its own transpose, so an
+    // answer transposed, across read down, is another.
+    const layouts = symmetricLayouts(4, 4);
+    expect(layouts.length).toBeGreaterThan(0);
+    for (const walls of layouts)
+      expect(walls.map((_, c) => walls[(c % 4) * 4 + Math.floor(c / 4)])).toEqual(
+        walls,
+      );
+    const { validateParams } = game;
+    if (validateParams === undefined) throw new Error("opening: no validateParams");
+    expect(validateParams(game.decodeParams("4x4Sde"), true)).toBe(
+      "No 4x4 puzzle has symmetric walls.",
+    );
+    expect(validateParams(game.decodeParams("4x4de"), true)).toBeNull();
+    expect(validateParams(game.decodeParams("4x5Sde"), true)).toBeNull();
+    // An ID's params carry no deal setting, and a board read from one is
+    // never refused for it.
+    expect(validateParams(game.decodeParams("4x4S"), false)).toBeNull();
+  });
+});
+
 describe("the walls as runs", () => {
   const p = game.decodeParams("5x4");
 

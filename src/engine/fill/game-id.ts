@@ -20,6 +20,7 @@ import {
   type SizeBounds,
 } from "../game-id/settings/bounds.ts";
 import { leastWords } from "../game-id/settings/choice.ts";
+import { dealOn, isFlag, noBoardWith } from "../game-id/settings/flag.ts";
 import {
   type BoardParams,
   gridSize,
@@ -329,6 +330,7 @@ export function fillParams(
   tiers: readonly string[],
   defaults: () => FillParams,
   bounds: BoardBounds = { all: {}, tiers: [] },
+  noBoard: (p: FillParams, setting: string) => boolean = () => false,
   usual: SettingContext["usual"] = (_p, id) => {
     const s = deal.settings.find((x) => x.id === id);
     return s !== undefined && "default" in s ? s.default : 0;
@@ -440,6 +442,12 @@ export function fillParams(
         (p.w * p.h) % equalSize(sample.walls.division, p, sizesOf(p)) !== 0
       )
         return `The region size must divide the number of squares, ${p.w * p.h}.`;
+      // A deal flag on at sizes with no board, which only a board to be
+      // dealt holds.
+      if (full)
+        for (const s of deal.settings)
+          if (isFlag(s) && s.gives === undefined && dealOn(s, p) && noBoard(p, s.id))
+            return noBoardWith(puzzleWords(cx, p), s.name);
       const outside = beyond(bounds.all, p);
       if (outside !== null) return `${outside}.`;
       // A tier's own bounds hold of the board a deal makes, which only a full

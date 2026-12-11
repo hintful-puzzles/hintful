@@ -170,6 +170,16 @@ is left as it was until the answer; the flip (2.2f) needs it, and 2.2d and
 Custom dialog refuses, with a sentence, a symmetric size with no joined
 board with one answer (2xN for even N, turned, and 4x4).
 
+Built at 2.2f1: a deal flag's `noBoard`, a truth of the sizes compiled to
+the module's `noBoard`, which the fill game's `validateParams` reads for a
+board to be dealt ("No 4x4 puzzle has symmetric walls."), on the `opening`
+fixture. A size bound could not say it: `play.bounds` measures the two sides
+and their sum, area, shorter and longer, and these sizes are an even length
+beside a side of 2. The 4x4 has three joined symmetric layouts, not two (an
+enumeration in `opening.test.ts`; the opening reaches two of them), and
+each is its own transpose, so any answer turned over its diagonal is a
+second one: that, and not a search, is why no 4x4 board has one answer.
+
 Besides the answer, the flip needs: the draft's `play.along` gains
 `panel: { record: number, site: run }` and its `words:` `value: digit`,
 which the panel's headings read, and `src/games/crossing/numbers.ts` goes
@@ -931,6 +941,27 @@ unnamed, which found Salad's `regionsFull` and Subsets' `hiddenSingle`
 missing too, and a name or more in twelve of the engine's fixtures; a walk's `dup` and `regionsFull` are its rungs only where a
 placed value reaches another cell, so Undead, whose board has none such,
 is asked for neither.
+
+### 38. A number written whole is one step (2.2f2)
+
+The flip's draft (`crossing-flip/`, 2.2f3) walked 17 steps on the first
+5x5 Easy board where the hand-written hint's 9 filled every run. The
+candidate walk makes a firing that places several squares a journey, a leg
+a square (`docs/hints-candidates.md`, "A placement that forces others is
+one firing"), so `onlyRun` writing a five-digit number was five presses of
+Hint, each repeating the sentence; and the walk chose it over
+`onlyNumber` on every board, which no step then showed. A run's number is
+one act on this board: the list's press writes it whole (`take`, an
+`Edit` of several values), and the hand-written step rang the number and
+its squares together. So a technique may say its firing's placements are
+one step (`shown: whole`, beside `each` and `legs`): its move the values
+placed together, its targets every square, kept on track while the player
+types them one at a time, as § 8 left for the flip. A game whose firing
+fills a line (Unruly's) could take it. The draft's other findings, for
+2.2f3: a technique's sentence cannot list a set of digits (`crossRuns` now
+says the two runs' numbers have only one digit in common, which the
+hint-quality listing of its long line no longer needs); `single` needs a
+name; the hand-written refusal of a side under 2 is kept by `sizes`.
 
 ## What each flip changed for a player
 

@@ -30,8 +30,9 @@ export function answerEnv(
 /**
  * A module function `name(sp, cl)` of the board's space and sizes, `doc` its
  * JSDoc, returning what `returned` writes of its terms: each a number, a
- * formula of the sizes, or absent (`null`). A formula that is no number is
- * refused, `where` naming it.
+ * formula of the sizes, or absent (`null`); of a `boolean` function, each a
+ * truth of the sizes. A formula of another sort is refused, `where` naming
+ * it. `more` are parameters after the two, which `returned` may read.
  */
 export function sizesFunction(
   env: Env,
@@ -40,6 +41,7 @@ export function sizesFunction(
   name: string,
   type: string,
   returned: (term: (v?: number | string) => string) => string,
+  more: readonly string[] = [],
 ): string[] {
   const read = new Set<string>();
   const scratch: string[] = [];
@@ -52,8 +54,14 @@ export function sizesFunction(
     if (v === undefined) return "null";
     if (typeof v === "number") return String(v);
     const got = compileExpr(parse(v), new Map(), genv, out);
-    if (got.sort.k !== "int" && got.sort.k !== "num")
-      throw new CompileError(`${where}: ${v} is not a number`);
+    if (
+      type === "boolean"
+        ? got.sort.k !== "bool"
+        : got.sort.k !== "int" && got.sort.k !== "num"
+    )
+      throw new CompileError(
+        `${where}: ${v} is not ${type === "boolean" ? "a truth" : "a number"}`,
+      );
     return got.code;
   };
   const value = returned(term);
@@ -67,6 +75,7 @@ export function sizesFunction(
       sizes.length === 0
         ? "_cl: object"
         : `cl: Readonly<Record<${sizes.join(" | ")}, number>>`,
+      ...more,
     ].join(", ")}): ${type} {`,
     ...body,
     "}",

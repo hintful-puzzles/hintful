@@ -1501,6 +1501,20 @@ describe("what the fill board reads of a description", () => {
       ).toThrow(/a flag that turns on no symmetry/);
     });
 
+    it("writes a flag's sizes with no board as the module's noBoard, and refuses one that is no truth", () => {
+      const out = compileEdited(fixture, (j) => j);
+      expect(out).toContain("export function noBoard(");
+      expect(out).toContain('(setting === "symmetric" && ');
+      expect(out).not.toContain('"noBoard"');
+      type Settings = { settings: { symmetric: Record<string, unknown> } };
+      expect(() =>
+        compileEdited(fixture, (j: Settings) => {
+          j.settings.symmetric["noBoard"] = "w + h";
+          return j;
+        }),
+      ).toThrow(/settings noBoard: w \+ h is not a truth/);
+    });
+
     it("refuses spans of a kind that is no one-valued marker", () => {
       expect(() =>
         compileEdited(

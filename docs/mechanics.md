@@ -337,8 +337,11 @@ headed by those words. Exemplars: `git grep -l modifierItem src/games`.
   `least` under it (ABCD's letters, 5 or more with no diagonal touching), a
   deal flag's `offBounds`, a tier's bounds held only while the flag is off
   (ABCD's Unreasonable, refused on nine squares unless clues are hidden),
-  and `play.cornerCrosses`, the cue drawn while it is on. The `counting`
-  fixture states each. A ruleset states the tiers it takes at every size
+  and `play.cornerCrosses`, the cue drawn while it is on; the `counting`
+  fixture states each. A deal flag's `noBoard` is a truth of the sizes at
+  which no board is dealt with it on, refused in the Custom dialog as "No
+  4x4 puzzle has symmetric walls." (Crossing's, on the `opening` fixture).
+  A ruleset states the tiers it takes at every size
   as its choice's `tiers`, which is its `only`, and those it refuses at
   some sizes alone as `bounds.tiers` (the `lettering` fixture's both).
 

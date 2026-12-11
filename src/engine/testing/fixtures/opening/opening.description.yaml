@@ -3,10 +3,10 @@
 # A fixture, not a game: walls, and a digit on every other square, with a
 # list at the board of the numbers the runs between the walls read, each
 # read once; for the fill engine's tests of first cells an opening leaves
-# (`sample.first.opened`), symmetric where a flag asks, a layout with a run
-# too long refused by its keep before the answer is drawn, and the walls
-# written as runs
-# (`spans`), on a description that names no game.
+# (`sample.first.opened`), symmetric where a flag asks, a size with no
+# symmetric board refused (the flag's `noBoard`), a layout with a run too
+# long refused by its keep before the answer is drawn, and the walls written
+# as runs (`spans`), on a description that names no game.
 game: opening
 produces: numbers
 sizes:
@@ -77,6 +77,10 @@ settings:
     kw: symmetric-walls
     name: Symmetric walls
     doc: The walls are the same turned half round.
+    # Every joined symmetric 4x4 layout is the same turned over its
+    # diagonal, so an answer turned over is a second one, its across numbers
+    # read down: no 4x4 symmetric board has one answer.
+    noBoard: "w = 4 and h = 4"
 id:
   - spans: wall
   - numbers: numbers

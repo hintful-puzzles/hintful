@@ -5643,6 +5643,10 @@
                 }
               }
             },
+            "noBoard": {
+              "$ref": "#/$defs/formula",
+              "description": "Of a flag only the deal reads, the sizes at which no board is dealt with it on, a truth of the sizes: a board of them is refused with it on, as having none with its `name` (Crossing's symmetric walls, which no joined layout of a board two squares wide and an even length keeps)."
+            },
             "offBounds": {
               "type": "object",
               "description": "Of a flag only the deal reads, by a tier's name, the size bounds a board of that tier keeps where the flag is off: a board outside them is refused as having no such tier, named by `words.off` (ABCD's Unreasonable needs more than nine squares unless clues are hidden).",

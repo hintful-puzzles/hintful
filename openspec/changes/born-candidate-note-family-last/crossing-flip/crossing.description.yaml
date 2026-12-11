@@ -1,0 +1,356 @@
+# yaml-language-server: $schema=../../describe/description.schema.json
+
+game: crossing
+catalog:
+  name: Crossing
+  aliases: [Nansuke, Number Skeleton]
+  description: Number crossword puzzle
+  objective: Place each number from the list into the crossword.
+  collection: unreleased
+  family: numbers
+  similar: Nansuke, Number Skeleton
+help:
+  rules: |-
+    You're given a grid with several blocked squares, and a list of numbers. Your objective is to fill every empty square with a digit, so each number appears once in the grid when reading from left-to-right or from top-to-bottom.
+  controls: |-
+    Left-click to select a cell, then type a number on your keyboard to enter it. Press Backspace, Space or 0 to clear a cell.
+
+    Right-click a cell, then type a number to add a pencil mark. A cell's pencil marks are the digits it can still take, so **Check & save** flags a set of marks that leaves out the cell's answer, and the hint reads them the same way. {{sticky-pencil}}
+
+    You can also use the arrow keys to move the selected cell around. Press Enter to toggle between entering numbers and entering pencil marks.
+
+    ### Typing a whole number
+
+    After you enter a digit, the selection moves on to the next square of the run you're filling, so a complete number can be typed without selecting each square in turn. The selection stops at the end of the run.
+
+    The direction is set by the arrow key you last used, and by the square you select: a square that belongs to only one run snaps to it, and clicking an already-selected square that lies on both an across and a down run swaps between them. Clearing a square or adding a pencil mark doesn't move the selection.
+
+    ### Placing numbers from the list
+
+    The number list is an input surface, not just a reference. Click a number to pick it up and every run that can still take it is previewed; click one of those runs to write the whole number in at once. If a square is already selected, clicking a number that fits one of its runs places it straight away.
+
+    Across and down runs are drawn in two different colors, on the board, for the runs through the selected square; a square selected for pencil marks colors its two runs in the same way. A number written into the grid is struck off the list, and one written in twice, or that no run can still take, turns red.
+
+    ### The Numbers panel
+
+    **Numbers** opens the list again, beside the board, with a search box. Press **Fits** to see only the numbers that fit a run through the selected square, the ones a click would place there; with no square selected, the numbers some run can still take. **Placed** shows those already written in. Tap a number to take it as on the list under the board: one that fits the selected square is written in, and any other is picked up. Opening the panel counts as help, as a hint does, because finding which numbers fit is the puzzle.
+
+    The auto-advance and the highlighting of the runs through the selected square can be switched off in the game's preferences.
+  origins: |-
+    This is an implementation of *Nansuke*, which was invented by Nikoli. It's sometimes known as *Number Skeleton*.
+
+    More information: https://www.nikoli.co.jp/en/puzzles/nansuke/
+  hints: |-
+    **Hint** explains the next step rather than simply making it. It reasons from the digits you have entered and from your pencil marks, which it reads as the only digits a square can still take. So it carries on from wherever you are, as long as none of them is wrong; if one is, it asks you to fix the highlighted mistakes first. A square with no marks counts as holding every digit, and the hint pencils marks in only when a step needs them.
+
+    {{hint-marks}}
+
+    A number *still fits* a run, in the hint's words, when it is the run's length, is not already written in elsewhere, and agrees with every square of the run: the digit you entered, or else its pencil marks.
+
+    A few ideas are worth learning by name:
+
+    * **Only one number fits.** A run whose length only one listed number shares, or whose other numbers of that length are all used, must be that number.
+    * **Only one run fits.** The same question asked of a number: where can it still go? If every other run of its length is full, or holds a digit or pencil marks it disagrees with, it goes in the one run left, even when that run could take other numbers too. The hint outlines the squares that rule it out elsewhere.
+    * **Every fitting number agrees.** If every number that still fits a run has the same digit in one of its squares, that square is that digit.
+    * **Crossing runs.** The across numbers allow some digits in a square and the down numbers allow others; when they share just one, that is the square's digit.
+
+    On an Unreasonable board there comes a point where none of these settles
+    another square, and the hint says that nothing further follows by deduction
+    instead of choosing for you. Save your position and try a digit in a square
+    with few left. The hint carries on from whatever you enter.
+  callouts:
+    - for: "L in lines, c in cells(L) where head(L, c)"
+      marks: { stripes: { run: "run(L, c)" } }
+      says: "{stripes run: a run of squares}, across or down, holds a number from the list"
+words:
+  value: digit
+produces: numbers
+sizes:
+  # Unbounded but by the time a board takes to deal; upstream's one side at
+  # least 4 is `play.bounds`'.
+  w: { min: 2 }
+  h: { min: 2 }
+space:
+  grid: { w: "w", h: "h" }
+  # A digit may repeat anywhere: the numbers say what a run holds.
+  units: []
+answer:
+  # A digit, and 10 in a square that holds none: a wall, or a square no run
+  # passes through.
+  value: { sort: cell, domain: "{d in range(1, 10) where (d = 10) = (clue(blank, c) >= 0)}" }
+marks:
+  cand: { sort: cell, notation: "set of range(1, 10)" }
+define:
+  # Every square a digit goes in.
+  open: "{c in cells where clue(blank, c) < 0}"
+  # The run along line L through square c: the open squares in a row there.
+  run(L, c): "stretch(L, c, open)"
+  # Whether c is the first square of a run along L, which is two squares or
+  # more. A run is named by its first square and its line.
+  head(L, c): "clue(blank, c) < 0 and |run(L, c)| >= 2 and first(run(L, c)) = c"
+  # The digit number k puts in square x of run R.
+  digit(k, x, R): "nth(digits(k), index(x, R))"
+  # Whether run R reads number k.
+  reads(k, R): "|digits(k)| = |R| and (forall x in R: value(x) = digit(k, x, R))"
+  # Whether number k is written in a run: one whose first square holds its
+  # first digit, which is read first, since it rules out all but a few.
+  written(k): "exists c in cells where value(c) = nth(digits(k), 0), L in {row(c), col(c)} where head(L, c): reads(k, run(L, c))"
+  # Whether number k still fits run R: as long, and each digit one its square
+  # can still hold.
+  fits(k, R): "|digits(k)| = |R| and (forall x in R: digit(k, x, R) in cand(x))"
+  # Whether number k still fits run R, in the hint's words: fits it, and is
+  # written nowhere. Fitting is read first: most numbers fail it on their
+  # length, and whether one is written is read again after each placement.
+  free(k, R): "fits(k, R) and not written(k)"
+  # Whether the run along L from its first square c reads a number.
+  readsOne(L, c): "exists k in clues(numbers): reads(k, run(L, c))"
+  # The squares of the runs as long as number k, but R, that clash with it:
+  # a digit or the notes there leave out the digit k puts.
+  clashing(k, R): >-
+    {x in cells where exists M in lines, b in cells(M)
+    where head(M, b) and run(M, b) != R and |run(M, b)| = |digits(k)|:
+    x in run(M, b) and digit(k, x, run(M, b)) not in cand(x)}
+shape:
+  # Every run reads a number: the across runs, then the down runs, so a run
+  # that breaks it is named by its first square and the rule.
+  - "forall L in rows, c in cells(L) where head(L, c): readsOne(L, c)"
+  - "forall L in cols, c in cells(L) where head(L, c): readsOne(L, c)"
+  # The list names each number once.
+  - "forall k in clues(numbers), j in clues(numbers) where j != k: digits(j) != digits(k)"
+clues:
+  # A wall, or an open square no run passes through, which holds no digit.
+  blank:
+    at: cell
+    value: "range(0, 0)"
+    means: "value(at) = 10"
+  # A number of the list: its digits, first to last. Each is read in exactly
+  # one run.
+  numbers:
+    at: board
+    fields:
+      digits: { list: true, value: "range(1, 9)" }
+    means: "count(L in lines, c in cells(L) where head(L, c) and reads(k, run(L, c))) = 1"
+freedom: { kind: fill }
+play:
+  numbers: {}
+  given:
+    10: { glyph: "###", paint: wall }
+  list: numbers
+  # Typing goes along the runs the list's numbers are read in, by the
+  # hand-written game's preference keys.
+  along:
+    advance: { kw: auto-advance, name: Entering a digit moves the selection along the number being filled }
+    wash: { kw: highlight-runs, name: Highlight the across and down numbers running through the selected square }
+    # The list is also a reference aid, its numbers filtered by what fits.
+    panel: { record: number, site: run }
+  # A strike from an unmarked square ends in what it leaves, as the
+  # hand-written hint noted a square's digits only where a step needed them.
+  hintNotes: implicit
+  # Upstream's 5x5, 7x7 and 9x9, the larger made upright, and 11x13.
+  boards: [5x5, 7x7, 7x9, 9x11, 11x13]
+  # Past 120 squares an Unreasonable board can take over a second to deal.
+  boardTiers: { 11x13: [Easy, Easy] }
+  # Symmetric walls, one small board and the largest at Easy: laid in pairs,
+  # they keep the runs short, so a 15x15 deals where a plain one is slow.
+  variants:
+    - { board: 9x9, with: [symmetric], tier: Easy }
+    - { board: 15x15, with: [symmetric], tier: Easy }
+  # Upstream's: one side at least 4, a 3x3 having no room for crossing runs.
+  bounds: { longer: { min: 4 } }
+  hintMarks:
+    ring: >-
+      the squares the step decides, and the listed number that fills them
+      where the step writes a whole number in.
+    strike: the pencil marks the step crosses out.
+    outline: >-
+      what the step reasons from: the listed numbers that still fit the run,
+      or the squares whose digits or marks rule a number out of the other
+      runs.
+    stripes: the run the step is about.
+deal:
+  blank: walls grown at random, symmetric as asked, until no two by two block is open and the open squares are joined; a board with a square no run passes through is dealt again
+  answer: a digit a square, at random
+  numbers: every run's, sorted by length and then by digit; a board two runs read alike on is dealt again
+  tier: one of the tiers
+  sample:
+    # Upstream crossing.c's walls: what an opening leaves.
+    first:
+      value: 10
+      opened: { symmetry: halfTurn, when: symmetric }
+      # No run longer than nine squares, as the hand-written generator kept
+      # them. The open squares are joined, so each is in a run.
+      keep: "forall L in lines, c in cells(L) where head(L, c): |run(L, c)| <= 9"
+    uniform: true
+  records:
+    numbers:
+      for: "L in lines, c in cells(L) where head(L, c)"
+      digits: "run(L, c)"
+  # The list names each number once.
+  keep: "forall k in clues(numbers), j in clues(numbers) where j != k: digits(j) != digits(k)"
+settings:
+  symmetric:
+    kind: flag
+    letter: S
+    kw: symmetric-walls
+    name: Symmetric walls
+    doc: When enabled, all walls form a rotationally symmetric pattern. A grid two squares wide and an even number long, or 4x4, has no puzzle with symmetric walls.
+    words: symmetric
+    # A board two squares wide and an even length has no joined symmetric
+    # layout: its middle block holds one pair of partners open and the other
+    # walled, leaving two open squares on a diagonal with no way round. A
+    # 4x4 has two joined layouts, and no board with one answer on either.
+    noBoard: "(w = 2 and h mod 2 = 0) or (h = 2 and w mod 2 = 0) or (w = 4 and h = 4)"
+# Upstream crossing.c's: the walls, a run of them a letter and a run of open
+# squares a number, then the list after a comma.
+id:
+  - spans: blank
+  - numbers: numbers
+    before: ","
+tiers: [Easy, Unreasonable]
+names:
+  single: "the only digit left in a square"
+  onlyNumber: "a run only one number fits"
+  onlyRun: "a number only one run fits"
+  sharedDigit: "a digit every fitting number shares"
+  crossRuns: "crossing runs"
+  narrow: "the digits a run's numbers allow"
+  misread: "a run that reads no number"
+  twice: "a number used twice"
+techniques:
+  # A run that only one number still fits is that number. One no number fits
+  # makes the marks inconsistent. Said by why only one fits: its length
+  # alone, every other number of that length written, or the digits and
+  # notes already in the run.
+  - kind: one.cell
+    as: onlyNumber
+    tier: Easy
+    with:
+      group: "L in lines, c in cells(L) where head(L, c), R = run(L, c)"
+      square: "(exists x in R: not known(x))"
+      options: "{k in clues(numbers) where free(k, R)}"
+      move: "(forall x in R where not known(x): place(x, digit(first(U), x, R)))"
+    says:
+      terms: { k: "first(U)", len: "|R|" }
+      marks: { stripes: "R" }
+      wordings:
+        - when: "count(j in clues(numbers) where |digits(j)| = len) = 1"
+          look: "{stripes: This run} is {numeral len} squares long, and only one number in the list has {numeral len} digits"
+          move: "{ring k: that number} must fill {ring: the ringed square | the ringed squares}"
+        - when: "forall j in clues(numbers) where |digits(j)| = len and j != k: written(j)"
+          look: "Every other {numeral len}-digit number is already on the board"
+          move: "{ring k: the last one} must fill {stripes: this run}"
+        - when: "forall x in R where not known(x): |cand(x)| = 9"
+          look: "Only one {numeral len}-digit number left matches the digits already in {stripes: this run}"
+          move: "{ring k: that number} must fill {ring: the ringed square | the ringed squares}"
+        - look: "Only one {numeral len}-digit number left fits the digits and marks in {stripes: this run}"
+          move: "{ring k: that number} must fill {ring: the ringed square | the ringed squares}"
+  # A number that still fits only one run goes there, whatever else the run
+  # could take. The squares it clashes with in the other runs of its length
+  # are the evidence.
+  - id: onlyRun
+    tier: Easy
+    for: >-
+      k in clues(numbers) where not written(k)
+      and count(M in lines, b in cells(M) where head(M, b) and fits(k, run(M, b))) = 1,
+      L in lines, c in cells(L) where head(L, c) and fits(k, run(L, c)), R = run(L, c)
+    conclude: "forall x in R where not known(x): place(x, digit(k, x, R))"
+    says:
+      terms: { k: k }
+      marks: { stripes: "R", outline: "clashing(k, R)" }
+      wordings:
+        - when: "|outline| = 0"
+          look: "{ring k: This number} still fits only {stripes: this run}, the one run of its length"
+          move: "it must go in {ring: the ringed square | the ringed squares}"
+        - look: "{ring k: This number} still fits only {stripes: this run}, the others clashing with {outline: the outlined square | the outlined squares}"
+          move: "it must go in {ring: the ringed square | the ringed squares}"
+  # Every number that still fits a run puts the same digit in one of its
+  # squares.
+  - id: sharedDigit
+    tier: Easy
+    for: >-
+      L in lines, c in cells(L) where head(L, c), R = run(L, c)
+      where (exists x in R: not known(x)),
+      K = {k in clues(numbers) where free(k, R)} where |K| > 0,
+      x in R where not known(x), D = set(digit(k, x, R) over k in K) where |D| = 1
+    conclude: "place(x, first(D))"
+    says:
+      terms: { K: K, d: "first(D)" }
+      marks: { stripes: "R" }
+      wordings:
+        - when: "|K| = 1"
+          look: "{outline K: The one outlined number} still fitting {stripes: this run} has {a d} in {ring}"
+          move: "it must be {d}"
+        - look: "{outline K: Every outlined number} still fitting {stripes: this run} has {a d} in {ring}"
+          move: "it must be {d}"
+  # The numbers still fitting a square's across run and those fitting its down
+  # run share one digit there.
+  - id: crossRuns
+    tier: Easy
+    for: >-
+      x in cells where clue(blank, x) < 0 and not known(x),
+      A = run(row(x), x), B = run(col(x), x) where |A| >= 2 and |B| >= 2,
+      KA = {k in clues(numbers) where free(k, A)},
+      KB = {k in clues(numbers) where free(k, B)},
+      D = {d in set(digit(k, x, A) over k in KA) where exists k in KB: digit(k, x, B) = d}
+      where |D| = 1
+    conclude: "place(x, first(D))"
+    says:
+      terms: { d: "first(D)" }
+      marks: { stripes: "A + B", outline: "KA + KB" }
+      look: >-
+        {outline: The across and down numbers} still fitting {stripes: its runs}
+        have only {d} in common in {ring}
+      move: "it must be {d}"
+  # A square of a run holds only a digit some number still fitting the run
+  # puts there.
+  - id: narrow
+    tier: Easy
+    for: >-
+      L in lines, c in cells(L) where head(L, c), R = run(L, c)
+      where (exists x in R: not known(x)),
+      K = {k in clues(numbers) where free(k, R)},
+      x in R where not known(x)
+    conclude: "forall d in cand(x) where not (exists k in K: digit(k, x, R) = d): strike(x, d)"
+    says:
+      terms: { K: K }
+      marks: { stripes: "R" }
+      look: "{outline K: No outlined number} still fitting {stripes: this run} puts {struckOr} in {ring}"
+  # A square down to one digit needs no technique of its own: every number
+  # still fitting its run puts that digit there, and a square with none left
+  # leaves its run no number.
+  #
+  # A run whose squares are all filled reads a number. One that reads none
+  # makes the marks inconsistent.
+  - id: misread
+    tier: Easy
+    for: "L in lines, c in cells(L) where head(L, c), R = run(L, c) where forall x in R: known(x)"
+    conclude: "exists k in clues(numbers): reads(k, R)"
+  # A number read in two runs makes the marks inconsistent.
+  - id: twice
+    tier: Easy
+    for: "k in clues(numbers)"
+    conclude: "count(L in lines, c in cells(L) where head(L, c) and reads(k, run(L, c))) < 2"
+# The walk's own steps: a digit rules nothing out elsewhere, so a note is
+# what a square's runs leave it.
+steps:
+  clean:
+    ring: cell
+    move: "nothing, since a digit rules out no other square"
+  note:
+    ring: cell
+    terms: { unruled: flag, vs: values }
+    wordings:
+      - when: unruled
+        look: "Nothing rules out a digit in {ring} yet"
+        move: "pencil in every one"
+      - look: "Only {vs} {vs: is | are} still possible in {ring}"
+        move: "pencil {vs: it | them} in"
+  regionsFull:
+    ring: cell
+    terms: { n: number }
+    look: "Every other digit is ruled out in {ring}"
+    move: "it can only be {n}"
+  cull:
+    ring: cell
+    terms: { n: number }
+    move: "no other square"

@@ -19,7 +19,11 @@ import { LEFT_BUTTON, newCursor, stripModifiers } from "../input/pointer.ts";
 import { verbClicks } from "../input/target-verb.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import { searchTiers } from "../solve/answer-search.ts";
-import { inHexagon } from "../solve/describe-runtime.ts";
+import {
+  describedSpace,
+  type GridSpace,
+  inHexagon,
+} from "../solve/describe-runtime.ts";
 import {
   type AnswerReading,
   clearMistakes,
@@ -145,6 +149,13 @@ export interface BornModule<C>
   };
   /** What the sizes alone cannot say of a board (`play.bounds`). */
   readonly bounds?: BoardBounds;
+  /** Whether a board of these sizes has none with the deal flag `setting`
+   * on (a flag's `noBoard`). */
+  noBoard?(
+    sp: GridSpace,
+    sizes: Readonly<Record<string, number>>,
+    setting: string,
+  ): boolean;
   readonly hintMarks: Readonly<Partial<Record<MarkRole, string>>>;
 }
 
@@ -207,6 +218,8 @@ export function fillGame<C extends Clues<C> & object>(
     module.tiers,
     defaultParams,
     module.bounds,
+    (p, setting) =>
+      module.noBoard?.(describedSpace([], p.w, p.h), sizesOf(p), setting) ?? false,
     // A preset's setting where the board is one, else the setting's default.
     (p, id) =>
       boards.find((b) => isBoard(p, b))?.settings?.[id] ??

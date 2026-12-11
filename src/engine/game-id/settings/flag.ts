@@ -57,8 +57,13 @@ export const flagDefault = (s: FlagSetting, w: number): number =>
   s.onBelow !== undefined && w < s.onBelow ? 1 : 0;
 
 /** Whether deal flag `s` is on for board `p`. */
-const dealOn = (s: FlagSetting, p: BoardParams): boolean =>
+export const dealOn = (s: FlagSetting, p: BoardParams): boolean =>
   dealValue(p, s.id, flagDefault(s, p.w)) === 1;
+
+/** What a board `what` names, whose sizes have none with the deal flag
+ * called `name` on, is told: "No 2x4 puzzle has symmetric walls." */
+export const noBoardWith = (what: string, name: string): string =>
+  `No ${what} has ${name.toLowerCase()}.`;
 
 /** What a board's name says of deal flag `s` on `p`, or nothing. */
 function dealWords(s: FlagSetting, p: BoardParams): string | null {

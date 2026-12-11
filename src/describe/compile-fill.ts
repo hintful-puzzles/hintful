@@ -59,7 +59,13 @@ import {
   sampledValue,
   withBuildReads,
 } from "./fill/sample.ts";
-import { dealFlag, ruledKinds, type SettingOut, settingsOf } from "./fill/settings.ts";
+import {
+  dealFlag,
+  noBoardOf,
+  ruledKinds,
+  type SettingOut,
+  settingsOf,
+} from "./fill/settings.ts";
 import { sightlinesOf } from "./fill/sightlines.ts";
 import { sizeSettings } from "./fill/sizes.ts";
 import { endKind, flagKind, markerKind } from "./fill/values.ts";
@@ -260,6 +266,7 @@ function dealOf(
     ...keepsOf(json, d, env, measured),
     ...sightlinesOf(json, d, env, measured),
     ...fallbackMostOf(json, env),
+    ...noBoardOf(json, env),
     ...buildCountOf(json, env),
     ...(oneKind === null ? [] : suitsOf(oneKind.json, env, measured, tiers)),
     ...hideFormulasOf(json, env, measured),
