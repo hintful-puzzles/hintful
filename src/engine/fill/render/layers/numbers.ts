@@ -6,9 +6,13 @@
  */
 
 import { COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
-import { drawMarkSides, MARK_ALL } from "../../../render/hint-mark.ts";
+import type { DrawTextOptions, Point, Rect } from "../../../contract/types.ts";
+import { drawRectOutline } from "../../../render/draw.ts";
+import { drawMarkSides, MARK_ALL, ringTextBox } from "../../../render/hint-mark.ts";
 import { liveErrors } from "../../../render/live-errors.ts";
+import { GLYPH_WIDTH, textBox } from "../../../render/ring.ts";
 import { type Clues, type FillBoard, listOf, spaceOf } from "../../board.ts";
+import type { CellLayout } from "../cell-text.ts";
 import { numberText } from "../geometry.ts";
 import type { FillPalette } from "../palette.ts";
 import { COL_CELL, COL_ERRTEXT, COL_INK } from "../palette.ts";
@@ -81,18 +85,92 @@ export function numbersLeft<C extends Clues<C>>(
   return left;
 }
 
-/** Cell `i`'s number as drawn, holding `v`: -1 where it has none, or its
- * piece covers it (`play.covers`) and the preference does not show it. */
-export function shownNumber<C extends Clues<C>>(
+/** A clue's frame (`play.frames`), by its value's `said` word: the share of
+ * the room inside a hint's ring it spans across and down. */
+const FRAMES = {
+  square: [0.9, 0.9],
+  tall: [0.7, 1],
+  wide: [1, 0.7],
+} as const;
+export type FrameName = keyof typeof FRAMES;
+
+/** What a cell's clues draw on it: its number, the text it is drawn as (a
+ * sign its kind says, `said`), and the frame a kind drawn as frames puts
+ * round it (`play.frames`). `n` is -1 where only a frame is. */
+export interface ShownClue {
+  readonly n: number;
+  readonly text: string;
+  readonly frame: FrameName | null;
+}
+
+/** Cell `i`'s clues as drawn, holding `v`: `null` where it has none, or its
+ * piece covers its number (`play.covers`) and the preference does not show
+ * it. */
+export function shownClue<C extends Clues<C>>(
   cx: FillSetup<C>,
   state: FillBoard<C>,
   i: number,
   v: number,
   show: boolean,
-): number {
+): ShownClue | null {
   const at = cx.numberAt(state, i);
-  if (at === null || (v === cx.play.covers?.value && !show)) return -1;
-  return listOf(state.dealt, at.kind).v[at.k];
+  const frame = cx.frameAt(state, i);
+  if ((at === null && frame === null) || (v === cx.play.covers?.value && !show))
+    return null;
+  if (at === null) return { n: -1, text: "", frame };
+  const n = listOf(state.dealt, at.kind).v[at.k];
+  return { n, text: cx.numberText(at.kind, n), frame };
+}
+
+/** Where clue `clue` is drawn in cell `at`, its tile's top left `(tx, ty)`:
+ * its text, and the frame round it, which keeps inside the band a hint's
+ * outline draws round the cell, so an outlined clue shows all of it, and
+ * sets the text inside it smaller, to fit. */
+function clueInk(
+  lay: CellLayout,
+  ts: number,
+  at: readonly [number, number, number],
+  walls: number | null,
+  tx: number,
+  ty: number,
+  clue: ShownClue,
+): { origin: Point; options: DrawTextOptions; frame: Rect | null } {
+  const plain = numberText(ts, tx, ty);
+  if (clue.frame === null) return { ...plain, frame: null };
+  const room = ringTextBox(lay.markBand(ts, at, walls));
+  const [across, down] = FRAMES[clue.frame];
+  const w = Math.round(room.w * across);
+  const h = Math.round(room.h * down);
+  const { origin } = plain;
+  const frame = {
+    x: origin.x - Math.floor(w / 2),
+    y: origin.y - Math.floor(h / 2),
+    w,
+    h,
+  };
+  const size = Math.floor(
+    Math.min(
+      plain.options.size,
+      h * 0.95,
+      (w * 0.9) / (GLYPH_WIDTH * Math.max(1, clue.text.length)),
+    ),
+  );
+  return { origin, options: { ...plain.options, size }, frame };
+}
+
+/** The box a hint's ring keeps clear of for clue `clue`: its frame, or its
+ * text. */
+export function clueBox(
+  lay: CellLayout,
+  ts: number,
+  at: readonly [number, number, number],
+  walls: number | null,
+  tx: number,
+  ty: number,
+  clue: ShownClue,
+): Rect {
+  const ink = clueInk(lay, ts, at, walls, tx, ty, clue);
+  return ink.frame ?? textBox(ink.origin, ink.options, clue.text);
 }
 
 /** A number over whatever its cell holds: light over a dark piece; faint
@@ -103,12 +181,22 @@ export function shownNumber<C extends Clues<C>>(
  * pearls do, which the lines from its sides run in to. */
 export function paintNumber(
   pal: FillPalette,
-  { dr, ts, tx, ty, lineWord, n, piece }: TileFrame,
+  { dr, ts, at, tx, ty, lineWord, clue, part, piece, lay }: TileFrame,
   island: boolean,
-  text: (n: number) => string,
 ): void {
-  if (n < 0) return;
-  const full = numberText(ts, tx, ty);
+  if (clue === null) return;
+  const full = clueInk(lay, ts, at, part?.walls ?? null, tx, ty, clue);
+  if (full.frame !== null)
+    drawRectOutline(
+      dr,
+      full.frame.x,
+      full.frame.y,
+      full.frame.w,
+      full.frame.h,
+      COL_INK,
+      Math.max(1, Math.round(ts / 32)),
+    );
+  if (clue.n < 0) return;
   if (island) dr.drawCircle(full.origin, ts * 0.3, COL_CELL, COL_INK);
   const shown =
     lineWord & NUMBER_UNDER
@@ -127,7 +215,7 @@ export function paintNumber(
     color = piece !== null ? COL_ERRTEXT : COL_ERROR;
   } else if (lineWord & NUMBER_DONE)
     color = dark ? pal.COL_NUMBER_LIGHT_DONE : pal.COL_NUMBER_DONE;
-  dr.drawText(shown.origin, shown.options, color, text(n));
+  dr.drawText(shown.origin, shown.options, color, clue.text);
 }
 
 /** The block of a number a step reasons from, inside the tile so its own

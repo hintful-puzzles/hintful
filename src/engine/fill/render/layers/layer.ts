@@ -10,6 +10,7 @@ import type { CellLayout } from "../cell-text.ts";
 import type { Placed } from "../palette.ts";
 import type { CellPart } from "../tile-word.ts";
 import type { Breach } from "./breaches.ts";
+import type { ShownClue } from "./numbers.ts";
 
 export interface TileFrame {
   readonly dr: GameDrawing;
@@ -31,6 +32,8 @@ export interface TileFrame {
   readonly edgeWord: number;
   /** The number on the cell, `-1` where it has none. */
   readonly n: number;
+  /** The cell's clues as drawn (`numbers.ts`), `null` where it has none. */
+  readonly clue: ShownClue | null;
   /** The cell's walls and fill, where the board deals a partition. */
   readonly part: CellPart | null;
   /** The notes a hint's step strikes from the cell, bit `v` a value's. */

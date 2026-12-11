@@ -10,7 +10,10 @@ import { describe, expect, it } from "vitest";
 import * as framing from "../../generated/engine/testing/fixtures/framing/framing.compiled.ts";
 import { descValue } from "../contract/desc-error.ts";
 import { randomNew, randomUpto } from "../random/index.ts";
+import { NO_FLASH } from "../render/win-wave.ts";
 import { type ClueList, clueList } from "../solve/describe-runtime.ts";
+import { RecordingDrawing } from "../testing/recording-drawing.ts";
+import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { encodeAnswer } from "./answer.ts";
 import { newBoard, paramSpaceOf, solveBoard } from "./board.ts";
 import { type DealContext, dealContext } from "./deal/context.ts";
@@ -22,6 +25,8 @@ import { dividePartition } from "./divide.ts";
 import { fillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import { squareName } from "./hint.ts";
+import { newFillUi } from "./play.ts";
+import { fillRender } from "./render.ts";
 import type { WallsSample } from "./sample.ts";
 import { searchBoard } from "./search.ts";
 
@@ -336,5 +341,87 @@ describe("a Framed board: a shape beside each number, sizes hidden to ?", () => 
     // A shape is named, and so is a `?`.
     expect(named.some((n) => /^(square|tall|wide)/.test(n))).toBe(true);
     expect(named.some((n) => / clue$/.test(n))).toBe(true);
+  });
+});
+
+describe("a Framed clue drawn: its shape a frame round its number, a size of 0 a ?", () => {
+  /** The frame drawn round square `(x, y)`'s number on a 3x2 board drawn at
+   * tile size `TS`, by its four lines, as its width and height; `null`
+   * where none is. */
+  const TS = 48;
+  function drawn(desc: string) {
+    const p = framed(3, 2);
+    const board = newBoard(framing, 3, 2, decoded(p, desc));
+    const render = fillRender(framing, { play: framing.play, lineClues: [] }, (b) => b);
+    const dr = new RecordingDrawing(render.colors(DEFAULT_BACKGROUND));
+    const ds = render.newDrawState(board, TS);
+    render.redraw(dr, ds, {
+      state: board,
+      prev: null,
+      dir: 1,
+      ui: newFillUi(),
+      animTime: 0,
+      flash: NO_FLASH,
+    });
+    const origin = render.origin(TS, board);
+    const frameAt = (x: number, y: number): { w: number; h: number } | null => {
+      const inTile = (px: number, py: number) =>
+        px > origin + x * TS &&
+        px < origin + (x + 1) * TS &&
+        py > origin + y * TS &&
+        py < origin + (y + 1) * TS;
+      const lines = dr.ops.flatMap((o) =>
+        o.op === "line" && inTile(o.x1, o.y1) && inTile(o.x2, o.y2) ? [o] : [],
+      );
+      if (lines.length === 0) return null;
+      const xs = lines.flatMap((l) => [l.x1, l.x2]);
+      const ys = lines.flatMap((l) => [l.y1, l.y2]);
+      return {
+        w: Math.max(...xs) - Math.min(...xs),
+        h: Math.max(...ys) - Math.min(...ys),
+      };
+    };
+    const texts = dr.ops.flatMap((o) => (o.op === "text" ? [o.text] : []));
+    /** The color of square `(x, y)`'s surface, the rect a pixel inside its
+     * grid line. */
+    const surfaceAt = (x: number, y: number): number => {
+      const surface = dr.ops.findLast(
+        (o) =>
+          o.op === "rect" &&
+          o.x === origin + x * TS + 1 &&
+          o.y === origin + y * TS + 1 &&
+          o.w === TS - 1 &&
+          o.h === TS - 1,
+      );
+      return surface?.op === "rect" ? surface.color : -1;
+    };
+    return { frameAt, texts, board, surfaceAt };
+  }
+
+  it("frames a square, a tall and a wide clue as named, and draws a size of 0 as ?", () => {
+    // S: a square ?; _3; W2: a wide 2; A: a ? naming no shape; T4: a tall 4.
+    const { frameAt, texts, surfaceAt } = drawn("S_3W2AT4a");
+    const square = frameAt(0, 0);
+    const wide = frameAt(2, 0);
+    const tall = frameAt(1, 1);
+    expect(square?.w).toBe(square?.h);
+    expect((wide?.w ?? 0) > (wide?.h ?? 0)).toBe(true);
+    expect((tall?.h ?? 0) > (tall?.w ?? 0)).toBe(true);
+    // A clue naming no shape has no frame, and a square with no clue none.
+    expect(frameAt(1, 0)).toBeNull();
+    expect(frameAt(0, 1)).toBeNull();
+    expect(frameAt(2, 1)).toBeNull();
+    // The shape is drawn as no number of its own, nor counted as one: five
+    // numbers on six squares lift the five as givens off the sixth.
+    expect([...texts].sort()).toEqual(["2", "3", "4", "?", "?"]);
+    expect(surfaceAt(0, 0)).not.toBe(surfaceAt(2, 1));
+    expect(surfaceAt(1, 1)).toBe(surfaceAt(0, 0));
+  });
+
+  it("prints a shape as its capital before the number, and a size of 0 as ?", () => {
+    const { board } = drawn("S_3W2AT4a");
+    const rows = (game.textFormat?.(board) ?? "").split("\n");
+    expect(rows[1]).toMatch(/ S\? .* 3 .* W2 /);
+    expect(rows[3]).toMatch(/ \? .* T4 /);
   });
 });

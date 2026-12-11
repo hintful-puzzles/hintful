@@ -43,7 +43,7 @@ import {
 } from "./board.ts";
 import type { CandidateFillHint } from "./candidates.ts";
 import { elementAtPoint, pointOfElement } from "./edge-target.ts";
-import { numberWords } from "./glyphs.ts";
+import { isSign, numberWords } from "./glyphs.ts";
 import { ASKED_EDGE, type FillLink, LINK } from "./marks.ts";
 import { applyMove, type FillMove } from "./notes.ts";
 import type { FillPlay } from "./play.ts";
@@ -98,10 +98,9 @@ export interface FillHintHooks<C>
  * "clue", since a shape or a `?` alone reads as no clue ("tall 4", "tall
  * clue", "? clue"). */
 export function squareName(says: readonly (string | number)[]): string {
-  const isWord = (s: string | number) => typeof s === "string" && /[a-z]/i.test(s);
-  const words = says.filter(isWord);
+  const words = says.filter((s) => typeof s === "string" && !isSign(s));
   const numerals = says.filter((s) => typeof s === "number");
-  const signs = says.filter((s) => typeof s === "string" && !isWord(s));
+  const signs = says.filter((s) => typeof s === "string" && isSign(s));
   const name = [...words, ...(words.length > 0 ? [] : signs), ...numerals];
   return numerals.length > 0 ? name.join(" ") : `${name.join(" ")} clue`;
 }

@@ -6,6 +6,7 @@
 
 import type { Rect } from "../../contract/types.ts";
 import type { Breach } from "./layers/breaches.ts";
+import type { ShownClue } from "./layers/numbers.ts";
 
 // --- the tile's word: the value in the low byte, the layers above ----------
 /** The cell was dealt its value: an undecided cell's surface is lifted under
@@ -151,6 +152,8 @@ export type TileWords = {
   /** The edge word, 0 on an answer on the cells. */
   readonly ek: number;
   readonly n: number;
+  /** The cell's clues as drawn, which change with its board alone. */
+  readonly clue: ShownClue | null;
   readonly part: CellPart | null;
   readonly label: string | null;
   /** A breach's labels on the cell, which no word has room for: a change to

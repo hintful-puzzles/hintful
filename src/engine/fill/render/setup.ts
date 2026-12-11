@@ -19,7 +19,7 @@ import { cornerKindsOf } from "../corners.ts";
 import { countedOf } from "../counts.ts";
 import { type ClueMax, partKindsOf } from "../game-id.ts";
 import { gapKindsOf } from "../gaps.ts";
-import { boardGlyphs, numberWords } from "../glyphs.ts";
+import { boardGlyphs, clueDrawn } from "../glyphs.ts";
 import { tallyIn } from "../params/tally.ts";
 import type { FillPlay, FillUi } from "../play.ts";
 import { LIST_HEIGHT, listedOf, listPixels, listRows } from "../record-list.ts";
@@ -34,6 +34,7 @@ import {
   listBeneath,
   tallyBeneath,
 } from "./geometry.ts";
+import type { FrameName } from "./layers/numbers.ts";
 import { type FillPalette, fillPalette } from "./palette.ts";
 
 /** What a fill board is drawn from, beside its look. */
@@ -79,7 +80,12 @@ export function fillSetup<C extends Clues<C>>(
   const labeledBy = inset ?? walled;
   const partRules: readonly string[] = module.partRules ?? [];
   const rules = rulesOf(module);
-  const numbers = (module.numbers ?? []) as readonly (keyof C & string)[];
+  /** The clue kind drawn as a frame round its square's number
+   * (`play.frames`), which is drawn as no number. */
+  const framed = (play.frames ?? null) as (keyof C & string) | null;
+  const numbers = ((module.numbers ?? []) as readonly (keyof C & string)[]).filter(
+    (k) => k !== framed,
+  );
   const clueCells = module.clueCells ?? {};
   /** The kinds at the dealt partition's parts, each drawn at its part's
    * first cell as its number and its sign. */
@@ -255,8 +261,18 @@ export function fillSetup<C extends Clues<C>>(
       ? tallyBeneath(tallyCounts(b, tallied.kind, tallied.count), b.w)
       : untalliedBeneath(b.w);
 
-  /** A number as drawn: a capital where its kind's values are letters. */
-  const numberText = numberWords(module.deal, numbers);
+  /** A number of kind `kind` as drawn: the sign its kind says it is
+   * (`said`), or a capital where its kind's values are letters. */
+  const numberText = (kind: string, n: number): string =>
+    clueDrawn(module.deal ?? {}, kind, n);
+
+  /** The frame round cell `c`'s number on board `b` (`play.frames`), named
+   * by what its kind says its value is, or `null`. */
+  const frameAt = (b: FillBoard<C>, c: number): FrameName | null => {
+    if (framed === null) return null;
+    const v = listOf(b.dealt, framed).valueAt[c];
+    return v < 0 ? null : (module.deal?.said?.[framed]?.[v] as FrameName);
+  };
 
   /** The number on cell `c`, its kind and its index in the kind's list, or
    * `null`. */
@@ -342,6 +358,7 @@ export function fillSetup<C extends Clues<C>>(
     beneathOf,
     numberAt,
     numberText,
+    frameAt,
     marginValues,
     marginSides,
     labelParts,

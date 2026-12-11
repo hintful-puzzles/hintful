@@ -1,6 +1,6 @@
 ## Next
 
-Rect (2.3e). Read design.md § "The gap list (1.1)" § "Rect" and
+Rect (2.3e, split into e1 to e4). Read design.md § "The gap list (1.1)" § "Rect" and
 § "Decisions" 4, 5, 10 to 13 first; 2.3's subtasks are the gap list re-read.
 No open question for the owner.
 
@@ -65,10 +65,16 @@ Subtasks are added as each game starts.
   - [x] 2.3d Patches (5) on `framing`'s Framed ruleset: `deal.beside`,
         `hide.to`, codes `A/S/T/W`, `said`; design.md § "Decisions" 13,
         which says what Rect's flip changes.
-  - [ ] 2.3e A part claimed by a drag (2), its clue's color (3), the ring
-        round a region a step decides (4), and a Patches clue drawn: its
-        shape's frame and its `?` (Rect's `render.ts`).
-  - [ ] 2.3f The flip.
+  - [ ] 2.3e The board Rect's `render.ts` and `moves.ts` draw, a commit
+        each on `framing`:
+    - [x] 2.3e1 A Patches clue drawn: its shape's frame round the number
+          (`play.frames`) and its `?` (a `said` sign), drawn and printed.
+    - [ ] 2.3e2 A color a clue, worn by its square and its closed region (3).
+    - [ ] 2.3e3 The ring round a region a step decides (4).
+    - [ ] 2.3e4 A part claimed by a drag (2): drawn, erased inside, resized,
+          by keyboard, and the hint's gesture.
+  - [ ] 2.3f The flip. The engine's text format pads no column, so a
+        number of two digits misaligns its row; Rect's pads to the widest.
 - [ ] 2.4 Galaxies born.
 - [ ] 2.5 Slant born.
 - [ ] 2.6 Filling born.

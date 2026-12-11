@@ -453,8 +453,11 @@ description author acts on:
   is nothing to tell the clues from, and none is lifted. A clue whose
   values are letters (`letters`, 0 `A`) is drawn, printed, said by a hint
   and written by the ID's `cells` as the letter; it is the board's only
-  number, since a hint says every number term as a letter. Exemplars:
-  Palisade, Separate.
+  number, since a hint says every number term as a letter. A value a
+  kind says is a sign (`said`, Framed's `?`) is drawn and printed as the
+  sign, and a kind said in words is drawn only as a frame round its
+  square's number (`play.frames`, Framed's shapes), since a hint names a
+  square as the board draws it. Exemplars: Palisade, Separate.
 - **A diagonal neighbor is across an edge too where the space says
   `edges: king`** (Spokes' links between hubs): `edges` holds the
   diagonals, `edge(a, b)` names one between squares corner to corner,

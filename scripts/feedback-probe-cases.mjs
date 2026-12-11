@@ -4025,6 +4025,12 @@ export const MODULES = [
         replace: "return String(v);",
       },
       {
+        within: "clueDrawn",
+        why: "a value its kind says is a sign (a `?`) is drawn as its numeral",
+        find: "return said !== undefined && isSign(said) ? said : clueWord(deal, kind, v);",
+        replace: "return clueWord(deal, kind, v);",
+      },
+      {
         within: "numberWords",
         why: "a board's numbers are their numerals though its number kind's values are letters",
         find: "const lettered = numbers.find((k) => deal.lettered?.includes(k) === true);",
@@ -4039,8 +4045,52 @@ export const MODULES = [
       {
         within: "gridFormat",
         why: "a number on a board of walls is printed as its numeral where its values are letters",
-        find: "if (n >= 0) return ` ${reading.numberText?.(n) ?? n} `;",
-        replace: "if (n >= 0) return ` ${n} `;",
+        find: "if (n >= 0) return ` ${framed}${reading.numberText?.(kind, n) ?? n} `;",
+        replace: "if (n >= 0) return ` ${framed}${n} `;",
+      },
+      {
+        within: "gridFormat",
+        why: "a clue's shape is printed nowhere: no frame's capital goes before its number",
+        find: 'f < 0 || frames === undefined ? "" : frames.said[f][0].toUpperCase();',
+        replace: '"";',
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/layers/numbers.ts",
+    testedVia: "src/engine/fill/render.ts",
+    cases: [
+      {
+        within: "FRAMES",
+        why: "a tall clue is framed wide, and a wide one tall",
+        find: "tall: [0.7, 1],",
+        replace: "tall: [1, 0.7],",
+      },
+      {
+        within: "shownClue",
+        why: "a number is drawn its numeral where its kind says a sign for it, or its values are letters",
+        find: "return { n, text: cx.numberText(at.kind, n), frame };",
+        replace: "return { n, text: String(n), frame };",
+      },
+      {
+        within: "paintNumber",
+        why: "a clue's frame is never drawn",
+        find: "if (full.frame !== null)",
+        replace: "if (full.frame === undefined)",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/setup.ts",
+    testedVia: "src/engine/fill/render.ts",
+    cases: [
+      {
+        within: "fillSetup",
+        why: "the kind drawn as frames is drawn as a number too",
+        find: "(k) => k !== framed,",
+        replace: "() => true,",
       },
     ],
   },
@@ -4205,14 +4255,8 @@ export const MODULES = [
       {
         within: "drawTile",
         why: "a number on a board of walls stands on an island's disc",
-        find: "paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0, cx.numberText);",
-        replace: "paintNumber(pal, frame, cx.onEdges, cx.numberText);",
-      },
-      {
-        within: "drawTile",
-        why: "a number whose values are letters is drawn as its numeral",
-        find: "paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0, cx.numberText);",
-        replace: "paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0, String);",
+        find: "paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0);",
+        replace: "paintNumber(pal, frame, cx.onEdges);",
       },
     ],
   },

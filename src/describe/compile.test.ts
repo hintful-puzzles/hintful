@@ -2537,6 +2537,40 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/id: letter is letters, which only cells writes/);
   });
 
+  it("draws a kind said in words only as frames, every value of it a frame", () => {
+    const framing = "src/engine/testing/fixtures/framing/framing.description.yaml";
+    type Framing = {
+      clues: { shape: { said?: Record<string, string> }; number: { said?: unknown } };
+      play: { frames?: string };
+    };
+    const edited = (edit: (j: Framing) => void) =>
+      compileEdited(framing, (j: Framing) => {
+        edit(j);
+        return j;
+      });
+    expect(edited(() => {})).toContain('"frames":"shape"');
+    expect(() =>
+      edited((j) => {
+        delete j.play.frames;
+      }),
+    ).toThrow(/clue shape: said square, a word the board draws only as a frame/);
+    expect(() =>
+      edited((j) => {
+        j.play.frames = "number";
+      }),
+    ).toThrow(/play frames: number's values are no range\(a, b\) of numbers/);
+    expect(() =>
+      edited((j) => {
+        j.clues.shape.said = { 1: "square", 2: "tall", 3: "broad" };
+      }),
+    ).toThrow(/play frames: shape's value 3 is not said as a frame/);
+    expect(() =>
+      edited((j) => {
+        j.play.frames = "nothing";
+      }),
+    ).toThrow(/play frames: nothing is no number on its cell/);
+  });
+
   it("reads a closed group as a region, and a status line's sizes, only where they can be", () => {
     const fencing = "src/engine/testing/fixtures/fencing/fencing.description.yaml";
     type Fencing = { play: { closed?: string; status?: string; primary?: number } };

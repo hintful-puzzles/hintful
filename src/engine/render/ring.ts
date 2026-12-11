@@ -68,7 +68,7 @@ const inflate = (r: Rect, d: number): Rect => ({
  * and the deepest descends 0.22. A wide letter (M, W) runs past the advance;
  * the text a ring keeps clear of is digits, signs and single letters. */
 const GLYPH_HEIGHT = 0.74;
-const GLYPH_WIDTH = 0.62;
+export const GLYPH_WIDTH = 0.62;
 const DESCENT = 0.22;
 
 /**

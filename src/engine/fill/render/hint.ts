@@ -18,7 +18,7 @@ import {
 } from "../../render/hint-mark.ts";
 import { topFace } from "../../render/raised.ts";
 import { NOTHING_TO_CLEAR, type RingClear, textBox } from "../../render/ring.ts";
-import { type Clues, type FillBoard, listOf, spaceOf } from "../board.ts";
+import { type Clues, type FillBoard, spaceOf } from "../board.ts";
 import { squaresOfEdge } from "../edge-target.ts";
 import { ASKED_EDGE, type AskedEdge, type FillLink, LINK } from "../marks.ts";
 import type { FillDrawState, FillFrame } from "../render.ts";
@@ -27,6 +27,7 @@ import { numberText } from "./geometry.ts";
 import { ballsOf, emptyIn } from "./layers/empty.ts";
 import { featureTexts } from "./layers/features.ts";
 import { notesIn } from "./layers/notes.ts";
+import { clueBox, shownClue } from "./layers/numbers.ts";
 import { labelsOf } from "./layers/part-clues.ts";
 import { wallsAt } from "./layers/surface.ts";
 import type { FillSetup } from "./setup.ts";
@@ -78,7 +79,6 @@ function cellText<C extends Clues<C>>(
   const at = y * w + x;
   const walls = ds.parts?.walls[at] ?? null;
   const tile: [number, number] = [lay.cellX(x, y, h, ts), lay.coord(y, ts)];
-  const text = numberText(ts, ...tile);
   // A part's clue is kept outside the ring, which goes round what the
   // cell holds below it.
   const label = cx.labeledOn(b) ? (labelsOf(cx, b).get(at) ?? null) : null;
@@ -128,11 +128,9 @@ function cellText<C extends Clues<C>>(
         )
         .map(({ origin, options }, j) => textBox(origin, options, glyph(noted[j]))),
     );
-  const n = cx.numberAt(b, at);
-  if (n === null) return avoid.length === 0 ? NOTHING_TO_CLEAR : enclosing([]);
-  return enclosing([
-    textBox(text.origin, text.options, String(listOf(b.dealt, n.kind).v[n.k])),
-  ]);
+  const clue = shownClue(cx, b, at, v, true);
+  if (clue === null) return avoid.length === 0 ? NOTHING_TO_CLEAR : enclosing([]);
+  return enclosing([clueBox(lay, ts, [x, y, h], walls, ...tile, clue)]);
 }
 
 /** The hint pass over frame `frame`, its board as the drag would leave it

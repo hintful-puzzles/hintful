@@ -69,7 +69,7 @@ import {
   startSettings,
 } from "./game-id.ts";
 import { gapClueAt, gapKindsOf } from "./gaps.ts";
-import { boardGlyphs, numberWords } from "./glyphs.ts";
+import { boardGlyphs, clueDrawn } from "./glyphs.ts";
 import {
   type FillHint,
   type FillHintModule,
@@ -277,7 +277,19 @@ export function fillGame<C extends Clues<C> & object>(
   const reading: AnswerReading<C> = {
     blank: play.blank ?? null,
     numbers: numbered as readonly (keyof C)[],
-    ...(deal.lettered === undefined ? {} : { numberText: numberWords(deal, numbered) }),
+    ...(deal.lettered === undefined && deal.said === undefined
+      ? {}
+      : {
+          numberText: (kind: keyof C, n: number) => clueDrawn(deal, kind as string, n),
+        }),
+    ...(play.frames === undefined
+      ? {}
+      : {
+          frames: {
+            kind: play.frames as keyof C,
+            said: deal.said?.[play.frames] ?? {},
+          },
+        }),
     ...(play.numbers?.empty?.ball === undefined
       ? {}
       : { ball: play.numbers.empty.ball as keyof C }),

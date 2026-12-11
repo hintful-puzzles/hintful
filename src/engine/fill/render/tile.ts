@@ -38,7 +38,7 @@ import {
   numberStates,
   paintNumber,
   paintNumberHint,
-  shownNumber,
+  shownClue,
 } from "./layers/numbers.ts";
 import { paintArmed, paintNumeral } from "./layers/numerals.ts";
 import { labelsOf, paintPartClue } from "./layers/part-clues.ts";
@@ -150,7 +150,8 @@ export function tileWordsOf<C extends Clues<C>>(
       const i = y * w + x;
       const label = labels.get(i) ?? null;
       const v = valueAt(i);
-      const n = shownNumber(cx, state, i, v, ui.hiddenShown);
+      const clue = shownClue(cx, state, i, v, ui.hiddenShown);
+      const n = clue?.n ?? -1;
       // On the edges `fixed` is an edge's: a square a number stands on, on a
       // board of walls, is the given, where on lines it is an island.
       const given = cx.onEdges ? lifted && n >= 0 : state.fixed[i] !== 0;
@@ -230,6 +231,7 @@ export function tileWordsOf<C extends Clues<C>>(
         nk,
         ek,
         n,
+        clue,
         part,
         label: label?.text ?? null,
         breach,
@@ -285,6 +287,7 @@ function drawTile<C extends Clues<C>>(
     noteWord,
     edgeWord,
     n: t.n,
+    clue: t.clue,
     part,
     struck,
     label: t.label,
@@ -339,7 +342,7 @@ function drawTile<C extends Clues<C>>(
   paintLinkHalves(frame);
   paintEdgeValues(pal, frame);
   paintDiamonds(frame);
-  paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0, cx.numberText);
+  paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0);
   paintNumberHint(pal, frame);
   if (word & MISTAKE && !raised) drawMistake(dr, ts, tx, ty);
   // A board of buttons draws the cursor's corners; a board of numbers shows

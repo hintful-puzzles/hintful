@@ -3,6 +3,7 @@
  * (`engine/fill/numbers.ts`), with the cells each one's meaning reads.
  */
 
+import { isSign } from "../../engine/fill/glyphs.ts";
 import { compileExpr } from "../compile-expr.ts";
 import {
   type ClueKind,
@@ -148,17 +149,53 @@ export function saidOf(
   const said = Object.entries(json.clues ?? {}).flatMap(([k, c]) =>
     c.said === undefined ? [] : [[k, c.said] as const],
   );
-  if (said.length === 0) return null;
   const numbers = numberKinds(json, d).map(([k]) => k);
-  for (const [kind] of said)
+  const framed = json.play?.frames;
+  if (framed !== undefined) checkFrames(framed, d, numbers, json.clues?.[framed]?.said);
+  if (said.length === 0) return null;
+  for (const [kind, by] of said) {
     if (!numbers.includes(kind))
       throw new CompileError(`clue ${kind}: said, and no number on its cell`);
+    // The board draws a sign in place of its numeral, and a word only as a
+    // frame: a hint names a square as the board draws it.
+    const word = Object.values(by).find((w) => !isSign(w));
+    if (word !== undefined && kind !== framed)
+      throw new CompileError(
+        `clue ${kind}: said ${word}, a word the board draws only as a frame, and play's \`frames\` is not ${kind}`,
+      );
+  }
   return Object.fromEntries(
     said.map(([k, by]) => [
       k,
       Object.fromEntries(Object.entries(by).map(([v, w]) => [Number(v), w])),
     ]),
   );
+}
+
+/** The frames a value of the kind `play.frames` names may be said as. */
+const FRAME_WORDS = ["square", "tall", "wide"];
+
+/** Refuses a `play.frames` that is no number on its cell, or one some
+ * value of whose domain is not said as a frame. */
+function checkFrames(
+  framed: string,
+  d: Description,
+  numbers: readonly string[],
+  said?: Readonly<Record<string, string>>,
+): void {
+  if (!numbers.includes(framed))
+    throw new CompileError(`play frames: ${framed} is no number on its cell`);
+  const value = d.clueKinds.get(framed)?.value;
+  const [lo, hi] = value?.k === "call" && value.fn === "range" ? value.args : [];
+  if (lo?.k !== "num" || hi?.k !== "num")
+    throw new CompileError(
+      `play frames: ${framed}'s values are no range(a, b) of numbers`,
+    );
+  for (let v = lo.v; v <= hi.v; v++)
+    if (!FRAME_WORDS.includes(said?.[v] ?? ""))
+      throw new CompileError(
+        `play frames: ${framed}'s value ${v} is not said as a frame, ${FRAME_WORDS.join(", ")}`,
+      );
 }
 
 /**

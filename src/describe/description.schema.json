@@ -1073,7 +1073,7 @@
             "minProperties": 1,
             "propertyNames": { "pattern": "^[0-9]+$" },
             "additionalProperties": { "type": "string", "minLength": 1 },
-            "description": "By value, what a hint calls a clue of it where not its numeral: a word (Patches' shapes, `square`, `tall`, `wide`) or a sign (its `?`, size 0). A step names a square, by `{shown}` or `{each}`, by its clues of the kinds written as a number on their cell: the words, then the numerals; a sign beside a word is left out, and a name ending in a word or a sign is followed by `clue` (`tall 4`, `tall clue`, `? clue`). A number on its cell."
+            "description": "By value, what a hint calls a clue of it where not its numeral: a word (Patches' shapes, `square`, `tall`, `wide`) or a sign (its `?`, size 0). A sign is also what the board draws and prints in place of the numeral; a word is drawn only as a frame, so a kind said in words is play's `frames`. A step names a square, by `{shown}` or `{each}`, by its clues of the kinds written as a number on their cell: the words, then the numerals; a sign beside a word is left out, and a name ending in a word or a sign is followed by `clue` (`tall 4`, `tall clue`, `? clue`). A number on its cell."
           }
         }
       }
@@ -2613,6 +2613,10 @@
             "closed": {
               "$ref": "#/$defs/formula",
               "description": "On an answer on the edges whose `primary` value is a wall and `secondary` none (a partition as walls), when a group the walls close off is a single region whatever its open edges hold: a formula of `G`, the group's squares, true where it is (Palisade's `|G| <= k`, a group no larger than a region). The live errors read each open edge inside such a group as none, so a number inside counts its walls and a wall left standing inside is a wall inside a region; and the group is shaded finished where no rule breaks inside it: at an edge both of whose squares it holds, or at a clue at one of its squares."
+            },
+            "frames": {
+              "type": "string",
+              "description": "The clue kind at a cell drawn as a frame round its square's number, each value's frame named by what the kind says it is (`said`), every value of its `range(a, b)` said one: `square`, `tall` (higher than wide) or `wide` (Patches' shapes). The number inside is set smaller to fit, and the frame keeps inside the band a hint's outline draws round the square. A frame names its value nowhere else: the kind is drawn as no number."
             },
             "status": {
               "type": "string",

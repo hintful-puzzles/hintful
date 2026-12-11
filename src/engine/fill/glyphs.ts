@@ -75,6 +75,25 @@ export function clueWord(
   return letter;
 }
 
+/** Whether what a clue's value is `said` is a sign, drawn and printed in
+ * place of its numeral (a `?`), rather than a word a hint alone says
+ * (`tall`). */
+export const isSign = (said: string): boolean => !/[a-z]/i.test(said);
+
+/** A clue's value as the board draws and prints it on its cell: the sign
+ * its kind says it is (`said`), or as {@link clueWord} writes it. */
+export function clueDrawn(
+  deal: {
+    readonly lettered?: readonly string[];
+    readonly said?: Readonly<Record<string, Readonly<Record<number, string>>>>;
+  },
+  kind: string,
+  v: number,
+): string {
+  const said = deal.said?.[kind]?.[v];
+  return said !== undefined && isSign(said) ? said : clueWord(deal, kind, v);
+}
+
 /** A board's numbers as written: a capital where its number kind's values
  * are letters, else the numeral. A board with letters has no other number
  * (a clue's `letters`), so the text is the board's, not a kind's. */

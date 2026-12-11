@@ -97,9 +97,18 @@ export interface AnswerReading<C> {
   /** The clue kinds written as numbers on their cells, printed there in
    * place of the cell's value. */
   readonly numbers?: readonly (keyof C)[];
-  /** A number as printed, where it is not its numeral: a capital where its
-   * kind's values are letters (`numberWords`). */
-  readonly numberText?: (n: number) => string;
+  /** A number of a kind as printed, where it is not its numeral: the sign
+   * its kind says it is (`said`), or a capital where its kind's values are
+   * letters (`clueDrawn`). */
+  readonly numberText?: (kind: keyof C, n: number) => string;
+  /** The clue kind drawn as frames (`play.frames`), printed before the
+   * number on its cell as the capital its frame's name begins with, `S`
+   * square, `T` tall, `W` wide: upstream Rectangles' text, beside its
+   * Patches clues. */
+  readonly frames?: {
+    readonly kind: keyof C;
+    readonly said: Readonly<Record<number, string>>;
+  };
   /** The clue kind that is the empty square's ball (`play.numbers.empty`),
    * printed on an open cell as the ball's letter. */
   readonly ball?: keyof C;
@@ -726,11 +735,17 @@ function gridFormat<C extends Clues<C>>(
       // A cell of a board whose answer is on the edges holds no value: only
       // its number, where it has one.
       if (edges !== undefined) {
+        const { frames } = reading;
+        const f =
+          frames === undefined ? -1 : listOf(dealt, frames.kind).valueAt[y * w + x];
+        const framed =
+          f < 0 || frames === undefined ? "" : frames.said[f][0].toUpperCase();
         for (const kind of reading.numbers ?? []) {
+          if (kind === frames?.kind) continue;
           const n = listOf(dealt, kind).valueAt[y * w + x];
-          if (n >= 0) return ` ${reading.numberText?.(n) ?? n} `;
+          if (n >= 0) return ` ${framed}${reading.numberText?.(kind, n) ?? n} `;
         }
-        return "   ";
+        return framed === "" ? "   " : ` ${framed} `;
       }
       // A number on a cell the player fills sits inside the glyph of what the
       // cell holds, where the glyph leaves its middle blank (Singles' `[3]`).

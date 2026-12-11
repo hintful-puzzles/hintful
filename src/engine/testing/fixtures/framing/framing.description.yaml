@@ -91,6 +91,8 @@ play:
   # A number or a shape measures its region, which no block of cells it
   # reads is.
   plain: [number, shape]
+  # A shape is drawn as a frame round its square's number.
+  frames: shape
   boards: [7x7, 8x10]
   hintMarks:
     ring: the edges the step decides.

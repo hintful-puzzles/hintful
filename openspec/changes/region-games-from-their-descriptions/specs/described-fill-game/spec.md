@@ -240,6 +240,34 @@ written by any segment but `cells`.
 - **AND** a hint says a letter, "These two As", never a numeral
 - **AND** `EBAA…` is refused as out of range at four letters
 
+### Requirement: A value said as a sign is drawn as the sign
+
+A value a clue kind says is a sign (`said`, no letter in it) SHALL be drawn
+on its cell and printed in place of its numeral. The compiler SHALL refuse
+a word said of a kind that play does not name as `frames`.
+
+#### Scenario: A ? on the framing fixture
+
+- **WHEN** the 3x2 Framed desc `S_3W2AT4a` is drawn
+- **THEN** its two sizes of 0 are drawn and printed `?`
+
+### Requirement: A kind may be drawn as a frame round its square's number
+
+A clue kind that play names as `frames` SHALL be drawn as no number, but
+as a frame round its square's number whose shape is the word its value is
+said as, `square`, `tall` or `wide`, the number set smaller to fit; the
+text format SHALL print the word's capital before the number. The compiler
+SHALL refuse a `frames` kind some value of whose range is not said as a
+frame.
+
+#### Scenario: A Framed board of the framing fixture
+
+- **WHEN** the 3x2 Framed desc `S_3W2AT4a` is drawn
+- **THEN** its square `?` has a square frame, its 2 a wide one and its 4 a
+  tall one, its other clues none, and the drawn texts are `?`, `3`, `2`,
+  `?` and `4`
+- **AND** the text format prints `S?`, `3`, `W2`, `?` and `T4`
+
 ### Requirement: A born size may name the sizes at which no board is dealt
 
 Where a number that gives a size states `noBoard`, a truth of the sizes, a
