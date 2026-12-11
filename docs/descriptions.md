@@ -437,8 +437,13 @@ description author acts on:
   derived, and its clues swapped inside a part until the ladder finishes,
   its search tier by more swaps while one answer stays. A kind dealt one
   in a group (`deal.oneIn`, the `framing` fixture) is moved inside its
-  group at the search tier while the search meets another answer. A
-  division's `play.closed` says when a group the walls close off is one region (`|G| <= k`), which
+  group at the search tier while the search meets another answer, and a
+  kind dealt on its squares (`deal.beside`, Framed's shape) moves with it.
+  A clue a ruleset deals alone is a size's choice's `deals`, which is what
+  switches a kind off a board; a variation cannot. A clue that a hide
+  weakens rather than takes off is hidden `to` a value the deal never
+  derives (Framed's size to `?`, 0), so it still counts as the region's one
+  clue. A division's `play.closed` says when a group the walls close off is one region (`|G| <= k`), which
   the live errors and the finished shade read (`docs/rendering.md`
   § "Live errors are the rules'"), and so do the finish test and Check &
   save: a ladder that has placed every wall has finished, its open edges
@@ -1744,7 +1749,10 @@ square: `{shown term}` says the term's elements as the hint's `shows` prints
 each ("the 6", "the tall 4", "the ? clue") and marks none, and `{each}` does
 the same inside a reference's words. Write it where the sentence names a clue
 that a number term cannot, one drawn with a shape or a `?` (Rect's `{shown
-Q}`, the clue inside the rectangle the step rings). On a fill board `{unit}`
+Q}`, the clue inside the rectangle the step rings). On a fill board `shows`
+is the engine's: a square's clues of the kinds written as numbers, each a
+clue kind's `said` word or sign for its value where it states one, else its
+numeral (`squareName`, the `framing` fixture). On a fill board `{unit}`
 names the board's unit holding the cells: row, column, the blocks' name, or
 diagonal.
 `{derived outline: words}` is a reference whose words claim what the board

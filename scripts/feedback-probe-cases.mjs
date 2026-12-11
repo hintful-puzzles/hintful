@@ -3957,7 +3957,40 @@ export const MODULES = [
         within: "oneInMended",
         why: "a clue that strays is rewritten where it stands, so the other answer stays",
         find: "const at = to[randomUpto(rs, to.length)];",
-        replace: "const at = list.at[i];",
+        replace: "const at = from;",
+      },
+      {
+        within: "oneInMended",
+        why: "a clue dealt beside a number stays where the number left it",
+        find: "next = movedClue(next, b, from, at, (c) => value(g, sp, c, at), n);",
+        replace:
+          "next = movedClue(next, b, from, from, (c) => value(g, sp, c, from), n);",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/deal/keeping.ts",
+    testedVia: "src/engine/fill/deal.ts",
+    cases: [
+      {
+        within: "turningTo",
+        why: "a clue hidden to ? keeps its size, so nothing is hidden",
+        find: "Array.from(all.v, (v, i) => (of.has(i) ? v : to)),",
+        replace: "Array.from(all.v, (v) => v),",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/deal/hide-settings.ts",
+    testedVia: "src/engine/fill/deal.ts",
+    cases: [
+      {
+        within: "hiddenKinds",
+        why: "a kind hidden on one ruleset's boards is hidden on every board",
+        find: "(h.under === undefined || isUnder(deal, p, variations, h.under)),",
+        replace: "true,",
       },
     ],
   },
@@ -4021,6 +4054,18 @@ export const MODULES = [
         why: "a hint says a number term as its numeral where the board's numbers are letters",
         find: ": { value: numberWords(module.deal, module.numbers ?? []) }),",
         replace: ": {}),",
+      },
+      {
+        within: "squareName",
+        why: "a `?` is named beside a shape (`tall ? clue`)",
+        find: "const name = [...words, ...(words.length > 0 ? [] : signs), ...numerals];",
+        replace: "const name = [...words, ...signs, ...numerals];",
+      },
+      {
+        within: "fillHint",
+        why: "a square is named by its first clue's numeral where its kinds say words",
+        find: "if (said === undefined) return values[0]?.v ?? -1;",
+        replace: "return values[0]?.v ?? -1;",
       },
     ],
   },
@@ -4181,6 +4226,24 @@ export const MODULES = [
         why: "a stray character ends a stream whose last run is left off, refused as too long",
         find: "if (seg.lastRun === false && r.peek() === null) break;",
         replace: "if (seg.lastRun === false) break;",
+      },
+      {
+        within: "readStream",
+        why: "a code with nothing after it leaves its follower no clue, so Patches' `S` is no `?`",
+        find: "else if (code.follows !== null && code.unwritten !== null)",
+        replace: "else if (false)",
+      },
+      {
+        within: "stream",
+        why: "the value a code leaves unwritten is written after it (`S0`)",
+        find: '(after >= 0 && after !== code.unwritten ? String(after) : ""),',
+        replace: '(after >= 0 ? String(after) : ""),',
+      },
+      {
+        within: "stream",
+        why: "the segment's own number is written before a code that holds it, which drops the shape",
+        find: "v < 0 || c.kind === seg.digits || c.followsKind === seg.digits;",
+        replace: "v < 0;",
       },
     ],
   },

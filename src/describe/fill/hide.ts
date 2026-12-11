@@ -6,6 +6,7 @@
  * symmetry of the clues it leaves.
  */
 
+import type { Under } from "../../engine/game-id/settings/under.ts";
 import { SYMMETRIES, type Symmetry } from "../../engine/generate/symmetry.ts";
 import { compileExpr } from "../compile-expr.ts";
 import {
@@ -22,6 +23,7 @@ import { parse } from "../expr.ts";
 import { answerEnv, param, tierIndex } from "./emit.ts";
 import { dealFlag, type SettingOut } from "./settings.ts";
 import { underOf } from "./under.ts";
+import { lowBound, valuesOf } from "./values.ts";
 
 /** A kind the deal hides as `FillDeal.hide` holds it: `by` and `keep` are
  * compiled into `hideRank` and `hideKeep`, and the rest are the deal's. */
@@ -36,6 +38,8 @@ export interface HiddenKindOut {
     ruleset?: { setting: string; choice: number };
   };
   when?: string;
+  under?: Under;
+  to?: number;
   after?: string;
   last?: true;
 }
@@ -68,7 +72,22 @@ export function hideOf(
     if (c === undefined) throw new CompileError(`deal hide: no clue kind ${kind}`);
     if (c.complete)
       throw new CompileError(`deal hide: ${kind} is complete, so none of it is hidden`);
-    const { first, from, whole, when, after, last } = props;
+    const { first, from, whole, when, after, last, to } = props;
+    if (to !== undefined) {
+      // The least of its values, which a range from a number states.
+      const vs = valuesOf(d, kind);
+      if (
+        c.at !== "cell" ||
+        lowBound(c.value) < 0 ||
+        to < lowBound(c.value) ||
+        (vs !== null && to > vs[1])
+      )
+        throw new CompileError(
+          `deal hide: ${kind} to ${to}, which is no value of a clue at a cell`,
+        );
+      if (after !== undefined || last === true)
+        throw new CompileError(`deal hide: ${kind} to ${to}, and after or last`);
+    }
     // A record at the board has fields, not one value to keep a clue of.
     if (last === true && c.fields.size > 0)
       throw new CompileError(`deal hide: ${kind} last, a clue at the board's fields`);
@@ -92,9 +111,8 @@ export function hideOf(
       ...(whole === undefined
         ? {}
         : { whole: wholeOf(json, settings, kind, whole, tiers) }),
-      ...(when === undefined
-        ? {}
-        : { when: dealFlag(settings, when, `deal hide: ${kind}'s when`) }),
+      ...(when === undefined ? {} : whenOf(json, settings, kind, when)),
+      ...(to === undefined ? {} : { to }),
       ...(after === undefined ? {} : { after }),
       ...(last === true ? { last: true as const } : {}),
     };
@@ -130,6 +148,19 @@ function readByTechniques(d: Description): Set<string> {
     ])
       if (e !== null) kindsRead(e, d.defs, read);
   return read;
+}
+
+/** A kind's `when`: a flag of the deal's, or a ruleset or a variation. */
+function whenOf(
+  json: DescriptionJson,
+  settings: readonly SettingOut[],
+  kind: string,
+  when: string,
+): { when: string } | { under: Under } {
+  const where = `deal hide: ${kind}'s when`;
+  if (settings.some((s) => s.id === when && s.kind === "flag"))
+    return { when: dealFlag(settings, when, where) };
+  return { under: underOf(json, settings, when, where) };
 }
 
 /** A kind's `from`: the tier, by its index, below which it is kept whole. */

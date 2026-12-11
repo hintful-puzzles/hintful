@@ -407,6 +407,32 @@ this commit Rect's `hint.ts` gives `shows`; Patches' shape kind and its `?`
 (2.3d) move it into the engine. Measured 2026-12-11: every sentence of
 `rect-hint.test.ts`'s snapshot, and the hint frame it draws, is unchanged.
 
+### 13. Patches is a ruleset that deals shapes; its `?` is a size of 0 (2.3d)
+
+Only a size's choice switches a clue kind off a board (`deals`), so Patches
+is the choice of a size, not a variation: its boards deal `shape`, dealt
+`beside` each number on its square and moved with it by the mend. A `?` is
+the number 0 in one domain for both rulesets (`v = 0 or …`), so a `?` still
+counts as its rectangle's one clue and needs no second kind; the hide turns
+a size `to` 0 rather than taking it off, first, then takes shapes off, on
+Patches boards alone (`when: Patches`), and the deal never derives a 0. The
+ID's `S`, `T` and `W` are a shape whose size may follow, 0 where none does,
+and `A` is a 0 with no shape, so `S_3` is a square `?` and a 3; where a
+square holds the stream's own number, a code that writes it too goes before
+the bare number, and none else does, since Light Up's bare number is its
+wall as well. A Rectangles board then reads an `A` as a `?`: no desc either
+generator writes is refused, and the board it opens has one answer or none,
+as any hand-written desc may. The hint names a square by its clues' `said`
+words ("the tall 4", "the tall clue", "the ? clue"), which moves Rect's
+`clueName` into the engine at the flip. Measured 2026-12-11 on `framing`:
+with every shape shown, 60 draws of 60 at 12x12 had one answer, so a deal
+that hides strips its board unmended, which answers Decision 11's question
+and leaves Sticks' deal as it was; a kind `beside` moves with its number
+where the mend runs, tested on a stand-in kind the board does not read. The
+frame and the `?` the board draws are 2.3e's. At Rect's flip its
+`variations: Patches` becomes that size's choice, `number` takes the one
+domain, and `hint.ts`'s `clueName` goes.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`

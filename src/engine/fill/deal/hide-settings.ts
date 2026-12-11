@@ -31,7 +31,7 @@ export function hideSettingsOf<C extends Clues<C>>(
   p: FillParams,
   variations: readonly string[],
 ): HideSettings<C> {
-  const kinds = hiddenKinds(deal, p);
+  const kinds = hiddenKinds(deal, p, variations);
   const kind = (kinds.length === 0 ? null : kinds[0]) as keyof C | null;
   const symmetry = symmetricOf(deal, p);
   if (kinds.length > 1 && symmetry !== "none")
@@ -54,11 +54,19 @@ export function hideSettingsOf<C extends Clues<C>>(
   return { kinds, kind, symmetry, whole, lowest };
 }
 
-/** The kinds the deal hides on a board of `p` (`deal.hide`), but one kept
- * whole below its tier (`from`) or under a flag `p` has off (`when`). */
-export const hiddenKinds = (deal: FillDeal, p: FillParams): readonly string[] =>
+/** The kinds the deal hides on a board of `p` with `variations` on
+ * (`deal.hide`), but one kept whole below its tier (`from`), under a flag `p`
+ * has off (`when`) or off its ruleset or variation (`under`). */
+export const hiddenKinds = (
+  deal: FillDeal,
+  p: FillParams,
+  variations: readonly string[],
+): readonly string[] =>
   (deal.hide ?? [])
     .filter(
-      (h) => p.diff >= (h.from ?? 0) && (h.when === undefined || isOn(deal, p, h.when)),
+      (h) =>
+        p.diff >= (h.from ?? 0) &&
+        (h.when === undefined || isOn(deal, p, h.when)) &&
+        (h.under === undefined || isUnder(deal, p, variations, h.under)),
     )
     .map((h) => h.kind);

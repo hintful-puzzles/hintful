@@ -74,6 +74,53 @@ again.
 - **THEN** the lowest tier stops short of it, and the search proves one
   answer, the one the deal drew
 
+### Requirement: A clue may be dealt beside another, and hidden to a value
+
+A clue kind dealt `beside` a kind dealt one in a group SHALL be dealt on
+each of that kind's squares, valued as its meaning holds there, and SHALL
+move with that kind's clue when the search tier's mend moves it. A kind
+hidden `to` a value SHALL keep each clue the hide takes, turned to that
+value, which the deal SHALL never derive. A hidden kind's `when` MAY name
+a ruleset or a variation, on whose boards alone it is hidden.
+
+#### Scenario: A Framed board is dealt
+
+- **WHEN** a 7x7 board of the `framing` fixture's Framed ruleset is dealt
+- **THEN** each rectangle holds one clue, its size or `?`, and a shape
+  stands only beside a number, the rectangle's own
+
+#### Scenario: A Plain board is dealt
+
+- **WHEN** a 7x7 board of its Plain ruleset is dealt
+- **THEN** it holds no shape and no `?`
+
+### Requirement: A code may write the value its follower holds unwritten
+
+A run-letter stream's code that names a kind and one of its values, and a
+kind that follows it with a value, SHALL read that value where no number
+follows the code, and SHALL NOT write it; where a square holds the
+stream's own number, a code that writes it too SHALL be written, and else
+the number alone.
+
+#### Scenario: Framed's ID
+
+- **WHEN** the 3x2 Framed desc `S_3W2AT4a` is read
+- **THEN** its sizes are `?`, 3, 2, `?`, 4 and none, its shapes square,
+  none, wide, none, tall and none, and it is written back the same
+
+### Requirement: A hint names a square by what its clues say
+
+A fill hint SHALL name a square by its clues, each kind's `said` word or
+sign for its value where it states one, else its numeral: the words, then
+the numerals, a sign beside a word left out, and a name with no numeral
+followed by `clue`.
+
+#### Scenario: A Framed step names its clue
+
+- **WHEN** a hint step on a Framed board takes the one fit of a clue
+- **THEN** it names the clue as drawn: "the tall 4", "the tall clue" or
+  "the ? clue"
+
 ### Requirement: A clue kind may be dealt once each value a part
 
 Where a fill game's answer is a partition as walls, its description SHALL

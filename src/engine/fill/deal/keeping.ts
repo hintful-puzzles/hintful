@@ -36,7 +36,8 @@ export function offsetsOf<C extends Clues<C>>(
 }
 
 /** The clues with only the clues `shown` of the hidden kinds, by their
- * indices in one numbering of them all ({@link offsetsOf}). */
+ * indices in one numbering of them all ({@link offsetsOf}); a kind hidden
+ * `to` a value keeps each other clue as that value. */
 export function keepingAll<C extends Clues<C>>(
   clues: C,
   deal: FillDeal,
@@ -47,15 +48,36 @@ export function keepingAll<C extends Clues<C>>(
   const offsets = offsetsOf(clues, kinds);
   let kept = clues;
   for (const [n, k] of kinds.entries()) {
-    const of = shown.filter((i) => i >= offsets[n] && i < offsets[n + 1]);
-    kept = keepingOf(
-      kept,
-      k as keyof C,
-      of.map((i) => i - offsets[n]),
-      elementCount(deal, sp, clues, k),
-    );
+    const of = shown
+      .filter((i) => i >= offsets[n] && i < offsets[n + 1])
+      .map((i) => i - offsets[n]);
+    const to = deal.hide?.find((h) => h.kind === k)?.to;
+    kept =
+      to === undefined
+        ? keepingOf(kept, k as keyof C, of, elementCount(deal, sp, clues, k))
+        : turningTo(kept, k as keyof C, of, to);
   }
   return kept;
+}
+
+/** The clues with each of kind `kind` but those `shown`, by their indices in
+ * its list, turned to the value `to`. */
+function turningTo<C extends Clues<C>>(
+  clues: C,
+  kind: keyof C,
+  shown: readonly number[],
+  to: number,
+): C {
+  const all = clues[kind] as ClueList;
+  const of = new Set(shown);
+  return {
+    ...clues,
+    [kind]: clueList(
+      Array.from(all.at),
+      Array.from(all.v, (v, i) => (of.has(i) ? v : to)),
+      all.valueAt.length,
+    ),
+  };
 }
 
 /** The clues with only the clues `shown` of kind `kind`, by their indices

@@ -36,6 +36,7 @@ import {
   tierAliasSegment,
   tierFlagSegment,
 } from "../game-id/settings/tiers.ts";
+import type { Under } from "../game-id/settings/under.ts";
 import type { Symmetry } from "../generate/symmetry.ts";
 import { type GridSpace, type Partition, perPlace } from "../solve/describe-runtime.ts";
 import type { Clues } from "./board.ts";
@@ -128,6 +129,12 @@ export interface HiddenKind {
   /** Hidden only where this flag is on, and then a board hiding none of it
    * is drawn again. */
   readonly when?: string;
+  /** Hidden only on a board of this ruleset, or with this variation on
+   * (Patches' sizes and shapes). */
+  readonly under?: Under;
+  /** The value a hidden clue is turned to, rather than taken off: one the
+   * deal never derives (Patches' `?`, 0). */
+  readonly to?: number;
   /** The hidden kind whose clue at the same place goes first: this kind's
    * clue there is tried straight after that one goes, and kept while it is
    * shown (Salad's ball, left where its number was). */
@@ -216,6 +223,9 @@ export interface FillDeal extends SettingDeal {
   readonly perValue?: readonly string[];
   /** The kinds whose values, from 0, are capitals from A (`letters`). */
   readonly lettered?: readonly string[];
+  /** By kind, what a hint calls a value of it where not its numeral
+   * (`said`): Patches' shapes, and its `?`. */
+  readonly said?: Readonly<Record<string, Readonly<Record<number, string>>>>;
   /** The values a kind of `perValue` is dealt for, by kind, where those are
    * some of the domain's alone (Magnets' + and −); else each from 1. */
   readonly perOf?: Readonly<Record<string, readonly number[]>>;

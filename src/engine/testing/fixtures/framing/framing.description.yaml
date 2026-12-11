@@ -2,16 +2,22 @@
 
 # A fixture, not a game: Rectangles' rules, walls dividing the board into
 # rectangles each holding one number, its size, with the plainest three of
-# its techniques and the search tier. For the fill engine's tests of an
-# answer divided into rectangles (`walls: rectangles`), stretched by a
-# decimal setting, and a number dealt at a random square of each
-# (`deal.oneIn`), moved at the search tier while the search finds another
-# answer, on a description that names no game.
+# its techniques and the search tier; and its Framed ruleset, where a clue
+# may name its rectangle's shape and a `?` says nothing of its size. For the
+# fill engine's tests of an answer divided into rectangles (`walls:
+# rectangles`), stretched by a decimal setting, a number dealt at a random
+# square of each (`deal.oneIn`), moved at the search tier while the search
+# finds another answer, a shape dealt beside each number (`deal.beside`), a
+# number hidden to `?` rather than taken off (`hide.to`), the codes a number
+# may follow in the ID, and a clue named by its shape in a hint, on a
+# description that names no game.
 game: framing
 produces: regions
 sizes:
   w: { min: 2, max: 12 }
   h: { min: 2, max: 12 }
+  # 0 Plain, 1 Framed.
+  ruleset: { min: 0, max: 1 }
 space:
   grid: { w: "w", h: "h" }
   edges: true
@@ -24,11 +30,18 @@ answer:
 define:
   # The edges known to have no wall.
   joined: "{e in edges where value(e) = 2}"
-  # The rectangles round clue q's square of its size that take in no other
-  # clue.
+  # Whether the clue at square c allows rectangle r by its shape, where it
+  # names one.
+  shaped(c, r): >-
+    clue(shape, c) = none
+    or (clue(shape, c) = 1 and width(r) = height(r))
+    or (clue(shape, c) = 2 and height(r) > width(r))
+    or (clue(shape, c) = 3 and width(r) > height(r))
+  # The rectangles round clue q's square that it allows and that take in no
+  # other clue: of its size, or of any where it is `?`.
   allowed(q): >-
-    {r in rects(at(q), v(q))
-    where count(x in cells(r) where clue(number, x) != none) = 1}
+    {r in rects(at(q), v(q)) where shaped(at(q), r)
+    and count(x in cells(r) where clue(number, x) != none) = 1}
   # A clue's fits: the rectangles it is allowed that cross no wall and leave
   # out no square an open edge joins to them.
   fits(q): >-
@@ -51,11 +64,22 @@ shape:
   # Every region holds one number.
   - "forall O = joined, c in cells: count(x in through(c, O) where clue(number, x) != none) = 1"
 clues:
-  # How many squares the number's region has.
+  # How many squares the number's region has, or 0 for a `?`, which says
+  # nothing of it.
   number:
     at: cell
-    value: "range(1, w * h)"
-    means: "forall O = joined: |through(at, O)| = v"
+    value: "range(0, w * h)"
+    means: "v = 0 or (forall O = joined: |through(at, O)| = v)"
+    said: { 0: "?" }
+  # The shape a Framed clue names for its region: 1 square, 2 tall, 3 wide.
+  shape:
+    at: cell
+    value: "range(1, 3)"
+    means: >-
+      forall O = joined, R = through(at, O),
+      n = count(s in R where y(s) = y(at)), m = count(s in R where x(s) = x(at)):
+      (v = 1 implies n = m) and (v = 2 implies m > n) and (v = 3 implies n > m)
+    said: { 1: square, 2: tall, 3: wide }
 freedom: { kind: fill }
 play:
   values:
@@ -64,14 +88,26 @@ play:
   primary: 1
   secondary: 2
   blank: 2
-  # A number measures its region, which no block of cells it reads is.
-  plain: [number]
+  # A number or a shape measures its region, which no block of cells it
+  # reads is.
+  plain: [number, shape]
   boards: [7x7, 8x10]
   hintMarks:
     ring: the edges the step decides.
     outline: the clue the step reasons from.
     stripes: the squares another clue covers wherever it goes.
 settings:
+  ruleset:
+    kind: choice
+    gives: size
+    choices:
+      - name: Plain
+        code: ""
+        rule: Each number is how many squares its rectangle has.
+      - name: Framed
+        code: p
+        rule: A clue may name its rectangle's shape, and a question mark says nothing of its size.
+        deals: [shape]
   # Upstream Rectangles' expansion factor.
   e:
     kind: number
@@ -93,10 +129,19 @@ deal:
     rectangle while the search finds a second answer
   tier: one of the tiers
   sample: { walls: { rectangles: true, stretch: e } }
+  shape: on a Framed board, beside each number, the shape of its rectangle
   oneIn: { number: "through(at, joined)" }
+  beside: { shape: number }
+  # A Framed board turns sizes to `?` before it takes shapes off.
+  hide:
+    number: { to: 0, first: true, when: Framed }
+    shape: { when: Framed }
 id:
+  # A clue naming a shape is its letter, then its size unless it is `?`; a
+  # `?` naming none is `A`.
   - digits: number
     apart: _
+    codes: { A: "number 0", S: "shape 1, number 0", T: "shape 2, number 0", W: "shape 3, number 0" }
 tiers: [Easy, Unreasonable]
 names:
   fit: "a clue with only one fit"
@@ -114,7 +159,7 @@ techniques:
     says:
       terms: { anchor: "{at(q)}" }
       marks: { outline: "{at(q)}" }
-      look: "Only one rectangle fits {outline: this clue}"
+      look: "Only one rectangle fits {outline: the {each}}"
       move: "{ring: its edges} are decided"
   # A square only one clue can reach is that clue's, and where one fit of it
   # covers the square, the clue takes it.

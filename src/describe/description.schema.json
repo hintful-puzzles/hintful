@@ -1067,6 +1067,13 @@
           "letters": {
             "const": true,
             "description": "Its values, from 0, are capitals from A: drawn on its cell, printed, said by a hint and written by the ID's `cells` as the letter (Separate's, upstream's `'A' + v`). A number on its cell of `range(0, n)`, n at most 25, on a board with no other number and not of numbers (`play.numbers`), since a hint says every number term as a letter."
+          },
+          "said": {
+            "type": "object",
+            "minProperties": 1,
+            "propertyNames": { "pattern": "^[0-9]+$" },
+            "additionalProperties": { "type": "string", "minLength": 1 },
+            "description": "By value, what a hint calls a clue of it where not its numeral: a word (Patches' shapes, `square`, `tall`, `wide`) or a sign (its `?`, size 0). A step names a square, by `{shown}` or `{each}`, by its clues of the kinds written as a number on their cell: the words, then the numerals; a sign beside a word is left out, and a name ending in a word or a sign is followed by `clue` (`tall 4`, `tall clue`, `? clue`). A number on its cell."
           }
         }
       }
@@ -3366,7 +3373,7 @@
                     "type": "string"
                   },
                   "codes": {
-                    "description": "By code, what it writes: a kind, its number following the code (Mathrax's `A`, a sum); a kind and one of its values, the code whole (`parity 0`, Light Up's `B` as `wall 0`); or that and a kind whose digit may follow it on its element (Sticks' `B` as `block 0, joins`). The longest code that matches is read. A code that is a number stands whole for a kind in place of one of `digits`' own, past its largest (Bricks' `7`, `hole 0`).",
+                    "description": "By code, what it writes: a kind, its number following the code (Mathrax's `A`, a sum); a kind and one of its values, the code whole (`parity 0`, Light Up's `B` as `wall 0`); or that and a kind whose digit may follow it on its element (Sticks' `B` as `block 0, joins`), a whole number with `apart`, and where a value follows the kind, the value it holds where no number does, which is then never written (Patches' `S` as `shape 1, number 0`: `S` a square `?`, `S3` a square 3, and `S_3` a square `?` and then a 3). A code may write a value of `digits`' own kind whole (Patches' `A` as `number 0`). Where a square holds `digits`' own number, a code that writes it too is written (Patches' `S3`), and else the number alone, the square's other clues following from it (Light Up's numbered wall). The longest code that matches is read. A code that is a number stands whole for a kind in place of one of `digits`' own, past its largest (Bricks' `7`, `hole 0`).",
                     "type": "object",
                     "propertyNames": {
                       "pattern": "^([A-Z][A-Z0-9]*|[0-9]+)$"
@@ -3374,7 +3381,7 @@
                     "minProperties": 1,
                     "additionalProperties": {
                       "type": "string",
-                      "pattern": "^[A-Za-z]+( [0-9]+(, [A-Za-z]+)?)?$"
+                      "pattern": "^[A-Za-z]+( [0-9]+(, [A-Za-z]+( [0-9]+)?)?)?$"
                     }
                   },
                   "lastRun": {
@@ -4133,7 +4140,11 @@
                           },
                           "when": {
                             "type": "string",
-                            "description": "A flag of the settings under which alone it is hidden; a board with the flag on that hides none of it is drawn again (Boats' `S`, Remove numbers)."
+                            "description": "A flag of the settings under which alone it is hidden, where a board with the flag on that hides none of it is drawn again (Boats' `S`, Remove numbers); or a ruleset or a variation, on whose boards alone it is hidden (Patches' sizes and shapes)."
+                          },
+                          "to": {
+                            "type": "integer",
+                            "description": "A clue of it hidden is turned to this value of its kind's, rather than taken off, which the deal then never derives (Patches' size turned to 0, its `?`). A kind of clues at cells, its clues each still there."
                           },
                           "after": {
                             "type": "string",
@@ -4182,6 +4193,13 @@
                 "type": "string"
               },
               "description": "By clue kind at cells, a formula of `at` giving the cells it is the one clue of: the deal shows one in each such group, at a random member, valued as its meaning holds with it the only clue of its kind (Sticks' number, one on each line). Its meaning may then read its own kind's clues."
+            },
+            "beside": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "By clue kind at cells, a kind of `oneIn`'s: the deal shows a clue of it on each square that kind's clues are on, valued as its meaning holds there, and a search tier's mend moves it with that kind's clue (Patches' shape, beside each number). A size's ruleset may deal it on its boards alone (`deals`)."
             },
             "records": {
               "type": "object",

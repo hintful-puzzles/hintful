@@ -110,13 +110,16 @@ export function dealFill<C extends Clues<C>>(
   if (searches(module) && p.diff === module.tiers.length - 1) {
     if (deal.onceEach !== undefined && "walls" in sample)
       return dealSwapped(cx, draw, sample, deal.onceEach);
+    // A deal that hides strips a board of every clue, unmended: Framed's
+    // draws, every shape shown, had one answer 60 times in 60 at 12x12
+    // (2026-12-11), and mending Sticks' first would change its deal.
     if (kind !== null) return dealStripped(cx, hide, draw);
-    const { oneIn } = module;
+    const { oneIn, besideKinds = {} } = module;
     if (oneIn === undefined) return dealEveryClue(cx, draw);
     return dealEveryClue(cx, (tier) => {
       const drawn = draw(tier);
       if (drawn === null) return null;
-      const clues = oneInMended(cx, oneIn, drawn.g, drawn.clues);
+      const clues = oneInMended(cx, oneIn, besideKinds, drawn.g, drawn.clues);
       return clues === null
         ? drawRejected("fill: one-in mend found no board of one answer")
         : { g: drawn.g, clues };

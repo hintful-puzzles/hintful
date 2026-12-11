@@ -136,7 +136,7 @@ function checkCodes(
     );
   if (own !== null && at !== "cell")
     throw new CompileError(`id: codes beside digits of ${own.kind}, not at cells`);
-  for (const { code, kind, value, follows } of said) {
+  for (const { code, kind, value, follows, unwritten } of said) {
     if (isElement(env, kind))
       throw new CompileError(
         `id: the code ${code} of ${kind}, which is valued an element`,
@@ -159,24 +159,33 @@ function checkCodes(
         );
     }
     if (follows !== null) {
-      // The number after a code is one digit, written straight after it.
+      // The number after a code is written straight after it: one digit,
+      // or with an apart a whole number, as the stream's own are.
       const tv = valuesOf(d, follows);
+      const least = tv?.[0] ?? lowBound(d.clueKinds.get(follows)?.value ?? null);
       if (value === null)
         throw new CompileError(`id: the code ${code} has a number after it twice`);
       if (
         d.clueKinds.get(follows)?.at !== "cell" ||
-        tv === null ||
-        tv[0] < 0 ||
-        tv[1] > 9
+        least < 0 ||
+        (seg.apart === undefined && (tv === null || tv[1] > 9))
       )
         throw new CompileError(
           `id: digits of ${follows} after ${code}, which is not a cell's clue of the values 0 to 9`,
         );
+      if (
+        unwritten !== null &&
+        (unwritten < least || (tv !== null && unwritten > tv[1]))
+      )
+        throw new CompileError(
+          `id: the code ${code} leaves ${follows} ${unwritten} unwritten, which it cannot be`,
+        );
     }
   }
   // A kind is written by its number after its code, or wholly by the codes
-  // of each of its values.
+  // of each of its values; the stream's own kind by its digits.
   for (const kind of new Set(said.map((s) => s.kind))) {
+    if (kind === own?.kind) continue;
     const numberedCodes = said.filter(
       (s) => s.kind === kind && s.value === null,
     ).length;

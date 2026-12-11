@@ -1,9 +1,12 @@
-ok  framing    fit                            3  sound    (want sound   )     9 queries    0.9s
-ok  framing    fit (planted)                  3  unsound  (want unsound )     1 queries    0.1s   at clue number 0
-ok  src/engine/testing/fixtures/framing/framing.description.yaml#fit: recorded sound, proved whole on all 1 boards
-ok  framing    reach                          3  sound    (want sound   )     9 queries    3.1s
-ok  framing    reach (planted)                3  unsound  (want unsound )     1 queries    0.1s   at cell 0
-ok  src/engine/testing/fixtures/framing/framing.description.yaml#reach: recorded sound, proved whole on all 1 boards
-ok  framing    overlap                        3  sound    (want sound   )     9 queries   10.1s
-ok  framing    overlap (planted)              3  unsound  (want unsound )     1 queries    0.2s   at clue number 0
-ok  src/engine/testing/fixtures/framing/framing.description.yaml#overlap: recorded sound, proved whole on all 1 boards
+ok  framing ruleset=0 fit                            3  sound    (want sound   )     9 queries    1.2s
+ok  framing ruleset=0 fit (planted)                  3  unsound  (want unsound )     1 queries    0.1s   at clue number 0
+ok  framing ruleset=1 fit                            3  sound    (want sound   )     9 queries    1.0s
+ok  src/engine/testing/fixtures/framing/framing.description.yaml#fit: recorded sound, proved whole on all 2 boards
+ok  framing ruleset=0 reach                          3  sound    (want sound   )     9 queries    5.0s
+ok  framing ruleset=0 reach (planted)                3  unsound  (want unsound )     1 queries    0.3s   at cell 0
+ok  framing ruleset=1 reach                          3  sound    (want sound   )     9 queries    5.2s
+ok  src/engine/testing/fixtures/framing/framing.description.yaml#reach: recorded sound, proved whole on all 2 boards
+ok  framing ruleset=0 overlap                        3  sound    (want sound   )     9 queries   33.9s
+ok  framing ruleset=0 overlap (planted)              3  unsound  (want unsound )     1 queries    0.4s   at clue number 0
+ok  framing ruleset=1 overlap                        3  sound    (want sound   )     9 queries   31.7s
+ok  src/engine/testing/fixtures/framing/framing.description.yaml#overlap: recorded sound, proved whole on all 2 boards

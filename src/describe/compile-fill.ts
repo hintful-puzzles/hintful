@@ -45,7 +45,7 @@ import {
 } from "./fill/id-checks.ts";
 import { Letters } from "./fill/letters.ts";
 import { partsOfKinds, recordsOfKinds, universesOf } from "./fill/locations.ts";
-import { letteredOf, numbersOf } from "./fill/numbers.ts";
+import { letteredOf, numbersOf, saidOf } from "./fill/numbers.ts";
 import { tierAliasesOf } from "./fill/params.ts";
 import {
   checkPartitions,
@@ -258,6 +258,7 @@ function dealOf(
     universes,
     ...present("perValue", perValue.length === 0 ? null : perValue),
     ...present("lettered", lettered),
+    ...present("said", saidOf(json, d)),
     ...present("perOf", Object.keys(perOf).length === 0 ? null : perOf),
     ...partsOf,
     ...records,

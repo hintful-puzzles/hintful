@@ -92,6 +92,20 @@ export interface FillHintHooks<C>
   readonly rungs: readonly string[];
 }
 
+/** A square as a step names it, from what its clues say (`said`), each a
+ * word, a sign or a numeral: the words, then the numerals; a sign beside a
+ * word is left out, and a name ending in a word or a sign is followed by
+ * "clue", since a shape or a `?` alone reads as no clue ("tall 4", "tall
+ * clue", "? clue"). */
+export function squareName(says: readonly (string | number)[]): string {
+  const isWord = (s: string | number) => typeof s === "string" && /[a-z]/i.test(s);
+  const words = says.filter(isWord);
+  const numerals = says.filter((s) => typeof s === "number");
+  const signs = says.filter((s) => typeof s === "string" && !isWord(s));
+  const name = [...words, ...(words.length > 0 ? [] : signs), ...numerals];
+  return numerals.length > 0 ? name.join(" ") : `${name.join(" ")} clue`;
+}
+
 /** The cell of clue `q` of the kind `links` names: a link's far end. */
 export function linkedCell<C>(
   board: FillBoard<C>,
@@ -276,14 +290,18 @@ export function fillHint<C extends object>(
     ...(module.deal?.lettered === undefined
       ? {}
       : { value: numberWords(module.deal, module.numbers ?? []) }),
-    // The number written on a square, the first of the kinds that has one.
     shows: (b, { x, y }) => {
-      for (const kind of module.numbers ?? []) {
+      const said = module.deal?.said;
+      const at = y * b.w + x;
+      const values = (module.numbers ?? []).flatMap((kind) => {
         const list = b.dealt[kind as keyof C] as ClueList;
-        const k = list.byAt[y * b.w + x];
-        if (k >= 0) return list.v[k];
-      }
-      return -1;
+        const v = list.valueAt[at];
+        return v < 0 ? [] : [{ kind, v }];
+      });
+      // The number written on a square, the first of the kinds that has
+      // one, where no kind says its values.
+      if (said === undefined) return values[0]?.v ?? -1;
+      return squareName(values.map(({ kind, v }) => said[kind]?.[v] ?? v));
     },
     say: {},
   });

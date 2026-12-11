@@ -19,7 +19,7 @@ import { type FillDeal, type FillParams, givenOf, sizesOf } from "../game-id.ts"
 import type { GrowSizes } from "../grow.ts";
 import type { SearchedFillModule } from "../search.ts";
 import { type HideSettings, hideSettingsOf } from "./hide-settings.ts";
-import type { OneInKind } from "./one-in.ts";
+import type { BesideKind, OneInKind } from "./one-in.ts";
 import type { OneKindModule } from "./one-kind.ts";
 
 /** The partitions a deal grew round its answer, by name: none where it grows
@@ -45,6 +45,9 @@ export type DealtFillModule<C> = SearchedFillModule<C> &
     /** By kind dealt one in a group (`deal.oneIn`), a clue's group and its
      * value there. */
     readonly oneIn?: Readonly<Record<string, OneInKind<C>>>;
+    /** By kind dealt beside one of those (`deal.beside`), that kind and its
+     * value at a square. */
+    readonly besideKinds?: Readonly<Record<string, BesideKind<C>>>;
     /** Where a hidden clue of `kind` at `at` goes in the hide, read on the
      * clues as dealt and the sizes (a hidden kind's `by`): a higher one is
      * hidden first. */

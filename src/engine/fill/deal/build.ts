@@ -87,7 +87,7 @@ export function buildAnswer<C extends Clues<C>>(
   // walls, Undead's mirrors), each other kind derived from the first cells
   // alone being no answer's (Undead's sightlines over a board of mirrors).
   const apart = [deal.latin?.kind, deal.hexagon?.outside];
-  const hidden = first === undefined ? [] : hiddenKinds(deal, p);
+  const hidden = first === undefined ? [] : hiddenKinds(deal, p, variationsOf(p));
   const read = (k: string): boolean =>
     first === undefined
       ? apart.includes(k)

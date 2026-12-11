@@ -252,8 +252,9 @@ interface FiringShape<
    * block, Range's as its clue. A term is a cell to the description, so how
    * one is drawn is the game's. */
   termKinds?: Readonly<Record<string, MarkKind<Point>>>;
-  /** The number a square shows, for a stated clause's `{each}`. */
-  shows?(state: State, at: Point): number;
+  /** What a square shows, for a stated clause's `{each}` and `{shown}`: its
+   * number, or its name where the board draws more than one. */
+  shows?(state: State, at: Point): number | string;
   /** The member of the two-state pair a number term names, for a stated
    * clause's `{piece term}`. */
   piece?(n: number): PairIndex;

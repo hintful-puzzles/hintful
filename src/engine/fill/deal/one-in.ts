@@ -29,6 +29,15 @@ export interface OneInKind<C> {
   value(g: ArrayLike<number>, sp: GridSpace, cl: C, at: number): number | null;
 }
 
+/** A kind dealt beside one dealt one in a group, on its clues' squares. */
+export interface BesideKind<C> {
+  /** The kind dealt one in a group whose squares it is on. */
+  readonly of: string;
+  /** The value of a clue at `at` beside the clues `cl` on the whole board
+   * `g`; `null` where none holds. */
+  value(g: ArrayLike<number>, sp: GridSpace, cl: C, at: number): number | null;
+}
+
 /**
  * The clues one draw may move before it is thrown away. Nothing says the
  * moves end: one takes an answer away and may make another. Measured on
@@ -38,16 +47,48 @@ export interface OneInKind<C> {
  */
 const MOST_MOVED = 200;
 
+/** `clues` with kind `kind`'s clue at `from` moved to `to`, valued `value`
+ * there; as they are where it has none at `from`. */
+function movedClue<C extends Clues<C>>(
+  clues: C,
+  kind: string,
+  from: number,
+  to: number,
+  value: (without: C) => number | null,
+  n: number,
+): C | null {
+  const list = clues[kind as keyof C] as ClueList;
+  const i = list.byAt[from];
+  if (i < 0) return clues;
+  const v = value({ ...clues, [kind]: clueList([], [], n) });
+  if (v === null) return null;
+  const moves = [...list.at.keys()].map((j) =>
+    j === i ? { at: to, v } : { at: list.at[j], v: list.v[j] },
+  );
+  // A list holds its clues in cell order.
+  moves.sort((a, b) => a.at - b.at);
+  return {
+    ...clues,
+    [kind]: clueList(
+      moves.map((m) => m.at),
+      moves.map((m) => m.v),
+      n,
+    ),
+  };
+}
+
 /**
  * `clues`, dealt on answer `g`, with clues of the `oneIn` kinds moved until
  * the search, within {@link DEALING_BUDGET}, meets no answer but `g`;
  * `null` where it runs out, or no clue can move or {@link MOST_MOVED} have.
  * The search tries `g`'s value last at each cell, so the first answer it
- * meets is another where there is one.
+ * meets is another where there is one. A clue of a kind dealt `beside` one
+ * moves with it.
  */
 export function oneInMended<C extends Clues<C>>(
   cx: DealContext<C>,
   oneIn: Readonly<Record<string, OneInKind<C>>>,
+  beside: Readonly<Record<string, BesideKind<C>>>,
   g: Uint8Array,
   dealt: C,
 ): C | null {
@@ -77,24 +118,21 @@ export function oneInMended<C extends Clues<C>>(
     }
     if (strayed.length === 0) return null;
     const { kind, i, to } = strayed[randomUpto(rs, strayed.length)];
-    const list = clues[kind as keyof C] as ClueList;
+    const from = (clues[kind as keyof C] as ClueList).at[i];
     const at = to[randomUpto(rs, to.length)];
-    const without = { ...clues, [kind]: clueList([], [], n) };
-    const v = oneIn[kind].value(g, sp, without, at);
-    if (v === null) return null;
-    const moves = [...list.at.keys()].map((j) =>
-      j === i ? { at, v } : { at: list.at[j], v: list.v[j] },
+    let next = movedClue(
+      clues,
+      kind,
+      from,
+      at,
+      (c) => oneIn[kind].value(g, sp, c, at),
+      n,
     );
-    // A list holds its clues in cell order.
-    moves.sort((a, b) => a.at - b.at);
-    clues = {
-      ...clues,
-      [kind]: clueList(
-        moves.map((m) => m.at),
-        moves.map((m) => m.v),
-        n,
-      ),
-    };
+    for (const [b, { of, value }] of Object.entries(beside))
+      if (of === kind && next !== null)
+        next = movedClue(next, b, from, at, (c) => value(g, sp, c, at), n);
+    if (next === null) return null;
+    clues = next;
   }
   return null;
 }

@@ -139,6 +139,28 @@ function numberKinds(json: DescriptionJson, d: Description): [string, DescribedC
   );
 }
 
+/** By clue kind, what a hint calls its values where not their numerals
+ * (`said`), each a number on its cell, by value; `null` where none says. */
+export function saidOf(
+  json: DescriptionJson,
+  d: Description,
+): Record<string, Record<number, string>> | null {
+  const said = Object.entries(json.clues ?? {}).flatMap(([k, c]) =>
+    c.said === undefined ? [] : [[k, c.said] as const],
+  );
+  if (said.length === 0) return null;
+  const numbers = numberKinds(json, d).map(([k]) => k);
+  for (const [kind] of said)
+    if (!numbers.includes(kind))
+      throw new CompileError(`clue ${kind}: said, and no number on its cell`);
+  return Object.fromEntries(
+    said.map(([k, by]) => [
+      k,
+      Object.fromEntries(Object.entries(by).map(([v, w]) => [Number(v), w])),
+    ]),
+  );
+}
+
 /**
  * The clue kinds whose values are capitals from A (`letters`), drawn,
  * printed, said and written so: a number on its cell of `range(0, n)`, n at

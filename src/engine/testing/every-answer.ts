@@ -60,7 +60,7 @@ export function everyAnswer(
     throw new Error(`${cell}: ${game.id} deals no fill board`);
   const p = game.decodeParams(cell) as FillParams;
   const beyond: string[] = NOT_THE_ANSWERS.filter((k) => deal[k] !== undefined);
-  if (hiddenKinds(deal, p).length > 0) beyond.push("hide");
+  if (hiddenKinds(deal, p, variationsOf(p)).length > 0) beyond.push("hide");
   if (choosesOwn(deal)) beyond.push("settings the deal reads");
   if (beyond.length > 0)
     throw new Error(
