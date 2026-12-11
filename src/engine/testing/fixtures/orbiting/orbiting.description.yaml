@@ -77,7 +77,7 @@ play:
 deal:
   answer: the board divided into parts grown each the same turned half a turn about its center, the wiggliest of ten
   dot: one at the center of each region, white
-  tier: the one tier
+  tier: one of the tiers
   sample: { walls: { symmetric: true } }
   # A black dot is upstream's, which only an ID carries.
   never: { dot: [2] }
@@ -87,7 +87,9 @@ id:
   - dots: dot
     cases: [1, 2]
     closed: false
-tiers: [Easy]
+# The search's: a board the ladder stops short of, which a search that
+# assumes an arrow proves has one answer.
+tiers: [Easy, Unreasonable]
 names:
   mirror: "a region's half-turn symmetry"
   apart: "squares round different dots"

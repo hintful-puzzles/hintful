@@ -308,7 +308,11 @@ deal draws.** The loop, its bound, the contract and the caching are the
 engine's, and its header says which export is which. A game born from its
 description has all of it from the fill engine (`engine/fill/search.ts` and
 `deal.ts`); a hand-written one copies [`filling/`](../src/games/filling/). A
-player meets "trial and error" only on a tier with that name.
+player meets "trial and error" only on a tier with that name. The fill
+engine's search assumes a value in the group with the fewest open cells,
+and where the mark is an arrow at a clue at a center, an arrow first
+([`fill/aim-search.ts`](../src/engine/fill/aim-search.ts)): branching on
+edges alone ran out of positions on 6 of 100 of Galaxies' 10x10 boards.
 
 - **`searchAnswers` counts answers to two** by trial and error over the
   game's own deduction: one answer, several, none, or out of reach once its

@@ -39,12 +39,15 @@ import {
 import { sweepPending } from "../input/target-verb.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
-import type { GridSpace } from "../solve/describe-runtime.ts";
+import type { CellMarks } from "../solve/cell-marks.ts";
+import { type GridSpace, opp } from "../solve/describe-runtime.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
-import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
+import { aimBranch } from "./aim-search.ts";
+import { type FillBoard, marksOf, solveBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
+import { searchBoard } from "./search.ts";
 
 const game = fillGame("orbiting", orbiting);
 type Board = FillBoard<orbiting.Dealt>;
@@ -138,6 +141,41 @@ describe("a clue at a center dealt", () => {
     }
     // Grown symmetric, not cut into rectangles: some region turns a corner.
     expect(bent).toBeGreaterThan(0);
+  });
+});
+
+describe("a search on a board of arrows", () => {
+  // A 5x5 board the ladder stops short of, which the search proves in 1,000
+  // positions branching on edges alone (measured 2026-12-11).
+  const STUCK = "denrnddp";
+
+  it("assumes an arrow, its mirror with it, and proves one answer in 100", () => {
+    const b = board(5, 5, STUCK);
+    expect(solveBoard(orbiting, b, orbiting.TIER.easy).verdict).not.toBe("solved");
+    expect(searchBoard(orbiting, b, 100).kind).toBe("one");
+  });
+
+  it("branches on an open square, one branch a dot it may be, with its mirror", () => {
+    const b = board(5, 5, STUCK);
+    const sp = spaceOf(orbiting, b);
+    const { marks } = marksOf(orbiting, b);
+    const branch = aimBranch(orbiting, b, sp, (m) => m.fork());
+    const got = branch?.(marks) ?? [];
+    expect(got.length).toBeGreaterThan(0);
+    const markedIn = (m: CellMarks) => sp.cells.filter((x) => m.markOf(x) >= 0);
+    // The square assumed is in every branch, a different dot each.
+    const shared = markedIn(got[0]).filter((x) => got.every((m) => m.markOf(x) >= 0));
+    expect(shared.length).toBeGreaterThan(0);
+    const dots = got.map((m) => m.markOf(shared[0]));
+    expect(new Set(dots).size).toBe(got.length);
+    for (const [i, m] of got.entries()) {
+      const marked = markedIn(m);
+      const o = opp(sp, shared[0], b.dealt.dot.at[dots[i]]);
+      expect(marked, `branch ${i}`).toEqual(
+        [...new Set([shared[0], o])].sort((x, y) => x - y),
+      );
+      expect(m.markOf(o)).toBe(dots[i]);
+    }
   });
 });
 

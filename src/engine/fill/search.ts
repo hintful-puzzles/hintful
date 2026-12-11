@@ -14,6 +14,7 @@ import { type Answer, answerCache, solvedPositions } from "../solve/answer-searc
 import type { CellMarks } from "../solve/cell-marks.ts";
 import type { ClueList, GridSpace, Partition } from "../solve/describe-runtime.ts";
 import { ladderTechniques, runLadder } from "../solve/ladder-runtime.ts";
+import { aimBranch } from "./aim-search.ts";
 import {
   asDealt,
   capsOf,
@@ -121,6 +122,13 @@ export function searchedPositions<C>(
     from.start === undefined ? dealt : { ...dealt, values: from.start },
   );
   const { placing, striking } = root.marks;
+  const fork = (m: CellMarks): CellMarks => {
+    const next = m.fork();
+    next.placing = placing;
+    next.striking = striking;
+    return next;
+  };
+  const aims = aimBranch(module, board, sp, fork);
   /** A solved position's values, each open edge inside a region none. */
   const valuesOf = (m: CellMarks | null): Uint8Array =>
     Uint8Array.from(m === null ? [] : (decidedValues(module, board, m.grid) ?? m.grid));
@@ -150,6 +158,8 @@ export function searchedPositions<C>(
       },
       assume(m) {
         if (m === null) return [];
+        const aimed = aims?.(m) ?? null;
+        if (aimed !== null) return aimed;
         const values = m.grid;
         let at = values.indexOf(0);
         let fewest = Number.POSITIVE_INFINITY;
@@ -171,9 +181,7 @@ export function searchedPositions<C>(
         if (last !== undefined && vs.includes(last))
           vs.sort((a, b) => (a === last ? 1 : b === last ? -1 : 0));
         return vs.map((v) => {
-          const next = m.fork();
-          next.placing = placing;
-          next.striking = striking;
+          const next = fork(m);
           next.place(at, v);
           return next;
         });

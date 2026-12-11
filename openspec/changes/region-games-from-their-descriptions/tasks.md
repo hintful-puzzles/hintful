@@ -1,12 +1,11 @@
 ## Next
 
-Galaxies 2.4e, the search's branch on an arrow: read design.md § "The gap
-list (1.1)" § "Galaxies" and § "Decisions" 4, 5 and 9 first, and measure
-before building. The arrow is drawn (`render/layers/aims.ts`), judged
-(`markHolds`) and dragged (`fill/aim-drag.ts`: `play.mirrored`,
-`play.rings`, the reach and the finished refusal in `aimRules`). A
-drag's preview is drawn in the drag's blue (`COL_DRAG`), as Galaxies'
-was. A square under its own dot's middle draws no arrow;
+Galaxies 2.4f, the reasons as `says`, which the flip (2.4g) may take in one
+commit: the `orbiting` fixture's hint already words each step from its
+techniques' `says` through the engine, so Galaxies' words can move into
+its techniques' `says` and be checked against the hand-written hint's
+sentences on the same boards before `hint.ts`, `reasonOf`, `steps` and
+`hint-marks.ts` go. A square under its own dot's middle draws no arrow;
 Galaxies' `dotTile` marks one, which 2.4g weighs. The owner asked
 (2026-12-11) that the session halt once Galaxies is done, not hand on.
 
@@ -104,7 +103,8 @@ Subtasks are added as each game starts.
           the hint's gesture; a press on a line sweeps edges.
     - [x] 2.4d3 The reverse drag, its rings (`play.rings`), the keyboard's
           drag, the reach and finished-region refusals, the preview in blue.
-  - [ ] 2.4e The search's branch (4): measured first, as Decisions 5 and 9.
+  - [x] 2.4e The search's branch (4): measured first, as Decisions 5 and 9;
+        needed, and built (`aim-search.ts`), design.md § "Decisions" 17.
   - [ ] 2.4f The reasons as `says`: `steps`, `reasonOf` and
         `hint-marks.ts` gone.
   - [ ] 2.4g The flip: the cross on the right button (6), 7's status line

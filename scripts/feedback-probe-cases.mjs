@@ -4495,6 +4495,31 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/aim-search.ts",
+    testedVia: "src/engine/fill/search.ts",
+    cases: [
+      {
+        within: "aimBranch",
+        why: "a search assumes no arrow, branching on the edges alone",
+        find: "if (kind === null) return null;",
+        replace: "return null;",
+      },
+      {
+        within: "aimBranch",
+        why: "an assumed arrow leaves the square opposite unmarked",
+        find: "if (mirrored) next.markAt(opp(sp, best, at[q]), q);",
+        replace: "",
+      },
+      {
+        within: "aimBranch",
+        why: "a square is assumed for a dot its region cannot reach",
+        find: "if (reaches[q][c]) K.push(q);",
+        replace: "K.push(q);",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/aim-drag.ts",
     testedVia: "src/engine/fill/game.ts",
     cases: [

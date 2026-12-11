@@ -498,6 +498,21 @@ marks. The arrow is drawn by `play.links` where its clue sits at a center,
 on the same statement as a link, so a description says once that the player
 draws the mark, and the engine draws it as its clue's site allows.
 
+### 17. The search assumes an arrow before an edge (2.4e)
+
+Measured 2026-12-11 at `2193e7656`, on 100 boards each that the hand-written
+generator dealt at 7x7, 10x10 and 13x17 at both tiers, with Galaxies'
+ladder: the engine's search, branching on edges alone, ran 6 of the 100
+10x10 Unreasonable boards out of its 2,000 positions, so Decision 4's check
+fails without a branch of Galaxies' own (gap 4). With `aim-search.ts`, which
+assumes the open square with the fewest dots its region can still reach,
+each dot a branch with the square's mirror, all 600 proved one answer at the
+tier they were dealt at: 7x7 within 10 positions, 10x10 within 100 (95 within
+10), 13x17 within 300. The reach is computed by the engine from the clue's
+place and the marks, as `aimRules`' is from the clues alone, so no
+description states it. The `orbiting` fixture gains an Unreasonable tier to
+test the branch on.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`

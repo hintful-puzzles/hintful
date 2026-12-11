@@ -370,6 +370,20 @@ the board or round another clue.
   the board is dragged to from the dot
 - **THEN** no arrow is drawn
 
+### Requirement: A search assumes an arrow before a value
+
+Where the mark is an arrow at a clue at a center and the ladder stops, the
+search SHALL assume the open square, under no clue, with the fewest clues
+whose region can still reach it, each such clue a branch with the square's
+mirror marked too where mirrored, and SHALL assume a value only where every
+such square has an arrow.
+
+#### Scenario: A board the ladder stops short of
+
+- **WHEN** the orbiting fixture's 5x5 desc `denrnddp` is searched with 100
+  positions
+- **THEN** the search proves it has one answer
+
 ### Requirement: Check & Save judges a mark naming a clue by its meaning
 
 A cell mark naming a clue SHALL be found a mistake where its `means`, read
