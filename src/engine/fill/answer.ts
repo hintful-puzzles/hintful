@@ -336,9 +336,12 @@ function noteMistakes<C>(
 
 /** One edit, each mistaken mark cleared and each mistaken cell emptied, then
  * each cell whose notes leave out its answer cleared of them; or, where the
- * notes are kept full, given every value its domain has, in the same edit. */
+ * notes are kept full, given every value its domain has, in the same edit.
+ * Emptying an edge inside a claim ends the claim, and its walls are then
+ * read as walls (`claimedValues`), which may be wrong too: the cells are
+ * emptied again until none of the board's values is a mistake. */
 export function clearMistakes<C>(
-  module: FillModule<C>,
+  module: SearchedFillModule<C>,
   board: FillBoard<C>,
   mistakes: readonly FillMistake[],
 ): readonly FillMove[] {
@@ -347,8 +350,18 @@ export function clearMistakes<C>(
   const whole: number[] = [];
   const notes: FillMove[] = [];
   const full = module.play?.fullNotes === true;
+  const emptied = new Set<number>();
+  for (let wrong = mistakes; ; ) {
+    const fresh = wrong.filter((m) => m.kind === "value" && !emptied.has(m.cell));
+    if (fresh.length === 0) break;
+    for (const m of fresh) emptied.add(m.cell);
+    const values = board.values.slice();
+    for (const c of emptied) values[c] = 0;
+    wrong = findMistakes(module, { ...board, values });
+  }
+  for (const c of emptied) set.push(c, 0);
   for (const m of mistakes)
-    if (m.kind === "value") set.push(m.cell, 0);
+    if (m.kind === "value") continue;
     else if (m.kind === "mark") mark.push(m.cell, -1);
     else if (full)
       whole.push(m.cell, module.domainOf(spaceOf(module, board), board.dealt, m.cell));

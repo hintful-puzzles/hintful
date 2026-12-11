@@ -701,7 +701,15 @@ describe("a claim: a group walled round a number, open inside, its walls none un
     const b = game.executeMove(board, boxEdit(board, box, 2));
     const between = sp.edgeOf(q, out[1] * 7 + out[0]);
     expect(answer[between]).toBe(1);
-    expect(game.findMistakes?.(b)).toEqual([{ cell: between, kind: "value" }]);
+    const wrong = game.findMistakes?.(b) ?? [];
+    expect(wrong).toEqual([{ cell: between, kind: "value" }]);
+    // Emptied, the edge ends the claim, and its wall between the number and
+    // the rest of its rectangle stands, wrong: cleared too, nothing is left.
+    let cleared = b;
+    for (const m of game.clearMistakes?.(b, wrong) ?? [])
+      cleared = game.executeMove(cleared, m);
+    expect(cleared.values[between]).toBe(0);
+    expect(game.findMistakes?.(cleared)).toEqual([]);
   });
 
   it("keeps a wall it shares with another claim or a region that holds", () => {

@@ -4043,6 +4043,12 @@ export const MODULES = [
     module: "src/engine/fill/answer.ts",
     cases: [
       {
+        within: "clearMistakes",
+        why: "a wall a cleared claim leaves standing wrong is left on the board",
+        find: "wrong = findMistakes(module, { ...board, values });",
+        replace: "wrong = [];",
+      },
+      {
         within: "findMistakes",
         why: "a wall of a claim that may still grow is found a mistake",
         find: "const values = claimedValues(module, board, () => spaceOf(module, board));",

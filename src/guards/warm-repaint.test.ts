@@ -97,6 +97,12 @@ const UNREACHED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       "Every step decides edges, so its hint rings edges and no square; the " +
       "engine's fill board reads a ringed square for every game.",
   },
+  rect: {
+    "ring|cell":
+      "Every step decides edges, so its hint rings an edge, or the rectangle " +
+      "it decides as one block, and no square; the engine's fill board reads " +
+      "a ringed square for every game.",
+  },
   separate: {
     "ring|cell":
       "Every step decides edges, so its hint rings edges and no square; the " +

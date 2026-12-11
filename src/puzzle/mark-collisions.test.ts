@@ -25,6 +25,7 @@ import * as untangle from "../games/untangle/render.ts";
 import * as wordtrail from "../games/wordtrail/render.ts";
 import * as boats from "../generated/games/boats/boats.compiled.ts";
 import * as mosaic from "../generated/games/mosaic/mosaic.compiled.ts";
+import * as rect from "../generated/games/rect/rect.compiled.ts";
 import * as rome from "../generated/games/rome/rome.compiled.ts";
 import * as sticks from "../generated/games/sticks/sticks.compiled.ts";
 import { puzzleIds } from "./catalog.ts";
@@ -103,6 +104,13 @@ const DECLARED: Record<string, Declared[]> = {
     {
       among: [path.COL_TEXT, ...family(path.COL_PAIR_TEXT, path.PAIRS)],
       why: "one number, in ink on an open disc or on a pale filled one, whose color says which pair it is",
+    },
+  ],
+  rect: [
+    {
+      among: [COL_INK],
+      against: [fillSlots(rect.play, true).edgeByValue.get(1)?.slot[0] ?? -1],
+      why: "a Patches frame's side beside the half of a line a square draws: the frame closes round a number inside its square, the line runs the grid's edge",
     },
   ],
   // A picture board with no numerals, its areas walled.
