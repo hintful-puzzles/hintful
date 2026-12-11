@@ -22,3 +22,11 @@ techniques:
     for: >-
       O = joined, e in edges where value(e) != 2,
       x in adj4(end1(e)) where x in through(end2(e), O)
+  # A dot's squares read as the squares beside its first.
+  touching:
+    conclude: "forall c in adj4(nth(cells(at(q)), 0)): mark(c, q)"
+  # A square with no arrow read as pointing at another dot.
+  pointed:
+    for: >-
+      e in edges where not known(e), p = arrow(end1(e)) where p != none,
+      q = arrow(end2(e)) where q != p

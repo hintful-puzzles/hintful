@@ -2,9 +2,10 @@
 
 # A fixture, not a game: Galaxies' rules, walls dividing the board into
 # regions each the same turned half a turn about the one dot inside it, with
-# the plainest of its techniques read off the walls alone. For the fill
-# engine's tests of a clue at a center (`at: center`), a square's middle, an
-# edge's or a corner's, on a description that names no game.
+# the plainest of its techniques. For the fill engine's tests of a clue at a
+# center (`at: center`), a square's middle, an edge's or a corner's, and of a
+# square's mark aimed at one (`play.links`) on an answer on the edges, on a
+# description that names no game.
 game: orbiting
 produces: regions
 sizes:
@@ -23,6 +24,12 @@ answer:
     domain: >-
       {v in range(1, 2) where v = 2
       or not (exists q in clues(dot): end1(c) in cells(at(q)) and end2(c) in cells(at(q)))}
+marks:
+  # A square's arrow to a dot: the dot of the square's region.
+  arrow:
+    sort: cell
+    notation: "one of clues(dot)"
+    means: "forall O = joined: nth(cells(at(v)), 0) in through(at, O)"
 define:
   # The edges known to have no wall.
   joined: "{e in edges where value(e) = 2}"
@@ -53,6 +60,8 @@ play:
   primary: 1
   secondary: 2
   blank: 2
+  # The arrow a square points at its dot with.
+  links: arrow
   # A group the walls close off is one region where it holds one dot or none.
   closed: "|dotsIn(G)| <= 1"
   boards: [5x5]
@@ -78,7 +87,36 @@ names:
   mirror: "a region's half-turn symmetry"
   apart: "squares round different dots"
   inside: "a region already joined"
+  touching: "the squares round a dot"
+  pointed: "squares pointing at different dots"
 techniques:
+  # The squares round a dot are its region's: each points at it. A square
+  # the dot sits in the middle of has nothing to point at.
+  - id: touching
+    tier: Easy
+    for: >-
+      q in clues(dot),
+      T = {c in cells(at(q)) where opp(c, at(q)) != c and arrow(c) != q}
+      where |T| > 0
+    conclude: "forall c in T: mark(c, q)"
+    says:
+      terms: { anchor: "T" }
+      marks: { outline: "{at(q)}" }
+      look: "{outline: the outlined dot} touches {ring mark: these squares}"
+      move: "each must point at it"
+  # Two squares side by side pointing at different dots are in different
+  # regions: the edge between them is a wall.
+  - id: pointed
+    tier: Easy
+    for: >-
+      e in edges where not known(e), p = arrow(end1(e)) where p != none,
+      q = arrow(end2(e)) where q != none and q != p
+    conclude: "place(e, 1)"
+    says:
+      terms: { anchor: "{end1(e), end2(e)}" }
+      marks: { outline: "{at(p), at(q)}" }
+      look: "{ring: this edge} runs between squares pointing at {outline: two different dots}"
+      move: "it must be a wall"
   # A region is the same turned about its dot, so the edge beside one of
   # its squares is as the edge beside the square opposite, or a wall where
   # that is the grid's rim.

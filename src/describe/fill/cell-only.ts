@@ -6,7 +6,14 @@
  */
 
 import { CompileError } from "../compile-sorts.ts";
-import { type DescriptionJson, noteMarkOf } from "../description.ts";
+import { cellMarkOf, type DescriptionJson, noteMarkOf } from "../description.ts";
+
+/** Whether the cell mark names a clue at a center, so that a square's link
+ * is an arrow aimed at it, which stands in a square alone. */
+export const aimsAtCenters = (json: DescriptionJson): boolean => {
+  const kind = cellMarkOf(json)?.kind;
+  return kind !== undefined && json.clues?.[kind]?.at === "center";
+};
 
 /** Each part that assumes a cell: where it is written, why, and whether
  * `json` says it. */
@@ -27,8 +34,8 @@ const CELL_ONLY: readonly {
   },
   {
     at: "play links",
-    why: "a link runs between two squares' middles",
-    says: (json) => json.play?.links !== undefined,
+    why: "a link to a square's clue runs between two squares' middles",
+    says: (json) => json.play?.links !== undefined && !aimsAtCenters(json),
   },
   {
     at: "play wash",

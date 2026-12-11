@@ -27,14 +27,12 @@ import {
 import {
   type AnswerReading,
   clearMistakes,
-  edgeTextOf,
   type FillMistake,
   findMistakes,
   revealOne,
   rulesOf,
   solve,
   status,
-  textFormat,
 } from "./answer.ts";
 import { bandKey, pressBadge, pressBand } from "./band.ts";
 import {
@@ -60,6 +58,7 @@ import { decodeDesc, glyphsIn } from "./desc.ts";
 import { pointOfElement } from "./edge-target.ts";
 import type { Edit } from "./edit.ts";
 import {
+  aimedKind,
   type ClueMax,
   type FillDeal,
   type FillParams,
@@ -113,6 +112,7 @@ import {
   fillRender,
 } from "./render.ts";
 import { answerSearched, searches } from "./search.ts";
+import { edgeTextOf, textFormat } from "./text-format.ts";
 import { marginSidesOf } from "./value-margin.ts";
 
 /** What a game born from its description's compiled module holds. */
@@ -744,7 +744,8 @@ export function fillGame<C extends Clues<C> & object>(
         )
           clicks.push(targetOf(set[i]));
     const drags: PointerAction[] = [];
-    if (play.links !== undefined)
+    // An arrow is no link dragged to a square beside it.
+    if (play.links !== undefined && aimedKind(module) === null)
       for (let i = 0; i < marks.length; i += 2)
         drags.push(drag(at(marks[i]), at(linkedCell(b, play.links, marks[i + 1]))));
     return [

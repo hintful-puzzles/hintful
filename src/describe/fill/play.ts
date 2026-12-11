@@ -24,6 +24,7 @@ import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 import type { Expr } from "../expr.ts";
 import { parse } from "../expr.ts";
 import { checkBeneath, recordHoldsOf } from "./beneath.ts";
+import { aimsAtCenters } from "./cell-only.ts";
 import { checkClosed, closedOf } from "./closed.ts";
 import { answerEnv, param } from "./emit.ts";
 import { checkFeatures, featuresOfFn } from "./features.ts";
@@ -119,6 +120,50 @@ export function markWhileOf(
       param("sp", "GridSpace", body),
       param("cl", "Dealt", body),
       "c: number",
+    ].join(", ")}): boolean {`,
+    ...body,
+    "}",
+  ];
+}
+
+/**
+ * `markHolds(g, sp, cl, c, v)`: whether cell `c`'s mark naming clue `v` holds
+ * of the whole answer `g`, from the one cell mark's `means`, which Check &
+ * Save judges each mark by. Nothing where no mark names a clue, or where no
+ * board is played.
+ */
+export function markHoldsOf(
+  json: DescriptionJson,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  const mark = env.cellMark;
+  if (mark === null || json.play === undefined) return [];
+  const means = json.marks?.[mark.name]?.means as string;
+  const readsClues = { yes: false };
+  const scratch: string[] = [];
+  const out = new Out(1);
+  const v = compileExpr(
+    measured(parse(means)),
+    new Map<string, Val>([
+      ["at", { code: "c", sort: elem("cell") }],
+      ["v", { code: "v", sort: elem(`clue ${mark.kind}`) }],
+    ]),
+    answerEnv(env, readsClues, scratch),
+    out,
+  );
+  expect(v, "bool", `mark ${mark.name} means`);
+  const body = [...scratch.map((s) => `  ${s}`), ...out.text(), `  return ${v.code};`];
+  return [
+    "",
+    `/** Whether the ${mark.name} on cell \`c\` naming clue \`v\` holds of the whole`,
+    " * answer `g`: its `means`. Check & Save marks one that does not. */",
+    `export function markHolds(${[
+      "g: ArrayLike<number>",
+      param("sp", "GridSpace", body),
+      param("cl", "Dealt", body),
+      param("c", "number", body),
+      param("v", "number", body),
     ].join(", ")}): boolean {`,
     ...body,
     "}",
@@ -329,6 +374,11 @@ export function playOf(
   if (p.links !== undefined && p.links !== env.cellMark?.name)
     throw new CompileError(
       `play: links names ${p.links}, not the cell mark naming a clue`,
+    );
+  // A link on a board of squares is dragged to the clue's square beside it.
+  if (p.links !== undefined && d.answerSort === "cell" && aimsAtCenters(json))
+    throw new CompileError(
+      "play links: an arrow aimed at a center is drawn on an answer on the edges",
     );
   // A dealt kind whose meaning says more than its cell's value is drawn
   // with a dot on the piece (Clusters' dot, which also counts its like

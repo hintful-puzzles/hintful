@@ -41,8 +41,8 @@ import type { Color } from "../../contract/types.ts";
 import type { PencilIndicatorStyle } from "../../render/pencil-indicator.ts";
 import type { EdgeValuePainter } from "../../render/pieces/edge-value.ts";
 import { PAINTERS, type Painter, type PainterName } from "../../render/pieces/index.ts";
-import { edgeTextOf } from "../answer.ts";
 import type { FillPlay } from "../play.ts";
+import { edgeTextOf } from "../text-format.ts";
 
 /** The fills a dealt partition's parts take: the region palette's first four,
  * as Star Battle's. */

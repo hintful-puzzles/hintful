@@ -1545,7 +1545,7 @@
               },
               "means": {
                 "$ref": "#/$defs/formula",
-                "description": "For a mark on the cells that names one clue (`notation: \"one of clues(kind)\"`): what the cell `at` naming the clue `v` says of the answer. The mark is read `name(c)`, the clue or none, and made by `mark(c, q)`."
+                "description": "For a mark on the cells that names one clue (`notation: \"one of clues(kind)\"`): what the cell `at` naming the clue `v` says of one answer, which Check & Save judges each mark by. The mark is read `name(c)`, the clue or none, and made by `mark(c, q)`."
               },
               "while": {
                 "$ref": "#/$defs/formula",
@@ -2900,7 +2900,7 @@
             },
             "links": {
               "type": "string",
-              "description": "The cell mark naming a clue, drawn as a link between a cell and the clue's cell beside it."
+              "description": "The cell mark naming a clue, which the player draws: a link between a cell and the clue's cell beside it, or, where the clue sits at a center on an answer on the edges, an arrow in the square aimed at it."
             },
             "glance": {
               "type": "array",

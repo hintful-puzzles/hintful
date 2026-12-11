@@ -164,6 +164,9 @@ export type TileWords = {
   readonly ek: number;
   /** The tint word (`layers/tints.ts`). */
   readonly tk: number;
+  /** The aim word (`layers/aims.ts`): the arrow the square draws, 0 for
+   * none. */
+  readonly ak: number;
   readonly n: number;
   /** The cell's clues as drawn, which change with its board alone. */
   readonly clue: ShownClue | null;

@@ -500,7 +500,7 @@ Write `textFormat` with it: the game gives each place's text, and the walk
 writes the rows, the lines between them and the newlines. `gridText` for
 cells in rows, joined by edges (`slant/state.ts`) or with clues on them
 (`pearl/state.ts`); `boxedGridText` for a rim round every cell
-(`engine/fill/answer.ts`). A clue row above or below is the game's own line.
+(`engine/fill/text-format.ts`). A clue row above or below is the game's own line.
 
 **A game whose text is not a walk over its places keeps its own and says
 why** at its `textFormat`, as Bricks and Dominosa do.

@@ -17,7 +17,7 @@ import {
 } from "../board.ts";
 import { cornerKindsOf } from "../corners.ts";
 import { countedOf } from "../counts.ts";
-import { type ClueMax, kindsAt, partKindsOf } from "../game-id.ts";
+import { aimedKind, type ClueMax, kindsAt, partKindsOf } from "../game-id.ts";
 import { gapKindsOf } from "../gaps.ts";
 import { boardGlyphs, clueDrawn } from "../glyphs.ts";
 import { tallyIn } from "../params/tally.ts";
@@ -146,8 +146,12 @@ export function fillSetup<C extends Clues<C>>(
     if (of === undefined) throw new Error("play numbers features: no featuresOf");
     return { names, of };
   })();
-  /** The clue kind a link from a cell names the clue of. */
-  const linkClues = play.links === undefined ? null : (play.links.clue as keyof C);
+  /** The clue kind a link from a cell names the clue of: drawn to the
+   * clue's square beside it, or, where the clue is at a center, as an arrow
+   * aimed at it (`aimClues`). */
+  const aimClues = aimedKind(module) as (keyof C & string) | null;
+  const linkClues =
+    play.links === undefined || aimClues !== null ? null : (play.links.clue as keyof C);
   const pal: FillPalette = fillPalette(
     play,
     numbers.length > 0,
@@ -350,6 +354,7 @@ export function fillSetup<C extends Clues<C>>(
     pictured,
     features,
     linkClues,
+    aimClues,
     onEdges,
     rimWall,
     pal,

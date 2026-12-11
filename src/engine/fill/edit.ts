@@ -88,10 +88,14 @@ export function applyEdit<C>(
   const n = board.values.length;
   const values = board.values.slice();
   const mark = board.mark.slice();
-  const cellOf = (c: number): number => {
-    if (!Number.isInteger(c) || c < 0 || c >= n) throw new Error(`edit: no cell ${c}`);
+  // On an answer on the edges a value's index is an edge's, and a mark's
+  // still a square's.
+  const indexOf = (c: number, count: number): number => {
+    if (!Number.isInteger(c) || c < 0 || c >= count)
+      throw new Error(`edit: no cell ${c}`);
     return c;
   };
+  const cellOf = (c: number): number => indexOf(c, n);
   const set = edit.set ?? [];
   // A value placed on a cell takes the place of its notes.
   const pencil = board.pencil?.slice() ?? null;
@@ -115,11 +119,12 @@ export function applyEdit<C>(
     pencil[c] = notes[i + 1];
   }
   const marks = edit.mark ?? [];
-  for (let i = 0; i < marks.length; i += 2) mark[cellOf(marks[i])] = marks[i + 1];
+  for (let i = 0; i < marks.length; i += 2)
+    mark[indexOf(marks[i], mark.length)] = marks[i + 1];
   const { markWhile } = module;
   if (markWhile !== undefined) {
     const sp = spaceOf(module, board);
-    for (let c = 0; c < n; c++)
+    for (let c = 0; c < mark.length; c++)
       if (mark[c] >= 0 && !markWhile(values, sp, board.dealt, c)) mark[c] = -1;
   }
   return { ...board, values, mark, pencil };

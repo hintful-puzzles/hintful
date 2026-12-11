@@ -40,8 +40,8 @@ export class TileCache {
       overlays = [],
     }: { words?: number; overlays?: readonly OverlaySidecar[] } = {},
   ) {
-    if (words < 1 || words > 6)
-      throw new RangeError(`a tile key is 1 to 6 words, not ${words}`);
+    if (words < 1 || words > 7)
+      throw new RangeError(`a tile key is 1 to 7 words, not ${words}`);
     this.words = words;
     this.overlays = overlays;
     this.keys = new Int32Array(count * words).fill(NEVER_DRAWN);
@@ -58,12 +58,21 @@ export class TileCache {
   /**
    * Whether tile `i` must be painted to show `key`: what it shows differs, or
    * an overlay on it moved. When it must, the tile is recorded as showing
-   * both, so the caller paints it now. `k1` to `k5` are the key's further
+   * both, so the caller paints it now. `k1` to `k6` are the key's further
    * words, in a cache built with them. Parameters and not a rest array,
    * because this runs for every tile of every frame and a rest array is an
    * allocation each time.
    */
-  changed(i: number, key: number, k1 = 0, k2 = 0, k3 = 0, k4 = 0, k5 = 0): boolean {
+  changed(
+    i: number,
+    key: number,
+    k1 = 0,
+    k2 = 0,
+    k3 = 0,
+    k4 = 0,
+    k5 = 0,
+    k6 = 0,
+  ): boolean {
     const keys = this.keys;
     const at = i * this.words;
     const n = this.words;
@@ -73,7 +82,8 @@ export class TileCache {
       (n < 3 || keys[at + 2] === k2) &&
       (n < 4 || keys[at + 3] === k3) &&
       (n < 5 || keys[at + 4] === k4) &&
-      (n < 6 || keys[at + 5] === k5);
+      (n < 6 || keys[at + 5] === k5) &&
+      (n < 7 || keys[at + 6] === k6);
     if (same && !this.overlayMoved(i)) return false;
     keys[at] = key;
     if (n > 1) keys[at + 1] = k1;
@@ -81,6 +91,7 @@ export class TileCache {
     if (n > 3) keys[at + 3] = k3;
     if (n > 4) keys[at + 4] = k4;
     if (n > 5) keys[at + 5] = k5;
+    if (n > 6) keys[at + 6] = k6;
     for (const o of this.overlays) o.commit(i);
     return true;
   }

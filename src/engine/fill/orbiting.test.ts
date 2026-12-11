@@ -5,7 +5,10 @@
  * its capital and nothing after the last dot; dealt one at the middle of
  * each region, white; drawn as a disc there, white or black, red where its
  * region breaks it. No wall runs between two squares under one dot: the
- * answer's domain fixes those edges open, drawn as none and never played.
+ * answer's domain fixes those edges open, drawn as none and never played. A
+ * square's mark naming a dot (`play.links`) is an arrow in it aimed at the
+ * dot, saved as the square's mark, red where Check & Save finds it wrong,
+ * and read and asked for by the ladder and the hint.
  */
 
 import { describe, expect, it } from "vitest";
@@ -24,7 +27,7 @@ import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
-import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
 import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
@@ -186,7 +189,10 @@ describe("no wall between two squares under one dot", () => {
 
 const TS = 48;
 const colors = game.colors(DEFAULT_BACKGROUND);
-function draw(b: Board): readonly DrawOp[] {
+function draw(
+  b: Board,
+  mistakes?: ReturnType<NonNullable<typeof game.findMistakes>>,
+): readonly DrawOp[] {
   const dr = new RecordingDrawing(colors);
   game.redraw(dr, game.newDrawState(b, TS), {
     state: b,
@@ -195,6 +201,7 @@ function draw(b: Board): readonly DrawOp[] {
     ui: game.newUi(b),
     animTime: 0,
     flash: NO_FLASH,
+    ...(mistakes === undefined ? {} : { mistakes }),
   });
   return dr.ops;
 }
@@ -252,5 +259,85 @@ describe("a clue at a center drawn", () => {
     };
     expect(red(3)).toEqual([true]);
     expect(red(2)).toEqual([false]);
+  });
+});
+
+describe("a square's arrow aimed at a dot", () => {
+  const lines = (ops: readonly DrawOp[]) =>
+    ops.flatMap((op) => (op.op === "line" ? [op] : []));
+  /** Board `b` with square `c`'s arrow naming dot `q`. */
+  const aimed = (b: Board, c: number, q: number): Board =>
+    game.executeMove(b, { mark: [c, q] });
+
+  it("is the square's mark, which a move past the squares may not set", () => {
+    // 16 squares and 24 edges: a mark is a square's, whatever the values'
+    // count.
+    const b = board(4, 4, FOUR);
+    expect(aimed(b, 15, 3).mark[15]).toBe(3);
+    expect(() => aimed(b, 16, 3)).toThrow("no cell 16");
+  });
+
+  it("is drawn in its square aimed at the dot, and not where the dot is its middle", () => {
+    // Square 0's dot is at its bottom right corner: a shaft and a head of
+    // two lines, the tip right of and below the square's middle.
+    const b = board(4, 4, FOUR);
+    const o = (game.computeSize(params(4), TS).w - 4 * TS) / 2;
+    expect(lines(draw(b))).toEqual([]);
+    const arrow = lines(draw(aimed(b, 0, 0)));
+    expect(arrow).toHaveLength(3);
+    const [tip] = arrow;
+    expect(tip.x1 - o).toBeGreaterThan(TS / 2);
+    expect(tip.y1 - o).toBeGreaterThan(TS / 2);
+    expect(tip.x1 - o).toBe(tip.y1 - o);
+    expect(arrow.every((l) => l.x1 === tip.x1 && l.y1 === tip.y1)).toBe(true);
+    expect(arrow.every((l) => l.color !== COL_ERROR)).toBe(true);
+    // A 3x3 board's middle square holds its dot: nothing to aim at.
+    const m = board(3, 3, "m");
+    expect(lines(draw(aimed(m, 4, 0)))).toEqual([]);
+  });
+
+  it("is red where Check & Save finds it names another region's dot, and cleared there", () => {
+    const b = aimed(aimed(board(4, 4, FOUR), 0, 0), 5, 1);
+    const wrong = game.findMistakes?.(b) ?? [];
+    expect(wrong).toEqual([{ cell: 5, kind: "mark" }]);
+    const ops = lines(draw(b, wrong));
+    expect(ops.filter((l) => l.color === COL_ERROR)).toHaveLength(3);
+    expect(ops.filter((l) => l.color !== COL_ERROR)).toHaveLength(3);
+    let cleared = b;
+    for (const m of game.clearMistakes?.(b, wrong) ?? [])
+      cleared = game.executeMove(cleared, m);
+    expect(Array.from(cleared.mark)).toEqual(
+      Array.from(b.mark).map((q, c) => (c === 5 ? -1 : q)),
+    );
+  });
+
+  it("is asked for by the hint, a ring round each arrow with the arrow in it", () => {
+    // The top left dot's four squares point at it.
+    const r = renderScenario({ game, id: "4x4:idxD", showHint: true });
+    expect(r.hint?.move).toEqual({ mark: [0, 0, 1, 0, 4, 0, 5, 0] });
+    expect(r.hint?.explanation).toBe(
+      "The outlined dot touches these squares, so each must point at it.",
+    );
+    const rings = r.recording.ops.flatMap((o) => (o.op === "ring" ? [o] : []));
+    expect(rings).toHaveLength(4);
+    // Each round one square of the four across: none round two.
+    for (const ring of rings)
+      expect(Math.max(ring.w, ring.h)).toBeLessThanOrEqual(r.size.w / 4);
+    expect(new Set(rings.map((g) => `${g.x},${g.y}`)).size).toBe(4);
+    // Each ring holds its arrow, aimed at the dot in the middle of the four.
+    const arrows = lines(r.recording.ops);
+    expect(arrows.length).toBeGreaterThanOrEqual(12);
+  });
+
+  it("is read by the ladder: squares side by side pointing at different dots are walled apart", () => {
+    // Squares 1 and 2, under different dots, with no wall between them yet.
+    const b = aimed(aimed(board(4, 4, FOUR), 1, 0), 2, 1);
+    const e = spaceOf(orbiting, b).edgeOf(1, 2);
+    const got = game.hint.plan(b, undefined, game.newUi(b));
+    if (!got.ok) throw new Error("no plan");
+    const walls = got.steps.find((s) => "set" in s.move && s.move.set?.[0] === e);
+    expect(walls?.explanation).toBe(
+      "This edge runs between squares pointing at two different dots, so it must be a wall.",
+    );
   });
 });

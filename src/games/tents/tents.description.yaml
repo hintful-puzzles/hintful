@@ -93,11 +93,13 @@ answer:
   # 1 is a tent, 2 grass, and 3 a tree, which holds neither.
   value: { sort: cell, domain: "{d in range(1, 3) where (d = 3) = (clue(tree, c) >= 0)}" }
 marks:
-  # A tent's link to its tree: the tree it is paired with.
+  # A tent's link to its tree: the tree it is paired with. An answer's
+  # values say which squares are tents and not how they pair, so what a
+  # link says of one is that its square is a tent beside the tree.
   link:
     sort: cell
     notation: "one of clues(tree)"
-    means: "paired(at, at(v))"
+    means: "value(at) = 1 and at(v) in adj4(at)"
     # A square that stops being a tent lets go of its tree.
     while: "value(at) = 1"
 define:

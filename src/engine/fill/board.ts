@@ -123,6 +123,9 @@ export interface FillModule<C> {
     cl: C,
     mark: ArrayLike<number>,
   ): boolean;
+  /** Whether cell `c`'s mark naming clue `v` holds of the whole answer
+   * `g`: the mark's `means`, by which Check & Save judges it. */
+  markHolds?(g: ArrayLike<number>, sp: GridSpace, cl: C, c: number, v: number): boolean;
   /** Whether the mark on cell `c` may stand on the values `g`: the mark's
    * `while`. A mark with none stands on any. */
   markWhile?(g: ArrayLike<number>, sp: GridSpace, cl: C, c: number): boolean;

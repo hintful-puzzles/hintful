@@ -33,6 +33,8 @@ export interface TileFrame {
   /** The cell's tint word (`tile-word.ts`): one more than the fill a
    * colored clue gives it, or 0, and a claim's sides. */
   readonly tint: number;
+  /** The cell's aim word (`aims.ts`), 0 where it draws no arrow. */
+  readonly aim: number;
   /** The number on the cell, `-1` where it has none. */
   readonly n: number;
   /** The cell's clues as drawn (`numbers.ts`), `null` where it has none. */

@@ -4050,10 +4050,23 @@ export const MODULES = [
       },
       {
         within: "findMistakes",
+        why: "a mark naming a clue its meaning says wrong of the answer is no mistake",
+        find: "if (v >= 0 && !markHolds(answer, sp, board.dealt, c, v))",
+        replace: "if (v < 0 && !markHolds(answer, sp, board.dealt, c, v))",
+      },
+      {
+        within: "findMistakes",
         why: "a wall of a claim that may still grow is found a mistake",
         find: "const values = claimedValues(module, board, () => spaceOf(module, board));",
         replace: "const values = board.values;",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/text-format.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
       {
         within: "gridFormat",
         why: "a number on a board of walls is printed as its numeral where its values are letters",
@@ -5514,6 +5527,44 @@ export const MODULES = [
         why: "a broken dot's rim is drawn in ink",
         find: "err ? COL_ERROR : COL_INK",
         replace: "COL_INK",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/layers/aims.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "aimStep",
+        why: "an arrow is aimed half a square right of its dot",
+        find: "(p % across) + 1 - (2 * (c % w) + 1),",
+        replace: "(p % across) + 2 - (2 * (c % w) + 1),",
+      },
+      {
+        within: "aimWords",
+        why: "an arrow Check & Save found wrong is drawn in ink",
+        find: "(wrong.has(c) ? AIM_WRONG : 0) |",
+        replace: "0 |",
+      },
+      {
+        within: "aimWords",
+        why: "a square the dot is the middle of draws an arrow aimed nowhere",
+        find: "if (dx === 0 && dy === 0) continue;",
+        replace: "",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/edit.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "applyEdit",
+        why: "a mark on an answer on the edges may be set past the squares",
+        find: "mark[indexOf(marks[i], mark.length)] = marks[i + 1];",
+        replace: "mark[cellOf(marks[i])] = marks[i + 1];",
       },
     ],
   },

@@ -43,8 +43,9 @@ import {
 } from "./board.ts";
 import type { CandidateFillHint } from "./candidates.ts";
 import { elementAtPoint, pointOfElement } from "./edge-target.ts";
+import { aimedKind } from "./game-id.ts";
 import { isSign, numberWords } from "./glyphs.ts";
-import { ASKED_EDGE, type FillLink, LINK } from "./marks.ts";
+import { AIM, ASKED_EDGE, type FillAim, type FillLink, LINK } from "./marks.ts";
 import { applyMove, type FillMove } from "./notes.ts";
 import type { FillPlay } from "./play.ts";
 
@@ -105,7 +106,8 @@ export function squareName(says: readonly (string | number)[]): string {
   return numerals.length > 0 ? name.join(" ") : `${name.join(" ")} clue`;
 }
 
-/** The cell of clue `q` of the kind `links` names: a link's far end. */
+/** The element of clue `q` of the kind `links` names, a link's far end: a
+ * cell, or a center where the link is an arrow. */
 export function linkedCell<C>(
   board: FillBoard<C>,
   links: { readonly clue: string },
@@ -156,6 +158,18 @@ export function fillHint<C extends object>(
   module: FillHintModule<C>,
 ): { hint: FillHintHooks<C>; rulesOut?: RulesOut<FillBoard<C>, FillMove> } {
   const links = module.play?.links;
+  // A mark naming a clue at a center is an arrow aimed at it.
+  const aims = aimedKind(module) !== null;
+  /** The squares a link to clue `q` reaches: the clue's square, or those
+   * under the center an arrow aims at. */
+  const linkedCells = (
+    board: FillBoard<C>,
+    on: { readonly clue: string },
+    q: number,
+  ): readonly number[] =>
+    aims
+      ? spaceOf(module, board).centerCells[linkedCell(board, on, q)]
+      : [linkedCell(board, on, q)];
   const pieces = pairPieces(module.play);
   const tierOf = tierOfBoard(module);
 
@@ -193,7 +207,7 @@ export function fillHint<C extends object>(
             const at = taken.facts[i + 1];
             out.push(at);
             if (taken.facts[i] === MARK)
-              out.push(linkedCell(board, links, taken.facts[i + 2]));
+              out.push(...linkedCells(board, links, taken.facts[i + 2]));
           }
           return [...out, ...walk.serves(taken)];
         },
@@ -279,8 +293,8 @@ export function fillHint<C extends object>(
             isMark: (t: FillTarget) => t.mark === true,
             markAt: (b: FillBoard<C>, c: number) => b.mark[c],
             ring: {
-              kind: LINK as MarkKind<unknown>,
-              of: (t: FillTarget, b: FillBoard<C>): FillLink => {
+              kind: (aims ? AIM : LINK) as MarkKind<unknown>,
+              of: (t: FillTarget, b: FillBoard<C>): FillLink | FillAim => {
                 const cell = t.y * b.w + t.x;
                 return { cell, to: linkedCell(b, links, t.value) };
               },

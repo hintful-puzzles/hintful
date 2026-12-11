@@ -1,7 +1,7 @@
 /**
  * The hint marks a fill board draws beside the cells: a link between a cell
- * and the clue its mark names, and on an answer on the edges an edge a step
- * asks a value of. A line's clue is no mark of its own: the striped line
+ * and the clue its mark names, or the arrow a cell aims at a clue at a
+ * center, and on an answer on the edges an edge a step asks a value of. A line's clue is no mark of its own: the striped line
  * hatches it.
  */
 
@@ -26,4 +26,16 @@ export interface FillLink {
 export const LINK: MarkKind<FillLink> = {
   name: "link",
   key: (l) => `${l.cell}:${l.to}`,
+};
+
+/** An arrow from cell `cell` aimed at the clue at center `to`
+ * (`layers/aims.ts`). */
+export interface FillAim {
+  readonly cell: number;
+  readonly to: number;
+}
+
+export const AIM: MarkKind<FillAim> = {
+  name: "aim",
+  key: (a) => `${a.cell}>${a.to}`,
 };

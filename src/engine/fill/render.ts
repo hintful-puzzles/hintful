@@ -52,6 +52,7 @@ import { cellLayoutOf } from "./render/cell-text.ts";
 import { drawFrame } from "./render/frame.ts";
 import { layoutOf, tallyBeneath } from "./render/geometry.ts";
 import { hintPass } from "./render/hint.ts";
+import { aimWords } from "./render/layers/aims.ts";
 import { breachesOf } from "./render/layers/breaches.ts";
 import { edgeWordsOf } from "./render/layers/edge-values.ts";
 import { featureTexts } from "./render/layers/features.ts";
@@ -63,6 +64,7 @@ import { partClueBox } from "./render/layers/part-clues.ts";
 import { partsOf } from "./render/layers/surface.ts";
 import { swatchOf } from "./render/palette.ts";
 import { type FillRenderModule, fillSetup } from "./render/setup.ts";
+import { aimRings } from "./render/sites/aim-rings.ts";
 import { badged, badgeOf, badges } from "./render/sites/badges.ts";
 import { band } from "./render/sites/band.ts";
 import { centers } from "./render/sites/centers.ts";
@@ -262,6 +264,7 @@ const SITES: readonly FillSite[] = [
   badges,
   slots,
   hintRings,
+  aimRings,
   corners,
   centers,
   linkRings,
@@ -326,6 +329,7 @@ export function fillRender<C extends Clues<C>>(
     const { word, lineWord, edgeErrors, ...errors } = errorWords(cx, state, viewed);
     const breaches = breachesOf(viewed.labels, cx.glyphOf(state));
     addLinks(cx, word, shown, mistakes ?? []);
+    const aimWord = aimWords(cx, shown, mistakes ?? []);
     const edgeWord = edgeWordsOf(cx, shown, edgeErrors, mistakes ?? []);
     if (!cx.onEdges) addMistakes(word, edgeWord, mistakes ?? []);
     const hint = hintPass(cx, lay, ds, frame, shown);
@@ -336,6 +340,7 @@ export function fillRender<C extends Clues<C>>(
       edgeWord,
       hintWord: hint.hintWord,
       breaches,
+      aimWord,
     });
     const raisedInto = raisedIntoOf(lay, state, ts, tiles);
     paintTiles(cx, lay, dr, ds, state, tiles, raisedInto);
@@ -380,7 +385,7 @@ export function fillRender<C extends Clues<C>>(
       return {
         tileSize: metrics.tileOf(tileSize),
         parts: partsOf(cx, b),
-        tiles: new TileCache(b.w * b.h, { words: 6, overlays: [struck, highlit] }),
+        tiles: new TileCache(b.w * b.h, { words: 7, overlays: [struck, highlit] }),
         breaches: new Array<string | null>(b.w * b.h).fill(null),
         struck,
         highlit,

@@ -25,7 +25,7 @@ import { randomNew } from "../random/index.ts";
 import { walkHints } from "../testing/hint-walk.ts";
 import type { DrawOp } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
-import { type AnswerReading, edgeTextOf, encodeAnswer, textFormat } from "./answer.ts";
+import { type AnswerReading, encodeAnswer } from "./answer.ts";
 import {
   elementsOf,
   type FillBoard,
@@ -43,6 +43,7 @@ import { fillGame } from "./game.ts";
 import { newFillUi } from "./play.ts";
 import { COL_CELL, COL_INK, fillSlots } from "./render/palette.ts";
 import { sampleAnswer } from "./sample.ts";
+import { edgeTextOf, textFormat } from "./text-format.ts";
 
 const LINE = 1;
 const NONE = 2;

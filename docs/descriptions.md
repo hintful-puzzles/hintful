@@ -394,10 +394,15 @@ description author acts on:
 - **A mark on the cells may name a clue** (`notation: "one of clues(kind)"`,
   Galaxies' arrow): read `arrow(c)`, the clue or none, and made by
   `mark(c, q)`, which is false where `c` names another clue. Its `means`
-  says what the square naming clue `v` says of the answer, reading `at` as
-  the clue's place; the checker holds every named square to it. A mark is
+  says what the square `at` naming clue `v` says of one answer; the checker
+  holds every named square to it, and Check & Save marks a mark it says
+  wrong of the answer, so it reads only what an answer holds (Tents' link
+  says its square is a tent beside the tree, not which pairing). A mark is
   a fact that counts as placing, so a definition that reads it is kept
-  only while nothing is placed.
+  only while nothing is placed. `play.links` lets the player draw it: a
+  link to the clue's square beside it, or, where the clue sits at a center
+  on an answer on the edges, an arrow in the square aimed at it, drawn in
+  none where the clue is the square's own middle.
 - **`through(c, E)` is `c` and the cells reached from it across the edges
   `E`**, each between two squares side by side: Slant's squares marked
   alike with one. Bind `E` once by `=`, since it is a set over every edge.

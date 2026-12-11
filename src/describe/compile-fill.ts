@@ -54,7 +54,7 @@ import {
   growByOf,
   partsSpaceOf,
 } from "./fill/partitions.ts";
-import { markWhileOf, playOf } from "./fill/play.ts";
+import { markHoldsOf, markWhileOf, playOf } from "./fill/play.ts";
 import { keepsOf, refuseOf, refusePlacesOf } from "./fill/refuse.ts";
 import {
   buildCountOf,
@@ -95,6 +95,7 @@ export function fillOf(
           `export const answerSort = ${JSON.stringify(d.answerSort)};`,
         ]),
     ...markWhileOf(json, env, measured),
+    ...markHoldsOf(json, env, measured),
     ...derivedClues(json, d, env, measured),
     ...playOf(json, d, env, measured),
     ...dealOf(json, d, env, measured, letters, settings),

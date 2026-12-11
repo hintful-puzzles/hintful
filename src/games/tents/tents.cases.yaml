@@ -108,6 +108,12 @@ positions:
   # `game_text_format`'s.
   - id: "4x4de:cdcc,1,1,1,0,1,1,0,1"
     text: "+---+---+---+---+---+\n| . | . | . | T | 1 |\n+---+---+---+---+---+\n| . | . | . | . | 1 |\n+---+---+---+---+---+\n| T | . | . | . | 0 |\n+---+---+---+---+---+\n| T | . | . | . | 1 |\n+---+---+---+---+---+\n| 1 | 1 | 1 | 0 |    \n+---+---+---+---+   \n"
+  # A tent at (1,2), where the answer has grass, linked to the tree at
+  # (0,2): Check & Save finds the link wrong as well as the tent, as a link
+  # says its square is a tent.
+  - id: "4x4de:cdcc,1,1,1,0,1,1,0,1"
+    moves: [{set: [9, tent]}, {mark: [9, 1]}]
+    mistakes: 2
   # Upstream's 4x4: trees at (3,0), (0,2) and (0,3); columns 1, 1, 1, 0 and
   # rows 1, 1, 0, 1. A tent at (1,3) brings grass round it, (1,2), (2,2) and
   # (2,3), and on the rest of the lines it completes: (3,3) in row 3, (1,0)

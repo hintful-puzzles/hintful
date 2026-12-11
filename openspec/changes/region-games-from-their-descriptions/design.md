@@ -483,6 +483,21 @@ on, which the recording carries. Measuring every block ring on a cell's
 side would have squared the corners of rings that fit round, three games'
 among them, with no text to clear.
 
+### 16. A mark's meaning is what Check & Save judges it by (2.4d1)
+
+A cell mark naming a clue states its `means`, which nothing compiled: Tents'
+said `paired(at, at(v))`, a function no description defines. Galaxies' arrow
+is red where wrong, so the meaning is compiled (`markHolds`) and Check &
+Save marks a mark it says false of the answer, for every game with one. An
+answer holds Tents' tents and not their pairing, so its link now says what
+one answer can check, a tent beside its tree: a link on a square the answer
+holds as grass is found wrong beside its tent, and a link a different
+pairing would draw is not. Judging the pairing would need every answer, and
+two links to one tree each pass alone, as `marksHold` warns of its own
+marks. The arrow is drawn by `play.links` where its clue sits at a center,
+on the same statement as a link, so a description says once that the player
+draws the mark, and the engine draws it as its clue's site allows.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`

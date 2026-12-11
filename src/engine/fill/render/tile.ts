@@ -19,6 +19,7 @@ import { draggedCells } from "../order.ts";
 import type { FillDrawState, FillFrame } from "../render.ts";
 import { typedCells } from "../select.ts";
 import type { CellLayout } from "./cell-text.ts";
+import { paintAim } from "./layers/aims.ts";
 import { alongOf } from "./layers/along.ts";
 import { type Breach, breachKey, paintBreach } from "./layers/breaches.ts";
 import { paintDot } from "./layers/dots.ts";
@@ -99,6 +100,7 @@ export function tileWordsOf<C extends Clues<C>>(
     readonly edgeWord: Int32Array;
     readonly hintWord: (x: number, y: number) => number;
     readonly breaches: ReadonlyMap<number, Breach>;
+    readonly aimWord: Int32Array | null;
   },
 ): (TileWords | null)[] {
   const { w, h } = state;
@@ -212,6 +214,7 @@ export function tileWordsOf<C extends Clues<C>>(
             ? noted & NOTES_MODE
             : noted;
       const tk = tints?.[i] ?? 0;
+      const ak = words.aimWord?.[i] ?? 0;
       const ek =
         words.edgeWord[i] |
         (cx.onEdges ? edgeCursorBits(ui.cursor, x, y) : 0) |
@@ -234,6 +237,7 @@ export function tileWordsOf<C extends Clues<C>>(
         nk,
         ek,
         tk,
+        ak,
         n,
         clue,
         part,
@@ -241,7 +245,7 @@ export function tileWordsOf<C extends Clues<C>>(
         breach,
         highlight: highlit[i] - 1,
         anim: grows ? { from: before[i], frac } : null,
-        changed: grows || ds.tiles.changed(i, k, hk, lk, nk, ek, tk),
+        changed: grows || ds.tiles.changed(i, k, hk, lk, nk, ek, tk, ak),
       };
     }
   return tiles;
@@ -291,6 +295,7 @@ function drawTile<C extends Clues<C>>(
     noteWord,
     edgeWord,
     tint: t.tk,
+    aim: t.ak,
     n: t.n,
     clue: t.clue,
     part,
@@ -345,6 +350,7 @@ function drawTile<C extends Clues<C>>(
   if (play.dotted === true) paintDot(pal, frame);
   paintBars(frame);
   paintLinkHalves(frame);
+  paintAim(frame);
   paintEdgeValues(pal, frame);
   paintDiamonds(frame);
   paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0);

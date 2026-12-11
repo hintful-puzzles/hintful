@@ -5,50 +5,32 @@
  * own (`openspec/changes/a-game-from-its-description-alone`).
  */
 
-import { boxedGridText } from "../board/grid-text.ts";
 import type { SolveResult } from "../contract/game.ts";
 import { PUZZLE_NOT_REASONABLE } from "../contract/hint-refusal.ts";
 import type { RulesOf } from "../contract/rules.ts";
 import { NO_SOLUTION } from "../contract/solve-failure.ts";
 import type { GameStatus } from "../contract/types.ts";
 import { entryMistake } from "../hint/entry-mistakes.ts";
-import {
-  EDGE_VALUE_PAINTERS,
-  type EdgeValuePainter,
-  type EdgeValuePainterName,
-} from "../render/pieces/edge-value.ts";
+import type { EdgeValuePainter } from "../render/pieces/edge-value.ts";
 import { type Answer, answerCache, solveFromAnswer } from "../solve/answer-search.ts";
-import {
-  clueAt,
-  type GridSpace,
-  type ListClues,
-  listAt,
-  type Partition,
-  perPlace,
-} from "../solve/describe-runtime.ts";
+import type { GridSpace } from "../solve/describe-runtime.ts";
 import { describedRules } from "../solve/described-rules.ts";
 import {
   asDealt,
-  type Clues,
   type FillBoard,
   type FillModule,
   isAnswerOf,
-  listOf,
   ruledValues,
   solveBoard,
   spaceOf,
 } from "./board.ts";
 import { claimedValues } from "./claims.ts";
-import { cornerClueAt, signedText } from "./corners.ts";
 import type { CountRecord } from "./counts.ts";
 import type { Edit } from "./edit.ts";
 import { wrongFeatures } from "./features.ts";
-import { BALL_GLYPH } from "./glyphs.ts";
 import type { FillMove } from "./notes.ts";
-import type { FillPlay } from "./play.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
-import { slotClueAt } from "./slots.ts";
-import { type MarginSides, marginClueAt } from "./value-margin.ts";
+import type { MarginSides } from "./value-margin.ts";
 
 /** A cell the player's board holds against the answer: its value, the mark
  * on it, or its notes, which leave the answer out. */
@@ -146,18 +128,6 @@ export interface AnswerReading<C> {
       b: FillBoard<C>,
     ) => readonly [number, number];
   };
-}
-
-/** Each value an edge may hold, its text, by the edge painter its `paint`
- * names. */
-export function edgeTextOf(play: FillPlay): Readonly<Record<number, EdgeValuePainter>> {
-  return Object.fromEntries(
-    Object.entries(play.values ?? {}).map(([v, { paint }]) => {
-      if (!(paint in EDGE_VALUE_PAINTERS))
-        throw new Error(`play: no edge painter ${paint}`);
-      return [Number(v), EDGE_VALUE_PAINTERS[paint as EdgeValuePainterName]];
-    }),
-  );
 }
 
 /** The board's one answer: where the game searches, the search's; in any
@@ -259,7 +229,8 @@ export function solve<C>(
 
 /**
  * The cells whose value is not the answer's, an open one never among them,
- * and, where the module checks marks, each mark that no answer keeps with
+ * each mark naming a clue that its `means` says wrong of the answer, and,
+ * where the module checks marks, each mark that no answer keeps with
  * the marks before it that passed: judged one at a time, two marks that
  * exclude each other would both pass. None on a board the ladder cannot
  * finish, which has no answer to compare with.
@@ -281,9 +252,14 @@ export function findMistakes<C>(
     [...out, ...noteMistakes(module, board, answer)].map((m) =>
       slotted(module, board, answer, m),
     );
-  const { marksHold } = module;
-  if (marksHold === undefined) return cells();
+  const { marksHold, markHolds } = module;
   const sp = spaceOf(module, board);
+  if (markHolds !== undefined)
+    board.mark.forEach((v, c) => {
+      if (v >= 0 && !markHolds(answer, sp, board.dealt, c, v))
+        out.push({ cell: c, kind: "mark" });
+    });
+  if (marksHold === undefined) return cells();
   const kept = new Int32Array(board.mark.length).fill(-1);
   for (let c = 0; c < kept.length; c++) {
     if (board.mark[c] < 0) continue;
@@ -408,390 +384,4 @@ export function rulesOf<C>(module: FillModule<C>): RulesOf<FillBoard<C>> {
       deals: (b) => [b.dealt, b.variations] as const,
     },
   );
-}
-
-/**
- * A box-drawn grid of each cell's glyph, `.` where it is open, with each
- * line clue in a box past the line's end: a row's on the right and a
- * column's below, and the box at their corner left open. A clue at a part
- * is printed after the row of the part's first cell, left to right, since a
- * clue such as `720×` is wider than a cell.
- */
-export function textFormat<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
-): string {
-  const grid = withBeneath(
-    reading,
-    board,
-    withValueMargins(
-      reading,
-      board,
-      withSlotClues(
-        reading,
-        board,
-        withCornerClues(
-          reading,
-          board,
-          withPartClues(reading, board, gridFormat(reading, board)),
-        ),
-      ),
-    ),
-  );
-  const kinds = reading.lineLists ?? [];
-  if (kinds.length === 0) return grid;
-  const { w, h, dealt } = board;
-  const listOfLine = (k: number): number[] => {
-    for (const kind of kinds) {
-      const l = listAt(dealt[kind] as ListClues, k);
-      if (l !== null) return Array.from(l);
-    }
-    return [];
-  };
-  // Each column's numbers bottom-aligned over its cell, a cell's text being
-  // three characters after a one-character wall.
-  const columns = Array.from({ length: w }, (_, x) => listOfLine(h + x));
-  const tall = Math.max(0, ...columns.map((l) => l.length));
-  const above = Array.from({ length: tall }, (_, r) =>
-    columns
-      .map((l) => {
-        const i = r - (tall - l.length);
-        return i >= 0 ? String(l[i]).padStart(3).padEnd(4) : "    ";
-      })
-      .join("")
-      .trimEnd(),
-  );
-  // The grid's lines alternate a wall and a row of cells.
-  const lines = grid.split("\n").map((line, i) => {
-    const row = i % 2 === 1 && (i - 1) / 2 < h ? listOfLine((i - 1) / 2) : [];
-    return row.length === 0 ? line : `${line} ${row.join(" ")}`;
-  });
-  return [...above.map((l) => ` ${l}`), ...lines].join("\n");
-}
-
-/** `grid` with what it draws beneath it: the row of counts, each record its
- * value's glyph, a colon and its count (upstream undead.c's `G: 4 V: 2
- * Z: 3`), or the list. */
-function withBeneath<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
-  grid: string,
-): string {
-  const records = reading.counts?.(board) ?? [];
-  const glyphs = reading.glyphs(board);
-  const glyph = (v: number): string => (glyphs[v] ?? String(v)).trim();
-  const listed = (reading.list?.(board) ?? []).map((r) =>
-    Array.from(r, glyph).join(""),
-  );
-  if (records.length === 0 && listed.length === 0) return grid;
-  const lines =
-    records.length > 0
-      ? [records.map((r) => `${glyph(r.value)}: ${r.count}`).join(" ")]
-      : listLines(listed);
-  return `${grid.replace(/\n$/, "")}\n\n${lines.join("\n")}\n`;
-}
-
-/** The list's records, `texts`, a line for each length, upstream
- * crossing.c's `3: 123,456,`: a list is held sorted by length. */
-function listLines(texts: readonly string[]): string[] {
-  const lines: string[] = [];
-  let length = -1;
-  for (const t of texts) {
-    if (t.length !== length) lines.push(`${t.length}: `);
-    length = t.length;
-    lines[lines.length - 1] += `${t},`;
-  }
-  return lines;
-}
-
-/** `grid` with the clues one a value at its lines before them, as the board
- * draws them: a column's a line a value above it, each over the middle of
- * its cell, and a row's a column a value before it. Each value heads its
- * row of the columns' clues at the end of the line, and the last line,
- * which the corner shares, heads each column of the rows' clues (upstream
- * abcd.c's `game_text_format`). A hidden clue's place is blank. */
-function withValueMargins<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
-  grid: string,
-): string {
-  const margins = reading.valueMargins;
-  if (margins === undefined) return grid;
-  const { w, h } = board;
-  const { start, end } = margins.sides(board);
-  const n = start.length;
-  const clue = (line: number, v: number): string => {
-    const at = marginClueAt(margins.kinds, board, perPlace(line, v));
-    return at === null ? "" : String(at.v);
-  };
-  const glyphs = reading.glyphs(board);
-  const heading = (v: number): string => (glyphs[v] ?? String(v)).trim();
-  // A column of the rows' clues is as wide as its widest text and a space.
-  let width = 2;
-  for (let line = 0; line < w + h; line++)
-    for (const v of [...start, ...end])
-      width = Math.max(width, clue(line, v).length + 1, heading(v).length + 1);
-  // A cell's text is three characters after a one-character wall.
-  const columns = (v: number): string =>
-    Array.from({ length: w }, (_, x) => {
-      const t = clue(h + x, v);
-      return ` ${t.length === 1 ? ` ${t} ` : t.padEnd(3)}`;
-    }).join("");
-  const above = start.map((v, i) => {
-    const heads =
-      i === n - 1
-        ? start.map((u) => heading(u).padEnd(width)).join("")
-        : `${" ".repeat((n - 1) * width)}${heading(v).padEnd(width)}`;
-    return `${heads}${columns(v)}`.trimEnd();
-  });
-  // The values past the end head their rows of the columns' clues after
-  // them, the first line, which the corner shares, heading each column of
-  // the rows' clues too.
-  const below = end.map((v, j) =>
-    `${" ".repeat(n * width)}${columns(v)}  ${j === 0 ? end.map(heading).join(" ") : heading(v)}`.trimEnd(),
-  );
-  // The grid's lines alternate a wall and a row of cells.
-  const lines = grid
-    .trimEnd()
-    .split("\n")
-    .map((line, i) => {
-      const row = (i - 1) / 2;
-      if (i % 2 === 0 || row >= h) return `${" ".repeat(n * width)}${line}`;
-      const after = end.map((v) => ` ${clue(row, v)}`).join("");
-      return `${start.map((v) => clue(row, v).padEnd(width)).join("")}${line}${after}`.trimEnd();
-    });
-  return `${[...above, ...lines, ...below].join("\n")}\n`;
-}
-
-/** `grid` in a rim of the clues at its slots: each column's above and below
- * the middle of its cell, and each row's before and after it, a clue's
- * place blank where it has none. */
-function withSlotClues<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
-  grid: string,
-): string {
-  const off = reading.off?.(board) ?? new Set();
-  const kinds = (reading.slotClues ?? []).filter((k) => !off.has(String(k)));
-  if (kinds.length === 0) return grid;
-  const { w, h } = board;
-  const glyphs = reading.glyphs(board);
-  const clue = (s: number): string => {
-    const at = slotClueAt(kinds, board, s);
-    if (at === null) return " ";
-    return reading.glyphClues?.includes(at.kind) === true
-      ? (glyphs[at.v] ?? String(at.v)).trim()
-      : String(at.v);
-  };
-  // A cell's text is three characters after a one-character wall, so a
-  // column's middle is two past its wall, behind the rows' two-character
-  // margin.
-  const across = (first: number): string =>
-    `  ${Array.from({ length: w }, (_, x) => `  ${clue(first + x)} `).join("")}`.trimEnd();
-  // The grid's lines alternate a wall and a row of cells.
-  const lines = grid
-    .trimEnd()
-    .split("\n")
-    .map((line, i) =>
-      i % 2 === 1 && (i - 1) / 2 < h
-        ? `${clue(2 * w + (i - 1) / 2)} ${line} ${clue(2 * w + h + (i - 1) / 2)}`.trimEnd()
-        : `  ${line}`,
-    );
-  return `${[across(0), ...lines, across(w)].join("\n")}\n`;
-}
-
-/** `grid` with each wall line inside it followed by the clues at the corners
- * on that line, left to right, `.` at one without a clue: a clue such as
- * `12+` is wider than the `+` it stands for. */
-function withCornerClues<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
-  grid: string,
-): string {
-  const { cornerClues } = reading;
-  if (cornerClues === undefined) return grid;
-  const { w, h } = board;
-  const text = (k: number): string => {
-    const at = cornerClueAt(cornerClues.kinds, board, k);
-    if (at === null) return ".";
-    const [least, most] = cornerClues.range(at.kind, board);
-    return signedText(cornerClues.signs[at.kind] ?? null, at.v, least, most);
-  };
-  // The grid's lines alternate a wall and a row of cells; the corners lie on
-  // the walls between two rows.
-  return grid
-    .split("\n")
-    .map((line, i) => {
-      const y = i / 2 - 1;
-      if (i % 2 === 1 || y < 0 || y >= h - 1) return line;
-      const row = Array.from({ length: w - 1 }, (_, x) => text(y * (w - 1) + x));
-      return `${line} ${row.join(" ")}`;
-    })
-    .join("\n");
-}
-
-/** `grid` with each row's part clues after it: those whose part's first
- * cell is in the row, in the order of those cells. */
-function withPartClues<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
-  grid: string,
-): string {
-  const { partClues, partition } = reading;
-  if (partClues === undefined || partition === undefined) return grid;
-  const { w, dealt } = board;
-  // A board a variation's partition is not dealt on (Solo's cages, Killer's
-  // alone) has no part clue.
-  const dealtParts = dealt[partition] as Partition | undefined;
-  if (dealtParts === undefined) return grid;
-  const { cells } = dealtParts;
-  const byFirst = new Map<number, string>();
-  for (const kind of partClues.kinds) {
-    const list = listOf(dealt, kind);
-    list.at.forEach((r, k) => {
-      byFirst.set(
-        cells[r][0],
-        signedText(partClues.signs[kind] ?? null, list.v[k], 0, Infinity),
-      );
-    });
-  }
-  // The grid's lines alternate a wall and a row of cells.
-  return grid
-    .split("\n")
-    .map((line, i) => {
-      if (i % 2 === 0) return line;
-      const y = (i - 1) / 2;
-      const row = [...byFirst]
-        .filter(([c]) => Math.floor(c / w) === y)
-        .sort(([a], [b]) => a - b)
-        .map(([, text]) => text);
-      return row.length === 0 ? line : `${line} ${row.join(" ")}`;
-    })
-    .join("\n");
-}
-
-/** {@link textFormat}'s grid: each cell and each line clue. */
-function gridFormat<C extends Clues<C>>(
-  reading: AnswerReading<C>,
-  board: FillBoard<C>,
-): string {
-  const { w, h, values, dealt } = board;
-  const glyphs = reading.glyphs(board);
-  const margin = reading.lineClues.length > 0 ? 1 : 0;
-  const clue = (line: number): string => {
-    for (const kind of reading.lineClues) {
-      const v = clueAt(listOf(dealt, kind), line);
-      if (v >= 0) return v >= 100 ? `${v}` : v >= 10 ? `${v} ` : ` ${v} `;
-    }
-    return "   ";
-  };
-  // A walled partition's walls alone, where there is one: each cell's part,
-  // `-1` off the grid, and a line only between two that differ.
-  const parts = reading.walls?.(board) ?? null;
-  const part = (x: number, y: number): number =>
-    x < 0 || y < 0 || x >= w || y >= h ? -1 : (parts?.[y * w + x] ?? 0);
-  // Between two cells of a gapped board, its gap's clue in place of a wall.
-  const { gap } = reading;
-  const inside = (x: number, y: number): boolean => part(x, y) >= 0;
-  const walled = (x: number, y: number, x2: number, y2: number): boolean =>
-    gap !== undefined
-      ? !inside(x, y) || !inside(x2, y2)
-      : parts === null || part(x, y) !== part(x2, y2);
-  // Between two cells of a board whose answer is on the edges, the edge's
-  // value, blank where it is open.
-  const { edges } = reading;
-  const sp = edges?.space(board) ?? null;
-  // A cell of a board whose answer is on the edges holds no value: only its
-  // number, where it has one, after the letter of its frame.
-  const edgeCell = (x: number, y: number): string => {
-    const { frames } = reading;
-    const f = frames === undefined ? -1 : listOf(dealt, frames.kind).valueAt[y * w + x];
-    const framed = f < 0 || frames === undefined ? "" : frames.said[f][0].toUpperCase();
-    for (const kind of reading.numbers ?? []) {
-      if (kind === frames?.kind) continue;
-      const n = listOf(dealt, kind).valueAt[y * w + x];
-      if (n >= 0) return `${framed}${reading.numberText?.(kind, n) ?? n}`;
-    }
-    return framed;
-  };
-  // Every column as wide as the widest number, so a row of two-digit
-  // numbers lines up with one of single digits.
-  let cellWidth = 3;
-  if (edges !== undefined)
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++)
-        cellWidth = Math.max(cellWidth, edgeCell(x, y).length + 2);
-  // A wall's text above a cell, stretched to the cell's width: a run of one
-  // character repeated, any other centered.
-  const across = (t: string): string => {
-    if (t.length >= cellWidth) return t;
-    if (/^(.)\1*$/.test(t)) return t[0].repeat(cellWidth);
-    const left = Math.floor((cellWidth - t.length) / 2);
-    return `${" ".repeat(left)}${t}`.padEnd(cellWidth);
-  };
-  const edgeText = (
-    x: number,
-    y: number,
-    x2: number,
-    y2: number,
-    way: "beside" | "above",
-  ): string | null => {
-    if (edges === undefined || sp === null || !inside(x, y) || !inside(x2, y2))
-      return null;
-    const v = values[sp.edgeOf(y * w + x, y2 * w + x2)];
-    if (v !== 0)
-      return way === "beside" ? edges.text[v][way] : across(edges.text[v][way]);
-    return way === "beside" ? " " : across("   ");
-  };
-  const between = (x: number, y: number, x2: number, y2: number): string | null =>
-    gap !== undefined && inside(x, y) && inside(x2, y2)
-      ? gap(board, y * w + x, y2 * w + x2)
-      : null;
-  return boxedGridText(w + margin, h + margin, {
-    corner: (x, y) =>
-      margin && x === w + 1 && y === h + 1
-        ? ""
-        : walled(x - 1, y - 1, x, y - 1) ||
-            walled(x - 1, y, x, y) ||
-            walled(x - 1, y - 1, x - 1, y) ||
-            walled(x, y - 1, x, y)
-          ? "+"
-          : " ",
-    top: (x, y) => {
-      if (margin && y === h + 1 && x === w) return "   ";
-      const g = between(x, y - 1, x, y);
-      if (g !== null) return ` ${g} `;
-      const e = edgeText(x, y - 1, x, y, "above");
-      if (e !== null) return e;
-      return across(walled(x, y - 1, x, y) ? "---" : "   ");
-    },
-    left: (x, y) => {
-      if (margin && x === w + 1 && y === h) return " ";
-      return (
-        between(x - 1, y, x, y) ??
-        edgeText(x - 1, y, x, y, "beside") ??
-        (walled(x - 1, y, x, y) ? "|" : " ")
-      );
-    },
-    cell: (x, y) => {
-      if (x === w && y === h) return "   ";
-      // A row's line is its index; a column's comes after the rows.
-      if (x === w) return clue(y);
-      if (y === h) return clue(h + x);
-      if (edges !== undefined) return ` ${edgeCell(x, y).padStart(cellWidth - 2)} `;
-      // A number on a cell the player fills sits inside the glyph of what the
-      // cell holds, where the glyph leaves its middle blank (Singles' `[3]`).
-      for (const kind of reading.numbers ?? []) {
-        const n = listOf(dealt, kind).valueAt[y * w + x];
-        if (n < 0) continue;
-        const g = glyphs[values[y * w + x]];
-        return g?.[1] === " " && n < 10 ? `${g[0]}${n}${g[2]}` : ` ${n} `;
-      }
-      const v = values[y * w + x];
-      if (v === 0 && reading.ball !== undefined)
-        if (listOf(dealt, reading.ball).valueAt[y * w + x] >= 0)
-          return ` ${BALL_GLYPH} `;
-      return v === 0 ? " . " : (glyphs[v] ?? " ? ");
-    },
-  });
 }

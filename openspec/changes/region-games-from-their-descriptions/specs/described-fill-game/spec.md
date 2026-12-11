@@ -292,6 +292,44 @@ draws, and a draw that leaves a square in no part SHALL be drawn again.
 - **THEN** each region holds one white dot at its center, and some region
   is no rectangle
 
+### Requirement: A square's mark may be an arrow aimed at a clue at a center
+
+On an answer on the edges, `play.links` naming a mark whose clue sits at a
+center SHALL draw each square's mark as an arrow aimed at the clue, none
+where the clue is the square's middle. A mark SHALL be a square's, a move
+setting one past the squares refused. A step setting marks SHALL ring each
+arrow with the arrow inside. A link to a clue at a square SHALL be refused
+on an answer on the edges, and an arrow on one on the cells.
+
+#### Scenario: The orbiting fixture's arrows
+
+- **WHEN** square 0 of the 4x4 desc `idxD` names the dot at its bottom
+  right corner
+- **THEN** it draws an arrow from its middle toward that corner
+- **AND** the first hint on the board asks for the four arrows round the
+  top left dot, each ringed
+- **AND** two squares side by side naming different dots are walled apart
+  by the ladder
+
+### Requirement: Check & Save judges a mark naming a clue by its meaning
+
+A cell mark naming a clue SHALL be found a mistake where its `means`, read
+of the answer with `at` the square and `v` the clue, is false; it SHALL be
+drawn red, and cleared by the mistakes' clearing. A `means` SHALL read only
+what one answer holds.
+
+#### Scenario: A wrong arrow on the orbiting fixture
+
+- **WHEN** square 5 of the 4x4 desc `idxD` names the top right dot, whose
+  region it is not in
+- **THEN** Check & Save finds that mark alone wrong, draws its arrow red,
+  and clears it
+
+#### Scenario: A Tents link from grass
+
+- **WHEN** a Tents link stands on a square the answer holds as grass
+- **THEN** Check & Save finds the link wrong as well as the tent
+
 ### Requirement: A value said as a sign is drawn as the sign
 
 A value a clue kind says is a sign (`said`, no letter in it) SHALL be drawn

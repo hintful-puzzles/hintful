@@ -61,6 +61,19 @@ export const kindsAt = (u: ClueUniverse, deal?: FillDeal): string[] =>
     .filter(([, at]) => at === u)
     .map(([k]) => k);
 
+/** The clue kind a cell's mark names where it sits at a center, so that the
+ * player's link (`play.links`) is an arrow aimed at it; `null` where none
+ * does. */
+export const aimedKind = (module: {
+  readonly play?: { readonly links?: { readonly clue: string } };
+  readonly deal?: FillDeal;
+}): string | null => {
+  const clue = module.play?.links?.clue;
+  return clue !== undefined && kindsAt("centers", module.deal).includes(clue)
+    ? clue
+    : null;
+};
+
 /** The clue kinds at the dealt partition's parts. */
 export const partKindsOf = (deal?: FillDeal): string[] => kindsAt("parts", deal);
 

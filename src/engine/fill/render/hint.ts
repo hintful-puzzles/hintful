@@ -20,7 +20,14 @@ import { topFace } from "../../render/raised.ts";
 import { NOTHING_TO_CLEAR, type RingClear, textBox } from "../../render/ring.ts";
 import { type Clues, type FillBoard, spaceOf } from "../board.ts";
 import { elementAtPoint, pointOfElement, squaresOfEdge } from "../edge-target.ts";
-import { ASKED_EDGE, type AskedEdge, type FillLink, LINK } from "../marks.ts";
+import {
+  AIM,
+  ASKED_EDGE,
+  type AskedEdge,
+  type FillAim,
+  type FillLink,
+  LINK,
+} from "../marks.ts";
 import type { FillDrawState, FillFrame } from "../render.ts";
 import type { CellLayout } from "./cell-text.ts";
 import { numberText } from "./geometry.ts";
@@ -56,6 +63,8 @@ export interface HintPass {
    * its cells. */
   readonly askedLinks: readonly FillLink[];
   whole(l: FillLink): boolean;
+  /** The arrows a step asks for, where the marks are aimed at centers. */
+  readonly askedAims: readonly FillAim[];
   /** On an answer on the edges, the edges a step asks a value of. */
   readonly askedEdges: readonly AskedEdge[];
 }
@@ -368,6 +377,7 @@ export function hintPass<C extends Clues<C>>(
     markStyle,
     askedLinks,
     whole,
+    askedAims: cx.aimClues === null ? [] : marks.of("ring", AIM),
     askedEdges,
   };
 }

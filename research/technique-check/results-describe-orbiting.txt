@@ -1,3 +1,9 @@
 ok  orbiting   mirror                         current: recorded src/engine/testing/fixtures/orbiting/orbiting.description.yaml#mirror c7bfa9315c30541b
 ok  orbiting   apart                          current: recorded src/engine/testing/fixtures/orbiting/orbiting.description.yaml#apart ff7df424d8ac3c2c
 ok  orbiting   inside                         current: recorded src/engine/testing/fixtures/orbiting/orbiting.description.yaml#inside 725f9aa788835e4f
+ok  orbiting   touching                       3  sound    (want sound   )    16 queries    1.3s
+ok  orbiting   touching (planted)             3  unsound  (want unsound )     1 queries    0.2s   at clue dot 1
+ok  src/engine/testing/fixtures/orbiting/orbiting.description.yaml#touching: recorded sound, proved whole on all 1 boards
+ok  orbiting   pointed                        3  sound    (want sound   )    12 queries    1.6s
+ok  orbiting   pointed (planted)              3  unsound  (want unsound )     1 queries    0.2s   at edge 0
+ok  src/engine/testing/fixtures/orbiting/orbiting.description.yaml#pointed: recorded sound, proved whole on all 1 boards
