@@ -312,7 +312,13 @@ function drawTile<C extends Clues<C>>(
   else if (lineWord & STRUCK_WHOLE && struck === 0 && typeof play.click === "object")
     paintStrike(pal.COL_STRIKE, play.click.strike?.glyph ?? "?", frame);
   else if (cx.features === null)
-    paintNotes(alongInk ?? pal.COL_PENCIL, glyph, frame, pictured ? pieceOf : null);
+    paintNotes(
+      alongInk ?? pal.COL_PENCIL,
+      pal.COL_HINT_STRIKE,
+      glyph,
+      frame,
+      pictured ? pieceOf : null,
+    );
   paintBreach(frame);
   if (play.dotted === true) paintDot(pal, frame);
   paintBars(frame);

@@ -52,3 +52,25 @@ bands is haloed in the ground they cover.
   notes, in the dark scheme, under any stripes color
 - **THEN** its notes keep the contrast the bound states against the striped
   ground
+
+### Requirement: A highlight on a board element stays legible against its cell
+
+A displayed highlight that acts on a board element, such as a struck candidate,
+SHALL be drawn legibly against its cell and never in the color of the cell's
+own background fill, so the element it refers to stays visible and does not
+look already resolved. A candidate a step strikes, one of the `marks` of its
+highlights, SHALL stay drawn among its cell's notes in the note's own ink, with
+a line through it in the strike's own ink as the cue that the hint rules it
+out.
+
+#### Scenario: A struck candidate stays visible
+
+- **WHEN** a displayed step strikes a candidate
+- **THEN** the candidate remains visible, its highlight contrasting with the
+  cell background, and is not hidden behind a same-color fill
+
+#### Scenario: A strike reads over a striped square
+
+- **WHEN** a step strikes a note in a square it also stripes, in either scheme
+- **THEN** the strike crosses the note on a disc of the square's bare ground,
+  in the strike's ink with its edge, whole where it crosses the note's strokes

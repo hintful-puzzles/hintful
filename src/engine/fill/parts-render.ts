@@ -286,11 +286,11 @@ export function partsRender<C extends Clues<C>>(
       };
       const r = key & LARGE_NOTES ? Math.floor(ts / 4) : Math.floor(ts / 7);
       drawNote(dr, yo + 1, middle.x, middle.y, r);
-      // A struck note is a shape, struck once in the pencil's ink, as a
-      // square board's notes drawn as pictures are.
+      // A struck note is a shape, struck once, as a square board's notes
+      // drawn as pictures are.
       const struck = onTop ? hint >> TOP_STRUCK : hint >> BOTTOM_STRUCK;
       if (struck & (1 << yo))
-        drawStrike(dr, middle, Math.floor((4 * r) / 3), pal.COL_PENCIL, tile, {
+        drawStrike(dr, middle, Math.floor((4 * r) / 3), pal.COL_HINT_STRIKE, tile, {
           slant: true,
         });
     }

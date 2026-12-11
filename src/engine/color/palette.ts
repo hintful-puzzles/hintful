@@ -171,9 +171,9 @@ export const ERROR_WASH: Color = RED_WASH;
  * step with one reference of each role looks the same before as after.
  *
  * A game draws an outline in {@link HINT_OUTLINE}, and its marks in nothing
- * else (`hint-ink.test.ts`); the engine draws every ring in {@link HINT_RING}
- * and every hatch in {@link HINT_STRIPES}, and a strike is a line through a
- * note in the note's own ink, so it has none. The engine finds a
+ * else (`hint-ink.test.ts`); the engine draws every ring in {@link HINT_RING},
+ * every hatch in {@link HINT_STRIPES} and every strike through a note in
+ * {@link HINT_STRIKE}. The engine finds a
  * game's ink slots by reference (`Midend.hintInkIndices`) to repaint them
  * while it measures the marks. A slot holding the same color for another
  * meaning is repainted with them, and changes nothing measured: it is drawn
@@ -190,11 +190,18 @@ export const HINT_OUTLINE: Color = HINT_REFERENCE_COLORS.outline[0];
 /** {@link HINT_RING}'s counterpart for stripes. */
 export const HINT_STRIPES: Color = HINT_REFERENCE_COLORS.stripes[0];
 
+/** {@link HINT_RING}'s counterpart for a strike through a note: an ink of its
+ * own, so a strike is measured by its coverage and not by its difference
+ * from the note under it, which a strike in the note's ink has none of where
+ * it crosses the note's strokes. */
+export const HINT_STRIKE: Color = HINT_REFERENCE_COLORS.strike[0];
+
 /** The hint inks by the role they draw. */
-export const HINT_INK: Readonly<Record<Exclude<MarkRole, "strike">, Color>> = {
+export const HINT_INK: Readonly<Record<MarkRole, Color>> = {
   ring: HINT_RING,
   outline: HINT_OUTLINE,
   stripes: HINT_STRIPES,
+  strike: HINT_STRIKE,
 };
 
 // --- pencil marks -----------------------------------------------------

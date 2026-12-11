@@ -98,6 +98,10 @@ export type DrawTextOptions = {
   baseline: "alphabetic" | "mathematical";
   fontType: "fixed" | "variable";
   size: number;
+  /** Over a hint's hatch, the radius round the origin kept clear of the
+   * bands, beside the halo every glyph there has: a note a hint strikes clears
+   * the reach of the X drawn through it after it. */
+  clearRadius?: number;
 };
 
 /** The board on screen as one id, `params:desc` with the full params, used for

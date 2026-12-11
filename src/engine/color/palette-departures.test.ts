@@ -40,7 +40,7 @@ const ROLES: Record<string, { slot: RegExp; roles: readonly string[] }> = {
   drag: { slot: /DRAG/, roles: ["DRAG_ADD", "DRAG_REMOVE", "HELD"] },
   hint: {
     slot: /HINT/,
-    roles: ["HINT_RING", "HINT_OUTLINE", "HINT_STRIPES"],
+    roles: ["HINT_RING", "HINT_OUTLINE", "HINT_STRIPES", "HINT_STRIKE"],
   },
   mistake: { slot: /ERR|MISTAKE|WRONG/, roles: ["ERROR", "ERROR_TEXT", "ERROR_WASH"] },
 };

@@ -8,7 +8,7 @@
  *
  * Each reference of each step is hidden in turn, and every op that goes with
  * it must be drawn in its role's ink, or in a color the board uses without a
- * hint (a struck note keeps the note's color). The games are `HINT_GAMES` and
+ * hint. The games are `HINT_GAMES` and
  * the inks are found in each palette by reference, so nothing here is listed.
  */
 import { describe, expect, it } from "vitest";

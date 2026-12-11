@@ -130,7 +130,12 @@ describe("the shared color vocabulary", () => {
     };
     const inDark = (c: Color): Color => darkValue(c) ?? c;
     const inks = Object.entries(roles.HINT_INK);
-    expect(inks.map(([role]) => role).sort()).toEqual(["outline", "ring", "stripes"]);
+    expect(inks.map(([role]) => role).sort()).toEqual([
+      "outline",
+      "ring",
+      "strike",
+      "stripes",
+    ]);
     for (const [role, ink] of inks)
       expect(ink, `the ${role} ink`).toBe(
         colors.HINT_REFERENCE_COLORS[role as MarkRole][0],

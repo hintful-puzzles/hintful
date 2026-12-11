@@ -28,9 +28,21 @@ export function glyphFont(size: number): DrawTextOptions {
 export const strikeReach = (size: number): number =>
   Math.max(3, Math.round(size * 0.28));
 
+/** How thick a strike through a note of `size` is: a fifth of it, heavy
+ * enough to read over the digit it crosses (owner, 2026-12-11: "a thick
+ * crossout"), with the app's edge round each stroke. */
+const strikeThickness = (size: number): number => Math.max(2, Math.round(size / 5));
+
+/** How far round a note of `size` a strike through it reaches, edge and
+ * round caps included: the room it is cleared of a hint's stripes in
+ * (`DrawTextOptions.clearRadius`), so the X reads on the bare ground. */
+export const strikeClearance = (size: number): number =>
+  strikeReach(size) * Math.SQRT2 + strikeThickness(size) / 2 + MARK_EDGE_PX + 1;
+
 /**
  * A hint's strike through a note at `center` of `size` (its font size, or the
- * extent of a note that is a shape), in the note's own `ink`: the strike role.
+ * extent of a note that is a shape), in `ink`, the palette's slot of the
+ * strike's own ink (`HINT_STRIKE`).
  * A glyph is crossed with an X, the owner's pick from drawn alternatives
  * (2026-10-26): a bar along it "is still quite difficult to see", while one
  * stroke of an X always cuts across the stripes, which run "/". A note that is
@@ -50,9 +62,7 @@ export function drawStrike(
   within: Rect,
   { slant = false }: { slant?: boolean } = {},
 ): void {
-  // Thin enough beside arms half a digit long, with the app's edge round each
-  // stroke, to read as an X and not a blot.
-  const thickness = Math.max(2, Math.round(size / 8));
+  const thickness = strikeThickness(size);
   const { x, y } = center;
   // A round cap sticks out half the stroke past the end, and the app's edge
   // (`MARK_EDGE_PX`) and a pixel of air more keep it off the border, where it

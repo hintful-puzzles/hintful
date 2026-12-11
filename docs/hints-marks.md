@@ -181,7 +181,8 @@ the middle.
 **A note a step rules out is struck, not ringed** (requirement "A note a step
 rules out is struck"). A grid of notes leaves no room for a ring round one
 note, and a ring round the cell says the step decides the cell, so a strike
-step crosses each note out, in the note's own ink, and rings nothing. Draw it
+step crosses each note out, in the strike's own ink (`HINT_STRIKE`), and
+rings nothing. Draw it
 with `drawStrike` ([`engine/render/draw.ts`](../src/engine/render/draw.ts)), every game's
 one strike. A premise's "this cell" on a cell whose notes are struck is not
 ringed but outlined, by the engine (`struckCellsOutlined` in
@@ -593,7 +594,10 @@ canvas keeps the ground each hatch covers for the frame, and a glyph drawn
 later inside that rect is stroked in that ground first (`haloWidth`), so its
 edge meets its bare ground in either scheme. No coverage could do that alone:
 a light stripe that shows on the dark cell costs a light note half its
-contrast (the `hatch-keeps-notes-legible-in-dark` change's design.md). A glyph
+contrast (the `hatch-keeps-notes-legible-in-dark` change's design.md). A note the
+step strikes also asks for a disc of ground the reach of its X
+(`DrawTextOptions.clearRadius`, `strikeClearance` in `render/draw.ts`), so
+the X crosses it on the bare ground and not among the stripes. A glyph
 drawn before the hatch lies under the bands unhaloed;
 `puzzle/hatch-contrast.test.ts` holds every hatching game's glyphs, at rest,
 to coming after the hatch under them.

@@ -1,7 +1,6 @@
 ## Next
 
-**The owner is playtesting the halo** (chose it 2026-12-11). Fold what the
-playtest finds into 2.3, then archive.
+Archive: the owner accepted the playtest (2026-12-11).
 
 ## 1. Measure
 
@@ -15,4 +14,5 @@ playtest finds into 2.3, then archive.
 - [x] 2.1 The canvas halos a glyph over a hatch in the ground it covered;
       looked at in Keen, dark and light.
 - [x] 2.2 The spec delta on `engine-hints`, and `docs/hints-marks.md`.
-- [ ] 2.3 The owner's playtest.
+- [x] 2.3 The owner's playtest: a struck note's X clears a disc of ground,
+      thicker, in an ink of its own (`HINT_STRIKE`); accepted 2026-12-11.

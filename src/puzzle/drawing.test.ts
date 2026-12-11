@@ -35,6 +35,9 @@ function countingContext(): { context: object; calls: Map<string, number> } {
   return { context, calls };
 }
 
+/** The calls made on every canvas the drawing makes of its own. */
+let madeCalls = new Map<string, number>();
+
 // The canvases a hatch keeps its ground on, and a halo is masked on, are made
 // by the drawing; Node has no OffscreenCanvas.
 vi.stubGlobal(
@@ -45,7 +48,18 @@ vi.stubGlobal(
       public height: number,
     ) {}
     getContext() {
-      return countingContext().context;
+      const { context } = countingContext();
+      return new Proxy(context, {
+        get(target, key) {
+          const value = Reflect.get(target, key);
+          if (typeof key !== "string" || typeof value !== "function") return value;
+          return (...args: unknown[]) => {
+            madeCalls.set(key, (madeCalls.get(key) ?? 0) + 1);
+            return value(...args);
+          };
+        },
+        set: () => true,
+      });
     }
   },
 );
@@ -190,6 +204,19 @@ describe("a glyph drawn over a hatch", () => {
         glyph(d);
       }),
     ).toBe(0);
+  });
+
+  it("clears the disc it asks for, a struck note the reach of its X", () => {
+    const discs = (clearRadius?: number): number => {
+      madeCalls = new Map();
+      halos((d) => {
+        d.drawHatch(cell, 6);
+        d.drawText({ x: 20, y: 20 }, { ...font(12), clearRadius }, 0, "5");
+      });
+      return madeCalls.get("arc") ?? 0;
+    };
+    expect(discs(6)).toBe(1);
+    expect(discs()).toBe(0);
   });
 
   it("is not haloed where the hatched rect was painted over", () => {

@@ -23,6 +23,7 @@ import {
   GOAL_WASH,
   GRID_DARK,
   givenSurface,
+  HINT_STRIKE,
   highlightWash,
   INK,
   PAPER,
@@ -166,6 +167,8 @@ export interface FillPalette {
   readonly COL_HIGHLIGHT_PAINT: number;
   /** A struck part's glyph, where the board's presses strike. */
   readonly COL_STRIKE: number;
+  /** The ink a hint's strike through a note is drawn in. */
+  readonly COL_HINT_STRIKE: number;
   readonly PENCIL_STYLE: PencilIndicatorStyle;
   colors(background: Color): Color[];
 }
@@ -246,6 +249,9 @@ export function fillPalette(
   const struck = typeof play.click === "object" && play.click.strike !== undefined;
   const COL_STRIKE =
     COL_HIGHLIGHT_PAINT + (play.highlights?.length ?? 0) + (play.band === true ? 1 : 0);
+  /** On a board that keeps notes, the ink a hint strikes one in
+   * (`HINT_STRIKE`), past the struck part's glyph where the board has one. */
+  const COL_HINT_STRIKE = struck ? COL_STRIKE + 1 : COL_STRIKE;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -312,6 +318,7 @@ export function fillPalette(
     // Upstream Magnets' blue `?`, bold: the notes' pencil is too pale to
     // stay legible under the hint's stripes on the dark cell.
     if (struck) out[COL_STRIKE] = BLUE_BOLD;
+    if (notes) out[COL_HINT_STRIKE] = HINT_STRIKE;
     for (const { painter, slot } of painted.values())
       painter.colors(bg).forEach((c, i) => {
         out[slot[i]] = c;
@@ -342,6 +349,7 @@ export function fillPalette(
     COL_PREVIEW,
     COL_HIGHLIGHT_PAINT,
     COL_STRIKE,
+    COL_HINT_STRIKE,
     PENCIL_STYLE,
     colors,
   };

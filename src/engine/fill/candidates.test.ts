@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as squaring from "../../generated/engine/testing/fixtures/squaring/squaring.compiled.ts";
+import { HINT_STRIKE } from "../color/palette.ts";
 import type { HintStep } from "../contract/game.ts";
 import type { CandidateMove, CandidateReading } from "../hint/candidate-hint.ts";
 import { randomNew } from "../random/index.ts";
@@ -172,13 +173,14 @@ describe("the preferences of a board that keeps notes", () => {
 });
 
 describe("a step's struck notes drawn", () => {
+  const render = fillRender(
+    squaring,
+    { play: squaring.play, lineClues: squaring.lineClues },
+    (s) => s,
+  );
+  const palette = render.colors(DEFAULT_BACKGROUND);
   const draw = (b: Board, ui: FillUi, hint: Step | null): readonly DrawOp[] => {
-    const render = fillRender(
-      squaring,
-      { play: squaring.play, lineClues: squaring.lineClues },
-      (s) => s,
-    );
-    const dr = new RecordingDrawing(render.colors(DEFAULT_BACKGROUND));
+    const dr = new RecordingDrawing(palette);
     render.redraw(dr, render.newDrawState(b, 32), {
       state: b,
       prev: null,
@@ -191,7 +193,7 @@ describe("a step's struck notes drawn", () => {
     return dr.ops;
   };
 
-  it("crosses each struck note through in the notes' own color", () => {
+  it("crosses each struck note through in the strike's ink", () => {
     let board = NEEDS_A_SET;
     let step = firstStep(board, "populate");
     while (!isCandidateMove(step.move) || step.move.type !== "pencilStrike") {
@@ -202,17 +204,12 @@ describe("a step's struck notes drawn", () => {
     const lines = (ops: readonly DrawOp[]) => ops.filter((o) => o.op === "line");
     const plain = draw(board, ui, null);
     const shown = draw(board, ui, step);
-    const pencil = plain.find(
-      (o) => o.op === "text" && o.size < 32 / 2 && /^[1-9]$/.test(o.text),
-    );
-    if (pencil?.op !== "text") throw new Error("no note drawn");
-    // An X a note: two strokes each, in the color the notes are drawn in.
-    const added = lines(shown).filter(
-      (o) => o.op === "line" && o.color === pencil.color,
-    );
-    expect(
-      added.length -
-        lines(plain).filter((o) => o.op === "line" && o.color === pencil.color).length,
-    ).toBe(2 * strikeOf(step).marks.length);
+    const ink = palette.indexOf(HINT_STRIKE);
+    // An X a note: two strokes each.
+    const struck = (ops: readonly DrawOp[]) =>
+      lines(ops).filter((o) => o.op === "line" && o.color === ink).length;
+    expect(ink).toBeGreaterThan(0);
+    expect(struck(plain)).toBe(0);
+    expect(struck(shown)).toBe(2 * strikeOf(step).marks.length);
   });
 });

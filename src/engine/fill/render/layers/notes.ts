@@ -6,11 +6,11 @@
  * every piece points, each on the side it points to (`pointedSlot`).
  */
 
-import { drawStrike, glyphFont } from "../../../render/draw.ts";
+import { drawStrike, glyphFont, strikeClearance } from "../../../render/draw.ts";
 import { JOIN_DOWN, JOIN_LEFT, JOIN_RIGHT, JOIN_UP } from "../../../render/piece.ts";
 import type { FillBoard } from "../../board.ts";
 import type { FillUi } from "../../play.ts";
-import { COL_INK, type Placed } from "../palette.ts";
+import type { Placed } from "../palette.ts";
 import { BALL, JOIN_SHIFT, NOTES_MODE } from "../tile-word.ts";
 import type { TileFrame } from "./layer.ts";
 
@@ -62,6 +62,7 @@ export function paintStrike(
  * drawn as pictures, each its value's piece. */
 export function paintNotes(
   COL_PENCIL: number,
+  COL_HINT_STRIKE: number,
   glyph: (v: number) => string,
   { dr, ts, at, tile, word, lineWord, noteWord, part, struck, lay }: TileFrame,
   pieceOf: ((v: number) => Placed | null) | null,
@@ -85,15 +86,9 @@ export function paintNotes(
       const inset = Math.floor((grown - box.w) / 2);
       const piece = { x: box.x - inset, y: box.y - inset, w: grown, h: grown };
       const middle = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
-      // The ink a strike through the note keeps: a note's own, a piece's
-      // outline's, a glyph's the pencil's.
-      let ink = COL_PENCIL;
-      if (placed?.painter.note !== undefined)
-        ink = placed.painter.note(dr, box, placed.slot);
-      else if (placed !== null) {
-        placed.painter.paint(dr, piece, placed.slot, false);
-        ink = COL_INK;
-      } else
+      if (placed?.painter.note !== undefined) placed.painter.note(dr, box, placed.slot);
+      else if (placed !== null) placed.painter.paint(dr, piece, placed.slot, false);
+      else
         dr.drawText(
           middle,
           glyphFont(Math.floor(box.w / 2)),
@@ -101,15 +96,22 @@ export function paintNotes(
           glyph(shown[j]),
         );
       if (struck & (1 << shown[j]))
-        drawStrike(dr, middle, Math.floor((box.w * 2) / 3), ink, tile, { slant: true });
+        drawStrike(dr, middle, Math.floor((box.w * 2) / 3), COL_HINT_STRIKE, tile, {
+          slant: true,
+        });
     });
     return;
   }
   lay
     .noteSlots(ts, at, part?.walls ?? null, shown.length, (lineWord & BALL) !== 0)
     .forEach(({ origin, options }, j) => {
-      dr.drawText(origin, options, COL_PENCIL, glyph(shown[j]));
-      if (struck & (1 << shown[j]))
-        drawStrike(dr, origin, options.size, COL_PENCIL, tile);
+      const strikes = (struck & (1 << shown[j])) !== 0;
+      dr.drawText(
+        origin,
+        strikes ? { ...options, clearRadius: strikeClearance(options.size) } : options,
+        COL_PENCIL,
+        glyph(shown[j]),
+      );
+      if (strikes) drawStrike(dr, origin, options.size, COL_HINT_STRIKE, tile);
     });
 }

@@ -68,7 +68,6 @@ function arrow(way: readonly [number, number]): Painter {
     },
     note(dr, box, slot) {
       drawArrow(dr, box, way, box.w * NOTE_REACH, slot[2]);
-      return slot[2];
     },
   };
 }

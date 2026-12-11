@@ -192,7 +192,7 @@ export class Drawing implements GameDrawing<Blitter> {
 
   drawText(
     origin: Point,
-    { align, baseline, fontType, size }: DrawTextOptions,
+    { align, baseline, fontType, size, clearRadius }: DrawTextOptions,
     color: number,
     text: string,
   ): void {
@@ -226,7 +226,16 @@ export class Drawing implements GameDrawing<Blitter> {
       this.context.textBaseline = baseline;
     }
     const hatched = this.hatched.find(({ rect }) => contains(rect, origin));
-    if (hatched) this.halo(hatched, text, x, y, size);
+    if (hatched)
+      this.halo(
+        hatched,
+        text,
+        x,
+        y,
+        size,
+        clearRadius ? origin : null,
+        clearRadius ?? 0,
+      );
     this.setUpContext({ fillColor: color });
     this.context.fillText(text, x, y);
   }
@@ -264,13 +273,16 @@ export class Drawing implements GameDrawing<Blitter> {
   }
 
   /** Stamp `hatched`'s ground through `text`'s outline, set as the context's
-   * font and alignment set it, so the bands stop short of the glyph. */
+   * font and alignment set it, so the bands stop short of the glyph; and
+   * through a disc of `clearRadius` at `clearAt`, where one is asked for. */
   private halo(
     { rect, ground }: { rect: Rect; ground: OffscreenCanvas },
     text: string,
     x: number,
     y: number,
     size: number,
+    clearAt: Point | null,
+    clearRadius: number,
   ): void {
     const mask = new OffscreenCanvas(ground.width, ground.height);
     const m = mask.getContext("2d");
@@ -284,6 +296,11 @@ export class Drawing implements GameDrawing<Blitter> {
     m.lineJoin = "round";
     m.strokeText(text, x, y);
     m.fillText(text, x, y);
+    if (clearAt) {
+      m.beginPath();
+      m.arc(clearAt.x, clearAt.y, clearRadius, 0, 2 * Math.PI);
+      m.fill();
+    }
     m.setTransform(1, 0, 0, 1, 0, 0);
     m.globalCompositeOperation = "source-in";
     m.drawImage(ground, 0, 0);
