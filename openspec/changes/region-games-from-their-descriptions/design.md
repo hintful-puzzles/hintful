@@ -174,6 +174,17 @@ New:
    they stop loading. The status line's difficulty, and the dead `hold`
    move (no producer here or upstream), are decided at the flip.
 
+Re-read at the start of 2.4 against `08df520d8`, 2026-12-11. Met since the
+entry: the finished shade, upstream's highlight, by `play.closed` (a group
+holding at most one dot); a two-valued kind's letter case in the ID (the
+`dots` segment, over cells only); the ring round a region a step decides
+(Rect's 4); and 6, as Rect's flip gave the cross a right click sets, which
+Galaxies takes so that its right button marks an edge as Palisade's and
+Rect's do. `play.claims` is not Galaxies' arrow: a claim is a group the walls
+close, and an arrow ties one square to a dot before any wall is drawn. Still
+new: 1, 2, 3, 4 and 5, the hint's reasons as `says` (its `steps` and
+`hint-marks.ts`), and 7.
+
 ### Slant (3,363), joins (§ "Decisions" 1)
 
 Met: a cell answer of two values, `play.click: cycle`; `loop.never`;

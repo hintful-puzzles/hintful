@@ -1,0 +1,136 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: Galaxies' rules, walls dividing the board into
+# regions each the same turned half a turn about the one dot inside it, with
+# the plainest of its techniques read off the walls alone. For the fill
+# engine's tests of a clue at a center (`at: center`), a square's middle, an
+# edge's or a corner's, on a description that names no game.
+game: orbiting
+produces: regions
+sizes:
+  w: { min: 3, max: 9 }
+  h: { min: 3, max: 9 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  centers: true
+  units: []
+answer:
+  # The edge between two squares side by side: 1 a wall, 2 none.
+  value:
+    sort: edge
+    domain: "range(1, 2)"
+define:
+  # The edges known to have no wall.
+  joined: "{e in edges where value(e) = 2}"
+  # The dots in the group of squares G.
+  dotsIn(G): "{p in clues(dot) where nth(cells(at(p)), 0) in G}"
+shape:
+  # A wall stands between two squares side by side exactly where they are
+  # in different regions.
+  - "forall O = joined, e in edges: value(e) = 1 iff end2(e) not in through(end1(e), O)"
+  # Every region holds one dot.
+  - >-
+    forall O = joined, c in cells:
+    count(p in centers where clue(dot, p) != none and nth(cells(p), 0) in through(c, O)) = 1
+clues:
+  # A dot, white (1) or black (2): its region holds every square round it,
+  # and is the same turned half a turn about it.
+  dot:
+    at: center
+    value: "range(1, 2)"
+    means: >-
+      forall O = joined, R = through(nth(cells(at), 0), O):
+      (forall c in cells(at): c in R) and (forall c in R: opp(c, at) in R)
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: build a wall, key: W, paint: wall }
+    2: { does: mark no wall, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  # A group the walls close off is one region where it holds one dot or none.
+  closed: "|dotsIn(G)| <= 1"
+  boards: [5x5]
+  hintMarks:
+    ring: the edges the step decides.
+    outline: the dot the step reasons from.
+    stripes: the region the step is about.
+deal:
+  answer: the board divided at random into rectangles, each the same turned half a turn about its middle
+  dot: one at the middle of each region, white
+  tier: the one tier
+  sample: { walls: { rectangles: true } }
+  # A black dot is upstream's, which only an ID carries.
+  never: { dot: [2] }
+# Upstream Galaxies': a dot's letter the run of centers before it, its case
+# its color, and nothing after the last dot.
+id:
+  - dots: dot
+    cases: [1, 2]
+    closed: false
+tiers: [Easy]
+names:
+  under: "the squares under a dot"
+  mirror: "a region's half-turn symmetry"
+  apart: "squares round different dots"
+  inside: "a region already joined"
+techniques:
+  # The squares under a dot are one region: the edges between them are open.
+  - id: under
+    tier: Easy
+    for: >-
+      q in clues(dot), C = cells(at(q)),
+      e in edges where not known(e) and end1(e) in C and end2(e) in C
+    conclude: "place(e, 2)"
+    says:
+      terms: { anchor: "C" }
+      marks: { outline: "{at(q)}" }
+      look: "{ring: this edge} runs between squares under {outline: the outlined dot}"
+      move: "it can't be a wall"
+  # A region is the same turned about its dot, so the edge beside one of
+  # its squares is as the edge beside the square opposite, or a wall where
+  # that is the grid's rim.
+  - id: mirror
+    tier: Easy
+    for: >-
+      O = joined, e in edges where not known(e), a in {end1(e), end2(e)},
+      R = through(a, O), Q = dotsIn(R) where |Q| = 1, q = nth(Q, 0),
+      b = other(e, a), a2 = opp(a, at(q)) where a2 != none, b2 = opp(b, at(q))
+      where b2 = none or known(edge(a2, b2))
+    conclude: >-
+      (b2 = none implies place(e, 1))
+      and (b2 != none implies place(e, value(edge(a2, b2))))
+    says:
+      terms: { anchor: "R" }
+      marks: { outline: "{at(q)}", stripes: R }
+      look: "{stripes: this region} turns about {outline: the outlined dot}"
+      move: "{ring: this edge} must match its mirror"
+  # Two groups round different dots are different regions: the edge between
+  # them is a wall.
+  - id: apart
+    tier: Easy
+    for: >-
+      O = joined, e in edges where not known(e),
+      P = dotsIn(through(end1(e), O)) where |P| = 1,
+      Q = dotsIn(through(end2(e), O)) where |Q| = 1 and nth(P, 0) != nth(Q, 0)
+    conclude: "place(e, 1)"
+    says:
+      terms: { anchor: "{end1(e), end2(e)}" }
+      marks: { outline: "{at(nth(P, 0)), at(nth(Q, 0))}" }
+      look: "{ring: this edge} runs between {outline: two dots'} regions"
+      move: "it must be a wall"
+  # Two squares side by side that the open edges already join are one
+  # region: the edge between them is open.
+  - id: inside
+    tier: Easy
+    for: >-
+      O = joined, e in edges where value(e) != 2
+      and end2(e) in through(end1(e), O)
+    conclude: "place(e, 2)"
+    says:
+      terms: { anchor: "through(end1(e), O)" }
+      marks: { stripes: "through(end1(e), O)", reads: "through(end1(e), O)" }
+      look: "{stripes: this region} already holds the squares either side of {ring: this edge}"
+      move: "it can't be a wall"

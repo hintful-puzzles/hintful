@@ -12,13 +12,10 @@
 
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import { type Clues, type FillBoard, listOf } from "./board.ts";
-import type { ClueMax, FillDeal } from "./game-id.ts";
+import { type ClueMax, type FillDeal, kindsAt } from "./game-id.ts";
 
 /** The clue kinds at corners. */
-export const cornerKindsOf = (deal?: FillDeal): string[] =>
-  Object.entries(deal?.universes ?? {})
-    .filter(([, u]) => u === "corners")
-    .map(([k]) => k);
+export const cornerKindsOf = (deal?: FillDeal): string[] => kindsAt("corners", deal);
 
 /** The least and the most value of a clue of `kind` at a corner of the
  * board on `sp`, which the corner does not move. */

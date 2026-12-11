@@ -1,13 +1,9 @@
 ## Next
 
-Galaxies 2.4. Read design.md § "The gap list (1.1)" § "Galaxies" and
-§ "Decisions" 4 and 14 first, and re-read its gap entry against the tree:
-Rect's flip brought the claim (`play.claims`, `claim-drag.ts`), the colored
-region and the rectangle ring, which its entry predates. List what is met,
-add 2.4's subtasks in the gap entry's order, each capability on a fixture
-with a plant first, then the flip. Item 7 (black dots, the status line's
-difficulty, the dead `hold` move) is decided at the flip. No open question
-for the owner yet.
+Galaxies 2.4, its subtasks below in order: read design.md § "The gap list
+(1.1)" § "Galaxies", with its re-read at `08df520d8`, and § "Decisions" 4
+first. The `orbiting` fixture starts in 2.4a. No open question for the
+owner yet.
 
 ## 1. Design
 
@@ -84,7 +80,28 @@ Subtasks are added as each game starts.
   - [x] 2.3f The flip, with the text format's padding, `a` after `e`, a
         block's ring as round as a cell's (design.md § "Decisions" 15)
         and no step a claim board draws no differently.
-- [ ] 2.4 Galaxies born.
+- [ ] 2.4 Galaxies born, its gap list re-read against `08df520d8` (design.md
+      § "The gap list (1.1)" § "Galaxies"). Each on a fixture, `orbiting`,
+      Galaxies' rules and its plainest techniques:
+  - [x] 2.4a Clues at centers (1): `at: center` in a fill game, the ID's dot
+        runs over the centers with a black dot its capital (7, `dot` two
+        values), a dot drawn as a disc at a cell, an edge or a point.
+  - [ ] 2.4b No line through a dot (5): an edge's domain narrowed by a
+        clue, refused as a move and read so by the ladder.
+  - [ ] 2.4c The division grown symmetric about its dots, the wiggliest of
+        ten (3), its dots dealt at the parts' centers.
+  - [ ] 2.4d A cell mark on an edge answer (2), a commit each:
+    - [ ] 2.4d1 The arrow: a square's mark naming a dot, saved, drawn
+          toward it, red when wrong, read by the ladder and the hint.
+    - [ ] 2.4d2 The drag from a dot, its mirror placed with it, an arrow
+          moved or dropped off the board.
+    - [ ] 2.4d3 The reverse drag, its rings and their preference, and the
+          keyboard's drag.
+  - [ ] 2.4e The search's branch (4): measured first, as Decisions 5 and 9.
+  - [ ] 2.4f The reasons as `says`: `steps`, `reasonOf` and
+        `hint-marks.ts` gone.
+  - [ ] 2.4g The flip: the cross on the right button (6), 7's status line
+        and `hold`, a black dot's finished region, Decision 4's check.
 - [ ] 2.5 Slant born.
 - [ ] 2.6 Filling born.
 - [ ] 2.7 Dominosa born.

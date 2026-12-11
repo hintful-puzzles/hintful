@@ -5377,4 +5377,89 @@ export const MODULES = [
       },
     ],
   },
+
+  {
+    module: "src/engine/game-id/dot-runs.ts",
+    cases: [
+      {
+        within: "readDotRuns",
+        why: "the open form reads a dot one past the board's last place",
+        find: "if (pos >= s) r.fail(DESC_TOO_LONG);",
+        replace: "if (pos > s) r.fail(DESC_TOO_LONG);",
+      },
+      {
+        within: "writeDotRuns",
+        why: "the open form writes a run's 25s in the case of the dot ending it",
+        find: "BASE[closed ? kind : 0]",
+        replace: "BASE[kind]",
+      },
+      {
+        within: "writeDotRuns",
+        why: "the open form writes the closing letter after its last dot",
+        find: "i < (closed ? s + 1 : s)",
+        replace: "i < s + 1",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/segments/dots.ts",
+    testedVia: "src/engine/fill/desc.ts",
+    cases: [
+      {
+        within: "dots",
+        why: "a kind at centers is read over the cells",
+        find: "const n = sp[universeOf(deal, seg.dots)].length;",
+        replace: "const n = sp.cells.length;",
+      },
+      {
+        within: "dots",
+        why: "the segment is read in the closed form whatever it says",
+        find: `          v.push(seg.cases[kind]);
+        },
+        seg.closed ?? true,`,
+        replace: `          v.push(seg.cases[kind]);
+        },
+        true,`,
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/sites/centers.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "centers",
+        why: "a white dot is drawn black, and a black one white",
+        find: "light ? pal.COL_DOT_LIGHT : pal.COL_DOT",
+        replace: "light ? pal.COL_DOT : pal.COL_DOT_LIGHT",
+      },
+      {
+        within: "centers",
+        why: "a dot is drawn half a square left of its place",
+        find: "x: lay.coord(((p % across) + 1) / 2, ts),",
+        replace: "x: lay.coord((p % across) / 2, ts),",
+      },
+      {
+        within: "centers",
+        why: "a broken dot's rim is drawn in ink",
+        find: "err ? COL_ERROR : COL_INK",
+        replace: "COL_INK",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/layers/live-errors.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "errorWords",
+        why: "a dot a rule breaks is marked on the square its center's number names",
+        find: "      else if (centerKinds.includes(kind as keyof C & string)) centerErrors.add(at);\n",
+        replace: "",
+      },
+    ],
+  },
 ];

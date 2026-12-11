@@ -49,17 +49,20 @@ import type { PartsSpace } from "./parts.ts";
 import { type Sample, samplePieces } from "./sample.ts";
 
 /** The elements of the space a clue kind sits at. */
-export type Universe = "cells" | "lines" | "edges" | "slots" | "corners";
+export type Universe = "cells" | "lines" | "edges" | "slots" | "corners" | "centers";
 
 /** The elements a clue kind sits at: the space's, the parts of the deal's
  * one partition, or a clue at the board's records. */
 export type ClueUniverse = Universe | "parts" | "board";
 
-/** The clue kinds at the dealt partition's parts. */
-export const partKindsOf = (deal?: FillDeal): string[] =>
+/** The clue kinds at universe `u`. */
+export const kindsAt = (u: ClueUniverse, deal?: FillDeal): string[] =>
   Object.entries(deal?.universes ?? {})
-    .filter(([, u]) => u === "parts")
+    .filter(([, at]) => at === u)
     .map(([k]) => k);
+
+/** The clue kinds at the dealt partition's parts. */
+export const partKindsOf = (deal?: FillDeal): string[] => kindsAt("parts", deal);
 
 /** The values kind `kind`, one a value, is dealt for on a board whose
  * domain tops at `top`: its own list, or each from 1. */

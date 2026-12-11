@@ -185,14 +185,16 @@ export interface FillPalette {
 }
 
 /** The palette of a board of `play`, with numbers on cells where `numbered`,
- * a partition drawn as walls where `walled`, filled where `filled` too, and
- * its values on the edges where `onEdges`. */
+ * a partition drawn as walls where `walled`, filled where `filled` too, its
+ * values on the edges where `onEdges`, and clues at centers where
+ * `centered`. */
 export function fillPalette(
   play: FillPlay,
   numbered: boolean,
   walled: boolean,
   onEdges: boolean,
   filled = walled,
+  centered = false,
 ): FillPalette {
   const { painted, byValue, edgeByValue, COL_GIVEN, COL_NUMBER_LIGHT } = fillSlots(
     play,
@@ -208,7 +210,9 @@ export function fillPalette(
   const divided = play.dividers === true;
   /** A dealt cell's dot (`play.dotted`): dark on a light piece, light on a
    * dark one, after the walls and the regions' fills where the board has
-   * them, so a palette has no hole. */
+   * them, so a palette has no hole; and a clue at a center's disc, white or
+   * black. */
+  const dotted = play.dotted === true || centered;
   const COL_DOT = walled
     ? COL_REGION + REGION_SURFACES.length
     : divided
@@ -217,7 +221,7 @@ export function fillPalette(
   const COL_DOT_LIGHT = COL_DOT + 1;
   /** A washed cell's surface (`play.wash`), after the dots' where the board
    * has them. */
-  const COL_WASH = play.dotted === true ? COL_DOT + 2 : COL_DOT;
+  const COL_WASH = dotted ? COL_DOT + 2 : COL_DOT;
   /** On a board of numbers (`play.numbers`), the selected cell's wash and a
    * number the player typed, after the wash's slot where the board has one. */
   const typed = play.numbers !== undefined;
@@ -298,9 +302,10 @@ export function fillPalette(
         out[COL_REGION + k] = fill;
       });
     }
-    if (play.dotted === true) {
+    if (dotted) {
       // Pinned and not ink or paper: each dot is read against a piece whose
-      // own lightness barely moves between the schemes.
+      // own lightness barely moves between the schemes, and a hint names a
+      // disc white or black.
       out[COL_DOT] = BLACK;
       out[COL_DOT_LIGHT] = WHITE;
     }

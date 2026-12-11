@@ -240,6 +240,34 @@ written by any segment but `cells`.
 - **AND** a hint says a letter, "These two As", never a numeral
 - **AND** `EBAA…` is refused as out of range at four letters
 
+### Requirement: A clue may sit at a center
+
+A clue kind at a center (`at: center`), the middle of a square, an edge or a
+corner, SHALL be dealt where its meaning holds of the sampled answer, but at
+a value `deal.never` withholds; drawn as a disc at its center, white at its
+kind's least value and black at any other, its rim red where a rule breaks
+it; and written by the ID's `dots` over the centers in reading order.
+
+#### Scenario: The orbiting fixture
+
+- **WHEN** the 4x4 desc `idxD` is opened
+- **THEN** its four dots sit at the corners where each 2x2 block's squares
+  meet, the last black, each drawn as a disc there, and the ID is written
+  back the same
+- **AND** a 5x5 board dealt holds one white dot at the middle of each
+  region
+
+### Requirement: Dot runs may be written in upstream Galaxies' open form
+
+With `closed: false` the ID's `dots` SHALL write nothing after the last clue
+and each run of 25 as `z` whatever case ends it, and SHALL refuse a `Z`, a
+run past the last element and a closing letter.
+
+#### Scenario: A closing letter on the orbiting fixture
+
+- **WHEN** the 4x4 desc `idxDi` is opened
+- **THEN** it is refused as too long, and `iZ` as holding a bad character
+
 ### Requirement: A value said as a sign is drawn as the sign
 
 A value a clue kind says is a sign (`said`, no letter in it) SHALL be drawn

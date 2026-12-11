@@ -26,6 +26,7 @@ export const UNIVERSE: Readonly<Partial<Record<string, string>>> = {
   edge: "edges",
   slot: "slots",
   corner: "corners",
+  center: "centers",
 };
 
 /** The elements each kind the deal deals sits at, by kind: a clue a fill
@@ -49,7 +50,7 @@ export function universesOf(
             : UNIVERSE[c.at];
         if (u === undefined)
           throw new CompileError(
-            `clue ${k}: a fill game's clue sits at a cell, a line, a slot, an edge, a corner or a part`,
+            `clue ${k}: a fill game's clue sits at a cell, a line, a slot, an edge, a corner, a center or a part`,
           );
         return [k, u];
       }),

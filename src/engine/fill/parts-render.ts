@@ -450,6 +450,7 @@ export function partsRender<C extends Clues<C>>(
         gaps: none,
         slots: none,
         corners: none,
+        centers: none,
         marks: new HintMarks(),
         tally: { shown: null },
         counts: { shown: null },

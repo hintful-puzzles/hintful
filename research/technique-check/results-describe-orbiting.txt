@@ -1,0 +1,12 @@
+ok  orbiting   under                          3  sound    (want sound   )    16 queries    0.9s
+ok  orbiting   under (planted)                3  unsound  (want unsound )     1 queries    0.1s   at clue dot 0
+ok  src/engine/testing/fixtures/orbiting/orbiting.description.yaml#under: recorded sound, proved whole on all 1 boards
+ok  orbiting   mirror                         3  sound    (want sound   )     1 queries    0.8s
+ok  orbiting   mirror (planted)               3  unsound  (want unsound )     1 queries    0.2s   at eset
+ok  src/engine/testing/fixtures/orbiting/orbiting.description.yaml#mirror: recorded sound, proved whole on all 1 boards
+ok  orbiting   apart                          3  sound    (want sound   )     1 queries    0.8s
+ok  orbiting   apart (planted)                3  unsound  (want unsound )     1 queries    0.3s   at eset
+ok  src/engine/testing/fixtures/orbiting/orbiting.description.yaml#apart: recorded sound, proved whole on all 1 boards
+ok  orbiting   inside                         3  sound    (want sound   )     1 queries    0.2s
+ok  orbiting   inside (planted)               3  unsound  (want unsound )     1 queries    0.2s   at eset
+ok  src/engine/testing/fixtures/orbiting/orbiting.description.yaml#inside: recorded sound, proved whole on all 1 boards

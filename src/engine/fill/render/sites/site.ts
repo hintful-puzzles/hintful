@@ -29,6 +29,7 @@ export interface SiteFrame<C extends Clues<C>> {
     readonly gapErrors: ReadonlySet<number>;
     readonly slotErrors: ReadonlySet<number>;
     readonly cornerErrors: ReadonlySet<number>;
+    readonly centerErrors: ReadonlySet<number>;
     /** By place (`perPlace`), the clues one a value at lines. */
     readonly marginErrors: ReadonlySet<number>;
     /** By record, the clue at the board drawn beneath it: the row of counts,

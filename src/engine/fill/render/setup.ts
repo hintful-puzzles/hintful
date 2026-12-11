@@ -17,7 +17,7 @@ import {
 } from "../board.ts";
 import { cornerKindsOf } from "../corners.ts";
 import { countedOf } from "../counts.ts";
-import { type ClueMax, partKindsOf } from "../game-id.ts";
+import { type ClueMax, kindsAt, partKindsOf } from "../game-id.ts";
 import { gapKindsOf } from "../gaps.ts";
 import { boardGlyphs, clueDrawn } from "../glyphs.ts";
 import { tallyIn } from "../params/tally.ts";
@@ -93,6 +93,10 @@ export function fillSetup<C extends Clues<C>>(
   /** The kinds at corners, each drawn on a disc where its four cells meet. */
   const cornerKinds = cornerKindsOf(module.deal) as (keyof C & string)[];
   const cornered = cornerKinds.length > 0;
+  /** The kinds at centers, each drawn as a disc at its middle of a square,
+   * an edge or a corner. */
+  const centerKinds = kindsAt("centers", module.deal) as (keyof C & string)[];
+  const centered = centerKinds.length > 0;
   const gapKinds = gapKindsOf<C>(play);
   const gapped = gapKinds.length > 0;
   const hexagon = module.hexagon !== undefined;
@@ -150,6 +154,7 @@ export function fillSetup<C extends Clues<C>>(
     walled !== undefined,
     module.answerSort === "edge",
     walled !== undefined && !walledPlayedWhole(module),
+    centered,
   );
   /** Whether the answer sits on the edges: each tile then draws its four
    * sides' values (`tile-word.ts`'s edge word), and holds none of its own. */
@@ -332,6 +337,8 @@ export function fillSetup<C extends Clues<C>>(
     labeledOn,
     cornerKinds,
     cornered,
+    centerKinds,
+    centered,
     gapKinds,
     gapped,
     hexagon,

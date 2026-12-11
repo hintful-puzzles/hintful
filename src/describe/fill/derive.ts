@@ -43,7 +43,8 @@ import { ruledKinds } from "./settings.ts";
 
 /** What `deal.never` says no deal deals, which only an ID carries: whole
  * kinds (Pattern's given squares, which only upstream's pictures hold), and
- * values of a kind at cells (Boats' segment of a shape not given). It is a
+ * values of a kind at cells or centers (Boats' segment of a shape not given,
+ * Galaxies' black dot). It is a
  * kind, a list of them, or by kind its values, or `all`. */
 function neverOf(
   json: DescriptionJson,
@@ -63,9 +64,9 @@ function neverOf(
   for (const [k, v] of Object.entries(byKind)) {
     if (!d.clueKinds.has(k)) throw new CompileError(`deal never: ${k} is no clue kind`);
     if (v === "all") kinds.push(k);
-    else if (d.clueKinds.get(k)?.at !== "cell")
+    else if (!["cell", "center"].includes(d.clueKinds.get(k)?.at ?? ""))
       throw new CompileError(
-        `deal never: ${k}'s values, and it is no clue kind at a cell`,
+        `deal never: ${k}'s values, and it is no clue kind at a cell or a center`,
       );
     else values.set(k, v);
   }
@@ -377,7 +378,7 @@ export function derivedClues(
     }
     // A kind only an ID carries is dealt none.
     if (never.includes(kind)) {
-      dealt.push(`${kind}: clueList([], [], sp.cells.length)`);
+      dealt.push(`${kind}: clueList([], [], sp.${UNIVERSE[c.at] ?? "cells"}.length)`);
       continue;
     }
     // A clue at the board deals its records: one a binding where the deal
@@ -410,7 +411,7 @@ export function derivedClues(
       (sorts.per && universe === null)
     )
       throw new CompileError(
-        `clue ${kind}: a sampled deal derives a clue of one value at a cell, a line, a slot, an edge, a corner or a part, or one a value at any but a part`,
+        `clue ${kind}: a sampled deal derives a clue of one value at a cell, a line, a slot, an edge, a corner, a center or a part, or one a value at any but a part`,
       );
     // A clue one a value is read at its element for the value `per`.
     const per = sorts.per ? "per" : null;

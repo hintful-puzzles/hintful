@@ -1,0 +1,29 @@
+# A defect planted in each of the techniques the description states, keyed by
+# its id: the statement with a condition loosened, or a quantity read too
+# finely, which the soundness checks under research/technique-check must find
+# unsound.
+
+techniques:
+  # An edge with one end under the dot read as between its squares.
+  under:
+    for: >-
+      q in clues(dot), C = cells(at(q)),
+      e in edges where not known(e) and (end1(e) in C or end2(e) in C)
+  # A group round no dot yet read as turning about the first dot.
+  mirror:
+    for: >-
+      O = joined, e in edges where not known(e), a in {end1(e), end2(e)},
+      R = through(a, O), q in clues(dot),
+      b = other(e, a), a2 = opp(a, at(q)) where a2 != none, b2 = opp(b, at(q))
+      where b2 = none or known(edge(a2, b2))
+  # A group round no dot read as another dot's region.
+  apart:
+    for: >-
+      O = joined, e in edges where not known(e),
+      P = dotsIn(through(end1(e), O)) where |P| <= 1,
+      Q = dotsIn(through(end2(e), O)) where |Q| = 1 and (|P| = 0 or nth(P, 0) != nth(Q, 0))
+  # Two squares beside one region read as joined.
+  inside:
+    for: >-
+      O = joined, e in edges where value(e) != 2,
+      x in adj4(end1(e)) where x in through(end2(e), O)

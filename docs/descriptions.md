@@ -387,7 +387,10 @@ description author acts on:
   says `centers: true` (Galaxies' dots): `centers` is every half-grid point
   in reading order, `cells(p)` the one, two or four squares round it, and
   `opp(c, p)` square `c` turned half a turn about `p`, or none off the grid.
-  A clue may sit at one (`at: center`).
+  A clue may sit at one (`at: center`). On a fill board it is drawn as a
+  disc there, white at its kind's least value and black at any other, and
+  an ID writes it as dot runs over the centers (`id: dots`, with
+  `closed: false` upstream Galaxies' form, nothing after the last dot).
 - **A mark on the cells may name a clue** (`notation: "one of clues(kind)"`,
   Galaxies' arrow): read `arrow(c)`, the clue or none, and made by
   `mark(c, q)`, which is false where `c` names another clue. Its `means`

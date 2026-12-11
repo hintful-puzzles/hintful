@@ -371,13 +371,13 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
     (seg, { id, i }, { kind, c, values }) => {
       // A dot run's case is its value, one of two.
       if (
-        c.at !== "cell" ||
+        (c.at !== "cell" && c.at !== "center") ||
         values === null ||
         values[1] - values[0] !== 1 ||
         [...seg.cases].sort((a, b) => a - b).join() !== values.join()
       )
         throw new CompileError(
-          `id: dots of ${kind}, which is not a cell's clue of the values ${seg.cases.join(" and ")}`,
+          `id: dots of ${kind}, which is not a cell's or a center's clue of the values ${seg.cases.join(" and ")}`,
         );
       if (i !== id.length - 1)
         throw new CompileError(`id: dots of ${kind} end the desc, and come last`);

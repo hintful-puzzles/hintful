@@ -1005,7 +1005,7 @@
         "properties": {
           "at": {
             "type": "string",
-            "description": "The element sort a clue sits at, or `board` for a whole-board clue, which has `fields` in place of a `value`."
+            "description": "The element sort a clue sits at, or `board` for a whole-board clue, which has `fields` in place of a `value`. On a fill board a clue at a `center` (Galaxies' dot) is drawn as a disc there, white at its least value and black at any other."
           },
           "per": {
             "oneOf": [
@@ -3355,10 +3355,13 @@
                 "type": "object",
                 "required": ["dots", "cases"],
                 "additionalProperties": false,
-                "description": "A clue kind of two values at cells as upstream's dot runs (`engine/game-id/dot-runs.ts`): a letter a clue, its offset the run of cells before it and its case its value, `cases` the values written lowercase and uppercase. It ends the desc. With `before`, it follows that mark and is written only where a clue is dealt (Pattern's `,`).",
+                "description": "A clue kind of two values at cells or centers as upstream's dot runs (`engine/game-id/dot-runs.ts`): a letter a clue, its offset the run of elements before it and its case its value, `cases` the values written lowercase and uppercase. It ends the desc. With `before`, it follows that mark and is written only where a clue is dealt (Pattern's `,`). With `closed: false`, nothing follows the last clue and a run of 25 is `z` whichever case ends it (upstream Galaxies').",
                 "properties": {
                   "dots": {
                     "type": "string"
+                  },
+                  "closed": {
+                    "const": false
                   },
                   "before": {
                     "type": "string",
@@ -4063,7 +4066,7 @@
                   }
                 }
               ],
-              "description": "What no deal deals, which only a game ID carries: a clue kind, several, or by kind `all` of it or the values of a kind at cells it never derives. A whole kind: Pattern's given squares, which only upstream's pictures hold. A value: one that holds wherever a more telling one does (Boats' segment of unknown shape)."
+              "description": "What no deal deals, which only a game ID carries: a clue kind, several, or by kind `all` of it or the values of a kind at cells or centers it never derives. A whole kind: Pattern's given squares, which only upstream's pictures hold. A value: one that holds wherever a more telling one does (Boats' segment of unknown shape), or one only upstream's hand-made boards hold (Galaxies' black dot)."
             },
             "latin": {
               "type": "object",

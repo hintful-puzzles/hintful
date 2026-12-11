@@ -80,7 +80,7 @@ export function errorWords<C extends Clues<C>>(
   errors: LiveErrors,
 ) {
   const { partRules, gapped, lineClues, lineLists, slotClues, cornerKinds } = setup;
-  const { valueMargins } = setup;
+  const { valueMargins, centerKinds } = setup;
   const { partKinds, numbers, labeledBy, play } = setup;
   const { w, h } = state;
   const word = new Int32Array(w * h);
@@ -136,6 +136,7 @@ export function errorWords<C extends Clues<C>>(
   const gapErrors = new Set<number>();
   const slotErrors = new Set<number>();
   const cornerErrors = new Set<number>();
+  const centerErrors = new Set<number>();
   const marginErrors = new Set<number>();
   // A broken number is drawn as a badge (`numberStates`), not on the piece;
   // a part's clue red at its part's first cell.
@@ -155,6 +156,7 @@ export function errorWords<C extends Clues<C>>(
       else if (valueMargins.includes(kind as keyof C)) marginErrors.add(at);
       else if (slotClues.includes(kind as keyof C)) slotErrors.add(at);
       else if (cornerKinds.includes(kind as keyof C & string)) cornerErrors.add(at);
+      else if (centerKinds.includes(kind as keyof C & string)) centerErrors.add(at);
       else if (play.gaps?.[kind] !== undefined) gapErrors.add(at);
       else if (partKinds.includes(kind as keyof C & string))
         lineWord[(state.dealt[labeledBy as keyof C] as Partition).cells[at][0]] |=
@@ -169,6 +171,7 @@ export function errorWords<C extends Clues<C>>(
     gapErrors,
     slotErrors,
     cornerErrors,
+    centerErrors,
     marginErrors,
     recordErrors,
   };
