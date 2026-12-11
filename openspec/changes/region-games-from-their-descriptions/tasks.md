@@ -1,7 +1,7 @@
 ## Next
 
-2.1b, the partition branch in the search and the check of § "Decisions"
-4. Read design.md § "The gap list (1.1)" § "Palisade" first. No open
+2.1c, closed-group live errors, the finished region shaded and the size
+line. Read design.md § "The gap list (1.1)" § "Palisade" first. No open
 question for the owner.
 
 ## 1. Design
@@ -25,8 +25,9 @@ Subtasks are added as each game starts.
   - [x] 2.1a A division mended where the ladder stops, whole parts
         redivided (Palisade's 1), on a fixture; `sample.walls` opened past
         `equal`. Scored by edges left undecided; `mending` fixture.
-  - [ ] 2.1b The partition branch in the search (2), and the check of
-        § "Decisions" 4.
+  - [x] 2.1b The partition branch in the search (2): met, design.md
+        § "Decisions" 5. The check of § "Decisions" 4 is repeated at the
+        flip on Palisade's own sizes.
   - [ ] 2.1c Closed-group live errors (3), the finished region shaded
         (4), the size line (5).
   - [ ] 2.1d The ID's omitted size (6) and the size limits (7); the

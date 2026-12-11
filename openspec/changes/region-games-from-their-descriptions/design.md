@@ -278,6 +278,19 @@ loading. Each flip checks a hundred dealt boards of each tier against the
 new search; a board that would break is raised with the owner as a
 compatibility break.
 
+### 5. The partition branch is the ladder's `inside` (2.1b)
+
+Palisade's search, on an edge assumed open, opens every edge between the
+two groups it joins. The engine's search does not, and need not: a
+description that states `inside` (an edge between squares already joined
+is open) opens them in the same ladder run, which runs to its fixpoint
+before the next branch, and its branch, an undecided edge of the number
+with the fewest, is Palisade's. Measured 2026-12-11 at `1acde8cf9`: of
+100 Unreasonable boards each at 6x6, 9x9 and 6x9 in threes from
+Palisade's generator, the engine's search on the `mending` fixture proved
+one answer in every one, within 30 positions as Palisade's did. Separate,
+Rect and Galaxies state an `inside` of their own, or need this again.
+
 ## What each flip changed for a player
 
 ## Risks / Trade-offs
