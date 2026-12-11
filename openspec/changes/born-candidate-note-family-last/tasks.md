@@ -1,8 +1,8 @@
 ## Next
 
-Crossing is born (2.2f3, design.md § "Decisions" 39). Take 2.4e next:
-Magnets' candidate notes on every square (§ "Decisions" 15, the owner's
-answer (a)), then its flip 2.4g. The five flipped have their figures in
+Take 2.4e2 next, then 2.4e3: Magnets is a board of numbers whose presses go
+round its cycles (design.md § "Decisions" 40), and `poling` is that board
+now. Then its flip 2.4g. The five flipped have their figures in
 (3.1a, 3.1b's Crossing half); Magnets' are taken at its flip, recorded with
 no bar on lines (design.md § "The figures (3.1)").
 
@@ -92,7 +92,14 @@ order.
   - [x] 2.4d Painters `plus`, `minus`, `neutral`, a tile's halves joined
         across its part (`joinsOf`), on `poling`.
   - [ ] 2.4e The notes, candidate notes on every square (§ "Decisions"
-        15, the owner's answer (a)).
+        15, the owner's answer (a)), on a board of numbers that takes
+        `click` (§ "Decisions" 40), in steps, each on `poling`.
+    - [x] 2.4e1 `poling` a board of numbers with notes; a press goes round
+          its button's cycle outside Marks and selects in Marks; the hint's
+          gesture by presses (`cycles.ts`).
+    - [ ] 2.4e2 The poles' notes drawn small (`Painter.note`).
+    - [ ] 2.4e3 The right cycle's `?`: neutral struck from both ends of a
+          tile, drawn as one `?` across a tile whose ends hold just + and −.
   - [x] 2.4f A build's `count` first cells and `prefer`, on `poling`; `S`
         is `hide`'s `when`, as Boats'.
   - [ ] 2.4g The flip: the hint restated as `says`, cases, spec deltas,

@@ -481,6 +481,11 @@ description author acts on:
   border, a struck note crossed on its dots. A key placing a picture that is a color alone (`Painter.swatch`)
   is painted in the color, on any board. Map's drag of a region's color to
   another is `play.carry`, which any board of numbers may take. A board of
+  numbers may take `play.click` by button instead (upstream Magnets'): a
+  press outside notes goes round its button's values at the square, and in
+  notes selects it, so the hint's gesture places a value by the fewest
+  presses there and makes a note with notes switched on first
+  (`engine/fill/cycles.ts`). A board of
   parts offers upstream map.c's display preferences by their keys, with
   nothing to declare (`engine/fill/prefs.ts`): the parts' numbers at their
   label points, and the notes' dots small or large.

@@ -71,6 +71,7 @@ import {
   topValue,
 } from "./board.ts";
 import { carryInput } from "./carry.ts";
+import { cyclesInput } from "./cycles.ts";
 import {
   type DividerMove,
   dividerAt,
@@ -322,6 +323,10 @@ export function numberInput<
     noteTaking,
     (b, ds, p, ui) => parts?.pressed(b, ds, p, ui),
   );
+  // A board whose presses go round its cycles outside notes.
+  const cycles = cyclesInput(module);
+  const selectsWith = (button: number): number =>
+    cycles === null ? button : cycles.selectsWith;
   const select = module.play?.select;
   const dividers = module.play?.dividers === true;
   const ordered = module.play?.order === true;
@@ -551,6 +556,8 @@ export function numberInput<
       // A press selects a cell the player may type into, or with the right
       // button one that may take notes: an open one, empty for notes. A given
       // is neither, and is not left highlighted.
+      const cycled = cycles?.press(b, ui, at, button);
+      if (cycled) return cycled;
       if (
         at !== null &&
         (button === LEFT_BUTTON || (notes && button === RIGHT_BUTTON))
@@ -563,7 +570,7 @@ export function numberInput<
           const made = along.press(b, fillUi, c, highlightIsOn(ui, at.x, at.y));
           if (made !== null) return made;
         }
-        const pressed = pressNoteTakingCell(ui, button, at.x, at.y, {
+        const pressed = pressNoteTakingCell(ui, selectsWith(button), at.x, at.y, {
           canEnter: open,
           canMark: notes && open && b.values[c] === 0,
         });
@@ -677,6 +684,14 @@ export function numberInput<
     },
     gesture(b, fillUi, ds, move) {
       if (features !== null) return features.gesture(b, fillUi, ds, move);
+      if (cycles !== null)
+        return cycles.gesture(
+          b,
+          noteTaking(fillUi),
+          (c) =>
+            geometry.pointAt(b, ds, { x: c % b.w, y: Math.floor(c / b.w) }, fillUi),
+          move,
+        );
       const pointAt = (x: number, y: number) =>
         geometry.pointAt(b, ds, { x, y }, fillUi);
       const { keyCode } = boardGlyphs(module, spaceOf(module, b), b.dealt);

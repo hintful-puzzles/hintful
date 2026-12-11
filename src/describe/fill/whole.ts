@@ -1,8 +1,8 @@
 /**
- * What a click and an edit write on a board of buttons, from the
- * description's `play:`: each button's cycle (`play.click` by button), and
- * a dealt part played whole (`play.whole`), whose other squares an edit
- * writes by `wholeOthers` (`engine/fill/edit.ts`).
+ * What a click and an edit write, from the description's `play:`: each
+ * button's cycle (`play.click` by button), on a board of buttons or of
+ * numbers, and a dealt part played whole (`play.whole`), whose other squares
+ * an edit writes by `wholeOthers` (`engine/fill/edit.ts`).
  */
 
 import { compileExpr } from "../compile-expr.ts";
@@ -19,21 +19,30 @@ import type { Expr } from "../expr.ts";
 import { parse } from "../expr.ts";
 import { answerEnv } from "./emit.ts";
 
-/** A click's cycles go round values the player places, the left button's
- * from its own value and the right's from theirs. */
+/** Cycles by button are a board of numbers', whose press otherwise
+ * selects: it goes round them outside notes alone, so its other uses of a
+ * press are refused beside them. A board of buttons cycles its two values
+ * (`cycle`). */
 export function checkClick(p: PlayJson): void {
   if (typeof p.click !== "object") return;
-  const values = p.values ?? {};
-  for (const button of ["primary", "secondary"] as const) {
-    const list = p.click[button];
-    for (const v of list)
-      if (values[v] === undefined)
+  if (p.numbers !== undefined) {
+    for (const key of ["select", "carry", "along"] as const)
+      if (p[key] !== undefined)
         throw new CompileError(
-          `play click: ${button} goes round ${v}, which is no value the player places`,
+          `play click: a press goes round a cycle, and ${key} takes it`,
         );
-    if (p[button] === undefined || list[0] !== p[button])
-      throw new CompileError(`play click: ${button} goes first to its own value`);
+    if (p.numbers.features !== undefined)
+      throw new CompileError(
+        "play click: a press goes round a cycle, and features take it",
+      );
+    for (const v of [...p.click.primary, ...p.click.secondary])
+      if (!Number.isInteger(v) || v < 1)
+        throw new CompileError(`play click: ${v} is no value a square holds`);
+    return;
   }
+  throw new CompileError(
+    "play click: cycles by button are a board of numbers', whose press goes round them outside notes",
+  );
 }
 
 /** A part played whole is a dealt partition's, whose parts the board holds. */

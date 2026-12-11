@@ -2659,7 +2659,7 @@
               "description": "An arrow at the grid's edge carries the cursor to the other edge (upstream's Singles and Same Game). A planning game's is a tap's, with no `arrows`."
             },
             "click": {
-              "description": "What a click does: `toggle` (the default) sets the button's value or empties a cell holding it; `cycle` goes round empty, the button's value and the other button's, the right button the other way round; or, by button, the values it goes round after empty, in order, a cell holding a value its list does not name left as it is (upstream Magnets' left button: empty, + where pressed, − where pressed).",
+              "description": "What a click does. On a board of buttons, `toggle` (the default) sets the button's value or empties a cell holding it, and `cycle` goes round empty, the button's value and the other button's, the right button the other way round. On a board of numbers, by button: the values a press outside notes goes round after empty, in order, in place of selecting the square, a cell holding a value its list does not name left as it is (upstream Magnets' left button: empty, + where pressed, − where pressed).",
               "oneOf": [
                 { "enum": ["toggle", "cycle"] },
                 {

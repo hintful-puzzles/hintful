@@ -2473,10 +2473,14 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/id: pairs of tile, which the deal does not lay as dominoes/);
   });
 
-  it("plays a dealt part whole, and refuses a cycle not starting at its button's value", () => {
+  it("plays a dealt part whole, and refuses cycles by button beside another use of a press", () => {
     const poling = "src/engine/testing/fixtures/poling/poling.description.yaml";
     type Poling = {
-      play: { click: Record<string, number[]>; whole: { part: string } };
+      play: {
+        click: Record<string, number[]>;
+        whole: { part: string };
+        carry?: boolean;
+      };
     };
     const edited = (edit: (j: Poling) => void) =>
       compileEdited(poling, (j: Poling) => {
@@ -2486,14 +2490,14 @@ describe("what the fill board reads of a description", () => {
     expect(edited(() => {})).toContain('"whole":{"part":"tile"}');
     expect(() =>
       edited((j) => {
-        j.play.click["primary"] = [3, 1];
+        j.play.carry = true;
       }),
-    ).toThrow(/play click: primary goes first to its own value/);
+    ).toThrow(/play click: a press goes round a cycle, and carry takes it/);
     expect(() =>
       edited((j) => {
-        j.play.click["secondary"] = [2, 4];
+        j.play.click["secondary"] = [2, 0];
       }),
-    ).toThrow(/goes round 4, which is no value the player places/);
+    ).toThrow(/play click: 0 is no value a square holds/);
     expect(() =>
       edited((j) => {
         j.play.whole.part = "box";

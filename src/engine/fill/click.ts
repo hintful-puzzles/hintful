@@ -1,7 +1,8 @@
 /**
- * What a click on a board of buttons does to a square (`play.click`): a
+ * What a click does to a square (`play.click`): on a board of buttons a
  * toggle of the button's value with empty, or a cycle round empty and the
- * values the button goes round, from the value the square holds.
+ * two values; on a board of numbers a cycle round empty and the values the
+ * button goes round, from the value the square holds.
  */
 
 /** The values each button goes round after empty (`FillPlay.click`). */
@@ -12,7 +13,37 @@ export interface ClickCycles {
 
 export type Button = "primary" | "secondary";
 
-/** What a click reads of `play`. */
+/** The value `button`'s cycle of `cycles` goes to from `v`: empty to the
+ * first, each value to the next and the last to empty; a value the list does
+ * not name stays. */
+export function cycleNext(cycles: ClickCycles, button: Button, v: number): number {
+  const list = cycles[button];
+  if (v === 0) return list[0];
+  const i = list.indexOf(v);
+  return i < 0 ? v : (list[i + 1] ?? 0);
+}
+
+/** The fewest presses, by button, that take a square from `from` to `to`
+ * round `cycles`. Throws where none do: a hint places only what a press can. */
+export function pressesTo(cycles: ClickCycles, from: number, to: number): Button[] {
+  const how = new Map<number, Button[]>([[from, []]]);
+  const queue = [from];
+  for (let v = queue.shift(); v !== undefined; v = queue.shift()) {
+    const path = how.get(v) ?? [];
+    if (v === to) return path;
+    for (const button of ["primary", "secondary"] as const) {
+      const next = cycleNext(cycles, button, v);
+      if (!how.has(next)) {
+        how.set(next, [...path, button]);
+        queue.push(next);
+      }
+    }
+  }
+  throw new Error(`click: no presses take ${from} to ${to}`);
+}
+
+/** What a click on a board of buttons reads of `play`: the compiler gives
+ * cycles by button to a board of numbers alone. */
 interface ClickPlay {
   readonly click?: "toggle" | "cycle" | ClickCycles;
   readonly values: Readonly<Record<number, { readonly does: string }>>;
@@ -33,12 +64,12 @@ export function clickOf(play: ClickPlay): Click {
   const own = (button: Button) => (button === "primary" ? primary : secondary);
   const toggleWords = (value: number) =>
     `${play.values[value].does}, or empty it if it is already filled`;
+  if (typeof play.click === "object")
+    throw new Error("play click: cycles by button are a board of numbers'");
   const cycles: ClickCycles | null =
-    typeof play.click === "object"
-      ? play.click
-      : play.click === "cycle"
-        ? { primary: [primary, secondary], secondary: [secondary, primary] }
-        : null;
+    play.click === "cycle"
+      ? { primary: [primary, secondary], secondary: [secondary, primary] }
+      : null;
   if (cycles === null)
     return {
       next: (button, v) => (v === 0 ? own(button) : 0),
@@ -46,24 +77,8 @@ export function clickOf(play: ClickPlay): Click {
       buttonOf: (value) => (value === secondary ? "secondary" : "primary"),
     };
   return {
-    // Empty goes to the first, each value to the next and the last to
-    // empty; a value the list does not name stays.
-    next(button, v) {
-      const list = cycles[button];
-      if (v === 0) return list[0];
-      const i = list.indexOf(v);
-      return i < 0 ? v : (list[i + 1] ?? 0);
-    },
-    does(button) {
-      const list = cycles[button];
-      if (typeof play.click !== "object") return play.values[own(button)].does;
-      if (list.length === 1) return toggleWords(list[0]);
-      return [
-        play.values[list[0]].does,
-        ...list.slice(1).map((v) => `again, ${play.values[v].does}`),
-        "and again, empty it",
-      ].join("; ");
-    },
+    next: (button, v) => cycleNext(cycles, button, v),
+    does: (button) => play.values[own(button)].does,
     buttonOf: (value) => (cycles.primary.includes(value) ? "primary" : "secondary"),
   };
 }

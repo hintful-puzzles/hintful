@@ -144,9 +144,10 @@ export interface FillPlay {
   readonly primary?: number;
   /** The right button's, which rules a cell out. */
   readonly secondary?: number;
-  /** What a click does: `toggle`, the default, sets the button's value or
-   * empties a cell holding it; `cycle` goes round empty, the button's value
-   * and the other button's; or, by button, the values it goes round after
+  /** What a click does: on a board of buttons `toggle`, the default, sets
+   * the button's value or empties a cell holding it, and `cycle` goes round
+   * empty, the button's value and the other button's; on a board of
+   * numbers, by button, the values a press outside notes goes round after
    * empty, leaving a cell holding a value its list does not name. */
   readonly click?: "toggle" | "cycle" | ClickCycles;
   /** The dealt partition whose parts are played whole (`edit.ts`): a value

@@ -1,7 +1,9 @@
 /**
- * A part played whole, on the `poling` fixture: a value placed in one square
- * of a domino writes the other `4 - d`, by a click, a key or any edit, and
- * each button's click goes round its own values from the square pressed.
+ * A part played whole, on the `poling` fixture, a board of numbers keeping
+ * notes: a value placed in one square of a domino writes the other `4 - d`,
+ * by a press, a key or any edit; outside notes each button's press goes
+ * round its own values from the square pressed, and in notes it selects; the
+ * hint's gesture makes its move by those presses.
  */
 
 import { describe, expect, it } from "vitest";
@@ -9,9 +11,12 @@ import * as poling from "../../generated/engine/testing/fixtures/poling/poling.c
 import { GREEN, RED } from "../color/colors.ts";
 import { INK } from "../color/palette.ts";
 import { UI_UPDATE } from "../contract/game.ts";
+import type { Point } from "../contract/types.ts";
+import type { PointerAction } from "../input/hint-gesture.ts";
 import {
   LEFT_BUTTON,
   LEFT_RELEASE,
+  PENCIL_MODE_BUTTON,
   RIGHT_BUTTON,
   RIGHT_RELEASE,
 } from "../input/pointer.ts";
@@ -20,10 +25,11 @@ import { NO_FLASH } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
-import { fillInput } from "./buttons.ts";
-import { applyEdit } from "./edit.ts";
+import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
-import { newFillUi } from "./play.ts";
+import type { FillMove } from "./notes.ts";
+import { numberInput } from "./numbers.ts";
+import type { FillUi } from "./play.ts";
 
 const game = fillGame("poling", poling);
 type Board = FillBoard<poling.Dealt>;
@@ -36,18 +42,26 @@ const board = (givens: Record<number, number> = {}): Board =>
     `${"LR".repeat(8)},${Array.from({ length: 16 }, (_, c) => givens[c] ?? ".").join(",")}`,
   );
 const ds = { tileSize: TS };
-const input = fillInput<poling.Dealt, typeof ds>(poling, poling.play, () => 0);
+const input = numberInput<poling.Dealt, typeof ds>(poling, () => 0);
+/** The middle of square `c`, on the input's board drawn from the corner. */
+const middle = (c: number): Point => ({
+  x: (c % 4) * TS + TS / 2,
+  y: Math.floor(c / 4) * TS + TS / 2,
+});
 
-/** The board after a click with `button` on square `c`, or `null` where the
- * click makes no move. */
-function clicked(b: Board, c: number, button = LEFT_BUTTON): Board | null {
-  const at = { x: (c % 4) * TS + TS / 2, y: Math.floor(c / 4) * TS + TS / 2 };
-  const ui = newFillUi();
+/** The board after a press and release of `button` on square `c` from `ui`,
+ * or `null` where they make no move. */
+function clicked(
+  b: Board,
+  c: number,
+  button = LEFT_BUTTON,
+  ui: FillUi = game.newUi(b),
+): Board | null {
   let out: Board | null = null;
-  // A sweep's press makes the edit, or its release, which ends the stroke.
   for (const k of [button, button === LEFT_BUTTON ? LEFT_RELEASE : RIGHT_RELEASE]) {
-    const got = input.interpretMove(out ?? b, ui, ds, at, k);
-    if (got !== null && got !== UI_UPDATE) out = applyEdit(poling, out ?? b, got);
+    const got = input.interpretMove(out ?? b, ui, ds, middle(c), k);
+    if (got !== null && got !== UI_UPDATE)
+      out = game.executeMove(out ?? b, got as FillMove);
   }
   return out;
 }
@@ -85,7 +99,7 @@ describe("a part played whole", () => {
   });
 
   it("writes the other end by a key, and by any edit, and leaves a given", () => {
-    const ui = newFillUi();
+    const ui = game.newUi(board());
     Object.assign(ui.cursor, { x: 1, y: 0, visible: true });
     const typed = input.interpretMove(
       board(),
@@ -95,7 +109,7 @@ describe("a part played whole", () => {
       "3".charCodeAt(0),
     );
     if (typed === null || typed === UI_UPDATE) throw new Error("the key made no move");
-    expect(ends(applyEdit(poling, board(), typed))).toEqual([1, 3]);
+    expect(ends(game.executeMove(board(), typed as FillMove))).toEqual([1, 3]);
     expect(ends(applyEdit(poling, board(), { set: [0, 2] }))).toEqual([2, 2]);
     // A given end stays as dealt.
     const given = board({ 1: 2 });
@@ -144,13 +158,31 @@ describe("a part played whole", () => {
     expect(lone[0].right).toBeLessThan(magnet[0].right);
   });
 
-  it("says each press of a cycle in its verb's words", () => {
-    expect(input.targetVerbs.primary.does).toBe(
-      "put a + in it; again, put a − in it; and again, empty it",
+  it("selects a square in notes, where a key strikes a note, and a press leaves the value", () => {
+    const ui = game.newUi(board());
+    expect(input.interpretMove(board(), ui, ds, middle(0), PENCIL_MODE_BUTTON)).toBe(
+      UI_UPDATE,
     );
-    expect(input.targetVerbs.secondary?.does).toBe(
-      "make it neutral, or empty it if it is already filled",
+    // Either button's press selects a square, and places nothing.
+    for (const [button, c] of [
+      [RIGHT_BUTTON, 2],
+      [LEFT_BUTTON, 0],
+    ]) {
+      expect(clicked(board(), c, button, ui)).toBeNull();
+      expect(ui.cursor).toMatchObject({ x: c, y: 0, visible: true });
+      expect(ui.pencilMode).toBe(true);
+    }
+    const noted = game.executeMove(
+      board(),
+      input.interpretMove(board(), ui, ds, middle(0), "1".charCodeAt(0)) as FillMove,
     );
+    expect(ends(noted)).toEqual([0, 0]);
+    expect(noted.pencil?.[0]).toBe(1 << 1);
+    // Out of notes again, a press goes round the cycle, and the hidden
+    // cursor follows it.
+    input.interpretMove(board(), ui, ds, middle(0), PENCIL_MODE_BUTTON);
+    expect(ends(clicked(noted, 1, LEFT_BUTTON, ui) as Board)).toEqual([3, 1]);
+    expect(ui.cursor).toMatchObject({ x: 1, y: 0, visible: false });
   });
 
   it("builds a tenth of the squares 2s first, then a 1 wherever one fits", () => {
@@ -179,5 +211,66 @@ describe("a part played whole", () => {
       });
       expect(Array.from(solved.values)).toEqual(Array.from(g));
     }
+  });
+});
+
+describe("the hint's gesture on a board of cycles", () => {
+  const td = () => game.newDrawState(board(), TS);
+  /** The board the gesture `actions` leaves `b` as, from `ui`. */
+  function replay(b: Board, ui: FillUi, actions: readonly PointerAction[]): Board {
+    let at = b;
+    const send = (pt: Point, button: number) => {
+      const got = game.interpretMove(at, ui, td(), pt, button);
+      if (got !== null && got !== UI_UPDATE) at = game.executeMove(at, got);
+    };
+    for (const a of actions) {
+      if (a.kind === "key") send({ x: 0, y: 0 }, a.code);
+      else if (a.kind === "click") {
+        const [down, up] =
+          a.button === "primary"
+            ? [LEFT_BUTTON, LEFT_RELEASE]
+            : [RIGHT_BUTTON, RIGHT_RELEASE];
+        send(a.at, down);
+        send(a.at, up);
+      } else throw new Error(`a ${a.kind}`);
+    }
+    return at;
+  }
+  const gesture = (b: Board, ui: FillUi, move: FillMove) => {
+    const g = game.hint.gesture;
+    if (g === undefined) throw new Error("poling: no hint gesture");
+    return g(b, ui, td(), move, { move, explanation: "", highlights: {} } as never);
+  };
+
+  it("places a value by the fewest presses from what the square holds", () => {
+    const magnet = applyEdit(poling, board(), { set: [0, 1] });
+    for (const [from, move, want] of [
+      [board(), { set: [0, 3] }, [3, 1]],
+      [board(), { set: [1, 2] }, [2, 2]],
+      [magnet, { set: [0, 2] }, [2, 2]],
+      [magnet, { set: [1, 1] }, [3, 1]],
+    ] as [Board, Edit, number[]][]) {
+      const ui = game.newUi(from);
+      const actions = gesture(from, ui, move);
+      expect(actions.every((a) => a.kind === "click")).toBe(true);
+      expect(ends(replay(from, ui, actions))).toEqual(want);
+    }
+    // Two presses of the left button make a −, one of each empties a +
+    // and makes the square neutral.
+    expect(gesture(board(), game.newUi(board()), { set: [0, 3] }).length).toBe(2);
+    expect(gesture(magnet, game.newUi(magnet), { set: [0, 2] }).length).toBe(3);
+  });
+
+  it("makes a note in notes, switched on first and off after", () => {
+    const b = board();
+    const ui = game.newUi(b);
+    const move: FillMove = { type: "set", x: 2, y: 0, n: 3, pencil: true };
+    const actions = gesture(b, ui, move);
+    expect(actions[0]).toEqual({ kind: "key", code: PENCIL_MODE_BUTTON });
+    expect(actions.at(-1)).toEqual({ kind: "key", code: PENCIL_MODE_BUTTON });
+    const after = replay(b, ui, actions);
+    expect(Array.from(after.values)).toEqual(Array.from(b.values));
+    expect(after.pencil?.[2]).toBe(1 << 3);
+    expect(ui.pencilMode).toBe(false);
   });
 });

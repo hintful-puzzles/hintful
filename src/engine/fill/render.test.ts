@@ -238,7 +238,7 @@ describe("each painter a description may name", () => {
     const named = [
       ...[...placed, ...givens].map((p) => p.paint),
       ...Object.values(joining.play.values).map((p) => p.paint),
-      ...Object.values(poling.play.values).map((p) => p.paint),
+      ...Object.values(poling.play.numbers.pictures.paint),
     ];
     expect(named.sort()).toEqual(Object.keys(PAINTERS).sort());
   });

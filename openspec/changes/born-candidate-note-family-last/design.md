@@ -1027,6 +1027,29 @@ longer lists digits. `single` is pinned by hand (a square the player has
 marked down to one digit); `clean` is listed unreached, as Undead's is, a
 placed digit ruling out no other square.
 
+### 40. Magnets is a board of numbers whose presses go round its cycles (2.4e)
+
+Notes are a board of numbers' (`notesOf`: a key a value, the keypad, the
+Marks key), and so are the done marks on the counts and the counts laid at a
+line's ends (2.4b, on `ending`); the click cycles and the part played whole
+were built on a board of buttons (2.4c, on `poling`). Magnets needs all of
+them, so a board of numbers takes `click`: outside Marks a press goes round
+its button's cycle at the square, as upstream's does, and in Marks it
+selects the square for notes, which the keypad's + · − then strike or give
+back, as on Undead and Rome. Nothing a player does today changes but Enter
+and Space, which switch Marks and clear, as on every board of numbers,
+where upstream's went round the cycles at the cursor; the keys 1 to 3 (the
+keypad's + · −) place a value at it. The other ways were worse: notes on a
+board of buttons would have needed the keypad and Marks key built again
+there, and a board of numbers selecting on every press would have taken
+upstream's one-press magnet from the player, a change to a control the
+owner's answer did not ask for. `poling` becomes the board of numbers
+Magnets is, so its tests of the cycles and the whole part hold the move.
+
+The hint's gesture on such a board places a value by its button's presses
+from what the square holds, and makes a note with Marks on before the press
+that selects the square.
+
 ## What each flip changed for a player
 
 Filled in by each flip.
