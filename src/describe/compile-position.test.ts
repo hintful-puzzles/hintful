@@ -3909,12 +3909,16 @@ describe("the position compiler refuses an ill-formed move", () => {
     });
 
     describe("a solid rolled over its tiling,", () => {
-      const tumbling = loadDescriptionFile(
+      const planned = loadDescriptionFile(
         tumblingYaml,
         "tumbling.description.yaml",
       ) as PlanningJson;
+      // The hint plans the roll, and is refused before its play is.
+      const { hint: _planned, ...tumbling } = planned;
       const tumbled = (over: (d: PlanningJson) => object): PlanningJson =>
         ({ ...tumbling, ...over(tumbling) }) as PlanningJson;
+      const plannedWith = (over: (d: PlanningJson) => object): PlanningJson =>
+        ({ ...planned, ...over(planned) }) as PlanningJson;
       const deal = tumbling.deal as NonNullable<PlanningJson["deal"]>;
       const sprinkle = deal.sprinkle as NonNullable<typeof deal.sprinkle>;
 
@@ -4044,6 +4048,31 @@ describe("the position compiler refuses an ill-formed move", () => {
         expect(() => compile(json)).toThrow(
           "play draw: a tiling is a tiled board's, and cells are not tiles",
         );
+      });
+
+      it("plans its rolls by the aim and the layers its draws name", () => {
+        expect(compile(planned)).toContain(
+          'export const planner = {"gathers":"roll","budget":2000000,"at":"s","toward":"r","layer":"blue","solid":"at","faces":"paint"} as const;',
+        );
+      });
+
+      it.each<[string, PlanningJson, string]>([
+        [
+          "a planner of a roll no aim makes",
+          plannedWith(({ play }) => ({
+            play: { ...play, gestures: { roll: { tap: "s" } } },
+          })),
+          "hint planner: no aim makes roll",
+        ],
+        [
+          "a planner of a tiling drawn with no solid",
+          plannedWith(({ play }) => ({
+            play: { ...play, draw: (play?.draw ?? []).filter((d) => !("solid" in d)) },
+          })),
+          "hint planner: the board draws no solid on its tiling",
+        ],
+      ])("refuses %s", (_, json, message) => {
+        expect(() => compile(json)).toThrow(message);
       });
 
       it("refuses rolls off a solid's tiling with faces", () => {

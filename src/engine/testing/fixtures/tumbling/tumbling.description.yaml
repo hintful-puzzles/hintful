@@ -64,6 +64,54 @@ moves:
         blue: "paint(source(s, r, down))"
 finish:
   - "painted"
+steps:
+  # Each roll the planner's, said by what it does: the tile it lands on
+  # ringed, and the leg's painted tile outlined where it can be named.
+  collect:
+    ring: square
+    terms: { left: number }
+    wordings:
+      - when: "left = 0"
+        move: "roll onto {ring: the ringed square}, leaving no painted squares"
+      - move: "roll onto {ring: the ringed square}, leaving {left: 1 painted square | {left} painted squares}"
+  travel:
+    ring: square
+    marks: { outline: [square] }
+    wordings:
+      - when: "|outlineSquare| = 0"
+        move: &roll "roll onto {ring: the ringed square}"
+      - aim: &goal "{outline square: the outlined square}"
+        move: *roll
+  comeRound:
+    ring: square
+    marks: { outline: [square] }
+    aim: *goal
+    look: "the roll onto it would land a painted face on it"
+    answers: "Instead"
+    move: *roll
+  forcedDrop:
+    ring: square
+    marks: { outline: [square] }
+    wordings:
+      - when: "|outlineSquare| = 0"
+        look: &first "paint must go down before any comes up"
+        move: *roll
+        effect: &leaves "it leaves paint"
+      - aim: *goal
+        look: *first
+        move: *roll
+        effect: *leaves
+  drop:
+    ring: square
+    terms: { another: flag, later: flag }
+    marks: { outline: [square] }
+    wordings:
+      - when: "|outlineSquare| = 0"
+        move: *roll
+        effect: &paint "it leaves paint{if another: , for another face to pick up | {if later: , to pick up again later | }}"
+      - aim: *goal
+        move: *roll
+        effect: *paint
 settings:
   solid:
     kind: choice
@@ -90,6 +138,9 @@ play:
   boards: [c4x4, t1x2, o2x2, i3x3]
   default: c4x4
   noMistakes: No roll can be a mistake, only longer.
+  hintMarks:
+    ring: "the square to roll onto, in the hint's color."
+    outline: "the painted square the hint is working toward, in a second color: *the outlined square*, in its words. It stays outlined through every roll on the way to it."
 deal:
   rolls: { lands: dest, carries: source, down: down }
   sprinkle:
@@ -101,3 +152,26 @@ deal:
       counts: all the painted squares
       once: the solid on an empty square
       doc: Either way the grid needs room for every painted square with a square to spare for the solid to start on.
+hint:
+  planner: { gathers: roll, budget: 2000000 }
+  say:
+    - step: collect
+      when: "lands = up"
+      ring: "{dest(s, r)}"
+      terms: { left: left }
+    - step: forcedDrop
+      when: "lands = down and forced"
+      ring: "{dest(s, r)}"
+      marks: { outline: { square: goal } }
+    - step: drop
+      when: "lands = down"
+      ring: "{dest(s, r)}"
+      terms: { another: "again = another", later: "again = later" }
+      marks: { outline: { square: goal } }
+    - step: comeRound
+      when: comesRound
+      ring: "{dest(s, r)}"
+      marks: { outline: { square: goal } }
+    - step: travel
+      ring: "{dest(s, r)}"
+      marks: { outline: { square: goal } }

@@ -580,6 +580,41 @@ hint:
   `tiling-draw.test.ts` holds the same without the hand-written, for the
   flip, and `npm run probe` has five cases on it.
 
+### The planner `gathers` (task 3.6)
+
+- **`gathers: roll, budget`, and nothing else written**: the draft's
+  `lowers` and `window` are not keys. What it gathers is the `tiling`
+  draw's layer onto the `solid` draw's faces, read where they are drawn, and
+  the roll is the aim's binders; the compiler refuses a board that is no
+  tiling, a roll no aim makes and a tiling drawn with no solid.
+- **The window is the solid's, kept in the planner** (`WINDOW` in
+  `gathers.ts`): it was measured per solid, for what a search on that solid
+  costs, so any game rolling the solid would want it the same, and a list
+  by the choice's order in a description would say the solids again.
+- **Its rolls are read off the solid's geometry** (`rollTables`, which
+  `deal.rolls` reads too), so the planner needs no table named; `agrees`
+  holds them to the compiled roll at every hint, as 3.1 decided.
+- **Its facts are the hand-written's branches**: `left`, `lands` (`up`,
+  `down`, `none`), `goal` (cells: none where the leg paints the tile it then
+  picks up, or lands on it), `comesRound`, `forced` (searched only for a
+  roll that puts paint down), `again` (`another`, `later`, `none`; `then`
+  is a thenable's name, which lint refuses) and `continues`. The `say` picks
+  the step in the hand-written's order.
+- **Solve is `solveBySearch`**, so a plan that stops short from the board
+  tries the board as dealt, as every planner's Solve does; the hand-written
+  tried the board alone. Every position of a dealt board can be finished,
+  so the two differ only where the budget runs out.
+- **Judged against the hand-written** (2026-12-11, six boards of each menu
+  board, the hint's first roll followed to the finish): the same plan, roll
+  for roll, with the same rung, words, ring, outline and leg at all 1,098
+  positions, and the same Solve line from the deal. Cost a request, `agrees`
+  included: 0.10 ms on `t1x2` against 0.12, 2.4 against 2.6 on `c4x4`, 4.9
+  against 5.2 on `o2x2` and 3.4 against 4.5 on `i3x3`. `cube.test.ts`
+  holds two boards each so until 3.7 deletes the hand-written;
+  `gathers.test.ts` holds the fixture alone, and `npm run probe` has five
+  cases on it. The rungs are named as the description's steps
+  (`comeRound`, `forcedDrop`), which 3.7 lists if a pin reads them.
+
 ### What the cost will be, and the risk
 
 Removed if both flip: 3,695 lines. New: 9 for Numgame and 10 for Cube. The

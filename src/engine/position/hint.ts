@@ -59,6 +59,7 @@ import { colorWordOf } from "./colors-draw.ts";
 import { type PositionSegment, turnedOf } from "./desc.ts";
 import type { Finished } from "./finished.ts";
 import { type FoldsMove, folder } from "./folds.ts";
+import { type GathersMove, gatherer } from "./gathers.ts";
 import { type HomingMove, homingLine } from "./homing.ts";
 import type { PositionGesture, PositionUi } from "./input.ts";
 import type { Journey } from "./journey.ts";
@@ -80,11 +81,11 @@ import type { Planned, PlannerFacts, PlannerName } from "./planners.ts";
 import { type PushesMove, pusher } from "./pushes.ts";
 import { type ReachesMove, reacher, type Table } from "./reaches.ts";
 import { borderOf, membersOf, type PositionDrawState } from "./render.ts";
+import type { SolidTiled } from "./rolls.ts";
 import { sideClick } from "./side-aim-input.ts";
 import { plannedSlides, type SlidesMove, slideLeft } from "./slide-plan.ts";
 import { plannedStages, type StagesMove } from "./stage-plan.ts";
 import { pieceKind } from "./tiles.ts";
-import type { Tiled } from "./tiling.ts";
 import { canToggle, fewestToggles, type Toggling } from "./toggles.ts";
 import { type ToursMove, tourer } from "./tours.ts";
 import { tubeCenter } from "./tubes-layout.ts";
@@ -126,6 +127,7 @@ interface PlannerMoves {
   readonly tours: ToursMove;
   readonly pushes: PushesMove;
   readonly folds: FoldsMove;
+  readonly gathers: GathersMove;
 }
 
 /** The moves a planner plans: the compiled ones, journeys, slides, or marks
@@ -224,8 +226,9 @@ export function positionHint<
     rulesOf(s: PositionState<P, B>): PositionRules<P, M, D>;
     spaceOf(s: PositionState<P, B>): GridSpace;
     executeMove(s: PositionState<P, B>, m: PositionMove<M>): PositionState<P, B>;
-    /** The tiles a tiled board lies on, or `null` in a game of no tiling. */
-    tiledOf: ((s: PositionState<P, B>) => Tiled) | null;
+    /** The tiles a tiled board lies on and the solid that rolls over them,
+     * or `null` in a game of no tiling. */
+    tiledOf: ((s: PositionState<P, B>) => SolidTiled) | null;
   },
   gesture: PositionGesture,
   draw: PositionDraw,
@@ -679,8 +682,33 @@ export function positionHint<
     };
   };
 
+  /** The plan `gathers` finds, told in legs, each roll with what is said of
+   * it; Solve is the whole plan, where it reaches the finish. */
+  const gathers = (how: GathersMove): Planner<State, M> => {
+    if (tiledOf === null) throw new Error("position: gathers, and no tiling");
+    const on = (s: State) => gatherer<P, M, D>(how, tiledOf(s), s.position, rulesOf(s));
+    return {
+      plan(s) {
+        const planner = on(s);
+        planner.agrees();
+        const found = planner.plan();
+        if (found.kind !== "planned") return searchRefusal(found);
+        // A finished board gives none, which the midend answers before asking.
+        return found.line.map((move, i) => ({ move, facts: found.facts[i] }));
+      },
+      solve: (start, s) =>
+        solveBySearch(
+          start,
+          s,
+          (from) => on(from).find(),
+          (from, line) => (from === s ? { line } : { line, restart: true }),
+        ),
+    };
+  };
+
   const plannerOf = (): Planner<State, M> => {
     const { planner } = module;
+    if ("gathers" in planner) return gathers(planner);
     if ("folds" in planner) return folds(planner);
     if ("pushes" in planner) return pushes(planner);
     if ("tours" in planner) return tours(planner);

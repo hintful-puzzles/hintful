@@ -13,6 +13,7 @@ import {
   mark,
   phrase,
   SQUARE,
+  stepMarks,
   unshaped,
 } from "../../engine/contract/hint-words.ts";
 import { describeParams, presetMenu } from "../../engine/game-id/param-label.ts";
@@ -26,7 +27,11 @@ import {
   MOD_NUM_KEYPAD,
 } from "../../engine/input/pointer.ts";
 import { encodePosition } from "../../engine/position/desc.ts";
-import { positionDeal, positionParts } from "../../engine/position/game.ts";
+import {
+  positionDeal,
+  positionGame,
+  positionParts,
+} from "../../engine/position/game.ts";
 import { boardTiling } from "../../engine/position/rolls.ts";
 import { sideClick } from "../../engine/position/side-aim-input.ts";
 import {
@@ -51,6 +56,7 @@ import { DEFAULT_BACKGROUND } from "../../engine/testing/render-scenario.ts";
 import * as paving from "../../generated/engine/testing/fixtures/paving/paving.compiled.ts";
 import * as tumbling from "../../generated/engine/testing/fixtures/tumbling/tumbling.compiled.ts";
 import { newDesc } from "./generator.ts";
+import { hint } from "./hint.ts";
 import { type CubeUi, cubeGame } from "./index.ts";
 import type { CubeDrawState } from "./render.ts";
 import { DIR_CHARS, dealtOf, executeMove, rollDest } from "./roll.ts";
@@ -936,5 +942,66 @@ describe("the engine's solid rolled over its tiling (the `tumbling` fixture)", (
       expect(engineOps(s, sLine, 1, at)).toEqual(handOps(h, hLine, 1, at));
       expect(engineOps(sLine, s, -1, at)).toEqual(handOps(hLine, h, -1, at));
     }
+  });
+});
+
+describe("the engine's planner gathers (the `tumbling` fixture)", () => {
+  const game = positionGame("tumbling", tumbling);
+  const menuBoards = cubeGame.menu.boards.map((p) => encodeParams(p, true));
+  /** The hand-written's rung, as the description names its step. */
+  const stepOf = (rung: string) =>
+    rung.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
+
+  // Along a walk that follows the hint's first roll to the finish, the whole
+  // plan at every position the same as the hand-written's: each roll, its
+  // step, words and marks, and where a leg begins; and Solve's line the same
+  // from the deal.
+  it.each(menuBoards)("plans %s as the hand-written does", (text) => {
+    const own = decodeParams(text);
+    const p = game.decodeParams(text);
+    const rng = randomNew(`gathers judged ${text}`);
+    let steps = 0;
+    for (let k = 0; k < 2; k++) {
+      const { desc } = newDesc(own, rng);
+      let h = newState(own, desc);
+      let s = game.newState(p, desc);
+      const hSolve = cubeGame.solve?.(h, h);
+      const sSolve = game.solve?.(s, s);
+      if (!hSolve?.ok || !sSolve?.ok) throw new Error(`${desc}: unsolved`);
+      const line = (sSolve.move as { line: readonly { r: number }[] }).line;
+      expect(line.map((m) => DIR_CHARS[m.r]).join(""), desc).toBe(
+        (hSolve.move as { solution: readonly string[] }).solution.join(""),
+      );
+      while (cubeGame.status(h) !== "solved") {
+        expect(steps, desc).toBeLessThan(2000);
+        const hp = hint(h);
+        const sp = game.hint.plan(s);
+        if (!hp.ok || !sp.ok) throw new Error(`${desc}: a hint refused`);
+        expect(sp.steps.length, desc).toBe(hp.steps.length);
+        sp.steps.forEach((st, i) => {
+          const hs = hp.steps[i];
+          expect(DIR_CHARS[(st.move as { r: number }).r], desc).toBe(
+            (hs.move as { dir: string }).dir,
+          );
+          expect(st.rung, desc).toBe(stepOf(hs.rung));
+          expect(st.explanation, desc).toBe(hs.explanation);
+          expect(st.continuesPrevious === true, desc).toBe(
+            hs.continuesPrevious === true,
+          );
+          for (const role of ["ring", "outline"] as const)
+            expect(
+              stepMarks(st)
+                .of(role, CELL)
+                .map((c) => c.x),
+              desc,
+            ).toEqual(stepMarks(hs).of(role, SQUARE));
+        });
+        h = executeMove(h, hp.steps[0].move);
+        s = game.executeMove(s, sp.steps[0].move);
+        steps++;
+      }
+      expect(game.status(s), desc).toBe("solved");
+    }
+    expect(steps).toBeGreaterThan(10);
   });
 });

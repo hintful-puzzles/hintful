@@ -229,6 +229,25 @@ export const PLANNER_FACTS = {
     makes: "number",
     relation: "relation",
   },
+  /** A roll of a solid over its tiling, on a plan the search (`gathers.ts`)
+   * found that gathers the tiles' paint onto its faces, told in legs that
+   * each end by picking a tile up: the painted tiles left after it; whether
+   * the tile it lands on gives up its paint (`up`), takes some (`down`) or
+   * neither; the leg's painted tile where it is not the one landed on; of a
+   * roll that changes no paint, whether every roll from here onto that tile
+   * would land a painted face on it; of one that puts paint down, whether no
+   * tile can be picked up from here without doing so, and whether the plan
+   * picks that tile up again with another face, the same one, or not at all;
+   * and whether it goes on with the leg before it. */
+  gathers: {
+    left: "number",
+    lands: ["none", "up", "down"],
+    goal: "cells",
+    comesRound: "flag",
+    forced: "flag",
+    again: ["none", "another", "later"],
+    continues: "flag",
+  },
   /** A move tried ahead and made where its position is best by a measure,
    * which proves nothing of its rivals, so it says nothing more of it. */
   looks: {},

@@ -52,6 +52,18 @@ refines this with the gap lists.
   the tile's corners, it falls in; a side with no tile beyond makes none;
   and a hint's gesture is a click on the center of the tile beyond the side
 
+#### Scenario: A hint gathers a tiling's paint onto the solid
+
+- **WHEN** a description's planner is `gathers`, naming the one move, an
+  aim that rolls the solid drawn on a tiling
+- **THEN** the hint shows a plan of rolls that gathers every painted tile
+  onto the solid, in legs that each end by picking a tile up, each roll
+  ringing the tile it lands on and outlining the leg's painted tile; every
+  roll it offers lowers one number, so a hint asked again never leads the
+  solid in circles and following it finishes the board; Solve plays the plan where it
+  reaches the finish; and the hint throws where the compiled roll and the
+  planner's own differ on the board
+
 #### Scenario: A move on places without a grid is made
 
 - **WHEN** the player picks the places and the move a legal move binds

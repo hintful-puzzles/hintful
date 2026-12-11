@@ -2373,6 +2373,26 @@ moves never listed).
   holds 24 boards so), the hint 6.6 to 18 ms a step against 3.9 to 9.3, and
   Solve 6 to 13 ms against 2 to 4, the compiled move being the cost.
   Exemplar: `combining`; the game is Numgame.
+- **A solid that gathers paint off its tiling is planned by
+  `hint.planner.gathers`** ([`gathers.ts`](../src/engine/position/gathers.ts)):
+  on a board of `space.tiles` drawn as a `tiling` with its `solid`, the
+  game's one move is an `aim` rolling the solid across a side, and the face
+  that comes down swaps paint with the tile, unless every face is painted.
+  The search is the hand-written Cube's, moved: breadth-first to a target a
+  few painted tiles below the count, within a window that is the solid's
+  own (in the planner, since any game rolling that solid searches as far),
+  so every roll it offers lowers one number and a hint asked again cannot
+  circle; `budget` caps the positions a request stores. It rolls on packed
+  words read off the solid's geometry, so the description names no table
+  for it. The hint is the whole plan in legs, each ending by picking a tile
+  up; its facts are `left`, `lands` (`up`, `down` or `none`), `goal` (the
+  leg's tile, outlined), `comesRound`, `forced`, `again` (`another`,
+  `later` or `none`) and `continues`. Solve is the plan where it reaches the
+  finish, and nothing is proved lost. Measured 2026-12-11 against the
+  hand-written Cube on six boards of each menu board: the same plan, rung,
+  words and marks at all 1,098 positions of the hint's walk, at 0.1 to 4.9
+  ms a request against 0.1 to 5.2 (`cube.test.ts` holds two boards each so
+  until Cube flips). Exemplar: `tumbling`; the game is Cube.
 - **Numbers dealt as cards onto a list board are `deal.cards`**
   ([`cards-deal.ts`](../src/engine/position/cards-deal.ts)): each deck in
   order gives its `count`, a number setting only the deal reads, drawn
@@ -2669,7 +2689,9 @@ moves never listed).
   which throws where the boards differ, and `clears.test.ts` holds the two
   alike on every group of dealt boards. `folds` plays every move it
   tries with the compiled rules, and throws where one leaves both of its
-  places holding a value, or neither. A planner added does one
+  places holding a value, or neither. `gathers` rolls on its own packed
+  words, and throws where the compiled roll allows other rolls from the
+  board, or leaves another one. A planner added does one
   or the other, and has a test that finishes boards by playing its plan with
   the compiled moves.
 - **`slides` follows one piece of each line it slides**, read off the plan
@@ -2906,10 +2928,11 @@ moves never listed).
   4×4 board and 4.4× on a 5×5 (2026-11-01), and its pruning is built on a
   slide's line (`slide-plan.test.ts`, "the planner's own slide"). Pegs'
   searches keep a packed jump table: a proof of loss fed the
-  compiled jumps took 2.6× as long (2026-11-01; kept in `position/jumps.ts`). Sokoban's and Cube's solvers keep theirs, at 5× to 58× and 15×
-  to 40× the compiled move's speed (2026-11-01; held by
-  `sokoban-solver.test.ts` "the search's board", `cube.test.ts` "the
-  planner's roll"). The `journeys` planner needs none: it asks the compiled
+  compiled jumps took 2.6× as long (2026-11-01; kept in `position/jumps.ts`).
+  `pushes` and `gathers` keep theirs, Sokoban's and Cube's searches moved,
+  at 5× to 58× and 15× to 40× the compiled move's speed (2026-11-01), held
+  by their `agrees` at every hint and by `pushes.test.ts` and
+  `gathers.test.ts` on boards of their own. The `journeys` planner needs none: it asks the compiled
   move once a shape and place, and is right only where the other pieces do
   nothing but block, which `journey-search-games.test.ts` checks of every
   game that plans by it. A copy

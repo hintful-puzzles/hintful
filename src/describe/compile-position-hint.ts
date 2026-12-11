@@ -175,6 +175,7 @@ type ReachesJson = Extract<PlannerJson, { reaches: string }>;
 type ToursJson = Extract<PlannerJson, { tours: string }>;
 type PushesJson = Extract<PlannerJson, { pushes: string }>;
 type FoldsJson = Extract<PlannerJson, { folds: string }>;
+type GathersJson = Extract<PlannerJson, { gathers: string }>;
 type SlidesJson = Extract<PlannerJson, { slides: string }>;
 type StagesJson = Extract<PlannerJson, { stages: string }>;
 
@@ -582,6 +583,46 @@ function pushedBy(
   const mover = (play?.draw ?? []).flatMap((d) => ("mover" in d ? [d] : []))[0];
   if (mover === undefined) return refuse("the board draws no token");
   return { from: behind, piece: drag, to: to[0], token: mover.mover };
+}
+
+/**
+ * What the planner `gathers` reads beside its budget: the binders of the aim
+ * that makes its move, the tile rolled from and the side crossed, and the
+ * layers of the painted tiles, the solid's tile and its painted faces, which
+ * the `tiling` and `solid` draws name. Refused unless the board is a tiling,
+ * the move is the game's one and is an aim, and the board draws its solid.
+ * That the move rolls as the planner does is for the planner to check, on
+ * the board.
+ */
+function gathered(
+  applied: PlanningApplied,
+  moves: readonly MoveBinders[],
+  { gathers }: GathersJson,
+): { at: string; toward: string; layer: string; solid: string; faces: string } {
+  const refuse = (why: string): never => {
+    throw new CompileError(
+      `hint planner: ${why}, and gathers plans the one move of a game on a tiling, an aim that rolls the solid drawn on it`,
+    );
+  };
+  const { space, play } = applied.json;
+  if (space.tiles === undefined) refuse("the board is no tiling");
+  if (moves.length !== 1) refuse(`the game has moves beside ${gathers}`);
+  const gestures = play?.gestures ?? {};
+  const gesture = Object.hasOwn(gestures, gathers) ? gestures[gathers] : undefined;
+  if (gesture === undefined || !("aim" in gesture)) refuse(`no aim makes ${gathers}`);
+  const drawn = play?.draw ?? [];
+  const tiling = drawn.flatMap((d) => ("tiling" in d ? [d] : []))[0];
+  const solid = drawn.flatMap((d) => ("solid" in d ? [d] : []))[0];
+  if (tiling === undefined || solid === undefined)
+    return refuse("the board draws no solid on its tiling");
+  const { aim, toward } = gesture as { aim: string; toward: string };
+  return {
+    at: aim,
+    toward,
+    layer: tiling.tiling,
+    solid: solid.solid,
+    faces: solid.faces,
+  };
 }
 
 /** What the planner `journeys`, and a deal that carves for it, read: the
@@ -1018,7 +1059,9 @@ export function positionHintBlock(
                           ? (["pushes", planner.pushes] as const)
                           : "folds" in planner
                             ? (["folds", planner.folds] as const)
-                            : (["journeys", planner.journeys] as const);
+                            : "gathers" in planner
+                              ? (["gathers", planner.gathers] as const)
+                              : (["journeys", planner.journeys] as const);
   const waiting = kind === "follows";
   // A pick plans the moves of its buttons, which bind its places alike.
   const pick = applied.json.play?.gestures[named];
@@ -1060,6 +1103,8 @@ export function positionHintBlock(
     told = { ...planner, ...toured(applied, moves, planner) };
   } else if ("pushes" in planner) {
     told = { ...planner, ...pushedBy(applied, move, planner) };
+  } else if ("gathers" in planner) {
+    told = { ...planner, ...gathered(applied, moves, planner) };
   } else if ("folds" in planner) {
     const how = folded(applied, moves, planner, env);
     told = { ...planner, ...how.told };

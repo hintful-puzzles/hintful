@@ -5085,6 +5085,16 @@
                   "properties": {
                     "folds": { "type": "string" }
                   }
+                },
+                {
+                  "type": "object",
+                  "description": "`gathers: M`: on a board of `space.tiles` drawn as a `tiling` with its `solid`, the game's one move `M` is a `play.gestures` `aim` that rolls the solid across a side of its tile, and the face that comes down swaps paint with the tile it lands on, unless every face is painted; `finish` is that every face is painted. The planner plays its own rolls, read off the solid's geometry, and throws where the compiled move allows other rolls, or leaves another board, on the position the hint is asked of (`engine/position/gathers.ts`). Its search is breadth-first, to a target a few painted tiles below the count, by a window the solid's own, at most `budget` positions a request: every roll it offers lowers a number, so a hint asked again cannot circle, and on the tetrahedron and the cube its plan is a shortest one. The hint is the whole plan, in legs that each end by picking a tile up; Solve is the plan, where it reaches the finish, and nothing is proved lost. Its facts are `left`, the painted tiles after the roll; `lands`, whether the tile landed on gives up its paint (`up`), takes some (`down`), or `none`; `goal`, the leg's painted tile where it is not the one landed on, else none; `comesRound`, of a roll that changes no paint, whether every roll from here onto the goal would land a painted face on it; `forced`, of a roll that puts paint down, whether no tile can be picked up from here without doing so; `again`, of one that puts paint down, whether the plan picks that tile up again with `another` face, the same one `later`, or `none`; and `continues`, whether the roll goes on with the leg before it. Any game of a solid gathering paint off a tiling: Cube.",
+                  "required": ["gathers", "budget"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "gathers": { "type": "string" },
+                    "budget": { "type": "integer", "minimum": 1 }
+                  }
                 }
               ]
             },

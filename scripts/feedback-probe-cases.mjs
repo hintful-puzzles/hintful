@@ -1767,6 +1767,42 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/gathers.ts",
+    cases: [
+      {
+        within: "Packer.roll",
+        why: "a painted face rolled onto a painted tile is taken to swap paint with it",
+        find: "if (tile !== face) {",
+        replace: "if (tile || face) {",
+      },
+      {
+        within: "gatherer",
+        why: "a leg goes on past the roll that picks its tile up",
+        find: "if (collects(i)) legStart = i + 1;",
+        replace: "if (collects(i)) legStart = i;",
+      },
+      {
+        within: "gatherer",
+        why: "every roll that puts paint down is said to be forced",
+        find: 'forced: lands === "down" && !canCollectWithoutDropping(packer, at[i]),',
+        replace: 'forced: lands === "down",',
+      },
+      {
+        within: "gatherer",
+        why: "a roll with no roll from its square onto the goal is said to come round to it",
+        find: "    return lands;",
+        replace: "    return true;",
+      },
+      {
+        within: "gatherer",
+        why: "the planner refuses a compiled roll that allows other rolls",
+        find: "if (theirs.join() !== ours.join())",
+        replace: "if (false)",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/pick-input.ts",
     cases: [
       {

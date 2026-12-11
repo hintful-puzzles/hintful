@@ -1,10 +1,9 @@
 ## Next
 
-3.6: the planner `gathers` (hint and Solve) on the `tumbling` fixture,
-playing the dealt tables on packed words with an `agrees` check against the
-compiled roll (design.md § "The roll `gathers` plays (task 3.1)"); Cube's
-`solver.ts` and `hint.ts` are the reference, and the tiling's marks are on
-cells (§ "The tiling and the solid drawn (task 3.5)"). At the archive, the
+3.7: flip Cube as 2.6 flipped Numgame. The description takes the
+`tumbling` fixture's play, deal, hint and `hintMarks` (design.md § "The
+planner `gathers` (task 3.6)"); its TypeScript is deleted with the judging
+tests in `cube.test.ts` that read it; the app is run. At the archive, the
 route goes on to `born-candidate-note-family-last`, not Untangle
 (`describe-the-whole-catalog` design.md § "The order").
 
@@ -51,8 +50,9 @@ its schema text and its guide (design.md § "Numgame").
 - [x] 3.5 `draw.tiling` and `draw.solid`, the roll animated about its edge
       and a line of rolls quickened (design.md § "The tiling and the solid
       drawn (task 3.5)").
-- [ ] 3.6 The planner `gathers` with its facts (hint and Solve), judged
-      against the hand-written.
+- [x] 3.6 The planner `gathers` with its facts (hint and Solve), judged
+      against the hand-written (design.md § "The planner `gathers` (task
+      3.6)").
 - [ ] 3.7 Flip Cube, as 2.6.
 
 ## 4. Judged
