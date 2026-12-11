@@ -24,7 +24,8 @@
  *      which `docs/doctrine.md` would rather derive;
  *   6. the cross-game guards' tests of the game that fail, run filtered to its
  *      id (a test titled without it is a harness defect: every title a
- *      harness makes for a game leads with the game's id). The commit hook
+ *      harness makes for a game leads with the game's id), and the snapshot
+ *      of every game's capability surface, one test no filter selects. The commit hook
  *      runs only the tests the change touches and the push hook leaves some
  *      guards to CI, so a guard a flip broke was found one gated run at a
  *      time; filtered, they take under a minute. `--no-tests` leaves them out.
@@ -193,30 +194,38 @@ section(
   "none",
 );
 
-// 6. The guards, filtered to the game.
+// 6. The guards, filtered to the game, and the snapshots of every game's
+// surface, which hold all games in one test and so no filter finds.
+const WHOLE = ["src/guards/capability-surface.test.ts"];
 if (runTests) {
-  const run = spawnSync(
-    "npx",
-    ["vitest", "run", "src/guards", "src/puzzle", "-t", game, "--reporter=dot"],
-    { cwd: ROOT, encoding: "utf8", timeout: 600_000, env: { ...process.env, CI: "1" } },
-  );
-  const out = `${run.stdout}${run.stderr}`;
-  const failed = [
-    ...new Set(
-      out
-        .split("\n")
-        .filter((l) => /^ FAIL /.test(l))
-        .map((l) => l.replace(/^ FAIL +(\|[^|]+\| +)?/, "")),
-    ),
-  ];
-  const tally = out
-    .split("\n")
-    .find((l) => /^\s+Tests /.test(l))
-    ?.trim();
-  if (run.error !== undefined)
-    failed.unshift(`the run did not finish: ${run.error.message}`);
+  const failed: string[] = [];
+  const tallies: string[] = [];
+  for (const args of [["src/guards", "src/puzzle", "-t", game], WHOLE]) {
+    const run = spawnSync("npx", ["vitest", "run", ...args, "--reporter=dot"], {
+      cwd: ROOT,
+      encoding: "utf8",
+      timeout: 600_000,
+      env: { ...process.env, CI: "1" },
+    });
+    const out = `${run.stdout}${run.stderr}`;
+    if (run.error !== undefined)
+      failed.push(`the run of ${args.join(" ")} did not finish: ${run.error.message}`);
+    failed.push(
+      ...new Set(
+        out
+          .split("\n")
+          .filter((l) => /^ FAIL /.test(l))
+          .map((l) => l.replace(/^ FAIL +(\|[^|]+\| +)?/, "")),
+      ),
+    );
+    const tally = out
+      .split("\n")
+      .find((l) => /^\s+Tests /.test(l))
+      ?.trim();
+    if (tally !== undefined) tallies.push(tally);
+  }
   section(
-    `The guards' tests of ${game} that fail${tally === undefined ? "" : ` (${tally})`}`,
+    `The guards' tests of ${game} that fail (${tallies.join("; ")})`,
     failed,
     "none",
   );

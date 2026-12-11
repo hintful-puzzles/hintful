@@ -30,6 +30,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "abcd",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -92,6 +93,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "adjacent",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -286,6 +288,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "boats",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -340,6 +343,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "bricks",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -426,6 +430,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "clusters",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -480,6 +485,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "crossing",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -715,6 +721,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "galaxies",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -770,6 +777,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "group",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -915,6 +923,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "kakurasu",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -969,6 +978,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "keen",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -1032,6 +1042,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "lightup",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -1123,6 +1134,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "magnets",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -1187,6 +1199,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "map",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -1252,6 +1265,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "mathrax",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -1350,6 +1364,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "mosaic",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -1476,6 +1491,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "norinori",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -1561,6 +1577,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "palisade",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -1640,6 +1657,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "pattern",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -1751,6 +1769,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "range",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -1805,6 +1824,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "rect",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -1860,6 +1880,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "rome",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -1926,6 +1947,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "salad",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -2018,6 +2040,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "seismic",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -2080,6 +2103,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "separate",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -2173,6 +2197,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "singles",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -2342,6 +2367,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "solo",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -2445,6 +2471,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "starbattle",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -2500,6 +2527,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "sticks",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -2555,6 +2583,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "subsets",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -2612,6 +2641,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "tents",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
@@ -2697,6 +2727,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "towers",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -2824,6 +2855,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "undead",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -2888,6 +2920,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "unequal",
     "members": [
       "animLength",
+      "callouts",
       "changedState",
       "clearMistakes",
       "difficulty",
@@ -2951,6 +2984,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     "id": "unruly",
     "members": [
       "animLength",
+      "callouts",
       "clearMistakes",
       "difficulty",
       "findMistakes",
