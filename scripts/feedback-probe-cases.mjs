@@ -5457,6 +5457,43 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/generate/symmetric.ts",
+    cases: [
+      {
+        within: "opposite",
+        why: "a square's image is taken one square off",
+        find: "const ox = 2 * (p % s.sx) - x;",
+        replace: "const ox = 2 * (p % s.sx) - x + 2;",
+      },
+      {
+        within: "symmetricDivision",
+        why: "the first pass is kept, not the wiggliest",
+        find: "if (wig > most) {",
+        replace: "if (most < 0) {",
+      },
+      {
+        within: "growOrMove",
+        why: "a part grows over squares whose images are taken",
+        find: "if (images.every((o) => o >= 0 && s.owner[o] < 0)) {",
+        replace: "if (images.every((o) => o >= 0)) {",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/divide.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "dividePartition",
+        why: "every square of a symmetric division is put in one part",
+        find: "const id = ids.get(centers[c]) ?? ids.size;",
+        replace: "const id = 0;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/render/sites/centers.ts",
     testedVia: "src/engine/fill/game.ts",
     cases: [

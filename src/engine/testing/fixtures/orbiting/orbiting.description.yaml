@@ -61,10 +61,10 @@ play:
     outline: the dot the step reasons from.
     stripes: the region the step is about.
 deal:
-  answer: the board divided at random into rectangles, each the same turned half a turn about its middle
-  dot: one at the middle of each region, white
+  answer: the board divided into parts grown each the same turned half a turn about its center, the wiggliest of ten
+  dot: one at the center of each region, white
   tier: the one tier
-  sample: { walls: { rectangles: true } }
+  sample: { walls: { symmetric: true } }
   # A black dot is upstream's, which only an ID carries.
   never: { dot: [2] }
 # Upstream Galaxies': a dot's letter the run of centers before it, its case

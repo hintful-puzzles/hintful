@@ -85,7 +85,8 @@ describe("a clue at a center in the desc", () => {
 });
 
 describe("a clue at a center dealt", () => {
-  it("is one white dot at the middle of each region, and writes back", () => {
+  it("is one white dot at the center of each region, grown symmetric, and writes back", () => {
+    let bent = 0;
     for (const seed of ["a", "b", "c", "d"]) {
       const p = params(5);
       const { desc } = game.newDesc(p, randomNew(seed));
@@ -110,10 +111,16 @@ describe("a clue at a center dealt", () => {
         const ys = region.map((c) => Math.floor(c / sp.w));
         expect((p % across) + 1).toBe(Math.min(...xs) + Math.max(...xs) + 1);
         expect(Math.floor(p / across) + 1).toBe(Math.min(...ys) + Math.max(...ys) + 1);
+        const box =
+          (Math.max(...xs) - Math.min(...xs) + 1) *
+          (Math.max(...ys) - Math.min(...ys) + 1);
+        if (box !== region.length) bent++;
       }
       expect(held.size).toBe(sp.cells.length);
       expect(written(b)).toBe(desc);
     }
+    // Grown symmetric, not cut into rectangles: some region turns a corner.
+    expect(bent).toBeGreaterThan(0);
   });
 });
 

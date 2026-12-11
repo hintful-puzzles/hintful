@@ -1,9 +1,11 @@
 ## Next
 
-Galaxies 2.4, its subtasks below in order: read design.md § "The gap list
+Galaxies 2.4d, on the `orbiting` fixture: read design.md § "The gap list
 (1.1)" § "Galaxies", with its re-read at `08df520d8`, and § "Decisions" 4
-first. The `orbiting` fixture starts in 2.4a. No open question for the
-owner yet.
+first. Galaxies' own description already states the arrow as a mark
+(`marks.arrow`, `cellMarkOf`), and the fill board keeps a mark per square
+(`FillBoard.mark`, Tents' links); `cell-only.ts` refuses `play.links` on
+an edge answer. No open question for the owner yet.
 
 ## 1. Design
 
@@ -88,7 +90,7 @@ Subtasks are added as each game starts.
         values), a dot drawn as a disc at a cell, an edge or a point.
   - [x] 2.4b No line through a dot (5): an edge's domain narrowed by a
         clue, refused as a move and read so by the ladder.
-  - [ ] 2.4c The division grown symmetric about its dots, the wiggliest of
+  - [x] 2.4c The division grown symmetric about its dots, the wiggliest of
         ten (3), its dots dealt at the parts' centers.
   - [ ] 2.4d A cell mark on an edge answer (2), a commit each:
     - [ ] 2.4d1 The arrow: a square's mark naming a dot, saved, drawn

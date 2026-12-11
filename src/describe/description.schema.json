@@ -56,8 +56,17 @@
     },
     "division": {
       "type": "object",
-      "description": "How a division cuts the board into connected parts: by `pairs` and `most`, by `sizes`, into `equal` parts, into `dominoes`, into `rectangles`, or grown from `seeds` (`engine/fill/divide.ts`).",
+      "description": "How a division cuts the board into connected parts: by `pairs` and `most`, by `sizes`, into `equal` parts, into `dominoes`, into `rectangles`, grown `symmetric`, or grown from `seeds` (`engine/fill/divide.ts`).",
       "oneOf": [
+        {
+          "required": ["symmetric"],
+          "properties": {
+            "symmetric": {
+              "const": true,
+              "description": "Into parts each the same turned half a turn about its center, grown two squares at a time from centers laid where they fit, a center moving where a part grows lopsided; the wiggliest of ten draws, by how many squares two neighbors at right angles of which are in one other part (upstream galaxies.c's, `engine/generate/symmetric.ts`). A clue whose meaning holds at a part's center alone is dealt there."
+            }
+          }
+        },
         {
           "required": ["rectangles"],
           "properties": {

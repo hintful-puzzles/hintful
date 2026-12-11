@@ -16,7 +16,7 @@ export type SizeSettings = readonly { id: string; from: number; values: number }
  * refusal: one by drawn sizes with `by` holds the setting's least, and one
  * list a value of it; one into equal parts names a number, `w` or a size;
  * one grown from seeds, a size; one into rectangles stretched, a decimal
- * setting.
+ * setting; one grown symmetric, nothing.
  */
 export function divisionDeal(
   division: DivisionJson,
@@ -36,6 +36,7 @@ export function divisionDeal(
     return { seeds: division.seeds };
   }
   if ("dominoes" in division) return { dominoes: true };
+  if ("symmetric" in division) return { symmetric: true };
   if ("rectangles" in division) {
     const { stretch } = division;
     if (stretch === undefined) return { rectangles: true };

@@ -281,6 +281,7 @@ export type FillDivide = FillDivision & {
  * the decimal setting `stretch`. */
 export type FillDivision =
   | { readonly dominoes: true }
+  | { readonly symmetric: true }
   | { readonly rectangles: true; readonly stretch?: string }
   | { readonly pairs: number; readonly most: number }
   | {

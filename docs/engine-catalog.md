@@ -117,6 +117,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `mend-division.ts` — mend a division until it has one answer |
 | – `laydomino.ts` — random domino tiling |
 | – `rectangles.ts` — random tiling by rectangles |
+| – `symmetric.ts` — parts symmetric about their centers |
 | – `symmetric-blacks.ts` — symmetric black-square placement |
 | – `symmetry.ts` — the symmetries a pattern keeps, and their orbits |
 | – `loopgen.ts` — random loop generation |
@@ -1477,6 +1478,16 @@ upstream rect.c's draw: a base grid tiled, its singletons merged, then
 stretched to the board's size. Its order deals the boards. Exemplar:
 `fill/divide.ts`, a division into rectangles (`sample.walls`'
 `rectangles`, stretched by a decimal setting).
+
+### `symmetric.ts` — parts symmetric about their centers
+
+`symmetricDivision` divides a grid into parts each the same turned half a
+turn about its center, upstream galaxies.c's pass: squares added two at a
+time, a square and its image, a center moving where a part grows lopsided,
+the wiggliest of ten passes kept. It returns each square's center on the
+half grid between the rim, so a clue at a center is dealt where its meaning
+holds. Exemplar: `fill/divide.ts` (`sample.walls`' `symmetric`, the
+`orbiting` fixture).
 
 ### `divide.ts` — regions of unequal size
 

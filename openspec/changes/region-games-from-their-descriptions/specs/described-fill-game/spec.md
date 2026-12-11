@@ -280,6 +280,18 @@ it, take no move, and be drawn as none where that value is `play.blank`.
 - **THEN** the sixteen edges among each dot's four squares are fixed open,
   a click on one makes no move, and each draws as an edge left empty
 
+### Requirement: A division may be grown symmetric about its centers
+
+A division `symmetric` SHALL cut the board into parts each joined and the
+same turned half a turn about its center, keeping the wiggliest of ten
+draws, and a draw that leaves a square in no part SHALL be drawn again.
+
+#### Scenario: The orbiting fixture dealt
+
+- **WHEN** four 5x5 boards are dealt
+- **THEN** each region holds one white dot at its center, and some region
+  is no rectangle
+
 ### Requirement: A value said as a sign is drawn as the sign
 
 A value a clue kind says is a sign (`said`, no letter in it) SHALL be drawn

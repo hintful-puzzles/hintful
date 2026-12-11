@@ -21,6 +21,8 @@
  *   parts as a size says: Map's regions.
  * - Into rectangles (`rectangleDivision`, upstream rect.c's), on a base grid
  *   stretched by a decimal setting: Rectangles' answer.
+ * - Grown symmetric about centers (`symmetricDivision`, upstream galaxies.c's),
+ *   each part the same turned half a turn: Galaxies' answer.
  */
 
 import { Dsf } from "../board/dsf.ts";
@@ -30,6 +32,7 @@ import { divvyRectangle } from "../generate/divvy.ts";
 import { dominoLayout } from "../generate/laydomino.ts";
 import { rectangleDivision } from "../generate/rectangles.ts";
 import { withoutRings } from "../generate/redivide.ts";
+import { symmetricDivision } from "../generate/symmetric.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import type { FillDivision } from "./game-id.ts";
@@ -64,6 +67,19 @@ export function dividePartition(
     let parts = 0;
     for (const c of sp.cells) part[c] = corners[c] === c ? parts++ : part[corners[c]];
     return part;
+  }
+  if ("symmetric" in divide) {
+    if (n !== sp.w * sp.h)
+      throw new Error("divide: symmetric parts grown on a board with holes");
+    const centers = symmetricDivision(sp.w, sp.h, rs);
+    if (centers === null) return null;
+    // Each part numbered in the order its first square comes.
+    const ids = new Map<number, number>();
+    return Int32Array.from(sp.cells, (c) => {
+      const id = ids.get(centers[c]) ?? ids.size;
+      ids.set(centers[c], id);
+      return id;
+    });
   }
   if ("dominoes" in divide) {
     if (n !== sp.w * sp.h)
