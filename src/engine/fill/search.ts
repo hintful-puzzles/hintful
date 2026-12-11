@@ -17,7 +17,9 @@ import { ladderTechniques, runLadder } from "../solve/ladder-runtime.ts";
 import {
   asDealt,
   capsOf,
+  decidedValues,
   type FillBoard,
+  heldValues,
   isAnswerOf,
   type LadderedFillModule,
   marksOf,
@@ -119,6 +121,9 @@ export function searchedPositions<C>(
     from.start === undefined ? dealt : { ...dealt, values: from.start },
   );
   const { placing, striking } = root.marks;
+  /** A solved position's values, each open edge inside a region none. */
+  const valuesOf = (m: CellMarks | null): Uint8Array =>
+    Uint8Array.from(m === null ? [] : (decidedValues(module, board, m.grid) ?? m.grid));
   const found = solvedPositions<CellMarks | null, Uint8Array>(
     {
       // Marks the dealt values already contradict are a position with no
@@ -128,8 +133,20 @@ export function searchedPositions<C>(
         if (m === null) return "contradiction";
         if (runLadder(m, ladderTechniques(m, root.entries, capsOf(module, cap), {})))
           return "contradiction";
-        if (m.grid.includes(0)) return "stuck";
-        return isAnswerOf(module, board, m.grid) ? "solved" : "contradiction";
+        const decided = decidedValues(module, board, m.grid);
+        // A rule the open position already breaks is broken on every
+        // completion of it (`violations`), where the ladder may have no
+        // technique that sees it: a group past its size.
+        if (decided === null)
+          return module.violations(
+            heldValues(module, board, m.grid),
+            sp,
+            board.dealt,
+            board.variations,
+          ).length > 0
+            ? "contradiction"
+            : "stuck";
+        return isAnswerOf(module, board, decided) ? "solved" : "contradiction";
       },
       assume(m) {
         if (m === null) return [];
@@ -161,12 +178,12 @@ export function searchedPositions<C>(
           return next;
         });
       },
-      solution: (m) => Uint8Array.from(m?.grid ?? []),
+      solution: valuesOf,
       budget: from.budget ?? SEARCH_BUDGET,
     },
     limit,
   );
-  return found?.map((m) => Uint8Array.from(m?.grid ?? [])) ?? null;
+  return found?.map(valuesOf) ?? null;
 }
 
 /** The board's answers up to two, by {@link searchedPositions} from the

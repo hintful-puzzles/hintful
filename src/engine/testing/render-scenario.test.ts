@@ -1,30 +1,22 @@
 // Mechanics of the Midend-backed scenario driver, exercised against a
-// real full-featured game (Palisade: redraw + hint + findMistakes). The
-// game-specific seed frames (the equivalentEdges hint) live in
-// palisade-render-scenario.test.ts; this file pins the driver contract.
+// real full-featured game (Palisade: redraw + hint + findMistakes); this
+// file pins the driver contract.
 import { describe, expect, it } from "vitest";
-import { newDesc } from "../../games/palisade/generator.ts";
-import { palisadeGame } from "../../games/palisade/index.ts";
-import { COL_GRID } from "../../games/palisade/render.ts";
-import { BORDER } from "../mechanics/border-grid.ts";
+import * as palisade from "../../generated/games/palisade/palisade.compiled.ts";
+import { game as palisadeGame } from "../../generated/games/palisade/palisade.game.ts";
+import { paramSpaceOf } from "../fill/board.ts";
+import { COL_GRID } from "../fill/render/palette.ts";
 import { randomNew } from "../random/index.ts";
 import { ringsOf } from "./mark-shape.ts";
 import { renderPinnedHint, renderScenario } from "./render-scenario.ts";
 import { toSvg } from "./svg-drawing.ts";
 
 const P = palisadeGame.decodeParams("5x5n5");
-const ID = `5x5n5:${newDesc(P, randomNew("render-scenario")).desc}`;
+const ID = `5x5n5:${palisadeGame.newDesc(P, randomNew("render-scenario")).desc}`;
 
-// A guaranteed-valid interior edge edit: toggle the wall between cells
-// (1,1) and (2,1). executeMove just XORs the border bits, so this is a
-// legal move on any board, independent of the generated clues.
-const WALL_MOVE = {
-  type: "edges" as const,
-  edits: [
-    { x: 1, y: 1, flag: BORDER(1) },
-    { x: 2, y: 1, flag: BORDER(3) },
-  ],
-};
+// A wall between squares (1,1) and (2,1): a legal move on any board,
+// whatever its clues.
+const WALL_MOVE = { set: [paramSpaceOf(palisade, { w: 5, h: 5 }).edgeOf(6, 7), 1] };
 
 describe("renderScenario", () => {
   it("throws on an invalid id rather than capturing an empty frame", () => {

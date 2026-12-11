@@ -314,7 +314,9 @@ function readStream<C extends Clues<C>>(
     const startsNumber = (x: string) =>
       glyph === null && (isDigit(x) || (afterClue && x === seg.apart));
     if (own === undefined || !r.peekIs(startsNumber)) {
-      if (seg.lastRun === false) break;
+      // The stream comes last, so where its last run is left off it ends
+      // with the desc.
+      if (seg.lastRun === false && r.peek() === null) break;
       // Refused: a character no code begins with, or the end of the desc.
       r.char(() => false);
       continue;

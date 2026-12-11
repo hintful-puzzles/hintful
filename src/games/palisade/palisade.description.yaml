@@ -1,6 +1,14 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: palisade
+catalog:
+  name: Palisade
+  aliases: [Five Cells]
+  description: Grid-division puzzle
+  objective: Divide the grid into equal-sized areas in accordance with the clues.
+  collection: original
+  family: regions
+  similar: Five Cells
 help:
   rules: |-
     Draw lines along the grid edges, in such a way that the grid is
@@ -75,11 +83,13 @@ help:
       says: "{outline number: a number} counts the walls around its square, the grid's border included"
 produces: regions
 sizes:
-  # The rules set no bound; a board holds at most 10,000 squares.
+  # The rules set no bound; a board holds at most 10,000 squares
+  # (`play.bounds`).
   w: { min: 1 }
   h: { min: 1 }
-  # How many squares each region holds.
-  k: { min: 1 }
+  # How many squares each region holds: fewer than the board's, and a
+  # divisor of them, so at most half of 10,000.
+  k: { min: 1, max: 5000 }
 space:
   grid: { w: "w", h: "h" }
   edges: true
@@ -92,6 +102,8 @@ answer:
 define:
   # The edges known to have no wall.
   joined: "{e in edges where value(e) = 2}"
+  # The edges round square c.
+  round(c): "set(edge(c, y) over y in adj4(c))"
   # The walls round square c, the grid's rim included.
   walls(c): "4 - |adj4(c)| + count(y in adj4(c) where value(edge(c, y)) = 1)"
   # The sides of square c known to have no wall.
@@ -108,12 +120,75 @@ shape:
   - "forall O = joined, c in cells: |through(c, O)| = k"
 clues:
   # The walls round a square, the grid's rim included.
-  number: { at: cell, value: "range(0, 4)", means: "walls(at) = v" }
+  number: { at: cell, value: "range(0, 4)", means: "4 - |adj4(at)| + count(e in round(at) where value(e) = 1) = v" }
 freedom: { kind: fill }
+play:
+  values:
+    1: { does: build a wall, key: W, paint: wall }
+    2: { does: mark no wall, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  # The answer is the walls alone: an open edge has none.
+  blank: 2
+  # A group the walls close off is one region where it holds no more than
+  # a region does.
+  closed: "|G| <= k"
+  status: "Region size: {k}"
+  # Upstream's four boards, each at both tiers.
+  boards: [5x5n5, 6x8n6, 8x10n8, 12x15n10]
+  # A strip divides one way whatever the clues, and the ladder finds it with
+  # none, so no strip needs a search.
+  bounds:
+    area: { max: 10000 }
+    tiers:
+      Unreasonable: { shorter: { min: 2 } }
+  hintMarks:
+    ring: the edges the step decides.
+    outline: >-
+      what the step reasons from, inside its squares: the clue it counts, the
+      two clues either side of an edge, the four squares meeting at "this
+      corner", or the two regions a join would merge.
+    stripes: >-
+      the one region the sentence is about: "this region", or "the same
+      region" two edges both border.
+settings:
+  k:
+    kind: number
+    gives: size
+    letter: n
+    kw: region-size
+    name: Region size
+    doc: >-
+      How many squares each region holds. It must divide the number of
+      squares in the grid exactly, and be smaller than it. A size of 2 is
+      allowed only on a grid one square wide or high.
+    min: 1
+    max: 5000
+    default: 5
+    words: "regions of size {n}"
+    # Upstream's: an ID that leaves the size out, `5` or `5x6`, has regions
+    # as large as the grid is wide.
+    absent: w
+    # One region would be the whole board, which upstream refuses.
+    under: area
+    # Every domino the deal could draw has 3 on both its squares, and two
+    # side by side are as good across as down: no board off a strip has one
+    # answer (upstream's).
+    noBoard: "k = 2 and w > 1 and h > 1"
+    # Regions of one divide one way whatever the clues.
+    tiers:
+      Unreasonable: { min: 2 }
 deal:
   answer: the grid divided at random into regions of k squares, divided again where the ladder stops short with every number showing
   number: every square's, stripped while the ladder, or the search at Unreasonable, still finds the one answer
   tier: one of the tiers
+  sample: { walls: { equal: k }, mend: true }
+  hide: number
+# Upstream's game ID: a digit a shown number, a letter a run of squares
+# without one, the last run left off.
+id:
+  - digits: number
+    lastRun: false
 tiers: [Easy, Unreasonable]
 kindWords:
   # A number counts the walls round its square, the rim's included.
@@ -247,8 +322,8 @@ techniques:
         {derived stripes: the same region} and share a fate;
         {if wall: leaving both open leaves clue {clue} short |
         walling both would exceed clue {clue}} |
-        {ring: this edge} borders {derived stripes: a region} clue {clue}
-        {if wall: can't fully open | can't wall off}}
+        {ring: this edge} borders {derived stripes: the striped region},
+        which clue {clue} {if wall: can't fully open onto | can't wall off}}
       move: >-
         {if multi: {if wall: both must be walls | neither can be a wall} |
         {if wall: it must be a wall | it can't be a wall}}

@@ -1,0 +1,120 @@
+# Palisade's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, upstream's IDs read and its params with their bounds, boards
+# graded as they load, and the status line.
+
+values:
+  wall: 1
+  none: 2
+
+hint:
+  params:
+    - {w: 5, h: 5, diff: 0, sizes: {k: 5}}
+    - {w: 6, h: 6, diff: 0, sizes: {k: 3}}
+  pins:
+    # Held on 64 of 931 positions walked.
+    cluesVersusRegionSize: "5x5n5de:f1a23a33a11e3"
+    # Held on 730 of 931 positions walked.
+    numberExhausted.met: "5x5n5de:g0k22b1"
+    # Held on 156 of 931 positions walked.
+    numberExhausted.exact:
+      id: "5x5n5de:h31b1b1f31"
+      moves:
+        - {set: [8, 2, 17, 2, 15, 2]}
+    # Held on 929 of 931 positions walked.
+    notTooBig:
+      id: "5x5n5de:b2d1c2a32b2e12"
+      moves:
+        - {set: [34, 2, 39, 2, 38, 2]}
+        - {set: [35, 2]}
+    # Held on 894 of 931 positions walked.
+    notTooSmall:
+      id: "5x5n5de:f1a23a33a11e3"
+      moves:
+        - {set: [20, 1]}
+        - {set: [17, 2, 26, 2, 24, 2]}
+        - {set: [8, 1, 15, 1]}
+        - {set: [19, 2, 27, 2, 28, 2]}
+    # Held on 110 of 931 positions walked.
+    noDanglingEdges:
+      id: "5x5n5de:d2b132d3d3d2"
+      moves:
+        - {set: [26, 1]}
+        - {set: [8, 2, 6, 2]}
+        - {set: [35, 2, 39, 2]}
+        - {set: [33, 1]}
+    # Held on 140 of 931 positions walked.
+    equivalentEdges:
+      id: "5x5n5de:f3d31b1a2d1"
+      moves:
+        - {set: [12, 1]}
+        - {set: [19, 2, 27, 2, 28, 2]}
+        - {set: [32, 2, 38, 2, 37, 2]}
+        - {set: [29, 1, 30, 1, 36, 1]}
+    # Held on 67 of 931 positions walked.
+    inside: "5x5n5de:c13b2d33c132b2a2"
+
+tiers:
+  # The smallest boards that carry the tier.
+  dealt: [3x2n3du, 2x4n4du, 3x3n3du, 9x9n3de, 9x9n3du, 12x12n4de, 6x6n3de]
+
+ids:
+  # Upstream's run code: a digit a shown number, a letter a run of squares
+  # without one, the last run left off.
+  - id: "5x5n5:a1b2c2a1g22d2"
+    opens: 5x5n5de
+    holds:
+      dealt.number.at: [1, 4, 8, 10, 18, 19, 24]
+      dealt.number.v: [1, 2, 2, 1, 2, 2, 2]
+    writesBack: true
+  # One answer the ladder does not reach opens as Unreasonable, whatever the
+  # ID says.
+  - {id: "5x5n5:a1b2e1g22d2", opens: 5x5n5du}
+  - {id: "5x5n5de:a1b2e1g22d2", opens: 5x5n5du}
+  # A strip, and a board in regions of one, divide one way whatever the
+  # clues: the ladder finishes them with none, so they have no Unreasonable
+  # board.
+  - {id: "1x4n2:", opens: 1x4n2de}
+  - {id: "6x1n3:", opens: 6x1n3de}
+  - {id: "3x4n1:", opens: 3x4n1de}
+  - {id: "1x10n5du:", opens: 1x10n5du}
+  - {id: "4x4n1du:", opens: 4x4n1du}
+  # No clue, every division an answer; a 4 in a corner, none.
+  - {id: "5x5n5:a", refused: DESC_NOT_UNIQUE}
+  - {id: "5x5n5du:a", refused: DESC_NOT_UNIQUE}
+  - {id: "5x5n5:4", refused: DESC_CONTRADICTORY}
+  # A number past 4, a stray character, and more squares than the board.
+  - {id: "5x5n5:5", refused: DESC_OUT_OF_RANGE}
+  - {id: "5x5n5:?", refused: "/\"\\?\"/"}
+  - {id: "5x5n5:a1b?", refused: "/\"\\?\"/"}
+  - {id: "5x5n5:zz", refused: DESC_TOO_LONG}
+
+params:
+  # The brief form drops the tier, and one without it is Easy.
+  - {read: "8x6n6", full: "8x6n6de", brief: "8x6n6"}
+  - {read: "8x6n6du", full: "8x6n6du", brief: "8x6n6"}
+  # Upstream's: a lone size is square, and an ID without the region size
+  # has regions as large as the grid is wide.
+  - {read: "5", full: "5x5n5de"}
+  - {read: "7x9", full: "7x9n7de"}
+  - {read: "6x8n6du", label: "6x8 Unreasonable, regions of size 6"}
+  - {read: "5x5n0", refused: "/at least 1/"}
+  - {read: "5x5n7", refused: "/must divide/"}
+  - {read: "5x5n25", refused: "/less than the number of squares/"}
+  # Every board of regions of two off a strip has a domino of two 3s beside
+  # another: as good across as down.
+  - {read: "4x4n2", refused: "No 4x4 puzzle has regions of size 2."}
+  - {read: "1x4n2", refused: false}
+  - {read: "14x13n7du", refused: false}
+  - {read: "30x30n3du", refused: false}
+  - {read: "40x60n20du", refused: false}
+  - {read: "1x10n5du", refused: "No 1x10 puzzle is Unreasonable."}
+  - {read: "4x4n1du", refused: "/No 4x4 puzzle with regions of size 1 is Unreasonable/"}
+
+positions:
+  # The status line states the region size, then the numbers not yet met.
+  - id: "5x5n5:a1b2c2a1g22d2"
+    statusbar: "Region size: 5 · Clues left: 7"
+  - id: "5x5n5:a1b2c2a1g22d2"
+    solve: true
+    status: solved

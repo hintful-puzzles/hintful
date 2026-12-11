@@ -98,9 +98,9 @@ export function shownNumber<C extends Clues<C>>(
 /** A number over whatever its cell holds: light over a dark piece; faint
  * once done; and broken, a badge on a decided cell, where red ink on a
  * piece would differ in hue with little of lightness in the dark scheme.
- * On an answer on the edges (`island`) the number stands on a disc of the
- * cell's surface, as Bridges' islands and Pearl's pearls do, which the
- * lines from its sides run in to. */
+ * On an answer on the edges of lines, not walls (`island`), the number
+ * stands on a disc of the cell's surface, as Bridges' islands and Pearl's
+ * pearls do, which the lines from its sides run in to. */
 export function paintNumber(
   pal: FillPalette,
   { dr, ts, tx, ty, lineWord, n, piece }: TileFrame,

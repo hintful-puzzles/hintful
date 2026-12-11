@@ -2,20 +2,27 @@
  * A group the walls close off read as one region (`play.closed`), on the
  * `fencing` fixture, whose regions hold three squares: the live errors read
  * its open edges as none, it is shaded finished where its own rules hold,
- * and the status line states what `play.status` says.
+ * the status line states what `play.status` says, a ladder that has placed
+ * every wall has finished, and a number stands on the given surface.
  */
 
 import { describe, expect, it } from "vitest";
 import * as fencing from "../../generated/engine/testing/fixtures/fencing/fencing.compiled.ts";
+import * as palisade from "../../generated/games/palisade/palisade.compiled.ts";
+import { game as palisadeGame } from "../../generated/games/palisade/palisade.game.ts";
 import { REGION_DONE } from "../color/palette.ts";
 import { descValue } from "../contract/desc-error.ts";
 import { randomNew } from "../random/index.ts";
 import { liveErrors } from "../render/live-errors.ts";
 import { regionsHeld, wallGroups } from "../solve/described-rules.ts";
+import { ladderTechniques, runLadder } from "../solve/ladder-runtime.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { rulesOf } from "./answer.ts";
 import {
+  capsOf,
+  decidedValues,
   type FillBoard,
+  marksOf,
   newBoard,
   paramSpaceOf,
   ruledValues,
@@ -25,6 +32,8 @@ import { dealFill } from "./deal.ts";
 import { decodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
 import { finishedOf } from "./render/layers/finished.ts";
+import { COL_CELL, fillSlots } from "./render/palette.ts";
+import { searchBoard } from "./search.ts";
 
 const WALL = 1;
 const NONE = 2;
@@ -169,8 +178,71 @@ describe("the status line a description states", () => {
       return game.statusbarText?.(b, game.newUi(b)) ?? "";
     };
     expect(line({ ...fencing.play, status: "Board {w} by {h}" })).toBe(
-      `Board 3 by 4   ${line(fencing.play)}`,
+      `Board 3 by 4 · ${line(fencing.play)}`,
     );
     expect(line(fencing.play)).toMatch(/^Clues left: 1$/);
+  });
+});
+
+describe("a number on a board of walls", () => {
+  const game = fillGame("fencing", fencing);
+  const { desc } = dealFill(
+    fencing,
+    fencing.deal,
+    { w: 3, h: 4, diff: fencing.TIER.easy },
+    randomNew("closing-given"),
+  );
+  const shown = game.newState({ ...game.defaultParams(), w: 3, h: 4 }, desc).dealt
+    .number.at.length;
+  const ops = renderScenario({ game, id: `3x4:${desc}` }).recording.ops;
+
+  it("sits on the given's surface, its square's own and no other's", () => {
+    const given = fillSlots(fencing.play, true).COL_GIVEN;
+    expect(shown).toBeGreaterThan(0);
+    expect(ops.filter((o) => o.op === "rect" && o.color === given)).toHaveLength(shown);
+  });
+
+  it("stands on no disc, which marks an island lines run in to", () => {
+    expect(ops.filter((o) => o.op === "circle" && o.fill === COL_CELL)).toEqual([]);
+  });
+});
+
+describe("a ladder that has placed every wall", () => {
+  // Easy boards the hand-written Palisade dealt, on which its ladder places
+  // every wall and leaves edges inside regions open.
+  const finished = ["5x5n5de:d2b3d2c3a1b1", "5x5n5de:b12a12a3i1c333"];
+
+  it("has finished, its open edges inside the regions none", () => {
+    for (const id of finished) {
+      const [params, desc] = id.split(":") as [string, string];
+      const b = palisadeGame.newState(palisadeGame.decodeParams(params), desc);
+      const { marks, entries } = marksOf(palisade, b);
+      runLadder(marks, ladderTechniques(marks, entries, capsOf(palisade, 0), {}));
+      expect(marks.grid.includes(0), id).toBe(true);
+      const got = solveBoard(palisade, b, palisade.TIER.easy);
+      expect(got.verdict, id).toBe("solved");
+      expect(got.values.includes(0), id).toBe(false);
+      expect(decidedValues(palisade, b, marks.grid)).toEqual(got.values);
+    }
+  });
+
+  it("has not, where a group of open edges is more than one region", () => {
+    const b = board(middle(2), ROW_ONE);
+    expect(decidedValues(fencing, b, b.values)).toBeNull();
+    const rows = [...ROW_ONE, [6, 9], [7, 10], [8, 11]] as const;
+    const done = board(middle(2), rows);
+    expect(decidedValues(fencing, done, done.values)?.includes(0)).toBe(false);
+  });
+});
+
+describe("the search beneath the ladder", () => {
+  it("stops a position whose rules already break, as the old search did", () => {
+    // An Unreasonable 8x10 board of the hand-written Palisade's, which the
+    // search proved in its 2,000 positions only where it read a group past
+    // its size, or a wall inside one, as a dead end at once.
+    const id = "8x10n8du:c1a23b2a11d2232b1b1f1b1h2d12d2e0b0h3";
+    const [params, desc] = id.split(":") as [string, string];
+    const b = palisadeGame.newState(palisadeGame.decodeParams(params), desc);
+    expect(searchBoard(palisade, b).kind).toBe("one");
   });
 });

@@ -1098,7 +1098,8 @@ Then one of these mends:
 - **Mend the part that failed.** Where a failed draw has a second answer in
   a few neighboring regions, draw those regions again and keep the step if
   nothing new is left unsettled. Exemplar:
-  [`palisade/generator.ts`](../src/games/palisade/generator.ts).
+  [`fill/deal/mend-walls.ts`](../src/engine/fill/deal/mend-walls.ts)
+  (`sample.mend`, Palisade's).
 - **Place the fill.** Where a draw is filled at random for a solver to pass,
   change the fill where the solver stops. A change that undoes no deduction
   costs no solve: the solver goes on from where it was, and only a change to

@@ -143,11 +143,12 @@ export function tileWordsOf<C extends Clues<C>>(
       const i = y * w + x;
       const label = labels.get(i) ?? null;
       const v = valueAt(i);
+      const n = shownNumber(cx, state, i, v, ui.hiddenShown);
+      // On the edges `fixed` is an edge's: a square a number stands on, on a
+      // board of walls, is the given, where on lines it is an island.
+      const given = cx.onEdges ? cx.rimWall !== 0 && n >= 0 : state.fixed[i] !== 0;
       let k =
-        words.word[i] |
-        v |
-        (state.fixed[i] ? FIXED : 0) |
-        (finished?.[i] === 1 ? FINISHED : 0);
+        words.word[i] | v | (given ? FIXED : 0) | (finished?.[i] === 1 ? FINISHED : 0);
       // On the edges the cursor is on the half grid, a square's middle its
       // own point.
       // On a board of features it is on a slot, and the edge word says which.
@@ -180,7 +181,6 @@ export function tileWordsOf<C extends Clues<C>>(
         pictured |
         (label !== null && isDone(state, label.kind, label.k) ? LABEL_DONE : 0) |
         (dividerSides(state, x, y) << DIVIDER_SHIFT);
-      const n = shownNumber(cx, state, i, v, ui.hiddenShown);
       if (n >= 0 && v === cx.play.covers?.value) lk |= NUMBER_UNDER;
       const part =
         parts === null
@@ -332,7 +332,7 @@ function drawTile<C extends Clues<C>>(
   paintLinkHalves(frame);
   paintEdgeValues(pal, frame);
   paintDiamonds(frame);
-  paintNumber(pal, frame, cx.onEdges);
+  paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0);
   paintNumberHint(pal, frame);
   if (word & MISTAKE && !raised) drawMistake(dr, ts, tx, ty);
   // A board of buttons draws the cursor's corners; a board of numbers shows

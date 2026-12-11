@@ -1,7 +1,7 @@
 /** A number that bounds the balls a board has by another setting's value. */
 
 import { describe, expect, it } from "vitest";
-import { type NumberSetting, number, numberRefusal } from "./number.ts";
+import { type NumberSetting, noBoardAt, number, numberRefusal } from "./number.ts";
 import { type BoardParams, gridSize, type SettingContext } from "./setting.ts";
 
 const size = (id: string, name: string, extra: Partial<NumberSetting> = {}) =>
@@ -100,5 +100,43 @@ describe("a number in a board's name", () => {
     expect(named(large(), 2)).toBe("2 large");
     expect(named(large("never"), 1)).toBe("1 large");
     expect(named(large("never"), 2)).toBe("2 large");
+  });
+});
+
+describe("a region size, as upstream palisade.c reads and bounds it", () => {
+  const k = size("k", "Region size", {
+    letter: "n",
+    default: 5,
+    words: "regions of size {n}",
+    absent: "w",
+    under: "area",
+  });
+  const kcx: SettingContext = { ...cx, deal: { settings: [k] } };
+  const at = (w: number, h: number, n: number): BoardParams => ({
+    w,
+    h,
+    diff: 0,
+    sizes: { k: n },
+  });
+
+  it("reads an ID that leaves it out as the board's width", () => {
+    const [segment] = number.segments(k, [], kcx).here;
+    const p = at(7, 9, 0);
+    expect(segment?.decode("", 0, p)).toBe(0);
+    expect(p.sizes?.["k"]).toBe(7);
+    const q = at(7, 9, 0);
+    segment?.decode("n3", 0, q);
+    expect(q.sizes?.["k"]).toBe(3);
+  });
+
+  it("refuses the board's own squares, and takes one fewer", () => {
+    expect(numberRefusal(k, at(4, 4, 16), false, kcx)).toBe(
+      "Region size must be less than the number of squares, 16.",
+    );
+    expect(numberRefusal(k, at(4, 4, 8), false, kcx)).toBeNull();
+  });
+
+  it("says a board of sizes with none at it in the size's words", () => {
+    expect(noBoardAt(k, at(4, 4, 2), kcx)).toBe("No 4x4 puzzle has regions of size 2.");
   });
 });

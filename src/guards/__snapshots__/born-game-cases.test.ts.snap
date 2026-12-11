@@ -254,6 +254,19 @@ exports[`norinori: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`palisade: pinned hint positions > says, at each pin 1`] = `
+{
+  "cluesVersusRegionSize": "Open as each 3's only gap, the edge between these 3s would seal 2 squares where regions hold 5, so it must be a wall.",
+  "equivalentEdges": "This edge borders the striped region, which clue 3 can't fully open onto, so it must be a wall.",
+  "inside": "This region already holds the squares either side of this edge, so it can't be a wall.",
+  "noDanglingEdges": "A wall must continue at this corner, so this edge must be a wall.",
+  "notTooBig": "Joining these two regions would make 6 squares, so the edge between them must be a wall.",
+  "notTooSmall": "This square is walled in on every side but one, so this edge can't be a wall.",
+  "numberExhausted.exact": "This 3 needs 3 walls and has only 3 open edges, so each ringed edge must be a wall.",
+  "numberExhausted.met": "This 0 takes no walls, so each ringed edge can't be a wall.",
+}
+`;
+
 exports[`pegs: pinned hint positions > says, at each pin 1`] = `
 {
   "alsoThese": "The jumps with arrows can still finish; some others cannot. One of them: jump this peg into the ringed hole.",

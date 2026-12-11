@@ -303,7 +303,32 @@ take the shade from a finished neighbor, which upstream's Palisade does not.
 A wash (`play.wash`) was the near fit and was not used: it is a cell's,
 drawn, and silences the hint's consequences.
 
+### 7. A board of walls is finished once its walls are placed (2.1d)
+
+Opening the hand-written game's boards (Decision 4) graded 24–38% of its
+Easy boards Unreasonable: the ladder places every wall and leaves edges
+inside a region open, which nothing forces, and the engine counted a
+finished board as one with every edge decided. The player who drew those
+walls has won, so the finish test reads each closed group's open edges as
+none (`decidedValues`, the same reading as the live errors', Decision 6).
+The search beneath the ladder then ran out of its 2,000 positions on 4 in
+100 old 8x10 Unreasonable boards, as a branch went on past a group too
+large; it now stops where the rules' violations already show on the held
+values. Both are sound: a violation is never shown on a board an answer
+completes. With both, all 800 old boards measured (5x5 in fives, 6x8 in
+sixes, 8x10 in eights and 6x6 in threes, a hundred at each tier) open at
+the tier they were dealt at.
+
 ## What each flip changed for a player
+
+**Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`
+(the hand-written game showed the size alone), the count dropped at zero;
+a met number fades, as every born game's does. A hint's outline circles
+the clue and stripes the region it names. The params' refusals are the
+engine's sentences ("Region size must be less than the number of squares,
+25."; "No 4x4 puzzle has regions of size 2."). Boards and their grades are
+unchanged (Decision 7); a saved game of the hand-written Palisade does not
+load, as approved for every flip.
 
 ## Risks / Trade-offs
 

@@ -40,9 +40,124 @@ own, so an error in a neighbor does not take the shade from it.
 A fill game's description SHALL be able to state its status line as text
 naming the board's sizes, each replaced by the board's own (Palisade's
 `Region size: {k}`), shown before the count of clues left where the board
-has one.
+has one, a middle dot between the two.
 
 #### Scenario: A board's status line names its region size
 
-- **WHEN** a board of regions of five is played
-- **THEN** its status line says `Region size: 5`
+- **WHEN** a board of regions of five is played, eight of its numbers not
+  yet met
+- **THEN** its status line says `Region size: 5 · Clues left: 8`
+
+### Requirement: A board of walls is finished once its walls are placed
+
+Where a fill game's closed groups are regions (`play.closed`), a position
+SHALL count as finished, for its grade, its deal and the search beneath its
+ladder, where its values, each open edge inside a group the walls close
+off read as none, decide every edge and pass the answer check: a ladder
+that has placed every wall has finished, as the player who drew them has
+won.
+
+#### Scenario: An Easy board the hand-written Palisade dealt
+
+- **WHEN** the Palisade board `5x5n5de:d2b3d2c3a1b1`, on which the ladder
+  places every wall and leaves four edges inside regions open, is opened
+- **THEN** it opens as Easy, and Solve's answer has no open edge
+
+### Requirement: The search beneath the ladder stops where a rule already breaks
+
+The search that proves a board of the search tier one answer SHALL count a
+position where the ladder stops as a dead end where a rule its description
+states is already broken on it, as the live errors read it, so a group past
+its size or a wall inside one ends the branch at once.
+
+#### Scenario: An Unreasonable board of the hand-written Palisade
+
+- **WHEN** the Palisade board `8x10n8du:c1a23b2a11d2232b1b1f1b1h2d12d2e0b0h3`
+  is opened
+- **THEN** it opens as Unreasonable, its one answer proved within the
+  search's 2,000 positions
+
+### Requirement: A number on a board of walls stands on the given's surface
+
+On an answer on the edges whose values paint a wall, a square holding a
+number SHALL be drawn on the surface of a given, with no disc: the disc
+marks an island that lines run in to (Bridges', Pearl's), and a square's
+own lift SHALL never be read from an edge's.
+
+#### Scenario: A Palisade board
+
+- **WHEN** a Palisade board is opened
+- **THEN** each numbered square is lifted, its number plain, and no other
+  square is
+
+### Requirement: A born size may name the sizes at which no board is dealt
+
+Where a number that gives a size states `noBoard`, a truth of the sizes, a
+full ID's board of sizes it holds of SHALL be refused as having no puzzle,
+in the size's words; a brief ID's SHALL load.
+
+#### Scenario: Palisade in twos
+
+- **WHEN** a full ID's params `4x4n2` and `1x4n2` are checked
+- **THEN** the first is refused as "No 4x4 puzzle has regions of size 2.",
+  and the second is accepted
+
+## MODIFIED Requirements
+
+### Requirement: A born count may follow the board's squares and bound its tiers
+
+A number setting SHALL be refused past the board's squares where it says
+`atMost: area`, and at them too where it says `under: area`; read,
+where an ID leaves it out, as the squares divided by its `onePer`, rounded
+down, or as the board's width where it says `absent: w`; and, in a full ID
+naming a tier its `tiers` bound, refused below that tier's least, with the
+sentence that the tier has no such puzzle. Where it says `fraction`, a `.`
+and the digits after the number SHALL be read and dropped.
+
+#### Scenario: A count written as a decimal
+
+- **WHEN** Map's params `10x10n5.5de` are read
+- **THEN** the board has 5 regions, and the params are written `10x10n5de`
+
+#### Scenario: A map of more regions than squares is refused
+
+- **WHEN** the `mapping` params `2x2n5` are checked
+- **THEN** they are refused: regions must be at most the number of squares
+
+#### Scenario: A count left out is one in eight squares
+
+- **WHEN** the `mapping` params `8x8` are read
+- **THEN** the board has 8 regions
+
+#### Scenario: A Normal map of too few regions is refused
+
+- **WHEN** a full ID asks for a `mapping` board `5x5n8dn`, or `3x3n9dn`
+- **THEN** it is refused as no such Normal puzzle, while `5x5n9dn`, and
+  `5x5n8` in a brief ID, are accepted
+
+#### Scenario: Palisade's region size
+
+- **WHEN** Palisade's params `7x9` and `4x4n16` are read
+- **THEN** the first has regions of 7, and the second is refused as the
+  board's own squares
+
+
+### Requirement: A born game's ID may close and hide numbers and name values by letters
+
+`numbers` SHALL write `hidden`'s character for a clue not shown and, where
+`closed`, a comma after each. A run-letter stream SHALL write a cell kind's
+values by codes, runs of empty cells `a` to `z` between them, and with
+`lastRun: false` the last run dropped but for its whole runs of 26; such a
+stream comes last and ends with the desc, so a character no code begins
+SHALL be refused as itself wherever it stands.
+
+#### Scenario: An upstream Boats ID
+
+- **WHEN** `6x6f3deS,3,2,1:2,2,1,1,0,4,1,-,3,1,-,1,WaWWgTLqWaW` is opened
+- **THEN** its desc is written back the same
+
+#### Scenario: A stray character in a Palisade ID
+
+- **WHEN** `5x5n5:a1b?` is opened
+- **THEN** it is refused as having `?` where it can't have one, not as too
+  long

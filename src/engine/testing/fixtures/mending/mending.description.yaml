@@ -197,8 +197,8 @@ techniques:
         {derived stripes: the same region} and share a fate;
         {if wall: leaving both open leaves clue {clue} short |
         walling both would exceed clue {clue}} |
-        {ring: this edge} borders {derived stripes: a region} clue {clue}
-        {if wall: can't fully open | can't wall off}}
+        {ring: this edge} borders {derived stripes: the striped region},
+        which clue {clue} {if wall: can't fully open onto | can't wall off}}
       move: >-
         {if multi: {if wall: both must be walls | neither can be a wall} |
         {if wall: it must be a wall | it can't be a wall}}

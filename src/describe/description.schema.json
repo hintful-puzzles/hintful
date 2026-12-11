@@ -5785,8 +5785,16 @@
               }
             },
             "under": {
-              "enum": ["w", "h"],
-              "description": "The side of the grid it must be less than (Salad's symbols, fewer than a line's squares)."
+              "enum": ["w", "h", "area"],
+              "description": "The side of the grid it must be less than (Salad's symbols, fewer than a line's squares), or `area`, the board's squares (Palisade's region size, so a board is more than one region)."
+            },
+            "noBoard": {
+              "$ref": "#/$defs/formula",
+              "description": "Of a number that gives a size, the sizes at which no board is dealt, a truth of the sizes and of it: a full ID's board of them is refused as having none with its `words` (Palisade's regions of two, every one of whose boards is ambiguous unless the grid is one square wide or high)."
+            },
+            "absent": {
+              "const": "w",
+              "description": "Where an ID leaves it out, the board's width, in place of `default` (upstream palisade.c's region size: `5` is a 5x5 board in regions of 5)."
             },
             "atMost": {
               "enum": ["area", "side"],

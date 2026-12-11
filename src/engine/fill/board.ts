@@ -189,24 +189,49 @@ export function washedValues<C>(
 }
 
 /** The board's values as the rules and the live errors read them: each open
- * washed cell as the secondary value, and on a board whose closed groups are
- * regions (`play.closed`) each open edge inside one as the secondary value,
- * none. */
+ * washed cell as the secondary value, and each open edge inside a closed
+ * group as none ({@link heldValues}). */
 export function ruledValues<C>(module: FillModule<C>, board: FillBoard<C>): Uint8Array {
-  const washed = washedValues(module, board);
+  return heldValues(module, board, washedValues(module, board));
+}
+
+/**
+ * The values `g`, on a board whose closed groups are regions
+ * (`play.closed`), with each open edge inside a group the walls close off
+ * read as the secondary value, none, since no answer has a wall there; `g`
+ * itself where none changes, and a copy where one does.
+ */
+export function heldValues<C, G extends Uint8Array | Int8Array | Int16Array>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  g: G,
+): G | Uint8Array {
   const { oneRegion } = module;
   const wall = module.play?.primary;
   const none = module.play?.secondary;
-  if (oneRegion === undefined || wall === undefined || none === undefined)
-    return washed;
+  if (oneRegion === undefined || wall === undefined || none === undefined) return g;
+  if (!g.includes(0)) return g;
   const sp = spaceOf(module, board);
   return regionsHeld(
-    washed === board.values ? washed.slice() : washed,
+    Uint8Array.from(g),
     sp,
     (G) => oneRegion(G, sp, board.dealt),
     wall,
     none,
   );
+}
+
+/** The values `g` decide in full, each open edge inside a closed group read
+ * as none ({@link heldValues}), or `null` where a cell is still open. A
+ * ladder that has placed every wall has then finished, though it opened no
+ * edge inside a region, as the player who drew them has won. */
+export function decidedValues<C, G extends Uint8Array | Int8Array | Int16Array>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  g: G,
+): G | Uint8Array | null {
+  const held = heldValues(module, board, g);
+  return held.includes(0) ? null : held;
 }
 
 /** A fill module with its ladder, as `describedLadder` reads it. Its ids are
@@ -218,8 +243,14 @@ export type LadderedFillModule<C> = FillModule<C> &
     /** The scales it grades on besides `tiers`, each its tiers lowest first
      * (Solo's killer scale). */
     readonly scales?: Readonly<Record<string, readonly string[]>>;
-    readonly placing: readonly { readonly id: string; readonly variation?: string }[];
-    readonly striking: readonly { readonly id: string; readonly variation?: string }[];
+    readonly placing: readonly {
+      readonly id: string;
+      readonly variation?: string;
+    }[];
+    readonly striking: readonly {
+      readonly id: string;
+      readonly variation?: string;
+    }[];
     /** Each of the description's own techniques: whether it reads the
      * clues; the terms its firings say that name slots, which its words mark
      * in the margin beyond a line's end, and those that name a clue, by its
@@ -542,9 +573,9 @@ export function solveBoard<C>(
   cap: number | Caps,
 ): Solved {
   const { marks, ok, entries } = marksOf(module, board);
-  const out = (verdict: DifficultyVerdict): Solved => ({
+  const out = (verdict: DifficultyVerdict, values = marks.grid): Solved => ({
     verdict,
-    values: Uint8Array.from(marks.grid),
+    values: Uint8Array.from(values),
     mark: marks.marked.slice(),
   });
   if (!ok) return out("impossible");
@@ -552,9 +583,9 @@ export function solveBoard<C>(
   const firings: FiringTally = new Map();
   if (runLadder(marks, ladderTechniques(marks, entries, caps, {}), { firings }))
     return out("impossible");
-  if (marks.grid.includes(0) || overFired(entries, caps, firings))
-    return out("unsolved");
-  return out(isAnswerOf(module, board, marks.grid) ? "solved" : "impossible");
+  const decided = decidedValues(module, board, marks.grid);
+  if (decided === null || overFired(entries, caps, firings)) return out("unsolved");
+  return out(isAnswerOf(module, board, decided) ? "solved" : "impossible", decided);
 }
 
 /**

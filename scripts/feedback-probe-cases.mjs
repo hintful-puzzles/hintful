@@ -2766,6 +2766,18 @@ export const MODULES = [
     module: "src/engine/game-id/settings/number.ts",
     cases: [
       {
+        within: "absentOf",
+        why: "an ID that leaves the region size out reads it as its default, not the width",
+        find: 's.absent === "w"',
+        replace: "false",
+      },
+      {
+        within: "numberRefusal",
+        why: "a region the size of the whole board is dealt",
+        find: 'if (s.under === "area" && v >= area)',
+        replace: 'if (s.under === "area" && v > area)',
+      },
+      {
         within: "number",
         why: "a number never unsaid goes unsaid at its default, and a menu's first board names it not",
         find: ': s.unsaid === "never"\n                  ? null\n',
@@ -3924,10 +3936,78 @@ export const MODULES = [
     module: "src/engine/fill/board.ts",
     cases: [
       {
-        within: "ruledValues",
+        within: "heldValues",
         why: "the live errors never read a closed region's open edges as none",
         find: "(G) => oneRegion(G, sp, board.dealt),",
         replace: "() => false,",
+      },
+      {
+        within: "decidedValues",
+        why: "a position with open edges left inside its closed regions is finished",
+        find: "return held.includes(0) ? null : held;",
+        replace: "return held;",
+      },
+      {
+        within: "solveBoard",
+        why: "a ladder that has placed every wall has not finished while an edge inside a region is open",
+        find: "const decided = decidedValues(module, board, marks.grid);",
+        replace: "const decided = marks.grid.includes(0) ? null : marks.grid;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/search.ts",
+    cases: [
+      {
+        within: "searchedPositions",
+        why: "the search goes on past a position whose rules already break",
+        find: ").length > 0",
+        replace: ").length > 1_000_000",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/tile.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "tileWordsOf",
+        why: "a number's square on a board of walls is not the given, and an edge's fixed lifts a square",
+        find: "const given = cx.onEdges ? cx.rimWall !== 0 && n >= 0 : state.fixed[i] !== 0;",
+        replace: "const given = state.fixed[i] !== 0;",
+      },
+      {
+        within: "drawTile",
+        why: "a number on a board of walls stands on an island's disc",
+        find: "paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0);",
+        replace: "paintNumber(pal, frame, cx.onEdges);",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/segments/stream.ts",
+    testedVia: "src/engine/fill/desc.ts",
+    cases: [
+      {
+        within: "readStream",
+        why: "a stray character ends a stream whose last run is left off, refused as too long",
+        find: "if (seg.lastRun === false && r.peek() === null) break;",
+        replace: "if (seg.lastRun === false) break;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/game-id.ts",
+    cases: [
+      {
+        within: "fillParams",
+        why: "a size at sizes with no board is dealt",
+        find: 'else if (isNumber(s) && s.gives === "size" && noBoard(p, s.id))',
+        replace: 'else if (isNumber(s) && s.gives === "size" && false)',
       },
     ],
   },

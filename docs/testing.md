@@ -353,7 +353,7 @@ positions").
   pins an animation's endpoints.
 
 Exemplar:
-[`palisade-render-scenario.test.ts`](../src/games/palisade/palisade-render-scenario.test.ts),
+[`render-scenario.test.ts`](../src/engine/testing/render-scenario.test.ts),
 a mid-plan hint frame.
 
 ### A frame that needs the browser

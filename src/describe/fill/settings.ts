@@ -405,13 +405,22 @@ export function numberOut(
     if (crowded.by === id || crowded.with === id || crowded.by === crowded.with)
       throw new CompileError(`settings ${id}: crowded by itself`);
   }
-  const { under } = s;
-  if (under !== undefined && under !== "w" && under !== "h")
+  const { under, absent } = s;
+  if (under !== undefined && under !== "w" && under !== "h" && under !== "area")
     throw new CompileError(`settings ${id}: under ${under}, not a side of the grid`);
   const { atMost, onePer } = s;
   if (s.omitted === true && onePer !== undefined)
     throw new CompileError(
       `settings ${id}: omitted at its default, and read as one per ${onePer}`,
+    );
+  if (absent !== undefined && (s.omitted === true || onePer !== undefined))
+    throw new CompileError(
+      `settings ${id}: read as the width where absent, and as its default or one per squares`,
+    );
+  // The sizes with no board are the module's `noBoard`, not the deal's data.
+  if (s.noBoard !== undefined && !size)
+    throw new CompileError(
+      `settings ${id}: sizes with no board, of a number that gives no size`,
     );
   if (s.unsaid === "default" && !size)
     throw new CompileError(
@@ -453,6 +462,7 @@ export function numberOut(
     ...(s.zero === undefined ? {} : { zero: s.zero }),
     ...(s.unsaid === undefined ? {} : { unsaid: s.unsaid }),
     ...(onePer === undefined ? {} : { onePer }),
+    ...(absent === undefined ? {} : { absent }),
     ...(s.fraction === true ? { fraction: true } : {}),
     ...(byTier.length === 0 ? {} : { tiers: byTier }),
   };
@@ -544,17 +554,19 @@ export function dealFlag(
 }
 
 /** `noBoard(sp, cl, setting)`, whether a board of these sizes has none with
- * the deal flag `setting` on (a flag's `noBoard`); nothing where no flag
- * states one. */
+ * the deal flag `setting` on, or at the size number `setting` gives (a
+ * setting's `noBoard`); nothing where no setting states one. */
 export function noBoardOf(json: DescriptionJson, env: Env): string[] {
   const stated = Object.entries(json.settings ?? {}).flatMap(([id, s]) =>
-    s.kind === "flag" && s.noBoard !== undefined ? [[id, s.noBoard] as const] : [],
+    (s.kind === "flag" || s.kind === "number") && s.noBoard !== undefined
+      ? [[id, s.noBoard] as const]
+      : [],
   );
   if (stated.length === 0) return [];
   return sizesFunction(
     env,
     "settings noBoard",
-    "/** Whether a board of these sizes has none with the deal flag `setting` on. */",
+    "/** Whether a board of these sizes has none with the deal flag `setting` on,\n * or at the size the number `setting` gives. */",
     "noBoard",
     "boolean",
     (term) =>

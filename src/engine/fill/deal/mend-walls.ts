@@ -11,7 +11,7 @@
 import { retryLimit } from "../../contract/retry-limit.ts";
 import { redivide, regionsBeside } from "../../generate/redivide.ts";
 import { randomUpto } from "../../random/index.ts";
-import { type Clues, solveBoard } from "../board.ts";
+import { type Clues, heldValues, solveBoard } from "../board.ts";
 import { type WallsSample, wallsOf } from "../sample.ts";
 import type { DealContext } from "./context.ts";
 
@@ -50,10 +50,13 @@ export function mendedWalls<C extends Clues<C>>(
     throw new Error("deal: a mend divides again on a board with holes");
   const tier = cx.hide.lowest;
   /** The edges the ladder leaves undecided on answer `g`'s board, every
-   * clue shown. */
+   * clue shown, but those inside a region it has closed. */
   const undecided = (g: Uint8Array): number[] => {
-    const got = solveBoard(module, board(module.deriveClues(g, sp, {}, given)), tier);
-    return got.verdict === "solved" ? [] : sp.edges.filter((e) => got.values[e] === 0);
+    const b = board(module.deriveClues(g, sp, {}, given));
+    const got = solveBoard(module, b, tier);
+    if (got.verdict === "solved") return [];
+    const held = heldValues(module, b, got.values);
+    return sp.edges.filter((e) => held[e] === 0);
   };
   let parts = drawn;
   let g = wallsOf(sample, sp, parts);

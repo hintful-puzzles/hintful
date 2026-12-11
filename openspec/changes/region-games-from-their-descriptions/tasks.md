@@ -1,7 +1,7 @@
 ## Next
 
-2.1d, the ID's omitted size, the size limits and Palisade's flip. Read
-design.md § "The gap list (1.1)" § "Palisade" first. No open question for
+2.2, Separate's flip. Read design.md § "The gap list (1.1)" § "Separate"
+first, again against the tree Palisade's flip left. No open question for
 the owner.
 
 ## 1. Design
@@ -21,7 +21,7 @@ its guide; then the flip with its description's `play:`, `id:` and
 reads its gap entry again against its tree and lists what it found met.
 Subtasks are added as each game starts.
 
-- [ ] 2.1 Palisade born: the first born edge answer.
+- [x] 2.1 Palisade born: the first born edge answer.
   - [x] 2.1a A division mended where the ladder stops, whole parts
         redivided (Palisade's 1), on a fixture; `sample.walls` opened past
         `equal`. Scored by edges left undecided; `mending` fixture.
@@ -31,10 +31,9 @@ Subtasks are added as each game starts.
   - [x] 2.1c Closed-group live errors (3) and the finished shade (4) as
         `play.closed`, design.md § "Decisions" 6; the size line (5) as
         `play.status`. Looked at in the browser at the flip.
-  - [ ] 2.1d The ID's omitted size (6) and the size limits (7); the
-        flip, run in the app: the finished shade, the status line, and a
-        number's square on an edge answer (the tile reads `fixed` by cell,
-        which on the edges is by edge: check a clue's surface).
+  - [x] 2.1d The omitted size (`absent: w`), the size limits (`under:
+        area`, the size's `noBoard`) and the flip; design.md § "Decisions"
+        7 and § "What each flip changed for a player".
 - [ ] 2.2 Separate born.
 - [ ] 2.3 Rect born.
 - [ ] 2.4 Galaxies born.

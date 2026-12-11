@@ -341,7 +341,8 @@ headed by those words. Exemplars: `git grep -l modifierItem src/games`.
   fixture states each. A deal flag's `noBoard` is a truth of the sizes at
   which no board is dealt with it on, refused in the Custom dialog as "No
   4x4 puzzle has symmetric walls." (Crossing's, on the `opening` fixture).
-  A ruleset states the tiers it takes at every size
+  A number that gives a size states one too, refused in its words: "No
+  4x4 puzzle has regions of size 2." (Palisade's). A ruleset states the tiers it takes at every size
   as its choice's `tiers`, which is its `only`, and those it refuses at
   some sizes alone as `bounds.tiers` (the `lettering` fixture's both).
 

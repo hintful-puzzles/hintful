@@ -150,7 +150,7 @@ export interface BornModule<C>
   /** What the sizes alone cannot say of a board (`play.bounds`). */
   readonly bounds?: BoardBounds;
   /** Whether a board of these sizes has none with the deal flag `setting`
-   * on (a flag's `noBoard`). */
+   * on, or at the size the number `setting` gives (a setting's `noBoard`). */
   noBoard?(
     sp: GridSpace,
     sizes: Readonly<Record<string, number>>,
@@ -610,7 +610,7 @@ export function fillGame<C extends Clues<C> & object>(
             return [
               ...(play.status === undefined ? [] : [statusOf(play.status, b)]),
               ...(left > 0 ? [`Clues left: ${left}`] : []),
-            ].join("   ");
+            ].join(" · ");
           },
         }),
     ...(rulesOut === undefined ? {} : { rulesOut }),

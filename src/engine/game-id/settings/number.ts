@@ -58,8 +58,8 @@ export interface NumberSetting extends SettingBase, SettingField {
     readonly most: Readonly<Record<string, number>>;
   };
   /** The side of the grid it is less than (Salad's symbols, fewer than a
-   * line's squares). */
-  readonly under?: "w" | "h";
+   * line's squares), or the board's squares (Palisade's region size). */
+  readonly under?: "w" | "h" | "area";
   /** Never more than the board's squares (Map's regions), or than its shorter
    * side (a block that fits the grid). */
   readonly atMost?: "area" | "side";
@@ -74,6 +74,9 @@ export interface NumberSetting extends SettingBase, SettingField {
   /** Where an ID leaves it out, one for every this many squares, rounded
    * down, in place of `default` (upstream map.c's regions, one in 8). */
   readonly onePer?: number;
+  /** Where an ID leaves it out, the board's width, in place of `default`
+   * (upstream palisade.c's region size). */
+  readonly absent?: "w";
   /** Read with a `.` and digits after it, which are dropped (upstream
    * map.c's old IDs, which wrote the regions as a decimal). */
   readonly fraction?: boolean;
@@ -126,11 +129,13 @@ export function numberRefusal(
     if (v < s.min) return `${s.name} must be at least ${s.min}.`;
   } else if (v < s.min || v > s.max)
     return `${s.name} must be between ${s.min} and ${s.max}.`;
-  if (s.under !== undefined && v >= p[s.under])
+  const area = p.w * p.h;
+  if (s.under === "area" && v >= area)
+    return `${s.name} must be less than the number of squares, ${area}.`;
+  if (s.under !== undefined && s.under !== "area" && v >= p[s.under])
     return cx.deal.square === true
       ? `${s.name} must be less than the grid size.`
       : `${s.name} must be less than the ${s.under === "w" ? "width" : "height"}.`;
-  const area = p.w * p.h;
   if (s.atMost === "area" && v > area)
     return `${s.name} must be at most the number of squares, ${area}.`;
   const side = Math.min(p.w, p.h);
@@ -170,9 +175,25 @@ export function numberRefusal(
   return null;
 }
 
+/** What board `p` is told where its sizes have no board at the value it
+ * gives size `s` (the size's `noBoard`): "No 4x4 puzzle has regions of size
+ * 2." */
+export function noBoardAt(
+  s: NumberSetting,
+  p: BoardParams,
+  cx: SettingContext,
+): string {
+  const v = numberOf(s, p);
+  return `No ${puzzleWords(cx, p)} has ${wordsOf(s, v) ?? `${s.name.toLowerCase()} ${v}`}.`;
+}
+
 /** What `s` is on board `p` where its ID leaves it out. */
 const absentOf = (s: NumberSetting, p: BoardParams): number =>
-  s.onePer === undefined ? s.default : Math.floor((p.w * p.h) / s.onePer);
+  s.absent === "w"
+    ? p.w
+    : s.onePer === undefined
+      ? s.default
+      : Math.floor((p.w * p.h) / s.onePer);
 
 /** The segment of `s`, a decimal. */
 const decimalSegment = (s: NumberSetting): ParamsSegment<BoardParams> => ({

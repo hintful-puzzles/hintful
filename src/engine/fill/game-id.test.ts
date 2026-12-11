@@ -13,6 +13,7 @@ import * as mirroring from "../../generated/engine/testing/fixtures/mirroring/mi
 import * as sizing from "../../generated/engine/testing/fixtures/sizing/sizing.compiled.ts";
 import * as tallying from "../../generated/engine/testing/fixtures/tallying/tallying.compiled.ts";
 import * as walling from "../../generated/engine/testing/fixtures/walling/walling.compiled.ts";
+import * as palisadeModule from "../../generated/games/palisade/palisade.compiled.ts";
 import { isOn } from "../game-id/settings/settings.ts";
 import { paramSpaceOf } from "./board.ts";
 import { fillGame } from "./game.ts";
@@ -250,5 +251,23 @@ describe("a hide the player may make less thorough", () => {
     expect(words(p(6, true))).toBeNull();
     expect(words(p(6, false))).toBe("faster generation");
     expect(words(p(8, true))).toBe("slower generation");
+  });
+});
+
+describe("a size at sizes with no board", () => {
+  const palisade = fillGame("palisade", palisadeModule);
+  const refused = (id: string, full = true) => {
+    if (palisade.validateParams === undefined) throw new Error("no validateParams");
+    return palisade.validateParams(palisade.decodeParams(id), full);
+  };
+
+  it("is refused in a full ID's params, in the size's words", () => {
+    expect(refused("4x4n2")).toBe("No 4x4 puzzle has regions of size 2.");
+    expect(refused("1x4n2")).toBeNull();
+    expect(refused("4x4n4")).toBeNull();
+  });
+
+  it("is a brief ID's to load, as upstream's reader takes it", () => {
+    expect(refused("4x4n2", false)).toBeNull();
   });
 });

@@ -1155,9 +1155,11 @@ likewise).
 ([`palette.ts`](../src/engine/color/palette.ts)), never an invented hue.
 Compute validity per wall-bounded component, put an `F_CORRECT` bit in the
 packed cache key so it paints and clears as regions complete and break, and
-rank it below flash and hint fills. Exemplars:
-[`separate/render.ts`](../src/games/separate/render.ts),
-[`palisade/render.ts`](../src/games/palisade/render.ts).
+rank it below flash and hint fills. Exemplar:
+[`separate/render.ts`](../src/games/separate/render.ts). A fill game's
+answer on the edges states when a closed group is one region
+(`play.closed`), and the engine shades it
+([`render/layers/finished.ts`](../src/engine/fill/render/layers/finished.ts)).
 
 ### Dark mode is the app's concern
 

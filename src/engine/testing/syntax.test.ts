@@ -109,9 +109,9 @@ describe("a name's declaration", () => {
 
 describe("a guard keyed on an export", () => {
   it("refuses an export no game uses, rather than reading an empty population as health", () => {
-    expect(() => gamesUsing(["palisade"], { ...REF, name: "borderGridVerbz" })).toThrow(
+    expect(() => gamesUsing(["separate"], { ...REF, name: "borderGridVerbz" })).toThrow(
       /renamed or moved/,
     );
-    expect(gamesUsing(["palisade"], REF)).toEqual(["palisade"]);
+    expect(gamesUsing(["separate"], REF)).toEqual(["separate"]);
   });
 });

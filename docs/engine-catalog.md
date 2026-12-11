@@ -1235,7 +1235,7 @@ wall, or undecided. It gives the edge bits, the tile-size geometry and the
 input (`borderGridVerbs`, `borderGridGeometry`, `edgeEdits`). The game
 keeps its clues, solver, generator, completion test and its own `Move`: the
 shared code reports which edge and which cycle and the game's `toMove`
-wraps it, so no two save formats are coupled. Exemplar: `palisade/index.ts`.
+wraps it, so no two save formats are coupled. Exemplar: `separate/index.ts`.
 The geometry and a drag's reach (`edgeSweepReach`) take the board's own
 border, so the fill engine aims at an answer on the edges with them, its
 target the edge's half-grid point (`fill/edge-target.ts`).
@@ -1249,7 +1249,7 @@ game supplies its palette indices as `BorderGridColors` and a `drawContent`
 callback for the middle of the tile. `packHintMarks` packs a hint step onto
 the draw state's sidecar and returns an `edge-hint.ts` word a cell; key the
 tile cache on the word and pass it to `drawBorderTile`. Exemplar:
-`palisade/render.ts`.
+`separate/render.ts`.
 
 ### `border-grid-hint.ts` — that mechanic's explained hint
 
@@ -1476,7 +1476,8 @@ the census of the draws it threw away are the contract's (`retry-limit.ts`,
 ### `divvy.ts` — random equal-omino partition
 
 `divvyRectangle` divides a rectangle into connected regions of equal size.
-Its order deals the boards. Exemplar: `palisade/generator.ts`.
+Its order deals the boards. Exemplar: `fill/divide.ts`, a division into
+equal parts (`sample.walls`, `deal.divide`).
 
 ### `redivide.ts` — divide a few regions of a partition again
 
