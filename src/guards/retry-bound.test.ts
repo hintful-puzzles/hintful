@@ -148,9 +148,6 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
     "stalled rounds count to MAX_STALLED_ROUNDS, and a worse round reshuffles under `attempt`",
   ],
   "engine/generate/rectangles.ts › rectangleDivision": ["covers a square each pass"],
-  "games/rect/winnow.ts › winnowNumbers": [
-    "a deduction fixpoint: each pass that goes round again rules a placement or a number's square out",
-  ],
   "engine/position/backward-deal.ts › backwardGrid": [
     "each pass fills cells, and one that can fill none leaves",
     "counts down the insertion points",

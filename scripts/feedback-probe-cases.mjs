@@ -4051,8 +4051,14 @@ export const MODULES = [
       {
         within: "gridFormat",
         why: "a number on a board of walls is printed as its numeral where its values are letters",
-        find: "if (n >= 0) return ` ${framed}${reading.numberText?.(kind, n) ?? n} `;",
-        replace: "if (n >= 0) return ` ${framed}${n} `;",
+        find: "if (n >= 0) return `${framed}${reading.numberText?.(kind, n) ?? n}`;",
+        replace: "if (n >= 0) return `${framed}${n}`;",
+      },
+      {
+        within: "gridFormat",
+        why: "a column of single digits is printed narrower than a row's two-digit number",
+        find: "cellWidth = Math.max(cellWidth, edgeCell(x, y).length + 2);",
+        replace: "cellWidth = Math.max(cellWidth, 3);",
       },
       {
         within: "gridFormat",
@@ -4096,6 +4102,12 @@ export const MODULES = [
         why: "a joined block rings as cells alone, as only a straight run did",
         find: "if (box.w * box.h === piece.length) pieces.push(piece);",
         replace: "if (box.w === 1 || box.h === 1) pieces.push(piece);",
+      },
+      {
+        within: "drawPieceRing",
+        why: "a block's ring is rounded on the block's side, and cuts through a number in its corner square",
+        find: "      corner: Math.min(...bands.map(({ box }) => Math.min(box.w, box.h))),\n",
+        replace: "",
       },
     ],
   },
@@ -4187,6 +4199,12 @@ export const MODULES = [
     module: "src/engine/fill/hint.ts",
     testedVia: "src/engine/fill/game.ts",
     cases: [
+      {
+        within: "fillHint",
+        why: "a step only opening a walled region the board fills already is asked for",
+        find: "...(module.oneRegion === undefined || module.play?.claims === undefined",
+        replace: "...(true",
+      },
       {
         within: "fillHint",
         why: "a hint says a number term as its numeral where the board's numbers are letters",
@@ -4394,6 +4412,46 @@ export const MODULES = [
         why: "a size at sizes with no board is dealt",
         find: 'else if (isNumber(s) && s.gives === "size" && noBoard(p, s.id))',
         replace: 'else if (isNumber(s) && s.gives === "size" && false)',
+      },
+      {
+        within: "fillParams",
+        why: "an unused letter after the size is read before the settings written with it",
+        find: `      ...here("size"),
+      // After the settings written with the size: upstream's Rectangles
+      // writes its \`a\` after its \`e\`.
+      ...unused("size"),`,
+        replace: `      ...unused("size"),
+      ...here("size"),`,
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/render/ring.ts",
+    cases: [
+      {
+        within: "ringFits",
+        why: "a ring rounded on a cell's side, not its own, does not say so, and is held to its own",
+        find: "return cornered === null ? null : { ...cornered, corner };",
+        replace: "return cornered;",
+      },
+      {
+        within: "ringFits",
+        why: "a block's ring is always rounded on a cell's side, even where it fits rounder",
+        find: "if (fit !== null || corner >= Math.min(box.w, box.h)) return fit;",
+        replace: "if (corner >= Math.min(box.w, box.h)) return fit;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render.ts",
+    cases: [
+      {
+        within: "fillRender",
+        why: "a claim drag under way draws the board as it was, not as the drag would leave it",
+        find: "const dragging = ui.drag?.live === true || ui.claim?.dragged === true;",
+        replace: "const dragging = ui.drag?.live === true;",
       },
     ],
   },

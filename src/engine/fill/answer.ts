@@ -688,6 +688,34 @@ function gridFormat<C extends Clues<C>>(
   // value, blank where it is open.
   const { edges } = reading;
   const sp = edges?.space(board) ?? null;
+  // A cell of a board whose answer is on the edges holds no value: only its
+  // number, where it has one, after the letter of its frame.
+  const edgeCell = (x: number, y: number): string => {
+    const { frames } = reading;
+    const f = frames === undefined ? -1 : listOf(dealt, frames.kind).valueAt[y * w + x];
+    const framed = f < 0 || frames === undefined ? "" : frames.said[f][0].toUpperCase();
+    for (const kind of reading.numbers ?? []) {
+      if (kind === frames?.kind) continue;
+      const n = listOf(dealt, kind).valueAt[y * w + x];
+      if (n >= 0) return `${framed}${reading.numberText?.(kind, n) ?? n}`;
+    }
+    return framed;
+  };
+  // Every column as wide as the widest number, so a row of two-digit
+  // numbers lines up with one of single digits.
+  let cellWidth = 3;
+  if (edges !== undefined)
+    for (let y = 0; y < h; y++)
+      for (let x = 0; x < w; x++)
+        cellWidth = Math.max(cellWidth, edgeCell(x, y).length + 2);
+  // A wall's text above a cell, stretched to the cell's width: a run of one
+  // character repeated, any other centered.
+  const across = (t: string): string => {
+    if (t.length >= cellWidth) return t;
+    if (/^(.)\1*$/.test(t)) return t[0].repeat(cellWidth);
+    const left = Math.floor((cellWidth - t.length) / 2);
+    return `${" ".repeat(left)}${t}`.padEnd(cellWidth);
+  };
   const edgeText = (
     x: number,
     y: number,
@@ -698,8 +726,9 @@ function gridFormat<C extends Clues<C>>(
     if (edges === undefined || sp === null || !inside(x, y) || !inside(x2, y2))
       return null;
     const v = values[sp.edgeOf(y * w + x, y2 * w + x2)];
-    if (v !== 0) return edges.text[v][way];
-    return way === "beside" ? " " : "   ";
+    if (v !== 0)
+      return way === "beside" ? edges.text[v][way] : across(edges.text[v][way]);
+    return way === "beside" ? " " : across("   ");
   };
   const between = (x: number, y: number, x2: number, y2: number): string | null =>
     gap !== undefined && inside(x, y) && inside(x2, y2)
@@ -721,7 +750,7 @@ function gridFormat<C extends Clues<C>>(
       if (g !== null) return ` ${g} `;
       const e = edgeText(x, y - 1, x, y, "above");
       if (e !== null) return e;
-      return walled(x, y - 1, x, y) ? "---" : "   ";
+      return across(walled(x, y - 1, x, y) ? "---" : "   ");
     },
     left: (x, y) => {
       if (margin && x === w + 1 && y === h) return " ";
@@ -736,21 +765,7 @@ function gridFormat<C extends Clues<C>>(
       // A row's line is its index; a column's comes after the rows.
       if (x === w) return clue(y);
       if (y === h) return clue(h + x);
-      // A cell of a board whose answer is on the edges holds no value: only
-      // its number, where it has one.
-      if (edges !== undefined) {
-        const { frames } = reading;
-        const f =
-          frames === undefined ? -1 : listOf(dealt, frames.kind).valueAt[y * w + x];
-        const framed =
-          f < 0 || frames === undefined ? "" : frames.said[f][0].toUpperCase();
-        for (const kind of reading.numbers ?? []) {
-          if (kind === frames?.kind) continue;
-          const n = listOf(dealt, kind).valueAt[y * w + x];
-          if (n >= 0) return ` ${framed}${reading.numberText?.(kind, n) ?? n} `;
-        }
-        return framed === "" ? "   " : ` ${framed} `;
-      }
+      if (edges !== undefined) return ` ${edgeCell(x, y).padStart(cellWidth - 2)} `;
       // A number on a cell the player fills sits inside the glyph of what the
       // cell holds, where the glyph leaves its middle blank (Singles' `[3]`).
       for (const kind of reading.numbers ?? []) {

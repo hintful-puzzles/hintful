@@ -116,7 +116,7 @@ full coverage.
 - **A first-frame branch draws only what is the game's own** (grid frame,
   border, fixed artwork) and never repeats the color-0 fill.
 - **A ground of another color is the game's to paint**, on its first frame,
-  over the midend's (exemplars: Rect, Untangle).
+  over the midend's (exemplars: the fill engine's `drawFrame`, Untangle).
 - **A game that repaints its whole board every frame keeps its own fill**,
   because it is erasing the last frame (exemplars: Cube, Loopy).
 - **A fresh draw state is the only cache-stale signal, and a game
@@ -973,7 +973,8 @@ names the one it applies.
   never a step of gray. A game whose clues each wear a region fill
   (`REGION_FILLS`) finishes a region in its clue's fill instead, and draws
   a line in that hue from `REGION_LINES`, never from the fill itself, which
-  is too pale to read as a line. Exemplar: `rect/render.ts`.
+  is too pale to read as a line. Exemplar: `engine/fill/render/palette.ts`
+  (`play.colored`).
 - **A wall is one flat strong fill** (`wallFill`), not a bevel and not a
   game's own black. A digit on it is the pinned `WHITE`.
 - **A glyph that sits on a piece is a badge**: its own disc, with the glyph

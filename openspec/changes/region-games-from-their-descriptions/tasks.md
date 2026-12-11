@@ -1,13 +1,13 @@
 ## Next
 
-Rect 2.3f, the flip. Read design.md § "The gap list (1.1)" § "Rect" and
-§ "Decisions" 4, 10 to 14 first, re-read Rect's gap entry against the tree
-and list what is met; every item is now on `framing`. Its description takes
-`framing`'s play (`frames`, `colored`, `closed`, `claims`), its Patches a
-size's choice (Decision 13), and its `?` the one domain. Rect gains the
-no-wall mark (`X`), which upstream lacks: name it in the flip's player list,
-with Decision 14's three readings. Run it in the app: the drag, the
-keyboard, the colors. No open question for the owner yet.
+Galaxies 2.4. Read design.md § "The gap list (1.1)" § "Galaxies" and
+§ "Decisions" 4 and 14 first, and re-read its gap entry against the tree:
+Rect's flip brought the claim (`play.claims`, `claim-drag.ts`), the colored
+region and the rectangle ring, which its entry predates. List what is met,
+add 2.4's subtasks in the gap entry's order, each capability on a fixture
+with a plant first, then the flip. Item 7 (black dots, the status line's
+difficulty, the dead `hold` move) is decided at the flip. No open question
+for the owner yet.
 
 ## 1. Design
 
@@ -54,10 +54,8 @@ Subtasks are added as each game starts.
   - [x] 2.2e The letter glyph and ID (5): a clue's `letters`; the size
         limits and the flip. The border-grid render, hint and border-byte
         model, Separate their last user, are gone.
-- [ ] 2.3 Rect born. Its gap list re-read against `4bf047b12`: every
-      item but 6 is new; a number on a cell whose meaning measures its
-      region ranges over no block, so the flip states it `plain` or the
-      engine gains a block that is a region (the `framing` fixture is plain).
+- [x] 2.3 Rect born, its gap list re-read against `4bf047b12` and at the
+      flip (design.md § "The gap list (1.1)" § "Rect"); its numbers `plain`.
   - [x] 2.3a The rectangles division (1), stretched by the decimal setting
         `e`, and the numbers dealt `oneIn` with no winnowing (6): the
         `framing` fixture; design.md § "Decisions" 10.
@@ -83,8 +81,9 @@ Subtasks are added as each game starts.
             none until its rules hold, its squares and sides in its colors.
       - [x] 2.3e4b The drag (`claim-drag.ts`): drawn, erased inside,
             resized, by keyboard, its size on the status line, the hint's.
-  - [ ] 2.3f The flip. The engine's text format pads no column, so a
-        number of two digits misaligns its row; Rect's pads to the widest.
+  - [x] 2.3f The flip, with the text format's padding, `a` after `e`, a
+        block's ring as round as a cell's (design.md § "Decisions" 15)
+        and no step a claim board draws no differently.
 - [ ] 2.4 Galaxies born.
 - [ ] 2.5 Slant born.
 - [ ] 2.6 Filling born.

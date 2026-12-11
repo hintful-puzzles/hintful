@@ -628,7 +628,7 @@ preset:Patches/Patches: 9x12 Normal  full=9x12pdn  brief=9x12p
 tier:1  full=7x7dn  brief=7x7
 bump:w  full=8x7de  brief=8x7
 bump:h  full=7x8de  brief=7x8
-bump:expandfactor  full=7x7e1de  brief=7x7"
+bump:settings.e  full=7x7e1de  brief=7x7"
 `;
 
 exports[`encoded params are byte-stable > rome 1`] = `

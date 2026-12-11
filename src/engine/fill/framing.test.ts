@@ -151,6 +151,21 @@ describe("an answer divided into rectangles, a number in each", () => {
     expect(game.encodeParams(params(8, 10), true)).toBe("8x10de");
     expect(game.decodeParams("8x10e0.5de").settings?.["e"]).toBe(0.5);
   });
+
+  it("reads past upstream's `a` after the stretch, and never writes it", () => {
+    expect(game.encodeParams(game.decodeParams("8x10e0.5a"), true)).toBe("8x10e0.5de");
+    expect(game.encodeParams(game.decodeParams("8x10e0.5adu"), true)).toBe(
+      "8x10e0.5du",
+    );
+    expect(game.encodeParams(game.decodeParams("8x10a"), true)).toBe("8x10de");
+  });
+
+  it("prints every column as wide as the widest number, so its rows line up", () => {
+    const board = game.newState(params(5, 2), "10i");
+    const rows = (game.textFormat?.(board) ?? "").trimEnd().split("\n");
+    expect(rows[1]).toMatch(/^\| 10 {21}\|$/);
+    expect(new Set(rows.map((r) => r.length)).size).toBe(1);
+  });
 });
 
 describe("an Unreasonable board, its numbers moved while there is another answer", () => {
@@ -526,6 +541,16 @@ describe("a step that decides a rectangle whole rings it, not its edges", () => 
         );
       }
   });
+
+  it("rings a 3x3 with its number in a corner square, its corners as round as a square's", () => {
+    // The 9's rectangle is the left 3x3; a ring as round as the block's
+    // short side would cut through the corner square the 9 is on.
+    const r = renderScenario({ game, id: "4x3:9b3h", showHint: true });
+    const rings = r.recording.ops.flatMap((o) => (o.op === "ring" ? [o] : []));
+    expect(rings).toHaveLength(1);
+    const [ring] = rings;
+    expect(ring.radius).toBeLessThan(Math.min(ring.w, ring.h) / 3);
+  });
 });
 
 /** The edit that walls the box of squares `(x0, y0)` to `(x1, y1)`, both
@@ -621,6 +646,31 @@ describe("a claim: a group walled round a number, open inside, its walls none un
     const stood = ruledValues(framing, chance);
     for (const e of sp.edges) if (chance.values[e] === 1) expect(stood[e]).toBe(1);
     expect(answer.length).toBe(b.values.length);
+  });
+
+  it("asks for no step that only opens a region walled whole, which the board already fills", () => {
+    const { board, sp, whole } = claimedBoard();
+    const walled = game.executeMove(board, boxEdit(board, whole, 0));
+    const [x0, y0, x1, y1] = whole;
+    const inside = (c: number) => {
+      const x = c % 7;
+      const y = Math.floor(c / 7);
+      return x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    };
+    const opened = sp.edges.filter(
+      (e) => inside(sp.edgeEnds[2 * e]) && inside(sp.edgeEnds[2 * e + 1]),
+    );
+    expect(opened.length).toBeGreaterThan(0);
+    const got = game.hint.plan(walled, undefined, game.newUi(walled));
+    if (!got.ok) throw new Error(got.error);
+    for (const step of got.steps) {
+      const set = (step.move as Edit).set ?? [];
+      const edges = set.filter((_, i) => i % 2 === 0);
+      expect(
+        edges.every((e) => opened.includes(e)),
+        `a step only opens the walled region: ${step.explanation}`,
+      ).toBe(false);
+    }
   });
 
   it("finds a claim that takes a square its rectangle does not wrong where it opens an edge the answer walls", () => {
@@ -766,6 +816,30 @@ describe("a part claimed by a drag", () => {
     const b = played(board, made);
     expect(b.values).toEqual(game.executeMove(board, boxEdit(board, box, 2)).values);
     expect(claimsOf(framing, b, spaceOf(framing, b))?.owner[q]).toBe(q);
+  });
+
+  it("draws the board as the drag would leave it while the drag is under way", () => {
+    const { board, box } = claimedBoard();
+    const [x0, y0, x1, y1] = box;
+    const frame = (b: FillBoard<framing.Dealt>, ui: FillUi) => {
+      const dr = new RecordingDrawing(game.colors(DEFAULT_BACKGROUND));
+      const ds = game.newDrawState(b, TS);
+      game.redraw(dr, ds, {
+        state: b,
+        prev: null,
+        dir: 1,
+        ui,
+        animTime: 0,
+        flash: NO_FLASH,
+      });
+      return dr.ops;
+    };
+    const ui = game.newUi(board);
+    const ds = game.newDrawState(board, TS);
+    game.interpretMove(board, ui, ds, at(board, x0 + 0.05, y0 + 0.05), LEFT_BUTTON);
+    game.interpretMove(board, ui, ds, at(board, x1 + 0.95, y1 + 0.95), LEFT_DRAG);
+    const after = game.executeMove(board, boxEdit(board, box, 2));
+    expect(frame(board, ui)).toEqual(frame(after, game.newUi(after)));
   });
 
   it("draws one round no number, or two, with its inside undecided", () => {

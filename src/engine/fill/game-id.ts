@@ -426,8 +426,10 @@ export function fillParams(
       ...(blocks !== null
         ? segmentsOf.filter(({ s }) => s === blocks).flatMap((x) => x.here)
         : [deal.square === true ? size(paramConfig, "grid-size") : dims(paramConfig)]),
-      ...unused("size"),
       ...here("size"),
+      // After the settings written with the size: upstream's Rectangles
+      // writes its `a` after its `e`.
+      ...unused("size"),
       ...(deal.tierFlag === undefined ? [] : [tierFlagSegment(deal.tierFlag)]),
       ...(deal.tierAliases === undefined ? [] : [tierAliasSegment(deal.tierAliases)]),
       choice(paramConfig, "d", "difficulty", deal.tierLetters, { full: true }),

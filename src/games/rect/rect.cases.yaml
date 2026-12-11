@@ -1,0 +1,151 @@
+# Rectangles' cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, upstream's IDs and Patches' read, its params with their bounds,
+# boards graded as they load, and the drag that draws a rectangle.
+
+values:
+  line: 1
+  none: 2
+
+hint:
+  params:
+    - {w: 7, h: 7, diff: 0}
+    - {w: 7, h: 7, diff: 1, sizes: {ruleset: 1}}
+  unreached:
+    uncovered: >-
+      a contradiction, a square no clue can cover, which a board with an
+      answer never shows the hint unless a line drawn is wrong, and the hint
+      asks for the mistakes first
+    boxed: >-
+      a step with nothing to show: the lines it reads close a region round
+      one clue, which the board already fills as finished, and the edges it
+      opens inside are drawn as that fill, so the ladder takes it and the
+      hint goes on to the next step
+  pins:
+    # Held on 239 of 309 positions walked.
+    fit: "7x7de:b2_2a2a4e6j6e4a3a8d4b2_2a4c"
+    # Held on 236 of 309 positions walked.
+    reach: "7x7pdn:a4dTaAcTaSbTi5b6aA_3eWbWbTAb"
+    # Held on 45 of 309 positions walked.
+    overlap: "7x7de:a4c6d6f4b3_2c2a2_2c2c6b2a2c4a2a"
+    # Held on 125 of 309 positions walked.
+    starve:
+      id: "7x7pdn:a4dTaAcTaSbTi5b6aA_3eWbWbTAb"
+      moves:
+        - {set: [0, 2, 2, 2, 4, 2, 1, 1, 3, 1, 5, 1, 6, 1, 7, 1]}
+    # Held on 76 of 309 positions walked.
+    line:
+      id: "7x7pdn:cW3bAa6fAcAaTf6aAhT6a8g"
+      moves:
+        - {set: [52, 2, 53, 2, 55, 2, 65, 2, 66, 2, 68, 2, 78, 2, 40, 1, 42, 1, 54, 1, 67, 1, 79, 1]}
+        - {set: [49, 2, 50, 2, 51, 2, 62, 2, 63, 2, 64, 2, 75, 2, 76, 2, 77, 2, 83, 2, 37, 1, 38, 1, 47, 1, 60, 1, 73, 1, 82, 1]}
+
+tiers:
+  # The smallest boards the deal finds the tier on, a thin one, and Patches'.
+  dealt: [4x5du, 5x5du, 3x10du, 7x7pdn, 7x7pdu]
+  # A strip, and the sizes on which every division and every place for its
+  # numbers was tried: the ladder finishes each board with one answer.
+  absent: [1x9du, 2x8du, 3x3du, 4x3du]
+
+ids:
+  # Upstream's: a letter a run of squares with no clue, a number a clue, `_`
+  # between two numbers side by side.
+  - id: "3x3:3_6g"
+    opens: 3x3de
+    holds:
+      dealt.number.at: [0, 1]
+      dealt.number.v: [3, 6]
+    writesBack: true
+  # Patches': a shape's letter, its size after it or none for `?`.
+  - id: "3x2p:SaTc"
+    opens: 3x2pde
+    holds:
+      dealt.number.at: [0, 2]
+      dealt.number.v: [0, 0]
+      dealt.shape.v: [1, 2]
+    writesBack: true
+  # One answer the ladder stops short of opens as Unreasonable, whatever the
+  # ID says.
+  - {id: "5x5:a3b3_2a3e4b4_2f4", opens: 5x5du}
+  - {id: "5x5de:a3b3_2a3e4b4_2f4", opens: 5x5du}
+  - {id: "5x5du:a3b3_2a3e4b4_2f4", opens: 5x5du}
+  - {id: "9x9:c4c5b9c12b2h2k12e2f2_3c12a8l3d5d", opens: 9x9du}
+  # One that Easy's techniques finish opens as Easy; one that needs a fit
+  # ruled out for the room it leaves, as Normal.
+  - {id: "5x5:b2_2a2_2_2_2j3_3_2_2_3a", opens: 5x5de}
+  - {id: "5x5:5d5d5d5d5d", opens: 5x5de}
+  - {id: "7x7:b4c2b3a2_2a2b3c4a4b3_6b6h4e2a2a", opens: 7x7dn}
+  # Upstream's 10x10 board, which the hint finishes through a line.
+  - {id: "10x10e0.5:a3c4b3g2_3f16_12n4i4c5b3g21m8h4a4e4c", opens: 10x10e0.5dn}
+  # Several answers: upstream's dealt with "Ensure unique solution" off, and a
+  # 4x4. Five 5s and a 6 down a column: none.
+  - {id: "7x7:c2f2a6a8e5c2b3_4c6d3d2b4a2a", refused: DESC_NOT_UNIQUE}
+  - {id: "4x4:2b2_2a2b2b2a2_2", refused: DESC_NOT_UNIQUE}
+  - {id: "4x4du:2b2_2a2b2b2a2_2", refused: DESC_NOT_UNIQUE}
+  - {id: "5x5:5d5d5d5d6d", refused: DESC_CONTRADICTORY}
+  # A number no rectangle on the board can have, one large enough to wrap a
+  # 32-bit cell to another, and a stray character.
+  - {id: "3x3:10h", refused: DESC_OUT_OF_RANGE}
+  - {id: "3x3:4294967299h", refused: DESC_OUT_OF_RANGE}
+  - {id: "3x3:!", refused: "/\"!\"/"}
+  # Too few squares, too many, and a `_` anywhere but between two numbers.
+  - {id: "3x3:h", refused: DESC_TOO_SHORT}
+  - {id: "3x3:j", refused: DESC_TOO_LONG}
+  - {id: "3x3:3_6f", refused: DESC_TOO_SHORT}
+  - {id: "3x3:_3_6g", refused: "/\"_\"/"}
+  - {id: "3x3:3a_5f", refused: "/\"_\"/"}
+  - {id: "3x3:3_6g_", refused: DESC_TOO_LONG}
+
+params:
+  # The brief form drops the expansion and the tier, and one without the
+  # tier is Easy.
+  - {read: "9x7", full: "9x7de", brief: "9x7"}
+  - {read: "7x7e0.5", full: "7x7e0.5de", brief: "7x7"}
+  - {read: "7x7e0.5du", full: "7x7e0.5du"}
+  - {read: "7x7dn", full: "7x7dn"}
+  - {read: "6x6pdu", full: "6x6pdu", brief: "6x6p"}
+  # Upstream's `a`, which asks for a board with no promised answer, is read
+  # past: every board dealt here has one.
+  - {read: "9x7a", full: "9x7de"}
+  - {read: "10x10e0.5a", full: "10x10e0.5de"}
+  - {read: "10x10e0.5adu", full: "10x10e0.5du"}
+  - {read: "9x7e0.5", label: "Rectangles: 9x7 Easy, 50% expansion"}
+  - {read: "1x1", refused: "/at least 2/"}
+  - {read: "0x5", refused: "/at least 1/"}
+  # The tier is refused only where no board has it.
+  - {read: "7x7du", refused: false}
+  - {read: "4x4du", refused: false}
+  - {read: "3x5du", refused: false}
+  - {read: "2x12du", refused: false}
+  # 2x9 has the tier, on 32 of its boards, though the deal seldom draws one.
+  - {read: "2x9du", refused: false}
+  - {read: "11x2du", refused: false}
+  - {read: "2x8de", refused: false}
+  - {read: "100x100du", refused: false}
+  - {read: "2x8du", refused: "No 2x8 puzzle is Unreasonable."}
+  - {read: "4x3du", refused: "No 4x3 puzzle is Unreasonable."}
+  - {read: "3x3du", refused: "No 3x3 puzzle is Unreasonable."}
+  - {read: "1x30du", refused: "No 1x30 puzzle is Unreasonable."}
+  # Not asked of a board that arrives with its desc.
+  - {read: "2x8du", loads: true}
+
+positions:
+  # A column as wide as the widest number, so a 10 keeps its row in line.
+  - id: "5x2:10i"
+    text: |
+      +----+----+----+----+----+
+      | 10                     |
+      +    +    +    +    +    +
+      |                        |
+      +----+----+----+----+----+
+  # A 9 in the corner of the 3x3 the step decides: the ring round the
+  # rectangle keeps it inside, its corners as round as a square's.
+  - id: "4x3:9b3h"
+    showHint: true
+    draws: {ring any: 1}
+  # One 4 on a 2x2 board: solved as it stands, a line inside it unsolves it.
+  - id: "2x2:4c"
+    status: solved
+  - id: "5x5:5d5d5d5d5d"
+    solve: true
+    status: solved

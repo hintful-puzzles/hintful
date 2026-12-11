@@ -463,13 +463,13 @@ export function claimInput<C extends Clues<C>, D extends { readonly tileSize: nu
 
 /** The Controls paragraph's sentences about the claim drag. */
 export const CLAIM_DRAG_SAYS =
-  "Drag across squares to draw a rectangle round them, its sides walls and, " +
-  "round one clue, its inside open: that rectangle is the clue's, its sides " +
-  "no walls to the rules until it is the clue's size. Right-drag across " +
-  "squares to clear the edges inside them, and drag from inside a clue's " +
-  "rectangle to move its sides. With the cursor on a square's middle, Enter " +
-  "begins a rectangle and Space a clearing, the arrows stretch it a square " +
-  "at a time, the same key again makes it, and Escape drops it.";
+  "Drag across squares to draw a rectangle round them. Round one clue it is " +
+  "that clue's, and it may still grow until it is the size the clue asks " +
+  "for. Right-drag across squares to clear the edges inside them, and drag " +
+  "from inside a clue's rectangle to move its sides. With the cursor on a " +
+  "square's middle, Enter begins a rectangle and Space a clearing, the " +
+  "arrows stretch it a square at a time, the same key again makes it, and " +
+  "Escape drops it.";
 
 /** The size of the box a claim drag spans, as `3x2`, while one does. */
 export function claimSize(ui: FillUi): string | null {

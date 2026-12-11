@@ -131,6 +131,8 @@ settings:
     default: 0
     omitted: true
     words: "{percent}% expansion"
+# Upstream Rectangles' `a`, after its `e`, read past and never written.
+unusedLetters: { a: size }
 deal:
   answer: the board divided at random into rectangles, stretched by e
   number: >-

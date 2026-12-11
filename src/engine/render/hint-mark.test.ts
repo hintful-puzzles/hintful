@@ -38,7 +38,7 @@ import {
   type MarkCell,
   MarkOutlines,
 } from "./hint-mark.ts";
-import { NOTHING_TO_CLEAR, RING_MIN_ROUNDNESS } from "./ring.ts";
+import { NOTHING_TO_CLEAR, RING_MIN_ROUNDNESS, type RingClear } from "./ring.ts";
 
 /** The slots of a game's palette that hold the outline's ink. Found by value,
  * never by an export's name, which a game is free to choose and a guard keyed
@@ -129,7 +129,7 @@ describe("a hint marks beside the content, never behind it", () => {
             r.radius,
             `${id}: a ${r.w}×${r.h} ring is round`,
           ).toBeGreaterThanOrEqual(
-            Math.floor((RING_MIN_ROUNDNESS * Math.min(r.w, r.h)) / 2),
+            Math.floor((RING_MIN_ROUNDNESS * Math.min(r.w, r.h, r.corner ?? r.w)) / 2),
           );
         const crossed = ringCrossings(ops);
         expect(crossed, `${id}: a ring crosses no number: ${crossed[0]}`).toHaveLength(
@@ -342,7 +342,10 @@ describe("an outline joins cells only within one reference", () => {
 
 describe("a ring goes round each joined piece that fills its box", () => {
   const TS = 20;
-  const rings = (targets: MarkCell[]) => {
+  const rings = (
+    targets: MarkCell[],
+    text: (x: number, y: number) => RingClear = () => NOTHING_TO_CLEAR,
+  ) => {
     const dr = new RecordingDrawing([[0, 0, 0]]);
     drawRings(dr, targets, {
       band: (x, y) => ({
@@ -350,7 +353,7 @@ describe("a ring goes round each joined piece that fills its box", () => {
         outer: 2,
         inner: 2,
       }),
-      text: () => NOTHING_TO_CLEAR,
+      text,
       words: StepMarks.NONE,
       evidenceColor: 0,
       joinTargets: () => true,
@@ -364,10 +367,28 @@ describe("a ring goes round each joined piece that fills its box", () => {
     expect(more).toEqual([]);
     expect(ring.w).toBeGreaterThan(TS * 1.5);
     expect(ring.h).toBeGreaterThan(TS * 1.5);
+    // With no text to clear it is as round as its own side asks.
+    expect(ring.corner).toBeUndefined();
+    expect(ring.radius).toBeGreaterThanOrEqual(
+      Math.floor((RING_MIN_ROUNDNESS * Math.min(ring.w, ring.h)) / 2),
+    );
   });
 
   it("rings each cell of a bent piece alone", () => {
     expect(rings(cells([0, 0], [1, 0], [0, 1]))).toHaveLength(3);
+  });
+
+  it("rounds a block's corners as a cell's, round a number in its corner square", () => {
+    const block = cells(
+      ...[0, 1, 2].flatMap((y) => [0, 1, 2].map((x): [number, number] => [x, y])),
+    );
+    // A number as a cell centers it, a third of the cell from each side.
+    const number = { x: TS / 3, y: TS / 3, w: TS / 3, h: TS / 3 };
+    const [ring] = rings(block, (x, y) =>
+      x === 0 && y === 0 ? { enclose: [number], avoid: [] } : NOTHING_TO_CLEAR,
+    );
+    expect(ring.corner).toBe(TS);
+    expect(ring.radius).toBeLessThanOrEqual(TS / 2);
   });
 });
 

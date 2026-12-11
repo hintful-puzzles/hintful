@@ -382,6 +382,30 @@ SHALL ring each edge.
 - **WHEN** a 7x7 board's first hint step decides a rectangle whole
 - **THEN** one ring is drawn, round the rectangle's squares
 
+### Requirement: A claim drag under way is drawn as its release leaves the board
+
+While a claim drag is under way, the board SHALL be drawn as its release
+would leave it.
+
+#### Scenario: A drag under way
+
+- **WHEN** a drag spans two squares of a number's rectangle and is not yet
+  released
+- **THEN** the frame drawn is the frame of the board its release makes
+
+### Requirement: A ring round a rectangle is as round as a square's where it must be
+
+Where no ring round a decided rectangle as round as its short side asks
+clears the text inside, the ring SHALL be as round at its corners as one
+round a single square.
+
+#### Scenario: A number in the corner of a 3x3
+
+- **WHEN** the hint is asked on `4x3:9b3h`, whose 9 is in the top-left
+  square of its 3x3
+- **THEN** one ring is drawn round the 3x3, its corners rounded as a
+  square's, clear of the 9
+
 ### Requirement: A born size may name the sizes at which no board is dealt
 
 Where a number that gives a size states `noBoard`, a truth of the sizes, a
@@ -394,7 +418,55 @@ in the size's words; a brief ID's SHALL load.
 - **THEN** the first is refused as "No 4x4 puzzle has regions of size 2.",
   and the second is accepted
 
+### Requirement: A hint asks for no step the board would draw no differently
+
+On a board that states `claims`, a firing whose every fact opens an edge
+inside a region its walls already close, which the board draws as its clue's
+fill either way, SHALL make no step; its facts SHALL still be the ladder's.
+A board that draws such an edge's mark SHALL keep the step.
+
+#### Scenario: A rectangle walled whole round its number
+
+- **WHEN** the framing fixture's number has its whole rectangle walled with
+  its inside undecided, and the hint is asked
+- **THEN** no step of the plan only opens edges inside it
+
+#### Scenario: Palisade keeps its step
+
+- **WHEN** a Palisade region is walled whole with its inside undecided
+- **THEN** the step that opens it is still asked for, since its marks are
+  drawn
+
+### Requirement: A board of walls is printed with its columns lined up
+
+The text format of a board on the edges SHALL print every square as wide as
+its widest number, the walls above stretched to match, so that a row of
+two-digit numbers lines up with one of single digits.
+
+#### Scenario: A 10 on a 5x2 board
+
+- **WHEN** the framing fixture's `5x2:10i` is printed
+- **THEN** its row reads `| 10` then spaces to the rim, every line the same
+  length
+
 ## MODIFIED Requirements
+
+### Requirement: A born game reads a letter older IDs write and writes none
+
+A born game's description MAY name bare letters older game IDs write after
+the size or after the tier; such a letter SHALL be read, change nothing, and
+never be written. A letter after the size SHALL be read after the settings
+written with the size.
+
+#### Scenario: Upstream's Adjacent letter
+
+- **WHEN** Adjacent's params `5adk` are read
+- **THEN** they are those of `5dk`, written without the `a`
+
+#### Scenario: Upstream's Rectangles letter after its expansion
+
+- **WHEN** Rectangles' params `10x10e0.5adu` and `8x10e0.5a` are read
+- **THEN** they are `10x10e0.5du` and `8x10e0.5de`, written without the `a`
 
 ### Requirement: A born count may follow the board's squares and bound its tiers
 

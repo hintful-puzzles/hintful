@@ -1334,7 +1334,7 @@ the generator's limit:
   ([`engine/solve/answer-search.ts`](../src/engine/solve/answer-search.ts)) hands the
   answers over; a clue can move where they differ so the dealt answer stands
   and the other does not. Exemplar:
-  [`rect/generator.ts`](../src/games/rect/generator.ts).
+  [`engine/fill/deal/one-in.ts`](../src/engine/fill/deal/one-in.ts).
 - **A check that replays the hint rereads the board at every step unless it
   is told not to.** Carry what a step can only shrink, and pin it with a test
   that each step of a plan is the step its board gives when read afresh.
@@ -1641,8 +1641,9 @@ missing solution edge is incomplete. Only an edge the player has set that
 the solution forbids is a mistake: a box drawn around no clue looks wrong,
 but if each wall is a real solution boundary it is partial progress.
 
-Exemplars: [`rect/index.ts`](../src/games/rect/index.ts),
-[`tracks/index.ts`](../src/games/tracks/index.ts), and
+Exemplars: [`engine/fill/answer.ts`](../src/engine/fill/answer.ts),
+whose claims (`play.claims`) read a rectangle drawn short of its clue as no
+mistake, [`tracks/index.ts`](../src/games/tracks/index.ts), and
 [`galaxies/index.ts`](../src/games/galaxies/index.ts), which also flags an
 interior wall set inside a single region. A game that stores a mark per
 `square-edges.ts` edge passes its marks and its answer's lines to

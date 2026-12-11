@@ -499,7 +499,7 @@ Write `textFormat` with it: the game gives each place's text, and the walk
 writes the rows, the lines between them and the newlines. `gridText` for
 cells in rows, joined by edges (`slant/state.ts`) or with clues on them
 (`pearl/state.ts`); `boxedGridText` for a rim round every cell
-(`rect/moves.ts`). A clue row above or below is the game's own line.
+(`engine/fill/answer.ts`). A clue row above or below is the game's own line.
 
 **A game whose text is not a walk over its places keeps its own and says
 why** at its `textFormat`, as Bricks and Dominosa do.
@@ -1017,13 +1017,16 @@ halves of the walls and its corners round the surface the game lays, and
 ### `ring.ts` — the round ring
 
 When a hint rings, the ring is the engine's: a game calls
-`GameDrawing.drawRing(box, clear, thickness, { room, inside, centered })`,
+`GameDrawing.drawRing(box, clear, thickness, { room, inside, centered, corner })`,
 and every drawing strokes the shape
 `ringShape` fits, the one nearest `box` at the roundest that clears the
 text: a circle or a pill where it can, a rounded square where text sits in
 the corners, and a throw where nothing at least `RING_MIN_ROUNDNESS` round
 fits. `centered` keeps it on the box's
-middle; `ringContentBox` is the box text keeps inside for a centered ring to
+middle; `corner` is the side the roundness is measured on where nothing fits
+on the box's own, a cell's for a ring round a block of cells (`HintMarks`'
+pieces), whose corners grow with the block and can cut through a clue in
+its corner square; `ringContentBox` is the box text keeps inside for a centered ring to
 go round it. `clear` is `{ enclose, avoid }`, built from `textBox`, which takes what
 a game passes `drawText`; `NOTHING_TO_CLEAR` where there is no text.
 `inside` draws the move's shape within the ring in its ink, the only way to
@@ -1573,7 +1576,7 @@ its fills are tried.
   fills by area. The colors are `REGION_FILLS` (`color/colors.ts`), one palette
   slot each; [`rendering.md`](./rendering.md) § "What a board looks like:
   pieces on a quiet surface" says what a game owes when it takes them.
-  Exemplars: `engine/fill/render/layers/surface.ts`, `rect/render.ts`.
+  Exemplar: `engine/fill/render/layers/surface.ts`.
 
 **Pieces that outnumber a set's colors** are not a division, and take
 `spreadColors(boxes, colors)` (`spread-colors.ts`) instead: where a number

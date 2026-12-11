@@ -357,6 +357,7 @@ function drawPieceRing(
       room: bounds(bands.map(bandRoom)),
       inside: style.inside?.(piece) ?? undefined,
       centered: true,
+      corner: Math.min(...bands.map(({ box }) => Math.min(box.w, box.h))),
     },
   );
 }

@@ -3576,7 +3576,7 @@
         },
         "unusedLetters": {
           "type": "object",
-          "description": "Bare letters older game IDs write for a setting this game has no field for, each after the size or after the tier (Adjacent's `a` after the size, from when upstream dealt it as a mode of Unequal): read, changing nothing, and never written.",
+          "description": "Bare letters older game IDs write for a setting this game has no field for, each after the size and the settings written with it, or after the tier (Adjacent's `a` after the size, from when upstream dealt it as a mode of Unequal; Rectangles' after its `e`): read, changing nothing, and never written.",
           "propertyNames": {
             "pattern": "^[a-z]$"
           },

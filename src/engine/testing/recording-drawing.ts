@@ -117,6 +117,9 @@ export type DrawOp =
       h: number;
       radius: number;
       thickness: number;
+      /** The side its roundness was measured on, where it is a cell's and
+       * not its own (`RingShape.corner`). */
+      corner?: number;
       color: number;
       rgb: string;
     }
@@ -285,15 +288,17 @@ export class RecordingDrawing implements GameDrawing {
     box: Rect,
     clear: RingClear,
     thickness: number,
-    { room, inside, centered }: RingOptions = {},
+    { room, inside, centered, corner }: RingOptions = {},
   ): void {
-    const { rect, radius } = ringShape(box, clear, thickness, room, centered);
+    const shape = ringShape(box, clear, thickness, room, centered, corner);
+    const { rect, radius } = shape;
     const color = this.palette.length - 2;
     this.ops.push({
       op: "ring",
       ...roundRect(rect),
       radius: round(radius),
       thickness: round(thickness),
+      ...(shape.corner === undefined ? {} : { corner: round(shape.corner) }),
       color,
       rgb: this.rgb(color, "strokeColor"),
     });

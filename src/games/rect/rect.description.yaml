@@ -1,6 +1,14 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: rect
+catalog:
+  name: Rectangles
+  aliases: [Shikaku, Patches]
+  description: Rectangles puzzle
+  objective: Divide the grid into rectangles, each holding one clue and the size or shape it asks for.
+  collection: original
+  family: regions
+  similar: Shikaku, Patches
 help:
   rules: |-
     Draw lines along the grid edges to divide the grid into rectangles,
@@ -9,37 +17,28 @@ help:
 
     {{rulesets}}
   controls: |-
-    Click and drag from one grid corner to another, or from one square
-    center to another, to draw a rectangle. You can also drag along a
-    grid line to just draw a line at a time, or just click on a single
-    grid edge to draw or erase it.
+    {{controls}}
 
-    A drag that starts on a square of a rectangle you have drawn round one
-    clue, by a drag, resizes that rectangle instead. Drag out of it and it
-    grows to take in the square under the pointer; drag within it and the
-    side nearest where you pressed follows the pointer in. Its old sides are
-    taken up, but for those it shares with another rectangle you have drawn,
-    and it stops growing where it would run into one.
+    The cursor moves by half a square, so it rests on the edges between
+    squares as well as on the squares themselves.
 
-    While you drag, the status line shows the size of the rectangle.
-    Drawing a rectangle also clears any lines inside it. Right-drag across
-    an area to clear the lines inside it without drawing its outline.
+    A drag that starts on a square of a rectangle drawn round one clue
+    resizes that rectangle. Drag out of it and it grows to take in the square
+    under the pointer; drag within it and the side nearest where you pressed
+    follows the pointer in. A side it shares with another such rectangle
+    stays, and it stops growing where it would run into one. While you drag,
+    the status line shows the size of the rectangle.
 
-    With the keyboard, the arrow keys move a cursor from square to square.
-    Press Enter to start a rectangle at the cursor, move the cursor, and
-    press Enter again to draw it; on a square of a rectangle you have drawn
-    round one clue, the same keys resize it. Use Space in place of Enter to clear the
-    lines inside the area instead. Escape abandons a rectangle you have
-    started.
+    A mark of no line on an edge says the squares either side are in one
+    rectangle, and drawing a rectangle marks its inside so. A rectangle
+    closed by lines round one clue, its inside marked so, is that clue's
+    however you drew it.
 
     Each clue has a color of its own. Its square shows it from the start,
-    and a rectangle you draw round it fills with it as soon as you draw it.
-    Its sides are in the clue's color while it may still grow, the side two
-    such rectangles share among them, and become plain lines once it has the
-    clue's number of squares. One that no rectangle the clue allows could
-    contain is outlined in red. A rectangle closed by lines drawn one at a
-    time takes its clue's color once it is a size and shape the clue
-    allows.
+    and a rectangle round it fills with it as soon as it is the clue's. Its
+    sides are in the clue's color while it may still grow, the side two such
+    rectangles share among them, and become plain lines once it is the size
+    and shape the clue asks for.
   hints: |-
     **Hint** explains the next rectangle rather than simply drawing it, and
     says why no other will do. It reads only what is on the board: the
@@ -112,7 +111,6 @@ help:
       marks: { outline: { number: "{at(k)}" }, stripes: { rectangle: "through(at(k), joined)" } }
       says: "{outline number: a number} is how many squares {stripes rectangle: its rectangle} has"
     - for: "k in clues(shape)"
-      on: Patches
       marks: { outline: { frame: "{at(k)}" }, stripes: { rectangle: "through(at(k), joined)" } }
       says: "{outline frame: a frame} names the shape of {stripes rectangle: its rectangle}: square, tall or wide"
 produces: regions
@@ -120,6 +118,8 @@ sizes:
   # The rules set no bound; a board holds at most 10,000 squares.
   w: { min: 1 }
   h: { min: 1 }
+  # 0 Rectangles, 1 Patches.
+  ruleset: { min: 0, max: 1 }
 space:
   grid: { w: "w", h: "h" }
   edges: true
@@ -226,38 +226,140 @@ shape:
   # Every rectangle holds one clue.
   - "forall O = joined, c in cells: count(x in through(c, O) where clue(number, x) != none) = 1"
 clues:
-  # How many squares the clue's rectangle has.
+  # How many squares the clue's rectangle has, or 0 for a question mark,
+  # which says nothing of it and is dealt on Patches boards alone.
   number:
     at: cell
-    value: "range(1, w * h)"
-    means: "forall O = joined: |through(at, O)| = v"
+    value: "range(0, w * h)"
+    means: "v = 0 or (forall O = joined: |through(at, O)| = v)"
+    said: { 0: "?" }
+  # The shape a Patches clue names for its rectangle: 1 square, 2 tall, 3
+  # wide, its width and height the squares it has in the clue's row and
+  # column.
+  shape:
+    at: cell
+    value: "range(1, 3)"
+    means: >-
+      forall O = joined, R = through(at, O),
+      n = count(s in R where y(s) = y(at)), m = count(s in R where x(s) = x(at)):
+      (v = 1 implies n = m) and (v = 2 implies m > n) and (v = 3 implies n > m)
+    said: { 1: square, 2: tall, 3: wide }
 freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a line, key: W, paint: wall }
+    2: { does: mark no line, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  # The answer is the lines alone: an edge with no line is open.
+  blank: 2
+  # A number or a shape measures its rectangle, which no block of cells it
+  # reads is.
+  plain: [number, shape]
+  # A shape is drawn as a frame round its square's number.
+  frames: shape
+  # Each clue has a color, worn by its square and its finished rectangle.
+  colored: number
+  # A group the lines close off is one rectangle where it holds one clue or
+  # none.
+  closed: "count(x in G where clue(number, x) != none) <= 1"
+  # A rectangle drawn round a clue, open inside, is the clue's: its sides no
+  # lines until it has the clue's size.
+  claims: number
+  # Upstream's seven sizes, every other one made an upright board of about
+  # its area, and three of Patches, upright ones among them.
+  boards: [7x7, 7x7p, 6x8p, 8x10, 9x12p, 11x11, 12x14, 15x15, 15x19, 19x19]
+  # Seven sizes at two tiers is two lines more than a section of the menu
+  # holds, so the two largest are offered at Easy alone. Patches has the six
+  # lines left: its square board at every tier, the upright one at Easy and
+  # Normal, and the largest at Normal, where most of its boards are.
+  boardTiers:
+    15x19: [Easy, Easy]
+    19x19: [Easy, Easy]
+    6x8p: [Easy, Normal]
+    9x12p: [Normal, Normal]
+  # About one Rectangles board in thirty needs a Normal rung, and those need
+  # it for one step or two, so its menu has no Normal.
+  boardSkips:
+    7x7: [Normal]
+    8x10: [Normal]
+    11x11: [Normal]
+    12x14: [Normal]
+    15x15: [Normal]
+  bounds:
+    area: { min: 2, max: 10000 }
+    # On a strip the first number's rectangle starts at the end and is as
+    # long as its number, and so on along it: the ladder settles every one.
+    # On the sizes named every division and every place for its numbers was
+    # tried, and the ladder finishes each board with one answer. From 2x9
+    # the tier exists, though seldom: 32 of the 1,396,400 boards of 2x9 with
+    # no 1 on them have it (measured 2026-10-10).
+    tiers:
+      Unreasonable:
+        shorter: { min: 2 }
+        none: [2x2, 2x3, 2x4, 2x5, 2x6, 2x7, 2x8, 3x3, 3x4]
+  hintMarks:
+    ring: what the step draws, the rectangle it decides or the one edge it makes a line.
+    outline: >-
+      what the step reasons from: a clue that blocks another rectangle, a clue
+      that could cross the ringed edge, or a square only one clue can reach.
+    stripes: >-
+      the squares another clue covers wherever its rectangle goes, which no
+      other rectangle can use.
+settings:
+  ruleset:
+    kind: choice
+    gives: size
+    choices:
+      - name: Rectangles
+        code: ""
+        rule: Every clue is a number, and its rectangle has that many squares.
+      - name: Patches
+        code: p
+        rule: A clue may name a shape, and has a number of squares or a question mark.
+        deals: [shape]
+  # Upstream's expansion factor.
+  e:
+    kind: number
+    decimal: true
+    letter: e
+    kw: expansion-factor
+    name: Expansion factor
+    doc: >-
+      How much the board is stretched after it is built. The generator first
+      divides a smaller grid into rectangles and then widens it to full size
+      by stretching rows and columns at random, so a larger factor gives
+      fewer, larger rectangles. 0 means no stretching.
+    min: 0
+    max: 100
+    default: 0
+    omitted: true
+    words: "{percent}% expansion"
+# Upstream's `a` asks for a board with no promised single answer. Every board
+# dealt here has one, so the letter is read past.
+unusedLetters: { a: size }
 deal:
-  answer: the grid divided at random into rectangles, then stretched
-  number: one in each rectangle, placed where the solver settles every rectangle, and moved at Unreasonable until the search finds one answer
+  answer: the grid divided at random into rectangles, stretched by e
+  number: >-
+    one in each rectangle, at a random square of it, the board drawn again
+    where the ladder stops short; at Unreasonable, a number moved inside its
+    rectangle while the search finds a second answer
+  shape: on a Patches board, beside each number, the shape of its rectangle
   tier: one of the tiers
-variations:
-  Patches:
-    replace:
-      clues:
-        # How many squares the clue's rectangle has, or 0 for a question
-        # mark, which says nothing of it.
-        number:
-          at: cell
-          value: "range(0, w * h)"
-          means: "v = 0 or (forall O = joined: |through(at, O)| = v)"
-    add:
-      clues:
-        # The shape a clue names for its rectangle: 1 square, 2 tall, 3
-        # wide, its width and height the squares it has in the clue's row
-        # and column.
-        shape:
-          at: cell
-          value: "range(1, 3)"
-          means: >-
-            forall O = joined, R = through(at, O),
-            n = count(s in R where y(s) = y(at)), m = count(s in R where x(s) = x(at)):
-            (v = 1 implies n = m) and (v = 2 implies m > n) and (v = 3 implies n > m)
+  sample: { walls: { rectangles: true, stretch: e } }
+  oneIn: { number: "through(at, joined)" }
+  beside: { shape: number }
+  # A Patches board turns sizes to `?` before it takes shapes off.
+  hide:
+    number: { to: 0, first: true, when: Patches }
+    shape: { when: Patches }
+# Upstream's: a letter a run of squares with no clue, a number a clue, `_`
+# between two numbers side by side. A Patches clue naming a shape is its
+# letter, then its size unless it is `?`; a `?` naming none is `A`.
+id:
+  - digits: number
+    apart: _
+    codes: { A: "number 0", S: "shape 1, number 0", T: "shape 2, number 0", W: "shape 3, number 0" }
 tiers: [Easy, Normal, Unreasonable]
 names:
   fit: "a clue with only one fit"
@@ -321,7 +423,7 @@ techniques:
       terms: { Q: "{at(q)}", r: r, one: "|cells(r)| = 1" }
       marks: { reads: "cells(r)" }
       look: "Lines close {thisRect} round the {shown Q} alone"
-      move: "it is the {shown Q}'s whole rectangle"
+      move: "it must be the {shown Q}'s whole rectangle"
   # Every square is some clue's. A square only one clue can reach is that
   # clue's, and where one fit of it covers the square, the clue takes it.
   - id: reach

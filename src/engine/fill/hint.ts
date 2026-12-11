@@ -238,8 +238,15 @@ export function fillHint<C extends object>(
     ...(module.oneRegion === undefined
       ? {}
       : {
-          holds: (b: FillBoard<C>, m: CellMarks, f: MovedFact) =>
-            f.kind === PLACE && heldValues(module, b, m.grid)[f.at] === f.value,
+          holds: (b: FillBoard<C>, grid: CellMarks["grid"], f: MovedFact) =>
+            f.kind === PLACE && heldValues(module, b, grid)[f.at] === f.value,
+        }),
+    // Where a claim's inside is drawn as its fill, opening it draws nothing.
+    ...(module.oneRegion === undefined || module.play?.claims === undefined
+      ? {}
+      : {
+          unseen: (b: FillBoard<C>, grid: CellMarks["grid"], f: MovedFact) =>
+            f.kind === PLACE && heldValues(module, b, grid)[f.at] === f.value,
         }),
     size: (b) => b.values.length,
     valueAt: (b, c) => b.values[c],

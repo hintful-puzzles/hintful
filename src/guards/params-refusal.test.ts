@@ -165,7 +165,7 @@ describe("a params refusal", () => {
     // over nothing.
     expect(Object.keys(tree).length).toBeGreaterThan(300);
     // Far under the count, which falls as games are born from descriptions.
-    expect(found.validators).toBeGreaterThan(20);
+    expect(found.validators).toBeGreaterThan(10);
     expect(found.refusals.length).toBeGreaterThan(100);
   });
 

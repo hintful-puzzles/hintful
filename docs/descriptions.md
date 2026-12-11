@@ -469,8 +469,11 @@ description author acts on:
   edges. On such a board a drag draws a rectangle in place of sweeping
   edges, clears inside one with the right button, and moves a claim's
   sides from inside it, and a press is a click on its release
-  (`fill/claim-drag.ts`, Rect's input moved whole); the hint plays a
-  rectangle it decides as that drag. Exemplars: Palisade, Separate.
+  (`fill/claim-drag.ts`, Rect's input moved whole), drawn as it would
+  leave the board while it is under way; the hint plays a rectangle it
+  decides as that drag, and asks for no step that only opens a region the
+  walls close, whose inside the board already draws as its fill (the
+  plan's `unseen`). Exemplars: Palisade, Separate, Rectangles.
 - **A diagonal neighbor is across an edge too where the space says
   `edges: king`** (Spokes' links between hubs): `edges` holds the
   diagonals, `edge(a, b)` names one between squares corner to corner,

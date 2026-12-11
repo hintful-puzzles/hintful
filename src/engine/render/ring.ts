@@ -30,6 +30,9 @@ export interface RingShape {
   readonly rect: Rect;
   readonly radius: number;
   readonly thickness: number;
+  /** The side its roundness was measured on, where that is `corner` and not
+   * its own short side. */
+  readonly corner?: number;
 }
 
 /** The step a search over growth and radius takes, in pixels. */
@@ -109,7 +112,11 @@ export const NOTHING_TO_CLEAR: RingClear = { enclose: [], avoid: [] };
  * at the roundest it fits: a circle where the box's corners are free, and a
  * rounded square where text sits in them (the owner's pick, D5). A
  * `centered` ring never shifts: it marks the whole box, and one off the
- * box's middle reads as marking something beside it.
+ * box's middle reads as marking something beside it. Its roundness is
+ * measured on the box's short side; where nothing fits so and `corner` is
+ * less, on `corner`: a ring round a block of cells, whose corner as large as
+ * the block's would cut through the text in its corner square, is then as
+ * round at its corners as one round a cell.
  *
  * Throws where none is at least {@link RING_MIN_ROUNDNESS} round.
  */
@@ -119,8 +126,9 @@ export function ringShape(
   thickness: number,
   room: Rect = box,
   centered = false,
+  corner = Number.POSITIVE_INFINITY,
 ): RingShape {
-  const shape = ringFits(box, { enclose, avoid }, thickness, room, centered);
+  const shape = ringFits(box, { enclose, avoid }, thickness, room, centered, corner);
   if (!shape)
     throw new Error(
       `No round ring fits round (${box.x}, ${box.y}, ${box.w}×${box.h}) clear of its ` +
@@ -137,8 +145,19 @@ export function ringFits(
   thickness: number,
   room: Rect = box,
   centered = false,
+  corner = Number.POSITIVE_INFINITY,
 ): RingShape | null {
-  return roundestFit(box, clear, thickness, room, centered);
+  const fit = roundestFit(
+    box,
+    clear,
+    thickness,
+    room,
+    centered,
+    Number.POSITIVE_INFINITY,
+  );
+  if (fit !== null || corner >= Math.min(box.w, box.h)) return fit;
+  const cornered = roundestFit(box, clear, thickness, room, centered, corner);
+  return cornered === null ? null : { ...cornered, corner };
 }
 
 /**
@@ -254,6 +273,7 @@ function roundestFit(
   thickness: number,
   room: Rect,
   centered: boolean,
+  corner: number,
 ): RingShape | null {
   const fits = (path: Rect, radius: number): boolean => {
     const shape = { rect: path, radius, thickness };
@@ -277,7 +297,7 @@ function roundestFit(
     const grown = inflate(box, grow - thickness / 2);
     const path = { ...grown, x: grown.x + dx, y: grown.y + dy };
     for (const roundness of ROUNDNESS_LEVELS) {
-      const radius = (roundness * Math.min(path.w, path.h)) / 2;
+      const radius = (roundness * Math.min(path.w, path.h, corner)) / 2;
       if (radius > 0 && fits(path, radius)) return { rect: path, radius, thickness };
     }
   }

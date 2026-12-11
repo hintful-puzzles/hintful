@@ -389,6 +389,10 @@ export interface RingOptions {
   /** Keep the ring on the box's center: it may grow or draw in, never shift
    * aside (`ringShape`). */
   readonly centered?: boolean;
+  /** The side its roundness is measured on where nothing fits as round as
+   * the box's short side asks: a cell's, for a ring round a block of cells
+   * (`ringShape`). */
+  readonly corner?: number;
 }
 
 /**

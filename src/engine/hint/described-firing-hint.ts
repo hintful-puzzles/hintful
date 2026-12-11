@@ -210,10 +210,15 @@ interface FiringShape<
    * target's point, and the kind and noun its ring is drawn and said on,
    * keyed by that point. The marks the step reasons from stay squares. */
   elements?: AnswerElements<State, Target>;
-  /** Whether the marks decide a fact of a player's move they hold no mark
-   * for, as the board reads them, for Check & save's verdict: an open edge
-   * inside a region the walls close off, which no technique opens. */
-  holds?(state: State, marks: CellMarks, fact: MovedFact): boolean;
+  /** Whether the values `grid` decide a fact they hold no mark for, as the
+   * board reads them, for Check & save's verdict: an open edge inside a
+   * region the walls close off, which no technique opens. */
+  holds?(state: State, grid: CellMarks["grid"], fact: MovedFact): boolean;
+  /** Whether placing `fact` on the values `grid` changes nothing the board
+   * draws: an open edge inside a region the walls close off, on a board
+   * that draws a claim's inside as its fill. A firing that decides only
+   * such facts is no step, though its facts are the ladder's. */
+  unseen?(state: State, grid: CellMarks["grid"], fact: MovedFact): boolean;
   /** How many elements the answer has. */
   size(state: State): number;
   /** The value an element holds as the description reads it, 0 for none. */
@@ -370,6 +375,32 @@ export function describedFiringHint<
     if (Object.keys(stated).some((k) => k === id || k.startsWith(`${id}.`)))
       throw new Error(`${spec.name}: ${id} is both stated and overridden`);
 
+  /** Whether placing a value on the values `before` of `state` changes
+   * nothing the board draws (`unseen`), or `null` where the game says none
+   * does. */
+  const unseenOn = (
+    state: State,
+    before: CellMarks["grid"],
+  ): ((c: number, n: number) => boolean) | null => {
+    const { unseen } = spec;
+    return unseen === undefined
+      ? null
+      : (c, n) => unseen(state, before, { kind: PLACE, at: c, value: n });
+  };
+
+  /** The targets of each step a firing makes: one a target where it says
+   * each, else one for all, and none where it decides nothing to show. */
+  const stepGroups = (
+    decided: Target[],
+    followed: readonly Target[],
+    each: boolean,
+  ): Target[][] =>
+    each
+      ? decided.map((t) => [t])
+      : decided.length + followed.length === 0
+        ? []
+        : [decided];
+
   /** The steps of the firings the ladder makes from `state` at tier `cap`.
    * Judging a move, the walk is aimed at its facts and runs until `judging`
    * says they are made, past the plan's length. */
@@ -427,6 +458,7 @@ export function describedFiringHint<
         markedBefore,
         pointOf,
         elementAt,
+        unseenOn(state, before),
       );
       // The squares its placing techniques went on to decide.
       const followed: Target[] = [];
@@ -440,10 +472,7 @@ export function describedFiringHint<
       const each = spec.each?.includes(technique) === true;
       // A judged move quotes one step alone, so every leg is said as a first.
       const continued = !judging && spec.legs?.includes(technique) === true;
-      for (const [leg, group] of (each
-        ? decided.map((t) => [t])
-        : [decided]
-      ).entries()) {
+      for (const [leg, group] of stepGroups(decided, followed, each).entries()) {
         const targets = [...group, ...followed];
         // The squares it decides, and apart from them the marks it sets.
         const cells = group.filter((t) => !isMark(t));
@@ -595,7 +624,7 @@ export function describedFiringHint<
       (state) => spec.walk(state, cap)?.marks ?? null,
       (judging) => {
         const { holds } = spec;
-        if (holds) judging.holds = (m, fact) => holds(before, m, fact);
+        if (holds) judging.holds = (m, fact) => holds(before, m.grid, fact);
         return stepsAt(before, cap, judging);
       },
     );
@@ -676,6 +705,7 @@ export function describedFiringHint<
     markedBefore: ArrayLike<number> | null,
     pointOf: (cell: number) => Point,
     elementAt: (e: number) => Point,
+    unseen: ((c: number, n: number) => boolean) | null,
   ) {
     const decided: Target[] = [];
     const seen = new Set<number>();
@@ -697,6 +727,9 @@ export function describedFiringHint<
       }
       if (facts[i] !== PLACE || before[c] !== 0 || seen.has(c)) continue;
       seen.add(c);
+      // A fact placing which the board draws no differently is no move to
+      // ask for.
+      if (unseen?.(c, n) === true) continue;
       decided.push(spec.target(elementAt(c), n));
       const fact = says.facts?.[i / 3];
       if (fact !== undefined) own.set(c, fact);

@@ -139,6 +139,15 @@ New:
    `S_3` where the stream's `apart` is documented only between numbers.
 7. Reasons computed in TypeScript (`solver.ts:162`) restated as `says`.
 
+Re-read at the flip (2.3f), 2026-12-11: all met. 1 is `sample.walls:
+rectangles` stretched by `e`; 2 `play.claims` and `claim-drag.ts`; 3
+`play.colored`; 4 the rectangle ring (`closed`); 5 the `shape` kind dealt
+`beside`, `?` the 0 of `number`, codes `A/S/T/W`, hidden by `hide.to`; 6
+numbers fall `oneIn` with no winnowing, and `S_3` is read and written; 7
+each technique's `says`. Two more the flip found: the text format padded no
+column, so a two-digit number misaligned its row, and `a` was read before
+`e`, so upstream's `10x10e0.5a` was refused; both are the engine's now.
+
 ### Galaxies (4,361)
 
 Met: sizes, tiers, `none: [3x3]` per tier; the edge answer; centers in
@@ -451,6 +460,18 @@ single walled square round a larger number is a claim too; and a box
 round a `?` is settled once drawn, as nothing it says can break, so a
 wrong one is a mistake, where Rect never judged its sides.
 
+### 15. A ring round a block is as round as a cell's where it must be (2.3f)
+
+A ring's roundness was measured on its box's short side, so a ring round a
+3x3 rectangle had corners three times a cell's, and cut through a number in
+its corner square: no ring fitted, and the hint threw on Rect's `4x3:9b3h`.
+A piece ring now names a cell's side as `corner`, and the ring is measured
+on it only where none fits on its own: a ring that fitted before is
+unchanged, and the hint-mark guard holds a ring to the side it was measured
+on, which the recording carries. Measuring every block ring on a cell's
+side would have squared the corners of rings that fit round, three games'
+among them, with no text to clear.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`
@@ -470,6 +491,30 @@ board's count is refused as out of range rather than as a stray
 character. A seed deals a different board, as the deal is the engine's; a
 saved game of the hand-written Separate does not load, as approved for
 every flip.
+
+**Rect (2.3).** A mark of no line, the cross, is new: a right click or
+Space on an edge sets it, and the inside of a drawn rectangle is marked so,
+which is what makes it a claim. Three readings differ from the hand-written
+game's (Decision 14), none refusing a move: a box a player walls edge by
+edge and marks open inside is a claim, as if dragged; a single walled
+square round a larger number is a claim too; and a box round a `?` is
+settled once drawn, so a wrong one is a mistake. A claim larger than its
+number turns its number red where Rect drew its sides red, and a drag under
+way is drawn as the claim it makes, not in the drag colors. The cursor moves
+half a square at a time, over edges too. A bare `0` in an ID reads as a `?`
+on either ruleset, where Rect refused it, and an `A` on a Rectangles board
+too (Decision 13). The hint's words are the description's, and `boxed`, a
+box of lines round one clue, is no step, since the board fills it as
+finished already and draws its inside as that fill: the hint goes on to the
+next step that shows something. A ring round a decided rectangle is one
+shape, its corners as round as a square's where
+a number sits in its corner (Decision 15). The params' refusals are the
+engine's sentences. The menu, its tiers and the help's rules are unchanged.
+A seed deals a different board; a saved game of the hand-written Rect does
+not load, as approved for every flip. Measured 2026-12-11 on 100 seeds
+(`compare-cost`), a deal's median is 1.0 to 1.7 times the hand-written
+one's and its slowest about the same: 15x15 Unreasonable 740 ms to 538,
+9x12 Patches Normal 114 to 112.
 
 ## Risks / Trade-offs
 

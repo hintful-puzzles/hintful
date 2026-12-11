@@ -393,9 +393,9 @@ export class Drawing implements GameDrawing<Blitter> {
     box: Rect,
     clear: RingClear,
     thickness: number,
-    { room, inside, centered }: RingOptions = {},
+    { room, inside, centered, corner }: RingOptions = {},
   ): void {
-    const { rect, radius } = ringShape(box, clear, thickness, room, centered);
+    const { rect, radius } = ringShape(box, clear, thickness, room, centered, corner);
     const ink = this.palette.length - 2;
     const path = (): void => {
       this.context.beginPath();
