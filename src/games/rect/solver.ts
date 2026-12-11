@@ -12,11 +12,10 @@
  * error ({@link searchAnswers}) counts a board's answers to two: it serves
  * the Solve command and `findMistakes`, and deals the Unreasonable tier.
  *
- * A hint walks the same ladder, one firing at a time (`hint.ts`), and tells
- * each from {@link reasonOf}.
+ * A hint walks the same ladder, one firing at a time (`hint.ts`), each in the
+ * words its technique states.
  */
 
-import { assertNever } from "../../engine/contract/assert-never.ts";
 import type { Rect } from "../../engine/contract/types.ts";
 import {
   type Answer,
@@ -29,13 +28,10 @@ import {
 import { CellMarks } from "../../engine/solve/cell-marks.ts";
 import type { FiringTally } from "../../engine/solve/deduction-fixpoint.ts";
 import {
-  clueAt,
   cluesWhere,
   describedSpace,
   type GridSpace,
   rangeMask,
-  rectCells,
-  rectHolds,
   rectInner,
   rectRim,
   through,
@@ -50,7 +46,7 @@ import {
 } from "../../engine/solve/ladder-runtime.ts";
 import * as rect from "../../generated/games/rect/rect.compiled.ts";
 import type { RectEdge } from "./hint-marks.ts";
-import { clueDimensions, HIDDEN, type RectClues, type RectState } from "./state.ts";
+import { HIDDEN, type RectClues, type RectState } from "./state.ts";
 
 /** What the description reads an edge as holding. */
 export const WALL = 1;
@@ -101,7 +97,7 @@ export const finished = describedRules<RectState, [rect.Dealt, string[]]>(rect, 
 });
 
 /** The rectangle the description numbers `r`. */
-function rectOf(sp: GridSpace, r: number): Rect {
+export function rectOf(sp: GridSpace, r: number): Rect {
   const n = sp.cells.length;
   const a = Math.floor(r / n);
   const b = r % n;
@@ -110,170 +106,9 @@ function rectOf(sp: GridSpace, r: number): Rect {
   return { x, y, w: (b % sp.w) - x + 1, h: ((b / sp.w) | 0) - y + 1 };
 }
 
-// --- why a firing set its edges ----------------------------------------------
-
-/** Why a firing drew a rectangle or a line, in the player's terms: the clues
- * by their squares, and the squares the reason turns on. */
-export type RectReason =
-  | {
-      kind: "fit";
-      clue: number;
-      rect: Rect;
-      /** Why each other rectangle of the clue's around it fails. */
-      offBoard: boolean;
-      blockers: number[];
-      crossesLine: boolean;
-      /** Some would leave out squares of the clue's own drawn rectangle. */
-      leavesOut: boolean;
-    }
-  | { kind: "boxed"; clue: number; rect: Rect }
-  | { kind: "reach"; clue: number; rect: Rect; square: number }
-  | { kind: "overlap"; clue: number; rect: Rect; other: number; core: number[] }
-  | { kind: "starve"; clue: number; rect: Rect; starved: number[]; stranded: number[] }
-  | {
-      kind: "line";
-      edge: RectEdge;
-      /** The clues with a fit across the edge. */
-      clues: number[];
-      /** Squares one of them would take that the clues `owners` cover
-       * wherever they go. */
-      takes: number[];
-      owners: number[];
-      /** Squares one would leave out that only it reaches. */
-      misses: number[];
-    };
-
 /** The rungs a step can be, cheapest first: the ladder's techniques. */
 export const RECT_RUNGS = rect.ladder.map((e) => e.id);
 export type RectRung = rect.LadderId;
-
-/** The edges as a firing found them: all a reason reads of the marks. */
-interface EdgesView {
-  readonly sp: GridSpace;
-  readonly grid: ArrayLike<number>;
-}
-
-/**
- * Why the other rectangles round the clue at `c` fail, on the edges the
- * firing read: off the board, taking in another clue, crossing a line, or
- * leaving out a square an open edge joins to them, which is part of the
- * clue's own drawn rectangle or of another's.
- */
-function fitReason(m: EdgesView, dl: rect.Dealt, q: number, r: number): RectReason {
-  const { sp } = m;
-  const { w, h } = sp;
-  const c = dl.number.at[q];
-  const size = dl.number.v[q];
-  const shape = Math.max(0, clueAt(dl.shape, c));
-  const cx = c % w;
-  const cy = (c / w) | 0;
-  const open = sp.edges.filter((e) => m.grid[e] === OPEN);
-  const own = through(sp, c, open);
-  let offBoard = false;
-  let crossesLine = false;
-  let leavesOut = false;
-  const blockers = new Set<number>();
-  for (const [rw, rh] of clueDimensions(shape, size === 0 ? HIDDEN : size, w, h))
-    for (let y = cy - rh + 1; y <= cy; y++)
-      for (let x = cx - rw + 1; x <= cx; x++) {
-        if (x < 0 || y < 0 || x + rw > w || y + rh > h) {
-          // A clue with no size allows rectangles without end past the board.
-          if (size !== 0) offBoard = true;
-          continue;
-        }
-        const s = (y * w + x) * sp.cells.length + (y + rh - 1) * w + x + rw - 1;
-        if (s === r) continue;
-        const other = rectCells(sp, s).find(
-          (x) => x !== c && clueAt(dl.number, x) >= 0,
-        );
-        if (other !== undefined) blockers.add(other);
-        else if (rectInner(sp, s).some((e) => m.grid[e] === WALL)) crossesLine = true;
-        else
-          for (const e of rectRim(sp, s)) {
-            if (m.grid[e] !== OPEN) continue;
-            const p = sp.edgeEnds[2 * e];
-            const out = rectHolds(sp, s, p) ? sp.edgeEnds[2 * e + 1] : p;
-            if (own.includes(out)) leavesOut = true;
-            else crossesLine = true;
-            break;
-          }
-      }
-  return {
-    kind: "fit",
-    clue: c,
-    rect: rectOf(sp, r),
-    offBoard,
-    blockers: [...blockers].sort((a, b) => a - b),
-    crossesLine,
-    leavesOut,
-  };
-}
-
-const sorted = (xs: Iterable<number>): number[] => [...xs].sort((a, b) => a - b);
-
-/**
- * Why the firing of technique `kind` drew what it did, from the terms it
- * says (its binding) and the edges as they stood before it.
- */
-export function reasonOf(
-  m: EdgesView,
-  dl: rect.Dealt,
-  kind: RectRung,
-  terms: rect.SaysById[RectRung]["terms"],
-): RectReason {
-  const { sp } = m;
-  const at = (q: number): number => dl.number.at[q];
-  switch (kind) {
-    case "fit": {
-      const { q, F } = terms as rect.SaysById["fit"]["terms"];
-      return fitReason(m, dl, q, F[0]);
-    }
-    case "uncovered":
-      throw new Error("an uncovered square makes no fact, only a contradiction");
-    case "boxed": {
-      const { q, r } = terms as rect.SaysById["boxed"]["terms"];
-      return { kind: "boxed", clue: at(q), rect: rectOf(sp, r) };
-    }
-    case "reach": {
-      const { c, q, r } = terms as rect.SaysById["reach"]["terms"];
-      return { kind: "reach", clue: at(q), rect: rectOf(sp, r), square: c };
-    }
-    case "overlap": {
-      const { p, K, q, F, r } = terms as rect.SaysById["overlap"]["terms"];
-      return {
-        kind: "overlap",
-        clue: at(q),
-        rect: rectOf(sp, r),
-        other: at(p),
-        // The squares of the core some fit of the clue would take.
-        core: K.filter((x) => F.some((s) => rectHolds(sp, s, x))),
-      };
-    }
-    case "starve": {
-      const { q, r, Z, U } = terms as rect.SaysById["starve"]["terms"];
-      return {
-        kind: "starve",
-        clue: at(q),
-        rect: rectOf(sp, r),
-        starved: sorted(Z.map(at)),
-        stranded: sorted(U),
-      };
-    }
-    case "line": {
-      const { e, C, O, T, M } = terms as rect.SaysById["line"]["terms"];
-      return {
-        kind: "line",
-        edge: lineOf(sp, e),
-        clues: C.map(at),
-        takes: sorted(T),
-        owners: O.map(at),
-        misses: sorted(M),
-      };
-    }
-    default:
-      return assertNever(kind, "rect reason");
-  }
-}
 
 // --- deduction ---------------------------------------------------------------
 
@@ -457,38 +292,6 @@ export function answerOf(state: RectClues & { w: number; h: number }): RectAnswe
 }
 
 // --- the hint's walk ---------------------------------------------------------
-
-/** The squares a firing's reason turns on, which a plan continues from. */
-export function readsOf(sp: GridSpace, r: RectReason): number[] {
-  const cells = (x: Rect): number[] => {
-    const out: number[] = [];
-    for (let y = x.y; y < x.y + x.h; y++)
-      for (let i = x.x; i < x.x + x.w; i++) out.push(y * sp.w + i);
-    return out;
-  };
-  switch (r.kind) {
-    case "fit":
-      return [...cells(r.rect), ...r.blockers];
-    case "boxed":
-    case "reach":
-      return cells(r.rect);
-    case "overlap":
-      return [...cells(r.rect), r.other, ...r.core];
-    case "starve":
-      return [...cells(r.rect), ...r.starved, ...r.stranded];
-    case "line": {
-      const i = r.edge.y * sp.w + r.edge.x;
-      return [
-        i,
-        r.edge.edge === "v" ? i - 1 : i - sp.w,
-        ...r.clues,
-        ...r.takes,
-        ...r.owners,
-        ...r.misses,
-      ];
-    }
-  }
-}
 
 /** The tier the hint's walk runs at: every technique. */
 export const HINT_TIER = TOP;

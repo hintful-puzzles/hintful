@@ -153,8 +153,9 @@ export interface EdgeHintSpec<
     >
   >;
   /** What a stated clause's `ring` is drawn on: the edges (or whatever) a leg
-   * decides, which are not the cells its terms and marks name. */
-  ringKind?: MarkKind<Ring>;
+   * decides, which are not the cells its terms and marks name; by leg where
+   * legs decide elements of different kinds (a rectangle, or one line). */
+  ringKind?: MarkKind<Ring> | ((marked: Marked) => MarkKind<Ring>);
   /** What a ring's `{noun}` calls one of `ringKind`'s elements ("edge"). */
   ringNoun?: Noun;
   /** What a leg decides, for a stated clause's `ring`. */
@@ -181,6 +182,8 @@ export interface EdgeHintSpec<
   termAt?: Readonly<Record<string, (index: number, state: State) => Elem>>;
   /** A number term as the board draws it; its numeral where absent. */
   value?(n: number, state: State): string;
+  /** What an element shows, for a stated clause's `{each}` and `{shown}`. */
+  shows?(state: State, e: Elem): number | string;
   /** The sentences the description cannot state, each technique's an override
    * of the stated form, with a comment saying why: one for every technique,
    * where the game reads the firing's premise itself into `marked`, or one a
@@ -326,9 +329,16 @@ export function describedEdgeHint<
                 at: (c: number) => ({ x: c % w, y: Math.floor(c / w) }) as Elem,
               };
             })();
+          const { ringKind, shows } = spec;
           const cx: StatedContext<Elem, Ring> = {
             kind,
-            ...(spec.ringKind === undefined ? {} : { ringKind: spec.ringKind }),
+            ...(ringKind === undefined
+              ? {}
+              : {
+                  ringKind:
+                    typeof ringKind === "function" ? ringKind(marked) : ringKind,
+                }),
+            ...(shows === undefined ? {} : { shows: (e: Elem) => shows(state, e) }),
             ...(spec.ringNoun === undefined ? {} : { ringNoun: spec.ringNoun }),
             at: (index) => pointOf(index, state),
             ...(spec.termKinds === undefined ? {} : { termKinds: spec.termKinds }),

@@ -175,6 +175,43 @@ define:
     (exists j in clues(number) where j != q: forall t in fits(j): meets(t, r))
     or (exists x in cells where x not in cells(r):
     not (exists j in reachers(x) where j != q, t in fits(j) where x in cells(t): not meets(t, r)))
+  # Why the rectangles round clue q's square other than r fail, for its
+  # sentence. Off the board: some rectangle of its size and shape round its
+  # square runs past an edge of the grid, which a clue with no size never
+  # does.
+  offBoard(q): >-
+    v(q) > 0 and exists a in range(1, v(q)) where v(q) mod a = 0, b = v(q) / a
+    where clue(shape, at(q)) = none or (clue(shape, at(q)) = 1 and a = b)
+    or (clue(shape, at(q)) = 2 and b > a) or (clue(shape, at(q)) = 3 and a > b):
+    x(at(q)) < a - 1 or x(at(q)) + a > w or y(at(q)) < b - 1 or y(at(q)) + b > h
+  # The square the first edge out of rectangle s that has no line joins it
+  # to.
+  beyond(s): >-
+    the(x in {end1(nth({e in rim(s) where value(e) = 2}, 0)), end2(nth({e in rim(s) where value(e) = 2}, 0))}
+    where x not in cells(s))
+  # A rectangle s clue q allows, taking in no other clue, that is out for a
+  # line inside it, or for an edge out of it with no line that joins it to
+  # a square of a rectangle drawn round another clue.
+  crossing(q, s): >-
+    (exists e in inner(s): value(e) = 1)
+    or ((exists e in rim(s): value(e) = 2) and beyond(s) not in through(at(q), joined))
+  # One that is out for leaving out a square of the rectangle drawn round q
+  # itself.
+  leaving(q, s): >-
+    not (exists e in inner(s): value(e) = 1)
+    and (exists e in rim(s): value(e) = 2) and beyond(s) in through(at(q), joined)
+  # The clues that rectangles of clue q's size and shape round its square,
+  # other than r, would take in: the first in each.
+  blockers(q, r): >-
+    set(nth({x in cells(s) where x != at(q) and clue(number, x) != none}, 0)
+    over s in rects(at(q), v(q)) where s != r and shaped(at(q), s)
+    and (exists x in cells(s) where x != at(q): clue(number, x) != none))
+  # Why clue q's rectangles other than r fail, by bit: 1 off the board, 2
+  # across a line, 4 leaving out part of the rectangle drawn round it.
+  failing(q, r): >-
+    sum(i in {1, 2, 4} where (i = 1 and offBoard(q))
+    or (i = 2 and (exists s in allowed(q) where s != r: crossing(q, s)))
+    or (i = 4 and (exists s in allowed(q) where s != r: leaving(q, s))) of i)
 shape:
   # A line stands between two squares side by side exactly where they are
   # in different rectangles.
@@ -239,9 +276,29 @@ techniques:
     conclude: >-
       |F| > 0 and (|F| = 1 implies (forall r in F:
       (forall e in inner(r): place(e, 2)) and (forall e in rim(r): place(e, 1))))
+    # Every other rectangle of the clue fails: `why` its reasons other than
+    # taking in another clue, by bit (`failing`).
     says:
-      terms: { q: q, F: F }
-      marks: {}
+      terms:
+        Q: "{at(q)}"
+        r: "nth(F, 0)"
+        one: "|cells(nth(F, 0))| = 1"
+        why: "failing(q, nth(F, 0))"
+        B: "blockers(q, nth(F, 0))"
+      marks: { outline: "blockers(q, nth(F, 0))", reads: "cells(nth(F, 0))" }
+      move: "only {thisRect} fits"
+      wordings:
+        - when: "v(q) = 1"
+          look: "A 1 needs no other square"
+          move: "{ring: this square} is its whole rectangle"
+        - when: "why = 0"
+          look: "Elsewhere the {shown Q} would take in {outline: the outlined clue | the outlined clues}"
+        - when: "|B| = 0"
+          look: "Elsewhere the {shown Q} would {failure}"
+        # Two reasons or more beside the clues taken in.
+        - when: "why > 2 and why != 4"
+          look: "Elsewhere the {shown Q} would take in {outline: the outlined clue | the outlined clues}, {failure}"
+        - look: "Elsewhere the {shown Q} would take in {outline: the outlined clue | the outlined clues} or {failure}"
   # A square no clue has a fit over leaves the marks with no answer, as a
   # clue with no fit does.
   - id: uncovered
@@ -261,8 +318,10 @@ techniques:
       r in F where forall e in rim(r): value(e) = 1
     conclude: "(forall e in inner(r): place(e, 2)) and (forall e in rim(r): place(e, 1))"
     says:
-      terms: { q: q, r: r }
-      marks: {}
+      terms: { Q: "{at(q)}", r: r, one: "|cells(r)| = 1" }
+      marks: { reads: "cells(r)" }
+      look: "Lines close {thisRect} round the {shown Q} alone"
+      move: "it is the {shown Q}'s whole rectangle"
   # Every square is some clue's. A square only one clue can reach is that
   # clue's, and where one fit of it covers the square, the clue takes it.
   - id: reach
@@ -272,8 +331,11 @@ techniques:
       F = {r in fits(q) where c in cells(r)} where |F| = 1, r = nth(F, 0)
     conclude: "(forall e in inner(r): place(e, 2)) and (forall e in rim(r): place(e, 1))"
     says:
-      terms: { c: c, q: q, r: r }
-      marks: {}
+      terms: { Q: "{at(q)}", r: r, one: "|cells(r)| = 1" }
+      marks: { outline: "{c}", reads: "cells(r)" }
+      look: "No other clue can reach {derived outline: the outlined square}"
+      follows: "the {shown Q} must cover it"
+      move: "{thisRect} is the only way it can"
   # Wherever clue p goes, it covers its core, so a fit of another clue q
   # that takes a square of it is out. Where one fit of q is left, q takes
   # it.
@@ -285,9 +347,24 @@ techniques:
       G = {r in F where not (exists x in K: x in cells(r))} where |G| = 1 and |G| < |F|,
       r = nth(G, 0)
     conclude: "(forall e in inner(r): place(e, 2)) and (forall e in rim(r): place(e, 1))"
+    # The striped squares are those of the core some fit of q would take;
+    # `same` where p reads as q does.
     says:
-      terms: { p: p, K: K, q: q, F: F, r: r }
-      marks: {}
+      terms:
+        Q: "{at(q)}"
+        r: r
+        one: "|cells(r)| = 1"
+        same: "v(p) = v(q) and clue(shape, at(p)) = clue(shape, at(q))"
+        several: "|{x in K where exists s in F: x in cells(s)}| > 1"
+      marks:
+        outline: "{at(p)}"
+        stripes: "{x in K where exists s in F: x in cells(s)}"
+        reads: "cells(r) + {x in K where exists s in F: x in cells(s)}"
+      look: >-
+        Wherever {outline: the outlined {each}} goes, it covers
+        {if several: {derived stripes: the striped squares} | {derived stripes: the striped square}}
+      follows: "the {if same: other {shown Q} | {shown Q}} can't use {if several: them | it}"
+      move: "{thisRect} is all it has left"
   # A fit of clue q that would leave another clue no fit (Z), or a square
   # outside it that no other clue could still cover (U), is out. Where one
   # fit is left, q takes it.
@@ -301,9 +378,20 @@ techniques:
       U = {x in cells where exists s in F where s != r and x not in cells(s):
       not (exists j in reachers(x) where j != q, t in fits(j) where x in cells(t): not meets(t, s))}
     conclude: "(forall e in inner(r): place(e, 2)) and (forall e in rim(r): place(e, 1))"
+    # A reason each is a few words: both in one sentence have to fit the
+    # length a step is held to.
     says:
-      terms: { q: q, r: r, Z: Z, U: U }
-      marks: {}
+      terms: { Q: "{at(q)}", r: r, one: "|cells(r)| = 1", S: "set(at(j) over j in Z)", U: U }
+      marks: { reads: "cells(r) + set(at(j) over j in Z) + U" }
+      move: "it must take {thisRect}"
+      wordings:
+        - when: "|U| = 0"
+          look: "Elsewhere the {shown Q} would leave {derived each outline S: the outlined clue | the outlined clues} no room"
+        - when: "|S| = 0"
+          look: "Elsewhere the {shown Q} would leave {derived each outline U: the outlined square | the outlined squares} no cover"
+        - look: >-
+            Elsewhere the {shown Q} would leave {derived each outline S: the outlined clue | the outlined clues}
+            no room or {derived each outline U: the outlined square | the outlined squares} no cover
   # Where every fit across an edge is out, for taking a square another
   # clue's core holds (T, of the clues O) or for leaving out a square only
   # its own clue reaches (M), the squares either side are in different
@@ -324,123 +412,61 @@ techniques:
       M = set(m over q in C, r in fits(q) where a in cells(r) and b in cells(r)
       and not owned(q, r), m = nth({x in sole(q) where x not in cells(r)}, 0))
     conclude: "place(e, 1)"
+    # Several crossers share one clause, since a clause each runs to a
+    # paragraph; `same` and `hidden` name a lone crosser's owners. A stripes
+    # reference takes its first form whatever it covers, so `many` says
+    # whether a crossing would take several squares, as `several` does in
+    # `overlap`.
     says:
-      terms: { e: e, C: C, O: O, T: T, M: M }
-      marks: {}
+      terms:
+        e: e
+        crossers: "set(at(q) over q in C)"
+        owners: "set(at(p) over p in O)"
+        M: M
+        several: "|C| > 1"
+        alone: "|O| = 1"
+        many: "|T| > 1"
+        same: >-
+          |C| = 1 and |O| = 1 and v(nth(O, 0)) = v(nth(C, 0))
+          and clue(shape, at(nth(O, 0))) = clue(shape, at(nth(C, 0)))
+        hidden: "exists p in O: v(p) = 0"
+      marks:
+        stripes: T
+        reads: "{end1(e), end2(e)} + set(at(q) over q in C) + set(at(p) over p in O) + T + M"
+      move: "the edge is a line"
+      long: >-
+        it names the clues that can cross the edge and the clues whose squares a
+        crossing would take, each by its shape and number, so the player can
+        find them; where both reasons stand, each rules out a different
+        rectangle across the edge, so neither can go
+      wordings:
+        - when: "|M| = 0"
+          look: >-
+            Only {derived outline crossers: the outlined {each}} can cross {ring: this edge},
+            and {if several: each | it} would {takes}
+        - when: "|T| = 0"
+          look: >-
+            Only {derived outline crossers: the outlined {each}} can cross {ring: this edge},
+            and {if several: each | it} would {misses}
+        - look: >-
+            Only {derived outline crossers: the outlined {each}} can cross {ring: this edge},
+            and {if several: each | it} would {takes} or {misses}
 # A step names a clue as the board draws it ("the 6", "the tall 4", "the ?
-# clue"): its number terms are clues by square, which the hint's voice prints
-# (`hint.ts`), and a `values` term several of them ("the 3 and 8"). Why each
-# other rectangle of a clue fails, and which clues own the squares a crossing
-# would take, are the game's reading of the board (`reasonOf`, `solver.ts`),
-# which it supplies; the techniques above say only which firing it is.
+# clue"): a term of its square, said `{shown …}`, or `{each}` in a reference.
 phrases:
   # The rectangle a step draws, "square" where it is one square.
   thisRect: "{ring: this {if one: square | rectangle}}"
+  # Why a clue's other rectangles fail, beside taking in another clue.
+  failure: "{or why: run off the board | cross a line | leave out part of the rectangle drawn round it}"
   # The clues that own the squares a crossing would take: "other" where one
   # reads as the crossing clue does, "outlined" where one shows no number,
   # since "the wide clue" could be any wide clue.
-  owner: "{if same: other {owners} | {if hidden: outlined {owners} | {owners}}}"
+  owner: "{if same: other {each} | {if hidden: outlined {each} | {each}}}"
   # What a crossing would take, and what it would miss.
   takes: >-
-    take {if several: {outline owners: another outlined clue}'s {derived stripes taken: striped square}
-    | {if many: {derived stripes taken: the striped squares} | {derived stripes taken: the striped square}}
-    {outline owners: the {owner}} always {owners: covers | cover}}
+    take {if several: {outline owners: another outlined clue}'s {derived stripes: striped square}
+    | {if many: {derived stripes: the striped squares} | {derived stripes: the striped square}}
+    {outline owners: the {owner}} always {if alone: covers | cover}}
   misses: >-
-    miss {if several: {derived each outline missed: an outlined square}
-    | {derived each outline missed: the outlined square | the outlined squares}} only it reaches
-steps:
-  # A 1 is its own square.
-  fitOne:
-    ring: rectangle
-    look: "A 1 needs no other square"
-    move: "{ring: this square} is its whole rectangle"
-  # Every other rectangle of the clue fails, `why` the reasons other than
-  # taking in another clue, by bit: off the board, across a line, leaving
-  # out part of the clue's own drawn rectangle. `more` where two or more.
-  fit:
-    ring: rectangle
-    terms: { q: number, one: flag, why: number, more: flag }
-    marks: { outline: [blockers] }
-    move: "only {thisRect} fits"
-    wordings:
-      - when: "why = 0"
-        look: "Elsewhere the {q} would take in {outline blockers: the outlined clue | the outlined clues}"
-      - when: "|outlineBlockers| = 0"
-        look: >-
-          Elsewhere the {q} would {or why: run off the board | cross a line |
-          leave out part of the rectangle drawn round it}
-      - when: more
-        look: >-
-          Elsewhere the {q} would take in {outline blockers: the outlined clue | the outlined clues},
-          {or why: run off the board | cross a line | leave out part of the rectangle drawn round it}
-      - look: >-
-          Elsewhere the {q} would take in {outline blockers: the outlined clue | the outlined clues}
-          or {or why: run off the board | cross a line | leave out part of the rectangle drawn round it}
-  boxed:
-    ring: rectangle
-    terms: { q: number, one: flag }
-    look: "Lines close {thisRect} round the {q} alone"
-    move: "it is the {q}'s whole rectangle"
-  reach:
-    ring: rectangle
-    terms: { q: number, one: flag }
-    marks: { outline: [square] }
-    look: "No other clue can reach {derived outline square: the outlined square}"
-    follows: "the {q} must cover it"
-    move: "{thisRect} is the only way it can"
-  # Clue `p` covers the striped squares wherever it goes; `same` where it
-  # reads as `q` does.
-  overlap:
-    ring: rectangle
-    terms: { q: number, p: number, same: flag, one: flag, several: flag }
-    marks: { outline: [other], stripes: [core] }
-    look: >-
-      Wherever {outline other: the outlined {p}} goes, it covers
-      {if several: {derived stripes core: the striped squares} | {derived stripes core: the striped square}}
-    follows: "the {if same: other {q} | {q}} can't use {if several: them | it}"
-    move: "{thisRect} is all it has left"
-  # Each other rectangle of the clue would leave another clue no room, or a
-  # square no clue could still cover. A reason each is a few words: both in
-  # one sentence have to fit the length a step is held to.
-  starve:
-    ring: rectangle
-    terms: { q: number, one: flag }
-    marks: { outline: [clues, squares] }
-    move: "it must take {thisRect}"
-    wordings:
-      - when: "|outlineSquares| = 0"
-        look: "Elsewhere the {q} would leave {derived each outline clues: the outlined clue | the outlined clues} no room"
-      - when: "|outlineClues| = 0"
-        look: "Elsewhere the {q} would leave {derived each outline squares: the outlined square | the outlined squares} no cover"
-      - look: >-
-          Elsewhere the {q} would leave {derived each outline clues: the outlined clue | the outlined clues}
-          no room or {derived each outline squares: the outlined square | the outlined squares} no cover
-  # Only the clues `crossers` have a rectangle across the edge, and each would
-  # take a square the clues `owners` cover wherever they go, or leave out one
-  # only it reaches. Several crossers share one clause, since a clause each
-  # runs to a paragraph; `same` and `hidden` name a lone crosser's owners.
-  # A stripes reference takes its first form whatever it covers, so `many`
-  # says whether it would take several squares, as `several` does in
-  # `overlap`.
-  line:
-    ring: line
-    terms: { crossers: values, owners: values, several: flag, many: flag, same: flag, hidden: flag }
-    marks: { outline: [crossers, owners, missed], stripes: [taken] }
-    move: "the edge is a line"
-    long: >-
-      it names the clues that can cross the edge and the clues whose squares a
-      crossing would take, each by its shape and number, so the player can
-      find them; where both reasons stand, each rules out a different
-      rectangle across the edge, so neither can go
-    wordings:
-      - when: "|outlineMissed| = 0"
-        look: >-
-          Only {derived outline crossers: the outlined {crossers}} can cross {ring: this edge},
-          and {crossers: it | each} would {takes}
-      - when: "|stripesTaken| = 0"
-        look: >-
-          Only {derived outline crossers: the outlined {crossers}} can cross {ring: this edge},
-          and {crossers: it | each} would {misses}
-      - look: >-
-          Only {derived outline crossers: the outlined {crossers}} can cross {ring: this edge},
-          and {crossers: it | each} would {takes} or {misses}
+    miss {if several: {derived each outline M: an outlined square}
+    | {derived each outline M: the outlined square | the outlined squares}} only it reaches

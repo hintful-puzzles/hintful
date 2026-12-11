@@ -16,7 +16,6 @@ import {
   CELL,
   derived,
   indefinite,
-  joinNums,
   joinOr,
   joinWith,
   joinWords,
@@ -132,8 +131,9 @@ export interface StatedContext<E, R = E> {
   /** Whether the step is a later leg of its firing, which says its `again`
    * clause after the move in place of `look` and `follows`. */
   readonly later?: boolean;
-  /** What an element shows, for `{each}`. */
-  shows?(e: E): number;
+  /** What an element shows, for `{each}` and `{shown}`: its number, or its
+   * words where the board draws it as more than one ("tall 4"). */
+  shows?(e: E): number | string;
   /** The noun for one element of `kind`: the lexicon's "square" unless the
    * game declares its own. */
   readonly noun?: Noun;
@@ -233,6 +233,7 @@ function render<E>(src: string, cx: StatedContext<E>): Narration {
     else if (p.role === "a") say(article(p.name, cx));
     else if (p.role === "piece") lits[lits.length - 1] += pieceOf(p.name, cx);
     else if (p.role === "spelled") lits[lits.length - 1] += spelled(p.name, cx);
+    else if (p.role === "shown") lits[lits.length - 1] += shownOf(p.name, cx);
     else {
       vals.push(reference(p, cx));
       lits.push("");
@@ -274,6 +275,23 @@ function numeral<E>(term: string, cx: StatedContext<E>): string {
   if (typeof n !== "number")
     throw new Error(`stated clause: {numeral ${term}} is no number term`);
   return String(n);
+}
+
+/** The elements a term holds as the board draws each, marking none. */
+function shownOf<E>(term: string, cx: StatedContext<E>): string {
+  const t = cx.terms[term];
+  const at = cx.termAt?.[term] ?? cx.at;
+  const els =
+    typeof t === "number"
+      ? [at(t)]
+      : Array.isArray(t)
+        ? (t as number[]).map((i) => at(i))
+        : null;
+  if (els === null || !cx.shows)
+    throw new Error(
+      `stated clause: {shown ${term}} needs a term of elements and what each shows`,
+    );
+  return joinWith(els.map((e) => String((cx.shows as (e: E) => number | string)(e))));
 }
 
 function spelled<E>(term: string, cx: StatedContext<E>): string {
@@ -381,7 +399,9 @@ function word<E>(name: string, cx: StatedContext<E>, els: readonly E[] | null): 
     case "each":
       if (els === null || !cx.shows)
         throw new Error("stated clause: {each} needs what an element shows");
-      return joinNums(els.map((e) => (cx.shows as (e: E) => number)(e)));
+      return joinWith(
+        els.map((e) => String((cx.shows as (e: E) => number | string)(e))),
+      );
     case "live":
       if (els === null)
         throw new Error("stated clause: {live} counts a reference's elements");

@@ -403,6 +403,19 @@ describe("a stated clause", () => {
     );
   });
 
+  it("says a term's elements as the board draws each, marking none", () => {
+    const { look } = statedParts(
+      { look: "the {shown q} and {outline p: the outlined {each}} meet" },
+      cx({
+        terms: { q: 9, p: [2, 3] },
+        shows: (p) => (p.x === 1 ? "tall 4" : p.y * W + p.x),
+      }),
+    );
+    expect(look?.text).toBe("The tall 4 and the outlined 2 and 3 meet");
+    const marks = stepMarks({ words: look });
+    expect(marks.of("outline", CELL).map((p) => p.y * W + p.x)).toEqual([2, 3]);
+  });
+
   it("references a term's elements in a role, and draws a strand as an outline", () => {
     const { look } = statedParts(
       {

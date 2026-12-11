@@ -393,6 +393,20 @@ strips. Measured 2026-12-11 on `framing`, 10 boards a size: a board took
 25 at 12x12. Of 60 random numberings at 7x7, 19 had several answers and the
 mend gave each one.
 
+### 12. A clue is named by its square, as the board draws it (2.3c)
+
+Rect's reasons are its techniques' `says`: why each other rectangle of a
+clue fails (`failing`, `blockers`, over `offBoard`, `crossing` and
+`leaving`) and the clues a crossing would take from are formulas over the
+binding, and the words are each technique's own, so `reasonOf`, the game's
+voice and its `steps` are gone. A sentence names a clue as the board draws
+it ("the tall 4", "the ? clue"), which a number term cannot: the term is the
+clue's square, said `{shown Q}` (new, marking none) or `{each}` inside a
+reference, both printed by the hint's `shows`, which may now return words. In
+this commit Rect's `hint.ts` gives `shows`; Patches' shape kind and its `?`
+(2.3d) move it into the engine. Measured 2026-12-11: every sentence of
+`rect-hint.test.ts`'s snapshot, and the hint frame it draws, is unchanged.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`

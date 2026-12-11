@@ -98,6 +98,7 @@ const SHORTEST: Prints = {
     a: "a 1",
     piece: byLength(PAIR_NAMES)[0],
     either: "1",
+    shown: "1",
   },
   closing: "",
 };
@@ -127,6 +128,7 @@ const LONGEST: Prints = {
     a: "an 8",
     piece: byLength(PAIR_NAMES)[1],
     either: "1, 2 or 3",
+    shown: "tall 10, square 10 and wide 10",
   },
   closing: "this square must be clear",
 };
@@ -165,6 +167,7 @@ function pieceForms(p: Piece, turn: number, prints: Prints): Item[][] {
     case "a":
     case "piece":
     case "either":
+    case "shown":
       return [text(prints.roles[p.role])];
     case "count":
     case "if":

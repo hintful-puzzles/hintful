@@ -1,7 +1,7 @@
 ## Next
 
-Rect (2.3c). Read design.md § "The gap list (1.1)" § "Rect" and
-§ "Decisions" 4, 5, 10 and 11 first; 2.3's subtasks are the gap list re-read.
+Rect (2.3d). Read design.md § "The gap list (1.1)" § "Rect" and
+§ "Decisions" 4, 5, 10, 11 and 12 first; 2.3's subtasks are the gap list re-read.
 No open question for the owner.
 
 ## 1. Design
@@ -59,10 +59,13 @@ Subtasks are added as each game starts.
   - [x] 2.3b A number moved inside its rectangle while the search finds a
         second answer (`deal/one-in.ts`), on `framing`; design.md
         § "Decisions" 11, which leaves 2.3d whether Patches mends first.
-  - [ ] 2.3c The reasons as `says` (7): each technique's words and marks
-        from its binding, `reasonOf` and the game's voice gone.
+  - [x] 2.3c The reasons as `says` (7): each technique's words and marks
+        from its binding, `reasonOf` and the voice gone; design.md
+        § "Decisions" 12.
   - [ ] 2.3d Patches (5): the shape kind, a number hidden to `?` rather
-        than taken off, the `A/S/T/W` letters and `S_3` in the ID.
+        than taken off, the `A/S/T/W` letters and `S_3` in the ID. The
+        fill hint's `shows` names a clue as Rect's `clueName` does ("tall
+        4", "? clue"), which `hint.ts` gives until then.
   - [ ] 2.3e A part claimed by a drag (2), its clue's color (3) and the
         ring round a region a step decides (4).
   - [ ] 2.3f The flip.

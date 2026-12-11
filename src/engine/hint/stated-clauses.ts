@@ -29,6 +29,9 @@
  *   would print it as the board draws a value (a letter, say).
  * - `{a term}`: the number term as the board draws it, with its indefinite
  *   article ("an A", "a D").
+ * - `{shown term}`: the elements a term holds as the board draws each, listed
+ *   with "and" ("the 6", "the tall 4 and ? clue"), marking none of them: a
+ *   clue the sentence is about, inside the region its ring draws.
  * - `{either term}`: a values term as alternatives, "pink, teal or yellow",
  *   where `{term}` lists them with "and".
  * - `{count: one | several}`: the first form where the number term `count` is 1,
@@ -95,6 +98,7 @@ const SLOT_ROLES: ReadonlySet<string> = new Set([
   "numeral",
   "a",
   "either",
+  "shown",
   "has",
   "fit",
   "or",
@@ -202,7 +206,8 @@ function slot(body: string, src: string): Piece {
       head[0] === "spelled" ||
       head[0] === "numeral" ||
       head[0] === "a" ||
-      head[0] === "either") &&
+      head[0] === "either" ||
+      head[0] === "shown") &&
     (head.length !== 2 || words !== null)
   )
     throw new Error(`"{${body}}" is no word of a term, in "${src}"`);

@@ -1,6 +1,7 @@
 /**
  * Rectangles' hint: the next rectangle, or line, that the board forces, as
- * the ladder `rect.description.yaml` states walks to it (`hintWalk`).
+ * the ladder `rect.description.yaml` states walks to it (`hintWalk`), each
+ * step in the words its technique's `says` states.
  *
  * The walk reads only what the player can see: their lines, and the inside of
  * each rectangle they drew round a clue (`readClaims`), which says those
@@ -11,12 +12,8 @@
 
 import { assertNever } from "../../engine/contract/assert-never.ts";
 import type { HintStep, HintTrackVerdict } from "../../engine/contract/game.ts";
-import {
-  CELL,
-  type MarkKind,
-  type Sentence,
-} from "../../engine/contract/hint-words.ts";
-import type { Point, Rect } from "../../engine/contract/types.ts";
+import type { MarkKind } from "../../engine/contract/hint-words.ts";
+import type { Rect } from "../../engine/contract/types.ts";
 import {
   describedEdgeHint,
   type Fired,
@@ -25,26 +22,14 @@ import { spokenOf } from "../../engine/hint/described-hint.ts";
 import type { CellMarks } from "../../engine/solve/cell-marks.ts";
 import { describedSpace } from "../../engine/solve/describe-runtime.ts";
 import type { Ladder } from "../../engine/solve/ladder-runtime.ts";
-import type { Taken } from "../../engine/solve/ladder-walk.ts";
 import * as rect from "../../generated/games/rect/rect.compiled.ts";
 import { LINE, RECTANGLE, type RectEdge } from "./hint-marks.ts";
 import { executeMove, isSolved, readClaims } from "./moves.ts";
-import {
-  deduction,
-  HINT_TIER,
-  lineOf,
-  type RectReason,
-  type RectRung,
-  readsOf,
-  reasonOf,
-  WALL,
-} from "./solver.ts";
+import { deduction, HINT_TIER, lineOf, rectOf, WALL } from "./solver.ts";
 import { HIDDEN, type RectMove, type RectState } from "./state.ts";
 
-export type { RectRung } from "./solver.ts";
-
 /** A step's highlights: nothing but the move's own data, which keep-track and
- * refresh compare against. The marks are the words' (`stepMarks`). */
+ * refresh compare against. The marks are the words' (`stated`). */
 export type RectHint = null;
 
 /** What the player's marks say of each edge, as the description reads it: a
@@ -87,19 +72,22 @@ function isDrawn(s: RectState, r: Rect): boolean {
   return true;
 }
 
-/** Whether `f` changes the board: a rectangle or a line the player has not
+/** What a firing draws: the rectangle round a clue, or one line. */
+type Drawn = { kind: "rect"; rect: Rect } | { kind: "line"; edge: RectEdge };
+
+/** Whether `d` changes the board: a rectangle or a line the player has not
  * already drawn. A side of a rectangle that may still grow is not a line to
  * the walk, so a firing can prove one the player drew. */
-function drawsSomething(s: RectState, f: RectReason): boolean {
-  if (f.kind === "line")
-    return !(f.edge.edge === "h" ? s.hedge : s.vedge)[f.edge.y * s.w + f.edge.x];
-  return !(isDrawn(s, f.rect) && !crossesLine(s, f.rect));
+function drawsSomething(s: RectState, d: Drawn): boolean {
+  if (d.kind === "line")
+    return !(d.edge.edge === "h" ? s.hedge : s.vedge)[d.edge.y * s.w + d.edge.x];
+  return !(isDrawn(s, d.rect) && !crossesLine(s, d.rect));
 }
 
 /** The move a firing makes. */
-function moveOf(f: RectReason): RectMove {
-  if (f.kind === "line") return { type: "edge", ...f.edge };
-  return { type: "rect", erasing: false, ...f.rect };
+function moveOf(d: Drawn): RectMove {
+  if (d.kind === "line") return { type: "edge", ...d.edge };
+  return { type: "rect", erasing: false, ...d.rect };
 }
 
 const SHAPE_WORDS = ["", "square", "tall", "wide"];
@@ -115,93 +103,6 @@ function clueName(s: RectState, clue: number): string {
   return shape ? `${shape} ${n}` : String(n);
 }
 
-/** What a step's marks are drawn on: squares, and the rectangle or edge it
- * draws. */
-type Element = Point | Rect | RectEdge;
-const KINDS = {
-  rectangle: RECTANGLE as MarkKind<Element>,
-  line: LINE as MarkKind<Element>,
-};
-
-/** The sentence of a firing's reason: the steps `rect.description.yaml`
- * declares, whose number terms are clues by square, printed by name. */
-function sayReason(s: RectState, f: RectReason): Sentence {
-  const speak = rect.voice<Element>({
-    kind: CELL as MarkKind<Element>,
-    kinds: KINDS,
-    value: (clue) => clueName(s, clue),
-  });
-  const at = (i: number): Point => ({ x: i % s.w, y: Math.floor(i / s.w) });
-  if (f.kind === "line") {
-    const several = f.clues.length > 1;
-    const owner = f.owners.length === 1 ? f.owners[0] : null;
-    return speak.sentence("line", {
-      ring: [f.edge],
-      terms: {
-        crossers: f.clues,
-        owners: f.owners,
-        several,
-        many: f.takes.length > 1,
-        // Two clues that read alike are the crossing one and its "other".
-        same:
-          !several && owner !== null && clueName(s, owner) === clueName(s, f.clues[0]),
-        hidden: f.owners.some((c) => s.grid[c] === HIDDEN),
-      },
-      marks: {
-        outline: {
-          crossers: f.clues.map(at),
-          owners: f.owners.map(at),
-          missed: f.misses.map(at),
-        },
-        stripes: { taken: f.takes.map(at) },
-      },
-    });
-  }
-  const ring = [f.rect];
-  const q = f.clue;
-  const one = f.rect.w * f.rect.h === 1;
-  switch (f.kind) {
-    case "fit": {
-      if (s.grid[q] === 1) return speak.sentence("fitOne", { ring });
-      const why =
-        (f.offBoard ? 1 : 0) | (f.crossesLine ? 2 : 0) | (f.leavesOut ? 4 : 0);
-      return speak.sentence("fit", {
-        ring,
-        terms: { q, one, why, more: why !== 0 && (why & (why - 1)) !== 0 },
-        marks: { outline: { blockers: f.blockers.map(at) } },
-      });
-    }
-    case "boxed":
-      return speak.sentence("boxed", { ring, terms: { q, one } });
-    case "reach":
-      return speak.sentence("reach", {
-        ring,
-        terms: { q, one },
-        marks: { outline: { square: [at(f.square)] } },
-      });
-    case "overlap":
-      return speak.sentence("overlap", {
-        ring,
-        terms: {
-          q,
-          p: f.other,
-          same: clueName(s, q) === clueName(s, f.other),
-          one,
-          several: f.core.length > 1,
-        },
-        marks: { outline: { other: [at(f.other)] }, stripes: { core: f.core.map(at) } },
-      });
-    case "starve":
-      return speak.sentence("starve", {
-        ring,
-        terms: { q, one },
-        marks: {
-          outline: { clues: f.starved.map(at), squares: f.stranded.map(at) },
-        },
-      });
-  }
-}
-
 /** What each technique says, as the hint's sentences read it. */
 type RectSays = rect.SaysById;
 
@@ -209,29 +110,7 @@ type RectSays = rect.SaysById;
  * it, and the marks. */
 interface RectWalkContext {
   board: RectState;
-  dl: rect.Dealt;
   marks: CellMarks;
-}
-
-/** What a sentence is told of its step: why the firing holds. */
-interface RectMarked {
-  reason: RectReason;
-}
-
-/** Why a taken firing drew what it did, from the edges as they stood before
- * it: `grid`. */
-function reasonBefore(
-  taken: Taken,
-  ctx: RectWalkContext,
-  grid: ArrayLike<number>,
-): RectReason {
-  const { says } = spokenOf<{ terms: rect.SaysById[RectRung]["terms"] }>(taken);
-  return reasonOf(
-    { sp: ctx.marks.sp, grid },
-    ctx.dl,
-    taken.entry.id as RectRung,
-    says.terms,
-  );
 }
 
 /** A firing's step: the rectangle or line it draws on the walk's board. A
@@ -239,16 +118,22 @@ function reasonBefore(
  * line, is no step: nothing is left to draw. */
 function stepOf(
   fired: Fired<RectSays[keyof RectSays], RectWalkContext>,
-): { move: RectMove; highlights: RectHint; marked: RectMarked }[] {
-  const { taken, ctx, marks: m } = fired;
-  // The edges as they stood before the firing: every edge it sets was open.
-  const before = Uint8Array.from(m.grid);
-  for (let i = 0; i < taken.facts.length; i += 3) before[taken.facts[i + 1]] = 0;
-  const reason = reasonBefore(taken, ctx, before);
-  if (!drawsSomething(ctx.board, reason)) return [];
-  const move = moveOf(reason);
+): { move: RectMove; highlights: RectHint; marked: Drawn }[] {
+  const { taken, ctx } = fired;
+  const { sp } = ctx.marks;
+  const { says } = spokenOf<RectSays[keyof RectSays]>(taken);
+  const terms = says.terms as { r?: number; e?: number };
+  let drawn: Drawn;
+  if (terms.e !== undefined) drawn = { kind: "line", edge: lineOf(sp, terms.e) };
+  else if (terms.r !== undefined) drawn = { kind: "rect", rect: rectOf(sp, terms.r) };
+  else
+    throw new Error(
+      `rect hint: ${taken.entry.id} draws neither a rectangle nor a line`,
+    );
+  if (!drawsSomething(ctx.board, drawn)) return [];
+  const move = moveOf(drawn);
   ctx.board = executeMove(ctx.board, move);
-  return [{ move, highlights: null, marked: { reason } }];
+  return [{ move, highlights: null, marked: drawn }];
 }
 
 /** The ladder over the player's lines, and the inside of each rectangle they
@@ -258,8 +143,8 @@ function rectWalk(state: RectState): {
   entries: Ladder["entries"];
   ctx: RectWalkContext;
 } {
-  const { m, ladder, dl } = deduction(state.w, state.h, state, marksOf(state));
-  return { marks: m, entries: ladder.entries, ctx: { board: state, dl, marks: m } };
+  const { m, ladder } = deduction(state.w, state.h, state, marksOf(state));
+  return { marks: m, entries: ladder.entries, ctx: { board: state, marks: m } };
 }
 
 /**
@@ -270,22 +155,22 @@ export const { plan: rectHint, judgeMove: rectJudgeMove } = describedEdgeHint<
   RectState,
   RectMove,
   RectHint,
-  RectMarked,
+  Drawn,
   RectWalkContext,
   RectSays,
-  RectRung
+  rect.LadderId,
+  Rect | RectEdge
 >({
   name: "rect hint",
   walk: rectWalk,
   tiers: { lowest: () => HINT_TIER, count: HINT_TIER + 1 },
   done: (_marks, ctx) => isSolved(ctx.board),
-  reads: (taken, ctx) =>
-    readsOf(ctx.marks.sp, reasonBefore(taken, ctx, ctx.marks.grid)),
   step: stepOf,
-  // Every technique's sentence is a declared step: why each other rectangle
-  // fails is the game's reading of the board (`reasonOf`), and a clue is
-  // named as the board draws it, which no binding's term says.
-  say: (_spoken, { reason }, state) => sayReason(state, reason),
+  stated: rect.STATED,
+  ring: (d) => [d.kind === "line" ? d.edge : d.rect],
+  ringKind: (d) => (d.kind === "line" ? LINE : RECTANGLE) as MarkKind<Rect | RectEdge>,
+  width: (s) => s.w,
+  shows: (s, { x, y }) => clueName(s, y * s.w + x),
 });
 
 /**
@@ -321,9 +206,9 @@ export function rectKeepTrack(
 
 /** A stored step whose lines are already on the board is resolved. */
 export function rectRefreshStep(
-  step: HintStep<RectMove, RectHint, RectRung>,
+  step: HintStep<RectMove, RectHint, rect.LadderId>,
   state: RectState,
-): HintStep<RectMove, RectHint, RectRung> | null {
+): HintStep<RectMove, RectHint, rect.LadderId> | null {
   const m = step.move;
   switch (m.type) {
     case "rect":

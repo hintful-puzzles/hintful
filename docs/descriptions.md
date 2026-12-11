@@ -1726,7 +1726,8 @@ test while the dump moved 1,349 lines. The game's own `hint.keepTrack`
 stays: a bridge is drawn a drag at a time, which no fact is. **An edge game
 states its words as a cell game does** (Path, Dominosa): its `STATED` goes to
 `describedEdgeHint` with `ringKind` (what a `{ring}` reference is drawn on, the
-edges), `ring` (what a leg decides), `width` and `value`. A `{ring}` with no
+edges, or by leg where legs decide different kinds: Rect's rectangle or line),
+`ring` (what a leg decides), `width`, `value` and `shows`. A `{ring}` with no
 words says "this {noun}", and the game's noun names its squares, so a
 `{ring}` drawn on another sort, bare or with words that say `{noun}` (a
 kind's "the ringed {noun}"), is refused: give it words (`{ring: this edge |
@@ -1738,7 +1739,12 @@ clue's number is a count, not a value: Keen's `{numeral sum}`, as a bare
 `{sum}` of 16 reads "g" (a value past `z`'s throws). On a board of numbers
 the compiler refuses a term said bare that reads a clue, a size or a
 `count`, `sum` or `prod`, written in the term or in the `let` it names
-(`checkStated`). On a fill board `{unit}`
+(`checkStated`). **A clue is named as the board draws it** by a term of its
+square: `{shown term}` says the term's elements as the hint's `shows` prints
+each ("the 6", "the tall 4", "the ? clue") and marks none, and `{each}` does
+the same inside a reference's words. Write it where the sentence names a clue
+that a number term cannot, one drawn with a shape or a `?` (Rect's `{shown
+Q}`, the clue inside the rectangle the step rings). On a fill board `{unit}`
 names the board's unit holding the cells: row, column, the blocks' name, or
 diagonal.
 `{derived outline: words}` is a reference whose words claim what the board
