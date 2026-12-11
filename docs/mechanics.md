@@ -914,9 +914,8 @@ when it is hidden").
 
 A game with candidate pencil marks carries all of the following, so that
 notes work with mouse and touch as well as the keyboard. The requirements
-are the `engine-notes` spec's. Exemplars:
-[`crossing/index.ts`](../src/games/crossing/index.ts), and for a born game
-the fill board's ([`engine/fill/notes.ts`](../src/engine/fill/notes.ts),
+are the `engine-notes` spec's. Exemplar: the fill board's
+([`engine/fill/notes.ts`](../src/engine/fill/notes.ts),
 [`engine/fill/numbers.ts`](../src/engine/fill/numbers.ts)). The hint such a game
 wants is [`hints-candidates.md`](./hints-candidates.md) § "What every game
 does".
@@ -1074,9 +1073,10 @@ no code for it.
 When the piece list is already painted on the canvas, make it clickable and
 add no panel: pick a piece up, see it ghosted into every place that can
 still take it, click to write it in as one move. It needs no engine seam;
-`interpretMove` hit-tests pixels the game paints. Exemplar:
-[`crossing/render.ts`](../src/games/crossing/render.ts) (`layoutNumbers`,
-`runForNumber`).
+`interpretMove` hit-tests pixels the game paints. Exemplar: a born list
+([`engine/fill/record-list.ts`](../src/engine/fill/record-list.ts),
+`listPixels` and `recordAtPixel`, with
+[`engine/fill/along.ts`](../src/engine/fill/along.ts)'s `fitsAlong`).
 
 - **Share the layout function between `redraw` and `interpretMove`** ("One
   function, both callers").
@@ -1126,8 +1126,8 @@ the corners a clue kind that forces them clear.
 both**: a coordinate, a layout, or what a click would do. Where `redraw`
 colors an item by where a click would send it, it calls the function the
 click calls. The tell is a predicate in `redraw` that answers what a move
-would do. Exemplar: `layoutNumbers` and `runForNumber` in
-[`crossing/render.ts`](../src/games/crossing/render.ts).
+would do. Exemplar: `listPixels`
+([`engine/fill/record-list.ts`](../src/engine/fill/record-list.ts)).
 
 - **Put the board's pixel origin in `render.ts`, export it, and import it
   in the input path.** Two copies agree until one gains a reason to change,

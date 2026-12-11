@@ -927,6 +927,13 @@ author writing for speed uses these:
   as a rung reads it, since it reads no marks; one kept for the marks is
   inlined. Inlined, Crossing's `head(L, c)` walked the board for every
   square of every line, two thirds of an Unreasonable deal (2026-11-09).
+- **What is kept for the board is still made once a board, and a deal
+  draws hundreds.** A definition about a line states its set over the
+  line, not the board: Crossing's `run(L, c)` as `stretch(L, c, open)`,
+  with `open` every open square, filtered the whole board for each run
+  of each draw, and a 15x15 Symmetric deal, some 330 draws, spent a
+  quarter of its time there; filtered from `cells(L)` it reads the line alone
+  (2026-12-11).
 - **A count, sum or truth read again in one binding's premise and
   conclusion is made once**: `bulbs(c)` stated three times in Light Up's
   `square` counts once. The compiler shares one only where the code that

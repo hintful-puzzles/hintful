@@ -544,30 +544,6 @@ export interface GameHint<
    * walks a compiled ladder supplies it; a game writes none. `ui` carries the
    * preferences the hint is walked under (a candidate plan's). */
   judgeMove?(before: State, after: State, ui?: Ui): MoveVerdict | null;
-  /** Does this `UI_UPDATE` dismiss the hint, as a real move that goes off-plan
-   * does? Absent ⇒ never: a UI/cursor change leaves the hint on screen, which
-   * is right for a game whose hint suppresses nothing.
-   *
-   * A game needs this when its in-place UI changes are an *alternative display*
-   * the hint would fight with, because the hint then **suppresses** something
-   * and the suppression is invisible until the player touches it — at which
-   * point nothing happens at all, and there is no way out of hint mode.
-   * Crossing's hint takes over the board's coloring from the selected-run wash.
-   *
-   * `() => true` dismisses on every UI change — the simplest rule, and enough
-   * when the game has no "follow this by hand" flow to protect. Answering per
-   * step dismisses *selectively*: `ui` is the **post-`interpretMove`** ui, so
-   * the new cursor position is already in it. Crossing keeps its hint up while
-   * the player works inside the squares it is about, so a hinted number can be
-   * typed in by hand without the explanation vanishing.
-   *
-   * A game that answers `false` anywhere its hint paints **must** make sure its
-   * cursor cue still reads against the hint colors — the hint owns the
-   * background there, so a background-only selection cue becomes invisible
-   * exactly when the player needs it (see `crossing/render.ts`).
-   *
-   * Called only while a plan is stored, with that plan's current step. Pure. */
-  uiUpdateClears?(step: HintStep<Move, Highlights>, state: State, ui: Ui): boolean;
 }
 
 /**

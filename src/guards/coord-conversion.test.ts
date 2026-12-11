@@ -100,9 +100,6 @@ const OWN_CONVERSIONS: Record<string, Record<string, typeof FOLDS | typeof SCALE
   "blackbox/index.ts": {
     "return Math.trunc((px - borderFor(ts)) / ts);": FOLDS,
   },
-  "crossing/render.ts": {
-    "return Math.trunc((pixel - border(ts)) / ts);": FOLDS,
-  },
   "loopy/index.ts": {
     "const gx = Math.trunc(((p.x - border(tileSize)) * g.tileSize) / tileSize) + g.lowestX;":
       SCALE,

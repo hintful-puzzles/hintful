@@ -69,7 +69,7 @@ const MAX_AVOIDABLE = 0.05;
 
 describe("ladder hint plans continue from their latest step where they can", () => {
   it("finds the games that continue", () => {
-    expect(CONTINUING).toContain("crossing");
+    expect(CONTINUING).toContain("loopy");
   });
 
   // A game that builds its own frontier continues by it, and

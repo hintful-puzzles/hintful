@@ -1,13 +1,10 @@
 ## Next
 
-The owner answered § "Decisions" 7 and 15 on 2026-12-10, (a) both: 2.2f,
-Crossing's flip, keeps its two promises and refuses the sizes with no
-board in the Custom dialog (§ "Decisions" 7, whose last paragraph says
-what else the flip needs); 2.4e gives Magnets candidate notes on every
-square, then its flip 2.4g. Take 2.2f3 next: the flip's description and
-cases are drafted in `crossing-flip/`. The four flipped are born and
-their figures in (3.1a); Crossing's and Magnets' are taken at their flips
-(3.1b), recorded with no bar on lines (design.md § "The figures (3.1)").
+Crossing is born (2.2f3, design.md § "Decisions" 39). Take 2.4e next:
+Magnets' candidate notes on every square (§ "Decisions" 15, the owner's
+answer (a)), then its flip 2.4g. The five flipped have their figures in
+(3.1a, 3.1b's Crossing half); Magnets' are taken at its flip, recorded with
+no bar on lines (design.md § "The figures (3.1)").
 
 ## 1. Design
 
@@ -42,10 +39,8 @@ order.
   - [x] 2.1e The flip: words, cases, spec deltas, guides; what it built
         beside is its commit's, what changed for a player design.md §
         "What each flip changed for a player".
-- [ ] 2.2 Crossing born. Read against `169596021`: met beyond `gaps.md`, a
-      clue at the board (`play.counts`'s site beneath the board, its
-      records in the ID's `numbers`) and values only the deal places
-      (`play.given`, `sample.first`), which the walls take as value 10.
+- [x] 2.2 Crossing born (read against `169596021`): a clue at the board
+      and values only the deal places, the walls as value 10.
   - [x] 2.2a A list at the board read a binding (`deal.records`), written
         whole by `numbers`; `sample.uniform`, from 2.2c. On `listing`. For
         2.2c: see the records' segment refused anywhere but last.
@@ -61,28 +56,18 @@ order.
   - [x] 2.2e The Numbers panel: the list as a reference aid, searched and
         filtered by what fits the selection (`play.along.panel`, on
         `running`, design.md § "Decisions" 9). In the app at 2.2f.
-  - [ ] 2.2f The flip, in steps.
+  - [x] 2.2f The flip, in steps.
     - [x] 2.2f1 The symmetric sizes with no board refused in the Custom
           dialog (a deal flag's `noBoard`, on `opening`, design.md §
           "Decisions" 7).
     - [x] 2.2f2 A record written whole along its site is one step, kept on
           track as its digits are typed (`shown: whole`, on `running`,
           design.md § "Decisions" 38); the draft's `onlyRun` says it.
-    - [ ] 2.2f3 The flip, from `crossing-flip/` (moved to
-          `src/games/crossing/`, the folder then deleted): the cases'
-          pins scanned again after 2.2f2, `misread`, `twice` and `single`
-          pinned or listed unreached, the soundness check of the seven
-          techniques (`CHECK_GAMES=crossing`), the guards `npm run flip --
-          crossing` names, the hint-quality listing for `crossRuns`
-          removed (its sentence no longer lists digits), § "Decisions"
-          8's two hint behaviors weighed, and `onlyNumber` restated as a
-          technique of its own with `shown: whole`: placed as `one.cell`,
-          the walk takes it for one of its own singles and never offers it
-          (design.md § "Decisions" 38).
-- [ ] 2.3 Rome born. Read against `0a9b3969b`: met beyond `gaps.md`,
-      picture notes (`numbers.pictures`, 2.1b), values only the deal
-      places (`play.given`, the goal), and a wash behind a preference
-      (`play.wash`, over open cells only).
+    - [x] 2.2f3 The flip, from `crossing-flip/`, seen in the app, as
+          design.md § "Decisions" 39 says: `onlyNumber` a technique,
+          `check` techniques no rung, the deal cut to a tenth.
+- [x] 2.3 Rome born (read against `0a9b3969b`): picture notes, values
+      only the deal places, and a wash behind a preference.
   - [x] 2.3a Arrows and goals drawn as pictures, an arrow's note on the
         side it points (`Painter.points`, `Painter.note`), and a board
         always pictured where `pictures` names no preference. On `pointing`.
@@ -154,7 +139,7 @@ order.
   - [x] 2.5f A badge press, as any press leaving the step on display,
         keeps the step and the Hint control's beat (design.md §
         "Decisions" 27). Seen in the app.
-- [ ] 2.6 Map born, with the space whose cells are a partition's parts.
+- [x] 2.6 Map born, with the space whose cells are a partition's parts.
       Read against `1d7f2073b` (design.md § "Decisions" 28), each piece on
       the `mapping` fixture.
   - [x] 2.6a The space: cells a dealt partition's parts, `borders(c)` read
@@ -197,7 +182,8 @@ order.
         (3.1)"): Undead's used-up monster struck in one step at Easy again,
         and the reference check's patterns compiled once.
   - [ ] 3.1b Crossing and Magnets, at their flips: their engine lines
-        recorded, and judged by where they went.
+        recorded, and judged by where they went. Crossing's are in, with
+        its deal cut to a tenth (§ "Decisions" 39); Magnets' remain.
   - [x] 3.1c The rises 3.1a did not explain, read by profile and tries, a
         deal's now printed by `compare-cost` (design.md § "The figures
         (3.1)", 4 and 5).
@@ -205,5 +191,6 @@ order.
   - [x] 3.2a The four flipped: each flip's updates read against what it
         added, and a deal's cost read on 100 seeds (`docs/method.md`).
   - [ ] 3.2b Crossing and Magnets, at their flips (`play.click` is in no
-        guide yet).
+        guide yet). Crossing's: a technique concluding a truth alone
+        (`docs/hints-candidates.md`); Magnets' remain.
 - [ ] 3.3 Commit, push, archive; mark the route's task 1.2 done.

@@ -974,6 +974,59 @@ value reaches a square. Found on the way, for 2.2f3: the draft's
 own singles (`WALKS`) and never offers; that, not the frontier's choice, is
 why no step showed it.
 
+### 39. Crossing's flip, and what it found (2.2f3)
+
+Crossing's description is the draft of `crossing-flip/` with four changes the
+flip found:
+
+- **`onlyNumber` is a technique of its own**, `for` and `conclude` with
+  `shown: whole`, where the draft placed it as `one.cell`, which the walk took
+  for one of its own singles (§ 38). It now leads the walk: on the scan's 916
+  positions it held on 831, `onlyRun` on 743.
+- **A technique that concludes a truth alone is no rung.** `misread` and
+  `twice` place and strike nothing; they only find the marks inconsistent.
+  The candidate walk listed them as rungs all the same, and the cases then
+  asked for a board firing each, which none can. The compiler marks such a
+  technique `check`, and the walk leaves it out (`candidates.ts`); the solver
+  still runs it. Crossing is the first candidate-note game with one.
+- **Every square of a run that reads no number is in error.** The draft's
+  rule bound the run's first square, so the live error was that square's
+  digit alone, and a run broken by a digit further on showed nothing while
+  its first square was empty. Binding the square and the run together made
+  each binding a pair, drawn as a diamond beside the first square; the rule
+  now binds one square, the run read from it (`run(L, s)` is the same run
+  from any of its squares), so each digit of a broken run is red. The
+  hand-written game framed the run.
+- **The born deal cost 2,635 ms a 15x15 Symmetric board** (median of
+  twelve, the hand-written 164), by profile three things. `run(L, c)`
+  filtered every square of the board for each run (`stretch(L, c, open)`),
+  and now filters its own line's. `rulesHeld` read every refused answer's
+  violations to name the rule it would refuse the deal by, and now reads
+  the last ten before that refusal. The opening scanned every block before
+  each square it opened, which is the square of the board's squares; it
+  keeps each block's open count now, and reads only the blocks a square
+  opened in (`opened.ts`). A lay only closes squares, so it never makes
+  another, and the blocks read are the ones that could lay. The median is
+  263 ms (§ "The figures (3.1)").
+- **Two sentences the hint-quality guard refused**: `onlyRun`'s long wording
+  ran to 121 characters ("the outlined squares ruling out the rest" now), and
+  `onlyNumber`'s "the last one" named no mark ("the ringed number").
+
+§ 8's two hint behaviors, weighed in the app: a whole number typed a digit at
+a time keeps the step on track to its last digit, and a press that makes no
+move leaves a born hint displayed, the run wash suppressed beneath it while
+the selection still shows. The hand-written game put its hint away on such a
+press (`hint.uiUpdateClears`). The born rule is every board's, and Subsets'
+flip dropped the same dismissal; Crossing was the hook's last user, so the
+hook is retired from the contract and the midend.
+
+The soundness check holds all seven techniques sound with one record a line
+(§ 7's last paragraph), each planted defect found, `onlyNumber`'s new.
+`crossRuns`' listing in hint-quality's long sentences goes: its sentence no
+longer lists digits. `single` is pinned by hand (a square the player has
+marked down to one digit); `clean` is listed unreached, as Undead's is, a
+placed digit ruling out no other square.
+
 ## What each flip changed for a player
 
 Filled in by each flip.
@@ -1090,6 +1143,35 @@ Filled in by each flip.
   ("follows from every other color beside it"), where after the flip they
   read "from the board, a few steps on" (2.6h).
 
+### Crossing (2.2f3)
+
+- **The hint stays displayed through a press that makes no move**, as on
+  every born board; the run wash shows again once it is put away. The
+  hand-written hint went away at a press off its squares.
+- **A run that can read no number turns each of its digits red**, as soon as
+  that is certain, where the hand-written game framed the run.
+- **An ID with more than one answer is refused** (`4x3:4d4,1234,5678`, which
+  the hand-written game played), and two refusals read differently: a `0` in
+  a number is "a number out of range", a number of ten digits "clues that
+  contradict each other".
+- **A symmetric size with no board is refused** in the Custom dialog, "No
+  4x4 puzzle has symmetric walls." (§ "Decisions" 7, the owner's), as is a
+  side under 2; every dealt board's walls are joined, and symmetric where
+  asked.
+- **The symmetric presets read "9x9 Easy, symmetric"**, where they read "9x9
+  symmetric Easy".
+- **A square holding a digit keeps the cell surface**, its digit in the entry
+  ink, where the hand-written board lifted it.
+- **The hint is the candidate walk's**: a number written whole is one step,
+  ringed in the list, and the squares' notes are written only where a step
+  strikes from them. Its sentences are the description's ("This number still
+  fits only this run, the outlined squares ruling out the rest, so it must go
+  in the ringed squares.").
+- **The selection stays shown through the win flash**, where the
+  hand-written board hid it.
+- **A game in progress saved by the hand-written game starts again**: its
+  moves are not the born game's.
+
 ## The figures (3.1)
 
 Taken 2026-11-28 against `fd9ed95f9`, the change's baseline (the lines at
@@ -1127,6 +1209,15 @@ flips added nothing more: 2.14. The bar of two is retired (the owner,
 2026-12-10, `docs/descriptions.md` § "Judging a family moved onto its
 description", 1): the two flips' lines are recorded, and judged by where
 they went.
+
+**Crossing at its flip** (2.2f3, 2026-12-11): 3,928 hand-written lines
+removed, against +1,716 for its capabilities and +44 for the flip itself
+(`check`, the opening's counts, `rulesHeld`'s naming, the retired
+`uiUpdateClears`), so +1,760 in all. The description is 360 lines and its
+cases 106. The 1,760 went to a list of records read off the answer and drawn
+beneath the board, walls dealt by an opening, typing along a run and a
+record placed whole, and the Numbers panel (2.2a to 2.2e): what any fill
+game with a list of answers to place would use.
 
 **2. Capabilities** are listed with their concepts in each flip's task and
 its decisions (§ "Decisions" 4 to 36).

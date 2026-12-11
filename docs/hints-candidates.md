@@ -20,10 +20,10 @@ rung its reason names, a fish a `set`), and its own techniques', so a
 rung no firing of the game's could reach is never declared.
 
 What a hand-written game with notes does beyond the skeleton, in order.
-No hand-written game walks the plan now: the fill board does steps 6 to 8
-([`fill/candidates.ts`](../src/engine/fill/candidates.ts)), and Crossing
-the rest ([`crossing/index.ts`](../src/games/crossing/index.ts)), in a move
-dialect of its own (§ "Moves or notes outside the Latin dialect").
+No hand-written game walks the plan now: the fill board does every step
+([`fill/candidates.ts`](../src/engine/fill/candidates.ts)), in its own move
+dialect ([`fill/notes.ts`](../src/engine/fill/notes.ts), § "Moves or notes
+outside the Latin dialect").
 
 1. Take the cell's highlight, entry and pencil mode from
    `note-taking-cell.ts` (`pressNoteTakingCell`, `toggleNoteTakingMode`):
@@ -305,8 +305,7 @@ Requirement: "The shared track and refresh read a game's move dialect".
   `CandidateMove`, or `null` for "not one of these, so off-plan", and builds
   the game's own moves. `keepCandidateHintTrack`,
   `refreshCandidateHintStep` and the plan (`moves`) take it. Exemplar:
-  [`crossing/index.ts`](../src/games/crossing/index.ts) (a `kind`
-  discriminator and candidate `n` at bit `n − 1`).
+  `fillCandidateMoves` in [`fill/notes.ts`](../src/engine/fill/notes.ts).
 - **Emit the hint's placement as the game's native move**, so a player
   following the hint produces the exact move the plan expects. Add only the
   note moves the hint needs.
@@ -767,6 +766,14 @@ which place, strike nothing and read no notes, so the compiler marks them
   same run in one. The move culls nothing, so the compiler takes it only on
   a board with no units, and the walk throws where a placed value reaches
   another square.
+- **A technique that concludes a truth alone is no rung.** One that places
+  and strikes nothing (Crossing's full run that reads no number) can only
+  find the marks inconsistent, so the compiler marks it `check` and the walk
+  leaves it out of its rungs; the solver's ladder still runs it. A rung
+  that could never be a step would otherwise be one the cases must pin.
+- **A technique placed as `one.cell` is one of the walk's own singles**
+  (`WALKS`), and the walk never offers it: a rule that fills a whole run is
+  stated with its own `for` and `conclude` (Crossing's `onlyNumber`).
 - **Placing first means reading singles on a board with few notes**: the
   obvious clean runs ahead of the strikes, and a note-less cell reads by
   what its regions leave it (§ "Re-derive a placement's why").
@@ -809,8 +816,7 @@ The walk scans a dense ordinal, `for (v = 1; v <= values; v++)`, and a
 `Mark.n` carries it. A game whose candidates are bits, directions or colors
 gives a `NoteEncoding` saying how the ordinal maps to its note bit (`bit` as
 a lookup, `values` the count) and never passes its bits as values:
-`nakedSingles` would test `pencil & 12` on its way past. Exemplar:
-[`crossing/solver.ts`](../src/games/crossing/solver.ts)'s `noteBit`.
+`nakedSingles` would test `pencil & 12` on its way past.
 
 - **Name a candidate by its word and its relation, not its glyph**: "up",
   "the square above", "point straight back". A glyph is smaller in prose

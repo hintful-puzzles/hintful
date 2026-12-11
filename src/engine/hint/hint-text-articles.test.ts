@@ -6,10 +6,8 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { narrateCrossing } from "../../games/crossing/hint.ts";
-import type { CrossingFiring } from "../../games/crossing/solver.ts";
-import type { CrossingPuzzle } from "../../games/crossing/state.ts";
 import { SPOT } from "../../games/dominosa/kinds.ts";
+import { STATED as CROSSING } from "../../generated/games/crossing/crossing.compiled.ts";
 import { STATED as DOMINOSA } from "../../generated/games/dominosa/dominosa.compiled.ts";
 import { STATED as KEEN } from "../../generated/games/keen/keen.compiled.ts";
 import { CELL } from "../contract/hint-words.ts";
@@ -62,30 +60,25 @@ describe("a number after an article gets the article it is pronounced with", () 
   });
 
   it("Crossing's shared digit and single note strike", () => {
-    // A one-square board with one run through it: all a sentence reads.
-    const puzzle = {
-      w: 1,
-      h: 1,
-      runs: [{ cells: [0], horizontal: true }],
-      numbers: [],
-    } as unknown as CrossingPuzzle;
-    const firing = { run: 0, cell: 0, fitting: [1, 2] };
-    const shared = (digit: number) =>
-      narrateCrossing(puzzle, {
-        ...firing,
-        technique: "sharedDigit",
-        digit,
-      } as CrossingFiring).text;
+    const run = [{ x: 0, y: 0 }];
+    const cx = (terms: Record<string, number>, struck: number[]) => ({
+      kind: CELL,
+      at: () => run[0],
+      ring: run,
+      marks: { stripes: run, outline: [] },
+      terms: { K: 0, ...terms },
+      value: String,
+      struck,
+    });
+    const shared = (d: number): string =>
+      statedSentence(CROSSING.sharedDigit.step[1], cx({ d }, [])).text;
     expect(shared(8)).toContain("has an 8 in this square");
     expect(shared(3)).toContain("has a 3 in this square");
-    const strike = (digits: number[]) =>
-      narrateCrossing(puzzle, {
-        ...firing,
-        technique: "noteStrike",
-        digits,
-      } as CrossingFiring).text;
-    expect(strike([8])).toContain("puts an 8 in this square");
-    expect(strike([3])).toContain("puts a 3 in this square");
+    const strike = (struck: number[]): string =>
+      statedSentence(CROSSING.narrow.step[0], cx({}, struck)).text;
+    // The struck digits are said bare, as a list is, so no article can clash.
+    expect(strike([8])).toContain("puts 8 in this square");
+    expect(strike([3, 8])).toContain("puts 3 or 8 in this square");
   });
 
   it("Dominosa's duplicate dominoes", () => {

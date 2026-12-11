@@ -43,6 +43,20 @@ culls nothing a placed value rules out.
 - **WHEN** the `running` fixture is compiled with rows as its units
 - **THEN** the compiler refuses `onlyRun`'s `shown: whole`
 
+### Requirement: A technique that concludes a truth alone is never a rung
+
+A description's technique whose conclusion places and strikes nothing, a
+check that can only find the marks inconsistent (Crossing's full run that
+reads no number), SHALL be compiled as such (`check`), and the candidate
+walk SHALL leave it out of its rungs, so no scan asks a board to fire it and
+no hint step is of it. The solver's ladder SHALL still run it.
+
+#### Scenario: Crossing's checks are no rung
+
+- **WHEN** Crossing's hint rungs are listed
+- **THEN** `misread` and `twice` are not among them, and its other five
+  techniques are
+
 ## REMOVED Requirements
 
 ### Requirement: The hint frontier keys on whatever a game's steps act on

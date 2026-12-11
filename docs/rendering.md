@@ -203,8 +203,7 @@ silent.
 - **When a cue stops being drawn as something the key already reads, give it
   its own term in the key.** Turning a cue from a color class into a box,
   passed to the painter as a separate predicate, drops it from a key that was
-  the color class. Exemplar:
-  [`crossing/render.ts`](../src/games/crossing/render.ts) (`panelState`).
+  the color class.
 - **A key's comment is a claim about coverage.** When a class leaves the key,
   remove its label in the same edit.
 - **Test it on a reused draw state.** A test that builds a draw state per

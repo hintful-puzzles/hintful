@@ -12,20 +12,42 @@ hint:
   unreached:
     populate: >-
       spoken under the reading that pencils every digit in first, and Crossing's hint starts on the one that pencils in only as needed (play.hintNotes)
+    clean: >-
+      a placed digit rules out no other square (Crossing has no unit and no technique run on placing), so no note is left to clean
   pins:
-    # Held on 583 of 1805 positions walked.
+    # Kept by hand: the walk narrows a square with its runs' numbers and
+    # places it whole, so a square left one digit is the player's own marks.
+    single:
+      id: "7x7de:1a8a1a1b1a3a3b3b1a1b1a8a1,45,58,88,92,124,143,364,517,554,614,9725,88294,93184,4947743"
+      moves:
+        - {type: pencilAdd, marks: [{x: 2, y: 0, n: 9}]}
+    # Held on 281 of 916 positions walked.
     note: "5x5de:1b3a1a2a5a1b4,56,67,68,86,676,794,796,2425,8344"
-    # Held on 1740 of 1805 positions walked.
-    onlyRun: "5x5de:1a1a7a1a1a2a3a2,14,16,49,84,483,4326,65259,88325"
-    # Held on 1033 of 1805 positions walked.
+    # Held on 831 of 916 positions walked.
+    onlyNumber: "5x5de:1a1a7a1a1a2a3a2,14,16,49,84,483,4326,65259,88325"
+    # Held on 743 of 916 positions walked.
+    onlyRun:
+      id: "7x7de:1a8a1a1b1a3a3b3b1a1b1a8a1,45,58,88,92,124,143,364,517,554,614,9725,88294,93184,4947743"
+      moves:
+        - {set: [2, 9, 9, 7, 16, 2, 23, 5]}
+        - {set: [3, 3, 4, 1, 5, 8, 6, 4]}
+        - {set: [7, 5, 8, 1]}
+        - {set: [22, 5, 24, 4]}
+        - {set: [42, 8, 43, 8, 44, 2, 45, 9, 46, 4]}
+        - {set: [0, 4]}
+        - {set: [29, 8]}
+        - {set: [28, 8]}
+        - {set: [37, 9]}
+        - {set: [13, 9, 20, 4, 27, 7, 34, 7, 41, 4, 48, 3]}
+    # Held on 143 of 916 positions walked.
     sharedDigit: "7x7du:2c2a2a1a2a8a1a1a1a3a1b1a7a1,27,36,47,59,65,69,76,77,83,97,343,783,922,976,1822,7432,65362,85873"
-    # Held on 771 of 1805 positions walked.
+    # Held on 389 of 916 positions walked.
     crossRuns:
       id: "5x5de:1b3a1a2a5a1b4,56,67,68,86,676,794,796,2425,8344"
       moves:
         - {type: pencilAdd, marks: [{x: 4, y: 0, n: 1}, {x: 4, y: 0, n: 2}, {x: 4, y: 0, n: 3}, {x: 4, y: 0, n: 4}, {x: 4, y: 0, n: 5}, {x: 4, y: 0, n: 6}, {x: 4, y: 0, n: 7}, {x: 4, y: 0, n: 8}, {x: 4, y: 0, n: 9}]}
         - {type: pencilAdd, marks: [{x: 0, y: 1, n: 1}, {x: 0, y: 1, n: 2}, {x: 0, y: 1, n: 3}, {x: 0, y: 1, n: 4}, {x: 0, y: 1, n: 5}, {x: 0, y: 1, n: 6}, {x: 0, y: 1, n: 7}, {x: 0, y: 1, n: 8}, {x: 0, y: 1, n: 9}]}
-    # Held on 651 of 1805 positions walked.
+    # Held on 323 of 916 positions walked.
     narrow: "7x7du:3a4a1c2b8d1a8b2a1a3,24,35,99,237,272,336,422,663,732,1482,2323,2695,3315,3562,6442"
 
 ids:
@@ -35,7 +57,9 @@ ids:
   - {id: "5x5:2a3b1a5a1a1a5,25,76,218,496,56426,79132,84915", writesBack: true}
   - {id: "5x5:a1a2a2a3a3c6,14,23,27,53,257,265,43339,53639", writesBack: true}
   - {id: "4x2:a5a1,26,41,46,414", writesBack: true}
-  - {id: "4x3:4d4,1234,5678", writesBack: true}
+  # Two runs of one length and two numbers of it, read either way round: the
+  # hand-written game played it.
+  - {id: "4x3:4d4,1234,5678", refused: DESC_NOT_UNIQUE}
   # A character no wall run or number has, the board's squares overrun or
   # cut short, and the list's own faults: a number given twice, a digit 0, a
   # number past nine digits, an empty number, and a trailing comma.
@@ -44,8 +68,8 @@ ids:
   - {id: "5x5:25", refused: DESC_TOO_SHORT}
   - {id: "5x5:a2a3a2a2a2a6a2,12,59,71,83,95,242,487,911,992,53971", refused: DESC_TOO_LONG}
   - {id: "5x5:a2a3a2a2a2a6a1,12,12", refused: DESC_CONTRADICTORY}
-  - {id: "5x5:a2a3a2a2a2a6a1,1234567891", refused: DESC_OUT_OF_RANGE}
-  - {id: "5x5:a2a3a2a2a2a6a1,10,12", refused: "This game ID has \"0\" where it can't have one."}
+  - {id: "5x5:a2a3a2a2a2a6a1,1234567891", refused: DESC_CONTRADICTORY}
+  - {id: "5x5:a2a3a2a2a2a6a1,10,12", refused: DESC_OUT_OF_RANGE}
   # Numbers that do not fit the board's runs: one too few, and a list for
   # runs the board does not have.
   - {id: "5x5:a2a3a2a2a2a6a1,12,59,71,83,95,242,487,911,992", refused: DESC_CONTRADICTORY}
@@ -58,7 +82,7 @@ params:
   - {read: "7x4Sdu", full: "7x4Sdu", brief: "7x4"}
   - {read: "7x4S", full: "7x4Sde"}
   - {read: "6", full: "6x6de"}
-  - {read: "9x9Sde", label: "9x9 symmetric Easy"}
+  - {read: "9x9Sde", label: "9x9 Easy, symmetric"}
   - {read: "4x2", full: "4x2de"}
   # Upstream's: one side at least 4; and no side under 2.
   - {read: "3x3", refused: "Width or height must be at least 4."}

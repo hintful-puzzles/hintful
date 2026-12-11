@@ -735,10 +735,6 @@ const CAPABILITY_COVERAGE: Record<string, Coverage> = {
     why: "the game page's sentence on marking a clue done, generated from it",
   },
   "hint.refreshStep": { kind: "internal", why: "re-validating a stored step" },
-  "hint.uiUpdateClears": {
-    kind: "internal",
-    why: "when a UI change invalidates a step",
-  },
   notesWithoutMode: {
     kind: "upstream",
     why: "a board whose notes are pressed letter by letter has no Marks key, as upstream's Subsets had none",

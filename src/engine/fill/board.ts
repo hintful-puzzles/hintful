@@ -200,7 +200,8 @@ export type LadderedFillModule<C> = FillModule<C> &
      * kind, which they mark where it is drawn; whether it places reading no notes,
      * so the walk offers it before they are set up; whether its steps
      * strike a value each, from every square it strikes it in, or a cell
-     * each, its words being one cell's; the one
+     * each, its words being one cell's; whether it concludes a truth alone,
+     * placing and striking nothing, so it is never a step; the one
      * rung its steps are recorded under, where that is not its id; and the
      * kind of rule it was placed as, by which the walk knows its own
      * singles. */
@@ -216,6 +217,7 @@ export type LadderedFillModule<C> = FillModule<C> &
           readonly byValue?: boolean;
           readonly byCell?: boolean;
           readonly whole?: boolean;
+          readonly check?: boolean;
           readonly rung?: string;
         }
       >

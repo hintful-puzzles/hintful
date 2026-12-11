@@ -541,7 +541,7 @@ the methods' comments name the upstream calls they replace. Exemplar:
 
 `shuffle` for a random order in a generator. Its order deals the boards
 wherever the shuffled order feeds a desc.
-Exemplar: `crossing/generator.ts`.
+Exemplar: `dominosa/generator.ts`.
 
 ### `candidate-bits.ts` — one candidate encoding, range-checked
 
@@ -1264,8 +1264,7 @@ from either side; a later leg's sentence is `edgeContinuation` in
 Reach for it in every game that carries `ui.pencilMode` and
 `ui.cursorFromKeyboard`: the player types values and pencils candidates. The
 game keeps its coordinates, its symbols and its
-own `Move`. Exemplars: `crossing/index.ts`, and `fill/numbers.ts` for every
-born game.
+own `Move`. Exemplar: `fill/numbers.ts`, for every born game.
 
 - **Input**: `pressNoteTakingCell`, `tapNoteTakingCell` and
   `dragEnteredNoteTakingCell` resolve a press, a release and a drag;
@@ -1645,7 +1644,7 @@ a value a cell and the values each may still hold, and the edges' and
 cells' marks where the description keeps them. `WideCellMarks` holds a
 domain whose values run past 31 (`ascent/solver.ts`). A game's solver
 extends `CellMarks` only to keep a Search no description states. Exemplar:
-`crossing/solver.ts`; the guide is [`descriptions.md`](./descriptions.md)
+`dominosa/solver.ts`; the guide is [`descriptions.md`](./descriptions.md)
 § "The runtime a ladder runs on".
 
 ### `ladder-runtime.ts` — what a compiled ladder runs on
@@ -1654,7 +1653,7 @@ Reach for `describedLadder` when a game's techniques are stated in a
 description: the pairing of each technique with its reason, and
 `ladderTechniques` and `runLadder` to run it on the marks capped per scale.
 `keptRung` makes a hint rung of the compiled firings that serve another.
-Exemplar: `crossing/solver.ts`; the guide is
+Exemplar: `bridges/solver.ts`; the guide is
 [`descriptions.md`](./descriptions.md) § "The runtime a ladder runs on".
 
 ### `ladder-walk.ts` — a hint's walk over a compiled ladder
@@ -1983,8 +1982,8 @@ a strike names), `evidenceOf` (what a step's words outline and stripe),
 `populateThenClean`, and `keepCandidateHintTrack` and
 `refreshCandidateHintStep`. A board scan reads
 `grid.length`, so a board need not be square; `w` is only the row stride.
-Exemplars: `crossing/index.ts`, and `engine/fill/candidates.ts` for every
-born game that keeps notes.
+Exemplar: `engine/fill/candidates.ts`, for every born game that keeps
+notes.
 
 - **`NoteEncoding.all(i)` must agree with the game's own fill-all move.**
   It is the full note set of a blank cell, per cell, for a game whose notes

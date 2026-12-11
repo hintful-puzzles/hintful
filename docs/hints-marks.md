@@ -71,7 +71,6 @@ already does it.
 | Hatch the line the sentence names | a sentence says "this row", "this column" or names a region |
 | – Two regions in one sentence take two mark shapes | a sentence names two regions |
 | The engine colors the marks | you draw a mark, recolor a clue, or are about to pick a hint color |
-| A hint that suppresses a game's aid dismisses on a UI update | a displayed hint hides or takes over something the game draws |
 | Marks on tiles vs marks on cells | your game's pieces move, and the hint marks one |
 | Placement animation as hint motion | your game has no move animation and Auto-Hint looks frozen |
 | Group one firing into one step | one deduction forces several cells |
@@ -511,9 +510,8 @@ writes takes the target color.
 - **Guard**: the step names at least one listed item, and a hint-colored rect
   lands outside the grid.
 
-Exemplar: `layoutNumbers` and the panel painter in
-[`crossing/render.ts`](../src/games/crossing/render.ts), with
-`crossing-hint.test.ts`.
+Exemplar: the list site
+[`fill/render/sites/record-list.ts`](../src/engine/fill/render/sites/record-list.ts).
 
 ### Honest non-local evidence
 
@@ -583,7 +581,7 @@ is drawn over the bands.
 
 **Draw the stripes after the cell's background and before its content.** A
 game on `OverlaySidecar` names the cells as stripes in its words and calls
-`ds.hint.drawHatch` ([`crossing/render.ts`](../src/games/crossing/render.ts)). A game
+`ds.hint.drawHatch`. A game
 with its own tile word calls `dr.drawHatch(tileRect, hatchPeriod(ts))` and
 puts the flag in the tile's diff key
 ([`magnets/render.ts`](../src/games/magnets/render.ts)). The bands are laid on
@@ -659,39 +657,6 @@ reference of each role looks the same before and after. The app measures
 again whenever the words or the marks each reference names change
 (`activeHintMarks`): a step a move narrows keeps its words, so the words alone
 would leave the old measure painting a ring the frame no longer draws.
-
-## A hint that suppresses a game's aid dismisses on a UI update
-
-**When a displayed hint hides or takes over something the game also draws,
-implement `hint.uiUpdateClears(step, state, ui)`.** `hint.keepTrack` is
-consulted for moves only. In a game where a click is a `UI_UPDATE` (a
-selection), nothing else dismisses the hint, and the player who touches the
-suppressed surface sees no change and no way out. The midend calls the hook
-on every `UI_UPDATE` while a plan is stored, with the `ui` after
-`interpretMove` has moved the cursor, and drops the plan when it returns
-true.
-
-- **`() => true`** dismisses on any UI change. It is enough when the hint
-  marks nothing the player has to select in order to follow it.
-- **Answer by step** to keep the hint while the player works inside it. A
-  step followed by touching the suppressed surface stays, by its kind; a
-  step followed by
-  selecting its squares stays while the selection is on one of them, which
-  its marks already say, so nothing new is stored
-  ([`crossing/index.ts`](../src/games/crossing/index.ts)).
-- **If it answers false anywhere the hint marks, the selection must still
-  read there.** A ring leaves the square's background to the selection, so
-  the two show together; a hint that took the background would need a
-  foreground cue in a color that reads against it. Test both halves: the
-  selection draws the same with the hint up as without, and only the hinted
-  frame carries the ring (`crossing-hint.test.ts`, "keeps the cursor visible
-  on a square the hint has marked").
-- **Dropping the plan costs nothing** when the deduction is deterministic and
-  cheap; weigh it when the hint is expensive.
-
-The trigger is suppression, not selection: a selection game whose hint
-suppresses nothing does not set the hook. Population:
-`git grep -l hint.uiUpdateClears src/games`.
 
 ## Marks on tiles vs marks on cells
 
@@ -1176,10 +1141,8 @@ and cannot be checked.
   are the game's, since the shared candidate helpers know only strikes.
 - **Measure the notes placed, not the steps affected.**
 
-Exemplar: `aimedNotes` in
-[`crossing/solver.ts`](../src/games/crossing/solver.ts), with
-requirement "A placement the board does not yet support waits for its notes"
-in its spec.
+Requirement: "A placement the board does not yet support waits for its
+notes".
 
 ### Rule-outs as board marks
 

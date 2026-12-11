@@ -1,3 +1,3 @@
-5x5 Easy #0: 9 steps, solved, ed86ab7b1c18883d [crossRuns:1 onlyNumber:6 onlyRun:1 sharedDigit:1]
-5x5 Unreasonable #0: 6 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 0bcd8842b447d7b4 [onlyNumber:6]
-9x9 symmetric Easy #0: 26 steps, solved, 67b0bf48c77cc822 [crossRuns:1 onlyNumber:22 sharedDigit:3]
+5x5 Easy #0: 9 steps, solved, 651fce2ca14e10a6 [crossRuns:1 note:1 onlyNumber:6 onlyRun:1]
+5x5 Unreasonable #0: 17 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., e7333821e1210a1f [crossRuns:1 narrow:7 note:3 onlyNumber:6]
+9x9 Easy, symmetric #0: 34 steps, solved, 38e063b1449a3cc5 [crossRuns:4 narrow:1 note:7 onlyNumber:15 onlyRun:5 sharedDigit:2]

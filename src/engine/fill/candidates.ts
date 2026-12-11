@@ -244,10 +244,15 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
   // what it states (`ownLegs`). A step's rung is the arm that held where
   // arms split it, each named for one of its rungs, else its one rung (Keen's
   // `cageEasy` is a `cage`), else its id: what the names say a step by.
+  // A technique concluding a truth alone (Crossing's run that reads no
+  // number) can only find the marks inconsistent, places and strikes
+  // nothing, and so is never a step.
   const own = module.ladder
     .filter(
       (e) =>
-        !e.id.startsWith("latin.") && !WALKS.has(module.techniques[e.id]?.kind ?? ""),
+        !e.id.startsWith("latin.") &&
+        !WALKS.has(module.techniques[e.id]?.kind ?? "") &&
+        module.techniques[e.id]?.check !== true,
     )
     .map((e) => e.id);
   const steps = module.STEPS;

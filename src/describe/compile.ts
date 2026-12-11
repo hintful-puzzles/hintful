@@ -41,7 +41,7 @@ import {
   statedTable,
   stepsBlock,
 } from "./compile-stated.ts";
-import { capitalized, compileTechnique } from "./compile-technique.ts";
+import { capitalized, compileTechnique, concludes } from "./compile-technique.ts";
 import { freeNames, kindsRead, reads } from "./compile-terms.ts";
 import { type MarkRead, violationCheck } from "./compile-violations.ts";
 import {
@@ -428,6 +428,8 @@ export function compileGame(
     kind: t.kind,
     byValue: t.says?.byValue === true,
     whole: t.says?.whole === true,
+    check:
+      !concludes(t.conclude, "place", env) && !concludes(t.conclude, "strike", env),
     byCell: t.says !== null && !t.says.byValue && speaksOfOneCell(t.says),
     rung: t.rungs.length === 1 && t.rungs[0] !== t.id ? t.rungs[0] : null,
     ...compileTechnique(t, env),
@@ -786,17 +788,18 @@ export function compileGame(
  * easiest tier as accepting no other. */
 /** What the walk of a board's notes reads of a technique, past its entry's
  * own: the kind of rule it was placed as, whether it leads, whether its steps
- * strike a value each or a cell each or place its values in one, and its one rung where that is not its
- * id. */
+ * strike a value each or a cell each or place its values in one, whether it
+ * concludes a truth alone, and its one rung where that is not its id. */
 function walkOf(c: {
   kind: string | null;
   leads: boolean;
   byValue: boolean;
   byCell: boolean;
   whole: boolean;
+  check: boolean;
   rung: string | null;
 }): string {
-  return `${c.kind === null ? "" : `, kind: ${JSON.stringify(c.kind)}`}${
+  return `${c.kind === null ? "" : `, kind: ${JSON.stringify(c.kind)}`}${c.check ? ", check: true" : ""}${
     c.leads ? ", leads: true" : ""
   }${c.byValue ? ", byValue: true" : ""}${c.byCell ? ", byCell: true" : ""}${
     c.whole ? ", whole: true" : ""

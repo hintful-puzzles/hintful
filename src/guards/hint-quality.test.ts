@@ -153,19 +153,6 @@ const LONG_NARRATIONS: {
       rome: "8x10dt:6a4a1a2aaa2a3aa1a3ab1b2b1a1abaaf4c1a3b2a6aaba2a7a2aa3a1c1,bRDaXLbDcLRdLaRcUdLDbURaDcRaLaRUXaDbLaLcUbLdUDUbDUg",
     },
   },
-  {
-    games: ["crossing"],
-    rungs: ["crossRuns"],
-    why:
-      "Its premise is the digits the tighter run's fitting numbers leave the " +
-      "square, which no mark shows, so they are listed in full; where both " +
-      "runs leave five or more, the list alone is a fifth of the line " +
-      "(crossing's last preset, 2026-10-22: 123 characters with five).",
-    spokenOn: {
-      crossing:
-        "15x15Sde:7b6a1b1a4a1b7a1b1a4b1a7a1a5a1a1a1a2a1a1a3a2a1a7a1b4a2b1a2a2a1b2a4b1a7a1a2a3a1a1a2a1a1a1a5a1a7a1b4a1b1a7b1a4a1b1a6b7,25,27,28,45,47,62,71,73,77,79,84,87,89,92,95,99,142,143,197,247,317,345,365,411,413,425,498,499,513,557,671,765,814,815,869,927,947,949,975,984,2311,2472,4478,5194,7183,7212,7926,9659,22499,33464,79354,82855,87427,88392,456457,575287,749691,754341,3814167,4483998,8789149,8857768,42828377,49641451",
-    },
-  },
 ];
 
 /** The shared necessity vocabulary a deductive conclusion draws from.

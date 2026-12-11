@@ -1181,11 +1181,8 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
    * animation or flash in flight plays on, since the move it belongs to
    * still stands: the release after a winning press is such a change in a
    * game that tidies its `Ui` there, and must not end the win's highlight.
-   * A game whose change is an alternative display the hint would suppress
-   * dismisses any displayed hint here (`GameHint.uiUpdateClears`);
-   * `afterTransition` re-emits the status bar without the hint text. */
+   * A displayed hint stays: only a move or the hint's own controls end it. */
   private uiUpdated(): void {
-    if (this.uiUpdateDismisses()) this.clearHint();
     this.afterTransition();
   }
 
@@ -1574,16 +1571,6 @@ export class Midend<Params, State, Move, Ui, DrawState> implements EngineCore {
         ? { step, index, drawn: { ...step, words: words.withoutMarksOf(index) } }
         : null;
     if ((this.hintHidden?.index ?? null) !== before) this.requestRedraw();
-  }
-
-  /** Does this `UI_UPDATE` put the hint away? Asked only while a plan is stored
-   * (with nothing stored there is nothing to dismiss), and *after*
-   * `interpretMove` has updated the ui — so a game answering per step sees the
-   * cursor where the player just put it. */
-  private uiUpdateDismisses(): boolean {
-    const step = this.currentHintStep;
-    if (step === null) return false;
-    return this.game.hint.uiUpdateClears?.(step, this.state, this.ui) ?? false;
   }
 
   private clearHint(): void {

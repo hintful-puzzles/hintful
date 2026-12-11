@@ -18,10 +18,18 @@ import type { FillModule } from "../board.ts";
 export const REFUSED_IN_A_ROW = 100;
 
 /**
+ * The refused answers, the last before the deal is refused, whose violations
+ * name the rule. Read on every refused draw, they were half the cost of a
+ * Crossing 15x15 deal, which refuses most of its draws before one holds
+ * (2026-12-11).
+ */
+const NAMED_FROM = 10;
+
+/**
  * The check a deal asks of each answer it draws: `module.isAnswer`, which,
  * once it has refused {@link REFUSED_IN_A_ROW} answers and held of none,
  * throws a {@link RetryLimitExceeded} naming the rule that broke most often,
- * by the module's violations of each answer refused.
+ * by the module's violations of the last {@link NAMED_FROM} answers refused.
  */
 export function rulesHeld<C>(
   module: Pick<FillModule<C>, "isAnswer" | "violations">,
@@ -42,6 +50,7 @@ export function rulesHeld<C>(
     }
     if (held) return false;
     refused++;
+    if (refused <= REFUSED_IN_A_ROW - NAMED_FROM) return false;
     for (const rule of new Set(
       module.violations(g, sp, cl, variations).map((v) => v.rule),
     ))
