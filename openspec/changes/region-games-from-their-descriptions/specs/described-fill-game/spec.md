@@ -846,7 +846,43 @@ light the piece's two halves together.
 - **WHEN** a hint step on the `matching` fixture decides a domino's spot
 - **THEN** one ring goes round both its squares
 
+### Requirement: The player may swap the two buttons of a board of buttons
+
+`play.buttonOrder` SHALL offer a preference by its key and name, with its
+two choices, under which each button does the other's click, and Enter and
+Space with it. Neither button of such a board SHALL be one that rules out.
+The compiler SHALL refuse it on a board of numbers.
+
+#### Scenario: The buttons swapped
+
+- **WHEN** the left button clicks an empty `leaning` square with the buttons
+  swapped
+- **THEN** it takes the rising line the right button places otherwise
+
 ## MODIFIED Requirements
+
+### Requirement: A born game's board may show highlights the player switches
+
+`play.highlights` MAY list highlights, each a formula on the values of a
+cell, placed or given, and each a boolean preference by its key and name,
+on unless it says off. The first listed that
+holds SHALL take the cell: the goal's wash or the mistake's on its surface,
+or, `faded`, its piece drawn quieter, one in error keeping the error's
+color. Neither the rules, the live errors nor the hint SHALL read one.
+
+#### Scenario: Arrows leading off the board
+
+- **WHEN** a `pointing` board has two arrows leading off its top edge, one
+  of them through the other, and two side by side pointing at each other
+- **THEN** the three leading off are washed in the goal's wash, and the two
+  pointing at each other are washed in the mistake's wash only once the
+  loop preference, off by default, is switched on
+
+#### Scenario: Lines joined to the edge
+
+- **WHEN** a `leaning` board has a line meeting the edge and one inside that
+  joins nothing to it, and the fade preference is switched on
+- **THEN** the first is drawn quieter and the second in the board's ink
 
 ### Requirement: A born game reads a letter older IDs write and writes none
 

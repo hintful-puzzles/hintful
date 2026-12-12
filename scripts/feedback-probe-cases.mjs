@@ -6095,6 +6095,22 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/render/layers/piece.ts",
+    testedVia: [
+      "src/engine/fill/render/tile.ts",
+      "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "paintPiece",
+        why: "a faded line is drawn in the board's ink",
+        find: "? piece.slot.map(() => cx.pal.COL_HIGHLIGHT_PAINT + frame.highlight)",
+        replace: "? piece.slot.map((s) => s)",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/buttons.ts",
     testedVia: [
       "src/engine/fill/game.ts",
@@ -6106,6 +6122,12 @@ export const MODULES = [
         why: "a punctuation key places nothing",
         find: ": /[A-Z]/.test(k) ? letterKey(k) : symbolKey(k);",
         replace: ': letterKey(k === "/" ? "Q" : k);',
+      },
+      {
+        within: "fillInput",
+        why: "swapped buttons still do their own clicks",
+        find: "(ui.buttonsSwapped === true ? theirs : own)(b, t)",
+        replace: "own(b, t)",
       },
     ],
   },

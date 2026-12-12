@@ -222,11 +222,17 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       return { set: [c, v] };
     };
   const click = clickOf(play);
-  /** A button's verb, as its click goes (`click.ts`). */
-  const clicking = (button: Button): Verb => ({
-    does: click.does(button),
-    apply: setting((v) => click.next(button, v)),
-  });
+  /** A button's verb, as its click goes (`click.ts`), or the other's where
+   * the player has swapped them. */
+  const clicking = (button: Button): Verb => {
+    const other = button === "primary" ? "secondary" : "primary";
+    const own = setting((v) => click.next(button, v));
+    const theirs = setting((v) => click.next(other, v));
+    return {
+      does: click.does(button),
+      apply: (b, t, ui) => (ui.buttonsSwapped === true ? theirs : own)(b, t),
+    };
+  };
   const keyOf = (k: string): VerbKey =>
     isDigit(k) ? digitKey(Number(k)) : /[A-Z]/.test(k) ? letterKey(k) : symbolKey(k);
   const keyOnly: KeyOnlyVerb<FillBoard<C>, FillUi, Point, Edit>[] = [
@@ -253,10 +259,13 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
   const targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit> = {
     geometry,
     primary: clicking("primary"),
-    // One of a pair of alike pieces (Unruly's block and disc), or of two
-    // lines (Sticks'), is placed as the other is, and rules nothing out.
+    // One of a pair of alike pieces (Unruly's block and disc), of two lines
+    // (Sticks'), or of two values the player may give either button, is
+    // placed as the other is, and rules nothing out.
     secondary:
-      paired(play.values[secondary].paint) || axes !== null
+      paired(play.values[secondary].paint) ||
+      axes !== null ||
+      play.buttonOrder !== undefined
         ? clicking("secondary")
         : rulingOut(clicking("secondary")),
     keyOnly,

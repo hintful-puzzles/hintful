@@ -51,6 +51,9 @@ export interface TileFrame {
   /** The player's highlight on the cell (`play.highlights`), by its index,
    * `-1` for none. */
   readonly highlight: number;
+  /** Whether that highlight draws the piece quieter (`faded`) and leaves the
+   * surface as it was. */
+  readonly faded: boolean;
   /** The value's piece as drawn: none on an open cell, or where the wash
    * leaves it out. */
   readonly piece: Placed | null;

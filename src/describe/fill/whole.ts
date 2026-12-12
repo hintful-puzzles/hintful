@@ -24,6 +24,10 @@ import { answerEnv } from "./emit.ts";
  * press are refused beside them. A board of buttons cycles its two values
  * (`cycle`). */
 export function checkClick(p: PlayJson): void {
+  if (p.buttonOrder !== undefined && p.numbers !== undefined)
+    throw new CompileError(
+      "play buttonOrder: the two buttons of a board of buttons, and play has `numbers`",
+    );
   if (typeof p.click !== "object") return;
   if (p.numbers !== undefined) {
     for (const key of ["select", "carry", "along"] as const)

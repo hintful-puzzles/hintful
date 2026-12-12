@@ -83,6 +83,20 @@ export function fillPrefs(
             },
           } satisfies GamePref<FillUi>,
         ]),
+    ...(play.buttonOrder === undefined
+      ? []
+      : [
+          {
+            kw: play.buttonOrder.kw,
+            name: play.buttonOrder.name,
+            type: "choices",
+            choices: [...play.buttonOrder.choices],
+            get: (ui: FillUi) => (ui.buttonsSwapped === true ? 1 : 0),
+            set: (ui: FillUi, v: number) => {
+              ui.buttonsSwapped = v === 1;
+            },
+          } satisfies GamePref<FillUi>,
+        ]),
     ...(play.covers === undefined ? [] : [flag(play.covers.pref, "hiddenShown")]),
     ...(play.highlights ?? []).map(
       ({ pref, on }, k): GamePref<FillUi> => ({

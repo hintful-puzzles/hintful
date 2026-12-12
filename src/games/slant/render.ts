@@ -18,6 +18,7 @@
 
 import {
   cellSurface,
+  fadedPiece,
   givenSurface,
   highlightWash,
   INK,
@@ -25,7 +26,6 @@ import {
   pencilColor,
   surfaceGrid,
 } from "../../engine/color/palette.ts";
-import { slantGrounded } from "../../engine/color/palette-games.ts";
 import {
   COL_BACKGROUND,
   COL_ERROR,
@@ -107,7 +107,7 @@ export function colors(defaultBackground: Color): Color[] {
   out[COL_HIGHLIGHT_WASH] = highlightWash(background);
   out[COL_CELL] = cellSurface(background);
   out[COL_GIVEN] = givenSurface(background);
-  out[COL_GROUNDED] = slantGrounded(background);
+  out[COL_GROUNDED] = fadedPiece(background);
   out[COL_PENCIL] = pencilColor(defaultBackground);
   out[COL_PENCIL_BODY] = PENCIL_BODY;
   return out;

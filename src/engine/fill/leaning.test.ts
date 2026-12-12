@@ -5,7 +5,8 @@
  * Slant's run letters and digits over the points, each drawn on a disc where
  * its grid lines cross, red where its number breaks and in the hint's color
  * where a step reads it, and printed in its point's place in the board's
- * text.
+ * text. The player may swap the two buttons, and have each line joined to
+ * the edge drawn faded.
  */
 
 import { describe, expect, it } from "vitest";
@@ -16,7 +17,7 @@ import {
   DESC_TOO_SHORT,
   validateDesc,
 } from "../contract/desc-error.ts";
-import { LEFT_BUTTON, LEFT_RELEASE } from "../input/pointer.ts";
+import { LEFT_BUTTON, LEFT_RELEASE, RIGHT_BUTTON } from "../input/pointer.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
@@ -147,6 +148,54 @@ describe("a line from corner to corner", () => {
       game.interpretMove(b, ui, ds, { x: 0, y: 0 }, key.charCodeAt(0));
     expect(press("\\")).toEqual({ set: [0, 1] });
     expect(press("/")).toEqual({ set: [0, 2] });
+  });
+
+  it("is the other button's where the player swaps them", () => {
+    const b = board(2, 2, TWO);
+    const ds = game.newDrawState(b, TS);
+    const o = originOf(2);
+    const at = { x: o + TS / 2, y: o + TS / 2 };
+    const pref = game.prefs?.find((p) => p.kw === "left-button");
+    if (pref?.type !== "choices") throw new Error("no buttons preference");
+    const press = (button: number, v: number) => {
+      const ui = game.newUi(b);
+      pref.set(ui, v);
+      game.interpretMove(b, ui, ds, at, button);
+      return game.interpretMove(b, ui, ds, at, button + 6);
+    };
+    expect(press(LEFT_BUTTON, 0)).toEqual({ set: [0, 1] });
+    expect(press(LEFT_BUTTON, 1)).toEqual({ set: [0, 2] });
+    expect(press(RIGHT_BUTTON, 1)).toEqual({ set: [0, 1] });
+  });
+
+  it("fades the lines joined to the edge, where the player asks", () => {
+    // A 4x4 board: a line from the rim, and one inside that meets none.
+    const b = board(4, 4, "y");
+    const values = new Uint8Array(16);
+    values[0] = 1;
+    values[6] = 1;
+    const lines = (faded: boolean) => {
+      const ui = game.newUi(b);
+      const pref = game.prefs?.find((p) => p.kw === "fade-grounded");
+      if (pref?.type !== "boolean") throw new Error("no fade preference");
+      expect(pref.get(ui)).toBe(false);
+      pref.set(ui, faded);
+      const dr = new RecordingDrawing(colors);
+      game.redraw(dr, game.newDrawState(b, TS), {
+        state: { ...b, values },
+        prev: null,
+        dir: 1,
+        ui,
+        animTime: 0,
+        flash: NO_FLASH,
+      });
+      return dr.ops.flatMap((op) => (op.op === "polygon" ? [op.fill] : []));
+    };
+    const [a, z] = lines(false);
+    expect(a).toBe(z);
+    const [corner, middle] = lines(true);
+    expect(middle).toBe(a);
+    expect(corner).not.toBe(a);
   });
 
   it("reddens a loop's lines and no other", () => {

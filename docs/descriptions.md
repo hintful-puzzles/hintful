@@ -397,6 +397,11 @@ description author acts on:
   stream's `digits` over the points. A step marks one with `marks: { outline:
   { point: … } }`, which colors its disc: a point with no number draws
   nothing, so mark none.
+- **A board's two values may go to either button** (`play.buttonOrder`,
+  Slant's `\` and `/`): a preference under which each button does the other's
+  click. **A line may be drawn quieter** where a formula holds of its square
+  (`play.highlights` with `paint: faded`, Slant's lines joined to the edge,
+  which can be part of no loop).
 - **A mark on the cells may name a clue** (`notation: "one of clues(kind)"`,
   Galaxies' arrow): read `arrow(c)`, the clue or none, and made by
   `mark(c, q)`, which is false where `c` names another clue. Its `means`

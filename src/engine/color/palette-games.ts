@@ -163,12 +163,6 @@ export const loopyLineUnknown = (background: Color): Color =>
 export const loopyLineNo = (background: Color): Color =>
   token(scale(background, 0.6), [0.5, 0.5, 0.5]);
 
-// --- slant --------------------------------------------------------------
-
-/** **This end of the line is anchored** — a segment already connected to a
- * clue, shaded a fifth off the board. */
-export const slantGrounded = (background: Color): Color => scale(background, 0.8);
-
 // --- tracks -------------------------------------------------------------
 
 /**

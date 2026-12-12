@@ -1,6 +1,6 @@
 ## Next
 
-2.7b, then on in order. 2.7e is the large one (design.md § "The gap list
+2.7c, then on in order. 2.7e is the large one (design.md § "The gap list
 (1.1)" § "Slant").
 
 ## 1. Design
@@ -148,9 +148,9 @@ Subtasks are added as each game starts.
   - [x] 2.7a Clues at points, the rim's among them (`at: point`, a disc as a
         corner's, `engine/fill/discs.ts`), and the two diagonals (`falling`,
         `rising`) with keys `\` and `/`; loop lines red (`implied`).
-  - [ ] 2.7b The buttons' order as a preference (**Mouse button order**,
-        which swaps Enter and Space with them) and lines joined to the rim
-        dimmed (**Fade grounded components**): neither is met.
+  - [x] 2.7b The buttons' order as a preference (`play.buttonOrder`) and
+        lines joined to the rim drawn quieter (a `faded` highlight), on
+        `leaning`, by Slant's preference keys.
   - [ ] 2.7c The hide's order, the readiest numbers first above Easy, by
         `deal.hide`'s `by`: check that a formula can read the tier.
   - [ ] 2.7d The same-slant marks: notes on edges on a cell answer

@@ -25,6 +25,7 @@ import {
   darkRegion,
   ERROR_TEXT,
   ERROR_WASH,
+  fadedPiece,
   GOAL_WASH,
   GRID_DARK,
   givenSurface,
@@ -365,7 +366,8 @@ export function fillPalette(
       }
     }
     (play.highlights ?? []).forEach(({ paint }, k) => {
-      out[COL_HIGHLIGHT_PAINT + k] = paint === "goal" ? GOAL_WASH : ERROR_WASH;
+      out[COL_HIGHLIGHT_PAINT + k] =
+        paint === "goal" ? GOAL_WASH : paint === "error" ? ERROR_WASH : fadedPiece(bg);
     });
     // The band's spotlight, one past the highlights, in a hue none of them
     // or the selection's wash takes.

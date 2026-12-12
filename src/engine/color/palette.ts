@@ -279,6 +279,10 @@ export function regionHighlightWash(background: Color): Color {
 /** **Not placed yet** — a value previewed where a held record would go
  * (Crossing's numbers), light enough to read as provisional and dark enough
  * to read at all. */
+/** **This piece no longer matters to what is being decided**: a line joined
+ * to the edge, which no loop can run through. A fifth off the board. */
+export const fadedPiece = (background: Color): Color => scale(background, 0.8);
+
 export const previewInk = (background: Color): Color => scale(background, 0.55);
 
 // --- the surface pieces sit on ------------------------------------------

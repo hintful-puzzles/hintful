@@ -2484,6 +2484,22 @@
                 "name": { "type": "string" }
               }
             },
+            "buttonOrder": {
+              "type": "object",
+              "description": "On a board of buttons, the player's preference for which button places which of the two values, by its key and name, `choices` the words for it unswapped and swapped. Swapped, each button does the other's click, and Enter and Space with it, since each does what its button does (upstream Slant's `left-button`). Both buttons place a value then, so neither rules out.",
+              "required": ["kw", "name", "choices"],
+              "additionalProperties": false,
+              "properties": {
+                "kw": { "type": "string" },
+                "name": { "type": "string" },
+                "choices": {
+                  "type": "array",
+                  "minItems": 2,
+                  "maxItems": 2,
+                  "items": { "type": "string" }
+                }
+              }
+            },
             "done": {
               "type": "object",
               "description": "The clue kinds the player may mark done, each with what one is called (\"sign\"), which the help page's sentence on the mark says (`engine/fill/done.ts`): a press on such a clue, with either button, grays it, a drag on grays those that looked the same, and Shift or Ctrl with an arrow marks the one beside the selected square. Each is a kind drawn in a gap (`gaps`), at a part (a press on its drawn text), or at a slot (a press in its margin square), on a board of `numbers`: with an arrow, Shift or Ctrl marks the gap's clue that way, on a board of parts the next part's that way, and on a board of slots the clue at that end of the cursor's line.",
@@ -2669,7 +2685,7 @@
             "highlights": {
               "type": "array",
               "minItems": 1,
-              "description": "Washes the player switches on and off, each over the cells, placed or given included, where its `when` holds of the values, `c` the cell (Rome's squares already leading to a goal, and its loops): an aid to reading the board, which neither the live errors nor the hint read. Each is a preference by `pref`'s key and name, on unless `on` is false, and paints a cell's surface in its `paint`: `goal`, the wash of where the player is going, or `error`, the mistake's wash. Where two hold of a cell, the first listed paints it. An open cell's value reads as none there, below 1, so `value(g) > 0` asks for a placed one.",
+              "description": "Washes the player switches on and off, each over the cells, placed or given included, where its `when` holds of the values, `c` the cell (Rome's squares already leading to a goal, and its loops): an aid to reading the board, which neither the live errors nor the hint read. Each is a preference by `pref`'s key and name, on unless `on` is false, and paints a cell in its `paint`: `goal`, the wash of where the player is going, or `error`, the mistake's wash, each on the cell's surface; or `faded`, which leaves the surface and draws the cell's piece quieter, a piece in error keeping the error's color (upstream Slant's lines joined to the edge). Where two hold of a cell, the first listed paints it. An open cell's value reads as none there, below 1, so `value(g) > 0` asks for a placed one.",
               "items": {
                 "type": "object",
                 "required": ["when", "paint", "pref"],
@@ -2679,7 +2695,7 @@
                     "$ref": "#/$defs/formula"
                   },
                   "paint": {
-                    "enum": ["goal", "error"]
+                    "enum": ["goal", "error", "faded"]
                   },
                   "pref": {
                     "type": "object",

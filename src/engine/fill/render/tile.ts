@@ -338,6 +338,7 @@ function drawTile<C extends Clues<C>>(
     label: t.label,
     breach: t.breach,
     highlight: t.highlight,
+    faded: play.highlights?.[t.highlight]?.paint === "faded",
     piece: v === 0 || lineWord & WASH_HIDES ? null : pieceOf(v),
     lay,
   };

@@ -124,9 +124,10 @@ function runJoins<C>(
  * since two pieces in one cell read as neither. */
 export function paintPiece<C extends Clues<C>>(
   cx: FillSetup<C>,
-  { dr, tile, word, lineWord, n, piece }: TileFrame,
+  frame: TileFrame,
   anim: { readonly from: number; readonly frac: number } | null,
 ): void {
+  const { dr, tile, word, lineWord, n, piece } = frame;
   const v = word & 0xff;
   const shrinking =
     anim !== null && v === 0 ? cx.pal.byValue.get(anim.from) : undefined;
@@ -139,7 +140,10 @@ export function paintPiece<C extends Clues<C>>(
     piece?.painter.paint(
       dr,
       tile,
-      piece.slot,
+      // A faded highlight's slot holds its quieter color.
+      frame.faded
+        ? piece.slot.map(() => cx.pal.COL_HIGHLIGHT_PAINT + frame.highlight)
+        : piece.slot,
       (word & ERR_AT) !== 0,
       anim?.frac ?? 1,
       occupied,

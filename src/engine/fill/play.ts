@@ -38,7 +38,7 @@ export interface PlayValue {
  * surface it paints (`goal`, where the player is going, or `error`, the
  * mistake's), its preference, and whether that is on by default. */
 export interface FillHighlight {
-  readonly paint: "goal" | "error";
+  readonly paint: "goal" | "error" | "faded";
   readonly pref: { readonly kw: string; readonly name: string };
   readonly on: boolean;
 }
@@ -152,6 +152,14 @@ export interface FillPlay {
    * numbers, by button, the values a press outside notes goes round after
    * empty, leaving a cell holding a value its list does not name. */
   readonly click?: "toggle" | "cycle" | ClickCycles;
+  /** The player's preference swapping what the two buttons of a board of
+   * buttons do, by its key and name, and the words for it unswapped and
+   * swapped. */
+  readonly buttonOrder?: {
+    readonly kw: string;
+    readonly name: string;
+    readonly choices: readonly [string, string];
+  };
   /** The dealt partition whose parts are played whole (`edit.ts`): a value
    * placed in one square writes the others the module's `wholeOthers`. */
   readonly whole?: { readonly part: string };
@@ -300,6 +308,8 @@ export interface FillUi {
   /** The wash's preference (`FillPlay.wash`): whether the secondary piece is
    * drawn on a washed cell. */
   washedMarks: boolean;
+  /** The buttons' order preference (`FillPlay.buttonOrder`). */
+  buttonsSwapped?: boolean;
   /** On a board with highlights (`FillPlay.highlights`), each one's
    * preference, in their order: whether it is shown. */
   highlights?: boolean[];

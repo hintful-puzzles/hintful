@@ -183,7 +183,7 @@ export function paintSurface(
               ? along
               : piece !== null && piece.painter.surface !== null
                 ? piece.slot[piece.painter.surface]
-                : frame.highlight >= 0
+                : frame.highlight >= 0 && !frame.faded
                   ? pal.COL_HIGHLIGHT_PAINT + frame.highlight
                   : word & FIXED
                     ? pal.COL_GIVEN

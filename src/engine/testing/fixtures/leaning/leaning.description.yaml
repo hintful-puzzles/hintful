@@ -51,6 +51,17 @@ play:
   primary: 1
   secondary: 2
   click: cycle
+  buttonOrder:
+    kw: left-button
+    name: Mouse button order
+    choices: ["Left \\, right /", "Left /, right \\"]
+  highlights:
+    - when: >-
+        exists k in points(c) where slash(c, k) = value(c),
+        r in linked(k): |cells(r)| < 4
+      paint: faded
+      pref: { kw: fade-grounded, name: Fade grounded components }
+      on: false
   boards: [5x5]
   hintMarks:
     ring: the squares the step decides.

@@ -854,7 +854,7 @@ decision:
   `REGION_FILLS`, `FOUR_FILLS`).
 - [`engine/color/palette-games.ts`](../src/engine/color/palette-games.ts)
   holds colors a game defines **relative to its own board**, prefixed with
-  its id (`slantGrounded`). Functions, not values.
+  its id (`loopyLineNo`). Functions, not values.
 - [`engine/color/materials.ts`](../src/engine/color/materials.ts) holds
   those of a board of beveled blocks, which no one game owns. Also functions.
 
