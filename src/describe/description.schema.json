@@ -4603,6 +4603,17 @@
                 },
                 {
                   "type": "object",
+                  "description": "The answer a grid of numbers each its region's size (upstream filling.c's `make_board`): the grid divided at random into regions of at most the domain's top, no two side by side of one size, those of one square then joined to a neighbor where they fit (`engine/generate/unlike-areas.ts`).",
+                  "required": ["areas"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "areas": {
+                      "const": true
+                    }
+                  }
+                },
+                {
+                  "type": "object",
                   "description": "The answer searched under the partitions the deal divides first (`divide`), or under the board's units alone where it divides none: from the blank board with the partition dealt, the search by trial and error over the ladder tries each square's values in a random order, and a draw whose search runs out of budget is drawn again.",
                   "required": ["search"],
                   "additionalProperties": false,

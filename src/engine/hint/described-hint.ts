@@ -62,6 +62,9 @@ export const filledBy = (taken: Taken): number[] => {
  * apart, those it decides, and what it says it reads beyond them. A line it
  * only hatches is not read. */
 export const premiseOf = (taken: Taken): number[] => {
+  // A firing that says nothing (one that only rules a number out, on a board
+  // with no notes) reads the squares it rules them out of.
+  if (spokenOf<unknown>(taken)?.says === undefined) return filledBy(taken);
   /** A role's elements: one set, or where it marks several sorts a set of
    * each by the sort's name. */
   type Role = readonly number[] | Readonly<Record<string, readonly number[]>>;

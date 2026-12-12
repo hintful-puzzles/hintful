@@ -8,12 +8,14 @@
 import { drawRejected } from "../../contract/deal-census.ts";
 import { settingOf } from "../../game-id/settings/settings.ts";
 import { isUnder } from "../../game-id/settings/under.ts";
+import { unlikeAreas } from "../../generate/unlike-areas.ts";
 import { inHexagon } from "../../solve/describe-runtime.ts";
 import { type Clues, elementsOf, topValue } from "../board.ts";
 import { dividePartition } from "../divide.ts";
 import { sampleGroup } from "../group-table.ts";
 import { piecesOf } from "../params/tally.ts";
 import {
+  type AreasSample,
   type LatinSample,
   type OnceSample,
   type Sample,
@@ -59,6 +61,7 @@ export interface Drawn {
 }
 
 type SampleKey =
+  | "areas"
   | "search"
   | "build"
   | "dominoes"
@@ -81,6 +84,12 @@ const answer = (g: Uint8Array | null): Drawn | null =>
 const SAMPLERS: {
   readonly [K in SampleKey]: Sampler<Extract<Sample, Readonly<Record<K, unknown>>>>;
 } = {
+  areas<C extends Clues<C>>(_: AreasSample, cx: DealContext<C>) {
+    if (cx.sp.cells.length !== cx.sp.w * cx.sp.h)
+      throw new Error("deal sample areas: a board with holes");
+    const top = topValue(cx.module, cx.sp, cx.sizes as unknown as C);
+    return answer(Uint8Array.from(unlikeAreas(cx.sp, top, cx.rs)));
+  },
   search(_, cx) {
     const grown = divided(cx);
     if (grown === null) return null;

@@ -1,0 +1,18 @@
+ok  heaping    mustGrow                       3  sound    (want sound   )     1 queries    6.6s
+ok  heaping    mustGrow (planted)             3  unsound  (want unsound )     1 queries    0.3s   at eset
+ok  src/engine/testing/fixtures/heaping/heaping.description.yaml#mustGrow: recorded sound, proved whole on all 1 boards
+ok  heaping    onlyWay                        3  sound    (want sound   )     1 queries    4.0s
+ok  heaping    onlyWay (planted)              3  unsound  (want unsound )     1 queries    0.3s   at eset
+ok  src/engine/testing/fixtures/heaping/heaping.description.yaml#onlyWay: recorded sound, proved whole on all 1 boards
+ok  heaping    tooBig                         3  sound    (want sound   )     1 queries    1.1s
+ok  heaping    tooBig (planted)               3  unsound  (want unsound )     1 queries    0.1s   at eset
+ok  src/engine/testing/fixtures/heaping/heaping.description.yaml#tooBig: recorded sound, proved whole on all 1 boards
+ok  heaping    noRoom                         3  sound    (want sound   )     3 queries    0.5s
+ok  heaping    noRoom (planted)               3  unsound  (want unsound )     1 queries    0.1s   at 1
+ok  src/engine/testing/fixtures/heaping/heaping.description.yaml#noRoom: recorded sound, proved whole on all 1 boards
+ok  heaping    tooFar                         3  sound    (want sound   )     1 queries    2.6s
+ok  heaping    tooFar (planted)               3  unsound  (want unsound )     1 queries    0.2s   at eset
+ok  src/engine/testing/fixtures/heaping/heaping.description.yaml#tooFar: recorded sound, proved whole on all 1 boards
+ok  heaping    onlyNumber                     3  sound    (want sound   )     9 queries    0.2s
+ok  heaping    onlyNumber (planted)           3  unsound  (want unsound )     1 queries    0.1s   at cell 0
+ok  src/engine/testing/fixtures/heaping/heaping.description.yaml#onlyNumber: recorded sound, proved whole on all 1 boards

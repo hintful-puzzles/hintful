@@ -1,0 +1,126 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: numbers that are their region's size, for the fill
+# engine's tests of an answer dealt as areas (`sample: { areas: true }`), of a
+# board of numbers whose ladder strikes what it never shows, of a selection of
+# any squares and of walls read off the numbers.
+game: heaping
+produces: regions
+sizes:
+  w: { min: 1 }
+  h: { min: 1 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  units: []
+answer:
+  value: { sort: cell, domain: "range(1, largest)" }
+given: [value]
+define:
+  # The largest number a square may hold: the grid's longer side, but at
+  # least 3 and at most 9, a square taking one digit.
+  largest: "count(n in range(1, 9) where n <= 3 or n <= w or n <= h)"
+  # The pairs side by side known to hold one number: a region is the squares
+  # these join.
+  alike: "{e in edges where known(end1(e)) and value(end1(e)) = value(end2(e))}"
+  # Whether a square of A's number stands beside A outside it: A read before
+  # its region grew.
+  grown(A): "exists a in A, z in adj4(a) where z not in A: value(z) = value(a)"
+  # The squares of d that a d in square c would join, by the groups O joins.
+  joins(c, d, O): "set(a over z in adj4(c) where value(z) = d, a in through(z, O))"
+  # The pairs side by side each of whose squares is empty or holds d: a region
+  # of d lies within the squares these join.
+  room(d): >-
+    {e in edges where (not known(end1(e)) or value(end1(e)) = d)
+    and (not known(end2(e)) or value(end2(e)) = d)}
+  # Whether square x is empty with no d beside it: a square a new region of
+  # d, one holding no d yet, may take.
+  apart(x, d): "not known(x) and not (exists z in adj4(x): value(z) = d)"
+  # The pairs side by side whose squares a new region of d may both take.
+  fresh(d): "{e in edges where apart(end1(e), d) and apart(end2(e), d)}"
+  # How many squares a region holding both square c and the square a, of its
+  # group across O, holds at least: the group, and a path from c to it.
+  holding(a, c, O): "|through(a, O)| + abs(x(a) - x(c)) + abs(y(a) - y(c))"
+shape:
+  # Every group of equal numbers side by side holds as many squares as its
+  # number.
+  - >-
+    forall O = {e in edges where value(end1(e)) = value(end2(e))}, c in cells:
+    |through(c, O)| = value(c)
+freedom: { kind: fill }
+play:
+  numbers: {}
+  boards: [5x5, 7x9]
+  bounds:
+    tiers:
+      # Every clue set of these strips with one answer the ladder finishes.
+      Unreasonable: { none: [1x1, 1x3, 1x4] }
+  hintMarks:
+    ring: the squares the step fills.
+    outline: the numbers the step reasons from.
+    stripes: the region the step is about.
+deal:
+  answer: the grid divided at random into regions, no two side by side of one size
+  given: every square's number, then each hidden while the board still finishes
+  tier: one of the tiers
+  sample: { areas: true }
+  hide: given
+id:
+  - digits: given
+tiers: [Easy, Unreasonable]
+names:
+  mustGrow: "a region that must grow"
+  onlyWay: "a region with one way to grow"
+  tooBig: "a region that would grow too big"
+  noRoom: "a region with no room to grow"
+  tooFar: "a region too far away"
+  onlyNumber: "the only number left in a square"
+techniques:
+  # A region of d holds d squares: the area kinds. A region short of its
+  # number grows where it must (`mustGrow`, `onlyWay`), and a number is struck
+  # where it would make a region too big (`tooBig`), could not make one big
+  # enough (`noRoom`), or lies too far from every region of it (`tooFar`).
+  # `mustGrow` is placed first: it fills a region's squares in one firing,
+  # which keeps a hint's walk and a solve's passes short.
+  - kind: area.must
+    as: mustGrow
+    tier: Easy
+  - kind: area.grow
+    as: onlyWay
+    tier: Easy
+  - kind: area.over
+    as: tooBig
+    tier: Easy
+  - kind: area.short
+    as: noRoom
+    tier: Easy
+  - kind: area.far
+    as: tooFar
+    tier: Easy
+  # An empty square with one number left takes it; with none, the marks are
+  # inconsistent.
+  - kind: one.cell
+    as: onlyNumber
+    tier: Easy
+    # The numbers it rules out were ruled out by regions anywhere, so the
+    # step names the filled neighbors that pin the square, and a 1 boxed in
+    # by them as a square no region can reach.
+    says:
+      terms: { n: "first(U)" }
+      marks: { outline: "{z in adj4(c) where known(z)}" }
+      arms:
+        lonely:
+          when: "first(U) = 1 and (forall z in adj4(c): known(z))"
+          move: "it can only be a 1"
+          wordings:
+            - when: "|outline| > 0"
+              look: "The region of {outline: each outlined neighbor} can't grow to include {ring}"
+            - look: "No neighboring region can grow to include {ring}"
+        # "be N", not "be a N": the article trap ("a 8").
+        bitmap:
+          when: "true"
+          move: "it must be {n}"
+          wordings:
+            - when: "|outline| > 0"
+              look: "Every other number in {ring} would match {outline: an outlined neighbor} or leave a region short of its size"
+            - look: "Every other number in {ring} would touch an equal number or leave a region short of its size"

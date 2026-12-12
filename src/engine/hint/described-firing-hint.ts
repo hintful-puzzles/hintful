@@ -500,7 +500,6 @@ export function describedFiringHint<
     for (
       let fired = 0;
       judging ? !judging.done(m) : fired < plan && !spec.done?.(state, m);
-      fired++
     ) {
       if (settle?.(m) === false) break;
       // What the board shows may hold a fact before the next firing does.
@@ -511,6 +510,13 @@ export function describedFiringHint<
       const firstStep = steps.length;
       const f = walk.next();
       if (f === null || f === "contradiction") break;
+      // A firing that says nothing only rules a value out where the board
+      // shows no such thing: made, never a step, and none of the plan's.
+      if (spokenOf<SaysOf>(f)?.says === undefined) {
+        judging?.took(walk.graph, known, f.entry.name, false);
+        continue;
+      }
+      fired++;
       const { says } = spokenOf<SaysOf>(f);
       // An ask's firing is its glance technique's.
       const technique = techniqueOf(f);

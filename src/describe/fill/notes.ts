@@ -95,13 +95,20 @@ export function notesOf(
     throw new CompileError(
       "marks: candidate notes are a board of numbers', and play has no `numbers`",
     );
-  // A board of numbers holds no strike but in its notes: a step that only
-  // strikes would be no move.
+  // A board of numbers with no notes shows no strike, so a technique that only
+  // strikes is made and never said: the walk takes its firing and shows no
+  // step (`stepGroups`), and words for one would never be read. What it rules
+  // out, a player has to find by looking, as they do the numbers.
   if (!notes && p?.numbers !== undefined)
     for (const t of d.techniques)
-      if (t.on === null && concludes(t.conclude, "strike", env))
+      if (
+        t.on === null &&
+        t.says !== null &&
+        concludes(t.conclude, "strike", env) &&
+        !concludes(t.conclude, "place", env)
+      )
         throw new CompileError(
-          `technique ${t.id}: it strikes, and a board of numbers strikes only in notes \`marks\` declares`,
+          `technique ${t.id}: it states says and only strikes, and a board of numbers shows a strike only in notes \`marks\` declares`,
         );
   if (!notes && typeof p?.click === "object" && p.click.strike !== undefined)
     throw new CompileError(

@@ -29,6 +29,7 @@ export type Sample =
   | ScatterSample
   | DominoSample
   | GroupSample
+  | AreasSample
   | LinesSample
   | PictureSample
   | PiecesSample
@@ -37,6 +38,13 @@ export type Sample =
   | SearchSample
   | UniformSample
   | WallsSample;
+
+/** The grid divided into parts no two of which, side by side, are of one
+ * size, each cell its part's size, the largest the domain's top
+ * (`generate/unlike-areas.ts`: Filling's regions of numbers). */
+export interface AreasSample {
+  readonly areas: true;
+}
 
 /** A partition of the cells, an answer on the edges: the board divided as
  * `walls.division` cuts it, `walls.value` on each edge between two parts and

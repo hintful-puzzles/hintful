@@ -1023,10 +1023,12 @@ function wholeDomain(
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] | null {
-  const at = new Out(0);
-  const answer = { ...env, answer: { repeats: false } };
-  const dom = compileExpr(measured(d.domain), new Map(), answer, at);
-  return isMask(dom.sort) ? [...at.text(), `const _domain = ${dom.code};`] : null;
+  return Out.own("_domain", () => {
+    const at = new Out(0);
+    const answer = { ...env, answer: { repeats: false } };
+    const dom = compileExpr(measured(d.domain), new Map(), answer, at);
+    return isMask(dom.sort) ? [...at.text(), `const _domain = ${dom.code};`] : null;
+  });
 }
 
 /** The violation check (`compile-violations.ts`) over the same statements

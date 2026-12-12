@@ -213,7 +213,7 @@ function checkSides(sides: readonly string[]): void {
 const STREAM: SegmentRead<SegmentOf<"codes">> = {
   names: streamNames,
   check(seg, cx) {
-    const { id, i, env, json } = cx;
+    const { id, i, d, env, json } = cx;
     if (seg.lastRun === false && i !== id.length - 1)
       throw new CompileError("id: a stream whose last run is left off comes last");
     if (seg.digits === undefined) {
@@ -247,7 +247,7 @@ const STREAM: SegmentRead<SegmentOf<"codes">> = {
     // bounds it by too (Mathrax's givens, to `w`); with a mark between two
     // side by side, a clue is a whole number of any size.
     const top =
-      values?.[1] ?? partBound(c.value, json) ?? sizeBound(c.value, json.sizes);
+      values?.[1] ?? partBound(c.value, json) ?? sizeBound(c.value, json.sizes, d.defs);
     if (
       seg.apart === undefined &&
       (c.at !== "cell" || (values?.[0] ?? lowBound(c.value)) < 0 || top > 9)

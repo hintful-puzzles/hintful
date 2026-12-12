@@ -26,6 +26,7 @@ import { underOf } from "./under.ts";
 export function sampledValue(sample: SampleJson | null): number {
   if (
     sample === null ||
+    "areas" in sample ||
     "build" in sample ||
     "group" in sample ||
     "latin" in sample ||

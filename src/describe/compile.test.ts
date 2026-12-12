@@ -1084,7 +1084,7 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/steps single: the walk reads no step of that name/);
   });
 
-  it("refuses a rung that strikes on a board of numbers without notes", () => {
+  it("refuses words for a rung that only strikes on a board of numbers without notes", () => {
     const source = "src/engine/testing/fixtures/ordering/ordering.description.yaml";
     const ordering = sources.get(source);
     if (ordering === undefined || !isFormal(ordering)) throw new Error("no ordering");
@@ -1107,7 +1107,7 @@ describe("what the fill board reads of a description", () => {
     };
     expect(compileOrdering(true)).toContain("export const STATED");
     expect(() => compileOrdering(false)).toThrow(
-      /technique sign: it strikes, and a board of numbers strikes only in notes/,
+      /technique sign: it states says and only strikes/,
     );
   });
 

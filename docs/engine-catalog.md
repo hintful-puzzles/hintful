@@ -113,6 +113,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | `generate/` — random partitions, tilings and placements |
 | – `divvy.ts` — random equal-omino partition |
 | – `redivide.ts` — divide a few regions of a partition again |
+| – `unlike-areas.ts` — regions unlike their neighbors |
 | – `divide.ts` — regions of unequal size |
 | – `mend-division.ts` — mend a division until it has one answer |
 | – `laydomino.ts` — random domino tiling |
@@ -1488,6 +1489,13 @@ the wiggliest of ten passes kept. It returns each square's center on the
 half grid between the rim, so a clue at a center is dealt where its meaning
 holds. Exemplar: `fill/divide.ts` (`sample.walls`' `symmetric`, the
 `orbiting` fixture).
+
+### `unlike-areas.ts` — regions unlike their neighbors
+
+`unlikeAreas` divides a grid into regions no two of which, side by side,
+are of one size, and gives each square its region's size (upstream
+filling.c's draw). It throws a failed draw away whole, so a large grid is
+rare. Exemplar: `fill/deal/samplers.ts` (`sample.areas`).
 
 ### `divide.ts` — regions of unequal size
 

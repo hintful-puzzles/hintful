@@ -54,15 +54,30 @@ export const isElement = (env: Env, kind: string): boolean =>
 export const lowBound = (value: Expr | null): number =>
   value?.k === "call" && value.args[0]?.k === "num" ? value.args[0].v : -1;
 
-/** The most of a `range(lo, hi)` whose `hi` is a size, at the size's most;
- * `Infinity` where it is anything else or the size has no most. */
+/** The most of a `range(lo, hi)` whose `hi` is a size, at the size's most,
+ * or a definition of no argument that caps itself ({@link cap}); `Infinity`
+ * where it is anything else or the size has no most. */
 export const sizeBound = (
   value: Expr | null,
   sizes: Readonly<Record<string, SizeRange>>,
+  defs: Description["defs"],
 ) => {
   const hi = value?.k === "call" ? value.args[1] : undefined;
-  return hi?.k === "name" ? (sizes[hi.name]?.max ?? Infinity) : Infinity;
+  if (hi?.k !== "name") return Infinity;
+  const def = defs.get(hi.name);
+  if (def !== undefined && def.params.length === 0) return cap(def.body);
+  return sizes[hi.name]?.max ?? Infinity;
 };
+
+/** The most a `count(n in range(1, k) where P)` can be, `k` (Filling's
+ * largest, the board's longer side and no more than 9). */
+function cap(e: Expr): number {
+  if (e.k !== "agg" || e.fn !== "count" || e.binders.length !== 1) return Infinity;
+  const [{ of }] = e.binders;
+  if (of.k !== "call" || of.fn !== "range") return Infinity;
+  const [lo, hi] = of.args;
+  return lo.k === "num" && lo.v === 1 && hi.k === "num" ? hi.v : Infinity;
+}
 
 /** The most of a `range(1, |cells(P(at))|)`, the numbers of a cell's part
  * of a partition the deal divides to drawn sizes: the largest size drawn;

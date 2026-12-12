@@ -1,6 +1,6 @@
 ## Next
 
-2.5 Filling born, from 2.5a down. Slant goes after Dominosa: its hint
+2.5 Filling born, from 2.5c down. Slant goes after Dominosa: its hint
 places notes as steps (design.md § "The gap list (1.1)" § "Slant").
 
 ## 1. Design
@@ -116,9 +116,9 @@ Subtasks are added as each game starts.
 - [ ] 2.5 Filling born, its gap list re-read against `8f5a680e3`
       (design.md § "The gap list (1.1)" § "Filling"), a commit each, on a
       `heaping` fixture:
-  - [ ] 2.5a A technique that strikes on a board of numbers with no notes,
-        where it states no `says` (7).
-  - [ ] 2.5b Numbers dealt as their part's size, no two parts side by side
+  - [x] 2.5a A technique that strikes on a board of numbers with no notes,
+        where it states no `says` (7); a firing that says nothing is no step.
+  - [x] 2.5b Numbers dealt as their part's size, no two parts side by side
         alike (1).
   - [ ] 2.5c A free selection (2): the squares a drag passes over, and the
         keyboard's.
