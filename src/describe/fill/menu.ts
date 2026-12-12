@@ -52,6 +52,23 @@ function sumBoard(json: SettingsJson, b: string, w: string[], h: string[]) {
   return { w: side(w), h: side(h), sizes };
 }
 
+/** A board of a grid measured in one number (`span`), as its params write it:
+ * the number, then the setting's letter where it lies on its side. */
+function spanBoard(
+  id: string,
+  s: { readonly letter?: string },
+  grid: { readonly w: string; readonly h: string },
+  b: string,
+): MenuBoard {
+  const m = /^(\d+)([a-z]?)$/.exec(b);
+  if (m === null || (m[2] !== "" && m[2] !== s.letter))
+    throw new CompileError(`play boards: ${b} is not ${id} and its letter`);
+  const n = Number(m[1]);
+  const side = (src: string) => n + Number(src.split("+")[1] ?? 0);
+  const [w, h] = [side(grid.w), side(grid.h)];
+  return { ...(m[2] === "" ? { w, h } : { w: h, h: w }), sizes: { [id]: n } };
+}
+
 /** A menu's board: its sides, and the sizes, settings and variations it names. */
 interface MenuBoard {
   w: number;
@@ -150,6 +167,9 @@ export const sizeOf =
     )
       return sumBoard(json, b, wide, high);
     const named = Object.entries(json.settings ?? {});
+    const spanned = named.find(([, s]) => s.kind === "span");
+    if (spanned !== undefined && grid !== undefined)
+      return spanBoard(spanned[0], spanned[1], grid, b);
     const blocks = named.find(([, s]) => s.kind === "blocks")?.[1];
     // A board sized by its blocks is written as its ID writes it: `{b}x{a}`
     // of `blocks(a, b)`, or `{b}` and the letter where they are dealt.

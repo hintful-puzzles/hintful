@@ -4113,6 +4113,10 @@
                 }
               }
             },
+            "everySet": {
+              "type": "string",
+              "description": "A clue kind at every cell, never derived from the answer, which each part of the answer's walls (`sample.walls`, parts of one size) holds a set of values of that no other part holds, every set from the kind's least to its most held by one: a domino of each pair of numbers. Two parts then exchange their sets, or one turns its own, until the ladder finishes the board at the tier, the draw refused after 100 exchanges that leave no fewer edges undecided (`engine/fill/deal/every-set.ts`). A search tier deals such a board and exchanges its sets while the search still proves one answer. With no `hide` (Dominosa's numbers)."
+            },
             "onceEach": {
               "type": "string",
               "description": "A clue kind at every cell, never derived from the answer, which each part of the answer's walls (`sample.walls`) holds each value of once, from the kind's least, in a random order; two clues inside a part are then swapped until the lowest tier finishes the board, unread ones first, the draw refused after 100 swaps that leave no fewer edges undecided (`engine/fill/deal/once-each.ts`). A search tier deals such a board and swaps its clues inside a part while the search still proves one answer. With no `hide` (Separate's letters)."
@@ -6189,6 +6193,35 @@
               "type": "string",
               "description": "The one tier a tally of one piece is dealt at."
             }
+          }
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "letter",
+            "kw",
+            "name",
+            "doc",
+            "min",
+            "max",
+            "default",
+            "words"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "span",
+              "description": "The one size of a grid measured `n + a` by `n + b` (`grid: { w: \"n + 2\", h: \"n + 1\" }`), written in the ID in place of its width and height and followed by `letter` on a board turned on its side (Dominosa's `6t`)."
+            },
+            "letter": { "type": "string", "pattern": "^[a-z]$" },
+            "kw": { "type": "string" },
+            "name": { "type": "string" },
+            "doc": { "type": "string" },
+            "min": { "type": "integer", "minimum": 1 },
+            "max": { "type": "integer" },
+            "default": { "type": "integer" },
+            "words": { "type": "string" }
           }
         },
         {

@@ -44,19 +44,24 @@ export function latinOf(
   return { kind, under };
 }
 
-/** `deal.onceEach`: a kind on every cell each part of the sampled walls
- * holds each value of once (`engine/fill/deal/once-each.ts`), never derived
- * from the answer; `null` where it deals none. */
-export function onceEachOf(json: DescriptionJson, d: Description): string | null {
-  const kind = json.deal?.onceEach;
+/** A kind of `deal.onceEach` or `deal.everySet`: one on every cell, which
+ * the parts of the sampled walls are dealt and never derive
+ * (`engine/fill/deal/once-each.ts`, `every-set.ts`); `null` where it deals
+ * none. */
+export function exchangedOf(
+  json: DescriptionJson,
+  d: Description,
+  step: "onceEach" | "everySet",
+): string | null {
+  const kind = json.deal?.[step];
   if (kind === undefined) return null;
   const c = d.clueKinds.get(kind);
   if (c?.at !== "cell" || !c.complete)
-    throw new CompileError(`deal onceEach: ${kind} is no clue kind at every cell`);
+    throw new CompileError(`deal ${step}: ${kind} is no clue kind at every cell`);
   if (json.deal?.sample === undefined || !("walls" in json.deal.sample))
-    throw new CompileError("deal onceEach: the answer is no walls sampled");
+    throw new CompileError(`deal ${step}: the answer is no walls sampled`);
   if (json.deal?.hide !== undefined)
-    throw new CompileError("deal onceEach: every clue is shown, and none hidden");
+    throw new CompileError(`deal ${step}: every clue is shown, and none hidden`);
   return kind;
 }
 

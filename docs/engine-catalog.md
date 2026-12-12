@@ -1350,10 +1350,14 @@ hint's strike no letters' halves make is pressed there (`FeatureSites`).
 phases of a draw, each a module of `deal/` (a sampler a line of
 `samplers.ts`'s registry, the partition, the clue steps in `clue-steps.ts`'s
 order, the hide, the acceptance), with the search tier's runners and the
-climb beside them. `desc.ts` is
+climb beside them. A kind the deal permutes rather than derives is dealt
+and mended by its own module (`once-each.ts`, a value once in each part;
+`every-set.ts`, a set of values to each part), and both reach a search tier
+by `swapped.ts`. `desc.ts` is
 its desc, from the description's `id:`: a segment kind is a module of
 `segments/` in `desc.ts`'s registry, under each key that names it (the
-run-letter stream under `digits` and `codes`). `game-id.ts` is its params,
+run-letter stream under `digits` and `codes`). `game-id.ts` is its params (a board sized by its blocks or by one number,
+`params/blocks.ts` and `span.ts`, in place of its width and height),
 each setting a module of `params/` that `fillParams` places in the params'
 grammar. What a game's module holds for these is the compiler's
 `describe/compile-fill.ts`, which writes its parts in their order, each

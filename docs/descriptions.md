@@ -457,7 +457,12 @@ description author acts on:
   way to grow, is drawn as such. A kind every part holds once of each value
   (`deal.onceEach`, the `parting` fixture) is dealt on the division, never
   derived, and its clues swapped inside a part until the ladder finishes,
-  its search tier by more swaps while one answer stays. A kind dealt one
+  its search tier by more swaps while one answer stays. A kind whose parts
+  each hold a set of values no other part holds (`deal.everySet`, the
+  `matching` fixture) is dealt the same way, its sets exchanged between
+  parts. A grid measured in one number (`n+2` by `n+1`) states it as a
+  setting of kind `span`, which the ID and Custom give in place of the
+  width and height. A kind dealt one
   in a group (`deal.oneIn`, the `framing` fixture) is moved inside its
   group at the search tier while the search meets another answer, and a
   kind dealt on its squares (`deal.beside`, Framed's shape) moves with it.

@@ -1,0 +1,21 @@
+# A defect planted in each of the techniques the description states, keyed by
+# its id: the statement with a condition loosened, or a quantity read too
+# finely, which the soundness checks under research/technique-check must find
+# unsound.
+
+techniques:
+  # A domino read as ruling out every spot showing either of its numbers.
+  placed:
+    for: >-
+      c in edges where value(c) = 1, p in edges where p != c and value(p) != 2
+      and (touch(p, c) or num(end1(p)) = num(end1(c)) or num(end2(p)) =
+      num(end1(c)))
+  # A square read as taking its first spot's domino, whatever its others.
+  squareSingleDomino:
+    for: c in cells, S = spots(c) where |S| >= 2, s = nth(S, 0)
+  # A spot touching the first spot left for a domino read as touching them all.
+  mustOverlap:
+    conclude: >-
+      forall x in {end1(e), end2(e)}, y in adj4(x) where edge(x, y) not in P and
+      value(edge(x, y)) != 2 and touch(nth(P, 0), edge(x, y)): place(edge(x, y),
+      2)

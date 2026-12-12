@@ -3903,6 +3903,60 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/params/span.ts",
+    cases: [
+      {
+        within: "turned",
+        why: "no board reads as turned on its side, so its ID drops the letter",
+        find: "s.wide !== s.high && p.w === spanOn(s, p) + s.high;",
+        replace: "false;",
+      },
+      {
+        within: "setSpan",
+        why: "both sides take the width's offset",
+        find: "[n + s.wide, n + s.high];",
+        replace: "[n + s.wide, n + s.wide];",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/deal/every-set.ts",
+    cases: [
+      {
+        within: "everySetDealt",
+        why: "the sets are returned as first dealt, unmended, wherever the ladder stops",
+        find: "for (let stalled = 0; !at.solved; stalled++) {",
+        replace: "for (let stalled = 0; !at.solved; stalled++) {\n    return dealt();",
+      },
+      {
+        within: "setsOf",
+        why: "no set holds a value twice, so a set of dominoes has no doubles",
+        find: "setsOf(v, most, k - 1)",
+        replace: "setsOf(v + 1, most, k - 1)",
+      },
+      {
+        within: "everySetDealt",
+        why: "a part's cells all take the first value of its set",
+        find: "v[c] = sets[i][j];",
+        replace: "v[c] = sets[i][0];",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/deal/swapped.ts",
+    cases: [
+      {
+        within: "dealSwapped",
+        why: "a swap is kept whether or not the search still proves one answer",
+        find: "if (!one()) swap([...moves].reverse());",
+        replace: "if (!one() && false) swap([...moves].reverse());",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/deal/once-each.ts",
     cases: [
       {
@@ -3928,12 +3982,6 @@ export const MODULES = [
         why: "the swap that sets two groups apart takes a cell of the other part, not the one holding the value",
         find: "const from = part.find((c) => v[c] === v[holder]);",
         replace: "const from = part.find((c) => v[c] !== v[holder]);",
-      },
-      {
-        within: "dealSwapped",
-        why: "a swap is kept whether or not the search still proves one answer",
-        find: "if (one()) continue;",
-        replace: "if (one() || true) continue;",
       },
     ],
   },

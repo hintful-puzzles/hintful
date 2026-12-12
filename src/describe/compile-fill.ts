@@ -28,9 +28,9 @@ import {
 } from "./description.ts";
 import type { Expr } from "./expr.ts";
 import {
+  exchangedOf,
   firstKindOf,
   latinOf,
-  onceEachOf,
   oneKindDeal,
   suitsOf,
 } from "./fill/clue-steps.ts";
@@ -228,7 +228,8 @@ function dealOf(
     ...present("tierAliases", tierAliases),
     ...(typeof unpair === "string" ? { unpair } : {}),
     ...present("latin", latin),
-    ...present("onceEach", onceEachOf(json, d)),
+    ...present("onceEach", exchangedOf(json, d, "onceEach")),
+    ...present("everySet", exchangedOf(json, d, "everySet")),
     ...present("symmetric", symmetricDeal),
     ...present("thorough", thorough),
     ...present("divide", divided),

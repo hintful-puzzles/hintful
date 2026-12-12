@@ -15,7 +15,13 @@ import {
   paramSpaceOf,
   solveBoard,
 } from "../board.ts";
-import { type FillDeal, type FillParams, givenOf, sizesOf } from "../game-id.ts";
+import {
+  type ClueMax,
+  type FillDeal,
+  type FillParams,
+  givenOf,
+  sizesOf,
+} from "../game-id.ts";
 import type { GrowSizes } from "../grow.ts";
 import type { SearchedFillModule } from "../search.ts";
 import { type HideSettings, hideSettingsOf } from "./hide-settings.ts";
@@ -41,6 +47,8 @@ export type DealtFillModule<C> = SearchedFillModule<C> &
        * (`deal.oneIn`). */
       pick?: (n: number) => number,
     ): C;
+    /** The most each kind's clue may be. */
+    readonly clueMax: ClueMax<C>;
     growBy?(sp: GridSpace, sizes: Readonly<Record<string, number>>): GrowSizes;
     /** By kind dealt one in a group (`deal.oneIn`), a clue's group and its
      * value there. */

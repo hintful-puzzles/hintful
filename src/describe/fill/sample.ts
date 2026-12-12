@@ -45,8 +45,8 @@ export function sampledValue(sample: SampleJson | null): number {
 
 /**
  * The sample as the deal reads it (`engine/fill/sample.ts`' `Sample`): a
- * partition's walls take the value the play paints `wall` between two parts
- * and its one other value inside one, so the deal and the drawing cannot
+ * partition's walls take the value the play paints `wall`, or its blank one,
+ * between two parts and its one other value inside one, so the deal and the drawing cannot
  * disagree on which is the wall. Refused where the answer is not on the
  * edges, where no value or more than one is painted a wall, or where the
  * play has no one other value; and a division `divisionDeal` refuses.
@@ -66,11 +66,17 @@ export function dealtSample(
   if (json.answer.value.sort !== "edge")
     throw new CompileError("deal sample walls: the answer is not on the edges");
   const values = Object.entries(json.play?.values ?? {});
-  const walls = values.filter(([, v]) => v.paint === "wall");
-  const others = values.filter(([, v]) => v.paint !== "wall");
+  // Between two parts is the value painted a wall or, on a board that draws
+  // the parts themselves, the one an edge of no part's inside is read as.
+  const painted = values.filter(([, v]) => v.paint === "wall");
+  const walls =
+    painted.length > 0
+      ? painted
+      : values.filter(([v]) => Number(v) === json.play?.blank);
+  const others = values.filter((v) => !walls.includes(v));
   if (walls.length !== 1 || others.length !== 1)
     throw new CompileError(
-      "deal sample walls: the play places two values, one painted wall",
+      "deal sample walls: the play places two values, one painted wall or blank",
     );
   // The mend divides parts again with no regard to rings.
   if (sample.mend === true && "trees" in sample.walls)

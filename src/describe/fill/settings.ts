@@ -518,7 +518,29 @@ function settingOut(
       letters.claim(b.letter, `settings ${id}`);
       return { kind: "blocks", id, ...b };
     }
+    case "span":
+      return spanOut(json, id, s, letters);
   }
+}
+
+/** A size the grid is measured in alone, each side it and a number: a board
+ * of one number (`engine/fill/params/span.ts`). */
+function spanOut(
+  json: DescriptionJson,
+  id: string,
+  s: Extract<SettingJson, { kind: "span" }>,
+  letters: Letters,
+): SettingOut {
+  const offset = (side: string): number => {
+    const m = new RegExp(`^${id}(?: \\+ (\\d+))?$`).exec(side);
+    if (m === null)
+      throw new CompileError(`settings ${id}: the grid's sides are ${id} and a number`);
+    return Number(m[1] ?? 0);
+  };
+  const { grid } = json.space;
+  if (grid === undefined) throw new CompileError(`settings ${id}: no grid`);
+  letters.claim(s.letter, `settings ${id}`);
+  return { ...s, id, wide: offset(grid.w), high: offset(grid.h) };
 }
 
 /**
@@ -541,7 +563,11 @@ export function settingsOf(
     ? (blocksOf(json, env.boxes) ?? [])
     : [];
   for (const n of env.sizes.names)
-    if (!blocks.includes(n) && !sizeSettings(out).some((s) => s.id === n))
+    if (
+      !blocks.includes(n) &&
+      !out.some((s) => s.kind === "span" && s.id === n) &&
+      !sizeSettings(out).some((s) => s.id === n)
+    )
       throw new CompileError(`settings: ${n} is a size the params must give`);
   // The Custom dialog has one ruleset field.
   const rulesets = out.filter(

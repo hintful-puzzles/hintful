@@ -142,6 +142,33 @@ stays the board's.
 - **THEN** the lowest tier stops short of it, and the search proves one
   answer, the one the deal drew
 
+### Requirement: A clue kind may be dealt a set of values a part
+
+Where a fill game's answer is a partition into parts of one size, its
+description SHALL be able to deal a clue kind at every square, never derived
+from the answer, so that each part holds a set of values no other part holds
+and every set a part can hold is held. The deal SHALL exchange the sets
+between parts until the ladder finishes the board at the tier, and at its
+search tier while the search proves one answer.
+
+#### Scenario: An 8x7 board of numbers to 6 is dealt
+
+- **WHEN** an 8x7 board tiled by dominoes is dealt with numbers from 0 to 6
+- **THEN** each of the 28 pairs of numbers is on exactly one domino of the
+  answer, and the ladder of the tier finishes the board with that answer
+
+### Requirement: A born board may be sized by one number
+
+A fill game's description SHALL be able to measure its grid as one number
+and a constant each way. Its ID SHALL write the number in place of the
+width and height, followed by the setting's letter on a board turned on its
+side, and its Custom dialog SHALL ask for the number alone.
+
+#### Scenario: A board turned on its side
+
+- **WHEN** the params `6t` of a grid `n+2` by `n+1` are read
+- **THEN** the board is 7 squares wide and 8 high, and turning it gives `6`
+
 ### Requirement: A group the walls close off is read as one region where the description says
 
 Where a fill game's answer is a partition as walls, its description SHALL

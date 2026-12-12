@@ -17,20 +17,12 @@ import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
 import { retryLimit } from "../../contract/retry-limit.ts";
 import { randomUpto } from "../../random/index.ts";
-import { dealUnreasonable } from "../../solve/answer-search.ts";
-import {
-  type ClueList,
-  clueList,
-  type GridSpace,
-} from "../../solve/describe-runtime.ts";
-import { encodeAnswer } from "../answer.ts";
+import { clueList, type GridSpace } from "../../solve/describe-runtime.ts";
 import { type Clues, heldValues } from "../board.ts";
-import { encodeDesc } from "../desc.ts";
 import type { WallsSample } from "../sample.ts";
-import { searchAgainst } from "../search.ts";
 import { readingRun } from "./clues-read.ts";
 import type { DealContext } from "./context.ts";
-import type { Draw } from "./search-tier.ts";
+import type { Exchange } from "./swapped.ts";
 
 /** The swaps of read clues that may go by without leaving fewer elements
  * undecided before the draw is refused. More bought nothing on Separate:
@@ -281,56 +273,17 @@ export function onceEachDealt<C extends Clues<C>>(
   }
 }
 
-/**
- * A board of a kind once each a part (`deal.onceEach`): one the lowest tier
- * finishes, its clues then swapped two inside a part at a time, every pair
- * tried in a random order and each swap kept while the search still proves
- * one answer. A swap inside a part leaves the answer one.
- *
- * Separate's, measured 2026-10-10: stopping at the first swap that stops
- * the ladder left the hint less to do (27 edges of 60 undecided against 44
- * at 6x6 in fours), and a fill drawn at random and kept where it has one
- * answer needed a median of 85 positions at 6x6 in sixes against 13 to 23.
- */
-export function dealSwapped<C extends Clues<C>>(
+/** A search tier's exchanges: every two clues inside a part of answer `g`,
+ * in a random order. */
+export function insideExchanges<C extends Clues<C>>(
   cx: DealContext<C>,
-  draw: Draw<C>,
   sample: WallsSample,
-  kind: string,
-): { desc: string; aux: string } {
-  const { module, p, finishes, board, sp, rs } = cx;
-  const top = p.diff - 1;
-  type Held = { g: Uint8Array; clues: C };
-  const got = dealUnreasonable<Held>({
-    label: `fill: ${module.tiers[p.diff]} deal (${p.w}x${p.h})`,
-    draw: () => draw(0),
-    strip(b, one) {
-      const list = b.clues[kind as keyof C] as ClueList;
-      const v = Array.from(list.v);
-      const pairs: [number, number][] = [];
-      for (const cells of partsOf(sample, sp, b.g))
-        for (const [i, a] of cells.entries())
-          for (const c of cells.slice(i + 1)) pairs.push([list.byAt[a], list.byAt[c]]);
-      shuffle(pairs, rs);
-      const set = () => {
-        b.clues = {
-          ...b.clues,
-          [kind]: clueList(Array.from(list.at), v, list.byAt.length),
-        };
-      };
-      for (const [i, j] of pairs) {
-        [v[i], v[j]] = [v[j], v[i]];
-        set();
-        if (one()) continue;
-        [v[i], v[j]] = [v[j], v[i]];
-        set();
-      }
-    },
-    deduced: (b) => finishes(b.clues, top),
-    answer: (b, budget) => searchAgainst(module, board(b.clues), b.g, budget),
-  });
-  return {
-    desc: encodeDesc(module, cx.deal, sp, got.clues),
-    aux: encodeAnswer(got.g),
-  };
+  g: Uint8Array,
+): Exchange[] {
+  const out: Exchange[] = [];
+  for (const cells of partsOf(sample, cx.sp, g))
+    for (const [i, a] of cells.entries())
+      for (const c of cells.slice(i + 1)) out.push([[a, c]]);
+  shuffle(out, cx.rs);
+  return out;
 }

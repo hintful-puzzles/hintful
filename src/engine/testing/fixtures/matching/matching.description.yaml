@@ -1,0 +1,206 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: Dominosa's rules and its five plainest techniques, a
+# grid tiled by dominoes that hold every pair of numbers once. For the fill
+# engine's tests of a kind each part holds a set of no other part's
+# (`deal.everySet`), on a description that names no game.
+game: matching
+produces: regions
+sizes:
+  # The highest number on a domino.
+  n: { min: 1 }
+space:
+  grid: { w: "n + 2", h: "n + 1" }
+  edges: true
+  units: []
+answer:
+  # The spot between two squares side by side: 1 where one domino covers
+  # both, 2 where none does.
+  value:
+    sort: edge
+    domain: "range(1, 2)"
+define:
+  # The number on square c.
+  num(c): "clue(number, c)"
+  # Whether spots e and f show the same two numbers: spots of one domino.
+  same(e, f): >-
+    (num(end1(e)) = num(end1(f)) and num(end2(e)) = num(end2(f)))
+    or (num(end1(e)) = num(end2(f)) and num(end2(e)) = num(end1(f)))
+  # Whether spots e and f share a square.
+  touch(e, f): >-
+    end1(e) = end1(f) or end1(e) = end2(f) or end2(e) = end1(f)
+    or end2(e) = end2(f)
+  # The lower and higher of the numbers on spot e.
+  low(e): "min(z in {end1(e), end2(e)} of num(z))"
+  high(e): "max(z in {end1(e), end2(e)} of num(z))"
+  # The spots round square c not yet ruled out.
+  spots(c): "set(edge(c, y) over y in adj4(c) where value(edge(c, y)) != 2)"
+  # The squares showing a.
+  showing(a): "{c in cells where num(c) = a}"
+  # The spots of domino a-b not yet ruled out.
+  spotsOf(a, b): >-
+    set(edge(x, y) over x in showing(a), y in adj4(x)
+    where num(y) = b and value(edge(x, y)) != 2)
+  # Whether a domino covers square c.
+  covered(c): "exists y in adj4(c): value(edge(c, y)) = 1"
+  # The other numbers on the spots not yet ruled out round the squares T.
+  partners(T): "set(num(y) over x in T, y in adj4(x) where value(edge(x, y)) != 2)"
+  # Whether a spot not yet ruled out joins two of the squares T.
+  joinsTwo(T): "exists x in T, y in adj4(x) where y in T: value(edge(x, y)) != 2"
+  # Whether spot p is one side of a two-by-two block whose four spots are
+  # left.
+  inSquare(p): >-
+    exists x in adj4(end1(p)), y in adj4(end2(p))
+    where x != end2(p) and y != end1(p) and y in adj4(x):
+    value(edge(end1(p), x)) != 2 and value(edge(end2(p), y)) != 2
+    and value(edge(x, y)) != 2
+  # Whether neither of spot f's squares is among T.
+  away(f, T): "end1(f) not in T and end2(f) not in T"
+shape:
+  # Every square is covered by one domino.
+  - "forall c in cells: count(y in adj4(c) where value(edge(c, y)) = 1) = 1"
+  # No domino is used twice.
+  - >-
+    forall e in edges, f in edges where f != e and value(e) = 1 and value(f) = 1:
+    not same(e, f)
+clues:
+  # A number on every square. Every pair of numbers side by side somewhere
+  # is a domino of the set, so a domino covers two squares showing it: with
+  # every square covered and no domino twice, the set is used whole.
+  number:
+    at: cell
+    value: "range(0, n)"
+    complete: true
+    means: >-
+      forall y in adj4(at): exists f in edges where value(f) = 1:
+      same(edge(at, y), f)
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: place a domino, key: D, paint: line }
+    2: { does: mark no domino, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  # A number counts nothing on the board.
+  plain: [number]
+  boards: ["3t", "6t", "9t"]
+  default: "6t"
+  hintMarks:
+    ring: the spot the step decides.
+    outline: the squares the reason rests on.
+settings:
+  n:
+    kind: span
+    letter: t
+    kw: n
+    name: Highest number
+    doc: The highest number on a domino.
+    min: 1
+    max: 9
+    default: 6
+    words: "Order {n}"
+deal:
+  answer: the grid tiled at random by dominoes
+  number: one domino of the set on each tile, exchanged until the ladder finishes the board
+  tier: one of the tiers
+  sample: { walls: { dominoes: true } }
+  everySet: number
+id:
+  - cells: number
+tiers: [Easy, Normal, Unreasonable]
+names:
+  onlySpot: "a domino with one spot left"
+  squareOnly: "a square with one neighbor left"
+  squareSingleDomino: "a square fit for only one domino"
+  mustOverlap: "a spot overlapping every spot left"
+techniques:
+  # A domino covers a spot: no other covers either of its squares, and no
+  # other spot holds that domino.
+  - kind: peer.placed
+    as: placed
+    tier: Easy
+    with:
+      group: "c in edges where value(c) = 1"
+      peer: "p in edges where p != c and value(p) != 2 and (touch(p, c) or same(p, c))"
+      move: "place(p, 2)"
+  # A domino with one spot left goes there. One with none is not read: its
+  # rules allow it, for the soundness check finds a board where a domino has
+  # no spot and the marks are consistent.
+  - kind: one.place
+    as: onlySpot
+    tier: Easy
+    with:
+      group: "a in range(0, n), b in range(a, n), P = spotsOf(a, b) where |P| > 0 and not (exists f in P: known(f))"
+      set: P
+      may: not known(c)
+      move: place(c, 1)
+    says:
+      # The domino a leg decides, lower number first: no firing's binding
+      # holds it for every leg of a firing that rules out spots of several
+      # dominoes (`set`), so the leg supplies it (every kind below reads it).
+      terms:
+        lo: "a"
+        hi: "b"
+      marks: {}
+      look: "The {lo}–{hi} domino has only one spot left where it fits"
+      move: "it must go on {ring: the ringed spot}"
+  # A square with one spot left round it is covered there; with none, the
+  # marks are inconsistent.
+  - kind: one.cell
+    as: squareOnly
+    tier: Easy
+    with:
+      square: "not (exists f in spots(c): known(f))"
+      options: spots(c)
+      move: place(nth(U, 0), 1)
+    says:
+      terms:
+        lo: low(nth(U, 0))
+        hi: high(nth(U, 0))
+      marks: { outline: "{c}" }
+      look: "{outline} has only one neighbor left to pair with"
+      move: "the {lo}–{hi} domino must go on {ring: the ringed spot}"
+  # A square whose spots left are all one domino's takes that domino: its
+  # other spots are out.
+  - id: squareSingleDomino
+    tier: Normal
+    for: >-
+      c in cells, S = spots(c) where |S| >= 2, s = nth(S, 0)
+      where forall f in S: same(f, s)
+    conclude: >-
+      forall f in edges where f not in S and value(f) != 2 and same(f, s):
+      place(f, 2)
+    says:
+      terms:
+        lo: low(s)
+        hi: high(s)
+      marks: { outline: "{c}" }
+      look: "{outline} can only be part of the {lo}–{hi} domino"
+      move: "{lo}–{hi} can't sit on {ring: the ringed spot} instead"
+      again: "the same reason about {outline}"
+      later: "{ring: this spot} can't hold a domino either"
+  # A spot that shares a square with every spot left for a domino would leave
+  # it nowhere to go: it is out. Such a spot touches each of them, so it is
+  # found beside the first.
+  - id: mustOverlap
+    tier: Normal
+    for: >-
+      a in range(0, n), b in range(a, n), P = spotsOf(a, b) where |P| >= 2,
+      e = nth(P, 0)
+    conclude: >-
+      forall x in {end1(e), end2(e)}, y in adj4(x)
+      where edge(x, y) not in P and value(edge(x, y)) != 2
+      and (forall f in P: touch(f, edge(x, y))):
+      place(edge(x, y), 2)
+    says:
+      terms:
+        lo: "a"
+        hi: "b"
+      marks: { outline: "set(z over f in P, z in {end1(f), end2(f)})" }
+      look: >-
+        {outline: Every remaining spot for the outlined domino} overlaps
+        {ring: this pair}
+      move: "no other domino can go on it"
+      again: "the same reason about {outline}"
+      later: "{ring: this spot} can't hold a domino either"

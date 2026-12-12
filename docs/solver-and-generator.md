@@ -1126,7 +1126,11 @@ Then one of these mends:
   two groups a letter in common, which no region holds twice, walls them
   apart, where a swap at random cost a deal several times as much.
   Exemplar: [`fill/deal/once-each.ts`](../src/engine/fill/deal/once-each.ts)
-  (`deal.onceEach`, Separate's).
+  (`deal.onceEach`, Separate's). Where the clues are a permutation, exchange
+  two of them, which the answer survives:
+  [`fill/deal/every-set.ts`](../src/engine/fill/deal/every-set.ts)
+  (`deal.everySet`) needed neither of upstream Dominosa's ways of steering
+  its numbering.
 - **Add a clue where the ladder stalls, then take back what it did not
   need.** Where a clue settles what is around it, put one on something the
   stalled ladder left open, and run the ladder again until it finishes;

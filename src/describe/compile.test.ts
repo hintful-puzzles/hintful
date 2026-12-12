@@ -2486,11 +2486,18 @@ describe("what the fill board reads of a description", () => {
         j.play.values["2"].paint = "wall";
       }),
     ).toContain('"walls":{"division":{"equal":3},"value":2,"rest":1}');
-    expect(() =>
+    // With none painted one, the blank value is what stands between parts.
+    expect(
       edited((j) => {
         j.play.values["1"].paint = "line";
       }),
-    ).toThrow(/deal sample walls: the play places two values, one painted wall/);
+    ).toContain('"walls":{"division":{"equal":3},"value":2,"rest":1}');
+    expect(() =>
+      edited((j) => {
+        j.play.values["1"].paint = "line";
+        delete (j.play as { blank?: number }).blank;
+      }),
+    ).toThrow(/the play places two values, one painted wall or blank/);
     expect(() =>
       edited((j) => {
         j.deal.sample = { walls: { equal: "k" } };

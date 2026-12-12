@@ -23,14 +23,16 @@ import { climbBuild } from "./deal/build.ts";
 import { climbFill } from "./deal/climb.ts";
 import { CLUE_STEPS } from "./deal/clue-steps.ts";
 import { type DealtFillModule, dealContext, type Grown } from "./deal/context.ts";
+import { setExchanges } from "./deal/every-set.ts";
 import { hideOf } from "./deal/hide.ts";
 import { keepingOf, shownOf } from "./deal/keeping.ts";
-import { dealSwapped } from "./deal/once-each.ts";
+import { insideExchanges } from "./deal/once-each.ts";
 import { oneInMended } from "./deal/one-in.ts";
 import { grownRound } from "./deal/partition.ts";
 import { rulesHeld } from "./deal/rules-held.ts";
 import { drawSample } from "./deal/samplers.ts";
 import { type Draw, dealEveryClue, dealStripped } from "./deal/search-tier.ts";
+import { dealSwapped } from "./deal/swapped.ts";
 import { encodeDesc } from "./desc.ts";
 import { elementCount, type FillDeal, type FillParams } from "./game-id.ts";
 import { searches } from "./search.ts";
@@ -127,8 +129,13 @@ export function dealFill<C extends Clues<C>>(
   const { sp } = cx;
   const { kind } = cx.hide;
   if (searches(module) && p.diff === module.tiers.length - 1) {
-    if (deal.onceEach !== undefined && "walls" in sampled)
-      return dealSwapped(cx, draw, sampled, deal.onceEach);
+    const { onceEach, everySet } = deal;
+    if (onceEach !== undefined && "walls" in sampled)
+      return dealSwapped(cx, draw, 0, onceEach, (g) => insideExchanges(cx, sampled, g));
+    if (everySet !== undefined && "walls" in sampled)
+      return dealSwapped(cx, draw, p.diff - 1, everySet, (g) =>
+        setExchanges(cx, sampled, g),
+      );
     // A deal that hides strips a board of every clue, unmended: Framed's
     // draws, every shape shown, had one answer 60 times in 60 at 12x12
     // (2026-12-11), and mending Sticks' first would change its deal.

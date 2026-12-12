@@ -19,10 +19,11 @@ import type { Symmetry } from "../../generate/symmetry.ts";
 import type { FillDeal, FillParams } from "../game-id.ts";
 import { blocks, blocksRefusal } from "./blocks.ts";
 import { set, setRefusal } from "./set.ts";
+import { span, spanRefusal } from "./span.ts";
 import { tally, tallyRefusal } from "./tally.ts";
 
 /** Every kind of setting a fill game may have, by its `kind`. */
-const FILL_KINDS = { ...SETTING_KINDS, set, tally, blocks } as const;
+const FILL_KINDS = { ...SETTING_KINDS, set, tally, blocks, span } as const;
 
 /** A setting the params give: an entry of the deal's `settings`. */
 export type FillSetting = SettingIn<typeof FILL_KINDS>;
@@ -48,10 +49,17 @@ export function fillSettingRefusal(
       return tallyRefusal(s, p, full, cx);
     case "blocks":
       return blocksRefusal(s, p);
+    case "span":
+      return spanRefusal(s, p);
     default:
       return settingRefusal(s, p, full, cx);
   }
 }
+
+/** Whether setting `s` sizes the board, standing in the place of its width
+ * and height. */
+export const sizesGrid = (s: FillSetting): boolean =>
+  s.kind === "blocks" || s.kind === "span";
 
 /** The symmetry the clues a deal of board `p` leaves keep: `none` where it
  * keeps none. */

@@ -43,7 +43,12 @@ import type { Clues } from "./board.ts";
 import type { IdSegment } from "./desc.ts";
 import { equalSize } from "./divide.ts";
 import type { FillGrow } from "./grow.ts";
-import { type FillSetting, fillSettingRefusal, kindOf } from "./params/settings.ts";
+import {
+  type FillSetting,
+  fillSettingRefusal,
+  kindOf,
+  sizesGrid,
+} from "./params/settings.ts";
 import { piecesOf, type TallyPreset, tallyClue, tallyIn } from "./params/tally.ts";
 import type { PartsSpace } from "./parts.ts";
 import { type Sample, samplePieces } from "./sample.ts";
@@ -202,6 +207,11 @@ export interface FillDeal extends SettingDeal {
    * the board (`deal/once-each.ts`); its search tier swaps them while the
    * search proves one answer. */
   readonly onceEach?: string;
+  /** The kind at every cell each part of the answer's walls holds a set of
+   * values of that no other part holds, exchanged between parts until the
+   * ladder finishes the board (`deal/every-set.ts`); its search tier
+   * exchanges them while the search proves one answer. */
+  readonly everySet?: string;
   /** The symmetry the clues it leaves keep, or the setting that chooses it:
    * the clues at the squares of one orbit are hidden together. */
   readonly symmetric?: Symmetry | { readonly option: string };
@@ -382,10 +392,10 @@ export function fillParams(
   const w = deal.sizes["w"];
   const step = w?.step;
   const cx: SettingContext = { deal, tiers, usual, size: gridSize };
-  const blocks = deal.settings.find((s) => s.kind === "blocks") ?? null;
+  const grid = deal.settings.find(sizesGrid) ?? null;
   const placed = (after: "size" | "tier") =>
     deal.settings.filter(
-      (s) => s.kind !== "blocks" && (s.after === "tier") === (after === "tier"),
+      (s) => !sizesGrid(s) && (s.after === "tier") === (after === "tier"),
     );
   const sizeBounds =
     w === undefined
@@ -395,8 +405,8 @@ export function fillParams(
   const itemsOf = (after: "size" | "tier") =>
     placed(after).flatMap((s) => kindOf(s).items(s, cx));
   const paramConfig: ParamConfigItem<FillParams>[] = [
-    ...(blocks !== null
-      ? kindOf(blocks).items(blocks, cx)
+    ...(grid !== null
+      ? kindOf(grid).items(grid, cx)
       : deal.square === true
         ? [
             {
@@ -433,15 +443,13 @@ export function fillParams(
   }));
   const here = (after: "size" | "tier") =>
     segmentsOf
-      .filter(
-        ({ s }) => s.kind !== "blocks" && (s.after === "tier") === (after === "tier"),
-      )
+      .filter(({ s }) => !sizesGrid(s) && (s.after === "tier") === (after === "tier"))
       .flatMap((x) => x.here);
   return {
     paramConfig,
     ...paramsCodec(defaults, [
-      ...(blocks !== null
-        ? segmentsOf.filter(({ s }) => s === blocks).flatMap((x) => x.here)
+      ...(grid !== null
+        ? segmentsOf.filter(({ s }) => s === grid).flatMap((x) => x.here)
         : [deal.square === true ? size(paramConfig, "grid-size") : dims(paramConfig)]),
       ...here("size"),
       // After the settings written with the size: upstream's Rectangles
