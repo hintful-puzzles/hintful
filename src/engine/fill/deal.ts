@@ -35,16 +35,20 @@ import { encodeDesc } from "./desc.ts";
 import { elementCount, type FillDeal, type FillParams } from "./game-id.ts";
 import { searches } from "./search.ts";
 
-export function dealFill<C extends Clues<C>>(
+/**
+ * A deal's draws: each a board with its answer and every clue it shows,
+ * before anything asks whether that answer is its only one. `sample` is the
+ * description's, which the caller has found to draw an answer and not to
+ * climb to one.
+ */
+export function fillDraws<C extends Clues<C>>(
   module: DealtFillModule<C>,
   deal: FillDeal,
   p: FillParams,
   rs: RandomState,
-): { desc: string; aux: string } {
+) {
   const { sample } = deal;
   if (sample === null) throw new Error("deal: the description samples no answer");
-  if ("scatter" in sample && sample.climb === true)
-    return climbFill(module, deal, sample, p, rs);
   const cx = dealContext(module, deal, p, rs);
   const { sp, sizes, variations, given } = cx;
   const { kind, symmetry } = cx.hide;
@@ -107,9 +111,24 @@ export function dealFill<C extends Clues<C>>(
     return grown === null ? null : dealt(got.g, grown, tier, got.blank ?? []);
   };
 
+  return { cx, hide, draw, sample };
+}
+
+export function dealFill<C extends Clues<C>>(
+  module: DealtFillModule<C>,
+  deal: FillDeal,
+  p: FillParams,
+  rs: RandomState,
+): { desc: string; aux: string } {
+  const { sample } = deal;
+  if (sample !== null && "scatter" in sample && sample.climb === true)
+    return climbFill(module, deal, sample, p, rs);
+  const { cx, hide, draw, sample: sampled } = fillDraws(module, deal, p, rs);
+  const { sp } = cx;
+  const { kind } = cx.hide;
   if (searches(module) && p.diff === module.tiers.length - 1) {
-    if (deal.onceEach !== undefined && "walls" in sample)
-      return dealSwapped(cx, draw, sample, deal.onceEach);
+    if (deal.onceEach !== undefined && "walls" in sampled)
+      return dealSwapped(cx, draw, sampled, deal.onceEach);
     // A deal that hides strips a board of every clue, unmended: Framed's
     // draws, every shape shown, had one answer 60 times in 60 at 12x12
     // (2026-12-11), and mending Sticks' first would change its deal.

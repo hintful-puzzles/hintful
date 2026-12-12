@@ -313,6 +313,11 @@ engine's search assumes a value in the group with the fewest open cells,
 and where the mark is an arrow at a clue at a center, an arrow first
 ([`fill/aim-search.ts`](../src/engine/fill/aim-search.ts)): branching on
 edges alone ran out of positions on 6 of 100 of Galaxies' 10x10 boards.
+**A branch of either kind tries the dealt answer's choice last**, since the
+deal takes the first answer met as the verdict.
+[`search-count.test.ts`](../src/guards/search-count.test.ts) holds it by
+counting the answers of small boards without the search, so a new kind of
+branch is covered once a game or a fixture uses it.
 
 - **`searchAnswers` counts answers to two** by trial and error over the
   game's own deduction: one answer, several, none, or out of reach once its

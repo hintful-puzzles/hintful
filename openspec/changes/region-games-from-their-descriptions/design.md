@@ -521,6 +521,11 @@ branch now tries last the dot whose region holds the square in that
 answer. No player was dealt one: Galaxies dealt from its hand-written
 generator until its flip.
 
+The property is held by `guards/search-count.test.ts` (2.4j), against an
+exhaustive count pruned on the rules alone. With the reorder taken out of the
+arrow branch it failed on Galaxies (3x4 and 4x4), and out of the value branch
+on 20 of its 27 subjects (2026-12-12).
+
 ### 18. A hint's mark between squares names its sort (2.4f)
 
 The fill engine's hint drew every outline and stripe through a square, so a

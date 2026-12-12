@@ -1,6 +1,6 @@
 ## Next
 
-2.4j, then 2.5. 2.5 Slant born: read its gap list in design.md against the tree first, as
+2.5 Slant born: read its gap list in design.md against the tree first, as
 2.4 did: Galaxies' flip built a clue at a corner and an edge's domain read
 from its clues, which its list names.
 
@@ -79,7 +79,7 @@ Subtasks are added as each game starts.
   - [x] 2.3f The flip, with the text format's padding, `a` after `e`, a
         block's ring as round as a cell's (design.md § "Decisions" 15)
         and no step a claim board draws no differently.
-- [ ] 2.4 Galaxies born, its gap list re-read against `08df520d8` (design.md
+- [x] 2.4 Galaxies born, its gap list re-read against `08df520d8` (design.md
       § "The gap list (1.1)" § "Galaxies"). Each on a fixture, `orbiting`,
       Galaxies' rules and its plainest techniques:
   - [x] 2.4a Clues at centers (1): `at: center` in a fill game, the ID's dot
@@ -112,14 +112,8 @@ Subtasks are added as each game starts.
   - [x] 2.4i The fixtures as games (2026-12-12): every dealing fixture runs
         the born-game guards (`testing/fixture-games.ts`), and what that
         found is fixed.
-  - [ ] 2.4j The uniqueness check against a count: a property test that on
-        small dealt boards of every fill game that searches,
-        `searchAgainst`'s verdict agrees with an exhaustive count of answers
-        (two or more is "not unique"). Every branch kind must try the
-        answer's choice last (Decision 17's addendum), and the arrow branch
-        did not until the tier cells caught it; a branch kind added later
-        is held by the property, not by a comment. Measure the count's cost
-        first and size the boards to it.
+  - [x] 2.4j The uniqueness check against a count: `guards/search-count.test.ts`,
+        on the deal's uncertified draws (`fillDraws`) and clues taken off.
 - [ ] 2.5 Slant born.
 - [ ] 2.6 Filling born.
 - [ ] 2.7 Dominosa born.

@@ -56,6 +56,15 @@ export const UNDEALABLE: Readonly<Record<string, string>> = {
     "one answer of such a picture",
 };
 
+/** The module fixture `id`'s description compiles to. */
+export function fixtureModule(id: string): Readonly<Record<string, unknown>> {
+  const found = Object.entries(compiledModules).find(([p]) =>
+    p.endsWith(`/${id}/${id}.compiled.ts`),
+  )?.[1];
+  if (found === undefined) throw new Error(`fixture ${id} has no compiled module`);
+  return found;
+}
+
 const stating: readonly [string, AnyGame][] = Object.entries(descriptions)
   .flatMap(([path, text]) => {
     const built = build(path, text);
