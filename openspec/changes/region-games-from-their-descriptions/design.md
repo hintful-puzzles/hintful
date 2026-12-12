@@ -196,6 +196,14 @@ only), Galaxies' center universe; notes on edges on a cell answer (the
 loop live errors through points; the "readiest first" hide order, to
 check.
 
+Re-read at the start of 2.5 against `0f7daf5dd`, 2026-12-12: the entry
+left out the hint, the largest of its needs. **A hint that puts the
+player's notes down as steps** (`placeNotes`, which Loopy's hint runs too
+and no born game's does): a same-slant mark is placed before the step that
+cites it, a step cites the path of marks it rests on, and a mark's own
+sentence is composed from the facts it rests on, down a line of 2s
+(`slant/hint.ts`). So Slant goes last here (§ "Decisions" 2).
+
 ### Filling (1,721)
 
 A cell answer with `play.numbers`, its division the deal's alone. Met:
@@ -261,12 +269,12 @@ build the line drag alone, before Pearl; its catalog already says
 `family: "lines"`. Slant's answer is on cells, its no-loop rule is met,
 and its two needs, point sites and marks on a sort not the answer's, are
 what Galaxies builds. It needs nothing of the lines group's core, so it
-goes right after Galaxies. Both descriptions' `produces` and catalogs are
+goes after the games here (§ 2). Both descriptions' `produces` and catalogs are
 set right in their flips.
 
 ### 2. The order (1.1)
 
-Palisade, Separate, Rect, Galaxies, Slant, Filling, Dominosa:
+Palisade, Separate, Rect, Galaxies, Filling, Dominosa, Slant:
 
 - **Palisade** is the base: the first born edge answer, the mend, the
   partition branch, the finished region, closed-group live errors, the
@@ -277,16 +285,18 @@ Palisade, Separate, Rect, Galaxies, Slant, Filling, Dominosa:
   the region ring; Galaxies' marks and colors build on it.
 - **Galaxies** settles centers and a mark on an edge answer, its largest
   and least-shared gaps; its ladder is ready, which lowers its risk.
-- **Slant** reuses both of Galaxies' at once.
 - **Filling** shares only the finished region; it stands anywhere after
   Palisade, and goes here to sit beside Dominosa's derived sizes.
 - **Dominosa** last: it reuses Separate's permutation and Galaxies' mark,
   and its panel and spotlight are its own.
+- **Slant** reuses both of Galaxies' gaps, but its hint needs notes placed
+  as steps, which only Loopy shares (re-ordered 2026-12-12, its entry
+  above). If § 3 splits it off, it goes beside Loopy.
 
 ### 3. Where this change may split
 
-After Galaxies, if the change outgrows a session's reading: Slant,
-Filling and Dominosa go to a successor with this gap list, as the
+After Galaxies, if the change outgrows a session's reading: Filling,
+Dominosa and Slant go to a successor with this gap list, as the
 candidate-note group split.
 
 ### 4. A board the hand-written search proves must still load

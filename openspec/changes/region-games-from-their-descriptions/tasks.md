@@ -1,8 +1,8 @@
 ## Next
 
-2.5 Slant born: read its gap list in design.md against the tree first, as
-2.4 did: Galaxies' flip built a clue at a corner and an edge's domain read
-from its clues, which its list names.
+2.5 Filling born: read its gap list in design.md against the tree first.
+Slant goes after Dominosa: its hint places notes as steps (design.md
+§ "The gap list (1.1)" § "Slant").
 
 ## 1. Design
 
@@ -114,9 +114,9 @@ Subtasks are added as each game starts.
         found is fixed.
   - [x] 2.4j The uniqueness check against a count: `guards/search-count.test.ts`,
         on the deal's uncertified draws (`fillDraws`) and clues taken off.
-- [ ] 2.5 Slant born.
-- [ ] 2.6 Filling born.
-- [ ] 2.7 Dominosa born.
+- [ ] 2.5 Filling born.
+- [ ] 2.6 Dominosa born.
+- [ ] 2.7 Slant born.
 
 ## 3. Judged
 
