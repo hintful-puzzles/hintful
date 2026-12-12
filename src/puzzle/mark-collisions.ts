@@ -21,12 +21,12 @@
 
 import { hasHint } from "../engine/contract/game.ts";
 import { Midend } from "../engine/midend/midend.ts";
-import { getTsGame } from "../engine/midend/registry.ts";
 import { dealt } from "../engine/testing/dealt.ts";
+import type { AnyGame } from "../engine/testing/input-probe.ts";
 import { dealtBoards } from "../engine/testing/presets.ts";
 import { type DrawOp, RecordingDrawing } from "../engine/testing/recording-drawing.ts";
 import { colorDistance } from "./neighbor-contrast.ts";
-import { schemeOf, schemePalettes } from "./scheme-palettes.ts";
+import { gameOf, schemeOf, schemePalettes } from "./scheme-palettes.ts";
 
 /**
  * The shape of one mark, as a player sees it.
@@ -180,9 +180,7 @@ function pathKey(op: Extract<DrawOp, { op: "line" }>): string {
  * verdict move with whichever board a seed dealt, so a change to a shared
  * word list failed it.
  */
-function measuredBoards(id: string): string[] {
-  const game = getTsGame(id);
-  if (!game) throw new Error(`${id} is not registered`);
+function measuredBoards(game: AnyGame): string[] {
   // The board a player is first dealt as well, where no preset is it.
   const params = [
     game.defaultParams(),
@@ -195,7 +193,7 @@ function measuredBoards(id: string): string[] {
 /** The frames a game is measured on, as draw records, with the tile size they
  * were drawn at. */
 function playedFrames(
-  id: string,
+  game: AnyGame,
   gameId: string,
 ): {
   frames: DrawOp[][];
@@ -203,10 +201,8 @@ function playedFrames(
   /** Hint steps a whole solve took, of which half were played. */
   steps: number;
 } {
-  const game = getTsGame(id);
-  if (!game) throw new Error(`${id} is not registered`);
   const midend = new Midend(game);
-  const palette = schemePalettes(id).light;
+  const palette = schemePalettes(game).light;
   const capture = (): DrawOp[] => {
     // Run out any animation, so the frame is the one a player is left with.
     midend.timer(60);
@@ -216,7 +212,7 @@ function playedFrames(
   };
   const deal = (): void => {
     const err = midend.newGameFromId(gameId);
-    if (err) throw new Error(`${id}: ${err}`);
+    if (err) throw new Error(`${gameId}: ${err}`);
   };
   /** Play up to `limit` hint steps; how many were played. */
   const play = (limit: number): number => {
@@ -275,12 +271,11 @@ export interface MarkCensus {
 }
 
 /** Every pair of a game's slots drawn as one mark in one color. */
-export function markCollisions(id: string): MarkCensus {
-  const game = getTsGame(id);
-  if (!game) throw new Error(`${id} is not registered`);
+export function markCollisions(of: string | AnyGame): MarkCensus {
+  const game = gameOf(of);
   const defined = game.colors([0.9, 0.9, 0.9]).length;
-  const { light, dark } = schemePalettes(id);
-  const { darkSwaps } = schemeOf(id);
+  const { light, dark } = schemePalettes(game);
+  const { darkSwaps } = schemeOf(game);
   // A slot dark mode exchanges plays its partner's part in the light scheme.
   const lightRole = (slot: number): number => {
     for (const [x, y] of darkSwaps) {
@@ -295,8 +290,8 @@ export function markCollisions(id: string): MarkCensus {
 
   const distinct = new Map<number, Map<string, Mark>>();
   const boards: MarkCensus["boards"] = [];
-  for (const board of measuredBoards(id)) {
-    const { frames, tileSize, steps } = playedFrames(id, board);
+  for (const board of measuredBoards(game)) {
+    const { frames, tileSize, steps } = playedFrames(game, board);
     boards.push({ id: board, steps });
     for (const ops of frames)
       for (const mark of frameMarks(ops, tileSize)) {

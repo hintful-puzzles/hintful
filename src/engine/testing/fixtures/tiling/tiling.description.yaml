@@ -84,7 +84,6 @@ steps:
 techniques:
   # The other end of a placed domino holds the other number.
   - id: pair
-    on: place
     tier: Easy
     for: "c in cells where known(c), p in others(c) where not known(p)"
     conclude: "place(p, 3 - value(c))"

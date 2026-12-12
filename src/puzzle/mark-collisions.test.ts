@@ -4,7 +4,8 @@
  *
  * Path's walls were ink bars beside its ink lines, and read as lines reaching
  * no number (owner, 2026-10-23). The marks are read off each game's own frames
- * (`mark-collisions.ts`), so a game joins by being registered.
+ * (`mark-collisions.ts`), so a game joins by being registered, and a fixture
+ * by dealing (`testing/fixture-games.ts`).
  *
  * {@link DECLARED} is a ledger, one entry per meaning with its reason: slots
  * that are one meaning, or that the player tells apart by something the stroke
@@ -14,14 +15,20 @@
  */
 import { describe, expect, it } from "vitest";
 import "../games/index.ts";
+import type { FillPlay } from "../engine/fill/play.ts";
 import { COL_INK, fillPalette, fillSlots } from "../engine/fill/render/palette.ts";
 import { COL_SYMBOL } from "../engine/position/tubes-draw.ts";
+import { FIXTURE_GAMES } from "../engine/testing/fixture-games.ts";
+import type { AnyGame } from "../engine/testing/input-probe.ts";
 import type { DrawOp } from "../engine/testing/recording-drawing.ts";
 import { FIRST_SHARE, ofThisShare } from "../engine/testing/sweep-share.ts";
 import * as dominosa from "../games/dominosa/render.ts";
 import * as path from "../games/path/render.ts";
 import * as untangle from "../games/untangle/render.ts";
 import * as wordtrail from "../games/wordtrail/render.ts";
+import * as framing from "../generated/engine/testing/fixtures/framing/framing.compiled.ts";
+import * as numbering from "../generated/engine/testing/fixtures/numbering/numbering.compiled.ts";
+import * as tallying from "../generated/engine/testing/fixtures/tallying/tallying.compiled.ts";
 import * as boats from "../generated/games/boats/boats.compiled.ts";
 import * as galaxies from "../generated/games/galaxies/galaxies.compiled.ts";
 import * as mosaic from "../generated/games/mosaic/mosaic.compiled.ts";
@@ -62,22 +69,34 @@ const NUMBER_ON_A_PIECE =
 const family = (first: number, n: number): number[] =>
   Array.from({ length: n }, (_, i) => first + i);
 
+/** Ball Sort's square, diamond, plus and cross, each a four-cornered polygon to
+ * the reading, are four colors' symbols. */
+const BALL_SYMBOLS: Declared = {
+  among: family(COL_SYMBOL + 2, 4),
+  why: "two colors' symbols, each on a ball of its own color, a square apart from a diamond by its corners and a plus from a cross by its angle",
+};
+
+const countBesideWaves = (play: FillPlay): Declared => ({
+  among: [COL_INK],
+  against: [fillSlots(play).painted.get("sea")?.slot[1] ?? -1],
+  why: "a count beside the grid and the waves of a square the puzzle gave as water: a digit outside the grid, a tilde inside it",
+});
+
+const numberOnAPiece = (play: FillPlay): Declared => ({
+  among: [COL_INK],
+  against: [fillSlots(play).COL_NUMBER_LIGHT],
+  why: NUMBER_ON_A_PIECE,
+});
+
+const frameBesideLine = (play: FillPlay): Declared => ({
+  among: [COL_INK],
+  against: [fillSlots(play, true).edgeByValue.get(1)?.slot[0] ?? -1],
+  why: "a Patches frame's side beside the half of a line a square draws: the frame closes round a number inside its square, the line runs the grid's edge",
+});
+
 const DECLARED: Record<string, Declared[]> = {
-  // Ball Sort's square, diamond, plus and cross, each a four-cornered polygon
-  // to the reading, are four colors' symbols.
-  ballsort: [
-    {
-      among: family(COL_SYMBOL + 2, 4),
-      why: "two colors' symbols, each on a ball of its own color, a square apart from a diamond by its corners and a plus from a cross by its angle",
-    },
-  ],
-  boats: [
-    {
-      among: [COL_INK],
-      against: [fillSlots(boats.play).painted.get("sea")?.slot[1] ?? -1],
-      why: "a count beside the grid and the waves of a square the puzzle gave as water: a digit outside the grid, a tilde inside it",
-    },
-  ],
+  ballsort: [BALL_SYMBOLS],
+  boats: [countBesideWaves(boats.play)],
   dominosa: [
     {
       among: [dominosa.COL_TEXT],
@@ -92,13 +111,7 @@ const DECLARED: Record<string, Declared[]> = {
       why: "an arrow's shaft beside the half of a line a square draws: the arrow has a head and sits inside a square, the line on its edge",
     },
   ],
-  mosaic: [
-    {
-      among: [COL_INK],
-      against: [fillSlots(mosaic.play).COL_NUMBER_LIGHT],
-      why: NUMBER_ON_A_PIECE,
-    },
-  ],
+  mosaic: [numberOnAPiece(mosaic.play)],
   // A pair's color pale enough that its number takes ink.
   path: [
     {
@@ -106,13 +119,7 @@ const DECLARED: Record<string, Declared[]> = {
       why: "one number, in ink on an open disc or on a pale filled one, whose color says which pair it is",
     },
   ],
-  rect: [
-    {
-      among: [COL_INK],
-      against: [fillSlots(rect.play, true).edgeByValue.get(1)?.slot[0] ?? -1],
-      why: "a Patches frame's side beside the half of a line a square draws: the frame closes round a number inside its square, the line runs the grid's edge",
-    },
-  ],
+  rect: [frameBesideLine(rect.play)],
   // A picture board with no numerals, its areas walled.
   rome: [
     {
@@ -121,13 +128,7 @@ const DECLARED: Record<string, Declared[]> = {
       why: "a given arrow's shaft beside an area's wall: the arrow has a head and sits inside a square, the wall on its edge",
     },
   ],
-  sticks: [
-    {
-      among: [COL_INK],
-      against: [fillSlots(sticks.play).COL_NUMBER_LIGHT],
-      why: NUMBER_ON_A_PIECE,
-    },
-  ],
+  sticks: [numberOnAPiece(sticks.play)],
   untangle: [
     {
       among: [untangle.COL_LINE],
@@ -143,7 +144,20 @@ const DECLARED: Record<string, Declared[]> = {
       why: "one letter, in ink on an open disc or on a word's colored disc, which says what word it is in",
     },
   ],
+  // The fixtures, each drawing what the game it is cut from draws.
+  framing: [frameBesideLine(framing.play)],
+  numbering: [numberOnAPiece(numbering.play)],
+  reaching: [BALL_SYMBOLS],
+  tallying: [countBesideWaves(tallying.play)],
+  tubing: [BALL_SYMBOLS],
 };
+
+/** Every game and fixture read, by id: a game by its id, a fixture, which is
+ * registered nowhere, by itself. */
+const SUBJECTS = new Map<string, string | AnyGame>([
+  ...puzzleIds.map((id) => [id, id] as const),
+  ...FIXTURE_GAMES,
+]);
 
 function key([a, b]: readonly [number, number]): string {
   return `${Math.min(a, b)}:${Math.max(a, b)}`;
@@ -252,13 +266,13 @@ describe("a mark's shape is read off the ops", () => {
 
 const censuses = new Map<string, MarkCensus>();
 function censusOf(id: string): MarkCensus {
-  const census = censuses.get(id) ?? markCollisions(id);
+  const census = censuses.get(id) ?? markCollisions(SUBJECTS.get(id) ?? id);
   censuses.set(id, census);
   return census;
 }
 
 describe("no two unrelated marks are one color and one shape", () => {
-  for (const id of ofThisShare(puzzleIds)) {
+  for (const id of ofThisShare([...SUBJECTS.keys()])) {
     it(`${id}: every collision is declared, and every declaration collides`, () => {
       const census = censusOf(id);
       // Frames that painted next to nothing would pass everything below.
@@ -305,7 +319,7 @@ describe("no two unrelated marks are one color and one shape", () => {
   if (FIRST_SHARE)
     it("names only games that exist, and gives every entry a reason", () => {
       for (const [id, entries] of Object.entries(DECLARED)) {
-        expect(puzzleIds).toContain(id);
+        expect([...SUBJECTS.keys()]).toContain(id);
         for (const d of entries) expect(d.why.length).toBeGreaterThan(20);
       }
     });

@@ -1,5 +1,6 @@
 /*
- * Cross-game guarantee: **a dealt board plays out to its solved end**, which
+ * Cross-game guarantee: **a dealt board plays out to its solved end**, unsolved
+ * as dealt, which
  * is the example a game's first open offers (`example-view.ts`), **and it
  * shows a callout its description states, as every game's does, each one
  * shown being drawn**.
@@ -20,16 +21,16 @@ import { isLibrary } from "../describe/description.ts";
 import { calloutText } from "../describe/help-page.ts";
 import { loadDescriptionFile } from "../describe/load.ts";
 import { permitsSearch } from "../engine/contract/difficulty.ts";
+import { FIXTURE_GAMES } from "../engine/testing/fixture-games.ts";
 import { type AnyGame, HINT_GAMES } from "../engine/testing/hint-games.ts";
 import { type WalkBoard, walkBoards } from "../engine/testing/hint-walk.ts";
 import { RecordingDrawing } from "../engine/testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../engine/testing/render-scenario.ts";
 
-const texts = import.meta.glob<string>("../games/*/*.description.yaml", {
-  eager: true,
-  query: "?raw",
-  import: "default",
-});
+const texts = import.meta.glob<string>(
+  ["../games/*/*.description.yaml", "../engine/testing/fixtures/*/*.description.yaml"],
+  { eager: true, query: "?raw", import: "default" },
+);
 
 /** Each callout a game's description states, as its help page says it, and
  * whether it is a variation's alone, by the game's id. */
@@ -70,10 +71,12 @@ function checkCallouts(
   expect(callouts, title).toEqual(
     owed.map(({ says }, i) => (callouts[i] === null ? null : says)),
   );
-  expect(
-    callouts.some((words) => words !== null),
-    `${title} shows no callout`,
-  ).toBe(true);
+  // A fixture may state none; every game states one, as the test below holds.
+  if (owed.length > 0)
+    expect(
+      callouts.some((words) => words !== null),
+      `${title} shows no callout`,
+    ).toBe(true);
   const plain = frame();
   for (const [i, words] of callouts.entries()) {
     if (words === null) continue;
@@ -102,8 +105,8 @@ const skeletons = import.meta.glob<string>("../skeleton/*/*.description.yaml", {
 });
 
 it("every game's description states a callout, a skeleton's too", () => {
-  expect(stated.size).toBeGreaterThan(0);
-  const none = [...stated].filter(([, callouts]) => callouts.length === 0);
+  expect(HINT_GAMES.length).toBeGreaterThan(0);
+  const none = HINT_GAMES.filter(([id]) => (stated.get(id) ?? []).length === 0);
   expect(none.map(([id]) => id)).toEqual([]);
 
   expect(Object.keys(skeletons).length).toBeGreaterThan(0);
@@ -114,13 +117,17 @@ it("every game's description states a callout, a skeleton's too", () => {
   expect(bare.map(([path]) => path)).toEqual([]);
 });
 
-for (const [id, game] of HINT_GAMES) {
+for (const [id, game] of [...HINT_GAMES, ...FIXTURE_GAMES]) {
   it(`${id}: a dealt board plays out to its solved end, its callouts drawn`, () => {
     const found = new Map<string, number>();
     let boards = 0;
     for (const board of walkBoards(game)) {
       boards++;
       const { title, params, midend, observed } = board;
+      // A board dealt solved would play out having played nothing.
+      expect(observed.last("game-state-change")?.status, `${title} as dealt`).toBe(
+        "ongoing",
+      );
       expect(midend.playOut(), title).toBeNull();
       const status = observed.last("game-state-change")?.status;
       if (permitsSearch(game, params))

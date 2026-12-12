@@ -32,7 +32,9 @@ play:
       paint: { 1: pink, 2: yellow, 3: teal, 4: violet }
       names: { 1: pink, 2: yellow, 3: teal, 4: violet }
   carry: true
-  boards: [4x4n6, 5x5n8]
+  boards: [4x4n6, 6x6n9]
+  # A 4x4 board of six regions is never Normal.
+  boardTiers: { 4x4n6: [Easy, Easy] }
   hintMarks:
     ring: the region the step decides.
     strike: the colors the step crosses out.

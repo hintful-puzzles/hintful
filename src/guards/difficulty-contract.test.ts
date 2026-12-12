@@ -39,6 +39,7 @@ import { randomNew } from "../engine/random/index.ts";
 import * as answerSearch from "../engine/solve/answer-search.ts";
 import { dealRare, dealt } from "../engine/testing/dealt.ts";
 import { REGISTERED_GAMES } from "../engine/testing/enrollment.ts";
+import { FIXTURE_GAMES } from "../engine/testing/fixture-games.ts";
 import { firstLeaf, leafPresets, unofferedValues } from "../engine/testing/presets.ts";
 import {
   itOverWholeSweep,
@@ -60,13 +61,25 @@ interface TieredGame {
 }
 
 /** Every registered game offering a difficulty choice, with its contract. */
-const registered = REGISTERED_GAMES.map(([id, game]) => ({ id, game }));
+const registered = [...REGISTERED_GAMES, ...FIXTURE_GAMES].map(([id, game]) => ({
+  id,
+  game,
+}));
 
 /** Each game's compiled module, by its path; a planning game's has no
  * `tiers`. */
 const compiledModules = import.meta.glob<{ tiers?: readonly string[] }>(
   "../generated/games/*/*.compiled.ts",
   { eager: true },
+);
+
+/** The fixtures that state one tier. A game of one tier shows no menu, as
+ * "names a described game's tiers" holds, so the menu's words are not asked
+ * of these; their boards are. */
+const oneTierFixtures = new Set(
+  FIXTURE_GAMES.filter(([, game]) => difficultyTiers(game)?.length === 1).map(
+    ([id]) => id,
+  ),
 );
 
 const tiered: TieredGame[] = [];
@@ -167,7 +180,9 @@ describe("the tiered-game set is derived from the registry", () => {
 // case does (`testing/game-scope.ts`).
 for (const { id, game, contract, tiers } of tiered) {
   describe(`${id}: difficulty contract`, () => {
-    it("offers a readable menu of at least two distinct tiers", () => {
+    const itOfAMenu = it.skipIf(oneTierFixtures.has(id));
+
+    itOfAMenu("offers a readable menu of at least two distinct tiers", () => {
       // The tier list has one copy, so it cannot disagree with another. What a
       // single list can still get wrong is a menu with one entry (nothing to
       // choose), or two entries a player cannot tell apart.
@@ -179,7 +194,7 @@ for (const { id, game, contract, tiers } of tiered) {
       ).toBe(true);
     });
 
-    it("names its tiers from the collection's scale", () => {
+    itOfAMenu("names its tiers from the collection's scale", () => {
       // CONVENTION OVER CONFIGURATION: the name follows the position, so a word
       // means the same rung in every game, and this is what stops it drifting
       // back one port at a time.

@@ -10,3 +10,9 @@ techniques:
     for: >-
       k in cells where clue(number, k) >= 0 and shaded(k) + 1 >= clue(number, k),
       x in adj4(k) where not known(x)
+  # A number read as needing every open square when it needs all but one.
+  short:
+    for: >-
+      k in cells where clue(number, k) >= 0,
+      O = {x in adj4(k) where not known(x)}
+      where |O| > 0 and clue(number, k) - shaded(k) + 1 >= |O|

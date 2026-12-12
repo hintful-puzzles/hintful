@@ -47,12 +47,13 @@ play:
     stripes: the line the step is about.
 deal:
   answer: half of the squares shaded, at random
-  given: none
+  given: every square's piece, then each hidden while the board still finishes
   count: every row's and column's count
   tier: the one tier
   sample:
     scatter: { value: 1, share: 0.5 }
     rest: 2
+  hide: given
 tiers: [Easy]
 names:
   lineMet: "a line already at its number"

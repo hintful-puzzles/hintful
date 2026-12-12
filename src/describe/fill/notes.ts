@@ -17,6 +17,14 @@ import { concludes } from "../compile-technique.ts";
 import { type Description, type DescriptionJson, noteMarkOf } from "../description.ts";
 import { parse } from "../expr.ts";
 
+/** The kinds whose moves the walk of notes makes itself: a placement's strikes
+ * from its peers, and the singles. Their techniques need no words. */
+const WALK_MAKES: ReadonlySet<string> = new Set([
+  "peer.placed",
+  "one.cell",
+  "one.place",
+]);
+
 /**
  * Whether the board keeps notes, and the dealt partitions whose parts the
  * walk of the notes reads. Refuses a technique the walk cannot name a step
@@ -45,7 +53,21 @@ export function notesOf(
   // description gives the technique, or by its one rung.
   if (notes)
     for (const t of d.techniques) {
-      if (t.id.includes(".") || t.says === null) continue;
+      if (t.id.includes(".")) continue;
+      // A part played whole is written by the placement itself.
+      if (t.on !== null && !WALK_MAKES.has(t.kind ?? "") && p?.whole === undefined)
+        throw new CompileError(
+          `${t.id}: run on ${t.on === "place" ? "placing" : "striking"}, which the walk of notes never runs, so no hint would take its step: state it as a rung`,
+        );
+      if (t.says === null) {
+        const makes =
+          concludes(t.conclude, "place", env) || concludes(t.conclude, "strike", env);
+        if (makes && !WALK_MAKES.has(t.kind ?? ""))
+          throw new CompileError(
+            `${t.id}: states no says, and the walk of notes has no words for its step`,
+          );
+        continue;
+      }
       const arms = t.says.variants.flatMap((v) => (v.name === null ? [] : [v.name]));
       if (arms.length === 0 && t.rungs.length > 1)
         throw new CompileError(

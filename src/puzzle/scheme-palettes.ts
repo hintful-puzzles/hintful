@@ -11,6 +11,7 @@ import { paletteSchemeOf, resolvePalette } from "../engine/color/color-mkhighlig
 import { darkValue } from "../engine/color/color-token.ts";
 import type { Color, PaletteScheme } from "../engine/contract/types.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
+import type { AnyGame } from "../engine/testing/input-probe.ts";
 import { colorToOKLCH, oklchToColor } from "../utils/color.ts";
 import { darkModePalette } from "./dark-palette.ts";
 
@@ -19,16 +20,25 @@ const LIGHT_BG_L = 0.9;
 /** The lightness a dark-scheme board background sits at, per `utils/color.ts`. */
 const DARK_BG_L = 0.2;
 
-/** The palette scheme a registered game declares, with its defaults. */
-export function schemeOf(id: string): PaletteScheme {
-  const game = getTsGame(id);
-  if (!game) throw new Error(`${id} is not registered`);
-  return paletteSchemeOf(game);
+/** A game by its registered id, or the game itself, which a test fixture is
+ * handed as: it is registered nowhere. */
+export function gameOf(of: string | AnyGame): AnyGame {
+  if (typeof of !== "string") return of;
+  const game = getTsGame(of);
+  if (!game) throw new Error(`${of} is not registered`);
+  return game as AnyGame;
 }
 
-export function schemePalettes(id: string): { light: Color[]; dark: Color[] } {
-  const game = getTsGame(id);
-  if (!game) throw new Error(`${id} is not registered`);
+/** The palette scheme a game declares, with its defaults. */
+export function schemeOf(of: string | AnyGame): PaletteScheme {
+  return paletteSchemeOf(gameOf(of));
+}
+
+export function schemePalettes(of: string | AnyGame): {
+  light: Color[];
+  dark: Color[];
+} {
+  const game = gameOf(of);
   const light = resolvePalette(game, oklchToColor([LIGHT_BG_L, 0, 0]));
   // Dark mode generates from white and inverts afterwards (`components/view.ts`).
   const fromWhite = resolvePalette(game, oklchToColor([1, 0, 0]));

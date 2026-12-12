@@ -32,6 +32,13 @@
  * board, a second run plays input on the deal until the check finds a mistake
  * ({@link SEEK_EVENTS}): moves pinned by hand to make one had to be found again
  * whenever the deal moved.
+ *
+ * **A fixture** (`testing/fixture-games.ts`) is held to the comparison alone,
+ * the run that seeks a mistake included, and not to what a run must have
+ * shown. It states the few techniques its capability needs, on the engine's
+ * renderer, so a mark no hint of its paints, or a mistake its tiny board
+ * seldom lets random input make, says nothing about that renderer; the games
+ * answer for that.
  */
 import { describe, expect, it } from "vitest";
 import { hasHint } from "../engine/contract/game.ts";
@@ -42,6 +49,7 @@ import {
   REGISTERED_GAMES,
   REGISTERED_IDS,
 } from "../engine/testing/enrollment.ts";
+import { FIXTURE_GAMES } from "../engine/testing/fixture-games.ts";
 import type { AnyGame } from "../engine/testing/input-probe.ts";
 import { expectLedger } from "../engine/testing/ledger.ts";
 import { dealtBoards } from "../engine/testing/presets.ts";
@@ -50,6 +58,8 @@ import {
   repaintDifferential,
 } from "../engine/testing/repaint-differential.ts";
 import { FIRST_SHARE, ofThisShare } from "../engine/testing/sweep-share.ts";
+
+const FIXTURE_IDS: ReadonlySet<string> = new Set(FIXTURE_GAMES.map(([id]) => id));
 
 const EVENTS = 60;
 /** Input events on a wrong board, before the walk of its hint's plan. */
@@ -142,7 +152,7 @@ describe("a warm frame matches a fresh one", () => {
   }
 
   it.each(
-    ofThisShare(REGISTERED_GAMES),
+    ofThisShare([...REGISTERED_GAMES, ...FIXTURE_GAMES]),
   )("%s: repaints every tile it must", (id, game) => {
     const run = repaintDifferential(game, id, EVENTS);
     expect(run.mismatch, JSON.stringify(run.mismatch)).toBeNull();
@@ -157,17 +167,24 @@ describe("a warm frame matches a fresh one", () => {
     if (typeof game.findMistakes === "function" && run.reached.mistaken === 0) {
       const r = repaintDifferential(game, id, WRONG_EVENTS, undefined, SEEK_EVENTS);
       expect(r.mismatch, `seeking a mistake: ${JSON.stringify(r.mismatch)}`).toBeNull();
-      expect(
-        r.reached.mistaken,
-        `finds mistakes, and ${SEEK_EVENTS} input events on its deal made none: ` +
-          "raise SEEK_EVENTS (src/guards/warm-repaint.test.ts) if the game's " +
-          "input reaches a mistake, or say why it cannot",
-      ).toBeGreaterThan(0);
+      if (!FIXTURE_IDS.has(id))
+        expect(
+          r.reached.mistaken,
+          `finds mistakes, and ${SEEK_EVENTS} input events on its deal made none: ` +
+            "raise SEEK_EVENTS (src/guards/warm-repaint.test.ts) if the game's " +
+            "input reaches a mistake, or say why it cannot",
+        ).toBeGreaterThan(0);
     }
 
     const legend = game.hint.marks.roles;
     if (!hasHint(game)) {
       expect(Object.keys(legend)).toEqual([]);
+      return;
+    }
+    if (FIXTURE_IDS.has(id)) {
+      expect(run.reached.hinted, "has a hint, painted no hint frame").toBeGreaterThan(
+        0,
+      );
       return;
     }
     const runs: RepaintRun[] = [run];

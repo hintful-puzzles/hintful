@@ -87,6 +87,9 @@ techniques:
     with:
       more: ", q = step(c, d)"
       closes: "q != none and c in chain(q)"
+    says:
+      marks: { outline: "{q}" }
+      look: "{outline: the outlined square} already leads back to {ring}, so an arrow between them would close a loop"
 steps:
   clean:
     ring: cell

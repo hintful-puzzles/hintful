@@ -64,6 +64,8 @@ play:
     1: { does: place a horizontal line in it, key: "2", glyph: " - ", paint: across }
   primary: 2
   secondary: 1
+  # A drag lays its line along the squares it crosses.
+  straight: true
   # A number on a line sees along it as far as its line runs.
   plain: [length]
   boards: [5x5]

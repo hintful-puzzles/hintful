@@ -27,8 +27,12 @@ export const counts: FillSite = {
     const pieces = !cx.typed || cx.pictured(ui);
     const style = countStyleOf(cx.play, ui);
     const texts = records.map((r) => countText(style, r));
+    const done = records.map((r) => r.placed === r.count);
     const key = `${pieces}|${style}|${records
-      .map((r, i) => `${r.value}:${texts[i]}:${countErrors.has(i) ? 1 : 0}`)
+      .map(
+        (r, i) =>
+          `${r.value}:${texts[i]}:${countErrors.has(i) ? 1 : 0}:${done[i] ? 1 : 0}`,
+      )
       .join(",")}`;
     if (ds.counts.shown === key) return;
     ds.counts.shown = key;
@@ -41,7 +45,7 @@ export const counts: FillSite = {
     const font = Math.max(1, Math.floor(row.font(style) * ts));
     const glyph = cx.glyphOf(b);
     // The palette has a done gray on a board of numbers alone.
-    const done = cx.typed ? cx.pal.COL_DONE : COL_INK;
+    const gray = cx.typed ? cx.pal.COL_DONE : COL_INK;
     for (const [i, r] of records.entries()) {
       const { piece, count } = countBoxes(row, x, y, i, ts);
       const placed = pieces ? cx.pal.byValue.get(r.value) : undefined;
@@ -59,7 +63,7 @@ export const counts: FillSite = {
       dr.drawText(
         { x: count.x, y: count.y + Math.floor(ts / 2) },
         { ...glyphFont(font), align: "left" },
-        countErrors.has(i) ? COL_ERROR : r.placed === r.count ? done : COL_INK,
+        countErrors.has(i) ? COL_ERROR : done[i] ? gray : COL_INK,
         texts[i],
       );
     }

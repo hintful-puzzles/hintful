@@ -5,7 +5,7 @@
 
 import { isOn } from "../../game-id/settings/settings.ts";
 import { type Caps, ladderTechniques, runLadder } from "../../solve/ladder-runtime.ts";
-import { type Clues, capsOf, marksOf } from "../board.ts";
+import { type Clues, capsOf, isAnswerOf, marksOf } from "../board.ts";
 import type { DealContext } from "./context.ts";
 import { hidesAny } from "./keeping.ts";
 
@@ -33,10 +33,18 @@ export function refusalOf<C extends Clues<C>>(
       ...capsOf(module, p.diff),
       [scale]: tiers.length - 2,
     }));
+  const blank = module.play?.blank;
   return (clues, g) => {
     // A few techniques, and no answer check: cheaper than a finish.
     if (placesAlone?.(clues, g) === true)
       return "fill: the refused techniques alone place the value's squares";
+    // Solved as `status` judges it: an open cell reads as `play.blank`, so a
+    // board that gives every other value of its answer leaves nothing to do,
+    // as one that gives them all does.
+    const dealt = cx.board(clues);
+    const read = dealt.values.map((v) => v || (blank ?? 0));
+    if ((blank !== undefined || !read.includes(0)) && isAnswerOf(module, dealt, read))
+      return "fill: the board is dealt solved";
     if (!finishes(clues, p.diff))
       return "fill: the tier stops short with the clues left";
     if (p.diff > 0 && finishes(clues, p.diff - 1))

@@ -1944,6 +1944,11 @@ tens of seconds and hears only the forms its boards reach.
   set(q over d in D, q in adj4(d))`. The compiler does not rewrite it: the
   elements come in another order, and a firing's order is behavior (§ "A
   statement's order is behavior").
+- **A notes game's step the walk of notes could never take** is refused: a
+  technique that concludes and states no `says` (but `peer.placed`,
+  `one.cell` and `one.place`, which the walk words itself), and one run `on`
+  placing or striking that no `play.whole` writes. The ladder would solve
+  with it and the hint would stop dead there.
 - **A technique or dead-end claim edited since it was last checked** is
   named, with the `CHECK_GAMES=<game>` run that checks it. A `define` is part
   of every technique's fingerprint, so adding one names them all.

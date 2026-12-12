@@ -54,6 +54,7 @@ tiers: [Easy]
 names:
   beside: "no two shaded squares side by side"
   met: "a number with all its shaded squares"
+  short: "a number needing every open square beside it"
 techniques:
   - id: beside
     tier: Easy
@@ -73,3 +74,14 @@ techniques:
       marks: { outline: "{k}" }
       look: "{outline: this number} already has all its shaded squares"
       move: "{ring: this square} must be crossed out"
+  - id: short
+    tier: Easy
+    for: >-
+      k in cells where clue(number, k) >= 0,
+      O = {x in adj4(k) where not known(x)}
+      where |O| > 0 and clue(number, k) - shaded(k) = |O|
+    conclude: "forall x in O: place(x, 1)"
+    says:
+      marks: { outline: "{k}" }
+      look: "{outline: this number} still needs every open square beside it"
+      move: "{ring: its open square | its open squares} must be {shaded}"

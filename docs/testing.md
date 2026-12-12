@@ -819,6 +819,15 @@ name that no fixture does, against its ledger, and holds each fixture to a
 test that imports it. Exemplar: `joining`, run by
 [`render.test.ts`](../src/engine/fill/render.test.ts).
 
+**A fixture that states `deal` is a game to the born-game guards**
+([`fixture-games.ts`](../src/engine/testing/fixture-games.ts) derives them):
+`play-out`, `warm-repaint`, `mark-collisions` and the tier cells. So each of
+its menu boards deals at its tier, is dealt unsolved, and plays out on its
+hint. `warm-repaint` holds it to the warm and fresh frames alone, not to
+what a run must have shown. One that cannot deal is named in `UNDEALABLE`
+with why, and `fixture-games.test.ts` fails once it can. A new collision is
+declared in `mark-collisions.test.ts` as a game's is.
+
 **Test a kind at a tier that reads it.** The hide keeps or drops a clue by
 whether the ladder read it, so a test of how a kind is hidden, at a tier
 whose techniques read none of it, sees nothing move whatever the code does. `cornering`'s Easy reads a parity and no other

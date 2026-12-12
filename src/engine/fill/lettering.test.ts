@@ -92,9 +92,10 @@ describe("an alphabet", () => {
     expect(["a", "1"].map((k) => typed(first, k))).toEqual([2, 2]);
     // A letter the alphabet holds past the board's values types nothing.
     expect(typed(first, "f")).toBeNull();
-    const plain = dealt("4i");
+    // In order deals no Easy board, and none at 4x4.
+    const plain = dealt("6dni");
     expect(["a", "A", "1"].map((k) => typed(plain, k))).toEqual([1, 1, 1]);
-    expect(typed(plain, "e")).toBeNull();
+    expect(typed(plain, "g")).toBeNull();
   });
 
   it("bounds a tier by ruleset and size, and leaves a ruleset only its tiers", () => {
@@ -102,7 +103,7 @@ describe("an alphabet", () => {
       paramsError(game, game.decodeParams(id), full);
     expect(refusal("4dn")).toBe("No 4x4 E first puzzle is Normal.");
     expect(refusal("5dn")).toBeNull();
-    expect(refusal("9dei")).toBe("Difficulty must be Normal or Hard for In order.");
+    expect(refusal("9dei")).toBe("Difficulty must be Normal or Tricky for In order.");
     expect(refusal("4dni")).toBeNull();
     expect(refusal("3dni")).toBe("In order: the grid size must be at least 4.");
     // A brief ID names no tier, so its ruleset's tiers do not hold it.
@@ -117,15 +118,15 @@ describe("an alphabet", () => {
       ),
     ]);
     expect(sections).toEqual([
-      ["E first", ["4de", "5de", "5dh"]],
-      ["In order", ["4dni"]],
+      ["E first", ["4de", "6de", "6dt"]],
+      ["In order", ["6dni"]],
     ]);
   });
 
   it("draws the values and the lines' labels as the alphabet's letters", () => {
     for (const [id, letters] of [
       ["4", ["e", "a", "b", "c"]],
-      ["4i", ["a", "b", "c", "d"]],
+      ["6dni", ["a", "b", "c", "d", "e", "f"]],
     ] as const) {
       const drawn = texts(dealt(id));
       // Each line's label, a row's and a column's, then the givens.

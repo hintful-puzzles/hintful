@@ -1,6 +1,5 @@
-ok  washing    beside                         3  sound    (want sound   )     9 queries    0.0s
-ok  washing    beside (planted)               3  unsound  (want unsound )     1 queries    0.0s   at cell 0
-ok  src/engine/testing/fixtures/washing/washing.description.yaml#beside: recorded sound, proved whole on all 1 boards
-ok  washing    met                            3  sound    (want sound   )     9 queries    0.0s
-ok  washing    met (planted)                  3  unsound  (want unsound )     1 queries    0.0s   at cell 0
-ok  src/engine/testing/fixtures/washing/washing.description.yaml#met: recorded sound, proved whole on all 1 boards
+ok  washing    beside                         current: recorded src/engine/testing/fixtures/washing/washing.description.yaml#beside 7ef646ccdb5fc62e
+ok  washing    met                            current: recorded src/engine/testing/fixtures/washing/washing.description.yaml#met c75b7c378d850757
+ok  washing    short                          3  sound    (want sound   )     9 queries    0.1s
+ok  washing    short (planted)                3  unsound  (want unsound )     1 queries    0.0s   at cell 0
+ok  src/engine/testing/fixtures/washing/washing.description.yaml#short: recorded sound, proved whole on all 1 boards

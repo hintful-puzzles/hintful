@@ -31,7 +31,6 @@ play:
     2: { does: cross it out, key: X, glyph: " x ", paint: cross }
   primary: 1
   secondary: 2
-  blank: 2
   # No board below 3x3, and a Normal one from 4x4.
   bounds:
     area: { min: 9 }

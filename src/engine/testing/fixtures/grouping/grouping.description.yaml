@@ -42,6 +42,8 @@ play:
   labels: { start: "i + 1", glyph: true }
   leadingDiagonal: true
   boards: [4x4, 6x6, 5x5i]
+  # A board is offered at the tiers a deal of it produces.
+  boardTiers: { 4x4: [Easy, Easy], 6x6: [Easy, Normal], 5x5i: [Normal, Tricky] }
   hintMarks:
     ring: the square the step decides.
     strike: the notes the step crosses out.
@@ -102,6 +104,9 @@ techniques:
     conclude: >-
       ((known(l) and value(l) in cand(r)) implies place(r, value(l)))
       and ((known(r) and value(r) in cand(l)) implies place(l, value(r)))
+    says:
+      marks: { outline: "{p, q}" }
+      look: "the product must come out the same whichever pair of {outline: these letters} is multiplied first"
   - id: identity
     tier: Normal
     rung: identityFill
@@ -113,6 +118,9 @@ techniques:
     conclude: >-
       forall j in domain, c in {mul(j, e), mul(e, j)} where not known(c):
       j in cand(c) and place(c, j)
+    says:
+      marks: { outline: "{w0}" }
+      look: "{outline: this square} shows which letter leaves every other unchanged"
   - id: notIdentity
     tier: Tricky
     rung: identityElim
@@ -122,4 +130,7 @@ techniques:
       or (known(mul(a, j)) and value(mul(a, j)) != j))
       where o != none
     conclude: "forall j in domain: strike(mul(j, a), j) and (j = a or strike(mul(a, j), j))"
+    says:
+      marks: { outline: "{c in {mul(o, a), mul(a, o)} where known(c)}" }
+      look: "a letter that changes {outline: another} cannot be the one that changes none"
   - { use: latin.set, tier: Tricky, rung: set }

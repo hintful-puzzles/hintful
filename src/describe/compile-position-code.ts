@@ -35,7 +35,8 @@ export function bound(
 
 /** `name` where `text` reads it, `_name` where it does not, as a parameter. */
 export const param = (name: string, text: string): string =>
-  new RegExp(`\\b${name}\\b`).test(text) ? name : `_${name}`;
+  // A property of the same name (`m.f`) is no read of it; a spread (`...f`) is.
+  new RegExp(`(?<!\\w|(?<!\\.\\.)\\.)${name}\\b`).test(text) ? name : `_${name}`;
 
 /** A function's body, `depth` deep: what `write` emits, after the least
  * fixed points it reads, each computed once at its top. */

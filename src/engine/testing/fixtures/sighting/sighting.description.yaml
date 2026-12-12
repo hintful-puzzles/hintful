@@ -67,6 +67,12 @@ play:
     4: { glyph: " / ", paint: rise }
   counts: { total: item }
   boards: [4x4]
+  # No deal of it needs Normal, so the menu offers Easy and New game refuses
+  # Normal.
+  boardTiers: { 4x4: [Easy, Easy] }
+  bounds:
+    tiers:
+      Normal: { none: [4x4] }
   hintMarks:
     ring: the square the step decides.
     strike: the notes the step crosses out.

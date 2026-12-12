@@ -28,9 +28,9 @@ freedom: { kind: fill }
 play:
   numbers: {}
   labels: { start: "i + 1", glyph: true }
-  boards: [4x4, 5x5, 4x4i]
-  boardTiers: { 4x4: [Easy, Easy], 4x4i: [Normal, Normal] }
-  boardSkips: { 5x5: [Normal] }
+  boards: [4x4, 6x6, 6x6i]
+  boardTiers: { 4x4: [Easy, Easy], 6x6i: [Normal, Normal] }
+  boardSkips: { 6x6: [Normal] }
   hintMarks:
     ring: the square the step decides.
     strike: the notes the step crosses out.
@@ -56,11 +56,11 @@ settings:
         code: i
         letters: abcdefghijklmnopqrstuvwxyz
         least: 4
-        tiers: [Normal, Hard]
+        tiers: [Normal, Tricky]
 id:
   - digits: given
     apart: _
-tiers: [Easy, Normal, Hard]
+tiers: [Easy, Normal, Tricky]
 names:
   dup: "a placed letter's row and column"
   regionsFull: "every other letter already placed"
@@ -72,4 +72,4 @@ techniques:
   - { use: latin.hiddenSingle, tier: Easy, rung: hiddenSingle }
   - { use: latin.single, tier: Easy, rung: single }
   - { use: latin.set, tier: Normal, rung: set }
-  - { use: latin.fish, tier: Hard, rung: set }
+  - { use: latin.fish, tier: Tricky, rung: set }

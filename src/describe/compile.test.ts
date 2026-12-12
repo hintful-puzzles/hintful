@@ -267,6 +267,30 @@ describe("a technique states how its dearest read grows with the board", () => {
   });
 });
 
+describe("a notes game states only steps its walk of notes can take", () => {
+  /** Fixture `name`, one line of its text `from` rewritten `to`. */
+  const rewritten = (name: string, from: string, to: string) => () => {
+    const source = `src/engine/testing/fixtures/${name}/${name}.description.yaml`;
+    const text = texts[`../${source.slice("src/".length)}`];
+    expect(text.split(from).length).toBe(2);
+    const changed = loadDescriptionFile(text.replace(from, to), source);
+    return compileSource(source, new Map([...sources, [source, changed]]));
+  };
+
+  it("so a technique run on placing is refused", () => {
+    const pair = "  - id: pair\n";
+    expect(rewritten("tiling", pair, `${pair}    on: place\n`)).toThrow(
+      /pair: run on placing, which the walk of notes never runs/,
+    );
+  });
+
+  it("and one with no words for its step", () => {
+    const words =
+      '    says:\n      marks: { outline: "{q}" }\n      look: "{outline: the outlined square} already leads back to {ring}, so an arrow between them would close a loop"\n';
+    expect(rewritten("merging", words, "")).toThrow(/loop: states no says/);
+  });
+});
+
 describe("a role a step marks several sorts in holds a set of each", () => {
   const marked = (outline: Record<string, string>): string =>
     compileLibrary(

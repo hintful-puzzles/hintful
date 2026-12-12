@@ -88,7 +88,7 @@ steps:
     ring: cell
     terms: { n: number }
     look: "Every other value is ruled out of {ring}"
-    move: "it can only be {piece n}"
+    move: "it can only be {n}"
 techniques:
   # The other end of a placed domino holds what makes the two sum to 4.
   - id: pair
@@ -98,4 +98,4 @@ techniques:
     says:
       terms: { n: "value(c)" }
       marks: { outline: "{c}" }
-      look: "{outline: The other end} of {ring}'s domino holds {piece n}"
+      look: "{outline: The other end} of {ring}'s domino holds {n}"
