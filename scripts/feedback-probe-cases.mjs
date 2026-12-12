@@ -6014,4 +6014,99 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/fill/discs.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "discPoint",
+        why: "a disc at a point is drawn a square right of it",
+        find: "? { x: k % (w + 1), y: Math.floor(k / (w + 1)) }",
+        replace: "? { x: (k % (w + 1)) + 1, y: Math.floor(k / (w + 1)) }",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/sites/discs.ts",
+    testedVia: [
+      "src/engine/fill/render.ts",
+      "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "discs",
+        why: "the number a hint reads keeps the board's ink",
+        find: "const ink = err ? COL_ERROR : lit ? COL_HINT_OUTLINE : COL_INK;",
+        replace: "const ink = err ? COL_ERROR : COL_INK;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/geometry.ts",
+    testedVia: [
+      "src/engine/fill/render.ts",
+      "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "fillMetrics",
+        why: "a board with numbers on its rim has no room round it",
+        find: "const disc = (ts: number): number => (pointed ? Math.floor(ts / 3) + 1 : 0);",
+        replace: "const disc = (_ts: number): number => 0;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/text-format.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "withDiscClues",
+        why: "a number at a point is printed a place right of it",
+        find: "if (t !== null) chars[4 * x] = t;",
+        replace: "if (t !== null) chars[4 * x + 1] = t;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/render/pieces/diagonal.ts",
+    testedVia: [
+      "src/engine/render/pieces/index.ts",
+      "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "diagonal",
+        why: "a line a rule breaks keeps the board's ink",
+        find: "const color = error ? COL_ERROR : slot[0];",
+        replace: "const color = slot[0];",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/buttons.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "fillInput",
+        why: "a punctuation key places nothing",
+        find: ": /[A-Z]/.test(k) ? letterKey(k) : symbolKey(k);",
+        replace: ': letterKey(k === "/" ? "Q" : k);',
+      },
+    ],
+  },
 ];

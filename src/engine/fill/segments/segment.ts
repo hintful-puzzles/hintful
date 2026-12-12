@@ -190,7 +190,7 @@ export function elements(
     return sidesOrder(sp, sides);
   }
   if (order !== "columns") return sp[universe];
-  if (universe === "edges" || universe === "slots" || universe === "corners")
+  if (universe !== "cells" && universe !== "lines")
     throw new Error(`id: a kind at ${universe} is written in their order`);
   if (universe === "lines") return [...sp.lines.slice(h), ...sp.lines.slice(0, h)];
   const out: number[] = [];

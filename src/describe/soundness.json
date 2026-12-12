@@ -65,6 +65,8 @@
   "src/engine/testing/fixtures/joining/joining.description.yaml#lineFull": "b60a39de15f7dedc",
   "src/engine/testing/fixtures/joining/joining.description.yaml#lineMet": "e26375325f8f8f10",
   "src/engine/testing/fixtures/lacing/lacing.description.yaml#numberCount": "ea30dc9c8dc32f98",
+  "src/engine/testing/fixtures/leaning/leaning.description.yaml#clue": "190599b06fdd8cce",
+  "src/engine/testing/fixtures/leaning/leaning.description.yaml#loop": "f17e22664033e160",
   "src/engine/testing/fixtures/linking/linking.description.yaml#anchorDiagonal": "90444514df3108f8",
   "src/engine/testing/fixtures/linking/linking.description.yaml#anchorLink": "b78500d223674c62",
   "src/engine/testing/fixtures/linking/linking.description.yaml#anchorSingle": "17abf6baa204e210",

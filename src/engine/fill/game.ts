@@ -52,11 +52,11 @@ import { type CandidateFillModule, candidateFill } from "./candidates.ts";
 import { fillChanged } from "./changed.ts";
 import { claimSize } from "./claim-drag.ts";
 import { claimBox, claimsOf } from "./claims.ts";
-import { cornerKindsOf, cornerRange } from "./corners.ts";
 import { countedOf, countRecords } from "./counts.ts";
 import type { DealtFillModule } from "./deal/context.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, glyphsIn } from "./desc.ts";
+import { discKindsOf, discPlaceOf, discRange } from "./discs.ts";
 import { pointOfElement } from "./edge-target.ts";
 import type { Edit } from "./edit.ts";
 import {
@@ -265,7 +265,7 @@ export function fillGame<C extends Clues<C> & object>(
   const numbersCounted = numbered.some((k) => module.clueCells?.[k] !== undefined);
   const gapKinds = gapKindsOf<C>(play);
   const partKinds = partKindsOf(deal) as (keyof C & string)[];
-  const cornerKinds = cornerKindsOf(deal) as (keyof C & string)[];
+  const discKinds = discKindsOf(deal) as (keyof C & string)[];
   const centerKinds = kindsAt("centers", deal) as (keyof C & string)[];
   const valueGlyphs = Object.fromEntries(
     Object.entries({ ...play.given, ...play.values }).flatMap(([v, { glyph }]) =>
@@ -337,14 +337,15 @@ export function fillGame<C extends Clues<C> & object>(
     ...(partKinds.length === 0
       ? {}
       : { partClues: { kinds: partKinds, signs: play.signs ?? {} } }),
-    ...(cornerKinds.length === 0
+    ...(discKinds.length === 0
       ? {}
       : {
-          cornerClues: {
-            kinds: cornerKinds,
+          discClues: {
+            place: discPlaceOf(deal),
+            kinds: discKinds,
             signs: play.signs ?? {},
             range: (kind: keyof C & string, b: FillBoard<C>) =>
-              cornerRange(deal, module.clueMax, kind, spaceOf(module, b), b.dealt),
+              discRange(deal, module.clueMax, kind, spaceOf(module, b), b.dealt),
           },
         }),
     ...(centerKinds.length === 0

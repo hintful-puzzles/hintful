@@ -391,6 +391,12 @@ description author acts on:
   disc there, white at its kind's least value and black at any other, and
   an ID writes it as dot runs over the centers (`id: dots`, with
   `closed: false` upstream Galaxies' form, nothing after the last dot).
+- **A clue may sit at a point** (`at: point`, Slant's numbers), the rim's
+  points included, on a space that says `points: true`. It is drawn as a
+  disc there, `play.signs` adding nothing it needs, and written by a run-letter
+  stream's `digits` over the points. A step marks one with `marks: { outline:
+  { point: … } }`, which colors its disc: a point with no number draws
+  nothing, so mark none.
 - **A mark on the cells may name a clue** (`notation: "one of clues(kind)"`,
   Galaxies' arrow): read `arrow(c)`, the clue or none, and made by
   `mark(c, q)`, which is false where `c` names another clue. Its `means`

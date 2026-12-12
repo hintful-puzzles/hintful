@@ -1,6 +1,6 @@
 ## Next
 
-2.7 Slant born. Its hint places notes as steps (design.md § "The gap list
+2.7b, then on in order. 2.7e is the large one (design.md § "The gap list
 (1.1)" § "Slant").
 
 ## 1. Design
@@ -142,7 +142,27 @@ Subtasks are added as each game starts.
   - [x] 2.6e Bracketed numbers in the ID (2): `cells` with `bracketed`.
   - [x] 2.6f The flip (2026-12-12): every entry met; the ring and the win
         flash of a two-square mark became the engine's (`covers`).
-- [ ] 2.7 Slant born.
+- [ ] 2.7 Slant born, its gap list re-read against `69d05b802` (design.md
+      § "The gap list (1.1)" § "Slant"). Each on a fixture, `leaning`,
+      Slant's rules and its plainest techniques:
+  - [x] 2.7a Clues at points, the rim's among them (`at: point`, a disc as a
+        corner's, `engine/fill/discs.ts`), and the two diagonals (`falling`,
+        `rising`) with keys `\` and `/`; loop lines red (`implied`).
+  - [ ] 2.7b The buttons' order as a preference (**Mouse button order**,
+        which swaps Enter and Space with them) and lines joined to the rim
+        dimmed (**Fade grounded components**): neither is met.
+  - [ ] 2.7c The hide's order, the readiest numbers first above Easy, by
+        `deal.hide`'s `by`: check that a formula can read the tier.
+  - [ ] 2.7d The same-slant marks: notes on edges on a cell answer
+        (`vee`; `describe/fill/notes.ts` refuses), drawn across the side,
+        by tap, drag and Enter's pin, judged by Check & Save. Slant keeps
+        notes on edges and none on cells.
+  - [ ] 2.7e The hint places those marks as steps (`placeNotes`, which
+        Loopy's runs too): a mark before the step that cites it, a step
+        citing the path of marks it rests on, a mark's sentence composed
+        from the facts under it (`slant/hint.ts`'s lines of 2s).
+  - [ ] 2.7f The flip. Its hint's dead-end and loop steps mark squares,
+        not points: a point with no number draws no mark.
 
 ## 3. Judged
 

@@ -69,6 +69,18 @@ export const sizeBound = (
   return sizes[hi.name]?.max ?? Infinity;
 };
 
+/** The most of a point's `range(lo, |cells(at)|)`, the four squares that may
+ * meet there; `null` for anything else. */
+export function pointBound(value: Expr | null, at: string): number | null {
+  const hi = value?.k === "call" && value.fn === "range" ? value.args[1] : undefined;
+  return at === "point" &&
+    hi?.k === "size" &&
+    hi.of.k === "call" &&
+    hi.of.fn === "cells"
+    ? 4
+    : null;
+}
+
 /** The most a `count(n in range(1, k) where P)` can be, `k` (Filling's
  * largest, the board's longer side and no more than 9). */
 function cap(e: Expr): number {

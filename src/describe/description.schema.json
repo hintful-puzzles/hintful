@@ -2506,18 +2506,18 @@
                     "type": "string"
                   },
                   "key": {
-                    "description": "The key that places the value, a capital letter or a digit, or a list of them.",
+                    "description": "The key that places the value, a capital letter, a digit, `/` or `\\\\`, or a list of them.",
                     "oneOf": [
                       {
                         "type": "string",
-                        "pattern": "^[A-Z0-9]$"
+                        "pattern": "^[A-Z0-9/\\\\]$"
                       },
                       {
                         "type": "array",
                         "minItems": 1,
                         "items": {
                           "type": "string",
-                          "pattern": "^[A-Z0-9]$"
+                          "pattern": "^[A-Z0-9/\\\\]$"
                         }
                       }
                     ]

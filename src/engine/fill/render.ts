@@ -68,8 +68,8 @@ import { aimRings } from "./render/sites/aim-rings.ts";
 import { badged, badgeOf, badges } from "./render/sites/badges.ts";
 import { band } from "./render/sites/band.ts";
 import { centers } from "./render/sites/centers.ts";
-import { corners } from "./render/sites/corners.ts";
 import { counts } from "./render/sites/counts.ts";
+import { discs } from "./render/sites/discs.ts";
 import { edgeRings } from "./render/sites/edge-rings.ts";
 import { gaps } from "./render/sites/gaps.ts";
 import { hintRings } from "./render/sites/hint-rings.ts";
@@ -155,9 +155,8 @@ export interface FillDrawState {
   /** Per slot, its clue's error, done mark, hatch and outline, where the
    * board has clues at slots. */
   readonly slots: TileCache;
-  /** Per corner, its clue and its error, where the board has clues at
-   * corners. */
-  readonly corners: TileCache;
+  /** Per disc, its clue and its error, where the board has clues on them. */
+  readonly discs: TileCache;
   /** Per center, its clue and its error, where the board has clues at
    * centers. */
   readonly centers: TileCache;
@@ -253,7 +252,7 @@ function viewedFrame<C>(frame: FillFrame<C>, lines: Int32Array): FillFrame<C> {
 /**
  * What the board draws after its tiles, in paint order, which is behavior:
  * the pencil indicator and the slots after the raised values' margins, whose
- * repaint clears their caches; the corners and the centers after the tiles
+ * repaint clears their caches; the discs and the centers after the tiles
  * and the hint's rings, whose words they read and over which their discs
  * lie; the badges
  * after the gaps, which clear the gap a badge sits in.
@@ -265,7 +264,7 @@ const SITES: readonly FillSite[] = [
   slots,
   hintRings,
   aimRings,
-  corners,
+  discs,
   centers,
   linkRings,
   edgeRings,
@@ -402,7 +401,7 @@ export function fillRender<C extends Clues<C>>(
         margins: new TileCache(cx.margined ? perPlace(b.w + b.h, 0) : 0),
         gaps: new TileCache(cx.gapped ? spaceOf(module, b).edges.length : 0),
         slots: new TileCache(cx.slotted ? spaceOf(module, b).slots.length : 0),
-        corners: new TileCache(cx.cornered ? spaceOf(module, b).corners.length : 0),
+        discs: new TileCache(cx.disced ? spaceOf(module, b)[cx.discPlace].length : 0),
         centers: new TileCache(cx.centered ? spaceOf(module, b).centers.length : 0),
         marks: new HintMarks(),
         tally: { shown: null },

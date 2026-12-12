@@ -16,8 +16,8 @@ import {
   spaceOf,
   walledPlayedWhole,
 } from "../board.ts";
-import { cornerKindsOf } from "../corners.ts";
 import { countedOf } from "../counts.ts";
+import { discKindsOf, discPlaceOf } from "../discs.ts";
 import { aimedKind, type ClueMax, kindsAt, partKindsOf } from "../game-id.ts";
 import { gapKindsOf } from "../gaps.ts";
 import { boardGlyphs, clueDrawn } from "../glyphs.ts";
@@ -91,9 +91,10 @@ export function fillSetup<C extends Clues<C>>(
   /** The kinds at the dealt partition's parts, each drawn at its part's
    * first cell as its number and its sign. */
   const partKinds = partKindsOf(module.deal) as (keyof C & string)[];
-  /** The kinds at corners, each drawn on a disc where its four cells meet. */
-  const cornerKinds = cornerKindsOf(module.deal) as (keyof C & string)[];
-  const cornered = cornerKinds.length > 0;
+  /** The kinds drawn on discs, where grid lines cross, and where those sit. */
+  const discKinds = discKindsOf(module.deal) as (keyof C & string)[];
+  const disced = discKinds.length > 0;
+  const discPlace = discPlaceOf(module.deal);
   /** The kinds at centers, each drawn as a disc at its middle of a square,
    * an edge or a corner. */
   const centerKinds = kindsAt("centers", module.deal) as (keyof C & string)[];
@@ -180,6 +181,7 @@ export function fillSetup<C extends Clues<C>>(
   const metrics: FillMetrics = fillMetrics({
     notes,
     covers: play.covers !== undefined,
+    pointed: disced && discPlace === "points",
     lineLabels: labelStart !== null,
     listed: lineLists.length > 0,
     margined,
@@ -345,8 +347,9 @@ export function fillSetup<C extends Clues<C>>(
     clueCells,
     partKinds,
     labeledOn,
-    cornerKinds,
-    cornered,
+    discKinds,
+    discPlace,
+    disced,
     centerKinds,
     centered,
     gapKinds,

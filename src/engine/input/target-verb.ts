@@ -75,6 +75,12 @@ export function letterKey(letter: string): VerbKey {
   };
 }
 
+/** A punctuation mark's key, its name quoted so that a mark a Controls
+ * paragraph's markdown would read, a backslash, shows as typed. */
+export function symbolKey(symbol: string): VerbKey {
+  return { codes: [symbol.charCodeAt(0)], name: `\`${symbol}\`` };
+}
+
 /** A digit's key, on the main row or the numpad: the model strips the numpad's
  * modifier before it matches a key, as `digitOf` does. */
 export function digitKey(digit: number): VerbKey {

@@ -54,7 +54,14 @@ import type { PartsSpace } from "./parts.ts";
 import { type Sample, samplePieces } from "./sample.ts";
 
 /** The elements of the space a clue kind sits at. */
-export type Universe = "cells" | "lines" | "edges" | "slots" | "corners" | "centers";
+export type Universe =
+  | "cells"
+  | "lines"
+  | "edges"
+  | "slots"
+  | "corners"
+  | "points"
+  | "centers";
 
 /** The elements a clue kind sits at: the space's, the parts of the deal's
  * one partition, or a clue at the board's records. */

@@ -1,0 +1,100 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: Slant's rules, a diagonal in every square with no
+# loop, each number counting the diagonals that meet its point, with the
+# plainest of its techniques. For the fill engine's tests of a clue at a point
+# (`at: point`), the rim's among them, and of a line from corner to corner
+# (`paint: falling` and `rising`), on a description that names no game.
+game: leaning
+produces: lines
+sizes:
+  w: { min: 2, max: 8 }
+  h: { min: 2, max: 8 }
+space:
+  grid: { w: "w", h: "h" }
+  points: true
+  units: []
+answer:
+  # A diagonal: 1 from above left to below right, 2 from above right to
+  # below left, as `slash` reads them.
+  value:
+    sort: cell
+    domain: "range(1, 2)"
+shape:
+  # No loop: every point is joined, along the diagonals, to the border.
+  - "forall k in points: exists q in linked(k): |cells(q)| < 4"
+implied:
+  # No diagonal closes a loop: the two points it joins are joined by no other
+  # way. Said of each diagonal, so a loop's diagonals are where it breaks.
+  noLoop: >-
+    forall c in cells, k in {p in points(c) where slash(c, p) = value(c)},
+    q in before(k, {p in points(c) where slash(c, p) = value(c)}):
+    q not in linked(k, c)
+clues:
+  n:
+    at: point
+    value: "range(0, |cells(at)|)"
+    means: "count(c in cells(at) where value(c) = slash(c, at)) = v"
+freedom: { kind: fill }
+define:
+  # Whether diagonal d in square c would join two points already joined.
+  closes(c, d): >-
+    exists k in points(c) where slash(c, k) = d, q in before(k, points(c))
+    where slash(c, q) = d: q in linked(k)
+  # The diagonals meeting k, of those drawn.
+  lines(k): "count(c in cells(k) where value(c) = slash(c, k))"
+  open(k): "{c in cells(k) where not known(c)}"
+play:
+  values:
+    1: { does: draw a falling line, key: \, paint: falling, glyph: " \\ " }
+    2: { does: draw a rising line, key: /, paint: rising, glyph: " / " }
+  primary: 1
+  secondary: 2
+  click: cycle
+  boards: [5x5]
+  hintMarks:
+    ring: the squares the step decides.
+    outline: the number the step reads, or the squares a loop would run through.
+deal:
+  answer: a diagonal a square, one that closes no loop
+  n: at every point, then as many hidden as the board stays at its tier
+  tier: the one tier
+  sample: { build: true }
+  hide: n
+id:
+  - digits: n
+tiers: [Easy]
+names:
+  clue: "a number's count of lines"
+  loop: "avoiding a loop"
+techniques:
+  # A number with no lines left to come has none from its open squares, and
+  # one with as many left as open squares has one from each.
+  - id: clue
+    tier: Easy
+    for: "k in points where clue(n, k) >= 0, O = open(k), left = clue(n, k) - lines(k)"
+    conclude: >-
+      left >= 0 and left <= |O|
+      and (left = 0 implies forall c in O: place(c, 3 - slash(c, k)))
+      and (left = |O| implies forall c in O: place(c, slash(c, k)))
+    says:
+      terms: { anchor: "{c in O}" }
+      marks: { outline: { point: "{k}" } }
+      look: "{outline point: this number} counts the lines that meet it"
+      move: "{ring: these squares} must give it just what it still needs"
+  # A diagonal joining two points already joined would close a loop, so the
+  # square takes the other.
+  - kind: loop.never
+    as: loop
+    tier: Easy
+    with:
+      values: "range(1, 2)"
+      closes: "closes(c, d)"
+      move: "not closes(c, 3 - d) and place(c, 3 - d)"
+    says:
+      marks:
+        outline: >-
+          {x in cells where known(x) and (exists k in points(x):
+          k in points(c) and slash(c, k) = d)}
+      look: "{outline: the outlined lines} already join two corners of {ring}"
+      move: "a line joining them again would close a loop"

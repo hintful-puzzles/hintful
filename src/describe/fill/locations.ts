@@ -2,7 +2,7 @@
  * Where a fill game's clues sit, as the compiler reads them: the elements
  * each kind's clues are dealt at (`engine/fill/game-id.ts`'s `Universe`),
  * and how the clues at each place are drawn, at a corner and a part with a
- * sign (`engine/fill/corners.ts`), at an edge in its gap
+ * sign (`engine/fill/discs.ts`), at a point on a disc there as at a corner, at an edge in its gap
  * (`engine/fill/gaps.ts`), and at a line or a slot in the margins
  * (`engine/fill/slots.ts`, `engine/fill/value-margin.ts`).
  */
@@ -26,6 +26,7 @@ export const UNIVERSE: Readonly<Partial<Record<string, string>>> = {
   edge: "edges",
   slot: "slots",
   corner: "corners",
+  point: "points",
   center: "centers",
 };
 
@@ -50,7 +51,7 @@ export function universesOf(
             : UNIVERSE[c.at];
         if (u === undefined)
           throw new CompileError(
-            `clue ${k}: a fill game's clue sits at a cell, a line, a slot, an edge, a corner, a center or a part`,
+            `clue ${k}: a fill game's clue sits at a cell, a line, a slot, an edge, a corner, a point, a center or a part`,
           );
         return [k, u];
       }),

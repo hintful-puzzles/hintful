@@ -19,6 +19,10 @@ export const ASKED_EDGE: MarkKind<AskedEdge> = { name: "edge", key: CELL.key };
 /** A clue at a center a step reasons from, at its half-grid point. */
 export const CENTER: MarkKind<Point> = { name: "center", key: CELL.key };
 
+/** A clue on a disc at a point a step reasons from, at its place on the
+ * grid's points. */
+export const POINT: MarkKind<Point> = { name: "point", key: CELL.key };
+
 /** An edge a step reasons from, at its half-grid point: its line is drawn
  * in the hint's outline color. */
 export const SIDE: MarkKind<Point> = { name: "side", key: CELL.key };

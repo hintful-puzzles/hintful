@@ -204,6 +204,19 @@ cites it, a step cites the path of marks it rests on, and a mark's own
 sentence is composed from the facts it rests on, down a line of 2s
 (`slant/hint.ts`). So Slant goes last here (§ "Decisions" 2).
 
+Re-read at the start of 2.7 against `69d05b802`, 2026-12-12:
+
+- Met: the click that goes round two values (`play.click: cycle`); the deal's
+  sample (`sample.walls` is not it: `sample: { build: true }` draws a random
+  diagonal and takes what loops force, as the hand-written generator does);
+  loop live errors, by stating `implied: noLoop` as the description does.
+- Built in 2.7a: the clue sites at every point, and the diagonal painter.
+  The painter needed `\` and `/` as keys.
+- New, not in the entry: the **Mouse button order** and **Fade grounded
+  components** preferences (2.7b).
+- Still new: the hide order (2.7c), notes on edges on a cell answer (2.7d),
+  and the hint (2.7e).
+
 ### Filling (1,721)
 
 A cell answer with `play.numbers`, its division the deal's alone. Met:
@@ -633,6 +646,15 @@ beside a domino is refused, as the hand-written game refused it. One reading
 differs, for the flip: a right press on the domino itself takes it up, as
 the engine's right button empties any placed value, where the hand-written
 game did nothing.
+
+### 21. A point is marked on its disc alone (2.7a)
+
+A step or callout marking a point colors the disc there, as the hand-written
+Slant colors the clue. A point with no number has no disc and nothing to
+color, so the renderer throws rather than draw a sentence that points at
+nothing. A mark drawn at a bare point would need the tiles under it repainted
+as it leaves, and no game wants one: Slant's steps that reason from bare
+points outline squares.
 
 ## What each flip changed for a player
 

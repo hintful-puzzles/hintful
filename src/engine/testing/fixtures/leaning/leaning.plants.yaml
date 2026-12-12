@@ -1,0 +1,8 @@
+# A defect planted in each of the techniques the description states, keyed by
+# its id: the statement with a condition loosened, which the soundness checks
+# under research/technique-check must find unsound.
+
+techniques:
+  # A number read as one line short of its count.
+  clue:
+    for: "k in points where clue(n, k) >= 0, O = open(k), left = clue(n, k) - lines(k) - 1"

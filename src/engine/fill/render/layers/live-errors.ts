@@ -79,7 +79,7 @@ export function errorWords<C extends Clues<C>>(
   state: FillBoard<C>,
   errors: LiveErrors,
 ) {
-  const { partRules, gapped, lineClues, lineLists, slotClues, cornerKinds } = setup;
+  const { partRules, gapped, lineClues, lineLists, slotClues, discKinds } = setup;
   const { valueMargins, centerKinds } = setup;
   const { partKinds, numbers, labeledBy, play } = setup;
   const { w, h } = state;
@@ -135,7 +135,7 @@ export function errorWords<C extends Clues<C>>(
   const lineErrors = new Set<number>();
   const gapErrors = new Set<number>();
   const slotErrors = new Set<number>();
-  const cornerErrors = new Set<number>();
+  const discErrors = new Set<number>();
   const centerErrors = new Set<number>();
   const marginErrors = new Set<number>();
   // A broken number is drawn as a badge (`numberStates`), not on the piece;
@@ -155,7 +155,7 @@ export function errorWords<C extends Clues<C>>(
         lineErrors.add(at);
       else if (valueMargins.includes(kind as keyof C)) marginErrors.add(at);
       else if (slotClues.includes(kind as keyof C)) slotErrors.add(at);
-      else if (cornerKinds.includes(kind as keyof C & string)) cornerErrors.add(at);
+      else if (discKinds.includes(kind as keyof C & string)) discErrors.add(at);
       else if (centerKinds.includes(kind as keyof C & string)) centerErrors.add(at);
       else if (play.gaps?.[kind] !== undefined) gapErrors.add(at);
       else if (partKinds.includes(kind as keyof C & string))
@@ -170,7 +170,7 @@ export function errorWords<C extends Clues<C>>(
     lineErrors,
     gapErrors,
     slotErrors,
-    cornerErrors,
+    discErrors,
     centerErrors,
     marginErrors,
     recordErrors,

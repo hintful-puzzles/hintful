@@ -26,6 +26,7 @@ import {
 } from "./board.ts";
 import { claimedValues } from "./claims.ts";
 import type { CountRecord } from "./counts.ts";
+import type { DiscPlace } from "./discs.ts";
 import type { Edit } from "./edit.ts";
 import { wrongFeatures } from "./features.ts";
 import type { FillMove } from "./notes.ts";
@@ -124,10 +125,12 @@ export interface AnswerReading<C> {
     readonly kinds: readonly (keyof C & string)[];
     readonly least: Readonly<Record<string, number>>;
   };
-  /** The clue kinds at corners, each printed after the wall line its corner
-   * lies on as its text (`signedText`), `.` at a corner without one, with
-   * each kind's least and most value. */
-  readonly cornerClues?: {
+  /** The clue kinds on discs, each with where they sit and its least and
+   * most value. At corners, each is printed after the wall line its corner
+   * lies on as its text (`signedText`), `.` at a corner without one; at
+   * points, in the point's own place on the wall line. */
+  readonly discClues?: {
+    readonly place: DiscPlace;
     readonly kinds: readonly (keyof C & string)[];
     readonly signs: Readonly<Record<string, string | readonly string[]>>;
     readonly range: (

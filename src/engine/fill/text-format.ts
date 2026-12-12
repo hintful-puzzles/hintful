@@ -18,7 +18,7 @@ import {
 } from "../solve/describe-runtime.ts";
 import type { AnswerReading } from "./answer.ts";
 import { type Clues, type FillBoard, listOf } from "./board.ts";
-import { cornerClueAt, signedText } from "./corners.ts";
+import { discClueAt, signedText } from "./discs.ts";
 import { BALL_GLYPH } from "./glyphs.ts";
 import type { FillPlay } from "./play.ts";
 import { slotClueAt } from "./slots.ts";
@@ -56,7 +56,7 @@ export function textFormat<C extends Clues<C>>(
       withSlotClues(
         reading,
         board,
-        withCornerClues(
+        withDiscClues(
           reading,
           board,
           withPartClues(reading, board, gridFormat(reading, board)),
@@ -226,31 +226,45 @@ function withSlotClues<C extends Clues<C>>(
   return `${[across(0), ...lines, across(w)].join("\n")}\n`;
 }
 
-/** `grid` with each wall line inside it followed by the clues at the corners
- * on that line, left to right, `.` at one without a clue: a clue such as
- * `12+` is wider than the `+` it stands for. */
-function withCornerClues<C extends Clues<C>>(
+/** `grid` with the clues on its discs. At corners, each wall line inside it
+ * is followed by the clues at the corners on that line, left to right, `.`
+ * at one without a clue: a clue such as `12+` is wider than the `+` it stands
+ * for. At points, a number of one character takes its point's place on the
+ * wall line. */
+function withDiscClues<C extends Clues<C>>(
   reading: AnswerReading<C>,
   board: FillBoard<C>,
   grid: string,
 ): string {
-  const { cornerClues } = reading;
-  if (cornerClues === undefined) return grid;
+  const { discClues } = reading;
+  if (discClues === undefined) return grid;
   const { w, h } = board;
-  const text = (k: number): string => {
-    const at = cornerClueAt(cornerClues.kinds, board, k);
-    if (at === null) return ".";
-    const [least, most] = cornerClues.range(at.kind, board);
-    return signedText(cornerClues.signs[at.kind] ?? null, at.v, least, most);
+  const text = (k: number): string | null => {
+    const at = discClueAt(discClues.kinds, board, k);
+    if (at === null) return null;
+    const [least, most] = discClues.range(at.kind, board);
+    return signedText(discClues.signs[at.kind] ?? null, at.v, least, most);
   };
-  // The grid's lines alternate a wall and a row of cells; the corners lie on
-  // the walls between two rows.
+  // The grid's lines alternate a wall and a row of cells; points and corners
+  // lie on the walls, a cell's width apart.
   return grid
     .split("\n")
     .map((line, i) => {
-      const y = i / 2 - 1;
-      if (i % 2 === 1 || y < 0 || y >= h - 1) return line;
-      const row = Array.from({ length: w - 1 }, (_, x) => text(y * (w - 1) + x));
+      const y = i / 2;
+      if (i % 2 === 1 || y > h) return line;
+      if (discClues.place === "points") {
+        const chars = [...line.padEnd(4 * w + 1)];
+        for (let x = 0; x <= w; x++) {
+          const t = text(y * (w + 1) + x);
+          if (t !== null) chars[4 * x] = t;
+        }
+        return chars.join("").trimEnd();
+      }
+      if (y === 0 || y === h) return line;
+      const row = Array.from(
+        { length: w - 1 },
+        (_, x) => text((y - 1) * (w - 1) + x) ?? ".",
+      );
       return `${line} ${row.join(" ")}`;
     })
     .join("\n");

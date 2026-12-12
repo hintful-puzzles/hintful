@@ -9,7 +9,7 @@ import { COL_ERROR } from "../../../color/roles.ts";
 import type { Rect } from "../../../contract/types.ts";
 import { textBox } from "../../../render/ring.ts";
 import { type Clues, type FillBoard, listOf } from "../../board.ts";
-import { signedText } from "../../corners.ts";
+import { signedText } from "../../discs.ts";
 import type { CellLayout } from "../cell-text.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";

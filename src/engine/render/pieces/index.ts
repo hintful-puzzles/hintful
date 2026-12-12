@@ -3,6 +3,7 @@
 import { arrowDown, arrowLeft, arrowRight, arrowUp, goal } from "./arrow.ts";
 import { across, down } from "./bar.ts";
 import { ground, tent, tree } from "./camp.ts";
+import { falling, rising } from "./diagonal.ts";
 import { hull, sea } from "./fleet.ts";
 import { pink, teal, violet, yellow } from "./four.ts";
 import { bulb, wall } from "./lamp.ts";
@@ -32,6 +33,7 @@ export const PAINTERS = {
   disc,
   domino,
   down,
+  falling,
   fall: fallPiece,
   ghost: ghostPiece,
   goal,
@@ -43,6 +45,7 @@ export const PAINTERS = {
   plus,
   rise: risePiece,
   ring,
+  rising,
   sea,
   shade,
   star,

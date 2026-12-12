@@ -8,6 +8,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as joining from "../../generated/engine/testing/fixtures/joining/joining.compiled.ts";
+import * as leaning from "../../generated/engine/testing/fixtures/leaning/leaning.compiled.ts";
 import * as linking from "../../generated/engine/testing/fixtures/linking/linking.compiled.ts";
 import * as painting from "../../generated/engine/testing/fixtures/painting/painting.compiled.ts";
 import * as playing from "../../generated/engine/testing/fixtures/playing/playing.compiled.ts";
@@ -232,12 +233,13 @@ describe("each painter a description may name", () => {
     given: true,
   }));
 
-  it("names every painter, with joining's and poling's, each once", () => {
+  it("names every painter, with joining's, leaning's and poling's, each once", () => {
     // A piece that joins is drawn by a fixture whose pieces join: alike
     // neighbors (`joining`), or a part played whole (`poling`).
     const named = [
       ...[...placed, ...givens].map((p) => p.paint),
       ...Object.values(joining.play.values).map((p) => p.paint),
+      ...Object.values(leaning.play.values).map((p) => p.paint),
       ...Object.values(poling.play.numbers.pictures.paint),
     ];
     expect(named.sort()).toEqual(Object.keys(PAINTERS).sort());

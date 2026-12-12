@@ -306,6 +306,33 @@ it; and written by the ID's `dots` over the centers in reading order.
 - **AND** a 5x5 board dealt holds one white dot at the middle of each
   region
 
+### Requirement: A clue may sit at a point
+
+A clue kind at a point (`at: point`), the rim's points included, SHALL be
+drawn as a disc where its grid lines cross, wholly on the canvas, its rim and
+number red where it breaks and in the hint's color where a step reads it,
+and printed in its point's place in the board's text. A run-letter stream's
+`digits` SHALL write it over the points in reading order, refusing a number
+above the squares at its point.
+
+#### Scenario: The leaning fixture
+
+- **WHEN** the 2x2 desc `1c2d` is opened
+- **THEN** its numbers are the top left point's 1 and the middle point's 2,
+  each drawn on a disc there, and the ID is written back the same
+- **AND** `2c2d` is refused as out of range
+
+### Requirement: A value may be a line from corner to corner
+
+A value's `paint` SHALL be `falling` (`\`) or `rising` (`/`), a line from
+corner to corner of its square, red where a rule breaks there, and its `key`
+SHALL allow `\` and `/`.
+
+#### Scenario: A loop on the leaning fixture
+
+- **WHEN** four lines on the board close a loop
+- **THEN** those four are drawn red, and no other
+
 ### Requirement: Dot runs may be written in upstream Galaxies' open form
 
 With `closed: false` the ID's `dots` SHALL write nothing after the last clue

@@ -46,6 +46,7 @@ import {
   spaceOf,
 } from "./board.ts";
 import type { CandidateFillHint } from "./candidates.ts";
+import { discPoint } from "./discs.ts";
 import { elementAtPoint, pointOfElement } from "./edge-target.ts";
 import { aimedKind } from "./game-id.ts";
 import { isSign, numberWords } from "./glyphs.ts";
@@ -56,6 +57,7 @@ import {
   type FillAim,
   type FillLink,
   LINK,
+  POINT,
   SIDE,
 } from "./marks.ts";
 import { applyMove, type FillMove } from "./notes.ts";
@@ -166,6 +168,14 @@ export function markedSorts<C>(
               y: Math.floor(p / (2 * b.w - 1)) + 1,
             }),
             kind: CENTER,
+          },
+        }),
+    ...(!marksSort(module, "point")
+      ? {}
+      : {
+          point: {
+            at: (b: FillBoard<C>, k: number) => discPoint(b.w, "points", k),
+            kind: POINT,
           },
         }),
     ...(!marksSort(module, "edge")

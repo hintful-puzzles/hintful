@@ -20,6 +20,7 @@ import {
   lowBound,
   markerKind,
   partBound,
+  pointBound,
   sizeBound,
   valuesOf,
 } from "./values.ts";
@@ -247,13 +248,18 @@ const STREAM: SegmentRead<SegmentOf<"codes">> = {
     // bounds it by too (Mathrax's givens, to `w`); with a mark between two
     // side by side, a clue is a whole number of any size.
     const top =
-      values?.[1] ?? partBound(c.value, json) ?? sizeBound(c.value, json.sizes, d.defs);
+      values?.[1] ??
+      partBound(c.value, json) ??
+      pointBound(c.value, c.at) ??
+      sizeBound(c.value, json.sizes, d.defs);
     if (
       seg.apart === undefined &&
-      (c.at !== "cell" || (values?.[0] ?? lowBound(c.value)) < 0 || top > 9)
+      ((c.at !== "cell" && c.at !== "point") ||
+        (values?.[0] ?? lowBound(c.value)) < 0 ||
+        top > 9)
     )
       throw new CompileError(
-        `id: digits of ${kind}, which is not a cell's clue of the values 0 to 9`,
+        `id: digits of ${kind}, which is not a cell's or a point's clue of the values 0 to 9`,
       );
     // A part's clue is written at the part's first cell (Solo's Killer
     // totals), so its partition is read before it, and nothing else is.
@@ -262,7 +268,7 @@ const STREAM: SegmentRead<SegmentOf<"codes">> = {
       throw new CompileError(
         `id: digits of ${kind}, a clue at a part, alone in its segment and after its partition`,
       );
-    if (seg.apart !== undefined && c.at !== "cell" && !partClue)
+    if (seg.apart !== undefined && c.at !== "cell" && c.at !== "point" && !partClue)
       throw new CompileError(`id: digits of ${kind}, which is not a cell's clue`);
   },
 };

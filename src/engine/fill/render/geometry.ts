@@ -37,6 +37,8 @@ export interface FillShape {
   readonly slotted: boolean;
   /** The board has clues at edges, in gaps between the cells. */
   readonly gapped: boolean;
+  /** The board has discs at its points, the rim's among them. */
+  readonly pointed: boolean;
   /** The board is a hexagon, its rows sheared. */
   readonly hexagon: boolean;
 }
@@ -48,6 +50,7 @@ export function fillMetrics(shape: FillShape) {
   const {
     notes,
     covers,
+    pointed,
     lineLabels,
     listed,
     margined,
@@ -67,11 +70,13 @@ export function fillMetrics(shape: FillShape) {
   // Where a press off the grid shows the covered numbers, the board keeps
   // half a tile round it to press (upstream singles.c's BORDER); where it
   // keeps notes, the pencil-mode indicator's room at its top right.
+  // A disc on the rim is a third of a tile's radius past the grid.
+  const disc = (ts: number): number => (pointed ? Math.floor(ts / 3) + 1 : 0);
   const rim = (ts: number): number =>
     notes
       ? Math.max(Math.floor(ts / 2), pencilIndicatorReach(ts))
       : !covers
-        ? 1
+        ? Math.max(1, disc(ts))
         : Math.floor(ts / 2);
   // A board with clues at slots keeps a tile's margin round it for them, and
   // an eighth more, upstream towers.c's BORDER, or the rim where that is wider.

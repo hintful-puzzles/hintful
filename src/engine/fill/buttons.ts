@@ -38,6 +38,7 @@ import {
   pressTarget,
   rulingOut,
   squareGrid,
+  symbolKey,
   type TargetVerb,
   type TargetVerbs,
   type VerbKey,
@@ -227,7 +228,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     apply: setting((v) => click.next(button, v)),
   });
   const keyOf = (k: string): VerbKey =>
-    isDigit(k) ? digitKey(Number(k)) : letterKey(k);
+    isDigit(k) ? digitKey(Number(k)) : /[A-Z]/.test(k) ? letterKey(k) : symbolKey(k);
   const keyOnly: KeyOnlyVerb<FillBoard<C>, FillUi, Point, Edit>[] = [
     ...Object.entries(play.values).map(([k, pv]) => {
       const value = Number(k);
