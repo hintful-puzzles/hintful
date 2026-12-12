@@ -200,6 +200,9 @@ export interface FillPlay {
    * the walls close off is a single region (`oneRegion`): such a group, its
    * rules all holding there, is shaded finished. */
   readonly closed?: true;
+  /** On an answer on the edges, the value an edge holds alone among the
+   * edges at its two squares (`alone.ts`). */
+  readonly alone?: number;
   /** The clue kind at a cell each clue of which has a color of its own,
    * worn by its square and by the finished region holding it
    * (`render/layers/tints.ts`). */

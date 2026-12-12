@@ -470,7 +470,11 @@ description author acts on:
   switches a kind off a board; a variation cannot. A clue that a hide
   weakens rather than takes off is hidden `to` a value the deal never
   derives (Framed's size to `?`, 0), so it still counts as the region's one
-  clue. A division's `play.closed` says when a group the walls close off is one region (`|G| <= k`), which
+  clue. A value an edge holds alone among the edges at its two squares
+  (`play.alone`, the `matching` fixture's domino) needs no technique to rule
+  its neighbors out: placing it empties them, nothing else is placed there,
+  and each open one reads as `blank` (`fill/alone.ts`). A technique that
+  strikes them then finds them known, and says nothing of them. A division's `play.closed` says when a group the walls close off is one region (`|G| <= k`), which
   the live errors and the finished shade read (`docs/rendering.md`
   § "Live errors are the rules'"), and so do the finish test and Check &
   save: a ladder that has placed every wall has finished, its open edges

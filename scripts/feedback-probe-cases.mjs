@@ -3921,6 +3921,31 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/alone.ts",
+    testedVia: "src/engine/fill/buttons.ts",
+    cases: [
+      {
+        within: "edgesBeside",
+        why: "the edges at the second of the two squares are not beside, so a domino shares a square with another",
+        find: "for (const c of [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]]) {",
+        replace: "for (const c of [sp.edgeEnds[2 * e]]) {",
+      },
+      {
+        within: "readBeside",
+        why: "an open edge beside a domino reads as open, so the hint asks for its cross",
+        find: "out[e] = blank;",
+        replace: "out[e] = 0;",
+      },
+      {
+        within: "emptyRuledBeside",
+        why: "a whole answer's crosses are left standing beside its dominoes",
+        find: "if (values[e] !== alone && touches(sp, taken, e)) values[e] = 0;",
+        replace: "if (values[e] === alone && !touches(sp, taken, e)) values[e] = 0;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/deal/every-set.ts",
     cases: [
       {

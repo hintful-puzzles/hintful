@@ -299,9 +299,10 @@ export function fillHint<C extends object>(
             ringNoun: "edge",
           },
         }),
-    // A closed group's open edges are none, though no technique opens them
-    // (`play.closed`).
-    ...(module.oneRegion === undefined
+    // What the board reads of an open edge is never asked for: a closed
+    // group's inside (`play.closed`), and beside a value held alone
+    // (`play.alone`).
+    ...(module.oneRegion === undefined && module.play?.alone === undefined
       ? {}
       : {
           holds: (b: FillBoard<C>, grid: CellMarks["grid"], f: MovedFact) =>

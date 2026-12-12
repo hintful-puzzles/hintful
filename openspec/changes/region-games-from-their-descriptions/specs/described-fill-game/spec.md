@@ -157,6 +157,28 @@ search tier while the search proves one answer.
 - **THEN** each of the 28 pairs of numbers is on exactly one domino of the
   answer, and the ladder of the tier finishes the board with that answer
 
+### Requirement: A value on an edge may be held alone at its two squares
+
+Where a fill game's answer is on the edges, its description SHALL be able to
+name a value that an edge holds alone among the edges at its two squares.
+Placing it SHALL empty every other edge at both squares, no other value SHALL
+be placed on an edge at a square holding it, and each open edge there SHALL
+read as the blank value to the rules, the live errors, the hint and the deal,
+which asks for no mark there.
+
+#### Scenario: A domino laid over another
+
+- **WHEN** a domino is placed on a spot sharing a square with a domino and
+  with a crossed spot
+- **THEN** the old domino and the cross are gone, and the spots round both
+  squares are read as holding none
+
+#### Scenario: A cross beside a domino
+
+- **WHEN** the right button is pressed on a spot sharing a square with a
+  domino, and holding none
+- **THEN** nothing changes
+
 ### Requirement: A born board may be sized by one number
 
 A fill game's description SHALL be able to measure its grid as one number

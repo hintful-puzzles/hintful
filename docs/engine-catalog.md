@@ -917,9 +917,10 @@ game's `play:` names one per value by `paint:` (`PAINTERS`), and
 `fill/render/palette.ts` gives each its slots. A new piece is a painter here,
 addressed to the piece, never to a game. On an answer on the edges
 (`value.sort: edge`) `paint:` names an edge painter instead
-(`EDGE_VALUE_PAINTERS`, `edge-value.ts`): a wall, a line or a cross, which
-each of the edge's two squares draws its half of, in its own clip, as Pearl
-draws a line. Where a value is a wall, the board's rim is drawn as one, so
+(`EDGE_VALUE_PAINTERS`, `edge-value.ts`): a wall, a line, a domino or a
+cross, which each of the edge's two squares draws its half of, in its own
+clip, as Pearl draws a line. A painter that covers its squares says it is
+`dark`, and what is drawn over it takes the light ink. Where a value is a wall, the board's rim is drawn as one, so
 every region is closed.
 
 A board of numbers names painters too, by `play.numbers.pictures`: its

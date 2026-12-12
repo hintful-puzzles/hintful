@@ -1,21 +1,39 @@
 /**
- * A clue kind each part holds a set of values of that no other part holds
- * (`deal.everySet`), on the `matching` fixture: Dominosa's rules and plainest
- * techniques, whose ladder finishes few tilings numbered at random.
+ * What Dominosa's flip needs of the fill engine, on the `matching` fixture,
+ * which holds its rules and plainest techniques: a set of values dealt to
+ * each part (`deal.everySet`), since the ladder finishes few tilings numbered
+ * at random, and a value an edge holds alone (`play.alone`), a domino.
  */
 
 import { describe, expect, it } from "vitest";
 import * as matching from "../../generated/engine/testing/fixtures/matching/matching.compiled.ts";
 import { newDealCensus, takingCensus } from "../contract/deal-census.ts";
 import { descValue } from "../contract/desc-error.ts";
+import { UI_UPDATE } from "../contract/game.ts";
+import {
+  LEFT_BUTTON,
+  LEFT_DRAG,
+  LEFT_RELEASE,
+  RIGHT_BUTTON,
+} from "../input/pointer.ts";
+import { sweepPending } from "../input/target-verb.ts";
 import { randomNew } from "../random/index.ts";
+import { liveErrors } from "../render/live-errors.ts";
+import type { DrawOp } from "../testing/recording-drawing.ts";
+import { renderScenario } from "../testing/render-scenario.ts";
 import { encodeAnswer } from "./answer.ts";
-import { newBoard, paramSpaceOf, solveBoard } from "./board.ts";
+import { newBoard, paramSpaceOf, ruledValues, solveBoard } from "./board.ts";
+import { fillInput } from "./buttons.ts";
 import { setExchanges, setsOf } from "./deal/every-set.ts";
 import { partsOf } from "./deal/once-each.ts";
 import { dealSwapped } from "./deal/swapped.ts";
 import { dealFill, fillDraws } from "./deal.ts";
 import { decodeDesc } from "./desc.ts";
+import { pointOfElement } from "./edge-target.ts";
+import { applyEdit, type Edit } from "./edit.ts";
+import { fillGame } from "./game.ts";
+import { newFillUi } from "./play.ts";
+import { COL_ERRTEXT, fillSlots } from "./render/palette.ts";
 import type { WallsSample } from "./sample.ts";
 import { searchBoard } from "./search.ts";
 
@@ -123,5 +141,153 @@ describe("a set of numbers on each domino, every set once", () => {
       expect(found.kind, seed).toBe("one");
       if (found.kind === "one") expect(encodeAnswer(found.solution)).toBe(aux);
     }
+  });
+});
+
+const DOMINO = 1;
+const NONE = 2;
+
+describe("a value an edge holds alone, a domino", () => {
+  const sp = paramSpaceOf(matching, { w: 4, h: 3 });
+  const numbers = [0, 0, 0, 1, 1, 1, 0, 2, 1, 2, 2, 2];
+  const clues = descValue(
+    decodeDesc(matching.deal, sp, matching.clueMax, numbers.join("")),
+  );
+  const fresh = newBoard(matching, 4, 3, { ...clues, n: 2 } as matching.Dealt);
+  const e = (a: number, b: number) => sp.edgeOf(a, b);
+  const at = (edit: Edit, b = fresh) => applyEdit(matching, b, edit);
+  const placed = (b: typeof fresh) =>
+    sp.edges.filter((x) => b.values[x] !== 0).map((x) => [x, b.values[x]]);
+
+  const TS = 20;
+  const ds = { tileSize: TS };
+  const input = fillInput<matching.Dealt, typeof ds>(matching, matching.play, () => 0);
+  /** Buttons at edges in turn on `board`, every edit made applied. */
+  function drive(board: typeof fresh, steps: readonly (readonly [number, number])[]) {
+    const ui = newFillUi();
+    let b = board;
+    for (const [button, edge] of steps) {
+      const p = input.targetVerbs.geometry.pointAt(b, ds, pointOfElement(sp, edge), ui);
+      do {
+        const got = input.interpretMove(b, ui, ds, p, button);
+        if (got !== null && got !== UI_UPDATE) b = applyEdit(matching, b, got);
+      } while (sweepPending(ui));
+    }
+    return b;
+  }
+
+  it("empties every other edge at its two squares, dominoes and crosses", () => {
+    // Square 1 has a cross above the domino's place, square 2 a domino.
+    const before = at({ set: [e(1, 5), NONE, e(2, 3), DOMINO] });
+    const after = at({ set: [e(1, 2), DOMINO] }, before);
+    expect(placed(after)).toEqual([[e(1, 2), DOMINO]]);
+  });
+
+  it("leaves a whole answer's edges its dominoes alone", () => {
+    const set = sp.edges.flatMap((x) => [
+      x,
+      [e(0, 1), e(2, 3)].includes(x) ? DOMINO : NONE,
+    ]);
+    const after = at({ set });
+    expect(after.values[e(0, 1)]).toBe(DOMINO);
+    expect(after.values[e(0, 4)]).toBe(0);
+    expect(after.values[e(1, 2)]).toBe(0);
+    expect(after.values[e(8, 9)]).toBe(NONE);
+  });
+
+  it("is read as ruling out the open edges beside it, which are not marked", () => {
+    const b = at({ set: [e(1, 2), DOMINO] });
+    const read = ruledValues(matching, b);
+    expect(read[e(0, 1)]).toBe(NONE);
+    expect(read[e(2, 6)]).toBe(NONE);
+    expect(read[e(8, 9)]).toBe(0);
+    expect(b.values[e(0, 1)]).toBe(0);
+    // Square 0 keeps one neighbor, and breaks no rule for the other's loss.
+    expect(
+      liveErrors(fillGame("matching", matching).rules as never, b).byRule.size,
+    ).toBe(0);
+  });
+
+  it("takes no cross beside it, by either button", () => {
+    const b = at({ set: [e(1, 2), DOMINO] });
+    for (const edge of [e(0, 1), e(2, 6)])
+      expect(placed(drive(b, [[RIGHT_BUTTON, edge]]))).toEqual(placed(b));
+    expect(drive(b, [[RIGHT_BUTTON, e(8, 9)]]).values[e(8, 9)]).toBe(NONE);
+    // On the domino itself the right button takes it up, as it empties any
+    // placed value.
+    expect(placed(drive(b, [[RIGHT_BUTTON, e(1, 2)]]))).toEqual([]);
+    // The left button moves the domino, and takes it up again.
+    const moved = drive(b, [[LEFT_BUTTON, e(0, 1)]]);
+    expect(placed(moved)).toEqual([[e(0, 1), DOMINO]]);
+    expect(placed(drive(moved, [[LEFT_BUTTON, e(0, 1)]]))).toEqual([]);
+  });
+
+  it("is swept over open edges without moving one already laid", () => {
+    // From a free edge along the top row: the edge beside the first domino
+    // laid is passed over.
+    const swept = drive(fresh, [
+      [LEFT_BUTTON, e(0, 1)],
+      [LEFT_DRAG, e(1, 2)],
+      [LEFT_DRAG, e(2, 3)],
+      [LEFT_RELEASE, e(2, 3)],
+    ]);
+    expect(placed(swept)).toEqual([
+      [e(0, 1), DOMINO],
+      [e(2, 3), DOMINO],
+    ]);
+  });
+
+  it("is drawn over both squares, its numbers in the light ink", () => {
+    const game = fillGame("matching", matching);
+    const { desc } = dealFill(
+      matching,
+      matching.deal,
+      { w: 4, h: 3, sizes: { n: 2 }, diff: matching.TIER.easy },
+      randomNew("drawn"),
+    );
+    const { COL_NUMBER_LIGHT, edgeByValue } = fillSlots(matching.play, true);
+    const ink = edgeByValue.get(DOMINO)?.slot[0];
+    const drawn = (moves: Edit[]) =>
+      renderScenario({ game, id: `2:${desc}`, moves }).recording.ops;
+    const pieces = (ops: readonly DrawOp[]) =>
+      ops.filter((o) => o.op === "polygon" && o.fill === ink);
+    /** The squares whose number is drawn in an ink for a dark ground, by the
+     * red badge's where it is broken too. */
+    const light = (ops: readonly DrawOp[]) =>
+      ops
+        .flatMap((o) => (o.op === "text" ? [o] : []))
+        .flatMap((o, square) =>
+          o.color === COL_NUMBER_LIGHT || o.color === COL_ERRTEXT ? [square] : [],
+        );
+    const after = drawn([{ set: [e(1, 2), DOMINO] }]);
+    expect(pieces(drawn([]))).toHaveLength(0);
+    expect(pieces(after)).toHaveLength(2);
+    expect(light(drawn([]))).toEqual([]);
+    expect(light(after)).toEqual([1, 2]);
+  });
+
+  it("is hinted without asking for a cross the board reads already", () => {
+    const { board } = dealt(3, matching.TIER.easy, "hint");
+    const game = fillGame("matching", matching);
+    const space = paramSpaceOf(matching, { w: 5, h: 4 });
+    let b = board;
+    let asked = 0;
+    for (let i = 0; i < 60; i++) {
+      const got = game.hint?.plan(b, undefined, newFillUi());
+      if (got?.ok !== true) break;
+      for (const step of got.steps) {
+        const set = step.move !== undefined && "set" in step.move ? step.move.set : [];
+        const read = ruledValues(matching, b);
+        for (let k = 0; k < (set?.length ?? 0); k += 2) {
+          expect(read[(set as number[])[k]], `step ${asked}`).toBe(0);
+          asked++;
+        }
+        b = game.executeMove(b, step.move as never);
+      }
+    }
+    expect(asked).toBeGreaterThan(0);
+    expect(space.edges.filter((x) => b.values[x] === DOMINO)).toHaveLength(
+      space.cells.length / 2,
+    );
   });
 });

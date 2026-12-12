@@ -187,6 +187,22 @@ const isValueAt = (e: Expr): boolean =>
 const fixesItsValue = (e: Expr): boolean =>
   isValueAt(e) || (e.k === "bin" && e.op === "and" && fixesItsValue(e.a));
 
+/** Refuses `play.alone` off an answer on the edges, one that is no value
+ * the player places, or one with no other `blank` value for the edges beside
+ * it to read as. */
+function checkAlone(json: DescriptionJson, p: PlayJson): void {
+  if (p.alone === undefined) return;
+  if (
+    json.answer.value.sort !== "edge" ||
+    p.values?.[p.alone] === undefined ||
+    p.blank === undefined ||
+    p.blank === p.alone
+  )
+    throw new CompileError(
+      "play alone: a value the player places on an answer on the edges, with another the edges beside it read as (`blank`)",
+    );
+}
+
 /** Refuses a carry (`carry`) off a board of numbers, or where a press and
  * a drag are another input's: on features' slots, a pointing piece's way, a
  * selection's shape, a record held along the list. */
@@ -411,6 +427,7 @@ export function playOf(
   } = p;
   checkClick(p);
   checkClosed(json, d, p);
+  checkAlone(json, p);
   checkWhole(json, whole);
   if (rest.covers !== undefined && values[rest.covers.value] === undefined)
     throw new CompileError(

@@ -50,6 +50,7 @@ import {
   inHexagon,
 } from "../solve/describe-runtime.ts";
 import { type AimInput, aimDragSays, aimInput, aimRules } from "./aim-drag.ts";
+import { besideAlone } from "./alone.ts";
 import {
   type Clues,
   type FillBoard,
@@ -201,6 +202,10 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
   /** The element target `t` is, `-1` where it is none. */
   const elementAt = (b: FillBoard<C>, t: Point): number =>
     onEdges ? elementAtPoint(spaceOf(module, b), t) : t.y * b.w + t.x;
+  /** Whether edge `e` is at a square holding the value held alone. */
+  const taken = (b: FillBoard<C>, e: number): boolean =>
+    play.alone !== undefined &&
+    besideAlone(spaceOf(module, b), b.values, play.alone, e);
   /** A verb that sets an element to `to(v)` from `v`, or means nothing on a
    * fixed one or where it would leave the element as it is. */
   const setting =
@@ -209,7 +214,10 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       const c = elementAt(b, t);
       if (c < 0) return null;
       const v = to(b.values[c]);
-      return b.fixed[c] || v === b.values[c] ? null : { set: [c, v] };
+      if (b.fixed[c] || v === b.values[c]) return null;
+      // Beside a value held alone, nothing else goes.
+      if (v !== 0 && v !== play.alone && taken(b, c)) return null;
+      return { set: [c, v] };
     };
   const click = clickOf(play);
   /** A button's verb, as its click goes (`click.ts`). */
@@ -257,7 +265,12 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       : onEdges
         ? {
             sweep: {
-              holds: (b: FillBoard<C>, t: Point) => b.values[elementAt(b, t)],
+              // A sweep from an edge beside no value held alone takes none
+              // that is beside one, which would empty it.
+              holds: (b: FillBoard<C>, t: Point) => {
+                const e = elementAt(b, t);
+                return `${b.values[e]}${taken(b, e) ? "taken" : ""}`;
+              },
               ...(play.sweepWith === undefined ? {} : { buttons: [play.sweepWith] }),
               ...edgeReach<FillBoard<C>, D>(origin),
             },

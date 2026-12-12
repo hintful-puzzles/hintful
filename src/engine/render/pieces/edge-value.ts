@@ -12,9 +12,11 @@
  * is told the square and the side, and draws what lies in that square.
  */
 
-import { INK, RULED_OUT } from "../../color/palette.ts";
+import { INK, RULED_OUT, SHADED } from "../../color/palette.ts";
+import { COL_BACKGROUND } from "../../color/roles.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import type { Color, Rect } from "../../contract/types.ts";
+import { drawPiecePart, JOIN_DOWN, JOIN_LEFT, JOIN_RIGHT, JOIN_UP } from "../piece.ts";
 import { wallHalf } from "../region-walls.ts";
 
 /** What an edge's value prints as in a boxed grid's text, and how its
@@ -24,6 +26,9 @@ export interface EdgeValuePainter {
   readonly beside: string;
   /** Between two squares one above the other, in the three-character wall. */
   readonly above: string;
+  /** A mark that covers its two squares, dark enough that what is drawn over
+   * it takes the light ink. */
+  readonly dark?: true;
   /** The color the mark is drawn in, one of the palette's named colors. */
   colors(background: Color): readonly Color[];
   /** The part of the mark that lies in `tile`, on its side `d` (up, right,
@@ -89,6 +94,22 @@ const line: EdgeValuePainter = {
   },
 };
 
+/** A domino: one piece over both squares, this square's half joined toward
+ * the other. */
+const domino: EdgeValuePainter = {
+  beside: "-",
+  above: " | ",
+  dark: true,
+  colors: () => [SHADED],
+  paint(dr, tile, d, color) {
+    const toward = [JOIN_UP, JOIN_RIGHT, JOIN_DOWN, JOIN_LEFT][d];
+    drawPiecePart(dr, tile, toward, color, {
+      ends: "square",
+      divider: COL_BACKGROUND,
+    });
+  },
+};
+
 /** A cross: the edge ruled out, a small cross on the side, as Pearl's. */
 const cross: EdgeValuePainter = {
   beside: "x",
@@ -103,9 +124,11 @@ const cross: EdgeValuePainter = {
   },
 };
 
-export const EDGE_VALUE_PAINTERS = { wall, line, cross } as const satisfies Record<
-  string,
-  EdgeValuePainter
->;
+export const EDGE_VALUE_PAINTERS = {
+  wall,
+  line,
+  domino,
+  cross,
+} as const satisfies Record<string, EdgeValuePainter>;
 
 export type EdgeValuePainterName = keyof typeof EDGE_VALUE_PAINTERS;

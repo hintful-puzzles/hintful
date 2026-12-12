@@ -1,6 +1,6 @@
 ## Next
 
-2.6 Dominosa born, from 2.6b. Slant goes after it: its
+2.6 Dominosa born, from 2.6c. Slant goes after it: its
 hint places notes as steps (design.md § "The gap list (1.1)" § "Slant").
 
 ## 1. Design
@@ -132,8 +132,8 @@ Subtasks are added as each game starts.
   - [x] 2.6a Each part dealt a set of values no other part holds (1), mended
         by swaps between parts (`deal.everySet`), and a grid of one number
         turned by a letter (3, a `span` setting), which the fixture needed.
-  - [ ] 2.6b A value an edge holds alone among the edges at its two squares
-        (4), and the painter that draws it over both (5).
+  - [x] 2.6b A value an edge holds alone (4, `play.alone`) and the painter
+        over both squares (5, `domino`); design.md § "Decisions" 20.
   - [ ] 2.6c Every square of a number the player picks, two at once (6).
   - [ ] 2.6d The reference panel of the whole set, a pick spotlighting where
         it can still go (7).

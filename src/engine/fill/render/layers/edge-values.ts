@@ -112,6 +112,16 @@ export function paintEdgeCursor(f: TileFrame): void {
     }
 }
 
+/** Whether a value drawn dark covers the square from one of its sides, so
+ * what is drawn over it takes the light ink. */
+export function darkEdge(pal: FillPalette, edgeWord: number): boolean {
+  for (let d = 0; d < 4; d++) {
+    const v = (edgeWord >> (EDGE_VALUE_BITS * d)) & VALUE_MASK;
+    if (pal.edgeByValue.get(v)?.painter.dark === true) return true;
+  }
+  return false;
+}
+
 /** The tile's half of the value on each of its sides: none inside a claim,
  * whose fill says it, and a wall round a claim not yet settled in its
  * clue's line color (`layers/tints.ts`). */

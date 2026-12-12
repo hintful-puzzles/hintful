@@ -33,6 +33,7 @@ import {
   TIERS,
 } from "../solve/ladder-runtime.ts";
 import { LATIN_LIBRARY } from "../solve/latin.ts";
+import { readBeside } from "./alone.ts";
 import { claimedValues } from "./claims.ts";
 import { aimedKind, type FillDeal } from "./game-id.ts";
 import { partsStore } from "./parts.ts";
@@ -211,10 +212,12 @@ export function ruledValues<C>(module: FillModule<C>, board: FillBoard<C>): Uint
 }
 
 /**
- * The values `g`, on a board whose closed groups are regions
- * (`play.closed`), with each open edge inside a group the walls close off
- * read as the secondary value, none, since no answer has a wall there; `g`
- * itself where none changes, and a copy where one does.
+ * The values `g` with what a board reads of an open edge and no technique
+ * need state: beside a value held alone (`play.alone`), the blank value; on
+ * a board whose closed groups are regions (`play.closed`), each open edge
+ * inside a group the walls close off as the secondary value, none, since no
+ * answer has a wall there. `g` itself where none changes, and a copy where
+ * one does.
  */
 export function heldValues<C, G extends Uint8Array | Int8Array | Int16Array>(
   module: FillModule<C>,
@@ -224,6 +227,10 @@ export function heldValues<C, G extends Uint8Array | Int8Array | Int16Array>(
   const { oneRegion } = module;
   const wall = module.play?.primary;
   const none = module.play?.secondary;
+  const alone = module.play?.alone;
+  const blank = module.play?.blank;
+  if (alone !== undefined && blank !== undefined)
+    return readBeside(spaceOf(module, board), g, alone, blank);
   if (oneRegion === undefined || wall === undefined || none === undefined) return g;
   if (!g.includes(0)) return g;
   const sp = spaceOf(module, board);

@@ -622,6 +622,18 @@ and the 200 Easy boards dealt beside them open as Easy. The order is every
 described board's with no open group, so it is the engine's and no
 description states it.
 
+### 20. A domino is a value held alone, not a mark a technique strikes round (2.6b)
+
+`play.alone` makes the engine read the open edges beside a domino as none, as
+it reads a closed group's inside (§ 6), and empties them when a domino is
+laid over. So the board holds no crosses the player did not draw, the rules
+and the live errors see what the hand-written `rules` saw (a spot beside a
+domino holds none), and `placed` needs no words for a neighbor. A cross
+beside a domino is refused, as the hand-written game refused it. One reading
+differs, for the flip: a right press on the domino itself takes it up, as
+the engine's right button empties any placed value, where the hand-written
+game did nothing.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`

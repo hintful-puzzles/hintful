@@ -24,6 +24,7 @@ import {
   NUMBER_DONE,
   NUMBER_UNDER,
 } from "../tile-word.ts";
+import { darkEdge } from "./edge-values.ts";
 import type { TileFrame } from "./layer.ts";
 
 /** Each board's number states, by its setup. A board is immutable, and a
@@ -181,7 +182,7 @@ export function clueBox(
  * pearls do, which the lines from its sides run in to. */
 export function paintNumber(
   pal: FillPalette,
-  { dr, ts, at, tx, ty, lineWord, clue, part, piece, lay }: TileFrame,
+  { dr, ts, at, tx, ty, lineWord, edgeWord, clue, part, piece, lay }: TileFrame,
   island: boolean,
 ): void {
   if (clue === null) return;
@@ -208,11 +209,14 @@ export function paintNumber(
           },
         }
       : full;
-  const dark = piece?.painter.dark === true;
+  // A number stands on a piece: its cell's, or one over an edge's squares.
+  const onEdge = darkEdge(pal, edgeWord);
+  const covered = piece !== null || onEdge;
+  const dark = piece?.painter.dark === true || onEdge;
   let color = dark ? pal.COL_NUMBER_LIGHT : COL_INK;
   if (lineWord & NUMBER_BROKEN) {
-    if (piece !== null) dr.drawCircle(shown.origin, ts * 0.32, COL_ERROR, COL_ERROR);
-    color = piece !== null ? COL_ERRTEXT : COL_ERROR;
+    if (covered) dr.drawCircle(shown.origin, ts * 0.32, COL_ERROR, COL_ERROR);
+    color = covered ? COL_ERRTEXT : COL_ERROR;
   } else if (lineWord & NUMBER_DONE)
     color = dark ? pal.COL_NUMBER_LIGHT_DONE : pal.COL_NUMBER_DONE;
   dr.drawText(shown.origin, shown.options, color, clue.text);
@@ -225,7 +229,7 @@ export function paintNumber(
  * difference of hue with little of lightness. */
 export function paintNumberHint(
   pal: FillPalette,
-  { dr, ts, at, tx, ty, hintWord, part, piece, lay }: TileFrame,
+  { dr, ts, at, tx, ty, hintWord, edgeWord, part, piece, lay }: TileFrame,
 ): void {
   const band = lay.markBand(ts, at, part?.walls ?? null);
   drawMarkSides(dr, band, (hintWord >> BLOCK_SHIFT) & MARK_ALL, COL_HINT_OUTLINE);
@@ -236,7 +240,9 @@ export function paintNumberHint(
         center,
         ts * 0.33 - i,
         -1,
-        piece?.painter.dark ? pal.COL_NUMBER_LIGHT : COL_HINT_OUTLINE,
+        piece?.painter.dark === true || darkEdge(pal, edgeWord)
+          ? pal.COL_NUMBER_LIGHT
+          : COL_HINT_OUTLINE,
       );
   }
 }

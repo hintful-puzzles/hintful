@@ -7,6 +7,7 @@
 
 import { rejectMove } from "../contract/assert-never.ts";
 import type { Partition } from "../solve/describe-runtime.ts";
+import { emptyBeside, emptyRuledBeside } from "./alone.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
 
 export interface Edit {
@@ -97,6 +98,8 @@ export function applyEdit<C>(
   };
   const cellOf = (c: number): number => indexOf(c, n);
   const set = edit.set ?? [];
+  const alone = module.play?.alone;
+  const edges = alone === undefined ? null : spaceOf(module, board);
   // A value placed on a cell takes the place of its notes.
   const pencil = board.pencil?.slice() ?? null;
   const put = (c: number, v: number) => {
@@ -108,8 +111,10 @@ export function applyEdit<C>(
     if (board.fixed[c]) throw new Error(`edit: cell ${c} is fixed`);
     const v = set[i + 1];
     put(c, v);
+    if (edges !== null && v === alone) emptyBeside(edges, values, c);
     for (const [p, w] of wholeWrites(module, board, c, v)) put(p, w);
   }
+  if (edges !== null && alone !== undefined) emptyRuledBeside(edges, values, alone);
   const notes = edit.notes ?? [];
   for (let i = 0; i < notes.length; i += 2) {
     const c = cellOf(notes[i]);

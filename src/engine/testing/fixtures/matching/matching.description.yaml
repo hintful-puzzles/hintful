@@ -77,11 +77,13 @@ clues:
 freedom: { kind: fill }
 play:
   values:
-    1: { does: place a domino, key: D, paint: line }
+    1: { does: place a domino, key: D, paint: domino }
     2: { does: mark no domino, key: X, paint: cross }
   primary: 1
   secondary: 2
   blank: 2
+  # A square takes one domino.
+  alone: 1
   # A number counts nothing on the board.
   plain: [number]
   boards: ["3t", "6t", "9t"]
