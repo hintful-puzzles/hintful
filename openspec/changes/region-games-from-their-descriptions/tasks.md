@@ -124,7 +124,14 @@ Subtasks are added as each game starts.
         keyboard's.
   - [x] 2.5d Walls read off the values and the finished shade (3).
   - [x] 2.5e A whole group of the answer's hidden before single clues (5).
-  - [ ] 2.5f The flip.
+  - [ ] 2.5f The flip. The `heaping` fixture is Filling born without its
+        catalog, help, callouts and words: take its `define`, `play`, `deal`,
+        `given` and `id` into `filling.description.yaml`, and drop the
+        `number` clue kind and the `largest` size for them. Against the
+        hand-written game, check: the menu (7x9, 9x13, 13x17 at each tier,
+        default 9x13), `WxHd<tier>` params with a bare `W`, the run-length
+        desc and its refusals (a `0`, a digit past the board's largest), the
+        on-screen digit keys, mistakes, and the callout.
 - [ ] 2.6 Dominosa born.
 - [ ] 2.7 Slant born.
 

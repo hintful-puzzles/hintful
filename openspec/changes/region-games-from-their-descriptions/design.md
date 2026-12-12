@@ -237,10 +237,11 @@ Re-read at the start of 2.5 against `8f5a680e3`, 2026-12-12:
 - 5 is new: the hide takes orbits, never a group of the answer's (2.5e).
 - 6 is met by `play.bounds.tiers.Unreasonable.none`, which holds either way
   round.
-- 7 is the compiler's refusal alone (2.5a). The born walk already makes no
-  step of a firing that only strikes (`stepGroups`), and `tooBig`, `noRoom`
-  and `tooFar` read only the numbers placed, so a player finds what they
-  rule out by looking.
+- 7 is the compiler's refusal, and the walk's steps (2.5a). The walk drew
+  no mark for a striking firing, but still counted it and asked its words as
+  a later step's premise, so both changed (`described-firing-hint.ts`,
+  `described-hint.ts`). `tooBig`, `noRoom` and `tooFar` read only the numbers
+  placed, so a player finds what they rule out by looking.
 
 ### Dominosa (2,363)
 
