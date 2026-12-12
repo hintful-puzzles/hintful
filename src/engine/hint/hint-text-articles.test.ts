@@ -6,7 +6,6 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { SPOT } from "../../games/dominosa/kinds.ts";
 import { STATED as CROSSING } from "../../generated/games/crossing/crossing.compiled.ts";
 import { STATED as DOMINOSA } from "../../generated/games/dominosa/dominosa.compiled.ts";
 import { STATED as KEEN } from "../../generated/games/keen/keen.compiled.ts";
@@ -85,9 +84,8 @@ describe("a number after an article gets the article it is pronounced with", () 
     const said = (lo: number, hi: number): string =>
       statedSentence(DOMINOSA.localDuplicate.step[0], {
         kind: CELL,
-        ringKind: SPOT,
         at: (c) => ({ x: c, y: 0 }),
-        ring: [[0, 1]],
+        ring: [{ x: 0, y: 0 }],
         marks: { outline: [], stripes: [] },
         terms: { lo, hi },
         value: String,

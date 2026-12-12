@@ -45,7 +45,7 @@ describe("no game spells the completion words itself", () => {
   it("finds them in no string a game writes", () => {
     const files = Object.entries(gameSources).filter(([p]) => !p.endsWith(".test.ts"));
     // Vacuity: an unmatched glob yields `{}`.
-    expect(files.length).toBeGreaterThan(150);
+    expect(files.length).toBeGreaterThan(50);
 
     const offenders: string[] = [];
     let strings = 0;

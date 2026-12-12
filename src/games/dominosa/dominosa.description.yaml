@@ -1,6 +1,13 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: dominosa
+catalog:
+  name: Dominosa
+  aliases: [Dominoes]
+  description: Domino tiling puzzle
+  objective: Tile the rectangle with a full set of dominoes.
+  collection: original
+  family: regions
 help:
   rules: |-
     Tile the rectangle with dominoes (1×2 rectangles) so that
@@ -20,7 +27,7 @@ help:
 
     The reference panel lists every domino in the set, marking the ones you have placed and flagging any placed twice. Pick one to highlight where on the board it could still go.
   hints: |-
-    **Hint** explains the next step rather than simply making it. It reasons from the dominoes you have placed, so it carries on from wherever you are, as long as none of them is wrong; if one is, it asks you to fix the highlighted mistakes first. It does not rely on the lines you have drawn between numbers: it works each one out for itself, and leaves out a step whose line is already on the board. A *spot*, in its words, is a pair of neighboring squares a domino could cover.
+    **Hint** explains the next step rather than simply making it. It reasons from the dominoes you have placed and the lines you have drawn, so it carries on from wherever you are, as long as none of them is wrong; if one is, it asks you to fix the highlighted mistakes first. A *spot*, in its words, is a pair of neighboring squares a domino could cover.
 
     {{hint-marks}}
 
@@ -35,19 +42,19 @@ help:
     * On harder boards, **odd regions**: a domino that would cut the empty squares into regions with an odd number of squares can't go there, because dominoes can't fill them.
 
     On an Unreasonable board the hint may stop and say that nothing further follows by deduction.
+  parameters:
+    after: |-
+      The smallest sets have no harder boards: a highest number of 1 is always Easy, and one of 2 is Easy or Normal.
   callouts:
     - for: "e in edges where value(e) = 1"
       marks: { outline: { domino: "{end1(e), end2(e)}" } }
       says: "{outline domino: a domino} covers two numbers, and no other domino covers the same two"
 produces: regions
 sizes:
-  # The rules set no bound; a board holds at most 10,000 squares.
-  w: { min: 1 }
-  h: { min: 1 }
   # The highest number on a domino.
   n: { min: 1 }
 space:
-  grid: { w: "w", h: "h" }
+  grid: { w: "n + 2", h: "n + 1" }
   # The pairs of squares side by side, the spots a domino may cover.
   edges: true
   units: []
@@ -68,6 +75,9 @@ define:
   touch(e, f): >-
     end1(e) = end1(f) or end1(e) = end2(f) or end2(e) = end1(f)
     or end2(e) = end2(f)
+  # The lower and higher of the numbers on spot e.
+  low(e): "min(z in {end1(e), end2(e)} of num(z))"
+  high(e): "max(z in {end1(e), end2(e)} of num(z))"
   # The spots round square c not yet ruled out.
   spots(c): "set(edge(c, y) over y in adj4(c) where value(edge(c, y)) != 2)"
   # The squares showing a.
@@ -110,10 +120,68 @@ clues:
       forall y in adj4(at): exists f in edges where value(f) = 1:
       same(edge(at, y), f)
 freedom: { kind: fill }
+play:
+  values:
+    1: { does: place a domino, key: D, paint: domino }
+    2: { does: mark no domino, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  # A square takes one domino.
+  alone: 1
+  picks: number
+  sets: { of: number, record: domino, title: Dominoes }
+  # A number counts nothing on the board.
+  plain: [number]
+  boards: ["3t", "4t", "5t", "6t", "7t", "8t", "9t"]
+  default: "6t"
+  defaultTier: Normal
+  boardTiers:
+    "3t": [Easy, Easy]
+    "4t": [Easy, Normal]
+    "5t": [Easy, Normal]
+    "7t": [Normal, Normal]
+    "8t": [Normal, Normal]
+    "9t": [Normal, Normal]
+  bounds:
+    tiers:
+      # None in a million boards built at each tier above these two sets'
+      # highest (measured 2026-10-05).
+      Normal: { none: [3x2, 2x3] }
+      Tricky: { none: [3x2, 2x3, 4x3, 3x4] }
+      Unreasonable: { none: [3x2, 2x3, 4x3, 3x4] }
+  hintMarks:
+    ring: >-
+      the spot the step is about, round its two squares: where a domino must
+      go, or where one can't.
+    outline: >-
+      the squares the reason rests on, such as a square with only one neighbor
+      left to pair with, or the spots left for a domino.
+settings:
+  n:
+    kind: span
+    letter: t
+    kw: maximum-number-on-dominoes
+    name: Maximum number on dominoes
+    doc: The highest number that appears on a domino. The set runs from 0–0 up to this number doubled, one of each, so a maximum of <em>n</em> gives a grid <em>n</em>+1 squares wide and <em>n</em>+2 tall.
+    min: 1
+    max: 98
+    default: 6
+    words: "Order {n}"
 deal:
   answer: a random tiling of the grid by dominoes
-  number: one domino of the set on each tile, dealt again until the ladder finishes the board at the tier and not below it, or at Unreasonable the search finds one answer and the ladder below it stops short
+  number: one domino of the set on each tile, two tiles exchanging theirs until the ladder finishes the board at the tier and not below it, or at Unreasonable while the search proves one answer until the ladder stops short
   tier: one of the tiers
+  sample: { walls: { dominoes: true } }
+  everySet: number
+id:
+  - { cells: number, bracketed: true }
+# Upstream's: Trivial, Basic, Hard, Extreme.
+tierLetters: tbhe
+# Upstream's `da` asks for a board not checked for a unique solution, as its
+# older bare `a` does; every board dealt here is checked.
+tierAliases: { a: Normal }
+unusedLetters: { a: tier }
 tiers: [Easy, Normal, Tricky, Unreasonable]
 names:
   onlySpot: "a domino with one spot left"
@@ -147,12 +215,10 @@ techniques:
       may: not known(c)
       move: place(c, 1)
     says:
-      # The domino a leg decides, lower number first: no firing's binding
-      # holds it for every leg of a firing that rules out spots of several
-      # dominoes (`set`), so the leg supplies it (every kind below reads it).
+      # The domino the sentence names, lower number first.
       terms:
-        lo: { supplied: number }
-        hi: { supplied: number }
+        lo: a
+        hi: b
       marks: {}
       look: "The {lo}–{hi} domino has only one spot left where it fits"
       move: "it must go on {ring: the ringed spot}"
@@ -167,8 +233,8 @@ techniques:
       move: place(nth(U, 0), 1)
     says:
       terms:
-        lo: { supplied: number }
-        hi: { supplied: number }
+        lo: low(nth(U, 0))
+        hi: high(nth(U, 0))
       marks: { outline: "{c}" }
       look: "{outline} has only one neighbor left to pair with"
       move: "the {lo}–{hi} domino must go on {ring: the ringed spot}"
@@ -183,9 +249,10 @@ techniques:
       forall f in edges where f not in S and value(f) != 2 and same(f, s):
       place(f, 2)
     says:
+      shown: legs
       terms:
-        lo: { supplied: number }
-        hi: { supplied: number }
+        lo: low(s)
+        hi: high(s)
       marks: { outline: "{c}" }
       look: "{outline} can only be part of the {lo}–{hi} domino"
       move: "{lo}–{hi} can't sit on {ring: the ringed spot} instead"
@@ -205,9 +272,10 @@ techniques:
       and (forall f in P: touch(f, edge(x, y))):
       place(edge(x, y), 2)
     says:
+      shown: legs
       terms:
-        lo: { supplied: number }
-        hi: { supplied: number }
+        lo: a
+        hi: b
       marks: { outline: "set(z over f in P, z in {end1(f), end2(f)})" }
       look: >-
         {outline: Every remaining spot for the outlined domino} overlaps
@@ -227,15 +295,13 @@ techniques:
     conclude: "place(p, 2)"
     says:
       terms:
-        lo: { supplied: number }
-        hi: { supplied: number }
+        lo: low(p)
+        hi: high(p)
       marks: { outline: "{y}" }
       look: >-
         {a lo}–{hi} domino on {ring: the ringed spot} would force another at
         {outline}, but each domino is used once
       move: "it can't"
-      again: "the same reason about {outline}"
-      later: "{ring: this spot} can't hold a domino either"
   # A domino on spot p rules out two spots beside it, whose far squares y and
   # z could then each be covered only by one domino, the same for both, on
   # two different spots: p is out.
@@ -253,15 +319,13 @@ techniques:
     conclude: "place(p, 2)"
     says:
       terms:
-        lo: { supplied: number }
-        hi: { supplied: number }
+        lo: low(p)
+        hi: high(p)
       marks: { outline: "{y, z}" }
       look: >-
         A domino on {ring: the ringed spot} would leave
         {outline: both outlined squares} needing the same domino, a duplicate
       move: "it can't"
-      again: "the same reason about {outline}"
-      later: "{ring: this spot} can't hold a domino either"
   # A spot whose domino would cut its squares' group, the squares the spots
   # left join, into two parts each of an even count would leave each part an
   # odd count of squares to cover: it is out. A spot on a ring of four spots
@@ -276,16 +340,11 @@ techniques:
       and |through(end2(p), Q)| mod 2 = 0
     conclude: "place(p, 2)"
     says:
-      terms:
-        lo: { supplied: number }
-        hi: { supplied: number }
       marks: {}
       look: >-
         A domino on {ring: the ringed spot} would split the empty squares into
         odd-sized regions dominoes can't fill
       move: "it can't"
-      again: "the same reason"
-      later: "{ring: this spot} can't hold a domino either"
   # Squares T showing a, no two of them joined by a spot left, whose spots
   # left show as many other numbers between them as there are squares, take
   # those dominoes between them: their spots away from T are out. Read only
@@ -303,9 +362,12 @@ techniques:
       forall x in S, y in adj4(x), f = edge(x, y)
       where value(f) != 2 and away(f, T) and num(y) in O: place(f, 2)
     says: &setSays
-      terms:
-        lo: { supplied: number }
-        hi: { supplied: number }
+      shown: legs
+      # Each spot is another domino's, which its own step names.
+      fact:
+        terms:
+          lo: low(f)
+          hi: high(f)
       marks: { outline: T }
       look: >-
         {outline} can only hold one set of dominoes, which uses the {lo}–{hi}

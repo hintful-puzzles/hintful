@@ -26,8 +26,10 @@ export interface EdgeValuePainter {
   readonly beside: string;
   /** Between two squares one above the other, in the three-character wall. */
   readonly above: string;
-  /** A mark that covers its two squares, dark enough that what is drawn over
-   * it takes the light ink. */
+  /** A mark that is one piece over its two squares, a domino: a hint's ring
+   * for any value on such a board's edge goes round both squares. */
+  readonly covers?: true;
+  /** A mark dark enough that what is drawn over it takes the light ink. */
   readonly dark?: true;
   /** The color the mark is drawn in, one of the palette's named colors. */
   colors(background: Color): readonly Color[];
@@ -99,6 +101,7 @@ const line: EdgeValuePainter = {
 const domino: EdgeValuePainter = {
   beside: "-",
   above: " | ",
+  covers: true,
   dark: true,
   colors: () => [SHADED],
   paint(dr, tile, d, color) {

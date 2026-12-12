@@ -24,6 +24,7 @@ import { alongOf } from "./layers/along.ts";
 import { type Breach, breachKey, paintBreach } from "./layers/breaches.ts";
 import { paintDot } from "./layers/dots.ts";
 import {
+  coveredSide,
   edgeCursorBits,
   paintEdgeCursor,
   paintEdgeValues,
@@ -61,6 +62,7 @@ import {
   ARMED,
   BALL_BARE,
   CURSOR,
+  DIRS,
   DIVIDER_SHIFT,
   FEATURE_CURSOR_SHIFT,
   FINISHED,
@@ -194,8 +196,12 @@ export function tileWordsOf<C extends Clues<C>>(
       )
         k |= CURSOR | (ui.linkArmed || (ui.armed ?? null) !== null ? ARMED : 0);
       // A part played whole lights whole, at its middle (upstream Magnets'
-      // domino).
-      const whole = partOf(cx.module, state, i);
+      // domino), and so does a mark covering an edge's two squares.
+      const side = cx.onEdges ? coveredSide(cx.pal, words.edgeWord[i]) : -1;
+      const whole =
+        side < 0
+          ? partOf(cx.module, state, i)
+          : [i, i + DIRS[side][0] + DIRS[side][1] * w];
       k |=
         flash.win(
           whole.reduce((s, c) => s + sweepStep(c % w, Math.floor(c / w)), 0) /

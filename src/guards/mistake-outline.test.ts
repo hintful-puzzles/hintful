@@ -27,9 +27,14 @@ interface FillBoard {
   readonly fixed: Uint8Array;
 }
 
-/** How many ops a frame draws in the error color. */
+/** How many ops a frame draws in the error color, as a line or as a shape's
+ * fill or edge (a domino is a polygon). */
 const errorOps = (r: ReturnType<typeof renderScenario>): number =>
-  r.recording.ops.filter((o) => "color" in o && o.color === COL_ERROR).length;
+  r.recording.ops.filter((o) =>
+    (["color", "fill", "outline"] as const).some(
+      (k) => k in o && (o as Partial<Record<typeof k, number>>)[k] === COL_ERROR,
+    ),
+  ).length;
 
 const FILL_GAMES = BORN_GAMES.filter((b) => !b.planning);
 

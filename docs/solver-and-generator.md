@@ -307,7 +307,7 @@ the deduction with a verdict, what to assume where it stops, and what the
 deal draws.** The loop, its bound, the contract and the caching are the
 engine's, and its header says which export is which. A game born from its
 description has all of it from the fill engine (`engine/fill/search.ts` and
-`deal.ts`); a hand-written one copies [`dominosa/`](../src/games/dominosa/). A
+`deal.ts`); a hand-written one copies [`signpost/`](../src/games/signpost/). A
 player meets "trial and error" only on a tier with that name. The fill
 engine's search assumes a value in the group with the fewest open cells,
 and on a board with no group in the cell with the fewest values left (in

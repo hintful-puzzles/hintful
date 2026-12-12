@@ -718,6 +718,27 @@ the deals of one other menu walk, Adjacent's Unreasonable (its deals count
 1.1 times, medians unchanged); every one of 2,459 Unreasonable boards the
 fill games dealt before it, of 21 games, still loads.
 
+**Dominosa (2.6).** The hint reasons from the player's crosses as well as
+from the placed dominoes, and words its steps from the description. Check &
+Save flags a wrong cross as well as a wrong domino, and a refused ID is
+answered in the engine's sentences. A Tricky or Unreasonable board may open
+with a domino that has one spot left: the hand-written generator threw such
+boards away, and of 40 born 6x7-set deals at each tier 37 Tricky and 36
+Unreasonable open with at least one (2.0 to 2.3 dominoes of 28 on average,
+measured 2026-12-12). The tier still needs its own techniques to finish. A
+hint's ring still goes round both squares of a spot, and the win flash still
+lights a domino whole, both now the engine's for any mark over two squares.
+The controls, the picked numbers, the domino panel, the menu, its tiers and
+the ID are unchanged. Decision 4's check: boards the hand-written generator
+dealt for sets to 1, 2, 3, 6 and 9, every tier, tall and wide, all load,
+with params encoded the same (13 not sampled). A seed deals a different
+board; a saved game of the hand-written Dominosa does not load, as approved
+for every flip. Measured 2026-12-12 (`compare-cost --quick --times 12`), a
+deal counts 0.37 times the hand-written one's instructions, 4.66 G to 12.69,
+and the hint's walk 1.12 times, 1.95 G to 1.74. Unreasonable at order 6
+alone deals slower: a median 81 ms to 35 on 100 seeds, the slowest 353 to
+300.
+
 ## Risks / Trade-offs
 
 - [The group too large for one change] → it splits by the gap list's

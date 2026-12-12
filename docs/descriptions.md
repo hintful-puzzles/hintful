@@ -473,7 +473,9 @@ description author acts on:
   clue. A value an edge holds alone among the edges at its two squares
   (`play.alone`, the `matching` fixture's domino) needs no technique to rule
   its neighbors out: placing it empties them, nothing else is placed there,
-  and each open one reads as `blank` (`fill/alone.ts`). A technique that
+  and each open one reads as `blank` (`fill/alone.ts`). A painter that
+  `covers` both its squares (the domino) is a piece: a hint's ring goes round
+  the two, and the win flash lights it whole. A technique that
   strikes them then finds them known, and says nothing of them; a hint's step
   asks for no cross beside the domino it lays, which would clear it
   (`cleared` and `unseen`, `hint/described-firing-hint.ts`). A clue kind
@@ -1735,8 +1737,8 @@ or a clue (bound `q in clues(kind)`), is marked where it is drawn: off the grid
 for a slot or a line's clue one a value, in the margin (the `counting` fixture's
 `full`), at the end `play.ends` lays its value at (the `ending` fixture's),
 at its cell for any other. **A term or mark only the game's own
-code can supply** (Dominosa's leg names the domino it decides, which no
-binding holds for every leg) is declared by its kind: `{ supplied: flag }`, `number`, `element` or
+code can supply** (Tracks' sides a square shuts, which no binding holds)
+is declared by its kind: `{ supplied: flag }`, `number`, `element` or
 `elements` in `terms`, `{ supplied: elements }` in `marks`. **`{ supplied:
 words }`** is a list of words said as they are, by `{term}` as a list, by
 `{either term}` as alternatives and by `{term: one | several}` by how many:
@@ -1795,7 +1797,7 @@ here and in a worktree of `HEAD`, each step's marks listed with its words: the h
 a rare rung, and a wrong `reads` set on Pearl's `earlyThrough` passed every
 test while the dump moved 1,349 lines. The game's own `hint.keepTrack`
 stays: a bridge is drawn a drag at a time, which no fact is. **An edge game
-states its words as a cell game does** (Path, Dominosa): its `STATED` goes to
+states its words as a cell game does** (Path): its `STATED` goes to
 `describedEdgeHint` with `ringKind` (what a `{ring}` reference is drawn on, the
 edges, or by leg where legs decide different kinds: Rect's rectangle or line),
 `ring` (what a leg decides), `width`, `value` and `shows`. A `{ring}` with no
@@ -1826,10 +1828,9 @@ does not show, which `Narration.depth` counts; `{derived each outline: …}`
 claims it of each element apart, a fact apiece (Rect's clues a rectangle
 would leave no room). A kind that states `again` and
 no game `later` hook says a later leg's move as its `later` clause where it
-has one, else its `move` (Dominosa: "this spot can't hold a domino either").
+has one, else its `move`.
 **A term a leg supplies** is given by the game's `supplied` hook for its
-technique, on the leg's own `marked`: Dominosa's domino (`lo`, `hi`) differs
-by the spot a leg decides, which no firing's binding holds. A `later` clause
+technique, on the leg's own `marked`. A `later` clause
 may read a supplied count (`rest`, the spokes a later leg still decides).
 
 **A technique whose words need what held says `witness: true`**: the

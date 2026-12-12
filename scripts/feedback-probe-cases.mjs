@@ -4219,6 +4219,32 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/render/sites/edge-rings.ts",
+    testedVia: "src/engine/fill/set-panel.ts",
+    cases: [
+      {
+        within: "drawEdgeRing",
+        why: "a domino's spot is ringed on the side between its squares, not round them",
+        find: "some((p) => p.painter.covers)",
+        replace: "some((p) => !p.painter)",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/layers/edge-values.ts",
+    testedVia: "src/engine/fill/set-panel.ts",
+    cases: [
+      {
+        within: "coveredSide",
+        why: "a domino's halves are lit one at a time on the win flash",
+        find: "painter.covers === true) return d;",
+        replace: "painter.covers === undefined) return d;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/render/layers/read-walls.ts",
     cases: [
       {

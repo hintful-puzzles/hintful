@@ -246,8 +246,8 @@ screen is turned.
 - Swap anything else laid out on the grid too (a forced first click).
 - Return `null` for a mode that must not turn (Loopy's
   `LOOPY_GRIDS[].turns`).
-- A game whose size is not two fields takes a flag of its own (Dominosa's
-  `tall`).
+- A game whose size is not two fields takes a flag of its own (a described
+  `span` setting's letter, Dominosa's `6t`).
 - A bound on width or height alone needs nothing: the midend never turns to
   a size `validateParams` refuses.
 
@@ -1014,7 +1014,8 @@ the fixed inventory, or the dictionary, with each item's status, where
 clicking an item spotlights its candidate placements. It is opened from the
 Game controls panel and does not block play. The requirement is the
 reference-aid one in [`ts-engine`](../openspec/specs/ts-engine/spec.md).
-Exemplars: [`dominosa/index.ts`](../src/games/dominosa/index.ts) for pieces,
+Exemplars: [`fill/set-panel.ts`](../src/engine/fill/set-panel.ts) for pieces
+(`play.sets`, Dominosa's),
 [`wordtrail/dictionary.ts`](../src/games/wordtrail/dictionary.ts) for words.
 A described board of numbers with a list typed along its sites declares one
 in two words, `play.along.panel` (`engine/fill/record-panel.ts`), and writes

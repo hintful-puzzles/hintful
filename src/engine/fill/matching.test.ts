@@ -7,9 +7,11 @@
 
 import { describe, expect, it } from "vitest";
 import * as matching from "../../generated/engine/testing/fixtures/matching/matching.compiled.ts";
+import { COL_FLASH, COL_FLASH_LEAD } from "../color/roles.ts";
 import { newDealCensus, takingCensus } from "../contract/deal-census.ts";
 import { descValue } from "../contract/desc-error.ts";
 import { UI_UPDATE } from "../contract/game.ts";
+import type { Color } from "../contract/types.ts";
 import {
   LEFT_BUTTON,
   LEFT_DRAG,
@@ -20,8 +22,11 @@ import { sweepPending } from "../input/target-verb.ts";
 import { Midend } from "../midend/midend.ts";
 import { randomNew } from "../random/index.ts";
 import { liveErrors } from "../render/live-errors.ts";
-import type { DrawOp } from "../testing/recording-drawing.ts";
+import { expectPieceRing } from "../testing/mark-shape.ts";
+import { preferredDrawState } from "../testing/preferred-draw-state.ts";
+import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
+import { winFlashRun } from "../testing/win-flash.ts";
 import { encodeAnswer } from "./answer.ts";
 import { newBoard, paramSpaceOf, ruledValues, solveBoard } from "./board.ts";
 import { fillInput } from "./buttons.ts";
@@ -38,6 +43,8 @@ import { COL_ERRTEXT, fillPalette, fillSlots } from "./render/palette.ts";
 import type { WallsSample } from "./sample.ts";
 import { searchBoard } from "./search.ts";
 import { squaresOfSet } from "./set-panel.ts";
+
+const BACKGROUND: Color = [0.9, 0.9, 0.9];
 
 /** A board of `matching` dealt at `diff` for sets to `n`, its numbers and
  * its answer. */
@@ -268,6 +275,51 @@ describe("a value an edge holds alone, a domino", () => {
     expect(pieces(after)).toHaveLength(2);
     expect(light(drawn([]))).toEqual([]);
     expect(light(after)).toEqual([1, 2]);
+  });
+
+  it("is ringed by a hint round both its squares", () => {
+    const game = fillGame("matching", matching);
+    const { desc } = dealFill(
+      matching,
+      matching.deal,
+      { w: 4, h: 3, sizes: { n: 2 }, diff: matching.TIER.easy },
+      randomNew("ringed"),
+    );
+    const { recording } = renderScenario({ game, id: `2:${desc}`, showHint: true });
+    expectPieceRing(recording.ops);
+  });
+
+  it("lights each domino whole on the win flash", () => {
+    const game = fillGame("matching", matching);
+    const p = { w: 4, h: 3, sizes: { n: 2 }, diff: matching.TIER.easy };
+    const { desc } = dealFill(matching, matching.deal, p, randomNew("flashed"));
+    const start = game.newState(p, desc);
+    const solved = game.solve?.(start, start);
+    if (!solved?.ok) throw new Error("the deal has no answer");
+    const state = game.executeMove(start, solved.move);
+    const run = winFlashRun(
+      (flash) => {
+        const dr = new RecordingDrawing(game.colors(BACKGROUND));
+        game.redraw(dr, preferredDrawState(game, state), {
+          prev: null,
+          state,
+          dir: 1,
+          ui: game.newUi(state),
+          animTime: 0,
+          flash,
+        });
+        return dr.ops;
+      },
+      // Each half of a domino is a polygon, told apart by where it lies.
+      (ops) =>
+        ops.flatMap((o) =>
+          o.op === "polygon" && (o.fill === COL_FLASH || o.fill === COL_FLASH_LEAD)
+            ? [JSON.stringify(o.points)]
+            : [],
+        ),
+    );
+    expect(new Set(run.frames.flat()).size, "every half lights").toBe(p.w * p.h);
+    expect(run.frames.filter((f) => f.length % 2 !== 0)).toEqual([]);
   });
 
   it("is hinted, each step's presses making the step", () => {

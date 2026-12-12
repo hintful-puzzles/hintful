@@ -3,6 +3,11 @@
  * edges: a pill across the side the edge's two squares share, with the
  * value as its edge painter draws it inside, both squares' halves, in the
  * ring's ink. The pill keeps clear of the two squares' numbers.
+ *
+ * On a board where a value is a piece over its two squares (a domino), the
+ * ring goes round both squares instead, numbers and all: it is empty where
+ * the piece must go, and holds any other value's mark on the side between
+ * them.
  */
 
 import type { GameDrawing } from "../../../contract/game.ts";
@@ -34,6 +39,36 @@ function drawEdgeRing(
     w: (nx - x + 1) * ts,
     h: (ny - y + 1) * ts,
   };
+  if ([...pal.edgeByValue.values()].some((p) => p.painter.covers)) {
+    const text = [hint.markStyle.text(x, y), hint.markStyle.text(nx, ny)];
+    const thickness = Math.max(2, Math.floor(ts / 12));
+    dr.drawRing(
+      room,
+      {
+        enclose: text.flatMap((c) => c.enclose),
+        avoid: text.flatMap((c) => c.avoid),
+      },
+      thickness,
+      {
+        room,
+        ...(painter.covers
+          ? {}
+          : {
+              inside: (ink: number) => {
+                const tile = (cx: number, cy: number) => ({
+                  x: coord(cx, ts),
+                  y: coord(cy, ts),
+                  w: ts,
+                  h: ts,
+                });
+                painter.paint(dr, tile(x, y), d, ink);
+                painter.paint(dr, tile(nx, ny), (d + 2) % 4, ink);
+              },
+            }),
+      },
+    );
+    return;
+  }
   const half = Math.floor(ts / 2);
   const mx = across ? coord(nx, ts) : coord(x, ts) + half;
   const my = across ? coord(y, ts) + half : coord(ny, ts);

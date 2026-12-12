@@ -22,7 +22,6 @@ import { FIXTURE_GAMES } from "../engine/testing/fixture-games.ts";
 import type { AnyGame } from "../engine/testing/input-probe.ts";
 import type { DrawOp } from "../engine/testing/recording-drawing.ts";
 import { FIRST_SHARE, ofThisShare } from "../engine/testing/sweep-share.ts";
-import * as dominosa from "../games/dominosa/render.ts";
 import * as path from "../games/path/render.ts";
 import * as untangle from "../games/untangle/render.ts";
 import * as wordtrail from "../games/wordtrail/render.ts";
@@ -31,6 +30,7 @@ import * as matching from "../generated/engine/testing/fixtures/matching/matchin
 import * as numbering from "../generated/engine/testing/fixtures/numbering/numbering.compiled.ts";
 import * as tallying from "../generated/engine/testing/fixtures/tallying/tallying.compiled.ts";
 import * as boats from "../generated/games/boats/boats.compiled.ts";
+import * as dominosa from "../generated/games/dominosa/dominosa.compiled.ts";
 import * as galaxies from "../generated/games/galaxies/galaxies.compiled.ts";
 import * as mosaic from "../generated/games/mosaic/mosaic.compiled.ts";
 import * as rect from "../generated/games/rect/rect.compiled.ts";
@@ -98,13 +98,7 @@ const frameBesideLine = (play: FillPlay): Declared => ({
 const DECLARED: Record<string, Declared[]> = {
   ballsort: [BALL_SYMBOLS],
   boats: [countBesideWaves(boats.play)],
-  dominosa: [
-    {
-      among: [dominosa.COL_TEXT],
-      against: [dominosa.COL_DOMINOTEXT],
-      why: NUMBER_ON_A_PIECE,
-    },
-  ],
+  dominosa: [numberOnAPiece(dominosa.play, true)],
   galaxies: [
     {
       among: [COL_INK],

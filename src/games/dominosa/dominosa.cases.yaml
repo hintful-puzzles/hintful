@@ -1,0 +1,112 @@
+# Dominosa's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards graded as
+# they load.
+
+values:
+  domino: 1
+  cross: 2
+
+hint:
+  params:
+    - {w: 6, h: 5, n: 4, diff: 0}
+    - {w: 8, h: 7, n: 6, diff: 1}
+    - {w: 8, h: 7, n: 6, diff: 2}
+    - {w: 8, h: 7, n: 6, diff: 3}
+  pins:
+    # Held on 1252 of 1324 positions walked.
+    onlySpot: "6dt:12554666041120011605032433165034650456325546214212330342"
+    # Held on 869 of 1324 positions walked.
+    squareOnly:
+      id: "6db:44432620661525265332241013563124664105031505332165044001"
+      moves:
+        - {set: [89, 1]}
+        - {set: [78, 1]}
+    # Held on 240 of 1324 positions walked.
+    squareSingleDomino:
+      id: "6dh:24303651043511620346606041212054233503535606144155212246"
+      moves:
+        - {set: [23, 1]}
+        - {set: [69, 1]}
+        - {set: [94, 1]}
+    # Held on 253 of 1324 positions walked.
+    mustOverlap: "6de:50441405216203262256150300666115310041353422324455363164"
+    # Held on 137 of 1324 positions walked.
+    localDuplicate:
+      id: "6de:43601603211353325506442504055061356350221262411142404366"
+      moves:
+        - {set: [25, 1]}
+    # Held on 64 of 1324 positions walked.
+    localDuplicate2:
+      id: "6dh:24303651043511620346606041212054233503535606144155212246"
+      moves:
+        - {set: [23, 1]}
+        - {set: [69, 1]}
+        - {set: [94, 1]}
+        - {set: [58, 2]}
+        - {set: [62, 2]}
+        - {set: [5, 1]}
+    # Held on 108 of 1324 positions walked.
+    parity:
+      id: "6dh:13220636413015510135652040523623404456416315015024643226"
+      moves:
+        - {set: [48, 1]}
+        - {set: [18, 1]}
+        - {set: [86, 1]}
+        - {set: [20, 1]}
+        - {set: [56, 1]}
+        - {set: [11, 2]}
+        - {set: [23, 2]}
+        - {set: [24, 2]}
+        - {set: [29, 2]}
+        - {set: [74, 2]}
+        - {set: [39, 2]}
+    # Held on 273 of 1324 positions walked.
+    set:
+      id: "6dh:15351405056336421202025200410634434645532261106613145326"
+      moves:
+        - {set: [81, 1]}
+        - {set: [21, 1]}
+        - {set: [50, 1]}
+        - {set: [78, 2]}
+        - {set: [74, 2]}
+    # Held on 38 of 1324 positions walked.
+    setDoubles:
+      id: "6de:43601603211353325506442504055061356350221262411142404366"
+      moves:
+        - {set: [25, 1]}
+        - {set: [73, 2]}
+        - {set: [88, 2]}
+        - {set: [17, 2]}
+
+tiers:
+  dealt: [3dt, 6db, 6dh, 6de]
+  # Measured 2026-10-05: none in a million boards built at each.
+  absent: [1db, 1dh, 1de, 2dh, 2de]
+
+ids:
+  # Upstream's: a number a square, row by row.
+  - id: "4dt:401110342210234030414234130223"
+    opens: 4dt
+    writesBack: true
+  # A number of 10 or more in brackets, and one under 10 never.
+  - {id: "1:000[1]11", refused: DESC_OUT_OF_RANGE}
+  - {id: "1:00011x", refused: "This game ID has \"x\" where it can't have one.", recorded: true}
+  - {id: "1:0001111", refused: DESC_TOO_LONG}
+  # Numbers that are not the halves of one set of dominoes.
+  - {id: "1:000000", refused: "The clues in this game ID contradict each other.", recorded: true}
+  # Upstream's board at Ambiguous for the seed `dominosa-a6`: several answers.
+  - {id: "6de:25655326346361502346651410062120443426101135023020554413", refused: DESC_NOT_UNIQUE}
+
+params:
+  # `t` stands the board on its end, so an ID from before it existed is the
+  # wide board its numbers were written for.
+  - {read: "6db", full: "6db", brief: "6"}
+  - {read: "6tdb", full: "6tdb", brief: "6t", label: "Order 6 Normal"}
+  # Upstream's Ambiguous letters ask for no tier.
+  - {read: "6da", full: "6db", refused: false}
+  - {read: "6a", brief: "6", refused: false}
+  - {read: "0", refused: "/at least 1/"}
+  - {read: "1db", refused: "/is Normal/"}
+  - {read: "2dh", refused: "/is Tricky/"}
+  - {read: "2db", refused: false}

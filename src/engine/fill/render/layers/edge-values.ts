@@ -10,6 +10,7 @@
 import { COL_CURSOR, COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
 import type { GridCursor } from "../../../input/pointer.ts";
 import { drawRectCorners } from "../../../render/draw.ts";
+import { type WinTone, winSlot } from "../../../render/win-wave.ts";
 import type { FillMistake } from "../../answer.ts";
 import { type Clues, type FillBoard, spaceOf } from "../../board.ts";
 import type { FillPalette } from "../palette.ts";
@@ -27,6 +28,7 @@ import {
   TINT_INSIDE_SHIFT,
   TINT_SIDE_BITS,
   TINT_SIDE_SHIFT,
+  TONE_SHIFT,
 } from "../tile-word.ts";
 import type { TileFrame } from "./layer.ts";
 
@@ -122,6 +124,16 @@ export function darkEdge(pal: FillPalette, edgeWord: number): boolean {
   return false;
 }
 
+/** The side of a square a mark covering both its squares lies on (a
+ * domino), -1 where none does. */
+export function coveredSide(pal: FillPalette, edgeWord: number): number {
+  for (let d = 0; d < 4; d++) {
+    const v = (edgeWord >> (EDGE_VALUE_BITS * d)) & VALUE_MASK;
+    if (pal.edgeByValue.get(v)?.painter.covers === true) return d;
+  }
+  return -1;
+}
+
 /** The tile's half of the value on each of its sides: none inside a claim,
  * whose fill says it, and a wall round a claim not yet settled in its
  * clue's line color (`layers/tints.ts`). */
@@ -134,17 +146,21 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame): void {
       f.edgeWord & ((1 << (EDGE_ERR_SHIFT + d)) | (1 << (EDGE_MISTAKE_SHIFT + d)));
     const line = (f.tint >> (TINT_SIDE_SHIFT + TINT_SIDE_BITS * d)) & TINT_FILL;
     const reasoned = (f.hintWord & (1 << (HINT_SIDE_SHIFT + d))) !== 0;
+    // A mark covering its squares is what the win flash lights.
+    const tone = placed.painter.covers ? (((f.word >> TONE_SHIFT) & 3) as WinTone) : 0;
     placed.painter.paint(
       f.dr,
       f.tile,
       d,
-      bad !== 0
-        ? COL_ERROR
-        : reasoned
-          ? COL_HINT_OUTLINE
-          : line > 0
-            ? pal.COL_TINT_LINE + line - 1
-            : placed.slot[0],
+      tone
+        ? winSlot(tone)
+        : bad !== 0
+          ? COL_ERROR
+          : reasoned
+            ? COL_HINT_OUTLINE
+            : line > 0
+              ? pal.COL_TINT_LINE + line - 1
+              : placed.slot[0],
     );
   }
 }

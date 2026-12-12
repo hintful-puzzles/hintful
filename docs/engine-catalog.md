@@ -542,7 +542,7 @@ the methods' comments name the upstream calls they replace. Exemplar:
 
 `shuffle` for a random order in a generator. Its order deals the boards
 wherever the shuffled order feeds a desc.
-Exemplar: `dominosa/generator.ts`.
+Exemplar: `slant/generator.ts`.
 
 ### `candidate-bits.ts` — one candidate encoding, range-checked
 
@@ -901,7 +901,7 @@ pieces on a quiet surface"). `drawPiece` draws what a cell holds, with
 `grown` for one being placed or taken away, and `drawPiecePart` a cell's
 part of a piece over several cells, a domino or a boat, joined on the
 `JOIN_*` sides (`joinToward` names the side a neighbor is on). Exemplar:
-`src/games/dominosa/render.ts`. `TWO_SHAPES` goes with `TWO`
+`src/engine/render/pieces/edge-value.ts` (a domino). `TWO_SHAPES` goes with `TWO`
 (`colors.ts`) and `PAIR_NAMES`, each piece's word by its shape, and
 `expandPair` is what a help page's `{{pair:0}}` becomes. `SHADED_SHAPE`, `SHADED_NAME` and `UNSHADED_NAME` are
 the same for a game whose cells are shaded or not. `drawRuledOutCross` is
@@ -1541,8 +1541,7 @@ it.
 `dominoLayout(w, h, rs)` is a random tiling by 2×1 dominoes. Its order
 deals the boards. A described game deals it as `deal.divide`'s `dominoes`
 (`fill/divide.ts`) and writes it with the `pairs` ID segment
-(`fill/segments/pairs.ts`); exemplar fixture `tiling`. Hand-written:
-`dominosa/generator.ts`.
+(`fill/segments/pairs.ts`); exemplar fixture `tiling`.
 
 ### `symmetric-blacks.ts` — symmetric black-square placement
 
@@ -1663,7 +1662,7 @@ a value a cell and the values each may still hold, and the edges' and
 cells' marks where the description keeps them. `WideCellMarks` holds a
 domain whose values run past 31 (`ascent/solver.ts`). A game's solver
 extends `CellMarks` only to keep a Search no description states. Exemplar:
-`dominosa/solver.ts`; the guide is [`descriptions.md`](./descriptions.md)
+`slant/solver.ts`; the guide is [`descriptions.md`](./descriptions.md)
 § "The runtime a ladder runs on".
 
 ### `ladder-runtime.ts` — what a compiled ladder runs on

@@ -204,7 +204,7 @@ hint color"). A box longer than it is wide is ringed by a pill.
 | A side on a board of walls | a pill along the side, with the wall or the cross | `engine/fill/render/hint.ts` |
 | A span between two elements | a pill round the span, with the part the move adds | `bridges/render.ts` |
 | A dot, a peg, a vertex | a circle round it | `engine/position/discs-draw.ts`, `untangle/render.ts` |
-| A straight piece | one pill round the piece | `dominosa/render.ts` |
+| A piece over two squares (a domino's spot) | one pill round both squares, empty where the piece must go, else the mark between them | `engine/fill/render/sites/edge-rings.ts` |
 | A rectangle a step on walls decides whole | one ring round its squares | `engine/fill/render/hint.ts` |
 
 **A side of a square is the engine's `EDGE` mark**, and
@@ -235,9 +235,7 @@ belong together: `HintMarkStyle.joinTargets(a, b)` for the target, and
 side do not merge into a shape that is not on the board. Omitted, targets
 never join and evidence always does.
 
-The relation may come from the hint and not the board: a piece not yet placed
-joins the two squares of a placement and leaves the two sides of a barrier
-apart ([`dominosa/render.ts`](../src/games/dominosa/render.ts)). A game that
+The relation may come from the hint and not the board. A game that
 keys its own tile word and passes a join relation keys on
 `MarkOutlines.packed`, because a target whose partner leaves keeps its role
 while its sides change (requirement "A joined mark inside the content box
@@ -1173,10 +1171,9 @@ placement leans on a visible mark and its sentence stays short.
   where a harder tier needs it. Assert the annotation path on a hard board in
   the game's own test.
 
-Exemplar: `dominosaWalk` in
-[`dominosa/solver.ts`](../src/games/dominosa/solver.ts), seeded from the
-player's dominoes alone, with requirement "A barrier step draws the edge a
-technique rules out" in its spec.
+Exemplar: a fill game with an answer on its edges
+([`engine/fill/hint.ts`](../src/engine/fill/hint.ts)), whose walk is seeded
+with the crosses the player drew, which its mistake check vouches for.
 
 ### A right mark is not yet a premise
 

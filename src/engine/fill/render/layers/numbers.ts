@@ -25,6 +25,7 @@ import {
   NUMBER_UNDER,
   PICK_BITS,
   PICK_SHIFT,
+  TONE_SHIFT,
 } from "../tile-word.ts";
 import { darkEdge } from "./edge-values.ts";
 import type { TileFrame } from "./layer.ts";
@@ -186,7 +187,21 @@ export function clueBox(
  * pearls do, which the lines from its sides run in to. */
 export function paintNumber(
   pal: FillPalette,
-  { dr, ts, at, tx, ty, lineWord, edgeWord, tint, clue, part, piece, lay }: TileFrame,
+  {
+    dr,
+    word,
+    ts,
+    at,
+    tx,
+    ty,
+    lineWord,
+    edgeWord,
+    tint,
+    clue,
+    part,
+    piece,
+    lay,
+  }: TileFrame,
   island: boolean,
 ): void {
   if (clue === null) return;
@@ -214,7 +229,8 @@ export function paintNumber(
         }
       : full;
   // A number stands on a piece: its cell's, or one over an edge's squares.
-  const onEdge = darkEdge(pal, edgeWord);
+  // A covering mark lit by the flash is no longer dark.
+  const onEdge = darkEdge(pal, edgeWord) && ((word >> TONE_SHIFT) & 3) === 0;
   const covered = piece !== null || onEdge;
   const dark = piece?.painter.dark === true || onEdge;
   let color = dark ? pal.COL_NUMBER_LIGHT : COL_INK;

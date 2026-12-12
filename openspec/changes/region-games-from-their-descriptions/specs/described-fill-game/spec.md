@@ -778,6 +778,47 @@ open cell with the fewest values left, the first such in reading order.
   proved, and assuming in reading order does not, is searched
 - **THEN** the search proves one answer within its budget
 
+### Requirement: A board may list every set the deal deals
+
+Where `play.sets` names the kind `deal.everySet` deals, on an answer on the
+edges with `alone`, the reference aid SHALL list each set once, by its higher
+value and then its lower: outstanding, placed where one edge holding `alone`
+has it at its squares, in conflict where two do. A set picked SHALL light
+every square of every pair side by side holding it, until a button is pressed
+on the board or the board is solved.
+
+#### Scenario: A domino laid twice
+
+- **WHEN** two dominoes of the `matching` fixture each cover a 0 and a 1
+- **THEN** the panel shows 0–1 in conflict
+
+#### Scenario: A press puts the light out
+
+- **WHEN** 0–1 is picked in the panel and the board is then pressed
+- **THEN** no square stays lit, and the press does what it would have done
+
+### Requirement: A cell kind's numbers may be written bracketed
+
+An `id:` `cells` segment with `bracketed` SHALL write each number in decimal,
+10 and above between `[` and `]`, and SHALL refuse a bracketed number under 10
+or past the kind's most.
+
+#### Scenario: A two-digit number
+
+- **WHEN** a board of the `matching` fixture holds an 11
+- **THEN** its desc writes `[11]`, and `[9]` in its place is refused
+
+### Requirement: A mark that is one piece over its two squares is ringed and lit whole
+
+Where an edge painter `covers` both its squares (a domino), a hint's ring for
+a value on an edge SHALL go round the two squares, and the win flash SHALL
+light the piece's two halves together.
+
+#### Scenario: A hint names a spot
+
+- **WHEN** a hint step on the `matching` fixture decides a domino's spot
+- **THEN** one ring goes round both its squares
+
 ## MODIFIED Requirements
 
 ### Requirement: A born game reads a letter older IDs write and writes none
@@ -854,33 +895,3 @@ SHALL be refused as itself wherever it stands.
 - **WHEN** `5x5n5:a1b?` is opened
 - **THEN** it is refused as having `?` where it can't have one, not as too
   long
-
-### Requirement: A board may list every set the deal deals
-
-Where `play.sets` names the kind `deal.everySet` deals, on an answer on the
-edges with `alone`, the reference aid SHALL list each set once, by its higher
-value and then its lower: outstanding, placed where one edge holding `alone`
-has it at its squares, in conflict where two do. A set picked SHALL light
-every square of every pair side by side holding it, until a button is pressed
-on the board or the board is solved.
-
-#### Scenario: A domino laid twice
-
-- **WHEN** two dominoes of the `matching` fixture each cover a 0 and a 1
-- **THEN** the panel shows 0–1 in conflict
-
-#### Scenario: A press puts the light out
-
-- **WHEN** 0–1 is picked in the panel and the board is then pressed
-- **THEN** no square stays lit, and the press does what it would have done
-
-### Requirement: A cell kind's numbers may be written bracketed
-
-An `id:` `cells` segment with `bracketed` SHALL write each number in decimal,
-10 and above between `[` and `]`, and SHALL refuse a bracketed number under 10
-or past the kind's most.
-
-#### Scenario: A two-digit number
-
-- **WHEN** a board of the `matching` fixture holds an 11
-- **THEN** its desc writes `[11]`, and `[9]` in its place is refused
