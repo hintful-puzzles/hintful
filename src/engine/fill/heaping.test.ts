@@ -2,8 +2,9 @@
  * Numbers that are their region's size, on the `heaping` fixture: an answer
  * dealt as areas (`sample.areas`), a board of numbers whose ladder rules
  * numbers out of squares and shows no note, a selection of whichever
- * squares the player gathers (`select: any`), and walls and a finished shade
- * read off the values (`play.walls`, `play.finished`).
+ * squares the player gathers (`select: any`), walls and a finished shade read
+ * off the values (`play.walls`, `play.finished`), and a region's numbers
+ * hidden together (`deal.hide`'s `together`).
  */
 
 import { describe, expect, it } from "vitest";
@@ -21,7 +22,7 @@ import {
   LEFT_RELEASE,
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
-import { type FillBoard, solveBoard } from "./board.ts";
+import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
 import { fillGame } from "./game.ts";
 import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
 import { numberInput } from "./numbers.ts";
@@ -245,5 +246,48 @@ describe("walls and a finished shade read off the values", () => {
     // A region grown past its number is no longer finished.
     const over = holding([2, 2, 2, 0, 1, 0, 0, 0]);
     expect([...(finishedOf(heaping, over) ?? [])]).toEqual([0, 0, 0, 0, 1, 0, 0, 0]);
+  });
+});
+
+describe("numbers hidden a region at a time", () => {
+  /** How many of the answer's regions, over `n` deals of `game`, are left
+   * with no number. */
+  type Singly = Omit<typeof heaping, "hideTogether"> &
+    Partial<Pick<typeof heaping, "hideTogether">>;
+  const bare = (module: Singly, n: number): number => {
+    const from = fillGame("heaping", module);
+    let count = 0;
+    for (let k = 0; k < n; k++) {
+      const p = from.decodeParams("5x5de");
+      const { desc, aux } = from.newDesc(p, randomNew(`bare-${k}`));
+      const b = from.newState(p, desc) as Board;
+      const solved = from.solve(b, b, aux);
+      if (!solved.ok) throw new Error(solved.error);
+      const { values } = applyMove(module, b, fillMoveOf(solved.move, "test"));
+      const seen = new Set<number>();
+      const sp = spaceOf(module, b);
+      for (const first of sp.cells) {
+        if (seen.has(first)) continue;
+        const region = [first];
+        seen.add(first);
+        for (const c of region)
+          for (const o of sp.adj4[c])
+            if (!seen.has(o) && values[o] === values[c]) {
+              seen.add(o);
+              region.push(o);
+            }
+        if (region.every((c) => b.fixed[c] === 0)) count++;
+      }
+    }
+    return count;
+  };
+
+  it("leaves more regions with no number than a hide square by square", () => {
+    const together = bare(heaping, 20);
+    const { hideTogether: _, ...without } = heaping;
+    const singly = bare(without, 20);
+    // 26 and 12 on these deals. Skipping the shortest run alone gives 15, so
+    // the sets being tried is what the factor of two asks of.
+    expect(together).toBeGreaterThanOrEqual(2 * singly);
   });
 });

@@ -74,7 +74,11 @@ deal:
   given: every square's number, then each hidden while the board still finishes
   tier: one of the tiers
   sample: { areas: true }
-  hide: given
+  # Each region of the answer is tried whole before any square of it is by
+  # itself, so a region may be left with no number.
+  hide:
+    given:
+      together: "through(at, {e in edges where clue(given, end1(e)) = clue(given, end2(e))})"
 id:
   - digits: given
 tiers: [Easy, Unreasonable]

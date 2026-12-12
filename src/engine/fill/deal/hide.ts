@@ -35,6 +35,8 @@ export interface Hide<C> {
   orbitClues(list: ClueList, i: number): number[] | null;
   /** The clues `shown` in the units they are hidden in. */
   unitsOf(clues: C, shown: readonly number[]): number[][];
+  /** The sets of clues in `units` tried together before them. */
+  groupsOf(clues: C, units: readonly number[][]): number[][];
   /** `units`, shuffled, in the order the deal hides them. */
   hideOrder(clues: C, units: number[][]): number[][];
   /** Whether a board may show only `shown` of the hidden kinds: each kind
@@ -91,6 +93,32 @@ export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
     holds(clues, shown) && finishes(keeping(clues, shown), t);
   /** What the hide's formulas read: the clues, and the board's sizes. */
   const withSizes = (clues: C): C => ({ ...clues, ...cx.sizes });
+  /** The clues shown in `units` as the sets the hide tries first (a kind's
+   * `together`): each set's once, where its first unit lies, but a set of
+   * one, which its own try covers. */
+  const groupsOf = (clues: C, units: readonly number[][]): number[][] => {
+    const { hideTogether } = module;
+    if (hideTogether === undefined) return [];
+    const offsets = offsetsOf(clues, kinds);
+    const read = withSizes(clues);
+    const unitOf = new Map<number, number[]>();
+    for (const u of units) for (const i of u) unitOf.set(i, u);
+    const grouped = new Set<number>();
+    const out: number[][] = [];
+    for (const u of units) {
+      const k = offsets.findLastIndex((o) => o <= u[0]);
+      const list = clues[kinds[k] as keyof C] as ClueList;
+      if (grouped.has(u[0])) continue;
+      const group = new Set<number>();
+      for (const c of hideTogether(sp, read, kinds[k], list.at[u[0] - offsets[k]])) {
+        const j = list.byAt[c];
+        for (const i of j < 0 ? [] : (unitOf.get(offsets[k] + j) ?? [])) group.add(i);
+      }
+      for (const i of group) grouped.add(i);
+      if (group.size > u.length) out.push([...group].sort(byIndex));
+    }
+    return out;
+  };
   /** The indices of the clues the hide never takes (a hidden kind's
    * `keep`), but of a kind this board hides whole. */
   const keptOf = (clues: C): Set<number> => {
@@ -299,7 +327,10 @@ export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
     const lead = leaderOf(clues);
     const atFrom = (units: number[][]): number[][] =>
       units.filter((u) => !u.some(later));
-    if (thorough && !forSearch) {
+    // A kind tried in sets first has them whole: a shortest run would break
+    // them up before they are tried.
+    const together = module.hideTogether !== undefined;
+    if (thorough && !forSearch && !together) {
       const order = hideOrder(clues, atFrom(unitsOf(clues, shown)));
       // `from` reads none of the kept, so finishes as well without them.
       const kept = shown.filter(later);
@@ -311,14 +342,16 @@ export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
       // The asked tier halves first as well: a kind `from` reads none of
       // comes to it whole, and Adjacent's 5x5 Hard tried its 25 givens one
       // at a time there, 26 solves a draw against 7 (2026-11-23).
-      if (thorough && t !== from) {
+      if (thorough && t !== from && !together) {
         shown = shortestRun(clues, order, t);
         order = hideOrder(clues, unitsOf(clues, shown));
       }
       const tries = thorough
-        ? order
+        ? [...groupsOf(clues, order), ...order]
         : order.slice(0, t === from ? 0 : Math.min(p.w, p.h));
       for (const unit of tries) {
+        // Gone with its set.
+        if (!unit.some((i) => shown.includes(i))) continue;
         // A clue hidden `after` another stays while that one is shown.
         if (follows && shown.includes(lead(unit[0]))) continue;
         const without = shown.filter((j) => !unit.includes(j));
@@ -327,5 +360,14 @@ export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
     }
     return keeping(clues, shown);
   };
-  return { keeping, allShown, orbitClues, unitsOf, hideOrder, holds, hideUpTo };
+  return {
+    keeping,
+    allShown,
+    orbitClues,
+    unitsOf,
+    groupsOf,
+    hideOrder,
+    holds,
+    hideUpTo,
+  };
 }

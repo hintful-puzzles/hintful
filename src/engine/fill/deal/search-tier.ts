@@ -68,7 +68,7 @@ export function dealStripped<C extends Clues<C>>(
   draw: Draw<C>,
 ): { desc: string; aux: string } {
   const { module, deal, p, thorough, finishes, board } = cx;
-  const { keeping, allShown, unitsOf, hideOrder, holds, hideUpTo } = hide;
+  const { keeping, allShown, unitsOf, groupsOf, hideOrder, holds, hideUpTo } = hide;
   if (cx.hide.kind === null) throw new Error("deal: a search tier hides no clue");
   const top = p.diff - 1;
   let draws = 0;
@@ -89,7 +89,11 @@ export function dealStripped<C extends Clues<C>>(
         attempt();
         const drawn = draw(0);
         if (drawn === null) continue;
-        const clues = every ? drawn.clues : hideUpTo(drawn.clues, top, true);
+        // A kind tried in sets first has them whole for the strip.
+        const clues =
+          every || module.hideTogether !== undefined
+            ? drawn.clues
+            : hideUpTo(drawn.clues, top, true);
         if (clues === null) {
           drawRejected("fill: the lowest tier stops short of every clue");
           continue;
@@ -108,7 +112,8 @@ export function dealStripped<C extends Clues<C>>(
       };
       const may = () => holds(b.all, b.shown);
       if (thorough) {
-        for (const unit of order) {
+        for (const unit of [...groupsOf(b.all, order), ...order]) {
+          if (!unit.some((i) => b.shown.includes(i))) continue;
           hide(unit);
           if (!may() || !one()) show(unit);
         }

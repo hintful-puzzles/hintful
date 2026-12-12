@@ -4176,6 +4176,10 @@
                             "$ref": "#/$defs/formula",
                             "description": "A number, a formula of `at` read on the clues as dealt: a clue with a higher one is hidden first, so the board keeps those with the lowest; alike, in a random order, and within each side of `first` (Adjacent's givens, those with fewest bars beside them kept, as upstream unequal.c's `gg_best_clue` adds a given where its cell has fewest clues)."
                           },
+                          "together": {
+                            "$ref": "#/$defs/formula",
+                            "description": "A set of squares, a formula of `at` read on the clues as dealt, the same set from each of its squares: before any clue of the kind is tried by itself, each such set's clues are tried together, in the order of their first clue (upstream filling.c's `minimize_clue_set` takes a whole region of numbers off first, which leaves a region with none). With no shortest run."
+                          },
                           "keep": {
                             "$ref": "#/$defs/formula",
                             "description": "A truth, a formula of `at` read on the clues as dealt: a clue where it holds is never hidden (Group's givens on the identity's row and column, where the identity is shown)."

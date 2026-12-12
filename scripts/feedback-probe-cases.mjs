@@ -4089,6 +4089,19 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/deal/hide.ts",
+    testedVia: "src/engine/fill/numbers.ts",
+    cases: [
+      {
+        within: "hideOf",
+        why: "a set of clues is never tried together",
+        find: "if (group.size > u.length) out.push([...group].sort(byIndex));",
+        replace: "if (group.size < 0) out.push([...group].sort(byIndex));",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/answer.ts",
     cases: [
       {

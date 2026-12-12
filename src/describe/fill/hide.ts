@@ -13,6 +13,7 @@ import {
   type ClueKind,
   CompileError,
   type Env,
+  isSetOf,
   Out,
   type Val,
 } from "../compile-sorts.ts";
@@ -25,8 +26,9 @@ import { dealFlag, type SettingOut } from "./settings.ts";
 import { underOf } from "./under.ts";
 import { lowBound, valuesOf } from "./values.ts";
 
-/** A kind the deal hides as `FillDeal.hide` holds it: `by` and `keep` are
- * compiled into `hideRank` and `hideKeep`, and the rest are the deal's. */
+/** A kind the deal hides as `FillDeal.hide` holds it: `by`, `together` and
+ * `keep` are compiled into `hideRank`, `hideTogether` and `hideKeep`, and
+ * the rest are the deal's. */
 export interface HiddenKindOut {
   kind: string;
   first?: true;
@@ -206,8 +208,9 @@ function wholeOf(
  * The hide's formulas of a clue `at`, read on the clues as dealt and the
  * board's sizes:
  * `hideRank(sp, cl, kind, at)`, where the hide puts a clue of `kind` (its
- * `by`: a higher one is hidden first), and `hideKeep`, whether it keeps one
- * (its `keep`). Each is written where some kind states it.
+ * `by`: a higher one is hidden first), `hideTogether`, the squares whose
+ * clues are tried with it (its `together`), and `hideKeep`, whether it keeps
+ * one (its `keep`). Each is written where some kind states it.
  */
 export function hideFormulasOf(
   json: DescriptionJson,
@@ -223,6 +226,16 @@ export function hideFormulasOf(
       doc: [
         "/** Where the hide puts a clue of `kind` at `at` (its `by` in `deal.hide`):",
         " * a higher one is hidden first. */",
+      ],
+    }),
+    ...hideFormulaOf(json, env, measured, {
+      prop: "together",
+      name: "hideTogether",
+      sort: "readonly number[]",
+      none: "[]",
+      doc: [
+        "/** The squares whose clues of `kind` are tried together with the one at",
+        " * `at` (its `together` in `deal.hide`). */",
       ],
     }),
     ...hideFormulaOf(json, env, measured, {
@@ -243,9 +256,9 @@ function hideFormulaOf(
   env: Env,
   measured: (e: Expr) => Expr,
   f: {
-    prop: "by" | "keep";
+    prop: "by" | "together" | "keep";
     name: string;
-    sort: "number" | "boolean";
+    sort: "number" | "boolean" | "readonly number[]";
     none: string;
     doc: readonly string[];
   },
@@ -273,15 +286,17 @@ function hideFormulaOf(
       henv,
       out,
     );
-    const numeric = e.sort.k === "int" || e.sort.k === "num";
-    if (f.sort === "number" ? !numeric : e.sort.k !== "bool")
-      throw new CompileError(
-        `deal hide: ${kind}'s ${f.prop} is not a ${f.sort === "number" ? "number" : "truth"}`,
-      );
+    const [is, noun, returned] =
+      f.sort === "number"
+        ? [e.sort.k === "int" || e.sort.k === "num", "number", `Number(${e.code})`]
+        : f.sort === "boolean"
+          ? [e.sort.k === "bool", "truth", `Boolean(${e.code})`]
+          : [isSetOf(e.sort, "cell"), "set of squares", `Array.from(${e.code})`];
+    if (!is) throw new CompileError(`deal hide: ${kind}'s ${f.prop} is not a ${noun}`);
     lines.push(
       `  if (kind === ${JSON.stringify(kind)}) {`,
       ...out.text(),
-      `    return ${f.sort === "number" ? "Number" : "Boolean"}(${e.code});`,
+      `    return ${returned};`,
       "  }",
     );
   }

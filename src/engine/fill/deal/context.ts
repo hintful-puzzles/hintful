@@ -52,6 +52,9 @@ export type DealtFillModule<C> = SearchedFillModule<C> &
      * clues as dealt and the sizes (a hidden kind's `by`): a higher one is
      * hidden first. */
     hideRank?(sp: GridSpace, cl: C, kind: string, at: number): number;
+    /** The squares whose clues of `kind` the hide tries together with the one
+     * at `at`, before any by itself (a hidden kind's `together`). */
+    hideTogether?(sp: GridSpace, cl: C, kind: string, at: number): readonly number[];
     /** Whether the hide keeps a clue of `kind` at `at`, read on the clues as
      * dealt and the sizes (a hidden kind's `keep`). `cl` holds both, so a
      * module's own may take the sizes it reads beside its clues. */
