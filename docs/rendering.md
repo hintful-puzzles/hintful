@@ -1172,8 +1172,8 @@ token's authored dark value first, calculation otherwise, and the game's
 `paletteScheme` on top. A luminance test in a game is dead code.
 
 **When a derived dark value is wrong, author the dark value on the role
-with `token(light, dark)`**; do not patch the game. Exemplar: `lineNoColor`
-in [`palette.ts`](../src/engine/color/palette.ts), used by
+with `token(light, dark)`**; do not patch the game. Exemplar: `loopyLineNo`
+in [`palette-games.ts`](../src/engine/color/palette-games.ts), used by
 [`loopy/render.ts`](../src/games/loopy/render.ts).
 
 ### When a palette guard names your game

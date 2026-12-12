@@ -33,11 +33,10 @@ import { gridComputeSize, gridFindIncenter } from "../../engine/board/grid/index
 import {
   clueDoneColor,
   INK,
-  lineNoColor,
   PENCIL_BODY,
   pencilColor,
 } from "../../engine/color/palette.ts";
-import { loopyLineUnknown } from "../../engine/color/palette-games.ts";
+import { loopyLineNo, loopyLineUnknown } from "../../engine/color/palette-games.ts";
 import {
   COL_BACKGROUND,
   COL_CURSOR,
@@ -211,9 +210,8 @@ function boardSize(type: GridType, w: number, h: number, tileSize: number): Size
 
 /**
  * The palette, index-for-index with the `loopy.c` color enum. The undecided
- * edge is Loopy's own (`loopyLineUnknown`); the ruled-out edge is the shared
- * `lineNoColor`, and the board itself is whatever `resolvePalette` hands
- * every game.
+ * and ruled-out edges are Loopy's own (`loopyLineUnknown`, `loopyLineNo`),
+ * and the board itself is whatever `resolvePalette` hands every game.
  *
  * `COL_FAINT` and `COL_LINEUNKNOWN` derive from the background by moving
  * *towards black*, which upstream concedes fails on a dark host (`loopy.c`:
@@ -232,7 +230,7 @@ export function colors(defaultBackground: Color): Color[] {
   // same black as an open one. Graying it retires the clue the way Magnets and
   // Towers do.
   out[COL_SATISFIED] = clueDoneColor(defaultBackground);
-  out[COL_FAINT] = lineNoColor(defaultBackground);
+  out[COL_FAINT] = loopyLineNo(defaultBackground);
   out[COL_PENCIL] = pencilColor(defaultBackground);
   out[COL_PENCIL_BODY] = PENCIL_BODY;
   return out;

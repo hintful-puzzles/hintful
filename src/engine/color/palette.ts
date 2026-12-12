@@ -84,10 +84,6 @@ export const GRID_DARK: Color = GRAY_BOLD;
  * for it: in the gray of Tracks' rails, or the fixed black of a wall or a
  * pearl, it sank into a dark-mode board. It is {@link INK} and not `BLACK`
  * because it is contrast against the board, so it inverts with the scheme.
- *
- * A *whole-edge* "no line" (Loopy, Palisade, Separate, Dominosa) is not this
- * mark: it is drawn along the edge the loop or wall would take, and is meant to
- * recede behind the lines the player did draw (`lineNoColor`).
  */
 export const RULED_OUT: Color = INK;
 
@@ -280,33 +276,10 @@ export function regionHighlightWash(background: Color): Color {
   );
 }
 
-/**
- * **Ruled out**: an edge the player has marked as definitely *not* a line — the
- * sibling of Loopy's undecided edge, in the role of upstream's Loopy
- * `COL_FAINT` and Palisade's and Separate's `COL_LINE_NO`.
- *
- * A mid gray in both schemes: clearly a step off the board, clearly not ink. A
- * tenth off the board (`background × 0.9`, as upstream's Loopy has it) reads as
- * *board*: on a dark board the edge could not be told from no edge, which
- * matters most to a keyboard player, whose cursor walks the edges and needs to
- * see where they are. Disabled still has to be *discernible*.
- *
- * Both values are authored rather than taken from the gray scale's named steps,
- * because neither step fits: `GRAY`'s dark base (L 0.44) sits a tenth above the
- * board, which is the faintness to avoid, and `GRAY_BOLD` (L 0.84) is nearly
- * ink. The light value stays a function of the board so it tracks a lighter or
- * darker host; the dark value is a fixed mid gray. Both clear
- * {@link REGION_DONE}, which Palisade and Separate paint under a finished
- * region, so a ruled-out edge across a completed region still shows.
- */
 /** **Not placed yet** — a value previewed where a held record would go
  * (Crossing's numbers), light enough to read as provisional and dark enough
  * to read at all. */
 export const previewInk = (background: Color): Color => scale(background, 0.55);
-
-export function lineNoColor(background: Color): Color {
-  return token(scale(background, 0.6), [0.5, 0.5, 0.5]);
-}
 
 // --- the surface pieces sit on ------------------------------------------
 

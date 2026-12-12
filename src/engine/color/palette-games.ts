@@ -143,6 +143,26 @@ export const guessAnswerWell = (defaultBackground: Color): Color =>
 export const loopyLineUnknown = (background: Color): Color =>
   token([0.9 * background[0], 0.9 * background[1], 0], [0.62, 0.54, 0.18]);
 
+/**
+ * **Ruled out**: an edge the player has marked as definitely *not* a line,
+ * upstream Loopy's `COL_FAINT`. It is drawn along the whole edge, so it
+ * recedes behind the lines, where the collection's ruled-out cross
+ * (`RULED_OUT`) is a small mark at full contrast.
+ *
+ * A mid gray in both schemes: clearly a step off the board, clearly not ink.
+ * A tenth off the board (`background × 0.9`, as upstream has it) reads as
+ * *board*: on a dark board the edge could not be told from no edge, which
+ * matters most to a keyboard player, whose cursor walks the edges. Disabled
+ * still has to be *discernible*.
+ *
+ * Both values are authored, since no step of the gray scale fits: `GRAY`'s
+ * dark base sits a tenth above the board, and `GRAY_BOLD` is nearly ink. The
+ * light value stays a function of the board so it tracks a lighter or darker
+ * host; the dark value is a fixed mid gray.
+ */
+export const loopyLineNo = (background: Color): Color =>
+  token(scale(background, 0.6), [0.5, 0.5, 0.5]);
+
 // --- slant --------------------------------------------------------------
 
 /** **This end of the line is anchored** — a segment already connected to a

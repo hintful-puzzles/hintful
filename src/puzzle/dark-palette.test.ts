@@ -25,10 +25,10 @@ import {
   cellSurface,
   givenSurface,
   highlightWash,
-  lineNoColor,
   playerEntryColor,
   REGION_DONE,
 } from "../engine/color/palette.ts";
+import { loopyLineNo } from "../engine/color/palette-games.ts";
 import type { Color, PuzzleId } from "../engine/contract/types.ts";
 import { getTsGame } from "../engine/midend/registry.ts";
 import * as pieces from "../engine/position/pieces.ts";
@@ -120,8 +120,8 @@ describe("dark-mode palette swaps", () => {
   });
 });
 
-describe("the ruled-out edge", () => {
-  it("is discernible, and apart from a finished region, in both schemes", () => {
+describe("Loopy's ruled-out edge", () => {
+  it("is discernible in both schemes", () => {
     // The owner's playtest: on a dark board the ruled-out edge could not be
     // told from no edge, which a keyboard player walking the edges needs most.
     // "Disabled" still has to be seen. Measured in OKLCH lightness against the
@@ -134,18 +134,15 @@ describe("the ruled-out edge", () => {
       darkValue(c) ?? oklchToColor(darkModeColor(colorToOKLCH(c), DARK_BG_L));
     for (const host of [[0.827, 0.827, 0.827] as Color, DARK_INPUT]) {
       const board = mkhighlightBackground(host);
-      const ruledOut = lineNoColor(board);
-      const finished = REGION_DONE;
+      const ruledOut = loopyLineNo(board);
       // Light: a clear step below the board, well above ink.
       expect(L(board) - L(ruledOut)).toBeGreaterThan(0.2);
       expect(L(ruledOut)).toBeGreaterThan(0.4);
-      expect(Math.abs(L(ruledOut) - L(finished))).toBeGreaterThan(0.08);
       // Dark: the value the playtest rejected sat 0.08 above the board; this
       // one sits at least twice that, and stays below ink (L 1).
       const darkBoard = L(dark(board));
       expect(L(dark(ruledOut)) - darkBoard).toBeGreaterThan(0.16);
       expect(L(dark(ruledOut))).toBeLessThan(0.85);
-      expect(Math.abs(L(dark(ruledOut)) - L(dark(finished)))).toBeGreaterThan(0.08);
     }
   });
 });
