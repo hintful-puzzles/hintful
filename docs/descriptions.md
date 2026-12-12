@@ -1967,6 +1967,11 @@ could be dealt present or not, so one check covers every layout. A technique
 is sound when no binding's premise holds while its conclusion fails under
 the rules.
 
+A size the grid is not measured in is checked a value a world where it has a
+`max`, and as one unknown on the board where it has none. State no `max` on a
+size that only bounds values (the `matching` fixture's `n`, whose range the
+setting gives): nine worlds of it ran for over an hour and asked on no board.
+
 **A technique is checked from the least order up to the first where each of
 its planted defects comes out unsound**, and no further: the check is worth
 its cost on the least board shown to catch a defect, and a larger one costs

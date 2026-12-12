@@ -315,6 +315,13 @@ places no domino on a board above Normal: a Tricky board now places a median
 of 6 of its 28 before its first set step (9 of 55 at order 9, never none).
 The tier still takes the set reading to finish. Recorded for the flip.
 
+Left for the flip, found building 2.6a: the hand-written hint supplies the
+domino each leg names (`{lo}–{hi}`, `supplied` terms). The `matching`
+fixture states it as a formula of the binding for its four techniques whose
+legs share one domino. `squareSingleDomino` and `mustOverlap` are among
+them; `set` and `setDoubles` rule out a different domino a leg, so the flip
+needs a term read off the leg.
+
 ## Decisions
 
 ### 1. Wordtrail goes to lines and loops; Slant comes here (1.1)

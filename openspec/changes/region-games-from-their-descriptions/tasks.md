@@ -138,7 +138,8 @@ Subtasks are added as each game starts.
   - [ ] 2.6d The reference panel of the whole set, a pick spotlighting where
         it can still go (7).
   - [ ] 2.6e Bracketed numbers in the ID (2).
-  - [ ] 2.6f The flip.
+  - [ ] 2.6f The flip. Read design.md § "The gap list (1.1)" § "Dominosa"'s
+        note on the words' `lo`/`hi` first.
 - [ ] 2.7 Slant born.
 
 ## 3. Judged
