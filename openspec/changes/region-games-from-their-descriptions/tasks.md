@@ -152,7 +152,11 @@ Subtasks are added as each game starts.
         lines joined to the rim drawn quieter (a `faded` highlight), on
         `leaning`, by Slant's preference keys.
   - [ ] 2.7c The hide's order, the readiest numbers first above Easy, by
-        `deal.hide`'s `by`: check that a formula can read the tier.
+        `deal.hide`'s `by`. A formula cannot read the tier (`hideRank` is
+        given no tier, read 2026-12-12), and the hand-written Easy order is
+        random: likely a `byFrom` tier beside `by`, as `from` is, applied by
+        `ranked` (`engine/fill/deal/hide.ts`) on the board's asked tier.
+        `leaning` has one tier, so it needs a second (Slant's `deadEnd`).
   - [ ] 2.7d The same-slant marks: notes on edges on a cell answer
         (`vee`; `describe/fill/notes.ts` refuses), drawn across the side,
         by tap, drag and Enter's pin, judged by Check & Save. Slant keeps
