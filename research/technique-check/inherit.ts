@@ -124,6 +124,12 @@ export function inCandidateWords(
   ]);
   const carried = Object.entries(source.define).filter(([n]) => !own.has(n));
   const tiers = candidate.tiers ?? ["any"];
+  // A board of notes refuses a step of its own that its walk cannot take, and
+  // these two answers to it say nothing of the reading being asked about. One
+  // run on placing is never a step, so it goes in under its library's dotted
+  // id, as a game places it; one with no words has placeholders.
+  const as = stated.on === undefined ? id : `${source.name}.${id}`;
+  const words = stated.says === undefined ? { says: { look: "a step" } } : {};
   // The hide keeps a kind only where a technique reads it, and a refusal
   // names techniques of the ladder, neither of which a ladder of one can be
   // held to; the words, not the deal, are the question here.
@@ -142,8 +148,8 @@ export function inCandidateWords(
     define: { ...Object.fromEntries(carried), ...candidate.define },
     // The compiler refuses a technique with no name, and a library's has
     // none until a game places it, so its id stands in.
-    names: { ...candidate.names, [id]: source.names[id] ?? id },
-    techniques: [{ id, tier: tiers[0], ...stated }],
+    names: { ...candidate.names, [as]: source.names[id] ?? id },
+    techniques: [{ id: as, tier: tiers[0], ...words, ...stated }],
     variations:
       candidate.variations === undefined
         ? undefined

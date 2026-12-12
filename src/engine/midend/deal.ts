@@ -28,8 +28,7 @@ export function freshSeed(): string {
 /**
  * The boards in a row that may come dealt already solved before the deal
  * gives up. Measured 2026-10-10 over 14,450 deals of every game's params
- * corpus: Rectangles on a base grid of 3x3 dealt one in twelve solved and
- * Netslide at 3x3 with one move one in 25, and no other game any.
+ * corpus: the most was one in twelve, and two games dealt any.
  */
 const MAX_DEALT_SOLVED = 20;
 

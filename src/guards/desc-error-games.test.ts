@@ -8,7 +8,6 @@
 import { describe, expect, it } from "vitest";
 import { loadVerdict, validateDesc } from "../engine/contract/desc-error.ts";
 import { Midend } from "../engine/midend/midend.ts";
-import { randomNew } from "../engine/random/index.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import { descAlphabet, descMutants } from "../engine/testing/desc-mutants.ts";
 import { driveMidend } from "../engine/testing/drive-midend.ts";
@@ -72,40 +71,25 @@ function statusOnOpening(game: AnyGame, gameId: string): string | null {
 /*
  * A board that is solved as described is opened, and reads solved before a
  * move. Dealing passes such a board over (`generate`); loading does not, since
- * the generators themselves write them and their IDs have been handed out.
+ * generators, upstream's among them, have written them and their IDs have been
+ * handed out.
  */
 if (FIRST_SHARE)
   describe("a game ID whose board is already solved", () => {
-    // Written by hand: a game whose description is the position itself.
+    // Written by hand: a game whose description is the position itself, and
+    // Rectangles' one clue over the whole board, as upstream's generator
+    // writes it.
     const TYPED: readonly [string, string][] = [
       ["fifteen", "3x3:1,2,3,4,5,6,7,8,0"],
       ["sixteen", "3x3:1,2,3,4,5,6,7,8,9"],
       ["twiddle", "3x3n2:1,2,3,4,5,6,7,8,9"],
       ["flip", "3x3c:000000000000000000000,000"],
       ["flood", "3x3c3m5:000000000,5"],
+      ["rect", "3x3:d9d"],
     ];
 
     it.each(TYPED)("%s: opens, solved at move 0", (id, gameId) => {
       expect(statusOnOpening(registered(id), gameId)).toBe("solved");
-    });
-
-    // The params at which a generator was measured writing solved boards
-    // (`MAX_DEALT_SOLVED`), asked directly so that nothing deals again.
-    const WRITTEN: readonly [string, string][] = [["rect", "3x3"]];
-
-    it.each(
-      WRITTEN,
-    )("%s at %s: opens every solved board its generator writes", (id, type) => {
-      const game = registered(id);
-      const params = game.decodeParams(type);
-      const solved: string[] = [];
-      for (let seed = 0; seed < 100; seed++) {
-        const { desc } = game.newDesc(params, randomNew(`solved-${seed}`));
-        if (game.status(game.newState(params, desc)) === "solved") solved.push(desc);
-      }
-      expect(solved.length).toBeGreaterThan(0);
-      const statuses = solved.map((desc) => statusOnOpening(game, `${type}:${desc}`));
-      expect(new Set(statuses)).toEqual(new Set(["solved"]));
     });
   });
 
