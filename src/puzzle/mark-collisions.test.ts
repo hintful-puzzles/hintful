@@ -27,6 +27,7 @@ import * as path from "../games/path/render.ts";
 import * as untangle from "../games/untangle/render.ts";
 import * as wordtrail from "../games/wordtrail/render.ts";
 import * as framing from "../generated/engine/testing/fixtures/framing/framing.compiled.ts";
+import * as matching from "../generated/engine/testing/fixtures/matching/matching.compiled.ts";
 import * as numbering from "../generated/engine/testing/fixtures/numbering/numbering.compiled.ts";
 import * as tallying from "../generated/engine/testing/fixtures/tallying/tallying.compiled.ts";
 import * as boats from "../generated/games/boats/boats.compiled.ts";
@@ -82,9 +83,9 @@ const countBesideWaves = (play: FillPlay): Declared => ({
   why: "a count beside the grid and the waves of a square the puzzle gave as water: a digit outside the grid, a tilde inside it",
 });
 
-const numberOnAPiece = (play: FillPlay): Declared => ({
+const numberOnAPiece = (play: FillPlay, onEdges = false): Declared => ({
   among: [COL_INK],
-  against: [fillSlots(play).COL_NUMBER_LIGHT],
+  against: [fillSlots(play, onEdges).COL_NUMBER_LIGHT],
   why: NUMBER_ON_A_PIECE,
 });
 
@@ -147,6 +148,7 @@ const DECLARED: Record<string, Declared[]> = {
   // The fixtures, each drawing what the game it is cut from draws.
   framing: [frameBesideLine(framing.play)],
   numbering: [numberOnAPiece(numbering.play)],
+  matching: [numberOnAPiece(matching.play, true)],
   reaching: [BALL_SYMBOLS],
   tallying: [countBesideWaves(tallying.play)],
   tubing: [BALL_SYMBOLS],

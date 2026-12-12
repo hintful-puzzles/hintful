@@ -219,11 +219,21 @@ interface FiringShape<
    * board reads them, for Check & save's verdict: an open edge inside a
    * region the walls close off, which no technique opens. */
   holds?(state: State, grid: CellMarks["grid"], fact: MovedFact): boolean;
-  /** Whether placing `fact` on the values `grid` changes nothing the board
-   * draws: an open edge inside a region the walls close off, on a board
-   * that draws a claim's inside as its fill. A firing that decides only
-   * such facts is no step, though its facts are the ladder's. */
-  unseen?(state: State, grid: CellMarks["grid"], fact: MovedFact): boolean;
+  /** Whether placing `fact` on the values `grid`, by a firing that leaves
+   * the values `after`, changes nothing the board draws: an open edge inside
+   * a region the walls close off, on a board that draws a claim's inside as
+   * its fill, or an edge ruled out beside a value the firing lays alone. A
+   * firing that decides only such facts is no step, though its facts are the
+   * ladder's. */
+  unseen?(
+    state: State,
+    grid: CellMarks["grid"],
+    fact: MovedFact,
+    after: CellMarks["grid"],
+  ): boolean;
+  /** Whether element `e`, changed by a move that left `after`, was only
+   * cleared by it, so the change is not the player's to judge a step by. */
+  cleared?(after: State, e: number): boolean;
   /** How many elements the answer has. */
   size(state: State): number;
   /** The value an element holds as the description reads it, 0 for none. */
@@ -438,11 +448,12 @@ export function describedFiringHint<
   const unseenOn = (
     state: State,
     before: CellMarks["grid"],
+    after: CellMarks["grid"],
   ): ((c: number, n: number) => boolean) | null => {
     const { unseen } = spec;
     return unseen === undefined
       ? null
-      : (c, n) => unseen(state, before, { kind: PLACE, at: c, value: n });
+      : (c, n) => unseen(state, before, { kind: PLACE, at: c, value: n }, after);
   };
 
   /** The targets of each step a firing makes: one a target where it says
@@ -523,6 +534,7 @@ export function describedFiringHint<
       const kind = (
         says.arm === undefined ? technique : `${technique}.${says.arm}`
       ) as Kind;
+      const unseen = unseenOn(state, before, m.grid);
       const { decided, seen, own } = decidedBy(
         f.facts,
         says,
@@ -530,13 +542,18 @@ export function describedFiringHint<
         markedBefore,
         pointOf,
         elementAt,
-        unseenOn(state, before),
+        unseen,
       );
       // The squares its placing techniques went on to decide.
       const followed: Target[] = [];
       if (spec.consequences !== false)
         for (let c = 0; c < m.grid.length; c++)
-          if (before[c] === 0 && m.grid[c] !== 0 && !seen.has(c))
+          if (
+            before[c] === 0 &&
+            m.grid[c] !== 0 &&
+            !seen.has(c) &&
+            unseen?.(c, m.grid[c]) !== true
+          )
             followed.push(spec.target(elementAt(c), m.grid[c]));
       const followedCells = squaresOf(followed.map(index));
       // A step for the firing, or one for each square it decides, which is then
@@ -761,7 +778,10 @@ export function describedFiringHint<
         changes: changedCells(
           slots(state),
           (i) => slotValue(state, i),
-          (i) => slotValue(after, i),
+          (i) =>
+            i < spec.size(state) && spec.cleared?.(after, i) === true
+              ? slotValue(state, i)
+              : slotValue(after, i),
         ),
         key: (t) => slotOf(t, state),
         want: spec.want,

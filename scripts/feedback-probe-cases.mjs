@@ -4458,8 +4458,20 @@ export const MODULES = [
       {
         within: "fillHint",
         why: "a step only opening a walled region the board fills already is asked for",
-        find: "...(module.oneRegion === undefined || module.play?.claims === undefined",
-        replace: "...(true",
+        find: "b.values[f.at] === 0 && heldValues(module, b, grid)[f.at] === f.value",
+        replace: "false",
+      },
+      {
+        within: "fillHint",
+        why: "a step asks for crosses the domino it lays clears",
+        find: "besideAlone(spaceOf(module, b), after, alone, f.at)",
+        replace: "false",
+      },
+      {
+        within: "fillHint",
+        why: "a domino that clears a cross beside it is judged off its own step",
+        find: "b.values[e] === 0 &&\n",
+        replace: "false &&\n",
       },
       {
         within: "fillHint",

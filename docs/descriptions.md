@@ -474,7 +474,9 @@ description author acts on:
   (`play.alone`, the `matching` fixture's domino) needs no technique to rule
   its neighbors out: placing it empties them, nothing else is placed there,
   and each open one reads as `blank` (`fill/alone.ts`). A technique that
-  strikes them then finds them known, and says nothing of them. A clue kind
+  strikes them then finds them known, and says nothing of them; a hint's step
+  asks for no cross beside the domino it lays, which would clear it
+  (`cleared` and `unseen`, `hint/described-firing-hint.ts`). A clue kind
   `play.picks` names is a set of numbers the player looks for, two picked at
   once by a digit or a right press on a square's middle and drawn in their
   colors (`fill/picks.ts`, the `matching` fixture's). A division's `play.closed` says when a group the walls close off is one region (`|G| <= k`), which

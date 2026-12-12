@@ -31,6 +31,7 @@ import type { PairIndex } from "../render/piece.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import { type ClueList, MARK, PLACE } from "../solve/describe-runtime.ts";
+import { besideAlone } from "./alone.ts";
 import {
   asDealt,
   capsOf,
@@ -310,18 +311,41 @@ export function fillHint<C extends object>(
         }),
     // Where a claim's inside is drawn as its fill, opening it draws nothing;
     // but opening a wall the board draws, which a claim's reading takes as
-    // none, does.
-    ...(module.oneRegion === undefined || module.play?.claims === undefined
+    // none, does. And a value held alone empties what else is at its
+    // squares, so ruling one of those out in the same step draws nothing.
+    ...((module.oneRegion === undefined || module.play?.claims === undefined) &&
+    module.play?.alone === undefined
       ? {}
       : {
-          unseen: (b: FillBoard<C>, grid: CellMarks["grid"], f: MovedFact) =>
-            f.kind === PLACE &&
-            b.values[f.at] === 0 &&
-            heldValues(module, b, grid)[f.at] === f.value,
+          unseen: (
+            b: FillBoard<C>,
+            grid: CellMarks["grid"],
+            f: MovedFact,
+            after: CellMarks["grid"],
+          ) => {
+            if (f.kind !== PLACE) return false;
+            const alone = module.play?.alone;
+            if (alone !== undefined)
+              return (
+                f.value !== alone && besideAlone(spaceOf(module, b), after, alone, f.at)
+              );
+            return (
+              b.values[f.at] === 0 && heldValues(module, b, grid)[f.at] === f.value
+            );
+          },
         }),
     size: (b) => b.values.length,
     valueAt: (b, c) => b.values[c],
     execute: (b, m) => applyMove(module, b, m),
+    // Placing a value held alone empties what was ruled out beside it, which
+    // is no edit of the player's to follow a step by.
+    ...(module.play?.alone === undefined
+      ? {}
+      : {
+          cleared: (b: FillBoard<C>, e: number) =>
+            b.values[e] === 0 &&
+            besideAlone(spaceOf(module, b), b.values, module.play?.alone ?? 0, e),
+        }),
     // Every move may be part of a step: one that sets no value the step asks
     // for, a note's, is judged off by what it changed.
     foreign: () => false,

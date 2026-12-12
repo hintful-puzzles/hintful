@@ -17,6 +17,7 @@ import {
   RIGHT_BUTTON,
 } from "../input/pointer.ts";
 import { sweepPending } from "../input/target-verb.ts";
+import { Midend } from "../midend/midend.ts";
 import { randomNew } from "../random/index.ts";
 import { liveErrors } from "../render/live-errors.ts";
 import type { DrawOp } from "../testing/recording-drawing.ts";
@@ -268,6 +269,19 @@ describe("a value an edge holds alone, a domino", () => {
     expect(light(after)).toEqual([1, 2]);
   });
 
+  it("is hinted, each step's presses making the step", () => {
+    const game = fillGame("matching", matching);
+    const p = { w: 11, h: 10, sizes: { n: 9 }, diff: matching.TIER.normal };
+    for (const seed of ["a", "b"]) {
+      const { desc } = dealFill(matching, matching.deal, p, randomNew(seed));
+      const midend = new Midend(game);
+      expect(midend.newGameFromId(`${game.encodeParams(p, true)}:${desc}`)).toBeFalsy();
+      midend.size({ w: 400, h: 400 });
+      for (let step = 0; step < 80 && !midend.hint(); step++)
+        expect(midend.executeHint(), `${seed} step ${step}`).toBeFalsy();
+    }
+  });
+
   it("is hinted without asking for a cross the board reads already", () => {
     const { board } = dealt(3, matching.TIER.easy, "hint");
     const game = fillGame("matching", matching);
@@ -285,6 +299,10 @@ describe("a value an edge holds alone, a domino", () => {
           asked++;
         }
         b = game.executeMove(b, step.move as never);
+        // What it asked for is there once it is made: no cross that its own
+        // domino cleared.
+        for (let k = 0; k < (set?.length ?? 0); k += 2)
+          expect(b.values[(set as number[])[k]], `step ${asked}`).not.toBe(0);
       }
     }
     expect(asked).toBeGreaterThan(0);
