@@ -50,6 +50,7 @@ shape:
 freedom: { kind: fill }
 play:
   numbers: {}
+  select: any
   boards: [5x5, 7x9]
   bounds:
     tiers:

@@ -1,6 +1,6 @@
 ## Next
 
-2.5 Filling born, from 2.5c down. Slant goes after Dominosa: its hint
+2.5 Filling born, from 2.5d down. Slant goes after Dominosa: its hint
 places notes as steps (design.md § "The gap list (1.1)" § "Slant").
 
 ## 1. Design
@@ -120,7 +120,7 @@ Subtasks are added as each game starts.
         where it states no `says` (7); a firing that says nothing is no step.
   - [x] 2.5b Numbers dealt as their part's size, no two parts side by side
         alike (1).
-  - [ ] 2.5c A free selection (2): the squares a drag passes over, and the
+  - [x] 2.5c A free selection (2): the squares a drag passes over, and the
         keyboard's.
   - [ ] 2.5d Walls read off the values and the finished shade (3).
   - [ ] 2.5e A whole group of the answer's hidden before single clues (5).

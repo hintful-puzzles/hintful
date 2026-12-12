@@ -45,7 +45,6 @@ import {
   beginSweep,
   endSweep,
   squareGrid,
-  sweepOpen,
   sweepTo,
   type TargetGeometry,
 } from "../input/target-verb.ts";
@@ -91,12 +90,8 @@ import { dragTo, labelAt, type ReorderMove, type Viewed } from "./order.ts";
 import type { PartsAim } from "./parts-aim.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import { pointingInput } from "./pointing.ts";
-import {
-  type SelectShape,
-  selectedCells,
-  selectionMove,
-  typedCells,
-} from "./select.ts";
+import { selectionMove, typedCells } from "./select.ts";
+import { selectionInput } from "./select-input.ts";
 
 /** What a step of the input answers where the button is not its own, so the
  * next takes it: `null` is an answer, "nothing happened". */
@@ -160,6 +155,7 @@ export function typedUi({ drag, ...rest }: FillUi, play: FillPlay): FillUi {
   if (play.numbers?.raised === true) ui.raised ??= true;
   if (play.numbers?.pictures !== undefined) ui.pictures ??= true;
   if (play.select !== undefined) ui.selected ??= [];
+  if (play.select === "any") ui.keySweep ??= false;
   if (play.carry === true) ui.carry ??= null;
   if (play.order === true) ui.reorder ??= null;
   if (play.along !== undefined) {
@@ -306,6 +302,11 @@ export function numberInput<
   const cycleDragging =
     cycles === null ? null : cycleDrag<C, D>(cycles, geometry, noteTaking);
   const select = module.play?.select;
+  const selection = selectionInput<C, D>(
+    module,
+    (b, ds, p, ui) => geometry.pointerTarget(b, ds, p, ui),
+    noteTaking,
+  );
   const dividers = module.play?.dividers === true;
   const ordered = module.play?.order === true;
   const done =
@@ -333,30 +334,6 @@ export function numberInput<
     if (lines === undefined) throw new Error("order: the input is given a view");
     return lines;
   };
-  /** A selection's input: a press starts it afresh, and a drag from the
-   * cell it selected for typing selects the shape to where the pointer
-   * is. */
-  function selecting(
-    shape: SelectShape,
-    b: FillBoard<C>,
-    fillUi: FillUi,
-    ds: D,
-    p: Point,
-    button: number,
-  ): UiUpdate | null | typeof PASS {
-    const ui = noteTaking(fillUi);
-    if (button === LEFT_BUTTON || button === RIGHT_BUTTON) fillUi.selected = [];
-    if (!isMouseDrag(button) || sweepOpen(fillUi)) return PASS;
-    if (!ui.cursor.visible || ui.pencilMode) return null;
-    const to = geometry.pointerTarget(b, ds, p, ui);
-    fillUi.selected = selectedCells(
-      shape,
-      b.w,
-      ui.cursor.y * b.w + ui.cursor.x,
-      to === null ? null : to.y * b.w + to.x,
-    );
-    return UI_UPDATE;
-  }
   /** The input of a board in an order: a header drag, and Shift and an
    * arrow, which moves the cursor's column (left, right) or row (up, down) a
    * place along the order, rows and columns being one. */
@@ -532,8 +509,8 @@ export function numberInput<
         const headed = reordering(b, fillUi, ds, p, raw);
         if (headed !== PASS) return headed;
       }
-      if (select !== undefined) {
-        const selected = selecting(select, b, fillUi, ds, p, button);
+      if (selection !== null) {
+        const selected = selection.interpret(b, fillUi, ds, p, button);
         if (selected !== PASS) return selected;
       }
       const ruledOrSwept =
@@ -574,9 +551,9 @@ export function numberInput<
         return UI_UPDATE;
       }
       if (isCursorMove(button)) {
-        if (select !== undefined) fillUi.selected = [];
         ui.cursorFromKeyboard = true;
         const moved = geometry.moveCursor(b, fillUi, button);
+        selection?.cursorMoved(b, fillUi, moved);
         if (along === null) return moved ? UI_UPDATE : null;
         // The arrow says the way the player works along.
         along.snap(b, fillUi, ui.cursor.y * b.w + ui.cursor.x, arrowWay(button));
@@ -628,8 +605,11 @@ export function numberInput<
       if (along !== null) fillUi.held = NONE_HELD;
       const holds = (cell: number) =>
         (module.domainOf(sp, b.dealt, cell) & (1 << n)) !== 0;
-      const cells = typedCells(c, fillUi.selected);
-      if (cells.length > 1) {
+      const cells = typedCells(select ?? null, c, fillUi.selected);
+      // A gathered selection is typed into whole, one cell of it or many, and
+      // the value ends it.
+      const gathered = select === "any" && (fillUi.selected?.length ?? 0) > 0;
+      if (cells.length > 1 || gathered) {
         const made = selectionMove(
           b,
           cells,
@@ -639,6 +619,10 @@ export function numberInput<
           holds,
         );
         if (made === null) return null;
+        if (gathered) {
+          fillUi.selected = [];
+          fillUi.keySweep = false;
+        }
         if (made === "same") return noOpEntryResult(ui);
         releaseHighlightAfterEntry(ui);
         return made;

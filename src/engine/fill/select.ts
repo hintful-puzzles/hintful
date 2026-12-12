@@ -4,6 +4,12 @@
  * one of them as one move, as a typed cell takes it (upstream Group's
  * diagonal multifill). A given in the shape that already holds the value is
  * passed over, and one holding another refuses the value.
+ *
+ * Under `any` the selection is whichever open cells the player gathers: each a
+ * drag passes over, or from the keyboard each the cursor moves onto after
+ * Enter and each Space adds or takes away (upstream Filling's). It stands
+ * apart from the cursor, which moves without changing it, until a press,
+ * Escape or a typed value ends it.
  */
 
 import type { CandidateMove } from "../hint/candidate-hint.ts";
@@ -11,13 +17,13 @@ import type { FillBoard } from "./board.ts";
 import type { SetCellsMove } from "./notes.ts";
 
 /** A shape a drag selects, by the name a description gives it. */
-export type SelectShape = "diagonal";
+export type SelectShape = "diagonal" | "any";
 
-/** The cells of each shape from cell `(x0, y0)` to `(x1, y1)` of a board `w`
+/** The cells of each drawn shape from cell `(x0, y0)` to `(x1, y1)` of a board `w`
  * wide, the first first; none where the two make no such shape. */
 const SHAPES: Readonly<
   Record<
-    SelectShape,
+    Exclude<SelectShape, "any">,
     (x0: number, y0: number, x1: number, y1: number, w: number) => number[]
   >
 > = {
@@ -34,7 +40,7 @@ const SHAPES: Readonly<
  * `to`, on a board `w` wide: none where the pointer is off the board or makes
  * no such shape, the selection then being `from`'s cell alone. */
 export function selectedCells(
-  shape: SelectShape,
+  shape: Exclude<SelectShape, "any">,
   w: number,
   from: number,
   to: number | null,
@@ -43,12 +49,19 @@ export function selectedCells(
   return SHAPES[shape](from % w, Math.floor(from / w), to % w, Math.floor(to / w), w);
 }
 
-/** The cells a value typed at cell `c` goes into: the selection, where it
- * is `c`'s, or `c` alone. */
-export const typedCells = (c: number, selected?: readonly number[]): number[] =>
-  selected !== undefined && selected.length > 1 && selected[0] === c
-    ? [...selected]
-    : [c];
+/** The cells a value typed with the cursor at `c` goes into: a gathered
+ * selection, wherever the cursor is; a drawn one where it is `c`'s; else `c`
+ * alone. */
+export const typedCells = (
+  shape: SelectShape | null,
+  c: number,
+  selected?: readonly number[],
+): number[] => {
+  if (selected === undefined) return [c];
+  const own =
+    shape === "any" ? selected.length > 0 : selected.length > 1 && selected[0] === c;
+  return own ? [...selected] : [c];
+};
 
 /**
  * The move value `n` typed into `cells`, several of them, makes, `null`

@@ -2584,8 +2584,8 @@
               "description": "The one button whose drag sweeps; the other's drag acts where it began alone (Light Up's bulbs, a row of which light each other). Both sweep where absent."
             },
             "select": {
-              "enum": ["diagonal"],
-              "description": "On a board of `numbers`, the shape a drag from the selected square selects, so that a value typed goes into every square of it at once, as one move, passing over a given that already holds it: `diagonal`, the squares from the selected one to the pointer where they lie on a diagonal (upstream Group's, along a table's leading diagonal). A typed note goes on each square of the shape, or comes off each where all hold it."
+              "enum": ["diagonal", "any"],
+              "description": "On a board of `numbers`, the selection a drag makes, so that a value typed goes into every square of it at once, as one move: `diagonal`, the squares from the selected one to the pointer where they lie on a diagonal (upstream Group's, along a table's leading diagonal), passing over a given that already holds the value; `any`, each open square a drag passes over (upstream Filling's), and from the keyboard each the cursor moves onto between two Enters and each Space adds or takes away, Escape letting all go. A typed note goes on each square of the selection, or comes off each where all hold it."
             },
             "dividers": {
               "const": true,

@@ -177,8 +177,8 @@ export interface FillPlay {
   /** The one button whose drag sweeps, where the other's acts where it began
    * alone; both sweep where absent. */
   readonly sweepWith?: "secondary";
-  /** On a board of numbers, the shape a drag from the selected cell selects,
-   * which a typed value fills at once (`select.ts`). */
+  /** On a board of numbers, the shape of the selection a drag makes, which a
+   * typed value fills at once (`select.ts`). */
   readonly select?: SelectShape;
   /** On a square board of numbers with line labels, whether the player may
    * rule a divider between two lines (`dividers.ts`). */
@@ -289,10 +289,13 @@ export interface FillUi {
   pencilSticky?: boolean;
   pencilKeepHighlight?: boolean;
   autoPencil?: boolean;
-  /** On a board of numbers whose drag selects a shape (`FillPlay.select`),
-   * the cells it selected, the cursor's first; empty where the selection is
+  /** On a board of numbers that selects (`FillPlay.select`), the cells
+   * selected, a drawn shape's the cursor's first; empty where the selection is
    * the cursor's cell alone. */
   selected?: number[];
+  /** Under `select: any`, whether each cell the cursor moves onto joins the
+   * selection (Enter's keyboard drag). */
+  keySweep?: boolean;
   /** On a board whose lines the player orders (`FillPlay.order`), the
    * header drag under way, `null` where none is. */
   reorder?: ReorderDrag | null;

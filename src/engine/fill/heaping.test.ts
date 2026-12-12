@@ -1,14 +1,30 @@
 /**
  * Numbers that are their region's size, on the `heaping` fixture: an answer
- * dealt as areas (`sample.areas`), and a board of numbers whose ladder rules
- * numbers out of squares and shows no note.
+ * dealt as areas (`sample.areas`), a board of numbers whose ladder rules
+ * numbers out of squares and shows no note, and a selection of whichever
+ * squares the player gathers (`select: any`).
  */
 
 import { describe, expect, it } from "vitest";
 import * as heaping from "../../generated/engine/testing/fixtures/heaping/heaping.compiled.ts";
+import { UI_UPDATE } from "../contract/game.ts";
+import {
+  BACKSPACE,
+  CURSOR_DOWN,
+  CURSOR_RIGHT,
+  CURSOR_SELECT,
+  CURSOR_SELECT2,
+  ESCAPE,
+  LEFT_BUTTON,
+  LEFT_DRAG,
+  LEFT_RELEASE,
+} from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { type FillBoard, solveBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
+import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
+import { numberInput } from "./numbers.ts";
+import type { FillUi } from "./play.ts";
 
 type Board = FillBoard<heaping.Dealt>;
 
@@ -95,5 +111,95 @@ describe("numbers dealt as their region's size", () => {
       state = game.executeMove(state, next.steps[0].move);
     }
     expect(Array.from(state.values)).toEqual(answer);
+  });
+});
+
+describe("a selection the player gathers", () => {
+  const TS = 32;
+  const ds = { tileSize: TS };
+  const input = numberInput<heaping.Dealt, typeof ds>(heaping, () => 0);
+  const THREE = 51;
+  /** A 4x4 board, empty but for a given 2 at square 1. */
+  const board = (): Board => {
+    const b = dealt("4x4de", "select").b;
+    const values = new Uint8Array(16);
+    const fixed = new Uint8Array(16);
+    values[1] = 2;
+    fixed[1] = 1;
+    return { ...b, values, fixed };
+  };
+  const at = (c: number) => ({
+    x: (c % 4) * TS + TS / 2,
+    y: Math.floor(c / 4) * TS + TS / 2,
+  });
+  const press = (b: Board, ui: FillUi, button: number, c = 0) =>
+    input.interpretMove(b, ui, ds, at(c), button);
+  /** A press on the first of `cells` and a drag over the rest. */
+  const drag = (b: Board, cells: readonly number[]): FillUi => {
+    const ui = game.newUi(b);
+    press(b, ui, LEFT_BUTTON, cells[0]);
+    for (const c of cells) press(b, ui, LEFT_DRAG, c);
+    press(b, ui, LEFT_RELEASE, cells[cells.length - 1]);
+    return ui;
+  };
+  const typed = (b: Board, ui: FillUi, button: number) => {
+    const move = press(b, ui, button);
+    expect(move).not.toBe(UI_UPDATE);
+    return applyMove(heaping, b, fillMoveOf(move as FillMove, "test"));
+  };
+
+  it("takes every open square a drag passes over, and fills them as one move", () => {
+    const b = board();
+    const ui = drag(b, [0, 1, 2, 6, 10]);
+    expect(ui.selected).toEqual([0, 2, 6, 10]);
+    const after = typed(b, ui, THREE);
+    expect([0, 1, 2, 6, 10].map((c) => after.values[c])).toEqual([3, 2, 3, 3, 3]);
+    expect(ui.selected).toEqual([]);
+    // Backspace empties them the same way.
+    const emptied = typed(after, drag(after, [0, 2, 6]), BACKSPACE);
+    expect([0, 2, 6, 10].map((c) => emptied.values[c])).toEqual([0, 0, 0, 3]);
+  });
+
+  it("starts from the square a press selected, or from none on a given", () => {
+    const b = board();
+    expect(drag(b, [1, 2, 3]).selected).toEqual([2, 3]);
+    const ui = drag(b, [0, 4]);
+    press(b, ui, LEFT_BUTTON, 8);
+    expect(ui.selected).toEqual([]);
+  });
+
+  it("is gathered from the keyboard by Enter's drag and by Space", () => {
+    const b = board();
+    const ui = game.newUi(b);
+    press(b, ui, CURSOR_SELECT);
+    expect(ui.selected).toEqual([]);
+    press(b, ui, CURSOR_SELECT);
+    press(b, ui, CURSOR_RIGHT);
+    press(b, ui, CURSOR_RIGHT);
+    press(b, ui, CURSOR_SELECT);
+    press(b, ui, CURSOR_DOWN);
+    // The given is passed over, and a move after the second Enter adds none.
+    expect(ui.selected).toEqual([0, 2]);
+    press(b, ui, CURSOR_SELECT2);
+    expect(ui.selected).toEqual([0, 2, 6]);
+    press(b, ui, CURSOR_SELECT2);
+    expect(ui.selected).toEqual([0, 2]);
+    // The value goes to the selection, wherever the cursor is.
+    const after = typed(b, ui, THREE);
+    expect([0, 2, 6].map((c) => after.values[c])).toEqual([3, 3, 0]);
+  });
+
+  it("is let go by Escape, and by a move made some other way", () => {
+    const b = board();
+    const ui = drag(b, [0, 4, 8]);
+    expect(press(b, ui, ESCAPE)).toBe(UI_UPDATE);
+    expect(ui.selected).toEqual([]);
+    const gathered = drag(b, [0, 4]);
+    game.changedState?.(gathered, b, b);
+    expect(gathered.selected).toEqual([]);
+  });
+
+  it("keeps a held press from becoming the other button", () => {
+    expect(game.ignoresSecondaryButton).toBe(true);
   });
 });

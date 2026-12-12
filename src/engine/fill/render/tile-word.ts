@@ -153,6 +153,11 @@ export const TINT_SIDE_BITS = 3;
  * drawn, as the claim's fill says it. */
 export const TINT_INSIDE_SHIFT = 15;
 
+/** Where the selection is gathered apart from the cursor (`select: any`),
+ * the keyboard's cursor is on the cell: its corners are drawn over the
+ * selection's wash. */
+export const KEY_CURSOR = 1 << 20;
+
 /** A cell's walls and fill, its inset partition's walls (`-1` where the
  * board has none) and the diagonals through it: what a board never
  * changes, so no tile's key holds it. */

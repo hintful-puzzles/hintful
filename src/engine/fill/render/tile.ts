@@ -65,6 +65,7 @@ import {
   FINISHED,
   FIXED,
   JOIN_SHIFT,
+  KEY_CURSOR,
   LABEL_DONE,
   MISTAKE,
   NOTES_MODE,
@@ -108,8 +109,14 @@ export function tileWordsOf<C extends Clues<C>>(
   const cy0 = ui.cursor.visible ? ui.cursor.y : -1;
   // A selection's every cell is highlighted as the cursor's, and so is the
   // line a header drag carries (`order.ts`).
+  const shape = cx.play.select ?? null;
   const selected = new Set([
-    ...(ui.cursor.visible ? typedCells(cy0 * w + cx0, ui.selected) : []),
+    // A gathered selection shows whether or not the cursor does.
+    ...(ui.cursor.visible
+      ? typedCells(shape, cy0 * w + cx0, ui.selected)
+      : shape === "any"
+        ? (ui.selected ?? [])
+        : []),
     ...draggedCells(ui, w),
   ]);
   // On an answer on the edges a cell holds no value: its sides' are in its
@@ -213,7 +220,11 @@ export function tileWordsOf<C extends Clues<C>>(
           : lk & BALL_BARE
             ? noted & NOTES_MODE
             : noted;
-      const tk = tints?.[i] ?? 0;
+      const tk =
+        (tints?.[i] ?? 0) |
+        (shape === "any" && ui.cursorFromKeyboard === true && cx0 === x && cy0 === y
+          ? KEY_CURSOR
+          : 0);
       const ak = words.aimWord?.[i] ?? 0;
       const ek =
         words.edgeWord[i] |
@@ -371,6 +382,15 @@ function drawTile<C extends Clues<C>>(
       word & ARMED ? Math.max(3, ts >> 3) : Math.max(2, ts >> 4),
     );
   paintEdgeCursor(frame);
+  if (t.tk & KEY_CURSOR)
+    drawRectCorners(
+      dr,
+      tx + Math.floor(ts / 2),
+      ty + Math.floor(ts / 2),
+      Math.floor(ts / 2) - 3,
+      COL_CURSOR,
+      Math.max(2, ts >> 4),
+    );
 
   for (const s of spill) paintRaised(cx, lay.f.top, dr, s.tile, s, glyph);
   dr.unclip();

@@ -575,11 +575,18 @@ export function fillGame<C extends Clues<C> & object>(
     ...(!notes || module.play?.fullNotes === true
       ? {}
       : { markAll: (b: FillBoard<C>) => markAll(module, b) }),
-    ...(!notes && !ordered
+    // A held press would become the right button and end a gathering drag.
+    ...(!notes && module.play?.select === "any"
+      ? { ignoresSecondaryButton: true }
+      : {}),
+    ...(!notes && !ordered && module.play?.select !== "any"
       ? {}
       : {
           changedState: (ui: FillUi, old: FillBoard<C> | null, b: FillBoard<C>) => {
             const { cursor } = ui;
+            // A move ends a gathered selection, an undo's or a hint's too.
+            if (module.play?.select === "any")
+              Object.assign(ui, { selected: [], keySweep: false });
             // The cursor stays on its row and column wherever the order
             // moved them, and a selection and a header drag end.
             const before = old?.order ?? null;
