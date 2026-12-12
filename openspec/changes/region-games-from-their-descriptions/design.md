@@ -287,6 +287,34 @@ the owner's call); a piece colored by its list slot. Met: `words` as
 `deal.records` and `play.list`, the `block` and `letter` clues, the
 ladder.
 
+Re-read at the start of 2.6 against `e0e58a38b`, 2026-12-12:
+
+- 1 is new, and is Separate's 2 and 4 turned outward: `deal.onceEach` deals
+  a kind's values inside a part and swaps inside it, and Dominosa deals each
+  part a set of values no other part holds, swapped between parts (2.6a).
+- 2 is new: the `cells` segment writes 10 as `a` (2.6e). 3 is new (2.6e).
+- 4 and 5 are new (2.6b).
+- 6 is new: `play.highlights` are washes a preference switches, none keyed on
+  a value the player picks (2.6c). 7 is new: the engine's one panel is a
+  list's (2.6d).
+- 8 is met by the `cross` painter every edge board rules out with; the
+  hand-written line across the edge goes.
+
+**The deal is a swap mend, and needs neither of upstream's steerings**
+(measured 2026-12-12, order 6 unless said, a prototype on the hand-written
+ladder). Numbered at random, or with upstream's swappable-block refusal, a
+tiling is the tier's board in 0.2% to 1.4% of draws. Mended, two parts
+swapping their sets or one turning its own while no more spots are left
+undecided, a board took: Easy 3 ms at the median, Normal 11, Tricky 39
+(slowest 142); at order 9, 11, 31 and 64 (slowest 499). The hand-written
+generator's: 8, 26, 137 (680), and at order 9, 44, 72 and 1,780 (6,654).
+Unreasonable, swapped from a mended board while the search proves one answer
+until the ladder stops short: 32 ms against 103, and 84 against 434. So the
+deal drops `tryHard`, and with it upstream's rule that the Normal ladder
+places no domino on a board above Normal: a Tricky board now places a median
+of 6 of its 28 before its first set step (9 of 55 at order 9, never none).
+The tier still takes the set reading to finish. Recorded for the flip.
+
 ## Decisions
 
 ### 1. Wordtrail goes to lines and loops; Slant comes here (1.1)

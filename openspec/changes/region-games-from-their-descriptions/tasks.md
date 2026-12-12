@@ -1,6 +1,6 @@
 ## Next
 
-2.6 Dominosa born: read its gap list again first. Slant goes after it: its
+2.6 Dominosa born, from 2.6a. Slant goes after it: its
 hint places notes as steps (design.md § "The gap list (1.1)" § "Slant").
 
 ## 1. Design
@@ -126,7 +126,19 @@ Subtasks are added as each game starts.
   - [x] 2.5e A whole group of the answer's hidden before single clues (5).
   - [x] 2.5f The flip (2026-12-12): every entry met; what it found is
         design.md § "Decisions" 19 and § "What each flip changed for a player".
-- [ ] 2.6 Dominosa born.
+- [ ] 2.6 Dominosa born, its gap list re-read against `e0e58a38b`
+      (design.md § "The gap list (1.1)" § "Dominosa"), a commit each, on a
+      `matching` fixture:
+  - [ ] 2.6a Each part dealt a set of values no other part holds (1), mended
+        by swaps between parts, the search tier by more of them.
+  - [ ] 2.6b A value an edge holds alone among the edges at its two squares
+        (4), and the painter that draws it over both (5).
+  - [ ] 2.6c Every square of a number the player picks, two at once (6).
+  - [ ] 2.6d The reference panel of the whole set, a pick spotlighting where
+        it can still go (7).
+  - [ ] 2.6e Bracketed numbers in the ID (2), and a grid of one size turned
+        by a flag (3).
+  - [ ] 2.6f The flip.
 - [ ] 2.7 Slant born.
 
 ## 3. Judged
