@@ -9,7 +9,7 @@
 
 import { COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
 import { glyphFont } from "../../../render/draw.ts";
-import { spaceOf } from "../../board.ts";
+import { marksSort, spaceOf } from "../../board.ts";
 import {
   discCells,
   discClueAt,
@@ -32,7 +32,9 @@ export const discs: FillSite = {
     const r = Math.floor(ts / 3);
     // The clues a step reasons from, by their place on the grid.
     const reasoned = new Set(
-      hint.marks.of("outline", POINT).map(({ x, y }) => y * (w + 1) + x),
+      (marksSort(module, "point") ? hint.marks.of("outline", POINT) : []).map(
+        ({ x, y }) => y * (w + 1) + x,
+      ),
     );
     for (const k of sp[discPlace]) {
       const clue = discClueAt(discKinds, b, k);
