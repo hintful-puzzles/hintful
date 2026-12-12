@@ -1,0 +1,3 @@
+6x8 #1: 11 steps, solved, 1f1f97a28c830696 [comesOut:11]
+6x8 #2: 11 steps, solved, f496bd1c7fb86e2e [comesOut:11]
+6x8 #3: 11 steps, solved, 45b4d15e5ddbec5a [comesOut:11]

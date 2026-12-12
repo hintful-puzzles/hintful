@@ -8,7 +8,7 @@
 5x5 Tricky #2: 47 steps, solved, 05f25e42c0dbdc82 [clue:14 dup:5 hiddenSingle:2 note:6 regionsFull:12 single:8]
 5x5 Tricky #3: 64 steps, solved, 282d28476cdbe28f [clue:20 dup:12 hiddenSingle:5 note:4 regionsFull:8 set:3 single:12]
 5x5 Unreasonable #1: 31 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 478283b5c398a909 [clue:12 note:5 set:14]
-5x5 Unreasonable #2: 18 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 19f86d4938cdc63d [clue:12 note:6]
+5x5 Unreasonable #2: 12 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., e6c141dd38785145 [clue:8 note:4]
 5x5 Unreasonable #3: 20 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 9aac2f274d23bb49 [clue:14 hiddenSingle:1 note:5]
 5x5 Easy, Addition clues: off #1: 23 steps, solved, 91c81806986ee612 [clue:6 dup:1 hiddenSingle:2 note:1 regionsFull:12 single:1]
 5x5 Easy, Addition clues: off #2: 21 steps, solved, 2cfdb4f204cc24e0 [clue:3 dup:1 hiddenSingle:1 note:1 regionsFull:14 single:1]

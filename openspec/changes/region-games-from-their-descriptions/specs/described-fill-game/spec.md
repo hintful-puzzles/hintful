@@ -670,6 +670,65 @@ two-digit numbers lines up with one of single digits.
 - **THEN** its row reads `| 10` then spaces to the rim, every line the same
   length
 
+### Requirement: Numbers may be dealt as their region's size
+
+A deal that samples areas SHALL give each square the size of its region of a
+random division in which no two regions of one size touch, none larger than
+the domain's top; and a hide naming a set of squares SHALL try that whole set
+before any square of it by itself.
+
+#### Scenario: A region left with no number
+
+- **WHEN** the `heaping` fixture deals twenty boards
+- **THEN** each answer's groups hold their number of squares, and at least
+  twice as many regions are left with no number as a hide square by square
+  leaves
+
+### Requirement: A strike on a board of numbers with no notes is no step
+
+A technique SHALL be free to rule a number out of a square on a board that
+keeps no notes where it states no words, and a hint SHALL show no step for
+such a firing.
+
+#### Scenario: A board hinted to its end
+
+- **WHEN** a `heaping` board is hinted to its end
+- **THEN** every step fills squares and says why
+
+### Requirement: A selection may be whichever squares the player gathers
+
+Where `play.select` is `any`, a drag SHALL add each open square it passes
+over, Enter SHALL start and end a keyboard drag, Space SHALL add or take away
+the cursor's square, and a value typed SHALL go into every selected square as
+one move. On such a board with no notes the right button SHALL have no action
+of its own.
+
+#### Scenario: Three squares filled at once
+
+- **WHEN** a drag passes over three open squares and `3` is typed
+- **THEN** one move writes 3 in all three
+
+### Requirement: Walls and a finished shade may be read off the numbers
+
+Where `play.walls` states a wall between two squares, or `play.finished` a
+finished square, the board SHALL draw them from the values as they stand.
+
+#### Scenario: A region with all its squares
+
+- **WHEN** a region of 2 has both its squares
+- **THEN** it is walled from every neighbor and shaded
+
+### Requirement: A search with no group assumes in the square with the fewest values
+
+Where the search's board has no open group of cells, it SHALL assume in the
+open cell with the fewest values left, the first such in reading order.
+
+#### Scenario: A board reading order runs out on
+
+- **WHEN** the `heaping` fixture's 7x9 board that the hand-written search
+  proved, and assuming in reading order does not, is searched
+- **THEN** the search proves one answer within its budget
+
 ## MODIFIED Requirements
 
 ### Requirement: A born game reads a letter older IDs write and writes none

@@ -305,7 +305,7 @@ erase and repaint undo it.
   while it stayed evidence repaints with nothing to wire. A game with no
   notes passes `pack` no `markBits`, and its struck notes are not asked for
   ([`mines/render.ts`](../src/games/mines/render.ts)). Exemplar:
-  [`filling/render.ts`](../src/games/filling/render.ts).
+  [`path/render.ts`](../src/games/path/render.ts).
   A game that paints the marks inside its own tile, because content goes
   over the outline or the tile animates, paints them with the same two
   calls: `drawMarkSides(dr, band, sidecar.outlineSides(i), …)` and
@@ -524,10 +524,10 @@ Exemplar: the list site
 do not fabricate a tidy area.** Assert the visible-evidence invariant for the
 local techniques only, and relax it to explanation plus target for the global
 one. Showing the step honestly beats omitting it, which would break the
-plan's path to the solution. Exemplar: candidate elimination in
-[`filling/index.ts`](../src/games/filling/index.ts), and "every region-based
-step shows non-empty evidence, never its own targets" in
-`filling-hint.test.ts`.
+plan's path to the solution. Exemplar: `onlyNumber`'s two wordings in
+[`filling.description.yaml`](../src/games/filling/filling.description.yaml),
+which outline the filled neighbors where there are any and no area where
+there are none.
 
 ### Evidence for a connectivity deduction
 
@@ -770,8 +770,7 @@ the parts after them, are for a game that builds its own plan.
 
 Exemplars: `mustGrow` in
 [`filling.description.yaml`](../src/games/filling/filling.description.yaml),
-one firing that places every square a region cannot do without, the plan and
-`hint.keepTrack` in [`filling/index.ts`](../src/games/filling/index.ts), and
+one firing that places every square a region cannot do without, and
 `skeletonKeepTrack` in [`skeleton/edges/hint.ts`](../src/skeleton/edges/hint.ts).
 
 ### A journey completes leg by leg
@@ -991,7 +990,7 @@ notation a decision and names its size.
 - **Where the recorded facts still fall short, the generator can close the
   gap**: it keeps only boards the hint's own engine finishes
   ([`solver-and-generator.md`](./solver-and-generator.md) § "Guess-free
-  generation"). Exemplar: `filling/index.ts`.
+  generation"). Exemplar: `signpost/index.ts`.
 - **A hint that has to patch the solver's reading has found a solver
   defect.** Fix the solver, since it is grading boards wrongly, and delete
   the patch.

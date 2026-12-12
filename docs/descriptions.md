@@ -78,7 +78,7 @@ techniques are stated does in TypeScript:
    that the grid is not measured in (Salad's `nums`, Seismic's `mode`).
    A kind given on the squares where the board's array says so is
    `cluesWhere(array, given, value?)`;
-   [`filling/state.ts`](../src/games/filling/state.ts) deals clues so. The
+   [`slant/solver.ts`](../src/games/slant/solver.ts) deals clues so. The
    board goes on
    the space the module's `units` declare, `describedSpace(units, w, h,
    parts)` (`latinSpace(o)` is a Latin square's), asked for where it is

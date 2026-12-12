@@ -13,6 +13,8 @@ import {
   isMouseDrag,
   LEFT_BUTTON,
   RIGHT_BUTTON,
+  RIGHT_DRAG,
+  RIGHT_RELEASE,
 } from "../input/pointer.ts";
 import { sweepOpen } from "../input/target-verb.ts";
 import type { NoteTakingUi } from "../mechanics/note-taking-cell.ts";
@@ -65,11 +67,14 @@ function drawn<C, D>(
   };
 }
 
+const RIGHT: readonly number[] = [RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE];
+
 /** A gathered selection (`any`): a press starts afresh, a drag adds each
  * cell it passes over, Enter starts and ends the keyboard's drag, Space adds
  * or takes away the cursor's cell and Escape lets all go. A given joins
  * none. */
 function gathered<C, D>(
+  notes: boolean,
   cellAt: (b: FillBoard<C>, ds: D, p: Point, ui: NoteTakingUi) => Point | null,
   noteTaking: (ui: FillUi) => NoteTakingUi,
 ): SelectionInput<C, D> {
@@ -120,6 +125,10 @@ function gathered<C, D>(
   }
   return {
     interpret(b, fillUi, ds, p, button) {
+      // With no notes to take, the right button has no action of its own: the
+      // board declares `ignoresSecondaryButton`, so the midend hands a right
+      // press on as a left one.
+      if (!notes && RIGHT.includes(button)) return null;
       if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
         release(fillUi);
         return PASS;
@@ -148,6 +157,6 @@ export function selectionInput<C, D>(
   const shape = module.play?.select;
   if (shape === undefined) return null;
   return shape === "any"
-    ? gathered(cellAt, noteTaking)
+    ? gathered(module.play?.notes === true, cellAt, noteTaking)
     : drawn(shape, cellAt, noteTaking);
 }

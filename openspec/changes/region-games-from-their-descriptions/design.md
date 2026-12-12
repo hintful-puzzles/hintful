@@ -243,6 +243,13 @@ Re-read at the start of 2.5 against `8f5a680e3`, 2026-12-12:
   `described-hint.ts`). `tooBig`, `noRoom` and `tooFar` read only the numbers
   placed, so a player finds what they rule out by looking.
 
+At the flip (2.5f), 2026-12-12: all met, 4 by `define largest`. The flip
+found two more. The engine's search took the first open square where a board
+has no group of cells to assume in, and ran out of positions on boards the
+hand-written search had proved (§ "Decisions" 19). And a right press on a
+board gathering a selection moved the highlight and dropped what was
+gathered, where such a board declares that the button has no action.
+
 ### Dominosa (2,363)
 
 Met: the edge answer; the dominoes divider (`fill/divide.ts`,
@@ -569,6 +576,17 @@ squares stays bare, as every game already writes it. The square under a
 dot's middle, which the hand-written `dotTile` marked by hand, is the dot's
 from the deal (`marksOf`), since it has nothing to aim at.
 
+### 19. With no group, the search assumes in the square with the fewest values (2.5f)
+
+Decision 4's check for Filling, 2026-12-12: of 100 Unreasonable boards the
+hand-written generator dealt at each of 5x5, 7x9, 9x13 and 13x17, the
+engine's search proved all at 5x5 and failed 3 at 7x9, 3 at 9x13 and 6 at
+13x17, taking the first open square in reading order. Taking the open square
+with the fewest values left, as the hand-written search did, all 400 proved,
+and the 200 Easy boards dealt beside them open as Easy. The order is every
+described board's with no open group, so it is the engine's and no
+description states it.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`
@@ -635,6 +653,23 @@ load, as approved for every flip. Measured 2026-12-11 (`compare-cost
 --quick`, a board a menu entry), a deal counts 1.5 times the hand-written
 one's instructions, 2.98 G to 1.95, and the hint's walk 1.5 times, 2.10 G
 to 1.42; the same two Unreasonable boards stop short of solved in both.
+
+**Filling (2.5).** The keypad offers the numbers a board can hold, up to its
+longer side (three at least, nine at most), where it always offered 1 to 9.
+The hint's words and marks were already the description's; which step comes
+next is the ladder walk's, as before, over a board the engine deals. A
+Custom size is refused in the engine's sentences, and the dialog's note on
+large boards is now the help page's. Selection, the keyboard's drag, mistake
+checking, the menu and its tiers, and the ID are unchanged, and a right
+click still acts as a left one. An Unreasonable ID the hand-written game dealt
+still opens (Decision 19). A seed deals a different board; a saved game of
+the hand-written Filling does not load, as approved for every flip. Measured
+2026-12-12 (`compare-cost --quick --times 12`), a deal counts 1.06 times the
+hand-written one's instructions, 4.23 G to 3.98, with medians within 1.2
+times; the hint's walk counts 1.4 times, 1.03 G to 0.72. Decision 19 moved
+the deals of one other menu walk, Adjacent's Unreasonable (its deals count
+1.1 times, medians unchanged); every one of 2,459 Unreasonable boards the
+fill games dealt before it, of 21 games, still loads.
 
 ## Risks / Trade-offs
 

@@ -1792,7 +1792,7 @@ Reach for it when your hint records its ladder's firings through
 hint step. A candidate game records nothing: it runs its techniques on the
 notes ([`hints-candidates.md`](./hints-candidates.md) § "Deduce from the
 notes when the mistake check vouches for them"). Exemplar:
-`filling/solver.ts`.
+`pearl/solver.ts`.
 
 ### `wing.ts` — the XY- and XYZ-wing
 

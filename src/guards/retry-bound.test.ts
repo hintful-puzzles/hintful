@@ -116,6 +116,9 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/position/path-deal.ts › grow": [
     "a path takes an empty cell each pass, or it stops",
   ],
+  "engine/generate/unlike-areas.ts › drawn": [
+    "each pass that goes round again merges two regions",
+  ],
   "games/ascent/generator.ts › ascentAddEdges": ["counts `attempts` to MAX_ATTEMPTS"],
   "games/ascent/generator.ts › generateHamiltonianPath": [
     "rejection sampling over cells, and no mode walls every cell",
@@ -130,9 +133,6 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
     "adds an island each pass, and misses count `badTries` to MAX_NEWISLAND_TRIES",
   ],
   "games/dominosa/generator.ts › tryHard": ["a pass that places no domino ends it"],
-  "games/filling/generator.ts › makeBoard": [
-    "each pass that goes round again merges two regions",
-  ],
   "games/guess/state.ts › newDesc": [
     "rejection sampling over colors, and validateParams keeps the pegs no more than the colors",
   ],

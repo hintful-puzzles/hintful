@@ -284,7 +284,7 @@ solver stops on, and the hint is what the player meets. The engine gives
 `hintFinishes` ([`engine/solve/hint-finishes.ts`](../src/engine/solve/hint-finishes.ts));
 a game may walk its own hint engine instead. The walk reads the hint's
 refusals, so a hint that meets a board it cannot finish returns a refusal and
-does not throw. Exemplar: `filling/index.ts`.
+does not throw. Exemplar: `signpost/index.ts`.
 
 - **Close the gap in the engine first**: one deduction engine, so the hint
   knows what the solver does (§ "One engine, two projections"). A board with
@@ -307,10 +307,12 @@ the deduction with a verdict, what to assume where it stops, and what the
 deal draws.** The loop, its bound, the contract and the caching are the
 engine's, and its header says which export is which. A game born from its
 description has all of it from the fill engine (`engine/fill/search.ts` and
-`deal.ts`); a hand-written one copies [`filling/`](../src/games/filling/). A
+`deal.ts`); a hand-written one copies [`dominosa/`](../src/games/dominosa/). A
 player meets "trial and error" only on a tier with that name. The fill
 engine's search assumes a value in the group with the fewest open cells,
-and where the mark is an arrow at a clue at a center, an arrow first
+and on a board with no group in the cell with the fewest values left (in
+reading order, 12 of 300 Unreasonable boards Filling's hand-written search
+had proved ran out of positions), and where the mark is an arrow at a clue at a center, an arrow first
 ([`fill/aim-search.ts`](../src/engine/fill/aim-search.ts)): branching on
 edges alone ran out of positions on 6 of 100 of Galaxies' 10x10 boards.
 **A branch of either kind tries the dealt answer's choice last**, since the

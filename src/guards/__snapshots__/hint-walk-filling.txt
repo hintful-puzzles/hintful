@@ -1,2 +1,2 @@
-7x9 Easy #0: 25 steps, solved, 9a764e3450421f68 [mustGrow:23 onlyWay:2]
-7x9 Unreasonable #0: 7 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., d51a7c6d688e3fb7 [mustGrow:7]
+7x9 Easy #0: 25 steps, solved, 8f04a19b7732796b [mustGrow:22 onlyWay:3]
+7x9 Unreasonable #0: 11 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 44c1fd01c4804f7f [mustGrow:11]

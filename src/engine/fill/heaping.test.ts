@@ -20,6 +20,9 @@ import {
   LEFT_BUTTON,
   LEFT_DRAG,
   LEFT_RELEASE,
+  RIGHT_BUTTON,
+  RIGHT_DRAG,
+  RIGHT_RELEASE,
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
@@ -29,6 +32,7 @@ import { numberInput } from "./numbers.ts";
 import type { FillUi } from "./play.ts";
 import { finishedOf } from "./render/layers/finished.ts";
 import { readWallsOf } from "./render/layers/read-walls.ts";
+import { searchBoard } from "./search.ts";
 
 type Board = FillBoard<heaping.Dealt>;
 
@@ -204,8 +208,14 @@ describe("a selection the player gathers", () => {
     expect(gathered.selected).toEqual([]);
   });
 
-  it("keeps a held press from becoming the other button", () => {
+  it("keeps a held press from becoming the other button, which has no action", () => {
     expect(game.ignoresSecondaryButton).toBe(true);
+    const b = board();
+    const ui = drag(b, [0, 4]);
+    for (const button of [RIGHT_BUTTON, RIGHT_DRAG, RIGHT_RELEASE])
+      expect(press(b, ui, button, 8)).toBeNull();
+    expect(ui.selected).toEqual([0, 4]);
+    expect(ui.cursor).toMatchObject({ x: 0, y: 1 });
   });
 });
 
@@ -246,6 +256,18 @@ describe("walls and a finished shade read off the values", () => {
     // A region grown past its number is no longer finished.
     const over = holding([2, 2, 2, 0, 1, 0, 0, 0]);
     expect([...(finishedOf(heaping, over) ?? [])]).toEqual([0, 0, 0, 0, 1, 0, 0, 0]);
+  });
+});
+
+describe("a search with no group to assume in", () => {
+  // Assuming in the first open square in reading order runs out of positions
+  // on this board; the square with the fewest values left does not.
+  it("assumes in the square with the fewest values left", () => {
+    const b = game.newState(
+      game.decodeParams("7x9du"),
+      "3a3a8e9a44a89b44a8d888b7d9a7a87c5b8877a7f87",
+    );
+    expect(searchBoard(heaping, b).kind).toBe("one");
   });
 });
 

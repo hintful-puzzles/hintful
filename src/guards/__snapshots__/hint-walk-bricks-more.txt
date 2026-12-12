@@ -1,5 +1,5 @@
-6x7 Easy #1: 30 steps, solved, 4f89e223eb08b33b [overcount:3 strandSupport:4 three:2 undercount:14 unsupported:7]
-6x7 Easy #2: 29 steps, solved, dbbc186f1645dd33 [overcount:9 strandSupport:6 undercount:11 unsupported:3]
+6x7 Easy #1: 31 steps, solved, 88fbee6daa0de34f [overcount:1 strandSupport:3 three:2 undercount:15 unsupported:10]
+6x7 Easy #2: 30 steps, solved, 3ede5433f156c0b1 [overcount:10 strandSupport:7 three:1 undercount:10 unsupported:2]
 6x7 Easy #3: 28 steps, solved, 0a69cdc50c1f8ac1 [overcount:1 strandSupport:5 three:1 undercount:13 unsupported:8]
 6x7 Unreasonable #1: 6 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 31f3fc043b01b6c0 [undercount:4 unsupported:2]
 6x7 Unreasonable #2: 27 steps, Nothing further follows by deduction here. This board's difficulty allows positions that need trial and error: save a checkpoint, try one, and undo if it breaks., 762c577416a099aa [overcount:8 strandSupport:2 three:2 undercount:15]

@@ -114,8 +114,8 @@ describe("a guard keyed on an export", () => {
       name: "searchTierContract",
     };
     expect(() =>
-      gamesUsing(["filling"], { ...used, name: "searchTierContracz" }),
+      gamesUsing(["signpost"], { ...used, name: "searchTierContracz" }),
     ).toThrow(/renamed or moved/);
-    expect(gamesUsing(["filling"], used)).toEqual(["filling"]);
+    expect(gamesUsing(["signpost"], used)).toEqual(["signpost"]);
   });
 });

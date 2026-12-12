@@ -78,6 +78,22 @@ function groupsOf<C>(
   return out;
 }
 
+/** The open cell with the fewest values left to assume, the first such in
+ * reading order, or -1 where none is open. */
+function fewestLeft(m: CellMarks): number {
+  let at = -1;
+  let fewest = Number.POSITIVE_INFINITY;
+  for (let c = 0; c < m.grid.length; c++) {
+    if (m.grid[c] !== 0) continue;
+    const left = m.candCount(c);
+    if (left < fewest) {
+      fewest = left;
+      at = c;
+    }
+  }
+  return at;
+}
+
 /** Where a search starts, how far the ladder runs, and in what order it
  * tries a cell's values. */
 interface SearchFrom {
@@ -99,7 +115,8 @@ interface SearchFrom {
  * `limit`, or `null` where the budget ran out first. Where the ladder stops,
  * an open cell is assumed each value its domain allows. The cell is the
  * first open one of the group with the fewest open, where either way is
- * likeliest to settle the rest of it; with no group, the first open cell.
+ * likeliest to settle the rest of it; with no group open, the open cell with
+ * the fewest values left, or in a random search the first.
  *
  * A branch forks its parent's marks, so its ladder goes on from where the
  * parent's stopped, what it struck included, and not from the values alone:
@@ -164,7 +181,7 @@ export function searchedPositions<C>(
         const aimed = aims?.(m) ?? null;
         if (aimed !== null) return aimed;
         const values = m.grid;
-        let at = values.indexOf(0);
+        let at = -1;
         let fewest = Number.POSITIVE_INFINITY;
         for (const group of groups) {
           let open = 0;
@@ -173,6 +190,8 @@ export function searchedPositions<C>(
           fewest = open;
           at = group.find((d) => values[d] === 0) as number;
         }
+        // A random search draws an answer to deal, and takes the first.
+        if (at < 0) at = from.random === undefined ? fewestLeft(m) : values.indexOf(0);
         if (at < 0) return [];
         const vs: number[] = [];
         for (let d = module.domainOf(sp, board.dealt, at); d !== 0; d &= d - 1) {

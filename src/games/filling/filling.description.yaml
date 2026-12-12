@@ -1,6 +1,14 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: filling
+catalog:
+  name: Filling
+  aliases: [Fillomino]
+  description: Polyomino puzzle
+  objective: Mark every square with the area of its containing region.
+  collection: original
+  family: regions
+  similar: Fillomino
 help:
   rules: |-
     Write a number in every blank square of the grid. When the grid is
@@ -34,6 +42,9 @@ help:
     it could take, beside a region that still has to grow: if it is wrong, a
     region nearby is soon too big or shut in too small. The hint carries on from
     whatever you enter.
+  parameters:
+    after: |-
+      Filling a board with regions that obey the rule succeeds less often as the grid grows, so a board much past 300 squares can take a minute or two to appear, or none is found.
   callouts:
     - for: "O = {e in edges where value(end1(e)) = value(end2(e))}, c in cells where value(c) > 1"
       marks: { stripes: { region: "through(c, O)" } }
@@ -43,18 +54,17 @@ sizes:
   # The rules set no bound; a board holds at most 10,000 squares.
   w: { min: 1 }
   h: { min: 1 }
-  # The largest number a square may hold: the grid's longer side, but at
-  # least 3 and at most 9. The game reads it off the grid.
-  largest: { min: 3, max: 9 }
 space:
   grid: { w: "w", h: "h" }
-  # The pairs of squares side by side, which a region's squares are joined
-  # across.
   edges: true
   units: []
 answer:
   value: { sort: cell, domain: "range(1, largest)" }
+given: [value]
 define:
+  # The largest number a square may hold: the grid's longer side, but at
+  # least 3 and at most 9, a square taking one digit.
+  largest: "count(n in range(1, 9) where n <= 3 or n <= w or n <= h)"
   # The pairs side by side known to hold one number: a region is the squares
   # these join.
   alike: "{e in edges where known(end1(e)) and value(end1(e)) = value(end2(e))}"
@@ -76,20 +86,47 @@ define:
   # How many squares a region holding both square c and the square a, of its
   # group across O, holds at least: the group, and a path from c to it.
   holding(a, c, O): "|through(a, O)| + abs(x(a) - x(c)) + abs(y(a) - y(c))"
+  # A square whose region has all its squares.
+  full(c): "known(c) and |through(c, alike)| >= value(c)"
 shape:
   # Every group of equal numbers side by side holds as many squares as its
   # number.
   - >-
     forall O = {e in edges where value(end1(e)) = value(end2(e))}, c in cells:
     |through(c, O)| = value(c)
-clues:
-  # A number given in a square.
-  number: { at: cell, value: "range(1, largest)", means: "value(at) = v" }
 freedom: { kind: fill }
+play:
+  numbers: {}
+  select: any
+  # A wall between two numbers that differ, and round a region that has its
+  # squares, which nothing may join.
+  walls: >-
+    (known(end1(e)) and known(end2(e)) and value(end1(e)) != value(end2(e)))
+    or (full(end1(e)) and end2(e) not in through(end1(e), alike))
+    or (full(end2(e)) and end1(e) not in through(end2(e), alike))
+  finished: "known(c) and |through(c, alike)| = value(c)"
+  boards: [7x9, 9x13, 13x17]
+  default: 9x13
+  bounds:
+    tiers:
+      # Every clue set of these strips with one answer the ladder finishes.
+      Unreasonable: { none: [1x1, 1x3, 1x4] }
+  hintMarks:
+    ring: the squares the step fills.
+    outline: the numbers the step reasons from.
+    stripes: the region the step is about.
 deal:
-  answer: the grid divided at random into regions, two side by side of one size merged, and a region of one joined to a neighbor where it fits
-  number: every square's, stripped while the ladder, or the search at Unreasonable, still finds the one answer
+  answer: the grid divided at random into regions, no two side by side of one size
+  given: every square's number, then each hidden while the board still finishes
   tier: one of the tiers
+  sample: { areas: true }
+  # Each region of the answer is tried whole before any square of it is by
+  # itself, so a region may be left with no number.
+  hide:
+    given:
+      together: "through(at, {e in edges where clue(given, end1(e)) = clue(given, end2(e))})"
+id:
+  - digits: given
 tiers: [Easy, Unreasonable]
 names:
   mustGrow: "a region that must grow"
