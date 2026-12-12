@@ -260,6 +260,8 @@ describe("a value an edge holds alone, a domino", () => {
           o.color === COL_NUMBER_LIGHT || o.color === COL_ERRTEXT ? [square] : [],
         );
     const after = drawn([{ set: [e(1, 2), DOMINO] }]);
+    // No number stands on a disc: no line runs in to one.
+    expect(drawn([]).filter((o) => o.op === "circle")).toEqual([]);
     expect(pieces(drawn([]))).toHaveLength(0);
     expect(pieces(after)).toHaveLength(2);
     expect(light(drawn([]))).toEqual([]);
@@ -289,5 +291,71 @@ describe("a value an edge holds alone, a domino", () => {
     expect(space.edges.filter((x) => b.values[x] === DOMINO)).toHaveLength(
       space.cells.length / 2,
     );
+  });
+});
+
+describe("the numbers the player picks, two at once", () => {
+  const p = { w: 4, h: 3, sizes: { n: 2 }, diff: matching.TIER.easy };
+  const desc = "000111021222";
+  const game = fillGame<matching.Dealt>("matching", matching);
+  const board = game.newState(p, desc);
+  const ds = game.newDrawState(board, 32);
+  const border = (game.computeSize(p, 32).w - p.w * 32) / 2;
+  const key = (d: number) => `${d}`.charCodeAt(0);
+  const press = (
+    ui: ReturnType<typeof newFillUi>,
+    button: number,
+    at = { x: 0, y: 0 },
+  ) => game.interpretMove(board, ui, ds, at, button);
+
+  it("picks by a digit some square shows, and drops by it again", () => {
+    const ui = game.newUi(board);
+    expect(press(ui, key(5))).toBeNull();
+    press(ui, key(0));
+    press(ui, key(2));
+    expect(ui.picks).toEqual([0, 2]);
+    // With both picks held, a third number picks nothing.
+    press(ui, key(1));
+    expect(ui.picks).toEqual([0, 2]);
+    press(ui, key(0));
+    expect(ui.picks).toEqual([null, 2]);
+    press(ui, key(1));
+    expect(ui.picks).toEqual([1, 2]);
+  });
+
+  it("picks by a right press on a square's middle, and leaves an edge its verb", () => {
+    const ui = game.newUi(board);
+    // Square 3 holds a 1.
+    const x = border + 3.5 * 32;
+    const y = border + 16;
+    expect(press(ui, RIGHT_BUTTON, { x, y })).toBe(UI_UPDATE);
+    expect(ui.picks).toEqual([1, null]);
+    expect(press(ui, RIGHT_BUTTON, { x: x - 12, y })).toMatchObject({
+      set: [expect.any(Number), NONE],
+    });
+  });
+
+  it("draws each pick's number in a color of its own", () => {
+    const { desc: unique } = dealFill(matching, matching.deal, p, randomNew("inks"));
+    const inks = (presses: number[]) =>
+      renderScenario({ game, id: `2:${unique}`, presses }).recording.ops.flatMap((o) =>
+        o.op === "text" ? [`${o.text}:${o.color}`] : [],
+      );
+    const plain = new Set(inks([]));
+    const picked = new Set(inks([key(0), key(1)]));
+    expect(plain.size).toBe(3);
+    expect(picked.size).toBe(3);
+    // The 2s alone keep the ink they had.
+    expect([...picked].filter((t) => plain.has(t)).map((t) => t[0])).toEqual(["2"]);
+  });
+
+  it("drops the picks when the board is solved", () => {
+    const { board: open } = dealt(3, matching.TIER.easy, "picked");
+    const ui = game.newUi(open);
+    ui.picks = [1, null];
+    const answer = game.solve?.(open, open);
+    if (answer?.ok !== true) throw new Error("the board has no answer");
+    game.changedState?.(ui, open, game.executeMove(open, answer.move));
+    expect(ui.picks).toEqual([null, null]);
   });
 });

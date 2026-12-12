@@ -23,6 +23,8 @@ import {
   NUMBER_BROKEN,
   NUMBER_DONE,
   NUMBER_UNDER,
+  PICK_BITS,
+  PICK_SHIFT,
 } from "../tile-word.ts";
 import { darkEdge } from "./edge-values.ts";
 import type { TileFrame } from "./layer.ts";
@@ -175,14 +177,16 @@ export function clueBox(
 }
 
 /** A number over whatever its cell holds: light over a dark piece; faint
- * once done; and broken, a badge on a decided cell, where red ink on a
+ * once done; picked, in its pick's color, on a disc of the cell's surface
+ * where a piece lies under it, on which a hue would differ from the piece's
+ * fill in hue and not in lightness; and broken, a badge on a decided cell, where red ink on a
  * piece would differ in hue with little of lightness in the dark scheme.
- * On an answer on the edges of lines, not walls (`island`), the number
- * stands on a disc of the cell's surface, as Bridges' islands and Pearl's
+ * On an answer on the edges of lines that run in to the numbers (`island`),
+ * the number stands on a disc of the cell's surface, as Bridges' islands and Pearl's
  * pearls do, which the lines from its sides run in to. */
 export function paintNumber(
   pal: FillPalette,
-  { dr, ts, at, tx, ty, lineWord, edgeWord, clue, part, piece, lay }: TileFrame,
+  { dr, ts, at, tx, ty, lineWord, edgeWord, tint, clue, part, piece, lay }: TileFrame,
   island: boolean,
 ): void {
   if (clue === null) return;
@@ -214,9 +218,14 @@ export function paintNumber(
   const covered = piece !== null || onEdge;
   const dark = piece?.painter.dark === true || onEdge;
   let color = dark ? pal.COL_NUMBER_LIGHT : COL_INK;
+  const pick = (tint >>> PICK_SHIFT) & PICK_BITS;
   if (lineWord & NUMBER_BROKEN) {
     if (covered) dr.drawCircle(shown.origin, ts * 0.32, COL_ERROR, COL_ERROR);
     color = covered ? COL_ERRTEXT : COL_ERROR;
+  } else if (pick !== 0) {
+    // Inside a mistake's outline, which is inset an eighth of the square.
+    if (covered) dr.drawCircle(shown.origin, (ts * 5) / 16, COL_CELL, COL_CELL);
+    color = pal.COL_PICK + pick - 1;
   } else if (lineWord & NUMBER_DONE)
     color = dark ? pal.COL_NUMBER_LIGHT_DONE : pal.COL_NUMBER_DONE;
   dr.drawText(shown.origin, shown.options, color, clue.text);

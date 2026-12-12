@@ -71,6 +71,7 @@ import {
   MISTAKE,
   NOTES_MODE,
   NUMBER_UNDER,
+  PICK_SHIFT,
   PICTURED,
   PREVIEWED,
   RAISED,
@@ -87,6 +88,18 @@ import {
 /** How long a piece placed or taken away grows or shrinks, in seconds; the
  * midend stretches it to a hint step's. */
 export const PLACE_ANIM_TIME = 0.13;
+
+/** One more than the pick cell `i`'s number is, or 0. */
+function pickOf<C extends Clues<C>>(
+  { play }: FillSetup<C>,
+  b: FillBoard<C>,
+  ui: FillFrame<C>["ui"],
+  i: number,
+): number {
+  if (play.picks === undefined || ui.picks === undefined) return 0;
+  const n = listOf(b.dealt, play.picks as keyof C).valueAt[i];
+  return n < 0 ? 0 : ui.picks.indexOf(n) + 1;
+}
 
 /** Each cell's words this frame, and whether its tile changed; `null` for
  * a cell the board does not draw. `words` are the errors', the mistakes'
@@ -226,6 +239,7 @@ export function tileWordsOf<C extends Clues<C>>(
       const tk =
         (tints?.[i] ?? 0) |
         ((readWalls?.[i] ?? 0) << READ_WALLS_SHIFT) |
+        (pickOf(cx, state, ui, i) << PICK_SHIFT) |
         (shape === "any" && ui.cursorFromKeyboard === true && cx0 === x && cy0 === y
           ? KEY_CURSOR
           : 0);
@@ -368,7 +382,9 @@ function drawTile<C extends Clues<C>>(
   paintAim(pal.COL_DRAG, frame);
   paintEdgeValues(pal, frame);
   paintDiamonds(frame);
-  paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0);
+  // Lines run in to an island, and none to a number a domino covers.
+  const island = cx.onEdges && cx.rimWall === 0 && play.alone === undefined;
+  paintNumber(pal, frame, island);
   paintNumberHint(pal, frame);
   if (word & MISTAKE && !raised) drawMistake(dr, ts, tx, ty);
   // A board of buttons draws the cursor's corners; a board of numbers shows

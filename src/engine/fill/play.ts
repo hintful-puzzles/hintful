@@ -203,6 +203,9 @@ export interface FillPlay {
   /** On an answer on the edges, the value an edge holds alone among the
    * edges at its two squares (`alone.ts`). */
   readonly alone?: number;
+  /** On an answer on the edges, the clue kind at a cell whose numbers the
+   * player picks, to see every square holding one (`picks.ts`). */
+  readonly picks?: string;
   /** The clue kind at a cell each clue of which has a color of its own,
    * worn by its square and by the finished region holding it
    * (`render/layers/tints.ts`). */
@@ -262,6 +265,10 @@ export interface FillUi {
   /** On such a board, whether the player has the rings shown
    * (`FillPlay.links.rings`): unset is on. */
   aimRings?: boolean;
+  /** On a board whose numbers the player picks (`FillPlay.picks`), each
+   * pick's number, `null` where it holds none. A pick keeps its place, so
+   * its color, while the other changes. */
+  picks?: [number | null, number | null];
   /** The drag: where it began, and where the pointer is. A board of numbers
    * keeps none: its one drag is the done marks' sweep, which the engine's
    * target verbs hold (`numbers.ts`); nor does an answer on the edges,

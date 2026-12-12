@@ -8,8 +8,10 @@ import {
   BLACK,
   BLUE_BOLD,
   GRAY_WASH,
+  GREEN,
   GREEN_WASH,
   ORANGE_BOLD,
+  RED,
   REGION_FILLS,
   REGION_LINES,
   WHITE,
@@ -187,6 +189,7 @@ export interface FillPalette {
   readonly COL_DRAG: number;
   /** A finished region holding a dark clue at a center. */
   readonly COL_DARK_FINISHED: number;
+  readonly COL_PICK: number;
   readonly PENCIL_STYLE: PencilIndicatorStyle;
   colors(background: Color): Color[];
 }
@@ -278,7 +281,8 @@ export function fillPalette(
    * where the board keeps notes. */
   const COL_FINISHED = notes ? COL_HINT_STRIKE + 1 : COL_HINT_STRIKE;
   /** The colored clues' fills (`play.colored`), past the finished shade. */
-  const COL_TINT = COL_FINISHED + 1;
+  const COL_TINT =
+    COL_FINISHED + (play.closed === true || play.finished === true ? 1 : 0);
   /** The claims' line colors (`play.claims`), past the fills. */
   const COL_TINT_LINE = COL_TINT + REGION_SURFACES.length;
   /** The aim drag's color, on a board whose arrows aim at clues at centers,
@@ -294,6 +298,13 @@ export function fillPalette(
   /** A finished region holding a dark clue at a center (Galaxies' black
    * dot), past the drag's color. */
   const COL_DARK_FINISHED = COL_DRAG + 1;
+  /** The two picks' numbers (`play.picks`), past the slots above it uses. */
+  const COL_PICK =
+    centered && play.closed === true
+      ? COL_DARK_FINISHED + 1
+      : aiming
+        ? COL_DRAG + 1
+        : COL_DRAG;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -371,6 +382,11 @@ export function fillPalette(
       REGION_LINES.forEach((line, k) => {
         out[COL_TINT_LINE + k] = line;
       });
+    // Upstream Dominosa's two highlight colors.
+    if (play.picks !== undefined) {
+      out[COL_PICK] = RED;
+      out[COL_PICK + 1] = GREEN;
+    }
     // An authored color, not a tint of the board: the player steers by it.
     if (aiming) out[COL_DRAG] = DRAG_ADD;
     if (centered && play.closed === true) out[COL_DARK_FINISHED] = darkRegion(bg);
@@ -410,6 +426,7 @@ export function fillPalette(
     COL_TINT_LINE,
     COL_DRAG,
     COL_DARK_FINISHED,
+    COL_PICK,
     PENCIL_STYLE,
     colors,
   };

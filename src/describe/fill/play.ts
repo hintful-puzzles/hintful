@@ -171,6 +171,16 @@ export function markHoldsOf(
   ];
 }
 
+/** Refuses `play.picks` off an answer on the edges, where a right press on a
+ * square is that square's verb, or naming no clue kind at a cell. */
+function checkPicks(json: DescriptionJson, d: Description, p: PlayJson): void {
+  if (p.picks === undefined) return;
+  if (json.answer.value.sort !== "edge" || d.clueKinds.get(p.picks)?.at !== "cell")
+    throw new CompileError(
+      `play picks: ${p.picks} is not a clue kind at a cell on an answer on the edges`,
+    );
+}
+
 /** Whether `e` is `value(at) = v`. */
 const isValueAt = (e: Expr): boolean =>
   e.k === "bin" &&
@@ -428,6 +438,7 @@ export function playOf(
   checkClick(p);
   checkClosed(json, d, p);
   checkAlone(json, p);
+  checkPicks(json, d, p);
   checkWhole(json, whole);
   if (rest.covers !== undefined && values[rest.covers.value] === undefined)
     throw new CompileError(

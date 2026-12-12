@@ -2635,6 +2635,10 @@
               "type": "integer",
               "description": "On an answer on the edges, the value an edge holds alone among the edges at its two squares (Dominosa's domino): placing it empties every other edge at both squares, any other value is refused on an edge at a square holding it, and each open edge there reads as the `blank` value to the rules, the live errors, the hint and the deal."
             },
+            "picks": {
+              "type": "string",
+              "description": "On an answer on the edges, the clue kind at a cell whose numbers the player picks, two at once, to see every square holding one (Dominosa's): a digit key, or a right press on the middle of a square, picks its number and drops it again, and each pick is drawn in its own color. A press off a middle is the edge's. The picks are a view, not saved, and dropped when the board is solved."
+            },
             "colored": {
               "type": "string",
               "description": "The clue kind at a cell each clue of which has a color of its own, one of four region fills, clues nearer each other than any third taking different ones: worn by its square, and, where the board shades a finished region (`closed`), by the finished region holding it (Rectangles', as LinkedIn's Patches colors its clues). A finished region holding none keeps the plain finished shade."

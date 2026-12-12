@@ -84,6 +84,7 @@ play:
   blank: 2
   # A square takes one domino.
   alone: 1
+  picks: number
   # A number counts nothing on the board.
   plain: [number]
   boards: ["3t", "6t", "9t"]

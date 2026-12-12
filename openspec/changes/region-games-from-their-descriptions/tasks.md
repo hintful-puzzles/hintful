@@ -1,11 +1,10 @@
 ## Next
 
-2.6 Dominosa born, from 2.6c. Its planned shape, unbuilt: a `play` entry
-naming the clue kind, two picks held in the `Ui`, by a digit key or a right
-press on a square's middle (an edge's press elsewhere), taken before the
-verbs; each picked number drawn in its pick's color, on a disc over a
-domino; cleared when the board is solved (`games/dominosa/index.ts`). Slant goes after it: its
-hint places notes as steps (design.md § "The gap list (1.1)" § "Slant").
+2.6 Dominosa born, from 2.6d. The panel's gap is design.md § "The gap list
+(1.1)" § "Dominosa" 7; a pick there spotlights a pair, beside 2.6c's two
+numbers (`fill/picks.ts`), and a press on the board dismisses it
+(`games/dominosa/index.ts`). Slant goes after it: its hint places notes as
+steps (design.md § "The gap list (1.1)" § "Slant").
 
 ## 1. Design
 
@@ -138,7 +137,8 @@ Subtasks are added as each game starts.
         turned by a letter (3, a `span` setting), which the fixture needed.
   - [x] 2.6b A value an edge holds alone (4, `play.alone`) and the painter
         over both squares (5, `domino`); design.md § "Decisions" 20.
-  - [ ] 2.6c Every square of a number the player picks, two at once (6).
+  - [x] 2.6c Every square of a number the player picks, two at once (6,
+        `play.picks`); a board of dominoes puts no disc under a number.
   - [ ] 2.6d The reference panel of the whole set, a pick spotlighting where
         it can still go (7).
   - [ ] 2.6e Bracketed numbers in the ID (2).

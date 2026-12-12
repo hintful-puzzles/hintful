@@ -3921,6 +3921,44 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/picks.ts",
+    testedVia: "src/engine/fill/buttons.ts",
+    cases: [
+      {
+        within: "toggle",
+        why: "a third number takes a pick's place while both are held",
+        find: "const slot = at >= 0 ? at : picks.indexOf(null);",
+        replace: "const slot = at >= 0 ? at : Math.max(0, picks.indexOf(null));",
+      },
+      {
+        within: "numberUnder",
+        why: "a right press by a square's side picks its number, taking the edge's cross",
+        find: "if (Math.max(off(p.x, x), off(p.y, y)) >= ts * MIDDLE) return null;",
+        replace: "if (Math.min(off(p.x, x), off(p.y, y)) >= ts * MIDDLE) return null;",
+      },
+      {
+        within: "pickArm",
+        why: "a digit no square shows takes one of the two picks",
+        find: "if (!listOf(b.dealt, kind).v.includes(typed)) return null;",
+        replace: "if (typed < 0) return null;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/changed.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "changedState",
+        why: "the picked numbers stay lit on the solved board",
+        find: "ui.picks = [null, null];",
+        replace: "ui.picks = [...ui.picks];",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/alone.ts",
     testedVia: "src/engine/fill/buttons.ts",
     cases: [
@@ -4591,8 +4629,8 @@ export const MODULES = [
       {
         within: "drawTile",
         why: "a number on a board of walls stands on an island's disc",
-        find: "paintNumber(pal, frame, cx.onEdges && cx.rimWall === 0);",
-        replace: "paintNumber(pal, frame, cx.onEdges);",
+        find: "cx.onEdges && cx.rimWall === 0 && play.alone",
+        replace: "cx.onEdges && play.alone",
       },
     ],
   },

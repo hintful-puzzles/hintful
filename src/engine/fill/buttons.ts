@@ -63,6 +63,7 @@ import { type Button, clickOf } from "./click.ts";
 import { edgeGeometry, edgeReach, elementAtPoint } from "./edge-target.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { aimedKind } from "./game-id.ts";
+import { pickArm } from "./picks.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 
 /** Whether the painter named `paint` draws one of a pair of alike pieces. */
@@ -550,6 +551,12 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       // On the edges the verbs are all of it: a drag is their sweep, and an
       // arrow with Shift or Ctrl moves the cursor as a bare one does.
       if (onEdges) {
+        if (play.picks !== undefined) {
+          const border = origin(ds.tileSize, b);
+          const kind = play.picks as keyof C;
+          const picked = pickArm(b, kind, ui, ds.tileSize, border, p, raw);
+          if (picked !== "pass") return picked;
+        }
         const claimed = (claim ?? aim)?.interpret(b, ui, ds, p, raw) ?? "pass";
         if (claimed !== "pass") return claimed;
         return interpretTargetVerbs(targetVerbs, b, ui, ds, p, raw);

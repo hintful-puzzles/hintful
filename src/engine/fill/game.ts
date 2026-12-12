@@ -49,6 +49,7 @@ import {
 } from "./board.ts";
 import { type FillInput, fillInput } from "./buttons.ts";
 import { type CandidateFillModule, candidateFill } from "./candidates.ts";
+import { fillChanged } from "./changed.ts";
 import { claimSize } from "./claim-drag.ts";
 import { claimBox, claimsOf } from "./claims.ts";
 import { cornerKindsOf, cornerRange } from "./corners.ts";
@@ -90,14 +91,7 @@ import {
   settleFullNotes,
 } from "./notes.ts";
 import { type NumberInput, numberInput, typedUi } from "./numbers.ts";
-import {
-  boardCellOf,
-  followedCursor,
-  interpretOnView,
-  orderOf,
-  toView,
-  viewOf,
-} from "./order.ts";
+import { interpretOnView, orderOf, toView, viewOf } from "./order.ts";
 import { offKinds } from "./params/settings.ts";
 import type { TallyPreset } from "./params/tally.ts";
 import { partsAim } from "./parts-aim.ts";
@@ -265,7 +259,6 @@ export function fillGame<C extends Clues<C> & object>(
         }),
   };
   const notes = play.notes === true;
-  const ordered = play.order === true;
   const prefs = fillPrefs(module, play);
   const numbered = module.numbers ?? [];
   const numbersCounted = numbered.some((k) => module.clueCells?.[k] !== undefined);
@@ -526,6 +519,7 @@ export function fillGame<C extends Clues<C> & object>(
       if (play.claims !== undefined) ui.claim = null;
       if (aimedKind(module) !== null) ui.aim = null;
     }
+    if (play.picks !== undefined) ui.picks = [null, null];
     // A hexagon's store has no cell at its top left; the cursor starts on
     // the first that is the board's.
     if (module.hexagon !== undefined)
@@ -579,40 +573,7 @@ export function fillGame<C extends Clues<C> & object>(
     ...(!notes && module.play?.select === "any"
       ? { ignoresSecondaryButton: true }
       : {}),
-    ...(!notes && !ordered && module.play?.select !== "any"
-      ? {}
-      : {
-          changedState: (ui: FillUi, old: FillBoard<C> | null, b: FillBoard<C>) => {
-            const { cursor } = ui;
-            // A move ends a gathered selection, an undo's or a hint's too.
-            if (module.play?.select === "any")
-              Object.assign(ui, { selected: [], keySweep: false });
-            // The cursor stays on its row and column wherever the order
-            // moved them, and a selection and a header drag end.
-            const before = old?.order ?? null;
-            if (
-              before !== null &&
-              b.order !== null &&
-              before.some((l, i) => l !== b.order?.[i])
-            ) {
-              const { x, y } = followedCursor(before, b.order, cursor);
-              cursor.x = x;
-              cursor.y = y;
-              if (ui.selected !== undefined) ui.selected = [];
-              ui.reorder = null;
-            }
-            // A cell selected for notes takes none once a value is on it,
-            // unless the keyboard holds the highlight there.
-            const at = cursor.y * b.w + cursor.x;
-            if (
-              cursor.visible &&
-              ui.pencilMode === true &&
-              ui.cursorFromKeyboard !== true &&
-              b.values[b.order === null ? at : boardCellOf(b.order, b.w, at)] !== 0
-            )
-              cursor.visible = false;
-          },
-        }),
+    ...fillChanged(module, play, reading),
     status: (b) => status(module, reading, b),
 
     solve: (orig, curr, aux) => solve(module, orig, curr, aux),
