@@ -1,6 +1,6 @@
 ## Next
 
-2.6 Dominosa born, from 2.6e. Slant goes after it: its hint places notes as
+2.6 Dominosa born, from 2.6f. Slant goes after it: its hint places notes as
 steps (design.md § "The gap list (1.1)" § "Slant").
 
 ## 1. Design
@@ -139,7 +139,7 @@ Subtasks are added as each game starts.
   - [x] 2.6d The reference panel of the whole set (`play.sets`), a pick
         lighting every pair that holds it, as the hand-written panel does (7).
         Looked at in the browser at the flip.
-  - [ ] 2.6e Bracketed numbers in the ID (2).
+  - [x] 2.6e Bracketed numbers in the ID (2): `cells` with `bracketed`.
   - [ ] 2.6f The flip. Read design.md § "The gap list (1.1)" § "Dominosa"'s
         note on the words' `lo`/`hi` first.
 - [ ] 2.7 Slant born.

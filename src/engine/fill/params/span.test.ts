@@ -40,9 +40,9 @@ describe("a board sized by one number", () => {
     item.set?.(p, "3");
     expect([p.w, p.h]).toEqual([4, 5]);
     expect(game.validateParams?.(p, true)).toBe(null);
-    item.set?.(p, "10");
+    item.set?.(p, "16");
     expect(setting && spanRefusal(setting, p)).toBe(
-      "Highest number must be between 1 and 9.",
+      "Highest number must be between 1 and 15.",
     );
     expect(game.validateParams?.(p, true)).not.toBe(null);
   });

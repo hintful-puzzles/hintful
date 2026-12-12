@@ -3394,10 +3394,13 @@
                 "type": "object",
                 "required": ["cells"],
                 "additionalProperties": false,
-                "description": "A clue kind on every cell, each one character of the desc alphabet (`engine/game-id/desc-alphabet.ts`: `0`–`9`, `a`–`z`, `A`–`Z`), in reading order (upstream's Singles).",
+                "description": "A clue kind on every cell, each one character of the desc alphabet (`engine/game-id/desc-alphabet.ts`: `0`–`9`, `a`–`z`, `A`–`Z`), in reading order (upstream's Singles). With `bracketed`, each number is written in decimal, 10 and above in brackets (`[12]`, upstream's Dominosa).",
                 "properties": {
                   "cells": {
                     "type": "string"
+                  },
+                  "bracketed": {
+                    "const": true
                   }
                 }
               },

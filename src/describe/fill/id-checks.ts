@@ -385,9 +385,13 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
   ),
   cells: numbers(
     (seg) => seg.cells,
-    (_seg, _cx, { kind, c }) => {
+    (seg, { json }, { kind, c }) => {
       if (c.at !== "cell")
         throw new CompileError(`id: cells of ${kind}, which is not a cell's clue`);
+      if (seg.bracketed === true && json.clues?.[kind]?.letters !== undefined)
+        throw new CompileError(
+          `id: cells of ${kind} bracketed, and written as letters`,
+        );
     },
   ),
   lists: numbers((seg) => seg.lists),

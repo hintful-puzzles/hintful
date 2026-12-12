@@ -468,3 +468,28 @@ describe("the panel of every set the deal deals", () => {
     expect(ui.spotSet).toBeNull();
   });
 });
+
+describe("a number written in the ID, bracketed from 10 up", () => {
+  const p = { w: 13, h: 12, sizes: { n: 11 }, diff: matching.TIER.easy };
+  const game = fillGame<matching.Dealt>("matching", matching);
+  const { desc } = dealFill(matching, matching.deal, p, randomNew("wide"));
+  const sp = paramSpaceOf(matching, p);
+  const read = (d: string) =>
+    decodeDesc(matching.deal, sp, matching.clueMax, d, null, [], 0, { n: 11 });
+
+  it("writes each number in decimal, one of two digits in brackets", () => {
+    expect(desc).toMatch(/^(\d|\[1[01]\])+$/);
+    const got = read(desc);
+    expect(got.ok).toBe(true);
+    // Each of 0 to 11 is on 13 squares.
+    expect(desc.match(/\[11\]/g)).toHaveLength(13);
+    expect(game.newState(p, desc).dealt.number.v).toContain(11);
+  });
+
+  it("refuses a bracket round a number under 10, past the most, or unclosed", () => {
+    const rest = desc.replace(/^(\d|\[\d+\])/, "");
+    for (const first of ["[9]", "[12]", "[10", "a"])
+      expect(read(first + rest).ok, first).toBe(false);
+    expect(read(`[10]${rest}`).ok).toBe(true);
+  });
+});

@@ -873,3 +873,14 @@ on the board or the board is solved.
 
 - **WHEN** 0–1 is picked in the panel and the board is then pressed
 - **THEN** no square stays lit, and the press does what it would have done
+
+### Requirement: A cell kind's numbers may be written bracketed
+
+An `id:` `cells` segment with `bracketed` SHALL write each number in decimal,
+10 and above between `[` and `]`, and SHALL refuse a bracketed number under 10
+or past the kind's most.
+
+#### Scenario: A two-digit number
+
+- **WHEN** a board of the `matching` fixture holds an 11
+- **THEN** its desc writes `[11]`, and `[9]` in its place is refused

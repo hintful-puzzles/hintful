@@ -4136,6 +4136,12 @@ export const MODULES = [
     testedVia: "src/engine/fill/desc.ts",
     cases: [
       {
+        within: "readBracketed",
+        why: "a number under 10 is read in brackets, which nothing writes",
+        find: "const n = r.int(10, max);",
+        replace: "const n = r.int(0, max);",
+      },
+      {
         within: "cells",
         why: "a kind whose values are letters is written in the desc alphabet, 0 as `0`",
         find: "out += lettered",

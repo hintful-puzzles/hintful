@@ -101,7 +101,7 @@ settings:
     name: Highest number
     doc: The highest number on a domino.
     min: 1
-    max: 9
+    max: 15
     default: 6
     words: "Order {n}"
 deal:
@@ -111,7 +111,7 @@ deal:
   sample: { walls: { dominoes: true } }
   everySet: number
 id:
-  - cells: number
+  - { cells: number, bracketed: true }
 tiers: [Easy, Normal, Unreasonable]
 names:
   onlySpot: "a domino with one spot left"

@@ -1,25 +1,29 @@
 /** The `cells` segment: a clue on every cell, each one character of the desc
  * alphabet, or of a kind whose values are letters (`deal.lettered`) the
- * letter, 0 `A`. */
+ * letter, 0 `A`. A `bracketed` one writes a number as itself, in brackets
+ * from 10 up (upstream dominosa.c's). */
 
 import { DESC_OUT_OF_RANGE } from "../../contract/desc-error.ts";
+import { isDigit } from "../../game-id/decimal.ts";
 import { c2n, n2c } from "../../game-id/desc-alphabet.ts";
+import type { DescReader } from "../../game-id/desc-reader.ts";
 import { clueList } from "../../solve/describe-runtime.ts";
 import type { Clues } from "../board.ts";
 import { clueWord } from "../glyphs.ts";
 import { type Decoding, maxOf, type SegmentKind } from "./segment.ts";
 
-export type CellsSegment = { readonly cells: string };
+export type CellsSegment = { readonly cells: string; readonly bracketed?: true };
 
 export const cells: SegmentKind<CellsSegment> = {
   encode(seg, { sp, listOf, deal }) {
     const list = listOf(seg.cells);
     const lettered = deal.lettered?.includes(seg.cells) === true;
     let out = "";
-    for (const c of sp.cells)
-      out += lettered
-        ? clueWord(deal, seg.cells, list.valueAt[c])
-        : n2c(list.valueAt[c]);
+    for (const c of sp.cells) {
+      const v = list.valueAt[c];
+      if (seg.bracketed === true) out += v < 10 ? String(v) : `[${v}]`;
+      else out += lettered ? clueWord(deal, seg.cells, v) : n2c(v);
+    }
     return out;
   },
   decode<C extends Clues<C>>(
@@ -30,13 +34,26 @@ export const cells: SegmentKind<CellsSegment> = {
     const least = deal.least?.[seg.cells] ?? 0;
     const read = deal.lettered?.includes(seg.cells) === true ? fromA : c2n;
     const v = sp.cells.map((c) => {
-      const n = read(r.char((ch) => read(ch) !== null)) ?? -1;
-      if (n < least || n > maxOf(clueMax, kind, sp, c)) r.fail(DESC_OUT_OF_RANGE);
+      const max = maxOf(clueMax, kind, sp, c);
+      const n =
+        seg.bracketed === true
+          ? readBracketed(r, max)
+          : (read(r.char((ch) => read(ch) !== null)) ?? -1);
+      if (n < least || n > max) r.fail(DESC_OUT_OF_RANGE);
       return n;
     });
     out[kind] = clueList(sp.cells, v, sp.cells.length);
   },
 };
+
+/** A number as a `bracketed` segment writes it: one digit, or one of 10 to
+ * `max` in brackets, which hold no smaller one. */
+function readBracketed(r: DescReader, max: number): number {
+  if (!r.accept("[")) return Number(r.char(isDigit));
+  const n = r.int(10, max);
+  r.expect("]");
+  return n;
+}
 
 /** A capital's place from A, `null` for any other character. */
 function fromA(ch: string): number | null {
