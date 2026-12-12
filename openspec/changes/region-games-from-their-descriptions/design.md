@@ -221,6 +221,10 @@ New:
 4. **A size derived from the grid** (`min(max(w,h,3),9)`). Dominosa.
 5. **A whole region's clues hidden before single ones.**
 6. **A tier refused on a list of shapes** (strips of 1, 3, 4). Rect.
+7. **A technique that strikes on a board of numbers with no notes** (found
+   2026-12-12): `describe/fill/notes.ts` refuses one, and `tooBig`, `noRoom`
+   and `tooFar` strike. The hand-written hint shows no strike: its
+   `onlyNumber` step names the square's one number.
 
 ### Dominosa (2,363)
 
