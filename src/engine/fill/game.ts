@@ -109,6 +109,7 @@ import {
   fillRender,
 } from "./render.ts";
 import { answerSearched, searches } from "./search.ts";
+import { setPanel } from "./set-panel.ts";
 import { edgeTextOf, textFormat } from "./text-format.ts";
 import { marginSidesOf } from "./value-margin.ts";
 
@@ -520,6 +521,7 @@ export function fillGame<C extends Clues<C> & object>(
       if (aimedKind(module) !== null) ui.aim = null;
     }
     if (play.picks !== undefined) ui.picks = [null, null];
+    if (play.sets !== undefined) ui.spotSet = null;
     // A hexagon's store has no cell at its top left; the cursor starts on
     // the first that is the board's.
     if (module.hexagon !== undefined)
@@ -608,6 +610,9 @@ export function fillGame<C extends Clues<C> & object>(
     ...(along === null || play.along?.panel === undefined || play.list === undefined
       ? {}
       : { reference: recordPanel(module, play.list, along, play.along.panel) }),
+    ...(play.sets === undefined || play.alone === undefined
+      ? {}
+      : { reference: setPanel(module, play.sets, play.alone) }),
     // A plain number has no cells to be done with, so is never counted.
     ...(!numbersCounted && play.status === undefined && play.claims === undefined
       ? {}

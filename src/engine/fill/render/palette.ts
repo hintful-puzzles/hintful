@@ -273,7 +273,9 @@ export function fillPalette(
    * the band's spotlight. */
   const struck = typeof play.click === "object" && play.click.strike !== undefined;
   const COL_STRIKE =
-    COL_HIGHLIGHT_PAINT + (play.highlights?.length ?? 0) + (play.band === true ? 1 : 0);
+    COL_HIGHLIGHT_PAINT +
+    (play.highlights?.length ?? 0) +
+    (play.band === true || play.sets !== undefined ? 1 : 0);
   /** On a board that keeps notes, the ink a hint strikes one in
    * (`HINT_STRIKE`), past the struck part's glyph where the board has one. */
   const COL_HINT_STRIKE = struck ? COL_STRIKE + 1 : COL_STRIKE;
@@ -369,6 +371,10 @@ export function fillPalette(
     // or the selection's wash takes.
     if (play.band === true)
       out[COL_HIGHLIGHT_PAINT + (play.highlights?.length ?? 0)] = GREEN_WASH;
+    // A lit set's squares (`play.sets`): where it could go, the goal's color,
+    // which neither pick takes.
+    if (play.sets !== undefined)
+      out[COL_HIGHLIGHT_PAINT + (play.highlights?.length ?? 0)] = GOAL_WASH;
     // Upstream Magnets' blue `?`, bold: the notes' pencil is too pale to
     // stay legible under the hint's stripes on the dark cell.
     if (struck) out[COL_STRIKE] = BLUE_BOLD;

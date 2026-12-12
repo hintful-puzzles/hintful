@@ -1,9 +1,6 @@
 ## Next
 
-2.6 Dominosa born, from 2.6d. The panel's gap is design.md § "The gap list
-(1.1)" § "Dominosa" 7; a pick there spotlights a pair, beside 2.6c's two
-numbers (`fill/picks.ts`), and a press on the board dismisses it
-(`games/dominosa/index.ts`). Slant goes after it: its hint places notes as
+2.6 Dominosa born, from 2.6e. Slant goes after it: its hint places notes as
 steps (design.md § "The gap list (1.1)" § "Slant").
 
 ## 1. Design
@@ -139,8 +136,9 @@ Subtasks are added as each game starts.
         over both squares (5, `domino`); design.md § "Decisions" 20.
   - [x] 2.6c Every square of a number the player picks, two at once (6,
         `play.picks`); a board of dominoes puts no disc under a number.
-  - [ ] 2.6d The reference panel of the whole set, a pick spotlighting where
-        it can still go (7).
+  - [x] 2.6d The reference panel of the whole set (`play.sets`), a pick
+        lighting every pair that holds it, as the hand-written panel does (7).
+        Looked at in the browser at the flip.
   - [ ] 2.6e Bracketed numbers in the ID (2).
   - [ ] 2.6f The flip. Read design.md § "The gap list (1.1)" § "Dominosa"'s
         note on the words' `lo`/`hi` first.

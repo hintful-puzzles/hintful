@@ -34,9 +34,10 @@ import { pointOfElement } from "./edge-target.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import { newFillUi } from "./play.ts";
-import { COL_ERRTEXT, fillSlots } from "./render/palette.ts";
+import { COL_ERRTEXT, fillPalette, fillSlots } from "./render/palette.ts";
 import type { WallsSample } from "./sample.ts";
 import { searchBoard } from "./search.ts";
+import { squaresOfSet } from "./set-panel.ts";
 
 /** A board of `matching` dealt at `diff` for sets to `n`, its numbers and
  * its answer. */
@@ -375,5 +376,95 @@ describe("the numbers the player picks, two at once", () => {
     if (answer?.ok !== true) throw new Error("the board has no answer");
     game.changedState?.(ui, open, game.executeMove(open, answer.move));
     expect(ui.picks).toEqual([null, null]);
+  });
+});
+
+describe("the panel of every set the deal deals", () => {
+  // Order 2 on a 4 by 3 board, its rows 0001, 1102, 1222: a 0 and a 1 lie
+  // side by side at squares 0 and 4, 1 and 5, 2 and 3, and 5 and 6.
+  const p = { w: 4, h: 3, sizes: { n: 2 }, diff: matching.TIER.easy };
+  const desc = "000111021222";
+  const game = fillGame<matching.Dealt>("matching", matching);
+  const board = game.newState(p, desc);
+  const sp = paramSpaceOf(matching, p);
+  const aid = game.reference;
+  if (aid === undefined) throw new Error("no panel");
+  const e = (a: number, b: number) => sp.edgeOf(a, b);
+  const items = (b: typeof board) =>
+    aid.model(b, game.newUi(b)).sections.flatMap((s) => s.items);
+  const statuses = (b: typeof board) =>
+    Object.fromEntries(items(b).map((i) => [i.key, i.status]));
+
+  it("lists each set once, by its higher number and then its lower", () => {
+    expect(aid.title).toBe("Dominoes");
+    expect(items(board).map((i) => i.key)).toEqual([
+      "0-0",
+      "0-1",
+      "1-1",
+      "0-2",
+      "1-2",
+      "2-2",
+    ]);
+    expect(items(board)[1]).toMatchObject({ label: "Domino 0–1", pips: [0, 1] });
+  });
+
+  it("marks a set placed where one domino holds it, in conflict where two do", () => {
+    // Squares 0 and 1 show two 0s, and so do 1 and 2.
+    const one = game.executeMove(board, { set: [e(0, 1), DOMINO] });
+    expect(statuses(one)).toMatchObject({ "0-0": "placed", "0-1": "outstanding" });
+    const two = game.executeMove(one, { set: [e(2, 6), DOMINO] });
+    expect(statuses(two)["0-0"]).toBe("conflict");
+    const twice = game.executeMove(board, {
+      set: [e(0, 4), DOMINO, e(2, 3), DOMINO],
+    });
+    expect(statuses(twice)["0-1"]).toBe("conflict");
+    // A cross is no domino.
+    const crossed = game.executeMove(board, { set: [e(0, 1), NONE] });
+    expect(statuses(crossed)["0-0"]).toBe("outstanding");
+  });
+
+  it("lights every pair of squares holding the set picked, until a press on the board", () => {
+    const ui = game.newUi(board);
+    const ds = game.newDrawState(board, 32);
+    expect(aid.select?.(board, ui, "3-3")).toBeNull();
+    expect(aid.select?.(board, ui, "0-1")).toBe(UI_UPDATE);
+    expect(aid.model(board, ui).selected).toBe("0-1");
+    expect(aid.select?.(board, ui, "0-1")).toBeNull();
+    // A press off every square and edge does nothing else, and still puts
+    // the light out and repaints.
+    expect(game.interpretMove(board, ui, ds, { x: 0, y: 0 }, LEFT_BUTTON)).toBe(
+      UI_UPDATE,
+    );
+    expect(ui.spotSet).toBeNull();
+  });
+
+  it("lights the squares of the set's pairs, and no other", () => {
+    expect(
+      squaresOfSet(matching, board, "number", "0-1").sort((a, b) => a - b),
+    ).toEqual([0, 1, 2, 3, 4, 5, 5, 6]);
+    const { desc: unique } = dealFill(matching, matching.deal, p, randomNew("lit"));
+    const dealtBoard = game.newState(p, unique);
+    const { COL_HIGHLIGHT } = fillPalette(matching.play, true, false, true);
+    const washed = (key: string | null) =>
+      renderScenario({
+        game,
+        id: `2:${unique}`,
+        ...(key === null ? {} : { selectReference: key }),
+      }).recording.ops.filter((o) => o.op === "rect" && o.color === COL_HIGHLIGHT)
+        .length;
+    expect(washed(null)).toBe(0);
+    expect(washed("0-1")).toBe(
+      new Set(squaresOfSet(matching, dealtBoard, "number", "0-1")).size,
+    );
+  });
+
+  it("drops the light when the board is solved", () => {
+    const { board: open } = dealt(3, matching.TIER.easy, "lit");
+    const ui = game.newUi(open);
+    ui.spotSet = "0-1";
+    const answer = game.solve?.(open, open);
+    if (answer?.ok !== true) throw new Error("the board has no answer");
+    game.changedState?.(ui, open, game.executeMove(open, answer.move));
+    expect(ui.spotSet).toBeNull();
   });
 });

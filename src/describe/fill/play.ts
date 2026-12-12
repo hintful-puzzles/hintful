@@ -181,6 +181,16 @@ function checkPicks(json: DescriptionJson, d: Description, p: PlayJson): void {
     );
 }
 
+/** Refuses `play.sets` but over the kind `deal.everySet` deals, on a board
+ * whose parts are the edges holding `alone`. */
+function checkSets(json: DescriptionJson, p: PlayJson): void {
+  if (p.sets === undefined) return;
+  if (json.deal?.everySet !== p.sets.of || p.alone === undefined)
+    throw new CompileError(
+      `play sets: ${p.sets.of} is not the kind \`deal.everySet\` deals on a board with \`alone\``,
+    );
+}
+
 /** Whether `e` is `value(at) = v`. */
 const isValueAt = (e: Expr): boolean =>
   e.k === "bin" &&
@@ -439,6 +449,7 @@ export function playOf(
   checkClosed(json, d, p);
   checkAlone(json, p);
   checkPicks(json, d, p);
+  checkSets(json, p);
   checkWhole(json, whole);
   if (rest.covers !== undefined && values[rest.covers.value] === undefined)
     throw new CompileError(

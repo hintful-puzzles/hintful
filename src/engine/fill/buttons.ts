@@ -537,6 +537,25 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     return moved ? UI_UPDATE : null;
   }
 
+  /** A button on an answer on the edges. */
+  function onEdge(
+    b: FillBoard<C>,
+    ui: FillUi,
+    ds: D,
+    p: Point,
+    raw: number,
+  ): Edit | UiUpdate | null {
+    if (play.picks !== undefined) {
+      const border = origin(ds.tileSize, b);
+      const kind = play.picks as keyof C;
+      const picked = pickArm(b, kind, ui, ds.tileSize, border, p, raw);
+      if (picked !== "pass") return picked;
+    }
+    const claimed = (claim ?? aim)?.interpret(b, ui, ds, p, raw) ?? "pass";
+    if (claimed !== "pass") return claimed;
+    return interpretTargetVerbs(targetVerbs, b, ui, ds, p, raw);
+  }
+
   return {
     targetVerbs,
     pendingEdit,
@@ -551,15 +570,12 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       // On the edges the verbs are all of it: a drag is their sweep, and an
       // arrow with Shift or Ctrl moves the cursor as a bare one does.
       if (onEdges) {
-        if (play.picks !== undefined) {
-          const border = origin(ds.tileSize, b);
-          const kind = play.picks as keyof C;
-          const picked = pickArm(b, kind, ui, ds.tileSize, border, p, raw);
-          if (picked !== "pass") return picked;
-        }
-        const claimed = (claim ?? aim)?.interpret(b, ui, ds, p, raw) ?? "pass";
-        if (claimed !== "pass") return claimed;
-        return interpretTargetVerbs(targetVerbs, b, ui, ds, p, raw);
+        // A press on the board puts a lit set out, and repaints where it
+        // does nothing else.
+        const lit = (ui.spotSet ?? null) !== null && isMouseDown(stripModifiers(raw));
+        if (lit) ui.spotSet = null;
+        const got = onEdge(b, ui, ds, p, raw);
+        return lit ? (got ?? UI_UPDATE) : got;
       }
       const button = stripModifiers(raw);
       if (isMouseDown(button) || ui.dragButton >= 0) {

@@ -3946,6 +3946,31 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/set-panel.ts",
+    testedVia: "src/engine/fill/game.ts",
+    cases: [
+      {
+        within: "setPanel",
+        why: "a cross counts as a domino laid",
+        find: "if (b.values[e] === alone) {",
+        replace: "if (b.values[e] !== 0) {",
+      },
+      {
+        within: "setPanel",
+        why: "a set laid twice reads as placed",
+        find: 'n === 1 ? "placed" : "conflict"',
+        replace: 'n >= 1 ? "placed" : "conflict"',
+      },
+      {
+        within: "squaresOfSet",
+        why: "only the first square of a lit set's pair is lit",
+        find: ".flatMap((e) => [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]]);",
+        replace: ".flatMap((e) => [sp.edgeEnds[2 * e]]);",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/changed.ts",
     testedVia: "src/engine/fill/game.ts",
     cases: [

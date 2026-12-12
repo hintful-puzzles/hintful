@@ -2639,6 +2639,17 @@
               "type": "string",
               "description": "On an answer on the edges, the clue kind at a cell whose numbers the player picks, two at once, to see every square holding one (Dominosa's): a digit key, or a right press on the middle of a square, picks its number and drops it again, and each pick is drawn in its own color. A press off a middle is the edge's. The picks are a view, not saved, and dropped when the board is solved."
             },
+            "sets": {
+              "type": "object",
+              "description": "A reference aid (`engine/fill/set-panel.ts`, Dominosa's) listing every set of values the deal deals (`deal.everySet`), on an answer on the edges with `alone`, whose parts are pairs of squares: each set is outstanding, placed where one edge holding `alone` has it at its squares, and in conflict where two do. A pick lights every pair of squares side by side that holds the set, and a press on the board puts the light out. A view, not saved, and dropped when the board is solved. `record` is what the game calls a set, and `title` heads the panel.",
+              "required": ["of", "record", "title"],
+              "additionalProperties": false,
+              "properties": {
+                "of": { "type": "string" },
+                "record": { "type": "string" },
+                "title": { "type": "string" }
+              }
+            },
             "colored": {
               "type": "string",
               "description": "The clue kind at a cell each clue of which has a color of its own, one of four region fills, clues nearer each other than any third taking different ones: worn by its square, and, where the board shades a finished region (`closed`), by the finished region holding it (Rectangles', as LinkedIn's Patches colors its clues). A finished region holding none keeps the plain finished shade."

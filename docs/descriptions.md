@@ -479,7 +479,9 @@ description author acts on:
   (`cleared` and `unseen`, `hint/described-firing-hint.ts`). A clue kind
   `play.picks` names is a set of numbers the player looks for, two picked at
   once by a digit or a right press on a square's middle and drawn in their
-  colors (`fill/picks.ts`, the `matching` fixture's). A division's `play.closed` says when a group the walls close off is one region (`|G| <= k`), which
+  colors (`fill/picks.ts`, the `matching` fixture's). `play.sets` lists every
+  set `deal.everySet` deals in the reference panel, a pick there lighting the
+  pairs of squares that hold it (`fill/set-panel.ts`). A division's `play.closed` says when a group the walls close off is one region (`|G| <= k`), which
   the live errors and the finished shade read (`docs/rendering.md`
   § "Live errors are the rules'"), and so do the finish test and Check &
   save: a ladder that has placed every wall has finished, its open edges

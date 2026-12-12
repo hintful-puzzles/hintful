@@ -854,3 +854,22 @@ SHALL be refused as itself wherever it stands.
 - **WHEN** `5x5n5:a1b?` is opened
 - **THEN** it is refused as having `?` where it can't have one, not as too
   long
+
+### Requirement: A board may list every set the deal deals
+
+Where `play.sets` names the kind `deal.everySet` deals, on an answer on the
+edges with `alone`, the reference aid SHALL list each set once, by its higher
+value and then its lower: outstanding, placed where one edge holding `alone`
+has it at its squares, in conflict where two do. A set picked SHALL light
+every square of every pair side by side holding it, until a button is pressed
+on the board or the board is solved.
+
+#### Scenario: A domino laid twice
+
+- **WHEN** two dominoes of the `matching` fixture each cover a 0 and a 1
+- **THEN** the panel shows 0–1 in conflict
+
+#### Scenario: A press puts the light out
+
+- **WHEN** 0–1 is picked in the panel and the board is then pressed
+- **THEN** no square stays lit, and the press does what it would have done

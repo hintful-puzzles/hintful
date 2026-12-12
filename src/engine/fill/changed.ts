@@ -23,21 +23,24 @@ export function fillChanged<C extends Clues<C>>(
     play.notes !== true &&
     play.order !== true &&
     !gathers &&
-    play.picks === undefined
+    play.picks === undefined &&
+    play.sets === undefined
   )
     return {};
   return {
     changedState(ui, old, b) {
       const { cursor } = ui;
-      // The picks helped find the answer, which the finished board shows
-      // without them.
+      // The picks and a lit set helped find the answer, which the finished
+      // board shows without them.
       if (
-        ui.picks !== undefined &&
+        (ui.picks !== undefined || ui.spotSet !== undefined) &&
         old !== null &&
         status(module, reading, old) !== "solved" &&
         status(module, reading, b) === "solved"
-      )
-        ui.picks = [null, null];
+      ) {
+        if (ui.picks !== undefined) ui.picks = [null, null];
+        if (ui.spotSet !== undefined) ui.spotSet = null;
+      }
       // A move ends a gathered selection, an undo's or a hint's too.
       if (gathers) Object.assign(ui, { selected: [], keySweep: false });
       // The cursor stays on its row and column wherever the order moved

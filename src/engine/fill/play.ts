@@ -206,6 +206,14 @@ export interface FillPlay {
   /** On an answer on the edges, the clue kind at a cell whose numbers the
    * player picks, to see every square holding one (`picks.ts`). */
   readonly picks?: string;
+  /** The reference aid of the sets of values the deal deals, one a part
+   * (`set-panel.ts`): the clue kind holding them, what a set is called and
+   * the panel's title. */
+  readonly sets?: {
+    readonly of: string;
+    readonly record: string;
+    readonly title: string;
+  };
   /** The clue kind at a cell each clue of which has a color of its own,
    * worn by its square and by the finished region holding it
    * (`render/layers/tints.ts`). */
@@ -269,6 +277,9 @@ export interface FillUi {
    * pick's number, `null` where it holds none. A pick keeps its place, so
    * its color, while the other changes. */
   picks?: [number | null, number | null];
+  /** On a board with a panel of sets (`FillPlay.sets`), the set whose pairs
+   * of squares are lit, by its key in the panel; `null` where none is. */
+  spotSet?: string | null;
   /** The drag: where it began, and where the pointer is. A board of numbers
    * keeps none: its one drag is the done marks' sweep, which the engine's
    * target verbs hold (`numbers.ts`); nor does an answer on the edges,
