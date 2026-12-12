@@ -4040,6 +4040,55 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/generate/unlike-areas.ts",
+    cases: [
+      {
+        within: "drawn",
+        why: "two areas of one size are left touching",
+        find: "if (theirs === size) clash = true;",
+        replace: "if (theirs === size) clash = false;",
+      },
+      {
+        within: "joinLoneSquares",
+        why: "a lone square joins though the joined area touches one of its size",
+        find: "area.every((a) => sp.adj4[a].every((b) => inside.has(b) || g[b] !== size));",
+        replace: "area.length > 0;",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/select-input.ts",
+    testedVia: "src/engine/fill/numbers.ts",
+    cases: [
+      {
+        within: "gathered",
+        why: "a given joins the selection",
+        find: "if (b.fixed[c] === 0 && !list.includes(c)) fillUi.selected = [...list, c];",
+        replace: "if (!list.includes(c)) fillUi.selected = [...list, c];",
+      },
+      {
+        within: "gathered",
+        why: "a drag leaves out the cell the press selected",
+        find: "if ((fillUi.selected?.length ?? 0) === 0 && ui.cursor.visible)",
+        replace: "if ((fillUi.selected?.length ?? 0) < 0 && ui.cursor.visible)",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/layers/read-walls.ts",
+    cases: [
+      {
+        within: "readWallsOf",
+        why: "a pair read from its far square has no wall",
+        find: "const e = edgeOf.get(a * n + c) ?? edgeOf.get(c * n + a);",
+        replace: "const e = edgeOf.get(c * n + a);",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/answer.ts",
     cases: [
       {

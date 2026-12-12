@@ -214,7 +214,7 @@ export function fillPalette(
    * the board fills them, so a palette has no hole. */
   const COL_WALL = numbered ? COL_GIVEN + 4 : COL_GIVEN + 1;
   const COL_REGION = COL_WALL + 1;
-  const divided = play.dividers === true;
+  const divided = play.dividers === true || play.walls === true;
   /** A dealt cell's dot (`play.dotted`): dark on a light piece, light on a
    * dark one, after the walls and the regions' fills where the board has
    * them, so a palette has no hole; and a clue at a center's disc, white or
@@ -362,7 +362,7 @@ export function fillPalette(
     // stay legible under the hint's stripes on the dark cell.
     if (struck) out[COL_STRIKE] = BLUE_BOLD;
     if (notes) out[COL_HINT_STRIKE] = HINT_STRIKE;
-    if (play.closed === true) out[COL_FINISHED] = REGION_DONE;
+    if (play.closed === true || play.finished === true) out[COL_FINISHED] = REGION_DONE;
     if (play.colored !== undefined)
       REGION_SURFACES.forEach((fill, k) => {
         out[COL_TINT + k] = fill;

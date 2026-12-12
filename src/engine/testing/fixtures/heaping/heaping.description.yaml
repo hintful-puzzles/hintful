@@ -41,6 +41,8 @@ define:
   # How many squares a region holding both square c and the square a, of its
   # group across O, holds at least: the group, and a path from c to it.
   holding(a, c, O): "|through(a, O)| + abs(x(a) - x(c)) + abs(y(a) - y(c))"
+  # A square whose region has all its squares.
+  full(c): "known(c) and |through(c, alike)| >= value(c)"
 shape:
   # Every group of equal numbers side by side holds as many squares as its
   # number.
@@ -51,6 +53,13 @@ freedom: { kind: fill }
 play:
   numbers: {}
   select: any
+  # A wall between two numbers that differ, and round a region that has its
+  # squares, which nothing may join.
+  walls: >-
+    (known(end1(e)) and known(end2(e)) and value(end1(e)) != value(end2(e)))
+    or (full(end1(e)) and end2(e) not in through(end1(e), alike))
+    or (full(end2(e)) and end1(e) not in through(end2(e), alike))
+  finished: "known(c) and |through(c, alike)| = value(c)"
   boards: [5x5, 7x9]
   bounds:
     tiers:

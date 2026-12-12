@@ -1,0 +1,152 @@
+/**
+ * The tests of a cell or a pair on the values that a description states for
+ * the board's painting: a wash, walls read off the values, finished squares
+ * and highlights, each compiled to a function of the module.
+ */
+
+import { compileExpr } from "../compile-expr.ts";
+import { type Env, elem, expect, Out, type Val } from "../compile-sorts.ts";
+import type { PlayJson } from "../description.ts";
+import type { Expr } from "../expr.ts";
+import { parse } from "../expr.ts";
+import { answerEnv, param } from "./emit.ts";
+
+/**
+ * `washed(g, sp, cl, c)`: whether open cell `c` is washed on the values `g`,
+ * from `play.wash.when`. Nothing where there is no wash.
+ */
+export function washedOf(
+  when: string | null,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  if (when === null) return [];
+  return cellTestOf(
+    "washed",
+    "/** Whether cell `c` is washed on the values `g` (`play.wash`). */",
+    when,
+    "play wash when",
+    env,
+    measured,
+  );
+}
+
+/**
+ * `walled(g, sp, cl, e)`: whether a wall is drawn across the pair `e` on the
+ * values `g`, from `play.walls`. Nothing where there are none.
+ */
+export function wallsOf(
+  when: string | null,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  if (when === null) return [];
+  return testOf(
+    "walled",
+    "/** Whether a wall is drawn across the pair `e` on the values `g` (`play.walls`). */",
+    when,
+    "play walls",
+    "e",
+    "edge",
+    env,
+    measured,
+  );
+}
+
+/**
+ * `finishedCell(g, sp, cl, c)`: whether square `c` is shaded finished on the
+ * values `g`, from `play.finished`. Nothing where there is no shade.
+ */
+export function finishedCellsOf(
+  when: string | null,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  if (when === null) return [];
+  return cellTestOf(
+    "finishedCell",
+    "/** Whether square `c` is finished on the values `g` (`play.finished`). */",
+    when,
+    "play finished",
+    env,
+    measured,
+  );
+}
+
+/**
+ * `highlighted`, one test a highlight (`play.highlights`), in their order:
+ * whether its `when` holds at cell `c` on the values `g`. Nothing where
+ * there are none.
+ */
+export function highlightedOf(
+  highlights: PlayJson["highlights"],
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  if (highlights === undefined) return [];
+  const tests = highlights.flatMap((h, k) =>
+    cellTestOf(
+      `highlighted${k}`,
+      `/** Whether cell \`c\` takes highlight ${k} on the values \`g\`. */`,
+      h.when,
+      `play highlights ${k} when`,
+      env,
+      measured,
+    ),
+  );
+  return [
+    ...tests,
+    "",
+    "/** Each highlight's test (`play.highlights`), in their order. */",
+    `export const highlighted = [${highlights.map((_, k) => `highlighted${k}`).join(", ")}] as const;`,
+  ];
+}
+
+/** `name(g, sp, cl, c)`, exported: whether the formula `when` holds of cell
+ * `c` on the values `g`. */
+function cellTestOf(
+  name: string,
+  doc: string,
+  when: string,
+  what: string,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  return testOf(name, doc, when, what, "c", "cell", env, measured);
+}
+
+/** `name(g, sp, cl, x)`, exported: whether the formula `when` holds of the
+ * element `x`, a cell or an edge, on the values `g`. */
+function testOf(
+  name: string,
+  doc: string,
+  when: string,
+  what: string,
+  x: string,
+  of: "cell" | "edge",
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  const scratch: string[] = [];
+  const out = new Out(1);
+  const v = compileExpr(
+    measured(parse(when)),
+    new Map<string, Val>([[x, { code: x, sort: elem(of) }]]),
+    answerEnv(env, { yes: false }, scratch),
+    out,
+  );
+  expect(v, "bool", what);
+  const body = [...scratch.map((s) => `  ${s}`), ...out.text(), `  return ${v.code};`];
+  return [
+    "",
+    doc,
+    `export function ${name}(${[
+      "g: ArrayLike<number>",
+      param("sp", "GridSpace", body),
+      param("cl", "Dealt", body),
+      `${x}: number`,
+    ].join(", ")}): boolean {`,
+    ...body,
+    "}",
+  ];
+}

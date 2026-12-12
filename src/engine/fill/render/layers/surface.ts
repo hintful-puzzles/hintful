@@ -44,6 +44,8 @@ import {
   FIXED,
   HINT_LINE,
   NOTES_MODE,
+  READ_WALL_BITS,
+  READ_WALLS_SHIFT,
   TINT_DARK,
   TINT_FILL,
   TONE_SHIFT,
@@ -191,8 +193,11 @@ export function paintSurface(
     if (hintWord & HINT_LINE) dr.drawHatch(surface, hatchPeriod(ts));
   };
 
-  // A player's divider is drawn as a wall, a part's or none beside it.
-  const ruled = (lineWord & DIVIDER_SIDES) >> DIVIDER_SHIFT;
+  // A player's divider is drawn as a wall, a part's or none beside it, and
+  // so is a wall read off the values.
+  const ruled =
+    ((lineWord & DIVIDER_SIDES) >> DIVIDER_SHIFT) |
+    ((frame.tint >> READ_WALLS_SHIFT) & READ_WALL_BITS);
   if (part === null && ruled === 0) {
     dr.drawRect(tile, COL_GRID);
     // A board of lists doubles every fifth line inside it, to count along

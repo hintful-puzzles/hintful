@@ -158,6 +158,11 @@ export const TINT_INSIDE_SHIFT = 15;
  * selection's wash. */
 export const KEY_CURSOR = 1 << 20;
 
+/** The walls read off the values (`play.walls`), {@link READ_WALL_BITS}
+ * as `regionWalls` numbers them, from this bit. */
+export const READ_WALLS_SHIFT = 21;
+export const READ_WALL_BITS = 0xff;
+
 /** A cell's walls and fill, its inset partition's walls (`-1` where the
  * board has none) and the diagonals through it: what a board never
  * changes, so no tile's key holds it. */

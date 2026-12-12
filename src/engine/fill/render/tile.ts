@@ -44,6 +44,7 @@ import {
 import { paintArmed, paintNumeral } from "./layers/numerals.ts";
 import { labelsOf, paintPartClue } from "./layers/part-clues.ts";
 import { joinsOf, paintPiece } from "./layers/piece.ts";
+import { readWallsOf } from "./layers/read-walls.ts";
 import {
   highlightOf,
   paintCornerCrosses,
@@ -74,6 +75,7 @@ import {
   PREVIEWED,
   RAISED,
   type RaisedAt,
+  READ_WALLS_SHIFT,
   SHAPE_OPEN,
   STRUCK_WHOLE,
   THREE_D,
@@ -137,6 +139,7 @@ export function tileWordsOf<C extends Clues<C>>(
   const washes = washesOf(cx, shown, ui);
   const finished = finishedOf(cx.module, shown);
   const tints = tintsOf(cx.module, cx.play, shown);
+  const readWalls = readWallsOf(cx.module, shown);
   // On a board of walls a numbered square is lifted as a given, telling the
   // clues from the rest; where every square holds a number there is nothing
   // to tell apart (Separate's letters), and none is.
@@ -222,6 +225,7 @@ export function tileWordsOf<C extends Clues<C>>(
             : noted;
       const tk =
         (tints?.[i] ?? 0) |
+        ((readWalls?.[i] ?? 0) << READ_WALLS_SHIFT) |
         (shape === "any" && ui.cursorFromKeyboard === true && cx0 === x && cy0 === y
           ? KEY_CURSOR
           : 0);

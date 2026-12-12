@@ -2619,6 +2619,14 @@
                 }
               }
             },
+            "walls": {
+              "$ref": "#/$defs/formula",
+              "description": "On a board of `numbers`, where a wall is drawn between two squares side by side, read off the values: a formula of `e`, the pair, true where it is (Filling's wall between two numbers that differ, or round a region that has all its squares). The board's rim is always a wall."
+            },
+            "finished": {
+              "$ref": "#/$defs/formula",
+              "description": "On a board of `numbers`, the squares shaded finished, read off the values: a formula of `c`, true where the square is (Filling's, in a region holding as many squares as its number)."
+            },
             "closed": {
               "$ref": "#/$defs/formula",
               "description": "On an answer on the edges whose `primary` value is a wall and `secondary` none (a partition as walls), when a group the walls close off is a single region whatever its open edges hold: a formula of `G`, the group's squares, true where it is (Palisade's `|G| <= k`, a group no larger than a region). The live errors read each open edge inside such a group as none, so a number inside counts its walls and a wall left standing inside is a wall inside a region; and the group is shaded finished where no rule breaks inside it: at an edge both of whose squares it holds, or at a clue at one of its squares."

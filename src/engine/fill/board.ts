@@ -140,6 +140,12 @@ export interface FillModule<C> {
   /** Whether cell `c` is washed on the values `g` (`play.wash`): an open one
    * then reads as the secondary value, which a piece there would break. */
   washed?(g: ArrayLike<number>, sp: GridSpace, cl: C, c: number): boolean;
+  /** Whether a wall is drawn across edge `e` on the values `g`
+   * (`play.walls`). */
+  walled?(g: ArrayLike<number>, sp: GridSpace, cl: C, e: number): boolean;
+  /** Whether cell `c` is shaded finished on the values `g`
+   * (`play.finished`). */
+  finishedCell?(g: ArrayLike<number>, sp: GridSpace, cl: C, c: number): boolean;
   /** On an answer on the edges whose primary value is a wall
    * (`play.closed`): whether the group of cells `G`, in reading order, that
    * the walls close off is a single region whatever its open edges hold. */

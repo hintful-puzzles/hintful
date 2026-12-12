@@ -1,8 +1,9 @@
 /**
  * Numbers that are their region's size, on the `heaping` fixture: an answer
  * dealt as areas (`sample.areas`), a board of numbers whose ladder rules
- * numbers out of squares and shows no note, and a selection of whichever
- * squares the player gathers (`select: any`).
+ * numbers out of squares and shows no note, a selection of whichever
+ * squares the player gathers (`select: any`), and walls and a finished shade
+ * read off the values (`play.walls`, `play.finished`).
  */
 
 import { describe, expect, it } from "vitest";
@@ -25,6 +26,8 @@ import { fillGame } from "./game.ts";
 import { applyMove, type FillMove, fillMoveOf } from "./notes.ts";
 import { numberInput } from "./numbers.ts";
 import type { FillUi } from "./play.ts";
+import { finishedOf } from "./render/layers/finished.ts";
+import { readWallsOf } from "./render/layers/read-walls.ts";
 
 type Board = FillBoard<heaping.Dealt>;
 
@@ -138,7 +141,8 @@ describe("a selection the player gathers", () => {
   const drag = (b: Board, cells: readonly number[]): FillUi => {
     const ui = game.newUi(b);
     press(b, ui, LEFT_BUTTON, cells[0]);
-    for (const c of cells) press(b, ui, LEFT_DRAG, c);
+    // A quick pointer reports no drag on the square it pressed.
+    for (const c of cells.slice(1)) press(b, ui, LEFT_DRAG, c);
     press(b, ui, LEFT_RELEASE, cells[cells.length - 1]);
     return ui;
   };
@@ -201,5 +205,45 @@ describe("a selection the player gathers", () => {
 
   it("keeps a held press from becoming the other button", () => {
     expect(game.ignoresSecondaryButton).toBe(true);
+  });
+});
+
+describe("walls and a finished shade read off the values", () => {
+  /** A 4x2 board holding `values`, by row. */
+  const holding = (values: readonly number[]): Board => ({
+    ...dealt("4x2de", "walls").b,
+    values: Uint8Array.from(values),
+  });
+  // prettier-ignore
+  const b = holding([2, 2, 3, 0, 1, 0, 0, 0]);
+  const walls = readWallsOf(heaping, b);
+  /** The sides of cell `c` walled, the board's rim among them. */
+  const sides = (c: number): string =>
+    ["top", "left", "bottom", "right"]
+      .filter((_, k) => (walls?.[c] ?? 0) & (1 << k))
+      .join(" ");
+
+  it("walls two numbers that differ, and a region that has its squares", () => {
+    // The pair of 2s is whole: walled from the 3, the 1 and the empty square.
+    expect(sides(0)).toBe("top left bottom");
+    expect(sides(1)).toBe("top bottom right");
+    // The 3 has one square of three: no wall to the empty squares beside it.
+    expect(sides(2)).toBe("top left");
+    // The 1 is whole alone.
+    expect(sides(4)).toBe("top left bottom right");
+    expect(sides(6)).toBe("bottom");
+  });
+
+  it("marks a corner where two other squares' walls meet", () => {
+    // The empty square at 6 has no wall above it or to its left, and its
+    // neighbors' walls meet at its top left corner, not at its top right.
+    expect((walls?.[6] ?? 0) >> 4).toBe(0b0001);
+  });
+
+  it("shades the squares of a region holding as many as its number", () => {
+    expect([...(finishedOf(heaping, b) ?? [])]).toEqual([1, 1, 0, 0, 1, 0, 0, 0]);
+    // A region grown past its number is no longer finished.
+    const over = holding([2, 2, 2, 0, 1, 0, 0, 0]);
+    expect([...(finishedOf(heaping, over) ?? [])]).toEqual([0, 0, 0, 0, 1, 0, 0, 0]);
   });
 });

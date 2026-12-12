@@ -1,6 +1,7 @@
-/** The groups the walls close off that are finished regions (`play.closed`):
- * a group its module says is one region, with no rule broken in it.
- * `surface.ts` paints them. */
+/** The finished cells, which `surface.ts` paints: on a board of numbers
+ * those `play.finished` reads off the values, and on a board of walls those of
+ * each group the walls close off that its module says is one region
+ * (`play.closed`), with no rule broken in it. */
 
 import { wallGroups } from "../../../solve/described-rules.ts";
 import {
@@ -27,7 +28,18 @@ export function finishedOf<C extends Clues<C>>(
   module: FillModule<C>,
   b: FillBoard<C>,
 ): Uint8Array | null {
-  const { oneRegion } = module;
+  const { oneRegion, finishedCell } = module;
+  if (finishedCell !== undefined) {
+    let read = finishedBoards.get(b);
+    if (read === undefined) {
+      const sp = spaceOf(module, b);
+      read = Uint8Array.from(sp.cells, (c) =>
+        finishedCell(b.values, sp, b.dealt, c) ? 1 : 0,
+      );
+      finishedBoards.set(b, read);
+    }
+    return read;
+  }
   const wall = module.play?.primary;
   if (oneRegion === undefined || wall === undefined) return null;
   const known = finishedBoards.get(b);

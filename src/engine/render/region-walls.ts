@@ -56,6 +56,45 @@ export function regionWalls(
   });
 }
 
+/** The walls of every square of a `w` by `h` board as `regionWalls` numbers
+ * them, where the walls are drawn pair by pair: `walled(a, b)` says whether
+ * one lies between the squares `a` and `b` side by side, and the board's rim
+ * is always one. */
+export function pairWalls(
+  w: number,
+  h: number,
+  walled: (a: number, b: number) => boolean,
+): Uint8Array {
+  const sides = Uint8Array.from({ length: w * h }, (_, i) => {
+    const x = i % w;
+    const y = (i - x) / w;
+    return (
+      (y === 0 || walled(i - w, i) ? TOP : 0) |
+      (x === 0 || walled(i - 1, i) ? LEFT : 0) |
+      (y === h - 1 || walled(i, i + w) ? BOTTOM : 0) |
+      (x === w - 1 || walled(i, i + 1) ? RIGHT : 0)
+    );
+  });
+  // A corner two other squares' walls reach, where this one has neither: the
+  // square beside it has a wall along the same row of corners, or the square
+  // above or below has one along the same column.
+  return sides.map((own, i) => {
+    let walls = own;
+    [
+      [-1, -1, TOP, LEFT],
+      [1, -1, TOP, RIGHT],
+      [-1, 1, BOTTOM, LEFT],
+      [1, 1, BOTTOM, RIGHT],
+    ].forEach(([dx, dy, across, along], k) => {
+      if (own & (across | along)) return;
+      // Neither side walled, so the neighbors both ways are on the board.
+      if (sides[i + dx] & across || sides[i + dy * w] & along)
+        walls |= 1 << (CORNER_SHIFT + k);
+    });
+    return walls;
+  });
+}
+
 /** A square's box, its top left at `(px, py)`, and the surface left of it
  * inside its walls. */
 export function walledBoxes(

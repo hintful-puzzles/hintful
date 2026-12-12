@@ -190,6 +190,12 @@ export interface FillPlay {
   /** Where the open cells a definition holds of are washed (`washed`), the
    * preference that draws the secondary piece on one, on by default. */
   readonly wash?: { readonly pref?: { readonly kw: string; readonly name: string } };
+  /** On a board of numbers, whether walls are read off the values
+   * (`FillModule.walled`). */
+  readonly walls?: true;
+  /** On a board of numbers, whether squares are shaded finished off the
+   * values (`FillModule.finishedCell`). */
+  readonly finished?: true;
   /** On an answer on the edges whose primary value is a wall, where a group
    * the walls close off is a single region (`oneRegion`): such a group, its
    * rules all holding there, is shaded finished. */

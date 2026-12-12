@@ -32,6 +32,7 @@ import { checkGaps, checkSigns, marginsOf } from "./locations.ts";
 import { boundsOf, menuOf, sizeOf } from "./menu.ts";
 import { checkWalkSteps, notesOf } from "./notes.ts";
 import { recordSitesOf } from "./records.ts";
+import { finishedCellsOf, highlightedOf, wallsOf, washedOf } from "./tests-of.ts";
 import { partBound } from "./values.ts";
 import { checkClick, checkWhole, wholeOthersOf } from "./whole.ts";
 
@@ -401,6 +402,8 @@ export function playOf(
     bounds,
     plain: _plain,
     wash,
+    walls,
+    finished,
     closed,
     highlights,
     whole,
@@ -492,6 +495,8 @@ export function playOf(
     ...(wash === undefined
       ? {}
       : { wash: wash.pref === undefined ? {} : { pref: wash.pref } }),
+    ...(walls === undefined ? {} : { walls: true }),
+    ...(finished === undefined ? {} : { finished: true }),
     ...(closed === undefined ? {} : { closed: true }),
     ...(highlights === undefined
       ? {}
@@ -520,6 +525,8 @@ export function playOf(
     ...boardDomainOf(d, env, measured),
     ...repeatOf(d, env, measured),
     ...washedOf(wash?.when ?? null, env, measured),
+    ...wallsOf(walls ?? null, env, measured),
+    ...finishedCellsOf(finished ?? null, env, measured),
     ...closedOf(closed ?? null, env, measured),
     ...highlightedOf(highlights, env, measured),
     ...wholeOthersOf(whole?.others ?? null, env, measured),
@@ -578,89 +585,6 @@ export function playOf(
           "/** What each mark of the hint means here (`Game.hint.marks`). */",
           `export const hintMarks = ${JSON.stringify(hintMarks)} as const;`,
         ]),
-  ];
-}
-
-/**
- * `washed(g, sp, cl, c)`: whether open cell `c` is washed on the values `g`,
- * from `play.wash.when`. Nothing where there is no wash.
- */
-function washedOf(
-  when: string | null,
-  env: Env,
-  measured: (e: Expr) => Expr,
-): string[] {
-  if (when === null) return [];
-  return cellTestOf(
-    "washed",
-    "/** Whether cell `c` is washed on the values `g` (`play.wash`). */",
-    when,
-    "play wash when",
-    env,
-    measured,
-  );
-}
-
-/**
- * `highlighted`, one test a highlight (`play.highlights`), in their order:
- * whether its `when` holds at cell `c` on the values `g`. Nothing where
- * there are none.
- */
-function highlightedOf(
-  highlights: PlayJson["highlights"],
-  env: Env,
-  measured: (e: Expr) => Expr,
-): string[] {
-  if (highlights === undefined) return [];
-  const tests = highlights.flatMap((h, k) =>
-    cellTestOf(
-      `highlighted${k}`,
-      `/** Whether cell \`c\` takes highlight ${k} on the values \`g\`. */`,
-      h.when,
-      `play highlights ${k} when`,
-      env,
-      measured,
-    ),
-  );
-  return [
-    ...tests,
-    "",
-    "/** Each highlight's test (`play.highlights`), in their order. */",
-    `export const highlighted = [${highlights.map((_, k) => `highlighted${k}`).join(", ")}] as const;`,
-  ];
-}
-
-/** `name(g, sp, cl, c)`, exported: whether the formula `when` holds of cell
- * `c` on the values `g`. */
-function cellTestOf(
-  name: string,
-  doc: string,
-  when: string,
-  what: string,
-  env: Env,
-  measured: (e: Expr) => Expr,
-): string[] {
-  const scratch: string[] = [];
-  const out = new Out(1);
-  const v = compileExpr(
-    measured(parse(when)),
-    new Map<string, Val>([["c", { code: "c", sort: elem("cell") }]]),
-    answerEnv(env, { yes: false }, scratch),
-    out,
-  );
-  expect(v, "bool", what);
-  const body = [...scratch.map((s) => `  ${s}`), ...out.text(), `  return ${v.code};`];
-  return [
-    "",
-    doc,
-    `export function ${name}(${[
-      "g: ArrayLike<number>",
-      param("sp", "GridSpace", body),
-      param("cl", "Dealt", body),
-      "c: number",
-    ].join(", ")}): boolean {`,
-    ...body,
-    "}",
   ];
 }
 

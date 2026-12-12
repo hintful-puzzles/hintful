@@ -1161,6 +1161,8 @@ paints and clears as regions complete and break, and rank it below flash and
 hint fills. A fill game's answer on the edges states when a closed group is
 one region (`play.closed`), and the engine shades it
 ([`render/layers/finished.ts`](../src/engine/fill/render/layers/finished.ts)).
+A board of numbers states its finished squares and its walls as formulas of
+the values (`play.finished`, `play.walls`).
 
 ### Dark mode is the app's concern
 

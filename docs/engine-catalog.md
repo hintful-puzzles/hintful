@@ -1013,7 +1013,9 @@ Reach for it where a board's regions are dealt and drawn as heavy walls
 inside a tile-cached grid. `regionWalls(w, h, regions)` in `newDrawState`
 keeps each square's walls; `drawWalledSquare` paints a square's box, its
 halves of the walls and its corners round the surface the game lays, and
-`walledBoxes` gives that surface, for a hint's band. Exemplar:
+`walledBoxes` gives that surface, for a hint's band. `pairWalls(w, h,
+walled)` numbers the same walls where they are stated pair by pair and change
+with the board. Exemplar:
 `engine/fill/render/layers/surface.ts`.
 
 ### `ring.ts` — the round ring
@@ -1297,7 +1299,8 @@ engine's `FillUi`; `buttons.ts` is a board of buttons' input built from
 them, and `numbers.ts` a board of numbers'. On a board of numbers, `glyphs.ts` is how a board's values are
 drawn, typed, said and written in its ID, by its ruleset. A control
 `play:` turns on beside the one cell's entry is a module of its own:
-`select.ts` a selection a drag makes in a shape (`play.select`),
+`select.ts` a selection a drag makes in a shape, or of whichever squares it
+passes over, with its input in `select-input.ts` (`play.select`),
 `dividers.ts` a player's divider between two lines (`play.dividers`) and
 `order.ts` a square board's lines in the order the player gives them
 (`play.order`), which the board is drawn and played in. The renderer and

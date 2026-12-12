@@ -37,7 +37,7 @@ export function drawFrame<C extends Clues<C>>(
   } else
     dr.drawRect(
       { x: coord(0, ts), y: coord(0, ts), w: w * ts + 1, h: h * ts + 1 },
-      ds.parts === null ? COL_GRID : cx.pal.COL_WALL,
+      ds.parts === null && cx.module.walled === undefined ? COL_GRID : cx.pal.COL_WALL,
     );
   // Each value heading its clues in the margin, as large as they are: on a
   // board drawn as pictures, as its note, the piece's mark alone (Magnets'
