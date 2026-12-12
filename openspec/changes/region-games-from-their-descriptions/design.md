@@ -226,6 +226,22 @@ New:
    and `tooFar` strike. The hand-written hint shows no strike: its
    `onlyNumber` step names the square's one number.
 
+Re-read at the start of 2.5 against `8f5a680e3`, 2026-12-12:
+
+- 1 is new: no `deal.sample` lays numbers from a division (2.5b).
+- 2 is new: `play.select` has only `diagonal` (2.5c).
+- 3 is new, and takes the finished shade with it: a board of numbers states
+  neither walls read off its values nor a finished square (2.5d).
+- 4 is expected met by a `define` over the sides, since a domain may differ
+  by board and not by cell; checked at the flip.
+- 5 is new: the hide takes orbits, never a group of the answer's (2.5e).
+- 6 is met by `play.bounds.tiers.Unreasonable.none`, which holds either way
+  round.
+- 7 is the compiler's refusal alone (2.5a). The born walk already makes no
+  step of a firing that only strikes (`stepGroups`), and `tooBig`, `noRoom`
+  and `tooFar` read only the numbers placed, so a player finds what they
+  rule out by looking.
+
 ### Dominosa (2,363)
 
 Met: the edge answer; the dominoes divider (`fill/divide.ts`,
