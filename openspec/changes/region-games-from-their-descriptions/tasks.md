@@ -1,6 +1,10 @@
 ## Next
 
-2.6 Dominosa born, from 2.6c. Slant goes after it: its
+2.6 Dominosa born, from 2.6c. Its planned shape, unbuilt: a `play` entry
+naming the clue kind, two picks held in the `Ui`, by a digit key or a right
+press on a square's middle (an edge's press elsewhere), taken before the
+verbs; each picked number drawn in its pick's color, on a disc over a
+domino; cleared when the board is solved (`games/dominosa/index.ts`). Slant goes after it: its
 hint places notes as steps (design.md § "The gap list (1.1)" § "Slant").
 
 ## 1. Design
