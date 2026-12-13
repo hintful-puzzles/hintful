@@ -255,8 +255,15 @@ describe("a game contains no color value", () => {
   const findings = colorFindings();
 
   it("finds the game sources at all", () => {
-    // A broken glob would make every rule below vacuously pass.
-    expect(sources.length).toBeGreaterThan(100);
+    // A broken glob would make every rule below vacuously pass. The games
+    // with hand-written code are counted off the registry, so the floor falls
+    // with them as games are born from descriptions.
+    const handWritten = [...gameSourceFiles]
+      .filter(([, files]) => files.some((f) => f.path.startsWith("src/games/")))
+      .map(([id]) => id);
+    const scanned = new Set(sources.map((s) => s.rel.split("/")[0]));
+    expect(handWritten.filter((id) => !scanned.has(id))).toEqual([]);
+    expect(sources.length).toBeGreaterThan(handWritten.length);
     expect([...findings.keys()].sort()).toEqual(sources.map((s) => s.rel).sort());
   });
 

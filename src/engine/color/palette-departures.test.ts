@@ -191,19 +191,27 @@ describe("a departure from a shared role is stated at the assignment", () => {
       .filter((name) => name !== "FLASH");
     expect(overPair).toContain("REGION_DONE");
     const pairNames = new Set(["TWO", "TWO_WASH", ...overPair]);
-    const takesPair = (id: string): boolean =>
-      gameSyntax(id).some((sf) =>
-        [...importedNames(sf, COLORS), ...importedNames(sf, PALETTE)].some((n) =>
-          pairNames.has(n),
-        ),
+    const importsPair = (sf: ts.SourceFile): boolean =>
+      [...importedNames(sf, COLORS), ...importedNames(sf, PALETTE)].some((n) =>
+        pairNames.has(n),
       );
+    const takesPair = (id: string): boolean => gameSyntax(id).some(importsPair);
+    // An engine family holds the painters of boards of several shapes, each
+    // with a palette of its own, so an assignment there is judged by the file
+    // that makes it: a game is charged with the family's files whole, and
+    // with painters its board never runs.
+    const overPairBoard = (a: Assignment): boolean => {
+      if (!a.at.startsWith("src/engine/")) return takesPair(a.game);
+      const path = a.at.slice(0, a.at.lastIndexOf(":"));
+      return gameSyntax(a.game).some((sf) => sf.fileName === path && importsPair(sf));
+    };
     expect(REGISTERED_IDS.filter(takesPair).length).toBeGreaterThan(0);
 
     const marks = Object.values(ROLES).map(({ slot }) => slot);
     const swallowed = all
       .filter((a) => marks.some((slot) => slot.test(a.slot)))
       .filter((a) => pairHued.includes(a.value))
-      .filter((a) => takesPair(a.game));
+      .filter(overPairBoard);
     expect(swallowed.map((a) => `${a.at} ${a.slot} = ${a.value}`)).toEqual([]);
   });
 
