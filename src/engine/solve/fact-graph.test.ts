@@ -2,12 +2,9 @@ import { describe, expect, it } from "vitest";
 import { pathGame } from "../../games/path/index.ts";
 import { pathWalk } from "../../games/path/solver.ts";
 import { DIFF_NORMAL, MODE_PATH, newState } from "../../games/path/state.ts";
-import { newDesc as newSlantDesc } from "../../games/slant/generator.ts";
-import { deduceHintPlan } from "../../games/slant/solver.ts";
-import {
-  DIFF_NORMAL as SLANT_NORMAL,
-  newState as slantNewState,
-} from "../../games/slant/state.ts";
+import * as seismic from "../../generated/games/seismic/seismic.compiled.ts";
+import { marksOf } from "../fill/board.ts";
+import { fillGame } from "../fill/game.ts";
 import { randomNew } from "../random/index.ts";
 import {
   MARK,
@@ -25,33 +22,31 @@ const reads = (cells: number[], edges: number[] = []) => ({ cells, edges });
 
 describe("a placing hook's facts", () => {
   it("are a firing of their own, resting on the placed cell, with the value struck", () => {
+    const game = fillGame("seismic", seismic);
     let hooks = 0;
-    for (const seed of ["a", "b", "c", "d", "e", "f"]) {
-      const p = { w: 7, h: 7, diff: SLANT_NORMAL };
-      const state = slantNewState(p, newSlantDesc(p, randomNew(`h${seed}`)).desc);
-      const { graph } = deduceHintPlan(
-        state.w,
-        state.h,
-        state.clues,
-        state.soln,
-        state.alike,
-      );
+    for (const seed of ["a", "b", "c"]) {
+      const p = { w: 6, h: 6, mode: 0, diff: seismic.TIER.easy };
+      const state = game.newState(p, game.newDesc(p, randomNew(`h${seed}`)).desc);
+      const { marks, entries } = marksOf(seismic, state);
+      // Every number noted, so a placement has notes to strike.
+      marks.cands.fill(marks.domain);
+      const walk = ladderWalk(marks, entries, { [TIERS]: p.diff }, () => []);
+      while (walk.next() !== null);
+      const { graph } = walk;
       for (const f of graph.facts) {
-        if (f.kind !== STRIKE_EDGE || f.parents === null) continue;
-        const rests = graph.restsOn(f.id);
+        if (f.kind !== STRIKE || f.parents === null) continue;
         // A strike made by a placement rests on the fact placing the cell.
         const placed = f.parents
           .map((id) => graph.facts[id])
           .filter((q) => q.kind === PLACE);
         if (placed.length === 0) continue;
         hooks++;
-        expect(rests.facts.some((q) => q.kind === PLACE)).toBe(true);
-        expect([1, 2]).toContain(f.value);
+        expect(graph.restsOn(f.id).facts.some((q) => q.kind === PLACE)).toBe(true);
         // The hook's firing is not the placement's own.
         expect(placed.every((q) => q.firing < f.firing)).toBe(true);
       }
     }
-    // Seven boards of seven squares a side draw dozens of diagonals.
+    // Three boards of six squares a side place dozens of numbers.
     expect(hooks).toBeGreaterThan(20);
   });
 });
@@ -265,24 +260,6 @@ describe("where the notes go", () => {
     g.record([PLACE, 20, 1], reads([30]));
     g.record([PLACE, 21, 1], reads([2]));
     expect(placeNotes(g, { isNote }).before).toEqual([[], [0, 1]]);
-  });
-
-  it("takes a step to be what isStep says, and a note to be one fact of its firing", () => {
-    // Edge 1 is struck by firing 0 (half) and firing 1 (the strike that
-    // completes it: the note). Firing 2 reads the edge, and places a cell.
-    const g = new FactGraph();
-    g.record([STRIKE_EDGE, 1, 1], reads([], [4]));
-    g.record([STRIKE_EDGE, 1, 2], reads([], [4]));
-    g.record([PLACE, 20, 1], reads([], [1]));
-    const completing = (f: { id: number }) => f.id === 1;
-    const { steps, before } = placeNotes(g, {
-      isNote: completing,
-      isStep: (f) => f.kind === PLACE,
-    });
-    // Firing 0 is neither: no step, and no note since it does not complete.
-    expect(steps).toEqual([2]);
-    expect(before).toEqual([[1]]);
-    expect(g.factsAbout("edges", 1).map((f) => f.id)).toEqual([0, 1]);
   });
 
   it("puts an expired note at its own tick, with the notes it rests on", () => {

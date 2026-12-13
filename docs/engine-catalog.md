@@ -500,7 +500,7 @@ it does that the helper would not.
 
 Write `textFormat` with it: the game gives each place's text, and the walk
 writes the rows, the lines between them and the newlines. `gridText` for
-cells in rows, joined by edges (`slant/state.ts`) or with clues on them
+cells in rows, joined by edges (`path/state.ts`) or with clues on them
 (`pearl/state.ts`); `boxedGridText` for a rim round every cell
 (`engine/fill/text-format.ts`). A clue row above or below is the game's own line.
 
@@ -512,7 +512,7 @@ why** at its `textFormat`, as Bricks and Dominosa do.
 Reach for it to highlight loop errors as the player plays: it finds a
 graph's bridges, and an edge that is not a bridge is on a loop. A neighbor
 reported twice is two edges, which are a loop of two. Exemplar:
-`slant/state.ts`.
+`net/loops.ts`.
 
 ### `n-times-root-k.ts` — exact `round(n · √k)`
 
@@ -543,7 +543,7 @@ the methods' comments name the upstream calls they replace. Exemplar:
 
 `shuffle` for a random order in a generator. Its order deals the boards
 wherever the shuffled order feeds a desc.
-Exemplar: `slant/generator.ts`.
+Exemplar: `loopy/generator.ts`.
 
 ### `candidate-bits.ts` — one candidate encoding, range-checked
 
@@ -651,7 +651,7 @@ single value character. `scanRunLength(desc)` yields `{ blanks }` for a
 letter run (`a` is 1, `z` is 26, longer runs as repeated `z`s) and
 `{ value }` for anything else, illegal characters included: which values
 are legal and the refusal are the game's. `encodeRunLength(count, emit)`
-writes. Exemplar: `slant/state.ts`.
+writes. Exemplar: `pearl/state.ts`.
 
 - **`keepTrailingBlanks` is not a style option.** A game whose parse
   rejects a desc that does not fill the grid exactly must keep the last
@@ -930,7 +930,10 @@ the square (`render/layers/notes.ts`). A note's tile is a third larger than
 its slot, which a piece drawn in three quarters of its tile fills, as the
 monsters are (`monster.ts`); a painter that fills its whole tile would
 overrun its slot there. A painter takes its sizes from its tile alone, so
-a caller may draw it at any size. A piece that points (`Painter.points`,
+a caller may draw it at any size. A piece drawn into a corner of its square
+says so (`Painter.reaches`, `diagonal.ts`), and the squares across a side from
+that corner draw its spill (`fill/render/layers/joints.ts`): a tile is clipped
+to its own box, so a joint is otherwise pinched. A piece that points (`Painter.points`,
 the arrows of `arrow.ts`) is noted on the side of its square it points to,
 where every piece of the board points, and a painter whose piece would not
 read as a note small draws its own (`Painter.note`): an arrow in pencil,
@@ -1663,7 +1666,7 @@ a value a cell and the values each may still hold, and the edges' and
 cells' marks where the description keeps them. `WideCellMarks` holds a
 domain whose values run past 31 (`ascent/solver.ts`). A game's solver
 extends `CellMarks` only to keep a Search no description states. Exemplar:
-`slant/solver.ts`; the guide is [`descriptions.md`](./descriptions.md)
+`bridges/solver.ts`; the guide is [`descriptions.md`](./descriptions.md)
 § "The runtime a ladder runs on".
 
 ### `ladder-runtime.ts` — what a compiled ladder runs on
@@ -1679,7 +1682,7 @@ Exemplar: `bridges/solver.ts`; the guide is
 
 `ladderWalk` is a hint's walk over a ladder's firings for a game with no
 notes, one firing a call, the next chosen through `hint-frontier.ts`.
-`Taken` is a firing it took. Exemplar: `slant/solver.ts`; see
+`Taken` is a firing it took. Exemplar: `loopy/solver.ts`; see
 [`hints.md`](./hints.md) § "Recording the deduction".
 
 ### `position-runtime.ts` — what a planning game's compiled rules give

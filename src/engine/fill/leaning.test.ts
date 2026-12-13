@@ -11,6 +11,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as leaning from "../../generated/engine/testing/fixtures/leaning/leaning.compiled.ts";
+import { highlightWash } from "../color/palette.ts";
 import { COL_ERROR, COL_HINT_OUTLINE } from "../color/roles.ts";
 import {
   DESC_OUT_OF_RANGE,
@@ -122,6 +123,13 @@ describe("a clue at a point drawn", () => {
     expect(rims[1]).toBe(COL_ERROR);
   });
 
+  it("draws a lone digit at half a tile", () => {
+    const sizes = draw(board(2, 2, TWO)).flatMap((op) =>
+      op.op === "text" ? [op.size] : [],
+    );
+    expect(sizes).toEqual([TS / 2, TS / 2]);
+  });
+
   it("colors the number a hint reads", () => {
     const b = board(2, 2, TWO);
     const step = stepOf(b);
@@ -206,7 +214,9 @@ describe("a line from corner to corner", () => {
         animTime: 0,
         flash: NO_FLASH,
       });
-      return dr.ops.flatMap((op) => (op.op === "polygon" ? [op.fill] : []));
+      return dr.ops.flatMap((op) =>
+        op.op === "polygon" && op.points.length === 6 ? [op.fill] : [],
+      );
     };
     const [a, z] = lines(false);
     expect(a).toBe(z);
@@ -215,12 +225,62 @@ describe("a line from corner to corner", () => {
     expect(corner).not.toBe(a);
   });
 
+  it("draws the corner a line beside it spills into, and repaints it away", () => {
+    // Two rising lines side by side on the diagonal: each spills into the two
+    // squares the other shares no side with.
+    const b = board(2, 2, TWO);
+    const ui = game.newUi(b);
+    const ds = game.newDrawState(b, TS);
+    const frame = (values: Uint8Array) => {
+      const dr = new RecordingDrawing(colors);
+      game.redraw(dr, ds, {
+        state: { ...b, values },
+        prev: null,
+        dir: 1,
+        ui,
+        animTime: 0,
+        flash: NO_FLASH,
+      });
+      return dr.ops;
+    };
+    const stubs = (ops: readonly DrawOp[]) =>
+      ops.filter((op) => op.op === "polygon" && op.points.length === 3);
+    // Rising lines in the top right and bottom left squares meet at the
+    // middle point, a corner of the other two.
+    expect(stubs(frame(Uint8Array.from([0, 2, 2, 0])))).toHaveLength(2);
+    const gone = frame(Uint8Array.from([0, 0, 0, 0]));
+    expect(stubs(gone)).toEqual([]);
+    expect(gone.filter((op) => op.op === "clip").length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("washes the cursor's square, where the discs would hide its corners", () => {
+    const b = board(2, 2, TWO);
+    const ui = game.newUi(b);
+    ui.cursor = { x: 1, y: 1, visible: true };
+    const dr = new RecordingDrawing(colors);
+    game.redraw(dr, game.newDrawState(b, TS), {
+      state: b,
+      prev: null,
+      dir: 1,
+      ui,
+      animTime: 0,
+      flash: NO_FLASH,
+    });
+    const wash = String(highlightWash(DEFAULT_BACKGROUND));
+    const washed = dr.ops.filter(
+      (op) => op.op === "rect" && String(colors[op.color]) === wash,
+    );
+    expect(washed).toHaveLength(1);
+  });
+
   it("reddens a loop's lines and no other", () => {
     // The four diagonals round the middle point of a 3x3 board's top left.
     const b = board(3, 3, "p");
     const values = Uint8Array.from([2, 1, 0, 1, 2, 0, 0, 0, 0]);
     const red = draw({ ...b, values }).flatMap((op) =>
-      op.op === "polygon" && op.fill === COL_ERROR ? [op] : [],
+      op.op === "polygon" && op.points.length === 6 && op.fill === COL_ERROR
+        ? [op]
+        : [],
     );
     expect(red).toHaveLength(4);
   });

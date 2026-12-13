@@ -372,8 +372,8 @@ ink" is what a fill also satisfies.
   thick in both directions. It finds the outline's slots by their value,
   `HINT_OUTLINE`, in the game's palette, so whatever a game names the slot it
   is checked ([`method.md`](./method.md) § "A scan that keys on a name").
-- **In the game's own test**, `mark-shape.ts` gives `expectRing`, `ringsOf`,
-  `expectContour` (one contour, not a ring a cell) and `expectPieceRing`.
+- **In the game's own test**, `mark-shape.ts` gives `expectRing`, `ringsOf`
+  and `expectPieceRing`.
 - **The hatch draws no rect**, so this guard does not see it; its own guards
   are in § "Hatch the line the sentence names".
 
@@ -537,8 +537,8 @@ evidence.
 - **A clue firing groups as `continuesPrevious` legs**, each carrying the
   necessity voice, so the voice guard passes on every leg.
 
-Exemplar: `componentSquares` and `incidentSquares` in
-[`slant/hint.ts`](../src/games/slant/hint.ts).
+Exemplar: what `deadEnd` outlines in
+[`slant.description.yaml`](../src/games/slant/slant.description.yaml).
 
 ## Hatch the line the sentence names
 
@@ -1062,8 +1062,8 @@ mark exactly that reach.**
 - **Narrate the pattern the facts make, not the facts one by one.** Take a
   census of the shapes the marks make before shortening; a common shape gets
   a name, the help teaches it (`hints.md` § "Rules belong in the help"), and
-  the code refuses the name over a shape it does not fit. Exemplar: `vLine`
-  in [`slant/hint.ts`](../src/games/slant/hint.ts).
+  the code refuses the name over a shape it does not fit. Exemplar: `line`
+  in [`slant.description.yaml`](../src/games/slant/slant.description.yaml).
 - **Record why each fact holds where it is derived**, with its premise and
   its parents. A union-find answers only that two things are joined, so a
   cited chain is a shortest path through the recorded merges, cited by the
@@ -1071,7 +1071,7 @@ mark exactly that reach.**
   puts a note (one fact) before the first step resting on it. Exemplars:
   `hintWalk` in [`loopy/solver.ts`](../src/games/loopy/solver.ts) (a firing
   cites the corner bits it counts, `Reads.edgeValues`, and the chain of pairs
-  it narrates), Slant's `deduceHintPlan` (`slant/solver.ts`).
+  it narrates).
 - **Let the notation's gesture carry the placement it explains**, where the
   player would make both at once; a player who makes the placement alone is
   on track, and the step shrinks to the note. Exemplar: Tents' link, the

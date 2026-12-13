@@ -6072,6 +6072,28 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/render/layers/joints.ts",
+    testedVia: [
+      "src/engine/fill/render.ts",
+      "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "packJoints",
+        why: "a square draws a spill over the corner its own line covers, and none elsewhere",
+        find: "if (reaches(c, k)) return;",
+        replace: "if (!reaches(c, k)) return;",
+      },
+      {
+        within: "packJoints",
+        why: "no spill is packed, so a joint is pinched where its tiles meet",
+        find: "joints.add(c, spill << (2 * k));",
+        replace: "joints.add(c, 0);",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/render/sites/discs.ts",
     testedVia: [
       "src/engine/fill/render.ts",
@@ -6083,6 +6105,12 @@ export const MODULES = [
         why: "the number a hint reads keeps the board's ink",
         find: "const ink = err ? COL_ERROR : lit ? COL_HINT_OUTLINE : COL_INK;",
         replace: "const ink = err ? COL_ERROR : COL_INK;",
+      },
+      {
+        within: "discs",
+        why: "a point's lone digit is drawn at the small size a signed number needs",
+        find: "sign === null && text.length === 1 ? Math.floor(ts / 2) : r",
+        replace: "r",
       },
     ],
   },

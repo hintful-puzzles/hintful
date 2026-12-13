@@ -161,6 +161,9 @@ export interface FillPalette {
   readonly COL_DOT: number;
   readonly COL_DOT_LIGHT: number;
   readonly COL_WASH: number;
+  /** Whether the cursor is {@link COL_HIGHLIGHT} on the cell's surface, and
+   * no corners. */
+  readonly washesCursor: boolean;
   readonly COL_HIGHLIGHT: number;
   readonly COL_ENTRY: number;
   readonly COL_PENCIL: number;
@@ -197,8 +200,8 @@ export interface FillPalette {
 
 /** The palette of a board of `play`, with numbers on cells where `numbered`,
  * a partition drawn as walls where `walled`, filled where `filled` too, its
- * values on the edges where `onEdges`, and clues at centers where
- * `centered`. */
+ * values on the edges where `onEdges`, clues at centers where `centered`,
+ * and clues on the cells' corners where `cornered`. */
 export function fillPalette(
   play: FillPlay,
   numbered: boolean,
@@ -206,6 +209,7 @@ export function fillPalette(
   onEdges: boolean,
   filled = walled,
   centered = false,
+  cornered = false,
 ): FillPalette {
   const { painted, byValue, edgeByValue, COL_GIVEN, COL_NUMBER_LIGHT } = fillSlots(
     play,
@@ -236,6 +240,10 @@ export function fillPalette(
   /** On a board of numbers (`play.numbers`), the selected cell's wash and a
    * number the player typed, after the wash's slot where the board has one. */
   const typed = play.numbers !== undefined;
+  /** The cursor is a wash on the cell's surface and not corners: on a board
+   * of numbers, whose selection it is, and where clues on the cells' corners
+   * would hide them. */
+  const washesCursor = typed || cornered;
   const COL_HIGHLIGHT = play.wash !== undefined ? COL_WASH + 1 : COL_WASH;
   const COL_ENTRY = COL_HIGHLIGHT + 1;
   /** On a board that keeps notes (`play.notes`) or ties (`play.tie`), their
@@ -243,8 +251,8 @@ export function fillPalette(
   const notes = play.notes === true;
   const tied = play.tie !== undefined;
   // A board of no numbers fills neither slot before these, so its pencil
-  // takes the first of them.
-  const COL_PENCIL = typed ? COL_ENTRY + 1 : COL_HIGHLIGHT;
+  // takes the first of them that is free.
+  const COL_PENCIL = typed ? COL_ENTRY + 1 : washesCursor ? COL_ENTRY : COL_HIGHLIGHT;
   const COL_PENCIL_BODY = COL_PENCIL + 1;
   /** Where the player marks clues done (`play.done`, a board of numbers'),
    * a done clue's gray, after the notes' slots where the board keeps them;
@@ -269,7 +277,9 @@ export function fillPalette(
   const COL_HIGHLIGHT_PAINT = !typed
     ? tied
       ? COL_PENCIL_BODY + 1
-      : COL_HIGHLIGHT
+      : washesCursor
+        ? COL_ENTRY
+        : COL_HIGHLIGHT
     : along
       ? COL_PREVIEW + 1
       : marksDone
@@ -351,6 +361,7 @@ export function fillPalette(
     // The wash step, not plain yellow: a washed cell is a large fill under the
     // pieces and must read as the board, lit, not as an object on it.
     if (play.wash !== undefined) out[COL_WASH] = YELLOW_WASH;
+    if (washesCursor && !typed) out[COL_HIGHLIGHT] = highlightWash(bg);
     if (typed) {
       // The region wash is tuned to sit among the fills; on the cell surface
       // the cells' own wash stands apart from it.
@@ -422,6 +433,7 @@ export function fillPalette(
     COL_DOT,
     COL_DOT_LIGHT,
     COL_WASH,
+    washesCursor,
     COL_HIGHLIGHT,
     COL_ENTRY,
     COL_PENCIL,

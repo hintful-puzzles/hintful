@@ -1369,8 +1369,8 @@ the boards a seed deals move").
   definition says what it does.** Tidying it moves the boards, which is
   allowed for a player-visible reason and is no refactor. Such a quirk may be a deliberate skip, verbatim dead code, the
   release build's semantics where a diagnostics `#ifdef` had early-outs, or a
-  contradiction the shipped build does not report. Exemplar: `fillSquare` in
-  [`slant/solver.ts`](../src/games/slant/solver.ts).
+  contradiction the shipped build does not report. Exemplar: `newClues` in
+  [`pearl/generator.ts`](../src/games/pearl/generator.ts).
 - **The truthiness trap.** Grep a solver-gated generator for `if (solve(`
   and `if (!solve(`. A solver with a multi-valued verdict makes bare
   truthiness a bug: where a code for "ambiguous" is truthy, a strip runs

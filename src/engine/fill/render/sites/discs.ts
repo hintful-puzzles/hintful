@@ -1,5 +1,5 @@
 /**
- * Each clue on a disc a third of a tile across where grid lines cross, a
+ * Each clue on a disc two thirds of a tile across where grid lines cross, a
  * corner or a point, its rim and text red where it breaks, and at a point
  * in the hint's outline color where a step reasons from it. A disc lies
  * over the tiles round it and the hint's marks on them, so it is drawn
@@ -64,8 +64,11 @@ export const discs: FillSite = {
       if (deal === undefined || clueMax === undefined)
         throw new Error("render: a clue on a disc of a board dealt by no deal");
       const [least, most] = discRange(deal, clueMax, clue.kind, sp, b.dealt);
-      const text = signedText(play.signs?.[clue.kind] ?? null, clue.v, least, most);
-      dr.drawText(at, glyphFont(r), ink, text);
+      const sign = play.signs?.[clue.kind] ?? null;
+      const text = signedText(sign, clue.v, least, most);
+      // A lone digit has room for half a tile; a number with its sign has not.
+      const size = sign === null && text.length === 1 ? Math.floor(ts / 2) : r;
+      dr.drawText(at, glyphFont(size), ink, text);
       dr.drawUpdate({ x: at.x - r, y: at.y - r, w: 2 * r + 1, h: 2 * r + 1 });
     }
   },

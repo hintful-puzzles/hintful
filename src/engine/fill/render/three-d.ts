@@ -53,7 +53,7 @@ export function paintRaised<C extends Clues<C>>(
   const v = word & 0xff;
   const face = topFace(tile, v, top);
   const tone = ((word >> TONE_SHIFT) & 3) as WinTone;
-  const highlight = highlightOf(cx.typed, word, noteWord);
+  const highlight = highlightOf(cx.pal.washesCursor, word, noteWord);
   const surface = tone ? winSlot(tone) : word & FIXED ? COL_GIVEN : COL_CELL;
   drawSides(dr, tile, face, highlightFill(highlight, COL_HIGHLIGHT, surface), COL_INK);
   drawCellBackground(dr, face, highlight, COL_HIGHLIGHT, surface);

@@ -32,6 +32,7 @@ import {
 import { ballsOf, emptyIn, paintEmpty } from "./layers/empty.ts";
 import { paintFeatures } from "./layers/features.ts";
 import { finishedOf } from "./layers/finished.ts";
+import { packJoints, paintJoints } from "./layers/joints.ts";
 import type { TileFrame } from "./layers/layer.ts";
 import { paintLinkHalves } from "./layers/links.ts";
 import { paintBars, paintDiamonds } from "./layers/live-errors.ts";
@@ -171,6 +172,13 @@ export function tileWordsOf<C extends Clues<C>>(
     ds.highlit.add(i, k);
   });
   packTies(cx, ds.tied, shown, mistakes ?? [], words.citedTies, ui);
+  packJoints(
+    cx,
+    ds.joints,
+    shown,
+    words.word,
+    (c) => cx.play.highlights?.[highlit[c] - 1]?.paint === "faded",
+  );
   const along = alongOf(cx, shown, ui, hint !== undefined);
   const labels = labelsOf(cx, state);
   const balls = ballsOf(cx, shown, emptyIn(cx, shown));
@@ -302,6 +310,7 @@ function drawTile<C extends Clues<C>>(
   t: TileWords,
   struck: number,
   tied: number,
+  joints: number,
   spill: readonly RaisedAt[],
   crossed: boolean,
   empty: number,
@@ -349,7 +358,9 @@ function drawTile<C extends Clues<C>>(
   };
 
   dr.clip(tile);
-  const highlight = highlightOf(typed, word, noteWord);
+  // The notes' triangle would be under a disc too: where only corners wash
+  // the cursor, it washes the whole square, and the pencil says the mode.
+  const highlight = highlightOf(pal.washesCursor, word, typed ? noteWord : 0);
   paintSurface(pal, frame, highlight);
   // A site's wash is a strong fill, which the ink on it is paper against;
   // the selection's own wash is not.
@@ -360,6 +371,7 @@ function drawTile<C extends Clues<C>>(
   if (crossed) paintCornerCrosses(frame, lay.f.boardW);
   if (play.leadingDiagonal === true && x === y) paintLeadingDiagonal(frame);
   paintPiece(cx, frame, t.anim);
+  paintJoints(cx, joints, frame);
   paintPartClue(pal.COL_DONE, frame);
   const raised = (lineWord & RAISED) !== 0;
   if (cx.features !== null) paintFeatures(cx.features, pal.COL_ENTRY, frame);
@@ -400,11 +412,11 @@ function drawTile<C extends Clues<C>>(
   paintNumberHint(pal, frame);
   if (word & MISTAKE && !raised) drawMistake(dr, ts, tx, ty);
   paintTies(tied, pal.COL_PENCIL, frame);
-  // A board of buttons draws the cursor's corners; a board of numbers shows
-  // it as the surface's highlight, and a `?` where a key armed it.
+  // The cursor is the surface's highlight or its corners (`washesCursor`); a
+  // board of numbers adds a `?` where a key armed it.
   if (word & CURSOR && word & ARMED && typed)
     paintArmed(noteWord & NOTES_MODE ? pal.COL_PENCIL : pal.COL_ENTRY, frame);
-  if (word & CURSOR && !typed)
+  if (word & CURSOR && !pal.washesCursor)
     drawRectCorners(
       dr,
       tx + Math.floor(ts / 2),
@@ -466,6 +478,7 @@ export function paintTiles<C extends Clues<C>>(
         t,
         ds.struck.struck[i],
         ds.tied.packed[i],
+        ds.joints.packed[i],
         raisedInto(x, y),
         crossed,
         empty,

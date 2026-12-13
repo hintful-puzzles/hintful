@@ -99,15 +99,15 @@ export function wallsAt<C>(
   return part === undefined ? (ruled === 0 ? null : ruled) : part | ruled;
 }
 
-/** A cell's selection as drawn: a board of numbers (`typed`) shows it as the
- * note-taking cell's highlight, where a board of buttons draws the cursor's
+/** A cell's selection as drawn: a board that `washes` its cursor shows it as
+ * the note-taking cell's highlight, where another draws the cursor's
  * corners. */
 export const highlightOf = (
-  typed: boolean,
+  washes: boolean,
   word: number,
   noteWord: number,
 ): CellHighlight =>
-  (word >> TONE_SHIFT) & 3 || !typed || (word & CURSOR) === 0
+  (word >> TONE_SHIFT) & 3 || !washes || (word & CURSOR) === 0
     ? HIGHLIGHT_NONE
     : noteWord & NOTES_MODE
       ? HIGHLIGHT_NOTES

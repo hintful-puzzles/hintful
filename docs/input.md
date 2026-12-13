@@ -279,7 +279,7 @@ button means:
 - **A meaning the drag keeps: continue the drag on the button class.** Test
   `isMouseDrag` and `isMouseRelease`, not `LEFT_DRAG`, so a promoted press
   starts and finishes its own right-button drag. Exemplar:
-  [`slant/index.ts`](../src/games/slant/index.ts).
+  [`fill/tie.ts`](../src/engine/fill/tie.ts).
 - **Best: put the gesture on the left button too**, so a touch player never
   triggers the promotion. The left button then has two meanings
   (§ "A button with two meanings resolves on the release"). Exemplar: the
@@ -1049,4 +1049,4 @@ Exemplar: [`fill/parts-render.ts`](../src/engine/fill/parts-render.ts)'s
 side of the square it lands nearest. From the keyboard a select picks a
 square, a select on a neighbor marks the side between them, and Escape lets
 go. Do not give the board a second, half-cell cursor for it. Exemplars:
-[`slant/index.ts`](../src/games/slant/index.ts), `net/index.ts`.
+[`fill/tie.ts`](../src/engine/fill/tie.ts), `net/index.ts`.

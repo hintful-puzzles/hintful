@@ -55,6 +55,11 @@ export interface Painter {
    * small, where the piece in the player's colors would not read as a note
    * (Rome's arrow, a stroke the same weight whoever drew it). */
   note?(dr: GameDrawing, box: Rect, slot: readonly number[]): void;
+  /** The corners of its cell the piece is drawn into, clockwise from the top
+   * left. It spills past a corner into the cells sharing a side there, which
+   * draw that spill themselves ({@link stubOf}), each tile being clipped to
+   * its own box. */
+  readonly reaches?: readonly number[];
   /**
    * Draw the piece in `tile`, the cell's whole box, the color at index `i`
    * of {@link colors} in slot `slot[i]`. `error` where a rule breaks at the

@@ -520,6 +520,11 @@ square with no background to wash keeps a mark of its own (Crossing's wall
 takes corner brackets), and a state the picture cannot show adds to it
 (Rome's armed cursor adds a `?`). Both are in those games' specs.
 
+**Marks on a cell's corners hide what is drawn there.** Where clues sit where
+grid lines cross, corner brackets and the notes triangle lie under them, so a
+fill board washes the whole cell in both modes and the pencil indicator says
+the mode (`FillPalette.washesCursor`).
+
 **A region takes the picture in its own shape.** Where the fill is the
 answer, a wash would read as a different fill, so draw a band in `CURSOR`
 just inside the region's whole boundary in both modes, and in notes mode the

@@ -816,6 +816,28 @@ and the hint's walk 1.12 times, 1.95 G to 1.74. Unreasonable at order 6
 alone deals slower: a median 81 ms to 35 on 100 seeds, the slowest 353 to
 300.
 
+**Slant (2.7).** The hint takes fewer steps: a number's firing rings every
+square it forces at once (132 steps to 192 on the same four boards). A line of
+2s, a 1 and a 3 are one technique with one sentence, so "the pair can't meet in
+a v" is no longer said; a step that reads a tied pair says "tied". The dead-end
+and loop steps outline squares and lines, not points. A mark between two
+squares is a `tie`, and the hint's words are the description's. A description
+refuses a number higher than the squares at its point, where the hand-written
+game refused only above 4. The rules, the menu, its tiers, the preferences, the
+controls, the notes mode and the ID are unchanged. Decision 23 counts the
+boards the two ladders finish. A seed deals a different board; a saved game of
+the hand-written Slant does not load, as approved for every flip. Measured
+2026-12-13 (`compare-cost --quick --times 12`), a deal counts 1.5 times the
+hand-written one's instructions, 2.86 G to 1.89, with medians within 1.5
+times and the 10x12 Normal deal faster, 69 ms to 138; the hint's walk counts
+2.6 times, 1.61 G to 0.63, and a plan asked afresh takes at most 36 ms on
+6 boards each of 8x8 and 10x12 Normal. Seeing it in the browser found two
+things the fixture's tests had not: the corner brackets a board of buttons
+draws as its cursor lie under the discs, all four on a square among numbers,
+so a board with clues on corners washes its cursor's square
+(`FillPalette.washesCursor`); and a line's spill past its corner was clipped
+off, which `layers/joints.ts` draws.
+
 ## Risks / Trade-offs
 
 - [The group too large for one change] → it splits by the gap list's

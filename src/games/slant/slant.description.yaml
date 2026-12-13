@@ -1,6 +1,13 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: slant
+catalog:
+  name: Slant
+  description: Maze-drawing puzzle
+  objective: Draw a maze of slanting lines that matches the clues.
+  collection: original
+  family: lines
+  similar: Gokigen Naname (ごきげんななめ)
 help:
   rules: |-
     Fill in a diagonal line in every grid square so that there are no
@@ -62,10 +69,7 @@ sizes:
   h: { min: 2, max: 100 }
 space:
   grid: { w: "w", h: "h" }
-  # The points where squares meet, where the numbers sit, and the pairs of
-  # squares side by side, which the v-shapes mark.
   points: true
-  edges: true
   units: []
 answer:
   # A diagonal: 1 from above left to below right, 2 from above right to
@@ -73,14 +77,29 @@ answer:
   value:
     sort: cell
     domain: "range(1, 2)"
+shape:
+  # No loop: every point is joined, along the diagonals, to the border.
+  - "forall k in points: exists q in linked(k): |cells(q)| < 4"
+implied:
+  # No diagonal closes a loop: the two points it joins are joined by no other
+  # way. Said of each diagonal, so a loop's diagonals are where it breaks.
+  noLoop: >-
+    forall c in cells, k in {p in points(c) where slash(c, p) = value(c)},
+    q in before(k, {p in points(c) where slash(c, p) = value(c)}):
+    q not in linked(k, c)
+clues:
+  n:
+    at: point
+    value: "range(0, |cells(at)|)"
+    means: "count(c in cells(at) where value(c) = slash(c, at)) = v"
+freedom: { kind: fill }
 marks:
   # Where two squares side by side may still meet in a v: 1 at the first end
   # of the side they share, 2 at its second, 3 at neither, where they slant
-  # alike. A same-slant mark is 3 alone.
+  # alike. The player's tie says 3 alone.
   vee: { sort: edge, notation: "set of range(1, 3)", of: "meeting(at)" }
 define:
-  # The two points at the ends of the side edge e's squares share, in
-  # reading order.
+  # The two points at the ends of the side edge e's squares share.
   side(e): "{k in points(end1(e)) where k in points(end2(e))}"
   # Where e's squares meet in a v: 1 at the first end of their side, 2 at
   # its second, 3 at neither.
@@ -88,12 +107,6 @@ define:
     the(i in range(1, 3) where (i < 3 and (forall c in ends(e):
     value(c) = slash(c, nth(side(e), i - 1)))) or (i = 3 and not (exists k
     in side(e): forall c in ends(e): value(c) = slash(c, k))))
-  # The diagonals meeting k, of those drawn.
-  lines(k): "count(c in cells(k) where value(c) = slash(c, k))"
-  # The squares round k with no diagonal yet.
-  open(k): "{c in cells(k) where not known(c)}"
-  # The pairs marked to slant alike.
-  alike: "{e in edges where vee(e) = {3}}"
   # Whether diagonal d in square c would join two points already joined.
   closes(c, d): >-
     exists k in points(c) where slash(c, k) = d, q in before(k, points(c))
@@ -110,45 +123,113 @@ define:
   traps(c, d): >-
     exists k in points(c) where slash(c, k) = d, q in before(k, points(c))
     where slash(c, q) = d: shut(linked(k)) and shut(linked(q))
-shape:
-  # No loop: every point is joined, along the diagonals, to the border, which
-  # on a full board is the same.
-  - "forall k in points: exists q in linked(k): |cells(q)| < 4"
-implied:
-  # No diagonal closes a loop: the two points it joins are joined by no
-  # other way. Said of each diagonal, so a loop's diagonals are where it
-  # breaks, where the shape names the points it shuts in. (A definition
-  # would be in every technique's soundness fingerprint.)
-  noLoop: >-
-    forall c in cells, k in {p in points(c) where slash(c, p) = value(c)},
-    q in before(k, {p in points(c) where slash(c, p) = value(c)}):
-    q not in linked(k, c)
-clues:
-  # A number at a point, which that many diagonals meet.
-  n:
-    at: point
-    value: "range(0, |cells(at)|)"
-    means: "count(c in cells(at) where value(c) = slash(c, at)) = v"
-freedom: { kind: fill }
+  # The diagonals meeting k, of those drawn.
+  lines(k): "count(c in cells(k) where value(c) = slash(c, k))"
+  # The squares round k with no diagonal yet.
+  open(k): "{c in cells(k) where not known(c)}"
+  # The pairs tied to slant alike.
+  alike: "{e in edges where vee(e) = {3}}"
+  # The squares side by side that lie between the points i - 1 and i of the
+  # straight line from j through k: the i-th pair of a line of them.
+  pairAt(j, k, i): >-
+    {c in cells(nth(straight(j, k), i))
+    where c in cells(nth(straight(j, k), i - 1))}
+  # From the pair whose side j and k end, the line of pairs beyond k: whether
+  # each point short of the i-th is a 2.
+  reach(j, k, i): >-
+    forall t in range(1, i - 1): clue(n, nth(straight(j, k), t)) = 2
+  # Where a number K ends that line: a 1 keeps its pair from both meeting it, a
+  # 3 from both missing it.
+  numberCap(j, k, K): >-
+    {i in range(1, |straight(j, k)| - 1)
+    where reach(j, k, i) and clue(n, nth(straight(j, k), i)) = K}
+  # Where a diagonal in the i-th pair ends it, doing what a K at the i-th point
+  # does: meeting the point before as a 1 would have them, or missing it as a 3.
+  # A diagonal of the pair itself is left to the numbers.
+  slantCap(j, k, K): >-
+    {i in range(2, |straight(j, k)| - 1) where reach(j, k, i)
+    and (exists c in pairAt(j, k, i) where known(c):
+    value(c) = slash(c, nth(straight(j, k), i - 1 + (K - 1) / 2)))}
+  capped(j, k, K): "|numberCap(j, k, K)| > 0 or |slantCap(j, k, K)| > 0"
+  # The numbers along it: its 2s and the number that ends it, if one does.
+  numbers(j, k, K): >-
+    {q in points where exists t in range(1, |straight(j, k)| - 1):
+    nth(straight(j, k), t) = q and reach(j, k, t)
+    and (clue(n, q) = 2 or t in numberCap(j, k, K))
+    and (|numberCap(j, k, K)| > 0 or (forall d in slantCap(j, k, K): t < d))}
+  # The diagonal that ends it, where no number does.
+  stops(j, k, K): >-
+    {c in set(q over i in slantCap(j, k, K), q in pairAt(j, k, i))
+    where |numberCap(j, k, K)| = 0 and known(c)
+    and (exists i in slantCap(j, k, K):
+    (forall d in slantCap(j, k, K): i <= d) and c in pairAt(j, k, i)
+    and value(c) = slash(c, nth(straight(j, k), i - 1 + (K - 1) / 2)))}
+  # The squares round k with a diagonal.
+  drawn(k): "{c in cells(k) where known(c)}"
+  # The diagonals joined to the corners that diagonal d in square c would join.
+  linedTo(c, d): >-
+    {x in cells where known(x) and (exists k in points(x):
+    slash(x, k) = value(x) and (exists j in points(c)
+    where slash(c, j) = d: k in linked(j)))}
+play:
+  values:
+    1: { does: draw a falling line, key: \, paint: falling, glyph: " \\ " }
+    2: { does: draw a rising line, key: /, paint: rising, glyph: " / " }
+  primary: 1
+  secondary: 2
+  click: cycle
+  tie: { mark: vee, value: 3 }
+  buttonOrder:
+    kw: left-button
+    name: Mouse button order
+    choices: ["Left \\, right /", "Left /, right \\"]
+  highlights:
+    - when: >-
+        exists k in points(c) where slash(c, k) = value(c),
+        r in linked(k): |cells(r)| < 4
+      paint: faded
+      pref: { kw: fade-grounded, name: Fade grounded components }
+      on: false
+  boards: [5x5, 8x8, 10x12]
+  default: 8x8
+  hintMarks:
+    ring: >-
+      what the step decides: the squares a number or a reason forces, or the
+      two squares a same-slant mark goes between.
+    outline: >-
+      what the step reasons from: the numbers it reads, the diagonals around
+      them or the ones a loop would run through, the marks it relies on and a
+      square already drawn that a mark ties the ringed one to.
 deal:
-  answer: a diagonal a square in a random order, the one that closes no loop where the other does
+  answer: a diagonal a square, one that closes no loop
   n: at every point, then as many hidden as the board stays at its tier, the readiest first above Easy
   tier: one of the tiers
+  sample: { build: true }
+  # A number that says where every line round its point goes, a 0 or one as
+  # high as the squares there, is taken off before the rest above Easy.
+  hide:
+    n:
+      by:
+        Easy: "0"
+        Normal: >-
+          count(k in points where k = at
+          and (clue(n, k) = 0 or clue(n, k) = |cells(k)|))
+id:
+  - digits: n
+# Upstream's difficulty letters: `h`, Hard, for Normal.
+tierLetters: eh
 tiers: [Easy, Normal]
 names:
-  clue: "a clue's count of lines"
+  clue: "a number's count of lines"
   loop: "avoiding a loop"
-  pair: "a same-slant pair at a clue"
-  share: "two squares sharing a clue's line"
   deadEnd: "corners that would be shut in"
-  same: "squares marked to slant alike"
-  one: "a pair of squares at a 1"
-  three: "a pair of squares at a 3"
-  two: "pairs of squares across a 2"
+  pair: "a same-slant pair at a number"
+  share: "two squares sharing a number's line"
+  same: "squares tied to slant alike"
+  line: "a capped line of 2s"
 techniques:
   # A number with no lines left to come has none from its open squares, and
-  # one with as many left as open squares has one from each. One with more
-  # left than that, or fewer than none, makes the marks inconsistent.
+  # one with as many left as open squares has one from each.
   - id: clue
     tier: Easy
     for: "k in points where clue(n, k) >= 0, O = open(k), left = clue(n, k) - lines(k)"
@@ -156,9 +237,42 @@ techniques:
       left >= 0 and left <= |O|
       and (left = 0 implies forall c in O: place(c, 3 - slash(c, k)))
       and (left = |O| implies forall c in O: place(c, slash(c, k)))
+    says:
+      terms:
+        c: clue(n, k)
+        got: lines(k)
+        left: left
+        full: left = 0
+      marks: { outline: { point: "{k}", cell: "drawn(k)" } }
+      wordings:
+        - when: "c = 0 and |outlineCell| = 0"
+          look: "{outline point: this 0} is met by no line"
+          move: "{ring} must slant away from it"
+        - when: "c = 0"
+          look: "{outline point: this 0} is met by no line"
+          move: "{ring} must slant away from it, like {outline cell}"
+        - when: "full"
+          look: >-
+            {outline point: this {c}} already has {numeral got} {got: line | lines}
+            from {outline cell}
+          move: "{ring} must slant away from it"
+        - when: "c = 4"
+          look: "{outline point: this 4} must be met from all four squares"
+          move: "{ring} must slant toward it"
+        - when: "|outlineCell| = 0"
+          look: "{outline point: this {c}} needs a line from every square around it"
+          move: "{ring} must slant toward it"
+        - when: "got = 0"
+          look: >-
+            {outline point: this {c}} gets no line from {outline cell} and still
+            needs {numeral left}
+          move: "{ring} must slant toward it"
+        - look: >-
+            {outline point: this {c}} has {numeral got} {got: line | lines} from
+            {outline cell} and needs {numeral left} more
+          move: "{ring} must slant toward it"
   # A diagonal joining two points already joined would close a loop, so the
-  # square takes the other. One whose diagonals both would makes the marks
-  # inconsistent.
+  # square takes the other.
   - kind: loop.never
     as: loop
     tier: Easy
@@ -166,6 +280,10 @@ techniques:
       values: "range(1, 2)"
       closes: "closes(c, d)"
       move: "not closes(c, 3 - d) and place(c, 3 - d)"
+    says:
+      marks: { outline: "linedTo(c, d)" }
+      look: "{outline: the outlined lines} already join two corners of {ring}"
+      move: "it must slant the other way to avoid a loop"
   # Two open squares side by side round a number that slant alike give it
   # one line between them whichever way they slant, so the rest of its open
   # squares are read as `clue` reads them all.
@@ -180,6 +298,38 @@ techniques:
       left >= 0 and left <= |O|
       and (left = 0 implies forall c in O: place(c, 3 - slash(c, k)))
       and (left = |O| implies forall c in O: place(c, slash(c, k)))
+    says:
+      terms:
+        c: clue(n, k)
+        got: lines(k)
+        left: left
+        full: left = 0
+      marks:
+        outline: { point: "{k}", edge: "path(a, b, A)", cell: "drawn(k)" }
+        reads: "cells(k)"
+      wordings:
+        - when: "full and got = 0"
+          look: >-
+            {outline point: this {c}} gets its one line from
+            {outline edge: the tied pair | the chained pair}
+          move: "{ring} must slant away from it"
+        - when: "full"
+          look: >-
+            {outline point: this {c}} has a line from
+            {outline edge: the tied pair | the chained pair} and {numeral got}
+            from {outline cell}
+          move: "{ring} must slant away from it"
+        - when: "got = 0"
+          look: >-
+            {outline point: this {c}} takes one line from
+            {outline edge: the tied pair | the chained pair} and needs
+            {numeral left} more
+          move: "{ring} must slant toward it"
+        - look: >-
+            {outline point: this {c}} has lines from
+            {outline edge: the tied pair | the chained pair} and
+            {outline cell} and needs {numeral left} more
+          move: "{ring} must slant toward it"
   # Two open squares side by side round a number that still needs one line
   # from them, its other open squares a pair slanting alike or none, give it
   # exactly one: just one of them meets it, so they slant alike.
@@ -194,6 +344,39 @@ techniques:
       and nth(R, 1) in through(nth(R, 0), A)),
       left = clue(n, k) - lines(k) where 2 * left = 2 + |R|
     conclude: "strike(edge(b, a), 1) and strike(edge(b, a), 2)"
+    says:
+      terms:
+        c: clue(n, k)
+        got: lines(k)
+        paired: "|R| = 2"
+      marks:
+        outline:
+          point: "{k}"
+          edge: "path(nth(R, 0), nth(R, 1), A)"
+          cell: "drawn(k)"
+        reads: "cells(k)"
+      wordings:
+        - when: "paired and got = 0"
+          look: >-
+            {outline point: this {c}} takes one line from
+            {outline edge: the tied pair | the chained pair} and one from
+            {ring mark: these two squares}
+          move: "they must slant alike"
+        - when: "paired"
+          look: >-
+            past {outline cell} and {outline edge: the tie | the ties},
+            {outline point: this {c}} needs one line from
+            {ring mark: these two squares}
+          move: "they must slant alike"
+        - when: "got = 0"
+          look: >-
+            {outline point: this {c}} needs one line, from just
+            {ring mark: these two squares}
+          move: "they must slant alike"
+        - look: >-
+            {outline point: this {c}} has {numeral got} {got: line | lines} from
+            {outline cell} and needs one from {ring mark: these two squares}
+          move: "they must slant alike"
   # A diagonal joining two groups of points, each cut off from the border with
   # room for one more diagonal at most, would shut them in for good, and a
   # loop would close round them. The square takes the other.
@@ -203,301 +386,78 @@ techniques:
       c in cells where not known(c),
       d in range(1, 2) where not known(c) and traps(c, d)
     conclude: "not closes(c, 3 - d) and not traps(c, 3 - d) and place(c, 3 - d)"
+    says:
+      marks:
+        outline: >-
+          linedTo(c, d) + set(x over j in points(c) where slash(c, j) = d,
+          x in cells(j) where x != c)
+      wordings:
+        - when: "|outline| = 1"
+          look: "{outline} leaves two corners of {ring} one way out each"
+          move: "it must slant the other way, or seal a loop"
+        - look: "{outline} leave two corners of {ring} one way out each"
+          move: "it must slant the other way, or seal a loop"
   # A square slanting alike with a square that has its diagonal takes the
   # same one.
   - id: same
     tier: Normal
     for: "A = alike, c in cells where not known(c), q in through(c, A) where known(q)"
     conclude: "place(c, value(q))"
-  # A diagonal meets one end of each side of its square, so it and the square
-  # beside it meet in no v at the other.
-  - id: drawn
-    on: place
-    tier: Easy
-    for: >-
-      c in cells where known(c), a in adj4(c), e = edge(c, a), S = side(e),
-      i in range(1, 2) where value(c) != slash(c, nth(S, i - 1))
-    conclude: "strike(e, i)"
-  # Two squares side by side round a 1 meet in no v there.
-  - id: one
+    says:
+      terms: { back: "value(q) = 1" }
+      marks: { outline: { cell: "{q}", edge: "path(c, q, A)" } }
+      wordings:
+        - when: "|outlineEdge| = 1"
+          look: "{outline edge: the outlined tie} links {ring} to {outline cell}"
+          move: "it must be {if back: a backslash | a forward slash} too"
+        - look: "{outline edge: the outlined ties} link {ring} to {outline cell}"
+          move: "it must be {if back: a backslash | a forward slash} too"
+  # A pair on a straight line of 2s (none, between two numbers) capped beyond
+  # each end by the same kind of limit: each of the line's pairs gives each 2
+  # beside it one line, so the pair slants alike (upstream's help, "Lines of
+  # 2s").
+  - id: line
     tier: Normal
     for: >-
-      k in points where clue(n, k) = 1, a in cells(k),
-      b in before(a, cells(k)) where b in adj4(a), e = edge(b, a),
-      i in range(1, 2) where nth(side(e), i - 1) = k
-    conclude: "strike(e, i)"
-  # Two squares side by side round a 3 meet in no v away from it.
-  - id: three
-    tier: Normal
-    for: >-
-      k in points where clue(n, k) = 3, a in cells(k),
-      b in before(a, cells(k)) where b in adj4(a), e = edge(b, a),
-      i in range(1, 2) where nth(side(e), i - 1) != k
-    conclude: "strike(e, i)"
-  # A 2 takes one line from each pair of its squares, or two from one and
-  # none from the other: two squares side by side meet in a v at it only
-  # where the two across it can meet away from it, and away from it only
-  # where those can meet at it.
-  - id: two
-    tier: Normal
-    for: >-
-      k in points where clue(n, k) = 2 and |cells(k)| = 4, a in cells(k),
-      b in before(a, cells(k)) where b in adj4(a), e = edge(b, a)
-      where vee(e) != {3},
-      R = {c in cells(k) where c != a and c != b},
-      f = edge(nth(R, 0), nth(R, 1)) where vee(f) != {1, 2, 3},
-      i in range(1, 2) where nth(side(e), i - 1) = k,
-      j in range(1, 2) where nth(side(f), j - 1) = k
-    conclude: >-
-      (3 - j not in vee(f) implies strike(e, i))
-      and (j not in vee(f) implies strike(e, 3 - i))
-# The hint's words. The solver's firings and the same-slant marks a firing
-# cites are the planner's steps (`hint.ts`), each said here; what a clue
-# already has, and why a pair can't meet in a v, are clauses another step's
-# sentence says in place (a `clause` term).
-phrases:
-  # What lies beyond a 2 the pair across it bounds: the cap, or the 2s and
-  # their pairs leading to it.
-  far: >-
-    {if line: {outline twos: 2s} and {outline pairs: their pairs} beyond ending in {cap} | {cap} beyond}
-  # Along a line of 2s, the pair across the last of them; else the pair
-  # across the one 2.
-  alongPair: >-
-    {if line: along {outline twos: the 2s beyond it}, the last of {outline pairs: their pairs} | {outline pairs: the pair across it}}
-  alongOne: >-
-    {if line: along {outline twos: the 2s beyond it}, one of the last of {outline pairs: their pairs} | one of {outline pairs: the pair across it}}
-steps:
-  # What a clue already has: one line from the pair its marks join, lines
-  # from its decided squares (`touching` of them touch it), or both.
-  hasPair:
-    ring: cell
-    marks: { outline: [marks] }
-    move: "one line from {outline marks: its marked pair | its chained pair}"
-  hasSquares:
-    ring: cell
-    terms: { touching: number }
-    marks: { outline: [area] }
-    wordings:
-      - when: "touching = 0"
-        move: "no line from {outline area}"
-      - when: "touching = 1"
-        move: "one line from {outline area}"
-      - move: "{numeral touching} lines from {outline area}"
-  hasBoth:
-    ring: cell
-    terms: { touching: number }
-    marks: { outline: [marks, area] }
-    wordings:
-      - when: "touching = 0"
-        move: "one line from {outline marks: its marked pair | its chained pair} and none from {outline area}"
-      - when: "touching = 1"
-        move: "one line from {outline marks: its marked pair | its chained pair} and one from {outline area}"
-      - move: >-
-          one line from {outline marks: its marked pair | its chained pair} and {numeral touching} from {outline area}
-  # A clue still short of diagonals, needing one from each ringed square.
-  clueFill:
-    ring: cell
-    terms: { c: number }
-    marks: { outline: [clue] }
-    move: "{ring} must slant toward it"
-    wordings:
-      - when: "c = 4"
-        look: "{outline clue: this {c} clue} must be touched by all four diagonals"
-      - look: "{outline clue: this {c} clue} needs a line from every square around it"
-  # The same, with lines it has already (`got`); `both` where that names two
-  # sources, which leaves the sentence room for little else.
-  clueFillHas:
-    ring: cell
-    terms: { c: number, both: flag, more: number, got: { clause: [hasPair, hasSquares, hasBoth] } }
-    marks: { outline: [clue] }
-    move: "{ring} must slant toward it"
-    wordings:
-      - when: "both"
-        look: "{outline clue: this {c} clue} has {got}"
-      - look: "{outline clue: this {c} clue} has {got} and needs {numeral more} more"
-  # A 0, touched by no diagonal, beside squares already slanting away.
-  clueEmpty:
-    ring: cell
-    marks: { outline: [clue, area] }
-    look: "{outline clue: this 0 clue} is touched by no diagonals"
-    wordings:
-      - when: "|outlineArea| = 0"
-        move: "{ring} must slant away from it"
-      - move: "{ring} must slant away from it, like {outline area}"
-  # A clue already touched by all its diagonals.
-  clueEmptyHas:
-    ring: cell
-    terms: { c: number, both: flag, got: { clause: [hasPair, hasSquares, hasBoth] } }
-    marks: { outline: [clue] }
-    wordings:
-      - when: "both"
-        look: "{outline clue: this {c} clue} has {got}"
-        move: "{ring} must slant away"
-      - look: "{outline clue: this {c} clue} already has {got}"
-        move: "{ring} must slant away from it"
-  # A later square of a clue's firing.
-  continuation:
-    ring: cell
-    terms: { away: flag }
-    marks: { outline: [clue, area] }
-    move: "{ring} must slant {if away: away | toward it} too"
-    wordings:
-      - when: "|outlineArea| = 0"
-        again: "{outline clue: the same clue}"
-      - again: "{outline clue: the same clue} and {outline area}"
-  loop:
-    ring: cell
-    marks: { outline: [area] }
-    look: "diagonals in {outline area} join two corners of {ring}"
-    move: "it must slant the other way to avoid a loop"
-  deadend:
-    ring: cell
-    marks: { outline: [area] }
-    move: "it must slant the other way or seal a loop"
-    wordings:
-      - when: "|outlineArea| = 1"
-        look: "{outline area} leaves two corners of {ring} one way out each"
-      - look: "{outline area} leave two corners of {ring} one way out each"
-  # A square whose same-slant partner `anchor` is placed, joined to it by
-  # the outlined marks.
-  equiv:
-    ring: cell
-    terms: { v: [a backslash, a forward slash] }
-    marks: { outline: [marks, anchor] }
-    move: "it must be {v} too"
-    wordings:
-      - when: "|outlineMarks| = 1"
-        look: >-
-          {outline marks: the outlined mark | the outlined marks} links {ring} to {outline anchor: the outlined square}
-      - look: >-
-          {outline marks: the outlined mark | the outlined marks} link {ring} to {outline anchor: the outlined square}
-  # Two squares round a clue that must share its one remaining line: just
-  # one of two side-by-side squares touches a point only when they slant
-  # the same way.
-  markClue:
-    ring: alike
-    terms: { c: number }
-    marks: { outline: [clue] }
-    look: "{outline clue: this {c}} needs one line, from just {ring: the ringed pair}"
-    move: "they must slant the same way"
-  markClueHas:
-    ring: alike
-    terms: { c: number, got: { clause: [hasPair, hasSquares, hasBoth] } }
-    marks: { outline: [clue] }
-    move: "they must slant the same way"
-    wordings:
-      - when: "c > 1"
-        look: "{outline clue: this {c}} has {got} and needs one more from {ring: the ringed pair}"
-      - look: "{outline clue: this {c}} has {got} and needs one from {ring: the ringed pair}"
-  # A pair with both v-shapes ruled out, each for a reason of its own.
-  markV:
-    ring: alike
-    terms:
-      first: { clause: [vOne, vThree, vPlaced, vAcross] }
-      second: { clause: [vOne, vThree, vPlaced, vAcross] }
-    look: "{ring: the ringed pair} can't both {first}, or both {second}"
-    move: "they must slant the same way"
-  # Both ruled out by the same kind of clue, one at each end.
-  markVBoth:
-    ring: alike
-    terms: { one: flag }
-    marks: { outline: [caps] }
-    look: >-
-      {ring: the ringed pair} can't both {if one: touch {outline caps: either 1} | slant away from {outline caps: either 3}}
-    move: "they must slant the same way"
-  # Why a pair can't meet in a v at one end of its shared side (`where`):
-  # touch a 1 there, slant away from a 3, touch the corner a placed square
-  # slants away from, or do either across a 2.
-  vOne:
-    ring: cell
-    terms: { where: [above, below, on the left, on the right] }
-    marks: { outline: [clue] }
-    move: "touch {outline clue: the 1 {where}}"
-  vThree:
-    ring: cell
-    terms: { where: [above, below, on the left, on the right] }
-    marks: { outline: [clue] }
-    move: "slant away from {outline clue: the 3 {where}}"
-  vPlaced:
-    ring: cell
-    terms: { where: [above, below, on the left, on the right] }
-    marks: { outline: [placed] }
-    move: "touch the corner {where}, as {outline placed: the outlined one} already slants away from it"
-  # Across a 2: the pair across it gives it at least one line (`touch`: so
-  # these two can't both touch it) or at most one, for the reason `why`
-  # beyond it.
-  vAcross:
-    ring: cell
-    terms:
-      touch: flag
-      where: [above, below, on the left, on the right]
-      why: { clause: [beyondOne, beyondThree, beyondTouches, beyondMisses] }
-    marks: { outline: [two] }
-    move: >-
-      {if touch: touch {outline two: the 2 {where}} | slant away from {outline two: the 2 {where}}}, as {why}
-  # What holds the pair across a 2, along any line of 2s beyond it (`line`):
-  # a 1 or a 3 capping it (`capped` where a clue does), or a diagonal of
-  # the last pair already meeting or missing the last 2.
-  beyondOne:
-    ring: cell
-    terms: { line: flag, capped: flag }
-    marks: { outline: [twos, pairs, cap] }
-    move: "{alongPair} can't both touch {if capped: {outline cap: the 1} | the 1}"
-  beyondThree:
-    ring: cell
-    terms: { line: flag, capped: flag }
-    marks: { outline: [twos, pairs, cap] }
-    move: "{alongPair} can't both slant away from {if capped: {outline cap: the 3} | the 3}"
-  beyondTouches:
-    ring: cell
-    terms: { line: flag }
-    marks: { outline: [twos, pairs] }
-    move: "{alongOne} already touches {if line: the last 2 | it}"
-  beyondMisses:
-    ring: cell
-    terms: { line: flag }
-    marks: { outline: [twos, pairs] }
-    move: "{alongOne} already slants away from {if line: the last 2 | it}"
-  # A pair on a line of 2s (`single` where there is one) capped at each end
-  # by the same kind of limit (the help's "Lines of 2s"): a 1, or a
-  # diagonal meeting the 2 at that end, for `one`; a 3, or a diagonal
-  # missing it, otherwise. The caps that are clues are outlined.
-  vLine:
-    ring: alike
-    terms: { one: flag, single: flag }
-    marks: { outline: [twos, pairs, caps] }
-    move: "{ring: the ringed pair} must slant the same way"
-    wordings:
-      - when: "|outlineCaps| = 2"
-        look: >-
-          {outline twos: this 2 | these 2s} and {outline pairs: {if single: its pair | their pairs}} lie between
-          {outline caps: two {if one: 1s | 3s}}
-      - when: "|outlineCaps| = 0"
-        look: >-
-          {outline twos: this 2 | these 2s} and {outline pairs: {if single: its pair | their pairs}} lie between
-          two diagonals {if one: meeting | missing} {if single: it | the end 2s}
-      - look: >-
-          {outline twos: this 2 | these 2s} and {outline pairs: {if single: its pair | their pairs}} lie between
-          {outline caps: a {if one: 1 | 3}} and a diagonal {if one: meeting | missing} {if single: it | the end 2}
-  # Both v-shapes carried across one 2, from the pair across it (`pair`): a
-  # diagonal of that pair already meets the 2 (`touches`, one line) or
-  # misses it (at most one), and what lies beyond supplies the other bound.
-  vAcrossBoth:
-    ring: alike
-    terms: { touches: flag, line: flag, cap: { clause: [capClue, capDiagonal] } }
-    marks: { outline: [pair, two, twos, pairs] }
-    look: >-
-      {outline pair: the pair across} {outline two: this 2}
-      {if touches: gives it one line and, with {far}, no more | gives it at most one line and, with {far}, at least one}
-    move: "{ring: the ringed pair} must slant the same way"
-  # The cap a line of 2s ends in: a 1 or a 3 (`d`, outlined where `capped`),
-  # or a diagonal meeting or missing the end 2.
-  capClue:
-    ring: cell
-    terms: { d: number, capped: flag }
-    marks: { outline: [cap] }
-    move: "{if capped: {outline cap: a {d}} | a {d}}"
-  capDiagonal:
-    ring: cell
-    terms: { meets: flag }
-    move: "a diagonal {if meets: meeting | missing} the end 2"
+      e in edges where vee(e) != {3}, j in side(e), k in before(j, side(e)),
+      K in range(1, 3) where K != 2 and capped(j, k, K) and capped(k, j, K)
+    conclude: "strike(e, 1) and strike(e, 2)"
+    says:
+      terms:
+        one: K = 1
+        twos: >-
+          |{q in numbers(j, k, K) + numbers(k, j, K) where clue(n, q) = 2}|
+      marks:
+        outline:
+          point: "numbers(j, k, K) + numbers(k, j, K)"
+          cell: "stops(j, k, K) + stops(k, j, K)"
+        reads: >-
+          set(x over q in straight(j, k), x in cells(q))
+          + set(x over q in straight(k, j), x in cells(q))
+      wordings:
+        - when: "twos = 0 and one"
+          look: >-
+            {ring mark: these two squares} can't both touch either
+            {outline point: 1}
+          move: "they must slant alike"
+        - when: "twos = 0"
+          look: >-
+            {ring mark: these two squares} can't both slant away from either
+            {outline point: 3}
+          move: "they must slant alike"
+        - when: "|outlineCell| = 0"
+          look: >-
+            {outline point: {twos: this 2 lies | these 2s lie}} between two
+            {if one: 1s | 3s}
+          move: "{ring mark: these two squares} must slant alike"
+        - when: "|outlineCell| = 1"
+          look: >-
+            {outline point: this line of 2s} runs from a {if one: 1 | 3} to
+            {outline cell: the outlined diagonal}, which {if one: meets | misses}
+            the last 2
+          move: "{ring mark: these two squares} must slant alike"
+        - look: >-
+            {outline point: this line of 2s} has
+            {outline cell: the outlined diagonals}
+            {if one: meeting | missing} both its ends
+          move: "{ring mark: these two squares} must slant alike"

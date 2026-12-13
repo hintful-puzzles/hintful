@@ -5,9 +5,7 @@
  * **Shape, deliberately, and not color.** "Some rect carries the hint color"
  * is satisfied by exactly the thing these guards exist to forbid: a solid fill
  * behind the digits the hint is talking about. So a target asserts *a round
- * ring and nothing else in its ink*, and an evidence contour asserts its **side count**,
- * which distinguishes one contour around a `w`-cell region (`2w + 2` sides) from
- * a ring per cell (`4w`) — a game that loses the neighbor test still fails.
+ * ring and nothing else in its ink*.
  *
  * Dev/test-only; never imported by production code.
  */
@@ -15,26 +13,6 @@ import { expect } from "vitest";
 import type { DrawTextOptions } from "../contract/types.ts";
 import { RING_MIN_ROUNDNESS, ringSide, textBox } from "../render/ring.ts";
 import { type DrawOp, opsOfKind, paintsWith } from "./recording-drawing.ts";
-
-interface RectOp {
-  op: string;
-  color?: number;
-  w?: number;
-  h?: number;
-}
-
-/** A rect is a mark *side* when it is thin in exactly one direction; a solid
- * fill is thick in both. */
-export function isThin(r: { w?: number; h?: number }): boolean {
-  const w = r.w ?? 0;
-  const h = r.h ?? 0;
-  return Math.min(w, h) * 4 < Math.max(w, h);
-}
-
-/** Every rect drawn in `color`. */
-export function markSides(ops: readonly RectOp[], color: number): RectOp[] {
-  return ops.filter((o) => o.op === "rect" && o.color === color);
-}
 
 /**
  * Every ring of a frame that crosses text the frame draws, with the text: the

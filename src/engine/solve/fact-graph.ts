@@ -232,13 +232,6 @@ export interface NotePlacement {
   /** Whether a fact is one the player cannot see as a mark on the board. */
   readonly isNote: (fact: Fact) => boolean;
   /**
-   * Whether a fact makes its firing a step. Absent, every fact that is not a
-   * note does. A game whose notes are some of an element's facts (Slant's
-   * merge is the strike that completes it; the strike before is no note and
-   * no step) says it.
-   */
-  readonly isStep?: (fact: Fact) => boolean;
-  /**
    * Whether the sentence of the note `note` (a fact's id) has stopped holding
    * by the time step `step` (a firing's place in the walk): a note whose
    * sentence quotes the board goes at its own tick, not beside its consumer.
@@ -264,7 +257,7 @@ export interface NotePlacement {
  */
 export function placeNotes(
   graph: FactGraph,
-  { isNote, isStep = (f) => !isNote(f), expired }: NotePlacement,
+  { isNote, expired }: NotePlacement,
 ): {
   readonly steps: readonly number[];
   readonly before: readonly (readonly number[])[];
@@ -276,7 +269,7 @@ export function placeNotes(
     else list.push(f);
   }
   const firings = [...made.keys()].sort((a, b) => a - b);
-  const steps = firings.filter((x) => (made.get(x) ?? []).some(isStep));
+  const steps = firings.filter((x) => (made.get(x) ?? []).some((f) => !isNote(f)));
   /** The notes (fact ids) some of `facts` rest on. */
   const restsNotes = (facts: readonly Fact[]): Set<number> => {
     const out = new Set<number>();

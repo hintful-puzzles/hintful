@@ -1316,15 +1316,15 @@ one is not offered again and its chain names no start. Test:
 `move-judge.test.ts`, "names a notes game's start".
 
 What the games that walk the ladder from their own code taught (Crossing,
-Filling, Loopy, Net, Pattern, Slant, Subsets). Each threads the `Judging` its
+Filling, Loopy, Net, Pattern, Subsets). Each threads the `Judging` its
 plan is handed through its own loop: `aim` into `ladderWalk`, the loop running
 while `done` says a fact is left, and `took` after each firing with its
 technique's name and whether it showed a step. `judgeWalked` does the rest
-from the game's `marks`. Where steps are built after the walk (Slant, Loopy,
+from the game's `marks`. Where steps are built after the walk (Loopy,
 Subsets), judging runs the walk alone. Crossing's judging walk takes `narrow`
 with the rest, since a player's notes are a move of their own, which its hint
 takes only on the way to a digit. Where a game's `citing` keeps lines out of
-what a firing rests on (Loopy, Slant: the player sees them), the graph cannot
+what a firing rests on (Loopy: the player sees them), the graph cannot
 name a chain's start, so a chained verdict names none.
 
 ## The cross-game guards

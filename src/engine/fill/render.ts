@@ -142,6 +142,8 @@ export interface FillDrawState {
   /** Per cell, the ties on its sides and the pin (`ties.ts`), a lane the
    * tiles' key has no room for. */
   readonly tied: OverlaySidecar;
+  /** The corners other cells' pieces spill into (`layers/joints.ts`). */
+  readonly joints: OverlaySidecar;
   /** Per line, its clue's error, hint and hatch. */
   readonly clues: TileCache;
   /** Per line, its list's error, hatch, cursor and font. */
@@ -393,17 +395,19 @@ export function fillRender<C extends Clues<C>>(
       const struck = new OverlaySidecar(b.w * b.h);
       const highlit = new OverlaySidecar(b.w * b.h);
       const tied = new OverlaySidecar(b.w * b.h);
+      const joints = new OverlaySidecar(b.w * b.h);
       return {
         tileSize: metrics.tileOf(tileSize),
         parts: partsOf(cx, b),
         tiles: new TileCache(b.w * b.h, {
           words: 7,
-          overlays: [struck, highlit, tied],
+          overlays: [struck, highlit, tied, joints],
         }),
         breaches: new Array<string | null>(b.w * b.h).fill(null),
         struck,
         highlit,
         tied,
+        joints,
         clues: new TileCache(b.w + b.h),
         lists: new TileCache(b.w + b.h),
         labels: new TileCache(cx.labelStart === null ? 0 : b.w + b.h),

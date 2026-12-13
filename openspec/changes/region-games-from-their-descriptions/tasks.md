@@ -1,7 +1,6 @@
 ## Next
 
-2.7f, then on in order. Its game takes `leaning`'s techniques, words and
-`define`s as they stand.
+3.1, then 3.2: every game of the change is born.
 
 ## 1. Design
 
@@ -33,7 +32,7 @@ Subtasks are added as each game starts.
   - [x] 2.1d The omitted size (`absent: w`), the size limits (`under:
         area`, the size's `noBoard`) and the flip; design.md § "Decisions"
         7 and § "What each flip changed for a player".
-- [ ] 2.2 Separate born.
+- [x] 2.2 Separate born.
   - [x] 2.2a A division whose parts are trees (Separate's 1):
         `division.trees` (`withoutRings`), refused with the walls mend.
   - [x] 2.2b Letters once each a part (2), mended by swaps (3), the search
@@ -142,7 +141,7 @@ Subtasks are added as each game starts.
   - [x] 2.6e Bracketed numbers in the ID (2): `cells` with `bracketed`.
   - [x] 2.6f The flip (2026-12-12): every entry met; the ring and the win
         flash of a two-square mark became the engine's (`covers`).
-- [ ] 2.7 Slant born, its gap list re-read against `69d05b802` (design.md
+- [x] 2.7 Slant born, its gap list re-read against `69d05b802` (design.md
       § "The gap list (1.1)" § "Slant"). Each on a fixture, `leaning`,
       Slant's rules and its plainest techniques:
   - [x] 2.7a Clues at points, the rim's among them (`at: point`, a disc as a
@@ -166,8 +165,8 @@ Subtasks are added as each game starts.
     - [x] 2.7e3 Every technique's words on `leaning`, and `premiseOf` reading
           each sort's mark as its squares (it moved four games' hint walks,
           and Rect's `overlap` sentence was shortened).
-  - [ ] 2.7f The flip. Its hint's dead-end and loop steps mark squares,
-        not points: a point with no number draws no mark.
+  - [x] 2.7f The flip (2026-12-13): every entry met, and seen in the
+        browser. design.md § "What each flip changed for a player".
 
 ## 3. Judged
 

@@ -159,7 +159,7 @@ the code cannot, and a name answers its own question".
   state, so a move copies only what moves. The type is the whole guarantee:
   `Object.freeze` throws on a populated typed array, so do not freeze at
   runtime and do not downgrade to a plain `Array` to get a freeze. Exemplar:
-  [`slant/state.ts`](../src/games/slant/state.ts).
+  [`pearl/state.ts`](../src/games/pearl/state.ts).
 
 ## The params codec and validation
 

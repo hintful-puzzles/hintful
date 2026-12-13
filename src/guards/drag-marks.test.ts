@@ -20,7 +20,6 @@ import { expectDragRepeatsThePress } from "../engine/testing/sweep-probe.ts";
 import { noteVerbs } from "../games/net/index.ts";
 import { crossDrag as pathCrossDrag } from "../games/path/index.ts";
 import { crossDrag } from "../games/pearl/index.ts";
-import { markDrag } from "../games/slant/index.ts";
 
 const game = (id: string) => getTsGame(id) as unknown as AnyGame;
 
@@ -43,9 +42,6 @@ describe("a mark declared with dragMarkVerbs is what its drag does", () => {
   });
   it("Path: the right button's cross on an edge", () => {
     expectDragRepeatsThePress(game("path"), "path", pathCrossDrag);
-  });
-  it("Slant, in notes mode: the mark between two squares", () => {
-    expectDragRepeatsThePress(game("slant"), "slant", markDrag, [PENCIL_MODE_BUTTON]);
   });
   it("Net, in notes mode: a side's note with either button, and a lock", () => {
     expectDragRepeatsThePress(game("net"), "net", noteVerbs, [PENCIL_MODE_BUTTON]);
