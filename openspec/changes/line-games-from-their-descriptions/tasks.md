@@ -1,6 +1,6 @@
 ## Next
 
-2.2g (the desc refused), then the flip (2.2h).
+The flip (2.2h). Everything it expects is built on `chaining`.
 
 ## 1. Design
 
@@ -46,8 +46,9 @@ reads its gap entry again against its tree and records how much of its
         `chaining` fixture, which takes 2.2c's and 2.2d's tests.
   - [x] 2.2f The deal mends and strips the sample (4, 5): `deal/paths.ts`.
         Path's flip compares its deals' times with it.
-  - [ ] 2.2g Walls as wall runs after a comma (6) are done (`wallRuns`). Left:
-        a desc refused for a gap or an unpaired number (12).
+  - [x] 2.2g Walls as wall runs (6, `wallRuns`), and a gap or an unpaired
+        number refused (12) by `rules.numbers`, as "clues contradict": the
+        flip lists that wording change.
   - [ ] 2.2h The flip. The `supplied` terms of `forced`, `pairBreaks` and
         `weighed` (`path/hint.ts`, whose `why` reads each ruled-out pair's
         break) and the plan's continuity along a number's line
