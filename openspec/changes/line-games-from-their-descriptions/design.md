@@ -471,6 +471,29 @@ generator now shared.
   Tricky 88 (64), the slowest of those 275 ms (154). A whole hint walk costs a
   third more instructions.
 
+### Wordtrail (2026-12-13)
+
+Found built: the edge board, its cross sweep, dark squares by domain, live
+errors by `onWord`, and chain colors. The line drawn square to square and the
+path deal of § "Decisions" 2 were not on the fill board; 2.4a to 2.4e built
+them. The flip added what the app showed missing: dark squares drawn dark,
+a word's color on its arrows that run left or up, and no start ring from a
+cross.
+
+- A picked dictionary word lights its squares, where it outlined the letters.
+- The menu's sizes and the header name the word count ("5x5 Normal, 4
+  words").
+- Solve also crosses every edge off the trails.
+- The text copy is the engine's: a boxed grid, with arrows and crosses.
+- A size no words fit reads "No 4x4 puzzle has 5 words.", where it said too
+  many or too few; other refusals are the engine's "contradict" and "can't
+  have one".
+- A seed can deal another board.
+- A saved game from before does not load; IDs and links do.
+- Deals cost much the same: medians 1 to 3 ms on every menu board, none
+  over 30 ms. The menu's deals take 29% more instructions and a whole hint
+  walk 11% more.
+
 ## Risks / Trade-offs
 
 - [The group too large for one change] → § "Decisions" 3.

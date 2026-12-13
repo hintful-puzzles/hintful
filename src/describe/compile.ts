@@ -56,6 +56,7 @@ import {
   noteMarkOf,
   parseTechnique,
   relationMarkOf,
+  spelledKindsOf,
   stepsOf,
   type Technique,
   UNPLACED,
@@ -93,9 +94,11 @@ function runtimeImport(
   ].filter(named);
   // A spelled clue's reader is a module of its own, as it brings the word
   // list with it.
-  const spelling = named("spelledTrails")
-    ? `\nimport { spelledTrails } from "${runtime.replace("describe-runtime.ts", "spelled.ts")}";`
-    : "";
+  const spellers = ["spelledTrails", "spelledWords"].filter(named);
+  const spelling =
+    spellers.length > 0
+      ? `\nimport { ${spellers.join(", ")} } from "${runtime.replace("describe-runtime.ts", "spelled.ts")}";`
+      : "";
   const laying = named("layWords")
     ? `\nimport { layWords } from "${runtime.replace("solve/describe-runtime.ts", "generate/word-list/lay.ts")}";`
     : "";
@@ -111,6 +114,16 @@ function runtimeImport(
     ? `${line}\n\nconst DEV = import.meta.env.DEV;`
     : line;
 }
+
+/** The terms any of `t`'s arms says that are words spelled by a clue's records. */
+const spelledTerms = (t: Technique): string[] => [
+  ...new Set(
+    (t.says?.variants ?? []).flatMap((v) =>
+      v.terms.filter((x) => x.spells === true).map((x) => x.name),
+    ),
+  ),
+];
+const spells = (t: Technique): boolean => spelledTerms(t).length > 0;
 
 const HEADER = (source: string): string =>
   `// Compiled by \`npm run describe\` from ${source}: edit that, not this.`;
@@ -347,6 +360,7 @@ export function compileGame(
     defs: d.defs,
     breaks: { of: d.breaks, sorts: new Map() },
     clues,
+    spelled: spelledKindsOf(json),
     regions,
     boxes,
     boxesDealt: boxes !== null && space.regions?.[boxes] === "dealt",
@@ -648,6 +662,18 @@ export function compileGame(
                 "/** The techniques whose step is made for each square the firing decides. */",
                 `export const SAYS_EACH: readonly (keyof SaysById)[] = ${JSON.stringify(
                   own.filter((t) => t.says?.each).map((t) => t.id),
+                )};`,
+                "",
+              ]
+            : []),
+          ...(own.some(spells)
+            ? [
+                "/** The terms of each technique's firing that are words a spelled clue's",
+                " * records spell, which a step's reference marks. */",
+                `export const SAYS_SPELLS: Readonly<Record<string, readonly string[]>> = ${JSON.stringify(
+                  Object.fromEntries(
+                    own.filter(spells).map((t) => [t.id, spelledTerms(t)]),
+                  ),
                 )};`,
                 "",
               ]

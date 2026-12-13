@@ -111,8 +111,8 @@ describe("npm run describe bounds a wording's length", () => {
   });
 });
 
-describe("npm run describe reads a word the game supplies at the word list's lengths", () => {
-  const terms = { w: { supplied: "words" } } as const;
+describe("npm run describe reads a spelled word at the word list's lengths", () => {
+  const terms = { w: { spells: "T" } } as const;
 
   it("takes long: that only the list's longest words need", () => {
     expect(

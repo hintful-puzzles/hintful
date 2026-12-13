@@ -152,9 +152,9 @@ const UNREACHED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       "square for every game.",
   },
   wordtrail: {
-    "outline|edge":
-      "Every technique reasons from a letter, so its hint outlines letters; " +
-      "the engine's edge hint reads outlined edges for every game.",
+    "ring|cell":
+      "Every step decides edges, so its hint rings edges and no square; the " +
+      "engine's fill board reads a ringed square for every game.",
   },
 };
 

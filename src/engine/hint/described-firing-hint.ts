@@ -185,6 +185,10 @@ interface FiringShape<
   /** The techniques whose step is made for each square the firing decides
    * (`says.shown: each`): the compiled module's `SAYS_EACH`. */
   each?: readonly string[];
+  /** The terms of each technique's firing that are words the board spells,
+   * the compiled module's `SAYS_SPELLS`: a step's reference, which the game's
+   * reference aid marks, is them, by the aid's lowercase keys. */
+  spells?: Readonly<Record<string, readonly string[]>>;
   /** Of those, the techniques whose steps after the first continue it
    * (`continuesPrevious`), and are said as a later leg (`later`): the compiled
    * module's `SAYS_LEGS`. */
@@ -796,7 +800,19 @@ export function describedFiringHint<
             ? spec.highlights(marked, state)
             : { targets, strand: marked.strand }
         ) as H;
-        const step = { rung: kind, explanation: words.text, words, highlights };
+        const spelledBy = spec.spells?.[technique];
+        const reference = spelledBy?.flatMap((name) =>
+          (((says.terms as Record<string, unknown>)[name] ?? []) as string[]).map((w) =>
+            w.toLowerCase(),
+          ),
+        );
+        const step = {
+          rung: kind,
+          explanation: words.text,
+          words,
+          highlights,
+          ...(reference === undefined ? {} : { reference }),
+        };
         if (spec.journey === undefined) {
           const whole: Step = {
             ...step,

@@ -46,9 +46,8 @@ const isCount = (e: Expr): boolean =>
 export function checkStated(
   id: string,
   says: Says,
-  /** Each variant's terms by sort, and the terms the game supplies as words
-   * (`{ supplied: words }`), which have none: said as a list, as
-   * alternatives or by how many. */
+  /** Each variant's terms by sort, and its terms that are words (`spells`),
+   * which have none: said as a list, as alternatives or by how many. */
   variants: readonly {
     sorts: ReadonlyMap<string, Sort>;
     words?: readonly string[];

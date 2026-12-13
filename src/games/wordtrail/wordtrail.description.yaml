@@ -1,6 +1,14 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: wordtrail
+catalog:
+  name: Wordtrail
+  aliases: []
+  description: Word-path puzzle
+  objective: Divide the letters into words, each traced through letters side by side.
+  collection: own
+  family: lines
+  similar: Wend
 help:
   rules: |-
     Divide the letters into words. Each word is a trail of letters side by
@@ -56,8 +64,8 @@ help:
     lines and crosses rule out, is grayed and marked with a red cross.
     Search it, or press **Fits** for the words still to place or **Found**
     for those you have drawn; each length's button then counts only those.
-    Pick a word to outline the letters of each trail that still spells it;
-    a press on the board clears the outline.
+    Pick a word to light the squares of each trail that still spells it;
+    a press on the board puts them out.
   hints: |-
     **Hint** explains the next step rather than simply making it. It reasons
     only from the lines and crosses you have drawn, so it carries on from
@@ -84,8 +92,24 @@ help:
       says: "{stripes word: a trail of letters} spells a word, and its length is in the list"
 produces: regions
 sizes:
-  w: { min: 1, max: 12 }
-  h: { min: 1, max: 12 }
+  w: { min: 2, max: 8 }
+  h: { min: 2, max: 8 }
+  words: { min: 1 }
+settings:
+  words:
+    kind: number
+    gives: size
+    letter: n
+    kw: words
+    name: Words
+    doc: How many words the letters divide into, each 3 to 8 letters long. About a quarter of the squares are dark.
+    words: "{n} words"
+    min: 1
+    max: 16
+    default: 4
+    # A board's letters are between three fifths and four fifths of its
+    # squares, and each word is 3 to 8 of them.
+    noBoard: "30 * words > 8 * w * h or 80 * words < 6 * w * h"
 space:
   grid: { w: "w", h: "h" }
   edges: true
@@ -96,10 +120,10 @@ answer:
   # first square (end1) to its second and 3 the other way; and 2 none.
   value:
     sort: edge
-    domain: "range(1, 3)"
+    domain: "{d in range(1, 3) where d = 2 or (open(end1(c)) and open(end2(c)))}"
 define:
   # Whether square c holds a letter.
-  open(c): "clue(block, c) = none"
+  open(c): "clue(letter, c) != none"
   # Whether edge e holds a line, either way.
   lined(e): "value(e) = 1 or value(e) = 3"
   # Whether a line runs from square x to square y.
@@ -159,15 +183,17 @@ implied:
   onWord: >-
     forall e in edges where lined(e): exists k in clues(trail):
     joins(k, end1(e), end2(e)) and fits(k)
+# A letter no word can take is where the board is stuck, not yet a mistake
+# to point at: `onWord` paints the line no word can run along.
+breaches:
+  shape.1: []
 clues:
-  # A dark square, which holds no letter.
-  block: { at: cell, value: "range(0, 0)", means: "lines(at) = 0" }
   # A square's letter, a = 1 to z = 26. What the letters spell is read
   # through the trails.
   letter: { at: cell, value: "range(1, 26)", means: "true" }
   # A length and how many words of it the answer has. The list names each
   # length once.
-  words:
+  lengths:
     at: board
     fields:
       len: { value: "range(3, 8)" }
@@ -190,15 +216,53 @@ clues:
         open(x) and (pos(k, x) = 1 or (exists y in adj4(x): pos(k, y) = pos(k, x) - 1)))
 rules:
   # The list names each length once.
-  lengths: "forall k in clues(words), j in clues(words) where j != k: len(j) != len(k)"
+  once: "forall k in clues(lengths), j in clues(lengths) where j != k: len(j) != len(k)"
   # The lengths cover every letter.
-  total: "sum(k in clues(words) of len(k) * num(k)) = count(c in cells where open(c))"
+  total: "sum(k in clues(lengths) of len(k) * num(k)) = count(c in cells where open(c))"
+  # The list holds the number of words the board was asked for.
+  count: "sum(k in clues(lengths) of num(k)) = words"
 freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a line, key: L, paint: line }
+    2: { does: cross it out, key: X, paint: cross }
+    3: { does: draw a line the other way, key: B, paint: line }
+  primary: 1
+  secondary: 2
+  blank: 2
+  lines: { takes: "2" }
+  trace: { back: 3 }
+  boxes: trail
+  dictionary: { of: trail, fits: "fits(k)" }
+  plain: [letter]
+  boards: [4x4n3, 4x6n4, 5x5n4, 5x7n5, 7x7n6]
+  default: 5x5n4
+  defaultTier: Normal
+  hintMarks:
+    ring: the edges the step decides, drawn as the line or cross it asks for.
+    outline: the letter it reasons from.
+    stripes: the letters of the words it finds.
 deal:
   answer: words of the common list laid at random as trails on the grid, the squares they leave dark
   letter: the words' letters
-  words: every word's length
+  lengths: every word's length
   trail: every trail of the letters that spells a word of the list of a listed length
+  spelled:
+    trail: { letters: letter, lengths: lengths }
+  sample:
+    words:
+      forth: 1
+      back: 3
+      letters: letter
+      lengths: lengths
+      count: words
+      cover: [0.6, 0.8]
+    rest: 2
+id:
+  - repeated: lengths
+  - letterRuns: letter
+    before: ","
+tierLetters: en
 tiers: [Easy, Normal]
 names:
   onlyWord: "the words through a letter"
@@ -232,9 +296,7 @@ techniques:
       terms:
         c: c
         count: "|T|"
-        trails: "T"
-        trailWords: { supplied: words }
-        wordCount: { supplied: number }
+        trailWords: { spells: "T" }
         multi: { supplied: several }
       marks:
         outline: "{c}"
@@ -242,7 +304,7 @@ techniques:
         - when: "count = 1"
           look: "only {trailWords} still fits through {outline c: the outlined letter}"
           move: "{ring: this edge | these edges} must be as shown"
-        - look: "{fit: only {trailWords} | just {numeral wordCount} words} still {trailWords: fits | fit} through {outline c: the outlined letter} and {trailWords: agrees | agree} on {ring: this edge | these edges}"
+        - look: "{fit: only {trailWords} | just {numeral trailWords} words} still {trailWords: fits | fit} through {outline c: the outlined letter} and {trailWords: agrees | agree} on {ring: this edge | these edges}"
           move: "{if multi: they | it} must be as shown"
   # The trails of n letters still allowed, as many as the list has words of
   # n letters: each is one of them. Two that share a square make the marks
@@ -251,7 +313,7 @@ techniques:
   - id: onlyLength
     tier: Normal
     for: >-
-      j in clues(words), T = fitting(len(j))
+      j in clues(lengths), T = fitting(len(j))
       where |T| = num(j)
       and (exists k in T, x in cells where pos(k, x) > 0, y in adj4(x):
         decides({k}, x, y))
@@ -269,8 +331,7 @@ techniques:
       terms:
         len: "len(j)"
         n: "num(j)"
-        trails: "T"
-        trailWords: { supplied: words }
+        trailWords: { spells: "T" }
         multi: { supplied: several }
       marks:
         stripes: "{x in cells where exists k in T: pos(k, x) > 0}"

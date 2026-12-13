@@ -10,7 +10,7 @@ import { HIGHLIGHT_NONE } from "../../mechanics/note-taking-cell.ts";
 import { drawMistake, drawRectCorners } from "../../render/draw.ts";
 import { drawRuledOutCross, JOINED_OPEN } from "../../render/piece.ts";
 import { wallHalf } from "../../render/region-walls.ts";
-import { sweepStep } from "../../render/win-wave.ts";
+import { type Flash, sweepStep } from "../../render/win-wave.ts";
 import { type Clues, type FillBoard, listOf } from "../board.ts";
 import { partOf, strikesShown } from "../cycles.ts";
 import { dividerSides } from "../dividers.ts";
@@ -98,6 +98,25 @@ import {
 /** How long a piece placed or taken away grows or shrinks, in seconds; the
  * midend stretches it to a hint step's. */
 export const PLACE_ANIM_TIME = 0.13;
+
+/** The win flash's tone on square `i`, `null` for a dark one, which is no
+ * part of the answer and stays dark: along `around`, the positions round a
+ * loop or a numbered line, where the board has them, only whose squares light
+ * and are asked about, since the positions asked are the route the highlight
+ * travels; else by the sweep over the part `whole` it lies in. */
+function flashTone(
+  flash: Flash,
+  around: Int32Array | null,
+  whole: readonly number[],
+  w: number,
+  i: number | null,
+): number {
+  if (i === null) return 0;
+  if (around !== null) return around[i] >= 0 ? flash.win(around[i]) : 0;
+  return flash.win(
+    whole.reduce((s, c) => s + sweepStep(c % w, Math.floor(c / w)), 0) / whole.length,
+  );
+}
 
 /** One more than the pick cell `i`'s number is, or 0. */
 function pickOf<C extends Clues<C>>(
@@ -259,15 +278,8 @@ export function tileWordsOf<C extends Clues<C>>(
         side < 0
           ? partOf(cx.module, state, i)
           : [i, i + DIRS[side][0] + DIRS[side][1] * w];
-      // Round a loop, only its squares light and are asked about, since
-      // the positions asked are the route the highlight travels.
-      if (around === null)
-        k |=
-          flash.win(
-            whole.reduce((s, c) => s + sweepStep(c % w, Math.floor(c / w)), 0) /
-              whole.length,
-          ) << TONE_SHIFT;
-      else if (around[i] >= 0) k |= flash.win(around[i]) << TONE_SHIFT;
+      k |=
+        flashTone(flash, around, whole, w, ds.dark?.[i] === 1 ? null : i) << TONE_SHIFT;
       const hk = words.hintWord(x, y);
       let lk =
         words.lineWord[i] |
@@ -339,6 +351,7 @@ export function tileWordsOf<C extends Clues<C>>(
         clue,
         part,
         label: label?.text ?? null,
+        dark: ds.dark?.[i] === 1,
         breach,
         highlight: highlit[i] - 1,
         anim: grows ? { from: before[i], frac } : null,
@@ -402,6 +415,7 @@ function drawTile<C extends Clues<C>>(
     part,
     struck,
     label: t.label,
+    dark: t.dark,
     breach: t.breach,
     highlight: t.highlight,
     faded: play.highlights?.[t.highlight]?.paint === "faded",

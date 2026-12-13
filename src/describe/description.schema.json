@@ -359,7 +359,7 @@
       ]
     },
     "saidTerm": {
-      "description": "A formula over the binding, or a term only the game's code can know, by its kind: the game's hook for the technique returns it (`SuppliedById` in the compiled module), and a wording's `when` cannot read it. `words` is a list of words said as they are: `{term}` as a list, `{either term}` as alternatives, `{term: one | several}` by how many. `several` is the engine's: whether the step decides more than one element, over all its legs.",
+      "description": "A formula over the binding, or a term only the game's code can know, by its kind: the game's hook for the technique returns it (`SuppliedById` in the compiled module), and a wording's `when` cannot read it. `several` is the engine's: whether the step decides more than one element, over all its legs. `spells` is a set of a spelled clue's records (`deal.spelled`): the words they spell, as the board writes them, each once, alphabetical, said as `{term}` (a list), `{either term}` (alternatives) or `{term: one | several}` (by how many); `{numeral term}` counts them, and a step's reference (the dictionary) marks them.",
       "oneOf": [
         {
           "$ref": "#/$defs/formula"
@@ -367,10 +367,16 @@
         {
           "type": "object",
           "additionalProperties": false,
+          "required": ["spells"],
+          "properties": { "spells": { "$ref": "#/$defs/formula" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
           "required": ["supplied"],
           "properties": {
             "supplied": {
-              "enum": ["flag", "number", "element", "elements", "words", "several"]
+              "enum": ["flag", "number", "element", "elements", "several"]
             }
           }
         }

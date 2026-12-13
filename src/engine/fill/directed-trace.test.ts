@@ -166,4 +166,17 @@ describe("a fill board whose lines run one way", () => {
         expect(tip).toBeGreaterThan(Math.max(...base));
       }
   });
+
+  it("counts no cross as a line into or out of a square", () => {
+    const rings = (...set: number[][]) =>
+      renderScenario({
+        game,
+        id: `3x3:${BOARD}`,
+        moves: set.map((s) => ({ set: s })),
+      }).recording.ops.filter((o) => o.op === "circle").length;
+    const run = [sp.edgeOf(0, 1), FORTH];
+    const cross = [sp.edgeOf(0, 3), NONE];
+    expect(rings(cross)).toBe(rings());
+    expect(rings(run, cross)).toBe(rings(run));
+  });
 });

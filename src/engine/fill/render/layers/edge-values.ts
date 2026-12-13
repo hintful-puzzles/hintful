@@ -177,7 +177,6 @@ export function coveredSide(pal: FillPalette, edgeWord: number): number {
  * under it, every edge before any color so that one side's edge never cuts
  * across another at a turn. */
 export function paintEdgeValues(pal: FillPalette, f: TileFrame, play: FillPlay): void {
-  const drawn = play.primary;
   const piece = (f.chain >> PIECE_SHIFT) & CHAIN_FIELD;
   const arrives = (f.chain >> ARRIVES_SHIFT) & CHAIN_FIELD;
   const marks: {
@@ -221,7 +220,7 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame, play: FillPlay):
     // The number whose color the side takes: the line arriving from the
     // number before is still that stretch's.
     const chain =
-      v !== drawn || piece === 0
+      !isLineValue(play, v) || piece === 0
         ? 0
         : d + 1 === arrives
           ? (f.chain >> ARRIVES_COLOR_SHIFT) & CHAIN_FIELD
@@ -265,6 +264,7 @@ function paintRunStart(
   if (play.trace?.back === undefined) return;
   let out: number | null = null;
   for (const { d, color, value } of marks) {
+    if (!isLineValue(play, value)) continue;
     if (!runsOut(value === play.primary, d)) return;
     out = color;
   }

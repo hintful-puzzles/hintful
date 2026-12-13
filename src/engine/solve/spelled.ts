@@ -1,6 +1,7 @@
 /** A board's spelled clue (`deal.spelled`): a record a trail, read off the
  * letters as the board loads. */
 
+import { letterChar } from "../generate/word-list/letters.ts";
 import { trailsOf } from "../generate/word-list/trails.ts";
 import type { ClueList, GridSpace } from "./describe-runtime.ts";
 
@@ -22,4 +23,22 @@ export function spelledTrails(
     return places;
   });
   return { n: pos.length, pos };
+}
+
+/** The words records `of` of a spelled clue `records` spell on `letters`,
+ * in capitals as the board draws its letters, alphabetical, each once: two
+ * trails of one word are one word to the player. */
+export function spelledWords(
+  records: { readonly pos: readonly (readonly number[])[] },
+  letters: ClueList,
+  of: readonly number[],
+): string[] {
+  const words = of.map((k) => {
+    const word: string[] = [];
+    records.pos[k].forEach((place, c) => {
+      if (place > 0) word[place - 1] = letterChar(letters.valueAt[c]);
+    });
+    return word.join("").toUpperCase();
+  });
+  return [...new Set(words)].sort();
 }

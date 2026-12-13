@@ -14,10 +14,6 @@ import { letterChar } from "./letters.ts";
 /** A trail, its squares in reading order. */
 export type Trail = readonly number[];
 
-/** The word `trail` spells on `letters`, in lowercase. */
-export const spell = (letters: Uint8Array, trail: Trail): string =>
-  trail.map((i) => letterChar(letters[i])).join("");
-
 /** The squares beside square `i` on a `w` × `h` grid, up, down, left, right. */
 export function neighbors(w: number, h: number, i: number): number[] {
   const x = i % w;

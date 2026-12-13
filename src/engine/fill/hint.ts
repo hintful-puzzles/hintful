@@ -99,6 +99,7 @@ export interface FillHintModule<C> extends LadderedFillModule<C> {
       { readonly step?: readonly Clauses[]; readonly fact?: readonly Clauses[] }
     >
   >;
+  readonly SAYS_SPELLS?: Readonly<Record<string, readonly string[]>>;
   readonly SAYS_EACH?: readonly string[];
   readonly SAYS_LEGS?: readonly string[];
   readonly RULES_OUT?: DescribedRulesOut;
@@ -319,6 +320,7 @@ export function fillHint<C extends object>(
     ...(module.play?.carries === undefined || module.play.primary === undefined
       ? {}
       : { carries: { line: module.play.primary, clauses: module.play.carries } }),
+    ...(module.SAYS_SPELLS === undefined ? {} : { spells: module.SAYS_SPELLS }),
     ...(module.SAYS_EACH === undefined ? {} : { each: module.SAYS_EACH }),
     ...(module.SAYS_LEGS === undefined ? {} : { legs: module.SAYS_LEGS }),
     ...(module.RULES_OUT === undefined ? {} : { rulesOut: module.RULES_OUT }),

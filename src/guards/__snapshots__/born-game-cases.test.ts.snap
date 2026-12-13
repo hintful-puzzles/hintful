@@ -621,3 +621,10 @@ exports[`unruly: pinned hint positions > says, at each pin 1`] = `
   "unique": "This row's discs all sit where the outlined row's do, so a disc in this cell would copy it: it must hold a block.",
 }
 `;
+
+exports[`wordtrail: pinned hint positions > says, at each pin 1`] = `
+{
+  "onlyLength": "The striped letters spell POWER, the only 5-letter word that still fits, so these edges must be as shown.",
+  "onlyWord": "Only WATERWAY and WAY still fit through the outlined letter and agree on these edges, so it must be as shown.",
+}
+`;

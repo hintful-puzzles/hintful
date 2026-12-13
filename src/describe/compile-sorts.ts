@@ -168,7 +168,7 @@ export const scalar = (s: Sort): boolean =>
 
 /** The sort a supplied term of a kind is checked as: an element or a set of
  * them is a cell's to the checker, which asks only that it be elements. */
-export function suppliedSort(kind: Exclude<SuppliedKind, "words">): Sort {
+export function suppliedSort(kind: SuppliedKind): Sort {
   const cell: Sort = { k: "elem", e: "cell" };
   switch (kind) {
     case "flag":
@@ -383,6 +383,9 @@ export interface Env {
     sorts: Map<string, Sort>;
   };
   clues: ReadonlyMap<string, ClueKind>;
+  /** The clues the board reads off its letters (`deal.spelled`), with the
+   * clues each is read from. */
+  spelled?: Readonly<Record<string, { letters: string }>>;
   /** The partitions the board deals, by name. */
   regions: ReadonlySet<string>;
   /** The partition among the units, whose parts are the space's boxes: its

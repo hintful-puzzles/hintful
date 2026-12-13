@@ -26,6 +26,7 @@ import type { Partition } from "../../../solve/describe-runtime.ts";
 import {
   type Clues,
   type FillBoard,
+  listOf,
   spaceOf,
   walledParts,
   walledPlayedWhole,
@@ -54,6 +55,17 @@ import {
 } from "../tile-word.ts";
 import { coveredSide } from "./edge-values.ts";
 import type { TileFrame } from "./layer.ts";
+
+/** The cells with no letter on a board whose letters spell a clue
+ * (`deal.spelled`), drawn dark, by index; `null` on any other board. */
+export function darkOf<C extends Clues<C>>(
+  { darkBy }: FillSetup<C>,
+  b: FillBoard<C>,
+): Uint8Array | null {
+  if (darkBy === null) return null;
+  const { valueAt } = listOf(b.dealt, darkBy);
+  return Uint8Array.from({ length: b.w * b.h }, (_, c) => (valueAt[c] < 0 ? 1 : 0));
+}
 
 /** Each cell's walls and the slot of its part's fill, where the board has
  * a partition drawn; and where it has them, its inset partition's walls
@@ -171,8 +183,9 @@ export function paintSurface(
           ? pal.COL_ALONG_COLUMN
           : null;
   // A mark covering the square takes the flash, on the ground it had.
-  const ground =
-    tone && !frame.litLines && coveredSide(pal, frame.edgeWord) < 0
+  const ground = frame.dark
+    ? pal.COL_DARK
+    : tone && !frame.litLines && coveredSide(pal, frame.edgeWord) < 0
       ? winSlot(tone)
       : (frame.tint & TINT_FILL) === TINT_DARK
         ? pal.COL_DARK_FINISHED

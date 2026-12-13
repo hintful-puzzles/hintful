@@ -48,10 +48,14 @@ export type Clues<C> = {
 };
 
 /** A clue at the board with fields: `n` entries, each field a list of them,
- * a list field's entries each a list (Crossing's numbers, their digits). */
+ * a list field's entries each a list (Crossing's digits, a trail's places). */
 export interface FieldClue {
   readonly n: number;
-  readonly [field: string]: number | readonly number[] | readonly Int32Array[];
+  readonly [field: string]:
+    | number
+    | readonly number[]
+    | readonly Int32Array[]
+    | readonly (readonly number[])[];
 }
 
 /** Whether a kind's clues are a clue at the board's records, not a list. */

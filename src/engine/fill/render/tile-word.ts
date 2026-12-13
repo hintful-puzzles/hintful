@@ -205,6 +205,9 @@ export type TileWords = {
   readonly clue: ShownClue | null;
   readonly part: CellPart | null;
   readonly label: string | null;
+  /** Whether the cell is drawn dark, having no letter (`darkOf`): the
+   * board's alone, so no word holds it. */
+  readonly dark: boolean;
   /** A breach's labels on the cell, which no word has room for: a change to
    * them repaints the tile (`FillDrawState.breaches`). */
   readonly breach: Breach | null;

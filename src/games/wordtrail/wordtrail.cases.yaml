@@ -1,0 +1,98 @@
+# Wordtrail's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards as they
+# are played.
+#
+# The board most cases play is 4x3, GLAND and POEM, where NAME along the top
+# is a word that does not fit:
+#
+#     N A M E      N<A M<E
+#                  v ^   ^
+#     D L G O      D L<G O
+#                        ^
+#     # # # P      # # # P
+#
+# Its edges are numbered row by row, each square's edge to the right before
+# its edge down. A line reads from the edge's first square, or `back` from
+# its second.
+
+values:
+  line: 1
+  cross: 2
+  back: 3
+
+hint:
+  params:
+    - {w: 5, h: 5, diff: 1, sizes: {words: 4}}
+  pins:
+    # Held on 73 of 83 positions walked.
+    onlyWord: "5x5n4dn:3358,1awr2ypewialtan1cit1cot1"
+    # Held on 80 of 83 positions walked.
+    onlyLength:
+      id: "5x5n4dn:3445,eak1tw2ge1per2ow2dlig1"
+      moves:
+        - {set: [0, 1, 2, 1, 1, 3]}
+        - {set: [15, 1, 16, 2, 8, 3]}
+        - {set: [36, 3]}
+
+ids:
+  - id: "4x3n2de:45,namedlgo3p"
+    holds: {dealt.lengths.len: [4, 5], dealt.letter.at: [0, 1, 2, 3, 4, 5, 6, 7, 11]}
+    writesBack: true
+  - {id: "4x3n2de:45,namedlgo3", refused: DESC_TOO_SHORT}
+  - {id: "4x3n2de:45,namedlgo3pq", refused: DESC_TOO_LONG}
+  - {id: "4x3n2de:45,namedlgo3P", refused: "/can't have one/"}
+  # Lengths that are not the letters' count, and one no word has.
+  - {id: "4x3n2de:46,namedlgo3p", refused: "/contradict/"}
+  - {id: "4x3n2de:27,namedlgo3p", refused: DESC_OUT_OF_RANGE}
+  - {id: "4x3n2de:,namedlgo3p", refused: "/can't have one/"}
+
+params:
+  - {read: "6x4n4de", full: "6x4n4de", brief: "6x4n4"}
+  # A bare size takes the default's words and tier.
+  - {read: "5x5", full: "5x5n4dn", brief: "5x5n4"}
+  - {read: "1x4n2de", refused: "/at least 2/"}
+  - {read: "9x4n2de", refused: "/at most 8/"}
+  - {read: "4x4n5de", refused: "/words/"}
+  - {read: "8x8n4de", refused: "/words/"}
+
+positions:
+  - id: "4x3n2de:45,namedlgo3p"
+    solve: true
+    status: solved
+  # Lines alone finish it, with nothing crossed out.
+  - id: "4x3n2de:45,namedlgo3p"
+    moves:
+      - {set: [9, back, 3, back, 0, back, 1, line, 13, back, 6, back, 4, back]}
+    status: solved
+  # POEM drawn backwards is no word.
+  - id: "4x3n2de:45,namedlgo3p"
+    moves:
+      - {set: [9, back, 3, back, 0, back, 1, line, 13, line, 6, line, 4, line]}
+    status: ongoing
+  # GLAND runs from A to N, never the other way.
+  - id: "4x3n2de:45,namedlgo3p"
+    moves:
+      - {set: [0, line, 3, line, 1, line]}
+    breaks: [onWord, shape.1]
+  # A line the answer lacks, and a cross on one it has.
+  - id: "4x3n2de:45,namedlgo3p"
+    moves:
+      - {set: [1, line, 2, line, 6, cross]}
+    mistakes: 2
+  - id: "4x3n2de:45,namedlgo3p"
+    moves:
+      - {set: [1, line, 4, back]}
+    text: "+---+---+---+---+
+
+      | N   A   M < E |
+
+      + v +   +   +   +
+
+      | D   L   G   O |
+
+      + x + x + x +   +
+
+      |   x   x   x P |
+
+      +---+---+---+---+\n"

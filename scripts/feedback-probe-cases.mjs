@@ -4631,8 +4631,24 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/render/layers/edge-values.ts",
-    testedVia: "src/engine/fill/set-panel.ts",
+    testedVia: [
+      "src/engine/fill/set-panel.ts",
+      "src/generated/engine/testing/fixtures/spelling/spelling.compiled.ts",
+      "src/generated/engine/testing/fixtures/flowing/flowing.compiled.ts",
+    ],
     cases: [
+      {
+        within: "paintEdgeValues",
+        why: "an arrow running left or up takes no piece's color",
+        find: "!isLineValue(play, v) || piece === 0",
+        replace: "v !== play.primary || piece === 0",
+      },
+      {
+        within: "paintRunStart",
+        why: "a cross counts as a line, so a ring follows crosses",
+        find: "if (!isLineValue(play, value)) continue;",
+        replace: "",
+      },
       {
         within: "coveredSide",
         why: "a domino's halves are lit one at a time on the win flash",
@@ -4905,8 +4921,15 @@ export const MODULES = [
     testedVia: [
       "src/engine/fill/render.ts",
       "src/generated/engine/testing/fixtures/orbiting/orbiting.compiled.ts",
+      "src/generated/engine/testing/fixtures/spelling/spelling.compiled.ts",
     ],
     cases: [
+      {
+        within: "darkOf",
+        why: "a square with no letter is drawn as any other",
+        find: "(valueAt[c] < 0 ? 1 : 0)",
+        replace: "(valueAt[c] < 0 ? 0 : 0)",
+      },
       {
         within: "paintSurface",
         why: "a finished region round a black dot is painted as round a white one",
@@ -6930,6 +6953,12 @@ export const MODULES = [
         find: "places[c] = i + 1;",
         replace: "places[c] = i;",
       },
+      {
+        within: "spelledWords",
+        why: "a word two trails spell is said twice, and counted twice",
+        find: "[...new Set(words)].sort()",
+        replace: "words.sort()",
+      },
     ],
   },
   {
@@ -7002,6 +7031,18 @@ export const MODULES = [
         why: "the boxes are filled out of reading order",
         find: "sort(([a], [b]) => a - b)",
         replace: "sort(([a], [b]) => b - a)",
+      },
+    ],
+  },
+  {
+    module: "src/engine/hint/described-firing-hint.ts",
+    testedVia: "src/generated/engine/testing/fixtures/spelling/spelling.compiled.ts",
+    cases: [
+      {
+        within: "describedFiringHint",
+        why: "a step's words are not the reference aid's keys, so none is marked",
+        find: "w.toLowerCase(),",
+        replace: "w,",
       },
     ],
   },

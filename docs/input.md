@@ -676,9 +676,8 @@ builds `interpretMove` and `crossDrag`. `move` turns the edges a release
 changes into the game's own saved move. Export
 `crossDrag` and add it to `drag-marks.test.ts`
 (§ "A mark outside the verbs that drags"). Exemplars:
-[`path/`](../src/games/path/), and
-[`wordtrail/`](../src/games/wordtrail/) for lines that run one way, whose
-saved move must refuse a line with no direction.
+[`path/`](../src/games/path/). A game whose lines run one way also refuses
+a saved move holding a line with no direction.
 
 **A game born from its description says `play.trace` instead**, its answer
 on the edges, and writes none of this: [`fill/trace-input.ts`](../src/engine/fill/trace-input.ts)

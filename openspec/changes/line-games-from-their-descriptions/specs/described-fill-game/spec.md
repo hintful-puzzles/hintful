@@ -362,3 +362,26 @@ letters.
 
 - **WHEN** a drawn line runs a word and goes on past its last letter
 - **THEN** no box is filled by it
+
+### Requirement: A born hint may name the words a set spells
+
+A born game whose board spells a clue from its letters SHALL be able to state
+a hint's term as a set of those records. The step's sentence SHALL be able to
+say their words, each once and in order, or count them, and the step SHALL
+name every one as a reference item, counted or said.
+
+#### Scenario: More words than a sentence holds
+
+- **WHEN** five words still fit through a letter and naming them would run the
+  sentence past its length
+- **THEN** the sentence counts them and the dictionary marks all five
+
+### Requirement: A born board of spelled letters draws its letterless squares dark
+
+A born game whose board spells a clue from its letters SHALL draw each square
+with no letter dark.
+
+#### Scenario: A square no word covers
+
+- **WHEN** a board is dealt whose words leave squares uncovered
+- **THEN** those squares are drawn dark and every other square is not

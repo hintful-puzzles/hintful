@@ -448,7 +448,7 @@ function wordingsIn(
     const says = parseTechnique("", id, t).says;
     if (says === null) return;
     for (const v of says.variants) {
-      const lists = v.terms.filter((x) => x.supplied === "words").map((x) => x.name);
+      const lists = v.terms.filter((x) => x.spells === true).map((x) => x.name);
       const spoken = withSuppliedWords(NO_CLAUSES, lists, []);
       for (const w of v.words) out.push({ where: id, w, spoken });
     }

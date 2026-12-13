@@ -276,9 +276,10 @@ function article<E>(term: string, cx: StatedContext<E>): Words {
   return a(v);
 }
 
-/** A number term as a plain count, in digits. */
+/** A number term as a plain count, in digits; a list of words is counted. */
 function numeral<E>(term: string, cx: StatedContext<E>): string {
-  const n = cx.terms[term];
+  const t = cx.terms[term];
+  const n = Array.isArray(t) && typeof t[0] === "string" ? t.length : t;
   if (typeof n !== "number")
     throw new Error(`stated clause: {numeral ${term}} is no number term`);
   return String(n);
@@ -338,7 +339,7 @@ function colored<E>(
     if (either) throw new Error(`stated clause: {either ${name}} is no values term`);
     return Narration.verbatim(t);
   }
-  // A list of words the game supplies (`{ supplied: words }`), said as they are.
+  // A list of words the board spells, said as they are.
   if (Array.isArray(t) && t.length > 0 && t.every((w) => typeof w === "string"))
     return Narration.verbatim((either ? joinOr : joinWith)(t as string[]));
   const values =

@@ -1016,8 +1016,9 @@ clicking an item spotlights its candidate placements. It is opened from the
 Game controls panel and does not block play. The requirement is the
 reference-aid one in [`ts-engine`](../openspec/specs/ts-engine/spec.md).
 Exemplars: [`fill/set-panel.ts`](../src/engine/fill/set-panel.ts) for pieces
-(`play.sets`, Dominosa's),
-[`wordtrail/dictionary.ts`](../src/games/wordtrail/dictionary.ts) for words.
+(`play.sets`, Dominosa's), and
+[`fill/word-panel.ts`](../src/engine/fill/word-panel.ts) for words
+(`play.dictionary`, Wordtrail's).
 A described board of numbers with a list typed along its sites declares one
 in two words, `play.along.panel` (`engine/fill/record-panel.ts`), and writes
 no code for it.
@@ -1051,7 +1052,7 @@ no code for it.
   passes them on as the model's `hinted`, and the panel colors them as the
   hint. Wordtrail's step names the words its sentence reasons from.
 - **Share the definition of "still fits" with the hint.** Wordtrail's list
-  and its hint read one compiled `fitting`, so a word the panel offers is
+  and its hint read one compiled `fits`, so a word the panel offers is
   one the hint may reason from.
 - **`select(state, ui, key)` answers as `interpretMove` does.** Spotlighting
   mutates the `Ui` and returns `UI_UPDATE`; `null` skips the repaint. It may

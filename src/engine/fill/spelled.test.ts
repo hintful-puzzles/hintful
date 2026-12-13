@@ -7,10 +7,12 @@
 import { describe, expect, it } from "vitest";
 import * as spelling from "../../generated/engine/testing/fixtures/spelling/spelling.compiled.ts";
 import { FREE } from "../color/colors.ts";
-import { GOAL_WASH } from "../color/palette.ts";
+import { GOAL_WASH, wallFill } from "../color/palette.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import { LEFT_BUTTON } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
+import { clueList } from "../solve/describe-runtime/clues.ts";
+import { spelledWords } from "../solve/spelled.ts";
 import { fixtureGame } from "../testing/fixture-games.ts";
 import { walkHint } from "../testing/plan-walk.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
@@ -41,9 +43,38 @@ describe("a clue spelled by the board's letters", () => {
     expect(words).toContain("pea");
   });
 
+  it("says a word two trails spell once, the words in order", () => {
+    const trails = {
+      pos: [
+        [1, 2, 0],
+        [0, 0, 1],
+        [2, 1, 0],
+        [1, 2, 0],
+      ],
+    };
+    const letters = clueList([0, 1, 2], [1, 2, 3], 3);
+    expect(spelledWords(trails, letters, [0, 2, 3, 1])).toEqual(["AB", "BA", "C"]);
+  });
+
   it("is read through by a technique, and the hint plays it", () => {
     const board = game.newState(params, DESC);
     expect(walkHint(game, board, { asks: 20 }).solved).toBe(true);
+  });
+
+  it("names a set of its records by the words they spell, and marks them", () => {
+    const steps: { explanation: string; reference?: readonly string[] }[] = [];
+    walkHint(game, game.newState(params, DESC), {
+      asks: 20,
+      planned: (plan) => steps.push(...plan),
+    });
+    expect(steps).not.toHaveLength(0);
+    for (const { explanation, reference } of steps) {
+      expect(reference).not.toHaveLength(0);
+      for (const word of reference ?? []) {
+        expect(word).toBe(word.toLowerCase());
+        expect(explanation).toContain(word.toUpperCase());
+      }
+    }
   });
 });
 
@@ -81,6 +112,27 @@ describe("a board of words laid as trails", () => {
     expect(
       encodeDesc(spelling as never, spelling.deal as never, sp, board.dealt as never),
     ).toBe(desc);
+  });
+});
+
+describe("a board with squares that have no letter", () => {
+  const dark = (id: string) => {
+    const fill = game
+      .colors([1, 1, 1])
+      .map(String)
+      .indexOf(String(wallFill([1, 1, 1])));
+    return renderScenario({ game, id }).recording.ops.filter(
+      (o) => o.op === "rect" && o.color === fill,
+    ).length;
+  };
+
+  it("draws those squares dark, and no other", () => {
+    expect(dark(`3x2n2de:${DESC}`)).toBe(0);
+    const big = game.decodeParams("4x4n3de");
+    const { desc } = game.newDesc(big, randomNew("a"));
+    const letters = desc.split(",")[1].replace(/[0-9]+/g, "").length;
+    expect(letters).toBeLessThan(16);
+    expect(dark(`4x4n3de:${desc}`)).toBe(16 - letters);
   });
 });
 
@@ -208,6 +260,17 @@ describe("boxes filled from the drawn lines", () => {
     const both = frame([3, 4, 5], [0, 1, 2]);
     expect(both.boxed).toBe("CATPEN");
     expect(both.filled).toEqual([inks[0], inks[1]]);
+  });
+
+  it("colors the arrows of the box's word, whichever way each runs", () => {
+    // `cat` written right to left, over `pen`.
+    const heads = renderScenario({
+      game,
+      id: "3x2n2de:33,tacpen",
+      moves: [{ set: [sp.edgeOf(2, 1), 3, sp.edgeOf(1, 0), 3] }],
+    }).recording.ops.flatMap((o) => (o.op === "polygon" ? [inked(o.fill)] : []));
+    // Two arrows, each drawn from both of its squares.
+    expect(heads).toEqual([inks[0], inks[0], inks[0], inks[0]]);
   });
 
   it("fills none from a line that runs the word backwards", () => {

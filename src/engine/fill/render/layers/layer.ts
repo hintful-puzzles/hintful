@@ -46,6 +46,8 @@ export interface TileFrame {
   /** The clue of the part this is the first cell of, as written; `null`
    * where it is none's first. */
   readonly label: string | null;
+  /** Whether the cell is drawn dark, having no letter (`darkOf`). */
+  readonly dark: boolean;
   /** The labels of a breach on the cell (`breaches.ts`), or `null`. */
   readonly breach: Breach | null;
   /** The player's highlight on the cell (`play.highlights`), by its index,

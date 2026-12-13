@@ -500,8 +500,8 @@ it does that the helper would not.
 
 Write `textFormat` with it: the game gives each place's text, and the walk
 writes the rows, the lines between them and the newlines. `gridText` for
-cells in rows, joined by edges (`spokes/state.ts`) or with clues on them
-(`wordtrail/state.ts`); `boxedGridText` for a rim round every cell
+cells in rows, joined by edges or with clues on them
+(`spokes/state.ts`); `boxedGridText` for a rim round every cell
 (`engine/fill/text-format.ts`). A clue row above or below is the game's own line.
 
 **A game whose text is not a walk over its places keeps its own and says
@@ -1257,7 +1257,9 @@ it. It counts a number done once the drawn lines satisfy it. Where a rule carrie
 line draws it thin (`EdgeValuePainter.thin`), and on a board of numbered
 lines the plan follows a number's line (`lineContinuity`, `numbered.ts`). A
 text copy writes a wall `#`. Exemplars: `skeleton/edges/`, `path/`,
-`pearl/`, and `wordtrail/` for directed lines.
+`pearl/`, and `wordtrail/` for directed lines. A board whose letters spell a
+clue (`deal.spelled`, `solve/spelled.ts`) draws its squares with no letter
+dark.
 
 ### `border-grid.ts` — the half-grid edge geometry
 
@@ -1484,7 +1486,7 @@ edges its sentence gives a shape (`ShapedEdge`), and `trackEdgeStep` is the
 both squares. In the tile, `drawEdgeHints` asks the game's declared
 `EdgeShapes` for its own line and cross in the outline's ink, and for where
 an asked side's ring goes (`ring`), drawing the ring with the asked shape
-inside, under the square's content. Exemplars: `skeleton/edges/render.ts`, `wordtrail/render.ts`.
+inside, under the square's content. Exemplar: `skeleton/edges/render.ts`.
 
 ## `generate/` — random partitions, tilings and placements
 

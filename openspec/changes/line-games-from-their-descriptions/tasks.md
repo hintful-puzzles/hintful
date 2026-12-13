@@ -1,6 +1,6 @@
 ## Next
 
-Wordtrail (2.4), split below: 2.4f, the flip, is next.
+Spokes (2.5) is next.
 
 ## 1. Design
 
@@ -74,7 +74,7 @@ reads its gap entry again against its tree and records how much of its
         (`fill/deal/add.ts`) and the flag `written: offAlone`, on `laying`.
   - [x] 2.3h The flip. What a player sees differently is in design.md, and
         what it found in the engine in its commit.
-- [ ] 2.4 Wordtrail born. Read against the tree 2026-12-13: the directed rules
+- [x] 2.4 Wordtrail born. Read against the tree 2026-12-13: the directed rules
       are already in `mechanics/line-drawing.ts` (gap 2), and nothing else of
       its entry is on the born board.
   - [x] 2.4a Lines that run one way (2, 3): `play.trace.back`, on `flowing`.
@@ -89,11 +89,8 @@ reads its gap entry again against its tree and records how much of its
         The flip looks at the frames.
   - [x] 2.4e The dictionary as a reference over the enumerated clue (10):
         `play.dictionary`, on `spelling`.
-  - [ ] 2.4f The flip, its hint's word terms stated as terms (9), and each
-        step's `reference` the words it names, which the panel marks. A picked
-        word washes its squares, as a picked domino does (`FillUi.spotItem`),
-        where Wordtrail outlines them: list that, and look at it over colored
-        words.
+  - [x] 2.4f The flip: word terms (`spells`) with each step's `reference`,
+        and what the app showed missing (design.md § "What each flip changed").
 - [ ] 2.5 Spokes born.
 - [ ] 2.6 Bridges born.
 - [ ] 2.7 Signpost born.

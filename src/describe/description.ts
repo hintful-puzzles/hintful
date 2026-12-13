@@ -375,6 +375,8 @@ export interface SaidTerm {
   expr: Expr | null;
   supplied: SuppliedKind | null;
   broke: { name: string; term: string | null } | null;
+  /** `expr` is a set of a spelled clue's records, and the term their words. */
+  spells?: true;
 }
 
 /** One set a firing marks: its role, and where the role holds several sorts,
@@ -965,14 +967,22 @@ function parseSays(stated: StatedSays, at: (part: string, src: string) => Expr):
         ([n, src]): SaidTerm =>
           typeof src === "string"
             ? { name: n, expr: at(`${label} ${n}`, src), supplied: null, broke: null }
-            : "broke" in src
+            : "spells" in src
               ? {
                   name: n,
-                  expr: null,
+                  expr: at(`${label} ${n}`, src.spells),
                   supplied: null,
-                  broke: { name: src.broke, term: src.term },
+                  broke: null,
+                  spells: true,
                 }
-              : { name: n, expr: null, supplied: src.supplied, broke: null },
+              : "broke" in src
+                ? {
+                    name: n,
+                    expr: null,
+                    supplied: null,
+                    broke: { name: src.broke, term: src.term },
+                  }
+                : { name: n, expr: null, supplied: src.supplied, broke: null },
       ),
       marks: (
         Object.entries({ ...stated.marks, ...marks }) as [

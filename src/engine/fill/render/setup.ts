@@ -188,6 +188,10 @@ export function fillSetup<C extends Clues<C>>(
       : aimRules<C>(module, aimClues, play.links?.mirrored === true);
   const linkClues =
     play.links === undefined || aimClues !== null ? null : (play.links.clue as keyof C);
+  /** The letters of a spelled clue, whose squares without one are dark. */
+  const spelledLetters =
+    (Object.values(module.deal?.spelled ?? {})[0] as { letters: string } | undefined)
+      ?.letters ?? null;
   const pal: FillPalette = fillPalette(
     play,
     numbers.length > 0,
@@ -196,6 +200,7 @@ export function fillSetup<C extends Clues<C>>(
     walled !== undefined && !walledPlayedWhole(module),
     centered,
     disced && discPlace === "points",
+    spelledLetters !== null,
   );
   /** Whether the answer sits on the edges: each tile then draws its four
    * sides' values (`tile-word.ts`'s edge word), and holds none of its own. */
@@ -423,6 +428,7 @@ export function fillSetup<C extends Clues<C>>(
     stoneAt,
     numbered,
     boxed,
+    darkBy: spelledLetters as (keyof C & string) | null,
     lineWave,
     ends,
     marginValues,

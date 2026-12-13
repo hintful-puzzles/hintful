@@ -8,7 +8,7 @@ techniques:
   # them taken as words.
   onlyLength:
     for: >-
-      j in clues(words), T = fitting(len(j))
+      j in clues(lengths), T = fitting(len(j))
       where |T| = num(j) + 1
       and (exists k in T, x in cells where pos(k, x) > 0, y in adj4(x):
         decides({k}, x, y))

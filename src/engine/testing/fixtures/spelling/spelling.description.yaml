@@ -123,9 +123,9 @@ techniques:
         and ((forall k in T: follows(k, x, y)) implies (x = end1(edge(x, y)) or place(edge(x, y), 3)))
         and ((forall k in T: follows(k, x, y)) or place(edge(x, y), 2)))
     says:
-      terms: { c: c }
+      terms: { c: c, fitting: { spells: "T" } }
       marks:
         outline: "{c}"
       wordings:
-        - look: "every word still fitting through {outline c: the outlined letter} agrees on {ring: this edge | these edges}"
+        - look: "{numeral fitting} still fitting through {outline c: the outlined letter}, {fitting}, agreeing on {ring: this edge | these edges}"
           move: "{ring: this edge | these edges} must be as shown"

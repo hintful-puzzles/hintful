@@ -62,7 +62,7 @@ import { errorWords } from "./render/layers/live-errors.ts";
 import { addMistakes } from "./render/layers/mistakes.ts";
 import { numbersLeft } from "./render/layers/numbers.ts";
 import { partClueBox } from "./render/layers/part-clues.ts";
-import { partsOf } from "./render/layers/surface.ts";
+import { darkOf, partsOf } from "./render/layers/surface.ts";
 import { swatchOf } from "./render/palette.ts";
 import { type FillRenderModule, fillSetup } from "./render/setup.ts";
 import { aimRings } from "./render/sites/aim-rings.ts";
@@ -131,6 +131,8 @@ export interface FillDrawState {
     readonly inset: Uint8Array | null;
     readonly diagonal: Uint8Array;
   } | null;
+  /** The cells drawn dark for having no letter (`darkOf`). */
+  readonly dark: Uint8Array | null;
   /** Per cell, what it shows and the hint's marks on it. */
   readonly tiles: TileCache;
   /** Per cell, the breach labels it shows (`breachKey`), a lane the tiles'
@@ -427,6 +429,7 @@ export function fillRender<C extends Clues<C>>(
       return {
         tileSize: metrics.tileOf(tileSize),
         parts: partsOf(cx, b),
+        dark: darkOf(cx, b),
         tiles: new TileCache(b.w * b.h, {
           words: 7,
           overlays: [struck, highlit, tied, joints, chained],

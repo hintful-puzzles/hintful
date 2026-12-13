@@ -1527,7 +1527,7 @@ way must report nothing and read, where `rules.grid` decides an element, as
 the answer does: so a game's reading of its own state (Light Up's lit square
 as holding no bulb) is checked as well as the compiler's. Only on the boards
 a hint walk passes, though: a board only a player draws (a WordTrail word
-drawn part-way, where the hint draws words whole) the game's own tests read.
+drawn part-way, where the hint draws words whole) the game's cases read.
 
 ## A kind of rule places its techniques
 
@@ -1828,18 +1828,14 @@ for a slot or a line's clue one a value, in the margin (the `counting` fixture's
 at its cell for any other. **A term or mark only the game's own
 code can supply** (Tracks' sides a square shuts, which no binding holds)
 is declared by its kind: `{ supplied: flag }`, `number`, `element` or
-`elements` in `terms`, `{ supplied: elements }` in `marks`. **`{ supplied:
-words }`** is a list of words said as they are, by `{term}` as a list, by
-`{either term}` as alternatives and by `{term: one | several}` by how many:
-what the language cannot state, as the words Wordtrail's trails spell. The
+`elements` in `terms`, `{ supplied: elements }` in `marks`. The
 compiled module writes a placeholder for it and types what each technique is supplied
 (`SuppliedById`), and the game's hook returns exactly that, so a term left
 out, or a technique, does not compile: `describedEdgeHint`'s `supplied`, one
 function a technique (`SuppliedHooks`), or a reason callback that spreads it
 over what the technique says. The hook is told the firing's stated terms
 besides the leg, so **the description states the set and the game only
-names its members** (Wordtrail's `trails: "T"`, which its hook spells): a
-read stays the description's. A wording's `when` cannot
+names its members**: a read stays the description's. A wording's `when` cannot
 read one, for the wording is chosen before the game supplies it; choose by
 `{if term: …}` in the clause. Where the game re-reads a term the description
 can state (Tracks adds the rim's sides to the sides a square is shut by), the
@@ -1847,6 +1843,12 @@ description states it under its own name (`sides`) and the game supplies the
 one the sentence names (`shut`). **`{ supplied: several }`** is the engine's:
 whether the firing decides more than one element, over its legs (Palisade's,
 Path's and Pearl's `multi`), which `STATED` lists by kind.
+**Words the board spells are stated as a term, `{ spells: "T" }`**, `T` a
+set of records of a spelled clue (`deal.spelled`; Wordtrail's trails). They
+are said as a list (`{term}`), as alternatives (`{either term}`) or by how
+many (`{term: one | several}`), and counted by `{numeral term}`; the step's
+`reference` is them, so the dictionary marks a word its sentence only
+counts.
 **`{n: one | several}`** takes the first form where the number term `n` is 1
 ("1 move" | "{n} moves"). **A move no rule forces** (a search game's slide)
 states its `move` and an `effect`, said after it ("that makes room for the
@@ -2025,11 +2027,11 @@ tens of seconds and hears only the forms its boards reach.
   game's hint legend may teach ("the marked corner") is left to the walk,
   which knows the legend.
 - **A wording past the limit at its shortest reading** (one-digit numbers,
-  one-member lists, the shortest noun a game says, a supplied word at the
+  one-member lists, the shortest noun a game says, a spelled word at the
   word list's shortest length) is long on every board, and needs `long:`
   with the reason it needs the room, or a shorter form. A `long:` on
   wordings that all fit at their longest reading (two digits, three
-  members, a supplied word at the list's longest length) is refused. Between the two, the hint walk decides
+  members, a spelled word at the list's longest length) is refused. Between the two, the hint walk decides
   (docs/hints.md § "Keep the narration terse"). `long:` sits on a wording, or
   on a part (`says`, an arm, `fact`, a step) to cover its wordings; the
   sentence carries it (`Sentence.long`), so the walk needs no ledger entry

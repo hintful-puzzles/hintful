@@ -219,6 +219,7 @@ export interface FillPalette {
   /** The surface of a square holding a line, and one past it the cross on a
    * square marked to hold none (`play.squares`). */
   readonly COL_SQUARE: number;
+  readonly COL_DARK: number;
   readonly PENCIL_STYLE: PencilIndicatorStyle;
   colors(background: Color): Color[];
 }
@@ -235,6 +236,8 @@ export function fillPalette(
   filled = walled,
   centered = false,
   cornered = false,
+  /** A board whose squares with no letter are dark (`darkOf`). */
+  darkSquares = false,
 ): FillPalette {
   const { painted, byValue, edgeByValue, COL_GIVEN, COL_NUMBER_LIGHT } = fillSlots(
     play,
@@ -366,6 +369,9 @@ export function fillPalette(
   const COL_CHAIN_EDGE = COL_CHAIN_TEXT + CHAIN_COLORS;
   /** The squares' marks' colors, past the chains' where the board has them. */
   const COL_SQUARE = chained ? COL_CHAIN_EDGE + 1 : COL_CHAIN;
+  /** A dark square's fill, past the squares' marks': a slot of its own, since
+   * the walls' is another's on a board with none. */
+  const COL_DARK = play.squares !== undefined ? COL_SQUARE + 2 : COL_SQUARE;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -479,6 +485,7 @@ export function fillPalette(
       out[COL_SQUARE] = HELD_SQUARE;
       out[COL_SQUARE + 1] = RULED_OUT;
     }
+    if (darkSquares) out[COL_DARK] = wallFill(bg);
     // An authored color, not a tint of the board: the player steers by it.
     if (aiming) out[COL_DRAG] = DRAG_ADD;
     if (centered && play.closed === true) out[COL_DARK_FINISHED] = darkRegion(bg);
@@ -526,6 +533,7 @@ export function fillPalette(
     COL_CHAIN_TEXT,
     COL_CHAIN_EDGE,
     COL_SQUARE,
+    COL_DARK,
     PENCIL_STYLE,
     colors,
   };

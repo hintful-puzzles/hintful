@@ -795,14 +795,6 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
           group: "terms" | "marks",
           name: string,
         ): string => {
-          // Words are no sort the checker has: said as they are, and read by
-          // nothing else.
-          if (kind === "words") {
-            fields[group].push(`${name}: readonly string[];`);
-            supplied[group].push(`${name}: readonly string[];`);
-            words.push(name);
-            return `${name}: []`;
-          }
           const sort = suppliedSort(kind);
           fields[group].push(`${name}: ${tsType(sort)};`);
           if (kind !== "several") supplied[group].push(`${name}: ${tsType(sort)};`);
@@ -857,12 +849,29 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
         };
         // A break's set of elements, by term, which its words may draw.
         const brokeSets = new Map<string, string>();
+        // The words a set of a spelled clue's records spell.
+        const spelling = (x: SaidTerm): string => {
+          const r = compileExpr(x.expr as Expr, sc, { ...tenv, shared: inArm }, body);
+          const of = r.sort.k === "set" && r.sort.of.k === "elem" ? r.sort.of.e : "";
+          const kind = of.startsWith("clue ") ? of.slice("clue ".length) : "";
+          const from = env.spelled?.[kind];
+          if (from === undefined)
+            throw new CompileError(
+              `${t.id}: ${x.name} spells ${show(r.sort)}, no set of a spelled clue's records`,
+            );
+          readsClues.yes = true;
+          fields.terms.push(`${x.name}: readonly string[];`);
+          words.push(x.name);
+          return `${x.name}: spelledWords(cl.${kind}, cl.${from.letters}, ${r.code})`;
+        };
         const terms = v.terms.map((x) =>
-          x.broke !== null
-            ? broken(x.broke, x.name)
-            : x.supplied === null
-              ? read(x.expr as Expr, "terms", x.name)
-              : placeholder(x.supplied, "terms", x.name),
+          x.spells === true
+            ? spelling(x)
+            : x.broke !== null
+              ? broken(x.broke, x.name)
+              : x.supplied === null
+                ? read(x.expr as Expr, "terms", x.name)
+                : placeholder(x.supplied, "terms", x.name),
         );
         const marks: string[] = [];
         for (const role of new Set(v.marks.map((m) => m.role))) {

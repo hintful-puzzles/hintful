@@ -24,7 +24,6 @@ import type { AnyGame } from "../engine/testing/input-probe.ts";
 import type { DrawOp } from "../engine/testing/recording-drawing.ts";
 import { FIRST_SHARE, ofThisShare } from "../engine/testing/sweep-share.ts";
 import * as untangle from "../games/untangle/render.ts";
-import * as wordtrail from "../games/wordtrail/render.ts";
 import * as chaining from "../generated/engine/testing/fixtures/chaining/chaining.compiled.ts";
 import * as framing from "../generated/engine/testing/fixtures/framing/framing.compiled.ts";
 import * as matching from "../generated/engine/testing/fixtures/matching/matching.compiled.ts";
@@ -38,6 +37,7 @@ import * as path from "../generated/games/path/path.compiled.ts";
 import * as rect from "../generated/games/rect/rect.compiled.ts";
 import * as rome from "../generated/games/rome/rome.compiled.ts";
 import * as sticks from "../generated/games/sticks/sticks.compiled.ts";
+import * as wordtrail from "../generated/games/wordtrail/wordtrail.compiled.ts";
 import { puzzleIds } from "./catalog.ts";
 import {
   alike,
@@ -139,7 +139,7 @@ const DECLARED: Record<string, Declared[]> = {
   // as an open letter's does.
   wordtrail: [
     {
-      among: [wordtrail.COL_TEXT, ...family(wordtrail.COL_HUE_TEXT, wordtrail.HUES)],
+      ...numberOnALineDisc(wordtrail.play),
       why: "one letter, in ink on an open disc or on a word's colored disc, which says what word it is in",
     },
   ],

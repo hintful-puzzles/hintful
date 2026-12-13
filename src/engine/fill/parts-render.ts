@@ -439,6 +439,7 @@ export function partsRender<C extends Clues<C>>(
       return {
         tileSize,
         parts: null,
+        dark: null,
         tiles: new TileCache(g.w * g.h, { words: 3 }),
         breaches: [],
         struck: new OverlaySidecar(0),
