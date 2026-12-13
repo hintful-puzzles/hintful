@@ -21,7 +21,8 @@ import {
 /** A flag, written by its letter where it is on. Where it `gives` a
  * variation, the variation of its id, with the variation's rule; else the
  * deal reads it. Upstream's bytes may write it where off instead, as its
- * letter and `0`, absent read as on (`written: off`), and it may be on by
+ * letter and `0`, absent read as on (`written: off`), or as its letter alone,
+ * absent read as on, and on by default (`written: offAlone`). It may be on by
  * default on a board narrower than `onBelow`. */
 export interface FlagSetting extends SettingBase, SettingField {
   readonly kind: "flag";
@@ -29,7 +30,7 @@ export interface FlagSetting extends SettingBase, SettingField {
   /** What a board's name says where it is on; or, where its default goes by
    * the board's size, what it says where it is on or off against it. */
   readonly words?: string | { readonly on: string; readonly off: string };
-  readonly written?: "off";
+  readonly written?: "off" | "offAlone";
   readonly onBelow?: number;
   readonly gives?: "variation";
   /** A variation's rule and what else its help entry says. */
@@ -54,7 +55,7 @@ export const variationsOf = (p: BoardParams): readonly string[] => p.variations 
 
 /** The flag's default on a board `w` squares wide: 1 for on. */
 export const flagDefault = (s: FlagSetting, w: number): number =>
-  s.onBelow !== undefined && w < s.onBelow ? 1 : 0;
+  s.written === "offAlone" || (s.onBelow !== undefined && w < s.onBelow) ? 1 : 0;
 
 /** Whether deal flag `s` is on for board `p`. */
 export const dealOn = (s: FlagSetting, p: BoardParams): boolean =>
@@ -151,6 +152,10 @@ export const flag: SettingKind<FlagSetting> = {
     return [item];
   },
   segments(s, config) {
+    if (s.written === "offAlone")
+      return {
+        here: [flagSegment(config, s.letter, s.kw, { full: true, means: false })],
+      };
     if (s.written !== "off")
       return {
         here: [

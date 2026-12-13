@@ -1,8 +1,7 @@
 ## Next
 
-Tracks (2.3), at 2.3g, the deal. The drawing (2.3e) is on the `laying`
-fixture, which holds Tracks' shape of board and whose exits only an ID puts
-there until that deal.
+Tracks (2.3), at 2.3h, the flip: its description on 2.3a to 2.3g's keys,
+which the `laying` fixture shows the deal and the givens of.
 
 ## 1. Design
 
@@ -73,12 +72,9 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.3f Walk roles stated (12): a technique's `asked: first | last`,
         carried by the compiled ladder and read by `ladderWalk`, which takes
         no roles from a caller. Tracks' description states them.
-  - [ ] 2.3g The deal (11): a track walked rim to rim through every line,
-        detoured round a refused clue, givens added while the ladder
-        progresses and then stripped. The consecutive-ones flag comes with
-        it, the deal being what reads it: a deal flag, default on, whose
-        letter `o` is written alone where it is off (Mosaic's `written: off`
-        writes `o0`).
+  - [x] 2.3g The deal (11): `sample.walk` (`generate/rim-walk.ts`, which the
+        hand-written generator now walks with), a hidden kind `added`
+        (`fill/deal/add.ts`) and the flag `written: offAlone`, on `laying`.
   - [ ] 2.3h The flip. An ID with two exits on columns, or on rows, is to
         be refused by the description's rules. Set
         against Tracks' own (2.3e left these): a cited side on the board's

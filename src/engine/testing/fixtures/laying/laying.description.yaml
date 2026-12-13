@@ -4,9 +4,9 @@
 # the board to another, each row and column counting its squares with track,
 # some squares dealt their two sides. For the fill engine's tests of sides
 # dealt as givens (`play.lifted`), of exits (`play.lines.exits`), of line
-# numbers that mark them (`ends`) and of the rails drawn, on a description
-# that names no game. Its deal samples a loop, so only an ID puts an exit on
-# a board.
+# numbers that mark them (`ends`), of the rails drawn, of a walk from rim to
+# rim as the sample and of givens added as the deal, on a description that
+# names no game.
 game: laying
 produces: lines
 sizes:
@@ -102,15 +102,28 @@ play:
     ring: the edges the step decides.
     outline: the clue the step reasons from.
 deal:
-  answer: a loop grown at random
+  answer: a track walked from the left edge to the bottom edge
   count: every row's and column's squares with line
-  sides: every square's, then each hidden while the board still finishes
+  end: where the track leaves the board
+  sides: >-
+    the squares at each end, and squares of track added while the ladder gets
+    further, then each taken off where it still finishes
   tier: the one tier
   sample:
-    loop: { value: 1 }
+    walk: { value: 1, ends: end, spread: apart }
     rest: 2
   never: end
-  hide: sides
+  hide:
+    sides: { added: true, keep: "exists q in clues(end): at(q) = at" }
+settings:
+  apart:
+    kind: flag
+    letter: o
+    written: offAlone
+    kw: apart-ones
+    name: Keep 1s apart
+    words: { on: keeping 1s apart, off: allowing adjacent 1s }
+    doc: No two numbers side by side are both 1, nor is the first or last one.
 id:
   - { digits: sides, alphabet: true }
   - numbers: count

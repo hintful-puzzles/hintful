@@ -19,6 +19,8 @@ export interface HideSettings<C> {
   /** The first of them, the one a symmetric hide hides. */
   readonly kind: keyof C | null;
   readonly symmetry: Symmetry;
+  /** Whether the hidden kind is added rather than hidden (its `added`). */
+  readonly added: boolean;
   /** The hidden kinds this board hides whole (their `whole`). */
   readonly whole: readonly string[];
   /** The lowest tier the board's rulesets take (a choice's `tiers`), which
@@ -51,7 +53,8 @@ export function hideSettingsOf<C extends Clues<C>>(
   for (const s of deal.settings)
     if (s.kind === "choice")
       lowest = Math.max(lowest, s.choices[choiceOf(s, p)]?.tiers?.[0] ?? 0);
-  return { kinds, kind, symmetry, whole, lowest };
+  const added = deal.hide?.some((h) => h.added === true && h.kind === kind) === true;
+  return { kinds, kind, symmetry, added, whole, lowest };
 }
 
 /** The kinds the deal hides on a board of `p` with `variations` on

@@ -40,6 +40,7 @@ export type Sample =
   | PathsSample
   | SearchSample
   | UniformSample
+  | WalkSample
   | WallsSample;
 
 /** The grid divided into parts no two of which, side by side, are of one
@@ -85,6 +86,21 @@ export interface LoopSample {
   readonly loop: {
     readonly value: number;
     readonly toward?: Readonly<Record<string, number | readonly number[]>>;
+  };
+  readonly rest: number;
+}
+
+/** One path from the left edge to the bottom edge through every row and
+ * column, an answer on the edges, `walk.value` on its edges and `rest` on every
+ * other (`generate/rim-walk.ts`). `walk.ends` is the clue kind at a cell that
+ * says where the path leaves the board, its value the side as `step` numbers
+ * it; with the flag `walk.spread` on, no line it crosses once is first or last
+ * in the lines' numbers, or beside another. */
+export interface WalkSample {
+  readonly walk: {
+    readonly value: number;
+    readonly ends: string;
+    readonly spread?: string;
   };
   readonly rest: number;
 }

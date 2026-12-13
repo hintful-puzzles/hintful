@@ -581,6 +581,13 @@ description author acts on:
   domain must say all that holds a board to them. A wall is a dealt clue
   the domain reads, drawn by `play.walls` and written by the `wallRuns`
   segment.
+- **A track from rim to rim is walked, and its givens added** (the `laying`
+  fixture): `sample.walk` lays it and writes the kind that says where it
+  leaves the board, and a hidden kind `added` starts from the clues its
+  `keep` keeps and gives one at a time while the ladder gets further. Stripping
+  from every clue is no substitute where a given draws lines into its
+  neighbors: a blank square may show only one of them, so almost no single
+  given can be taken off a board that shows them all.
 - **A diagonal neighbor is across an edge too where the space says
   `edges: king`** (Spokes' links between hubs): `edges` holds the
   diagonals, `edge(a, b)` names one between squares corner to corner,

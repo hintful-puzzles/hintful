@@ -42,6 +42,7 @@ export function sampledValue(sample: SampleJson | null): number {
   if ("paths" in sample) return sample.paths.value;
   if ("picture" in sample) return sample.picture.value;
   if ("pieces" in sample) return sample.pieces.value;
+  if ("walk" in sample) return sample.walk.value;
   return sample.scatter.value;
 }
 
@@ -217,6 +218,18 @@ export function checkSample(
     for (const [kind, v] of Object.entries(sample.loop.toward ?? {}))
       if (d.clueKinds.get(kind)?.at !== "cell" || ![v].flat().every(Number.isInteger))
         throw new CompileError(`deal sample loop: ${kind} is no clue kind at a cell`);
+  }
+  if (sample !== null && "walk" in sample) {
+    if (json.answer.value.sort !== "edge" || json.space.grid === undefined)
+      throw new CompileError("deal sample walk: an answer on a grid's edges");
+    const { ends, spread } = sample.walk;
+    if (d.clueKinds.get(ends)?.at !== "cell")
+      throw new CompileError(`deal sample walk: ${ends} is no clue kind at a cell`);
+    if (
+      spread !== undefined &&
+      !settings.some((s) => s.id === spread && s.kind === "flag")
+    )
+      throw new CompileError(`deal sample walk: ${spread} is no flag`);
   }
   if (sample !== null && "paths" in sample) {
     if (json.answer.value.sort !== "edge" || json.space.grid === undefined)

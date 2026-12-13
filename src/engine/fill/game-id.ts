@@ -170,6 +170,9 @@ export interface HiddenKind {
   /** A clue goes only while another of its value stays shown, so each value
    * the kind deals keeps a clue (upstream map.c's colors). */
   readonly last?: true;
+  /** Added rather than hidden: the board starts with only the clues `keep`
+   * keeps, and clues are added until the ladder finishes it (`deal/add.ts`). */
+  readonly added?: true;
 }
 
 /** What a compiled fill module says of its deal (`deal`). */

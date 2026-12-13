@@ -4365,6 +4365,10 @@
                             "$ref": "#/$defs/formula",
                             "description": "A set of squares, a formula of `at` read on the clues as dealt, the same set from each of its squares: before any clue of the kind is tried by itself, each such set's clues are tried together, in the order of their first clue (upstream filling.c's `minimize_clue_set` takes a whole region of numbers off first, which leaves a region with none). With no shortest run."
                           },
+                          "added": {
+                            "const": true,
+                            "description": "Added rather than hidden: the board starts with only the clues `keep` keeps, and clues are added in a random order while each takes the ladder further, until it finishes the board at the tier and not below, then each added one is taken off where it still does (upstream tracks.c's `add_clues`). Where the kind is `play.lifted`, no square without its clue shows two lines from the squares beside it. The one hidden kind, at cells, saying nothing but its `keep`, on a board of no search tier."
+                          },
                           "keep": {
                             "$ref": "#/$defs/formula",
                             "description": "A truth, a formula of `at` read on the clues as dealt: a clue where it holds is never hidden (Group's givens on the identity's row and column, where the identity is shown)."
@@ -4893,6 +4897,25 @@
                           },
                           "minProperties": 1
                         }
+                      }
+                    },
+                    "rest": { "type": "integer", "minimum": 1 }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "The answer as one path from the left edge of a grid with no holes to its bottom edge, through every row and column, on its edges: `value` on the path's and `rest` on every other (`engine/generate/rim-walk.ts`, upstream tracks.c's walk). The clue kind `ends`, at a cell, takes the two cells where it leaves the board, its value the side as `step` numbers it (3 the left, 2 the bottom). `spread` names a flag: with it on, the walk is bent until no line it crosses once is first or last among the lines' numbers, columns then rows, or beside another such line.",
+                  "required": ["walk", "rest"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "walk": {
+                      "type": "object",
+                      "required": ["value", "ends"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": { "type": "integer", "minimum": 1 },
+                        "ends": { "type": "string" },
+                        "spread": { "type": "string" }
                       }
                     },
                     "rest": { "type": "integer", "minimum": 1 }
@@ -5969,8 +5992,8 @@
               "description": "Said where it is on; or, where its default goes by the board's size (`onBelow`), said where it is on or off against it."
             },
             "written": {
-              "const": "off",
-              "description": "Written where it is off, as its letter and 0, absent read as on (Mosaic's `h0`)."
+              "enum": ["off", "offAlone"],
+              "description": "Written where it is off, absent read as on: `off` as its letter and 0 (Mosaic's `h0`); `offAlone` as its letter alone, the flag on by default (Tracks' `o`)."
             },
             "onBelow": {
               "type": "integer",

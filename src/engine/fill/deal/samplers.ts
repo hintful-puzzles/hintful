@@ -6,10 +6,11 @@
  */
 
 import { drawRejected } from "../../contract/deal-census.ts";
-import { settingOf } from "../../game-id/settings/settings.ts";
+import { isOn, settingOf } from "../../game-id/settings/settings.ts";
 import { isUnder } from "../../game-id/settings/under.ts";
+import { rimWalk } from "../../generate/rim-walk.ts";
 import { unlikeAreas } from "../../generate/unlike-areas.ts";
-import { inHexagon } from "../../solve/describe-runtime.ts";
+import { clueList, inHexagon } from "../../solve/describe-runtime.ts";
 import { type Clues, elementsOf, topValue } from "../board.ts";
 import { dividePartition } from "../divide.ts";
 import { sampleGroup } from "../group-table.ts";
@@ -79,6 +80,7 @@ type SampleKey =
   | "paths"
   | "scatter"
   | "uniform"
+  | "walk"
   | "walls";
 
 type Sampler<S> = <C extends Clues<C>>(sample: S, cx: DealContext<C>) => Drawn | null;
@@ -165,6 +167,19 @@ const SAMPLERS: {
   once<C extends Clues<C>>(_: OnceSample, cx: DealContext<C>) {
     const top = topValue(cx.module, cx.sp, cx.sizes as unknown as C);
     return answer(sampleOnce(cx.sp.cells.length, top, cx.rs));
+  },
+  walk(sample, cx) {
+    const { value, ends, spread } = sample.walk;
+    const { sp } = cx;
+    if (sp.cells.length !== sp.w * sp.h)
+      throw new Error("deal sample walk: a board with holes");
+    const bent = spread !== undefined && isOn(cx.deal, cx.p, spread);
+    const { path } = rimWalk(sp.w, sp.h, cx.rs, bent);
+    const g = new Uint8Array(sp.edges.length).fill(sample.rest);
+    for (let k = 1; k < path.length; k++) g[sp.edgeOf(path[k - 1], path[k])] = value;
+    // In by the left side (3), out by the bottom (2).
+    const at = [path[0], path[path.length - 1]];
+    return { g, grown: null, own: { [ends]: clueList(at, [3, 2], sp.cells.length) } };
   },
   walls(sample, cx) {
     const parts = dividePartition(sample.walls.division, cx.sp, cx.sizes, cx.rs, (id) =>

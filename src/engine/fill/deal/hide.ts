@@ -33,6 +33,8 @@ export interface Hide<C> {
   /** The indices of the clues at the squares of clue `i`'s orbit under the
    * deal's symmetry, its own first, or `null` where a square has none. */
   orbitClues(list: ClueList, i: number): number[] | null;
+  /** The indices of the clues never taken (a hidden kind's `keep`). */
+  keptOf(clues: C): Set<number>;
   /** The clues `shown` in the units they are hidden in. */
   unitsOf(clues: C, shown: readonly number[]): number[][];
   /** The sets of clues in `units` tried together before them. */
@@ -363,6 +365,7 @@ export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
   };
   return {
     keeping,
+    keptOf,
     allShown,
     orbitClues,
     unitsOf,

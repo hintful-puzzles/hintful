@@ -4073,6 +4073,43 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/deal/add.ts",
+    testedVia: "src/generated/engine/testing/fixtures/laying/laying.compiled.ts",
+    cases: [
+      {
+        within: "addUpTo",
+        why: "a blank square is drawn with both its rails",
+        find: "if (++seen[given[a] === 1 ? b : a] === 2) return true;",
+        replace: "",
+      },
+      {
+        within: "addUpTo",
+        why: "a given the board finishes without is left on it",
+        find: "for (const i of added) {",
+        replace: "for (const i of [] as number[]) {",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/generate/rim-walk.ts",
+    cases: [
+      {
+        within: "rimWalk",
+        why: "a walk asked to keep 1s apart is not bent",
+        find: "if (spread && !spreadOnes(cover, path, rs)) continue;",
+        replace: "",
+      },
+      {
+        within: "walk",
+        why: "the walk leaves with a row or column bare",
+        find: "if (cover.complete) return path;",
+        replace: "return path;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/mechanics/line-ahead.ts",
     cases: [
       {

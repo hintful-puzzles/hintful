@@ -19,6 +19,7 @@ import type { ClueList } from "../solve/describe-runtime.ts";
 import { encodeAnswer } from "./answer.ts";
 import { type Clues, spaceOf } from "./board.ts";
 import { refusalOf } from "./deal/accept.ts";
+import { addUpTo } from "./deal/add.ts";
 import { climbBuild } from "./deal/build.ts";
 import { climbFill } from "./deal/climb.ts";
 import { CLUE_STEPS } from "./deal/clue-steps.ts";
@@ -165,9 +166,15 @@ export function dealFill<C extends Clues<C>>(
     attempt();
     const drawn = draw(p.diff);
     if (drawn === null) continue;
-    const clues = hide.hideUpTo(drawn.clues, p.diff);
+    const clues = cx.hide.added
+      ? addUpTo(cx, hide, drawn.clues, drawn.g, p.diff)
+      : hide.hideUpTo(drawn.clues, p.diff);
     if (clues === null) {
-      drawRejected("fill: the lowest tier stops short of every clue");
+      drawRejected(
+        cx.hide.added
+          ? "fill: no clues added leave a board of the tier"
+          : "fill: the lowest tier stops short of every clue",
+      );
       continue;
     }
     const refused = refusal(clues, drawn.g);

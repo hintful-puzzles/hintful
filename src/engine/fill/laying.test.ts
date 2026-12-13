@@ -1,8 +1,9 @@
 /**
  * A board of lines with sides dealt as givens and two ways off it
  * (`play.lifted`, `play.lines.exits`, a line number's `ends`), on the `laying`
- * fixture: how its ID is read, what the givens fix, how an exit counts, and
- * how the track, its exits and the line numbers are drawn.
+ * fixture: how its ID is read, what the givens fix, how an exit counts, how a
+ * deal walks a track and adds its givens (`sample.walk`, a hidden kind's
+ * `added`), and how the track, its exits and the line numbers are drawn.
  */
 
 import { describe, expect, it } from "vitest";
@@ -10,9 +11,10 @@ import * as laying from "../../generated/engine/testing/fixtures/laying/laying.c
 import { loadVerdict } from "../contract/desc-error.ts";
 import { LEFT_BUTTON } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
+import { clueList } from "../solve/describe-runtime.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
-import { paramSpaceOf, ruledValues } from "./board.ts";
+import { newBoard, paramSpaceOf, ruledValues, solveBoard } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { applyEdit } from "./edit.ts";
 import { endsOf } from "./exits.ts";
@@ -122,12 +124,84 @@ describe("a fill board of lines with sides dealt and ways off it", () => {
     expect(board.values[edge(5, 8)]).toBe(LINE);
   });
 
-  // The deal samples a loop, so it reads each square's exits with none dealt.
-  it("deals a board whose numbers count the squares of a loop", () => {
-    const size = { w: 4, h: 4, diff: 0 };
-    const { desc } = game.newDesc(size, randomNew("laying"));
-    expect(loadVerdict(game, size, desc)).toBeNull();
-    expect([...game.newState(size, desc).dealt.end.at]).toEqual([]);
+  /** Deals of a `w` by `h` board, each read back. */
+  const deals = (w: number, h: number, more: object = {}) =>
+    Array.from({ length: 30 }, (_, seed) => {
+      const size = { w, h, diff: 0, ...more };
+      const { desc } = game.newDesc(size, randomNew(`laying-${seed}`));
+      expect(loadVerdict(game, size, desc)).toBeNull();
+      return game.newState(size, desc);
+    });
+
+  it("deals a track in from the left and out at the bottom, each end given", () => {
+    for (const board of deals(4, 4)) {
+      const { end, sides } = board.dealt;
+      expect([...end.v]).toEqual([3, 2]);
+      expect(end.at[0] % 4).toBe(0);
+      expect(Math.floor(end.at[1] / 4)).toBe(3);
+      for (const at of end.at) expect([...sides.at]).toContain(at);
+      expect(game.status(board)).toBe("ongoing");
+    }
+  });
+
+  it("gives no square it does not need, and draws no other square's two sides", () => {
+    for (const board of deals(5, 4)) {
+      const { dealt } = board;
+      const finishes = (shown: readonly number[]) => {
+        const kept = {
+          ...dealt,
+          sides: clueList(
+            shown.map((i) => dealt.sides.at[i]),
+            shown.map((i) => dealt.sides.v[i]),
+            20,
+          ),
+        };
+        return (
+          solveBoard(laying, newBoard(laying, 5, 4, kept, []), 0).verdict === "solved"
+        );
+      };
+      const all = [...dealt.sides.at.keys()];
+      expect(finishes(all)).toBe(true);
+      const at = paramSpaceOf(laying, { w: 5, h: 4 });
+      for (let c = 0; c < 20; c++) {
+        if (dealt.sides.at.includes(c)) continue;
+        const rails = at.cellEdges[c].filter(
+          (e) => board.fixed[e] && board.values[e] === LINE,
+        );
+        expect(rails.length).toBeLessThan(2);
+      }
+    }
+  });
+
+  it("takes off again what the board finishes without", () => {
+    const givens = deals(5, 4).reduce((n, b) => n + b.dealt.sides.at.length, 0);
+    // 6.2 squares a board with the strip, 7.3 without it (2026-12-13).
+    expect(givens / 30).toBeLessThan(6.7);
+  });
+
+  it("keeps the line numbers' 1s apart unless told otherwise", () => {
+    /** Whether a 1 stands at either end of the numbers or beside another. */
+    const lonely = (board: ReturnType<typeof fresh>) => {
+      const { count } = board.dealt;
+      const listed = [...count.at]
+        .map((L, i) => ({ L: L < 4 ? L + 4 : L - 4, n: count.v[i] }))
+        .sort((x, y) => x.L - y.L)
+        .map((x) => x.n);
+      return listed.some(
+        (n, i) => n === 1 && (i === 0 || i === 7 || listed[i - 1] === 1),
+      );
+    };
+    expect(deals(4, 4).filter(lonely)).toEqual([]);
+    expect(
+      deals(4, 4, game.decodeParams("4x4o")).filter(lonely).length,
+    ).toBeGreaterThan(0);
+  });
+
+  it("writes the flag's letter only where 1s may meet", () => {
+    const off = game.decodeParams("4x4o");
+    expect(game.encodeParams(off, true)).toContain("o");
+    expect(game.encodeParams(game.decodeParams("4x4"), true)).not.toContain("o");
+    expect(game.encodeParams(off, false)).not.toContain("o");
   });
 
   it("draws a given square lifted", () => {

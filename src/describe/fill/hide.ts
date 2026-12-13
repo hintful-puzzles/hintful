@@ -74,7 +74,19 @@ export function hideOf(
     if (c === undefined) throw new CompileError(`deal hide: no clue kind ${kind}`);
     if (c.complete)
       throw new CompileError(`deal hide: ${kind} is complete, so none of it is hidden`);
-    const { first, from, whole, when, after, last, to } = props;
+    const { first, from, whole, when, after, last, to, added, keep, ...rest } = props;
+    if (added === true) {
+      if (c.at !== "cell" || entries.length > 1)
+        throw new CompileError(`deal hide: ${kind} added, the one kind, at cells`);
+      if (
+        [first, from, whole, when, after, last, to, ...Object.values(rest)].some(
+          Boolean,
+        )
+      )
+        throw new CompileError(`deal hide: ${kind} added, which says only its keep`);
+      if (json.tiers?.includes("Unreasonable") === true)
+        throw new CompileError(`deal hide: ${kind} added, and a search tier`);
+    }
     if (to !== undefined) {
       // The least of its values, which a range from a number states.
       const vs = valuesOf(d, kind);
@@ -117,6 +129,7 @@ export function hideOf(
       ...(to === undefined ? {} : { to }),
       ...(after === undefined ? {} : { after }),
       ...(last === true ? { last: true as const } : {}),
+      ...(added === true ? { added: true as const } : {}),
     };
   });
   const firsts = out.filter((h) => h.first === true).length;
