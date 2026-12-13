@@ -10,6 +10,7 @@ import type { DrawTextOptions, Point, Rect } from "../../../contract/types.ts";
 import { drawRectOutline } from "../../../render/draw.ts";
 import { drawMarkSides, MARK_ALL, ringTextBox } from "../../../render/hint-mark.ts";
 import { liveErrors } from "../../../render/live-errors.ts";
+import { discRadius } from "../../../render/pieces/edge-value.ts";
 import { GLYPH_WIDTH, textBox } from "../../../render/ring.ts";
 import { type Clues, type FillBoard, listOf, spaceOf } from "../../board.ts";
 import type { CellLayout } from "../cell-text.ts";
@@ -27,7 +28,13 @@ import {
   PICK_SHIFT,
   TONE_SHIFT,
 } from "../tile-word.ts";
-import { CHAIN_FIELD, chainsOf, NUMBER_COLOR_SHIFT, NUMBER_WHOLE } from "./chains.ts";
+import {
+  CHAIN_FIELD,
+  chainsOf,
+  NUMBER_COLOR_SHIFT,
+  NUMBER_WHOLE,
+  PIECE_SHIFT,
+} from "./chains.ts";
 import { darkEdge } from "./edge-values.ts";
 import type { TileFrame } from "./layer.ts";
 
@@ -132,6 +139,9 @@ export interface ShownClue {
   /** A number the lines run through, drawn on a disc and set small inside
    * its ring. */
   readonly disc?: true;
+  /** A letter the boxes beneath the board are filled with (`play.boxes`),
+   * on a disc over the lines, in its box's color once its piece fills one. */
+  readonly boxed?: true;
 }
 
 /** A stone's color, by its value's `said` word. */
@@ -160,6 +170,7 @@ export function shownClue<C extends Clues<C>>(
   if (at.kind === cx.stones)
     return { n, text: "", frame, stone: cx.stoneAt(at.kind, n) };
   const text = cx.numberText(at.kind, n);
+  if (at.kind === cx.boxed?.letters) return { n, text, frame, boxed: true };
   return at.kind === cx.numbered ? { n, text, frame, disc: true } : { n, text, frame };
 }
 
@@ -274,6 +285,10 @@ export function paintNumber(
     paintStone(pal, dr, ts, full.origin, clue.stone, lineWord & NUMBER_BROKEN);
     return;
   }
+  if (clue.boxed === true) {
+    paintLetterDisc(pal, dr, ts, full, clue.text, chain);
+    return;
+  }
   if (numbered) {
     paintChainDisc(pal, dr, ts, full, clue.text, chain);
     return;
@@ -306,6 +321,27 @@ export function paintNumber(
   } else if (lineWord & NUMBER_DONE)
     color = dark ? pal.COL_NUMBER_LIGHT_DONE : pal.COL_NUMBER_DONE;
   dr.drawText(shown.origin, shown.options, color, clue.text);
+}
+
+/** A letter on a disc the lines' arrows stop at, so it reads whatever runs
+ * beneath: the square's surface, or the color of the box its piece fills. */
+function paintLetterDisc(
+  pal: FillPalette,
+  dr: TileFrame["dr"],
+  ts: number,
+  { origin, options }: { origin: Point; options: DrawTextOptions },
+  text: string,
+  chain: number,
+): void {
+  const piece = (chain >> PIECE_SHIFT) & CHAIN_FIELD;
+  const fill = piece === 0 ? COL_CELL : pal.COL_CHAIN + piece - 1;
+  dr.drawCircle(origin, discRadius(ts), fill, fill);
+  dr.drawText(
+    origin,
+    options,
+    piece === 0 ? COL_INK : pal.COL_CHAIN_TEXT + piece - 1,
+    text,
+  );
 }
 
 /** A number the lines run through: a disc ringed in its color while its

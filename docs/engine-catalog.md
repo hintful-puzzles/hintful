@@ -1343,6 +1343,11 @@ one of them, and a site placing anything there takes its top left from
 `metrics.beneathAt`, so the drawing, the press and the canvas agree. A row
 of counts is laid out once for the widest of its styles (`countsLayout`),
 so switching the player's style (`play.countStyle`) never moves a record.
+Boxes a board's drawn lines fill (`record-boxes.ts`, `play.boxes`) name a
+spelled clue (`deal.spelled`), which says the lengths they hold and the
+letters they show; a piece of line that is one of its records takes a box's
+color through `render/layers/chains.ts`, as a numbered line takes its
+number's.
 A list (`record-list.ts`, `play.list`) is struck by the compiled
 `recordHolds`, its clue's meaning read two-valued of the board as placed. A
 hint marks a record of a clue at the board at `recordPoint`, a point beneath

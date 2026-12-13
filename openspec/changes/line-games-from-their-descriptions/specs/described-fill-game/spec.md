@@ -324,3 +324,22 @@ lengths and the squares' letters.
 
 - **WHEN** a board of three words is dealt
 - **THEN** its game ID lists three lengths that add up to the letters it holds
+
+### Requirement: A born board's drawn lines may fill boxes beneath it
+
+A born game whose lines are drawn SHALL be able to show, beneath the board, a
+box for each letter of the words its clue lists, as many of each length as the
+answer has, ascending. A piece of line that runs one of the board's words,
+whole and the way it reads, SHALL take the first free boxes of its length,
+pieces taken in reading order, and SHALL wear their color on its lines and its
+letters.
+
+#### Scenario: A word drawn backwards
+
+- **WHEN** the player draws a word's lines from its last letter to its first
+- **THEN** no box is filled by it
+
+#### Scenario: A word inside a longer line
+
+- **WHEN** a drawn line runs a word and goes on past its last letter
+- **THEN** no box is filled by it

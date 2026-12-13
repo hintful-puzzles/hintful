@@ -6962,4 +6962,28 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/fill/record-boxes.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spelling/spelling.compiled.ts"],
+    cases: [
+      {
+        within: "isPiece",
+        why: "a word is read off a line running either way",
+        find: "!lined(e) || !runs(e, squares[k])",
+        replace: "!lined(e)",
+      },
+      {
+        within: "isPiece",
+        why: "a word inside a longer piece of line fills a box",
+        find: "return count === squares.length - 1;",
+        replace: "return true;",
+      },
+      {
+        within: "filledSlots",
+        why: "the boxes are filled out of reading order",
+        find: "sort(([a], [b]) => a - b)",
+        replace: "sort(([a], [b]) => b - a)",
+      },
+    ],
+  },
 ];

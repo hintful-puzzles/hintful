@@ -273,7 +273,9 @@ export function fillGame<C extends Clues<C> & object>(
   const reading: AnswerReading<C> = {
     blank: play.blank ?? null,
     numbers: numbered as readonly (keyof C)[],
-    ...(deal.lettered === undefined && deal.said === undefined
+    ...(deal.lettered === undefined &&
+    deal.spelled === undefined &&
+    deal.said === undefined
       ? {}
       : {
           // A stone's color has no numeral to print: its initial, `B` or `W`.

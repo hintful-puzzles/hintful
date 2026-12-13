@@ -355,13 +355,15 @@ export function fillPalette(
    * picks' where the board has either. */
   const COL_STONE =
     COL_PICK + (play.trace === undefined && play.picks === undefined ? 0 : 2);
-  /** The lines' colors through numbers, past the stones'. */
+  /** Whether pieces of line take colors: by their numbers, or by the boxes
+   * they fill. */
+  const chained = play.trace?.numbered !== undefined || play.boxes !== undefined;
+  /** The pieces of line's colors, past the stones'. */
   const COL_CHAIN = COL_STONE + (play.stones === undefined ? 0 : 2);
   const COL_CHAIN_TEXT = COL_CHAIN + CHAIN_COLORS;
   const COL_CHAIN_EDGE = COL_CHAIN_TEXT + CHAIN_COLORS;
   /** The squares' marks' colors, past the chains' where the board has them. */
-  const COL_SQUARE =
-    play.trace?.numbered === undefined ? COL_CHAIN : COL_CHAIN_EDGE + 1;
+  const COL_SQUARE = chained ? COL_CHAIN_EDGE + 1 : COL_CHAIN;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -462,7 +464,7 @@ export function fillPalette(
       out[COL_STONE] = BLACK;
       out[COL_STONE + 1] = WHITE;
     }
-    if (play.trace?.numbered !== undefined) {
+    if (chained) {
       for (let k = 0; k < CHAIN_COLORS; k++) {
         out[COL_CHAIN + k] = FREE[k];
         out[COL_CHAIN_TEXT + k] = FREE_TEXT[k];

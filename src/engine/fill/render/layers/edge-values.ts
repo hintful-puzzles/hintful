@@ -10,7 +10,7 @@
 import { COL_CURSOR, COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
 import type { GridCursor } from "../../../input/pointer.ts";
 import { drawRectCorners } from "../../../render/draw.ts";
-import { drawPathStart } from "../../../render/path-arrow.ts";
+import { drawPathStart, pathStrokeThickness } from "../../../render/path-arrow.ts";
 import {
   discRadius,
   type EdgeValuePainter,
@@ -271,11 +271,15 @@ function paintRunStart(
   if (out === null) return;
   const { dr, ts, tile } = f;
   const half = Math.floor(ts / 2);
+  // Clear of a letter's disc in its box's color by a stroke's width, so the
+  // ring does not merge into it.
+  const boxed =
+    play.boxes !== undefined && ((f.chain >> PIECE_SHIFT) & CHAIN_FIELD) !== 0;
   drawPathStart(
     dr,
     ts,
     { x: tile.x + half, y: tile.y + half },
-    discRadius(ts),
+    discRadius(ts) + (boxed ? pathStrokeThickness(ts) : 0),
     out,
     COL_CELL,
   );

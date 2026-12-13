@@ -13,6 +13,7 @@ import { pencilIndicatorReach } from "../../render/pencil-indicator.ts";
 import { walledBoxes } from "../../render/region-walls.ts";
 import { hexShift, inHexagon } from "../../solve/describe-runtime.ts";
 import { COUNTS_HEIGHT, countsAcross } from "../counts.ts";
+import { BOXES_HEIGHT } from "../record-boxes.ts";
 import { LIST_HEIGHT } from "../record-list.ts";
 import { tallyAcross, tallyHeight } from "../tally-display.ts";
 
@@ -195,6 +196,12 @@ export const countsBeneath = (w: number): Beneath => ({
 
 /** A list beneath a board `w` wide, as wide as it. */
 export const listBeneath = (w: number): Beneath => ({ across: w, height: LIST_HEIGHT });
+
+/** The boxes beneath a board `w` wide, as wide as it. */
+export const boxesBeneath = (w: number): Beneath => ({
+  across: w,
+  height: BOXES_HEIGHT,
+});
 
 /** What a frame decides of the geometry: the board's list depth and width,
  * and where it draws its values raised (`play.numbers.raised`), whether this

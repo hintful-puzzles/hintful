@@ -271,6 +271,7 @@ function dealOf(
     universes,
     ...present("perValue", perValue.length === 0 ? null : perValue),
     ...present("lettered", lettered),
+    ...present("spelled", json.deal?.spelled ?? null),
     ...present("said", saidOf(json, d)),
     ...present("perOf", Object.keys(perOf).length === 0 ? null : perOf),
     ...partsOf,

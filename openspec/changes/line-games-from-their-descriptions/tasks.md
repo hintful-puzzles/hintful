@@ -1,6 +1,6 @@
 ## Next
 
-Wordtrail (2.4), split below: 2.4d is next.
+Wordtrail (2.4), split below: 2.4e is next.
 
 ## 1. Design
 
@@ -84,14 +84,9 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.4c The deal (`sample.words`) and desc (`repeated`, `letterRuns`),
         with a rule holding the lengths to `words`, on `spelling`. The flip's
         size refusal is `words`' `noBoard`, its wording the engine's.
-  - [ ] 2.4d A piece of line colored by the list slot it fills, and the word
-        boxes beneath the board filled from the drawn lines (4, 5).
-        Read on 2026-12-13: what to reproduce is `wordtrail/render.ts`'s
-        `piecesOf`, `listedRoots` and `drawList` (a piece is a word where its
-        lines run as a `trail` record does; slots are the lengths ascending,
-        filled by the pieces in reading order; a slot's color is its own on
-        the board and in the boxes). The fill board draws beneath itself
-        through `metrics.beneathAt` and `depthOf` (`fill/render.ts`).
+  - [x] 2.4d Pieces of line filling word boxes beneath the board (4, 5):
+        `play.boxes`, on `spelling`, spelled letters drawn as capitals.
+        The flip looks at the frames.
   - [ ] 2.4e The dictionary as a reference over the enumerated clue (10).
   - [ ] 2.4f The flip, its hint's word terms stated as terms (9).
 - [ ] 2.5 Spokes born.

@@ -240,6 +240,9 @@ export interface FillPlay {
      * second square to its first; `primary` runs the other way. */
     readonly back?: number;
   };
+  /** The clue the letters spell (`deal.spelled`) whose lengths are boxes
+   * beneath the board, which the drawn lines fill (`record-boxes.ts`). */
+  readonly boxes?: string;
   /** Beside `trace`, the techniques whose lines a hint's step also draws
    * from its own, by id, each with what the step adds to its move
    * (`engine/hint/carried.ts`). */

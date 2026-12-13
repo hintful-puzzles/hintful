@@ -262,6 +262,12 @@ export interface FillDeal extends SettingDeal {
   readonly perValue?: readonly string[];
   /** The kinds whose values, from 0, are capitals from A (`letters`). */
   readonly lettered?: readonly string[];
+  /** The clues read off a board's letters as it loads (`deal.spelled`), by
+   * kind, with the clue kinds it reads: the letters, 1 for a, and the
+   * lengths listed. */
+  readonly spelled?: Readonly<
+    Record<string, { readonly letters: string; readonly lengths: string }>
+  >;
   /** By kind, what a hint calls a value of it where not its numeral
    * (`said`): Patches' shapes, and its `?`. */
   readonly said?: Readonly<Record<string, Readonly<Record<number, string>>>>;

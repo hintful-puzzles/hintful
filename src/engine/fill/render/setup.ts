@@ -30,6 +30,7 @@ import type { SearchedFillModule } from "../search.ts";
 import { type MarginSides, marginSidesOf } from "../value-margin.ts";
 import {
   type Beneath,
+  boxesBeneath,
   countsBeneath,
   type FillMetrics,
   fillMetrics,
@@ -95,6 +96,22 @@ export function fillSetup<C extends Clues<C>>(
   /** Whether the win flash runs along the drawn lines, along the one they
    * make or through the numbers, lighting them and no square's ground. */
   const lineWave = play.lines?.one === true || numbered !== null;
+  /** The boxes beneath the board and the spelled clue they are filled from
+   * (`play.boxes`), with the kinds that clue is spelled by. */
+  const boxed =
+    play.boxes === undefined
+      ? null
+      : ({
+          records: play.boxes,
+          ...(module.deal?.spelled?.[play.boxes] as {
+            letters: string;
+            lengths: string;
+          }),
+        } as {
+          records: keyof C & string;
+          letters: keyof C & string;
+          lengths: keyof C & string;
+        });
   /** Where the lines leave the board, `null` where they never do. */
   const ends = endsOf(module.deal);
   const clueCells = module.clueCells ?? {};
@@ -284,7 +301,9 @@ export function fillSetup<C extends Clues<C>>(
         ? listBeneath(w)
         : banded
           ? listBeneath(metrics.spanTiles(w))
-          : null;
+          : boxed !== null
+            ? boxesBeneath(w)
+            : null;
   /** What board `b` draws beneath it: its tally, its row of counts, or its
    * list. */
   const beneathOf = (b: FillBoard<C>): Beneath | null =>
@@ -403,6 +422,7 @@ export function fillSetup<C extends Clues<C>>(
     stones,
     stoneAt,
     numbered,
+    boxed,
     lineWave,
     ends,
     marginValues,

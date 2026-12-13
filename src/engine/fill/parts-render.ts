@@ -458,6 +458,7 @@ export function partsRender<C extends Clues<C>>(
         tally: { shown: null },
         counts: { shown: null },
         recordList: { shown: null },
+        boxes: { shown: null },
         band: { shown: null },
         badges: none,
         pencilModeShown: null,

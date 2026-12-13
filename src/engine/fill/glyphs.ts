@@ -81,15 +81,20 @@ export function clueWord(
 export const isSign = (said: string): boolean => !/[a-z]/i.test(said);
 
 /** A clue's value as the board draws and prints it on its cell: the sign
- * its kind says it is (`said`), or as {@link clueWord} writes it. */
+ * its kind says it is (`said`), the capital of a letter the board's records
+ * are spelled by (`spelled`), or as {@link clueWord} writes it. */
 export function clueDrawn(
   deal: {
     readonly lettered?: readonly string[];
     readonly said?: Readonly<Record<string, Readonly<Record<number, string>>>>;
+    readonly spelled?: Readonly<Record<string, { readonly letters: string }>>;
   },
   kind: string,
   v: number,
 ): string {
+  if (Object.values(deal.spelled ?? {}).some((s) => s.letters === kind))
+    // A spelled letter counts from 1 for a, where a `lettered` kind's is 0.
+    return String.fromCharCode(64 + v);
   const said = deal.said?.[kind]?.[v];
   return said !== undefined && isSign(said) ? said : clueWord(deal, kind, v);
 }

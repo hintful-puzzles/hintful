@@ -68,6 +68,7 @@ import { type FillRenderModule, fillSetup } from "./render/setup.ts";
 import { aimRings } from "./render/sites/aim-rings.ts";
 import { badged, badgeOf, badges } from "./render/sites/badges.ts";
 import { band } from "./render/sites/band.ts";
+import { boxes } from "./render/sites/boxes.ts";
 import { centers } from "./render/sites/centers.ts";
 import { counts } from "./render/sites/counts.ts";
 import { discs } from "./render/sites/discs.ts";
@@ -179,6 +180,8 @@ export interface FillDrawState {
   readonly counts: { shown: string | null };
   /** What the list beneath the board shows, `null` before it is drawn. */
   readonly recordList: { shown: string | null };
+  /** What the boxes beneath the board show, `null` before it is drawn. */
+  readonly boxes: { shown: string | null };
   /** What the band beneath the board shows, `null` before it is drawn. */
   readonly band: { shown: string | null };
   /** Per square, its badge (`sites/badges.ts`), where the board has them. */
@@ -282,6 +285,7 @@ const SITES: readonly FillSite[] = [
   counts,
   recordList,
   band,
+  boxes,
   lists,
   valueMargins,
   lineClues,
@@ -445,6 +449,7 @@ export function fillRender<C extends Clues<C>>(
         tally: { shown: null },
         counts: { shown: null },
         recordList: { shown: null },
+        boxes: { shown: null },
         band: { shown: null },
         badges: new TileCache(badged(cx) ? b.w * b.h : 0, { words: 2 }),
         pencilModeShown: null,

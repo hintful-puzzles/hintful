@@ -77,6 +77,7 @@ play:
   blank: 2
   lines: { takes: "2" }
   trace: { back: 3 }
+  boxes: trail
   plain: [letter]
   boards: [2x3n1, 4x4n3]
   hintMarks:

@@ -1,7 +1,8 @@
 /**
  * What a board draws beneath it, from the description's `play:`: a row of
  * counts (`counts`), a list (`list`, and typing along its sites, `along`),
- * or the band of every value (`band`). Each is refused where the board
+ * the band of every value (`band`), or the boxes its drawn lines fill
+ * (`boxes`). Each is refused where the board
  * cannot draw or play it, and the list's strike is compiled.
  */
 
@@ -18,6 +19,7 @@ import {
   type Description,
   type DescriptionJson,
   type PlayJson,
+  spelledKindsOf,
   tallyKindOf,
 } from "../description.ts";
 import type { Expr } from "../expr.ts";
@@ -34,6 +36,30 @@ export function checkBeneath(
   checkCounts(json, d, measured);
   checkAlong(p);
   checkBand(p);
+  checkBoxes(json, d);
+}
+
+/** Refuses `play.boxes` that names no spelled clue whose lengths are a length
+ * and a count, or on a board with nothing to draw its lines on, with numbers
+ * to color them by, or with something else beneath it. */
+function checkBoxes(json: DescriptionJson, d: Description): void {
+  const p = json.play as PlayJson;
+  if (p.boxes === undefined) return;
+  const spelled = spelledKindsOf(json)[p.boxes];
+  if (spelled === undefined)
+    throw new CompileError(`play boxes: deal spells no clue ${p.boxes}`);
+  if (d.clueKinds.get(spelled.lengths)?.fields.size !== 2)
+    throw new CompileError(
+      `play boxes: ${spelled.lengths}'s records are a length and how many of it`,
+    );
+  if (p.trace === undefined || p.trace.numbered !== undefined)
+    throw new CompileError(
+      "play boxes: a slot colors its line, on a board whose lines are drawn and run through no numbers",
+    );
+  if (p.list !== undefined || p.counts !== undefined || p.band !== undefined)
+    throw new CompileError(
+      "play boxes: the boxes are drawn beneath the board, where a `list`, `counts` or a band is",
+    );
 }
 
 /** Refuses `play.counts` that name no clue at the board the deal derives,
