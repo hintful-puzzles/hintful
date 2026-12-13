@@ -1,4 +1,4 @@
-/** The walls a board of numbers reads off its values (`play.walls`), by
+/** The walls a board reads off its values or clues (`play.walls`), by
  * cell, as `regionWalls` numbers them. `surface.ts` paints them. */
 
 import { pairWalls } from "../../../render/region-walls.ts";
@@ -20,10 +20,16 @@ export function readWallsOf<C>(
   const edgeOf = new Map<number, number>();
   for (const e of sp.edges)
     edgeOf.set(sp.edgeEnds[2 * e] * n + sp.edgeEnds[2 * e + 1], e);
-  const out = pairWalls(b.w, b.h, (a, c) => {
-    const e = edgeOf.get(a * n + c) ?? edgeOf.get(c * n + a);
-    return e !== undefined && walled(b.values, sp, b.dealt, e);
-  });
+  const out = pairWalls(
+    b.w,
+    b.h,
+    (a, c) => {
+      const e = edgeOf.get(a * n + c) ?? edgeOf.get(c * n + a);
+      return e !== undefined && walled(b.values, sp, b.dealt, e);
+    },
+    // A rim is round values' walls; a board of lines has none of its own.
+    module.answerSort === "cell",
+  );
   readBoards.set(b, out);
   return out;
 }

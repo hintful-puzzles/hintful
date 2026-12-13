@@ -23,7 +23,13 @@ import {
   lineDrawing,
   OPEN,
 } from "../mechanics/line-drawing.ts";
-import { type Clues, type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import {
+  type Clues,
+  type FillBoard,
+  type FillModule,
+  spaceOf,
+  takesAt,
+} from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 
@@ -71,7 +77,7 @@ export function traceInput<C extends Clues<C>, D extends Tiled>(
 
   const rules: LineRules<FillBoard<C>> = {
     mark: (b, e) => markOf(b.values[spaceEdge(b, e)]),
-    takes: () => trace.takes,
+    takes: (b, i) => takesAt(module, b)(i),
     loops: trace.loops === true,
     fixed: (b, e) => b.fixed[spaceEdge(b, e)] !== 0,
   };

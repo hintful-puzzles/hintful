@@ -64,15 +64,16 @@ export function pairWalls(
   w: number,
   h: number,
   walled: (a: number, b: number) => boolean,
+  rim = true,
 ): Uint8Array {
   const sides = Uint8Array.from({ length: w * h }, (_, i) => {
     const x = i % w;
     const y = (i - x) / w;
     return (
-      (y === 0 || walled(i - w, i) ? TOP : 0) |
-      (x === 0 || walled(i - 1, i) ? LEFT : 0) |
-      (y === h - 1 || walled(i, i + w) ? BOTTOM : 0) |
-      (x === w - 1 || walled(i, i + 1) ? RIGHT : 0)
+      ((y === 0 ? rim : walled(i - w, i)) ? TOP : 0) |
+      ((x === 0 ? rim : walled(i - 1, i)) ? LEFT : 0) |
+      ((y === h - 1 ? rim : walled(i, i + w)) ? BOTTOM : 0) |
+      ((x === w - 1 ? rim : walled(i, i + 1)) ? RIGHT : 0)
     );
   });
   // A corner two other squares' walls reach, where this one has neither: the
@@ -87,7 +88,11 @@ export function pairWalls(
       [1, 1, BOTTOM, RIGHT],
     ].forEach(([dx, dy, across, along], k) => {
       if (own & (across | along)) return;
-      // Neither side walled, so the neighbors both ways are on the board.
+      // With no rim, a side the board ends on is unwalled, and there is no
+      // square beyond it.
+      const x = (i % w) + dx;
+      const y = Math.floor(i / w) + dy;
+      if (x < 0 || x >= w || y < 0 || y >= h) return;
       if (sides[i + dx] & across || sides[i + dy * w] & along)
         walls |= 1 << (CORNER_SHIFT + k);
     });

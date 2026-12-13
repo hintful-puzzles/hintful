@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import * as threading from "../../generated/engine/testing/fixtures/threading/threading.compiled.ts";
 import * as pearl from "../../generated/games/pearl/pearl.compiled.ts";
 import { BLACK, WHITE } from "../color/colors.ts";
-import { DRAG_ADD, DRAG_REMOVE } from "../color/palette.ts";
+import { DRAG_ADD, DRAG_REMOVE, wallFill } from "../color/palette.ts";
 import { COL_CURSOR, COL_ERROR, COL_FLASH, COL_FLASH_LEAD } from "../color/roles.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import { carrier } from "../hint/carried.ts";
@@ -117,6 +117,21 @@ describe("a fill board whose lines are drawn", () => {
     // Square 1 has its two: a drag from it to the middle lays nothing.
     const after = drive({ board, ui: fresh().ui }, stroke([1, 4]));
     expect(after.edits).toEqual([]);
+  });
+
+  it("gives each square the lines its clues say: none off the loop", () => {
+    // A black bead on the middle square, which takes no line.
+    const board = game.newState({ w: 3, h: 3, diff: 0 }, "3x3:W222B2222".slice(4));
+    const start = { board, ui: game.newUi(board) };
+    expect(drive(start, stroke([3, 4])).edits).toEqual([]);
+    const held = heldValues(threading, board, board.values);
+    expect([3, 1, 5, 7].map((c) => held[sp.edgeOf(c, 4)])).toEqual([
+      CROSS,
+      CROSS,
+      CROSS,
+      CROSS,
+    ]);
+    expect(held[sp.edgeOf(0, 1)]).toBe(0);
   });
 
   it("is stopped by a cross, which the right button puts on an edge", () => {
@@ -252,6 +267,24 @@ describe("a fill board whose lines are drawn", () => {
       const broken = stones([{ set: [sp.edgeOf(3, 4), LINE, sp.edgeOf(4, 5), LINE] }]);
       expect(broken).toEqual(["white", "halo", "black"]);
     });
+  });
+
+  it("draws a wall between two squares, and none round the board", () => {
+    const colors = game.colors([1, 1, 1]);
+    const wall = String(wallFill([1, 1, 1]));
+    const walls = (desc: string, side = 3) =>
+      renderScenario({ game, id: `${side}x${side}:${desc}` }).recording.ops.filter(
+        // The board's ground is the whole canvas, in the same gray.
+        (o) =>
+          o.op === "rect" &&
+          o.w < game.preferredTileSize + 1 &&
+          String(colors[o.color]) === wall,
+      ).length;
+    expect(walls("W222B2222")).toBe(0);
+    // Four black beads in a block, a wall between each two side by side:
+    // a half bar from each of the block's squares beside each of the four,
+    // and a corner from each square round the block that one reaches.
+    expect(walls("22222BB22BB22222", 4)).toBe(16);
   });
 
   it("draws its squares as a lattice's dots where the player prefers", () => {

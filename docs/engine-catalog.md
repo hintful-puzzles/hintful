@@ -1239,7 +1239,9 @@ runs from; it stores that in its own edge code, which `edgeMistakes`
 compares whole. Draw such a line with `path-arrow.ts`. A born game takes it
 by `play.trace` (`fill/trace-input.ts`). Adopting it:
 [`input.md`](./input.md) § "The line drag". What a born drawn board reads of
-its open edges is `play.trace`'s (`linesHeld`). Such a board draws a clue as
+its open edges is `play.trace`'s (`linesHeld`). Where the clues say how many
+lines each square takes, `takes` is a formula; walls the board gives are
+`play.walls`, drawn as bars and never on the rim. Such a board draws a clue as
 a disc (`play.stones`), offers its squares as a lattice's dots
 (`play.lattice`), and, where its answer is one loop, runs the win flash round
 it. It counts a number done once the drawn lines satisfy it. Where a rule carries a drawn line on, a hint step draws that too

@@ -33,7 +33,13 @@ import { checkGaps, checkSigns, marginsOf } from "./locations.ts";
 import { boundsOf, menuOf, sizeOf } from "./menu.ts";
 import { checkWalkSteps, notesOf } from "./notes.ts";
 import { recordSitesOf } from "./records.ts";
-import { finishedCellsOf, highlightedOf, wallsOf, washedOf } from "./tests-of.ts";
+import {
+  finishedCellsOf,
+  highlightedOf,
+  takesOf,
+  wallsOf,
+  washedOf,
+} from "./tests-of.ts";
 import { partBound } from "./values.ts";
 import { checkClick, checkWhole, wholeOthersOf } from "./whole.ts";
 
@@ -483,6 +489,7 @@ export function playOf(
     closed,
     highlights,
     whole,
+    trace,
     ...rest
   } = p;
   checkClick(p);
@@ -577,6 +584,13 @@ export function playOf(
       ? {}
       : { wash: wash.pref === undefined ? {} : { pref: wash.pref } }),
     ...(walls === undefined ? {} : { walls: true }),
+    // A formula is compiled to `takesOf`.
+    ...(trace === undefined
+      ? {}
+      : {
+          trace:
+            typeof trace.takes === "string" ? { ...trace, takes: undefined } : trace,
+        }),
     ...(finished === undefined ? {} : { finished: true }),
     ...(closed === undefined ? {} : { closed: true }),
     ...(highlights === undefined
@@ -607,6 +621,7 @@ export function playOf(
     ...repeatOf(d, env, measured),
     ...washedOf(wash?.when ?? null, env, measured),
     ...wallsOf(walls ?? null, env, measured),
+    ...takesOf(trace?.takes ?? null, env, measured),
     ...finishedCellsOf(finished ?? null, env, measured),
     ...closedOf(closed ?? null, env, measured),
     ...highlightedOf(highlights, env, measured),

@@ -73,7 +73,7 @@ export function linesHeld(
   sp: GridSpace,
   line: number,
   none: number,
-  takes = 2,
+  takes: number | ((c: number) => number) = 2,
   loop = true,
 ): Uint8Array {
   const n = sp.cells.length;
@@ -94,12 +94,12 @@ export function linesHeld(
     if (ra === rb) closed = true;
     else parent[ra] = rb;
   }
+  const takesAt = typeof takes === "number" ? () => takes : takes;
+  const full = (c: number): boolean => lines[c] >= takesAt(c);
   for (const e of sp.edges)
     if (
       values[e] === 0 &&
-      ((loop && closed) ||
-        lines[sp.edgeEnds[2 * e]] >= takes ||
-        lines[sp.edgeEnds[2 * e + 1]] >= takes)
+      ((loop && closed) || full(sp.edgeEnds[2 * e]) || full(sp.edgeEnds[2 * e + 1]))
     )
       values[e] = none;
   return values;

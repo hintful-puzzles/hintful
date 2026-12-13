@@ -41,6 +41,7 @@ import {
   REGION_DONE,
   regionHighlightWash,
   surfaceGrid,
+  wallFill,
 } from "../../color/palette.ts";
 import { COL_BACKGROUND, FIRST_GAME_SLOT, rolePalette } from "../../color/roles.ts";
 import type { Color } from "../../contract/types.ts";
@@ -359,6 +360,9 @@ export function fillPalette(
       out[COL_NUMBER_DONE] = CLEAR_MARK;
     }
     if (walled || divided) out[COL_WALL] = INK;
+    // Structure, not ink, between lines a player draws: an ink wall read as
+    // one (the owner, 2026-10-23, of Path's).
+    if (play.walls === true && play.trace !== undefined) out[COL_WALL] = wallFill(bg);
     if (walled) {
       REGION_SURFACES.forEach((fill, k) => {
         out[COL_REGION + k] = fill;

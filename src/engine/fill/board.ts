@@ -165,6 +165,9 @@ export interface FillModule<C> {
     cl: C,
     c: number,
   ) => boolean)[];
+  /** The lines square `c` takes, on a board whose lines are drawn and take
+   * what each square's clues say (`play.trace.takes`). */
+  takesOf?(sp: GridSpace, cl: C, c: number): number;
   /** Whether record `k` of the list beneath the board (`play.list`) holds of
    * the values `g` as placed, which strikes it. */
   recordHolds?(g: ArrayLike<number>, sp: GridSpace, cl: C, k: number): boolean;
@@ -217,6 +220,22 @@ export function ruledValues<C>(module: FillModule<C>, board: FillBoard<C>): Uint
   return heldValues(module, board, washedValues(module, board));
 }
 
+/** The lines each square of a board whose lines are drawn takes
+ * (`play.trace.takes`): one number for every square, or each square's own. */
+export function takesAt<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+): (c: number) => number {
+  const { takesOf } = module;
+  if (takesOf !== undefined) {
+    const sp = spaceOf(module, board);
+    return (c) => takesOf(sp, board.dealt, c);
+  }
+  const takes = module.play?.trace?.takes;
+  if (takes === undefined) throw new Error("play trace: no lines a square takes");
+  return () => takes;
+}
+
 /**
  * The values `g` with what a board reads of an open edge and no technique
  * need state: beside a value held alone (`play.alone`), the blank value; on a
@@ -247,7 +266,7 @@ export function heldValues<C, G extends Uint8Array | Int8Array | Int16Array>(
       spaceOf(module, board),
       wall,
       none,
-      trace.takes,
+      takesAt(module, board),
       trace.loops === true,
     );
   }

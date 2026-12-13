@@ -53,6 +53,29 @@ line a rule offered before the step SHALL stay a step of its own.
 - **WHEN** a named rule already offers a line before the step
 - **THEN** an unrelated step does not draw it
 
+### Requirement: A born drawn square's lines may come from its clues
+
+A born game whose lines are drawn SHALL be able to state how many lines each
+square takes as a formula of the clues. No drag, click or key SHALL give a
+square more, and an open edge at a square holding its own number of lines
+SHALL read as no line.
+
+#### Scenario: A square that takes none
+
+- **WHEN** a square's clues leave it no line to take
+- **THEN** a drag stops short of it, and its edges read as no line
+
+### Requirement: A born drawn board may draw walls
+
+A born game whose lines are drawn SHALL be able to draw a wall as a bar along
+an edge, read off the clues or the lines, in a color that reads as structure
+and not as a line, and SHALL draw no wall round the board's rim.
+
+#### Scenario: A wall between two squares
+
+- **WHEN** the description says a wall lies across an edge
+- **THEN** a bar is drawn there, and the board's rim has none
+
 ### Requirement: A born game's answer may be one loop sampled at random
 
 A born game whose answer is one loop on a grid's edges SHALL be able to

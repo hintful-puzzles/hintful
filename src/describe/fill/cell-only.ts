@@ -43,11 +43,6 @@ const CELL_ONLY: readonly {
     says: (json) => json.play?.wash !== undefined,
   },
   {
-    at: "play walls",
-    why: "walls read off the values lie between squares holding them",
-    says: (json) => json.play?.walls !== undefined,
-  },
-  {
     at: "play finished",
     why: "a finished square is read off its value",
     says: (json) => json.play?.finished !== undefined,

@@ -54,6 +54,34 @@ export function wallsOf(
 }
 
 /**
+ * `takesOf(sp, cl, c)`: the lines square `c` takes, from a formula for
+ * `play.trace.takes`. Nothing where every square takes one number.
+ */
+export function takesOf(
+  takes: number | string | null,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  if (typeof takes !== "string") return [];
+  const out = new Out(1);
+  const v = compileExpr(
+    measured(parse(takes)),
+    new Map<string, Val>([["c", { code: "c", sort: elem("cell") }]]),
+    { ...env, answer: { repeats: false } },
+    out,
+  );
+  expect(v, "num", "play trace takes");
+  const body = [...out.text(), `  return ${v.code};`];
+  return [
+    "",
+    "/** The lines square `c` takes (`play.trace.takes`). */",
+    `export function takesOf(${param("sp", "GridSpace", body)}, ${param("cl", "Dealt", body)}, c: number): number {`,
+    ...body,
+    "}",
+  ];
+}
+
+/**
  * `finishedCell(g, sp, cl, c)`: whether square `c` is shaded finished on the
  * values `g`, from `play.finished`. Nothing where there is no shade.
  */
@@ -141,7 +169,7 @@ function testOf(
     "",
     doc,
     `export function ${name}(${[
-      "g: ArrayLike<number>",
+      param("g", "ArrayLike<number>", body),
       param("sp", "GridSpace", body),
       param("cl", "Dealt", body),
       `${x}: number`,

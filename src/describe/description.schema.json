@@ -2647,7 +2647,7 @@
             },
             "walls": {
               "$ref": "#/$defs/formula",
-              "description": "On a board of `numbers`, where a wall is drawn between two squares side by side, read off the values: a formula of `e`, the pair, true where it is (Filling's wall between two numbers that differ, or round a region that has all its squares). The board's rim is always a wall."
+              "description": "Where a wall is drawn between two squares side by side, read off the values or the clues: a formula of `e`, the pair, true where it is (Filling's wall between two numbers that differ, or round a region that has all its squares; a wall a board of lines gives). On a board of `numbers` the board's rim is a wall as well, and on an answer on the edges it is not."
             },
             "finished": {
               "$ref": "#/$defs/formula",
@@ -2666,9 +2666,14 @@
               "type": "object",
               "required": ["takes"],
               "additionalProperties": false,
-              "description": "On an answer on the edges whose `primary` value is a line, `secondary` a cross and `blank` the cross, lines are drawn from square to square (`engine/mechanics/line-drawing.ts`): the left button drags a line along the edges it passes, draws back over its end to take steps back, takes lines up where it passes only lines, and clicks an edge; the right button crosses one and drags to cross every edge it passes; and from the keyboard the cursor walks the squares, Enter starting and drawing a line, Ctrl+arrow drawing one side and Shift+arrow crossing it. No square takes more than `takes` lines, so an open edge at a square holding them reads as the `blank` value to the rules, the live errors, the hint and the deal. With `loops`, the answer's lines are one closed loop: a drag back onto its first square closes one there, and once the lines close a loop every open edge reads as `blank`, so a clue it leaves short shows.",
+              "description": "On an answer on the edges whose `primary` value is a line, `secondary` a cross and `blank` the cross, lines are drawn from square to square (`engine/mechanics/line-drawing.ts`): the left button drags a line along the edges it passes, draws back over its end to take steps back, takes lines up where it passes only lines, and clicks an edge; the right button crosses one and drags to cross every edge it passes; and from the keyboard the cursor walks the squares, Enter starting and drawing a line, Ctrl+arrow drawing one side and Shift+arrow crossing it. No square takes more than `takes` lines, a number or a formula of `c` reading the clues (one line where a numbered square is a path's end), so an open edge at a square holding them reads as the `blank` value to the rules, the live errors, the hint and the deal. With `loops`, the answer's lines are one closed loop: a drag back onto its first square closes one there, and once the lines close a loop every open edge reads as `blank`, so a clue it leaves short shows.",
               "properties": {
-                "takes": { "type": "integer", "minimum": 1, "maximum": 4 },
+                "takes": {
+                  "anyOf": [
+                    { "type": "integer", "minimum": 1, "maximum": 4 },
+                    { "$ref": "#/$defs/formula" }
+                  ]
+                },
                 "loops": { "const": true }
               }
             },

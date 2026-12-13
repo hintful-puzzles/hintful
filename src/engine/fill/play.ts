@@ -217,9 +217,9 @@ export interface FillPlay {
    * rules all holding there, is shaded finished. */
   readonly closed?: true;
   /** On an answer on the edges, the lines are drawn from square to square
-   * (`trace-input.ts`): how many a square takes, and whether a drag closes a
-   * loop. */
-  readonly trace?: { readonly takes: number; readonly loops?: true };
+   * (`trace-input.ts`): how many a square takes (absent where each square's
+   * clues say, `FillModule.takesOf`), and whether a drag closes a loop. */
+  readonly trace?: { readonly takes?: number; readonly loops?: true };
   /** Beside `trace`, the techniques whose lines a hint's step also draws
    * from its own, by id, each with what the step adds to its move
    * (`engine/hint/carried.ts`). */

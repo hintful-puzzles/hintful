@@ -3993,7 +3993,7 @@ export const MODULES = [
       {
         within: "linesHeld",
         why: "a dot holding every line it takes leaves its other edges open",
-        find: "lines[sp.edgeEnds[2 * e]] >= takes ||",
+        find: "full(sp.edgeEnds[2 * e]) ||",
         replace: "false ||",
       },
       {
@@ -4049,6 +4049,22 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/render/region-walls.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/threading/threading.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "pairWalls",
+        why: "a board with no rim is walled round anyway",
+        find: "((y === 0 ? rim : walled(i - w, i)) ? TOP : 0) |",
+        replace: "((y === 0 ? true : walled(i - w, i)) ? TOP : 0) |",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/trace-input.ts",
     testedVia: [
       "src/engine/fill/game.ts",
@@ -4058,7 +4074,7 @@ export const MODULES = [
       {
         within: "traceInput",
         why: "a square takes any number of lines",
-        find: "takes: () => trace.takes,",
+        find: "takes: (b, i) => takesAt(module, b)(i),",
         replace: "takes: () => 4,",
       },
       {
