@@ -333,7 +333,7 @@ exports[`rect: pinned hint positions > says, at each pin 1`] = `
 {
   "fit": "Elsewhere the 2 would take in the outlined clue or run off the board, so only this rectangle fits.",
   "line": "Only the outlined ? clue and ? clue can cross this edge, and each would take another outlined clue's striped square, so the edge is a line.",
-  "overlap": "Wherever the outlined 6 goes, it covers the striped square, so the other 6 can't use it: this rectangle is all it has left.",
+  "overlap": "Wherever the outlined 6 goes, it covers the striped square, so the other 6 can't use it: it must take this rectangle.",
   "reach": "No other clue can reach the outlined square, so the 4 must cover it: this rectangle is the only way it can.",
   "starve": "Elsewhere the tall clue would leave the outlined square no cover, so it must take this rectangle.",
 }
