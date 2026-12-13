@@ -275,6 +275,16 @@ function checkCarry(p: PlayJson): void {
     );
 }
 
+/** Refuses squares drawn lifted (`lifted`) off an answer on the edges, or by
+ * no clue kind at a cell. */
+function checkLifted(json: DescriptionJson, d: Description, p: PlayJson): void {
+  if (p.lifted === undefined) return;
+  if (json.answer.value.sort !== "edge" || d.clueKinds.get(p.lifted)?.at !== "cell")
+    throw new CompileError(
+      `play lifted: ${p.lifted} is no clue kind at a cell of an answer on the edges`,
+    );
+}
+
 /** Refuses what a board whose rows and columns stand for the same things
  * offers off such a board: dividers, the leading diagonal, and an order. */
 function checkSquareLines(p: PlayJson, json: DescriptionJson, d: Description): void {
@@ -469,6 +479,7 @@ export function playOf(
     lines,
     ...rest
   } = p;
+  checkLifted(json, d, p);
   checkClick(p);
   checkClosed(json, d, p);
   checkAlone(json, p);

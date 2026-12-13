@@ -1,7 +1,8 @@
 /** The run-letter stream, an `id:` entry holding `digits`, `codes` or both:
  * a clue an element, between runs of 1 to 26 elements without one written
  * `a` to `z`. The segment's own kind (`digits`) is written as its number,
- * or as the board draws it (`glyphs`); every other kind by its code
+ * as the board draws it (`glyphs`), or as one character of the desc alphabet
+ * (`alphabet`); every other kind by its code
  * (`codes`, `code-said.ts`). Upstream's Mosaic, Light Up, Range, Bricks,
  * Sticks, Mathrax, Boats and Salad write theirs so, and each one's
  * difference is a property here. */
@@ -12,6 +13,7 @@ import {
   DESC_TOO_LONG,
 } from "../../contract/desc-error.ts";
 import { isDigit } from "../../game-id/decimal.ts";
+import { c2nUpper, n2cUpper } from "../../game-id/desc-alphabet.ts";
 import type { DescReader } from "../../game-id/desc-reader.ts";
 import {
   type ClueList,
@@ -62,6 +64,10 @@ export type StreamSegment = {
   /** `digits`' number written as the board draws it, one character (Salad's
    * letters, numerals and `X`). */
   readonly glyphs?: true;
+  /** `digits`' number written as one character of the desc alphabet, 0 to 9
+   * then A to Z, the lowercase letters being runs (upstream tracks.c's sides
+   * of a square). */
+  readonly alphabet?: true;
   /** On slots, the sides in the order written (Salad's top, left, bottom,
    * right), each side's slots in the space's order. */
   readonly sides?: readonly Side[];
@@ -83,6 +89,14 @@ interface NumberText {
 
 /** The segment's own number's text, the board's glyphs `glyphs`. */
 function numberTextOf(seg: StreamSegment, glyphs: ValueGlyphs | null): NumberText {
+  if (seg.alphabet === true)
+    return {
+      write: n2cUpper,
+      read: (c, max) => {
+        const v = c2nUpper(c);
+        return v !== null && v <= max ? v : null;
+      },
+    };
   if (seg.glyphs !== true)
     return { write: (v) => String(v - shiftOf(seg)), read: null };
   if (glyphs === null) throw new Error("id: glyphs, on a board that draws none");

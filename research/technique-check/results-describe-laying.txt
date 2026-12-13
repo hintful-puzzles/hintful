@@ -1,0 +1,9 @@
+ok  laying     square                         3  sound    (want sound   )     9 queries    0.2s
+ok  laying     square (planted)               3  unsound  (want unsound )     1 queries    0.1s   at cell 0
+ok  src/engine/testing/fixtures/laying/laying.description.yaml#square: recorded sound, proved whole on all 1 boards
+ok  laying     closed                         3  sound    (want sound   )     1 queries    0.2s
+ok  laying     closed (planted)               3  unsound  (want unsound )     1 queries    0.1s   at eset
+ok  src/engine/testing/fixtures/laying/laying.description.yaml#closed: recorded sound, proved whole on all 1 boards
+ok  laying     earlyLoop                      3  sound    (want sound   )     1 queries    0.2s
+ok  laying     earlyLoop (planted)            3  unsound  (want unsound )     1 queries    0.1s   at eset
+ok  src/engine/testing/fixtures/laying/laying.description.yaml#earlyLoop: recorded sound, proved whole on all 1 boards

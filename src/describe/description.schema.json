@@ -2890,6 +2890,10 @@
               "type": "string",
               "description": "The clue kind at a cell that the cell is dealt holding: its value is the cell's, which no edit changes. Its meaning is `value(at) = v`, alone or before an `and`; one that says more is drawn with a dot on its piece."
             },
+            "lifted": {
+              "type": "string",
+              "description": "On an answer on the edges, the clue kind at a cell whose squares are drawn lifted as givens: the answer's domain reads it and fixes their sides (upstream tracks.c's clue squares)."
+            },
             "default": {
               "type": "string",
               "pattern": "^([1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?|(?=[a-z]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$",
@@ -3595,6 +3599,10 @@
                     "const": true,
                     "description": "`digits`' number written as the board draws it, one character (`engine/fill/glyphs.ts`): a numeral or by the ruleset a letter, the empty square `X` (Salad's). The kind is `given`, or a clue with `glyph`."
                   },
+                  "alphabet": {
+                    "const": true,
+                    "description": "`digits`' number written as one character of the desc alphabet, 0 to 9 then A to Z, its values within 0 to 35; the lowercase letters are the runs (upstream tracks.c's sides of a square)."
+                  },
                   "sides": {
                     "$ref": "#/$defs/slotSides"
                   }
@@ -3639,6 +3647,28 @@
                   "byValue": {
                     "const": true,
                     "description": "A kind one a value is written a value at a time, each value's runs in turn, rather than each element's values in turn (upstream Magnets' + counts, then its −)."
+                  },
+                  "ends": {
+                    "type": "object",
+                    "required": ["sign", "kind", "columns", "rows"],
+                    "additionalProperties": false,
+                    "description": "On a kind at lines, `sign` before a line's number puts a clue of `kind`, a cell's, at the square at one end of that line, valued the direction off the board there, as `step` numbers them: `columns` for a column (1 up, 2 down) and `rows` for a row (3 left, 4 right). The segment writes both kinds (upstream tracks.c's two exits).",
+                    "properties": {
+                      "sign": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 1
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "columns": {
+                        "enum": [1, 2]
+                      },
+                      "rows": {
+                        "enum": [3, 4]
+                      }
+                    }
                   }
                 }
               },

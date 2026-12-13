@@ -232,3 +232,25 @@ still open.
 
 - **WHEN** a board is dealt at a size the choice names for the tier
 - **THEN** it is refused
+
+### Requirement: A born square may be dealt its sides
+
+Where a born game's answer is lines on edges and a clue at a square fixes its
+sides, each of those sides SHALL hold its value from the start, no press SHALL
+change one, and the square SHALL be drawn lifted.
+
+#### Scenario: A press on a given side
+
+- **WHEN** a player presses a side of a square dealt its sides
+- **THEN** no move is made
+
+### Requirement: A born line's number may mark where the line leaves
+
+A born game's ID SHALL be able to sign a row's or column's number to say that
+the line leaves the board at one end of it, and the square there SHALL count
+that way out as one of its lines.
+
+#### Scenario: A signed column
+
+- **WHEN** a column's number is signed
+- **THEN** the column's end square takes one line fewer along its edges

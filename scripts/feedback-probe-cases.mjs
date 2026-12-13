@@ -5084,8 +5084,8 @@ export const MODULES = [
       {
         within: "tileWordsOf",
         why: "a number's square on a board of walls is not the given, and an edge's fixed lifts a square",
-        find: "const given = cx.onEdges ? lifted && n >= 0 : state.fixed[i] !== 0;",
-        replace: "const given = state.fixed[i] !== 0;",
+        find: "const given = cx.onEdges",
+        replace: "const given = false",
       },
       {
         within: "tileWordsOf",
@@ -6693,6 +6693,58 @@ export const MODULES = [
         find: "out.push(sp.edgeOf(y * w + x, (y + 1) * w + x));",
         replace:
           "out.push(sp.edgeOf(y * w + x, y * w + x + 1 - (x + 1 === w ? 1 : 0)));",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/render/tile.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/laying/laying.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "tileWordsOf",
+        why: "a square dealt its sides is not drawn lifted",
+        find: "|| (lifts !== null && lifts.valueAt[i] >= 0)",
+        replace: "",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/segments/numbers.ts",
+    testedVia: [
+      "src/engine/fill/desc.ts",
+      "src/generated/engine/testing/fixtures/laying/laying.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "endAt",
+        why: "a column's mark is put at its other end",
+        find: "cell: ends.columns === 1 ? x : (h - 1) * w + x,",
+        replace: "cell: x,",
+      },
+      {
+        within: "numbers",
+        why: "a marked line is written without its sign",
+        find: "out += seg.ends.sign;",
+        replace: "out += '';",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/segments/stream.ts",
+    testedVia: [
+      "src/engine/fill/desc.ts",
+      "src/generated/engine/testing/fixtures/laying/laying.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "numberTextOf",
+        why: "a number past 9 is written as two characters, not its letter",
+        find: "write: n2cUpper,",
+        replace: "write: String,",
       },
     ],
   },

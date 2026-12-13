@@ -639,7 +639,7 @@ export function derivedClues(
     if (loops !== derive) {
       for (const e of loops.entries)
         for (const line of "text" in e ? [e] : e.lines)
-          line.text = line.text.replace(/\bcl\./g, `${handed}.`);
+          line.text = line.text.replace(/\bcl\b/g, handed);
       derive.append(loops);
     }
     if (gated) derive.close();
@@ -665,7 +665,7 @@ export function derivedClues(
   // cell's the size of its area (Seismic's given), and the sizes off the
   // params (ABCD's letters, which a clue a value is one of).
   const derived = derive.text();
-  if (derived.some((l) => /\bcl\./.test(l)))
+  if (derived.some((l) => /\bcl\b/.test(l)))
     derived.unshift(
       `  const cl = { ${[
         ...grown.map((r) => `${r}: grown[${JSON.stringify(r)}]`),

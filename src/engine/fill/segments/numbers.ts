@@ -3,9 +3,10 @@
  * first, or on slots side by side; a kind one a value, each element's values in turn; a clue at the
  * board, each record the deal may hold in turn, its last field; or where
  * the deal reads a record a binding, every record whole, which ends the
- * desc, since its count is the board's. */
+ * desc, since its count is the board's. A line's number may be signed
+ * (`ends`), which puts a clue at the square at one end of that line. */
 
-import { DESC_OUT_OF_RANGE } from "../../contract/desc-error.ts";
+import { DESC_MALFORMED, DESC_OUT_OF_RANGE } from "../../contract/desc-error.ts";
 import { isDigit } from "../../game-id/decimal.ts";
 import { c2n, n2c } from "../../game-id/desc-alphabet.ts";
 import type { DescReader } from "../../game-id/desc-reader.ts";
@@ -45,7 +46,31 @@ export type NumbersSegment = {
   /** Where the kind is one a value, each value's runs in turn, rather than
    * each element's values in turn (upstream Magnets' + counts, then its −). */
   readonly byValue?: true;
+  /** On lines, `sign` before a line's number puts a clue of `kind` at the
+   * square at one end of the line, valued the direction off the board there,
+   * as `step` numbers them (1 up, 2 down, 3 left, 4 right): `columns` for a
+   * column and `rows` for a row (upstream tracks.c's two exits). */
+  readonly ends?: {
+    readonly sign: string;
+    readonly kind: string;
+    readonly columns: 1 | 2;
+    readonly rows: 3 | 4;
+  };
 };
+
+/** The square at the end of line `e` that `ends` puts its clue on, and the
+ * clue's value. Lines are the rows, then the columns. */
+function endAt(
+  ends: NonNullable<NumbersSegment["ends"]>,
+  { w, h }: { readonly w: number; readonly h: number },
+  e: number,
+): { readonly cell: number; readonly v: number } {
+  if (e >= h) {
+    const x = e - h;
+    return { cell: ends.columns === 1 ? x : (h - 1) * w + x, v: ends.columns };
+  }
+  return { cell: e * w + (ends.rows === 3 ? 0 : w - 1), v: ends.rows };
+}
 
 /** `seg`'s runs of places on the space `sp` (`runsOf`). */
 const runsOfSeg = (
@@ -169,16 +194,22 @@ export const numbers: SegmentKind<NumbersSegment> = {
         runsOfSeg(seg, deal, sp, values),
         listOf(seg.numbers).valueAt,
       );
+    const places =
+      bound !== null
+        ? []
+        : placesOf(deal, sp, seg.numbers, values, seg.order, seg.sides);
     const vs =
       bound !== null
         ? recordValues(deal, seg.numbers, clue)
-        : placesOf(deal, sp, seg.numbers, values, seg.order, seg.sides).map(
-            (e) => listOf(seg.numbers).valueAt[e],
-          );
+        : places.map((e) => listOf(seg.numbers).valueAt[e]);
     let out = "";
     vs.forEach((v, i) => {
       if (i === 0) out += seg.before ?? "";
       else if (seg.closed !== true) out += seg.between ?? ",";
+      if (seg.ends !== undefined) {
+        const end = endAt(seg.ends, sp, places[i]);
+        if (listOf(seg.ends.kind).valueAt[end.cell] === end.v) out += seg.ends.sign;
+      }
       out += v >= 0 ? String(v) : (seg.hidden ?? "");
       if (seg.closed === true) out += ",";
     });
@@ -211,10 +242,15 @@ export const numbers: SegmentKind<NumbersSegment> = {
       ? recordsOf(deal, seg.numbers).keys.map((_, k) => k)
       : placesOf(deal, sp, seg.numbers, values, seg.order, seg.sides);
     const read: [number, number][] = [];
+    const ended: [number, number][] = [];
     places.forEach((e, i) => {
       if (i === 0) {
         if (seg.before !== undefined) r.expect(seg.before);
       } else if (seg.closed !== true) r.expect(seg.between ?? ",");
+      if (seg.ends !== undefined && r.accept(seg.ends.sign)) {
+        const end = endAt(seg.ends, sp, e);
+        ended.push([end.cell, end.v]);
+      }
       // An absent clue is written as `hidden`, or as nothing.
       if (seg.hidden !== undefined && r.accept(seg.hidden)) {
         if (seg.closed === true) r.expect(",");
@@ -233,6 +269,17 @@ export const numbers: SegmentKind<NumbersSegment> = {
     if (board) {
       out[kind] = recordsRead(deal, seg.numbers, read);
       return;
+    }
+    if (seg.ends !== undefined) {
+      // A corner is the end of a row and of a column, and holds one clue.
+      ended.sort((a, b) => a[0] - b[0]);
+      if (ended.some(([c], i) => i > 0 && c === ended[i - 1][0]))
+        r.fail(DESC_MALFORMED);
+      out[seg.ends.kind as keyof C] = clueList(
+        ended.map(([c]) => c),
+        ended.map(([, v]) => v),
+        sp.cells.length,
+      );
     }
     // The elements in the space's order, as a list is held.
     read.sort((a, b) => a[0] - b[0]);

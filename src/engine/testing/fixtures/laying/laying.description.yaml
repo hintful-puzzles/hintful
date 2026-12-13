@@ -1,0 +1,175 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: one line of track, a loop or a path from one way off
+# the board to another, each row and column counting its squares with track,
+# some squares dealt their two sides. For the fill engine's tests of sides
+# dealt as givens (`play.lifted`), of exits (`play.lines.exits`) and of line
+# numbers that mark them (`ends`), on a description that names no game. Its
+# deal samples a loop, so only an ID puts an exit on a board.
+game: laying
+produces: lines
+sizes:
+  w: { min: 3, max: 9 }
+  h: { min: 3, max: 9 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  units: []
+answer:
+  # The edge between two squares side by side: 1 a line, 2 none. A square
+  # dealt its sides fixes each of its edges.
+  value:
+    sort: edge
+    domain: >-
+      {d in range(1, 2) where (clue(sides, end1(c)) = none
+      or ((step(end1(c), 1) = end2(c) and clue(sides, end1(c)) / 2 mod 2 = 1)
+      or (step(end1(c), 2) = end2(c) and clue(sides, end1(c)) / 8 mod 2 = 1)
+      or (step(end1(c), 3) = end2(c) and clue(sides, end1(c)) / 4 mod 2 = 1)
+      or (step(end1(c), 4) = end2(c) and clue(sides, end1(c)) mod 2 = 1)) = (d = 1))
+      and (clue(sides, end2(c)) = none
+      or ((step(end2(c), 1) = end1(c) and clue(sides, end2(c)) / 2 mod 2 = 1)
+      or (step(end2(c), 2) = end1(c) and clue(sides, end2(c)) / 8 mod 2 = 1)
+      or (step(end2(c), 3) = end1(c) and clue(sides, end2(c)) / 4 mod 2 = 1)
+      or (step(end2(c), 4) = end1(c) and clue(sides, end2(c)) mod 2 = 1)) = (d = 1))}
+define:
+  # The edges round square c.
+  round(c): "set(edge(c, y) over y in adj4(c))"
+  # The line's end at square c: 1 where it leaves the board there, else 0.
+  exits(c): "count(q in clues(end) where at(q) = c)"
+  # The sides of square c the line crosses, the board's edge included where
+  # it leaves there.
+  lines(c): "count(e in round(c) where value(e) = 1) + exits(c)"
+  # The edges of S not yet decided.
+  open(S): "{e in S where not known(e)}"
+  # Whether square c is known to hold line.
+  on(c): "lines(c) > 0"
+  # Whether square c has a way through that fits the edges known, with edge e
+  # as d: two sides or none.
+  fits(c, e, d): >-
+    exists fill g of round(c) from cand
+    where g(e) = d
+    and (count(x in round(c) where g(x) = 1) + exits(c) = 0
+    or count(x in round(c) where g(x) = 1) + exits(c) = 2): true
+shape:
+  # A square takes two sides, or none; a way off the board counts as one.
+  - "forall c in cells: lines(c) = 0 or lines(c) = 2"
+rules:
+  # The line is one piece, and there is one.
+  path: >-
+    (exists e in edges: value(e) = 1)
+    and (forall R = {e in edges where value(e) = 1},
+    a in cells where lines(a) > 0, b in cells where lines(b) > 0:
+    b in through(a, R))
+  # It leaves the board twice, or never.
+  ends: "count(q in clues(end)) = 0 or count(q in clues(end)) = 2"
+clues:
+  # Where the line leaves the board: the square, and the side it leaves by, as
+  # `step` numbers them, which is the board's edge.
+  end:
+    at: cell
+    value: "range(1, 4)"
+    means: "lines(at) = 2 and step(at, v) = none"
+  # A number at a row or column: how many of its squares hold line.
+  count:
+    at: line
+    value: "range(0, |cells(at)|)"
+    complete: true
+    means: "count(c in cells(at) where lines(c) > 0) = v"
+  # A square's two sides, as their bits: 1 right, 2 up, 4 left, 8 down.
+  sides:
+    at: cell
+    value: "range(3, 12)"
+    means: >-
+      (v mod 2) + (v / 2 mod 2) + (v / 4 mod 2) + (v / 8 mod 2) = 2
+      and (forall y in adj4(at): (value(edge(at, y)) = 1) =
+      ((step(at, 1) = y and v / 2 mod 2 = 1)
+      or (step(at, 2) = y and v / 8 mod 2 = 1)
+      or (step(at, 3) = y and v / 4 mod 2 = 1)
+      or (step(at, 4) = y and v mod 2 = 1)))
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a line, key: L, paint: line }
+    2: { does: cross it out, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  lines: { takes: 2, exits: exits(c), one: true }
+  lifted: sides
+  # Neither is a number to draw on its square.
+  plain: [end, sides]
+  boards: [3x3, 4x4]
+  hintMarks:
+    ring: the edges the step decides.
+    outline: the clue the step reasons from.
+deal:
+  answer: a loop grown at random
+  count: every row's and column's squares with line
+  sides: every square's, then each hidden while the board still finishes
+  tier: the one tier
+  sample:
+    loop: { value: 1 }
+    rest: 2
+  never: end
+  hide: sides
+id:
+  - { digits: sides, alphabet: true }
+  - numbers: count
+    before: ","
+    order: columns
+    ends: { sign: S, kind: end, columns: 2, rows: 3 }
+tiers: [Easy]
+kindWords:
+  # A line's number counts its squares with line.
+  group: "L in lines"
+  set: "set(edge(c, y) over c in cells(L), y in adj4(c))"
+  need: "clue(count, L) - count(c in cells(L) where lines(c) > 0)"
+  zero: "clue(count, L) = 0"
+  mark: stripes L
+  unit: "this line"
+  has: "{outline: its number}"
+  items: "{n: square | squares}"
+  restWord: "must be empty"
+  fillWord: "must hold line"
+names:
+  square: "a square's only way through"
+  closed: "the line already closed"
+  earlyLoop: "a loop closing too early"
+techniques:
+  # A square's ways through: two sides or none.
+  - kind: ways.lock
+    as: square
+    tier: Easy
+    with:
+      group: "c in cells"
+      sides: round(c)
+      fits: "fits(c, e, @)"
+      every: exists
+    says:
+      terms: { c: c }
+      marks: { outline: "{c}" }
+      look: "{outline: this square} has one way left for its line"
+      move: "settle {ring: this edge | these edges}"
+  # The lines are closed, so they are the line and every other edge is empty.
+  - kind: loop.closed
+    as: closed
+    tier: Easy
+    with: { lines: lines }
+    says:
+      terms: {}
+      marks: {}
+  # An edge whose squares the lines already join would close a loop early.
+  - kind: loop.early
+    as: earlyLoop
+    tier: Easy
+    with:
+      elsewhere: "exists c in cells: c not in G and lines(c) > 0"
+      terms: { e: e }
+      marks: { reads: "{end1(e), end2(e)}", outline: "G" }
+      line: outline
+      off: "true"
+      offWords: leaves lines out
+      edgeWords: "{ring: this edge}"
+      lineNoun: line
+      leaves: ""
+      blockWord: can't be one

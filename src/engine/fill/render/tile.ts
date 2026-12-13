@@ -193,6 +193,10 @@ export function tileWordsOf<C extends Clues<C>>(
     cx.onEdges &&
     cx.rimWall !== 0 &&
     cx.numbers.reduce((n, kind) => n + listOf(shown.dealt, kind).at.length, 0) < w * h;
+  const lifts =
+    cx.play.lifted === undefined
+      ? null
+      : listOf(shown.dealt, cx.play.lifted as keyof C);
   const highlit = highlightsOf(cx, shown, ui);
   ds.highlit.clear();
   highlit.forEach((k, i) => {
@@ -235,7 +239,9 @@ export function tileWordsOf<C extends Clues<C>>(
       const n = clue?.n ?? -1;
       // On the edges `fixed` is an edge's: a square a number stands on, on a
       // board of walls, is the given, where on lines it is an island.
-      const given = cx.onEdges ? lifted && n >= 0 : state.fixed[i] !== 0;
+      const given = cx.onEdges
+        ? (lifted && n >= 0) || (lifts !== null && lifts.valueAt[i] >= 0)
+        : state.fixed[i] !== 0;
       let k =
         words.word[i] | v | (given ? FIXED : 0) | (finished?.[i] === 1 ? FINISHED : 0);
       // On the half grid a square's middle is a point of its own.

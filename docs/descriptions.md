@@ -432,6 +432,15 @@ description author acts on:
   on its release, and the square pressed says what a drag does: from one
   holding a line, the left button draws the edges it crosses; any other drag
   marks squares along a row or column (`fill/square-drag.ts`).
+- **A square may be dealt its sides beside an answer on the edges**
+  (`play.lifted`, the `laying` fixture): a clue at cells the answer's domain
+  reads, so each side of its square has one value from the start, fixed, and
+  a blank one draws nothing. The square is drawn lifted. The ID writes such a
+  clue as one character a square by a stream's `alphabet`. **A line's number
+  may mark an end of its line** (`numbers`' `ends`): a sign before the number
+  puts a clue at that end square, valued the direction off the board, which
+  `play.lines.exits` counts. A sampled deal derives a clue only from those it
+  deals before it, so such a clue stands first among the kinds.
 - **A mark on the cells may name a clue** (`notation: "one of clues(kind)"`,
   Galaxies' arrow): read `arrow(c)`, the clue or none, and made by
   `mark(c, q)`, which is false where `c` names another clue. Its `means`

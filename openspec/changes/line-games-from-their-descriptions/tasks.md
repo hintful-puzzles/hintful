@@ -1,10 +1,8 @@
 ## Next
 
-Tracks (2.3), at 2.3d, built on `flagging` first. Read `state.ts`'s desc
-grammar: a given square is a hex char of its sides, and the line numbers'
-`S` marks the two exits. Givens would be a clue at cells whose domain formula
-fixes the edges, `given` being refused on edges. Exits are `play.lines.exits`,
-so far tested only with a stand-in module: 2.3d states one in a description.
+Tracks (2.3), at 2.3e, the drawing, on the `laying` fixture, which holds
+Tracks' shape of board (sides dealt, two exits, counts on the lines) and
+whose exits only an ID puts there until 2.3g's deal.
 
 ## 1. Design
 
@@ -67,17 +65,20 @@ reads its gap entry again against its tree and records how much of its
         upstream refused: list it at 2.3h.
   - [x] 2.3c The drags (3, 4), `fill/square-drag.ts`: a click acts on its
         release, as in Tracks.
-  - [ ] 2.3d Givens as sides on a square, the square lifted (6); the ID's
-        sides with runs and its line numbers with one marked (10); the
-        consecutive-ones flag.
+  - [x] 2.3d Sides dealt as givens (6, 10): `play.lifted`, a stream's
+        `alphabet` and a line number's `ends`, on `laying`.
   - [ ] 2.3e The drawing (7-9, 13): rails composed from a square's sides,
         exits off the rim with their letters, line clues at top and right,
         the win wave along the track, the evidence bar and emptied ring.
   - [ ] 2.3f Walk roles stated, `prerequisite` and `fallback` (12).
   - [ ] 2.3g The deal (11): a track walked rim to rim through every line,
         detoured round a refused clue, givens added while the ladder
-        progresses and then stripped.
-  - [ ] 2.3h The flip.
+        progresses and then stripped. The consecutive-ones flag comes with
+        it, the deal being what reads it: a deal flag, default on, whose
+        letter `o` is written alone where it is off (Mosaic's `written: off`
+        writes `o0`).
+  - [ ] 2.3h The flip. An ID with two exits on columns, or on rows, is to
+        be refused by the description's rules.
 - [ ] 2.4 Wordtrail born.
 - [ ] 2.5 Spokes born.
 - [ ] 2.6 Bridges born.

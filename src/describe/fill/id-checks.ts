@@ -244,6 +244,19 @@ const STREAM: SegmentRead<SegmentOf<"codes">> = {
         );
       return;
     }
+    // A character of the desc alphabet is a value, so each value has one.
+    if (seg.alphabet === true) {
+      const top = values?.[1] ?? Number.POSITIVE_INFINITY;
+      if ((values?.[0] ?? -1) < 0 || top > 35)
+        throw new CompileError(
+          `id: ${kind} in the alphabet, whose values do not run within 0 to 35`,
+        );
+      if (seg.apart !== undefined || codesOf(seg).some((s) => isNumberCode(s.code)))
+        throw new CompileError(
+          `id: ${kind} in the alphabet, one character, and an apart or a number code`,
+        );
+      return;
+    }
     // A digit is a clue's value, so every value is one, the most a size
     // bounds it by too (Mathrax's givens, to `w`); with a mark between two
     // side by side, a clue is a whole number of any size.
@@ -272,6 +285,61 @@ const STREAM: SegmentRead<SegmentOf<"codes">> = {
       throw new CompileError(`id: digits of ${kind}, which is not a cell's clue`);
   },
 };
+
+/** What the compiler reads of a kind's numbers. */
+const NUMBERS = numbers<SegmentOf<"numbers">>(
+  (seg) => seg.numbers,
+  (seg, { json, id, i, env }, { kind, c }) => {
+    // Records read a binding are as many as the board deals, so they are
+    // read to the desc's end.
+    if (json.deal?.records?.[kind] !== undefined && i !== id.length - 1)
+      throw new CompileError(
+        `id: numbers of ${kind}, whose records the deal reads a binding, end the desc, and come last`,
+      );
+    if (seg.byValue === true && env.clues.get(kind)?.per !== true)
+      throw new CompileError(
+        `id: numbers of ${kind} by value, which is not one a value`,
+      );
+    // A character a value, so a value is one, and an absent one too.
+    if (seg.alphabet === true) {
+      if (seg.hidden?.length !== 1 || /[0-9a-zA-Z]/.test(seg.hidden))
+        throw new CompileError(
+          `id: numbers of ${kind} in the alphabet, with no hidden mark of one character outside it`,
+        );
+      if (c.at === "board" || c.list)
+        throw new CompileError(
+          `id: numbers of ${kind} in the alphabet, which is no clue of one number at an element`,
+        );
+    }
+    if (seg.sides === undefined) return;
+    if (c.at !== "slot")
+      throw new CompileError(
+        `id: sides, on numbers of ${kind}, which is not at a slot`,
+      );
+    checkSides(seg.sides);
+  },
+);
+
+/** Refuses a line's signed number (`ends`) off a kind at lines, or one whose
+ * clue is not a cell's direction. */
+function checkEnds(seg: SegmentOf<"numbers">, d: Description): void {
+  if (seg.ends === undefined) return;
+  const { sign, kind, columns, rows } = seg.ends;
+  const c = clueKind(kind, d);
+  const values = valuesOf(d, kind);
+  if (clueKind(seg.numbers, d).at !== "line" || c.at !== "cell")
+    throw new CompileError(
+      `id: ends of ${kind}, which is not a cell's clue at a line's number`,
+    );
+  if (
+    values === null ||
+    Math.min(columns, rows) < values[0] ||
+    Math.max(columns, rows) > values[1]
+  )
+    throw new CompileError(`id: ends of ${kind}, a direction it cannot be`);
+  if (/^[0-9]/.test(sign))
+    throw new CompileError(`id: ends' sign ${sign}, which reads as a number`);
+}
 
 const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
   blocks: partition("blocks", (seg) => seg.blocks),
@@ -412,38 +480,14 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
     },
   ),
   lists: numbers((seg) => seg.lists),
-  numbers: numbers(
-    (seg) => seg.numbers,
-    (seg, { json, id, i, env }, { kind, c }) => {
-      // Records read a binding are as many as the board deals, so they are
-      // read to the desc's end.
-      if (json.deal?.records?.[kind] !== undefined && i !== id.length - 1)
-        throw new CompileError(
-          `id: numbers of ${kind}, whose records the deal reads a binding, end the desc, and come last`,
-        );
-      if (seg.byValue === true && env.clues.get(kind)?.per !== true)
-        throw new CompileError(
-          `id: numbers of ${kind} by value, which is not one a value`,
-        );
-      // A character a value, so a value is one, and an absent one too.
-      if (seg.alphabet === true) {
-        if (seg.hidden?.length !== 1 || /[0-9a-zA-Z]/.test(seg.hidden))
-          throw new CompileError(
-            `id: numbers of ${kind} in the alphabet, with no hidden mark of one character outside it`,
-          );
-        if (c.at === "board" || c.list)
-          throw new CompileError(
-            `id: numbers of ${kind} in the alphabet, which is no clue of one number at an element`,
-          );
-      }
-      if (seg.sides === undefined) return;
-      if (c.at !== "slot")
-        throw new CompileError(
-          `id: sides, on numbers of ${kind}, which is not at a slot`,
-        );
-      checkSides(seg.sides);
+  numbers: {
+    names: (seg) =>
+      seg.ends === undefined ? [seg.numbers] : [seg.numbers, seg.ends.kind],
+    check(seg, cx) {
+      NUMBERS.check(seg, cx);
+      checkEnds(seg, cx.d);
     },
-  ),
+  },
   // Last, as `engine/fill/desc.ts` holds them: a `parts` entry holds
   // `codes` too.
   codes: STREAM,
