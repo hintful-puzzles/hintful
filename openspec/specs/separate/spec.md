@@ -12,89 +12,29 @@ What the board, its input, its live errors and its hint's walk do is
 
 ## Requirements
 
-### Requirement: Rules: A new Separate board holds its letters and only the rim walls
+### Requirement: Rules: A Separate board is divided into regions of one of each letter
 
-`newState` SHALL parse the desc into the letters and an all-unknown wall
-state, with only the grid-rim walls set.
+The player SHALL draw walls along the grid's edges to divide the grid into
+connected regions that each hold exactly one of each of the `k` letters. The
+board is solved when the walls make such a division.
 
-#### Scenario: A fresh board has no interior wall
+#### Scenario: A letter twice in one region
 
-- **WHEN** `newState` builds a board from a valid desc
-- **THEN** every edge on the grid's rim is a wall
-- **AND** every edge between two cells is unknown
-
-### Requirement: Rules: The grid rim cannot be edited
-
-`executeMove` SHALL reject a move that would toggle a grid-rim wall.
-
-#### Scenario: Rim walls cannot be toggled
-
-- **WHEN** a move would toggle a wall on the outer boundary of the grid
-- **THEN** `executeMove` rejects it
-
-### Requirement: Rules: Separate is solved when every region is a one-of-each k-omino
-
-A state SHALL be solved iff the walls divide the grid into connected components
-each of exactly `k` cells, each component containing each of the `k` letters
-exactly once, and no wall lies interior to a component. `status` SHALL report
-`solved` in that case and `ongoing` otherwise.
-
-#### Scenario: A correct partition is solved
-
-- **WHEN** the walls partition the grid into `k`-ominoes each holding one of each
-  letter
-- **THEN** `status` reports `solved`
-
-#### Scenario: A duplicate-letter region is not solved
-
-- **WHEN** a wall-bounded region has size `k` but contains a repeated letter
-- **THEN** `status` reports `ongoing`
-
-### Requirement: Rules: A letter repeated in a completed region is drawn as an error
-
-A letter that two cells of one region hold SHALL be drawn in the error color
-in both, as soon as the region is certain: the player's no-wall marks join
-the two cells, or a wall-bounded region of at most `k` cells holds them. It
-is a breach of the rule that a region holds each letter once, which
-Separate's rules report (`Game.rules`).
-
-#### Scenario: A repeated letter in a completed region is Separate's error
-
-- **WHEN** a wall-bounded region of exactly `k` cells holds one letter twice
-- **THEN** Separate's own tile callback draws both of those letters in the
-  error color
-
-#### Scenario: A repeated letter is red before its region is walled off
-
-- **WHEN** the player's no-wall marks join two cells holding one letter, and
-  the walls round them are still undecided
-- **THEN** both letters are drawn in the error color
-
-### Requirement: Rules: Separate's mistake check flags an edge decided against the one partition
-
-`findMistakes` SHALL return every player edge whose state contradicts the
-board's one partition: a wall where the solution has none, or a no-wall mark
-where the solution has a wall.
-
-#### Scenario: A contradicting wall is flagged
-
-- **WHEN** the player draws a wall that the unique solution does not have and
-  Check & Save runs
-- **THEN** `findMistakes` includes that edge
+- **WHEN** walls close off a region holding the same letter twice
+- **THEN** the board is not solved, and the letter is shown in red
 
 ### Requirement: Params: A Separate params string may leave out its letter count and its difficulty
 
-Separate's params, their bounds and their encoding SHALL be those its
-`paramConfig` and its declared codec give (`engine-params`, "A game declares
-its params encoding once, and both codec halves are derived"), and its menu
-what `presets` builds. A params string with no `n` SHALL decode with as many
-letters `k` as the grid is wide, whether or not it gives a height, and a
-string with no difficulty letter SHALL decode as Easy.
+Separate's params and their encoding SHALL be those its description's
+settings give: the grid, the letters `n` and the tier. A params string that
+gives no letter count SHALL decode with as many letters `k` as the grid is
+wide (`absent: w`), whether or not it gives a height, and a string with no
+difficulty letter SHALL decode as Easy.
 
 #### Scenario: A string that leaves a field out
 
 - **WHEN** a bare `5` is decoded
-- **THEN** it yields `{ w: 5, h: 5, k: 5 }`
+- **THEN** it is written in full `5x5n5de`
 - **AND** `6x6n4`, written before the game had tiers, decodes as Easy
 
 #### Scenario: A preset without its letter count
@@ -105,27 +45,26 @@ string with no difficulty letter SHALL decode as Easy.
 
 ### Requirement: Params: Separate refuses a letter count the grid cannot be divided by
 
-`validateParams` SHALL refuse a `k` that does not divide `w·h`. Under full
-validation it SHALL also refuse a `k` equal to the whole grid, a `k` of 1, and
-a `k` above 26, the letters of the alphabet.
+The params SHALL refuse a `k` that does not divide `w·h`, a `k` equal to the
+board's own squares (`under: area`), a `k` below 2 and a `k` above 26, the
+letters of the alphabet.
 
 #### Scenario: Invalid params are rejected
 
-- **WHEN** params are fully validated with a `k` that does not divide `w·h`,
-  or with `k = w·h`
-- **THEN** the result is a non-null error string
+- **WHEN** `5x5n3` and `5x5n25` are checked
+- **THEN** each is refused
 
 #### Scenario: One letter, or more letters than the alphabet
 
-- **WHEN** a 6×6 board is fully validated with `k = 1`, or a 27×27 board with
-  `k = 27`
-- **THEN** the result is a non-null error string
+- **WHEN** `5x5n1` and `2x27n27` are checked
+- **THEN** each is refused
 
 ### Requirement: Params: Separate refuses Unreasonable where no board needs it
 
-`validateParams` SHALL refuse, when a board is to be dealt, an Unreasonable
-board one square wide or high, one with two letters, and a 3×2 board with
-three. No such board has one partition that the solver does not reach.
+The params SHALL refuse, when a board is to be dealt, an Unreasonable board
+one square wide or high (`play.bounds`), one with two letters (the size's
+`tiers`), and a 3×2 board (the tier's `none`), which holds three letters at
+most. No such board has one partition that the ladder does not reach.
 
 #### Scenario: Such a board is not dealt at Unreasonable
 
@@ -133,204 +72,86 @@ three. No such board has one partition that the solver does not reach.
   board with three are asked for at Unreasonable
 - **THEN** each is refused with the sentence that no puzzle of that kind is
   Unreasonable
-- **AND** the same params with a description supplied are accepted
 - **AND** a 6×1 board with three letters is still dealt at Easy
 
 #### Scenario: Every fill of a small such board is tried
 
 - **WHEN** every fill of a strip, of a board with two letters up to 4×4 and
-  of a 3×2 board with three letters is given to the solver, and those it
-  leaves unfinished are counted by laying whole regions down
-- **THEN** none of them has exactly one partition
-- **AND** a 3×3 board with three letters has a fill that the solver leaves
-  unfinished and that has exactly one
-
-### Requirement: Params: Separate refuses no size of up to seven letters
-
-`validateParams` SHALL refuse no board of seven letters or fewer for its
-size or for the time its deal takes, at either difficulty, beyond the area
-the params can hold: a player can stop a deal.
-
-#### Scenario: A large board in few letters is asked for
-
-- **WHEN** a 40×40 board with two letters and a 21×21 board with seven are
-  checked for dealing at Easy
-- **THEN** neither is refused
+  of a 3×2 board with three letters was given to the ladder, and those it
+  left unfinished were counted by laying whole regions down (the
+  hand-written game's test, 2026-10)
+- **THEN** none of them had exactly one partition
+- **AND** a 3×3 board with three letters, `AABCBABCC`, has one partition the
+  ladder leaves unfinished, and opens as Unreasonable
 
 ### Requirement: Description: Separate descriptions encode the letters grid
 
-The desc SHALL be the `w·h` letters in row-major order, each an uppercase
-letter `A + grid[i]`, so `k` distinct letters from `A`. Validating a desc SHALL
-reject one of the wrong length, and one containing a character outside
-`A .. A+k-1`.
+The desc SHALL be the `w·h` letters in row-major order, each the capital
+`A + v` (the letter clue's `letters`, written by `cells`), as upstream's
+generator wrote it. A desc of the wrong length, or holding a character that
+is no capital or a letter past the board's `k`, SHALL be refused.
 
 #### Scenario: A description round-trips
 
-- **WHEN** a generated desc is parsed by `newState` and its letters are
-  re-encoded
-- **THEN** the re-encoded desc equals the original
+- **WHEN** `4x4n4:ABAADBBDCADCCDCB` is opened
+- **THEN** its letters are A, B, A, A and on, and its desc is written back
+  the same
 
 #### Scenario: A malformed description is rejected
 
-- **WHEN** a desc of the wrong length, or with a letter outside the alphabet
-  `A .. A+k-1`, is validated
-- **THEN** the result is a non-null error string
-
-### Requirement: Generation: Every generated Separate board is solved by its own solver
-
-At Easy the generator SHALL emit only a board the solver, run to a fixpoint
-from an empty board, fully solves, so every Easy board has one partition and
-that solver reaches it. It SHALL deal a board at every size `validateParams`
-admits for dealing, at both difficulties: it divides the grid into regions
-none of which holds a ring of squares, and places the letters so that the
-solver finishes.
-
-#### Scenario: Generated boards are uniquely solvable
-
-- **WHEN** the generator produces an Easy board for given params
-- **THEN** the solver run to a fixpoint partitions it into `k`-ominoes each
-  holding one of each letter
-
-#### Scenario: Boards in many regions and in many letters are dealt
-
-- **WHEN** a 12×12 board with two letters, a 9×9 board with three, an 8×8
-  board with eight and a 4×5 board with ten are dealt at Easy
-- **THEN** each is dealt, and the solver solves it
-
-#### Scenario: The same sizes are dealt at Unreasonable
-
-- **WHEN** a 9×9 board with three letters and an 8×8 board with eight are
-  dealt at Unreasonable
-- **THEN** each is dealt, and the lowest difficulty that solves it is
-  Unreasonable
+- **WHEN** a 5×5 board's desc of five letters, of twenty-six, all `F` at five
+  letters, or with a lowercase letter, is opened
+- **THEN** each is refused
 
 ### Requirement: Generation: An Unreasonable Separate board has one answer that the solver does not reach
 
-At Unreasonable the generator SHALL take an Easy board and swap pairs of
-letters inside a region it was dealt from, each only while the search still
-proves one partition within a budget of its own, well under the search's, and
-SHALL keep the board only when the solver stops short on it.
+At Unreasonable the deal SHALL swap letters inside a part of its division
+while the engine's search still proves one partition, and SHALL keep the
+board only where the ladder stops short on it (`deal.onceEach`).
 
 #### Scenario: A dealt Unreasonable board needs search and has one answer
 
-- **WHEN** `newDesc` produces Unreasonable boards from 4×4 to 6×6
-- **THEN** the solver leaves each unfinished
-- **AND** exactly one partition fits each, by a count that has no search in it
+- **WHEN** Unreasonable boards are dealt on the `parting` fixture, Separate's
+  rules and techniques, at 5×5 in fives and 6×6 in fours
+- **THEN** the ladder leaves each unfinished
+- **AND** the search proves one partition, the one the deal drew
 
 #### Scenario: The smallest boards and the largest preset carry the tier
 
 - **WHEN** an Unreasonable 4×2 board with four letters, 3×3 with three, 6×2
-  with three and 6×6 with six is dealt
+  with three, 9×9 with three, 8×8 with four and 6×6 with six is dealt
 - **THEN** each is dealt, and the lowest difficulty that solves it is
   Unreasonable
 
 ### Requirement: Generation: A Separate board is Easy where the solver and the hint both finish it
 
-A board SHALL count as Easy where the solver and the hint finish it, and as
-Unreasonable where it has exactly one partition that they do not reach.
+A board SHALL count as Easy where the ladder finishes it, and as
+Unreasonable where it has exactly one partition that the ladder does not
+reach, whatever its ID says.
 
 #### Scenario: A board that needs search opens as Unreasonable
 
-- **WHEN** a 4×4 ID whose board has one partition the solver does not reach
+- **WHEN** a 4×4 ID whose board has one partition the ladder does not reach
   is entered with no difficulty letter, with `de`, and with `du`
 - **THEN** each opens, and the board's params read `4x4n4du`
 
-### Requirement: Solver: The ladder's three techniques wall and join
+#### Scenario: Several answers, or none
 
-A region SHALL be the squares the edges known to have no wall join.
-`sharedLetter` SHALL wall every edge between two regions side by side that
-hold a common letter. `walledApart` SHALL wall every edge between two regions
-side by side with a wall between them already. `onlyWay` SHALL join a region
-short of its size to the one square beside it that no wall keeps from it,
-marking the edges between them "no wall", and SHALL report the position
-contradictory where no such square is left.
+- **WHEN** a 4×4 board whose rows and whose 2×2 blocks each hold one of each
+  letter, and one of sixteen As, are opened
+- **THEN** the first is refused as having more than one answer, the second
+  as having none
 
-#### Scenario: Two neighbors with the same letter are walled apart
+### Requirement: Controls: Separate marks each edge a wall or no wall
 
-- **WHEN** two adjacent lone squares hold the same letter
-- **THEN** `sharedLetter` walls the edge between them
+A click SHALL draw a wall on the nearest edge and a right click mark it as no
+wall, and the keyboard's cursor SHALL move by half a square, so that it rests
+on the edges between squares as well as on the squares.
 
-### Requirement: Solver: Separate's search tries the region with the fewest squares to grow into
+#### Scenario: A right click marks no wall
 
-Separate SHALL count a board's partitions with the engine's search over its
-solver (`engine-difficulty`, "The engine counts a searching game's answers up
-to two, within a budget of positions"). Where the solver stops, the search
-SHALL take the region with the fewest squares it could still grow into and
-assume it takes the first of them, and then that it does not.
-
-#### Scenario: The search tells one answer from several and from none
-
-- **WHEN** the search runs on a 4×4 board the solver finishes, on one with
-  one partition that it does not reach, on one whose rows and whose 2×2
-  blocks each hold one of each letter, and on one that is all As
-- **THEN** it reports one answer for the first two, several for the third and
-  none for the fourth
-
-#### Scenario: The search agrees with a count that has no search in it
-
-- **WHEN** dealt boards from 3×3 to 5×5, and the same with letters swapped
-  anywhere, are each counted by laying whole regions down one at a time
-- **THEN** the search reports one answer exactly where one partition fits,
-  several where more do and none where none does
-
-### Requirement: Solver: Separate's solver run says when a position is impossible
-
-After the rungs stop, a position SHALL be reported contradictory where a
-region short of its size has no neighboring square it may still take, and
-solved once every region is of full size.
-
-#### Scenario: A region that cannot grow is told at once
-
-- **WHEN** a 5×5 board that needs 13 positions is searched with 13, and with
-  12
-- **THEN** it has one answer with 13 and is out of reach with 12
-
-### Requirement: Controls: Separate takes its buttons, drag and cursor from the border grid
-
-Separate's `targetVerbs` SHALL be `borderGridVerbs`, whose edits it wraps in
-its `edges` move, and `interpretMove` SHALL add no input of its own. What the
-buttons, a drag and the keys do is `border-grid`'s: "Each button cycles an
-edge between its own state and undecided", "A press addresses the nearest
-interior edge", "A drag along a line of edges repeats the press" and "The
-keyboard cursor moves by half a cell". Separate SHALL depart from none.
-
-#### Scenario: A right click turns a wall into a no-wall mark
-
-- **WHEN** the player right-clicks near an interior edge that is a wall
-- **THEN** the returned move clears the wall bit and sets the no-wall bit on
-  that edge of both cells
-
-### Requirement: Hint: Separate's solver is the ladder its description states, which its hint shares
-
-Separate's solver SHALL run the ladder `separate.description.yaml` states,
-compiled, in its order, to a fixpoint: three Easy techniques,
-`sharedLetter`, `walledApart` and `onlyWay`, with Unreasonable the engine's
-search over them. A board the ladder decides whole SHALL be judged by the
-answer check its rules compile to.
-
-#### Scenario: The hint and the generator run one ladder
-
-- **WHEN** the hint asks for the next firing on a player's board
-- **THEN** it comes from the same three techniques, in the same order, that
-  the generator's solve runs
-
-### Requirement: Hint: The plan starts from the player's no-wall marks and walls
-
-`hint` SHALL start its ladder from the player's own marks: the squares a
-no-wall mark joins are merged into one region already, and the regions on
-either side of a wall the player drew are disconnected already.
-
-#### Scenario: The hint finishes from the player's own positions
-
-- **WHEN** hints are followed one recomputed step at a time from a fresh
-  Easy board, or from one revealing a random share of the solution's edges
-- **THEN** the board is solved and no hint refuses
-
-#### Scenario: The hint goes on from an edge decided rightly
-
-- **WHEN** the hint is followed on an Unreasonable board, and an edge is
-  decided as the solution has it wherever the hint stops
-- **THEN** the hint finishes the board
+- **WHEN** the player right-clicks an undecided edge
+- **THEN** the edge is marked as no wall
 
 ### Requirement: Hint: A hint sentence rests on the player's own marks
 
@@ -361,21 +182,6 @@ be outlined.
   lone one, and the sentence calls it a square: "A wall already separates the
   striped square and the outlined region" where the square is the striped one,
   and "the striped region and the outlined square" where it is the outlined
-
-### Requirement: Hint: Separate's marks and its keep-track verdict are the border grid's
-
-A step's marks SHALL be the roles `hint.marks` declares: a ring along every
-edge its firing has yet to set, and stripes and an outline inside the cell
-body, all drawn by the layer of `border-grid`, "Border-grid games share the
-hint's notation layer". `hint.keepTrack` SHALL hand an `edges` move's edits to
-`borderHintKeepTrack`, whose verdict is `border-grid`, "A hinted edge's step
-is completed by the edit that sets it". Separate SHALL depart from neither.
-
-#### Scenario: The hinted edit, and the other button on the same edge
-
-- **WHEN** the first step of a dealt board's hint is displayed, and the player
-  sets its edge to the state the step forces, or to the other button's
-- **THEN** the first completes the step and the second is off the plan
 
 ### Requirement: Hint: A Separate hint says why its edge is forced
 
@@ -408,43 +214,43 @@ that square can't be a wall.
 
 ### Requirement: Status bar: Separate's status bar says how many letters a region holds
 
-`statusbarText` SHALL return "`k` letters per region" for a board of `k`
-letters, the same at every point of play.
+The status bar SHALL read "`k` letters per region" (`play.status`) for a
+board of `k` letters, the same at every point of play; a letter counts
+nothing, so no count of clues follows it.
 
 #### Scenario: A board of four letters
 
-- **WHEN** the 4×4 board `CCADDBBDABDCABCA` of `4x4n4de` is opened
+- **WHEN** the 4×4 board `ABAADBBDCADCCDCB` is opened
 - **THEN** the status bar reads "4 letters per region"
-- **AND** after Solve the game's part of it still reads so, behind the
-  engine's "Auto-solved."
 
 ### Requirement: Look: Separate shades completed correct regions
 
-The render SHALL fill a wall-bounded region with the shared finished-region
-role once it is a completed, correct region: exactly `k` cells, holding one
-of each letter with no duplicate, with no wall interior to it. The untouched
-board, one undivided region, SHALL NOT be filled. The fill SHALL be a local
-check on the region as drawn, not a check against the unique solution.
+The board SHALL shade a group its walls close off once it is a finished
+region: no larger than a region (`play.closed`), and no rule broken in it,
+read with every edge it does not touch undecided. The untouched board SHALL
+NOT be shaded.
 
 #### Scenario: A completed region is shaded, the rest is not
 
-- **WHEN** the player seals one region of the unique solution (its full boundary)
-  while the rest of the grid is still undivided
-- **THEN** exactly that region's `k` cells render with the finished-region fill
+- **WHEN** the player seals one region of the unique solution (its full
+  boundary) while the rest of the grid is still undivided
+- **THEN** exactly that region's `k` cells render with the finished-region
+  fill
 - **AND** the untouched remainder does not
 
 #### Scenario: Breaking a region clears its fill
 
-- **WHEN** the player removes a wall from the boundary of a filled region
-- **THEN** the next `redraw` draws that region's cells without the fill
+- **WHEN** the player adds a wall inside a filled region
+- **THEN** the next frame draws that region's cells without the fill
 
 ### Requirement: Look: No Separate cell is lifted as a given
 
-No cell SHALL be lifted as a given, since every cell holds a letter the puzzle
-fixed and the player enters none: every cell's body is the plain cell surface
-with its letter in ink, and the edges carry the board.
+No square SHALL be lifted as a given: every square holds a letter the
+puzzle fixed, so there is nothing to tell the clues from (the engine's rule
+for a board of walls numbered everywhere). Each letter SHALL be drawn as the
+capital, in ink, and red where its region holds it twice.
 
 #### Scenario: Every cell is the same surface
 
 - **WHEN** an untouched board is drawn
-- **THEN** every cell's body is the plain cell surface
+- **THEN** no square is lifted, and each square's letter is drawn

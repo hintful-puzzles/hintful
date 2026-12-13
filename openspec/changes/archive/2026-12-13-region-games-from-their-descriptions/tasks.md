@@ -172,4 +172,4 @@ Subtasks are added as each game starts.
 
 - [x] 3.1 The family judged (2026-12-13): design.md § "The figures (3.1)"
       and § "Decisions" 24, which the cost bar asked for.
-- [ ] 3.2 Archive with the last commit; mark the route's task 1.3 done.
+- [x] 3.2 Archive with the last commit; mark the route's task 1.3 done.

@@ -30,21 +30,20 @@ SHALL be reported solved exactly while no errors exist and no square is blank.
 
 ### Requirement: Rules: Slant ships findMistakes
 
-`findMistakes(state)` SHALL re-solve the board's clues with the Normal solver
-and return one mistake per square whose placed diagonal differs from the
-unique solution. A blank square SHALL never be a mistake. A mistaken square
-SHALL be marked in the error color.
+The mistake check SHALL flag every square whose placed diagonal differs from
+the board's one solution. A blank square SHALL never be a mistake. A mistaken
+square SHALL be marked in the error color.
 
 #### Scenario: A wrong diagonal blocks Check & Save
 
-- **WHEN** a square holds the diagonal opposite to the unique solution and
-  `findMistakes` runs
+- **WHEN** a square holds the diagonal opposite to the unique solution and the
+  player asks to check the board
 - **THEN** exactly that square is reported and rendered red
 
 #### Scenario: Blank squares are not mistakes
 
 - **WHEN** the board is partially filled with only correct diagonals
-- **THEN** `findMistakes` returns an empty list
+- **THEN** no mistake is reported
 
 ### Requirement: Rules: A same-slant mark the solution contradicts is a mistake
 
@@ -60,7 +59,7 @@ mark SHALL be drawn in the mistake color.
 ### Requirement: Rules: Slant notes mode marks squares that slant alike
 
 The game SHALL offer a same-slant mark between any two squares that share a
-side, set or cleared by an absolute `alike` move so that replaying one is
+side, set or cleared by an absolute `tie` move so that replaying one is
 harmless.
 
 #### Scenario: A move log of diagonals alone replays without marks
@@ -95,12 +94,10 @@ joined, through other diagonals, to the border.
 
 ### Requirement: Params: A Slant string with no difficulty letter reads as Easy
 
-Slant's params (a size and a difficulty, Easy or Normal), their bounds and
-their encoding SHALL be those its `paramConfig` and its declared codec give
-(`engine-params`, "A game declares its params encoding once, and both codec
-halves are derived"), and its menu what `presets` lists. Normal SHALL keep the
-letter `h`. `decodeParams` SHALL read a string with no `d` segment as the
-default difficulty, Easy.
+Slant's params SHALL be a size, each side from 2, and a difficulty, Easy or
+Normal, encoded `WxH` with a `d` letter. Normal SHALL keep the letter `h`. A
+string with no `d` segment SHALL read as Easy. The menu SHALL offer 5x5, 8x8
+and 10x12 at both difficulties, 8x8 Easy the default.
 
 #### Scenario: The short form of a Normal preset
 
@@ -129,9 +126,9 @@ it.
 
 ### Requirement: Description: A Slant clue above 4 is refused
 
-`newState` SHALL refuse a description holding a digit from `5` to `9`, as a
-number out of range and not as an unknown character: a point has four squares
-round it at most.
+A description holding a number higher than the squares that meet at its point
+(4 inside the grid, 2 on the rim, 1 at a corner) SHALL be refused as a number
+out of range, and not as an unknown character.
 
 #### Scenario: A 5 where a 0 was
 
@@ -176,19 +173,6 @@ remaining exit.
   touching the border and each with at most one exit left
 - **THEN** the solver places the other slant
 
-### Requirement: Generation: The Normal solver rules out v-shapes
-
-At Normal the solver SHALL additionally apply the v-shape bitmap deductions:
-placed slashes, 1-clues and 3-clues rule out v-shapes; 2-clues propagate
-ruled-out v-shapes to their far side; and a square pair with both v-shapes
-ruled out becomes equivalent.
-
-#### Scenario: A 1 at each end joins the pair
-
-- **WHEN** two side-by-side squares have a 1 clue at each end of their shared
-  side, both ends inside the grid
-- **THEN** neither v-shape is left to the pair and the two become equivalent
-
 ### Requirement: Generation: Slant strips clues while its difficulty's solver still solves the board
 
 A clue SHALL stay removed only while the solver of the board's difficulty
@@ -202,20 +186,30 @@ so that few of them survive.
   at the board's difficulty
 - **THEN** the clue is put back
 
+### Requirement: Generation: The Normal solver ties a capped line of 2s
+
+At Normal the solver SHALL mark as slanting alike a pair of squares side by
+side on a straight line of 2s (none, between two numbers) capped beyond each
+end by the same kind of limit: a 1 or a diagonal meeting the last 2, or a 3 or
+a diagonal missing it.
+
+#### Scenario: A 1 at each end joins the pair
+
+- **WHEN** two side-by-side squares have a 1 at each end of their shared side,
+  both ends inside the grid
+- **THEN** the two are marked as slanting alike
+
 ### Requirement: Solver: Slant's solver is the ladder its description states
 
-The solver SHALL run the ladder `slant.description.yaml` states, compiled,
-in its order, to a fixpoint, by difficulty, Normal adding to Easy, and SHALL
-return one of three verdicts: impossible, unique or non-converged. A board
-the ladder fills SHALL be judged by the answer check its rules compile to.
-`findMistakes` SHALL reuse the solver, and so SHALL `solve()` where the board
-came with no answer from its deal; a dealt board's Solve is the generator's
-answer.
+The solver, the generator and the hint SHALL run the ladder
+`slant.description.yaml` states, compiled, by difficulty, Normal adding to
+Easy. A board the ladder fills SHALL be judged by the answer check its rules
+compile to.
 
 #### Scenario: Solve recovers from a wrong mid-game state
 
-- **WHEN** `solve()` runs against a state containing wrong diagonals
-- **THEN** the returned move list yields the unique solution
+- **WHEN** the player asks to solve a board holding wrong diagonals
+- **THEN** the board is left holding the unique solution
 
 ### Requirement: Controls: Slant's clicks and keys are its declared verbs, and a preference swaps the buttons
 
@@ -283,19 +277,18 @@ the diagonals that could still close a loop stand out.
 
 ### Requirement: Hint: Each Slant technique is narrated by its own reason
 
-A clue-counting step SHALL name the clue and say why its count forces the
-slants, and SHALL fill every square the clue forces in one journey. A
+A step that counts a number's lines SHALL outline the number and say why its
+count forces the slants, deciding every square it forces in one step. A
 loop-avoidance step SHALL say that the ruled-out slant would close a loop, and
-a dead-end step that it would seal points off from the grid's edge; each SHALL
-shade the chain or the trapped components involved.
+a dead-end step that it would seal one; each SHALL outline the squares
+involved, since a point with no number draws no mark.
 
 #### Scenario: A clue-counting firing is explained and grouped
 
-- **WHEN** the plan reaches a clue whose remaining lines equal its remaining
-  empty neighbors (or is already satisfied)
-- **THEN** one journey fills all forced neighbors, its opening leg naming the
-  clue and why the count forces the slant, concluding with a necessity modal,
-  and continuation legs flagged `continuesPrevious`
+- **WHEN** the plan reaches a number whose remaining lines equal its remaining
+  empty squares
+- **THEN** one step rings all of them, outlines the number and concludes with a
+  necessity modal
 
 ### Requirement: Hint: A hint step rests only on what the board shows
 
@@ -313,10 +306,10 @@ joining the two squares.
 
 Every mark a firing cites that the board does not show SHALL be placed by an
 earlier step of its own, narrated by why the two squares slant alike: a clue
-with one line left for exactly those two squares, or the two v-shapes the pair
-cannot form, as with the same clue at both ends of their shared side. A
-straight line of 2s capped at both ends by the same kind of limit SHALL be
-named as that pattern. No mark SHALL be placed that no firing uses.
+with one line left for exactly those two squares, or a pair on a straight line
+of 2s (none, between two numbers) capped beyond each end by the same kind of
+limit: a 1 or a diagonal meeting the last 2, or a 3 or a diagonal missing
+it. No mark SHALL be placed that no firing uses.
 
 #### Scenario: An equivalence rests on a mark the plan placed
 
@@ -346,9 +339,9 @@ computed against the board as that step fires.
 
 ### Requirement: Hint: A Slant hint step is completed only by exactly its move
 
-A step SHALL be completed by the move that makes exactly its change, the same
-diagonal in the same square or the same mark set or cleared between the same
-two squares, and any other move SHALL drop the plan.
+A step SHALL be completed once every square or mark it names holds what it
+asks. A move making part of that SHALL leave the rest to be made, and any
+other change SHALL drop the plan.
 
 #### Scenario: The other diagonal in the hinted square
 
@@ -388,8 +381,8 @@ read through a mark wherever one is there to read.
 `redraw` SHALL draw every square of the grid on the collection's cell surface,
 slashed or not, with the surface's thin grid line between squares: the slash is
 the content, and a filled square takes no tint of its own. The cursor square
-SHALL take the cursor highlight. The ring of tiles round the grid, which holds
-the border clues, SHALL stay the board's tone.
+SHALL take the cursor highlight, the whole square in notes mode too. The margin
+round the grid, where the outer clues lie, SHALL stay the board's tone.
 
 #### Scenario: A slashed square keeps the surface
 
@@ -412,7 +405,7 @@ corner dots where the diagonals of neighboring squares meet a tile.
 
 A clue SHALL be drawn on a disc of the lifted surface of a given, with a ring
 and its number in ink. A clue on the outer border of the point grid SHALL be
-drawn by the ring of tiles round the grid.
+drawn whole, on the canvas.
 
 #### Scenario: A clue is lifted
 
@@ -422,7 +415,7 @@ drawn by the ring of tiles round the grid.
 #### Scenario: Border clue circles draw
 
 - **WHEN** a clue sits on the outer border of the point grid
-- **THEN** the border-ring tile pass draws its circle and number
+- **THEN** its circle and number are drawn whole
 
 ### Requirement: Look: Slant draws its live errors in the error color
 

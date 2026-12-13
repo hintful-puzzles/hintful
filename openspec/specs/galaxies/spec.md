@@ -24,18 +24,16 @@ them and no set edge inside them.
 
 ### Requirement: Rules: Galaxies detects mistakes against the unique solution
 
-`findMistakes` SHALL recover the
-puzzle's unique solution by solving a cleared copy of the state, dots only, to
-its tile-to-dot partition. It SHALL flag every tile the player has associated
-with a dot different from the solution's dot for that tile, and every interior
-wall the player has set whose two adjacent tiles the solution assigns to the
-same region.
+Check & Save SHALL compare the board with its one answer, found from the
+dots alone. It SHALL flag every arrow that names a dot whose region in the
+answer does not hold its square, and every line the player has drawn that
+the answer lacks.
 
 #### Scenario: A wrong association is flagged
 
-- **WHEN** the player associates a tile with a dot other than the one the
-  unique solution assigns it, and invokes mistake checking
-- **THEN** Galaxies flags exactly that tile, and its 180° partner if the player
+- **WHEN** the player associates a square with a dot other than the one the
+  answer gives it, and invokes Check & Save
+- **THEN** that square's arrow is flagged, and its partner's if the player
   likewise mis-associated it
 
 ### Requirement: Rules: Mistake checking covers walls as well as associations
@@ -164,15 +162,14 @@ The hint SHALL run the same ladder.
 The Galaxies solver SHALL run its compiled ladder and, for `Unreasonable`,
 the engine's search over it (`engine-difficulty`, "The engine counts a
 searching game's answers up to two, within a budget of positions"), which
-takes the square with the fewest dots left that could own it and assumes
-each in turn. It SHALL return one of the `GalaxiesDiff` verdicts `Normal`
-(solvable at the Easy tier), `Unreasonable`, `Ambiguous`, `Impossible`, or
-`Unfinished`.
+assumes an arrow before a line: it takes the square with the fewest dots
+left that could own it and assumes each in turn (`described-fill-game`, "A
+search assumes an arrow before a value").
 
 #### Scenario: Unsolvable hand-entered position
 
 - **WHEN** the solver runs on a position with no consistent association
-- **THEN** it reports `Impossible` rather than returning a move
+- **THEN** it reports no answer rather than returning a move
 
 ### Requirement: Solver: Solve leaves the answer's walls and no arrow
 
@@ -280,18 +277,16 @@ history entry.
 
 ### Requirement: Controls: Only an association some galaxy could contain is offered
 
-A drag SHALL offer a (cell, dot) pair only if the cell is reachable from the dot
-by a connected, 180°-symmetric region that avoids every other dot's own tiles.
-That test SHALL depend on the dot layout alone, so one mistaken arrow cannot
-veto a correct one elsewhere. The player's walls are read for one thing: a tile
-inside a locally valid region, or whose partner is, SHALL NOT be offered. The
-check SHALL NOT run the deduction chain, which would narrow the offer to an
+A drag SHALL make an arrow only where the square and its partner about the
+dot are both on the board and under no other dot. The test SHALL depend on
+the dot layout alone, so one mistaken arrow cannot veto a correct one
+elsewhere, and SHALL NOT run the ladder, which would narrow the offer to an
 answer.
 
 #### Scenario: A wrong arrow elsewhere does not change the offer
 
-- **WHEN** the player has associated a neighboring cell with the wrong dot and
-  then aims a drag at a (cell, dot) pair
+- **WHEN** the player has associated a neighboring square with the wrong dot
+  and then aims a drag at a (square, dot) pair
 - **THEN** the pair is offered or not exactly as it was before that arrow
 
 ### Requirement: Controls: A drag from a cell finds its dot
@@ -310,26 +305,6 @@ already carries an arrow SHALL pick that arrow up and carry it elsewhere.
 - **THEN** the tile and its 180° partner are committed to that dot as one move
 - **AND WHEN** the release comes with no dot picked
 - **THEN** nothing is committed
-
-### Requirement: Controls: A bare right click on an empty cell does nothing
-
-A right click on an empty tile, without a drag, SHALL commit nothing. The
-cell-to-dot gesture is a drag, and a click SHALL NOT associate a cell with
-whichever dot happens to be nearest. A right press on a dot that sits on an
-edge or a corner starts its drag aimed at the tile under the pointer, so a
-click there SHALL commit that tile and its partner to the dot, both of them
-cells the dot sits on.
-
-#### Scenario: A bare right click on an empty cell
-
-- **WHEN** the player right-clicks an empty tile without dragging
-- **THEN** nothing is committed
-
-#### Scenario: A bare right click on a dot on an edge
-
-- **WHEN** the player right-clicks, without dragging, a dot that sits on the
-  edge between two cells
-- **THEN** both cells gain an arrow to that dot, as one history entry
 
 ### Requirement: Controls: The keyboard cursor steps by half a square
 
@@ -377,25 +352,31 @@ that preference.
 
 ### Requirement: Hint: A hint step's action is a move the game already has
 
-A step's action SHALL be a move the game already has: the committed
-association, or a wall the board forces. A firing that claims a cell SHALL
-claim its 180° partner in the same step, because the game commits the pair
-atomically and a separate leg for the partner would be a move that changes
-nothing. The step's sentence SHALL name the partner, and the hint's legend
-SHALL say why the two travel together: the partner is the square opposite the
-dot, and the same arrow brings it along.
+A step's action SHALL be a move the game already has: an arrow, or a line
+the board forces. A step that gives a square to a dot SHALL give its partner
+in the same move, as the drag does. The help's hints paragraph SHALL say why
+the two travel together: the partner is the square opposite the dot, and
+the same drag brings it along. No step SHALL put an arrow in a square of a
+finished galaxy, which takes none: the board shows the square as its dot's.
+
+#### Scenario: A finished galaxy takes no arrow
+
+- **WHEN** the lines close a galaxy round its dot, by the player's hand or
+  by the steps of the plan being followed, and its squares show no arrows
+- **THEN** no later step asks for an arrow in any of its squares, and every
+  step's move can be made by its gesture
 
 #### Scenario: The partner comes in the same step
 
-- **WHEN** a hint step settles a tile whose 180° partner is a different tile
-- **THEN** the step's one move associates both, and no later step is spent on
-  the partner
+- **WHEN** a hint step settles a square whose partner is a different square
+- **THEN** the step's one move gives both an arrow, both are ringed, and no
+  later step is spent on the partner
 
 #### Scenario: A step that brings a partner
 
-- **WHEN** a step's sentence reads "it and its partner"
-- **THEN** the sentence does not explain the symmetry, and the legend's entry
-  for the ring does
+- **WHEN** a step's sentence names a square and its partner together
+- **THEN** the sentence does not explain the symmetry, and the help's hints
+  paragraph does
 
 ### Requirement: Hint: The hint plan finishes the board with walls
 
@@ -407,18 +388,6 @@ SHALL carry the deduction through to the walls it justifies.
 - **WHEN** hints are followed one at a time from a fresh board
 - **THEN** the plan draws the walls its associations justify and reaches a
   solved board
-
-### Requirement: Hint: Hint marks name what the player can see
-
-A hint's words SHALL name a dot by properties the player can see. A rule-out
-SHALL NOT be demanded of the player as a move, and where it is shown it SHALL
-be shown as evidence.
-
-#### Scenario: A dot is named by its color
-
-- **WHEN** a step's narration names a dot
-- **THEN** it calls it the white dot or the black dot, or names it by the mark
-  drawn on it
 
 ### Requirement: Hint: A stored plan survives the player working ahead
 
@@ -451,51 +420,50 @@ Unreasonable board only.
 
 ### Requirement: Hint: The hint gives a dot the squares it sits on and the squares walled in with it
 
-The hint SHALL give a dot every square it sits on that shows no arrow, saying
-a galaxy covers the cells its dot sits on and naming the dot by the squares
-given: between two, at the shared corner of four, else one they touch. It
-SHALL give a free square to a galaxy when every way out of the square leads
-into that galaxy, outlining the ways out, striping the galaxy, and saying "the
-only way out" when there is one. A dot in the middle of one square needs no
-arrow, and no step is shown for it.
+The hint SHALL give a dot every square it sits on that shows no arrow,
+saying it sits on the side between two squares or at the corner of four. A
+square the dot is in the middle of is its own already, and no step is shown
+for it. It SHALL give a free square to a galaxy when every way out of the
+square leads into that galaxy, outlining the ways out and striping the
+galaxy.
 
 #### Scenario: A dot on an edge
 
-- **WHEN** a white dot sits on the edge between two squares and neither shows
-  an arrow
-- **THEN** the step reads that both these cells must belong to the white dot
-  between them, and its one move puts an arrow in each
+- **WHEN** a dot sits on the side between two squares and neither shows an
+  arrow
+- **THEN** the step reads that the outlined dot sits on the side between two
+  squares, so both ringed squares must belong to its galaxy, and its one
+  move puts an arrow in each
 
 ### Requirement: Hint: The hint takes a cut-off piece back to its dot through its one free square
 
 Where squares pointing at a dot form a piece that does not hold the dot and
-has exactly one free square beside it, the hint SHALL give that square to the
-dot, striping the piece, ringing the square, its partner and the dot, and
-saying the striped cells can reach their ringed dot only through this cell.
+has exactly one free square beside it, the hint SHALL give that square to
+the dot, striping the piece, outlining the dot and ringing the square and
+its partner.
 
 #### Scenario: One arrow with one way on
 
 - **WHEN** a single square points at a dot it does not touch, and the board's
   edge and squares already settled leave one free square beside it
-- **THEN** the step says the striped cell can reach its ringed dot only
-  through this cell, so it and its partner must be that dot's too
+- **THEN** the step says the striped square can reach the outlined dot only
+  through the ringed square, so it and its partner must be the dot's too
 
 ### Requirement: Hint: The hint draws a wall between two galaxies and mirrors a wall through a dot
 
-The hint SHALL ask for the wall between two neighboring squares settled on
-different dots, saying they point at different dots, or "go with" them when
-one of the two holds its dot and so shows no arrow. It SHALL ask for the wall
-that mirrors, through a square's dot, a wall or a stretch of the board's edge
-beside that square, outlining the two partner squares and the wall mirrored
-and ringing the wall to draw. A square its dot is in the middle of is its own
-partner.
+The hint SHALL ask for the line between two neighboring squares settled on
+different dots, outlining both squares and both dots. It SHALL ask for the
+line that mirrors, through a square's dot, a line or a stretch of the
+board's edge beside that square, outlining the two partner squares, the dot
+and the line mirrored, and ringing the line to draw. A square its dot is in
+the middle of is its own partner.
 
 #### Scenario: The wall to match is the board's edge
 
 - **WHEN** a square settled on a dot lies against the board's edge and its
-  partner's matching side has no wall
-- **THEN** the step says the outlined cells are partners across the dot, one
-  meets the board's edge, and this wall must match it
+  partner's matching side has no line
+- **THEN** the step says the outlined squares are partners about the
+  outlined dot, so the ringed edge must be a line, like the border opposite
 
 ### Requirement: Hint: The Galaxies hint tries its deductions in one order
 
@@ -515,19 +483,17 @@ offered and nothing about what can be deduced.
 
 ### Requirement: Hint: The hint settles a square no other dot's galaxy can stretch to
 
-The hint SHALL settle a square when exactly one dot passes the test a
-cell-to-dot drag rings its candidates by, marking none of the dots that fail
-it, and SHALL give no one way a dot fails as its reason. It SHALL settle a
-square only one galaxy can still stretch to, saying no other galaxy reaches it
-and striping that galaxy's reach. Each step SHALL ring the square, its partner
-and the dot.
+The hint SHALL settle a square when exactly one dot passes the test a drag
+from the square rings its dots by, outlining that dot and marking none that
+fail. It SHALL settle a square only one galaxy can still stretch to, striping
+that galaxy's reach. Each step SHALL ring the square and its partner.
 
 #### Scenario: A drag from the square would ring one dot
 
 - **WHEN** a drag from an empty square would ring exactly one dot, and no
   earlier deduction applies
-- **THEN** the step says no galaxy around another dot can stretch to this
-  cell, so it and its partner must belong to the ringed dot
+- **THEN** the step says no galaxy but the outlined dot's can stretch to this
+  pair of squares, so both ringed squares must belong to that dot
 
 #### Scenario: A dot dropped for reach alone
 
@@ -538,52 +504,42 @@ and the dot.
 #### Scenario: Only one galaxy reaches a square
 
 - **WHEN** one galaxy alone can still stretch to an empty square, and no
-  earlier deduction applies, a square only one dot can own among them
-- **THEN** the step says no other galaxy reaches this cell, so it and its
-  partner must join the ringed dot, whose reach the stripes show
+  earlier deduction applies
+- **THEN** the step says only the outlined dot's galaxy can still reach this
+  pair of squares, so both ringed squares must join its striped reach
 
-### Requirement: Hint: The deduced cell is ringed twice and its partner once
+### Requirement: Hint: A Galaxies hint names a dot by its outline
 
-Where a step's move claims a cell and its 180° partner, the cell the sentence
-is about SHALL carry a double ring in the action color and the partner a
-single one, so that "this cell" points at one mark. A step with no one cell
-it is about SHALL ring every cell it decides alike, doubled.
+A hint's words SHALL name a dot by the mark drawn on it, and a square or a
+line by its outline or its ring. A rule-out SHALL NOT be demanded of the
+player as a move, and where it is shown it SHALL be shown as evidence.
 
-#### Scenario: A step that brings a partner
+#### Scenario: A dot is named by its mark
 
-- **WHEN** a step settles a cell whose 180° partner is a different cell
-- **THEN** the cell is ringed twice and the partner once, both in the action
-  color
-
-### Requirement: Status bar: Galaxies reports its difficulty in the status bar
-
-The status bar SHALL read `Difficulty Easy.` or `Difficulty Unreasonable.`,
-the tier the solver grades the board at from its dots alone, whatever tier
-the board's params state.
-
-#### Scenario: An Easy board says so
-
-- **WHEN** an Easy board is in play
-- **THEN** the status bar reads `Difficulty Easy.`
-
-#### Scenario: A board harder than its ID says
-
-- **WHEN** a board only recursion solves is loaded under params stating Easy
-- **THEN** the status bar reads `Difficulty Unreasonable.`
+- **WHEN** a step's narration names a dot
+- **THEN** it calls it the outlined dot, and the dot is drawn with an outline
 
 ### Requirement: Look: Galaxies renders its board through GameDrawing
 
-Galaxies SHALL render, through `GameDrawing`, the subcell grid, region fills,
-white and black dots, set edges, an association arrow from each associated tile
-to its dot, and the keyboard cursor. A region fill SHALL be colored by the
-completion check: a locally valid region, symmetric about its single dot, is
-filled in its dot's color. An association SHALL NOT color a tile.
+Galaxies SHALL draw the grid, the white and black dots, the lines and
+crosses the player sets, an arrow from each associated square to its dot,
+and the keyboard cursor. A region the lines close round one dot, turned half
+a turn about it, SHALL be filled: in the collection's finished-region shade
+round a white dot, and dark round a black one. An arrow SHALL NOT color a
+square.
 
 #### Scenario: An arrow does not fill its tile
 
-- **WHEN** a tile away from its dot is associated with it and its region is
+- **WHEN** a square away from its dot is associated with it and its region is
   not yet closed
-- **THEN** the tile shows its arrow on the plain cell surface
+- **THEN** the square shows its arrow on the plain cell surface
+
+#### Scenario: A black dot's finished region is dark
+
+- **WHEN** the lines close a region round a black dot, turned half a turn
+  about it
+- **THEN** its squares are filled dark, and a finished region round a white
+  dot is not
 
 ### Requirement: Look: Galaxies has a plain-text format
 
@@ -592,10 +548,9 @@ The game SHALL provide a plain-text format of the board.
 #### Scenario: The board is copied as text
 
 - **WHEN** the board is asked for as text
-- **THEN** each dot is an `o`, each grid vertex with no dot a `+`, each set
-  edge a `|` or a `-`, and each tile associated with a dot a `W` or a `B` for
-  that dot's color
-- **AND** an edge that is not set and a tile with no association are spaces
+- **THEN** each white dot is an `o` and each black one an `O`, where it sits;
+  each line is a `|` or a run of `-`, and each edge marked as no line an `x`
+- **AND** an edge with neither, and a square, are spaces
 
 ### Requirement: Look: An association drag previews discretely
 
@@ -677,18 +632,6 @@ weight and their ink: they are the content, and the grid is not.
 
 - **WHEN** the player draws an edge
 - **THEN** it is drawn in ink, heavier than the grid line beside it
-
-### Requirement: Look: A white dot's finished region is the lifted surface
-
-A locally valid region of a white dot SHALL be filled with the collection's
-lifted surface, which is brighter than the cell surface in both schemes. This
-is the fill that is the dot's color for a white dot.
-
-#### Scenario: A finished region stands off the cells around it in both schemes
-
-- **WHEN** a region symmetric about its single white dot is closed
-- **THEN** its cells are filled with the lifted surface
-- **AND** the cells around it are the cell surface
 
 ### Requirement: Look: The dots keep their white and their black in both schemes
 

@@ -269,7 +269,7 @@ before building, whether it is moved or replaced.
 
 ## Regions and partitions
 
-Superseded by `region-games-from-their-descriptions/design.md` § "The gap
+Superseded by `archive/2026-12-13-region-games-from-their-descriptions/design.md` § "The gap
 list (1.1)", read again 2026-12-11; its Wordtrail and Slant entries are
 read there for lines and loops too.
 

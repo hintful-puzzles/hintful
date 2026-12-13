@@ -12,15 +12,14 @@ pair can go, and the decisions about how its board is drawn.
 ### Requirement: Rules: Dominosa tiles a grid of numbers with one of every domino
 
 The puzzle SHALL be to partition a grid of numbers, each `0…n`, into 2×1
-dominoes so that the placed dominoes are exactly the
-`DCOUNT(n) = (n+1)(n+2)/2` distinct number-pairs `0-0 … n-n`, one of each,
-with every domino's two numbers matching the underlying clues. The grid SHALL
-be `n+1` wide and `n+2` tall when `tall` is set, and `n+2` wide and `n+1` tall
-when it is not.
+dominoes so that the placed dominoes are exactly the `(n+1)(n+2)/2` distinct
+number-pairs `0-0 … n-n`, one of each, with every domino's two numbers
+matching the underlying clues. The grid SHALL be `n+2` wide and `n+1` tall,
+turned to `n+1` wide and `n+2` tall by the params' `t`.
 
 #### Scenario: A board that is not tall is the wide one
 
-- **WHEN** a board is built for `n = 6` with `tall` false
+- **WHEN** a board is built for `6`
 - **THEN** it is 8 squares wide and 7 tall
 
 ### Requirement: Rules: Dominosa detects completion
@@ -37,14 +36,19 @@ value.
 
 ### Requirement: Rules: Dominosa flags a domino the unique solution lacks
 
-`findMistakes` SHALL re-solve the board to its unique solution and return both
-cells of every player-placed domino the solution does not contain. Blank
-squares and barrier edges SHALL never be flagged.
+The mistake check SHALL flag every domino the board's one solution does not
+contain, and every cross on a spot where the solution has a domino. An open
+spot SHALL never be flagged.
 
 #### Scenario: A wrong placement is flagged
 
 - **WHEN** the player places a domino that the unique solution does not contain
-- **THEN** `findMistakes` includes both its cells
+- **THEN** it is flagged
+
+#### Scenario: A wrong cross is flagged
+
+- **WHEN** the player crosses a spot the solution puts a domino on
+- **THEN** it is flagged
 
 ### Requirement: Params: Dominosa params are the highest number, a tier and the tall flag
 
@@ -194,9 +198,11 @@ saved game holds, loads only within it.
 
 ### Requirement: Controls: Dominosa input places dominoes and barrier edges
 
-Placing a domino SHALL erase any dominoes or barrier edges that overlap it. A
-barrier edge SHALL be an annotation that never affects the win condition, and
-SHALL be refused next to any placed domino.
+The primary button on a spot between two squares SHALL place or remove a
+domino there, and the secondary button SHALL draw or remove a cross, the mark
+that says no domino goes there. Placing a domino SHALL empty every other spot
+at its two squares, and no cross SHALL be drawn at a square a domino covers.
+A cross SHALL never affect the win condition.
 
 #### Scenario: Placing a domino erases an overlapping one
 
@@ -205,101 +211,20 @@ SHALL be refused next to any placed domino.
 
 #### Scenario: A barrier edge cannot be drawn next to a domino
 
-- **WHEN** the player right-clicks an edge one of whose squares is part of a
+- **WHEN** the player right-clicks a spot one of whose squares is part of a
   placed domino
-- **THEN** no edge is toggled
-
-### Requirement: Controls: A right-click on a number or a digit key toggles a value highlight
-
-A right-click on a clue number, or a digit key, SHALL toggle that number in one
-of two value-highlight slots, a UI-only solver aid.
-
-#### Scenario: A digit key clears the highlight it set
-
-- **WHEN** a number is highlighted and its digit key is pressed again
-- **THEN** its slot empties and no move is made
-
-### Requirement: Controls: The Dominosa keyboard cursor walks the half-grid
-
-Cursor keys SHALL move a half-grid keyboard cursor over the
-`(2w−1) × (2h−1)` lattice of squares, gaps and edges.
-
-#### Scenario: The cursor can rest on an edge between two squares
-
-- **WHEN** the visible cursor is at a lattice position with exactly one odd
-  coordinate
-- **THEN** it is on the edge between two squares, where `CURSOR_SELECT`
-  toggles a domino covering the two
-
-### Requirement: Controls: Dominosa provides a domino reference with pair-occurrence highlight
-
-Dominosa's `reference` SHALL be a domino reference: a checklist of exactly one
-item for each of the game's
-`DCOUNT(n)` distinct number-pairs (`0-0 … n-n`), each carrying its two face
-values as `pips`, an `"a–b"` `label` and its found status, with a
-click-to-highlight of a pair's candidate placements. The model's `selected`
-SHALL be the highlighted pair's key, or null.
-
-#### Scenario: The reference lists the whole set
-
-- **WHEN** `reference()` is asked on any board of maximum number `n` while no
-  pair is highlighted
-- **THEN** it returns `DCOUNT(n)` items, one for each pair from `0-0` to `n-n`,
-  each carrying its two numbers as `pips`, and `selected` is null
-
-### Requirement: Controls: A reference item's status counts the player's own dominoes
-
-Status SHALL be derived purely from the player's placed dominoes, with no
-solver and no solution information. A pair placed zero times SHALL be
-`outstanding`, once SHALL be `placed`, and two or more times SHALL be
-`conflict`.
-
-#### Scenario: The checklist reflects placed, outstanding, and conflicting pairs
-
-- **WHEN** the player has placed the `2-5` domino once and left `0-0` unplaced,
-  and has placed two separate dominoes whose values are both `1-3`
-- **THEN** `reference()` returns `DCOUNT(n)` items in which `2-5` is `placed`,
-  `0-0` is `outstanding`, and `1-3` is `conflict`
-
-### Requirement: Controls: The highlighted pair clears on completion and survives a move
-
-The highlighted pair SHALL be reset to null when the board is completed,
-together with the number-highlight slots. It SHALL NOT otherwise be cleared by
-`executeMove`, so a programmatic move or the panel closing keeps it, which is
-what lets a player mark a pair, close the panel and then place it.
-
-#### Scenario: The highlight clears on completion
-
-- **WHEN** a pair is highlighted and the player then completes the board
-- **THEN** the highlight is cleared, and so are the number-highlight slots
-
-### Requirement: Controls: Any pointer tap on the board dismisses the spotlight
-
-Any pointer tap on the board, an `interpretMove` for a left or right button
-within the grid, SHALL clear `highlightPair`, because Escape is undiscoverable
-and unavailable on touch. The tap SHALL still perform its normal action: place
-or remove a domino, toggle a barrier, toggle a number highlight. A tap that
-would otherwise do nothing SHALL repaint, so the cleared spotlight disappears.
-
-#### Scenario: A board tap dismisses the spotlight while doing its action
-
-- **WHEN** a domino is spotlighted and the player taps the board to place a
-  domino
-- **THEN** that domino is placed AND the spotlight is cleared
-- **AND** a tap that resolves to no move still clears the spotlight and
-  repaints
+- **THEN** nothing is drawn
 
 ### Requirement: Hint: Dominosa's hint is seeded from the placed dominoes
 
-The hint's plan SHALL be computed by running the deductive solver one firing
-at a time, seeded from the placed dominoes. It SHALL NOT take a barrier edge
-the player has drawn as a premise. The step's exact move, a domino or an
-edge, SHALL complete the step, and every other move SHALL be off the plan.
+The hint SHALL reason from the dominoes and crosses on the board, which the
+mistake check vouches for. A step's move, a domino or a cross, SHALL complete
+the step.
 
 #### Scenario: The plan solves the board from any mid-game position
 
-- **WHEN** a non-mistaken board the ladder finishes is advanced by applying
-  one freshly-recomputed hint step at a time
+- **WHEN** a board the ladder finishes, with no mistake on it, is advanced by
+  applying one freshly computed hint step at a time
 - **THEN** every step makes progress and the board reaches solved
 
 ### Requirement: Hint: A placement step places a domino that has one spot left
@@ -331,15 +256,14 @@ set analysis.
 
 ### Requirement: Hint: A barrier the player has already drawn is not shown again
 
-A barrier the player has already drawn SHALL be skipped for display while
-still advancing the deduction.
+A cross already on the board SHALL be taken as known, and no step SHALL ask
+for it.
 
 #### Scenario: A barrier already drawn is not shown again
 
-- **WHEN** one firing rules out two spots and the player has already drawn the
-  barrier on one of them
-- **THEN** the plan shows a step for the other spot only, and the deduction
-  goes on as if both were ruled out
+- **WHEN** one deduction rules out two spots and the player has already crossed
+  one of them
+- **THEN** the plan shows a step for the other spot only
 
 ### Requirement: Hint: A hint is refused on an ambiguous board
 
@@ -456,98 +380,12 @@ every domino showing the number, SHALL NOT fire.
 
 ### Requirement: Hint: A later line of one firing does not repeat its reason
 
-Where one firing rules out several spots, the first step SHALL give the
-reason and each later one SHALL say only that its spot cannot hold a domino
-either, for the same reason, naming the outlined squares where the reason has
-any.
+Where one deduction rules out several spots, the first step SHALL give the
+reason and each later one SHALL say only that its spot can't hold a domino
+either, naming the outlined squares where it names a reason again.
 
 #### Scenario: The second line of an odd region
 
-- **WHEN** the odd-regions deduction, which outlines nothing, rules out two
-  spots
-- **THEN** the second step reads "…and this spot can't hold a domino either,
-  for the same reason."
-
-### Requirement: Look: A flagged cell is drawn distinctly from a clash
-
-The renderer SHALL overlay flagged cells distinctly from the always-on red
-**clash** highlight, which marks a domino value placed more than once.
-
-#### Scenario: A mistake overlay repaints on a later frame
-
-- **WHEN** a domino is drawn, then `findMistakes` flags it on a subsequent frame
-  without the cell's own value changing
-- **THEN** the mistake overlay is painted on that later frame
-
-### Requirement: Look: The spotlight boxes every candidate placement of the pair
-
-When `highlightPair` is set, `redraw` SHALL box **both** squares of every
-orthogonally adjacent square-pair whose two clue values are that domino, which
-are all its candidate placements, and SHALL box no other squares. The box SHALL
-be in a dedicated `COL_REFERENCE`, the collection's color for what the player
-is after, which no domino, mistake, hint or value highlight takes. It SHALL
-coexist with the number-highlight aid as an independent visual channel.
-
-#### Scenario: Selecting a pair boxes exactly its candidate placements
-
-- **WHEN** the player selects the `2-5` item
-- **THEN** `redraw` draws a `COL_REFERENCE` box around both squares of every
-  adjacent square-pair showing a 2 next to a 5, and around no other squares
-- **AND** selecting it again clears the boxes, and selecting another pair
-  replaces them
-
-### Requirement: Look: Dominosa renders dominoes, barriers and overlays under the web geometry
-
-The renderer SHALL draw the rounded-corner domino ends, the clue numbers, the barrier edge lines, the two value-highlight
-colors, the red clash fill, the half-grid cursor corners, and the completion
-flash, with the board's border set to minus the domino gutter, so the gutters
-bleed to the canvas edge.
-
-#### Scenario: A clash renders red
-
-- **WHEN** the same domino value is placed in two locations
-- **THEN** both placements render with the clash color rather than the normal
-  domino color
-
-### Requirement: Look: Dominosa draws a domino as a piece in the theme pair's first color
-
-`redraw` SHALL fill a placed domino with the collection's color for a placed
-piece, the theme pair's first member, and a clashing domino with the
-collection's error color, with the number on either in a white that is the same
-in both schemes.
-
-#### Scenario: The domino's number does not invert with the scheme
-
-- **WHEN** a board with a placed domino is drawn in the dark scheme
-- **THEN** the number on the domino is the same white as in the light scheme
-
-### Requirement: Look: A highlighted number on a domino sits on a disc of the board's color
-
-A number carrying a value highlight on a domino SHALL be drawn on a disc of the
-board's own color, inside the mistake outline, so the highlight's color reads
-there as it does on an open square.
-
-#### Scenario: A highlighted number on a domino sits on a badge
-
-- **WHEN** a value is highlighted and a square showing it is covered by a domino
-- **THEN** a disc in the board's color is drawn under that number
-- **AND** no disc is drawn under a number that is not highlighted
-
-### Requirement: Look: Dominosa draws in red where the board breaks a rule
-
-The renderer SHALL draw in the error color, always and with no mistake check
-asked for (`Game.rules`): the ground of each domino placed more than once
-(the clash), and the number of each square that no domino can cover any
-more, its every side barred or against another domino, and of each square of
-a spot whose domino has no spot left to go. A domino keeps its own number
-color where its ground is the error color.
-
-#### Scenario: A square barred on every side
-
-- **WHEN** the player draws a barrier on each side of an open square
-- **THEN** its number is drawn red
-
-#### Scenario: The same domino twice
-
-- **WHEN** the player places two dominoes of the same pair of numbers
-- **THEN** both are drawn on the error color
+- **WHEN** an odd region, or any other reason, rules out a spot
+- **THEN** a step after it for the same deduction does not give the reason
+  over again

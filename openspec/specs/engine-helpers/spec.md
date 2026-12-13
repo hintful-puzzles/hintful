@@ -420,9 +420,9 @@ screened the character SHALL say so at the write.
 
 #### Scenario: A run-length game reads a bounded clue
 
-- **WHEN** Slant's `validateDesc` meets a value token
-- **THEN** it reads `digitValue(tok.value)` and applies its own bound of `4`,
-  rejecting `5` with its own message and a letter with its own message
+- **WHEN** Spokes' desc parser meets a hub's character
+- **THEN** it reads `digitValue(c)` and applies its own bound of `8`,
+  refusing a `9` as a number out of range
 
 #### Scenario: A stray character cannot be stored without a decision
 

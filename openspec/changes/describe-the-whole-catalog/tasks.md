@@ -1,10 +1,9 @@
 ## Next
 
-1.3, regions and partitions: `region-games-from-their-descriptions`
-(filed 2026-12-11; its tasks.md says where it stands). Then, by design.md
-§ "The order" (the owner, 2026-12-10), 1.4 lines and loops, then
-`untangle-from-its-description` (1.5's last, moved after 1.4), then 1.6.
-§ 0, 1.1 and 1.2 are done.
+1.4, lines and loops: file it, with its gap list. Its order goes by shared
+needs (1.3's design.md § "The figures (3.1)", 3). Then, by design.md
+§ "The order" (the owner, 2026-12-10), `untangle-from-its-description`
+(1.5's last, moved after 1.4), then 1.6. § 0 to 1.3 are done.
 
 ## 0. The refactor first
 
@@ -51,9 +50,11 @@ is archived, with its figures recorded in its own design.md.
   - [x] 1.2.2 Undead, Crossing, Rome, Magnets, Subsets, Map:
         `born-candidate-note-family-last` (filed 2026-11-28), archived with
         its figures in its design.md § "The figures (3.1)".
-- [ ] 1.3 Regions and partitions: `region-games-from-their-descriptions`
-      (filed 2026-12-11).
-- [ ] 1.4 Lines and loops.
+- [x] 1.3 Regions and partitions: `region-games-from-their-descriptions`
+      (filed 2026-12-11), archived with its figures in its design.md
+      § "The figures (3.1)".
+- [ ] 1.4 Lines and loops, its flips ordered by the needs they share, each
+      saying which it expects to find built.
 - [ ] 1.5 Moving pieces: `a-position-game-from-its-description` (the board,
       Flip and Fifteen; archived), then `one-model-for-moving-pieces`
       (pieces, Slide and Thrums; archived), then

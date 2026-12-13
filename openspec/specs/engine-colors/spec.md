@@ -348,29 +348,6 @@ get back the background it received.
 - **THEN** it paints no board for a player and is not held to the resolution
   point
 
-### Requirement: A ruled-out edge is discernible in both schemes
-
-The shared "ruled out" role (`lineNoColor`) SHALL resolve to a color a clear
-step off the board in both schemes, a mid gray, and SHALL remain visibly
-distinct from the completed-region fill (`REGION_DONE`) it may be drawn
-across, so that a player, and in particular a keyboard player whose cursor
-walks the edges, can see where a ruled-out edge lies while still reading it as
-disabled and not drawn.
-
-#### Scenario: A ruled-out edge stands off a dark board
-
-- **WHEN** the role is resolved for the dark scheme against the collection's
-  board
-- **THEN** its lightness stands off the board's by more than a step that reads
-  as board
-- **AND** it remains darker than ink
-
-#### Scenario: A ruled-out edge across a completed region still shows
-
-- **WHEN** the role and `REGION_DONE` are resolved against the same
-  board in either scheme
-- **THEN** the two are visibly distinct
-
 ### Requirement: A solved flash drawn as a color takes a shared color
 
 An element the completion flash lights SHALL take one of two roles, the same
@@ -974,3 +951,18 @@ number has the square to itself and is never crossed through.
   nothing
 - **THEN** both are the clear surface, the bare one carries the faint cross
   in its middle, and the numbered one carries its number and no cross
+
+### Requirement: Loopy's ruled-out edge is discernible in both schemes
+
+Loopy's ruled-out edge (`loopyLineNo`) SHALL resolve to a color a clear step
+off the board in both schemes, a mid gray, so that a player, and in
+particular a keyboard player whose cursor walks the edges, can see where a
+ruled-out edge lies while still reading it as disabled and not drawn.
+
+#### Scenario: A ruled-out edge stands off a dark board
+
+- **WHEN** the color is resolved for the dark scheme against the collection's
+  board
+- **THEN** its lightness stands off the board's by more than a step that reads
+  as board
+- **AND** it remains darker than ink

@@ -111,8 +111,9 @@ which the ladder still solves the board.
 
 Filling's Unreasonable boards SHALL be dealt by the engine's deal
 (`engine-difficulty`, "The engine deals the Unreasonable board of a game that
-searches"), with a strip of the game's own: clues are hidden from a full
-board while the search still proves one answer.
+searches"): numbers are hidden from a full board while the search still proves
+one answer, each region of the answer tried whole before any square of it is
+tried by itself.
 
 #### Scenario: The smallest boards carry the tier
 
@@ -122,8 +123,9 @@ board while the search still proves one answer.
 
 ### Requirement: Generation: A Filling board is Easy where the solver and the hint both finish it
 
-A board SHALL count as Easy where the solver and the hint finish it, and as
-Unreasonable where it has exactly one answer that they do not reach.
+A board SHALL count as Easy where the ladder its description states, which
+the hint walks, finishes it, and as Unreasonable where it has exactly one
+answer that the ladder does not reach.
 
 #### Scenario: A board that needs search opens as Unreasonable
 
@@ -133,10 +135,11 @@ Unreasonable where it has exactly one answer that they do not reach.
 
 ### Requirement: Solver: Filling's search assumes each number an empty square can still take
 
-Filling's search for a clue set's answers SHALL run over the ladder, assuming
-each number an empty square can still take where the ladder stops. Its budget
-SHALL be 2,000 positions, and SHALL NOT be lowered: a board already dealt,
-which a saved game holds, loads only within it.
+Filling's search for a clue set's answers SHALL be the engine's, over the
+ladder: where it stops, it takes the empty square with the fewest numbers
+left and assumes each. Its budget SHALL be 2,000 positions, and SHALL NOT be
+lowered: a board already dealt, which a saved game holds, loads only within
+it.
 
 #### Scenario: The search tells one answer from several and from none
 
@@ -147,11 +150,15 @@ which a saved game holds, loads only within it.
 
 #### Scenario: The search agrees with a count that has no search in it
 
-- **WHEN** dealt boards from 3×3 to 5×5, the same with clues taken away and
-  the same with one clue changed are each counted by writing numbers into the
-  empty squares one at a time
+- **WHEN** small boards, the deal's uncertified draws and the same with clues
+  taken away, are counted by an exhaustive count pruned on the rules alone
 - **THEN** the search reports one answer exactly where one filling fits,
   several where more do and none where none does
+
+#### Scenario: A board the hand-written game dealt still loads
+
+- **WHEN** an Unreasonable ID the hand-written game dealt is entered
+- **THEN** it opens
 
 ### Requirement: Solver: Filling's solver run says when a position is impossible
 
@@ -200,10 +207,11 @@ SHALL be cleared after every committed move.
 
 ### Requirement: Controls: Filling fill moves and selection
 
-A digit key `0`–`9`, Backspace standing for `0`, SHALL set every selected
-non-clue cell to that value, or the cursor's cell when nothing is selected and
-the cursor is shown, as a single move. A value above `max(w,h)` SHALL be
-rejected, the limit on a 2×2 board being `3` in place of `max(w,h)`.
+A digit key SHALL set every selected non-clue cell to that value, or the
+cursor's cell when nothing is selected and the cursor is shown, as a single
+move, and Backspace SHALL empty them. A value above the board's largest,
+`min(max(w,h,3), 9)`, SHALL be rejected. The right button SHALL have no action
+of its own: a mouse's right click acts as its left.
 
 #### Scenario: Filling a selection sets every selected cell
 
