@@ -294,7 +294,11 @@ function loopSitesOf(
     "",
     "/** How many of the sites the loop is grown toward are at cell `at`. */",
     "export function loopSites(g: ArrayLike<number>, sp: GridSpace, at: number): number {",
-    `  return ${toward.map(([k, v]) => `Number(clueHolds_${k}(g, sp, at, ${v}))`).join(" + ")};`,
+    `  return ${toward
+      .flatMap(([k, v]) =>
+        [v].flat().map((one) => `Number(clueHolds_${k}(g, sp, at, ${one}))`),
+      )
+      .join(" + ")};`,
     "}",
   ];
 }

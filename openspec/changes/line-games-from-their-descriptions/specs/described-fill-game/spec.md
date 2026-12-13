@@ -57,7 +57,7 @@ line a rule offered before the step SHALL stay a step of its own.
 
 A born game whose answer is one loop on a grid's edges SHALL be able to
 sample it at random, and SHALL be able to lean the growth toward the squares
-where a named clue would hold.
+where a named clue would hold, at any one or several of its values.
 
 #### Scenario: A sampled loop
 
@@ -69,7 +69,8 @@ where a named clue would hold.
 
 A born game SHALL be able to draw a clue on a square as a disc, dark or light
 by what the description says each of its values is, and SHALL ring it in the
-mistake's color where the player's lines break it.
+mistake's color where the player's lines break it. A text copy of the board
+SHALL write it as `B` or `W`.
 
 #### Scenario: A line through a stone that wants none
 
@@ -96,6 +97,29 @@ grid lines, under the preference key and words its description gives.
 
 - **WHEN** the player chooses the dots
 - **THEN** each square is drawn as a dot, with no line round it
+
+### Requirement: A born drawn board counts a number done where its lines meet it
+
+Where a born game's lines are drawn and it counts its numbers as done or
+left, a number SHALL be done once the drawn lines satisfy it, an unmarked
+edge read as no line, as the answer check reads it.
+
+#### Scenario: A board solved without a cross
+
+- **WHEN** the answer's lines are drawn and no edge is crossed
+- **THEN** no number is counted as left
+
+### Requirement: A described hint's plan is measured in steps
+
+A described game's hint SHALL count toward its plan's length only a firing
+that gives a step. A firing that asks for nothing, whose every mark the board
+already shows, SHALL NOT shorten the plan.
+
+#### Scenario: A board that settles only what it shows
+
+- **WHEN** many firings in a row would cross edges a drawn board already reads
+  as no line
+- **THEN** the hint still reaches the next step it can ask for
 
 ### Requirement: A born game's ID naming no tier may read as a stated one
 

@@ -83,8 +83,8 @@ export interface AnswerReading<C> {
    * place of the cell's value. */
   readonly numbers?: readonly (keyof C)[];
   /** A number of a kind as printed, where it is not its numeral: the sign
-   * its kind says it is (`said`), or a capital where its kind's values are
-   * letters (`clueDrawn`). */
+   * its kind says it is (`said`), a capital where its kind's values are
+   * letters (`clueDrawn`), or a stone's color's initial (`play.stones`). */
   readonly numberText?: (kind: keyof C, n: number) => string;
   /** The clue kind drawn as frames (`play.frames`), printed before the
    * number on its cell as the capital its frame's name begins with, `S`

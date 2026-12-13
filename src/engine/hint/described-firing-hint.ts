@@ -335,6 +335,57 @@ function addRole<State>(
   }
 }
 
+/** The cells `after` holds a value in that `before` held none in. */
+function placedSince(before: ArrayLike<number>, after: ArrayLike<number>): number[] {
+  const cells: number[] = [];
+  for (let c = 0; c < after.length; c++)
+    if (before[c] === 0 && after[c] !== 0) cells.push(c);
+  return cells;
+}
+
+/** The squares role `role` marks across `marks`, the firing's own and each of
+ * the step's squares'; what it marks of other sorts is added to `bySort`. */
+function squaresOfRole<State>(
+  role: "outline" | "stripes" | "strand",
+  marks: ReadonlyArray<SaidMarks | null>,
+  bySort: Map<string, Point[]>,
+  sortOf: (sort: string) => MarkedSort<State> | null,
+  state: State,
+  where: string,
+): number[] {
+  const out = new Set<number>();
+  for (const m of marks) addRole(out, bySort, role, m?.[role], sortOf, state, where);
+  return [...out];
+}
+
+/**
+ * The clauses a step's sentence is stated in, at wording `at`: a kind states
+ * its step, or what each square it decides has of its own (a fact), which only
+ * a step for one square can speak. `undefined` where the game says the words.
+ */
+function clausesOf<C>(
+  stated: {
+    readonly step?: Readonly<Record<number, C>>;
+    readonly fact?: Readonly<Record<number, C>>;
+  } | null,
+  at: { readonly step: number; readonly fact: number },
+  step: {
+    readonly squares: number;
+    readonly overridden: boolean;
+    readonly carries: boolean;
+    readonly where: string;
+  },
+): C | null {
+  const { where } = step;
+  if (stated?.fact !== undefined && step.squares !== 1)
+    throw new Error(`${where} states its facts, so its step is for one square (each)`);
+  const clauses = stated?.step?.[at.step] ?? stated?.fact?.[at.fact];
+  if (clauses !== undefined) return clauses;
+  if (!step.overridden) throw new Error(`${where} is neither stated nor overridden`);
+  if (step.carries) throw new Error(`${where} carries lines, so states its words`);
+  return null;
+}
+
 /** Role `role` as a step's words take it: its `squares`, or where it marks
  * sorts besides (`bySort`), a set of each by the sort's name, the squares
  * as `cell`. */
@@ -583,19 +634,15 @@ export function describedFiringHint<
       );
       const tied = tieSteps?.tied(f.facts) ?? null;
       if (tied !== null) askTie(decided, state, tied, kind);
-      // A tie is no step of the plan's own, so it is none of its length.
-      else fired++;
       // The squares its placing techniques went on to decide.
-      const followed: Target[] = [];
-      for (let c = 0; c < m.grid.length; c++)
-        if (
-          (spec.consequences !== false || carriedLines.has(c)) &&
-          before[c] === 0 &&
-          m.grid[c] !== 0 &&
-          !seen.has(c) &&
-          unseen?.(c, m.grid[c]) !== true
+      const followed: Target[] = placedSince(before, m.grid)
+        .filter(
+          (c) =>
+            (spec.consequences !== false || carriedLines.has(c)) &&
+            !seen.has(c) &&
+            unseen?.(c, m.grid[c]) !== true,
         )
-          followed.push(spec.target(elementAt(c), m.grid[c]));
+        .map((c) => spec.target(elementAt(c), m.grid[c]));
       const followedCells = squaresOf(followed.map(index));
       const followedAt = (e: number): Target =>
         followed.find((t) => index(t) === e) as Target;
@@ -615,24 +662,19 @@ export function describedFiringHint<
         // A role of one set marks squares; one of several sorts, a set by
         // sort's name, is drawn by `sorts`, apart from the squares.
         const bySort = new Map<string, Point[]>();
-        const marksOf = (role: "outline" | "stripes" | "strand"): number[] => {
-          const out = new Set<number>();
-          for (const r of [
-            says.marks[role],
-            ...squares.map((c) => own.get(c)?.marks[role]),
-          ]) {
-            addRole(
-              out,
-              bySort,
-              role,
-              r,
-              (sort) => spec.sorts?.[sort] ?? null,
-              state,
-              `${spec.name}: ${kind} marks`,
-            );
-          }
-          return [...out];
-        };
+        const saidMarks = [
+          says.marks,
+          ...squares.map((c) => own.get(c)?.marks ?? null),
+        ];
+        const marksOf = (role: "outline" | "stripes" | "strand"): number[] =>
+          squaresOfRole(
+            role,
+            saidMarks,
+            bySort,
+            (sort) => spec.sorts?.[sort] ?? null,
+            state,
+            `${spec.name}: ${kind} marks`,
+          );
         const stripes = marksOf("stripes");
         const strand = marksOf("strand").filter((c) => !fills.has(c));
         const outline = marksOf("outline").filter(
@@ -647,26 +689,22 @@ export function describedFiringHint<
         // A ring of the answer's own elements keeps the value it asks, which
         // its mark draws inside it.
         const ringed = (t: Target): Point => (elements === undefined ? bare(t) : t);
-        // A kind states its step, or what each square it decides has of its
-        // own (a fact), which only a step for one square can speak.
-        const factClauses = stated[kind]?.fact;
-        if (factClauses !== undefined && cells.length !== 1)
-          throw new Error(
-            `${spec.name}: ${kind} states its facts, so its step is for one square (each)`,
-          );
         // A step for one square reads that square's own terms, whether the
         // fact or the step states the clauses (Clusters' `own`).
         const ownFact = cells.length === 1 ? own.get(squares[0]) : undefined;
-        const clauses =
-          stated[kind]?.step?.[says.wording ?? 0] ??
-          (factClauses === undefined ? undefined : factClauses[ownFact?.wording ?? 0]);
         const override = say[technique];
-        if (clauses === undefined && override === undefined)
-          throw new Error(`${spec.name}: ${kind} is neither stated nor overridden`);
-        if (clauses === undefined && carried.size > 0)
-          throw new Error(`${spec.name}: ${kind} carries lines, so states its words`);
+        const clauses = clausesOf(
+          stated[kind] ?? null,
+          { step: says.wording ?? 0, fact: ownFact?.wording ?? 0 },
+          {
+            squares: cells.length,
+            overridden: override !== undefined,
+            carries: carried.size > 0,
+            where: `${spec.name}: ${kind}`,
+          },
+        );
         const words =
-          clauses !== undefined
+          clauses !== null
             ? statedSentence(clauses, {
                 kind: CELL,
                 ...(elements === undefined
@@ -767,6 +805,10 @@ export function describedFiringHint<
         for (const [i, move] of legs.entries())
           steps.push({ ...step, move, continuesPrevious: i > 0 });
       }
+      // The plan's length is its steps: a firing that asks for nothing, all
+      // it decides being what the board already shows, is none of it, and
+      // nor is a tie.
+      if (tied === null && steps.length > firstStep) fired++;
       judging?.took(
         walk.graph,
         known,

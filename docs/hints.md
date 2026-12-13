@@ -738,8 +738,8 @@ way it slides, and says nothing of what cannot be done.
   such consequences in where the plan is built, to closure, name each fold in
   the sentence, and make the narration fail on a step that folds one in
   without naming it. A fold that can follow any deduction takes one fixed
-  second sentence, listed in `LONG_NARRATIONS`. Exemplar: `carryOn` in
-  `src/games/pearl/hint.ts`.
+  second sentence, listed in `LONG_NARRATIONS`. A born game names the rules
+  that do the folding (`play.carries`, `src/engine/hint/carried.ts`).
 
 ### The help teaches the marks
 

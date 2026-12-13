@@ -19,7 +19,6 @@ import type { AnyGame } from "../engine/testing/input-probe.ts";
 import { expectDragRepeatsThePress } from "../engine/testing/sweep-probe.ts";
 import { noteVerbs } from "../games/net/index.ts";
 import { crossDrag as pathCrossDrag } from "../games/path/index.ts";
-import { crossDrag } from "../games/pearl/index.ts";
 
 const game = (id: string) => getTsGame(id) as unknown as AnyGame;
 
@@ -37,9 +36,6 @@ describe("a clue's done mark is what its drag does", () => {
 });
 
 describe("a mark declared with dragMarkVerbs is what its drag does", () => {
-  it("Pearl: the right button's cross on an edge", () => {
-    expectDragRepeatsThePress(game("pearl"), "pearl", crossDrag);
-  });
   it("Path: the right button's cross on an edge", () => {
     expectDragRepeatsThePress(game("path"), "path", pathCrossDrag);
   });

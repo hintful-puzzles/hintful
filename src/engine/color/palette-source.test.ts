@@ -76,9 +76,9 @@ const tableModules = import.meta.glob<string>(
   { query: "?raw", import: "default", eager: true },
 );
 
-/** Each painter's file, by the name a description's `paint:` gives it, read
- * off the registry's imports. */
-const painterFiles: ReadonlyMap<string, ts.SourceFile> = (() => {
+/** The roles each painter takes, by the name a description's `paint:` gives
+ * it: a piece off the registry's imports, an edge painter off its own. */
+const painterRoles: ReadonlyMap<string, readonly string[]> = (() => {
   const files = Object.entries(
     import.meta.glob<string>("../render/pieces/*.ts", {
       query: "?raw",
@@ -88,9 +88,29 @@ const painterFiles: ReadonlyMap<string, ts.SourceFile> = (() => {
   ).map(([key, text]) => parsed(fromHere(key), text));
   const index = files.find((f) => f.fileName.endsWith("/pieces/index.ts"));
   if (index === undefined) throw new Error("no painter registry: moved?");
-  const out = new Map<string, ts.SourceFile>();
+  const out = new Map<string, readonly string[]>();
   for (const f of files)
-    for (const name of importedNames(index, f.fileName)) out.set(name, f);
+    for (const name of importedNames(index, f.fileName))
+      out.set(name, importedNames(f, PALETTE));
+  // The edge painters share a file, so each takes the roles its own
+  // declaration names.
+  const edge = files.find((f) => f.fileName.endsWith("/pieces/edge-value.ts"));
+  if (edge === undefined) throw new Error("no edge painters: moved?");
+  const roles = new Set(importedNames(edge, PALETTE));
+  for (const statement of edge.statements) {
+    if (!ts.isVariableStatement(statement)) continue;
+    for (const d of statement.declarationList.declarations) {
+      if (!ts.isIdentifier(d.name) || d.type?.getText(edge) !== "EdgeValuePainter")
+        continue;
+      const named: string[] = [];
+      const visit = (node: ts.Node): void => {
+        if (ts.isIdentifier(node) && roles.has(node.text)) named.push(node.text);
+        ts.forEachChild(node, visit);
+      };
+      visit(d);
+      out.set(d.name.text, named);
+    }
+  }
   return out;
 })();
 
@@ -404,9 +424,9 @@ it("declares no shared role fewer than two games take", () => {
   // files are no game's source.
   for (const [id, names] of paintersNamed)
     for (const name of names) {
-      const file = painterFiles.get(name);
-      if (file === undefined) throw new Error(`${id}: no painter file for ${name}`);
-      for (const role of importedNames(file, PALETTE))
+      const taken = painterRoles.get(name);
+      if (taken === undefined) throw new Error(`${id}: no painter ${name}`);
+      for (const role of taken)
         takenBy.set(role, (takenBy.get(role) ?? new Set()).add(id));
     }
   expect(paintersNamed.size).toBeGreaterThan(5);

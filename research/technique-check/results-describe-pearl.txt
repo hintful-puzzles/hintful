@@ -1,11 +1,12 @@
-ok  pearl      square                         current: recorded src/games/pearl/pearl.description.yaml#square 86e9a09715b57af7
-ok  pearl      blackPearl                     current: recorded src/games/pearl/pearl.description.yaml#blackPearl 1a2afd2d31222e05
-ok  pearl      blackRunsOn                    current: recorded src/games/pearl/pearl.description.yaml#blackRunsOn 3b4107c2f4774e1e
-ok  pearl      blackCannotRunOn               current: recorded src/games/pearl/pearl.description.yaml#blackCannotRunOn 74d75e72c7eae210
-ok  pearl      whiteCannotTurn                current: recorded src/games/pearl/pearl.description.yaml#whiteCannotTurn 1687b2d9f7b5be59
-ok  pearl      whiteTurnsOpposite             current: recorded src/games/pearl/pearl.description.yaml#whiteTurnsOpposite 685750b4a8ca9c46
-ok  pearl      closed                         current: recorded src/games/pearl/pearl.description.yaml#closed 9760fcf45903de06
-ok  pearl      earlyLoop                      current: recorded src/games/pearl/pearl.description.yaml#earlyLoop f04c5265bb1d7c23
-ok  pearl square 2x2 earlyThrough                   3  sound    (want sound   )     1 queries    0.6s
-ok  pearl square 2x2 earlyThrough (planted)         3  unsound  (want unsound )     1 queries    0.3s   at eset
-ok  src/games/pearl/pearl.description.yaml#earlyThrough: recorded sound, proved whole on all 1 boards
+ok  pearl      square                         3  sound    (want sound   )     9 queries    0.2s
+ok  pearl      square (planted)               3  unsound  (want unsound )     2 queries    0.1s   at cell 1
+ok  src/games/pearl/pearl.description.yaml#square: recorded sound, proved whole on all 1 boards
+ok  pearl      blackPearl                     current: recorded src/games/pearl/pearl.description.yaml#blackPearl 8df69a0847406480
+ok  pearl      blackRunsOn                    current: recorded src/games/pearl/pearl.description.yaml#blackRunsOn fc0967e3eb045185
+ok  pearl      blackCannotRunOn               current: recorded src/games/pearl/pearl.description.yaml#blackCannotRunOn ede5a7a71424c6b5
+ok  pearl      whiteCannotTurn                current: recorded src/games/pearl/pearl.description.yaml#whiteCannotTurn 0ae206d657b6c8ee
+ok  pearl      whiteTurnsOpposite             current: recorded src/games/pearl/pearl.description.yaml#whiteTurnsOpposite a098d3f168d9186b
+ok  pearl      whiteRunsOn                    current: recorded src/games/pearl/pearl.description.yaml#whiteRunsOn 5553b2c5de466685
+ok  pearl      closed                         current: recorded src/games/pearl/pearl.description.yaml#closed ab273919b6f2d605
+ok  pearl      earlyLoop                      current: recorded src/games/pearl/pearl.description.yaml#earlyLoop dabfe30a50225174
+ok  pearl      earlyThrough                   current: recorded src/games/pearl/pearl.description.yaml#earlyThrough df258d838c34357f

@@ -18,7 +18,7 @@ its guide; then the flip with its description's `play:`, `id:` and
 reads its gap entry again against its tree and records how much of its
 "expects to find built" it found. Subtasks are added as each game starts.
 
-- [ ] 2.1 Pearl born.
+- [x] 2.1 Pearl born.
   - [x] 2.1a `play.trace`, on `threading` (Pearl 1). The flip writes the
         Controls paragraph (no `{{controls}}`) and looks at the frames.
   - [x] 2.1b A closed loop's and a full square's open edges read as none
@@ -29,20 +29,9 @@ reads its gap entry again against its tree and records how much of its
         Pearl's `appearance` key). The flip looks at the frames in the app.
   - [x] 2.1e Carried lines in a step (8): `play.carries`, on `threading`,
         keep-track checked. The supplied terms move to 2.1f's flip.
-  - [ ] 2.1f The `d`-less ID (9, built: the flip says `unnamedTier: Easy`),
-        then the flip. It hides any pearl, and
-        keeps that only if its boards' black and white counts hold up beside
-        HEAD's; it times the loop's lean, a formula where the hand-written
-        one kept flat arrays. Its hint:
-        - `carries` for `blackRunsOn` and a `whiteRunsOn` stated below
-          `square`, replacing `runs`, `through`, `several`, `runsOn`, `all`.
-        - `across` and `blocked` need rows, which a tiling has none of: state
-          them once Pearl's space is a grid with edges.
-        - `board`, `line`, `pearlOff` as formulas (`|edges(c)| < 4`, a side
-          of `k` that `turnFits` with no value 2, the pearls off the piece
-          shown), `across` and `blocked` by `row()`.
-        - Compare the step sentences and moves with HEAD's over a few
-          hundred dealt boards, captured before the change.
+  - [x] 2.1f The `d`-less ID (`unnamedTier: Easy`), then the flip. Black
+        pearls all stay, and the loop leans to both colors (design.md § "What
+        each flip changed for a player"). Found built: the edge answer.
 - [ ] 2.2 Path born.
 - [ ] 2.3 Tracks born.
 - [ ] 2.4 Wordtrail born.

@@ -79,7 +79,7 @@ deal:
   bead: every square's, then each hidden while the board still finishes
   tier: the one tier
   sample:
-    loop: { value: 1, toward: { number: 0 } }
+    loop: { value: 1, toward: { number: 0, bead: [1, 2] } }
     rest: 2
   hide: [number, bead]
 id:

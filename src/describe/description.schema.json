@@ -4792,7 +4792,17 @@
                         "value": { "type": "integer", "minimum": 1 },
                         "toward": {
                           "type": "object",
-                          "additionalProperties": { "type": "integer" },
+                          "additionalProperties": {
+                            "oneOf": [
+                              { "type": "integer" },
+                              {
+                                "type": "array",
+                                "items": { "type": "integer" },
+                                "minItems": 2,
+                                "uniqueItems": true
+                              }
+                            ]
+                          },
                           "minProperties": 1
                         }
                       }

@@ -391,7 +391,27 @@ listed at the flip.
 
 ## What each flip changed for a player
 
-(filled by each flip)
+### Pearl (2026-12-13)
+
+Found built: the edge answer, as § "Decisions" 2 expected.
+
+- A "Clues left: N" line, counting the pearls the drawn lines do not yet
+  satisfy.
+- Solve also crosses every edge off the loop.
+- The text copy is the engine's: a boxed grid, pearls still `B` and `W`.
+- Hint sentences for a carried line: "as must the next ringed edge straight
+  on" and "and so must the next ringed edge through a white pearl". Which
+  step comes first differs on a few boards in a hundred.
+- A seed deals another board. Black pearls are never removed, as before,
+  and the loop now leans to both colors, so mid-size boards hold about two
+  more black and two fewer white (8x8 Normal 8.1 and 8.2 a board, before
+  6.2 and 9.2).
+- Deals are slower: 8x8 Normal 51 ms median (before 36), 10x10 Normal 282
+  (166), 10x12 Normal 676 (305); 10x12 Easy, 669 (567). The slowest of fifty
+  10x12 deals was 4.0 s (2.5). The cost is the compiled `ways.lock`
+  enumeration against hand-written flat arrays; skipping squares with no
+  side known took about 40% off.
+- A saved game from before does not load; IDs and links do.
 
 ## Risks / Trade-offs
 

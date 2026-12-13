@@ -672,10 +672,10 @@ them.
 The rules go in `moves.ts`, since `render.ts` previews the drag with
 `dragPreview` from them. `lineDrawing(rules, { layout, move })` in `index.ts`
 builds `interpretMove` and `crossDrag`. `move` turns the edges a release
-changes into the game's own saved move, so Pearl keeps its op pairs. Export
+changes into the game's own saved move. Export
 `crossDrag` and add it to `drag-marks.test.ts`
 (§ "A mark outside the verbs that drags"). Exemplars:
-[`path/`](../src/games/path/) and [`pearl/`](../src/games/pearl/), and
+[`path/`](../src/games/path/), and
 [`wordtrail/`](../src/games/wordtrail/) for lines that run one way, whose
 saved move must refuse a line with no direction.
 

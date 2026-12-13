@@ -1,6 +1,14 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: pearl
+catalog:
+  name: Pearl
+  aliases: [Masyu]
+  description: Loop-drawing puzzle
+  objective: Draw a single closed loop, given clues about corner and straight squares.
+  collection: original
+  family: lines
+  similar: Masyu
 help:
   rules: |-
     Draw a single closed loop by connecting together the centers of
@@ -34,6 +42,9 @@ help:
     key draws or undraws the line in that direction and moves along it,
     holding Ctrl and Shift together does the same without moving, and
     holding Shift alone marks or unmarks a cross on that edge.
+
+    The **Puzzle appearance** preference draws the squares' centers as dots
+    on a grid, in place of the squares themselves.
   hints: |-
     **Hint** explains the next step rather than simply making it. It reasons
     only from the lines you have drawn, the edges you have crossed out and the
@@ -78,13 +89,8 @@ sizes:
   w: { min: 5, max: 100 }
   h: { min: 5, max: 100 }
 space:
-  # The squares are the dots of a tiling, joined by the edges between them
-  # side by side. A face is where four squares meet, so two edges of a
-  # square meet at a corner where they bound one face, and lie straight
-  # across it where they do not. It is always the grid of squares, so each
-  # edge has one edge of its square across from it, or none at the board's
-  # edge.
-  tiling: square
+  grid: { w: "w", h: "h" }
+  edges: true
   units: []
 answer:
   # Each edge between two squares: 1 the loop runs along it, 2 it does not.
@@ -92,65 +98,69 @@ answer:
     sort: edge
     domain: "range(1, 2)"
 define:
-  # The lines at a square.
-  drawn(c): "count(e in edges(c) where value(e) = 1)"
+  # The edges round square c.
+  round(c): "set(edge(c, y) over y in adj4(c))"
+  # The lines at square c.
+  drawn(c): "count(e in round(c) where value(e) = 1)"
+  # Whether edge e joins two squares side by side in a row.
+  flat(e): "row(end1(e)) = row(end2(e))"
   # Whether two edges of a square meet at a corner.
-  bent(e, x): "exists f in faces(e): f in faces(x)"
+  bent(e, x): "flat(e) != flat(x)"
   # Whether square c has a way through that fits its pearl and the edges
   # known, with edge e as d: two lines or none, two where a pearl is, which
   # turn at a black pearl and run straight at a white one.
   fits(c, e, d): >-
-    exists fill g of edges(c) from cand
+    exists fill g of round(c) from cand
     where g(e) = d
-    and (forall x in edges(c), y in before(x, edges(c))
+    and (forall x in round(c), y in before(x, round(c))
     where g(x) = 1 and g(y) = 1:
     (clue(pearl, c) != 1 or bent(x, y)) and (clue(pearl, c) != 2 or not bent(x, y)))
-    and (count(x in edges(c) where g(x) = 1) = 2
-    or (count(x in edges(c) where g(x) = 1) = 0 and clue(pearl, c) = none)): true
+    and (count(x in round(c) where g(x) = 1) = 2
+    or (count(x in round(c) where g(x) = 1) = 0 and clue(pearl, c) = none)): true
   # Whether black pearl c has a way to turn that fits the edges known, with
   # edge e as d: two lines meeting at a corner.
   turnsAt(c, e, d): >-
-    exists fill g of edges(c) from cand
+    exists fill g of round(c) from cand
     where g(e) = d
-    and (forall x in edges(c), y in before(x, edges(c))
+    and (forall x in round(c), y in before(x, round(c))
     where g(x) = 1 and g(y) = 1: bent(x, y))
-    and count(x in edges(c) where g(x) = 1) = 2: true
+    and count(x in round(c) where g(x) = 1) = 2: true
   # Whether a line across edge e into square j can turn there, as the edges
   # known allow: j holds no white pearl, and its other line meets e at a
   # corner.
   turns(j, e): >-
-    exists fill g of edges(j) from cand
+    exists fill g of round(j) from cand
     where g(e) = 1 and clue(pearl, j) != 2
-    and count(x in edges(j) where g(x) = 1) = 2
-    and (forall x in edges(j) where g(x) = 1 and x != e: bent(x, e)): true
+    and count(x in round(j) where g(x) = 1) = 2
+    and (forall x in round(j) where g(x) = 1 and x != e: bent(x, e)): true
   # Whether a line across edge e into square j can run straight through it:
   # j holds no black pearl, and its other line lies across from e.
   runs(j, e): >-
-    exists fill g of edges(j) from cand
+    exists fill g of round(j) from cand
     where g(e) = 1 and clue(pearl, j) != 1
-    and count(x in edges(j) where g(x) = 1) = 2
-    and (forall x in edges(j) where g(x) = 1 and x != e: not bent(x, e)): true
+    and count(x in round(j) where g(x) = 1) = 2
+    and (forall x in round(j) where g(x) = 1 and x != e: not bent(x, e)): true
   # Whether square k, its line across edge f, has a way to turn there with
   # its edge x as d.
   turnFits(k, f, x, d): >-
-    exists fill g of edges(k) from cand
+    exists fill g of round(k) from cand
     where g(f) = 1 and g(x) = d and clue(pearl, k) != 2
-    and count(y in edges(k) where g(y) = 1) = 2
-    and (forall y in edges(k) where g(y) = 1 and y != f: bent(y, f)): true
+    and count(y in round(k) where g(y) = 1) = 2
+    and (forall y in round(k) where g(y) = 1 and y != f: bent(y, f)): true
   # Whether square c, which has no line, has a way through as fits says
   # with edge e as d, that does not join two squares the lines L already
   # join while a pearl or a line other than c lies off them: that would
   # close a loop leaving it out. Q is the squares with a pearl or a line.
   loopFits(c, e, d, L, Q): >-
-    exists fill g of edges(c) from cand
+    exists fill g of round(c) from cand
     where g(e) = d
-    and (forall x in edges(c), y in before(x, edges(c))
+    and (forall x in round(c), y in before(x, round(c))
     where g(x) = 1 and g(y) = 1:
     (clue(pearl, c) != 1 or bent(x, y)) and (clue(pearl, c) != 2 or not bent(x, y))
     and (other(y, c) not in through(other(x, c), L)
     or |Q - through(other(x, c), L) - {c}| = 0))
-    and (count(x in edges(c) where g(x) = 1) = 2
-    or (count(x in edges(c) where g(x) = 1) = 0 and clue(pearl, c) = none)): true
+    and (count(x in round(c) where g(x) = 1) = 2
+    or (count(x in round(c) where g(x) = 1) = 0 and clue(pearl, c) = none)): true
 shape:
   # A square takes two lines, or none.
   - "forall c in cells: drawn(c) = 0 or drawn(c) = 2"
@@ -166,7 +176,7 @@ implied:
   # A line meets one other at each of its squares: the square's shape, said
   # of the line, so a line that dead-ends or meets two others is where it
   # breaks.
-  meets: "forall c in cells, e in edges(c) where value(e) = 1: drawn(c) = 2"
+  meets: "forall c in cells, e in round(c) where value(e) = 1: drawn(c) = 2"
 clues:
   # A pearl: 1 black, where the loop turns and runs straight on through the
   # square on each side; 2 white, where it runs straight through and turns
@@ -174,24 +184,64 @@ clues:
   pearl:
     at: cell
     value: "range(1, 2)"
+    said: { 1: black, 2: white }
     means: >-
       drawn(at) = 2
-      and (forall e in edges(at), x in before(e, edges(at))
+      and (forall e in round(at), x in before(e, round(at))
       where value(e) = 1 and value(x) = 1: bent(e, x) = (v = 1))
-      and (v != 1 or (forall e in edges(at) where value(e) = 1:
-      exists x in edges(other(e, at)): x != e and value(x) = 1 and not bent(x, e)))
-      and (v != 2 or (exists e in edges(at) where value(e) = 1:
-      exists x in edges(other(e, at)): x != e and value(x) = 1 and bent(x, e)))
+      and (v != 1 or (forall e in round(at) where value(e) = 1:
+      exists x in round(other(e, at)): x != e and value(x) = 1 and not bent(x, e)))
+      and (v != 2 or (exists e in round(at) where value(e) = 1:
+      exists x in round(other(e, at)): x != e and value(x) = 1 and bent(x, e)))
 freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a line, key: L, paint: line }
+    2: { does: cross it out, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  trace: { takes: 2, loops: true }
+  # What the pearls' own rules carry on from a line is drawn with the step
+  # that draws it (the owner, 2026-09-27): asked a step each, they teach
+  # nothing.
+  carries:
+    blackRunsOn: ", as must {ring: the next ringed edge | the next ringed edges} straight on"
+    whiteRunsOn: ", and so must {ring: the next ringed edge | the next ringed edges} through a white pearl"
+  stones: pearl
+  lattice: { kw: appearance, name: Puzzle appearance, choices: [Traditional, Loopy-style] }
+  boards: [6x6, 6x8, 8x8, 8x10, 10x10, 10x12]
+  default: 8x8
+  defaultTier: Normal
+  bounds:
+    tiers:
+      Normal: { sum: { min: 11 } }
+  hintMarks:
+    ring: "the edges the step decides: a line from a square's center to its edge means the loop must go through that edge, and a cross on an edge means it can't. The sentence calls one “this edge”, or names the pearl or square whose edges they are."
+    outline: >-
+      the squares the step reasons from: the pearl or square it is about, the
+      squares beside a pearl, or a stretch of loop drawn so far.
 deal:
-  tiling: the squares at the size
-  answer: a loop grown at random
+  answer: a loop grown at random, leaning to pearls of both colors
   pearl: >-
     a black pearl at each corner of the loop whose squares either side run
     straight, and a white pearl at each straight beside a corner; white
     pearls then removed in a random order while the ladder still finishes
     the board at the tier, which it does not at the tier below
   tier: one of the tiers
+  sample:
+    loop: { value: 1, toward: { pearl: [1, 2] } }
+    rest: 2
+  # Black pearls all stay, as upstream pearl.c's `new_clues` keeps them.
+  hide:
+    pearl: { keep: "clue(pearl, at) = 1" }
+id:
+  - codes: { B: pearl 1, W: pearl 2 }
+# Upstream's difficulty letters: `t`, Tricky, for Normal. A string with none
+# is Easy, and upstream's trailing `n` asked for a board nothing had checked.
+tierLetters: et
+unnamedTier: Easy
+unusedLetters: { n: tier }
 tiers: [Easy, Normal]
 names:
   square: "a square's only way through"
@@ -200,6 +250,7 @@ names:
   blackCannotRunOn: "a black pearl with no way on"
   whiteCannotTurn: "a white pearl with nowhere to turn"
   whiteTurnsOpposite: "a white pearl's turn opposite"
+  whiteRunsOn: "a white pearl running straight through"
   closed: "the loop already closed"
   earlyLoop: "a loop closing too early"
   earlyThrough: "a square closing a loop early"
@@ -214,7 +265,11 @@ techniques:
     as: square
     tier: Easy
     with:
-      group: "c in cells where clue(pearl, c) != 1"
+      # A square with four sides unknown has a way either side of each.
+      group: >-
+        c in cells where clue(pearl, c) != 1
+        and (|round(c)| < 4 or exists x in round(c): known(x))
+      sides: round(c)
       fits: "fits(c, e, @)"
       every: exists
     says:
@@ -225,45 +280,31 @@ techniques:
         isWhite: "clue(pearl, c) = 2"
         # A white pearl with a side ruled out: whether that side is the
         # board's edge, and whether its line must run across (else up and
-        # down). The game reads the sides.
-        board: { supplied: flag }
-        across: { supplied: flag }
-        # Whether the step sets several edges, and the edges a white pearl's
-        # line carries on through (the game draws them with the step).
+        # down).
+        board: "|round(c)| < 4"
+        across: "count(x in round(c) where not flat(x) and value(x) != 2) < 2"
+        # Whether the step sets several edges.
         multi: { supplied: several }
-        runs: { supplied: flag }
-        through: { supplied: elements }
       marks: { outline: "{c}" }
       wordings:
         - when: "isWhite and lines > 0"
           look: "{outline: this white pearl}'s line runs straight through it"
-          move: >-
-            it must leave by {ring: the opposite edge}{if runs: , and on through
-            {ring through: the next pearl (ringed) | the next pearls (ringed)}|}
+          move: "it must leave by {ring: the opposite edge}"
         - when: "isWhite"
           look: >-
             {outline: this white pearl} {if board: sits on the board's edge |
             has one edge ruled out}
           move: >-
             {ring: its line} must run {if board: along it | {if across: across |
-            up and down}}{if runs: , and on through {ring through: the next pearl
-            (ringed) | the next pearls (ringed)}|}
+            up and down}}
         - when: "lines = 2"
           look: "{outline: this square} already has its two lines"
-          move: >-
-            {ring: this edge | its other edges} can't be {if multi: lines | a
-            line}{if runs: , and on through {ring through: the next pearl (ringed)
-            | the next pearls (ringed)}|}
+          move: "{ring: this edge | its other edges} can't be {if multi: lines | a line}"
         - when: "lines = 1"
           look: "the line in {outline: this square} has no other way to go on"
-          move: >-
-            {ring: this edge | these edges} must be a line{if runs: , and on
-            through {ring through: the next pearl (ringed) | the next pearls
-            (ringed)}|}
+          move: "{ring: this edge | these edges} must be a line"
         - look: "{outline: this square} has no line and no other open edge"
-          move: >-
-            it can't be a line{if runs: , and on through {ring through: the next
-            pearl (ringed) | the next pearls (ringed)}|}
+          move: "it can't be a line"
           follows: "a line on {ring: this edge | these edges} would dead-end"
   # A black pearl's edge its ways agree on. It turns, so of each two edges
   # across from each other it takes exactly one: an edge is settled where
@@ -271,77 +312,55 @@ techniques:
   - kind: ways.note
     as: blackPearl
     tier: Easy
-    with: { group: "c in cells where clue(pearl, c) = 1", fits: "turnsAt(c, e, @)" }
+    with:
+      group: "c in cells where clue(pearl, c) = 1"
+      sides: round(c)
+      fits: "turnsAt(c, e, @)"
     says:
       terms:
         c: c
         # The edge across the pearl from the one decided: a line, else ruled
         # out, or none because the pearl is at the board's edge.
-        line: "exists x in edges(c) where x != e and not bent(x, e) and value(x) = 1: true"
-        board: "not (exists x in edges(c) where x != e and not bent(x, e): true)"
-        # Whether the step also draws the line on through the next square
-        # (`runsOn`), the edges it takes in all (`all`), and the white pearls
-        # it runs on through (`runs`, `several`, `through`); the game reads
-        # them.
-        runsOn: { supplied: flag }
-        all: { supplied: elements }
-        runs: { supplied: flag }
-        several: { supplied: flag }
-        through: { supplied: elements }
+        line: "exists x in round(c) where x != e and flat(x) = flat(e) and value(x) = 1: true"
+        board: "not (exists x in round(c) where x != e and flat(x) = flat(e): true)"
       marks: { outline: "{c}" }
       wordings:
         - when: line
           look: "{outline: this black pearl} must turn, and the opposite edge is a line"
-          move: >-
-            {ring: this edge | these edges} can't be one{if runs: , and on through
-            {ring through: the next pearl (ringed) | the next pearls (ringed)}|}
+          move: "{ring: this edge | these edges} can't be one"
         - when: board
           look: "{outline: this black pearl} backs onto the board's edge"
-          move: >-
-            {if runsOn: its line must take {ring all: the ringed edge | the ringed
-            edges}{if runs: , and on through the next {if several: pearls |
-            pearl}|} | {ring: this edge | these edges} must be a line{if runs: ,
-            and on through {ring through: the next pearl (ringed) | the next
-            pearls (ringed)}|}}
+          move: "{ring: this edge | these edges} must be a line"
         - look: "{outline: this black pearl} has its opposite edge ruled out"
-          move: >-
-            {if runsOn: its line must take {ring all: the ringed edge | the ringed
-            edges}{if runs: , and on through the next {if several: pearls |
-            pearl}|} | {ring: this edge | these edges} must be a line{if runs: ,
-            and on through {ring through: the next pearl (ringed) | the next
-            pearls (ringed)}|}}
+          move: "{ring: this edge | these edges} must be a line"
   # A black pearl's line runs straight on through the next square: on out
   # of its far side, and off neither of its others.
   - id: blackRunsOn
     tier: Easy
     for: >-
-      c in cells where clue(pearl, c) = 1, e in edges(c) where value(e) = 1,
+      c in cells where clue(pearl, c) = 1, e in round(c) where value(e) = 1,
       j = other(e, c)
-      where not (exists x in edges(j): x != e and not bent(x, e) and value(x) = 1)
+      where not (exists x in round(j): x != e and not bent(x, e) and value(x) = 1)
     conclude: >-
-      (exists x in edges(j): x != e and not bent(x, e))
-      and (forall x in edges(j) where x != e:
+      (exists x in round(j): x != e and not bent(x, e))
+      and (forall x in round(j) where x != e:
       (bent(x, e) implies place(x, 2)) and (not bent(x, e) implies place(x, 1)))
     says:
       terms:
         c: c
         e: e
-        runs: { supplied: flag }
-        through: { supplied: elements }
       # The pearl, the square past it and the square past that, straight on.
       marks:
-        reads: "{c, j} + set(other(x, j) over x in edges(j) where x != e and not bent(x, e))"
+        reads: "{c, j} + set(other(x, j) over x in round(j) where x != e and not bent(x, e))"
         outline: "{c}"
       look: "{outline: the outlined black pearl}'s line runs straight through the next square"
-      move: >-
-        {ring: this line} must carry on out of its far side{if runs: , and on
-        through {ring through: the next pearl (ringed) | the next pearls (ringed)}|}
+      move: "{ring: this line} must carry on out of its far side"
   # A black pearl's edge into a square that cannot carry a line straight
   # through from it is empty.
   - id: blackCannotRunOn
     tier: Easy
     for: >-
-      c in cells where clue(pearl, c) = 1, e in edges(c) where not known(e),
+      c in cells where clue(pearl, c) = 1, e in round(c) where not known(e),
       j = other(e, c) where not runs(j, e)
     conclude: "place(e, 2)"
     says:
@@ -352,10 +371,10 @@ techniques:
         # holds a black pearl, has a line off to the side, or has a far edge
         # (ruled out, else the board's edge).
         blackPast: "clue(pearl, j) = 1"
-        sideLine: "exists x in edges(j) where x != e and bent(x, e) and value(x) = 1: true"
-        farEdge: "exists x in edges(j) where x != e and not bent(x, e): true"
+        sideLine: "exists x in round(j) where x != e and bent(x, e) and value(x) = 1: true"
+        farEdge: "exists x in round(j) where x != e and not bent(x, e): true"
       marks:
-        reads: "{c, j} + set(other(x, j) over x in edges(j) where x != e and not bent(x, e))"
+        reads: "{c, j} + set(other(x, j) over x in round(j) where x != e and not bent(x, e))"
         outline: "{j}"
       wordings:
         - when: blackPast
@@ -375,30 +394,26 @@ techniques:
     tier: Easy
     for: >-
       c in cells where clue(pearl, c) = 2
-      and (exists x in edges(c): not known(x)),
-      e in edges(c) where value(e) != 2,
-      f in edges(c) where index(f, edges(c)) > index(e, edges(c))
+      and (exists x in round(c): not known(x)),
+      e in round(c) where value(e) != 2,
+      f in round(c) where index(f, round(c)) > index(e, round(c))
       and not bent(e, f) and value(f) != 2
       and not turns(other(e, c), e) and not turns(other(f, c), f),
-      P = {x in edges(c) where x != e and x != f}
+      P = {x in round(c) where x != e and x != f}
     conclude: >-
       place(e, 2) and place(f, 2) and |P| = 2 and (forall x in P: place(x, 1))
     says:
       terms:
         c: c
         e: e
-        # Whether the pearl runs across (else up and down), and the white
-        # pearls its line carries on through.
-        across: { supplied: flag }
-        runs: { supplied: flag }
-        through: { supplied: elements }
+        # Whether the pearl runs across (else up and down).
+        across: "not flat(e)"
       marks:
         reads: "{c, other(e, c), other(f, c)}"
         outline: "{other(e, c), other(f, c)}"
       look: "neither {outline: outlined square} can turn into {ring: this white pearl}"
       move: >-
-        it runs {if across: across | up and down}{if runs: , and on through {ring
-        through: the next pearl (ringed) | the next pearls (ringed)}|}
+        it runs {if across: across | up and down}
   # A white pearl whose line runs straight on through the square on one
   # side turns in the square on the other, where that square could still
   # run straight: every edge there its ways of turning agree on. A black
@@ -409,35 +424,39 @@ techniques:
     with:
       group: >-
         c in cells where clue(pearl, c) = 2,
-        e in edges(c) where value(e) = 1,
-        f in edges(c) where f != e and value(f) = 1 and not bent(e, f)
+        e in round(c) where value(e) = 1,
+        f in round(c) where f != e and value(f) = 1 and not bent(e, f)
         and not turns(other(e, c), e),
         k = other(f, c) where runs(k, f)
       side: x
-      sides: edges(k)
+      sides: round(k)
       fits: "turnFits(k, f, x, @)"
       every: exists
     says:
       terms:
         c: c
         e: e
-        # Whether the square that turns takes lines (else crosses), whether
-        # the step sets several edges, and the white pearls its lines carry
-        # on through.
-        line: { supplied: flag }
+        # Whether the square that turns takes a line, else crosses alone: it
+        # does where one of the two edges it could turn by is ruled out. And
+        # whether the step sets several edges.
+        line: "count(x in round(k) where x != f and bent(x, f) and value(x) != 2) = 1"
         multi: { supplied: several }
-        runs: { supplied: flag }
-        through: { supplied: elements }
       marks:
         reads: "{c, other(e, c), k}"
         outline: "{other(e, c)}"
       look: "the white pearl runs straight through {outline: the outlined square}"
       move: >-
         {ring: this edge | these edges} {if multi: {if line: must be lines |
-        can't be lines} | {if line: must be a line | can't be a line}}{if runs: ,
-        and on through {ring through: the next pearl (ringed) | the next pearls
-        (ringed)}|}
+        can't be lines} | {if line: must be a line | can't be a line}}
       follows: "it turns on its other side"
+  # A white pearl's line runs straight through it. The ways above decide it
+  # first, so it is only ever carried by a step (play.carries).
+  - id: whiteRunsOn
+    tier: Easy
+    for: >-
+      c in cells where clue(pearl, c) = 2, e in round(c) where value(e) = 1,
+      x in round(c) where x != e and not bent(x, e)
+    conclude: "place(x, 1)"
   # The lines are closed, each square with one line or none: they are the
   # loop, and every other edge is empty. One that leaves a line or a pearl
   # off it is inconsistent.
@@ -476,6 +495,7 @@ techniques:
         L = {e in edges where value(e) = 1},
         Q = {q in cells where clue(pearl, q) != none or drawn(q) > 0},
         c in cells where drawn(c) = 0
+      sides: round(c)
       fits: "loopFits(c, e, @, L, Q)"
       least: "1"
       every: exists
@@ -488,22 +508,22 @@ techniques:
         other(y, c) in through(other(x, c), L)} where |P| > 0
     says:
       long: >-
-        The owner's 2026-09-27 request (pearl/hint.ts, carryOn): a step also
-        draws the line on through a white pearl it runs into, and says so after
-        its own deduction, whichever deduction that is.
+        A step also draws what the pearls' rules carry on from its lines
+        (`play.carries`, the owner, 2026-09-27), and says so after its own
+        deduction, whichever deduction that is.
       terms:
         c: c
         # Its open sides, which the hint reads its way through from.
         F: F
         isWhite: "clue(pearl, c) = 2"
-        # Whether a pearl lies off the squares the closed loop would take in
-        # (the game reads the piece), and for a white pearl, whether the
-        # blocked way runs across; and the white pearls its lines carry on
-        # through.
-        pearlOff: { supplied: flag }
-        blocked: { supplied: flag }
-        runs: { supplied: flag }
-        through: { supplied: elements }
+        # Whether a pearl lies off the squares the closed loop would take in,
+        # and for a white pearl, whether the blocked way runs across.
+        pearlOff: >-
+          exists q in cells where clue(pearl, q) != none and q != c
+          and q not in through(other(first(P), c), L): true
+        blocked: >-
+          exists x in P, y in P where x != y and not bent(x, y)
+          and other(y, c) in through(other(x, c), L): flat(x)
       # The square and the pieces of line its ways through would close; the
       # piece shown is the one the first way that has one leads into.
       marks:
@@ -518,13 +538,10 @@ techniques:
             close {outline: the outlined line} into a loop that {if pearlOff:
             misses a pearl | leaves other lines out}
           move: >-
-            it must run {if blocked: up and down | across}{if runs: , and on
-            through {ring through: the next pearl (ringed) | the next pearls
-            (ringed)}|}
+            it must run {if blocked: up and down | across}
         - look: >-
             any line through {ring: this square} would close {outline: the
             outlined line} into a loop that {if pearlOff: misses a pearl | leaves
             other lines out}
           move: >-
-            it must stay empty{if runs: , and on through {ring through: the next
-            pearl (ringed) | the next pearls (ringed)}|}
+            it must stay empty

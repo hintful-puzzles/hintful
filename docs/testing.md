@@ -214,7 +214,7 @@ it is (`step.rung === "trap" && ownRival(step)`), the board's, or the plan's.
   `hint` to see it pays for the plan twice.
 - **`{ leg: predicate }` is held by any step of the plan**, as a rung id is,
   for a case of a rung that is only a later leg
-  (`pearl-render-scenario.test.ts`). The board a `leg` is given is still the
+  (`path-hint.test.ts`). The board a `leg` is given is still the
   one the plan was asked from, so it reads only what play does not change.
 - **A predicate reads the step's fields, never its sentence.** A regex over
   `step.explanation` is a name-keyed scan of our own output
@@ -235,7 +235,7 @@ What a scan can be told:
 - **`ui`**: the `Ui` the hint is asked under, for a kind a candidate reading
   decides (`rome-hint.test.ts`).
 - **`stray`**: a second line of play on every board, steered by the game, for
-  a rung spoken only off the lines that finish (`pearl-hint.test.ts`).
+  a rung spoken only off the lines that finish (`guess-hint.test.ts`).
 
 A test file with positions of its own (a render test's frames, a second scan
 under another `ui`) takes `describeHintKindPins`. Its kinds are rung ids or

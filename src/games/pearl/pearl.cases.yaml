@@ -1,0 +1,121 @@
+# Pearl's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards as they
+# are played.
+
+values:
+  line: 1
+  cross: 2
+
+hint:
+  params:
+    - {w: 6, h: 6, diff: 0}
+    - {w: 8, h: 8, diff: 0}
+    - {w: 6, h: 6, diff: 1}
+    - {w: 8, h: 8, diff: 1}
+  unreached:
+    blackRunsOn: a step only ever carries it (play.carries)
+    closed: it only confirms, so is never a step
+  pins:
+    # Held on 1933 of 1933 positions walked.
+    square: "6x6de:aBiWaWbBWlBaBBb"
+    # Held on 1470 of 1933 positions walked.
+    blackPearl: "6x6dt:BhBdWjWWbBf"
+    # Held on 970 of 1933 positions walked.
+    blackCannotRunOn:
+      id: "8x8de:cWWgBbWaBaBhWWWaBaBcWnBbBbBBc"
+      moves:
+        - {set: [6, 1, 4, 1, 8, 1]}
+    # Held on 473 of 1933 positions walked.
+    whiteCannotTurn:
+      id: "6x6de:fWaWWWWhWaBcWcBe"
+      moves:
+        - {set: [1, 1, 12, 1]}
+        - {set: [0, 1]}
+        - {set: [10, 1, 21, 1]}
+        - {set: [8, 1]}
+        - {set: [9, 1, 20, 1]}
+    # Held on 1099 of 1933 positions walked.
+    whiteTurnsOpposite:
+      id: "6x6de:aBiWaWbBWlBaBBb"
+      moves:
+        - {set: [10, 1, 21, 1, 32, 1]}
+        - {set: [8, 1]}
+    # Held on 742 of 1933 positions walked.
+    earlyLoop:
+      id: "6x6dt:hWWgWaWdWbBdBaWa"
+      moves:
+        - {set: [21, 1, 32, 1]}
+        - {set: [34, 1, 45, 1]}
+        - {set: [55, 1]}
+        - {set: [59, 1, 58, 1]}
+        - {set: [54, 1]}
+        - {set: [49, 1, 38, 1]}
+        - {set: [50, 1, 52, 1]}
+        - {set: [51, 2]}
+        - {set: [40, 1, 29, 1]}
+        - {set: [41, 1]}
+        - {set: [31, 1]}
+        - {set: [57, 1]}
+        - {set: [47, 1]}
+        - {set: [36, 1, 25, 1]}
+        - {set: [23, 1]}
+        - {set: [27, 1]}
+        - {set: [14, 2]}
+    # Held on 73 of 1933 positions walked.
+    earlyThrough:
+      id: "6x6dt:eBbWcBaBgWcBbWcBb"
+      moves:
+        - {set: [43, 1, 54, 1]}
+        - {set: [59, 1]}
+        - {set: [10, 1, 21, 1]}
+        - {set: [8, 1, 6, 1]}
+        - {set: [22, 1, 24, 1]}
+        - {set: [26, 2]}
+        - {set: [51, 1, 40, 1]}
+        - {set: [46, 1, 44, 1]}
+        - {set: [49, 2]}
+        - {set: [38, 1, 27, 1]}
+        - {set: [33, 2]}
+        - {set: [15, 1, 13, 1]}
+
+ids:
+  # Upstream's: a letter a run of squares with no pearl, B black and W white.
+  - id: "6x6de:bWiWcBcWaBgBaWc"
+    opens: 6x6de
+    writesBack: true
+  - {id: "6x6de:a", refused: DESC_TOO_SHORT}
+  - {id: "6x6de:zzzzzzzzzz", refused: DESC_TOO_LONG}
+  - {id: "6x6de:Q", refused: "/can't have one/"}
+  # A board upstream dealt with "Allow unsoluble" on: no tier's rules finish it.
+  - {id: "6x6de:BWdWbWWeWbWbWbWaWWg", refused: DESC_NOT_DEDUCIBLE}
+  - {id: "6x6dt:BWdWbWWeWbWbWbWaWWg", refused: DESC_NOT_DEDUCIBLE}
+
+params:
+  # A string with no difficulty letter reads as Easy, as upstream reads it.
+  - {read: "6x6", full: "6x6de", brief: "6x6"}
+  # Upstream's Tricky is Normal here, and its `n` sets nothing.
+  - {read: "12x8dtn", full: "12x8dt", brief: "12x8"}
+  - {read: "8x8dt", full: "8x8dt", brief: "8x8", label: "8x8 Normal"}
+  - {read: "4x6de", refused: "/at least 5/"}
+  - {read: "6x4de", refused: "/at least 5/"}
+  - {read: "5x5dt", refused: "/No 5x5 puzzle is Normal/"}
+
+positions:
+  # A line straight through a black pearl breaks it, and its stone is ringed.
+  - id: "6x6de:bWiWcBcWaBgBaWc"
+    moves:
+      - {set: [20, line, 31, line]}
+    breaks: [clue.pearl]
+    draws: {circle error: 1}
+  # A cross on an edge the loop takes is a mistake, as a wrong line is.
+  - id: "6x6de:bWiWcBcWaBgBaWc"
+    moves:
+      - {set: [20, cross]}
+    mistakes: 1
+  # Check & Save counts no edge left open.
+  - id: "6x6de:bWiWcBcWaBgBaWc"
+    mistakes: 0
+  - id: "6x6de:bWiWcBcWaBgBaWc"
+    solve: true
+    status: solved

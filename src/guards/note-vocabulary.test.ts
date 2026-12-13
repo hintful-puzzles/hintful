@@ -37,17 +37,8 @@ const RETIRED = ["marks", "pencils"];
 /**
  * Typed-array fields that carry one of the retired words legitimately, because
  * they are **not candidate notes**, with the reason.
- *
- * Pearl is the one. Its `marks` are the player's *no-line* marks on a cell's
- * four edges (`R|U|L|D` bits) — the "this edge is definitely empty" annotation,
- * which is Loopy's `LINE_NO` rather than a candidate set. Applying this
- * convention's own test: we can say exactly what Pearl would want to do
- * differently, so it keeps its word.
  */
-const NOT_CANDIDATE_NOTES: Record<string, string> = {
-  "src/games/pearl/state.ts":
-    "no-line marks on a cell's four edges (R|U|L|D bits), not a candidate set",
-};
+const NOT_CANDIDATE_NOTES: Record<string, string> = {};
 
 /**
  * A **solver's** own candidate scratch is out of scope, as a rule rather than as

@@ -46,7 +46,7 @@ const CLOSE_ON_PURPOSE: Record<string, Record<string, string>> = {
     "mark:6:11": "the outline of a white peg, which is white",
   },
   pearl: {
-    "area:9:15": "a white pearl on the loop; its black outline carries it",
+    "area:11:19": "a white pearl on the loop; its black outline carries it",
   },
 };
 

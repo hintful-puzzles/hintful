@@ -13,7 +13,10 @@ import { paramSpaceOf } from "./board.ts";
 import { loopBias, sampleLoop } from "./loop-sample.ts";
 import type { LoopSample } from "./sample.ts";
 
-const sample: LoopSample = { loop: { value: 1, toward: { number: 0 } }, rest: 2 };
+const sample: LoopSample = {
+  loop: { value: 1, toward: { number: 0, bead: [1, 2] } },
+  rest: 2,
+};
 const sites = threading.loopSites;
 const sp = paramSpaceOf(threading, { w: 6, h: 5 });
 

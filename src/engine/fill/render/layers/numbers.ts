@@ -36,7 +36,9 @@ const statesOf = new WeakMap<object, WeakMap<object, ReadonlyMap<number, number>
 
 /** Each number's state on the board: done, broken or neither, by its
  * cell. A number is broken where the rules say its cells can no longer
- * agree with it, and done where they are all decided and do. */
+ * agree with it, and done where they are all decided and do; on a board lines
+ * are drawn on, an unmarked edge is no line, as the answer check reads it, so
+ * one is done where the lines drawn already agree with it. */
 export function numberStates<C extends Clues<C>>(
   cx: FillSetup<C>,
   b: FillBoard<C>,
@@ -62,13 +64,26 @@ function numberStatesOf<C extends Clues<C>>(
   if (numbers.length === 0) return out;
   const broken = liveErrors(rules, b).clues;
   const sp = spaceOf(module, b);
+  const { trace, secondary } = module.play ?? {};
+  const undrawn =
+    trace === undefined || secondary === undefined
+      ? null
+      : liveErrors(rules, {
+          ...b,
+          values: Uint8Array.from(b.values, (v) => v || secondary),
+        }).clues;
   for (const kind of numbers) {
     const list = listOf(b.dealt, kind);
     const bad = new Set(broken.get(kind) ?? []);
+    const unmet = new Set(undrawn?.get(kind) ?? []);
     const cellsOf = clueCells[kind];
     list.at.forEach((c, k) => {
       if (bad.has(k)) out.set(c, NUMBER_BROKEN);
-      else if (cellsOf?.(sp, c).every((d) => b.values[d] !== 0))
+      else if (
+        undrawn === null
+          ? cellsOf?.(sp, c).every((d) => b.values[d] !== 0)
+          : !unmet.has(k)
+      )
         out.set(c, NUMBER_DONE);
     });
   }

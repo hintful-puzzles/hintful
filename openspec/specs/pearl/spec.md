@@ -421,6 +421,17 @@ board dealt at Easy and one dealt at Normal are hinted in the same order.
   close a loop early
 - **THEN** the step is not the early loop's
 
+### Requirement: Status bar: Pearl counts the pearls left
+
+The status bar SHALL count as left every pearl whose meaning the drawn lines
+do not yet satisfy, an unmarked edge read as no line, and SHALL show no count
+once none is left.
+
+#### Scenario: A loop solved without a cross
+
+- **WHEN** the loop's lines are drawn and no edge is crossed
+- **THEN** the board is reported solved, and no pearl is counted as left
+
 ### Requirement: Look: Pearl's mistakes draw apart from its error marks
 
 The always-on error marks and the `findMistakes` overlay are distinct signals;

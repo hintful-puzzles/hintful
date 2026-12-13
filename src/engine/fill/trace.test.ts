@@ -7,6 +7,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as threading from "../../generated/engine/testing/fixtures/threading/threading.compiled.ts";
+import * as pearl from "../../generated/games/pearl/pearl.compiled.ts";
 import { BLACK, WHITE } from "../color/colors.ts";
 import { DRAG_ADD, DRAG_REMOVE } from "../color/palette.ts";
 import { COL_CURSOR, COL_ERROR, COL_FLASH, COL_FLASH_LEAD } from "../color/roles.ts";
@@ -27,6 +28,7 @@ import {
 } from "../input/pointer.ts";
 import { walkHints } from "../testing/hint-walk.ts";
 import type { AnyGame } from "../testing/input-probe.ts";
+import { walkHint } from "../testing/plan-walk.ts";
 import { preferredDrawState } from "../testing/preferred-draw-state.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
@@ -356,6 +358,50 @@ describe("a fill board whose lines are drawn", () => {
       );
       expect(asked).toBeGreaterThan(0);
     });
+  });
+
+  // Every full square's crosses are a firing that asks for nothing, and a
+  // board nearly drawn has more of them than a plan has steps. A board of
+  // Pearl's, which has more such squares than any the fixture deals.
+  it("hints a board to its end, past the crosses it never asks for", () => {
+    const loops = fillGame("pearl", pearl);
+    const dealt = loops.newState(
+      { w: 8, h: 8, diff: 0 },
+      "BaWaBeWcWeBbBWiWWWeWcWeWaWWBbBd",
+    );
+    const walked = walkHint(loops, dealt, { asks: 100, first: true, refuse: "stop" });
+    expect(walked.refusal).toBeNull();
+    expect(loops.status(walked.state)).toBe("solved");
+  });
+
+  it("copies its pearls as text by their colors", () => {
+    const loops = fillGame("pearl", pearl);
+    const dealt = loops.newState(
+      { w: 8, h: 8, diff: 0 },
+      "BaWaBeWcWeBbBWiWWWeWcWeWaWWBbBd",
+    );
+    const text = loops.textFormat?.(dealt) ?? "";
+    expect(text).toContain(" B ");
+    expect(text).toContain(" W ");
+    expect(text).not.toMatch(/\d/);
+  });
+
+  // The answer check reads an unmarked edge of a drawn board as no line.
+  it("counts no pearl left on a loop drawn without a cross", () => {
+    const loops = fillGame("pearl", pearl);
+    const dealt = loops.newState(
+      { w: 8, h: 8, diff: 0 },
+      "BaWaBeWcWeBbBWiWWWeWcWeWaWWBbBd",
+    );
+    const ui = loops.newUi(dealt);
+    const solved = walkHint(loops, dealt, { asks: 100, first: true, refuse: "stop" });
+    const drawn = {
+      ...solved.state,
+      values: solved.state.values.map((v) => (v === 1 ? v : 0)),
+    };
+    expect(loops.statusbarText?.(dealt, ui)).toMatch(/Clues left: \d+/);
+    expect(loops.status(drawn)).toBe("solved");
+    expect(loops.statusbarText?.(drawn, ui)).not.toContain("Clues left");
   });
 
   describe("draws what the rules carry on from a step's lines", () => {

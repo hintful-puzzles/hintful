@@ -276,7 +276,11 @@ export function fillGame<C extends Clues<C> & object>(
     ...(deal.lettered === undefined && deal.said === undefined
       ? {}
       : {
-          numberText: (kind: keyof C, n: number) => clueDrawn(deal, kind as string, n),
+          // A stone's color has no numeral to print: its initial, `B` or `W`.
+          numberText: (kind: keyof C, n: number) =>
+            kind === play.stones
+              ? (deal.said?.[kind as string]?.[n] ?? "")[0].toUpperCase()
+              : clueDrawn(deal, kind as string, n),
         }),
     ...(play.frames === undefined
       ? {}

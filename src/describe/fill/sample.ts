@@ -188,7 +188,7 @@ export function checkSample(
     if (json.answer.value.sort !== "edge" || json.space.grid === undefined)
       throw new CompileError("deal sample loop: an answer on a grid's edges");
     for (const [kind, v] of Object.entries(sample.loop.toward ?? {}))
-      if (d.clueKinds.get(kind)?.at !== "cell" || !Number.isInteger(v))
+      if (d.clueKinds.get(kind)?.at !== "cell" || ![v].flat().every(Number.isInteger))
         throw new CompileError(`deal sample loop: ${kind} is no clue kind at a cell`);
   }
   const unpair = json.deal?.unpair;

@@ -328,7 +328,7 @@ for a board with one value per cell. `keepTrackBy` is the whole
 `hint.keepTrack` from a codec: how the game executes a move, diffs two
 boards, keys and values a target, rebuilds the shrunk move (or leaves the
 step whole, as a Tents link is) and keys a target's ring. Exemplar:
-`pearl/hint.ts`. What the verdict and the shrinking owe:
+`tracks/hint.ts`. What the verdict and the shrinking owe:
 [`hints-marks.md`](./hints-marks.md) § "Group one firing into one step".
 
 ### `hint-words.ts` — a hint's words bound to its marks
@@ -502,7 +502,7 @@ it does that the helper would not.
 Write `textFormat` with it: the game gives each place's text, and the walk
 writes the rows, the lines between them and the newlines. `gridText` for
 cells in rows, joined by edges (`path/state.ts`) or with clues on them
-(`pearl/state.ts`); `boxedGridText` for a rim round every cell
+(`tracks/state.ts`); `boxedGridText` for a rim round every cell
 (`engine/fill/text-format.ts`). A clue row above or below is the game's own line.
 
 **A game whose text is not a walk over its places keeps its own and says
@@ -652,7 +652,7 @@ single value character. `scanRunLength(desc)` yields `{ blanks }` for a
 letter run (`a` is 1, `z` is 26, longer runs as repeated `z`s) and
 `{ value }` for anything else, illegal characters included: which values
 are legal and the refusal are the game's. `encodeRunLength(count, emit)`
-writes. Exemplar: `pearl/state.ts`.
+writes. Exemplar: `bridges/state.ts`.
 
 - **`keepTrailingBlanks` is not a style option.** A game whose parse
   rejects a desc that does not fill the grid exactly must keep the last
@@ -1242,7 +1242,7 @@ by `play.trace` (`fill/trace-input.ts`). Adopting it:
 its open edges is `play.trace`'s (`linesHeld`). Such a board draws a clue as
 a disc (`play.stones`), offers its squares as a lattice's dots
 (`play.lattice`), and, where its answer is one loop, runs the win flash round
-it. Where a rule carries a drawn line on, a hint step draws that too
+it. It counts a number done once the drawn lines satisfy it. Where a rule carries a drawn line on, a hint step draws that too
 (`play.carries`, `carried.ts`). Exemplars: `skeleton/edges/`,
 `path/`, `pearl/`, and `wordtrail/` for directed lines.
 
@@ -1581,7 +1581,7 @@ cells a named clue holds at.
 Its order deals the boards; its header records the draw order. A `bias`
 callback's only observable effect is its return value, so one that
 recomputes from scratch on each call deals what an incremental one would,
-and is far simpler. Exemplar: `pearl/generator.ts`.
+and is far simpler. Exemplar: `loopy/generator.ts`.
 
 ### `word-list/` — English words to deal and to accept
 
@@ -1811,7 +1811,7 @@ Reach for it when your hint records its ladder's firings through
 hint step. A candidate game records nothing: it runs its techniques on the
 notes ([`hints-candidates.md`](./hints-candidates.md) § "Deduce from the
 notes when the mistake check vouches for them"). Exemplar:
-`pearl/solver.ts`.
+`mines/solver.ts`.
 
 ### `wing.ts` — the XY- and XYZ-wing
 
@@ -1952,7 +1952,7 @@ is for what no term names, such as the hubs a Check's trial breaks
 (`spokes/solver.ts`). The plan's length is the engine's unless a game states
 its own reason. Keep-track is the game's, `keepTrackBy` where its step names
 its targets; a step reached a little at a time toward a count (a bridge a
-drag, a dot a press) judges progress itself. Exemplar: `pearl/hint.ts`.
+drag, a dot a press) judges progress itself. Exemplar: `tracks/hint.ts`.
 
 ### `apart-by-position.ts` — two things of one name, told apart
 

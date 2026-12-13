@@ -35,49 +35,60 @@ export function loopBias(
   const g = gridNewSquare(sp.w - 1, sp.h - 1);
   const cellOf = (d: { x: number; y: number }) =>
     (d.y / g.tileSize) * sp.w + d.x / g.tileSize;
-  const spaceEdge = g.edges.map((e) => sp.edgeOf(cellOf(e.dot1), cellOf(e.dot2)));
+  // The generator asks for a score at every face it considers, so the grid is
+  // read once into flat arrays: per edge its board edge, its two faces (-1
+  // outside them), and the cells a turned edge may change a site of, those
+  // within a step of either of its ends.
+  const spaceEdge = Int32Array.from(g.edges, (e) =>
+    sp.edgeOf(cellOf(e.dot1), cellOf(e.dot2)),
+  );
+  const face1 = Int32Array.from(g.edges, (e) => e.face1?.index ?? -1);
+  const face2 = Int32Array.from(g.edges, (e) => e.face2?.index ?? -1);
   const faceEdges = g.faces.map((f) => f.edges.flatMap((e) => (e ? [e.index] : [])));
-  /** The cells a turned edge may change a site of: those within a step of
-   * either of its ends. */
+  const everyEdge = [...g.edges.keys()];
   const near = g.edges.map((e) => {
     const out = new Set<number>();
     for (const c of [cellOf(e.dot1), cellOf(e.dot2)]) {
       out.add(c);
       for (const n of sp.adj4[c]) out.add(n);
     }
-    return [...out];
+    return Int32Array.from(out);
   });
   const sides = [FACE_WHITE, FACE_BLACK].map((color) => ({
     color,
     values: new Uint8Array(sp.edges.length).fill(rest),
     count: new Int32Array(sp.cells.length),
   }));
-  const stale = new Set<number>();
+  // The cells to count again, each once.
+  const stale = new Int32Array(sp.cells.length);
+  const isStale = new Uint8Array(sp.cells.length);
+  let stales = 0;
   let score = 0;
   let read = false;
-
   return (board, face) => {
-    for (const side of sides) {
-      const isSide = (f: { index: number } | null) =>
-        (f === null ? FACE_BLACK : board[f.index]) === side.color;
-      const turn = (i: number) => {
-        const e = g.edges[i];
-        const v = isSide(e.face1) !== isSide(e.face2) ? value : rest;
-        if (side.values[spaceEdge[i]] === v) return;
-        side.values[spaceEdge[i]] = v;
-        for (const c of near[i]) stale.add(c);
-      };
-      if (read) for (const i of faceEdges[face]) turn(i);
-      else {
-        for (let i = 0; i < g.edges.length; i++) turn(i);
-        for (const c of sp.cells) stale.add(c);
+    for (const { color, values, count } of sides) {
+      for (const i of read ? faceEdges[face] : everyEdge) {
+        const f1 = face1[i];
+        const f2 = face2[i];
+        const in1 = (f1 < 0 ? FACE_BLACK : board[f1]) === color;
+        const in2 = (f2 < 0 ? FACE_BLACK : board[f2]) === color;
+        const v = in1 !== in2 ? value : rest;
+        if (values[spaceEdge[i]] === v) continue;
+        values[spaceEdge[i]] = v;
+        for (const c of near[i])
+          if (isStale[c] === 0) {
+            isStale[c] = 1;
+            stale[stales++] = c;
+          }
       }
-      for (const c of stale) {
-        const n = sites(side.values, sp, c);
-        score += n - side.count[c];
-        side.count[c] = n;
+      for (let k = 0; k < stales; k++) {
+        const c = stale[k];
+        isStale[c] = 0;
+        const n = sites(values, sp, c);
+        score += n - count[c];
+        count[c] = n;
       }
-      stale.clear();
+      stales = 0;
     }
     read = true;
     return score;

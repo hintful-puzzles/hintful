@@ -77,11 +77,12 @@ export function wallsOf(
 
 /** One loop through the cells, an answer on the edges, `loop.value` on its
  * edges and `rest` on every other (`loop-sample.ts`). `toward` names the
- * clues whose sites the loop is grown to hold more of, by kind their value. */
+ * clues whose sites the loop is grown to hold more of, by kind their value
+ * or values. */
 export interface LoopSample {
   readonly loop: {
     readonly value: number;
-    readonly toward?: Readonly<Record<string, number>>;
+    readonly toward?: Readonly<Record<string, number | readonly number[]>>;
   };
   readonly rest: number;
 }
