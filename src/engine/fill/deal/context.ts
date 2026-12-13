@@ -57,9 +57,9 @@ export type DealtFillModule<C> = SearchedFillModule<C> &
      * value at a square. */
     readonly besideKinds?: Readonly<Record<string, BesideKind<C>>>;
     /** Where a hidden clue of `kind` at `at` goes in the hide, read on the
-     * clues as dealt and the sizes (a hidden kind's `by`): a higher one is
-     * hidden first. */
-    hideRank?(sp: GridSpace, cl: C, kind: string, at: number): number;
+     * clues as dealt and the sizes (a hidden kind's `by`, or the one for the
+     * tier asked for, `tier`): a higher one is hidden first. */
+    hideRank?(sp: GridSpace, cl: C, kind: string, at: number, tier: number): number;
     /** The squares whose clues of `kind` the hide tries together with the one
      * at `at`, before any by itself (a hidden kind's `together`). */
     hideTogether?(sp: GridSpace, cl: C, kind: string, at: number): readonly number[];

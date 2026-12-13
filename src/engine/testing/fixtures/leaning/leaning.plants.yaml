@@ -6,3 +6,8 @@ techniques:
   # A number read as one line short of its count.
   clue:
     for: "k in points where clue(n, k) >= 0, O = open(k), left = clue(n, k) - lines(k) - 1"
+  # Two groups with room for two more diagonals read as shut.
+  deadEnd:
+    for: >-
+      c in cells where not known(c),
+      d in range(1, 2) where not known(c)

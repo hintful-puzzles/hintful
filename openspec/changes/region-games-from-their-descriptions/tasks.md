@@ -1,6 +1,6 @@
 ## Next
 
-2.7c, then on in order. 2.7e is the large one (design.md § "The gap list
+2.7d, then on in order. 2.7e is the large one (design.md § "The gap list
 (1.1)" § "Slant").
 
 ## 1. Design
@@ -151,12 +151,8 @@ Subtasks are added as each game starts.
   - [x] 2.7b The buttons' order as a preference (`play.buttonOrder`) and
         lines joined to the rim drawn quieter (a `faded` highlight), on
         `leaning`, by Slant's preference keys.
-  - [ ] 2.7c The hide's order, the readiest numbers first above Easy, by
-        `deal.hide`'s `by`. A formula cannot read the tier (`hideRank` is
-        given no tier, read 2026-12-12), and the hand-written Easy order is
-        random: likely a `byFrom` tier beside `by`, as `from` is, applied by
-        `ranked` (`engine/fill/deal/hide.ts`) on the board's asked tier.
-        `leaning` has one tier, so it needs a second (Slant's `deadEnd`).
+  - [x] 2.7c The hide's order, the readiest numbers first above Easy: `by`
+        by tier (`byTier`). Slant's Normal rank is `leaning`'s formula.
   - [ ] 2.7d The same-slant marks: notes on edges on a cell answer
         (`vee`; `describe/fill/notes.ts` refuses), drawn across the side,
         by tap, drag and Enter's pin, judged by Check & Save. Slant keeps

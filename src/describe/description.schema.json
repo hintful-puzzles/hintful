@@ -4215,8 +4215,8 @@
                             "description": "Its clues are each tried, at each tier, before those of a kind without, each side in one random order (upstream towers.c's and mathrax.c's givens, then their clues)."
                           },
                           "by": {
-                            "$ref": "#/$defs/formula",
-                            "description": "A number, a formula of `at` read on the clues as dealt: a clue with a higher one is hidden first, so the board keeps those with the lowest; alike, in a random order, and within each side of `first` (Adjacent's givens, those with fewest bars beside them kept, as upstream unequal.c's `gg_best_clue` adds a given where its cell has fewest clues)."
+                            "$ref": "#/$defs/byTier",
+                            "description": "A number, a formula of `at` read on the clues as dealt: a clue with a higher one is hidden first, so the board keeps those with the lowest; alike, in a random order, and within each side of `first` (Adjacent's givens, those with fewest bars beside them kept, as upstream unequal.c's `gg_best_clue` adds a given where its cell has fewest clues). One formula, or one by the tier of the board asked for, each tier named, where the order is a tier's own (upstream slant.c takes the numbers that give most away first above Easy, and in a random order at Easy)."
                           },
                           "together": {
                             "$ref": "#/$defs/formula",

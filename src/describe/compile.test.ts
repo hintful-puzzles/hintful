@@ -2308,6 +2308,23 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/deal hide: given's keep is not a truth/);
   });
 
+  it("refuses a hide's order by tier that leaves a tier out, or names none", () => {
+    const leaning = "src/engine/testing/fixtures/leaning/leaning.description.yaml";
+    type Json = { deal: { hide: { n: { by: Record<string, string> } } } };
+    const by = (tiers: Record<string, string>) => () =>
+      compileEdited(leaning, (j: Json) => {
+        j.deal.hide.n.by = tiers;
+        return j;
+      });
+    expect(by({ Easy: "0" })).toThrow(
+      /deal hide: n's by, a formula a tier, and not every tier has one/,
+    );
+    expect(by({ Easy: "0", Hard: "1" })).toThrow(/deal hide: n's by: .*Hard/);
+    expect(by({ Easy: "0", Normal: "true" })).toThrow(
+      /deal hide: n's by is not a number/,
+    );
+  });
+
   it("refuses a count's bounds by tier at the lowest or past its range, and a last of records", () => {
     const mapping = "src/engine/testing/fixtures/mapping/mapping.description.yaml";
     type Json = { settings: { n: { tiers: Record<string, { min?: number }> } } };

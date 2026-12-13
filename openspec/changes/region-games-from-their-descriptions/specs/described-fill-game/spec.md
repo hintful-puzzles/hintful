@@ -861,6 +861,29 @@ The compiler SHALL refuse it on a board of numbers.
 
 ## MODIFIED Requirements
 
+### Requirement: A born game may order a kind's hide by a formula
+
+With a hidden kind's `by`, its clues SHALL take the places the shuffle gave
+that kind in the order of the stated formula of `at`, the higher first,
+those alike in a random order; the kinds stay mixed as the shuffle put them.
+A `by` MAY state one formula a tier, each tier named, and the deal SHALL
+then order by the formula of the tier of the board asked for.
+
+#### Scenario: Larger givens go first
+
+- **WHEN** `ordering` boards are dealt at Normal, its givens ranked by
+  their numbers (`hide: { given: { by: "clue(given, at)" }, greater }`)
+- **THEN** the givens they keep are smaller than the same deals hiding at
+  random keep
+
+#### Scenario: An order that is a tier's own
+
+- **WHEN** `leaning` boards are dealt, its numbers ranked at Normal by
+  whether they say where every line round their point goes, and all alike
+  at Easy
+- **THEN** a Normal board keeps fewer such numbers than the same deals
+  hiding at random keep, and an Easy board is the one that hides at random
+
 ### Requirement: A born game's board may show highlights the player switches
 
 `play.highlights` MAY list highlights, each a formula on the values of a

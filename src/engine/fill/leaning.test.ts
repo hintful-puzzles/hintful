@@ -18,6 +18,7 @@ import {
   validateDesc,
 } from "../contract/desc-error.ts";
 import { LEFT_BUTTON, LEFT_RELEASE, RIGHT_BUTTON } from "../input/pointer.ts";
+import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
@@ -206,6 +207,35 @@ describe("a line from corner to corner", () => {
       op.op === "polygon" && op.fill === COL_ERROR ? [op] : [],
     );
     expect(red).toHaveLength(4);
+  });
+
+  it("takes the numbers that say most off first above Easy, at random at Easy", () => {
+    // Against the same module hiding at random at every tier.
+    const unranked = fillGame("leaning", { ...leaning, hideRank: undefined });
+    const deals = (g: typeof game, diff: number) =>
+      ["a", "b", "c", "d", "e", "f"].map(
+        (seed) => g.newDesc({ ...params(5), diff }, randomNew(seed)).desc,
+      );
+    /** The share of the kept numbers that are 0 or as high as the squares
+     * at their point. */
+    const ready = (descs: readonly string[]) => {
+      const all = descs.flatMap((desc) => {
+        const { at, v } = board(5, 5, desc).dealt.n;
+        const rim = (n: number) => n === 0 || n === 5;
+        return Array.from(at, (k, i) => {
+          const sides = Number(rim(k % 6)) + Number(rim(Math.floor(k / 6)));
+          return v[i] === 0 || v[i] === 4 >> sides;
+        });
+      });
+      return all.filter(Boolean).length / all.length;
+    };
+    expect(deals(game, leaning.TIER.easy)).toEqual(deals(unranked, leaning.TIER.easy));
+    const normal = leaning.TIER.normal;
+    const [ranked, random] = [
+      ready(deals(game, normal)),
+      ready(deals(unranked, normal)),
+    ];
+    expect(ranked + 0.05, `${ranked} against ${random}`).toBeLessThan(random);
   });
 
   it("finishes a dealt board at its tier", () => {

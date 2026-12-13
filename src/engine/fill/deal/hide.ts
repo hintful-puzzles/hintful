@@ -213,7 +213,8 @@ export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
       const rank = (u: readonly number[]): number => {
         const k = kindOf(u);
         const list = clues[kinds[k] as keyof C] as ClueList;
-        return hideRank(sp, read, kinds[k], list.at[u[0] - offsets[k]]);
+        // By the tier asked for, at each tier the hide goes through.
+        return hideRank(sp, read, kinds[k], list.at[u[0] - offsets[k]], p.diff);
       };
       // Each kind's units, higher first, a stable sort keeping those ranked
       // alike in their random order; then dealt back into the kind's places.

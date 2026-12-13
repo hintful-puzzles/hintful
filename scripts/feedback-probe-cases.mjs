@@ -4258,8 +4258,17 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/deal/hide.ts",
-    testedVia: "src/engine/fill/numbers.ts",
+    testedVia: [
+      "src/engine/fill/numbers.ts",
+      "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    ],
     cases: [
+      {
+        within: "hideOf",
+        why: "a tier's order is read as the lowest tier's",
+        find: "list.at[u[0] - offsets[k]], p.diff);",
+        replace: "list.at[u[0] - offsets[k]], 0);",
+      },
       {
         within: "hideOf",
         why: "a set of clues is never tried together",

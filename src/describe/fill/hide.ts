@@ -207,8 +207,9 @@ function wholeOf(
 /**
  * The hide's formulas of a clue `at`, read on the clues as dealt and the
  * board's sizes:
- * `hideRank(sp, cl, kind, at)`, where the hide puts a clue of `kind` (its
- * `by`: a higher one is hidden first), `hideTogether`, the squares whose
+ * `hideRank(sp, cl, kind, at, tier)`, where the hide puts a clue of `kind`
+ * (its `by`, or the one of it for the tier asked for: a higher one is hidden
+ * first), `hideTogether`, the squares whose
  * clues are tried with it (its `together`), and `hideKeep`, whether it keeps
  * one (its `keep`). Each is written where some kind states it.
  */
@@ -263,6 +264,7 @@ function hideFormulaOf(
     doc: readonly string[];
   },
 ): string[] {
+  const tiers = json.tiers ?? [];
   const stated = hideEntries(json).flatMap(([kind, props]) => {
     const src = props[f.prop];
     return src === undefined ? [] : [{ kind, src }];
@@ -277,28 +279,47 @@ function hideFormulaOf(
     sizes: { names: env.sizes.names, read },
   };
   const lines: string[] = [];
+  let tiered = false;
   for (const { kind, src } of stated) {
     const sorts = env.clues.get(kind) as ClueKind;
-    const out = new Out(2);
-    const e = compileExpr(
-      measured(parse(src)),
-      new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),
-      henv,
-      out,
-    );
-    const [is, noun, returned] =
-      f.sort === "number"
-        ? [e.sort.k === "int" || e.sort.k === "num", "number", `Number(${e.code})`]
-        : f.sort === "boolean"
-          ? [e.sort.k === "bool", "truth", `Boolean(${e.code})`]
-          : [isSetOf(e.sort, "cell"), "set of squares", `Array.from(${e.code})`];
-    if (!is) throw new CompileError(`deal hide: ${kind}'s ${f.prop} is not a ${noun}`);
-    lines.push(
-      `  if (kind === ${JSON.stringify(kind)}) {`,
-      ...out.text(),
-      `    return ${returned};`,
-      "  }",
-    );
+    /** A formula's code, ending in its return, `depth` deep. */
+    const returning = (formula: string, depth: number): string[] => {
+      const out = new Out(depth);
+      const e = compileExpr(
+        measured(parse(formula)),
+        new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),
+        henv,
+        out,
+      );
+      const [is, noun, returned] =
+        f.sort === "number"
+          ? [e.sort.k === "int" || e.sort.k === "num", "number", `Number(${e.code})`]
+          : f.sort === "boolean"
+            ? [e.sort.k === "bool", "truth", `Boolean(${e.code})`]
+            : [isSetOf(e.sort, "cell"), "set of squares", `Array.from(${e.code})`];
+      if (!is)
+        throw new CompileError(`deal hide: ${kind}'s ${f.prop} is not a ${noun}`);
+      return [...out.text(), `${"  ".repeat(depth)}return ${returned};`];
+    };
+    let code: string[];
+    if (typeof src === "string") code = returning(src, 2);
+    else {
+      const byTier = Object.entries(src).map(([tier, formula]) => ({
+        i: tierIndex(tiers, tier, `deal hide: ${kind}'s ${f.prop}`),
+        formula,
+      }));
+      if (byTier.length !== tiers.length)
+        throw new CompileError(
+          `deal hide: ${kind}'s ${f.prop}, a formula a tier, and not every tier has one`,
+        );
+      tiered = true;
+      code = byTier.flatMap(({ i, formula }) => [
+        `    if (tier === ${i}) {`,
+        ...returning(formula, 3),
+        "    }",
+      ]);
+    }
+    lines.push(`  if (kind === ${JSON.stringify(kind)}) {`, ...code, "  }");
   }
   const body = [...scratch.map((s) => `  ${s}`), ...lines, `  return ${f.none};`];
   return [
@@ -318,6 +339,7 @@ function hideFormulaOf(
       ),
       param("kind", "string", body),
       param("at", "number", body),
+      ...(tiered ? [param("tier", "number", body)] : []),
     ].join(", ")}): ${f.sort} {`,
     ...body,
     "}",

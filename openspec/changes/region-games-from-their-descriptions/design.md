@@ -214,8 +214,8 @@ Re-read at the start of 2.7 against `69d05b802`, 2026-12-12:
   The painter needed `\` and `/` as keys.
 - New, not in the entry: the **Mouse button order** and **Fade grounded
   components** preferences (2.7b).
-- Still new: the hide order (2.7c), notes on edges on a cell answer (2.7d),
-  and the hint (2.7e).
+- Built in 2.7c: the hide order, a `by` by tier.
+- Still new: notes on edges on a cell answer (2.7d) and the hint (2.7e).
 
 ### Filling (1,721)
 

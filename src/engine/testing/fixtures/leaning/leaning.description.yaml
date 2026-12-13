@@ -41,6 +41,18 @@ define:
   closes(c, d): >-
     exists k in points(c) where slash(c, k) = d, q in before(k, points(c))
     where slash(c, q) = d: q in linked(k)
+  # How many more diagonals may meet the points J: a number's lines still
+  # to come, and every open square round a point with none.
+  room(J): >-
+    sum(q in J where clue(n, q) >= 0 of clue(n, q) - lines(q))
+    + sum(q in J where clue(n, q) < 0 of |open(q)|)
+  # Whether the points J reach no border point and have room for at most
+  # one more diagonal.
+  shut(J): "(forall q in J: |cells(q)| = 4) and room(J) <= 1"
+  # Whether diagonal d in square c would join two such groups of points.
+  traps(c, d): >-
+    exists k in points(c) where slash(c, k) = d, q in before(k, points(c))
+    where slash(c, q) = d: shut(linked(k)) and shut(linked(q))
   # The diagonals meeting k, of those drawn.
   lines(k): "count(c in cells(k) where value(c) = slash(c, k))"
   open(k): "{c in cells(k) where not known(c)}"
@@ -68,16 +80,25 @@ play:
     outline: the number the step reads, or the squares a loop would run through.
 deal:
   answer: a diagonal a square, one that closes no loop
-  n: at every point, then as many hidden as the board stays at its tier
-  tier: the one tier
+  n: at every point, then as many hidden as the board stays at its tier, the readiest first above Easy
+  tier: one of the tiers
   sample: { build: true }
-  hide: n
+  # A number that says where every line round its point goes, a 0 or one as
+  # high as the squares there, is taken off before the rest above Easy.
+  hide:
+    n:
+      by:
+        Easy: "0"
+        Normal: >-
+          count(k in points where k = at
+          and (clue(n, k) = 0 or clue(n, k) = |cells(k)|))
 id:
   - digits: n
-tiers: [Easy]
+tiers: [Easy, Normal]
 names:
   clue: "a number's count of lines"
   loop: "avoiding a loop"
+  deadEnd: "corners that would be shut in"
 techniques:
   # A number with no lines left to come has none from its open squares, and
   # one with as many left as open squares has one from each.
@@ -109,3 +130,16 @@ techniques:
           k in points(c) and slash(c, k) = d)}
       look: "{outline: the outlined lines} already join two corners of {ring}"
       move: "a line joining them again would close a loop"
+  # A diagonal joining two groups of points, each cut off from the border with
+  # room for one more diagonal at most, would shut them in for good, and a
+  # loop would close round them. The square takes the other.
+  - id: deadEnd
+    tier: Normal
+    for: >-
+      c in cells where not known(c),
+      d in range(1, 2) where not known(c) and traps(c, d)
+    conclude: "not closes(c, 3 - d) and not traps(c, 3 - d) and place(c, 3 - d)"
+    says:
+      marks: { outline: "{x in adj8(c) where known(x)}" }
+      look: "{outline: the outlined lines} leave two corners of {ring} one way out each"
+      move: "it must slant the other way or seal a loop"
