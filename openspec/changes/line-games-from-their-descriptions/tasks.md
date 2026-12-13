@@ -1,7 +1,10 @@
 ## Next
 
-Tracks (2.3), from the first unchecked of its subtasks: each built on a
-fixture first, `flagging` where the capability meets a marked square.
+Tracks (2.3), at 2.3d, built on `flagging` first. Read `state.ts`'s desc
+grammar: a given square is a hex char of its sides, and the line numbers'
+`S` marks the two exits. Givens would be a clue at cells whose domain formula
+fixes the edges, `given` being refused on edges. Exits are `play.lines.exits`,
+so far tested only with a stand-in module: 2.3d states one in a description.
 
 ## 1. Design
 
