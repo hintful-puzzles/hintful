@@ -96,3 +96,13 @@ grid lines, under the preference key and words its description gives.
 
 - **WHEN** the player chooses the dots
 - **THEN** each square is drawn as a dot, with no line round it
+
+### Requirement: A born game's ID naming no tier may read as a stated one
+
+A born game SHALL be able to state the tier a params string naming none is
+read as, where that is not its default board's tier.
+
+#### Scenario: An old ID with a size alone
+
+- **WHEN** a params string naming no tier is read
+- **THEN** its tier is the stated one, and the default board keeps its own

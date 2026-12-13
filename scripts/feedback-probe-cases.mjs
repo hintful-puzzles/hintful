@@ -4948,6 +4948,12 @@ export const MODULES = [
         replace: `      ...unused("size"),
       ...here("size"),`,
       },
+      {
+        within: "fillParams",
+        why: "a params string naming no tier takes the default board's",
+        find: ": (): FillParams => ({ ...defaults(), diff: unnamedTier });",
+        replace: ": (): FillParams => ({ ...defaults() });",
+      },
     ],
   },
 

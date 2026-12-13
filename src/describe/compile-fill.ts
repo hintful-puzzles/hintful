@@ -204,6 +204,10 @@ function dealOf(
         };
   if (tierFlag !== null) letters.claim(tierFlag.letter, "tierFlag");
   const unusedLetters = json.unusedLetters ?? null;
+  const unnamedTier =
+    json.unnamedTier === undefined
+      ? null
+      : tierIndex(tiers, json.unnamedTier, "unnamedTier");
   const firstKind = firstKindOf(json, d);
   const tierAliases = tierAliasesOf(json, tiers, tierLetters);
   const { grid } = json.space;
@@ -228,6 +232,7 @@ function dealOf(
     ...(stripFrom === undefined ? {} : { stripFrom }),
     ...present("tierFlag", tierFlag),
     ...present("unusedLetters", unusedLetters),
+    ...present("unnamedTier", unnamedTier),
     ...present("tierAliases", tierAliases),
     ...(typeof unpair === "string" ? { unpair } : {}),
     ...present("latin", latin),

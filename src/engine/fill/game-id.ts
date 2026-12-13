@@ -200,6 +200,9 @@ export interface FillDeal extends SettingDeal {
   /** Bare letters older IDs write after the size or the tier: read, never
    * written, and changing nothing. */
   readonly unusedLetters?: Readonly<Record<string, "size" | "tier">>;
+  /** The tier a params string naming none reads as, by its index, where it
+   * is not the default board's. */
+  readonly unnamedTier?: number;
   /** Retired tier letters a `d` may carry, each read as a tier's index. */
   readonly tierAliases?: TierAliases;
   /** The clue kind at a cell of which two side by side and alike are both
@@ -452,9 +455,15 @@ export function fillParams(
     segmentsOf
       .filter(({ s }) => !sizesGrid(s) && (s.after === "tier") === (after === "tier"))
       .flatMap((x) => x.here);
+  const { unnamedTier } = deal;
+  // What a params string is read over, its segments setting what it names.
+  const unread =
+    unnamedTier === undefined
+      ? defaults
+      : (): FillParams => ({ ...defaults(), diff: unnamedTier });
   return {
     paramConfig,
-    ...paramsCodec(defaults, [
+    ...paramsCodec(unread, [
       ...(grid !== null
         ? segmentsOf.filter(({ s }) => s === grid).flatMap((x) => x.here)
         : [deal.square === true ? size(paramConfig, "grid-size") : dims(paramConfig)]),

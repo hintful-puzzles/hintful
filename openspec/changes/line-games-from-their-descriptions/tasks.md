@@ -1,6 +1,6 @@
 ## Next
 
-2.1f: the `d`-less ID, then Pearl's flip.
+2.1f: Pearl's flip (the `d`-less ID is built: `unnamedTier`).
 
 ## 1. Design
 
@@ -29,7 +29,8 @@ reads its gap entry again against its tree and records how much of its
         Pearl's `appearance` key). The flip looks at the frames in the app.
   - [x] 2.1e Carried lines in a step (8): `play.carries`, on `threading`,
         keep-track checked. The supplied terms move to 2.1f's flip.
-  - [ ] 2.1f The `d`-less ID (9), then the flip. It hides any pearl, and
+  - [ ] 2.1f The `d`-less ID (9, built: the flip says `unnamedTier: Easy`),
+        then the flip. It hides any pearl, and
         keeps that only if its boards' black and white counts hold up beside
         HEAD's; it times the loop's lean, a formula where the hand-written
         one kept flat arrays. Its hint:

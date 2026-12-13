@@ -63,6 +63,8 @@ settings:
 id:
   - dots: given
     cases: [2, 1]
+# A params string naming no tier is Normal's, though the default board is Easy.
+unnamedTier: Normal
 tiers: [Easy, Normal]
 names:
   beside: "no two shaded squares side by side"

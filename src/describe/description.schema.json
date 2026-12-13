@@ -3697,6 +3697,10 @@
             }
           }
         },
+        "unnamedTier": {
+          "type": "string",
+          "description": "The tier a params string naming none is read as, where it is not the default board's (Pearl reads a `d`-less ID as Easy, as upstream does, and opens on Normal)."
+        },
         "unusedLetters": {
           "type": "object",
           "description": "Bare letters older game IDs write for a setting this game has no field for, each after the size and the settings written with it, or after the tier (Adjacent's `a` after the size, from when upstream dealt it as a mode of Unequal; Rectangles' after its `e`): read, changing nothing, and never written.",

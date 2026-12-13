@@ -45,7 +45,12 @@ describe("a size the params give beyond the grid's", () => {
   it("is written by its letter after the grid's, and read back", () => {
     expect(game.encodeParams(params(5, 2), true)).toBe("5n2de");
     expect(game.decodeParams("5n2de")).toEqual(params(5, 2));
-    expect(game.decodeParams("5n1")).toEqual(params(5, 1));
+  });
+
+  it("reads a string naming no tier as the one the description says", () => {
+    expect(game.decodeParams("5n1")).toEqual(params(5, 1, sizing.TIER.normal));
+    expect(game.decodeParams("5n1de")).toEqual(params(5, 1));
+    expect(game.defaultParams().diff).toBe(sizing.TIER.easy);
   });
 
   it("is the Custom dialog's game mode, a ruleset a value from its least", () => {
