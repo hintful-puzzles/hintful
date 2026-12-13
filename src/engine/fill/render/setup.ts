@@ -87,6 +87,10 @@ export function fillSetup<C extends Clues<C>>(
   const numbers = ((module.numbers ?? []) as readonly (keyof C & string)[]).filter(
     (k) => k !== framed,
   );
+  /** The clue kind drawn as a disc on its square (`play.stones`). */
+  const stones = (play.stones ?? null) as (keyof C & string) | null;
+  /** Whether the win flash runs round the loop the lines make. */
+  const loopWave = play.trace?.loops === true;
   const clueCells = module.clueCells ?? {};
   /** The kinds at the dealt partition's parts, each drawn at its part's
    * first cell as its number and its sign. */
@@ -294,6 +298,10 @@ export function fillSetup<C extends Clues<C>>(
     return v < 0 ? null : (module.deal?.said?.[framed]?.[v] as FrameName);
   };
 
+  /** The color of a stone of kind `kind` valued `v` (`play.stones`). */
+  const stoneAt = (kind: string, v: number): "black" | "white" =>
+    module.deal?.said?.[kind]?.[v] === "black" ? "black" : "white";
+
   /** The number on cell `c`, its kind and its index in the kind's list, or
    * `null`. */
   const numberAt = (
@@ -385,6 +393,9 @@ export function fillSetup<C extends Clues<C>>(
     numberAt,
     numberText,
     frameAt,
+    stones,
+    stoneAt,
+    loopWave,
     marginValues,
     marginSides,
     labelParts,

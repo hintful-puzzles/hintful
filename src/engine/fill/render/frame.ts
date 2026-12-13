@@ -9,7 +9,7 @@ import type { Clues, FillBoard } from "../board.ts";
 import type { FillDrawState } from "../render.ts";
 import { marginHeadings } from "../value-margin.ts";
 import type { CellLayout } from "./cell-text.ts";
-import { COL_GRID, COL_LABEL } from "./palette.ts";
+import { COL_CELL, COL_GRID, COL_LABEL } from "./palette.ts";
 import type { FillSetup } from "./setup.ts";
 
 export function drawFrame<C extends Clues<C>>(
@@ -19,6 +19,7 @@ export function drawFrame<C extends Clues<C>>(
   ds: FillDrawState,
   state: FillBoard<C>,
   pictured: boolean,
+  lattice: boolean,
 ): void {
   const { coord, cellX } = lay;
   const ts = ds.tileSize;
@@ -37,7 +38,11 @@ export function drawFrame<C extends Clues<C>>(
   } else
     dr.drawRect(
       { x: coord(0, ts), y: coord(0, ts), w: w * ts + 1, h: h * ts + 1 },
-      ds.parts === null && cx.module.walled === undefined ? COL_GRID : cx.pal.COL_WALL,
+      lattice
+        ? COL_CELL
+        : ds.parts === null && cx.module.walled === undefined
+          ? COL_GRID
+          : cx.pal.COL_WALL,
     );
   // Each value heading its clues in the margin, as large as they are: on a
   // board drawn as pictures, as its note, the piece's mark alone (Magnets'

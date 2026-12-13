@@ -1238,7 +1238,10 @@ runs from; it stores that in its own edge code, which `edgeMistakes`
 compares whole. Draw such a line with `path-arrow.ts`. A born game takes it
 by `play.trace` (`fill/trace-input.ts`). Adopting it:
 [`input.md`](./input.md) § "The line drag". What a born drawn board reads of
-its open edges is `play.trace`'s (`linesHeld`). Exemplars: `skeleton/edges/`,
+its open edges is `play.trace`'s (`linesHeld`). Such a board draws a clue as
+a disc (`play.stones`), offers its squares as a lattice's dots
+(`play.lattice`), and, where its answer is one loop, runs the win flash round
+it. Exemplars: `skeleton/edges/`,
 `path/`, `pearl/`, and `wordtrail/` for directed lines.
 
 ### `border-grid.ts` — the half-grid edge geometry

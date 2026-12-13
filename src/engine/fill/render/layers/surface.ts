@@ -171,7 +171,7 @@ export function paintSurface(
           : null;
   // A mark covering the square takes the flash, on the ground it had.
   const ground =
-    tone && coveredSide(pal, frame.edgeWord) < 0
+    tone && !frame.litLines && coveredSide(pal, frame.edgeWord) < 0
       ? winSlot(tone)
       : (frame.tint & TINT_FILL) === TINT_DARK
         ? pal.COL_DARK_FINISHED
@@ -201,7 +201,8 @@ export function paintSurface(
   const ruled =
     ((lineWord & DIVIDER_SIDES) >> DIVIDER_SHIFT) |
     ((frame.tint >> READ_WALLS_SHIFT) & READ_WALL_BITS);
-  if (part === null && ruled === 0) {
+  if (frame.lattice) lay(tile);
+  else if (part === null && ruled === 0) {
     dr.drawRect(tile, COL_GRID);
     // A board of lists doubles every fifth line inside it, to count along
     // a list by (upstream pattern.c's `grid_square`).

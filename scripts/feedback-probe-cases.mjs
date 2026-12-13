@@ -4055,6 +4055,60 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/render/layers/numbers.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/threading/threading.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "paintStone",
+        why: "every stone is drawn dark",
+        find: 'const dark = stone === "black";',
+        replace: "const dark = true;",
+      },
+      {
+        within: "paintStone",
+        why: "a broken stone shows no ring",
+        find: "if (broken) dr.drawCircle(",
+        replace: "if (false) dr.drawCircle(",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/layers/lattice.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/threading/threading.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "paintLattice",
+        why: "the lattice's lines run off the board",
+        find: "if (nx < 0 || ny < 0 || nx >= boardW || ny >= h) continue;",
+        replace: "",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/layers/loop-wave.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/threading/threading.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "loopOrder",
+        why: "the win highlight has no loop to run round",
+        find: "out[c] = steps[n];",
+        replace: "",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/alone.ts",
     testedVia: "src/engine/fill/buttons.ts",
     cases: [

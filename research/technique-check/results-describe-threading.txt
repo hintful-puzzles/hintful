@@ -1,12 +1,12 @@
 ok  threading  numberCount                    3  sound    (want sound   )     9 queries    0.2s
 ok  threading  numberCount (planted)          3  unsound  (want unsound )     1 queries    0.0s   at clue number 0
 ok  src/engine/testing/fixtures/threading/threading.description.yaml#numberCount: recorded sound, proved whole on all 1 boards
-ok  threading  square                         3  sound    (want sound   )     9 queries    0.1s
+ok  threading  square                         3  sound    (want sound   )     9 queries    0.2s
 ok  threading  square (planted)               3  unsound  (want unsound )     1 queries    0.0s   at cell 0
 ok  src/engine/testing/fixtures/threading/threading.description.yaml#square: recorded sound, proved whole on all 1 boards
 ok  threading  closed                         3  sound    (want sound   )     1 queries    0.1s
 ok  threading  closed (planted)               3  unsound  (want unsound )     1 queries    0.1s   at eset
 ok  src/engine/testing/fixtures/threading/threading.description.yaml#closed: recorded sound, proved whole on all 1 boards
 ok  threading  earlyLoop                      3  sound    (want sound   )     1 queries    0.1s
-ok  threading  earlyLoop (planted)            3  unsound  (want unsound )     1 queries    0.0s   at eset
+ok  threading  earlyLoop (planted)            3  unsound  (want unsound )     1 queries    0.1s   at eset
 ok  src/engine/testing/fixtures/threading/threading.description.yaml#earlyLoop: recorded sound, proved whole on all 1 boards

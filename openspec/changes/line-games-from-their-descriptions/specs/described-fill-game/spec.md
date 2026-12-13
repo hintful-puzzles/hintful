@@ -46,3 +46,35 @@ where a named clue would hold.
 - **WHEN** a board is dealt from a loop sample
 - **THEN** its answer is one closed loop through the squares, and every other
   edge holds no line
+
+### Requirement: A born game's clue may be a stone
+
+A born game SHALL be able to draw a clue on a square as a disc, dark or light
+by what the description says each of its values is, and SHALL ring it in the
+mistake's color where the player's lines break it.
+
+#### Scenario: A line through a stone that wants none
+
+- **WHEN** the player's lines break what a stone says
+- **THEN** the stone is ringed in the mistake's color
+
+### Requirement: A born drawn loop is lit round when won
+
+Where a born game's answer is one drawn loop, the win flash SHALL run round
+the loop, lighting each square's lines in turn and no square's ground.
+
+#### Scenario: A finished loop
+
+- **WHEN** the move that closes the answer's loop is made
+- **THEN** a highlight runs round the loop's lines
+
+### Requirement: A born drawn board may offer a lattice look
+
+A born game whose lines are drawn SHALL be able to offer the player a
+preference between squares inside a grid and their middles as dots joined by
+grid lines, under the preference key and words its description gives.
+
+#### Scenario: The preference set to dots
+
+- **WHEN** the player chooses the dots
+- **THEN** each square is drawn as a dot, with no line round it

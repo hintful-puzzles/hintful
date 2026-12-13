@@ -58,4 +58,10 @@ export interface TileFrame {
    * leaves it out. */
   readonly piece: Placed | null;
   readonly lay: CellLayout;
+  /** Whether the win flash lights the square's lines and leaves its ground
+   * (`loop-wave.ts`). */
+  readonly litLines: boolean;
+  /** Whether the square is drawn as a dot of a lattice (`lattice.ts`), with
+   * no grid line round it. */
+  readonly lattice: boolean;
 }

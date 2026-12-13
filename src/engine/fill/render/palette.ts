@@ -198,6 +198,8 @@ export interface FillPalette {
   /** A line the line being drawn (`play.trace`) would add, and one past it
    * the line it would take up. */
   readonly COL_STROKE: number;
+  /** A dark stone's fill and a light one's (`play.stones`). */
+  readonly COL_STONE: number;
   readonly PENCIL_STYLE: PencilIndicatorStyle;
   colors(background: Color): Color[];
 }
@@ -330,6 +332,10 @@ export function fillPalette(
   /** A board of drawn lines picks no number, so its stroke's colors are
    * where the picks' would be. */
   const COL_STROKE = COL_PICK;
+  /** The stones' two colors (`play.stones`), past the stroke's or the
+   * picks' where the board has either. */
+  const COL_STONE =
+    COL_PICK + (play.trace === undefined && play.picks === undefined ? 0 : 2);
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -422,6 +428,11 @@ export function fillPalette(
       out[COL_STROKE] = DRAG_ADD;
       out[COL_STROKE + 1] = DRAG_REMOVE;
     }
+    // Pinned and not ink or paper: a hint names a stone black or white.
+    if (play.stones !== undefined) {
+      out[COL_STONE] = BLACK;
+      out[COL_STONE + 1] = WHITE;
+    }
     // An authored color, not a tint of the board: the player steers by it.
     if (aiming) out[COL_DRAG] = DRAG_ADD;
     if (centered && play.closed === true) out[COL_DARK_FINISHED] = darkRegion(bg);
@@ -464,6 +475,7 @@ export function fillPalette(
     COL_DARK_FINISHED,
     COL_PICK,
     COL_STROKE,
+    COL_STONE,
     PENCIL_STYLE,
     colors,
   };

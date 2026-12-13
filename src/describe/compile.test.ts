@@ -2659,6 +2659,18 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/play claims: a claim is a closed group/);
   });
 
+  it("draws a clue as stones only where each value is said black or white", () => {
+    const threading =
+      "src/engine/testing/fixtures/threading/threading.description.yaml";
+    type Threading = { clues: { bead: { said: object } } };
+    expect(() =>
+      compileEdited(threading, (j: Threading) => {
+        j.clues.bead.said = { 1: "white", 2: "gray" };
+        return j;
+      }),
+    ).toThrow(/play stones: bead's value 2 is not said as a stone/);
+  });
+
   it("reads a closed group as a region, and a status line's sizes, only where they can be", () => {
     const fencing = "src/engine/testing/fixtures/fencing/fencing.description.yaml";
     type Fencing = { play: { closed?: string; status?: string; primary?: number } };

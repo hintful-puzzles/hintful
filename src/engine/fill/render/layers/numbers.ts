@@ -105,7 +105,16 @@ export interface ShownClue {
   readonly n: number;
   readonly text: string;
   readonly frame: FrameName | null;
+  /** Where the clue is drawn as a disc (`play.stones`), its color. */
+  readonly stone?: StoneColor;
 }
+
+/** A stone's color, by its value's `said` word. */
+export type StoneColor = "black" | "white";
+
+/** A stone's radius, and its red halo's where it is broken, in tiles. */
+const STONE_RADIUS = 1 / 4;
+const STONE_HALO = 3 / 8;
 
 /** Cell `i`'s clues as drawn, holding `v`: `null` where it has none, or its
  * piece covers its number (`play.covers`) and the preference does not show
@@ -123,6 +132,8 @@ export function shownClue<C extends Clues<C>>(
     return null;
   if (at === null) return { n: -1, text: "", frame };
   const n = listOf(state.dealt, at.kind).v[at.k];
+  if (at.kind === cx.stones)
+    return { n, text: "", frame, stone: cx.stoneAt(at.kind, n) };
   return { n, text: cx.numberText(at.kind, n), frame };
 }
 
@@ -174,6 +185,10 @@ export function clueBox(
   clue: ShownClue,
 ): Rect {
   const ink = clueInk(lay, ts, at, walls, tx, ty, clue);
+  if (clue.stone !== undefined) {
+    const r = Math.floor(ts * STONE_RADIUS);
+    return { x: ink.origin.x - r, y: ink.origin.y - r, w: 2 * r, h: 2 * r };
+  }
   return ink.frame ?? textBox(ink.origin, ink.options, clue.text);
 }
 
@@ -217,6 +232,10 @@ export function paintNumber(
       Math.max(1, Math.round(ts / 32)),
     );
   if (clue.n < 0) return;
+  if (clue.stone !== undefined) {
+    paintStone(pal, dr, ts, full.origin, clue.stone, lineWord & NUMBER_BROKEN);
+    return;
+  }
   if (island) dr.drawCircle(full.origin, ts * 0.3, COL_CELL, COL_INK);
   const shown =
     lineWord & NUMBER_UNDER
@@ -245,6 +264,29 @@ export function paintNumber(
   } else if (lineWord & NUMBER_DONE)
     color = dark ? pal.COL_NUMBER_LIGHT_DONE : pal.COL_NUMBER_DONE;
   dr.drawText(shown.origin, shown.options, color, clue.text);
+}
+
+/** A clue drawn as a disc, ringed in red where the rules break it. A light
+ * one is parted from the line by a black rim; a dark one's rim is ink:
+ * nothing in the light scheme, and in the dark one the ring that lifts a
+ * black disc off a near-black square. */
+function paintStone(
+  pal: FillPalette,
+  dr: TileFrame["dr"],
+  ts: number,
+  at: Point,
+  stone: StoneColor,
+  broken: number,
+): void {
+  if (broken) dr.drawCircle(at, Math.floor(ts * STONE_HALO), COL_ERROR, COL_ERROR);
+  const dark = stone === "black";
+  const fill = pal.COL_STONE + (dark ? 0 : 1);
+  dr.drawCircle(
+    at,
+    Math.floor(ts * STONE_RADIUS),
+    fill,
+    dark ? COL_INK : pal.COL_STONE,
+  );
 }
 
 /** The block of a number a step reasons from, inside the tile so its own

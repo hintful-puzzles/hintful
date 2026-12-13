@@ -1,7 +1,7 @@
 ## Next
 
-2.1d: a clue disc on a cell over edges, the win wave and the look preference
-(design.md § "The gap list (1.1)", Pearl 5 to 7), on the `threading` fixture.
+2.1e: carried lines and evident crosses in a step (design.md § "The gap list
+(1.1)", Pearl 8), on the `threading` fixture.
 
 ## 1. Design
 
@@ -26,8 +26,8 @@ reads its gap entry again against its tree and records how much of its
         (2): `linesHeld`; `trace.loops` states the answer is one loop.
   - [x] 2.1c A loop grown as the deal (3): `sample.loop`, with `toward`.
         Hiding per value (4) is not built (see 2.1f).
-  - [ ] 2.1d A clue disc on a cell over edges (5), the win wave (6), the
-        look preference (7).
+  - [x] 2.1d `play.stones` (5), the loop's win wave (6), `play.lattice` (7,
+        Pearl's `appearance` key). The flip looks at the frames in the app.
   - [ ] 2.1e Carried lines and evident crosses in a step (8), the hint's
         supplied terms restated, keep-track checked.
   - [ ] 2.1f The `d`-less ID (9), then the flip. It hides any pearl, and

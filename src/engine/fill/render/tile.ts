@@ -33,9 +33,11 @@ import { ballsOf, emptyIn, paintEmpty } from "./layers/empty.ts";
 import { paintFeatures } from "./layers/features.ts";
 import { finishedOf } from "./layers/finished.ts";
 import { packJoints, paintJoints } from "./layers/joints.ts";
+import { paintLattice } from "./layers/lattice.ts";
 import type { TileFrame } from "./layers/layer.ts";
 import { paintLinkHalves } from "./layers/links.ts";
 import { paintBars, paintDiamonds } from "./layers/live-errors.ts";
+import { loopOrder } from "./layers/loop-wave.ts";
 import { noteKey, notesIn, paintNotes, paintStrike } from "./layers/notes.ts";
 import {
   numberStates,
@@ -187,6 +189,7 @@ export function tileWordsOf<C extends Clues<C>>(
   const balls = ballsOf(cx, shown, emptyIn(cx, shown));
   const { parts } = ds;
   const pictured = cx.pictured(ui) ? PICTURED : 0;
+  const around = flash.winning && cx.loopWave ? loopOrder(cx, shown) : null;
   const tiles: (TileWords | null)[] = new Array(w * h).fill(null);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
@@ -216,11 +219,15 @@ export function tileWordsOf<C extends Clues<C>>(
         side < 0
           ? partOf(cx.module, state, i)
           : [i, i + DIRS[side][0] + DIRS[side][1] * w];
-      k |=
-        flash.win(
-          whole.reduce((s, c) => s + sweepStep(c % w, Math.floor(c / w)), 0) /
-            whole.length,
-        ) << TONE_SHIFT;
+      // Round a loop, only its squares light and are asked about, since
+      // the positions asked are the route the highlight travels.
+      if (around === null)
+        k |=
+          flash.win(
+            whole.reduce((s, c) => s + sweepStep(c % w, Math.floor(c / w)), 0) /
+              whole.length,
+          ) << TONE_SHIFT;
+      else if (around[i] >= 0) k |= flash.win(around[i]) << TONE_SHIFT;
       const hk = words.hintWord(x, y);
       let lk =
         words.lineWord[i] |
@@ -317,6 +324,7 @@ function drawTile<C extends Clues<C>>(
   crossed: boolean,
   empty: number,
   glyph: (v: number) => string,
+  lattice: boolean,
 ): void {
   const { pal, typed, play } = cx;
   const { k: word, hk: hintWord, lk: lineWord, nk: noteWord, ek: edgeWord, part } = t;
@@ -357,6 +365,8 @@ function drawTile<C extends Clues<C>>(
     faded: play.highlights?.[t.highlight]?.paint === "faded",
     piece: v === 0 || lineWord & WASH_HIDES ? null : pieceOf(v),
     lay,
+    litLines: cx.loopWave,
+    lattice,
   };
 
   dr.clip(tile);
@@ -364,6 +374,7 @@ function drawTile<C extends Clues<C>>(
   // the cursor, it washes the whole square, and the pencil says the mode.
   const highlight = highlightOf(pal.washesCursor, word, typed ? noteWord : 0);
   paintSurface(pal, frame, highlight);
+  if (lattice) paintLattice(frame, lay.f.boardW, play.secondary);
   // A site's wash is a strong fill, which the ink on it is paper against;
   // the selection's own wash is not.
   const alongInk =
@@ -406,7 +417,7 @@ function drawTile<C extends Clues<C>>(
   paintBars(frame);
   paintLinkHalves(frame);
   paintAim(pal.COL_DRAG, frame);
-  paintEdgeValues(pal, frame);
+  paintEdgeValues(pal, frame, play.primary);
   paintDiamonds(frame);
   // Lines run in to an island, and none to a number a domino covers.
   const island = cx.onEdges && cx.rimWall === 0 && play.alone === undefined;
@@ -443,7 +454,7 @@ function drawTile<C extends Clues<C>>(
   dr.unclip();
   // A wall, a part's or a divider's, lies over the grid line the tile owns.
   dr.drawUpdate(
-    part === null && play.dividers !== true
+    part === null && play.dividers !== true && !lattice
       ? { x: tx + 1, y: ty + 1, w: ts - 1, h: ts - 1 }
       : tile,
   );
@@ -458,6 +469,7 @@ export function paintTiles<C extends Clues<C>>(
   b: FillBoard<C>,
   tiles: readonly (TileWords | null)[],
   raisedInto: (x: number, y: number) => readonly RaisedAt[],
+  lattice: boolean,
 ): void {
   const ts = ds.tileSize;
   const { w, h } = b;
@@ -485,6 +497,7 @@ export function paintTiles<C extends Clues<C>>(
         crossed,
         empty,
         glyph,
+        lattice,
       );
     }
 }

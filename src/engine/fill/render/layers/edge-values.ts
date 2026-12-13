@@ -150,7 +150,7 @@ export function coveredSide(pal: FillPalette, edgeWord: number): number {
 /** The tile's half of the value on each of its sides: none inside a claim,
  * whose fill says it, and a wall round a claim not yet settled in its
  * clue's line color (`layers/tints.ts`). */
-export function paintEdgeValues(pal: FillPalette, f: TileFrame): void {
+export function paintEdgeValues(pal: FillPalette, f: TileFrame, drawn?: number): void {
   for (let d = 0; d < 4; d++) {
     const v = (f.edgeWord >> (EDGE_VALUE_BITS * d)) & VALUE_MASK;
     const placed = v === 0 ? undefined : pal.edgeByValue.get(v);
@@ -159,8 +159,12 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame): void {
       f.edgeWord & ((1 << (EDGE_ERR_SHIFT + d)) | (1 << (EDGE_MISTAKE_SHIFT + d)));
     const line = (f.tint >> (TINT_SIDE_SHIFT + TINT_SIDE_BITS * d)) & TINT_FILL;
     const reasoned = (f.hintWord & (1 << (HINT_SIDE_SHIFT + d))) !== 0;
-    // A mark covering its squares is what the win flash lights.
-    const tone = placed.painter.covers ? (((f.word >> TONE_SHIFT) & 3) as WinTone) : 0;
+    // The win flash lights a mark covering its squares, and the lines of a
+    // loop it runs round.
+    const tone =
+      placed.painter.covers || (f.litLines && v === drawn)
+        ? (((f.word >> TONE_SHIFT) & 3) as WinTone)
+        : 0;
     const added = (f.edgeWord & (1 << (EDGE_ADDED_SHIFT + d))) !== 0;
     const dropped = (f.edgeWord & (1 << (EDGE_DROPPED_SHIFT + d))) !== 0;
     placed.painter.paint(

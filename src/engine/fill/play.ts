@@ -248,6 +248,17 @@ export interface FillPlay {
    * each value's frame named by what its kind says it is (`said`):
    * `square`, `tall` or `wide`. */
   readonly frames?: string;
+  /** The clue kind at a cell drawn as a disc on its square, dark or light
+   * by what its kind says its value is (`said`): `black` or `white`. */
+  readonly stones?: string;
+  /** On a board with `trace`, the player's preference for how the board
+   * looks, by its key and name: squares inside a grid, or their middles as
+   * dots joined by the lines a loop may take. */
+  readonly lattice?: {
+    readonly kw: string;
+    readonly name: string;
+    readonly choices: readonly [string, string];
+  };
   /** The status line, each `{name}` in it the board's size of that name
    * (`Region size: {k}`). */
   readonly status?: string;
@@ -290,6 +301,9 @@ export interface FillUi {
   /** On a board whose lines are drawn (`FillPlay.trace`), the line being
    * drawn, `null` where none is. */
   stroke?: LineDrag | null;
+  /** On a board with `FillPlay.lattice`, whether the player has its squares
+   * drawn as dots. */
+  lattice?: boolean;
   /** On a board whose arrows aim at clues at centers (`aim-drag.ts`), the
    * drag under way, `null` where none is. */
   aim?: AimDrag | null;

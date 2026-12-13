@@ -7,8 +7,9 @@
 
 import { describe, expect, it } from "vitest";
 import * as threading from "../../generated/engine/testing/fixtures/threading/threading.compiled.ts";
+import { BLACK, WHITE } from "../color/colors.ts";
 import { DRAG_ADD, DRAG_REMOVE } from "../color/palette.ts";
-import { COL_CURSOR } from "../color/roles.ts";
+import { COL_CURSOR, COL_ERROR, COL_FLASH, COL_FLASH_LEAD } from "../color/roles.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import {
   CURSOR_DOWN,
@@ -25,8 +26,11 @@ import {
 } from "../input/pointer.ts";
 import { walkHints } from "../testing/hint-walk.ts";
 import type { AnyGame } from "../testing/input-probe.ts";
+import { preferredDrawState } from "../testing/preferred-draw-state.ts";
+import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { expectDragRepeatsThePress } from "../testing/sweep-probe.ts";
+import { winFlashRun } from "../testing/win-flash.ts";
 import { rulesOf } from "./answer.ts";
 import { type FillBoard, heldValues, paramSpaceOf, ruledValues } from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
@@ -210,6 +214,87 @@ describe("a fill board whose lines are drawn", () => {
       // One square's corner brackets, two strokes a corner.
       expect(lines).toHaveLength(8);
     });
+  });
+
+  describe("draws a clue as a stone", () => {
+    // A white stone on square 0, a black one on square 4.
+    const id = "3x3:W222B2222";
+    const colors = game.colors([1, 1, 1]);
+    /** The discs of a stone's colors, and of a mistake's, each said. */
+    const stones = (moves: readonly Edit[]) =>
+      renderScenario({ game, id, moves }).recording.ops.flatMap((o) => {
+        if (o.op !== "circle") return [];
+        if (o.fill === COL_ERROR) return ["halo"];
+        const fill = String(colors[o.fill]);
+        return fill === String(BLACK)
+          ? ["black"]
+          : fill === String(WHITE)
+            ? ["white"]
+            : [];
+      });
+
+    it("dark or light by what its value is said to be", () => {
+      expect(stones([])).toEqual(["white", "black"]);
+    });
+
+    it("ringed in the mistake's color where the lines break it", () => {
+      // A line through the black stone's square, which is off the loop.
+      const broken = stones([{ set: [sp.edgeOf(3, 4), LINE, sp.edgeOf(4, 5), LINE] }]);
+      expect(broken).toEqual(["white", "halo", "black"]);
+    });
+  });
+
+  it("draws its squares as a lattice's dots where the player prefers", () => {
+    const drawn = (appearance: number) => {
+      const { ops } = renderScenario({
+        game,
+        id: `3x3:${RING}`,
+        preferences: { appearance },
+      }).recording;
+      return {
+        dots: ops.filter((o) => o.op === "circle" && o.r <= game.preferredTileSize / 10)
+          .length,
+        lines: ops.filter((o) => o.op === "line").length,
+      };
+    };
+    expect(drawn(0)).toEqual({ dots: 0, lines: 0 });
+    // A dot a square, and half a grid line each way to every neighbor.
+    expect(drawn(1)).toEqual({ dots: 9, lines: 24 });
+  });
+
+  it("runs the win flash round the loop's lines, lighting no square", () => {
+    const { board } = fresh();
+    const ring = [0, 1, 2, 5, 8, 7, 6, 3, 0];
+    const set: number[] = [];
+    for (let i = 1; i < ring.length; i++)
+      set.push(sp.edgeOf(ring[i - 1], ring[i]), LINE);
+    const state = applyEdit(threading, board, { set });
+    const size = game.preferredTileSize;
+    const run = winFlashRun(
+      (flash) => {
+        const dr = new RecordingDrawing(game.colors([1, 1, 1]));
+        game.redraw(dr, preferredDrawState(game, state), {
+          prev: null,
+          state,
+          dir: 1,
+          ui: game.newUi(state),
+          animTime: 0,
+          flash,
+        });
+        return dr.ops;
+      },
+      (ops) =>
+        ops.flatMap((o) => {
+          if (o.op !== "rect") return [];
+          if (o.color !== COL_FLASH && o.color !== COL_FLASH_LEAD) return [];
+          // A square's ground would light all but the whole tile.
+          expect(o.w * o.h).toBeLessThan((size * size) / 2);
+          return [JSON.stringify([o.x, o.y, o.w, o.h])];
+        }),
+    );
+    // Both halves of each of the loop's eight lines, at one time or another.
+    expect(new Set(run.frames.flat()).size).toBe(16);
+    expect(run.frames.some((f) => f.length > 0 && f.length < 16)).toBe(true);
   });
 
   describe("reads what the lines settle", () => {

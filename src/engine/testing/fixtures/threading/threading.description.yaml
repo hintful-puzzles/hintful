@@ -33,7 +33,9 @@ define:
     and (count(x in round(c) where g(x) = 1) = 0
     or count(x in round(c) where g(x) = 1) = 2)
     and (clue(number, c) = none
-    or count(x in round(c) where g(x) = 1) = clue(number, c)): true
+    or count(x in round(c) where g(x) = 1) = clue(number, c))
+    and (clue(bead, c) = none
+    or (count(x in round(c) where g(x) = 1) = 2) = (clue(bead, c) = 1)): true
 shape:
   # A square takes two lines, or none.
   - "forall c in cells: lines(c) = 0 or lines(c) = 2"
@@ -48,6 +50,12 @@ rules:
 clues:
   # The lines at a square.
   number: { at: cell, value: "range(0, 2)", means: "count(e in round(at) where value(e) = 1) = v" }
+  # A light bead is on the loop, a dark one off it.
+  bead:
+    at: cell
+    value: "range(1, 2)"
+    said: { 1: white, 2: black }
+    means: "(count(e in round(at) where value(e) = 1) = 2) = (v = 1)"
 freedom: { kind: fill }
 play:
   values:
@@ -57,6 +65,8 @@ play:
   secondary: 2
   blank: 2
   trace: { takes: 2, loops: true }
+  stones: bead
+  lattice: { kw: appearance, name: Appearance, choices: [Squares, Dots] }
   boards: [4x4]
   hintMarks:
     ring: the edges the step decides.
@@ -64,13 +74,15 @@ play:
 deal:
   answer: a loop grown at random, leaning to squares off it
   number: every square's, then each hidden while the board still finishes
+  bead: every square's, then each hidden while the board still finishes
   tier: the one tier
   sample:
     loop: { value: 1, toward: { number: 0 } }
     rest: 2
-  hide: number
+  hide: [number, bead]
 id:
   - digits: number
+    codes: { W: bead 1, B: bead 2 }
 tiers: [Easy]
 kindWords:
   # A number counts the lines at its square.

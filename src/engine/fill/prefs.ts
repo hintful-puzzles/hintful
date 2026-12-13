@@ -45,7 +45,22 @@ export function fillPrefs(
   play: FillPlay,
 ): GamePref<FillUi>[] {
   const notes = play.notes === true;
+  const lattice = play.lattice;
   return [
+    ...(lattice === undefined
+      ? []
+      : [
+          {
+            kw: lattice.kw,
+            name: lattice.name,
+            type: "choices",
+            choices: [...lattice.choices],
+            get: (ui: FillUi) => (ui.lattice === true ? 1 : 0),
+            set: (ui: FillUi, v: number) => {
+              ui.lattice = v === 1;
+            },
+          } satisfies GamePref<FillUi>,
+        ]),
     // Upstream map.c's, by its keys, on any board whose cells are parts.
     ...(module.deal?.parts === undefined
       ? []

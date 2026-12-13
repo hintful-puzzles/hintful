@@ -151,17 +151,21 @@ export function saidOf(
   );
   const numbers = numberKinds(json, d).map(([k]) => k);
   const framed = json.play?.frames;
-  if (framed !== undefined) checkFrames(framed, d, numbers, json.clues?.[framed]?.said);
+  if (framed !== undefined)
+    checkDrawn("frames", framed, d, numbers, json.clues?.[framed]?.said);
+  const stones = json.play?.stones;
+  if (stones !== undefined)
+    checkDrawn("stones", stones, d, numbers, json.clues?.[stones]?.said);
   if (said.length === 0) return null;
   for (const [kind, by] of said) {
     if (!numbers.includes(kind))
       throw new CompileError(`clue ${kind}: said, and no number on its cell`);
     // The board draws a sign in place of its numeral, and a word only as a
-    // frame: a hint names a square as the board draws it.
+    // frame or a stone: a hint names a square as the board draws it.
     const word = Object.values(by).find((w) => !isSign(w));
-    if (word !== undefined && kind !== framed)
+    if (word !== undefined && kind !== framed && kind !== stones)
       throw new CompileError(
-        `clue ${kind}: said ${word}, a word the board draws only as a frame, and play's \`frames\` is not ${kind}`,
+        `clue ${kind}: said ${word}, a word the board draws only as a frame or a stone, and play's \`frames\` and \`stones\` are not ${kind}`,
       );
   }
   return Object.fromEntries(
@@ -172,29 +176,34 @@ export function saidOf(
   );
 }
 
-/** The frames a value of the kind `play.frames` names may be said as. */
-const FRAME_WORDS = ["square", "tall", "wide"];
+/** The words a value of a kind drawn as frames or as stones may be said as. */
+const DRAWN_WORDS = {
+  frames: ["square", "tall", "wide"],
+  stones: ["black", "white"],
+} as const;
 
-/** Refuses a `play.frames` that is no number on its cell, or one some
- * value of whose domain is not said as a frame. */
-function checkFrames(
-  framed: string,
+/** Refuses a `play.frames` or a `play.stones` that is no number on its cell,
+ * or one some value of whose domain is not said as the board draws it. */
+function checkDrawn(
+  as: keyof typeof DRAWN_WORDS,
+  kind: string,
   d: Description,
   numbers: readonly string[],
   said?: Readonly<Record<string, string>>,
 ): void {
-  if (!numbers.includes(framed))
-    throw new CompileError(`play frames: ${framed} is no number on its cell`);
-  const value = d.clueKinds.get(framed)?.value;
+  if (!numbers.includes(kind))
+    throw new CompileError(`play ${as}: ${kind} is no number on its cell`);
+  const value = d.clueKinds.get(kind)?.value;
   const [lo, hi] = value?.k === "call" && value.fn === "range" ? value.args : [];
   if (lo?.k !== "num" || hi?.k !== "num")
     throw new CompileError(
-      `play frames: ${framed}'s values are no range(a, b) of numbers`,
+      `play ${as}: ${kind}'s values are no range(a, b) of numbers`,
     );
+  const words: readonly string[] = DRAWN_WORDS[as];
   for (let v = lo.v; v <= hi.v; v++)
-    if (!FRAME_WORDS.includes(said?.[v] ?? ""))
+    if (!words.includes(said?.[v] ?? ""))
       throw new CompileError(
-        `play frames: ${framed}'s value ${v} is not said as a frame, ${FRAME_WORDS.join(", ")}`,
+        `play ${as}: ${kind}'s value ${v} is not said as a ${as.slice(0, -1)}, ${words.join(", ")}`,
       );
 }
 

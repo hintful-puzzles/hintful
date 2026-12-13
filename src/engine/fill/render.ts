@@ -289,7 +289,7 @@ export function fillRender<C extends Clues<C>>(
   previewed: (board: FillBoard<C>, ui: FillUi) => FillBoard<C>,
 ): FillRender<C> {
   const cx = fillSetup(module, look, previewed);
-  const { metrics } = cx;
+  const { metrics, play } = cx;
   const sites = SITES.filter((s) => s.on(cx));
 
   /** The layout of a frame of board `b`, raised in 3D where `threeD`. */
@@ -331,7 +331,9 @@ export function fillRender<C extends Clues<C>>(
     const shown = lines === null ? previewedStored : viewOf(previewedStored, lines);
 
     eraseCarried(dr, ds.carried, ts);
-    if (ds.tiles.firstFrame()) drawFrame(cx, lay, dr, ds, state, cx.pictured(ui));
+    const lattice = play.lattice !== undefined && ui.lattice === true;
+    if (ds.tiles.firstFrame())
+      drawFrame(cx, lay, dr, ds, state, cx.pictured(ui), lattice);
 
     const viewed = lines === null ? live : viewedErrors(state.w, lines, live);
     const { word, lineWord, edgeErrors, ...errors } = errorWords(cx, state, viewed);
@@ -366,7 +368,7 @@ export function fillRender<C extends Clues<C>>(
       aimWord,
     });
     const raisedInto = raisedIntoOf(lay, state, ts, tiles);
-    paintTiles(cx, lay, dr, ds, state, tiles, raisedInto);
+    paintTiles(cx, lay, dr, ds, state, tiles, raisedInto, lattice);
     if (cx.raises) repaintMargins(cx, lay, dr, ds, state, tiles, raisedInto);
 
     const f = { dr, ds, cx, lay, state, shown, ui, errors, hint, tiles, raisedInto };
