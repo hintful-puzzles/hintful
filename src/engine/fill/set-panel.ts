@@ -88,7 +88,7 @@ export function setPanel<C extends Clues<C>>(
       search: false,
       filters: [],
       sections: [{ heading: null, group: null, items }],
-      selected: ui.spotSet ?? null,
+      selected: ui.spotItem ?? null,
       hinted: [],
     };
   }
@@ -96,12 +96,12 @@ export function setPanel<C extends Clues<C>>(
   return {
     title: words.title,
     model,
-    watches: (ui) => `${ui.spotSet}`,
+    watches: (ui) => `${ui.spotItem}`,
     select(b, ui, key) {
       if (key !== null && !setsOn(b).some(([lo, hi]) => keyOf(lo, hi) === key))
         return null;
-      if ((ui.spotSet ?? null) === key) return null;
-      ui.spotSet = key;
+      if ((ui.spotItem ?? null) === key) return null;
+      ui.spotItem = key;
       return UI_UPDATE;
     },
   };

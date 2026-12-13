@@ -6963,6 +6963,25 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/fill/word-panel.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spelling/spelling.compiled.ts"],
+    cases: [
+      {
+        within: "squaresOfWord",
+        why: "a pick lights every trail that still fits, whatever it spells",
+        find: ".filter((k) => words[k] === word)",
+        replace: ".filter(() => word !== null)",
+      },
+      {
+        within: "wordPanel",
+        why: "the dictionary reads an empty board, so a cross rules nothing out",
+        find: "const fits = new Set(fitting(module, b).map((k) => words[k]));",
+        replace:
+          "const fits = new Set(fitting(module, { ...b, values: b.values.map(() => 0) }).map((k) => words[k]));",
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/record-boxes.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spelling/spelling.compiled.ts"],
     cases: [

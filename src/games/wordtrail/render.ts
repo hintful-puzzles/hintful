@@ -43,7 +43,8 @@ import {
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
 import { CELL, stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Point, Rect, Size } from "../../engine/contract/types.ts";
-import { letterChar, spell } from "../../engine/generate/word-list/trails.ts";
+import { letterChar } from "../../engine/generate/word-list/letters.ts";
+import { spell } from "../../engine/generate/word-list/trails.ts";
 import {
   drawEdgeHints,
   edgeHintWords,

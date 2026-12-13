@@ -11,8 +11,10 @@ import type { CandidateReading } from "../hint/candidate-hint.ts";
 import {
   type GridCursor,
   type GridDrag,
+  isMouseDown,
   newCursor,
   newDrag,
+  stripModifiers,
 } from "../input/pointer.ts";
 import type { LineDrag } from "../mechanics/line-drawing.ts";
 import type { EdgePainterName } from "../render/pieces/edge.ts";
@@ -243,6 +245,12 @@ export interface FillPlay {
   /** The clue the letters spell (`deal.spelled`) whose lengths are boxes
    * beneath the board, which the drawn lines fill (`record-boxes.ts`). */
   readonly boxes?: string;
+  /** The dictionary of a clue `deal.spelled` reads (`word-panel.ts`): the
+   * clue kind, and the formula saying its record `k` still fits. */
+  readonly dictionary?: {
+    readonly of: string;
+    readonly fits: string;
+  };
   /** Beside `trace`, the techniques whose lines a hint's step also draws
    * from its own, by id, each with what the step adds to its move
    * (`engine/hint/carried.ts`). */
@@ -353,9 +361,10 @@ export interface FillUi {
    * pick's number, `null` where it holds none. A pick keeps its place, so
    * its color, while the other changes. */
   picks?: [number | null, number | null];
-  /** On a board with a panel of sets (`FillPlay.sets`), the set whose pairs
-   * of squares are lit, by its key in the panel; `null` where none is. */
-  spotSet?: string | null;
+  /** On a board with a reference aid that lights squares (`FillPlay.sets`,
+   * `FillPlay.dictionary`), the item picked, by its key in the panel; `null`
+   * where none is. */
+  spotItem?: string | null;
   /** The drag: where it began, and where the pointer is. A board of numbers
    * keeps none: its one drag is the done marks' sweep, which the engine's
    * target verbs hold (`numbers.ts`); nor does an answer on the edges,
@@ -469,6 +478,14 @@ export function newFillUi(): FillUi {
     washedMarks: true,
     hiddenShown: false,
   };
+}
+
+/** A press on the board puts a lit item (`FillUi.spotItem`) out: whether
+ * this one did. */
+export function putOutSpot(ui: FillUi, raw: number): boolean {
+  const lit = (ui.spotItem ?? null) !== null && isMouseDown(stripModifiers(raw));
+  if (lit) ui.spotItem = null;
+  return lit;
 }
 
 /** Whether an edge holding `v` holds a line, whichever way it runs. */

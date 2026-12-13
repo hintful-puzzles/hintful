@@ -487,7 +487,7 @@ describe("the panel of every set the deal deals", () => {
     expect(game.interpretMove(board, ui, ds, { x: 0, y: 0 }, LEFT_BUTTON)).toBe(
       UI_UPDATE,
     );
-    expect(ui.spotSet).toBeNull();
+    expect(ui.spotItem).toBeNull();
   });
 
   it("lights the squares of the set's pairs, and no other", () => {
@@ -513,11 +513,11 @@ describe("the panel of every set the deal deals", () => {
   it("drops the light when the board is solved", () => {
     const { board: open } = dealt(3, matching.TIER.easy, "lit");
     const ui = game.newUi(open);
-    ui.spotSet = "0-1";
+    ui.spotItem = "0-1";
     const answer = game.solve?.(open, open);
     if (answer?.ok !== true) throw new Error("the board has no answer");
     game.changedState?.(ui, open, game.executeMove(open, answer.move));
-    expect(ui.spotSet).toBeNull();
+    expect(ui.spotItem).toBeNull();
   });
 });
 

@@ -9,12 +9,10 @@
  */
 
 import { commonSpan, narrowCommon, type WordSpan } from "./index.ts";
+import { letterChar } from "./letters.ts";
 
 /** A trail, its squares in reading order. */
 export type Trail = readonly number[];
-
-/** A letter, 1 for a to 26 for z, as the board holds it. */
-export const letterChar = (letter: number): string => String.fromCharCode(96 + letter);
 
 /** The word `trail` spells on `letters`, in lowercase. */
 export const spell = (letters: Uint8Array, trail: Trail): string =>

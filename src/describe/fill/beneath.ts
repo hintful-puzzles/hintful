@@ -37,6 +37,27 @@ export function checkBeneath(
   checkAlong(p);
   checkBand(p);
   checkBoxes(json, d);
+  checkDictionary(json, d);
+}
+
+/** Refuses `play.dictionary` that names no spelled clue whose lengths are a
+ * length and a count, or on a board with no lines to say a word is drawn, or
+ * with another reference aid. */
+function checkDictionary(json: DescriptionJson, d: Description): void {
+  const p = json.play as PlayJson;
+  if (p.dictionary === undefined) return;
+  const { of } = p.dictionary;
+  const spelled = spelledKindsOf(json)[of];
+  if (spelled === undefined)
+    throw new CompileError(`play dictionary: deal spells no clue ${of}`);
+  if (d.clueKinds.get(spelled.lengths)?.fields.size !== 2)
+    throw new CompileError(
+      `play dictionary: ${spelled.lengths}'s records are a length and how many of it`,
+    );
+  if (p.trace === undefined)
+    throw new CompileError("play dictionary: a word is found by drawing lines");
+  if (p.sets !== undefined || p.along?.panel !== undefined)
+    throw new CompileError("play dictionary: a game has one reference aid");
 }
 
 /** Refuses `play.boxes` that names no spelled clue whose lengths are a length

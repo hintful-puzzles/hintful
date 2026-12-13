@@ -2673,6 +2673,19 @@
               "type": "string",
               "description": "Beside `trace`, a clue `deal.spelled` reads, and boxes beneath the board for its lengths (`engine/fill/record-boxes.ts`): as many of each length as the lengths' clue counts, ascending, a box a letter. A piece of line that runs one of the clue's records, whole and the way it reads, takes the first free slot of its length, the pieces in reading order, and wears that slot's color on its lines, its letters' discs and its boxes, which show its letters."
             },
+            "dictionary": {
+              "type": "object",
+              "description": "Beside `trace`, a reference aid of the clue `of` that `deal.spelled` reads (`engine/fill/word-panel.ts`): every word of each length the answer has, each marked drawn where a piece of line runs one of its records whole, fitting where `fits` holds of one, else ruled out. A pick lights the squares of the records spelling the word that still fit.",
+              "properties": {
+                "of": { "type": "string", "description": "The spelled clue kind." },
+                "fits": {
+                  "$ref": "#/$defs/formula",
+                  "description": "Whether the player's lines and crosses still allow record `k` of `of`."
+                }
+              },
+              "required": ["of", "fits"],
+              "additionalProperties": false
+            },
             "carries": {
               "type": "object",
               "description": "Beside `trace`, what the rules carry on from the lines a hint's step draws (`engine/hint/carried.ts`): by technique id, in the order said, what the step adds to its move for that technique's lines, a clause whose `{ring: words}` are those edges. A step draws every line a named technique offers because of what the step set, to the end of the run, so the player is not asked for it a square at a time. The technique is one of the ladder's, run where it stands; one stated beneath a technique that decides the same is only ever carried, and states no words.",

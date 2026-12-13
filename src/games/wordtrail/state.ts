@@ -22,11 +22,8 @@ import { readDesc } from "../../engine/game-id/desc-reader.ts";
 import { dimensionParamConfig, numberItem } from "../../engine/game-id/params.ts";
 import { choice, dims, num, paramsCodec } from "../../engine/game-id/params-codec.ts";
 import { WORD_LENGTHS } from "../../engine/generate/word-list/index.ts";
-import {
-  letterChar,
-  type Trail,
-  trailsOf,
-} from "../../engine/generate/word-list/trails.ts";
+import { letterChar } from "../../engine/generate/word-list/letters.ts";
+import { type Trail, trailsOf } from "../../engine/generate/word-list/trails.ts";
 import {
   CROSS,
   type EdgeChange,

@@ -7,6 +7,9 @@
 import { describe, expect, it } from "vitest";
 import * as spelling from "../../generated/engine/testing/fixtures/spelling/spelling.compiled.ts";
 import { FREE } from "../color/colors.ts";
+import { GOAL_WASH } from "../color/palette.ts";
+import { UI_UPDATE } from "../contract/game.ts";
+import { LEFT_BUTTON } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { fixtureGame } from "../testing/fixture-games.ts";
 import { walkHint } from "../testing/plan-walk.ts";
@@ -78,6 +81,67 @@ describe("a board of words laid as trails", () => {
     expect(
       encodeDesc(spelling as never, spelling.deal as never, sp, board.dealt as never),
     ).toBe(desc);
+  });
+});
+
+describe("the dictionary of the words the letters spell", () => {
+  const small = game.decodeParams("3x2n2de");
+  const board = game.newState(small, DESC) as FillBoard<spelling.Dealt>;
+  const sp = paramSpaceOf(spelling, { w: 3, h: 2 });
+  const aid = game.reference;
+  if (aid === undefined) throw new Error("spelling: no reference aid");
+  const statusOf = (b: FillBoard<spelling.Dealt>, word: string) =>
+    aid
+      .model(b, game.newUi(b))
+      .sections.flatMap((s) => s.items)
+      .find((item) => item.key === word)?.status;
+  const played = (set: number[]) =>
+    game.executeMove(board, { set }) as FillBoard<spelling.Dealt>;
+  /** A line along `way`, each square to the next. */
+  const drawn = (...way: number[]) =>
+    played(way.slice(1).flatMap((c, i) => [sp.edgeOf(way[i], c), way[i] < c ? 1 : 3]));
+
+  it("lists every word of the answer's lengths, fitting where a trail spells it", () => {
+    const { sections } = aid.model(board, game.newUi(board));
+    expect(new Set(sections.map((s) => s.group))).toEqual(new Set(["3 letters"]));
+    expect(statusOf(board, "cat")).toBe("outstanding");
+    expect(statusOf(board, "dog")).toBe("ruledOut");
+  });
+
+  it("marks a word drawn whole the way it reads, and no other way", () => {
+    expect(statusOf(drawn(3, 4, 5), "pen")).toBe("placed");
+    expect(statusOf(drawn(5, 4, 3), "pen")).toBe("ruledOut");
+  });
+
+  it("rules out a word whose trail a cross cuts", () => {
+    const crossed = played([sp.edgeOf(0, 1), 2]);
+    expect(statusOf(crossed, "cat")).toBe("ruledOut");
+    expect(statusOf(crossed, "pen")).toBe("outstanding");
+  });
+
+  it("lights the squares of the word picked, until a press on the board", () => {
+    const ui = game.newUi(board);
+    const ds = game.newDrawState(board, 32);
+    expect(aid.select(board, ui, "zzz")).toBeNull();
+    expect(aid.select(board, ui, "cat")).toBe(UI_UPDATE);
+    expect(aid.model(board, ui).selected).toBe("cat");
+    expect(game.interpretMove(board, ui, ds, { x: 0, y: 0 }, LEFT_BUTTON)).toBe(
+      UI_UPDATE,
+    );
+    expect(aid.model(board, ui).selected).toBeNull();
+  });
+
+  it("washes the squares of the word's trails, and no other", () => {
+    const wash = game.colors([1, 1, 1]).map(String).indexOf(String(GOAL_WASH));
+    const washed = (word: string | null) =>
+      renderScenario({
+        game,
+        id: `3x2n2de:${DESC}`,
+        ...(word === null ? {} : { selectReference: word }),
+      }).recording.ops.filter((o) => o.op === "rect" && o.color === wash).length;
+    expect(washed(null)).toBe(0);
+    expect(washed("cat")).toBe(3);
+    expect(washed("dog")).toBe(0);
   });
 });
 

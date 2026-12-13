@@ -13,6 +13,7 @@
 import { edgeBetween, pieceThrough, type SquareEdges } from "../board/square-edges.ts";
 import type { Point } from "../contract/types.ts";
 import type { FieldClue } from "./board.ts";
+import { type FillPlay, isLineValue } from "./play.ts";
 
 /** A slot of the boxes: its length, and the squares of the record filling it,
  * in the record's order, or `null` while none does. */
@@ -28,6 +29,21 @@ export interface BoxedLines {
   /** Whether the line on edge `e` runs from square `from`; true of every line
    * where lines run no way. */
   runs(e: number, from: number): boolean;
+}
+
+/** The lines of a board played as `play`, edge `e` holding `valueAt(e)`. */
+export function boxedLines(
+  g: SquareEdges,
+  play: Pick<FillPlay, "primary" | "trace">,
+  valueAt: (e: number) => number,
+): BoxedLines {
+  const back = play.trace?.back;
+  return {
+    g,
+    lined: (e) => isLineValue(play, valueAt(e)),
+    runs: (e, from) =>
+      back === undefined || from === (valueAt(e) === back ? g.b[e] : g.a[e]),
+  };
 }
 
 /** The squares of each record of `records`, a clue at the board with one field
@@ -70,6 +86,12 @@ function isPiece(lines: BoxedLines, squares: readonly number[]): boolean {
   for (let e = 0; e < g.edgeCount; e++) if (lined(e) && on.has(g.a[e])) count++;
   return count === squares.length - 1;
 }
+
+/** The records, by index, that a piece of line runs whole. */
+export const drawnRecords = (
+  lines: BoxedLines,
+  records: readonly (readonly number[])[],
+): number[] => records.flatMap((squares, k) => (isPiece(lines, squares) ? [k] : []));
 
 /** The slots as the drawn lines fill them. */
 export function filledSlots(

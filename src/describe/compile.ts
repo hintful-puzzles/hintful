@@ -99,7 +99,10 @@ function runtimeImport(
   const laying = named("layWords")
     ? `\nimport { layWords } from "${runtime.replace("solve/describe-runtime.ts", "generate/word-list/lay.ts")}";`
     : "";
-  const line = `import { ${names.join(", ")} } from "${runtime}";${spelling}${laying}`;
+  const listing = named("commonWords")
+    ? `\nimport { commonWords } from "${runtime.replace("solve/describe-runtime.ts", "generate/word-list/index.ts")}";`
+    : "";
+  const line = `import { ${names.join(", ")} } from "${runtime}";${spelling}${laying}${listing}`;
   // Read once a module: under Vitest each read of `import.meta.env` is a
   // lookup, and in the stale-read guard's condition, in every binding, it
   // doubled the cost of a solve (2026-11-10). A build folds it to `false`

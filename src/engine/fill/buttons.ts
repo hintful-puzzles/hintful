@@ -76,7 +76,7 @@ import {
 import { applyEdit, type Edit } from "./edit.ts";
 import { aimedKind } from "./game-id.ts";
 import { pickArm } from "./picks.ts";
-import { type FillPlay, type FillUi, newFillUi } from "./play.ts";
+import { type FillPlay, type FillUi, newFillUi, putOutSpot } from "./play.ts";
 import { SQUARE_DRAG_SAYS, type SquareDragInput, squareDrag } from "./square-drag.ts";
 import { type TieInput, tieInput } from "./tie.ts";
 
@@ -667,8 +667,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       if (onEdges) {
         // A press on the board puts a lit set out, and repaints where it
         // does nothing else.
-        const lit = (ui.spotSet ?? null) !== null && isMouseDown(stripModifiers(raw));
-        if (lit) ui.spotSet = null;
+        const lit = putOutSpot(ui, raw);
         const got = onEdge(b, ui, ds, p, raw);
         return lit ? (got ?? UI_UPDATE) : got;
       }

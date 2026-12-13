@@ -632,7 +632,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
       "linkArmed",
       "path",
       "picks",
-      "spotSet",
+      "spotItem",
       "washedMarks",
     ],
   },

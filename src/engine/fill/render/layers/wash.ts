@@ -6,6 +6,7 @@ import { canHold } from "../../band.ts";
 import { type Clues, type FillBoard, spaceOf } from "../../board.ts";
 import type { FillUi } from "../../play.ts";
 import { squaresOfSet } from "../../set-panel.ts";
+import { squaresOfWord } from "../../word-panel.ts";
 import type { FillSetup } from "../setup.ts";
 import { WASH_HIDES, WASHED } from "../tile-word.ts";
 
@@ -31,8 +32,9 @@ export function washesOf<C extends Clues<C>>(
 
 /** Each cell's highlight (`play.highlights`): one more than the index of
  * the first the player shows that holds there, 0 where none does. The
- * band's spotlight (`band.ts`) or a lit set's (`set-panel.ts`) is one past
- * the last, and covers the rest: it is what the player asked to see last. */
+ * band's spotlight (`band.ts`), a lit set's (`set-panel.ts`) or a lit word's
+ * (`word-panel.ts`) is one past the last, and covers the rest: it is what
+ * the player asked to see last. */
 export function highlightsOf<C extends Clues<C>>(
   { module, play }: FillSetup<C>,
   b: FillBoard<C>,
@@ -43,9 +45,11 @@ export function highlightsOf<C extends Clues<C>>(
   const spot = (play.highlights?.length ?? 0) + 1;
   const v = ui.spotlit ?? 0;
   if (v !== 0) for (let c = 0; c < out.length; c++) if (canHold(b, c, v)) out[c] = spot;
-  const set = ui.spotSet ?? null;
-  if (set !== null && play.sets !== undefined)
-    for (const c of squaresOfSet(module, b, play.sets.of, set)) out[c] = spot;
+  const item = ui.spotItem ?? null;
+  if (item !== null && play.sets !== undefined)
+    for (const c of squaresOfSet(module, b, play.sets.of, item)) out[c] = spot;
+  if (item !== null && play.dictionary !== undefined)
+    for (const c of squaresOfWord(module, b, play.dictionary.of, item)) out[c] = spot;
   return out;
 }
 

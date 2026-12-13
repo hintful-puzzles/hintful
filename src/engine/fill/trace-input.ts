@@ -8,7 +8,7 @@
  */
 
 import { edgeBetween, squareEdges } from "../board/square-edges.ts";
-import type { UiUpdate } from "../contract/game.ts";
+import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import type { PointerAction } from "../input/hint-gesture.ts";
 import { lineAhead } from "../mechanics/line-ahead.ts";
@@ -33,7 +33,7 @@ import {
 } from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { numberedLines } from "./numbered.ts";
-import { type FillPlay, type FillUi, isLineValue } from "./play.ts";
+import { type FillPlay, type FillUi, isLineValue, putOutSpot } from "./play.ts";
 
 /** What the input reads of its draw state. */
 interface Tiled {
@@ -122,8 +122,13 @@ export function traceInput<C extends Clues<C>, D extends Tiled>(
 
   return {
     crossDrag: drawing.crossDrag as TraceInput<C, D>["crossDrag"],
-    interpretMove: (b, ui, ds, p, button) =>
-      drawing.interpretMove(b, ui as FillUi & LineDrawingUi, ds, p, button),
+    interpretMove(b, ui, ds, p, button) {
+      // A press on the board puts a lit word out, and repaints where it does
+      // nothing else.
+      const lit = putOutSpot(ui, button);
+      const got = drawing.interpretMove(b, ui as FillUi & LineDrawingUi, ds, p, button);
+      return lit ? (got ?? UI_UPDATE) : got;
+    },
     previewed(b, ui) {
       const changes = dragPreview(rules, b, ui.stroke ?? null);
       return changes.length === 0 ? b : applyEdit(module, b, moveOf(b, changes));

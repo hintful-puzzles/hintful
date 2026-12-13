@@ -325,6 +325,25 @@ lengths and the squares' letters.
 - **WHEN** a board of three words is dealt
 - **THEN** its game ID lists three lengths that add up to the letters it holds
 
+### Requirement: A born board may offer a dictionary of the words it spells
+
+A born game whose lines are drawn SHALL be able to offer a reference aid
+listing every common word of each length its answer has, each marked drawn
+where a piece of line runs it whole and the way it reads, still fitting where
+the player's lines and crosses allow a trail spelling it, and ruled out
+otherwise. Picking a word SHALL light the squares of the trails that spell it
+and still fit, until a press on the board.
+
+#### Scenario: A word no trail spells
+
+- **WHEN** a listed length has a word that no trail of the letters spells
+- **THEN** the dictionary lists it as ruled out
+
+#### Scenario: A trail cut by a cross
+
+- **WHEN** the player crosses out an edge on a word's only trail
+- **THEN** the dictionary marks the word ruled out
+
 ### Requirement: A born board's drawn lines may fill boxes beneath it
 
 A born game whose lines are drawn SHALL be able to show, beneath the board, a

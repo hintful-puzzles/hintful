@@ -67,6 +67,14 @@ export const listOf = <C>(dealt: C, kind: keyof C): ClueList => dealt[kind] as C
 export interface FillModule<C> {
   /** The clues read off the dealt ones as a board loads (`deal.spelled`). */
   readonly spelled?: (sp: GridSpace, dealt: C) => Partial<C>;
+  /** The words a dictionary lists of `n` letters, and the records the marks
+   * still allow (`play.dictionary`, `word-panel.ts`). */
+  readonly commonWords?: (n: number) => readonly string[];
+  readonly dictionaryFits?: (
+    marks: CellMarks,
+    sp: GridSpace,
+    dealt: C,
+  ) => readonly number[];
   /** The sort of element the answer's values sit on: a cell, or the edge
    * between two cells side by side. */
   readonly answerSort: "cell" | "edge";

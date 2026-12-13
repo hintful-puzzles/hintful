@@ -1348,6 +1348,10 @@ spelled clue (`deal.spelled`), which says the lengths they hold and the
 letters they show; a piece of line that is one of its records takes a box's
 color through `render/layers/chains.ts`, as a numbered line takes its
 number's.
+The dictionary of such a clue (`word-panel.ts`, `play.dictionary`) lists
+every word of the answer's lengths, and its formula says which records the
+marks still allow. The word list comes from the compiled module, so only a
+board that declares one carries it.
 A list (`record-list.ts`, `play.list`) is struck by the compiled
 `recordHolds`, its clue's meaning read two-valued of the board as placed. A
 hint marks a record of a clue at the board at `recordPoint`, a point beneath

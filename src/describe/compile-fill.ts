@@ -27,7 +27,7 @@ import {
   spelledKindsOf,
   tallyKindOf,
 } from "./description.ts";
-import type { Expr } from "./expr.ts";
+import { type Expr, parse } from "./expr.ts";
 import {
   exchangedOf,
   firstKindOf,
@@ -300,6 +300,7 @@ function dealOf(
     ...(oneKind === null ? [] : suitsOf(oneKind.json, env, measured, tiers)),
     ...hideFormulasOf(json, env, measured),
     ...spelledOf(json, d),
+    ...dictionaryOf(json, env, measured),
     ...(sample !== null && "words" in sample
       ? [
           "",
@@ -336,6 +337,49 @@ function spelledOf(json: DescriptionJson, d: Description): string[] {
     "export const spelled = (sp: GridSpace, cl: Dealt) => ({",
     ...read,
     "});",
+  ];
+}
+
+/** What `play.dictionary` reads of the module: the word list, and the
+ * records of its spelled clue the marks still allow. */
+function dictionaryOf(
+  json: DescriptionJson,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  const stated = json.play?.dictionary;
+  if (stated === undefined) return [];
+  const readsClues = { yes: false };
+  const out = new Out(1);
+  const v = compileExpr(
+    measured(parse(`{k in clues(${stated.of}) where (${stated.fits})}`)),
+    new Map<string, Val>(),
+    {
+      ...env,
+      readsClues,
+      scratch: null,
+      hoist: null,
+      boardRoot: null,
+      concluding: false,
+      memo: false,
+      epoch: null,
+    },
+    out,
+  );
+  const body = [...out.text(), `  return ${v.code};`];
+  return [
+    "",
+    "/** The words the dictionary lists, from the word list. */",
+    "export { commonWords };",
+    "",
+    `/** The \`${stated.of}\` records the marks still allow. */`,
+    `export function dictionaryFits(${[
+      "b: Marks",
+      param("sp", "GridSpace", body),
+      param("cl", "Dealt", body),
+    ].join(", ")}): readonly number[] {`,
+    ...body,
+    "}",
   ];
 }
 

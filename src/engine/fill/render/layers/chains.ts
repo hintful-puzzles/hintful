@@ -25,8 +25,8 @@ import {
   spaceOf,
 } from "../../board.ts";
 import { numberedLines } from "../../numbered.ts";
-import { isLineValue } from "../../play.ts";
 import {
+  boxedLines,
   filledSlots,
   recordSquares,
   type Slot,
@@ -138,13 +138,7 @@ function boxedFor<C extends Clues<C>>(
   const g = squareEdges(b.w, b.h);
   const sp = spaceOf(module, b);
   const valueAt = (e: number) => b.values[sp.edgeOf(g.a[e], g.b[e])];
-  const back = play.trace?.back;
-  const lines = {
-    g,
-    lined: (e: number) => isLineValue(play, valueAt(e)),
-    runs: (e: number, from: number) =>
-      back === undefined || from === (valueAt(e) === back ? g.b[e] : g.a[e]),
-  };
+  const lines = boxedLines(g, play, valueAt);
   const slots = filledSlots(
     lines,
     recordSquares(b.dealt[records] as unknown as FieldClue),

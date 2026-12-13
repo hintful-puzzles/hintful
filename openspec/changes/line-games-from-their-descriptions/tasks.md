@@ -1,6 +1,6 @@
 ## Next
 
-Wordtrail (2.4), split below: 2.4e is next.
+Wordtrail (2.4), split below: 2.4f, the flip, is next.
 
 ## 1. Design
 
@@ -87,8 +87,13 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.4d Pieces of line filling word boxes beneath the board (4, 5):
         `play.boxes`, on `spelling`, spelled letters drawn as capitals.
         The flip looks at the frames.
-  - [ ] 2.4e The dictionary as a reference over the enumerated clue (10).
-  - [ ] 2.4f The flip, its hint's word terms stated as terms (9).
+  - [x] 2.4e The dictionary as a reference over the enumerated clue (10):
+        `play.dictionary`, on `spelling`.
+  - [ ] 2.4f The flip, its hint's word terms stated as terms (9), and each
+        step's `reference` the words it names, which the panel marks. A picked
+        word washes its squares, as a picked domino does (`FillUi.spotItem`),
+        where Wordtrail outlines them: list that, and look at it over colored
+        words.
 - [ ] 2.5 Spokes born.
 - [ ] 2.6 Bridges born.
 - [ ] 2.7 Signpost born.

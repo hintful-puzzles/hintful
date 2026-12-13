@@ -33,16 +33,16 @@ export function fillChanged<C extends Clues<C>>(
       const { cursor } = ui;
       // A line being drawn ran over the board that was replaced.
       if (play.trace !== undefined) ui.stroke = null;
-      // The picks and a lit set helped find the answer, which the finished
+      // The picks and a lit item helped find the answer, which the finished
       // board shows without them.
       if (
-        (ui.picks !== undefined || ui.spotSet !== undefined) &&
+        (ui.picks !== undefined || ui.spotItem !== undefined) &&
         old !== null &&
         status(module, reading, old) !== "solved" &&
         status(module, reading, b) === "solved"
       ) {
         if (ui.picks !== undefined) ui.picks = [null, null];
-        if (ui.spotSet !== undefined) ui.spotSet = null;
+        if (ui.spotItem !== undefined) ui.spotItem = null;
       }
       // A move ends a gathered selection, an undo's or a hint's too.
       if (gathers) Object.assign(ui, { selected: [], keySweep: false });

@@ -107,6 +107,7 @@ import { setPanel } from "./set-panel.ts";
 import { edgeTextOf, textFormat } from "./text-format.ts";
 import { type TraceInput, traceInput } from "./trace-input.ts";
 import { marginSidesOf } from "./value-margin.ts";
+import { wordPanel } from "./word-panel.ts";
 
 /** What a game born from its description's compiled module holds. */
 export interface BornModule<C>
@@ -544,7 +545,7 @@ export function fillGame<C extends Clues<C> & object>(
       if (aimedKind(module) !== null) ui.aim = null;
     }
     if (play.picks !== undefined) ui.picks = [null, null];
-    if (play.sets !== undefined) ui.spotSet = null;
+    if (play.sets !== undefined || play.dictionary !== undefined) ui.spotItem = null;
     // The app reads a `Ui` with a pencil mode as one that takes notes.
     if (play.tie !== undefined) Object.assign(ui, { pencilMode: false, pin: null });
     // A hexagon's store has no cell at its top left; the cursor starts on
@@ -638,6 +639,7 @@ export function fillGame<C extends Clues<C> & object>(
     ...(play.sets === undefined || play.alone === undefined
       ? {}
       : { reference: setPanel(module, play.sets, play.alone) }),
+    ...(play.dictionary === undefined ? {} : { reference: wordPanel(module, play) }),
     // A plain number has no cells to be done with, so is never counted.
     ...(!numbersCounted && play.status === undefined && play.claims === undefined
       ? {}
