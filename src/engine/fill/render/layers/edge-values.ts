@@ -14,6 +14,7 @@ import type { EdgeValuePainter } from "../../../render/pieces/edge-value.ts";
 import { type WinTone, winSlot } from "../../../render/win-wave.ts";
 import type { FillMistake } from "../../answer.ts";
 import { type Clues, type FillBoard, spaceOf } from "../../board.ts";
+import { exitsOn } from "../../exits.ts";
 import type { FillPalette } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
 import {
@@ -70,11 +71,14 @@ export function edgeWordsOf<C extends Clues<C>>(
     const dropped =
       drawn !== null && shown.values[e] !== line && drawn.values[e] === line;
     const held = dropped ? (line as number) : shown.values[e];
-    const v = shown.fixed[e] && held === blank ? 0 : held;
+    const barred = shown.fixed[e] !== 0 && held === blank;
+    const v = barred ? 0 : held;
     if (v > VALUE_MASK) throw new Error(`edge ${e}: value ${v} has no room in a side`);
     const ends = [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]] as const;
     const flags =
-      (errors[e] === 1 && v !== 0 ? 1 << EDGE_ERR_SHIFT : 0) |
+      // An edge drawn as none breaks no rule: its error bit says the board
+      // fixes it at no line, which a step citing it draws as a bar.
+      ((errors[e] === 1 && v !== 0) || barred ? 1 << EDGE_ERR_SHIFT : 0) |
       (wrong.has(e) ? 1 << EDGE_MISTAKE_SHIFT : 0) |
       (added ? 1 << EDGE_ADDED_SHIFT : 0) |
       (dropped ? 1 << EDGE_DROPPED_SHIFT : 0);
@@ -93,6 +97,10 @@ export function edgeWordsOf<C extends Clues<C>>(
         if (x < 0 || y < 0 || x >= w || y >= h)
           out[c] |= cx.rimWall << (EDGE_VALUE_BITS * d);
       }
+  // A line that leaves the board does so by a side no edge is on.
+  if (cx.ends !== null)
+    for (const { cell, side } of exitsOn(cx.ends, shown))
+      out[cell] |= (line as number) << (EDGE_VALUE_BITS * side);
   return out;
 }
 
@@ -163,16 +171,30 @@ export function coveredSide(pal: FillPalette, edgeWord: number): number {
 export function paintEdgeValues(pal: FillPalette, f: TileFrame, drawn?: number): void {
   const piece = (f.chain >> PIECE_SHIFT) & CHAIN_FIELD;
   const arrives = (f.chain >> ARRIVES_SHIFT) & CHAIN_FIELD;
-  const marks: { painter: EdgeValuePainter; d: number; color: number }[] = [];
+  const marks: {
+    placed: { painter: EdgeValuePainter; slot: readonly number[] };
+    d: number;
+    color: number;
+    beside: number;
+  }[] = [];
   const edged: { painter: EdgeValuePainter; d: number }[] = [];
+  // The sides of the square holding value `v`.
+  const beside = (v: number): number =>
+    [0, 1, 2, 3].reduce(
+      (s, d) =>
+        ((f.edgeWord >> (EDGE_VALUE_BITS * d)) & VALUE_MASK) === v ? s | (1 << d) : s,
+      0,
+    );
   // A side a step reasons from that holds nothing: a line it tries, where
   // the answer has a line to try.
   const tried = [...pal.edgeByValue.values()].find((p) => p.painter.thin);
   for (let d = 0; d < 4; d++) {
     const v = (f.edgeWord >> (EDGE_VALUE_BITS * d)) & VALUE_MASK;
     const placed = v === 0 ? undefined : pal.edgeByValue.get(v);
-    if (v === 0 && f.hintWord & (1 << (HINT_SIDE_SHIFT + d)))
-      tried?.painter.thin?.(f.dr, f.tile, d, COL_HINT_OUTLINE);
+    if (v === 0 && f.hintWord & (1 << (HINT_SIDE_SHIFT + d))) {
+      if (f.edgeWord & (1 << (EDGE_ERR_SHIFT + d))) paintBar(f, d);
+      else tried?.painter.thin?.(f.dr, f.tile, d, COL_HINT_OUTLINE);
+    }
     if (placed === undefined || f.tint & (1 << (TINT_INSIDE_SHIFT + d))) continue;
     const bad =
       f.edgeWord & ((1 << (EDGE_ERR_SHIFT + d)) | (1 << (EDGE_MISTAKE_SHIFT + d)));
@@ -208,7 +230,7 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame, drawn?: number):
                 : line > 0
                   ? pal.COL_TINT_LINE + line - 1
                   : placed.slot[0];
-    marks.push({ painter: placed.painter, d, color });
+    marks.push({ placed, d, color, beside: beside(v) });
     // A lit line is edged as a colored one is, so the flash's pale lead
     // reads on the square.
     if (chain > 0 && !added && !dropped && bad === 0 && !reasoned)
@@ -216,5 +238,27 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame, drawn?: number):
   }
   for (const { painter, d } of edged)
     painter.under?.(f.dr, f.tile, d, pal.COL_CHAIN_EDGE);
-  for (const { painter, d, color } of marks) painter.paint(f.dr, f.tile, d, color);
+  for (const { placed, d, beside } of marks)
+    placed.painter.bed?.(f.dr, f.tile, d, beside, placed.slot);
+  for (const { placed, d, color, beside } of marks)
+    placed.painter.paint(f.dr, f.tile, d, color, beside, placed.slot);
+}
+
+/** A short bar along side `d`, for a side a step reasons from that the board
+ * holds no line across: nothing else is drawn there to take the outline's
+ * color. */
+function paintBar({ dr, tile, ts }: TileFrame, d: number): void {
+  const half = Math.max(2, Math.floor(ts / 5));
+  const thick = Math.max(2, Math.floor(ts / 10));
+  const mid = Math.floor(ts / 2);
+  const far = ts - thick;
+  dr.drawRect(
+    [
+      { x: tile.x + mid - half, y: tile.y, w: 2 * half, h: thick },
+      { x: tile.x + far, y: tile.y + mid - half, w: thick, h: 2 * half },
+      { x: tile.x + mid - half, y: tile.y + far, w: 2 * half, h: thick },
+      { x: tile.x, y: tile.y + mid - half, w: thick, h: 2 * half },
+    ][d],
+    COL_HINT_OUTLINE,
+  );
 }

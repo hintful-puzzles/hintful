@@ -441,6 +441,13 @@ description author acts on:
   puts a clue at that end square, valued the direction off the board, which
   `play.lines.exits` counts. A sampled deal derives a clue only from those it
   deals before it, so such a clue stands first among the kinds.
+- **A board of lines is drawn from what it declares.** `paint: rail` draws a
+  square's two sides as one piece of track, where `line` draws each side on
+  its own; either serves `play.lines`. A declared `ends` gives the board a
+  margin all round, letters the exits (rows' first) and puts each line's
+  number across from its axis's exits, so no key says any of that. Lines that
+  are one piece (`lines.one`) win along themselves, from the first exit. A
+  side a step cites that the board fixes at no line is drawn as a bar.
 - **A mark on the cells may name a clue** (`notation: "one of clues(kind)"`,
   Galaxies' arrow): read `arrow(c)`, the clue or none, and made by
   `mark(c, q)`, which is false where `c` names another clue. Its `means`

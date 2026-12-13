@@ -24,9 +24,11 @@ import { answerEnv, param } from "./emit.ts";
 
 /**
  * `numbers`, the clue kinds a fill game writes as a number on their cell:
- * each at a cell, of more than one value, and not the kind the board is
- * dealt holding (`play.dealt`, drawn as its value) or the kind that gives a
- * cell's piece its shape (`play.shape`, drawn as the piece); and `clueCells`, the
+ * each at a cell, of more than one value, and not one drawn another way: the
+ * kind the board is dealt holding (`play.dealt`, its value), the one giving a
+ * cell's piece its shape (`play.shape`, the piece), a square's dealt sides
+ * (`play.lifted`, the lines) or the exits (a line number's `ends`); and
+ * `clueCells`, the
  * cells each one's meaning reads, the sets its `means` ranges over with `at`
  * its cell. The engine draws a number's cells as its block, judges it done
  * where they are all decided, and searches the cells of the number with
@@ -108,8 +110,8 @@ export function numbersOf(
 }
 
 /** The clue kinds written as a number on their cell, each with its kind:
- * at a cell, of more than one value, and neither the kind the board is
- * dealt holding nor the one shaping a cell's piece ({@link numbersOf}). */
+ * at a cell, of more than one value, and drawn no other way
+ * ({@link numbersOf}). */
 function numberKinds(json: DescriptionJson, d: Description): [string, DescribedClue][] {
   if (json.play === undefined) return [];
   const oneValued = (value: Expr | null): boolean => {
@@ -130,11 +132,16 @@ function numberKinds(json: DescriptionJson, d: Description): [string, DescribedC
     means.a.args.length === 1 &&
     means.a.args[0].k === "name" &&
     means.a.args[0].name === "at";
+  const exits = (json.id ?? []).flatMap((s) =>
+    "numbers" in s && s.ends !== undefined ? [s.ends.kind] : [],
+  );
   return [...d.clueKinds].filter(
     ([kind, c]) =>
       c.at === "cell" &&
       kind !== json.play?.dealt &&
       kind !== shape &&
+      kind !== json.play?.lifted &&
+      !exits.includes(kind) &&
       !oneValued(c.value) &&
       !(dealOnly && setsItsValue(c.means)),
   );

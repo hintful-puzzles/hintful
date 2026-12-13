@@ -1,5 +1,6 @@
 /** Each line's clue past its end, red where its line breaks it and hatched
- * where a step stripes its line. */
+ * where a step stripes its line. Where lines leave the board, the clue is in
+ * the margin across from its axis's exits. */
 
 import { COL_BACKGROUND, COL_ERROR } from "../../../color/roles.ts";
 import { hatchPeriod } from "../../../render/hatch.ts";
@@ -39,25 +40,36 @@ export const lineClues: FillSite = {
       const key = (err ? 1 : 0) | (hatched ? 2 : 0);
       if (!ds.clues.changed(k, key)) continue;
       const row = k < h;
+      // Before the line's start where its exits are past its end.
+      const before = row ? cx.ends?.rows === 4 : cx.ends?.columns === 2;
+      const at = before ? coord(0, ts) - end : coord(row ? w : h, ts) + 1;
       const box = row
-        ? { x: coord(w, ts) + 1, y: coord(k, ts), w: end - 1, h: ts }
-        : { x: coord(k - h, ts), y: coord(h, ts) + 1, w: ts, h: end - 1 };
+        ? { x: at, y: coord(k, ts), w: end - 1, h: ts }
+        : { x: coord(k - h, ts), y: at, w: ts, h: end - 1 };
       dr.drawRect(box, COL_BACKGROUND);
       if (hatched) dr.drawHatch(box, hatchPeriod(ts));
-      if (v >= 0)
+      if (v >= 0) {
+        // Past the end it hugs the far edge of its margin, which may be
+        // narrow; in a whole tile's margin it sits in the middle.
+        const half = Math.floor(ts / 2);
+        const centered = cx.ends !== null;
+        const middle = { x: box.x + half, y: box.y + half };
         dr.drawText(
-          row
-            ? { x: coord(w + 1, ts), y: coord(k, ts) + Math.floor(ts / 2) }
-            : { x: coord(k - h, ts) + Math.floor(ts / 2), y: coord(h + 1, ts) },
+          centered
+            ? middle
+            : row
+              ? { x: coord(w + 1, ts), y: middle.y }
+              : { x: middle.x, y: coord(h + 1, ts) },
           {
-            align: row ? "right" : "center",
-            baseline: row ? "mathematical" : "alphabetic",
+            align: row && !centered ? "right" : "center",
+            baseline: row || centered ? "mathematical" : "alphabetic",
             fontType: "variable",
             size,
           },
           err ? COL_ERROR : COL_INK,
           String(v),
         );
+      }
       dr.drawUpdate(box);
     }
   },

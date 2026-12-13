@@ -1,16 +1,19 @@
-/** What the first frame draws under every tile: the grid's frame, and the
- * values heading the margin of clues one a value, where the board has them.
+/** What the first frame draws under every tile: the grid's frame, the
+ * letters of the exits where lines leave the board, and the values heading
+ * the margin of clues one a value, where the board has them.
  * The lines' labels are a site (`sites/labels.ts`), since an order moves
  * them. */
 
 import type { GameDrawing } from "../../contract/game.ts";
 import { glyphFont } from "../../render/draw.ts";
 import type { Clues, FillBoard } from "../board.ts";
+import { exitsOn } from "../exits.ts";
 import type { FillDrawState } from "../render.ts";
 import { marginHeadings } from "../value-margin.ts";
 import type { CellLayout } from "./cell-text.ts";
-import { COL_CELL, COL_GRID, COL_LABEL } from "./palette.ts";
+import { COL_CELL, COL_GRID, COL_INK, COL_LABEL } from "./palette.ts";
 import type { FillSetup } from "./setup.ts";
+import { DIRS } from "./tile-word.ts";
 
 export function drawFrame<C extends Clues<C>>(
   cx: FillSetup<C>,
@@ -44,6 +47,21 @@ export function drawFrame<C extends Clues<C>>(
           ? COL_GRID
           : cx.pal.COL_WALL,
     );
+  // Each exit's letter, in the margin the line leaves into.
+  if (cx.ends !== null)
+    exitsOn(cx.ends, state).forEach(({ cell, side }, k) => {
+      const [dx, dy] = DIRS[side];
+      const half = Math.floor(ts / 2);
+      dr.drawText(
+        {
+          x: coord((cell % w) + dx, ts) + half,
+          y: coord(Math.floor(cell / w) + dy, ts) + half,
+        },
+        glyphFont(half),
+        COL_INK,
+        String.fromCharCode(65 + k),
+      );
+    });
   // Each value heading its clues in the margin, as large as they are: on a
   // board drawn as pictures, as its note, the piece's mark alone (Magnets'
   // + and −, upstream's headings), where its painter draws one.

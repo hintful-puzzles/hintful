@@ -38,6 +38,9 @@ function drawEdgeRing(
   const across = ny === y;
   // The side the first square has toward the second: right, or down.
   const d = across ? 1 : 2;
+  const { slot } = pal.edgeByValue.get(edge.value) ?? { slot: [] };
+  // The mark as it runs straight through, across the side both ways.
+  const through = (side: number): number => (1 << side) | (1 << ((side + 2) % 4));
   if ([...pal.edgeByValue.values()].some((p) => p.painter.covers)) {
     const text = [hint.markStyle.text(x, y), hint.markStyle.text(nx, ny)];
     const thickness = Math.max(2, Math.floor(ts / 12));
@@ -66,8 +69,9 @@ function drawEdgeRing(
                   w: ts,
                   h: ts,
                 });
-                painter.paint(dr, tile(x, y), d, ink);
-                painter.paint(dr, tile(nx, ny), (d + 2) % 4, ink);
+                const back = (d + 2) % 4;
+                painter.paint(dr, tile(x, y), d, ink, through(d), slot);
+                painter.paint(dr, tile(nx, ny), back, ink, through(back), slot);
               },
             }),
       },
@@ -82,8 +86,9 @@ function drawEdgeRing(
       ? { x: mx - s, y: my - s / 2, w: s, h: s }
       : { x: mx - s / 2, y: my - s, w: s, h: s };
     const after = across ? { ...before, x: mx } : { ...before, y: my };
-    painter.paint(dr, before, d, ink);
-    painter.paint(dr, after, (d + 2) % 4, ink);
+    const back = (d + 2) % 4;
+    painter.paint(dr, before, d, ink, through(d), slot);
+    painter.paint(dr, after, back, ink, through(back), slot);
   });
 }
 

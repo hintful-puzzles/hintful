@@ -2,7 +2,7 @@
  * A board of lines with sides dealt as givens and two ways off it
  * (`play.lifted`, `play.lines.exits`, a line number's `ends`), on the `laying`
  * fixture: how its ID is read, what the givens fix, how an exit counts, and
- * how a given square is drawn.
+ * how the track, its exits and the line numbers are drawn.
  */
 
 import { describe, expect, it } from "vitest";
@@ -10,12 +10,17 @@ import * as laying from "../../generated/engine/testing/fixtures/laying/laying.c
 import { loadVerdict } from "../contract/desc-error.ts";
 import { LEFT_BUTTON } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
+import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { paramSpaceOf, ruledValues } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { applyEdit } from "./edit.ts";
+import { endsOf } from "./exits.ts";
 import { fillGame } from "./game.ts";
-import { fillSlots } from "./render/palette.ts";
+import { paintEdgeValues } from "./render/layers/edge-values.ts";
+import { loopOrder } from "./render/layers/loop-wave.ts";
+import { fillPalette, fillSlots } from "./render/palette.ts";
+import { EDGE_ERR_SHIFT, HINT_SIDE_SHIFT } from "./render/tile-word.ts";
 
 const TS = 32;
 const LINE = 1;
@@ -130,5 +135,96 @@ describe("a fill board of lines with sides dealt and ways off it", () => {
     const { recording } = renderScenario({ game, id: `3x3:${DESC}` });
     const lifted = recording.ops.filter((o) => o.op === "rect" && o.color === given);
     expect(lifted.length).toBeGreaterThan(0);
+  });
+
+  const texts = (moves: Parameters<typeof renderScenario>[0]["moves"] = []) =>
+    renderScenario({ game, id: `3x3:${DESC}`, moves }).recording.ops.flatMap((o) =>
+      o.op === "text" ? [o] : [],
+    );
+  /** The board's near and far edges in the frame, at this tile size. */
+  const near = TS;
+  const far = TS * 4;
+
+  it("letters the exits, the row's first, and draws no clue of theirs", () => {
+    const all = texts();
+    const [a, b] = ["A", "B"].map((t) => all.find((o) => o.text === t));
+    expect(a?.x).toBeLessThan(near);
+    expect(b?.y).toBeGreaterThan(far);
+    // The letters and the six line numbers: neither an exit's side nor a
+    // dealt square's is written on it.
+    expect(all.length).toBe(8);
+  });
+
+  it("puts a line's number across from its axis's exits", () => {
+    const numbers = texts().filter((o) => /\d/.test(o.text));
+    expect(numbers.filter((o) => o.y < near).map((o) => o.text)).toEqual([
+      "1",
+      "1",
+      "2",
+    ]);
+    expect(numbers.filter((o) => o.x > far).map((o) => o.text)).toEqual([
+      "0",
+      "3",
+      "1",
+    ]);
+  });
+
+  // Rails run along the board's lines or bend round a corner, and sleepers
+  // lie across them.
+  it("draws a square's two sides as one piece of track", () => {
+    /** The sleepers in the bottom right square. */
+    const sleepers = (moves: Parameters<typeof texts>[0]) => {
+      const { recording } = renderScenario({ game, id: `3x3:${DESC}`, moves });
+      const wood = fillSlots(laying.play, true).COL_GIVEN;
+      return recording.ops.flatMap((o) =>
+        o.op === "line" &&
+        o.color !== wood &&
+        o.thickness === 3 &&
+        o.x1 > 3 * TS &&
+        o.y1 > 3 * TS
+          ? [o]
+          : [],
+      );
+    };
+    // Its way off the board alone: two short ends, and no sleeper.
+    expect(sleepers([])).toEqual([]);
+    const bent = sleepers([{ set: [edge(7, 8), LINE] }]);
+    expect(bent.length).toBeGreaterThan(0);
+    expect(bent.every((o) => o.x1 !== o.x2 && o.y1 !== o.y2)).toBe(true);
+    const straight = sleepers([{ set: [edge(5, 8), LINE] }]);
+    expect(straight.length).toBeGreaterThan(0);
+    expect(straight.every((o) => o.y1 === o.y2)).toBe(true);
+  });
+
+  it("runs the win along the track from its first way off", () => {
+    const solved = applyEdit(laying, fresh(), { set: [edge(5, 8), LINE] });
+    const order = loopOrder(
+      { module: laying, play: laying.play, ends: endsOf(laying.deal) } as never,
+      solved,
+    );
+    expect([3, 4, 5, 8].map((c) => order[c])).toEqual([0, 1, 2, 3]);
+    expect(order[0]).toBe(-1);
+  });
+
+  // A side a step reasons from that holds no line: tried where it is open,
+  // barred where the board fixes it so.
+  it("bars a cited side the board fixes at no line", () => {
+    const pal = fillPalette(laying.play, false, false, true, false, false, false);
+    const drawn = (edgeWord: number) => {
+      const dr = new RecordingDrawing(pal.colors([1, 1, 1]));
+      paintEdgeValues(pal, {
+        dr,
+        ts: TS,
+        tile: { x: 0, y: 0, w: TS, h: TS },
+        edgeWord,
+        hintWord: 1 << HINT_SIDE_SHIFT,
+        tint: 0,
+        word: 0,
+        chain: 0,
+      } as never);
+      return dr.ops.map((o) => o.op);
+    };
+    expect(drawn(0)).toEqual(["line", "line"]);
+    expect(drawn(1 << EDGE_ERR_SHIFT)).toEqual(["rect"]);
   });
 });

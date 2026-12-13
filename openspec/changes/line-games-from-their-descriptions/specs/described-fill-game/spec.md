@@ -254,3 +254,27 @@ that way out as one of its lines.
 
 - **WHEN** a column's number is signed
 - **THEN** the column's end square takes one line fewer along its edges
+
+### Requirement: A born board of lines draws its exits and its track
+
+Where a born game's ID marks where lines leave the board, the board SHALL
+letter each way out beside the grid, the rows' before the columns', and SHALL
+draw each row's and column's number across the grid from its axis's ways out.
+A game SHALL be able to draw its lines as railway track, a square's two sides
+making one straight or curved piece and a single side two short ends.
+
+#### Scenario: A way out at the left and one at the bottom
+
+- **WHEN** a board has a way out on a row's left and on a column's bottom
+- **THEN** they are lettered A and B, the columns' numbers are above the grid
+  and the rows' to its right
+
+### Requirement: A born line's win runs along it
+
+Where a born game's lines make one piece, the win highlight SHALL travel along
+them, from the first way out where the board has one.
+
+#### Scenario: A track between two ways out
+
+- **WHEN** the track from A to B is completed
+- **THEN** the highlight starts at A's square

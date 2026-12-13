@@ -3,9 +3,10 @@
 # A fixture, not a game: one line of track, a loop or a path from one way off
 # the board to another, each row and column counting its squares with track,
 # some squares dealt their two sides. For the fill engine's tests of sides
-# dealt as givens (`play.lifted`), of exits (`play.lines.exits`) and of line
-# numbers that mark them (`ends`), on a description that names no game. Its
-# deal samples a loop, so only an ID puts an exit on a board.
+# dealt as givens (`play.lifted`), of exits (`play.lines.exits`), of line
+# numbers that mark them (`ends`) and of the rails drawn, on a description
+# that names no game. Its deal samples a loop, so only an ID puts an exit on
+# a board.
 game: laying
 produces: lines
 sizes:
@@ -89,15 +90,13 @@ clues:
 freedom: { kind: fill }
 play:
   values:
-    1: { does: draw a line, key: L, paint: line }
+    1: { does: draw a line, key: L, paint: rail }
     2: { does: cross it out, key: X, paint: cross }
   primary: 1
   secondary: 2
   blank: 2
   lines: { takes: 2, exits: exits(c), one: true }
   lifted: sides
-  # Neither is a number to draw on its square.
-  plain: [end, sides]
   boards: [3x3, 4x4]
   hintMarks:
     ring: the edges the step decides.

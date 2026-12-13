@@ -1,8 +1,8 @@
 ## Next
 
-Tracks (2.3), at 2.3e, the drawing, on the `laying` fixture, which holds
-Tracks' shape of board (sides dealt, two exits, counts on the lines) and
-whose exits only an ID puts there until 2.3g's deal.
+Tracks (2.3), at 2.3f, the walk roles (`prerequisite`, `fallback`). The
+drawing (2.3e) is on the `laying` fixture, which holds Tracks' shape of board
+and whose exits only an ID puts there until 2.3g's deal.
 
 ## 1. Design
 
@@ -67,9 +67,9 @@ reads its gap entry again against its tree and records how much of its
         release, as in Tracks.
   - [x] 2.3d Sides dealt as givens (6, 10): `play.lifted`, a stream's
         `alphabet` and a line number's `ends`, on `laying`.
-  - [ ] 2.3e The drawing (7-9, 13): rails composed from a square's sides,
-        exits off the rim with their letters, line clues at top and right,
-        the win wave along the track, the evidence bar and emptied ring.
+  - [x] 2.3e The drawing (7-9, 13): `paint: rail`, exits and their line
+        numbers read off `ends`, the win along the line, a bar on a blocked
+        side.
   - [ ] 2.3f Walk roles stated, `prerequisite` and `fallback` (12).
   - [ ] 2.3g The deal (11): a track walked rim to rim through every line,
         detoured round a refused clue, givens added while the ladder
@@ -78,7 +78,14 @@ reads its gap entry again against its tree and records how much of its
         letter `o` is written alone where it is off (Mosaic's `written: off`
         writes `o0`).
   - [ ] 2.3h The flip. An ID with two exits on columns, or on rows, is to
-        be refused by the description's rules.
+        be refused by the description's rules. Set
+        against Tracks' own (2.3e left these): a cited side on the board's
+        rim has no mark (`SIDE` names edges alone), the text copy shows no
+        exit and puts the columns' numbers below, and a marking drag previews
+        without upstream's add and remove colors. A counted row's number is
+        hatched with its row, not recolored (a recolored one looked
+        dark in the app, though the board canvas held the hint color; the
+        `hint-colors` layer over it is the likely cause).
 - [ ] 2.4 Wordtrail born.
 - [ ] 2.5 Spokes born.
 - [ ] 2.6 Bridges born.

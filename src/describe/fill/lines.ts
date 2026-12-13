@@ -3,6 +3,10 @@
  * square to square, and marks on the squares beside them.
  */
 
+import {
+  EDGE_VALUE_PAINTERS,
+  type EdgeValuePainter,
+} from "../../engine/render/pieces/edge-value.ts";
 import { CompileError } from "../compile-sorts.ts";
 import {
   type Description,
@@ -25,7 +29,8 @@ function checkTakes(json: DescriptionJson, p: PlayJson): void {
   const paint = (v?: number) => (v === undefined ? undefined : p.values?.[v]?.paint);
   if (
     json.answer.value.sort !== "edge" ||
-    paint(p.primary) !== "line" ||
+    !(EDGE_VALUE_PAINTERS as Record<string, EdgeValuePainter>)[paint(p.primary) ?? ""]
+      ?.joins ||
     paint(p.secondary) !== "cross" ||
     p.blank !== p.secondary
   )

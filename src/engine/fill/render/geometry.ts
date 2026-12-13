@@ -33,6 +33,9 @@ export interface FillShape {
   readonly marginEnd: number;
   /** The lines have clues past their end. */
   readonly lineClued: boolean;
+  /** Lines leave the board, so it keeps a tile's margin all round, for what
+   * the exits are called and the line clues across from them. */
+  readonly exits: boolean;
   /** The board has clues at slots. */
   readonly slotted: boolean;
   /** The board has clues at edges, in gaps between the cells. */
@@ -56,6 +59,7 @@ export function fillMetrics(shape: FillShape) {
     margined,
     marginEnd,
     lineClued,
+    exits,
     slotted,
     gapped,
     hexagon,
@@ -83,7 +87,7 @@ export function fillMetrics(shape: FillShape) {
   // an eighth more, upstream towers.c's BORDER, or the rim where that is wider.
   const slotMargin = (ts: number): number => Math.max(ts + Math.floor(ts / 8), rim(ts));
   const startAt = (ts: number, d: number): number =>
-    lineLabels
+    lineLabels || exits
       ? ts
       : d > 0
         ? d * ts + (margined ? rim(ts) : Math.floor(ts / 4))
@@ -91,13 +95,15 @@ export function fillMetrics(shape: FillShape) {
           ? slotMargin(ts)
           : rim(ts);
   const end = (ts: number): number =>
-    marginEnd > 0
-      ? marginEnd * ts + rim(ts)
-      : lineClued
-        ? ts + 2
-        : slotted
-          ? slotMargin(ts)
-          : rim(ts);
+    exits
+      ? ts
+      : marginEnd > 0
+        ? marginEnd * ts + rim(ts)
+        : lineClued
+          ? ts + 2
+          : slotted
+            ? slotMargin(ts)
+            : rim(ts);
   // A board with clues at edges has a gap between every two cells to draw
   // them in, half a tile wide (upstream unequal.c's).
   const gapOf = (ts: number): number => (gapped ? Math.floor(ts / 2) : 0);

@@ -18,6 +18,7 @@ import {
 } from "../board.ts";
 import { countedOf } from "../counts.ts";
 import { discKindsOf, discPlaceOf } from "../discs.ts";
+import { endsOf } from "../exits.ts";
 import { aimedKind, type ClueMax, kindsAt, partKindsOf } from "../game-id.ts";
 import { gapKindsOf } from "../gaps.ts";
 import { boardGlyphs, clueDrawn } from "../glyphs.ts";
@@ -91,9 +92,11 @@ export function fillSetup<C extends Clues<C>>(
   const stones = (play.stones ?? null) as (keyof C & string) | null;
   /** The clue kind the drawn lines run through (`play.trace.numbered`). */
   const numbered = play.trace?.numbered?.clue ?? null;
-  /** Whether the win flash runs along the drawn lines, round a loop or
-   * through the numbers, lighting them and no square's ground. */
-  const lineWave = play.trace?.loops === true || numbered !== null;
+  /** Whether the win flash runs along the drawn lines, along the one they
+   * make or through the numbers, lighting them and no square's ground. */
+  const lineWave = play.lines?.one === true || numbered !== null;
+  /** Where the lines leave the board, `null` where they never do. */
+  const ends = endsOf(module.deal);
   const clueCells = module.clueCells ?? {};
   /** The kinds at the dealt partition's parts, each drawn at its part's
    * first cell as its number and its sign. */
@@ -197,6 +200,7 @@ export function fillSetup<C extends Clues<C>>(
     margined,
     marginEnd: margined ? (play.ends?.end.length ?? 0) : 0,
     lineClued: lineClues.length > 0,
+    exits: ends !== null,
     slotted,
     gapped,
     hexagon,
@@ -400,6 +404,7 @@ export function fillSetup<C extends Clues<C>>(
     stoneAt,
     numbered,
     lineWave,
+    ends,
     marginValues,
     marginSides,
     labelParts,

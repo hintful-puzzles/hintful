@@ -6280,8 +6280,8 @@ export const MODULES = [
       {
         within: "edgeWordsOf",
         why: "an edge the board fixes open is drawn as a cross",
-        find: "shown.fixed[e] && held === blank ? 0",
-        replace: "shown.fixed[e] && held === -1 ? 0",
+        find: "shown.fixed[e] !== 0 && held === blank;",
+        replace: "shown.fixed[e] !== 0 && held === -1;",
       },
     ],
   },
@@ -6693,6 +6693,87 @@ export const MODULES = [
         find: "out.push(sp.edgeOf(y * w + x, (y + 1) * w + x));",
         replace:
           "out.push(sp.edgeOf(y * w + x, y * w + x + 1 - (x + 1 === w ? 1 : 0)));",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/render/layers/edge-values.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/laying/laying.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "edgeWordsOf",
+        why: "a line leaving the board is not drawn to its edge",
+        find: "out[cell] |= (line as number) << (EDGE_VALUE_BITS * side);",
+        replace: "out[cell] |= 0;",
+      },
+      {
+        within: "paintEdgeValues",
+        why: "a cited side the board blocks is drawn as a line it tries",
+        find: "paintBar(f, d);",
+        replace: "tried?.painter.thin?.(f.dr, f.tile, d, COL_HINT_OUTLINE);",
+      },
+    ],
+  },
+  {
+    module: "src/engine/render/pieces/edge-value.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/laying/laying.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "partnerOf",
+        why: "a square's two sides of track are drawn as two ends",
+        find: "return others.length === 1 ? others[0] : null;",
+        replace: "return null;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/render/sites/line-clues.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/laying/laying.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "lineClues",
+        why: "a line's number stays past its end, over the exits",
+        find: "const before = row ? cx.ends?.rows === 4 : cx.ends?.columns === 2;",
+        replace: "const before = false;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/render/layers/loop-wave.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/laying/laying.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "loopOrder",
+        why: "the win runs round a loop where the line has two ends",
+        find: "if (from !== undefined) return stepsFrom(from, links, b.w * b.h);",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/exits.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/laying/laying.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "exitsOn",
+        why: "the column's exit is lettered before the row's",
+        find: "column(p) - column(q) ||",
+        replace: "column(q) - column(p) ||",
       },
     ],
   },
