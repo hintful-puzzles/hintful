@@ -6172,4 +6172,28 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/solve/describe-runtime/lines.ts",
+    testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    cases: [
+      {
+        within: "straight",
+        why: "a line of points stops at its second",
+        find: "out.push(y * pw + x);",
+        replace: "if (out.length < 2) out.push(y * pw + x);",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/board.ts",
+    testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    cases: [
+      {
+        within: "marksOf",
+        why: "a mark on the edges starts with no meaning, so no strike is one",
+        find: "marks.edgeCands.fill(module.edgeMarkValues);",
+        replace: "marks.edgeCands.fill(0);",
+      },
+    ],
+  },
 ];

@@ -242,8 +242,10 @@ export function fillPalette(
    * pencil and the pencil-mode indicator's body. */
   const notes = play.notes === true;
   const tied = play.tie !== undefined;
-  const COL_PENCIL = COL_ENTRY + 1;
-  const COL_PENCIL_BODY = COL_ENTRY + 2;
+  // A board of no numbers fills neither slot before these, so its pencil
+  // takes the first of them.
+  const COL_PENCIL = typed ? COL_ENTRY + 1 : COL_HIGHLIGHT;
+  const COL_PENCIL_BODY = COL_PENCIL + 1;
   /** Where the player marks clues done (`play.done`, a board of numbers'),
    * a done clue's gray, after the notes' slots where the board keeps them;
    * a row of counts grays a value all placed in it too, and a list a record

@@ -92,6 +92,7 @@ export {
   ray,
   slash,
   step,
+  straight,
   through,
   throughWhere,
 } from "./describe-runtime/lines.ts";

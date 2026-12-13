@@ -40,6 +40,36 @@ export function ray(sp: GridSpace, c: number, n: number): readonly number[] {
   return out;
 }
 
+const straights = new WeakMap<GridSpace, Map<number, readonly number[]>>();
+
+/** `straight(j, k)`: the points from `j` through `k` and straight on to the
+ * rim, in the order walked. `j` and `k` are side by side, a square's side
+ * apart. Built once a space and pair, as `ray` is. */
+export function straight(sp: GridSpace, j: number, k: number): readonly number[] {
+  if (j < 0 || k < 0) return [];
+  let bySpace = straights.get(sp);
+  if (bySpace === undefined) {
+    bySpace = new Map();
+    straights.set(sp, bySpace);
+  }
+  const key = j * sp.points.length + k;
+  const known = bySpace.get(key);
+  if (known !== undefined) return known;
+  const pw = sp.w + 1;
+  const dx = (k % pw) - (j % pw);
+  const dy = ((k / pw) | 0) - ((j / pw) | 0);
+  const out: number[] = [];
+  if (Math.abs(dx) + Math.abs(dy) === 1)
+    for (
+      let x = j % pw, y = (j / pw) | 0;
+      x >= 0 && x <= sp.w && y >= 0 && y <= sp.h;
+      x += dx, y += dy
+    )
+      out.push(y * pw + x);
+  bySpace.set(key, out);
+  return out;
+}
+
 /** `step(c, d)`: the cell beside `c` in direction `d`, numbered as the
  * slots are, 1 up, 2 down, 3 left, 4 right; none off the grid, and for any
  * other `d`. */

@@ -1,15 +1,16 @@
 # yaml-language-server: $schema=../../../../describe/description.schema.json
 
 # A fixture, not a game: Slant's rules, a diagonal in every square with no
-# loop, each number counting the diagonals that meet its point, with the
-# plainest of its techniques. For the fill engine's tests of a clue at a point
-# (`at: point`), the rim's among them, and of a line from corner to corner
-# (`paint: falling` and `rising`), on a description that names no game.
+# loop, each number counting the diagonals that meet its point. For the fill
+# engine's tests of a clue at a point (`at: point`), the rim's among them, of
+# a line from corner to corner (`paint: falling` and `rising`), and of two
+# squares the player ties as slanting alike (`play.tie`), on a description
+# that names no game.
 game: leaning
 produces: lines
 sizes:
-  w: { min: 2, max: 8 }
-  h: { min: 2, max: 8 }
+  w: { min: 2, max: 20 }
+  h: { min: 2, max: 20 }
 space:
   grid: { w: "w", h: "h" }
   points: true
@@ -68,7 +69,27 @@ define:
     where slash(c, q) = d: shut(linked(k)) and shut(linked(q))
   # The diagonals meeting k, of those drawn.
   lines(k): "count(c in cells(k) where value(c) = slash(c, k))"
+  # The squares round k with no diagonal yet.
   open(k): "{c in cells(k) where not known(c)}"
+  # The pairs tied to slant alike.
+  alike: "{e in edges where vee(e) = {3}}"
+  # The squares side by side that lie between the points i - 1 and i of the
+  # straight line from j through k: the i-th pair of a line of them.
+  pairAt(j, k, i): >-
+    {c in cells(nth(straight(j, k), i))
+    where c in cells(nth(straight(j, k), i - 1))}
+  # Whether, from the pair whose side j and k end, the line of pairs beyond k
+  # is capped by a limit of kind K across 2s: each point between a 2, and at
+  # the i-th a K, or a diagonal in the i-th pair that does what one does there.
+  # A 1 keeps its pair from both meeting it, as does a diagonal meeting the
+  # point before; a 3, from both missing it, as does one meeting the point.
+  capped(j, k, K): >-
+    exists i in range(1, |straight(j, k)| - 1):
+    (forall t in range(1, i - 1): clue(n, nth(straight(j, k), t)) = 2)
+    and (clue(n, nth(straight(j, k), i)) = K
+    or (exists c in pairAt(j, k, i) where known(c):
+    value(c) = slash(c, nth(straight(j, k), i - 1 + (K - 1) / 2))
+    ))
 play:
   values:
     1: { does: draw a falling line, key: \, paint: falling, glyph: " \\ " }
@@ -113,6 +134,10 @@ names:
   clue: "a number's count of lines"
   loop: "avoiding a loop"
   deadEnd: "corners that would be shut in"
+  pair: "a same-slant pair at a number"
+  share: "two squares sharing a number's line"
+  same: "squares tied to slant alike"
+  line: "a capped line of 2s"
 techniques:
   # A number with no lines left to come has none from its open squares, and
   # one with as many left as open squares has one from each.
@@ -144,6 +169,38 @@ techniques:
           k in points(c) and slash(c, k) = d)}
       look: "{outline: the outlined lines} already join two corners of {ring}"
       move: "a line joining them again would close a loop"
+  # Two open squares side by side round a number that slant alike give it
+  # one line between them whichever way they slant, so the rest of its open
+  # squares are read as `clue` reads them all.
+  - id: pair
+    tier: Normal
+    for: >-
+      A = alike, k in points where clue(n, k) >= 0, P = open(k) where |P| > 2,
+      a in P, b in before(a, P) where b in adj4(a) and b in through(a, A),
+      O = {c in open(k) where c != a and c != b},
+      left = clue(n, k) - lines(k) - 1
+    conclude: >-
+      left >= 0 and left <= |O|
+      and (left = 0 implies forall c in O: place(c, 3 - slash(c, k)))
+      and (left = |O| implies forall c in O: place(c, slash(c, k)))
+    says:
+      marks: { outline: { point: "{k}" } }
+      look: "{outline point: this number} takes one line from two squares that slant alike"
+      move: "{ring: these squares} must give it just what it still needs"
+  # Two open squares side by side round a number that still needs one line
+  # from them, its other open squares a pair slanting alike or none, give it
+  # exactly one: just one of them meets it, so they slant alike.
+  - id: share
+    tier: Normal
+    for: >-
+      A = alike, k in points where clue(n, k) >= 0,
+      P = open(k) where |P| = 2 or |P| = 4,
+      a in P, b in before(a, P) where b in adj4(a),
+      R = {c in open(k) where c != a and c != b}
+      where |R| = 0 or (|R| = 2 and nth(R, 1) in adj4(nth(R, 0))
+      and nth(R, 1) in through(nth(R, 0), A)),
+      left = clue(n, k) - lines(k) where 2 * left = 2 + |R|
+    conclude: "strike(edge(b, a), 1) and strike(edge(b, a), 2)"
   # A diagonal joining two groups of points, each cut off from the border with
   # room for one more diagonal at most, would shut them in for good, and a
   # loop would close round them. The square takes the other.
@@ -157,3 +214,23 @@ techniques:
       marks: { outline: "{x in adj8(c) where known(x)}" }
       look: "{outline: the outlined lines} leave two corners of {ring} one way out each"
       move: "it must slant the other way or seal a loop"
+  # A square slanting alike with a square that has its diagonal takes the
+  # same one.
+  - id: same
+    tier: Normal
+    for: "A = alike, c in cells where not known(c), q in through(c, A) where known(q)"
+    conclude: "place(c, value(q))"
+    says:
+      marks: { outline: "{q}" }
+      look: "{ring} is tied to {outline: the outlined square}"
+      move: "it must slant the same way"
+  # A pair on a straight line of 2s (none, between two numbers) capped beyond
+  # each end by the same kind of limit: each of the line's pairs gives each 2
+  # beside it one line, so the pair slants alike (upstream's help, "Lines of
+  # 2s").
+  - id: line
+    tier: Normal
+    for: >-
+      e in edges where vee(e) != {3}, j in side(e), k in before(j, side(e)),
+      K in range(1, 3) where K != 2 and capped(j, k, K) and capped(k, j, K)
+    conclude: "strike(e, 1) and strike(e, 2)"

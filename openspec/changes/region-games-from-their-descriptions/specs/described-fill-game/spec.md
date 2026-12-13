@@ -874,6 +874,17 @@ answer's mark does not give the value.
   answer slants differently, and checks
 - **THEN** that tie alone is marked, and clearing the mistakes lets it go
 
+### Requirement: A mark on the edges starts with every meaning it names
+
+A born board's mark on the edges that says what it is `of` SHALL hold, on
+each edge, every value its notation names until a technique strikes one, so
+that what the ladder rules out of a side is kept and read.
+
+#### Scenario: A pair the ladder ties
+
+- **WHEN** the `leaning` board `4x4` `f4a1c2211a221a111a` is solved at Normal
+- **THEN** it is solved, by way of pairs known to slant alike
+
 ## MODIFIED Requirements
 
 ### Requirement: A born game may order a kind's hide by a formula

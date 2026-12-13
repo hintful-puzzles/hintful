@@ -1,7 +1,6 @@
 ## Next
 
-2.7e, then on in order. 2.7e is the large one (design.md § "The gap list
-(1.1)" § "Slant").
+2.7e2, then on in order (design.md § "Decisions" 23).
 
 ## 1. Design
 
@@ -156,10 +155,16 @@ Subtasks are added as each game starts.
   - [x] 2.7d The same-slant marks: `play.tie` (design.md § "Decisions" 22),
         drawn across the side, by tap, drag and Enter's pin, judged by Check
         & Save. Seen only as drawing ops: look at it in the browser at 2.7f.
-  - [ ] 2.7e The hint places those marks as steps (`placeNotes`, which
-        Loopy's runs too): a mark before the step that cites it, a step
-        citing the path of marks it rests on, a mark's sentence composed
-        from the facts under it (`slant/hint.ts`'s lines of 2s).
+  - [ ] 2.7e The hint places those marks as steps (design.md § "Decisions"
+        23), a commit each, on `leaning` grown to Slant's whole ladder:
+    - [x] 2.7e1 `straight` over points, and `line` in place of the four
+          partial strikes: the ladder finishes the boards the hand-written
+          Slant's does, counted (design.md § "Decisions" 23).
+    - [ ] 2.7e2 The ladder and Check & Save's verdict read the player's
+          ties, and the walk places a cited tie as a step (`path`), with its
+          gesture, ring and outline drawn.
+    - [ ] 2.7e3 Every technique's words (`slant.description.yaml`'s steps,
+          said by each technique's `says`).
   - [ ] 2.7f The flip. Its hint's dead-end and loop steps mark squares,
         not points: a point with no number draws no mark.
 

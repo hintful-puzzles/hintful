@@ -668,6 +668,40 @@ the meaning once.
 The hint does not yet read the player's ties (2.7e): a board's ladder starts
 with every `vee` open.
 
+### 23. A tie is concluded whole, by one technique with its own sentence (2.7e)
+
+A v-shape ruled out is nothing a player can mark, and only `two` reads one
+alone. So the born Slant states no partial strike: `drawn`, `one`, `three`
+and `two` become `line`, which strikes both v-shapes of a pair at once. It
+ties a pair on a straight line of 2s (none, for a pair between two numbers)
+capped beyond each end by the same kind of limit: a 1 or a diagonal meeting
+the last 2, or a 3 or a diagonal missing it (the help's "Lines of 2s").
+Carrying a tie across a 2 needs no technique: the 2 takes one line from the
+tied pair, so `share` ties the other. With `share` that is every way a pair
+comes to slant alike, so each mark has one firing and one sentence, and no
+sentence is composed from the facts under another.
+
+The ladder finishes the boards the hand-written Slant's does. Measured
+2026-12-13 on the `leaning` fixture: 2,040 boards from 4x4 to 12x10, dealt
+and with numbers then taken off, 1,295 of them finished by neither, and
+every square decided alike on all of them.
+
+That hint's own wordings agree. On 140 Normal boards from 5x5 to 12x10,
+every mark it placed was said as a number needing one line (692 steps), two
+1s or two 3s (176) or a line of 2s (135, on 70 boards).
+
+A board born of a mark on the edges starts with every meaning its notation
+names (`edgeMarkValues`); no born board had one before, so a strike on it
+was nothing.
+
+A line of points is `straight(j, k)`: those from `j` through `k` to the rim. A step that reads squares alike cites one path of marks
+between them, `path(a, b, E)`, outlined; the engine places each cited mark
+the player lacks as a step before the one that cites it, its own citations
+first. It goes beside that step unless a square its technique `reads` has
+been filled since the ladder found it, where it goes at its own tick: a
+sentence never quotes a board that has moved on. So a born fill hint needs
+no fact graph or `placeNotes` for ties.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`

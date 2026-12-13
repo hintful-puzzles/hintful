@@ -57,6 +57,7 @@ const GEOMETRY = new Set([
   "edges",
   "slash",
   "linked",
+  "straight",
   "through",
   "w",
   "h",
@@ -238,6 +239,15 @@ export function diagonalCall(fn: string, vs: readonly Val[], env: Env): Val | nu
       expectElem(vs[1], "point", fn);
       env.used.add("slash");
       return { code: `slash(sp, ${cell(0)}, ${vs[1].code})`, sort: NUM };
+    case "straight":
+      arity(2);
+      expectElem(vs[0], "point", fn);
+      expectElem(vs[1], "point", fn);
+      env.used.add("straight");
+      return {
+        code: `straight(sp, ${vs[0].code}, ${vs[1].code})`,
+        sort: setOf(elem("point")),
+      };
     case "linked": {
       if (vs.length !== 1 && vs.length !== 2)
         throw new CompileError(`linked takes 1 or 2, given ${vs.length}`);

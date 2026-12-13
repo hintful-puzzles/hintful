@@ -64,6 +64,7 @@ import {
   sightTurn,
   slash,
   step,
+  straight,
   tilingSpace,
   traceBeam,
   within,
@@ -2051,6 +2052,10 @@ function diagonalCall(fn: string, vs: readonly V[], ctx: Ctx): V | null {
           k: "num",
           v: c < 0 || k < 0 ? -1 : slash(sp, c, k),
         })),
+      );
+    case "straight":
+      return lift(vs[0], fn, (j) =>
+        lift(vs[1], fn, (k) => allOf("point", straight(sp, j, k))),
       );
     case "linked":
       return lift(vs[0], fn, (k) => (k < 0 ? allOf("point", []) : linkedOf(ctx, k)));

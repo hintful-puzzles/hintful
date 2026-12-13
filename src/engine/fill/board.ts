@@ -151,6 +151,9 @@ export interface FillModule<C> {
    * (`play.closed`): whether the group of cells `G`, in reading order, that
    * the walls close off is a single region whatever its open edges hold. */
   oneRegion?(G: readonly number[], sp: GridSpace, cl: C): boolean;
+  /** Where a mark on the edges narrows the answer (`marks` on `edge` with an
+   * `of`), every meaning it starts with, as a mask. */
+  readonly edgeMarkValues?: number;
   /** Whether the tie across edge `e` (`play.tie`) holds of the whole answer
    * `g`, by which Check & Save judges it. */
   tieHolds?(g: ArrayLike<number>, sp: GridSpace, cl: C, e: number): boolean;
@@ -581,6 +584,8 @@ export function marksOf<C>(
   const { entries, placing, striking } = ladderOf(module, board);
   marks.placing = placing;
   marks.striking = striking;
+  // Before the values are seeded, which may strike.
+  if (module.edgeMarkValues !== undefined) marks.edgeCands.fill(module.edgeMarkValues);
   const ok = marks.seed(values, (c) => module.domainOf(sp, board.dealt, c));
   marks.marked.set(board.mark);
   // A square an arrow's clue sits in the middle of has nothing to aim at, so

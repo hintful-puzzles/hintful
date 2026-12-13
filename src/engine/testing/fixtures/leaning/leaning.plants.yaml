@@ -11,3 +11,30 @@ techniques:
     for: >-
       c in cells where not known(c),
       d in range(1, 2) where not known(c)
+  # The diagonal that closes the loop drawn, not the other.
+  loop:
+    conclude: place(c, d)
+  # Any two open squares side by side read as slanting alike.
+  pair:
+    for: >-
+      A = alike, k in points where clue(n, k) >= 0, P = open(k) where |P| > 2, a
+      in P where not known(a), b in before(a, P) where not known(b) and b in
+      adj4(a), O = {c in open(k) where c != a and c != b}, left = clue(n, k) -
+      lines(k) - 1
+  # Two squares read as giving one line where the number needs more.
+  share:
+    for: >-
+      A = alike, k in points where clue(n, k) >= 0, P = open(k) where |P| = 2 or
+      |P| = 4, a in P where not known(a), b in before(a, P) where not known(b)
+      and b in adj4(a), R = {c in open(k) where c != a and c != b} where |R| = 0
+      or (|R| = 2 and nth(R, 1) in adj4(nth(R, 0)) and nth(R, 1) in
+      through(nth(R, 0), A)), left = clue(n, k) - lines(k) where 2 * left >= 2 +
+      |R|
+  # A square read as slanting alike with any drawn square beside it.
+  same:
+    for: A = alike, c in cells where not known(c), q in adj4(c) where known(q)
+  # A line capped at one end read as capped at both.
+  line:
+    for: >-
+      e in edges where vee(e) != {3}, j in side(e), k in before(j, side(e)),
+      K in range(1, 3) where K != 2 and capped(j, k, K)

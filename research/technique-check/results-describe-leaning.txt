@@ -1,9 +1,7 @@
-ok  leaning    clue                           3  sound    (want sound   )    16 queries    0.2s
-ok  leaning    clue (planted)                 3  unsound  (want unsound )     1 queries    0.0s   at point 0
-ok  src/engine/testing/fixtures/leaning/leaning.description.yaml#clue: recorded sound, proved whole on all 1 boards
-ok  leaning    loop                           3  sound    (want sound   )     9 queries    0.1s
-ok  leaning    loop (planted)                 3  unsound  (want unsound )     1 queries    0.0s   at cell 0
-ok  src/engine/testing/fixtures/leaning/leaning.description.yaml#loop: recorded sound, proved whole on all 1 boards
-ok  leaning    deadEnd                        3  sound    (want sound   )     1 queries    0.2s
-ok  leaning    deadEnd (planted)              3  unsound  (want unsound )     1 queries    0.0s   at cell 0
-ok  src/engine/testing/fixtures/leaning/leaning.description.yaml#deadEnd: recorded sound, proved whole on all 1 boards
+ok  leaning    clue                           current: recorded src/engine/testing/fixtures/leaning/leaning.description.yaml#clue 3b57db1136ea4fd9
+ok  leaning    loop                           current: recorded src/engine/testing/fixtures/leaning/leaning.description.yaml#loop 52e646f59cd553d3
+ok  leaning    pair                           current: recorded src/engine/testing/fixtures/leaning/leaning.description.yaml#pair fcdeb547e171ab53
+ok  leaning    share                          current: recorded src/engine/testing/fixtures/leaning/leaning.description.yaml#share 98ae2f58e15056b4
+ok  leaning    deadEnd                        current: recorded src/engine/testing/fixtures/leaning/leaning.description.yaml#deadEnd 4f08fd535fbe9d9f
+ok  leaning    same                           current: recorded src/engine/testing/fixtures/leaning/leaning.description.yaml#same 1e10bc35da54aeab
+ok  leaning    line                           current: recorded src/engine/testing/fixtures/leaning/leaning.description.yaml#line c20599d6ba9c6e3c

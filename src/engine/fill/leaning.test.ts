@@ -28,10 +28,12 @@ import {
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { TIERS } from "../solve/ladder-runtime.ts";
+import { ladderWalk } from "../solve/ladder-walk.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillMistake } from "./answer.ts";
-import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
+import { type FillBoard, marksOf, solveBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { applyEdit } from "./edit.ts";
 import { fillGame } from "./game.ts";
@@ -252,6 +254,35 @@ describe("a line from corner to corner", () => {
     const p = params(5);
     const b = game.newState(p, "b01d323b323b2a3c1b33g");
     expect(solveBoard(leaning, b, leaning.TIER.easy).verdict).toBe("solved");
+  });
+});
+
+describe("a mark on the edges", () => {
+  it("starts with every meaning, so that the ladder's ties are made", () => {
+    // A dealt board no technique finishes without a pair known to slant
+    // alike, from a number's last line and from a capped line of 2s.
+    const b = board(4, 4, "f4a1c2211a221a111a");
+    const { marks, entries } = marksOf(leaning, b);
+    const walk = ladderWalk(marks, entries, { [TIERS]: leaning.TIER.normal }, () => []);
+    const fired = new Set<string>();
+    for (let f = walk.next(); f !== null && f !== "contradiction"; f = walk.next())
+      fired.add(f.entry.id);
+    expect([...fired]).toEqual(expect.arrayContaining(["share", "line"]));
+    expect(marks.grid).not.toContain(0);
+  });
+
+  it("ties every pair along a line of 2s with a 1 at each end", () => {
+    // 1s at the points (1,1) and (1,4) of a 2x5 board, 2s between them, so
+    // the three pairs of squares on the line slant alike and no other pair.
+    const b = board(2, 5, "d1b2b2b1d");
+    const { marks, entries } = marksOf(leaning, b);
+    const walk = ladderWalk(marks, entries, { [TIERS]: leaning.TIER.normal }, () => []);
+    while (walk.next() !== null);
+    const sp = spaceOf(leaning, b);
+    const tied = [0, 1, 2, 3, 4].filter(
+      (row) => marks.edgeCands[sp.edgeOf(2 * row, 2 * row + 1)] === 1 << 3,
+    );
+    expect(tied).toEqual([1, 2, 3]);
   });
 });
 

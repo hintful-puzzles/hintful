@@ -1,0 +1,94 @@
+/**
+ * What a fill board reads of a mark on the edges that narrows the answer: the
+ * meanings it starts with, and whether the player's tie across a side holds
+ * (`play.tie`).
+ */
+
+import { compileExpr } from "../compile-expr.ts";
+import {
+  CompileError,
+  type Env,
+  elem,
+  expect,
+  Out,
+  type Val,
+} from "../compile-sorts.ts";
+import { type DescriptionJson, edgeMarkOf } from "../description.ts";
+import type { Expr } from "../expr.ts";
+import { parse } from "../expr.ts";
+import { answerEnv, param } from "./emit.ts";
+
+/**
+ * `edgeMarkValues`: what each mark on the edges that narrows the answer
+ * starts with, every meaning its notation names, which a board's marks hold
+ * before any is struck. Refuses a set that is not two numbers' range, which
+ * no board here needs.
+ */
+export function edgeMarkValuesOf(json: DescriptionJson): string[] {
+  const read = json.play === undefined ? null : edgeMarkOf(json);
+  if (read === null || read.sort !== "edge") return [];
+  const notation = (json.marks?.[read.name] as { notation: string }).notation;
+  const set = parse(notation.replace(/^set of /, ""));
+  if (set.k !== "call" || set.fn !== "range")
+    throw new CompileError(`mark ${read.name}: its notation is a set of a range`);
+  const [from, to] = set.args.map((a) => (a.k === "num" ? a.v : Number.NaN));
+  if (!(from >= 0 && to >= from && to < 31))
+    throw new CompileError(`mark ${read.name}: a range of numbers from 0 to 30`);
+  return [
+    "",
+    `/** Every meaning \`${read.name}\` starts with, on each edge. */`,
+    `export const edgeMarkValues = ${((2 << to) - 1) & ~((1 << from) - 1)};`,
+  ];
+}
+
+/**
+ * `tieHolds(g, sp, cl, e)`: whether the tie across edge `e` holds of the
+ * whole answer `g`, from its mark's `of` (`play.tie`), which Check & Save
+ * judges each by. Refuses a tie off a board of buttons with its answer on the
+ * squares, on one with gaps, where a clue would lie under it, or naming no
+ * mark on the edges that says what it is `of`.
+ */
+export function tieHoldsOf(
+  json: DescriptionJson,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  const p = json.play;
+  if (p?.tie === undefined) return [];
+  if (
+    json.answer.value.sort !== "cell" ||
+    p.numbers !== undefined ||
+    p.gaps !== undefined
+  )
+    throw new CompileError(
+      "play tie: a board of buttons with its answer on the squares, and no gaps",
+    );
+  const { mark, value } = p.tie;
+  const m = json.marks?.[mark];
+  if (m?.sort !== "edge" || m.of === undefined)
+    throw new CompileError(`play tie: ${mark} is no mark on the edges with an \`of\``);
+  const readsClues = { yes: false };
+  const scratch: string[] = [];
+  const out = new Out(1);
+  const v = compileExpr(
+    measured(parse(`(${m.of}) = ${value}`)),
+    new Map<string, Val>([["at", { code: "e", sort: elem("edge") }]]),
+    answerEnv(env, readsClues, scratch),
+    out,
+  );
+  expect(v, "bool", `mark ${mark} of`);
+  const body = [...scratch.map((s) => `  ${s}`), ...out.text(), `  return ${v.code};`];
+  return [
+    "",
+    `/** Whether the tie across edge \`e\` holds of the whole answer \`g\`: its`,
+    ` * ${mark} there is ${value}. Check & Save marks one that does not. */`,
+    `export function tieHolds(${[
+      "g: ArrayLike<number>",
+      param("sp", "GridSpace", body),
+      param("cl", "Dealt", body),
+      param("e", "number", body),
+    ].join(", ")}): boolean {`,
+    ...body,
+    "}",
+  ];
+}

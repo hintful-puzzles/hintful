@@ -313,6 +313,9 @@ description author acts on:
   line's segments are read by binding a cell of each, since no sort is a set
   of sets: ABCD counts a stretch's most letters as its cells at an even
   place (`index(c, stretch(L, c, O)) mod 2 = 0`).
+- **`straight(j, k)` is the points from `j` through its neighbor `k` and on to
+  the rim**, in the order walked, so `nth` reads a place along a line of
+  points (the `leaning` fixture's lines of 2s).
 - **`ray(c, n)` is the cells from `c`'s neighbor `n` on, to the edge**, so
   a number's four arms are `ray(k, a)` over `a in adj4(k)`, and a position
   along one is a number bound by `range` (Range's `seen` and `far`).

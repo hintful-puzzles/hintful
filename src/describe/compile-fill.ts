@@ -35,6 +35,7 @@ import {
   suitsOf,
 } from "./fill/clue-steps.ts";
 import { derivedClues } from "./fill/derive.ts";
+import { edgeMarkValuesOf, tieHoldsOf } from "./fill/edge-marks.ts";
 import { answerEnv, param, present, tierIndex } from "./fill/emit.ts";
 import { hideFormulasOf, hideOf, symmetricOf } from "./fill/hide.ts";
 import {
@@ -54,7 +55,7 @@ import {
   growByOf,
   partsSpaceOf,
 } from "./fill/partitions.ts";
-import { markHoldsOf, markWhileOf, playOf, tieHoldsOf } from "./fill/play.ts";
+import { markHoldsOf, markWhileOf, playOf } from "./fill/play.ts";
 import { keepsOf, refuseOf, refusePlacesOf } from "./fill/refuse.ts";
 import {
   buildCountOf,
@@ -97,6 +98,7 @@ export function fillOf(
     ...markWhileOf(json, env, measured),
     ...markHoldsOf(json, env, measured),
     ...tieHoldsOf(json, env, measured),
+    ...edgeMarkValuesOf(json),
     ...derivedClues(json, d, env, measured),
     ...playOf(json, d, env, measured),
     ...dealOf(json, d, env, measured, letters, settings),
