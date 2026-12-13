@@ -1,0 +1,46 @@
+## Next
+
+2.1a: the square-to-square line on a fill board, on a fixture.
+
+## 1. Design
+
+- [x] 1.1 The gap list and order against `de326444b`, in design.md
+      (§ "The gap list (1.1)", § "Decisions" 1 to 5).
+
+## 2. The games
+
+Each its own commit, in design.md § "Decisions" 2's order: each capability
+on a fixture first, with a plant for `npm run probe`, its schema text and
+its guide; then the flip with its description's `play:`, `id:` and
+`deal:`, cases, spec deltas, `npm run flip`, `play-smoke`,
+`compare-cost --quick --times 12` (an unsettled board on 100 seeds),
+`test:hint-sweeps`, and the guides updated for what it added. Each flip
+reads its gap entry again against its tree and records how much of its
+"expects to find built" it found. Subtasks are added as each game starts.
+
+- [ ] 2.1 Pearl born.
+  - [ ] 2.1a A line drawn square to square (Pearl 1): drag, retrace,
+        click, keyboard path, preview, on a fixture, taking
+        `mechanics/line-drawing.ts`'s rules.
+  - [ ] 2.1b A closed loop's open edges read as none (2).
+  - [ ] 2.1c A loop grown as the deal (3), and hiding per value (4) or
+        its removal.
+  - [ ] 2.1d A clue disc on a cell over edges (5), the win wave (6), the
+        look preference (7).
+  - [ ] 2.1e Carried lines and evident crosses in a step (8), the hint's
+        supplied terms restated, keep-track checked.
+  - [ ] 2.1f The `d`-less ID (9), then the flip.
+- [ ] 2.2 Path born.
+- [ ] 2.3 Tracks born.
+- [ ] 2.4 Wordtrail born.
+- [ ] 2.5 Spokes born.
+- [ ] 2.6 Bridges born.
+- [ ] 2.7 Signpost born.
+- [ ] 2.8 Ascent born.
+- [ ] 2.9 Loopy born.
+- [ ] 2.10 Net born.
+
+## 3. Judged
+
+- [ ] 3.1 The family judged, in design.md § "The figures (3.1)".
+- [ ] 3.2 Archive with the last commit; mark the route's task 1.4 done.

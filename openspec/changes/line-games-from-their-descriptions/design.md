@@ -1,0 +1,403 @@
+## Context
+
+Filed 2026-12-13 at `de326444b` (this change's baseline), when
+`region-games-from-their-descriptions` was archived, as the route's task
+1.4 (`describe-the-whole-catalog/design.md` § "The order"). The route's
+`gaps.md` § "Lines and loops" was read at `fd9ed95f9` (2026-11-28) and is
+superseded by § "The gap list (1.1)" here.
+
+The region family's figures (its design.md § "The figures (3.1)", 3) set
+this change's question: the share of needs a flip found built did not
+rise, because each game brought a deal and a gesture of its own and the
+order was set by what had to be built first. So this change orders by
+shared needs, and each game says which it expects to find built
+(§ "Decisions" 2).
+
+## Goals / Non-Goals
+
+**Goals:**
+
+- Every game of this change played from its description, its directory
+  holding no TypeScript but tests.
+- The fill board on a tiling that is not a square grid (Loopy, Net).
+- The family judged by `docs/descriptions.md` § "Judging a family moved
+  onto its description", against a worktree of the baseline, with the
+  share of needs each flip found built set against what § "Decisions" 2
+  expected.
+
+**Non-Goals:**
+
+- Untangle, which has a change of its own and goes after this one (the
+  owner, 2026-12-10).
+
+## The rules
+
+The route's design.md § "What every group does", unchanged: a game a
+commit, run in the app before it is done; every capability adoptable,
+tested on a fixture of its own with a plant for `npm run probe`; a game
+may change to fit the engine, never significantly worse, each difference
+listed in its flip's task and in § "What each flip changed for a player";
+a flip moves the game's tests to its `cases.yaml` and updates the guides
+for what it added; a deal timed near the bar is timed on 100 seeds.
+
+## The gap list (1.1)
+
+Read at the baseline from source, one reader two games, nothing run. *Met*
+names what does it; *New* names a concept. Lines are non-test TypeScript.
+Each flip reads its game's entry again against the tree it starts from.
+
+**What holds for all of them.** Ladder, rules, answer check, callouts,
+tiers and hint words already compile from each description. Met for every
+edge answer: the half grid, the nearest-edge press, the sweep, the `line`
+and `cross` painters, `play.blank`, mistakes and Solve. A clue's domain
+formula can fix a dealt edge. No fill module uses
+`engine/mechanics/line-drawing.ts`. Where a hint's terms are `supplied` by
+TypeScript, the flip restates them as formulas, or adds the term they
+need.
+
+### Pearl (2,303)
+
+Met: the edge answer and sweep; ladder, live errors; Check and Solve; size
+bounds (`tiers.Normal.sum`); `WxH`, `d` with `tierLetters: et`; the desc
+as a `stream` with `codes` (check that trailing blanks round-trip).
+
+New:
+1. **A line drawn square to square** (`index.ts:117` adopts
+   `line-drawing.ts`): drag, retrace, closing a loop, a click near an
+   edge, the keyboard path (Enter, Ctrl/Shift arrows), its preview.
+2. **A closed loop's open edges read as none**, for status, live errors
+   and the finish (`solver.ts:153`, `oneLoopHeld`); `heldValues` reads
+   only `closed` and `alone`.
+3. **A loop grown as the deal**, biased toward a clue's sites
+   (`generator.ts:48,186`, on `generate/loopgen.ts`).
+4. **Hiding only some values of a kind** (`generator.ts:291`); dropping
+   it changes deals only.
+5. **A clue disc on a cell over an edge answer**, red when broken, ringed
+   by a hint (`render.ts:358`); `discs.ts` has corner, point and center.
+6. **A win wave along the loop** (`render.ts:383`).
+7. **A board's look as a preference**, grid or dots (`index.ts:200`).
+8. **A step that also draws what the rules carry on** (`hint.ts:236`,
+   the owner's decision of 2026-09-27), and **crosses the board already
+   shows are not asked** (`hint.ts:387`).
+9. **A setting an ID may omit, read as a stated value**: a `d`-less ID is
+   Easy (`state.ts:97`), and the fill codec gives the default board's tier,
+   Normal here (§ "Decisions" 4).
+
+To check: that the fill hint's keep-track covers a step of several edges
+(`hint.ts:545`). The description reads `faces` only in `bent`, which a
+grid with edges can restate, so Pearl needs no tiling.
+
+### Path (3,046)
+
+Met: walls as a domain formula on the `wall` clue; the `choice` size
+setting and `d` letters `entu`; numbers as a `stream` with `apart: "_"`;
+tier bounds, transpose, the search tier.
+
+New:
+1. A line drawn square to square (Pearl 1), with a line capacity and a
+   stop at a cross or wall.
+2. **A drag that replaces the line ahead of it**, over numbered chains
+   (`moves.ts:56`).
+3. **Paths laid as the deal**: random joined paths (`generator.ts:129`)
+   and a backbite Hamiltonian path (`one-path-generator.ts:59`; Ascent's
+   generator has it too).
+4. **A deal mended and stripped by editing the sample**, cutting,
+   joining and renumbering, not by hiding clues (`generator.ts:176-292`,
+   `one-path-generator.ts:112-220`).
+5. **Walls dealt at random off the answer**, kept where needed
+   (`one-path-generator.ts:177`).
+6. **An ID segment for a clue at edges** as wall runs (`state.ts:286`,
+   on `game-id/wall-runs.ts`).
+7. **A given wall drawn on an edge answer**: an edge at its blank value
+   draws nothing, and `play.gaps` is refused there.
+8. A clue disc over line ends, filled when its chain is complete
+   (`render.ts:435`; Pearl 5).
+9. **Color by chain**: pairs' colors, or a ramp changing at each number
+   (`render.ts:204,654`).
+10. **A live error over a whole piece of line**, and a full square's open
+    edges read as none (`solver.ts:275`; Pearl 2).
+11. A win wave along the lines (Pearl 6).
+12. **A desc refused for a gap or an unpaired number** (`state.ts:313`).
+
+### Tracks (3,479)
+
+Met: line-end clues at the right and bottom; a default-on flag (`o`).
+
+New:
+1. **Marks a player puts on cells beside an edge answer**: two targets, a
+   track or a cross per square, saved, undone, hinted, judged, and read by
+   the ladder (`index.ts:166-228,547`, `moves.ts:32`, `solver.ts:141`).
+2. **A right press that reaches an edge only in a narrow strip**
+   (`index.ts:381`).
+3. **A straight drag laying cell marks** on an edge board
+   (`index.ts:443`); `play.straight` is a cell answer's.
+4. **A line drag that opens only from a square already on a line**
+   (`index.ts:302`; Pearl 1).
+5. **A rule on what may be placed**: no third rail (`moves.ts:52`).
+6. **A square's sides dealt as givens**, on a lifted square
+   (`state.ts:324`); `given` is refused on edges.
+7. **Exits off the rim**, drawn as a stub with a letter
+   (`render.ts:730`).
+8. **Line clues at the top and right**, outlined by a hint
+   (`render.ts:699`).
+9. **A square's picture composed from its sides** (`render.ts:369`).
+10. **An ID segment for a cell's set of sides**, and line numbers with
+    one marked (`state.ts:294`).
+11. A path from rim to rim as the deal, detoured round a refused clue,
+    with givens added while the ladder progresses (`generator.ts:54-350`;
+    Path 3 and 4).
+12. **Walk roles stated** (`prerequisite`, `fallback`, `solver.ts:104`):
+    the engine takes them and no description key says them.
+13. An evidence bar on a side and a ring on an emptied square
+    (`render.ts:232`; check against `edge-rings`).
+14. Live errors reading a full square's open sides as none, a flash
+    along the path, a text format with line glyphs.
+
+### Wordtrail (1,967)
+
+Met: the edge board and cross sweep, dark squares by domain,
+`deal.lettered`, `onWord` live errors.
+
+New:
+1. A line drawn square to square (Pearl 1).
+2. **A directed edge**: one in and one out, no loop, a click cycling
+   right, reverse, off (`line-drawing.ts` has the rules).
+3. **A direction arrow** on a line, a ring on a chain's first square.
+4. **A chain colored by the list slot it fills** (`render.ts:178,516`;
+   Path 9).
+5. **A panel of word boxes filled from the drawn chains**
+   (`render.ts:466`); `record-list.ts` strikes given members.
+6. **A clue enumerated at load from the dealt ones** and a dictionary
+   (`trails.ts:49`); `deal.records` refuses a field at cells.
+7. A deal of words laid as paths, the rest dark (`generator.ts:22`;
+   Path 3).
+8. **Its desc's grammar**, which no segment writes (`state.ts:164`), and
+   a size refusal from the words' total.
+9. Hint terms for the words the clues spell (`hint.ts:49`).
+10. **A reference dictionary** of the words that still fit, spotlit
+    (`dictionary.ts:30`).
+
+Keep the Custom dialog's ranges (sizes 2 to 8, words 1 to 16); the
+description's 1 to 12 is not the game's.
+
+### Spokes (2,535)
+
+Met: the king edges and `crossedBy` in the compiler and solver,
+`uncrossed` and `joined`, the search tier, params.
+
+New:
+1. **King edges on the board**: diagonals sharing a midpoint, drawn,
+   aimed, walked by the cursor, in the text format.
+2. **Targets by angle from a square's middle**, and a rim dot clicked
+   (`index.ts:109`).
+3. A drag from square to square setting the edge between
+   (`index.ts:234`; Pearl 1).
+4. **A crossed edge read as ruled out**, as a held reading, so no
+   automatic mark is stored (`state.ts:283`, `solver.ts:359`).
+5. **A hub drawn with a dot per possible edge** (`render.ts:306`; Path 8).
+6. **A satisfied clue lit**, by preference (`index.ts:458`).
+7. A live error on a closed-off group (`render.ts:87`; Path 10).
+8. **A deal thinned from a full answer** (`generator.ts:57`).
+9. **An ID of one character a square** with two holes (`state.ts:381`).
+10. **A game's own word for an edge** in the hint ("spoke").
+
+To check: a 2-wide Unreasonable deal's time (15 to 65 s hand-written), and
+`joined`'s cost in a deal. The default 6x6 is not on its menu.
+
+### Bridges (3,903)
+
+Met: `cand` as derived marks for the ladder; numbers on discs; the desc as
+a `stream` with `codes`; params; done marks (`play.done`).
+
+New:
+1. **A link between two clue cells as one value**, one move and one mark
+   over every edge between, with the crossing rule (`solver.ts:92`,
+   `state.ts:287`).
+2. **An edge value that is a count**, its range a setting, drawn as
+   parallel lines and cycled by a click (`render.ts:433`, `moves.ts:99`).
+3. **A placed value read as a floor**: one of two bridges is not wrong
+   (`solver.ts:388`, `index.ts:481`).
+4. **A player's upper limit on an edge**, drawn and judged
+   (`moves.ts:78`, `render.ts:370`).
+5. **A drag from a clue toward the next one** (`index.ts:156`).
+6. **A cursor that jumps clue to clue**, and to a number typed
+   (`index.ts:263`).
+7. A done mark that locks a clue's lines (`state.ts:565`).
+8. A lit satisfied clue (Spokes 6), and possible-line bevels on edges
+   (`render.ts:298`).
+9. A hint step several drags complete (`hint.ts:343`).
+10. A deal that grows islands (`generator.ts:23`).
+
+Pref keys `show-hints` and `auto-mark-complete` stay. Its IDs take any `i`
+from 1 to 30 and sizes with no maximum; the description's maximum of 100
+is not the game's.
+
+### Signpost (2,525)
+
+Met: `to:` and `chain()`, both techniques and the search tier, the menu,
+free ends (`c`), params, sides to 31.
+
+New:
+1. A path of eight-way steps as the deal (`generator.ts:69`; Path 3).
+2. **An ID of an optional number and a letter a cell** (`state.ts:475`).
+3. A domain of one value held from the start.
+4. **Link play**: a drag along a square's arrow sets the value through
+   `to`, one in and one out (`index.ts:205`, `moves.ts:73`;
+   Wordtrail 2).
+5. **Unlinking**, by a drag off the board or a key (`moves.ts:40`).
+6. **Links the board makes** between consecutive numbers
+   (`state.ts:452`).
+7. **Numbers derived from chains, with letters for loose ones**, a color
+   a chain (`state.ts:335`; Wordtrail 4).
+8. An eight-way arrow and star painter (Wordtrail 3).
+9. A dragged arrow that follows the pointer, candidates dimmed, the drop
+   previewed (`render.ts:371`, on `render/carried.ts`).
+10. A win flash along the chain (Pearl 6).
+11. A hint marking the arrow apart from the square, and a drag gesture.
+
+### Ascent (5,696)
+
+Met: values past 31 in the ladder, neighbors by ruleset, the `number`,
+`wall` and `arrow` clues, `variations`.
+
+New:
+1. **A wide domain on the board**: `board.ts`'s domains and marks are 32
+   bits.
+2. A backbite Hamiltonian path (`generator.ts:35`; Path 3).
+3. **Numbers moved out to rim arrows** by a matching (`generator.ts:191`),
+   and their eight-way painter.
+4. **Stores whose size a setting shapes**: a honeycomb, a ring of arrows,
+   walled corners (`state.ts:198`); `space.hexagon` is static.
+5. **A second run alphabet for walls and numbers on the rim**
+   (`state.ts:385`).
+6. **A mode letter carrying ruleset, shape and variation**, with its
+   refusals (`index.ts:285`).
+7. **Real hexagons**, drawn and picked (`render.ts:303`); the board's
+   hexagon is sheared squares.
+8. A numbered path drawn, crossing diagonals cut (`render.ts:591`).
+9. **Entry by selecting a number and placing the next** beside it
+   (`ui.ts:171-674`), and numbers typed of several digits.
+10. **Lines a player draws through empty cells**, apart from the answer
+    (`moves.ts:30`, `state.ts:285`).
+11. **A hint planner over runs and routes** (`hint.ts:341-1099`,
+    `premises.ts`): formulas over runs, or an engine reading of a gap in a
+    sequence.
+12. Its preferences and saved positions.
+
+Its descs wall the hexagon's corners, so `space.hexagon` as it stands
+would refuse every hexagonal ID.
+
+### Loopy (5,423)
+
+Met below the board: `tilingSpace`, wide marks, the ladder, the compiler's
+tiling functions, moves by element; `marks.corner` and `pair`; letters
+`enth`.
+
+New:
+1. **A fill board on any tiling, drawn**: faces, edges, dots, clues at the
+   incenter (`render.ts:157-1147`). `board.ts`, the targets, the renderer,
+   the segments and the text format all assume `w * h` squares, so this is
+   a board of its own beside them, as Map's parts are
+   (`parts-render.ts`).
+2. Its input: the nearest edge of a polygon, sweeps by edge length
+   (`index.ts:528`).
+3. **A cursor walking dots** (`cursor.ts`).
+4. **A grid type setting** with per-type minima and transpose
+   (`params.ts`), and **a menu with a "More..." group**.
+5. **The tiling's grid desc in the ID** (`state.ts:197`), and clue numbers
+   past 9 as capitals (`state.ts:124`).
+6. A loop grown over faces as the deal (`generator.ts:40`; Pearl 3).
+7. **Candidate notes on angles and edge pairs** (`index.ts:400`,
+   `notes.ts`), and the hint that places them (`hint.ts:207-794`).
+8. Count witnesses no formula states (`solver.ts:151`).
+9. **Automatic follow and rule-out** as preferences (`state.ts:257,317`).
+10. **Hover lighting a joined run** (`index.ts:233`).
+11. A closed loop read, and a win wave along it (Pearl 2 and 6).
+
+To check: Solve returns a partial answer on a board the ladder cannot
+finish (`index.ts:795`); see what the fill Solve does there.
+
+### Net (4,201)
+
+A fill game, not a position game (§ "Decisions" 1). Met elsewhere: the
+wire desc, barrier table and tree growth (`position/network.ts`), the lit
+drawing (`position/network-draw.ts`), decimal settings.
+
+New:
+1. **A tiling that wraps**, drawn and scrolled.
+2. **Pieces a player turns**, as state beside the answer, with a dealt
+   start (`solver.ts:214`).
+3. **A cell lock that commits its edges** (`index.ts:304`; Tracks 1).
+4. Side notes on an edge answer (`index.ts:343`; Loopy 7).
+5. A fixed wall drawn (Path 7) and its rate as a setting.
+6. The wire desc and its params as an ID (`state.ts:75`).
+7. A tree deal rewired where the ladder stalls (`generator.ts:112`).
+8. A search branching on the tile with the fewest open sides
+   (`solver.ts:396`).
+9. Wire drawing with turning, locks, notes, errors (`render.ts:216`).
+10. Turn, jumble, source and scroll input (`index.ts:203-650`).
+11. Hint reasons by orientation (`explain.ts`), and a turn-then-lock step.
+
+## Decisions
+
+### 1. Net is a fill game and stays here, last (1.1)
+
+The route's gap list sent it to moving pieces for its turning. Its
+description already states an answer on edges, clues, a ladder and tiers,
+and it needs uniqueness, notes, locks, Check and Save and deductive hints,
+none of which the position board has. It borrows `position/network*.ts`
+and needs the tiling board Loopy builds.
+
+### 2. The order, by shared needs (1.1)
+
+| Game | Expects to find built | Builds for later games |
+| --- | --- | --- |
+| Pearl | the edge answer | the square-to-square line; finished-loop readings; the loop deal; the clue disc on edges; the win wave; the look preference; carried lines |
+| Path | the line, readings, disc, wave | paths as deals; mending a sample; fixed walls drawn; wall-run IDs; chain color |
+| Tracks | the line, readings, wave, look, path deal, mending, walls | marks on cells beside edges |
+| Wordtrail | the line, path deal, chain color | directed edges and arrows |
+| Spokes | the line, disc, closed-group errors | king edges; the crossing reading; the lit clue |
+| Bridges | the line, disc, crossing, lit clue | a count on an edge |
+| Signpost | path deal, arrows, chain color, wave | link play; numbers from chains |
+| Ascent | path deal, chain color, links | the wide domain; hexagons |
+| Loopy | loop deal, readings, wave | the tiling board; notes on an edge answer |
+| Net | the tiling, notes, cell marks, walls | wrapping; turned pieces |
+
+Pearl first: eight later games take its line. Path second: its needs are
+the most shared, and Tracks', Wordtrail's and Ascent's deals start from
+its paths. Each flip records how much of its "expects" column it found.
+
+### 3. Where this change may split
+
+After Bridges, if the change outgrows a session's reading: Signpost and
+Ascent (numbered paths) and Loopy and Net (tilings) go to a successor with
+this gap list, as the candidate-note group split.
+
+### 4. Every ID and desc keeps loading
+
+So nothing here needs the owner. Each flip writes its game's own grammar,
+the fork's own games' included, and where the fill codec cannot, it gains
+the segment or the setting (Pearl 9). A flip whose game has a search tier
+loads a hundred dealt boards of it against the engine's search, as the
+region change's Decision 4 did; a board that would be refused is raised as
+a compatibility break.
+
+### 5. What a player has is built, not dropped
+
+The keyboard paths, drawn lines, win waves and drags above are built. A
+born board brings the engine's own behavior (a "Clues left" line, Solve
+and Hint writing crosses, a boxed text copy), which is consistency and is
+listed at the flip.
+
+## What each flip changed for a player
+
+(filled by each flip)
+
+## Risks / Trade-offs
+
+- [The group too large for one change] → § "Decisions" 3.
+- [The tiling board is a second renderer and target model] → it is measured
+  at Loopy's flip; `parts-render.ts` is the precedent for a board beside
+  the square one.
+- [Ascent's hint planner does not compile to formulas] → read again at its
+  flip, after the chain games have built their readings.

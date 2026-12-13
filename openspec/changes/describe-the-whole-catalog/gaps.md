@@ -341,6 +341,9 @@ says `produces: regions` while the route puts it in lines and loops.
 
 ## Lines and loops
 
+Superseded by `line-games-from-their-descriptions/design.md` § "The gap
+list (1.1)", read again 2026-12-13.
+
 All ten hand-written, none with a `play:` block. **Met for the group:** an
 answer on edges (`answer.value.sort: edge`) on a square grid, drawn as
 halves with crosses, played by clicks, a sweep and the nearest edge
