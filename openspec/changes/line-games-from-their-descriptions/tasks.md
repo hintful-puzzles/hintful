@@ -1,7 +1,7 @@
 ## Next
 
-2.7 Signpost born. design.md § "Decisions" 3 lets Signpost, Ascent, Loopy and
-Net go to a successor change now that Bridges is in.
+2.7e, Signpost's flip; 2.7a to 2.7d are in (`play.follow`). Then 2.8. The
+change is not split: design.md § "Decisions" 3 allows it, nothing needs it.
 
 ## 1. Design
 
@@ -119,8 +119,14 @@ reads its gap entry again against its tree and records how much of its
         hubs' and spans' are.
   - [x] 2.7d The hint: the technique's `says` states `rivals` and `why`;
         the arrow marked apart from the square, keep-track, gesture (11).
-  - [ ] 2.7e The flip. The `stringing` description holds what
-        Signpost's gains; the `SIGNPOST_*` colors take engine names then.
+  - [ ] 2.7e The flip. `diff` of the `stringing` description against
+        Signpost's is what Signpost's gains, `says` wordings in place of its
+        `steps:`. Then: `catalog`, the menu (4x4c, 5x5c, 5x7c, 6x8c at both
+        tiers, 4x4 and 5x5 Easy), `deal.unreached` for the small Unreasonable
+        boards `validateParams` refuses, cases from its tests, the
+        `SIGNPOST_*` colors renamed, spec deltas for `openspec/specs/signpost`,
+        and a look in the app (drag preview, dimming, win flash, hint frames):
+        nothing of `play.follow` has been seen there.
 - [ ] 2.8 Ascent born.
 - [ ] 2.9 Loopy born.
 - [ ] 2.10 Net born.
