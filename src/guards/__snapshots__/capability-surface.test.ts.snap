@@ -1718,7 +1718,7 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "ui": [
       "cursor",
-      "drag",
+      "stroke",
     ],
   },
   {
@@ -1802,8 +1802,8 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "ui": [
       "cursor",
-      "drag",
       "guiStyle",
+      "stroke",
     ],
   },
   {
@@ -3256,8 +3256,8 @@ exports[`capability surface > matches the recorded capability surface 1`] = `
     ],
     "ui": [
       "cursor",
-      "drag",
       "spotlight",
+      "stroke",
     ],
   },
 ]
