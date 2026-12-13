@@ -35,6 +35,24 @@ read once the lines close a loop.
 - **WHEN** a hint step's lines give a square all the lines it takes
 - **THEN** the step asks for no cross on that square's other edges
 
+### Requirement: A born drawn hint step draws what the rules carry on
+
+A born game whose lines are drawn SHALL be able to name rules that carry a
+line on. A hint step SHALL then also draw every line such a rule opens because
+of what the step sets, to the end of the run, in one step, and SHALL say so. A
+line a rule offered before the step SHALL stay a step of its own.
+
+#### Scenario: A line carried on
+
+- **WHEN** a step's edges leave a named rule a line to draw, and that line
+  leaves it another
+- **THEN** the step draws them all, and its sentence says the line goes on
+
+#### Scenario: A line already on the board
+
+- **WHEN** a named rule already offers a line before the step
+- **THEN** an unrelated step does not draw it
+
 ### Requirement: A born game's answer may be one loop sampled at random
 
 A born game whose answer is one loop on a grid's edges SHALL be able to

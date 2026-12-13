@@ -6,6 +6,7 @@
  */
 
 import { waysOf } from "../../engine/fill/glyphs.ts";
+import { slotsOf } from "../../engine/hint/stated-clauses.ts";
 import { EDGE_VALUE_PAINTERS } from "../../engine/render/pieces/edge-value.ts";
 import { PAINTERS } from "../../engine/render/pieces/index.ts";
 import { compileExpr } from "../compile-expr.ts";
@@ -227,6 +228,10 @@ function checkAlone(json: DescriptionJson, p: PlayJson): void {
  * whose buttons are a line and the cross open edges read as, or beside an
  * input of the edges' own. */
 function checkTrace(json: DescriptionJson, p: PlayJson): void {
+  if (p.carries !== undefined && p.trace === undefined)
+    throw new CompileError(
+      "play carries: it carries lines drawn, and there is no `trace`",
+    );
   if (p.trace === undefined) return;
   const paint = (v?: number) => (v === undefined ? undefined : p.values?.[v]?.paint);
   if (
@@ -243,6 +248,19 @@ function checkTrace(json: DescriptionJson, p: PlayJson): void {
   );
   if (beside.length > 0)
     throw new CompileError(`play trace: it takes the edges' input, and ${beside[0]}`);
+}
+
+/** Refuses a carried technique the ladder lacks, and a clause naming more
+ * than the lines it carries. */
+function checkCarries(d: Description, p: PlayJson): void {
+  for (const [id, clause] of Object.entries(p.carries ?? {})) {
+    if (!d.techniques.some((t) => t.on === null && t.id === id))
+      throw new CompileError(`play carries: ${id} is no technique of the ladder`);
+    if (slotsOf(clause).some((s) => s.role !== "ring" || s.name !== null))
+      throw new CompileError(
+        `play carries ${id}: a clause names its lines as {ring: words}, and nothing else`,
+      );
+  }
 }
 
 /** Refuses a carry (`carry`) off a board of numbers, or where a press and
@@ -473,6 +491,7 @@ export function playOf(
   checkPicks(json, d, p);
   checkSets(json, p);
   checkTrace(json, p);
+  checkCarries(d, p);
   checkWhole(json, whole);
   if (rest.covers !== undefined && values[rest.covers.value] === undefined)
     throw new CompileError(

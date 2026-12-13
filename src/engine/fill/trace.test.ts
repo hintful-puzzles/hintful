@@ -11,6 +11,7 @@ import { BLACK, WHITE } from "../color/colors.ts";
 import { DRAG_ADD, DRAG_REMOVE } from "../color/palette.ts";
 import { COL_CURSOR, COL_ERROR, COL_FLASH, COL_FLASH_LEAD } from "../color/roles.ts";
 import { UI_UPDATE } from "../contract/game.ts";
+import { carrier } from "../hint/carried.ts";
 import {
   CURSOR_DOWN,
   CURSOR_RIGHT,
@@ -32,7 +33,14 @@ import { renderScenario } from "../testing/render-scenario.ts";
 import { expectDragRepeatsThePress } from "../testing/sweep-probe.ts";
 import { winFlashRun } from "../testing/win-flash.ts";
 import { rulesOf } from "./answer.ts";
-import { type FillBoard, heldValues, paramSpaceOf, ruledValues } from "./board.ts";
+import {
+  capsOf,
+  type FillBoard,
+  heldValues,
+  marksOf,
+  paramSpaceOf,
+  ruledValues,
+} from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import { traceInput } from "./trace-input.ts";
@@ -347,6 +355,70 @@ describe("a fill board whose lines are drawn", () => {
         },
       );
       expect(asked).toBeGreaterThan(0);
+    });
+  });
+
+  describe("draws what the rules carry on from a step's lines", () => {
+    it("in the same step, and says so", () => {
+      let carried = 0;
+      walkHints(
+        game,
+        { steps: 200 },
+        {
+          shown: (step) => {
+            if (!step.explanation.includes("and on along")) return;
+            carried++;
+            const { set = [] } = step.move as Edit;
+            // The step's own edges and the carried ones, all in one move.
+            expect(set.length).toBeGreaterThanOrEqual(4);
+          },
+        },
+      );
+      expect(carried).toBeGreaterThan(0);
+    });
+
+    it("followed an edge at a time, the step shrinking to what is left", () => {
+      // From the line at square 0, a later step carries a run of edges.
+      let at = applyEdit(threading, fresh().board, {
+        set: [sp.edgeOf(0, 1), LINE],
+      });
+      let followed = 0;
+      while (followed === 0) {
+        const got = game.hint.plan(at);
+        if (!got.ok) throw new Error(got.error);
+        const [step] = got.steps;
+        const { set = [] } = step.move as Edit;
+        if (step.explanation.includes("and on along")) {
+          let left = step;
+          for (let i = 0; i < set.length; i += 2) {
+            const one: Edit = { set: [set[i], set[i + 1]] };
+            const last = i + 2 === set.length;
+            expect(game.hint.keepTrack(one, left, at)).toBe(
+              last ? "completed" : "onTrack",
+            );
+            at = applyEdit(threading, at, one);
+            if (!last) left = game.hint.refreshStep?.(left, at) ?? left;
+            followed++;
+          }
+        } else at = applyEdit(threading, at, step.move as Edit);
+      }
+      expect(followed).toBeGreaterThan(1);
+    });
+
+    it("and not from a line already on the board", () => {
+      // Square 0 is a corner with a line, so its other side is its one way
+      // on, which the player left for the ladder to ask.
+      const b = applyEdit(threading, fresh().board, {
+        set: [sp.edgeOf(0, 1), LINE],
+      });
+      const { marks, entries } = marksOf(threading, b);
+      const carry = carrier(marks, entries, capsOf(threading, 0), ["onward"], LINE);
+      expect(carry()().size).toBe(0);
+      // Where the line is what a firing drew, its way on is carried.
+      marks.grid[sp.edgeOf(0, 1)] = 0;
+      const after = carry();
+      marks.grid[sp.edgeOf(0, 1)] = LINE;
+      expect(after().get("onward")).toContain(sp.edgeOf(0, 3));
     });
   });
 

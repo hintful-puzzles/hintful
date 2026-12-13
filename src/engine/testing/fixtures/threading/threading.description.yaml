@@ -65,6 +65,8 @@ play:
   secondary: 2
   blank: 2
   trace: { takes: 2, loops: true }
+  carries:
+    onward: ", and on along {ring: the next edge | the next edges}"
   stones: bead
   lattice: { kw: appearance, name: Appearance, choices: [Squares, Dots] }
   boards: [4x4]
@@ -105,6 +107,7 @@ names:
   square: "a square's only way through"
   closed: "the loop already closed"
   earlyLoop: "a loop closing too early"
+  onward: "a line with one way on"
 # A board loads only where deduction solves it, so it has the one step that
 # solves the boards its tests load.
 techniques:
@@ -129,6 +132,14 @@ techniques:
       marks: { outline: "{c}" }
       look: "{outline: this square} has one way left for its lines"
       move: "settle {ring: this edge | these edges}"
+  # A square with one line and one edge left to leave by. The ways above
+  # decide it first, so it is only ever carried by a step (play.carries).
+  - id: onward
+    tier: Easy
+    for: >-
+      c in cells where lines(c) = 1 and |open(round(c))| = 1,
+      e in open(round(c))
+    conclude: "place(e, 1)"
   # The lines are closed, so they are the loop and every other edge is empty.
   - kind: loop.closed
     as: closed

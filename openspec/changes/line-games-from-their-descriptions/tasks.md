@@ -1,7 +1,6 @@
 ## Next
 
-2.1e: carried lines and evident crosses in a step (design.md § "The gap list
-(1.1)", Pearl 8), on the `threading` fixture.
+2.1f: the `d`-less ID, then Pearl's flip.
 
 ## 1. Design
 
@@ -28,12 +27,21 @@ reads its gap entry again against its tree and records how much of its
         Hiding per value (4) is not built (see 2.1f).
   - [x] 2.1d `play.stones` (5), the loop's win wave (6), `play.lattice` (7,
         Pearl's `appearance` key). The flip looks at the frames in the app.
-  - [ ] 2.1e Carried lines and evident crosses in a step (8), the hint's
-        supplied terms restated, keep-track checked.
+  - [x] 2.1e Carried lines in a step (8): `play.carries`, on `threading`,
+        keep-track checked. The supplied terms move to 2.1f's flip.
   - [ ] 2.1f The `d`-less ID (9), then the flip. It hides any pearl, and
         keeps that only if its boards' black and white counts hold up beside
         HEAD's; it times the loop's lean, a formula where the hand-written
-        one kept flat arrays.
+        one kept flat arrays. Its hint:
+        - `carries` for `blackRunsOn` and a `whiteRunsOn` stated below
+          `square`, replacing `runs`, `through`, `several`, `runsOn`, `all`.
+        - `across` and `blocked` need rows, which a tiling has none of: state
+          them once Pearl's space is a grid with edges.
+        - `board`, `line`, `pearlOff` as formulas (`|edges(c)| < 4`, a side
+          of `k` that `turnFits` with no value 2, the pearls off the piece
+          shown), `across` and `blocked` by `row()`.
+        - Compare the step sentences and moves with HEAD's over a few
+          hundred dealt boards, captured before the change.
 - [ ] 2.2 Path born.
 - [ ] 2.3 Tracks born.
 - [ ] 2.4 Wordtrail born.

@@ -147,6 +147,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `described-firing-hint.ts` — a described game's hint, a step a firing |
 | – `glance.ts` — marks a board shows at a glance, and asking for a deeper one |
 | – `tie-steps.ts` — where a hint places the ties its steps cite |
+| – `carried.ts` — the lines a step draws because the rules carry them on |
 | – `move-judge.ts` — whether the player's last move followed from the board |
 | – `described-rules-out.ts` — `Game.rulesOut` from the description |
 | – `described-edge-hint.ts` — the same, where the answer is on the edges |
@@ -1241,7 +1242,8 @@ by `play.trace` (`fill/trace-input.ts`). Adopting it:
 its open edges is `play.trace`'s (`linesHeld`). Such a board draws a clue as
 a disc (`play.stones`), offers its squares as a lattice's dots
 (`play.lattice`), and, where its answer is one loop, runs the win flash round
-it. Exemplars: `skeleton/edges/`,
+it. Where a rule carries a drawn line on, a hint step draws that too
+(`play.carries`, `carried.ts`). Exemplars: `skeleton/edges/`,
 `path/`, `pearl/`, and `wordtrail/` for directed lines.
 
 ### `border-grid.ts` — the half-grid edge geometry
@@ -1911,6 +1913,14 @@ drawn marks before each firing (the walk's `settle`), and stand in the ladder
 as asks that offer a deeper mark only where it lets a technique above them
 fire, one before each `play.askBefore` technique and one at the end. The fill
 hint builds it from the description; Tents is the first to declare one.
+
+### `carried.ts` — the lines a step draws because the rules carry them on
+
+Reach for it where a rule, not a deduction, takes a drawn line further, so
+that a step a square would teach nothing. The description names the ladder's
+techniques in `play.carries`, each with what it adds to the step's move;
+`carrier` runs them for what a firing opens and nothing the board already
+offered, and `described-firing-hint.ts` folds their lines into the step.
 
 ### `move-judge.ts` — whether the player's last move followed from the board
 

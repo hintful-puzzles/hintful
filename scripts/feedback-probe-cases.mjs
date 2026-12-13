@@ -4027,6 +4027,28 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/hint/carried.ts",
+    testedVia: [
+      "src/engine/fill/hint.ts",
+      "src/generated/engine/testing/fixtures/threading/threading.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "carrier",
+        why: "a line already on the board is carried by a later step",
+        find: "some((e) => !before.has(e)),",
+        replace: "some(() => true),",
+      },
+      {
+        within: "carrier",
+        why: "a step carries nothing",
+        find: "for (let more = true; more; ) {",
+        replace: "for (let more = false; more; ) {",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/trace-input.ts",
     testedVia: [
       "src/engine/fill/game.ts",

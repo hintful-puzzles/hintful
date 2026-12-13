@@ -107,6 +107,13 @@ export interface StatedContext<E, R = E> {
   /** What the step's placing techniques follow with, which it shows and makes
    * but does not decide, for `{ring then}`. */
   readonly consequences?: readonly R[];
+  /** What the step's move adds for what the rules carry on from it
+   * (`carried.ts`): each clause, after the move, whose `{ring}` is over its
+   * own elements. */
+  readonly carried?: readonly {
+    readonly clause: string;
+    readonly ring: readonly R[];
+  }[];
   /** The marks the step sets, for `{ring mark}`, and the kind they are drawn
    * on: a link, not the cell it is set on. */
   readonly marking?: { readonly kind: MarkKind<E>; readonly els: readonly E[] };
@@ -636,7 +643,7 @@ function statedOnce<E>(
     !(relation?.kind === "sequence" && relation.at !== "first"),
   );
   const againSaid = cx.later === true && again !== undefined;
-  const move =
+  const own =
     parts.move ??
     closing ??
     (cx.strikes === undefined
@@ -650,6 +657,11 @@ function statedOnce<E>(
                 (n): n is Narration => n !== undefined,
               ),
         ));
+  const move = (cx.carried ?? []).reduce(
+    (said, { clause, ring }) =>
+      said === null ? null : phrase`${said}${render(clause, { ...cx, ring })}`,
+    own,
+  );
   // A wording that states only its look leaves the move to the ringed squares
   // and the board (Filling's region that fits exactly into them).
   if (

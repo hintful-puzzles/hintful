@@ -1,0 +1,9 @@
+# A defect planted in each of the techniques the description states, which the
+# soundness checks under research/technique-check must find unsound.
+
+techniques:
+  # A line with two ways on read as having one.
+  onward:
+    for: >-
+      c in cells where count(e in round(c) where value(e) = 1) = 1,
+      e in open(round(c))

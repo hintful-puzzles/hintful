@@ -295,6 +295,9 @@ export function fillHint<C extends object>(
     // What a placement decides on is washed, which the board already shows:
     // a bulb lights its lines, and a player does not cross each.
     ...(module.washed === undefined ? {} : { consequences: false }),
+    ...(module.play?.carries === undefined || module.play.primary === undefined
+      ? {}
+      : { carries: { line: module.play.primary, clauses: module.play.carries } }),
     ...(module.SAYS_EACH === undefined ? {} : { each: module.SAYS_EACH }),
     ...(module.SAYS_LEGS === undefined ? {} : { legs: module.SAYS_LEGS }),
     ...(module.RULES_OUT === undefined ? {} : { rulesOut: module.RULES_OUT }),

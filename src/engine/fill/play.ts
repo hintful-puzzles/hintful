@@ -220,6 +220,10 @@ export interface FillPlay {
    * (`trace-input.ts`): how many a square takes, and whether a drag closes a
    * loop. */
   readonly trace?: { readonly takes: number; readonly loops?: true };
+  /** Beside `trace`, the techniques whose lines a hint's step also draws
+   * from its own, by id, each with what the step adds to its move
+   * (`engine/hint/carried.ts`). */
+  readonly carries?: Readonly<Record<string, string>>;
   /** On an answer on the edges, the value an edge holds alone among the
    * edges at its two squares (`alone.ts`). */
   readonly alone?: number;

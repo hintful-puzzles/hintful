@@ -167,6 +167,7 @@ describe("a stated clause", () => {
         ...cx(),
         placing: undefined,
         consequences: [],
+        carried: undefined,
         ringKind: edge,
         ring: ["a", "b"],
       },

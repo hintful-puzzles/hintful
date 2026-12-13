@@ -2671,6 +2671,32 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/play stones: bead's value 2 is not said as a stone/);
   });
 
+  it("carries lines by a technique of the ladder's, on a board that draws them", () => {
+    const threading =
+      "src/engine/testing/fixtures/threading/threading.description.yaml";
+    type Threading = { play: { trace?: object; carries: Record<string, string> } };
+    const edited = (edit: (j: Threading) => void) =>
+      compileEdited(threading, (j: Threading) => {
+        edit(j);
+        return j;
+      });
+    expect(() =>
+      edited((j) => {
+        j.play.carries = { nowhere: ", and {ring: on}" };
+      }),
+    ).toThrow(/play carries: nowhere is no technique of the ladder/);
+    expect(() =>
+      edited((j) => {
+        j.play.carries = { onward: ", and {outline: on}" };
+      }),
+    ).toThrow(/play carries onward: a clause names its lines/);
+    expect(() =>
+      edited((j) => {
+        delete j.play.trace;
+      }),
+    ).toThrow(/play carries: it carries lines drawn/);
+  });
+
   it("reads a closed group as a region, and a status line's sizes, only where they can be", () => {
     const fencing = "src/engine/testing/fixtures/fencing/fencing.description.yaml";
     type Fencing = { play: { closed?: string; status?: string; primary?: number } };

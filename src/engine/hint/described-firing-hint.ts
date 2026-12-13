@@ -47,6 +47,7 @@ import { MARK, PLACE } from "../solve/describe-runtime.ts";
 import { type Caps, type LadderEntry, TIERS } from "../solve/ladder-runtime.ts";
 import { cellsOfFacts, ladderWalk, type Taken } from "../solve/ladder-walk.ts";
 import { stepBudget } from "../solve/step-budget.ts";
+import { carrier } from "./carried.ts";
 import { DEFAULT_PLAN, premiseOf, spokenOf, techniqueOf } from "./described-hint.ts";
 import { type DescribedRulesOut, describedRulesOut } from "./described-rules-out.ts";
 import { type Judging, judgeWalked, type MovedFact } from "./move-judge.ts";
@@ -191,6 +192,13 @@ interface FiringShape<
    * made with it. `false` where they are what the board already shows: a bulb
    * lights its lines, and a player does not cross each. Default `true`. */
   consequences?: boolean;
+  /** What the rules carry on from the lines a firing draws (`carried.ts`):
+   * the value that is a line, and by each carrying technique's id what a step
+   * that carries its lines adds to its move, in the order said. */
+  carries?: {
+    line: number;
+    clauses: Readonly<Record<string, string>>;
+  };
   /** What a step's highlights hold, where it is more than the targets and the
    * strand. */
   highlights?(marked: Marked<Target>, state: State): H;
@@ -524,6 +532,16 @@ export function describedFiringHint<
       ties === undefined
         ? undefined
         : tieWalk<State, Target, Move, H, Kind>(ties, state, m);
+    const carrying =
+      spec.carries === undefined
+        ? undefined
+        : carrier(
+            m,
+            entries,
+            caps,
+            Object.keys(spec.carries.clauses),
+            spec.carries.line,
+          );
     for (
       let fired = 0;
       judging ? !judging.done(m) : fired < plan && !spec.done?.(state, m);
@@ -536,6 +554,7 @@ export function describedFiringHint<
       const markedBefore = spec.marks === undefined ? null : m.marked.slice();
       const known = walk.graph.facts.length;
       const firstStep = steps.length;
+      const carry = carrying?.();
       const f = walk.next();
       if (f === null || f === "contradiction") break;
       // A firing that says nothing only rules a value out where the board
@@ -550,6 +569,8 @@ export function describedFiringHint<
       const kind = (
         says.arm === undefined ? technique : `${technique}.${says.arm}`
       ) as Kind;
+      const carried = carry?.() ?? new Map<string, readonly number[]>();
+      const carriedLines = new Set([...carried.values()].flat());
       const unseen = unseenOn(state, before, m.grid);
       const { decided, seen, own } = decidedBy(
         f.facts,
@@ -566,16 +587,18 @@ export function describedFiringHint<
       else fired++;
       // The squares its placing techniques went on to decide.
       const followed: Target[] = [];
-      if (spec.consequences !== false)
-        for (let c = 0; c < m.grid.length; c++)
-          if (
-            before[c] === 0 &&
-            m.grid[c] !== 0 &&
-            !seen.has(c) &&
-            unseen?.(c, m.grid[c]) !== true
-          )
-            followed.push(spec.target(elementAt(c), m.grid[c]));
+      for (let c = 0; c < m.grid.length; c++)
+        if (
+          (spec.consequences !== false || carriedLines.has(c)) &&
+          before[c] === 0 &&
+          m.grid[c] !== 0 &&
+          !seen.has(c) &&
+          unseen?.(c, m.grid[c]) !== true
+        )
+          followed.push(spec.target(elementAt(c), m.grid[c]));
       const followedCells = squaresOf(followed.map(index));
+      const followedAt = (e: number): Target =>
+        followed.find((t) => index(t) === e) as Target;
       // A step for the firing, or one for each square it decides, which is then
       // the only square the evidence is taken less.
       const each = spec.each?.includes(technique) === true;
@@ -640,6 +663,8 @@ export function describedFiringHint<
         const override = say[technique];
         if (clauses === undefined && override === undefined)
           throw new Error(`${spec.name}: ${kind} is neither stated nor overridden`);
+        if (clauses === undefined && carried.size > 0)
+          throw new Error(`${spec.name}: ${kind} carries lines, so states its words`);
         const words =
           clauses !== undefined
             ? statedSentence(clauses, {
@@ -657,6 +682,14 @@ export function describedFiringHint<
                 placing: (n: number) =>
                   cells.filter((t) => spec.want(t) === n).map(ringed),
                 consequences: followed.map(ringed),
+                carried: Object.entries(spec.carries?.clauses ?? {}).flatMap(
+                  ([id, clause]) => {
+                    const lines = carried.get(id);
+                    return lines === undefined
+                      ? []
+                      : [{ clause, ring: lines.map((e) => ringed(followedAt(e))) }];
+                  },
+                ),
                 ...markingOf(setMarks, state),
                 marks: {
                   // What a step reasons from is not what its placing
