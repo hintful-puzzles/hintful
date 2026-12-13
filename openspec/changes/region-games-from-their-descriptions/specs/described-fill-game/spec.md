@@ -859,6 +859,21 @@ The compiler SHALL refuse it on a board of numbers.
   swapped
 - **THEN** it takes the rising line the right button places otherwise
 
+### Requirement: The player may tie two squares side by side
+
+`play.tie` SHALL name a mark on the edges and one value of it, on a board of
+buttons with its answer on the squares. In notes mode a press SHALL tie or
+let go the side of its square nearest it, a drag every side it passes that
+held what the first held, and Enter a pinned square and then its neighbor.
+A tie SHALL be drawn across its side, and Check & Save SHALL mark one the
+answer's mark does not give the value.
+
+#### Scenario: A tie the answer does not bear out
+
+- **WHEN** a `leaning` board's player ties two squares whose diagonals the
+  answer slants differently, and checks
+- **THEN** that tie alone is marked, and clearing the mistakes lets it go
+
 ## MODIFIED Requirements
 
 ### Requirement: A born game may order a kind's hide by a formula

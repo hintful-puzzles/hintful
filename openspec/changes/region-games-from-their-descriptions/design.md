@@ -656,6 +656,18 @@ nothing. A mark drawn at a bare point would need the tiles under it repainted
 as it leaves, and no game wants one: Slant's steps that reason from bare
 points outline squares.
 
+### 22. A tie is one note a side, not the mark's candidates (2.7d)
+
+The mark `vee` is what may still be true across a side (a v at either end, or
+neither), and the player writes only the last of the three. So a tie is stored
+as one bit an edge (`play.tie`, naming the mark and the value), not as a note
+set: a v ruled out is the ladder's knowledge, which no player marks. Check &
+Save compiles the mark's `of` against the answer, so the description states
+the meaning once.
+
+The hint does not yet read the player's ties (2.7e): a board's ladder starts
+with every `vee` open.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`

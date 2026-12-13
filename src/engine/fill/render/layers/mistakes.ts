@@ -1,7 +1,8 @@
 /** The cells Check & Save found wrong, each drawn with `drawMistake`, on a
  * raised value's top where the value stands (`three-d.ts`). A link it found
- * wrong is the link's own (`links.ts`), and so is a slot of a board of
- * features (`features.ts`), which then takes no outline. */
+ * wrong is the link's own (`links.ts`), and so is a tie (`ties.ts`), and a
+ * slot of a board of features (`features.ts`), which then takes no
+ * outline. */
 
 import type { FillMistake } from "../../answer.ts";
 import { FEATURE_WRONG_SHIFT, MISTAKE } from "../tile-word.ts";
@@ -15,5 +16,5 @@ export function addMistakes(
 ): void {
   for (const m of mistakes)
     if (m.slots !== undefined) edgeWord[m.cell] |= m.slots << FEATURE_WRONG_SHIFT;
-    else if (m.kind !== "mark") word[m.cell] |= MISTAKE;
+    else if (m.kind !== "mark" && m.kind !== "tie") word[m.cell] |= MISTAKE;
 }

@@ -151,6 +151,9 @@ export interface FillModule<C> {
    * (`play.closed`): whether the group of cells `G`, in reading order, that
    * the walls close off is a single region whatever its open edges hold. */
   oneRegion?(G: readonly number[], sp: GridSpace, cl: C): boolean;
+  /** Whether the tie across edge `e` (`play.tie`) holds of the whole answer
+   * `g`, by which Check & Save judges it. */
+  tieHolds?(g: ArrayLike<number>, sp: GridSpace, cl: C, e: number): boolean;
   /** Each highlight's test (`play.highlights`), in their order: whether it
    * holds at cell `c` on the values `g`. */
   readonly highlighted?: readonly ((
@@ -322,6 +325,10 @@ export interface FillBoard<C> {
    * keeps them (`play.notes`, `notes.ts`); `null` where it keeps none. The
    * ladder never reads them. */
   readonly pencil: Int32Array | null;
+  /** 1 an edge the player tied (`play.tie`, `tie.ts`), by the space's own
+   * numbering; `null` on a board that keeps none. The ladder never reads
+   * them. */
+  readonly tie: Uint8Array | null;
   /** Of each clue kind the player may mark done (`play.done`, `done.ts`),
    * 1 a clue they marked, by its index in the kind's list. */
   readonly done: Readonly<Record<string, Uint8Array>>;
@@ -512,6 +519,7 @@ export function newBoard<C>(
               values[c] === 0 ? module.domainOf(sp, dealt, c) : 0,
             )
           : new Int32Array(w * h),
+    tie: module.play?.tie === undefined ? null : new Uint8Array(sp.edges.length),
     done: Object.fromEntries(
       Object.keys(module.play?.done ?? {}).map((k) => [
         k,
@@ -532,6 +540,7 @@ export function asDealt<C>(board: FillBoard<C>): FillBoard<C> {
     values: Uint8Array.from(board.values, (v, c) => (board.fixed[c] ? v : 0)),
     mark: new Int32Array(board.mark.length).fill(-1),
     pencil: board.pencil === null ? null : new Int32Array(board.pencil.length),
+    tie: board.tie === null ? null : new Uint8Array(board.tie.length),
     done: Object.fromEntries(
       Object.entries(board.done).map(([kind, flags]) => [
         kind,

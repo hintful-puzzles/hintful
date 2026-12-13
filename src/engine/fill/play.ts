@@ -179,6 +179,13 @@ export interface FillPlay {
   readonly blank?: number;
   /** A letter that empties a cell, beside Backspace and Delete. */
   readonly erase?: string;
+  /** The note the player may make across a side two squares share
+   * (`tie.ts`): the mark on the edges it asserts, and the one value it says
+   * the mark holds. */
+  readonly tie?: {
+    readonly mark: string;
+    readonly value: number;
+  };
   /** Whether a drag keeps to the row or column it runs along, where it
    * otherwise follows the pointer. */
   readonly straight?: true;
@@ -326,6 +333,9 @@ export interface FillUi {
   pencilSticky?: boolean;
   pencilKeepHighlight?: boolean;
   autoPencil?: boolean;
+  /** On a board with ties (`FillPlay.tie`), the square Enter pinned in notes
+   * mode, waiting for its partner; `null` where none is. */
+  pin?: number | null;
   /** On a board of numbers that selects (`FillPlay.select`), the cells
    * selected, a drawn shape's the cursor's first; empty where the selection is
    * the cursor's cell alone. */

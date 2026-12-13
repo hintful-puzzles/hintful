@@ -66,6 +66,7 @@ import { applyEdit, type Edit } from "./edit.ts";
 import { aimedKind } from "./game-id.ts";
 import { pickArm } from "./picks.ts";
 import type { FillPlay, FillUi } from "./play.ts";
+import { type TieInput, tieInput } from "./tie.ts";
 
 /** Whether the painter named `paint` draws one of a pair of alike pieces. */
 const paired = (paint: string): boolean =>
@@ -152,6 +153,9 @@ export interface FillInput<C, D> {
   /** On a board whose arrows aim at clues at centers, their drag, `null` on
    * any other. */
   readonly aim: AimInput<C, D> | null;
+  /** On a board whose sides take a note (`FillPlay.tie`), its input, `null`
+   * on any other. */
+  readonly tie: TieInput<C, D> | null;
   /** The link edit joining cell `c` to the clue `q`'s cell, or parting them:
    * what a link drag between them makes. */
   linkEdit(board: FillBoard<C>, c: number, q: number): Edit;
@@ -304,6 +308,8 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
           targetVerbs,
           origin,
         );
+
+  const tie = play.tie === undefined ? null : tieInput<C, D>(module, origin);
 
   const links = play.links;
   const cluesOf = (b: FillBoard<C>): ClueList | null =>
@@ -572,6 +578,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     linkEdit,
     claim,
     aim,
+    tie,
     previewed(b, ui) {
       const edit = pendingEdit(b, ui);
       return edit === null ? b : applyEdit(module, b, edit);
@@ -587,6 +594,10 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
         const got = onEdge(b, ui, ds, p, raw);
         return lit ? (got ?? UI_UPDATE) : got;
       }
+      // Notes mode's presses and Enter are the ties'.
+      // `null` is its answer too, a press that marks nothing and draws no line.
+      const tied = tie === null ? "pass" : tie.interpret(b, ui, ds, p, raw);
+      if (tied !== "pass") return tied;
       const button = stripModifiers(raw);
       if (isMouseDown(button) || ui.dragButton >= 0) {
         ui.drag ??= newDrag();

@@ -402,6 +402,12 @@ description author acts on:
   click. **A line may be drawn quieter** where a formula holds of its square
   (`play.highlights` with `paint: faded`, Slant's lines joined to the edge,
   which can be part of no loop).
+- **The player may tie two squares side by side** (`play.tie`, Slant's mark
+  that they slant alike): one note a side, on a board of buttons with its
+  answer on the squares, in a notes mode of its own. It names a mark on the
+  edges and the one value the tie says it holds, and the mark's `of` is what
+  Check & Save judges it by. The ladder reads the mark and not the player's
+  ties. No board keeps both ties and candidate notes.
 - **A mark on the cells may name a clue** (`notation: "one of clues(kind)"`,
   Galaxies' arrow): read `arrow(c)`, the clue or none, and made by
   `mark(c, q)`, which is false where `c` names another clue. Its `means`

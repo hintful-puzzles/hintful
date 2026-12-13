@@ -18,8 +18,8 @@ import { tallyAcross, tallyHeight } from "../tally-display.ts";
 
 /** What of a board's look its geometry follows. */
 export interface FillShape {
-  /** The board keeps notes, and the pencil-mode indicator's room. */
-  readonly notes: boolean;
+  /** The board has a notes mode, whose indicator needs room. */
+  readonly penciled: boolean;
   /** A press off the grid shows the covered numbers (`play.covers`). */
   readonly covers: boolean;
   /** The lines have a fixed label before their start. */
@@ -48,7 +48,7 @@ export type FillMetrics = ReturnType<typeof fillMetrics>;
 /** The geometry of a board of shape `shape` that no frame changes. */
 export function fillMetrics(shape: FillShape) {
   const {
-    notes,
+    penciled,
     covers,
     pointed,
     lineLabels,
@@ -68,13 +68,14 @@ export function fillMetrics(shape: FillShape) {
   const depthOf = (b: { w: number; h: number }, values: number): number =>
     listed ? Math.floor(Math.max(b.w, b.h) / 5) + 2 : margined ? values : 0;
   // Where a press off the grid shows the covered numbers, the board keeps
-  // half a tile round it to press (upstream singles.c's BORDER); where it
-  // keeps notes, the pencil-mode indicator's room at its top right.
+  // half a tile round it to press (upstream singles.c's BORDER); where it has
+  // a notes mode, the pencil-mode indicator's room at its top right, past any
+  // disc on that corner.
   // A disc on the rim is a third of a tile's radius past the grid.
   const disc = (ts: number): number => (pointed ? Math.floor(ts / 3) + 1 : 0);
   const rim = (ts: number): number =>
-    notes
-      ? Math.max(Math.floor(ts / 2), pencilIndicatorReach(ts))
+    penciled
+      ? Math.max(Math.floor(ts / 2), disc(ts) + pencilIndicatorReach(ts))
       : !covers
         ? Math.max(1, disc(ts))
         : Math.floor(ts / 2);

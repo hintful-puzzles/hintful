@@ -129,6 +129,8 @@ export function fillSetup<C extends Clues<C>>(
   /** The clue kinds whose number is a value, drawn as its glyph. */
   const glyphClues: readonly (keyof C)[] = look.glyphClues ?? [];
   const notes = play.notes === true;
+  /** Whether the board has a notes mode: for candidate notes, or for ties. */
+  const penciled = notes || play.tie !== undefined;
   /** Where the board draws its values raised (`play.numbers.raised`). */
   const raises = play.numbers?.raised === true;
   /** Whether the player's preference draws a board of numbers' values as
@@ -179,7 +181,7 @@ export function fillSetup<C extends Clues<C>>(
       )
     : 0;
   const metrics: FillMetrics = fillMetrics({
-    notes,
+    penciled,
     covers: play.covers !== undefined,
     pointed: disced && discPlace === "points",
     lineLabels: labelStart !== null,
@@ -359,6 +361,7 @@ export function fillSetup<C extends Clues<C>>(
     glyphOf,
     glyphClues,
     notes,
+    penciled,
     raises,
     pictured,
     features,

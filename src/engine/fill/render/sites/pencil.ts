@@ -1,5 +1,5 @@
-/** The pencil-mode indicator, at the top right of a board that keeps
- * notes. */
+/** The pencil-mode indicator, at the top right of a board with a notes
+ * mode. */
 
 import {
   pencilIndicatorBox,
@@ -8,7 +8,7 @@ import {
 import type { FillSite } from "./site.ts";
 
 export const pencil: FillSite = {
-  on: (cx) => cx.notes,
+  on: (cx) => cx.penciled,
   paint({ dr, ds, cx, state: b, ui }) {
     const ts = ds.tileSize;
     repaintPencilIndicator(

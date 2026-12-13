@@ -52,6 +52,7 @@ import {
   paintLeadingDiagonal,
   paintSurface,
 } from "./layers/surface.ts";
+import { packTies, paintTies } from "./layers/ties.ts";
 import { tintsOf } from "./layers/tints.ts";
 import { highlightsOf, washesOf } from "./layers/wash.ts";
 import type { FillSetup } from "./setup.ts";
@@ -110,7 +111,7 @@ export function tileWordsOf<C extends Clues<C>>(
   cx: FillSetup<C>,
   lay: CellLayout,
   ds: FillDrawState,
-  { state, prev, animTime, ui, flash, hint }: FillFrame<C>,
+  { state, prev, animTime, ui, flash, hint, mistakes }: FillFrame<C>,
   shown: FillBoard<C>,
   words: {
     readonly word: Int32Array;
@@ -167,6 +168,7 @@ export function tileWordsOf<C extends Clues<C>>(
   highlit.forEach((k, i) => {
     ds.highlit.add(i, k);
   });
+  packTies(cx, ds.tied, shown, mistakes ?? [], ui);
   const along = alongOf(cx, shown, ui, hint !== undefined);
   const labels = labelsOf(cx, state);
   const balls = ballsOf(cx, shown, emptyIn(cx, shown));
@@ -297,6 +299,7 @@ function drawTile<C extends Clues<C>>(
   at: readonly [number, number, number],
   t: TileWords,
   struck: number,
+  tied: number,
   spill: readonly RaisedAt[],
   crossed: boolean,
   empty: number,
@@ -394,6 +397,7 @@ function drawTile<C extends Clues<C>>(
   paintNumber(pal, frame, island);
   paintNumberHint(pal, frame);
   if (word & MISTAKE && !raised) drawMistake(dr, ts, tx, ty);
+  paintTies(tied, pal.COL_PENCIL, frame);
   // A board of buttons draws the cursor's corners; a board of numbers shows
   // it as the surface's highlight, and a `?` where a key armed it.
   if (word & CURSOR && word & ARMED && typed)
@@ -459,6 +463,7 @@ export function paintTiles<C extends Clues<C>>(
         [x, y, h],
         t,
         ds.struck.struck[i],
+        ds.tied.packed[i],
         raisedInto(x, y),
         crossed,
         empty,

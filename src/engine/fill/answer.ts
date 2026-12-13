@@ -34,10 +34,11 @@ import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import type { MarginSides } from "./value-margin.ts";
 
 /** A cell the player's board holds against the answer: its value, the mark
- * on it, or its notes, which leave the answer out. */
+ * on it, or its notes, which leave the answer out; or a tie the answer does
+ * not bear out, `cell` then its edge. */
 export interface FillMistake {
   readonly cell: number;
-  readonly kind: "value" | "mark" | "note";
+  readonly kind: "value" | "mark" | "note" | "tie";
   /** On a board of features, the slots of the cell its value or notes decide
    * against the answer, a bit a feature; absent where none does. */
   readonly slots?: number;
@@ -258,10 +259,12 @@ export function findMistakes<C>(
   for (let c = 0; c < answer.length; c++)
     if (values[c] !== 0 && values[c] !== answer[c])
       out.push({ cell: c, kind: "value" });
-  const cells = (): FillMistake[] =>
-    [...out, ...noteMistakes(module, board, answer)].map((m) =>
+  const cells = (): FillMistake[] => [
+    ...[...out, ...noteMistakes(module, board, answer)].map((m) =>
       slotted(module, board, answer, m),
-    );
+    ),
+    ...tieMistakes(module, board, answer),
+  ];
   const { marksHold, markHolds } = module;
   const sp = spaceOf(module, board);
   if (markHolds !== undefined)
@@ -280,6 +283,23 @@ export function findMistakes<C>(
     }
   }
   return cells();
+}
+
+/** Each tie the answer does not bear out (`tieHolds`). */
+function tieMistakes<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  answer: Uint8Array,
+): FillMistake[] {
+  const { tie } = board;
+  if (tie === null) return [];
+  const sp = spaceOf(module, board);
+  const out: FillMistake[] = [];
+  tie.forEach((tied, e) => {
+    if (tied === 1 && module.tieHolds?.(answer, sp, board.dealt, e) === false)
+      out.push({ cell: e, kind: "tie" });
+  });
+  return out;
 }
 
 /** Mistake `m` with, on a board of features, the cell's slots it decides
@@ -320,8 +340,9 @@ function noteMistakes<C>(
   return out;
 }
 
-/** One edit, each mistaken mark cleared and each mistaken cell emptied, then
- * each cell whose notes leave out its answer cleared of them; or, where the
+/** One edit, each mistaken mark cleared, each mistaken tie let go and each
+ * mistaken cell emptied, then each cell whose notes leave out its answer
+ * cleared of them; or, where the
  * notes are kept full, given every value its domain has, in the same edit.
  * Emptying an edge inside a claim ends the claim, and its walls are then
  * read as walls (`claimedValues`), which may be wrong too: the cells are
@@ -334,6 +355,7 @@ export function clearMistakes<C>(
   const set: number[] = [];
   const mark: number[] = [];
   const whole: number[] = [];
+  const tie: number[] = [];
   const notes: FillMove[] = [];
   const full = module.play?.fullNotes === true;
   const emptied = new Set<number>();
@@ -349,6 +371,7 @@ export function clearMistakes<C>(
   for (const m of mistakes)
     if (m.kind === "value") continue;
     else if (m.kind === "mark") mark.push(m.cell, -1);
+    else if (m.kind === "tie") tie.push(m.cell, 0);
     else if (full)
       whole.push(m.cell, module.domainOf(spaceOf(module, board), board.dealt, m.cell));
     else
@@ -360,8 +383,15 @@ export function clearMistakes<C>(
         pencil: true,
       });
   return [
-    ...(set.length + mark.length + whole.length > 0
-      ? [{ set, mark, ...(whole.length > 0 ? { notes: whole } : {}) }]
+    ...(set.length + mark.length + whole.length + tie.length > 0
+      ? [
+          {
+            set,
+            mark,
+            ...(whole.length > 0 ? { notes: whole } : {}),
+            ...(tie.length > 0 ? { tie } : {}),
+          },
+        ]
       : []),
     ...notes,
   ];

@@ -17,13 +17,23 @@ import {
   DESC_TOO_SHORT,
   validateDesc,
 } from "../contract/desc-error.ts";
-import { LEFT_BUTTON, LEFT_RELEASE, RIGHT_BUTTON } from "../input/pointer.ts";
+import {
+  CURSOR_DOWN,
+  CURSOR_SELECT,
+  LEFT_BUTTON,
+  LEFT_DRAG,
+  LEFT_RELEASE,
+  PENCIL_MODE_BUTTON,
+  RIGHT_BUTTON,
+} from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import type { FillMistake } from "./answer.ts";
 import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
+import { applyEdit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 
 const game = fillGame("leaning", leaning);
@@ -242,5 +252,145 @@ describe("a line from corner to corner", () => {
     const p = params(5);
     const b = game.newState(p, "b01d323b323b2a3c1b33g");
     expect(solveBoard(leaning, b, leaning.TIER.easy).verdict).toBe("solved");
+  });
+});
+
+describe("a tie across a side", () => {
+  // A dealt 5x5 board, and its answer.
+  const p = params(5);
+  const dealt = game.newState(p, "b01d323b323b2a3c1b33g");
+  const answer = solveBoard(leaning, dealt, leaning.TIER.easy).values;
+  const o = originOf(5);
+  const ds = game.newDrawState(dealt, TS);
+  /** A point of square `(x, y)` near its side toward `(dx, dy)`. */
+  const near = (x: number, y: number, dx: number, dy: number) => ({
+    x: o + (x + 0.5 + 0.35 * dx) * TS,
+    y: o + (y + 0.5 + 0.35 * dy) * TS,
+  });
+  /** A pressing hand in notes mode: each event's move made as it comes. */
+  function session() {
+    const ui = game.newUi(dealt);
+    let state = dealt;
+    const send = (button: number, at = { x: 0, y: 0 }) => {
+      const move = game.interpretMove(state, ui, ds, at, button);
+      if (move !== null && typeof move === "object" && "tie" in move)
+        state = game.executeMove(state, move);
+      return move;
+    };
+    send(PENCIL_MODE_BUTTON);
+    const tied = () => {
+      const sp = spaceOf(leaning, state);
+      return Array.from(state.tie ?? [], (v, e) => [v, e])
+        .filter(([v]) => v === 1)
+        .map(([, e]) => [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]]);
+    };
+    return { ui, send, tied, state: () => state };
+  }
+
+  it("marks the side nearest a press, with either button, and lets it go", () => {
+    const s = session();
+    expect(s.ui.pencilMode).toBe(true);
+    for (const button of [LEFT_BUTTON, RIGHT_BUTTON]) {
+      s.send(button, near(1, 1, 1, 0));
+      s.send(button + 6, near(1, 1, 1, 0));
+      expect(s.tied()).toEqual(button === LEFT_BUTTON ? [[6, 7]] : []);
+    }
+    // No line is drawn in notes mode, and the board's rim takes no tie.
+    expect(s.state().values.every((v) => v === 0)).toBe(true);
+    expect(s.send(LEFT_BUTTON, near(0, 0, -1, 0))).toBeNull();
+  });
+
+  it("marks every side a drag passes that held what the first held", () => {
+    const s = session();
+    // The second side tied already, which a drag begun on an open one keeps.
+    s.send(LEFT_BUTTON, near(0, 1, 0.9, 0));
+    s.send(LEFT_RELEASE, near(0, 1, 0.9, 0));
+    // Down the middles of the sides between the first two columns.
+    s.send(LEFT_BUTTON, near(0, 0, 0.9, 0));
+    s.send(LEFT_DRAG, near(0, 1, 1.1, 0));
+    s.send(LEFT_DRAG, near(0, 2, 1.1, 0));
+    s.send(LEFT_RELEASE, near(0, 2, 1.1, 0));
+    expect(s.tied()).toEqual([
+      [0, 1],
+      [5, 6],
+      [10, 11],
+    ]);
+  });
+
+  it("pins a square on Enter and ties it to its neighbor on the next", () => {
+    const s = session();
+    s.send(CURSOR_SELECT);
+    s.send(CURSOR_SELECT);
+    expect(s.ui.pin).toBe(0);
+    s.send(CURSOR_DOWN);
+    s.send(CURSOR_SELECT);
+    expect(s.tied()).toEqual([[0, 5]]);
+    expect(s.ui.pin).toBeNull();
+    // Out of notes mode Enter draws a line again.
+    s.send(PENCIL_MODE_BUTTON);
+    expect(s.send(CURSOR_SELECT)).toEqual({ set: [5, 1] });
+  });
+
+  it("is wrong where the answer's squares meet in a v, and is let go", () => {
+    // Two squares side by side that the answer slants alike, and two it
+    // does not.
+    const alike = [0, 1, 2, 3].find((c) => answer[c] === answer[c + 1]) as number;
+    const unlike = [0, 1, 2, 3].find((c) => answer[c] !== answer[c + 1]) as number;
+    const sp = spaceOf(leaning, dealt);
+    const edges = [sp.edgeOf(alike, alike + 1), sp.edgeOf(unlike, unlike + 1)];
+    const marked = game.executeMove(dealt, { tie: [edges[0], 1, edges[1], 1] });
+    const mistakes = game.findMistakes?.(marked) ?? [];
+    expect(mistakes).toEqual([{ cell: edges[1], kind: "tie" }]);
+    let cleared = marked;
+    for (const move of game.clearMistakes?.(marked, mistakes) ?? [])
+      cleared = game.executeMove(cleared, move);
+    expect(cleared.tie?.[edges[0]]).toBe(1);
+    expect(cleared.tie?.[edges[1]]).toBe(0);
+  });
+
+  it("is two bars across the side, red where wrong, repainted when let go", () => {
+    const ui = game.newUi(dealt);
+    const own = game.newDrawState(dealt, TS);
+    const frame = (b: Board, mistakes?: readonly FillMistake[]) => {
+      const dr = new RecordingDrawing(colors);
+      game.redraw(dr, own, {
+        state: b,
+        prev: null,
+        dir: 1,
+        ui,
+        animTime: 0,
+        flash: NO_FLASH,
+        ...(mistakes === undefined ? {} : { mistakes }),
+      });
+      return dr.ops;
+    };
+    /** The bars' colors: the thin rects, standing across the side between a
+     * square and the one below it. */
+    const bars = (ops: readonly DrawOp[]) =>
+      ops.flatMap((op) =>
+        op.op === "rect" && op.w === 3 && op.h === 2 * Math.round(TS * 0.18) + 1
+          ? [op.color]
+          : [],
+      );
+    const sp = spaceOf(leaning, dealt);
+    const e = sp.edgeOf(0, 5);
+    expect(bars(frame(dealt))).toEqual([]);
+    const marked = game.executeMove(dealt, { tie: [e, 1] });
+    // Each square draws both bars, clipped to its half.
+    const drawn = bars(frame(marked));
+    expect(drawn).toHaveLength(4);
+    expect(drawn).not.toContain(COL_ERROR);
+    expect(bars(frame(marked, [{ cell: e, kind: "tie" }]))).toEqual(
+      Array(4).fill(COL_ERROR),
+    );
+    const gone = frame(game.executeMove(marked, { tie: [e, 0] }));
+    expect(bars(gone)).toEqual([]);
+    expect(gone.length).toBeGreaterThan(0);
+  });
+
+  it("is kept by no board without one declared", () => {
+    expect(() => applyEdit(leaning, { ...dealt, tie: null }, { tie: [0, 1] })).toThrow(
+      /no ties/,
+    );
   });
 });

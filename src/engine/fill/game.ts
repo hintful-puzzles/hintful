@@ -15,8 +15,13 @@ import { transposeDimensions } from "../game-id/params.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
 import { drawnAs, rulesCallouts } from "../hint/callouts.ts";
-import { drag, type PointerAction } from "../input/hint-gesture.ts";
-import { LEFT_BUTTON, newCursor, stripModifiers } from "../input/pointer.ts";
+import { drag, key, type PointerAction } from "../input/hint-gesture.ts";
+import {
+  LEFT_BUTTON,
+  newCursor,
+  PENCIL_MODE_BUTTON,
+  stripModifiers,
+} from "../input/pointer.ts";
 import { verbClicks } from "../input/target-verb.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import { searchTiers } from "../solve/answer-search.ts";
@@ -523,6 +528,8 @@ export function fillGame<C extends Clues<C> & object>(
     }
     if (play.picks !== undefined) ui.picks = [null, null];
     if (play.sets !== undefined) ui.spotSet = null;
+    // The app reads a `Ui` with a pencil mode as one that takes notes.
+    if (play.tie !== undefined) Object.assign(ui, { pencilMode: false, pin: null });
     // A hexagon's store has no cell at its top left; the cursor starts on
     // the first that is the board's.
     if (module.hexagon !== undefined)
@@ -746,7 +753,7 @@ export function fillGame<C extends Clues<C> & object>(
     if (play.links !== undefined && aim === null)
       for (let i = 0; i < marks.length; i += 2)
         drags.push(drag(at(marks[i]), at(linkedCell(b, play.links, marks[i + 1]))));
-    return [
+    const actions = [
       ...verbClicks(
         input.targetVerbs,
         {
@@ -762,5 +769,9 @@ export function fillGame<C extends Clues<C> & object>(
       ),
       ...drags,
     ];
+    // In notes mode a press on a square marks a side instead (`tie.ts`).
+    return ui.pencilMode === true
+      ? [key(PENCIL_MODE_BUTTON), ...actions, key(PENCIL_MODE_BUTTON)]
+      : actions;
   }
 }

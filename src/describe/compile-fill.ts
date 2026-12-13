@@ -54,7 +54,7 @@ import {
   growByOf,
   partsSpaceOf,
 } from "./fill/partitions.ts";
-import { markHoldsOf, markWhileOf, playOf } from "./fill/play.ts";
+import { markHoldsOf, markWhileOf, playOf, tieHoldsOf } from "./fill/play.ts";
 import { keepsOf, refuseOf, refusePlacesOf } from "./fill/refuse.ts";
 import {
   buildCountOf,
@@ -96,6 +96,7 @@ export function fillOf(
         ]),
     ...markWhileOf(json, env, measured),
     ...markHoldsOf(json, env, measured),
+    ...tieHoldsOf(json, env, measured),
     ...derivedClues(json, d, env, measured),
     ...playOf(json, d, env, measured),
     ...dealOf(json, d, env, measured, letters, settings),

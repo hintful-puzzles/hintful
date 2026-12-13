@@ -4299,6 +4299,38 @@ export const MODULES = [
         find: "const values = claimedValues(module, board, () => spaceOf(module, board));",
         replace: "const values = board.values;",
       },
+      {
+        within: "tieMistakes",
+        why: "a tie the answer bears out is the one found wrong",
+        find: "module.tieHolds?.(answer, sp, board.dealt, e) === false",
+        replace: "module.tieHolds?.(answer, sp, board.dealt, e) === true",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/tie.ts",
+    testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    cases: [
+      {
+        within: "tieInput",
+        why: "a drag begun on an open side lets go the tied ones it passes",
+        find: "holds: (b, e) => b.tie?.[e] ?? 0,",
+        replace: "holds: () => 0,",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/layers/ties.ts",
+    testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    cases: [
+      {
+        within: "packTies",
+        why: "a wrong tie is drawn as a right one",
+        find: "const code = wrong.has(e) ? WRONG : PLAYER;",
+        replace: "const code = PLAYER;",
+      },
     ],
   },
 

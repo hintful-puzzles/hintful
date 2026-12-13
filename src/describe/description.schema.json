@@ -2500,6 +2500,16 @@
                 }
               }
             },
+            "tie": {
+              "type": "object",
+              "description": "On a board of buttons whose values are on the squares, the one note the player may make across a side two squares share (upstream Slant's mark that two squares slant alike): the mark on the edges `mark` holding just `value`. In notes mode, which the Marks key switches on, a press marks the side of its square nearest it, a drag marks every side it passes that looked the same, and Enter marks a square, then its neighbor. Drawn as two bars across the side. Check & Save marks one the answer's `of` does not give `value`.",
+              "required": ["mark", "value"],
+              "additionalProperties": false,
+              "properties": {
+                "mark": { "type": "string" },
+                "value": { "type": "integer" }
+              }
+            },
             "done": {
               "type": "object",
               "description": "The clue kinds the player may mark done, each with what one is called (\"sign\"), which the help page's sentence on the mark says (`engine/fill/done.ts`): a press on such a clue, with either button, grays it, a drag on grays those that looked the same, and Shift or Ctrl with an arrow marks the one beside the selected square. Each is a kind drawn in a gap (`gaps`), at a part (a press on its drawn text), or at a slot (a press in its margin square), on a board of `numbers`: with an arrow, Shift or Ctrl marks the gap's clue that way, on a board of parts the next part's that way, and on a board of slots the clue at that end of the cursor's line.",

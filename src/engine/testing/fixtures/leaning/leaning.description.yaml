@@ -36,7 +36,20 @@ clues:
     value: "range(0, |cells(at)|)"
     means: "count(c in cells(at) where value(c) = slash(c, at)) = v"
 freedom: { kind: fill }
+marks:
+  # Where two squares side by side may still meet in a v: 1 at the first end
+  # of the side they share, 2 at its second, 3 at neither, where they slant
+  # alike. The player's tie says 3 alone.
+  vee: { sort: edge, notation: "set of range(1, 3)", of: "meeting(at)" }
 define:
+  # The two points at the ends of the side edge e's squares share.
+  side(e): "{k in points(end1(e)) where k in points(end2(e))}"
+  # Where e's squares meet in a v: 1 at the first end of their side, 2 at
+  # its second, 3 at neither.
+  meeting(e): >-
+    the(i in range(1, 3) where (i < 3 and (forall c in ends(e):
+    value(c) = slash(c, nth(side(e), i - 1)))) or (i = 3 and not (exists k
+    in side(e): forall c in ends(e): value(c) = slash(c, k))))
   # Whether diagonal d in square c would join two points already joined.
   closes(c, d): >-
     exists k in points(c) where slash(c, k) = d, q in before(k, points(c))
@@ -63,6 +76,7 @@ play:
   primary: 1
   secondary: 2
   click: cycle
+  tie: { mark: vee, value: 3 }
   buttonOrder:
     kw: left-button
     name: Mouse button order

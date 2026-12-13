@@ -1,6 +1,6 @@
 ## Next
 
-2.7d, then on in order. 2.7e is the large one (design.md § "The gap list
+2.7e, then on in order. 2.7e is the large one (design.md § "The gap list
 (1.1)" § "Slant").
 
 ## 1. Design
@@ -153,10 +153,9 @@ Subtasks are added as each game starts.
         `leaning`, by Slant's preference keys.
   - [x] 2.7c The hide's order, the readiest numbers first above Easy: `by`
         by tier (`byTier`). Slant's Normal rank is `leaning`'s formula.
-  - [ ] 2.7d The same-slant marks: notes on edges on a cell answer
-        (`vee`; `describe/fill/notes.ts` refuses), drawn across the side,
-        by tap, drag and Enter's pin, judged by Check & Save. Slant keeps
-        notes on edges and none on cells.
+  - [x] 2.7d The same-slant marks: `play.tie` (design.md § "Decisions" 22),
+        drawn across the side, by tap, drag and Enter's pin, judged by Check
+        & Save. Seen only as drawing ops: look at it in the browser at 2.7f.
   - [ ] 2.7e The hint places those marks as steps (`placeNotes`, which
         Loopy's runs too): a mark before the step that cites it, a step
         citing the path of marks it rests on, a mark's sentence composed

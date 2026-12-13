@@ -238,9 +238,10 @@ export function fillPalette(
   const typed = play.numbers !== undefined;
   const COL_HIGHLIGHT = play.wash !== undefined ? COL_WASH + 1 : COL_WASH;
   const COL_ENTRY = COL_HIGHLIGHT + 1;
-  /** On a board that keeps notes (`play.notes`), the notes and the pencil-mode
-   * indicator's body. */
+  /** On a board that keeps notes (`play.notes`) or ties (`play.tie`), their
+   * pencil and the pencil-mode indicator's body. */
   const notes = play.notes === true;
+  const tied = play.tie !== undefined;
   const COL_PENCIL = COL_ENTRY + 1;
   const COL_PENCIL_BODY = COL_ENTRY + 2;
   /** Where the player marks clues done (`play.done`, a board of numbers'),
@@ -264,7 +265,9 @@ export function fillPalette(
   /** Each of the player's highlights (`play.highlights`), in their order,
    * after every slot above the board uses. */
   const COL_HIGHLIGHT_PAINT = !typed
-    ? COL_HIGHLIGHT
+    ? tied
+      ? COL_PENCIL_BODY + 1
+      : COL_HIGHLIGHT
     : along
       ? COL_PREVIEW + 1
       : marksDone
@@ -351,10 +354,6 @@ export function fillPalette(
       // the cells' own wash stands apart from it.
       out[COL_HIGHLIGHT] = filled ? regionHighlightWash(bg) : highlightWash(bg);
       out[COL_ENTRY] = playerEntryColor(bg);
-      if (notes) {
-        out[COL_PENCIL] = pencilColor(bg);
-        out[COL_PENCIL_BODY] = PENCIL_BODY;
-      }
       if (marksDone) out[COL_DONE] = clueDoneColor(bg);
       if (along) {
         // A strong fill each way, which the ink on it is paper against in
@@ -364,6 +363,10 @@ export function fillPalette(
         out[COL_ALONG_INK] = PAPER;
         out[COL_PREVIEW] = previewInk(bg);
       }
+    }
+    if (notes || tied) {
+      out[COL_PENCIL] = pencilColor(bg);
+      out[COL_PENCIL_BODY] = PENCIL_BODY;
     }
     (play.highlights ?? []).forEach(({ paint }, k) => {
       out[COL_HIGHLIGHT_PAINT + k] =
