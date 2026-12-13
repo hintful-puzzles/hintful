@@ -4221,6 +4221,38 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/render/sites/hint-rings.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "paint",
+        why: "a hint asking a square hold none rings it without saying so",
+        find: "q.value === cx.play.secondary",
+        replace: "false",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/edge-target.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "squaresAndEdges",
+        why: "the right button takes an edge as far from its line as the left does",
+        find: "ds.tileSize / 2 - at.out > edgeStrip(ds.tileSize)",
+        replace: "false",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/alone.ts",
     testedVia: "src/engine/fill/buttons.ts",
     cases: [
@@ -4776,8 +4808,17 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/hint.ts",
-    testedVia: "src/engine/fill/game.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
+    ],
     cases: [
+      {
+        within: "fillHint",
+        why: "a square a line runs to is asked for its mark",
+        find: "if (value === primary && lineAt(spaceOf(module, b), grid, c, primary))",
+        replace: "if (false)",
+      },
       {
         within: "fillHint",
         why: "a plan ends on a board whose claim's wall, read as none, the board still draws",
@@ -6433,8 +6474,15 @@ export const MODULES = [
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+      "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
     ],
     cases: [
+      {
+        within: "fillInput",
+        why: "a right press in a square marks the edge nearest it",
+        find: "squared.secondaryAim",
+        replace: "((_s: unknown, _d: unknown, p: Point) => p)",
+      },
       {
         within: "fillInput",
         why: "a punctuation key places nothing",

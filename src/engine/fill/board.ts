@@ -124,6 +124,7 @@ export interface FillModule<C> {
     g: ArrayLike<number>,
     sp: GridSpace,
     cl: C,
+    variations: readonly string[],
     mark: ArrayLike<number>,
   ): boolean;
   /** Whether cell `c`'s mark naming clue `v` holds of the whole answer
@@ -151,9 +152,12 @@ export interface FillModule<C> {
    * (`play.closed`): whether the group of cells `G`, in reading order, that
    * the walls close off is a single region whatever its open edges hold. */
   oneRegion?(G: readonly number[], sp: GridSpace, cl: C): boolean;
-  /** Where a mark on the edges narrows the answer (`marks` on `edge` with an
-   * `of`), every meaning it starts with, as a mask. */
+  /** Where a mark narrows the answer from off its elements (`marks` with an
+   * `of`, on `edge`, or on `cell` where the player places it), every meaning
+   * it starts with, as a mask, and what it sits on where that is not the
+   * edges. */
   readonly edgeMarkValues?: number;
+  readonly edgeMarkOn?: string;
   /** Whether the tie across edge `e` (`play.tie`) holds of the whole answer
    * `g`, by which Check & Save judges it. */
   tieHolds?(g: ArrayLike<number>, sp: GridSpace, cl: C, e: number): boolean;
@@ -373,6 +377,10 @@ export interface FillBoard<C> {
   /** Of each clue kind the player may mark done (`play.done`, `done.ts`),
    * 1 a clue they marked, by its index in the kind's list. */
   readonly done: Readonly<Record<string, Uint8Array>>;
+  /** The player's mark on each square beside an answer on the edges
+   * (`play.squares`), 0 where it has none; `null` on a board that keeps
+   * none. */
+  readonly squares: Uint8Array | null;
   /** On a square board the player divides (`play.dividers`, `dividers.ts`),
    * for each line the line its divider waits for, `-1` where it has none;
    * `null` on a board that keeps none. */
@@ -561,6 +569,7 @@ export function newBoard<C>(
             )
           : new Int32Array(w * h),
     tie: module.play?.tie === undefined ? null : new Uint8Array(sp.edges.length),
+    squares: module.play?.squares === undefined ? null : new Uint8Array(w * h),
     done: Object.fromEntries(
       Object.keys(module.play?.done ?? {}).map((k) => [
         k,
@@ -582,6 +591,7 @@ export function asDealt<C>(board: FillBoard<C>): FillBoard<C> {
     mark: new Int32Array(board.mark.length).fill(-1),
     pencil: board.pencil === null ? null : new Int32Array(board.pencil.length),
     tie: board.tie === null ? null : new Uint8Array(board.tie.length),
+    squares: board.squares === null ? null : new Uint8Array(board.squares.length),
     done: Object.fromEntries(
       Object.entries(board.done).map(([kind, flags]) => [
         kind,
@@ -618,12 +628,16 @@ export function marksOf<C>(
     values,
     module.repeatOf?.(sp, board.dealt) ?? null,
     module.answerSort,
+    module.edgeMarkOn === "cell" ? "cell" : undefined,
   );
   const { entries, placing, striking } = ladderOf(module, board);
   marks.placing = placing;
   marks.striking = striking;
   // Before the values are seeded, which may strike.
   if (module.edgeMarkValues !== undefined) marks.edgeCands.fill(module.edgeMarkValues);
+  board.squares?.forEach((v, c) => {
+    if (v !== 0) marks.edgeCands[c] &= 1 << v;
+  });
   // A side the player tied has the one meaning a tie states.
   const tie = module.play?.tie;
   if (tie !== undefined)

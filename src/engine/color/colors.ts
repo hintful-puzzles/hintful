@@ -68,7 +68,7 @@
 
 import type { MarkRole } from "../contract/hint-words.ts";
 import type { Color } from "../contract/types.ts";
-import { darkValue, token } from "./color-token.ts";
+import { darkValue, mix, token } from "./color-token.ts";
 import { ColorWord } from "./color-word.ts";
 
 // --- OKLCH → sRGB ------------------------------------------------------
@@ -314,6 +314,14 @@ export const BLUE_BOLD: Color = of("BLUE", "bold");
 export const PURPLE: Color = of("PURPLE", "base");
 /** @see PURPLE */
 export const PURPLE_WASH: Color = of("PURPLE", "wash");
+/** Purple as a bed under a mark: the wash at its dark-scheme value under both
+ * schemes. The light wash is paler than the cell and sits beside a given's
+ * lifted surface, where the two read as one. */
+export const PURPLE_BED: Color = (() => {
+  const deep = darkValue(PURPLE_WASH);
+  if (deep === null) throw new Error("PURPLE_WASH has no dark value");
+  return token(mix(PURPLE_WASH, deep, 0.5), deep);
+})();
 
 /** Pink. */
 export const PINK: Color = of("PINK", "base");

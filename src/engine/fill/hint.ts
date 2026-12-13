@@ -30,7 +30,13 @@ import type { Clauses } from "../hint/stated.ts";
 import type { PairIndex } from "../render/piece.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
-import { type ClueList, MARK, PLACE } from "../solve/describe-runtime.ts";
+import {
+  type ClueList,
+  type GridSpace,
+  MARK,
+  PLACE,
+  STRIKE_EDGE,
+} from "../solve/describe-runtime.ts";
 import { besideAlone } from "./alone.ts";
 import {
   asDealt,
@@ -47,7 +53,12 @@ import {
 } from "./board.ts";
 import type { CandidateFillHint } from "./candidates.ts";
 import { discPoint } from "./discs.ts";
-import { elementAtPoint, pointOfElement } from "./edge-target.ts";
+import {
+  elementAtPoint,
+  pointOfElement,
+  pointOfSquare,
+  squareAtPoint,
+} from "./edge-target.ts";
 import { aimedKind } from "./game-id.ts";
 import { isSign, numberWords } from "./glyphs.ts";
 import {
@@ -158,6 +169,14 @@ export function pairPieces(
  * or a callout marks it (`marksSort`). The hint and the solved board's
  * callouts draw each the same way.
  */
+/** Whether a line, an edge holding `primary` on `grid`, runs to square `c`. */
+const lineAt = (
+  sp: GridSpace,
+  grid: CellMarks["grid"],
+  c: number,
+  primary: number,
+): boolean => sp.adj4Edges[c].some((e) => grid[e] === primary);
+
 export function markedSorts<C>(
   module: FillModule<C>,
 ): Readonly<Record<string, MarkedSort<FillBoard<C>>>> {
@@ -325,9 +344,17 @@ export function fillHint<C extends object>(
       ? {}
       : {
           elements: {
+            // A square the player marks is an element past the edges.
             point: (b: FillBoard<C>, e: number) =>
-              pointOfElement(spaceOf(module, b), e),
-            index: (b: FillBoard<C>, p: Point) => elementAtPoint(spaceOf(module, b), p),
+              e < b.values.length
+                ? pointOfElement(spaceOf(module, b), e)
+                : pointOfSquare(b.w, e - b.values.length),
+            index: (b: FillBoard<C>, p: Point) => {
+              const c = b.squares === null ? -1 : squareAtPoint(b.w, p);
+              return c < 0
+                ? elementAtPoint(spaceOf(module, b), p)
+                : b.values.length + c;
+            },
             ringKind: ASKED_EDGE,
             ringNoun: "edge",
           },
@@ -338,11 +365,35 @@ export function fillHint<C extends object>(
     // (`play.trace`).
     ...(module.oneRegion === undefined &&
     module.play?.alone === undefined &&
-    module.play?.trace === undefined
+    module.play?.trace === undefined &&
+    module.play?.squares === undefined
       ? {}
       : {
           holds: (b: FillBoard<C>, grid: CellMarks["grid"], f: MovedFact) =>
-            f.kind === PLACE && heldValues(module, b, grid)[f.at] === f.value,
+            f.kind === STRIKE_EDGE
+              ? b.squares !== null &&
+                f.value === module.play?.secondary &&
+                lineAt(spaceOf(module, b), grid, f.at, module.play?.primary ?? 0)
+              : f.kind === PLACE && heldValues(module, b, grid)[f.at] === f.value,
+        }),
+    // A square's mark is decided by striking the other value from it, and
+    // one a line runs to already shows it holds one.
+    ...(module.play?.squares === undefined
+      ? {}
+      : {
+          struck: (
+            b: FillBoard<C>,
+            grid: CellMarks["grid"],
+            c: number,
+            gone: number,
+          ) => {
+            const { primary = 0, secondary = 0 } = module.play ?? {};
+            const value = primary + secondary - gone;
+            if (b.squares?.[c] === value) return null;
+            if (value === primary && lineAt(spaceOf(module, b), grid, c, primary))
+              return null;
+            return { element: b.values.length + c, value };
+          },
         }),
     // Where a claim's inside is drawn as its fill, opening it draws nothing;
     // but opening a wall the board draws, which a claim's reading takes as
@@ -379,8 +430,9 @@ export function fillHint<C extends object>(
             );
           },
         }),
-    size: (b) => b.values.length,
-    valueAt: (b, c) => b.values[c],
+    size: (b) => b.values.length + (b.squares?.length ?? 0),
+    valueAt: (b, c) =>
+      c < b.values.length ? b.values[c] : (b.squares?.[c - b.values.length] ?? 0),
     execute: (b, m) => applyMove(module, b, m),
     // Placing a value held alone empties what was ruled out beside it, which
     // is no edit of the player's to follow a step by.
@@ -445,9 +497,13 @@ export function fillHint<C extends object>(
         module.answerSort === "edge"
           ? [elementAtPoint(spaceOf(module, b), t), t.value]
           : cell(t);
-      const set = targets
-        .filter((t) => t.mark !== true && t.tie !== true)
-        .flatMap(element);
+      const squareOf = (t: FillTarget): number =>
+        b.squares === null ? -1 : squareAtPoint(b.w, t);
+      const values = targets.filter((t) => t.mark !== true && t.tie !== true);
+      const set = values.filter((t) => squareOf(t) < 0).flatMap(element);
+      const square = values
+        .filter((t) => squareOf(t) >= 0)
+        .flatMap((t) => [squareOf(t), t.value]);
       const tie = targets
         .filter((t) => t.tie === true)
         .flatMap((t) => [elementAtPoint(spaceOf(module, b), t), t.value]);
@@ -456,6 +512,7 @@ export function fillHint<C extends object>(
         ...(set.length > 0 ? { set } : {}),
         ...(mark.length > 0 ? { mark } : {}),
         ...(tie.length > 0 ? { tie } : {}),
+        ...(square.length > 0 ? { square } : {}),
       };
     },
     ...(module.STATED === undefined ? {} : { stated: module.STATED }),

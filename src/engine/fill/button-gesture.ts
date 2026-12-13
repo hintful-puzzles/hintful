@@ -11,7 +11,7 @@ import { verbClicks } from "../input/target-verb.ts";
 import { type Clues, type FillBoard, spaceOf } from "./board.ts";
 import type { FillInput } from "./buttons.ts";
 import { claimBox, claimsOf } from "./claims.ts";
-import { pointOfElement } from "./edge-target.ts";
+import { pointOfElement, pointOfSquare } from "./edge-target.ts";
 import type { Edit } from "./edit.ts";
 import type { BornModule } from "./game.ts";
 import {
@@ -85,6 +85,10 @@ export function buttonGesture<C extends Clues<C>>(
     return false;
   }
   const clicks: Point[] = [];
+  const placed = move.square ?? [];
+  for (let i = 0; i < placed.length; i += 2)
+    if ((b.squares?.[placed[i]] ?? 0) !== placed[i + 1])
+      clicks.push(pointOfSquare(b.w, placed[i]));
   // A value the board already holds is no click: a second would take it
   // off. A claim's wall the hint reads as none is one.
   for (const ruling of [true, false])

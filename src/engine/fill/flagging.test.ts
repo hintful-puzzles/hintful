@@ -1,0 +1,239 @@
+/**
+ * A player's mark on a square beside an answer on the edges (`play.squares`),
+ * on the `flagging` fixture: where a press aims, what the mark settles, how
+ * Check & Save, Solve and the hint read it, and how it is drawn.
+ */
+
+import { describe, expect, it } from "vitest";
+import * as flagging from "../../generated/engine/testing/fixtures/flagging/flagging.compiled.ts";
+import { HELD_SQUARE, RULED_OUT } from "../color/palette.ts";
+import { UI_UPDATE } from "../contract/game.ts";
+import {
+  CURSOR_SELECT,
+  CURSOR_SELECT2,
+  LEFT_BUTTON,
+  LEFT_RELEASE,
+  RIGHT_BUTTON,
+  RIGHT_RELEASE,
+} from "../input/pointer.ts";
+import { renderScenario } from "../testing/render-scenario.ts";
+import { rulesOf } from "./answer.ts";
+import { marksOf, paramSpaceOf, ruledValues } from "./board.ts";
+import { applyEdit, type Edit } from "./edit.ts";
+import { fillGame } from "./game.ts";
+
+const TS = 32;
+const LINE = 1;
+const CROSS = 2;
+
+const game = fillGame("flagging", flagging);
+const sp = paramSpaceOf(flagging, { w: 3, h: 3 });
+/** A 3 by 3 board with a ring of lines round the middle square as its
+ * answer: every square but the middle holds two. */
+const RING = "222202222";
+const ID = `3x3:${RING}`;
+const fresh = () => game.newState({ w: 3, h: 3, diff: 0 }, RING);
+const ds = game.newDrawState(fresh(), TS);
+
+/** The pixel `(dx, dy)` tiles from square `c`'s middle. */
+const near = (c: number, dx = 0, dy = 0) => {
+  const at = game.targetVerbs?.geometry.pointAt(
+    fresh(),
+    ds,
+    { x: 2 * (c % 3) + 1, y: 2 * Math.floor(c / 3) + 1 },
+    game.newUi(fresh()),
+  );
+  if (at === undefined) throw new Error("flagging: no geometry");
+  return { x: at.x + dx * TS, y: at.y + dy * TS };
+};
+const press = (button: number, at: { x: number; y: number }, board = fresh()) => {
+  const ui = game.newUi(board);
+  const made = game.interpretMove(board, ui, ds, at, button);
+  game.interpretMove(
+    board,
+    ui,
+    ds,
+    at,
+    button === LEFT_BUTTON ? LEFT_RELEASE : RIGHT_RELEASE,
+  );
+  return made;
+};
+/** Every square marked but the middle one, whose mark the next step asks. */
+const allButMiddle = () =>
+  applyEdit(flagging, fresh(), {
+    square: [0, 1, 2, 3, 5, 6, 7, 8].flatMap((c) => [c, LINE]),
+  });
+/** The answer's lines laid. */
+const ring = (): Edit => ({
+  set: [0, 1, 2, 5, 8, 7, 6, 3].flatMap((c, i, all) => [
+    sp.edgeOf(c, all[(i + 1) % all.length]),
+    LINE,
+  ]),
+});
+
+describe("a fill board whose squares are marked", () => {
+  it("aims at a square near its middle, and at an edge past it", () => {
+    expect(press(LEFT_BUTTON, near(4, 0.2))).toEqual({ square: [4, LINE] });
+    expect(press(LEFT_BUTTON, near(4, 0.3))).toEqual({
+      set: [sp.edgeOf(4, 5), LINE],
+    });
+  });
+
+  it("gives the right button an edge only close along it", () => {
+    expect(press(RIGHT_BUTTON, near(4, 0.3))).toEqual({ square: [4, CROSS] });
+    expect(press(RIGHT_BUTTON, near(4, 0.45))).toEqual({
+      set: [sp.edgeOf(4, 5), CROSS],
+    });
+  });
+
+  it("takes a mark off with a second press of its button", () => {
+    const marked = applyEdit(flagging, fresh(), { square: [4, CROSS] });
+    expect(press(RIGHT_BUTTON, near(4), marked)).toEqual({ square: [4, 0] });
+  });
+
+  it("marks the square the cursor starts on from the keyboard", () => {
+    const board = fresh();
+    const ui = game.newUi(board);
+    const key = (b: number) => game.interpretMove(board, ui, ds, near(0), b);
+    expect(key(CURSOR_SELECT)).toBe(UI_UPDATE);
+    expect(key(CURSOR_SELECT)).toEqual({ square: [0, LINE] });
+    expect(key(CURSOR_SELECT2)).toEqual({ square: [0, CROSS] });
+  });
+
+  it("says in the controls what each button does in a square", () => {
+    expect(game.targetVerbs?.primary.does).toBe(
+      "draw a line on an edge, or mark a square as holding a line, or empty it if it is already filled",
+    );
+    expect(game.targetVerbs?.secondary?.does).toContain(
+      "on an edge, or mark a square as holding none",
+    );
+  });
+
+  it("is read by the ladder as each square's mark narrowed", () => {
+    const board = applyEdit(flagging, fresh(), { square: [0, LINE, 4, CROSS] });
+    const { marks } = marksOf(flagging, board);
+    expect([0, 1, 4].map((c) => marks.edgeCands[c])).toEqual([2, 6, 4]);
+  });
+
+  it("counts a square's mark against its lines while being filled", () => {
+    const broken = (moves: readonly Edit[]) => {
+      const board = moves.reduce((b, m) => applyEdit(flagging, b, m), fresh());
+      return rulesOf(flagging).violations(board, ruledValues(flagging, board)).length;
+    };
+    const line: Edit = { set: [sp.edgeOf(0, 1), LINE] };
+    expect(broken([line])).toBe(0);
+    // Marked off the loop, square 1 may hold no line.
+    expect(broken([line, { square: [1, CROSS] }])).toBeGreaterThan(0);
+  });
+
+  it("is solved only with every mark holding", () => {
+    const right = applyEdit(flagging, fresh(), ring());
+    expect(game.status(right)).toBe("solved");
+    expect(game.status(applyEdit(flagging, right, { square: [4, CROSS] }))).toBe(
+      "solved",
+    );
+    expect(game.status(applyEdit(flagging, right, { square: [4, LINE] }))).toBe(
+      "ongoing",
+    );
+  });
+
+  it("is checked against the answer, and a wrong mark cleared", () => {
+    const board = applyEdit(flagging, fresh(), { square: [4, LINE, 0, LINE] });
+    const wrong = game.findMistakes?.(board) ?? [];
+    expect(wrong).toEqual([{ cell: 4, kind: "square" }]);
+    const cleared = (game.clearMistakes?.(board, wrong) ?? []).reduce(
+      (b, m) => game.executeMove(b, m),
+      board,
+    );
+    expect([...(cleared.squares ?? [])]).toEqual([1, 0, 0, 0, 0, 0, 0, 0, 0]);
+  });
+
+  it("keeps no mark once solved for the player", () => {
+    const board = applyEdit(flagging, fresh(), { square: [4, LINE] });
+    const got = game.solve?.(fresh(), board);
+    if (got === undefined || !got.ok) throw new Error("flagging: no solve");
+    const solved = game.executeMove(board, got.move);
+    expect([...(solved.squares ?? [])]).toEqual(new Array(9).fill(0));
+    expect(game.status(solved)).toBe("solved");
+  });
+
+  it("is hinted its squares' marks, and solved by the hint's steps", () => {
+    let board = fresh();
+    const asked: number[] = [];
+    while (game.status(board) !== "solved") {
+      const got = game.hint.plan(board);
+      if (!got.ok) throw new Error(got.error);
+      const [step] = got.steps;
+      asked.push(...((step.move as Edit).square ?? []));
+      board = game.executeMove(board, step.move);
+    }
+    // The middle square holds none, the one mark none of all nine.
+    const none = asked.flatMap((v, i) =>
+      i % 2 === 0 && asked[i + 1] === CROSS ? [v] : [],
+    );
+    expect(none).toEqual([4]);
+  });
+
+  it("has a hint's square clicked with the button that marks it", () => {
+    const board = allButMiddle();
+    const got = game.hint.plan(board);
+    if (!got.ok) throw new Error(got.error);
+    const [step] = got.steps;
+    const actions =
+      game.hint.gesture?.(board, game.newUi(board), ds, step.move, step) ?? [];
+    expect(actions).toEqual([{ kind: "click", button: "secondary", at: near(4) }]);
+  });
+
+  it("follows a step a player makes, and leaves it on another mark", () => {
+    const board = allButMiddle();
+    const got = game.hint.plan(board);
+    if (!got.ok) throw new Error(got.error);
+    const [step] = got.steps;
+    expect(game.hint.keepTrack({ square: [4, LINE] }, step, board)).toBe("off");
+    expect(game.hint.keepTrack({ square: [4, CROSS] }, step, board)).toBe("completed");
+  });
+
+  it("asks no mark of a square a line runs to", () => {
+    let board = applyEdit(flagging, fresh(), ring());
+    board = applyEdit(flagging, board, { set: [sp.edgeOf(0, 1), 0] });
+    const got = game.hint.plan(board);
+    if (!got.ok) throw new Error(got.error);
+    expect(got.steps.flatMap((s) => (s.move as Edit).square ?? [])).toEqual([]);
+  });
+
+  describe("is drawn", () => {
+    const colors = game.colors([1, 1, 1]);
+    const ops = (moves: readonly Edit[], showHint = false) =>
+      renderScenario({ game, id: ID, moves, showHint }).recording.ops;
+    const colored = (moves: readonly Edit[], color: readonly number[], op: string) =>
+      ops(moves).filter(
+        (o) => o.op === op && "color" in o && String(colors[o.color]) === String(color),
+      ).length;
+
+    it("with a square holding a line washed, marked or drawn to", () => {
+      expect(colored([], HELD_SQUARE, "rect")).toBe(0);
+      expect(colored([{ square: [4, LINE] }], HELD_SQUARE, "rect")).toBe(1);
+      expect(colored([{ set: [sp.edgeOf(0, 1), LINE] }], HELD_SQUARE, "rect")).toBe(2);
+    });
+
+    it("with a hint's square ringed, around the cross it asks for", () => {
+      const drawn = renderScenario({
+        game,
+        id: ID,
+        moves: [{ square: [0, 1, 2, 3, 5, 6, 7, 8].flatMap((c) => [c, LINE]) }],
+        showHint: true,
+      }).recording.ops;
+      const rings = drawn.flatMap((o) => (o.op === "ring" ? [o.color] : []));
+      expect(rings).toHaveLength(1);
+      expect(drawn.filter((o) => o.op === "line" && o.color === rings[0])).toHaveLength(
+        2,
+      );
+    });
+
+    it("with a cross on a square marked to hold none", () => {
+      const crosses = (moves: readonly Edit[]) => colored(moves, RULED_OUT, "line");
+      expect(crosses([])).toBe(0);
+      expect(crosses([{ square: [4, CROSS] }])).toBe(2);
+    });
+  });
+});

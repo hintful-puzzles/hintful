@@ -1,7 +1,7 @@
 ## Next
 
-Tracks (2.3): read its gap entry in design.md against the tree, add its
-subtasks, and build what it expects on a fixture.
+Tracks (2.3), from the first unchecked of its subtasks: each built on a
+fixture first, `flagging` where the capability meets a marked square.
 
 ## 1. Design
 
@@ -53,7 +53,28 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.2h The flip. Also needed: a choice's `bounds.tiers` `none`, thin
         tried edges, the plan along a number's line, walls `#` in text.
         Found built: the line, readings, disc and wave.
-- [ ] 2.3 Tracks born.
+- [ ] 2.3 Tracks born. Read against the tree 2026-12-13: its rail drag is
+      the edge verbs' sweep (`buttons.ts`, `Sweep.reaches`), not
+      `play.trace`, so its line is found built there; gap entry 4 needs no
+      second line drawing.
+  - [x] 2.3a A mark on a square beside an answer on the edges (gaps 1, 2):
+        `play.squares`, on `flagging`.
+  - [ ] 2.3b What the marks and lines settle (5, 14): no third line and no
+        mark against a line refused, a full or unused square's open edges
+        read as none (the lines a square takes less its exits).
+  - [ ] 2.3c The drags (3, 4): a left drag from a square holding a line
+        sweeps edges, any other marks squares along a row or column.
+  - [ ] 2.3d Givens as sides on a square, the square lifted (6); the ID's
+        sides with runs and its line numbers with one marked (10); the
+        consecutive-ones flag.
+  - [ ] 2.3e The drawing (7-9, 13): rails composed from a square's sides,
+        exits off the rim with their letters, line clues at top and right,
+        the win wave along the track, the evidence bar and emptied ring.
+  - [ ] 2.3f Walk roles stated, `prerequisite` and `fallback` (12).
+  - [ ] 2.3g The deal (11): a track walked rim to rim through every line,
+        detoured round a refused clue, givens added while the ladder
+        progresses and then stripped.
+  - [ ] 2.3h The flip.
 - [ ] 2.4 Wordtrail born.
 - [ ] 2.5 Spokes born.
 - [ ] 2.6 Bridges born.

@@ -232,14 +232,14 @@ export const spaceOf = (s: { w: number; h: number }): GridSpace =>
 export const rules: RulesOf<TracksState> = describedRules(tracks, {
   grid: (s) => rulesGrid(s, spaceOf(s)),
   size: (s) => [s.w, s.h],
-  deals: (s): [tracks.Dealt, Uint8Array] => [
+  deals: (s): [tracks.Dealt, readonly string[], Uint8Array] => [
     dealtOf(stateToBoard(s)),
+    [],
     squareMarks(s.sflags),
   ],
 });
 
-/** Whether a board is solved: its rails, every open side read as none, are
- * an answer, and every square marked track is on it. */
+/** Whether the rails, an open side read as none, and marked squares answer. */
 function solvedBoard(b: Board): boolean {
   const sp = spaceOf(b);
   const g = new Uint8Array(sp.edges.length);
@@ -249,7 +249,7 @@ function solvedBoard(b: Board): boolean {
   }
   const dl = dealtOf(b);
   const marks = squareMarks(b.sflags);
-  return tracks.isAnswer(g, sp, dl) && tracks.marksHold(g, sp, dl, marks);
+  return tracks.isAnswer(g, sp, dl) && tracks.marksHold(g, sp, dl, [], marks);
 }
 
 /** Solved where the player's rails are the track. */

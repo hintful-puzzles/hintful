@@ -1,6 +1,7 @@
 /**
- * What a fill board reads of a mark on the edges that narrows the answer: the
- * meanings it starts with, and whether the player's tie across a side holds
+ * What a fill board reads of a mark that narrows the answer, on the edges or,
+ * where the player places it (`play.squares`), on the squares: the meanings it
+ * starts with, and whether the player's tie across a side holds
  * (`play.tie`).
  */
 
@@ -26,7 +27,9 @@ import { answerEnv, param } from "./emit.ts";
  */
 export function edgeMarkValuesOf(json: DescriptionJson): string[] {
   const read = json.play === undefined ? null : edgeMarkOf(json);
-  if (read === null || read.sort !== "edge") return [];
+  // A mark on the squares is a board's only where the player places it.
+  const squares = read?.sort === "cell" && json.play?.squares !== undefined;
+  if (read === null || (read.sort !== "edge" && !squares)) return [];
   const notation = (json.marks?.[read.name] as { notation: string }).notation;
   const set = parse(notation.replace(/^set of /, ""));
   if (set.k !== "call" || set.fn !== "range")
@@ -36,8 +39,9 @@ export function edgeMarkValuesOf(json: DescriptionJson): string[] {
     throw new CompileError(`mark ${read.name}: a range of numbers from 0 to 30`);
   return [
     "",
-    `/** Every meaning \`${read.name}\` starts with, on each edge. */`,
+    `/** Every meaning \`${read.name}\` starts with, on each ${squares ? "square" : "edge"}. */`,
     `export const edgeMarkValues = ${((2 << to) - 1) & ~((1 << from) - 1)};`,
+    ...(squares ? [`export const edgeMarkOn = "cell";`] : []),
   ];
 }
 

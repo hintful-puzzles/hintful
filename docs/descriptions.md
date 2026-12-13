@@ -419,6 +419,14 @@ description author acts on:
   marking their sides, `outline: { edge: … }`, mostly a way through the tied
   ones, `path(a, b, E)`, and names the squares it speaks of and draws nowhere
   in `marks.reads`, which is how the plan knows when it has expired.
+- **The player may mark squares beside an answer on the edges**
+  (`play.squares`, the `flagging` fixture): a mark on the cells saying whether
+  a line runs through the square, or none does. It is kept in the saved board,
+  narrows the mark the ladder starts from, is judged by Check & Save against
+  the answer a square at a time, and a board is solved only with every mark
+  holding, where the answer's lines settle none of them for the player. A
+  technique states it by striking from the mark, and the hint asks the player
+  to set it, unless a line already runs to the square and says so.
 - **A mark on the cells may name a clue** (`notation: "one of clues(kind)"`,
   Galaxies' arrow): read `arrow(c)`, the clue or none, and made by
   `mark(c, q)`, which is false where `c` names another clue. Its `means`

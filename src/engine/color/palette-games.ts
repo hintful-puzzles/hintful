@@ -27,7 +27,7 @@
 
 import type { Color } from "../contract/types.ts";
 import { darkValue, mix, scale, token } from "./color-token.ts";
-import { BLUE_BOLD, GRAY_WASH, PURPLE_WASH, REGION_FILLS } from "./colors.ts";
+import { BLUE_BOLD, GRAY_WASH, REGION_FILLS } from "./colors.ts";
 import { INK } from "./palette.ts";
 
 // --- signpost ----------------------------------------------------------
@@ -162,17 +162,3 @@ export const loopyLineUnknown = (background: Color): Color =>
  */
 export const loopyLineNo = (background: Color): Color =>
   token(scale(background, 0.6), [0.5, 0.5, 0.5]);
-
-// --- tracks -------------------------------------------------------------
-
-/**
- * **This square carries track**: the bed under a square's rails, and under a
- * square known to hold track before it has any. The theme's purple wash at its
- * dark-scheme value under both schemes: the light wash is paler than the cell
- * and sits beside a given's lifted surface, where the two read as one.
- */
-export const TRACKS_BED: Color = (() => {
-  const deep = darkValue(PURPLE_WASH);
-  if (deep === null) throw new Error("PURPLE_WASH has no dark value");
-  return token(mix(PURPLE_WASH, deep, 0.5), deep);
-})();

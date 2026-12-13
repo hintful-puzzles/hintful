@@ -19,7 +19,12 @@ import {
 import { topFace } from "../../render/raised.ts";
 import { NOTHING_TO_CLEAR, type RingClear, textBox } from "../../render/ring.ts";
 import { type Clues, type FillBoard, marksSort, spaceOf } from "../board.ts";
-import { elementAtPoint, pointOfElement, squaresOfEdge } from "../edge-target.ts";
+import {
+  elementAtPoint,
+  pointOfElement,
+  squareAtPoint,
+  squaresOfEdge,
+} from "../edge-target.ts";
 import {
   AIM,
   ASKED_EDGE,
@@ -72,6 +77,8 @@ export interface HintPass {
   readonly askedAims: readonly FillAim[];
   /** On an answer on the edges, the edges a step asks a value of. */
   readonly askedEdges: readonly AskedEdge[];
+  /** The squares a step asks a mark of (`play.squares`), with the mark. */
+  readonly askedSquares: readonly (MarkCell & { readonly value: number })[];
   /** The sides a step asks the player to tie, at their half-grid points, and
    * those whose ties it reasons from, by edge. */
   readonly askedTies: readonly Point[];
@@ -274,7 +281,14 @@ export function hintPass<C extends Clues<C>>(
     c.x >= 0 && c.y >= 0 && c.x < w && c.y < h;
   // A step that decides a rectangle of squares whole, every edge inside it
   // open and every side a wall, rings the rectangle, not edge by edge.
-  const asked = cx.onEdges ? marks.of("ring", ASKED_EDGE) : [];
+  const all = cx.onEdges ? marks.of("ring", ASKED_EDGE) : [];
+  // A square asked for its mark (`play.squares`) is ringed as a square.
+  const askedSquares = all.flatMap((e) =>
+    squareAtPoint(w, e) < 0
+      ? []
+      : [{ x: (e.x - 1) / 2, y: (e.y - 1) / 2, value: e.value }],
+  );
+  const asked = all.filter((e) => squareAtPoint(w, e) < 0);
   const regions = decidedRectangles(cx, shown, asked);
   const inRegion = new Set(regions.flatMap((r) => r.edges));
   const askedEdges = asked.filter((e) => !inRegion.has(e));
@@ -284,6 +298,7 @@ export function hintPass<C extends Clues<C>>(
   const targets = byReading([
     ...marks.of("ring", CELL).filter(onGrid),
     ...regions.flatMap((r) => r.cells),
+    ...askedSquares,
   ]);
   // An outlined number is the number the step reasons from: it is circled,
   // and its block outlined whole, apart from the rest of the area. A plain
@@ -416,6 +431,7 @@ export function hintPass<C extends Clues<C>>(
     whole,
     askedAims: cx.aimClues === null ? [] : marks.of("ring", AIM),
     askedEdges,
+    askedSquares,
     askedTies: tying ? marks.of("ring", ASKED_TIE) : [],
     citedTies,
   };

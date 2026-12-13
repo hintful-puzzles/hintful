@@ -16,5 +16,6 @@ export function addMistakes(
 ): void {
   for (const m of mistakes)
     if (m.slots !== undefined) edgeWord[m.cell] |= m.slots << FEATURE_WRONG_SHIFT;
-    else if (m.kind !== "mark" && m.kind !== "tie") word[m.cell] |= MISTAKE;
+    else if (m.kind !== "mark" && m.kind !== "tie" && m.kind !== "square")
+      word[m.cell] |= MISTAKE;
 }

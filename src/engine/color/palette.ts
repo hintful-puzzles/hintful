@@ -45,6 +45,7 @@ import {
   GRAY_BOLD,
   GREEN,
   HINT_REFERENCE_COLORS,
+  PURPLE_BED,
   RED,
   RED_WASH,
   TWO,
@@ -335,6 +336,13 @@ function inGamut(c: Color): Color {
 export function givenSurface(background: Color): Color {
   return token(mix(background, PAPER, 0.6), [0.31, 0.31, 0.31]);
 }
+
+/**
+ * **This square holds a line**: the bed under a square marked to hold one, or
+ * one a line is drawn to, on a board of lines that marks its squares
+ * (`play.squares`; Tracks' rails).
+ */
+export const HELD_SQUARE: Color = PURPLE_BED;
 
 /**
  * **Shaded**: the piece in a cell the player has shaded, in a game where a

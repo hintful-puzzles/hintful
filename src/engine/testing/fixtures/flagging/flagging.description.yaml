@@ -1,0 +1,170 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: one loop whose squares the player also marks as on it
+# or off it, each number counting the lines at its square, for the fill
+# engine's tests of a player's mark on a square beside an answer on the edges
+# (`play.squares`), on a description that names no game.
+game: flagging
+produces: lines
+sizes:
+  w: { min: 2, max: 9 }
+  h: { min: 2, max: 9 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  units: []
+answer:
+  # The edge between two squares side by side: 1 a line, 2 none.
+  value:
+    sort: edge
+    domain: "range(1, 2)"
+marks:
+  # A square: 1 it holds a line, 2 it holds none.
+  flag:
+    sort: cell
+    notation: "set of range(1, 2)"
+    of: "2 - lines(at) / 2"
+define:
+  # The edges round square c.
+  round(c): "set(edge(c, y) over y in adj4(c))"
+  # The lines at square c.
+  lines(c): "count(e in round(c) where value(e) = 1)"
+  # The edges of S not yet decided.
+  open(S): "{e in S where not known(e)}"
+  # Whether square c has a way through that fits the edges known, with edge e
+  # as d: two lines or none, and as many as its number where it has one.
+  fits(c, e, d): >-
+    exists fill g of round(c) from cand
+    where g(e) = d
+    and (count(x in round(c) where g(x) = 1) = 0
+    or count(x in round(c) where g(x) = 1) = 2)
+    and (clue(number, c) = none
+    or count(x in round(c) where g(x) = 1) = clue(number, c)): true
+shape:
+  # A square takes two lines, or none.
+  - "forall c in cells: lines(c) = 0 or lines(c) = 2"
+rules:
+  # The lines are one loop: every square with a line reaches every other
+  # along them, and there is a line.
+  loop: >-
+    (exists e in edges: value(e) = 1)
+    and (forall L = {e in edges where value(e) = 1},
+    a in cells where lines(a) > 0, b in cells where lines(b) > 0:
+    b in through(a, L))
+clues:
+  # The lines at a square.
+  number: { at: cell, value: "range(0, 2)", means: "count(e in round(at) where value(e) = 1) = v" }
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a line, key: L, paint: line }
+    2: { does: cross it out, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  squares:
+    mark: flag
+    line: mark a square as holding a line
+    none: mark a square as holding none
+  boards: [3x3, 4x4]
+  hintMarks:
+    ring: the edges or squares the step decides.
+    outline: the number the step reasons from.
+deal:
+  answer: a loop grown at random, leaning to squares off it
+  number: every square's, then each hidden while the board still finishes
+  tier: the one tier
+  sample:
+    loop: { value: 1, toward: { number: 0 } }
+    rest: 2
+  hide: number
+id:
+  - digits: number
+tiers: [Easy]
+kindWords:
+  # A number counts the lines at its square.
+  group: "q in clues(number), a = at(q)"
+  set: "set(edge(a, y) over y in adj4(a))"
+  need: "v(q) - lines(a)"
+  rest: 2
+  fill: 1
+  zero: "v(q) = 0"
+  mark: outline
+  marks: { outline: "{a}" }
+  unit: "this {clue}"
+  has: "{clue: its line | all {clue} of its lines}"
+  items: "{n: line | lines}"
+  slots: "open {n: edge | edges}"
+  restWord: "can't be a line"
+  fillWord: "must be a line"
+names:
+  offLoop: "a square with no number to reach"
+  marked: "a square marked off the loop"
+  numberCount: "a number's count of lines"
+  square: "a square's only way through"
+  closed: "the loop already closed"
+  earlyLoop: "a loop closing too early"
+techniques:
+  # A number none is a square off the loop, and any other one on it: the
+  # square's mark, which the next technique reads.
+  - id: offLoop
+    tier: Easy
+    for: "q in clues(number), a = at(q) where 1 in flag(a) and 2 in flag(a)"
+    conclude: "(v(q) = 0 implies strike(a, 1)) and (v(q) != 0 implies strike(a, 2))"
+    says:
+      terms: { a: a, off: "v(q) = 0" }
+      marks: { outline: "{a}" }
+      wordings:
+        - when: off
+          look: "{outline: this square's number} is none"
+          move: "{ring: the ringed square} holds no line"
+        - look: "{outline: this square's number} counts lines"
+          move: "{ring: the ringed square} holds a line"
+  # A square marked off the loop takes no line.
+  - id: marked
+    tier: Easy
+    for: "c in cells where 1 not in flag(c), e in round(c) where not known(e)"
+    conclude: "place(e, 2)"
+    says:
+      terms: { c: c }
+      marks: { outline: "{c}" }
+      look: "{outline: this square} holds no line"
+      move: "{ring: this edge} can't be one"
+  - kind: count.both
+    as: numberCount
+    tier: Easy
+    with:
+      terms: { placed: "n < v(q)", clue: "v(q)" }
+  # A square's ways through: two lines or none, two where a number is.
+  - kind: ways.lock
+    as: square
+    tier: Easy
+    with:
+      group: "c in cells"
+      sides: round(c)
+      fits: "fits(c, e, @)"
+      every: exists
+    says:
+      terms: { c: c }
+      marks: { outline: "{c}" }
+      look: "{outline: this square} has one way left for its lines"
+      move: "settle {ring: this edge | these edges}"
+  # The lines are closed, so they are the loop and every other edge is empty.
+  - kind: loop.closed
+    as: closed
+    tier: Easy
+    with: { lines: lines }
+    says:
+      terms: {}
+      marks: {}
+  # An edge whose squares the lines already join would close a loop early.
+  - kind: loop.early
+    as: earlyLoop
+    tier: Easy
+    with:
+      elsewhere: "exists c in cells: c not in G and lines(c) > 0"
+      terms: { e: e }
+      marks: { reads: "{end1(e), end2(e)}", outline: "G" }
+      line: outline
+      off: "true"
+      offWords: leaves lines out

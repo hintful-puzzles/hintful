@@ -38,7 +38,7 @@ import type { MarginSides } from "./value-margin.ts";
  * not bear out, `cell` then its edge. */
 export interface FillMistake {
   readonly cell: number;
-  readonly kind: "value" | "mark" | "note" | "tie";
+  readonly kind: "value" | "mark" | "note" | "tie" | "square";
   /** On a board of features, the slots of the cell its value or notes decide
    * against the answer, a bit a feature; absent where none does. */
   readonly slots?: number;
@@ -192,7 +192,50 @@ export function status<C>(
 ): GameStatus {
   const g = checked(reading, board);
   if (reading.blank === null && g.includes(0)) return "ongoing";
-  return isAnswerOf(module, board, g) ? "solved" : "ongoing";
+  if (!isAnswerOf(module, board, g)) return "ongoing";
+  return squaresHold(module, board, g, board.squares) ? "solved" : "ongoing";
+}
+
+/** Whether the player's marks on the squares (`play.squares`), `placed`,
+ * hold of the whole answer `g`. */
+function squaresHold<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  g: Uint8Array,
+  placed: ArrayLike<number> | null,
+): boolean {
+  if (placed === null) return true;
+  const { marksHold } = module;
+  if (marksHold === undefined) throw new Error("play squares: no marksHold");
+  const masks = squareMasks(module, placed);
+  return marksHold(g, spaceOf(module, board), board.dealt, board.variations, masks);
+}
+
+/** The values each square's mark allows, a mask of them: every one where the
+ * square is unmarked. */
+function squareMasks<C>(module: FillModule<C>, placed: ArrayLike<number>): Uint8Array {
+  const both = module.edgeMarkValues ?? 0;
+  return Uint8Array.from(placed, (v) => (v === 0 ? both : 1 << v));
+}
+
+/** Each square's mark the answer does not bear out, judged alone: no two
+ * squares' marks exclude each other. */
+function squareMistakes<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  answer: Uint8Array,
+): FillMistake[] {
+  const { squares } = board;
+  if (squares === null) return [];
+  const out: FillMistake[] = [];
+  squares.forEach((v, c) => {
+    if (v === 0) return;
+    const alone = new Uint8Array(squares.length);
+    alone[c] = v;
+    if (!squaresHold(module, board, answer, alone))
+      out.push({ cell: c, kind: "square" });
+  });
+  return out;
 }
 
 /** The edit that fills every cell with the answer and clears every mark. A
@@ -205,6 +248,8 @@ function fillWith<C>(
 ): Edit {
   const set: number[] = [];
   const mark: number[] = [];
+  // The lines say what a square holds, so a solve keeps no mark on one.
+  const square = [...(board.squares ?? [])].flatMap((v, c) => (v === 0 ? [] : [c, 0]));
   const { washed, play } = module;
   const sp = spaceOf(module, board);
   for (let c = 0; c < answer.length; c++) {
@@ -216,7 +261,7 @@ function fillWith<C>(
     if (!board.fixed[c] && board.values[c] !== want) set.push(c, want);
     if (board.mark[c] >= 0) mark.push(c, -1);
   }
-  return { set, mark };
+  return { set, mark, ...(square.length > 0 ? { square } : {}) };
 }
 
 export function solve<C>(
@@ -266,6 +311,7 @@ export function findMistakes<C>(
       slotted(module, board, answer, m),
     ),
     ...tieMistakes(module, board, answer),
+    ...squareMistakes(module, board, answer),
   ];
   const { marksHold, markHolds } = module;
   const sp = spaceOf(module, board);
@@ -274,12 +320,14 @@ export function findMistakes<C>(
       if (v >= 0 && !markHolds(answer, sp, board.dealt, c, v))
         out.push({ cell: c, kind: "mark" });
     });
-  if (marksHold === undefined) return cells();
+  // A mark naming an element is checked against the marks before it; a mark
+  // on the squares is judged above.
+  if (marksHold === undefined || board.squares !== null) return cells();
   const kept = new Int32Array(board.mark.length).fill(-1);
   for (let c = 0; c < kept.length; c++) {
     if (board.mark[c] < 0) continue;
     kept[c] = board.mark[c];
-    if (!marksHold(answer, sp, board.dealt, kept)) {
+    if (!marksHold(answer, sp, board.dealt, board.variations, kept)) {
       kept[c] = -1;
       out.push({ cell: c, kind: "mark" });
     }
@@ -358,6 +406,7 @@ export function clearMistakes<C>(
   const mark: number[] = [];
   const whole: number[] = [];
   const tie: number[] = [];
+  const square: number[] = [];
   const notes: FillMove[] = [];
   const full = module.play?.fullNotes === true;
   const emptied = new Set<number>();
@@ -374,6 +423,7 @@ export function clearMistakes<C>(
     if (m.kind === "value") continue;
     else if (m.kind === "mark") mark.push(m.cell, -1);
     else if (m.kind === "tie") tie.push(m.cell, 0);
+    else if (m.kind === "square") square.push(m.cell, 0);
     else if (full)
       whole.push(m.cell, module.domainOf(spaceOf(module, board), board.dealt, m.cell));
     else
@@ -385,11 +435,12 @@ export function clearMistakes<C>(
         pencil: true,
       });
   return [
-    ...(set.length + mark.length + whole.length + tie.length > 0
+    ...(set.length + mark.length + whole.length + tie.length + square.length > 0
       ? [
           {
             set,
             mark,
+            ...(square.length > 0 ? { square } : {}),
             ...(whole.length > 0 ? { notes: whole } : {}),
             ...(tie.length > 0 ? { tie } : {}),
           },
@@ -423,7 +474,13 @@ export function rulesOf<C>(module: FillModule<C>): RulesOf<FillBoard<C>> {
       // The board's own space: the units its variations have, and its
       // blocks, cut or dealt.
       space: (b) => spaceOf(module, b),
-      deals: (b) => [b.dealt, b.variations] as const,
+      // A square the player marked narrows what its lines may be (the
+      // compiled checks read it); a module without such marks takes neither
+      // argument past `variations`.
+      deals: (b) =>
+        b.squares === null
+          ? ([b.dealt, b.variations] as const)
+          : ([b.dealt, b.variations, squareMasks(module, b.squares)] as const),
     },
   );
 }

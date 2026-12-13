@@ -32,6 +32,7 @@ import {
   GOAL_WASH,
   GRID_DARK,
   givenSurface,
+  HELD_SQUARE,
   HINT_STRIKE,
   highlightWash,
   INK,
@@ -41,6 +42,7 @@ import {
   playerEntryColor,
   previewInk,
   REGION_DONE,
+  RULED_OUT,
   regionHighlightWash,
   surfaceGrid,
   wallFill,
@@ -211,6 +213,9 @@ export interface FillPalette {
   readonly COL_CHAIN: number;
   readonly COL_CHAIN_TEXT: number;
   readonly COL_CHAIN_EDGE: number;
+  /** The surface of a square holding a line, and one past it the cross on a
+   * square marked to hold none (`play.squares`). */
+  readonly COL_SQUARE: number;
   readonly PENCIL_STYLE: PencilIndicatorStyle;
   colors(background: Color): Color[];
 }
@@ -351,6 +356,9 @@ export function fillPalette(
   const COL_CHAIN = COL_STONE + (play.stones === undefined ? 0 : 2);
   const COL_CHAIN_TEXT = COL_CHAIN + CHAIN_COLORS;
   const COL_CHAIN_EDGE = COL_CHAIN_TEXT + CHAIN_COLORS;
+  /** The squares' marks' colors, past the chains' where the board has them. */
+  const COL_SQUARE =
+    play.trace?.numbered === undefined ? COL_CHAIN : COL_CHAIN_EDGE + 1;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -460,6 +468,10 @@ export function fillPalette(
       // in the light scheme, and on the dark board it vanishes.
       out[COL_CHAIN_EDGE] = BLACK;
     }
+    if (play.squares !== undefined) {
+      out[COL_SQUARE] = HELD_SQUARE;
+      out[COL_SQUARE + 1] = RULED_OUT;
+    }
     // An authored color, not a tint of the board: the player steers by it.
     if (aiming) out[COL_DRAG] = DRAG_ADD;
     if (centered && play.closed === true) out[COL_DARK_FINISHED] = darkRegion(bg);
@@ -506,6 +518,7 @@ export function fillPalette(
     COL_CHAIN,
     COL_CHAIN_TEXT,
     COL_CHAIN_EDGE,
+    COL_SQUARE,
     PENCIL_STYLE,
     colors,
   };

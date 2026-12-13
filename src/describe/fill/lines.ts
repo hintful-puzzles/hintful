@@ -1,0 +1,79 @@
+/**
+ * What `play:` says of a board of lines, an answer on the edges: lines drawn
+ * square to square, and marks on the squares beside them.
+ */
+
+import { CompileError } from "../compile-sorts.ts";
+import {
+  type Description,
+  type DescriptionJson,
+  edgeMarkOf,
+  type PlayJson,
+} from "../description.ts";
+
+/** Refuses `trace` or `squares` on a board they do not fit. */
+export function checkLines(json: DescriptionJson, d: Description, p: PlayJson): void {
+  checkTrace(json, d, p);
+  checkSquares(json, p);
+}
+
+/** Refuses lines drawn square to square (`trace`) off an answer on the edges
+ * whose buttons are a line and the cross open edges read as, or beside an
+ * input of the edges' own. */
+function checkTrace(json: DescriptionJson, d: Description, p: PlayJson): void {
+  if (p.carries !== undefined && p.trace === undefined)
+    throw new CompileError(
+      "play carries: it carries lines drawn, and there is no `trace`",
+    );
+  if (p.trace === undefined) return;
+  const paint = (v?: number) => (v === undefined ? undefined : p.values?.[v]?.paint);
+  if (
+    json.answer.value.sort !== "edge" ||
+    paint(p.primary) !== "line" ||
+    paint(p.secondary) !== "cross" ||
+    p.blank !== p.secondary
+  )
+    throw new CompileError(
+      "play trace: an answer on the edges with `primary` a line, `secondary` a cross, and `blank` the cross",
+    );
+  const numbered = p.trace.numbered?.clue;
+  if (numbered !== undefined && d.clueKinds.get(numbered)?.at !== "cell")
+    throw new CompileError(
+      `play trace numbered: ${numbered} is no clue kind at a cell`,
+    );
+  if (numbered !== undefined && p.trace.loops === true)
+    throw new CompileError(
+      "play trace: `loops` and `numbered`, and a loop has no ends",
+    );
+  const beside = (["alone", "claims", "sweepWith", "picks", "links"] as const).filter(
+    (k) => p[k] !== undefined,
+  );
+  if (beside.length > 0)
+    throw new CompileError(`play trace: it takes the edges' input, and ${beside[0]}`);
+}
+
+/** Refuses marks on squares (`squares`) off an answer on the edges whose
+ * buttons are a line and a cross, beside drawn lines, or naming no mark on
+ * the cells that narrows what the two say. */
+function checkSquares(json: DescriptionJson, p: PlayJson): void {
+  if (p.squares === undefined) return;
+  if (
+    json.answer.value.sort !== "edge" ||
+    p.primary !== 1 ||
+    p.secondary !== 2 ||
+    p.trace !== undefined ||
+    p.claims !== undefined ||
+    p.links !== undefined
+  )
+    throw new CompileError(
+      "play squares: an answer on the edges with `primary` 1 and `secondary` 2, and no lines drawn, claims or links",
+    );
+  const { mark } = p.squares;
+  const read = edgeMarkOf(json);
+  if (read?.name !== mark || read.sort !== "cell")
+    throw new CompileError(
+      `play squares: ${mark} is no mark on the cells with an \`of\``,
+    );
+  if (json.marks?.[mark]?.notation !== "set of range(1, 2)")
+    throw new CompileError(`play squares: ${mark} is a set of range(1, 2)`);
+}

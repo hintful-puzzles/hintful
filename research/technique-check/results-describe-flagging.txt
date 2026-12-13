@@ -1,0 +1,18 @@
+ok  flagging   offLoop                        3  sound    (want sound   )     9 queries    0.2s
+ok  flagging   offLoop (planted)              3  unsound  (want unsound )     1 queries    0.0s   at clue number 0
+ok  src/engine/testing/fixtures/flagging/flagging.description.yaml#offLoop: recorded sound, proved whole on all 1 boards
+ok  flagging   marked                         3  sound    (want sound   )     9 queries    0.2s
+ok  flagging   marked (planted)               3  unsound  (want unsound )     1 queries    0.1s   at cell 0
+ok  src/engine/testing/fixtures/flagging/flagging.description.yaml#marked: recorded sound, proved whole on all 1 boards
+ok  flagging   numberCount                    3  sound    (want sound   )     9 queries    0.2s
+ok  flagging   numberCount (planted)          3  unsound  (want unsound )     1 queries    0.0s   at clue number 0
+ok  src/engine/testing/fixtures/flagging/flagging.description.yaml#numberCount: recorded sound, proved whole on all 1 boards
+ok  flagging   square                         3  sound    (want sound   )     9 queries    0.2s
+ok  flagging   square (planted)               3  unsound  (want unsound )     1 queries    0.1s   at cell 0
+ok  src/engine/testing/fixtures/flagging/flagging.description.yaml#square: recorded sound, proved whole on all 1 boards
+ok  flagging   closed                         3  sound    (want sound   )     1 queries    0.1s
+ok  flagging   closed (planted)               3  unsound  (want unsound )     1 queries    0.1s   at eset
+ok  src/engine/testing/fixtures/flagging/flagging.description.yaml#closed: recorded sound, proved whole on all 1 boards
+ok  flagging   earlyLoop                      3  sound    (want sound   )     1 queries    0.2s
+ok  flagging   earlyLoop (planted)            3  unsound  (want unsound )     1 queries    0.1s   at eset
+ok  src/engine/testing/fixtures/flagging/flagging.description.yaml#earlyLoop: recorded sound, proved whole on all 1 boards

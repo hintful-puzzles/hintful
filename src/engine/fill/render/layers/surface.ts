@@ -46,6 +46,7 @@ import {
   NOTES_MODE,
   READ_WALL_BITS,
   READ_WALLS_SHIFT,
+  SQUARE_HELD,
   TINT_DARK,
   TINT_FILL,
   TONE_SHIFT,
@@ -187,9 +188,11 @@ export function paintSurface(
                   ? pal.COL_HIGHLIGHT_PAINT + frame.highlight
                   : word & FIXED
                     ? pal.COL_GIVEN
-                    : lineWord & WASHED
-                      ? pal.COL_WASH
-                      : (part?.fill ?? COL_CELL);
+                    : frame.tint & SQUARE_HELD
+                      ? pal.COL_SQUARE
+                      : lineWord & WASHED
+                        ? pal.COL_WASH
+                        : (part?.fill ?? COL_CELL);
   // Under the content, so the piece stays whole.
   const lay = (surface: Rect) => {
     drawCellBackground(dr, surface, highlight, pal.COL_HIGHLIGHT, ground);

@@ -231,6 +231,15 @@ export interface FillPlay {
    * from its own, by id, each with what the step adds to its move
    * (`engine/hint/carried.ts`). */
   readonly carries?: Readonly<Record<string, string>>;
+  /** On an answer on the edges whose primary value is a line, a mark the
+   * player puts on a square, holding a line (the primary value) or none (the
+   * secondary): a target beside the edges, each button placing its value,
+   * `line` and `none` completing the Controls paragraph's sentences. */
+  readonly squares?: {
+    readonly mark: string;
+    readonly line: string;
+    readonly none: string;
+  };
   /** On an answer on the edges, the value an edge holds alone among the
    * edges at its two squares (`alone.ts`). */
   readonly alone?: number;

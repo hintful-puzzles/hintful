@@ -1,0 +1,10 @@
+# A defect planted in each of the techniques the description states, which the
+# soundness checks under research/technique-check must find unsound.
+
+techniques:
+  # A number none read as a square on the loop.
+  offLoop:
+    conclude: "(v(q) = 0 implies strike(a, 2)) and (v(q) != 0 implies strike(a, 1))"
+  # A square marked on the loop read as off it.
+  marked:
+    for: "c in cells where 2 not in flag(c), e in round(c) where not known(e)"

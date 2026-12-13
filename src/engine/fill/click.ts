@@ -68,15 +68,17 @@ interface ClickPlay {
  * verb says, and the button whose click passes through a value. */
 export interface Click {
   next(button: Button, v: number): number;
-  does(button: Button): string;
+  /** The verb's words; `also` says what else the button does, beside the
+   * value's own words. */
+  does(button: Button, also?: string): string;
   buttonOf(value: number): Button;
 }
 
 export function clickOf(play: ClickPlay): Click {
   const { primary, secondary } = play;
   const own = (button: Button) => (button === "primary" ? primary : secondary);
-  const toggleWords = (value: number) =>
-    `${play.values[value].does}, or empty it if it is already filled`;
+  const toggleWords = (value: number, also: string) =>
+    `${play.values[value].does}${also}, or empty it if it is already filled`;
   if (typeof play.click === "object")
     throw new Error("play click: cycles by button are a board of numbers'");
   const cycles: ClickCycles | null =
@@ -86,12 +88,12 @@ export function clickOf(play: ClickPlay): Click {
   if (cycles === null)
     return {
       next: (button, v) => (v === 0 ? own(button) : 0),
-      does: (button) => toggleWords(own(button)),
+      does: (button, also = "") => toggleWords(own(button), also),
       buttonOf: (value) => (value === secondary ? "secondary" : "primary"),
     };
   return {
     next: (button, v) => cycleNext(cycles, button, v),
-    does: (button) => play.values[own(button)].does,
+    does: (button, also = "") => `${play.values[own(button)].does}${also}`,
     buttonOf: (value) => (cycles.primary.includes(value) ? "primary" : "secondary"),
   };
 }

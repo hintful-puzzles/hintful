@@ -30,12 +30,12 @@ import {
   DRAG_ADD,
   DRAG_REMOVE,
   givenSurface,
+  HELD_SQUARE,
   INK,
   PAPER,
   RULED_OUT,
   surfaceGrid,
 } from "../../engine/color/palette.ts";
-import { TRACKS_BED } from "../../engine/color/palette-games.ts";
 import {
   COL_BACKGROUND,
   COL_CURSOR,
@@ -116,7 +116,7 @@ export function colors(defaultBackground: Color): Color[] {
   const out = rolePalette(background);
   out[COL_CELL] = cellSurface(background);
   out[COL_GIVEN] = givenSurface(background);
-  out[COL_TRACK_BACKGROUND] = TRACKS_BED;
+  out[COL_TRACK_BACKGROUND] = HELD_SQUARE;
   out[COL_GRID] = surfaceGrid(background);
   // Ink for every rail: track the puzzle laid is told by the surface under
   // it, and the rail itself is the same rail.

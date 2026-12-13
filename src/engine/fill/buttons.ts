@@ -37,8 +37,10 @@ import {
   letterKey,
   pressTarget,
   rulingOut,
+  type Sweep,
   squareGrid,
   symbolKey,
+  type TargetGeometry,
   type TargetVerb,
   type TargetVerbs,
   type VerbKey,
@@ -61,11 +63,17 @@ import {
 } from "./board.ts";
 import { CLAIM_DRAG_SAYS, type ClaimInput, claimInput } from "./claim-drag.ts";
 import { type Button, clickOf } from "./click.ts";
-import { edgeGeometry, edgeReach, elementAtPoint } from "./edge-target.ts";
+import {
+  edgeGeometry,
+  edgeReach,
+  elementAtPoint,
+  squareAtPoint,
+  squaresAndEdges,
+} from "./edge-target.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { aimedKind } from "./game-id.ts";
 import { pickArm } from "./picks.ts";
-import type { FillPlay, FillUi } from "./play.ts";
+import { type FillPlay, type FillUi, newFillUi } from "./play.ts";
 import { type TieInput, tieInput } from "./tie.ts";
 
 /** Whether the painter named `paint` draws one of a pair of alike pieces. */
@@ -88,6 +96,22 @@ function buttonsOf(play: FillPlay): ButtonPlay {
   if (values === undefined || primary === undefined || secondary === undefined)
     throw new Error("play: a board of numbers has no buttons");
   return { ...play, values, primary, secondary };
+}
+
+/** An edge sweep's reach (`edges`) on a board whose squares are targets too:
+ * a square taken near its middle, where `geometry` aims a press at it. */
+function squareSweepReach<C extends Clues<C>, D extends Tiled>(
+  edges: Required<Pick<Sweep<FillBoard<C>, D, Point>, "within" | "middle">>,
+  geometry: TargetGeometry<FillBoard<C>, FillUi, D, Point>,
+): Required<Pick<Sweep<FillBoard<C>, D, Point>, "within" | "middle">> {
+  return {
+    within: (ds, b, t) =>
+      squareAtPoint(b.w, t) < 0 ? edges.within(ds, b, t) : ds.tileSize * 0.3,
+    middle: (ds, b, t) =>
+      squareAtPoint(b.w, t) < 0
+        ? edges.middle(ds, b, t)
+        : geometry.pointAt(b, ds, t, newFillUi()),
+  };
 }
 
 /** The values that are lines through their cell, by the line they run
@@ -183,8 +207,12 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
   // A mark naming a clue at a center is an arrow, which a drag aims.
   const aimed = onEdges ? aimedKind(module) : null;
   const mirrored = play.links?.mirrored === true;
+  // Where the player marks squares beside the edges, a square is a target too.
+  const squares = onEdges ? play.squares : undefined;
+  const squared =
+    squares === undefined ? null : squaresAndEdges<FillBoard<C>, D>(origin);
   const geometry = onEdges
-    ? edgeGeometry<FillBoard<C>, D>(origin)
+    ? (squared ?? edgeGeometry<FillBoard<C>, D>(origin))
     : module.hexagon === undefined
       ? squareGrid<FillBoard<C>, D>({
           size: (b) => b,
@@ -205,6 +233,9 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     (module.hexagon !== undefined &&
       numpadDirection(raw & ~(MOD_SHFT | MOD_CTRL)) !== null);
 
+  /** The square whose mark target `t` is, `-1` where it is not one. */
+  const markedAt = (b: FillBoard<C>, t: Point): number =>
+    squares === undefined ? -1 : squareAtPoint(b.w, t);
   /** The element target `t` is, `-1` where it is none. */
   const elementAt = (b: FillBoard<C>, t: Point): number =>
     onEdges ? elementAtPoint(spaceOf(module, b), t) : t.y * b.w + t.x;
@@ -217,6 +248,12 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
   const setting =
     (to: (v: number) => number) =>
     (b: FillBoard<C>, t: Point): Edit | null => {
+      const s = markedAt(b, t);
+      if (s >= 0) {
+        const was = b.squares?.[s] ?? 0;
+        const v = to(was);
+        return v === was ? null : { square: [s, v] };
+      }
       const c = elementAt(b, t);
       if (c < 0) return null;
       const v = to(b.values[c]);
@@ -232,8 +269,12 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     const other = button === "primary" ? "secondary" : "primary";
     const own = setting((v) => click.next(button, v));
     const theirs = setting((v) => click.next(other, v));
+    const held =
+      squares === undefined
+        ? ""
+        : ` on an edge, or ${button === "primary" ? squares.line : squares.none}`;
     return {
-      does: click.does(button),
+      does: click.does(button, held),
       apply: (b, t, ui) => (ui.buttonsSwapped === true ? theirs : own)(b, t),
     };
   };
@@ -283,11 +324,15 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
               // A sweep from an edge beside no value held alone takes none
               // that is beside one, which would empty it.
               holds: (b: FillBoard<C>, t: Point) => {
+                const s = markedAt(b, t);
+                if (s >= 0) return `square ${b.squares?.[s]}`;
                 const e = elementAt(b, t);
                 return `${b.values[e]}${taken(b, e) ? "taken" : ""}`;
               },
               ...(play.sweepWith === undefined ? {} : { buttons: [play.sweepWith] }),
-              ...edgeReach<FillBoard<C>, D>(origin),
+              ...(squares === undefined
+                ? edgeReach<FillBoard<C>, D>(origin)
+                : squareSweepReach(edgeReach<FillBoard<C>, D>(origin), geometry)),
             },
             ...(aimed === null ? {} : { drags: aimDragSays(aimed, mirrored) }),
           }
@@ -569,7 +614,13 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     }
     const claimed = (claim ?? aim)?.interpret(b, ui, ds, p, raw) ?? "pass";
     if (claimed !== "pass") return claimed;
-    return interpretTargetVerbs(targetVerbs, b, ui, ds, p, raw);
+    // The right button's edge is only the strip along it: the rest of the
+    // square is the square.
+    const aimedAt =
+      squared !== null && stripModifiers(raw) === RIGHT_BUTTON
+        ? squared.secondaryAim(b, ds, p)
+        : p;
+    return interpretTargetVerbs(targetVerbs, b, ui, ds, aimedAt, raw);
   }
 
   return {

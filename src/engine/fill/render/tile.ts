@@ -8,7 +8,7 @@ import { COL_CURSOR } from "../../color/roles.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import { HIGHLIGHT_NONE } from "../../mechanics/note-taking-cell.ts";
 import { drawMistake, drawRectCorners } from "../../render/draw.ts";
-import { JOINED_OPEN } from "../../render/piece.ts";
+import { drawRuledOutCross, JOINED_OPEN } from "../../render/piece.ts";
 import { wallHalf } from "../../render/region-walls.ts";
 import { sweepStep } from "../../render/win-wave.ts";
 import { type Clues, type FillBoard, listOf } from "../board.ts";
@@ -69,6 +69,7 @@ import {
   CURSOR,
   DIRS,
   DIVIDER_SHIFT,
+  EDGE_VALUE_BITS,
   FEATURE_CURSOR_SHIFT,
   FINISHED,
   FIXED,
@@ -85,6 +86,8 @@ import {
   type RaisedAt,
   READ_WALLS_SHIFT,
   SHAPE_OPEN,
+  SQUARE_HELD,
+  SQUARE_NONE,
   STRUCK_WHOLE,
   THREE_D,
   type TileWords,
@@ -106,6 +109,24 @@ function pickOf<C extends Clues<C>>(
   if (play.picks === undefined || ui.picks === undefined) return 0;
   const n = listOf(b.dealt, play.picks as keyof C).valueAt[i];
   return n < 0 ? 0 : ui.picks.indexOf(n) + 1;
+}
+
+/** On a board whose squares are marked (`play.squares`), what square `i`
+ * shows: a line, its mark's or one of its sides' in the edge word `ek`, else
+ * its mark of none. */
+function squareBits<C extends Clues<C>>(
+  { play }: FillSetup<C>,
+  b: FillBoard<C>,
+  i: number,
+  ek: number,
+): number {
+  if (b.squares === null) return 0;
+  const mark = b.squares[i];
+  if (mark === play.primary) return SQUARE_HELD;
+  for (let d = 0; d < 4; d++)
+    if (((ek >> (EDGE_VALUE_BITS * d)) & ((1 << EDGE_VALUE_BITS) - 1)) === play.primary)
+      return SQUARE_HELD;
+  return mark === play.secondary ? SQUARE_NONE : 0;
 }
 
 /** Each cell's words this frame, and whether its tile changed; `null` for
@@ -278,6 +299,7 @@ export function tileWordsOf<C extends Clues<C>>(
             : noted;
       const tk =
         (tints?.[i] ?? 0) |
+        squareBits(cx, shown, i, words.edgeWord[i]) |
         ((readWalls?.[i] ?? 0) << READ_WALLS_SHIFT) |
         (pickOf(cx, state, ui, i) << PICK_SHIFT) |
         (shape === "any" && ui.cursorFromKeyboard === true && cx0 === x && cy0 === y
@@ -438,6 +460,7 @@ function drawTile<C extends Clues<C>>(
   const island = cx.onEdges && cx.rimWall === 0 && play.alone === undefined;
   paintNumber(pal, frame, island, cx.numbered !== null && t.clue !== null);
   paintNumberHint(pal, frame);
+  if (t.tk & SQUARE_NONE) drawRuledOutCross(dr, tile, pal.COL_SQUARE + 1);
   if (word & MISTAKE && !raised) drawMistake(dr, ts, tx, ty);
   paintTies(tied, pal.COL_PENCIL, frame);
   // The cursor is the surface's highlight or its corners (`washesCursor`); a

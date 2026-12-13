@@ -2687,6 +2687,17 @@
                 }
               }
             },
+            "squares": {
+              "type": "object",
+              "required": ["mark", "line", "none"],
+              "additionalProperties": false,
+              "description": "On an answer on the edges whose `primary` value 1 is a line and `secondary` 2 a cross, a mark the player puts on a square beside them, saying it holds a line or none: `mark` is a mark on the cells, a set of range(1, 2) with an `of`, which the ladder narrows. A square is a target beside the edges: a press near its middle addresses it, and the right button reaches an edge only close along it. The buttons place their values on it, `line` and `none` completing the Controls paragraph's sentences for them. A square that holds a line, marked or drawn to, is washed, and one marked to hold none wears a cross. Check & Save judges each mark, a board is solved only with its marks holding, and a hint places them.",
+              "properties": {
+                "mark": { "type": "string" },
+                "line": { "type": "string" },
+                "none": { "type": "string" }
+              }
+            },
             "alone": {
               "type": "integer",
               "description": "On an answer on the edges, the value an edge holds alone among the edges at its two squares (Dominosa's domino): placing it empties every other edge at both squares, any other value is refused on an edge at a square holding it, and each open edge there reads as the `blank` value to the rules, the live errors, the hint and the deal."

@@ -28,6 +28,7 @@ import { checkBeneath, recordHoldsOf } from "./beneath.ts";
 import { checkClosed, closedOf } from "./closed.ts";
 import { answerEnv, param } from "./emit.ts";
 import { checkFeatures, featuresOfFn } from "./features.ts";
+import { checkLines } from "./lines.ts";
 import { linksOf } from "./links.ts";
 import { checkGaps, checkSigns, marginsOf } from "./locations.ts";
 import { boundsOf, menuOf, sizeOf } from "./menu.ts";
@@ -229,41 +230,6 @@ function checkAlone(json: DescriptionJson, p: PlayJson): void {
     throw new CompileError(
       "play alone: a value the player places on an answer on the edges, with another the edges beside it read as (`blank`)",
     );
-}
-
-/** Refuses lines drawn square to square (`trace`) off an answer on the edges
- * whose buttons are a line and the cross open edges read as, or beside an
- * input of the edges' own. */
-function checkTrace(json: DescriptionJson, d: Description, p: PlayJson): void {
-  if (p.carries !== undefined && p.trace === undefined)
-    throw new CompileError(
-      "play carries: it carries lines drawn, and there is no `trace`",
-    );
-  if (p.trace === undefined) return;
-  const paint = (v?: number) => (v === undefined ? undefined : p.values?.[v]?.paint);
-  if (
-    json.answer.value.sort !== "edge" ||
-    paint(p.primary) !== "line" ||
-    paint(p.secondary) !== "cross" ||
-    p.blank !== p.secondary
-  )
-    throw new CompileError(
-      "play trace: an answer on the edges with `primary` a line, `secondary` a cross, and `blank` the cross",
-    );
-  const numbered = p.trace.numbered?.clue;
-  if (numbered !== undefined && d.clueKinds.get(numbered)?.at !== "cell")
-    throw new CompileError(
-      `play trace numbered: ${numbered} is no clue kind at a cell`,
-    );
-  if (numbered !== undefined && p.trace.loops === true)
-    throw new CompileError(
-      "play trace: `loops` and `numbered`, and a loop has no ends",
-    );
-  const beside = (["alone", "claims", "sweepWith", "picks", "links"] as const).filter(
-    (k) => p[k] !== undefined,
-  );
-  if (beside.length > 0)
-    throw new CompileError(`play trace: it takes the edges' input, and ${beside[0]}`);
 }
 
 /** Refuses a carried technique the ladder lacks, and a clause naming more
@@ -507,7 +473,7 @@ export function playOf(
   checkAlone(json, p);
   checkPicks(json, d, p);
   checkSets(json, p);
-  checkTrace(json, d, p);
+  checkLines(json, d, p);
   checkCarries(d, p);
   checkWhole(json, whole);
   if (rest.covers !== undefined && values[rest.covers.value] === undefined)

@@ -295,23 +295,36 @@ export function violationCheck(
     c.triesValues ? "g0: ArrayLike<number>" : "g: ArrayLike<number>",
     "sp: GridSpace",
     ...(readsClues.yes ? ["cl: Dealt"] : []),
-    ...(statements.some((s) => s.on !== null) ? ["variations: readonly string[]"] : []),
+    // Taken beside the marks whether a rule reads it or not, so that a
+    // caller's `variations` is never read as them.
+    ...(statements.some((s) => s.on !== null) || c.readsMarks
+      ? ["variations: readonly string[]"]
+      : []),
     ...(c.readsMarks ? ["marks: ArrayLike<number>"] : []),
     ...(narrowed ? ["cands: ArrayLike<number>"] : []),
   ];
   // `marksHold` takes what `violations` does, a name its body leaves unread
   // marked so.
-  const plain = params.map((p) => {
-    const q = p.replace(/^g0:/, "g:");
-    const name = q.slice(0, q.indexOf(":"));
-    return holds.some((l) => new RegExp(`\\b${name}\\b`).test(l)) ? q : `_${q}`;
-  });
+  const read = (p: string, lines: readonly string[]): string => {
+    const name = p.slice(0, p.indexOf(":"));
+    return lines.some((l) => new RegExp(`\\b${name}\\b`).test(l)) ? p : `_${p}`;
+  };
+  const plain = params.map((p) => read(p.replace(/^g0:/, "g:"), holds));
+  const body = out.text();
+  // A board nobody has marked, a deal's, is checked with no marks.
+  const taken = params.map((p) =>
+    p.startsWith("marks:")
+      ? "marks: ArrayLike<number> | null = null"
+      : p.startsWith("variations:")
+        ? read(p, body)
+        : p,
+  );
   return [
     "/** Each statement the board `g`, a value an element and 0 where it is",
     " * undecided, already breaks: false on every completion of it. */",
-    `export function violations(${params.join(", ")}): Violation[] {`,
+    `export function violations(${taken.join(", ")}): Violation[] {`,
     ...scratch.map((s) => `  ${s}`),
-    ...out.text(),
+    ...body,
     "}",
     ...(holds.length === 0
       ? []
@@ -998,7 +1011,7 @@ class Check {
       this.env.used.add("markRange");
       const r = Out.fresh("_mr");
       out.emit(
-        `const ${r} = markRange(${inner.lo}, ${inner.hi}, marks[${x}], (d) => _ofMark(${x}, d));`,
+        `const ${r} = markRange(${inner.lo}, ${inner.hi}, marks?.[${x}] ?? -1, (d) => _ofMark(${x}, d));`,
       );
       return { lo: `${r}[0]`, hi: `${r}[1]`, yes: inner.yes, no: inner.no };
     }

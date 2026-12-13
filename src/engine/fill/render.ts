@@ -86,6 +86,7 @@ import { tally } from "./render/sites/tally.ts";
 import { valueMargins } from "./render/sites/value-margins.ts";
 import { raisedIntoOf, repaintMargins } from "./render/three-d.ts";
 import { paintTiles, tileWordsOf } from "./render/tile.ts";
+import { MISTAKE } from "./render/tile-word.ts";
 
 /** What a fill game is drawn from, beside its board: the compiled module's
  * `play`, `lineClues` and `labels`. */
@@ -362,6 +363,9 @@ export function fillRender<C extends Clues<C>>(
       (ui.stroke ?? null) !== null ? state : null,
     );
     if (!cx.onEdges) addMistakes(word, edgeWord, mistakes ?? []);
+    // On the edges a value's index is an edge's, and a square's mark its own.
+    else
+      for (const m of mistakes ?? []) if (m.kind === "square") word[m.cell] |= MISTAKE;
     const hint = hintPass(cx, lay, ds, frame, shown);
 
     const tiles = tileWordsOf(cx, lay, ds, frame, shown, {

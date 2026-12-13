@@ -43,7 +43,7 @@ import {
 import type { Point } from "../contract/types.ts";
 import type { PairIndex } from "../render/piece.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
-import { MARK, PLACE } from "../solve/describe-runtime.ts";
+import { MARK, PLACE, STRIKE_EDGE } from "../solve/describe-runtime.ts";
 import { type Caps, type LadderEntry, TIERS } from "../solve/ladder-runtime.ts";
 import { cellsOfFacts, ladderWalk, type Taken } from "../solve/ladder-walk.ts";
 import { stepBudget } from "../solve/step-budget.ts";
@@ -264,6 +264,16 @@ interface FiringShape<
     markAt(state: State, cell: number): number;
     ring: { kind: MarkKind<unknown>; of(target: Target, state: State): unknown };
   };
+  /** Where the player marks squares beside the elements (`play.squares`): the
+   * element and value a firing's strike of `value` from square `square`'s mark
+   * decides, on the values `grid` it leaves, or `null` where it decides
+   * nothing the board does not already show. */
+  struck?(
+    state: State,
+    grid: CellMarks["grid"],
+    square: number,
+    value: number,
+  ): { readonly element: number; readonly value: number } | null;
   /** Where a firing may tie two squares (`play.tie`): the tie is a step of
    * its own, shown only before a step that cites it (`tie-steps.ts`). Its
    * sentence marks the tie it asks as `{ring mark}`, and a sentence that
@@ -634,6 +644,9 @@ export function describedFiringHint<
         pointOf,
         elementAt,
         unseen,
+        spec.struck === undefined
+          ? null
+          : (at, v) => spec.struck?.(state, m.grid, at, v) ?? null,
       );
       const tied = tieSteps?.tied(f.facts) ?? null;
       if (tied !== null) askTie(decided, state, tied, kind);
@@ -940,6 +953,12 @@ export function describedFiringHint<
     pointOf: (cell: number) => Point,
     elementAt: (e: number) => Point,
     unseen: ((c: number, n: number) => boolean) | null,
+    struck:
+      | ((
+          square: number,
+          value: number,
+        ) => { readonly element: number; readonly value: number } | null)
+      | null,
   ) {
     const decided: Target[] = [];
     const seen = new Set<number>();
@@ -957,6 +976,13 @@ export function describedFiringHint<
           markedCells.add(c);
           marking.push(marks.target(pointOf(c), n));
         }
+        continue;
+      }
+      if (facts[i] === STRIKE_EDGE && struck !== null) {
+        const got = struck(c, n);
+        if (got === null || seen.has(got.element)) continue;
+        seen.add(got.element);
+        decided.push(spec.target(elementAt(got.element), got.value));
         continue;
       }
       if (facts[i] !== PLACE || before[c] !== 0 || seen.has(c)) continue;
