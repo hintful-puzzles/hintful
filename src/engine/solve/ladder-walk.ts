@@ -60,6 +60,27 @@ export interface Walked<S extends CellMarks = CellMarks> {
   readonly to: number;
 }
 
+/** The squares facts `facts` write on marks `m`: a square's own, and an
+ * edge's mark or value as its two squares. */
+export function cellsOfFacts(m: CellMarks, facts: readonly number[]): number[] {
+  const out: number[] = [];
+  const ends = m.sp.edgeEnds;
+  for (let i = 0; i < facts.length; i += 3) {
+    const at = facts[i + 1];
+    if (facts[i] === MARK) out.push(at);
+    else if (facts[i] === STRIKE_EDGE && m.markOn === "cell") out.push(at);
+    else if (facts[i] === STRIKE_EDGE && m.markOn === "angle")
+      out.push(m.sp.angleCell[at]);
+    else if (facts[i] === RELATE) {
+      const f = facts[i + 2] >> 2;
+      out.push(ends[2 * at], ends[2 * at + 1], ends[2 * f], ends[2 * f + 1]);
+    } else if (facts[i] === STRIKE_EDGE || m.onEdges)
+      out.push(ends[2 * at], ends[2 * at + 1]);
+    else out.push(at);
+  }
+  return out;
+}
+
 /**
  * A hint's walk over a compiled ladder at `caps`, one firing a call: of every
  * firing the ladder could make, the one that continues from what the walk's
@@ -104,25 +125,6 @@ export function ladderWalk<S extends CellMarks>(
     readonly aim?: (firing: Taken<S>) => number;
   } = {},
 ): LadderWalk<S> {
-  // An edge's mark, or value, is written as its two cells are.
-  const cellsOf = (facts: readonly number[]): number[] => {
-    const out: number[] = [];
-    const ends = m.sp.edgeEnds;
-    for (let i = 0; i < facts.length; i += 3) {
-      const at = facts[i + 1];
-      if (facts[i] === MARK) out.push(at);
-      else if (facts[i] === STRIKE_EDGE && m.markOn === "cell") out.push(at);
-      else if (facts[i] === STRIKE_EDGE && m.markOn === "angle")
-        out.push(m.sp.angleCell[at]);
-      else if (facts[i] === RELATE) {
-        const f = facts[i + 2] >> 2;
-        out.push(ends[2 * at], ends[2 * at + 1], ends[2 * f], ends[2 * f + 1]);
-      } else if (facts[i] === STRIKE_EDGE || m.onEdges)
-        out.push(ends[2 * at], ends[2 * at + 1]);
-      else out.push(at);
-    }
-    return out;
-  };
   let taken: Taken<S> | null = null;
   // A graph the caller set keeps what it recorded before the walk: the
   // strikes a given diagonal made as the marks were seeded.
@@ -169,7 +171,7 @@ export function ladderWalk<S extends CellMarks>(
             return {
               aimed: roles.aim?.(f) ?? 0,
               reads: () => reads(f),
-              writes: () => (roles.writes ? roles.writes(f) : cellsOf(f.facts)),
+              writes: () => (roles.writes ? roles.writes(f) : cellsOfFacts(m, f.facts)),
               take: () => {
                 // What the builder wrote since the last firing is that one's.
                 adopt();

@@ -87,7 +87,8 @@ export function describedRulesOut<State, Move, Target extends Point>(
         if (firings === "contradiction") return null;
         for (const firing of firings) {
           if (arm !== undefined && armOf(firing.reasons[0]) !== arm) continue;
-          if (!premiseOf({ ...firing, entry }).some((c) => placed.has(c))) continue;
+          if (!premiseOf(marks, { ...firing, entry }).some((c) => placed.has(c)))
+            continue;
           for (let i = 0; i < firing.facts.length; i += 3) {
             const cell = firing.facts[i + 1];
             if (firing.facts[i] === PLACE && !changed.has(cell))

@@ -1566,7 +1566,8 @@ The rung `describedLadder` builds for it then records `{ binding, says }` for ea
 builds the steps from it: the firing's facts are the ringed targets, evidence
 is the outline less them and less the `strand`, drawn apart. **What the walk
 reads is the outline, the strand, the facts and a `reads` set where a
-technique says one**: a line it only hatches is not read, a line it fills whole
+technique says one**, an edge's, point's or center's mark as the squares
+beside it (`premiseOf`): a line it only hatches is not read, a line it fills whole
 is, so the second says `reads: "cells(L)"` (Unruly's fills) and the first
 nothing (Singles' pair). A step's kind is the technique's id, and the module's
 `SaysById` types each technique's terms for its sentence. What a technique says

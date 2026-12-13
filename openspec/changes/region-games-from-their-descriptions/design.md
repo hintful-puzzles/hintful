@@ -705,6 +705,12 @@ board that has moved on. So a born fill hint needs no fact graph or
 `placeNotes` for ties. A tie is no step of the plan's length, since a plan of
 ties that no step cites would be empty.
 
+`line`'s words name what caps each end: the numbers, or a diagonal and whether
+it meets or misses the last 2. A diagonal in the tied pair itself would need
+sentences of its own, so it is no cap (2026-12-13: on 2,160 `leaning` boards
+from 4x4 to 12x10, dealt and with numbers taken off, no verdict or square
+changed).
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`

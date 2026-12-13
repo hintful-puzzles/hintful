@@ -5,8 +5,9 @@
  * Nothing here is about a puzzle.
  */
 
+import type { CellMarks } from "../solve/cell-marks.ts";
 import type { Said } from "../solve/ladder-runtime.ts";
-import type { Taken } from "../solve/ladder-walk.ts";
+import { cellsOfFacts, type Taken } from "../solve/ladder-walk.ts";
 
 /** A game's hooks for what its techniques declare `supplied`, one a technique
  * (`Supplied` is the compiled module's `SuppliedById`): each returns every
@@ -51,36 +52,48 @@ export const spokenOf = <Y>(taken: Taken): Said<unknown, Y> =>
 export const techniqueOf = (taken: Taken): string =>
   spokenOf<unknown>(taken).technique ?? taken.entry.id;
 
-/** The cells of the facts a firing makes. */
-export const filledBy = (taken: Taken): number[] => {
-  const out: number[] = [];
-  for (let i = 0; i < taken.facts.length; i += 3) out.push(taken.facts[i + 1]);
-  return out;
+/** The squares an element of each sort a role may mark lies on or between,
+ * for a walk that keys on squares. */
+const SQUARES_OF: Readonly<
+  Record<string, (sp: CellMarks["sp"], e: number) => readonly number[]>
+> = {
+  cell: (_, e) => [e],
+  edge: (sp, e) => [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]],
+  point: (sp, e) => sp.pointCells[e],
+  center: (sp, e) => sp.centerCells[e],
 };
 
-/** What a firing's premise reads: the squares it outlines, those it draws
- * apart, those it decides, and what it says it reads beyond them. A line it
- * only hatches is not read. */
-export const premiseOf = (taken: Taken): number[] => {
+/** What a firing's premise reads, as squares: those it outlines, those it
+ * draws apart, those it decides, and what it says it reads beyond them. A
+ * line it only hatches is not read. */
+export const premiseOf = (m: CellMarks, taken: Taken): number[] => {
+  const decided = cellsOfFacts(m, taken.facts);
   // A firing that says nothing (one that only rules a number out, on a board
   // with no notes) reads the squares it rules them out of.
-  if (spokenOf<unknown>(taken)?.says === undefined) return filledBy(taken);
-  /** A role's elements: one set, or where it marks several sorts a set of
-   * each by the sort's name. */
+  if (spokenOf<unknown>(taken)?.says === undefined) return decided;
+  /** A role's elements: one set of squares, or where it marks several sorts
+   * a set of each by the sort's name. */
   type Role = readonly number[] | Readonly<Record<string, readonly number[]>>;
   type Marked = { outline?: Role; strand?: Role; reads?: Role };
   const { marks, facts } = spokenOf<{
     marks: Marked;
     facts?: readonly { marks: Marked }[];
   }>(taken).says;
-  const elements = (r?: Role): readonly number[] =>
-    r === undefined ? [] : Array.isArray(r) ? r : Object.values(r).flat();
+  const squares = (r?: Role): readonly number[] => {
+    if (r === undefined) return [];
+    if (Array.isArray(r)) return r;
+    return Object.entries(r).flatMap(([sort, es]) => {
+      const of = SQUARES_OF[sort];
+      if (of === undefined) throw new Error(`a premise reads ${sort}, no sort`);
+      return es.flatMap((e: number) => of(m.sp, e));
+    });
+  };
   return [
     ...[marks, ...(facts ?? []).map((x) => x.marks)].flatMap((x) => [
-      ...elements(x.reads),
-      ...elements(x.outline),
-      ...elements(x.strand),
+      ...squares(x.reads),
+      ...squares(x.outline),
+      ...squares(x.strand),
     ]),
-    ...filledBy(taken),
+    ...decided,
   ];
 };

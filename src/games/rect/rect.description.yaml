@@ -466,7 +466,7 @@ techniques:
         Wherever {outline: the outlined {each}} goes, it covers
         {if several: {derived stripes: the striped squares} | {derived stripes: the striped square}}
       follows: "the {if same: other {shown Q} | {shown Q}} can't use {if several: them | it}"
-      move: "{thisRect} is all it has left"
+      move: "it must take {thisRect}"
   # A fit of clue q that would leave another clue no fit (Z), or a square
   # outside it that no other clue could still cover (U), is out. Where one
   # fit is left, q takes it.

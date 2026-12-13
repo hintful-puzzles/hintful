@@ -18,6 +18,7 @@ import {
   validateDesc,
 } from "../contract/desc-error.ts";
 import { stepMarks } from "../contract/hint-words.ts";
+import { premiseOf } from "../hint/described-hint.ts";
 import {
   CURSOR_DOWN,
   CURSOR_SELECT,
@@ -286,6 +287,20 @@ describe("a mark on the edges", () => {
       (row) => marks.edgeCands[sp.edgeOf(2 * row, 2 * row + 1)] === 1 << 3,
     );
     expect(tied).toEqual([1, 2, 3]);
+  });
+});
+
+describe("what a hint's walk follows", () => {
+  it("is the squares round each point and beside each side a step reads", () => {
+    const b = board(3, 3, "p");
+    const { marks, entries } = marksOf(leaning, b);
+    const sp = spaceOf(leaning, b);
+    // The point at (1,1) and the side between squares 7 and 8, whose own
+    // indices name squares elsewhere.
+    const says = { marks: { outline: { point: [5], edge: [sp.edgeOf(7, 8)] } } };
+    const reasons = [{ says }];
+    const got = premiseOf(marks, { facts: [], reasons, entry: entries[0] });
+    expect([...got].sort()).toEqual([0, 1, 3, 4, 7, 8]);
   });
 });
 

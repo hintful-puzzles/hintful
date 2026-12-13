@@ -249,7 +249,7 @@ export function fillHint<C extends object>(
         { glance: links.glance, askBefore: links.askBefore ?? [] },
         board.mark.slice(),
         capsOf(module, cap),
-        premiseOf,
+        (f) => premiseOf(marks, f),
       );
       const names = new Map(entries.map((e) => [e.id, e.name]));
       return {

@@ -45,15 +45,9 @@ import type { PairIndex } from "../render/piece.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import { MARK, PLACE } from "../solve/describe-runtime.ts";
 import { type Caps, type LadderEntry, TIERS } from "../solve/ladder-runtime.ts";
-import { ladderWalk, type Taken } from "../solve/ladder-walk.ts";
+import { cellsOfFacts, ladderWalk, type Taken } from "../solve/ladder-walk.ts";
 import { stepBudget } from "../solve/step-budget.ts";
-import {
-  DEFAULT_PLAN,
-  filledBy,
-  premiseOf,
-  spokenOf,
-  techniqueOf,
-} from "./described-hint.ts";
+import { DEFAULT_PLAN, premiseOf, spokenOf, techniqueOf } from "./described-hint.ts";
 import { type DescribedRulesOut, describedRulesOut } from "./described-rules-out.ts";
 import { type Judging, judgeWalked, type MovedFact } from "./move-judge.ts";
 import { type Clauses, statedSentence } from "./stated.ts";
@@ -513,7 +507,8 @@ export function describedFiringHint<
       new Set(elements === undefined ? es : []);
     m.budget = stepBudget(spec.name);
     const caps = spec.caps?.(cap) ?? { [TIERS]: cap };
-    const walk = ladderWalk(m, entries, caps, premiseOf, {
+    const read = (f: Taken): number[] => premiseOf(m, f);
+    const walk = ladderWalk(m, entries, caps, read, {
       ...(fallback === undefined ? {} : { fallback }),
       ...(writes === undefined ? {} : { writes }),
       ...(judging ? { aim: judging.aim } : {}),
@@ -591,7 +586,7 @@ export function describedFiringHint<
         // The squares it decides, and apart from them the marks it sets.
         const cells = group.filter((t) => !isMark(t) && !isTie(t));
         const setMarks = group.filter((t) => isMark(t) || isTie(t));
-        const fills = squaresOf(each ? cells.map(index) : filledBy(f));
+        const fills = squaresOf(each ? cells.map(index) : cellsOfFacts(m, f.facts));
         // What the squares of this step have of their own joins the firing's.
         const squares = cells.map(index);
         // A role of one set marks squares; one of several sorts, a set by
