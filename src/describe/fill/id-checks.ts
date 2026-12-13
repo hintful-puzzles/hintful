@@ -276,6 +276,17 @@ const STREAM: SegmentRead<SegmentOf<"codes">> = {
 const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
   blocks: partition("blocks", (seg) => seg.blocks),
   walls: partition("walls", (seg) => seg.walls),
+  wallRuns: {
+    names: (seg) => [seg.wallRuns],
+    check(seg, { d }) {
+      const kind = seg.wallRuns;
+      const values = valuesOf(d, kind);
+      if (clueKind(kind, d).at !== "edge" || values?.[0] !== 1 || values[1] !== 1)
+        throw new CompileError(
+          `id: wallRuns of ${kind}, which is no clue kind at an edge of the value 1`,
+        );
+    },
+  },
   // The edge list writes the squares a board of parts is divided on, and
   // no partition of its cells.
   borders: {

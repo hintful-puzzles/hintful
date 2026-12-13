@@ -38,6 +38,7 @@ import { firstLaid } from "./first-laid.ts";
 import { keepingAll } from "./keeping.ts";
 import { mendedWalls } from "./mend-walls.ts";
 import { divided } from "./partition.ts";
+import { layDraw } from "./paths.ts";
 
 /** The positions the search for an answer under a divided partition may try
  * (`sample: { search: true }`) before the draw is thrown away and the
@@ -57,6 +58,8 @@ const ANSWER_SEARCH_CAP = 0;
  * the deal hides, where the sample leaves any. */
 export interface Drawn {
   readonly g: Uint8Array;
+  /** The clue kinds the sample laid itself, over those the answer derives. */
+  readonly own?: object;
   readonly grown: Grown | null;
   readonly blank?: readonly number[];
 }
@@ -73,6 +76,7 @@ type SampleKey =
   | "pieces"
   | "latin"
   | "once"
+  | "paths"
   | "scatter"
   | "uniform"
   | "walls";
@@ -143,6 +147,12 @@ const SAMPLERS: {
   },
   lines: (sample, cx) => answer(sampleLines(sample, cx.sp, cx.sizes, cx.rs)),
   loop: (sample, cx) => answer(sampleLoop(sample, cx.sp, cx.rs, cx.module.loopSites)),
+  paths(sample, cx) {
+    const laid = layDraw(sample, cx);
+    return laid === null
+      ? drawRejected("fill: the sample drew no answer")
+      : { g: laid.answer(), grown: null, own: laid.own() };
+  },
   picture: (sample, cx) => answer(samplePicture(sample, cx.sp, cx.rs)),
   pieces: (sample, cx) =>
     answer(samplePieces(sample, cx.sp.w, cx.sp.h, piecesOf(cx.deal, cx.p), cx.rs)),

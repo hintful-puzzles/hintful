@@ -1,7 +1,6 @@
 ## Next
 
-2.2e: the paths dealt, with the fixture 2.2c's wiring is tested on. 2.1,
-2.2a and 2.2b are done.
+2.2c: the drag wiring, on the `chaining` fixture. Then 2.2d and 2.2g.
 
 ## 1. Design
 
@@ -47,12 +46,12 @@ reads its gap entry again against its tree and records how much of its
   - [ ] 2.2d Chain color (9), the clue disc over line ends filled when its
         chain is whole (8), the live error over a whole piece (10; read what
         `breaches` already does first), the win wave along the lines (11).
-  - [ ] 2.2e Paths dealt: joined paths and a backbite Hamiltonian path
-        (3). A new fixture for chained paths starts here, and takes 2.2c's
-        and 2.2d's tests if they are built without one.
-  - [ ] 2.2f The deal mends and strips the sample (4) and the walls (5).
-  - [ ] 2.2g IDs: walls as wall runs after a comma (6), and a desc refused
-        for a gap or an unpaired number (12).
+  - [x] 2.2e Paths dealt (3): `sample.paths`, `generate/paths.ts`, the
+        `chaining` fixture, which takes 2.2c's and 2.2d's tests.
+  - [x] 2.2f The deal mends and strips the sample (4, 5): `deal/paths.ts`.
+        Path's flip compares its deals' times with it.
+  - [ ] 2.2g Walls as wall runs after a comma (6) are done (`wallRuns`). Left:
+        a desc refused for a gap or an unpaired number (12).
   - [ ] 2.2h The flip. The `supplied` terms of `forced`, `pairBreaks` and
         `weighed` (`path/hint.ts`, whose `why` reads each ruled-out pair's
         break) and the plan's continuity along a number's line

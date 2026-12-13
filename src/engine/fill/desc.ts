@@ -33,6 +33,7 @@ import { runs } from "./segments/runs.ts";
 import { placeCount, type SegmentKind } from "./segments/segment.ts";
 import { spans } from "./segments/spans.ts";
 import { stream } from "./segments/stream.ts";
+import { wallRuns } from "./segments/wall-runs.ts";
 import { walls } from "./segments/walls.ts";
 
 /** Every segment kind, by the key an `id:` entry of it holds. The stream is
@@ -51,6 +52,7 @@ const SEGMENT_KINDS = {
   records,
   runs,
   spans,
+  wallRuns,
   walls,
   codes: stream,
   digits: stream,

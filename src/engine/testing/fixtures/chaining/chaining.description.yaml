@@ -1,0 +1,163 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: lines drawn square to square through numbers, filling
+# the board, each line joining two like numbers or, under the other ruleset,
+# one line through the numbers in order, with walls no line crosses. For the
+# fill engine's tests of paths dealt (`deal.sample`'s `paths`), of walls
+# written in the ID (`wallRuns`) and of a drag that draws the line ahead again,
+# on a description that names no game.
+game: chaining
+produces: lines
+sizes:
+  w: { min: 3, max: 9 }
+  h: { min: 3, max: 9 }
+  # 0 Path, 1 Pairs.
+  ruleset: { min: 0, max: 1 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  units: []
+answer:
+  # The edge between two squares side by side: 1 a line, 2 none.
+  value:
+    sort: edge
+    domain: "{d in range(1, 2) where d = 2 or clue(wall, c) = none}"
+define:
+  # How far apart two numbers a line joins are.
+  step: "1 - ruleset"
+  numbered(c): "clue(number, c) != none"
+  # The lines square c takes: two through a square without a number; one
+  # from a Pairs number, and in Path from the 1 and the highest number.
+  takes(c): >-
+    2 - count(k in {c} where numbered(k) and (step = 0 or clue(number, k) = 1
+    or count(x in cells where clue(number, x) = clue(number, k) + 1) = 0))
+  lines(c): "count(y in adj4(c) where value(edge(c, y)) = 1)"
+  spare(c): "lines(c) < takes(c)"
+  fits(p, q): "abs(clue(number, p) - clue(number, q)) = step"
+  piece(c): "through(c, {e in edges where value(e) = 1})"
+  # The numbers nearest square c along its piece of line.
+  nearest(c): >-
+    {x in {c} where numbered(x)}
+    + set(x over t in through(c, {e in edges where value(e) = 1
+    and not numbered(end1(e)) and not numbered(end2(e))}),
+    x in adj4(t) where not numbered(t) and numbered(x) and value(edge(t, x)) = 1)
+  meets(a, b): "forall p in nearest(a), q in nearest(b): fits(p, q)"
+  # Whether the edge between a and b may still take a line.
+  live(a, b): >-
+    not known(edge(a, b)) and spare(a) and spare(b) and meets(a, b)
+    and (step = 0 or b not in piece(a))
+  ways(c): "{y in adj4(c) where live(c, y)}"
+shape:
+  - "forall c in cells: lines(c) = takes(c)"
+  - "forall c in cells where not numbered(c): |nearest(c)| = 2"
+rules:
+  numbers: >-
+    (step = 0 or exists x in cells: clue(number, x) = 2)
+    and (forall x in cells where numbered(x):
+    count(y in cells where clue(number, y) = clue(number, x)) = 2 - step
+    and (clue(number, x) = 1 or exists y in cells: clue(number, y) = clue(number, x) - 1))
+implied:
+  noLoop: >-
+    forall e in edges where value(e) = 1:
+    end2(e) not in through(end1(e), {x in edges where value(x) = 1 and x != e})
+clues:
+  number:
+    at: cell
+    value: "range(1, w * h)"
+    means: >-
+      forall y in adj4(at) where value(edge(at, y)) = 1,
+      q in nearest(y) where q != at: fits(at, q)
+  wall: { at: edge, value: "range(1, 1)", means: "value(at) = 2" }
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a line, key: L, paint: line }
+    2: { does: cross it out, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  trace: { takes: "takes(c)" }
+  walls: "clue(wall, e) = 1"
+  plain: [number]
+  boards: [4x4]
+  hintMarks:
+    ring: the edges the step decides.
+    outline: the square the step reasons from.
+settings:
+  ruleset:
+    kind: choice
+    gives: size
+    choices:
+      - name: Path
+        code: ""
+        rule: One line runs through every number in order.
+      - name: Pairs
+        code: p
+        rule: A line joins each pair of like numbers.
+deal:
+  answer: paths laid at random, or one path through every square
+  number: each path's two ends, or the ends and as many squares along the path as the tier needs
+  wall: on the Path ruleset, edges off the path that the board needs
+  tier: one of the tiers
+  sample:
+    paths:
+      value: 1
+      number: number
+      single: { on: Path, walls: { kind: wall, every: 8 } }
+    rest: 2
+id:
+  - digits: number
+    apart: _
+  - { wallRuns: wall, after: "," }
+tiers: [Easy, Normal, Unreasonable]
+kindWords:
+  group: "q in clues(number), a = at(q)"
+  set: "set(edge(a, y) over y in adj4(a))"
+  need: "takes(a) - lines(a)"
+  rest: 2
+  fill: 1
+  zero: "takes(a) = 0"
+  mark: outline
+  marks: { outline: "{a}" }
+  unit: "this {clue}"
+  has: "{clue: its line | all {clue} of its lines}"
+  items: "{n: line | lines}"
+  slots: "open {n: edge | edges}"
+  restWord: "can't be a line"
+  fillWord: "must be a line"
+names:
+  forced: "a square with no edge to spare"
+  lineBreaks: "a line that would break the board"
+techniques:
+  # A square with only as many edges left as it still needs lines takes a
+  # line on each.
+  - id: forced
+    tier: Easy
+    for: >-
+      c in cells, n = takes(c) - lines(c), U = ways(c)
+      where n < 0 or (n > 0 and |U| <= n)
+    conclude: >-
+      n >= 0 and |U| = n
+      and (forall i in U, j in before(i, U): j not in piece(i)
+      and (numbered(c) or meets(i, j)))
+      and (forall y in U: place(edge(c, y), 1))
+    says:
+      terms: { c: c }
+      marks: {}
+      look: "{outline c: this square} has no edge to spare"
+      move: "{ring: this edge | these edges} must take a line"
+  # A line on an edge would close a loop or leave a square short, so the edge
+  # is crossed out.
+  - id: lineBreaks
+    tier: Normal
+    for: >-
+      e in edges, a = end1(e), b = end2(e) where live(a, b)
+      and (with place(e, 1): exists t in piece(a) where spare(t):
+      not (exists y in adj4(t) where live(t, y):
+      lines(t) + 1 = takes(t) or (exists z in before(y, adj4(t)): live(t, z))))
+    conclude: "place(e, 2)"
+    says:
+      terms: { e: e }
+      marks: {}
+      look: "a line on {ring: this edge | these edges} would leave a square short"
+      move: "it must be crossed out"

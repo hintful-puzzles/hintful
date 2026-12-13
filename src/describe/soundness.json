@@ -7,6 +7,8 @@
   "src/engine/solve/latin.description.yaml#wing": "e104ec34cad128f8",
   "src/engine/testing/fixtures/boxing/boxing.description.yaml#areaCull": "9692fb50e3a5058a",
   "src/engine/testing/fixtures/caging/caging.description.yaml#cage": "4334f98c8cb37e02",
+  "src/engine/testing/fixtures/chaining/chaining.description.yaml#forced": "6d2a2ee6dc3885f2",
+  "src/engine/testing/fixtures/chaining/chaining.description.yaml#lineBreaks": "0a0b937f605c6859",
   "src/engine/testing/fixtures/climbing/climbing.description.yaml#alone": "ad2e686f18c3b611",
   "src/engine/testing/fixtures/climbing/climbing.description.yaml#dotHas": "43345f85f5ebad25",
   "src/engine/testing/fixtures/climbing/climbing.description.yaml#lastRoom": "a728316cc87776f6",

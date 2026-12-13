@@ -6470,4 +6470,46 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/generate/paths.ts",
+    cases: [
+      {
+        within: "touches",
+        why: "a path may run back beside itself",
+        find: "return true;\n    }\n  return false;",
+        replace: "return false;\n    }\n  return false;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/deal/paths.ts",
+    testedVia: "src/engine/fill/deal.ts",
+    cases: [
+      {
+        within: "dealPaths",
+        why: "the board is stripped at the lowest tier alone",
+        find: "for (const tier of laid.tiers(p.diff)) laid.strip(finishesAt(laid, tier));",
+        replace: "laid.strip(finishesAt(laid, 0));",
+      },
+      {
+        within: "singlePath",
+        why: "a wall the board can do without is left on it",
+        find: "if (!keeps()) up.add(e);",
+        replace: "up.add(e);",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/segments/wall-runs.ts",
+    testedVia: "src/engine/fill/desc.ts",
+    cases: [
+      {
+        within: "listed",
+        why: "the list takes the edges between the rows from the wrong squares",
+        find: "out.push(sp.edgeOf(y * w + x, (y + 1) * w + x));",
+        replace:
+          "out.push(sp.edgeOf(y * w + x, y * w + x + 1 - (x + 1 === w ? 1 : 0)));",
+      },
+    ],
+  },
 ];

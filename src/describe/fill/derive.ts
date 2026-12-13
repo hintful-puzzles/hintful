@@ -73,6 +73,14 @@ function neverOf(
   return { kinds, values };
 }
 
+/** The kinds a sample of paths lays itself: their numbers, and the walls. */
+function pathKinds(json: DescriptionJson): string[] {
+  const sample = sampleOf(json);
+  if (sample === null || !("paths" in sample)) return [];
+  const { number, single } = sample.paths;
+  return single?.walls === undefined ? [number] : [number, single.walls.kind];
+}
+
 /** `E` where a meaning is `E = v` or `v = E`, alone or a term of a
  * conjunction, and `E` does not read `v`: the one value the clue can hold,
  * which a derive takes without trying each. `null` where it is not. */
@@ -367,6 +375,7 @@ export function derivedClues(
     ...(latinKind === undefined ? [] : [latinKind]),
     ...(onceEach === null ? [] : [onceEach]),
     ...(everySet === null ? [] : [everySet]),
+    ...pathKinds(json),
   ];
   const tally = tallyKindOf(json) ?? undefined;
   /** The kinds whose `clueHolds` reads the answer and the space alone, which

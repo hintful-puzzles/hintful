@@ -545,6 +545,13 @@ description author acts on:
   decides as that drag, and asks for no step that only opens a region the
   walls close, whose inside the board already draws as its fill (the
   plan's `unseen`). Exemplars: Palisade, Separate, Rectangles.
+- **A board of paths is dealt by editing the paths**, not by hiding clues
+  (`sample.paths`, the `chaining` fixture): the deal cuts, joins and numbers
+  what it laid until the board is of its tier, and writes the number kind
+  and the walls itself, which nothing derives. So the rules and the answer's
+  domain must say all that holds a board to them. A wall is a dealt clue
+  the domain reads, drawn by `play.walls` and written by the `wallRuns`
+  segment.
 - **A diagonal neighbor is across an edge too where the space says
   `edges: king`** (Spokes' links between hubs): `edges` holds the
   diagonals, `edge(a, b)` names one between squares corner to corner,

@@ -5,7 +5,7 @@
  */
 
 import { type GroupSample, groupTable } from "../../engine/fill/group-table.ts";
-import type { WallsSample } from "../../engine/fill/sample.ts";
+import type { PathsSample, WallsSample } from "../../engine/fill/sample.ts";
 import { SET_BLACKS_SYMM } from "../../engine/generate/symmetry.ts";
 import { CompileError, type Env } from "../compile-sorts.ts";
 import { kindsRead } from "../compile-terms.ts";
@@ -39,6 +39,7 @@ export function sampledValue(sample: SampleJson | null): number {
   if ("dominoes" in sample) return sample.dominoes.value;
   if ("lines" in sample) return sample.lines.value;
   if ("loop" in sample) return sample.loop.value;
+  if ("paths" in sample) return sample.paths.value;
   if ("picture" in sample) return sample.picture.value;
   if ("pieces" in sample) return sample.pieces.value;
   return sample.scatter.value;
@@ -57,10 +58,13 @@ export function dealtSample(
   sample: SampleJson | null,
   settings: readonly SettingOut[],
 ):
-  | Exclude<SampleJson, { walls: unknown } | { group: unknown }>
+  | Exclude<SampleJson, { walls: unknown } | { group: unknown } | { paths: unknown }>
   | WallsSample
   | GroupSample
+  | PathsSample
   | null {
+  if (sample !== null && "paths" in sample)
+    return pathsSampleOf(json, sample, settings);
   if (sample !== null && "group" in sample)
     return groupSampleOf(json, sample, settings);
   if (sample === null || !("walls" in sample)) return sample;
@@ -98,6 +102,29 @@ export function dealtSample(
       rest: Number(others[0][0]),
     },
     ...(sample.mend === true ? { mend: true } : {}),
+  };
+}
+
+/** Paths as the deal reads them, `single.on` resolved. */
+function pathsSampleOf(
+  json: DescriptionJson,
+  sample: Extract<SampleJson, { paths: unknown }>,
+  settings: readonly SettingOut[],
+): PathsSample {
+  const { single, ...paths } = sample.paths;
+  return {
+    paths: {
+      ...paths,
+      ...(single === undefined
+        ? {}
+        : {
+            single: {
+              ...single,
+              on: underOf(json, settings, single.on, "deal sample paths single"),
+            },
+          }),
+    },
+    rest: sample.rest,
   };
 }
 
@@ -190,6 +217,20 @@ export function checkSample(
     for (const [kind, v] of Object.entries(sample.loop.toward ?? {}))
       if (d.clueKinds.get(kind)?.at !== "cell" || ![v].flat().every(Number.isInteger))
         throw new CompileError(`deal sample loop: ${kind} is no clue kind at a cell`);
+  }
+  if (sample !== null && "paths" in sample) {
+    if (json.answer.value.sort !== "edge" || json.space.grid === undefined)
+      throw new CompileError("deal sample paths: an answer on a grid's edges");
+    if (hides)
+      throw new CompileError(
+        "deal sample paths: the deal strips the paths, and hides nothing",
+      );
+    const { number, single } = sample.paths;
+    if (d.clueKinds.get(number)?.at !== "cell")
+      throw new CompileError(`deal sample paths: ${number} is no clue kind at a cell`);
+    const wall = single?.walls?.kind;
+    if (wall !== undefined && d.clueKinds.get(wall)?.at !== "edge")
+      throw new CompileError(`deal sample paths: ${wall} is no clue kind at an edge`);
   }
   const unpair = json.deal?.unpair;
   if (unpair !== undefined) {

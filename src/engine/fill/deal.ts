@@ -29,6 +29,7 @@ import { keepingOf, shownOf } from "./deal/keeping.ts";
 import { insideExchanges } from "./deal/once-each.ts";
 import { oneInMended } from "./deal/one-in.ts";
 import { grownRound } from "./deal/partition.ts";
+import { dealPaths } from "./deal/paths.ts";
 import { rulesHeld } from "./deal/rules-held.ts";
 import { drawSample } from "./deal/samplers.ts";
 import { type Draw, dealEveryClue, dealStripped } from "./deal/search-tier.ts";
@@ -76,6 +77,7 @@ export function fillDraws<C extends Clues<C>>(
     grown: Grown,
     tier: number,
     blank: readonly number[],
+    own?: object,
   ): { g: Uint8Array; clues: C } | null => {
     // The board's units, where it deals the partition among them.
     const on = spaceOf(module, {
@@ -84,7 +86,10 @@ export function fillDraws<C extends Clues<C>>(
       dealt: { ...sizes, ...grown },
       variations,
     });
-    let derived = module.deriveClues(g, on, grown, given, (n) => randomUpto(rs, n));
+    let derived = {
+      ...module.deriveClues(g, on, grown, given, (n) => randomUpto(rs, n)),
+      ...own,
+    };
     for (const step of CLUE_STEPS) {
       const next = step(derived, cx, { g, on, tier });
       if (next === null) return null;
@@ -110,7 +115,7 @@ export function fillDraws<C extends Clues<C>>(
     const got = drawSample(sample, cx);
     if (got === null) return null;
     const grown = got.grown ?? grownRound(cx, got.g, tier);
-    return grown === null ? null : dealt(got.g, grown, tier, got.blank ?? []);
+    return grown === null ? null : dealt(got.g, grown, tier, got.blank ?? [], got.own);
   };
 
   return { cx, hide, draw, sample };
@@ -125,6 +130,8 @@ export function dealFill<C extends Clues<C>>(
   const { sample } = deal;
   if (sample !== null && "scatter" in sample && sample.climb === true)
     return climbFill(module, deal, sample, p, rs);
+  if (sample !== null && "paths" in sample)
+    return dealPaths(dealContext(module, deal, p, rs), sample);
   const { cx, hide, draw, sample: sampled } = fillDraws(module, deal, p, rs);
   const { sp } = cx;
   const { kind } = cx.hide;

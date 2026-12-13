@@ -12,6 +12,7 @@
  */
 
 import { shuffle } from "../board/shuffle.ts";
+import type { Under } from "../game-id/settings/under.ts";
 import type { Symmetry } from "../generate/symmetry.ts";
 import { type RandomState, randomBits, randomUpto } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
@@ -36,6 +37,7 @@ export type Sample =
   | PiecesSample
   | LatinSample
   | OnceSample
+  | PathsSample
   | SearchSample
   | UniformSample
   | WallsSample;
@@ -83,6 +85,25 @@ export interface LoopSample {
   readonly loop: {
     readonly value: number;
     readonly toward?: Readonly<Record<string, number | readonly number[]>>;
+  };
+  readonly rest: number;
+}
+
+/** Paths through the cells, an answer on the edges, `paths.value` on their
+ * edges and `rest` on every other (`generate/paths.ts`). Many fill the board,
+ * each pair of ends taking one number of the kind `paths.number`; under
+ * `single.on` one path runs through every cell, numbered along, with `walls`
+ * on edges off it. The deal mends and strips what it laid
+ * (`deal/paths.ts`). */
+export interface PathsSample {
+  readonly paths: {
+    readonly value: number;
+    readonly number: string;
+    readonly single?: {
+      readonly on: Under;
+      /** A wall of this kind, on one edge in `every` cells to start with. */
+      readonly walls?: { readonly kind: string; readonly every: number };
+    };
   };
   readonly rest: number;
 }

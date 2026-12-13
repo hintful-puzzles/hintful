@@ -10,13 +10,14 @@
 import type { FillRecords } from "../../engine/fill/game-id.ts";
 import { EDGE_PAINTERS } from "../../engine/render/pieces/edge.ts";
 import { type ClueKind, CompileError, type Env } from "../compile-sorts.ts";
+import { kindsRead } from "../compile-terms.ts";
 import {
   type Description,
   type DescriptionJson,
   type PlayJson,
   tallyKindOf,
 } from "../description.ts";
-import type { Expr } from "../expr.ts";
+import { type Expr, parse } from "../expr.ts";
 import { isElement, valuesOf } from "./values.ts";
 
 /** The elements a clue may sit at, as the description names them. */
@@ -149,14 +150,16 @@ export function checkSigns(p: PlayJson, d: Description, env: Env): void {
   }
 }
 
-/** Refuses a clue at an edge with no painter in `play.gaps`, which draws
- * it in the gap between its cells and only there, and a painter of a clue
+/** Refuses a clue at an edge that nothing draws, which `play.gaps` does in
+ * the gap between its cells and `play.walls` as the wall it reads, and a painter of a clue
  * valued otherwise than it draws. */
 export function checkGaps(p: PlayJson, d: Description, env: Env): void {
+  const walled =
+    p.walls === undefined ? new Set<string>() : kindsRead(parse(p.walls), env.defs);
   for (const [k, c] of d.clueKinds)
-    if (c.at === "edge" && p.gaps?.[k] === undefined)
+    if (c.at === "edge" && p.gaps?.[k] === undefined && !walled.has(k))
       throw new CompileError(
-        `clue ${k}: a clue at an edge, and no painter in play gaps`,
+        `clue ${k}: a clue at an edge, and no painter in play gaps and no wall in play walls`,
       );
   for (const [k, painter] of Object.entries(p.gaps ?? {})) {
     if (d.clueKinds.get(k)?.at !== "edge")

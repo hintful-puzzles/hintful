@@ -29,8 +29,9 @@ import {
   solvableAtExactlyTier,
 } from "../../engine/contract/difficulty.ts";
 import { retryLimit } from "../../engine/contract/retry-limit.ts";
+import { layLine } from "../../engine/generate/paths.ts";
 import { OPEN } from "../../engine/mechanics/line-drawing.ts";
-import { type RandomState, randomBits, randomUpto } from "../../engine/random/index.ts";
+import { type RandomState, randomUpto } from "../../engine/random/index.ts";
 import { dealUnreasonable } from "../../engine/solve/answer-search.ts";
 import { type PathSolve, searchAnswer, solvePath } from "./solver.ts";
 import {
@@ -43,44 +44,8 @@ import {
   puzzleOf,
 } from "./state.ts";
 
-/** How many backbites per square shake the first path loose: past about
- * this, more changed nothing measurable. */
-const BACKBITES = 20;
-
 /** How many walls a board starts with, one a square in so many. */
 const SQUARES_A_WALL = 8;
-
-/**
- * A path through every square, picked at random: a snake along the rows,
- * then shaken by backbites. A backbite joins an end of the path to a square
- * beside it, which closes a loop, and breaks the loop just behind that
- * square, so the path still covers every square.
- */
-function layLine(g: SquareEdges, rng: RandomState): number[] {
-  const line: number[] = [];
-  for (let y = 0; y < g.h; y++)
-    for (let x = 0; x < g.w; x++) line.push(y * g.w + (y % 2 ? g.w - 1 - x : x));
-  const at = new Int32Array(g.cells);
-  const place = (from: number, to: number): void => {
-    for (let k = from; k < to; k++) at[line[k]] = k;
-  };
-  place(0, g.cells);
-  for (let n = g.cells * BACKBITES; n > 0; n--) {
-    if (randomBits(rng, 1)) {
-      line.reverse();
-      place(0, g.cells);
-    }
-    const e = g.around[line[0] * 4 + randomUpto(rng, 4)];
-    if (e < 0) continue;
-    const k = at[g.a[e] === line[0] ? g.b[e] : g.a[e]];
-    if (k === 1) continue;
-    // Reverse the squares before it, so that the end comes to sit beside it.
-    const head = line.slice(0, k).reverse();
-    line.splice(0, k, ...head);
-    place(0, k);
-  }
-  return line;
-}
 
 /** The numbers of `line` with a number at each position in `marks`, from 1
  * at the first. */

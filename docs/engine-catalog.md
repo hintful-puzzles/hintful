@@ -121,6 +121,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `symmetric.ts` — parts symmetric about their centers |
 | – `symmetric-blacks.ts` — symmetric black-square placement |
 | – `symmetry.ts` — the symmetries a pattern keeps, and their orbits |
+| – `paths.ts` — random paths through a grid |
 | – `loopgen.ts` — random loop generation |
 | – `word-list/` — English words to deal and to accept |
 | – `region-fill.ts` — a fill for each region of a division |
@@ -1574,6 +1575,12 @@ reflected: each is named by what it keeps, never by an upstream game's
 number, since those differ (`SET_BLACKS_SYMM` maps the names to
 `set_blacks`'). `orbitOf(s, w, h, c)` is the squares one goes to.
 Exemplar: `engine/fill/deal/hide.ts` (a symmetric hide, `deal.symmetric`).
+
+### `paths.ts` — random paths through a grid
+
+`layPaths` fills a grid with paths worth finding, and `layLine` lays one path
+through every square. A born game whose answer is such paths samples them with
+`sample.paths` (`fill/deal/paths.ts`). Their order deals the boards.
 
 ### `loopgen.ts` — random loop generation
 

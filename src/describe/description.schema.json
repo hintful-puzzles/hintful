@@ -3413,6 +3413,16 @@
               },
               {
                 "type": "object",
+                "required": ["wallRuns", "after"],
+                "additionalProperties": false,
+                "description": "A clue kind at edges of the one value 1 as a list of walls and gaps (`engine/game-id/wall-runs.ts`): every edge inside the rows first, then every edge between them, a number a run of walls and a letter a run of gaps then a wall. Written after `after`, and left out of a board with none.",
+                "properties": {
+                  "wallRuns": { "type": "string" },
+                  "after": { "type": "string", "minLength": 1, "maxLength": 1 }
+                }
+              },
+              {
+                "type": "object",
                 "required": ["walls"],
                 "additionalProperties": false,
                 "description": "A dealt partition as the walls between its parts (`engine/game-id/wall-runs.ts`): every border between two cells side by side, those inside the rows first, a number a run of walls and a letter a run of gaps then a wall.",
@@ -4809,6 +4819,41 @@
                             ]
                           },
                           "minProperties": 1
+                        }
+                      }
+                    },
+                    "rest": { "type": "integer", "minimum": 1 }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "The answer as paths through the cells of a grid with no holes, on its edges: `value` on the paths' and `rest` on every other (`engine/generate/paths.ts`, upstream path.c's sketch). Many paths fill the board, none straight along a line past three cells or touching itself, each path's two ends taking one number of the clue kind `number`, numbered in reading order; under `single`, a ruleset or variation by name, one path runs through every cell instead, numbered along from 1 at one end. The deal mends and strips the sample rather than hiding clues: where the lowest tier stops short it cuts a path at an edge left open (or numbers a cell of the single path beside one), then joins paths (or takes numbers away) while the tier still finishes. With `walls` under `single`, the kind `kind` at edges, valued 1, is laid on one edge in `every` cells off the path, and each the board finishes without is taken away last. The rules and the domain must hold a board to the paths: nothing else derives `number` or the wall's kind.",
+                  "required": ["paths", "rest"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "paths": {
+                      "type": "object",
+                      "required": ["value", "number"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": { "type": "integer", "minimum": 1 },
+                        "number": { "type": "string" },
+                        "single": {
+                          "type": "object",
+                          "required": ["on"],
+                          "additionalProperties": false,
+                          "properties": {
+                            "on": { "type": "string" },
+                            "walls": {
+                              "type": "object",
+                              "required": ["kind", "every"],
+                              "additionalProperties": false,
+                              "properties": {
+                                "kind": { "type": "string" },
+                                "every": { "type": "integer", "minimum": 1 }
+                              }
+                            }
+                          }
                         }
                       }
                     },
