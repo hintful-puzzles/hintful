@@ -140,6 +140,9 @@ export function tileWordsOf<C extends Clues<C>>(
         : []),
     ...draggedCells(ui, w),
   ]);
+  // Where the lines are drawn the cursor walks the squares, on any other
+  // answer on the edges the half grid (`edge-target.ts`).
+  const halfGrid = cx.onEdges && cx.play.trace === undefined;
   // On an answer on the edges a cell holds no value: its sides' are in its
   // edge word.
   const valueAt = (i: number): number => (cx.onEdges ? 0 : shown.values[i]);
@@ -198,13 +201,12 @@ export function tileWordsOf<C extends Clues<C>>(
       const given = cx.onEdges ? lifted && n >= 0 : state.fixed[i] !== 0;
       let k =
         words.word[i] | v | (given ? FIXED : 0) | (finished?.[i] === 1 ? FINISHED : 0);
-      // On the edges the cursor is on the half grid, a square's middle its
-      // own point.
+      // On the half grid a square's middle is a point of its own.
       // On a board of features it is on a slot, and the edge word says which.
       const slotted = cx.features !== null;
       if (
         !slotted &&
-        (cx.onEdges ? cx0 === 2 * x + 1 && cy0 === 2 * y + 1 : selected.has(i))
+        (halfGrid ? cx0 === 2 * x + 1 && cy0 === 2 * y + 1 : selected.has(i))
       )
         k |= CURSOR | (ui.linkArmed || (ui.armed ?? null) !== null ? ARMED : 0);
       // A part played whole lights whole, at its middle (upstream Magnets'
@@ -264,7 +266,7 @@ export function tileWordsOf<C extends Clues<C>>(
       const ak = words.aimWord?.[i] ?? 0;
       const ek =
         words.edgeWord[i] |
-        (cx.onEdges ? edgeCursorBits(ui.cursor, x, y) : 0) |
+        (halfGrid ? edgeCursorBits(ui.cursor, x, y) : 0) |
         (slotted && cx0 === x && cy0 === y
           ? ((ui.slot ?? 0) + 1) << FEATURE_CURSOR_SHIFT
           : 0);

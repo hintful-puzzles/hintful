@@ -537,7 +537,7 @@ export function redraw(
     dr.drawRect({ x: b, y: b, w: w * ts + 1, h: h * ts + 1 }, COL_GRID);
 
   // What the board shows: the state, with the drag as it would be released.
-  const drag = dragPreview(pathLines, state, ui.drag);
+  const drag = dragPreview(pathLines, state, ui.stroke);
   const edges = withChanges(state, drag);
   const dragged = new Map(drag.map((c) => [c.edge, c.mark]));
   const { broken, reach, done, arrives, arrivesFrom }: LineLook =

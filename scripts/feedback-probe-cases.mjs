@@ -3984,6 +3984,34 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/trace-input.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/threading/threading.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "traceInput",
+        why: "a square takes any number of lines",
+        find: "takes: () => trace.takes,",
+        replace: "takes: () => 4,",
+      },
+      {
+        within: "traceInput",
+        why: "the line being drawn shows nothing until it is let go",
+        find: "return changes.length === 0 ? b : applyEdit(module, b, moveOf(b, changes));",
+        replace: "return b;",
+      },
+      {
+        within: "traceInput",
+        why: "a step's gesture clicks an edge that holds its value, taking it off",
+        find: "if (b.values[e] === v || (v === secondary) !== crossing) continue;",
+        replace: "if ((v === secondary) !== crossing) continue;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/alone.ts",
     testedVia: "src/engine/fill/buttons.ts",
     cases: [
@@ -4823,14 +4851,14 @@ export const MODULES = [
       {
         within: "fillRender",
         why: "a claim drag under way draws the board as it was, not as the drag would leave it",
-        find: "ui.drag?.live === true || ui.claim?.dragged === true || ui.aim?.dragged === true;",
-        replace: "ui.drag?.live === true || ui.aim?.dragged === true;",
+        find: "ui.claim?.dragged === true ||",
+        replace: "false ||",
       },
       {
         within: "fillRender",
         why: "an arrow drag under way draws the board as it was, not as the drag would leave it",
-        find: "ui.drag?.live === true || ui.claim?.dragged === true || ui.aim?.dragged === true;",
-        replace: "ui.drag?.live === true || ui.claim?.dragged === true;",
+        find: "ui.aim?.dragged === true ||",
+        replace: "false ||",
       },
     ],
   },
@@ -5916,8 +5944,8 @@ export const MODULES = [
       {
         within: "edgeWordsOf",
         why: "an edge the board fixes open is drawn as a cross",
-        find: "shown.fixed[e] && shown.values[e] === blank ? 0",
-        replace: "shown.fixed[e] && shown.values[e] === -1 ? 0",
+        find: "shown.fixed[e] && held === blank ? 0",
+        replace: "shown.fixed[e] && held === -1 ? 0",
       },
     ],
   },

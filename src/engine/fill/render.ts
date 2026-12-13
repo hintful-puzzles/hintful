@@ -312,7 +312,10 @@ export function fillRender<C extends Clues<C>>(
     // A drag under way, the sweep's, a claim's or an arrow's, is drawn as it
     // would leave the board.
     const dragging =
-      ui.drag?.live === true || ui.claim?.dragged === true || ui.aim?.dragged === true;
+      ui.drag?.live === true ||
+      ui.claim?.dragged === true ||
+      ui.aim?.dragged === true ||
+      (ui.stroke ?? null) !== null;
     const previewedStored = dragging ? previewed(stored.state, ui) : stored.state;
     const live = liveErrors(cx.rules, previewedStored);
     // A board in an order is drawn as its view, each cell at its place.
@@ -341,7 +344,15 @@ export function fillRender<C extends Clues<C>>(
       mistakes ?? [],
       cx.aims?.ringsOf(stored.state, ui) ?? null,
     );
-    const edgeWord = edgeWordsOf(cx, shown, edgeErrors, mistakes ?? []);
+    // A board of drawn lines is in no order, so the stroke's board is the
+    // one stored.
+    const edgeWord = edgeWordsOf(
+      cx,
+      shown,
+      edgeErrors,
+      mistakes ?? [],
+      (ui.stroke ?? null) !== null ? state : null,
+    );
     if (!cx.onEdges) addMistakes(word, edgeWord, mistakes ?? []);
     const hint = hintPass(cx, lay, ds, frame, shown);
 

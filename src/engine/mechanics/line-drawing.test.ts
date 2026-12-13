@@ -68,7 +68,7 @@ function setup(takes: (i: number) => number = () => 2, loops = false) {
   });
 }
 
-const newUi = (): LineDrawingUi => ({ cursor: newCursor(), drag: null });
+const newUi = (): LineDrawingUi => ({ cursor: newCursor(), stroke: null });
 
 /** The move a left-button drag through the centers of `cells` makes. */
 function drag(

@@ -131,6 +131,11 @@ export const EDGE_CURSOR_SHIFT = 16;
 /** The cursor rests on corner `k` of the tile, clockwise from the top left;
  * on its middle, the tile's word says so (`CURSOR`). */
 export const CORNER_CURSOR_SHIFT = 20;
+/** Side `d`'s line is one the line being drawn would add (`play.trace`),
+ * on the bits a board of features uses, which has no edges' answer. */
+export const EDGE_ADDED_SHIFT = 24;
+/** Side `d`'s line is one the line being drawn would take up. */
+export const EDGE_DROPPED_SHIFT = 28;
 /** On a board of features, one more than the slot the cursor rests on, 0
  * where it is on none of the tile's (`features.ts`). */
 export const FEATURE_CURSOR_SHIFT = 24;

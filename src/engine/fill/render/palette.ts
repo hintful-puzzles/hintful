@@ -22,6 +22,7 @@ import {
   cellSurface,
   clueDoneColor,
   DRAG_ADD,
+  DRAG_REMOVE,
   darkRegion,
   ERROR_TEXT,
   ERROR_WASH,
@@ -194,6 +195,9 @@ export interface FillPalette {
   /** A finished region holding a dark clue at a center. */
   readonly COL_DARK_FINISHED: number;
   readonly COL_PICK: number;
+  /** A line the line being drawn (`play.trace`) would add, and one past it
+   * the line it would take up. */
+  readonly COL_STROKE: number;
   readonly PENCIL_STYLE: PencilIndicatorStyle;
   colors(background: Color): Color[];
 }
@@ -323,6 +327,9 @@ export function fillPalette(
       : aiming
         ? COL_DRAG + 1
         : COL_DRAG;
+  /** A board of drawn lines picks no number, so its stroke's colors are
+   * where the picks' would be. */
+  const COL_STROKE = COL_PICK;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -411,6 +418,10 @@ export function fillPalette(
       out[COL_PICK] = RED;
       out[COL_PICK + 1] = GREEN;
     }
+    if (play.trace !== undefined) {
+      out[COL_STROKE] = DRAG_ADD;
+      out[COL_STROKE + 1] = DRAG_REMOVE;
+    }
     // An authored color, not a tint of the board: the player steers by it.
     if (aiming) out[COL_DRAG] = DRAG_ADD;
     if (centered && play.closed === true) out[COL_DARK_FINISHED] = darkRegion(bg);
@@ -452,6 +463,7 @@ export function fillPalette(
     COL_DRAG,
     COL_DARK_FINISHED,
     COL_PICK,
+    COL_STROKE,
     PENCIL_STYLE,
     colors,
   };

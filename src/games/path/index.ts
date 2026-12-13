@@ -58,7 +58,7 @@ import {
 } from "./state.ts";
 
 function newUi(_state: PathState): PathUi {
-  return { cursor: newCursor(), drag: null };
+  return { cursor: newCursor(), stroke: null };
 }
 
 // --- input ------------------------------------------------------------------

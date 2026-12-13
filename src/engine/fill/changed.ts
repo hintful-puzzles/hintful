@@ -23,6 +23,7 @@ export function fillChanged<C extends Clues<C>>(
     play.notes !== true &&
     play.order !== true &&
     !gathers &&
+    play.trace === undefined &&
     play.picks === undefined &&
     play.sets === undefined
   )
@@ -30,6 +31,8 @@ export function fillChanged<C extends Clues<C>>(
   return {
     changedState(ui, old, b) {
       const { cursor } = ui;
+      // A line being drawn ran over the board that was replaced.
+      if (play.trace !== undefined) ui.stroke = null;
       // The picks and a lit set helped find the answer, which the finished
       // board shows without them.
       if (

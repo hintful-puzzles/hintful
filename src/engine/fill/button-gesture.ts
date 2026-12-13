@@ -1,0 +1,128 @@
+/**
+ * The hint's gesture on a board of buttons: the clicks and drags that play a
+ * step through the board's own input, as the midend plays Hint.
+ */
+
+import type { HintStep } from "../contract/game.ts";
+import type { Point, Rect } from "../contract/types.ts";
+import { click, drag, key, type PointerAction } from "../input/hint-gesture.ts";
+import { PENCIL_MODE_BUTTON } from "../input/pointer.ts";
+import { verbClicks } from "../input/target-verb.ts";
+import { type Clues, type FillBoard, spaceOf } from "./board.ts";
+import type { FillInput } from "./buttons.ts";
+import { claimBox, claimsOf } from "./claims.ts";
+import { pointOfElement } from "./edge-target.ts";
+import type { Edit } from "./edit.ts";
+import type { BornModule } from "./game.ts";
+import {
+  type FillHint,
+  type FiringFillHint,
+  type fillHint,
+  linkedCell,
+} from "./hint.ts";
+import { applyMove, type FillMove } from "./notes.ts";
+import type { FillUi } from "./play.ts";
+import type { FillDrawState } from "./render.ts";
+
+/** The hint's gesture on a board of buttons: a square is clicked with the
+ * button whose verb the step keeps, and a link is dragged from its square
+ * to its clue, which places the square's value too. */
+export function buttonGesture<C extends Clues<C>>(
+  module: BornModule<C>,
+  hint: ReturnType<typeof fillHint<C>>["hint"],
+  input: FillInput<C, FillDrawState>,
+  b: FillBoard<C>,
+  ui: FillUi,
+  ds: FillDrawState,
+  move: Edit,
+  step: HintStep<FillMove, FillHint, string>,
+): PointerAction[] {
+  const { play } = module;
+  const { geometry } = input.targetVerbs;
+  const at = (c: number) =>
+    geometry.pointAt(b, ds, { x: c % b.w, y: Math.floor(c / b.w) }, ui);
+  const marks = move.mark ?? [];
+  // A link drag places its square's value; an arrow is a square's and
+  // places none, so names no element of an answer on the edges.
+  const aim = input.aim;
+  const linked = new Set(aim !== null ? [] : marks.filter((_, i) => i % 2 === 0));
+  const set = move.set ?? [];
+  // A side is tied by a press on it in notes mode.
+  const tie = input.tie;
+  const ties: PointerAction[] = [];
+  for (let i = 0; tie !== null && i < (move.tie ?? []).length; i += 2)
+    ties.push(click(tie.pointAt(b, ds, (move.tie ?? [])[i])));
+  // The squares the secondary value rules out go first: a placement
+  // may bring that value onto them (`rulesOut`), and a click after
+  // would take it off again.
+  // An edge is clicked at its half-grid point, the target its input aims.
+  const targetOf = (e: number): Point =>
+    module.answerSort === "edge"
+      ? pointOfElement(spaceOf(module, b), e)
+      : { x: e % b.w, y: Math.floor(e / b.w) };
+  // A step that leaves a part claimed is a drag across it, where that drag
+  // makes the step's board.
+  const claim = input.claim;
+  if (claim !== null) {
+    const after = applyMove(module, b, move);
+    const claims = claimsOf(module, after, spaceOf(module, after));
+    for (const q of new Set(claims?.owner ?? [])) {
+      if (q < 0) continue;
+      const box = claimBox(claims?.owner ?? new Int32Array(0), q, b.w);
+      if (box === null || !touches(box)) continue;
+      const dragged = claim.gesture(b, ui, ds, box, after);
+      if (dragged !== null) return dragged;
+    }
+  }
+  /** Whether an edge the step sets has a square in box `r`. */
+  function touches(r: Rect): boolean {
+    const sp = spaceOf(module, b);
+    for (let i = 0; i < set.length; i += 2)
+      for (const c of [sp.edgeEnds[2 * set[i]], sp.edgeEnds[2 * set[i] + 1]]) {
+        const [x, y] = [c % b.w, Math.floor(c / b.w)];
+        if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return true;
+      }
+    return false;
+  }
+  const clicks: Point[] = [];
+  // A value the board already holds is no click: a second would take it
+  // off. A claim's wall the hint reads as none is one.
+  for (const ruling of [true, false])
+    for (let i = 0; i < set.length; i += 2)
+      if (
+        !linked.has(set[i]) &&
+        b.values[set[i]] !== set[i + 1] &&
+        (set[i + 1] === play.secondary) === ruling
+      )
+        clicks.push(targetOf(set[i]));
+  // An arrow is dragged from its clue, a link to the clue's square beside
+  // it.
+  const drags: PointerAction[] = aim !== null ? aim.gesture(b, ds, marks) : [];
+  if (play.links !== undefined && aim === null)
+    for (let i = 0; i < marks.length; i += 2)
+      drags.push(drag(at(marks[i]), at(linkedCell(b, play.links, marks[i + 1]))));
+  const actions = [
+    ...verbClicks(
+      input.targetVerbs,
+      {
+        executeMove: (s, m) => applyMove(module, s, m),
+        keepTrack: hint.keepTrack,
+      },
+      b,
+      ui,
+      ds,
+      // A board of buttons keeps no notes, so its steps are the fill walk's.
+      step as HintStep<FillMove, FiringFillHint, string>,
+      clicks,
+    ),
+    ...drags,
+  ];
+  // In notes mode a press on a square marks a side instead (`tie.ts`).
+  const toggled = (of: PointerAction[]): PointerAction[] => [
+    key(PENCIL_MODE_BUTTON),
+    ...of,
+    key(PENCIL_MODE_BUTTON),
+  ];
+  if (ties.length > 0) return ui.pencilMode === true ? ties : toggled(ties);
+  return ui.pencilMode === true ? toggled(actions) : actions;
+}

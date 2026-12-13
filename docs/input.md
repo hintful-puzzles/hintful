@@ -679,6 +679,12 @@ changes into the game's own saved move, so Pearl keeps its op pairs. Export
 [`wordtrail/`](../src/games/wordtrail/) for lines that run one way, whose
 saved move must refuse a line with no direction.
 
+**A game born from its description says `play.trace` instead**, its answer
+on the edges, and writes none of this: [`fill/trace-input.ts`](../src/engine/fill/trace-input.ts)
+is the fill board's adoption, its drag sweep checked in
+[`fill/trace.test.ts`](../src/engine/fill/trace.test.ts) on the `threading`
+fixture and not in `drag-marks.test.ts`.
+
 Tracks' rail drag is not this one: it commits each edge as the pointer
 passes it, through the sweep, and its square drag fills one row or column.
 

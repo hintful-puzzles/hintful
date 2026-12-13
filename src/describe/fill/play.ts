@@ -223,6 +223,28 @@ function checkAlone(json: DescriptionJson, p: PlayJson): void {
     );
 }
 
+/** Refuses lines drawn square to square (`trace`) off an answer on the edges
+ * whose buttons are a line and the cross open edges read as, or beside an
+ * input of the edges' own. */
+function checkTrace(json: DescriptionJson, p: PlayJson): void {
+  if (p.trace === undefined) return;
+  const paint = (v?: number) => (v === undefined ? undefined : p.values?.[v]?.paint);
+  if (
+    json.answer.value.sort !== "edge" ||
+    paint(p.primary) !== "line" ||
+    paint(p.secondary) !== "cross" ||
+    p.blank !== p.secondary
+  )
+    throw new CompileError(
+      "play trace: an answer on the edges with `primary` a line, `secondary` a cross, and `blank` the cross",
+    );
+  const beside = (["alone", "claims", "sweepWith", "picks", "links"] as const).filter(
+    (k) => p[k] !== undefined,
+  );
+  if (beside.length > 0)
+    throw new CompileError(`play trace: it takes the edges' input, and ${beside[0]}`);
+}
+
 /** Refuses a carry (`carry`) off a board of numbers, or where a press and
  * a drag are another input's: on features' slots, a pointing piece's way, a
  * selection's shape, a record held along the list. */
@@ -450,6 +472,7 @@ export function playOf(
   checkAlone(json, p);
   checkPicks(json, d, p);
   checkSets(json, p);
+  checkTrace(json, p);
   checkWhole(json, whole);
   if (rest.covers !== undefined && values[rest.covers.value] === undefined)
     throw new CompileError(

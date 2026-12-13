@@ -85,7 +85,7 @@ export interface PearlMistake {
 }
 
 function newUi(_state: PearlState): PearlUi {
-  return { drag: null, cursor: newCursor(), guiStyle: GUI_MASYU };
+  return { stroke: null, cursor: newCursor(), guiStyle: GUI_MASYU };
 }
 
 /** The board's pixel layout, as `engine/board/square-edges.ts` aims at an edge in

@@ -19,7 +19,9 @@ import {
   CORNER_CURSOR_SHIFT,
   DIRS,
   dirTo,
+  EDGE_ADDED_SHIFT,
   EDGE_CURSOR_SHIFT,
+  EDGE_DROPPED_SHIFT,
   EDGE_ERR_SHIFT,
   EDGE_MISTAKE_SHIFT,
   EDGE_VALUE_BITS,
@@ -37,12 +39,15 @@ const VALUE_MASK = (1 << EDGE_VALUE_BITS) - 1;
 /** Each cell's edge word on `shown`, with `errors` the edges a rule breaks
  * at and `mistakes` those Check & Save found wrong; all 0 on an answer on
  * the cells. An edge the board fixes at its blank value is drawn as none:
- * the clue that fixes it (Galaxies' dot) says it. */
+ * the clue that fixes it (Galaxies' dot) says it. Where `drawn` is the board
+ * under a line being drawn, `shown` being what releasing it would make, the
+ * lines it would add are marked, and those it would take up stay, marked. */
 export function edgeWordsOf<C extends Clues<C>>(
   cx: FillSetup<C>,
   shown: FillBoard<C>,
   errors: Uint8Array,
   mistakes: readonly FillMistake[],
+  drawn: FillBoard<C> | null,
 ): Int32Array {
   const { w, h } = shown;
   const out = new Int32Array(w * h);
@@ -51,13 +56,21 @@ export function edgeWordsOf<C extends Clues<C>>(
   const wrong = new Set<number>();
   for (const m of mistakes) if (m.kind === "value") wrong.add(m.cell);
   const blank = cx.module.play?.blank;
+  const line = cx.play.primary;
   for (const e of sp.edges) {
-    const v = shown.fixed[e] && shown.values[e] === blank ? 0 : shown.values[e];
+    const added =
+      drawn !== null && shown.values[e] === line && drawn.values[e] !== line;
+    const dropped =
+      drawn !== null && shown.values[e] !== line && drawn.values[e] === line;
+    const held = dropped ? (line as number) : shown.values[e];
+    const v = shown.fixed[e] && held === blank ? 0 : held;
     if (v > VALUE_MASK) throw new Error(`edge ${e}: value ${v} has no room in a side`);
     const ends = [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]] as const;
     const flags =
       (errors[e] === 1 && v !== 0 ? 1 << EDGE_ERR_SHIFT : 0) |
-      (wrong.has(e) ? 1 << EDGE_MISTAKE_SHIFT : 0);
+      (wrong.has(e) ? 1 << EDGE_MISTAKE_SHIFT : 0) |
+      (added ? 1 << EDGE_ADDED_SHIFT : 0) |
+      (dropped ? 1 << EDGE_DROPPED_SHIFT : 0);
     for (const [a, b] of [ends, [ends[1], ends[0]] as const]) {
       const d = dirTo(w, a, b);
       if (d < 0) throw new Error(`edge ${e}: cells ${a} and ${b} are not side by side`);
@@ -148,19 +161,23 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame): void {
     const reasoned = (f.hintWord & (1 << (HINT_SIDE_SHIFT + d))) !== 0;
     // A mark covering its squares is what the win flash lights.
     const tone = placed.painter.covers ? (((f.word >> TONE_SHIFT) & 3) as WinTone) : 0;
+    const added = (f.edgeWord & (1 << (EDGE_ADDED_SHIFT + d))) !== 0;
+    const dropped = (f.edgeWord & (1 << (EDGE_DROPPED_SHIFT + d))) !== 0;
     placed.painter.paint(
       f.dr,
       f.tile,
       d,
-      tone
-        ? winSlot(tone)
-        : bad !== 0
-          ? COL_ERROR
-          : reasoned
-            ? COL_HINT_OUTLINE
-            : line > 0
-              ? pal.COL_TINT_LINE + line - 1
-              : placed.slot[0],
+      added || dropped
+        ? pal.COL_STROKE + (dropped ? 1 : 0)
+        : tone
+          ? winSlot(tone)
+          : bad !== 0
+            ? COL_ERROR
+            : reasoned
+              ? COL_HINT_OUTLINE
+              : line > 0
+                ? pal.COL_TINT_LINE + line - 1
+                : placed.slot[0],
     );
   }
 }

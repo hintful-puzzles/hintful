@@ -1,6 +1,6 @@
 ## Next
 
-2.1a: the square-to-square line on a fill board, on a fixture.
+2.1b: a closed loop's open edges read as none, on the `threading` fixture.
 
 ## 1. Design
 
@@ -19,9 +19,8 @@ reads its gap entry again against its tree and records how much of its
 "expects to find built" it found. Subtasks are added as each game starts.
 
 - [ ] 2.1 Pearl born.
-  - [ ] 2.1a A line drawn square to square (Pearl 1): drag, retrace,
-        click, keyboard path, preview, on a fixture, taking
-        `mechanics/line-drawing.ts`'s rules.
+  - [x] 2.1a `play.trace`, on `threading` (Pearl 1). The flip writes the
+        Controls paragraph (no `{{controls}}`) and looks at the frames.
   - [ ] 2.1b A closed loop's open edges read as none (2).
   - [ ] 2.1c A loop grown as the deal (3), and hiding per value (4) or
         its removal.

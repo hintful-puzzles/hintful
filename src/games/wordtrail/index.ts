@@ -68,7 +68,7 @@ import {
 } from "./state.ts";
 
 function newUi(_state: WordtrailState): WordtrailUi {
-  return { cursor: newCursor(), drag: null, spotlight: null };
+  return { cursor: newCursor(), stroke: null, spotlight: null };
 }
 
 // --- input ------------------------------------------------------------------

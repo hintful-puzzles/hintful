@@ -60,7 +60,7 @@ import {
 } from "./state.ts";
 
 function newUi(_state: SkeletonState): SkeletonUi {
-  return { cursor: newCursor(), drag: null };
+  return { cursor: newCursor(), stroke: null };
 }
 
 // --- input ------------------------------------------------------------------

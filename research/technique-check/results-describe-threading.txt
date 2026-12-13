@@ -1,0 +1,3 @@
+ok  threading  numberCount                    3  sound    (want sound   )     9 queries    0.1s
+ok  threading  numberCount (planted)          3  unsound  (want unsound )     1 queries    0.0s   at clue number 0
+ok  src/engine/testing/fixtures/threading/threading.description.yaml#numberCount: recorded sound, proved whole on all 1 boards

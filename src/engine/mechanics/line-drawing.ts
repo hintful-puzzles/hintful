@@ -155,7 +155,7 @@ export interface LineDrag {
 /** The `Ui` a line-drawing game holds. */
 export interface LineDrawingUi {
   cursor: GridCursor;
-  drag: LineDrag | null;
+  stroke: LineDrag | null;
 }
 
 /** An edge marked against the answer. */
@@ -422,7 +422,7 @@ function extendDrag<S extends Board>(
 /** How a game's board is laid out and what its move is. */
 export interface LineInput<S, D, M> {
   /** The board's pixel layout, as `square-edges.ts` aims at an edge in it. */
-  layout(ds: D): EdgeLayout;
+  layout(ds: D, state: S): EdgeLayout;
   /** The game's move making `changes`, which are never empty. */
   move(state: S, changes: readonly EdgeChange[]): M;
 }
@@ -525,18 +525,18 @@ export function lineDrawing<S extends Board, U extends LineDrawingUi, D, M>(
 
   /** The edge a press at `p` is aimed at, or `null` near a square's middle. */
   const aimedEdge = (state: S, ds: D, p: Point): number | null =>
-    edgeAt(edges(state), input.layout(ds), p);
+    edgeAt(edges(state), input.layout(ds, state), p);
 
   const crossDrag = dragMarkVerbs<S, U, D, number, M>({
     noun: "edge",
     button: "secondary",
     target: aimedEdge,
     apply: toggleCross,
-    pointAt: (state, ds, e) => pointAtEdge(edges(state), input.layout(ds), e),
+    pointAt: (state, ds, e) => pointAtEdge(edges(state), input.layout(ds, state), e),
     sweep: {
       holds: rules.mark,
-      within: (ds) => input.layout(ds).tile * 0.3,
-      middle: (ds, state, e) => edgeMiddle(edges(state), input.layout(ds), e),
+      within: (ds, state) => input.layout(ds, state).tile * 0.3,
+      middle: (ds, state, e) => edgeMiddle(edges(state), input.layout(ds, state), e),
     },
   });
 
@@ -558,33 +558,33 @@ export function lineDrawing<S extends Board, U extends LineDrawingUi, D, M>(
     rawButton: number,
   ): M | null | UiUpdate {
     const button = stripModifiers(rawButton);
-    const squareAtP = () => squareAt(edges(state), input.layout(ds), p);
+    const squareAtP = () => squareAt(edges(state), input.layout(ds, state), p);
 
     if (button === LEFT_BUTTON) {
       hideCursor(ui.cursor);
       const i = squareAtP();
-      ui.drag = i < 0 ? null : { cells: [i], keyboard: false, at: p, replaces: null };
+      ui.stroke = i < 0 ? null : { cells: [i], keyboard: false, at: p, replaces: null };
       return UI_UPDATE;
     }
     if (button === RIGHT_BUTTON) {
       hideCursor(ui.cursor);
-      ui.drag = null;
+      ui.stroke = null;
       const e = aimedEdge(state, ds, p);
       if (e !== null) beginSweep(crossDrag, state, ui, e, button, p, false);
       return UI_UPDATE;
     }
     if (button === LEFT_DRAG) {
-      if (!ui.drag || ui.drag.keyboard) return null;
+      if (!ui.stroke || ui.stroke.keyboard) return null;
       const i = squareAtP();
-      if (i >= 0) extendDrag(rules, state, ui.drag, i);
+      if (i >= 0) extendDrag(rules, state, ui.stroke, i);
       return UI_UPDATE;
     }
     if (button === RIGHT_DRAG)
       return sweepOpen(ui) ? sweepTo(crossDrag, state, ui, ds, p) : null;
     if (button === LEFT_RELEASE) {
-      const drag = ui.drag;
+      const drag = ui.stroke;
       if (!drag || drag.keyboard) return null;
-      ui.drag = null;
+      ui.stroke = null;
       if (drag.cells.length > 1)
         return moveOf(state, dragPreview(rules, state, drag)) ?? UI_UPDATE;
       // A press released where it began is a click on the edge it was aimed
@@ -613,19 +613,19 @@ export function lineDrawing<S extends Board, U extends LineDrawingUi, D, M>(
         return move;
       }
       if (!moveCursor(ui.cursor, button, state.w, state.h)) return null;
-      if (ui.drag?.keyboard)
-        extendDrag(rules, state, ui.drag, ui.cursor.y * state.w + ui.cursor.x);
+      if (ui.stroke?.keyboard)
+        extendDrag(rules, state, ui.stroke, ui.cursor.y * state.w + ui.cursor.x);
       return UI_UPDATE;
     }
     if (button === CURSOR_SELECT) {
       if (showCursor(ui.cursor)) return UI_UPDATE;
-      if (ui.drag?.keyboard) {
-        const drag = ui.drag;
-        ui.drag = null;
+      if (ui.stroke?.keyboard) {
+        const drag = ui.stroke;
+        ui.stroke = null;
         return moveOf(state, dragPreview(rules, state, drag)) ?? UI_UPDATE;
       }
       const i = ui.cursor.y * state.w + ui.cursor.x;
-      ui.drag = {
+      ui.stroke = {
         cells: [i],
         keyboard: true,
         at: null,
@@ -634,8 +634,8 @@ export function lineDrawing<S extends Board, U extends LineDrawingUi, D, M>(
       return UI_UPDATE;
     }
     if (button === CURSOR_SELECT2 || isCancelKey(button)) {
-      if (!ui.drag) return null;
-      ui.drag = null;
+      if (!ui.stroke) return null;
+      ui.stroke = null;
       return UI_UPDATE;
     }
     return null;
@@ -650,7 +650,7 @@ export function lineDrawing<S extends Board, U extends LineDrawingUi, D, M>(
   ): readonly PointerAction[] =>
     changes.map(({ edge, mark, from }) => {
       const g = edges(state);
-      const layout = input.layout(ds);
+      const layout = input.layout(ds, state);
       if (mark === LINE && from !== undefined) {
         const to = g.a[edge] === from ? g.b[edge] : g.a[edge];
         return dragGesture(squareCenter(g, layout, from), squareCenter(g, layout, to));

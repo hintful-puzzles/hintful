@@ -1,0 +1,231 @@
+/**
+ * Lines drawn from square to square on a fill board (`play.trace`), on the
+ * `threading` fixture: the drawing's edits, the line drawn's preview, the
+ * squares' cursor and the hint's gesture. The drag's own rules are
+ * `line-drawing.test.ts`'s.
+ */
+
+import { describe, expect, it } from "vitest";
+import * as threading from "../../generated/engine/testing/fixtures/threading/threading.compiled.ts";
+import { DRAG_ADD, DRAG_REMOVE } from "../color/palette.ts";
+import { COL_CURSOR } from "../color/roles.ts";
+import { UI_UPDATE } from "../contract/game.ts";
+import {
+  CURSOR_DOWN,
+  CURSOR_RIGHT,
+  CURSOR_SELECT,
+  CURSOR_SELECT2,
+  LEFT_BUTTON,
+  LEFT_DRAG,
+  LEFT_RELEASE,
+  MOD_CTRL,
+  MOD_SHFT,
+  RIGHT_BUTTON,
+  RIGHT_RELEASE,
+} from "../input/pointer.ts";
+import { walkHints } from "../testing/hint-walk.ts";
+import type { AnyGame } from "../testing/input-probe.ts";
+import { renderScenario } from "../testing/render-scenario.ts";
+import { expectDragRepeatsThePress } from "../testing/sweep-probe.ts";
+import { type FillBoard, paramSpaceOf } from "./board.ts";
+import { applyEdit, type Edit } from "./edit.ts";
+import { fillGame } from "./game.ts";
+import { traceInput } from "./trace-input.ts";
+
+const LINE = 1;
+const CROSS = 2;
+const TS = 20;
+const ds = { tileSize: TS };
+
+const game = fillGame("threading", threading);
+const sp = paramSpaceOf(threading, { w: 3, h: 3 });
+const input = traceInput<threading.Dealt, typeof ds>(
+  threading,
+  threading.play,
+  () => 0,
+);
+/** A 3 by 3 board with a ring of lines round the middle square as its
+ * answer. */
+const RING = "222202222";
+
+const fresh = () => {
+  const board = game.newState({ w: 3, h: 3, diff: 0 }, RING);
+  return { board, ui: game.newUi(board) };
+};
+const middle = (c: number) => ({
+  x: (c % 3) * TS + TS / 2,
+  y: Math.floor(c / 3) * TS + TS / 2,
+});
+
+/** Each button at its point in turn, every edit made applied. */
+function drive(
+  start: ReturnType<typeof fresh>,
+  steps: readonly (readonly [number, { x: number; y: number }])[],
+) {
+  let { board } = start;
+  const edits: Edit[] = [];
+  for (const [button, p] of steps) {
+    const got = input.interpretMove(board, start.ui, ds, p, button);
+    if (got !== null && got !== UI_UPDATE) {
+      edits.push(got);
+      board = applyEdit(threading, board, got);
+    }
+  }
+  return { board, edits };
+}
+const at = (b: FillBoard<threading.Dealt>, a: number, z: number) =>
+  b.values[sp.edgeOf(a, z)];
+const stroke = (
+  squares: readonly number[],
+): (readonly [number, { x: number; y: number }])[] => [
+  [LEFT_BUTTON, middle(squares[0])],
+  ...squares.slice(1).map((c) => [LEFT_DRAG, middle(c)] as const),
+  [LEFT_RELEASE, middle(squares[squares.length - 1])],
+];
+
+describe("a fill board whose lines are drawn", () => {
+  it("draws a line along every edge a drag passes, in one edit", () => {
+    const { board, edits } = drive(fresh(), stroke([0, 1, 2, 5]));
+    expect(edits).toHaveLength(1);
+    expect([at(board, 0, 1), at(board, 1, 2), at(board, 2, 5)]).toEqual([
+      LINE,
+      LINE,
+      LINE,
+    ]);
+    expect(board.values.filter((v) => v !== 0)).toHaveLength(3);
+  });
+
+  it("closes a loop, and gives no square a third line", () => {
+    const ring = [0, 1, 2, 5, 8, 7, 6, 3, 0];
+    const { board } = drive(fresh(), stroke(ring));
+    expect(board.values.filter((v) => v === LINE)).toHaveLength(8);
+    // Square 1 has its two: a drag from it to the middle lays nothing.
+    const after = drive({ board, ui: fresh().ui }, stroke([1, 4]));
+    expect(after.edits).toEqual([]);
+  });
+
+  it("is stopped by a cross, which the right button puts on an edge", () => {
+    const s = fresh();
+    const near = { x: TS - 2, y: TS / 2 };
+    const crossed = drive(s, [
+      [RIGHT_BUTTON, near],
+      [RIGHT_RELEASE, near],
+    ]).board;
+    expect(at(crossed, 0, 1)).toBe(CROSS);
+    expect(drive({ board: crossed, ui: s.ui }, stroke([0, 1])).edits).toEqual([]);
+  });
+
+  it("draws from the keyboard, its cursor on the squares", () => {
+    const { board } = drive(fresh(), [
+      [CURSOR_SELECT, middle(0)],
+      [CURSOR_SELECT, middle(0)],
+      [CURSOR_RIGHT, middle(0)],
+      [CURSOR_DOWN, middle(0)],
+      [CURSOR_SELECT, middle(0)],
+      [CURSOR_RIGHT | MOD_CTRL, middle(0)],
+      [CURSOR_DOWN | MOD_SHFT, middle(0)],
+    ]);
+    // Enter showed the cursor, then began a line at square 0, carried right
+    // and down, and drew it; Ctrl+Right drew on from square 4, and
+    // Shift+Down crossed below square 5.
+    expect([at(board, 0, 1), at(board, 1, 4), at(board, 4, 5)]).toEqual([
+      LINE,
+      LINE,
+      LINE,
+    ]);
+    expect(at(board, 5, 8)).toBe(CROSS);
+  });
+
+  it("is given up by Space, drawing nothing", () => {
+    const s = fresh();
+    const { edits } = drive(s, [
+      [CURSOR_SELECT, middle(0)],
+      [CURSOR_SELECT, middle(0)],
+      [CURSOR_RIGHT, middle(0)],
+      [CURSOR_SELECT2, middle(0)],
+    ]);
+    expect(edits).toEqual([]);
+    expect(s.ui.stroke).toBeNull();
+  });
+
+  it("is ended when the board is replaced under it", () => {
+    const s = fresh();
+    input.interpretMove(s.board, s.ui, ds, middle(0), LEFT_BUTTON);
+    game.changedState?.(s.ui, s.board, s.board);
+    expect(s.ui.stroke).toBeNull();
+  });
+
+  it("takes a cross by the right button's drag, as by its press", () => {
+    expectDragRepeatsThePress(
+      game as unknown as AnyGame,
+      "threading",
+      input.crossDrag as unknown as Parameters<typeof expectDragRepeatsThePress>[2],
+    );
+  });
+
+  it("clicks no edge of a step that already holds its value", () => {
+    const { board } = fresh();
+    const e = sp.edgeOf(0, 1);
+    const z = sp.edgeOf(1, 2);
+    const laid = applyEdit(threading, board, { set: [e, LINE] });
+    const clicks = input.gesture(laid, ds, { set: [e, LINE, z, CROSS] });
+    expect(clicks).toHaveLength(1);
+  });
+
+  describe("is drawn", () => {
+    const id = `3x3:${RING}`;
+    const colors = game.colors([1, 1, 1]);
+    const ink = (ops: ReturnType<typeof renderScenario>, color: readonly number[]) =>
+      ops.recording.ops.filter(
+        (o) => o.op === "rect" && String(colors[o.color]) === String(color),
+      );
+
+    it("with the line being drawn told from the lines laid", () => {
+      // Enter, Enter, Right: a line begun on square 0 and carried one square,
+      // not yet drawn.
+      const begun = renderScenario({
+        game,
+        id,
+        presses: [CURSOR_SELECT, CURSOR_SELECT, CURSOR_RIGHT],
+      });
+      expect(ink(begun, DRAG_ADD)).toHaveLength(2);
+      // The same over a laid line, which releasing would take up.
+      const dropping = renderScenario({
+        game,
+        id,
+        moves: [{ set: [sp.edgeOf(0, 1), LINE] }],
+        presses: [CURSOR_SELECT, CURSOR_SELECT, CURSOR_RIGHT],
+      });
+      expect(ink(dropping, DRAG_REMOVE)).toHaveLength(2);
+      expect(ink(dropping, DRAG_ADD)).toHaveLength(0);
+    });
+
+    it("with the cursor on a whole square", () => {
+      const lines = renderScenario({
+        game,
+        id,
+        presses: [CURSOR_RIGHT, CURSOR_RIGHT],
+      }).recording.ops.filter((o) => o.op === "line" && o.color === COL_CURSOR);
+      // One square's corner brackets, two strokes a corner.
+      expect(lines).toHaveLength(8);
+    });
+  });
+
+  it("plays out on its hint's gestures", () => {
+    let solved = 0;
+    const { boards } = walkHints(
+      game,
+      { steps: 200 },
+      {
+        board: (b) => {
+          b.observed.notes.length = 0;
+        },
+        played: (_step, _i, b) => {
+          if (b.observed.last("game-state-change")?.status === "solved") solved++;
+        },
+      },
+    );
+    expect(boards).toBeGreaterThan(0);
+    expect(solved).toBe(boards);
+  });
+});

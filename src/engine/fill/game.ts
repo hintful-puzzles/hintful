@@ -7,22 +7,15 @@
  */
 
 import { descValue } from "../contract/desc-error.ts";
-import type { Game, HintStep, PresetBoards } from "../contract/game.ts";
+import type { Game, PresetBoards } from "../contract/game.ts";
 import type { MarkRole } from "../contract/hint-words.ts";
 import { HEXAGON, SQUARE_GRID } from "../contract/sections.ts";
-import type { Point, Rect } from "../contract/types.ts";
+import type { Point } from "../contract/types.ts";
 import { transposeDimensions } from "../game-id/params.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
 import { drawnAs, rulesCallouts } from "../hint/callouts.ts";
-import { click, drag, key, type PointerAction } from "../input/hint-gesture.ts";
-import {
-  LEFT_BUTTON,
-  newCursor,
-  PENCIL_MODE_BUTTON,
-  stripModifiers,
-} from "../input/pointer.ts";
-import { verbClicks } from "../input/target-verb.ts";
+import { LEFT_BUTTON, newCursor, stripModifiers } from "../input/pointer.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import { searchTiers } from "../solve/answer-search.ts";
 import {
@@ -52,18 +45,16 @@ import {
   spaceOf,
   walledParts,
 } from "./board.ts";
+import { buttonGesture } from "./button-gesture.ts";
 import { type FillInput, fillInput } from "./buttons.ts";
 import { type CandidateFillModule, candidateFill } from "./candidates.ts";
 import { fillChanged } from "./changed.ts";
 import { claimSize } from "./claim-drag.ts";
-import { claimBox, claimsOf } from "./claims.ts";
 import { countedOf, countRecords } from "./counts.ts";
 import type { DealtFillModule } from "./deal/context.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, glyphsIn } from "./desc.ts";
 import { discKindsOf, discPlaceOf, discRange } from "./discs.ts";
-import { pointOfElement } from "./edge-target.ts";
-import type { Edit } from "./edit.ts";
 import {
   aimedKind,
   type ClueMax,
@@ -82,9 +73,7 @@ import { boardGlyphs, clueDrawn } from "./glyphs.ts";
 import {
   type FillHint,
   type FillHintModule,
-  type FiringFillHint,
   fillHint,
-  linkedCell,
   markedSorts,
   tierOfBoard,
 } from "./hint.ts";
@@ -116,6 +105,7 @@ import {
 import { answerSearched, searches } from "./search.ts";
 import { setPanel } from "./set-panel.ts";
 import { edgeTextOf, textFormat } from "./text-format.ts";
+import { type TraceInput, traceInput } from "./trace-input.ts";
 import { marginSidesOf } from "./value-margin.ts";
 
 /** What a game born from its description's compiled module holds. */
@@ -415,7 +405,11 @@ export function fillGame<C extends Clues<C> & object>(
   const partsOf = deal.parts === undefined ? null : geometryOfParts(module, deal.parts);
   const render: FillRender<C> =
     partsOf === null
-      ? fillRender(module, look, (b, ui) => (buttons ?? typed)?.previewed(b, ui) ?? b)
+      ? fillRender(
+          module,
+          look,
+          (b, ui) => (trace ?? buttons ?? typed)?.previewed(b, ui) ?? b,
+        )
       : partsRender(module, look, partsOf);
   // A board of numbers is typed into; one of buttons is clicked and dragged.
   const parts =
@@ -444,39 +438,47 @@ export function fillGame<C extends Clues<C> & object>(
           ...(parts === null ? {} : { parts }),
           keySwatch: render.keySwatch,
         });
+  // A board whose lines are drawn has no verbs of a target: its input is the
+  // line drawing's.
+  const trace: TraceInput<C, FillDrawState> | null =
+    play.trace === undefined ? null : traceInput(module, play, render.origin);
   const buttons: FillInput<C, FillDrawState> | null =
-    typed === null ? fillInput(module, play, render.origin, render.gap) : null;
+    typed === null && trace === null
+      ? fillInput(module, play, render.origin, render.gap)
+      : null;
   const inputs =
-    buttons !== null
-      ? { targetVerbs: buttons.targetVerbs, interpretMove: buttons.interpretMove }
-      : {
-          ...(typed === null || typed.targetVerbs === null
-            ? {}
-            : { targetVerbs: typed.targetVerbs }),
-          interpretMove: (
-            b: FillBoard<C>,
-            ui: FillUi,
-            ds: FillDrawState,
-            p: Point,
-            button: number,
-          ) =>
-            interpretOnView(b, ui, (v) =>
-              (typed as NumberInput<C, FillDrawState>).interpretMove(
-                v,
-                ui,
-                ds,
-                p,
-                button,
+    trace !== null
+      ? { interpretMove: trace.interpretMove }
+      : buttons !== null
+        ? { targetVerbs: buttons.targetVerbs, interpretMove: buttons.interpretMove }
+        : {
+            ...(typed === null || typed.targetVerbs === null
+              ? {}
+              : { targetVerbs: typed.targetVerbs }),
+            interpretMove: (
+              b: FillBoard<C>,
+              ui: FillUi,
+              ds: FillDrawState,
+              p: Point,
+              button: number,
+            ) =>
+              interpretOnView(b, ui, (v) =>
+                (typed as NumberInput<C, FillDrawState>).interpretMove(
+                  v,
+                  ui,
+                  ds,
+                  p,
+                  button,
+                ),
               ),
-            ),
-          // A board of features types nothing: its notes are its slots'.
-          ...(play.numbers?.features === undefined
-            ? {
-                requestKeys: (p: FillParams, board?: FillBoard<C>) =>
-                  (typed as NumberInput<C, FillDrawState>).requestKeys(p, board),
-              }
-            : { notesWithoutMode: true as const }),
-        };
+            // A board of features types nothing: its notes are its slots'.
+            ...(play.numbers?.features === undefined
+              ? {
+                  requestKeys: (p: FillParams, board?: FillBoard<C>) =>
+                    (typed as NumberInput<C, FillDrawState>).requestKeys(p, board),
+                }
+              : { notesWithoutMode: true as const }),
+          };
   /** The key that places value `v` on board `b`: a button board's own key
    * for it, a typed board's glyph's. */
   const keyOf = (b: FillBoard<C>, v: number): number => {
@@ -521,7 +523,9 @@ export function fillGame<C extends Clues<C> & object>(
     // starts in the first square's middle; a drag is the target verbs'
     // sweep, so no drag of buttons is kept.
     if (module.answerSort === "edge") {
-      ui.cursor = newCursor(1, 1);
+      // Drawn lines start in squares, so their cursor walks them.
+      if (play.trace === undefined) ui.cursor = newCursor(1, 1);
+      else ui.stroke = null;
       delete ui.drag;
       if (play.claims !== undefined) ui.claim = null;
       if (aimedKind(module) !== null) ui.aim = null;
@@ -652,7 +656,10 @@ export function fillGame<C extends Clues<C> & object>(
         // A board of buttons makes edits alone.
         if ("type" in move)
           throw new Error(`${id}: no gesture for ${JSON.stringify(move)}`);
+        if (trace !== null) return trace.gesture(b, ds, move);
         return buttonGesture(
+          module,
+          hint,
           buttons as FillInput<C, FillDrawState>,
           b,
           ui,
@@ -683,104 +690,4 @@ export function fillGame<C extends Clues<C> & object>(
         : 0;
     },
   };
-
-  /** The hint's gesture on a board of buttons: a square is clicked with the
-   * button whose verb the step keeps, and a link is dragged from its square
-   * to its clue, which places the square's value too. */
-  function buttonGesture(
-    input: FillInput<C, FillDrawState>,
-    b: FillBoard<C>,
-    ui: FillUi,
-    ds: FillDrawState,
-    move: Edit,
-    step: HintStep<FillMove, FillHint, string>,
-  ): PointerAction[] {
-    const { geometry } = input.targetVerbs;
-    const at = (c: number) =>
-      geometry.pointAt(b, ds, { x: c % b.w, y: Math.floor(c / b.w) }, ui);
-    const marks = move.mark ?? [];
-    // A link drag places its square's value; an arrow is a square's and
-    // places none, so names no element of an answer on the edges.
-    const aim = input.aim;
-    const linked = new Set(aim !== null ? [] : marks.filter((_, i) => i % 2 === 0));
-    const set = move.set ?? [];
-    // A side is tied by a press on it in notes mode.
-    const tie = input.tie;
-    const ties: PointerAction[] = [];
-    for (let i = 0; tie !== null && i < (move.tie ?? []).length; i += 2)
-      ties.push(click(tie.pointAt(b, ds, (move.tie ?? [])[i])));
-    // The squares the secondary value rules out go first: a placement
-    // may bring that value onto them (`rulesOut`), and a click after
-    // would take it off again.
-    // An edge is clicked at its half-grid point, the target its input aims.
-    const targetOf = (e: number): Point =>
-      module.answerSort === "edge"
-        ? pointOfElement(spaceOf(module, b), e)
-        : { x: e % b.w, y: Math.floor(e / b.w) };
-    // A step that leaves a part claimed is a drag across it, where that drag
-    // makes the step's board.
-    const claim = input.claim;
-    if (claim !== null) {
-      const after = applyMove(module, b, move);
-      const claims = claimsOf(module, after, spaceOf(module, after));
-      for (const q of new Set(claims?.owner ?? [])) {
-        if (q < 0) continue;
-        const box = claimBox(claims?.owner ?? new Int32Array(0), q, b.w);
-        if (box === null || !touches(box)) continue;
-        const dragged = claim.gesture(b, ui, ds, box, after);
-        if (dragged !== null) return dragged;
-      }
-    }
-    /** Whether an edge the step sets has a square in box `r`. */
-    function touches(r: Rect): boolean {
-      const sp = spaceOf(module, b);
-      for (let i = 0; i < set.length; i += 2)
-        for (const c of [sp.edgeEnds[2 * set[i]], sp.edgeEnds[2 * set[i] + 1]]) {
-          const [x, y] = [c % b.w, Math.floor(c / b.w)];
-          if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return true;
-        }
-      return false;
-    }
-    const clicks: Point[] = [];
-    // A value the board already holds is no click: a second would take it
-    // off. A claim's wall the hint reads as none is one.
-    for (const ruling of [true, false])
-      for (let i = 0; i < set.length; i += 2)
-        if (
-          !linked.has(set[i]) &&
-          b.values[set[i]] !== set[i + 1] &&
-          (set[i + 1] === play.secondary) === ruling
-        )
-          clicks.push(targetOf(set[i]));
-    // An arrow is dragged from its clue, a link to the clue's square beside
-    // it.
-    const drags: PointerAction[] = aim !== null ? aim.gesture(b, ds, marks) : [];
-    if (play.links !== undefined && aim === null)
-      for (let i = 0; i < marks.length; i += 2)
-        drags.push(drag(at(marks[i]), at(linkedCell(b, play.links, marks[i + 1]))));
-    const actions = [
-      ...verbClicks(
-        input.targetVerbs,
-        {
-          executeMove: (s, m) => applyMove(module, s, m),
-          keepTrack: hint.keepTrack,
-        },
-        b,
-        ui,
-        ds,
-        // A board of buttons keeps no notes, so its steps are the fill walk's.
-        step as HintStep<FillMove, FiringFillHint, string>,
-        clicks,
-      ),
-      ...drags,
-    ];
-    // In notes mode a press on a square marks a side instead (`tie.ts`).
-    const toggled = (of: PointerAction[]): PointerAction[] => [
-      key(PENCIL_MODE_BUTTON),
-      ...of,
-      key(PENCIL_MODE_BUTTON),
-    ];
-    if (ties.length > 0) return ui.pencilMode === true ? ties : toggled(ties);
-    return ui.pencilMode === true ? toggled(actions) : actions;
-  }
 }

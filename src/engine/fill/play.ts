@@ -14,6 +14,7 @@ import {
   newCursor,
   newDrag,
 } from "../input/pointer.ts";
+import type { LineDrag } from "../mechanics/line-drawing.ts";
 import type { EdgePainterName } from "../render/pieces/edge.ts";
 import type { AimDrag } from "./aim-drag.ts";
 import type { Way } from "./along.ts";
@@ -215,6 +216,10 @@ export interface FillPlay {
    * the walls close off is a single region (`oneRegion`): such a group, its
    * rules all holding there, is shaded finished. */
   readonly closed?: true;
+  /** On an answer on the edges, the lines are drawn from square to square
+   * (`trace-input.ts`): how many a square takes, and whether a drag closes a
+   * loop. */
+  readonly trace?: { readonly takes: number; readonly loops?: true };
   /** On an answer on the edges, the value an edge holds alone among the
    * edges at its two squares (`alone.ts`). */
   readonly alone?: number;
@@ -282,6 +287,9 @@ export interface FillUi {
   /** On a board whose parts are claimed by a drag (`FillPlay.claims`), the
    * drag under way, `null` where none is (`claim-drag.ts`). */
   claim?: ClaimDrag | null;
+  /** On a board whose lines are drawn (`FillPlay.trace`), the line being
+   * drawn, `null` where none is. */
+  stroke?: LineDrag | null;
   /** On a board whose arrows aim at clues at centers (`aim-drag.ts`), the
    * drag under way, `null` where none is. */
   aim?: AimDrag | null;

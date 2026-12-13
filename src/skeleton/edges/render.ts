@@ -344,7 +344,7 @@ export function redraw(
   }
 
   // What the board shows: the state, with the drag as it would be released.
-  const drag = dragPreview(skeletonLines, state, ui.drag);
+  const drag = dragPreview(skeletonLines, state, ui.stroke);
   const edges = withChanges(state, drag);
   const dragged = new Map(drag.map((c) => [c.edge, c.mark]));
   const broken = brokenEdges(state, edges);

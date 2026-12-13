@@ -466,7 +466,7 @@ export function redraw(
   // In-progress drag preview: the lines a release would draw or take up.
   const draglines = new Uint8Array(w * h);
   const g = squareEdges(w, h);
-  for (const { edge } of dragPreview(pearlLines, state, ui.drag))
+  for (const { edge } of dragPreview(pearlLines, state, ui.stroke))
     for (const i of [g.a[edge], g.b[edge]]) draglines[i] |= 1 << sideOf(g, edge, i);
 
   // findMistakes wrong-edge overlay → per-cell bitmaps, lines and crosses.
