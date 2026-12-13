@@ -39,6 +39,7 @@ import { claimedValues } from "./claims.ts";
 import { aimedKind, type FillDeal } from "./game-id.ts";
 import { partsStore } from "./parts.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
+import { holdSpans, spanFinish, spanReading } from "./spans.ts";
 
 /** A board's clues by kind, a list kind's as lists (Pattern's runs), its
  * dealt partitions by name, the sizes its params give beyond the grid's
@@ -124,6 +125,8 @@ export interface FillModule<C> {
     sp: GridSpace,
     cl: C,
     variations: readonly string[],
+    /** The values each element may still hold, where the rules read them. */
+    cands?: ArrayLike<number>,
   ): Violation[];
   /** Where the description states callouts, each as stated, and what each
    * marks. */
@@ -244,6 +247,7 @@ export function washedValues<C>(
  * the secondary value, and each open edge inside a closed group as none
  * ({@link heldValues}). */
 export function ruledValues<C>(module: FillModule<C>, board: FillBoard<C>): Uint8Array {
+  if (module.play?.spans !== undefined) return spanReading(module, board).values;
   return heldValues(module, board, washedValues(module, board));
 }
 
@@ -397,6 +401,10 @@ export interface FillBoard<C> {
    * keeps them (`play.notes`, `notes.ts`); `null` where it keeps none. The
    * ladder never reads them. */
   readonly pencil: Int32Array | null;
+  /** On a board of spans (`play.spans`), for each edge one more than the
+   * most lines the player lets its span carry, 0 where they set no limit;
+   * `null` on a board that keeps none. */
+  readonly limits: Uint8Array | null;
   /** 1 an edge the player tied (`play.tie`, `tie.ts`), by the space's own
    * numbering; `null` on a board that keeps none. The ladder never reads
    * them. */
@@ -596,6 +604,7 @@ export function newBoard<C>(
               values[c] === 0 ? module.domainOf(sp, dealt, c) : 0,
             )
           : new Int32Array(w * h),
+    limits: module.play?.spans === undefined ? null : new Uint8Array(sp.edges.length),
     tie: module.play?.tie === undefined ? null : new Uint8Array(sp.edges.length),
     squares: module.play?.squares === undefined ? null : new Uint8Array(w * h),
     done: Object.fromEntries(
@@ -618,6 +627,7 @@ export function asDealt<C>(board: FillBoard<C>): FillBoard<C> {
     values: Uint8Array.from(board.values, (v, c) => (board.fixed[c] ? v : 0)),
     mark: new Int32Array(board.mark.length).fill(-1),
     pencil: board.pencil === null ? null : new Int32Array(board.pencil.length),
+    limits: board.limits === null ? null : new Uint8Array(board.limits.length),
     tie: board.tie === null ? null : new Uint8Array(board.tie.length),
     squares: board.squares === null ? null : new Uint8Array(board.squares.length),
     done: Object.fromEntries(
@@ -650,6 +660,8 @@ export function marksOf<C>(
   // A claim's walls are its squares' clue's, not the region's end, until it
   // is settled: the ladder reads them as the player means them.
   const values = claimedValues(module, board, () => sp).slice();
+  const narrow =
+    module.play?.spans === undefined ? null : holdSpans(module, board, values);
   const marks = new CellMarks(
     sp,
     domainMask(module, sp, board.dealt),
@@ -674,6 +686,7 @@ export function marksOf<C>(
     });
   const ok = marks.seed(values, (c) => module.domainOf(sp, board.dealt, c));
   marks.marked.set(board.mark);
+  narrow?.(marks.cands);
   // A square an arrow's clue sits in the middle of has nothing to aim at, so
   // the player draws none there, and it is the clue's.
   const aimed = aimedKind(module);
@@ -715,7 +728,10 @@ export function solveBoard<C>(
   const firings: FiringTally = new Map();
   if (runLadder(marks, ladderTechniques(marks, entries, caps, {}), { firings }))
     return out("impossible");
-  const decided = decidedValues(module, board, marks.grid);
+  const decided =
+    module.play?.spans === undefined
+      ? decidedValues(module, board, marks.grid)
+      : spanFinish(module, board, marks.cands);
   if (decided === null || overFired(entries, caps, firings)) return out("unsolved");
   return out(isAnswerOf(module, board, decided) ? "solved" : "impossible", decided);
 }

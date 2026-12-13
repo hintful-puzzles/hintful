@@ -31,14 +31,17 @@ import type { Edit } from "./edit.ts";
 import { wrongFeatures } from "./features.ts";
 import type { FillMove } from "./notes.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
+import { spanReading } from "./spans.ts";
+import { clearSpans, fillSpans, spanMistakes } from "./spans-answer.ts";
 import type { MarginSides } from "./value-margin.ts";
 
 /** A cell the player's board holds against the answer: its value, the mark
  * on it, or its notes, which leave the answer out; or a tie the answer does
- * not bear out, `cell` then its edge. */
+ * not bear out, `cell` then its edge; or an island marked done short of its
+ * number, `cell` then its clue. */
 export interface FillMistake {
   readonly cell: number;
-  readonly kind: "value" | "mark" | "note" | "tie" | "square";
+  readonly kind: "value" | "mark" | "note" | "tie" | "square" | "done";
   /** On a board of features, the slots of the cell its value or notes decide
    * against the answer, a bit a feature; absent where none does. */
   readonly slots?: number;
@@ -246,6 +249,7 @@ function fillWith<C>(
   board: FillBoard<C>,
   answer: Uint8Array,
 ): Edit {
+  if (module.play?.spans !== undefined) return fillSpans(board, answer);
   const set: number[] = [];
   const mark: number[] = [];
   // The lines say what a square holds, so a solve keeps no mark on one.
@@ -299,6 +303,7 @@ export function findMistakes<C>(
 ): readonly FillMistake[] {
   const answer = answerOf(module, board);
   if (answer === null) return [];
+  if (module.play?.spans !== undefined) return spanMistakes(module, board, answer);
   // A wall of a claim that may still grow is no mistake: it says whose its
   // squares are, which an open edge inside it the answer walls says wrong.
   const values = claimedValues(module, board, () => spaceOf(module, board));
@@ -402,6 +407,7 @@ export function clearMistakes<C>(
   board: FillBoard<C>,
   mistakes: readonly FillMistake[],
 ): readonly FillMove[] {
+  if (module.play?.spans !== undefined) return clearSpans(module, board, mistakes);
   const set: number[] = [];
   const mark: number[] = [];
   const whole: number[] = [];
@@ -477,10 +483,14 @@ export function rulesOf<C>(module: FillModule<C>): RulesOf<FillBoard<C>> {
       // A square the player marked narrows what its lines may be (the
       // compiled checks read it); a module without such marks takes neither
       // argument past `variations`.
-      deals: (b) =>
-        b.squares === null
-          ? ([b.dealt, b.variations] as const)
-          : ([b.dealt, b.variations, squareMasks(module, b.squares)] as const),
+      // A board of spans narrows what each line may be beyond its values.
+      deals: (b): [C, readonly string[], ArrayLike<number>?] => {
+        if (module.play?.spans !== undefined)
+          return [b.dealt, b.variations, spanReading(module, b).cands];
+        return b.squares === null
+          ? [b.dealt, b.variations]
+          : [b.dealt, b.variations, squareMasks(module, b.squares)];
+      },
     },
   );
 }

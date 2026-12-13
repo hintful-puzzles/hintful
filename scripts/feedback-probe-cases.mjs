@@ -5146,8 +5146,8 @@ export const MODULES = [
       {
         within: "solveBoard",
         why: "a ladder that has placed every wall has not finished while an edge inside a region is open",
-        find: "const decided = decidedValues(module, board, marks.grid);",
-        replace: "const decided = marks.grid.includes(0) ? null : marks.grid;",
+        find: "? decidedValues(module, board, marks.grid)",
+        replace: "? (marks.grid.includes(0) ? null : marks.grid)",
       },
     ],
   },
@@ -7174,6 +7174,78 @@ export const MODULES = [
         within: "linesHeld",
         why: "an edge a line crosses is left open",
         find: "(x >= 0 && isLine(values[x])) ||",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/spans.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
+    cases: [
+      {
+        within: "linesBetween",
+        why: "two islands side by side are joined by a line",
+        find: "if (k >= run || k < 2) continue;",
+        replace: "if (k >= run) continue;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/spans.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
+    cases: [
+      {
+        within: "spanReading",
+        why: "a line across a line drawn may still be drawn",
+        find: "crossedByDrawn(spans, board, span) ||",
+        replace: "",
+      },
+      {
+        within: "spanReading",
+        why: "an island marked done takes more lines",
+        find: "lockedAt(play, board, span.a) ||",
+        replace: "",
+      },
+      {
+        within: "spanReading",
+        why: "a line takes more than its island still needs",
+        find: "lo + need[span.a], ",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/spans-answer.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
+    cases: [
+      {
+        within: "spanMistakes",
+        why: "a limit under the answer is no mistake",
+        find: "&& limitOn(board, span, most) >= needed",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/spans-answer.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
+    cases: [
+      {
+        within: "clearSpans",
+        why: "an island a cleared line leaves short stays marked done",
+        find: "[...mistakes, ...shortDone(module, after)]",
+        replace: "[...mistakes]",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/spans-answer.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
+    cases: [
+      {
+        within: "fillSpans",
+        why: "Solve keeps a limit of the player's",
+        find: "if (board.limits?.[e]) limit.push(e, 0);",
         replace: "",
       },
     ],

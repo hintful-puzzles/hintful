@@ -106,6 +106,7 @@ import {
 } from "./render.ts";
 import { answerSearched, searches } from "./search.ts";
 import { setPanel } from "./set-panel.ts";
+import { revealSpan } from "./spans-answer.ts";
 import { edgeTextOf, textFormat } from "./text-format.ts";
 import { type TraceInput, traceInput } from "./trace-input.ts";
 import { marginSidesOf } from "./value-margin.ts";
@@ -641,7 +642,10 @@ export function fillGame<C extends Clues<C> & object>(
         },
     findMistakes: (b) => findMistakes(module, b),
     clearMistakes: (b, mistakes) => clearMistakes(module, b, mistakes),
-    revealOne,
+    revealOne:
+      play.spans === undefined
+        ? revealOne
+        : (b, solved) => revealSpan(module, b, solved),
     textFormat: hubbed ? (b) => hubsText(module, b) : (b) => textFormat(reading, b),
     ...(prefs.length === 0 ? {} : { prefs }),
     ...(along === null || play.along?.panel === undefined || play.list === undefined

@@ -508,6 +508,7 @@ export function playOf(
     const at = d.clueKinds.get(k)?.at ?? "";
     const margined = at === "line" && (env.clues.get(k) as ClueKind | undefined)?.per;
     if (
+      p.spans?.clue !== k &&
       p.gaps?.[k] === undefined &&
       !env.regions.has(at) &&
       at !== "slot" &&
@@ -516,6 +517,7 @@ export function playOf(
       throw new CompileError(
         `play done: ${k} is no clue kind drawn in a gap, at a slot, at a part or one a value at a line, the places a press marks a clue done`,
       );
+    if (p.spans?.clue === k) continue;
     if (p.numbers === undefined)
       throw new CompileError(
         `play done: ${k} is marked done on a board of numbers alone, and play has no \`numbers\``,

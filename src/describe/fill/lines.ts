@@ -21,6 +21,24 @@ export function checkLines(json: DescriptionJson, d: Description, p: PlayJson): 
   checkTrace(d, p);
   checkSquares(json, p);
   checkHubs(json, d, p);
+  checkSpans(json, d, p);
+}
+
+/** Refuses a board of spans off an answer on a square grid's edges whose
+ * open edges read as `1`, none, or one that also takes another input. */
+function checkSpans(json: DescriptionJson, d: Description, p: PlayJson): void {
+  if (p.spans === undefined) return;
+  if (json.answer.value.sort !== "edge" || json.space.edges !== true || p.blank !== 1)
+    throw new CompileError(
+      "play spans: an answer on a square grid's edges, `1` none, with `blank: 1`",
+    );
+  if (d.clueKinds.get(p.spans.clue)?.at !== "cell")
+    throw new CompileError(`play spans: ${p.spans.clue} is no clue kind at a cell`);
+  const beside = (
+    ["lines", "trace", "squares", "claims", "links", "alone", "hubs"] as const
+  ).filter((k) => p[k] !== undefined);
+  if (beside.length > 0)
+    throw new CompileError(`play spans: the board is drawn whole, beside ${beside}`);
 }
 
 /** Refuses a board of hubs off a king's space with lines a square takes, or

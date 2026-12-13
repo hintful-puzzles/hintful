@@ -1740,6 +1740,25 @@
                   }
                 ]
               }
+            },
+            {
+              "required": ["spans"],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": ["values"]
+                  },
+                  {
+                    "required": ["primary"]
+                  },
+                  {
+                    "required": ["secondary"]
+                  },
+                  {
+                    "required": ["numbers"]
+                  }
+                ]
+              }
             }
           ],
           "additionalProperties": false,
@@ -2800,6 +2819,17 @@
                 }
               },
               "description": "On an answer on the edges of a king's space (`edges: king`) with `lines.takes`, a board of hubs (`engine/fill/hubs-render.ts`, `hubs-input.ts`, upstream Spokes'): each square with a number of the clue kind `clue` (at cells, a 0 or none being a square without one) a disc with a dot toward each square it may join, the lines drawn between squares, corner to corner too. A press on a hub aims at the dot it points toward and a drag from it toward the square it goes to; the left button draws the line and the right marks the edge unused, either clearing what is there. No line is drawn across a line, nor past a hub's number. `satisfied` is the preference, on by default, that lifts a hub whose lines are all drawn."
+            },
+            "spans": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["clue"],
+              "properties": {
+                "clue": {
+                  "type": "string"
+                }
+              },
+              "description": "On an answer on the edges whose values count lines, `1` none and `blank: 1`, a board of spans (`engine/fill/spans.ts`, upstream Bridges'): each square with a number of the clue kind `clue` (at cells) an island, and between two islands in a row or column, a square at least between them, one line, whose edges all hold the one value. The count the player draws is a floor, since more lines may be to come, and they may set a limit under it, which the ladder reads as the line's candidates. A clue kind of `done` over the islands marks one done, which locks its lines at what they hold."
             },
             "lattice": {
               "type": "object",

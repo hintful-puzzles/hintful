@@ -430,3 +430,30 @@ writing the board's ID SHALL write it back.
 - **WHEN** a game ID holds the mark at a square
 - **THEN** the board has that clue there, and writing the board's ID back
   gives the same text
+
+### Requirement: A born board may join islands with counted lines
+
+A born game may declare its board as spans: each square with a number an
+island, and between two islands in a row or column, a square at least between
+them, one line whose edges hold one count. The count drawn SHALL be read as the
+fewest lines the span may hold, and a limit the player sets as the most: the
+ladder goes on from both, and a count short of the answer is no mistake. A line
+drawn across a span, and an island marked done, SHALL hold that span's lines at
+what they are.
+
+#### Scenario: A count short of the answer
+
+- **WHEN** a span holds one line where the answer draws two, and the board is
+  checked
+- **THEN** nothing is marked wrong, and the ladder may still draw the second
+
+#### Scenario: A limit under the answer
+
+- **WHEN** a span is limited to fewer lines than the answer draws there
+- **THEN** the check marks it wrong
+
+#### Scenario: An island marked done too soon
+
+- **WHEN** an island is marked done with fewer lines than its number
+- **THEN** the check marks the island wrong, and clearing mistakes takes the
+  mark off

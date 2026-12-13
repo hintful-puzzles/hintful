@@ -262,6 +262,12 @@ export interface FillPlay {
      * default. */
     readonly satisfied: { readonly kw: string; readonly name: string };
   };
+  /** On an answer on the edges whose values count lines, a board of spans
+   * (`spans.ts`): each square with a number of the clue kind `clue` an
+   * island, a line between two islands in a row or column played as one, the
+   * count drawn a floor and the player's limit a ceiling. An island marked
+   * done (`done`) locks its lines. */
+  readonly spans?: { readonly clue: string };
   /** Beside `trace`, the techniques whose lines a hint's step also draws
    * from its own, by id, each with what the step adds to its move
    * (`engine/hint/carried.ts`). */

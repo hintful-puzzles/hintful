@@ -295,9 +295,9 @@ export function violationCheck(
     c.triesValues ? "g0: ArrayLike<number>" : "g: ArrayLike<number>",
     "sp: GridSpace",
     ...(readsClues.yes ? ["cl: Dealt"] : []),
-    // Taken beside the marks whether a rule reads it or not, so that a
-    // caller's `variations` is never read as them.
-    ...(statements.some((s) => s.on !== null) || c.readsMarks
+    // Taken beside the marks or the candidates whether a rule reads it or
+    // not, so that a caller's `variations` is never read as them.
+    ...(statements.some((s) => s.on !== null) || c.readsMarks || narrowed
       ? ["variations: readonly string[]"]
       : []),
     ...(c.readsMarks ? ["marks: ArrayLike<number>"] : []),

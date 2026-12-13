@@ -19,6 +19,9 @@ export interface Edit {
   /** Cell, notes, ...: an open cell's notes written whole once the values
    * are set, bit `v` value `v`'s note. */
   readonly notes?: readonly number[];
+  /** Edge, limit, ...: one more than the most lines the player lets the
+   * edge's span carry (`play.spans`), 0 to lift it. */
+  readonly limit?: readonly number[];
   /** Edge, 1 or 0, ...: the edge tied or let go (`play.tie`). */
   readonly tie?: readonly number[];
   /** Square, value, ...: the player's mark on a square beside an answer on
@@ -45,6 +48,7 @@ function isEdit(move: unknown): move is Edit {
         (k === "set" ||
           k === "mark" ||
           k === "notes" ||
+          k === "limit" ||
           k === "tie" ||
           k === "square") &&
         Array.isArray(v) &&
@@ -88,7 +92,7 @@ export function wholeWrites<C>(
  * every mark whose `while` the new values break dropped. A fixed cell, a
  * cell off the board, a mark on one, a square's mark on a board that keeps
  * none, notes on a cell holding a value or on
- * a board that keeps none, or a tie on an edge the board has not or on a
+ * a board that keeps none, a limit on a board that keeps none, or a tie on an edge the board has not or on a
  * board that keeps none breaks the edit, which throws: an edit the engine
  * builds never does, so one that does was not built by it.
  */
@@ -137,6 +141,12 @@ export function applyEdit<C>(
   const marks = edit.mark ?? [];
   for (let i = 0; i < marks.length; i += 2)
     mark[indexOf(marks[i], mark.length)] = marks[i + 1];
+  const limits = board.limits?.slice() ?? null;
+  const limited = edit.limit ?? [];
+  for (let i = 0; i < limited.length; i += 2) {
+    if (limits === null) throw new Error("edit: the board keeps no limits");
+    limits[indexOf(limited[i], limits.length)] = limited[i + 1];
+  }
   const tie = board.tie?.slice() ?? null;
   const ties = edit.tie ?? [];
   for (let i = 0; i < ties.length; i += 2) {
@@ -155,5 +165,5 @@ export function applyEdit<C>(
     for (let c = 0; c < mark.length; c++)
       if (mark[c] >= 0 && !markWhile(values, sp, board.dealt, c)) mark[c] = -1;
   }
-  return { ...board, values, mark, pencil, tie, squares };
+  return { ...board, values, mark, pencil, limits, tie, squares };
 }

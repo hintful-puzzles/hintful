@@ -1,7 +1,7 @@
 ## Next
 
-Bridges (2.6) is next. Read it against the tree first, as 2.4 and 2.5 were,
-and split it into what the engine needs and the flip.
+Bridges (2.6) is under way: 2.6b next. The `spanning` fixture states no deal
+yet, so it builds no game until 2.6b or 2.6d needs one.
 
 ## 1. Design
 
@@ -94,7 +94,20 @@ reads its gap entry again against its tree and records how much of its
         and what the app showed missing (design.md § "What each flip changed").
 - [x] 2.5 Spokes born: a board of hubs, drawn and aimed by its own modules,
       on the `hubbing` fixture and then the flip.
-- [ ] 2.6 Bridges born.
+- [ ] 2.6 Bridges born. Read against the tree 2026-12-13: nothing of its
+      entry is on the born board but the edge answer and the `done` store. A
+      board of spans is drawn and aimed by its own modules beside the square
+      ones, as hubs are (`hubs-render.ts`); its hint walks
+      `describedEdgeHint`, which signpost and the hand-written Bridges take,
+      since a firing narrows a line's candidates more often than it places
+      one.
+  - [x] 2.6a The board of spans (gaps 1-4, 7): `play.spans`, its readings,
+        Solve and the mistake check, on a `spanning` fixture.
+  - [ ] 2.6b Its drawing, input, text and preferences (5, 6, 8).
+  - [ ] 2.6c Its hint steps, keep-track and gesture (9).
+  - [ ] 2.6d The deal that grows islands (10), the settings, the sizes and
+        the desc's grammar.
+  - [ ] 2.6e The flip.
 - [ ] 2.7 Signpost born.
 - [ ] 2.8 Ascent born.
 - [ ] 2.9 Loopy born.

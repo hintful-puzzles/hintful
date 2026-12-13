@@ -1,0 +1,22 @@
+# A defect planted in each of the techniques the description states, keyed by
+# its id: the statement with a condition loosened, which the soundness checks
+# under research/technique-check must find unsound.
+
+techniques:
+  # An island with one line more room than it needs read as exactly filled.
+  exactSpace:
+    for: >-
+      c in cells where island(c), n = need(c), R = sum(y in adj4(c) where far(c,
+      y) != none of room(c, y)) where n < 0 or (n > 0 and R <= n + 1)
+  # An island one line short of needing every neighbor read as needing it.
+  everyNeighbor:
+    for: >-
+      c in cells where island(c) and need(c) > 0, A = {y in adj4(c) where far(c,
+      y) != none and most(c, y) > 0} where clue(number, c) + 1 > (|A| - 1) *
+      maxb
+  # The other lines carrying exactly the number read as falling short.
+  needsThisWay:
+    for: >-
+      c in cells where island(c) and need(c) > 0, V = sum(y in adj4(c) where
+      far(c, y) != none of most(c, y)), y in adj4(c) where far(c, y) != none and
+      has(c, y) = 0 and more(c, y) > 0 and V - more(c, y) <= clue(number, c)
