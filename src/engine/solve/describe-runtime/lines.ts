@@ -110,6 +110,38 @@ export function compass(sp: GridSpace, c: number, a: number, k: number): number 
 let reached = new Int32Array(0);
 let walk = 0;
 
+/** The next walk's mark in {@link reached}, over `n` cells. */
+function nextWalk(n: number): number {
+  if (reached.length < n) reached = new Int32Array(n);
+  if (++walk === 0x7fffffff) {
+    reached.fill(0);
+    walk = 1;
+  }
+  return walk;
+}
+
+/** The distinct cells `out`, of `n`, in reading order: a long list is marked
+ * and read off the grid, which a comparing sort takes several times as long
+ * over. */
+function inOrder(out: number[], n: number): number[] {
+  if (out.length * 8 <= n) {
+    // By insertion, which calls no comparer.
+    for (let i = 1; i < out.length; i++) {
+      const c = out[i];
+      let at = i;
+      for (; at > 0 && out[at - 1] > c; at--) out[at] = out[at - 1];
+      out[at] = c;
+    }
+    return out;
+  }
+  const mine = nextWalk(n);
+  for (const c of out) reached[c] = mine;
+  const ordered: number[] = [];
+  for (let c = 0; ordered.length < out.length; c++)
+    if (reached[c] === mine) ordered.push(c);
+  return ordered;
+}
+
 /**
  * `chain(c)`: `c` and the cells its value names (the answer's `to`), each
  * from the one before, ending at a cell whose value names no cell or one
@@ -123,17 +155,13 @@ export function chain(
   c: number,
 ): readonly number[] {
   if (c < 0) return [];
-  if (reached.length < sp.cells.length) reached = new Int32Array(sp.cells.length);
-  if (++walk === 0x7fffffff) {
-    reached.fill(0);
-    walk = 1;
-  }
+  const mine = nextWalk(sp.cells.length);
   const out: number[] = [];
-  for (let at = c; at >= 0 && reached[at] !== walk; at = next(at)) {
-    reached[at] = walk;
+  for (let at = c; at >= 0 && reached[at] !== mine; at = next(at)) {
+    reached[at] = mine;
     out.push(at);
   }
-  return out.length > 1 ? out.sort((a, b) => a - b) : out;
+  return inOrder(out, sp.cells.length);
 }
 
 /** `next(c)`, where an undecided link stops the walk at no one cell: the
@@ -408,7 +436,7 @@ export function through(
     }
   }
   for (const e of E) crossable[e] = 0;
-  return out.length > 1 ? out.sort((a, b) => a - b) : out;
+  return inOrder(out, sp.cells.length);
 }
 
 /**
@@ -481,5 +509,5 @@ export function throughWhere(
       out.push(q);
     }
   }
-  return out.length > 1 ? out.sort((a, b) => a - b) : out;
+  return inOrder(out, sp.cells.length);
 }

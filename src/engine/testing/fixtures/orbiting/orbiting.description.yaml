@@ -42,7 +42,7 @@ shape:
   # Every region holds one dot.
   - >-
     forall O = joined, c in cells:
-    count(p in centers where clue(dot, p) != none and nth(cells(p), 0) in through(c, O)) = 1
+    count(p in clues(dot) where nth(cells(at(p)), 0) in through(c, O)) = 1
 clues:
   # A dot, white (1) or black (2): its region holds every square round it,
   # and is the same turned half a turn about it.

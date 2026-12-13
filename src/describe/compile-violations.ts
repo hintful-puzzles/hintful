@@ -137,6 +137,15 @@ export function violationCheck(
   out.emit(`let ${WITNESS}: readonly number[] | null = null;`);
   out.emit(`const ${SURE}: number = ${T};`);
   const set = cenv.answerSort === "edge" ? "sp.edges" : "sp.cells";
+  // A domain read from the clues may walk them, and they cannot change under
+  // one call: each element's is asked once.
+  const perCall = domain?.mask === "domainOf" && !env.wide;
+  if (perCall) {
+    out.emit("const _dom: number[] = [];");
+    out.emit(
+      "const domainAt = (c: number): number => (_dom[c] ??= domainOf(sp, cl, c));",
+    );
+  }
   if (domain !== null) {
     if (domain.mask === "domainOf") readsClues.yes = true;
     out.entries.push(...domain.lines.map((text) => ({ indent: 1, text })));
@@ -146,7 +155,7 @@ export function violationCheck(
       domain.mask === "domainOf"
         ? env.wide
           ? "domainOf(sp, cl, x, held)"
-          : "(domainOf(sp, cl, x) >> held) & 1"
+          : "(domainAt(x) >> held) & 1"
         : `(${domain.mask} >> held) & 1`;
     out.emit(
       `if (held > 0 && !(${has})) _out.push({ rule: "domain", clue: -1, at: [x] });`,
@@ -165,7 +174,7 @@ export function violationCheck(
       : domain.mask === "domainOf"
         ? (x: string) => {
             readsClues.yes = true;
-            return `domainOf(sp, cl, ${x})`;
+            return `domainAt(${x})`;
           }
         : () => domain.mask;
   if (narrowed && domainOf === null)

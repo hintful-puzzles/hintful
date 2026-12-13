@@ -218,7 +218,9 @@ function stamped(marked: readonly number[], also: readonly number[]): number {
 
 /** `a subset b` of element sets. */
 export function subsetOf(a: readonly number[], b: readonly number[]): boolean {
-  return a.every((x) => b.includes(x));
+  if (a.length * b.length <= 64) return a.every((x) => b.includes(x));
+  const held = new Set(b);
+  return a.every((x) => held.has(x));
 }
 
 /** `a = b` of element sets: the same members, whatever their order. */

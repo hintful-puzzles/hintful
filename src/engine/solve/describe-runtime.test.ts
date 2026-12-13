@@ -24,7 +24,9 @@ import {
   runFits,
   runsOf,
   sameList,
+  subsetOf,
   through,
+  throughWhere,
 } from "./describe-runtime.ts";
 
 it("relates edges as the relations stated imply, transitively", () => {
@@ -430,4 +432,32 @@ it("run_lengths reads a line's runs in order", () => {
   expect([...runsOf([3, 4, 5, 6, 7, 8], [3, 5, 6, 8])]).toEqual([1, 2, 1]);
   expect([...runsOf([0, 1, 2], [])]).toEqual([]);
   expect([...runsOf([0, 1, 2], [0, 1, 2])]).toEqual([3]);
+});
+
+it("walks a short piece and a long one in reading order", () => {
+  const rs = randomNew("walk-order");
+  const sp = describedSpace([], 12, 12);
+  let short = 0;
+  let long = 0;
+  for (let k = 0; k < 200; k++) {
+    const open = new Set(sp.edges.filter(() => randomUpto(rs, 4) <= k % 3));
+    const c = randomUpto(rs, sp.cells.length);
+    const crosses = (e: number) => open.has(e);
+    const out = throughWhere(sp, c, crosses);
+    expect(out).toEqual([...new Set(out)].sort((a, b) => a - b));
+    // The same cells whichever way the edges are given.
+    expect(through(sp, c, [...open])).toEqual(out);
+    if (out.length * 8 <= sp.cells.length) short++;
+    else long++;
+  }
+  expect(short).toBeGreaterThan(20);
+  expect(long).toBeGreaterThan(20);
+});
+
+it("reads one set inside another, short or long", () => {
+  const evens = Array.from({ length: 40 }, (_, i) => 2 * i);
+  expect(subsetOf([4, 2], [2, 3, 4])).toBe(true);
+  expect(subsetOf([5], [2, 3, 4])).toBe(false);
+  expect(subsetOf([...evens].reverse(), evens)).toBe(true);
+  expect(subsetOf([...evens, 3], evens)).toBe(false);
 });

@@ -711,6 +711,18 @@ sentences of its own, so it is no cap (2026-12-13: on 2,160 `leaning` boards
 from 4x4 to 12x10, dealt and with numbers taken off, no verdict or square
 changed).
 
+### 24. The answer check is what a search pays for, and is made cheaper (3.1)
+
+Timed on 100 seeds, Galaxies' 13x17 Unreasonable deal took a median 100 ms
+to the hand-written game's 24, about half of it in `violations`, which the
+search asks at each open position. Without that pruning the deal did not end
+in ten minutes, and stopping at the first violation gained nothing, since most
+open positions break no rule. What did: its rule counts over the dealt dots
+and no longer over every center (a fifth of the instructions); `violations`
+asks each element's domain once a call; a walk orders a long piece by marking
+it and reading the grid, and `subsetOf` hashes a long set. Together they are
+35% of the deal's instructions, with the same boards dealt.
+
 ## What each flip changed for a player
 
 **Palisade (2.1).** The status line reads `Region size: 5 · Clues left: 8`
@@ -837,6 +849,81 @@ draws as its cursor lie under the discs, all four on a square among numbers,
 so a board with clues on corners washes its cursor's square
 (`FillPalette.washesCursor`); and a line's spill past its corner was clipped
 off, which `layers/joints.ts` draws.
+
+## The figures (3.1)
+
+Against `a5fdd0a08`, read 2026-12-13, by `docs/descriptions.md`
+§ "Judging a family moved onto its description".
+
+**1. Lines.** The seven flips remove 18,032 lines of hand-written TypeScript
+under `src/games/` (tests, JSON and YAML excluded): Palisade 1,339, Separate
+1,420, Rect 3,465, Galaxies 4,361, Filling 1,721, Dominosa 2,363, Slant
+3,363. Over the same range `src/engine/` (its `testing/` aside) and
+`src/describe/` gain 7,365 net, 0.41 of that: the fill engine 5,556, the
+compiler 1,178, deals' generators 835, the hint 383, and 902 fewer in
+`mechanics/`, whose border and dot-run halves lost their last users. The new
+lines are each a module of one concern (`fill/aim-drag.ts`,
+`fill/claim-drag.ts`, `generate/symmetric.ts`, `fill/deal/every-set.ts`), and
+the gate holds every file of the fill engine to 800 lines.
+
+**2. Capabilities, each a concept.**
+
+| Flip | Added |
+| --- | --- |
+| Palisade | a division mended where the ladder stops; a finished group shaded and read as one (`closed`); a status line stating a size; a size an ID may omit; size limits as formulas |
+| Separate | a division into trees; a kind dealt once each a part; a clue written as a letter |
+| Rect | a division into stretched rectangles; a clue moved off a second answer; a clue beside a number, hidden to `?`; frames; a color a clue; a ring round a decided region; a part claimed by a drag |
+| Galaxies | a clue at a center; an edge's domain narrowed by a clue; a division symmetric about its centers; a square's mark aimed at a far clue; a search that assumes that mark first |
+| Filling | a strike that says nothing; numbers dealt as their part's size; a gathered selection; walls read off values; a group of clues hidden at once |
+| Dominosa | a set of values dealt each part; a size turned by a letter; a value an edge holds alone, painted over both squares; numbers the player picks; a panel of a deal's sets; bracketed numbers |
+| Slant | a clue at a point; a line from corner to corner, spilling past its corners; the buttons' order as a preference; a piece drawn quieter; a hide order by tier; two squares tied, and the tie a hint step; a cursor that washes where clues cover corners |
+
+**3. Share met.** Counted from § "The gap list (1.1)" at each flip's
+re-read, each listed need one item, met or new, so a different cut moves a
+figure a few points: Palisade 9 of 15, Separate 5 of 10, Rect 8 of 16,
+Galaxies 10 of 17, Filling 6 of 13, Dominosa 7 of 15, Slant 6 of 15. The
+share does not rise. The gap lists say why: after the shared edge answer
+(Palisade's items, met in full by every later board), each game brought a
+deal and a board gesture of its own, and the order was set by what had to be
+built first. So the next family's order is the question, as the bar says:
+route task 1.4's filing takes it up, ordering by shared needs and saying
+which of them each later game expects to find built.
+
+**4. Cost.** `compare-cost` with five rounds, instructions in G, the
+hand-written game then the born one:
+
+| Game | Walk | Deal | Tries, walk | Hint steps |
+| --- | --- | --- | --- | --- |
+| Palisade | 2.25, 2.48 (1.1×) | 13.21, 15.64 (1.2×) | 4,267, 6,530 | 1,464, 1,025 |
+| Separate | 1.41, 1.80 (1.3×) | 12.75, 17.71 (1.4×) | 2,388, 3,489 | 1,043, 1,047 |
+| Rect | 2.45, 3.63 (1.5×) | 19.52, 37.57 (1.9×) | 1,589, 2,613 | 409, 410 |
+| Galaxies | 3.84, 5.49 (1.4×) | 4.49, 6.80 (1.5×) | 6,590, 7,877 | 1,357, 1,357 |
+| Filling | 1.60, 2.45 (1.5×) | 8.86, 8.67 (1.0×) | 2,912, 3,099 | 153, 154 |
+| Dominosa | 4.46, 4.87 (1.1×) | 31.20, 12.36 (0.4×) | 5,294, 4,533 | 1,368, 1,368 |
+| Slant | 1.66, 3.95 (2.4×) | 4.65, 4.36 (0.9×) | 2,537, 1,887 | 754, 514 |
+
+Both trees leave the same boards unsolved, all Unreasonable. Where a walk
+or a deal tries more (Palisade, Separate, Rect), that is the compiled ladder
+run by its tiers where the hand-written solver chose; where it tries no more
+(Filling, Slant), each try is dearer, which was not profiled. Neither
+reaches a player: bundled as the app is, a hint plan asked afresh on each
+menu board over 100 squares, four boards an entry, takes at most 41 ms.
+
+The bar, more than 100 ms of CPU time where the hand-written game took less:
+`--times 12` over every menu board, then the six that might cross it on 100
+seeds or 300. After Decision 24 none does. Medians in ms, hand-written then
+born: Palisade 8x10n8du 73, 81; Separate 6x7n6du 63, 86; Rect 8x10du 52, 75;
+Rect 7x7du 34, 43; Galaxies 13x17du 27, 66; Dominosa 6tde 33, 77. The slowest
+deals of 300 are Galaxies' 1.6 s (0.3 s hand-written) and Rect 8x10's 0.57 s
+(0.48 s).
+
+**5. Steps.** The same or within four of the hand-written game's, but for
+two. Palisade takes 1,025 to 1,464: every step of the hand-written hint set
+one edge, and a firing now sets all it settles (read on three 5x5 boards, 36,
+37 and 35 one-edge steps against 24 to 28 steps of up to three). Slant takes
+514 to 754, the same grouping of a number's squares.
+
+**6.** No game of the family's kind was written new, so there is no figure.
 
 ## Risks / Trade-offs
 

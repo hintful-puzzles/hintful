@@ -764,6 +764,13 @@ no binding names (a neighbor a quantifier binds) is no binding's, and what
 board's `play.dealt`, a kind the domain reads) is read at every binding of
 its element, since reading the marks there reads it.
 
+**Quantify over a kind's clues, not over every place that might hold one.**
+`p in clues(dot)` walks the dealt dots; `p in centers where clue(dot, p) !=
+none` walks every center to find them, and inside a rule asked once a square
+that is squares × centers (Galaxies' deal counts a third fewer instructions
+for the change). The same holds of a domain: the answer check asks each
+element's once a call, but it is still asked of every element.
+
 **A hint and a solve run the same function two ways.** A hint passes
 `fire`, is told each firing before any fact is made, and stops at the first,
 so its reasons read the marks the firing read. A solve passes `null` and
