@@ -76,6 +76,8 @@ function colors(background: Color): Color[] {
   out[COL_HELD] = HELD;
   out[COL_SETTLED] = givenSurface(background);
   out[COL_POSSIBLE] = mkhighlight(background).lowlight;
+  // A wash, not the cursor ring: the green a ring takes is an island a line is
+  // being drawn from.
   out[COL_CURSOR_WASH] = highlightWash(background);
   out[COL_ISLAND] = cellSurface(background);
   return out;
