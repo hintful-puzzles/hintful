@@ -40,6 +40,7 @@ import { keepingAll } from "./keeping.ts";
 import { mendedWalls } from "./mend-walls.ts";
 import { divided } from "./partition.ts";
 import { layDraw } from "./paths.ts";
+import { fullAnswer } from "./thinned.ts";
 
 /** The positions the search for an answer under a divided partition may try
  * (`sample: { search: true }`) before the draw is thrown away and the
@@ -151,10 +152,7 @@ const SAMPLERS: {
   },
   lines: (sample, cx) => answer(sampleLines(sample, cx.sp, cx.sizes, cx.rs)),
   loop: (sample, cx) => answer(sampleLoop(sample, cx.sp, cx.rs, cx.module.loopSites)),
-  // Dealt whole by its own runner (`thinned.ts`), which draws no sample.
-  thinned: (): never => {
-    throw new Error("fill: an answer thinned is not sampled");
-  },
+  thinned: (sample, cx) => answer(fullAnswer(sample, cx.sp, cx.rs)),
   paths(sample, cx) {
     const laid = layDraw(sample, cx);
     return laid === null

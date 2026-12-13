@@ -670,7 +670,7 @@ asks whether its tier is named `Unreasonable`, and for a game with no
   narration guard separates them. Make the guarantee structural: assert that
   planning at the top tier gives the same plan as planning at the tier below,
   with a control showing the tier below adds firings the one under it lacks,
-  so the equality is not vacuous (`spokes-hint.test.ts`).
+  so the equality is not vacuous.
 - **A strategy game's hint is a search and is allowed**: the player is asked
   to accept "this move serves the stated goal", not the search. That is a
   fourth contract for untiered games, a stable subgoal and the next move
@@ -1377,8 +1377,7 @@ the boards a seed deals move").
   `finishes` in [`engine/fill/deal/context.ts`](../src/engine/fill/deal/context.ts).
 - **The dirty scratch.** When a generator hands its solver a reused board,
   ask what state that board is in on entry; a gate that re-solves on what the
-  last candidate left behind judges garbage. Exemplar:
-  [`spokes/generator.ts`](../src/games/spokes/generator.ts).
+  last candidate left behind judges garbage.
 - **The unchecked start.** A stripping loop keeps a removal only while the
   board still solves, so it preserves a solvable board and cannot make one.
   Any step that edits the answer after it was built owes a solve before the

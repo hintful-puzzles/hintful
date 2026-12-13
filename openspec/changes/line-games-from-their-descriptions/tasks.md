@@ -1,7 +1,7 @@
 ## Next
 
-Spokes' flip (2.5d) is next: what it needs of the engine is built, on the
-`hubbing` fixture, and no hubs board has been looked at in a browser yet.
+Bridges (2.6) is next. Read it against the tree first, as 2.4 and 2.5 were,
+and split it into what the engine needs and the flip.
 
 ## 1. Design
 
@@ -92,19 +92,8 @@ reads its gap entry again against its tree and records how much of its
         `play.dictionary`, on `spelling`.
   - [x] 2.4f The flip: word terms (`spells`) with each step's `reference`,
         and what the app showed missing (design.md § "What each flip changed").
-- [ ] 2.5 Spokes born. Read against the tree 2026-12-13: a board of hubs is
-      drawn and aimed by its own modules beside the square ones, as Map's
-      parts are (`parts-render.ts`); its steps are the engine's, one a
-      firing that shrinks as followed, where the hand-written hint made one
-      a spoke. A crossed diagonal and a full hub's links are read as none
-      (`heldValues`), so no step asks for a mark the board already shows.
-  - [x] 2.5a King edges on an edge board (1, 4): their points, a line never
-        drawn over a crossing one, and the held readings, on `hubbing`.
-  - [x] 2.5b The hubs board (1, 2, 3, 5-7, 10): `play.hubs`, its drawing,
-        input, text and `satisfied` preference, on `hubbing`.
-  - [x] 2.5c The thinned deal (8) and the one-character-a-square desc (9),
-        on `hubbing`. The flip times a 2-wide Unreasonable deal.
-  - [ ] 2.5d The flip.
+- [x] 2.5 Spokes born: a board of hubs, drawn and aimed by its own modules,
+      on the `hubbing` fixture and then the flip.
 - [ ] 2.6 Bridges born.
 - [ ] 2.7 Signpost born.
 - [ ] 2.8 Ascent born.

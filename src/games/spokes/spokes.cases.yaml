@@ -1,0 +1,93 @@
+# Spokes' cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards as they
+# are played.
+#
+# The boards most cases play are 4x4. Edges are numbered by their first
+# square, row by row, then their second: 0 joins the first two squares, 1 the
+# first square and the one below it, 2 the first and the one below and right.
+
+values:
+  line: 1
+  cross: 2
+
+hint:
+  params:
+    - {w: 4, h: 4, diff: 1}
+    - {w: 5, h: 7, diff: 1}
+  unreached:
+    exhaustion: >-
+      a hub with all its lines closes its other spokes by itself, so no step
+      asks for them
+  pins:
+    # Held on 571 of 571 positions walked.
+    saturation: "4x4dt:1312555335121111"
+    # Held on 148 of 571 positions walked.
+    twoOnes: "4x4dt:1121217331431211"
+    # Held on 480 of 571 positions walked.
+    lineBreaks:
+      id: "5x7dt:22141165621632545321142512636321341"
+      moves:
+        - {set: [33, 1, 50, 1, 49, 1, 45, 1, 31, 1]}
+        - {set: [18, 2]}
+    # Held on 338 of 571 positions walked.
+    spareBreaks:
+      id: "4x4dt:1251231146521332"
+      moves:
+        - {set: [7, 1, 10, 1, 9, 1, 8, 1, 3, 1]}
+
+tiers:
+  absent: [2x2dh, 2x3dh, 3x2dh, 2x4dh]
+  dealt: [2x2dt, 2x3dt, 3x3dh]
+
+ids:
+  - id: "4x4de:1111432442253111"
+    writesBack: true
+  - {id: "4x4de:111143244225311", refused: DESC_TOO_SHORT}
+  - {id: "4x4de:11114324422531111", refused: DESC_TOO_LONG}
+  - {id: "4x4de:9111432442253111", refused: DESC_OUT_OF_RANGE}
+  - {id: "4x4de:1111432442253112", refused: "/contradict/"}
+  # An X is a hole no diagonal runs past; a 0 is a hole alone.
+  - id: "3x3de:1X1233233"
+    holds: {dealt.block.at: [1]}
+    writesBack: true
+
+params:
+  - {read: "4x4dt", full: "4x4dt", brief: "4x4"}
+  - {read: "10x7du", refused: "/reads none/"}
+  - {read: "10x7dh", full: "10x7dh", brief: "10x7"}
+  - {read: "1x4de", refused: "/at least 2/"}
+  # A board of eight squares or fewer has no Unreasonable puzzle, and a
+  # longer one two wide is rare but dealt.
+  - {read: "2x4dh", refused: "/No 2x4/"}
+  - {read: "4x2dh", refused: "/No 4x2/"}
+  - {read: "2x5dh", full: "2x5dh", brief: "2x5"}
+
+positions:
+  - id: "4x4de:1111432442253111"
+    statusbar: "Clues left: 16"
+  - id: "4x4de:1111432442253111"
+    solve: true
+    status: solved
+  # Two 1-hubs joined are a group closed off.
+  - id: "4x4de:1111432442253111"
+    moves:
+      - {set: [0, line]}
+    breaks: [clue.number, joined]
+  - id: "4x4de:1111432442253111"
+    moves:
+      - {set: [0, line, 1, line]}
+    breaks: [clue.number]
+  - id: "4x4de:1111432442253111"
+    moves:
+      - {set: [2, line, 4, line]}
+    breaks: [uncrossed]
+  # A line the answer lacks and a cross on one it has.
+  - id: "4x4de:1111432442253111"
+    moves:
+      - {set: [2, line, 1, cross]}
+    mistakes: 2
+  - id: "4x4de:1111432442253111"
+    moves:
+      - {set: [1, line]}
+    mistakes: 0

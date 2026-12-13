@@ -1,6 +1,12 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: spokes
+catalog:
+  name: Spokes
+  description: Wheel-connecting puzzle
+  objective: Connect all hubs using horizontal, vertical and diagonal lines.
+  collection: unreleased
+  family: lines
 help:
   rules: |-
     Draw lines between the numbered hubs, following these rules:
@@ -17,7 +23,7 @@ help:
 
     You can also drag from one hub to another: with the left button to draw the line between them, or with the right button to mark it as unused.
 
-    Because a diagonal line visibly blocks the other diagonal of the same square, drawing one rules its crossing out for you, and erasing the line takes that mark away again. A crossing you had already ruled out yourself keeps your mark. While the line stands, the crossing can't be toggled by hand.
+    A diagonal line blocks the other diagonal of the same square: while it stands, the crossing's dots show as unused and neither button changes them. A hub that already has all its lines takes no further one until you clear one of them.
 
     A hub is highlighted, its disc standing out from the others, once it carries as many lines as its number asks for. That's a visual reminder only — the hub stays fully editable — and it can be switched off in the game's preferences.
   origins: |-
@@ -32,19 +38,18 @@ help:
 
     In the hint's words, a *spoke* is one of a hub's dots, the start of a line
     it could draw, and a *free* spoke is one that is neither a line yet nor
-    ruled out. When one deduction settles several spokes at once, the hint
-    walks through them one at a time as a single step.
+    ruled out. A spoke toward a hub that already has all its lines, or across
+    a diagonal line, counts as ruled out without your marking it.
 
     Most steps are the rules at work. A hub with just as many free spokes as
-    it still needs lines must use them all; a hub that already has all its
-    lines can use none of the rest; and a line joining two 1-hubs would leave
-    that pair cut off from everything else. When those run out, which on
-    **Normal** boards they do, the hint looks at what one spoke would do the
-    other way, on the board as it stands. Drawn as a line, the hubs it fills can
-    take no more lines; ruled out, a hub it leaves with no spoke to spare must
-    draw all its others. If that would leave the outlined hub too few spokes
-    for its number, or strand the outlined hubs in a group of their own, the
-    spoke must be the other way.
+    it still needs lines must use them all, and a line joining two 1-hubs
+    would leave that pair cut off from everything else. When those run out,
+    which on **Normal** boards they do, the hint looks at what one spoke would
+    do the other way, on the board as it stands. Drawn as a line, the hubs it
+    fills can take no more lines; ruled out, a hub it leaves with no spoke to
+    spare must draw all its others. If that would leave the outlined hub too
+    few spokes for its number, or strand the outlined hubs in a group of their
+    own, the spoke must be the other way.
 
     Every hint is a deduction you could have made from what is on the board.
     On an **Unreasonable** board there may come a point where no deduction is
@@ -67,14 +72,19 @@ space:
   units: []
 answer:
   # The edge between two squares, side by side or corner to corner: 1 a
-  # line, 2 none.
+  # line, 2 none, which it is where either end is no hub or it passes a
+  # blocked square.
   value:
     sort: edge
-    domain: "range(1, 2)"
+    domain: >-
+      {d in range(1, 2) where d = 2
+      or (hub(end1(c)) and hub(end2(c)) and not blocked(c))}
 define:
-  # A square with a number is a hub; one without is a hole, which takes no
-  # line.
-  hub(c): "clue(number, c) != none"
+  # A square with a number above 0 is a hub; any other takes no line.
+  hub(c): "clue(number, c) != none and clue(number, c) > 0"
+  # Whether edge e runs between two squares beside a blocked one.
+  blocked(e): >-
+    exists c in cells where clue(block, c) != none: end1(e) in adj4(c) and end2(e) in adj4(c)
   # The lines square c takes.
   takes(c): "sum(k in {c} where hub(k) of clue(number, k))"
   # The lines square c has.
@@ -131,19 +141,42 @@ shape:
   # A hole takes no line.
   - "forall c in cells where not hub(c): lines(c) = 0"
 clues:
-  # A hub's number: how many lines it starts.
+  # A hub's number, how many lines it starts; 0 on a square without one.
   number:
     at: cell
-    value: "range(1, 8)"
-    means: "lines(at) = clue(number, at)"
-  # A hole no diagonal runs past: none joins two of the squares beside it.
+    value: "range(0, 8)"
+    means: "count(e in set(edge(at, y) over y in adj8(at)) where value(e) = 1) = v"
+  # A hole no diagonal runs past, written in an ID alone.
   block:
     at: cell
-    value: "range(1, 1)"
-    means: >-
-      forall a in adj4(at), b in adj4(at) where edge(a, b) != none:
-      value(edge(a, b)) = 2
+    value: "range(0, 0)"
+    means: "lines(at) = 0"
 freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a line, key: L, paint: line }
+    2: { does: mark it unused, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  lines: { takes: takes(c) }
+  hubs:
+    clue: number
+    satisfied: { kw: mark-satisfied, name: Highlight hubs once their spoke count is met }
+  boards: [4x4, 5x7]
+  # An upright board of about the area of upstream's 6x6.
+  default: 5x7
+  bounds:
+    tiers:
+      # Measured 2026-10-06: none in 440,000 boards built at 2x2, and in
+      # 100,000 at 2x3 and at 2x4.
+      Unreasonable: { none: [2x2, 2x3, 2x4] }
+  hintMarks:
+    ring: >-
+      each spoke the step decides: a line in the hint color is one to draw, and
+      a ring round a dot on a hub's rim is a spoke that must be unused, which
+      you mark on that dot, as described above.
+    outline: the hubs the step reasons from, with a halo in a second color.
 deal:
   answer: >-
     every line side by side and one diagonal of each square of four, drawn,
@@ -152,6 +185,12 @@ deal:
   number: each hub's lines in the answer
   block: none; a board's ID may hold one, as an X
   tier: one of the tiers
+  sample:
+    thinned: { value: 1 }
+    rest: 2
+id:
+  - { cells: number, marks: { X: block } }
+tierLetters: eth
 tiers: [Easy, Normal, Unreasonable]
 kindWords:
   # A hub counts the lines from it, over its free spokes: one to a hub with

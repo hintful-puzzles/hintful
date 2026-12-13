@@ -135,11 +135,10 @@ export function dealFill<C extends Clues<C>>(
     return climbFill(module, deal, sample, p, rs);
   if (sample !== null && "paths" in sample)
     return dealPaths(dealContext(module, deal, p, rs), sample);
-  if (sample !== null && "thinned" in sample)
-    return dealThinned(dealContext(module, deal, p, rs), sample);
   const { cx, hide, draw, sample: sampled } = fillDraws(module, deal, p, rs);
   const { sp } = cx;
   const { kind } = cx.hide;
+  if ("thinned" in sampled) return dealThinned(cx, sampled, draw);
   if (searches(module) && p.diff === module.tiers.length - 1) {
     const { onceEach, everySet } = deal;
     if (onceEach !== undefined && "walls" in sampled)

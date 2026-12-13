@@ -741,7 +741,7 @@ push.
 
 Run the slow tier with a path, for the games a refactor could have moved,
 when you move a solver, a generator or a hint planner:
-`npm run test:slow -- src/games/spokes`,
+`npm run test:slow -- src/games/bridges`,
 `npm run test:slow -- src/guards/hint-resume.test.ts`. The bare command
 re-runs every gate test as well, with the widened seed budgets on top. The
 deferred cases are

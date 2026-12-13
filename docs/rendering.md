@@ -460,7 +460,7 @@ cursor-slot field of the tile's word).
   over where it was. Where the cursor lands outside what the repaint clears,
   the blitter is right, and its draw ops are still recorded, since the
   double no-ops only `blitterSave` and `blitterLoad`. Exemplar:
-  [`spokes/render.ts`](../src/games/spokes/render.ts) (module header).
+  [`fill/hubs-render.ts`](../src/engine/fill/hubs-render.ts) (module header).
 - **Draw the cursor inside the thing it selects, not merely in the right
   cell.** Ask what the selection is before asking where its mark goes: a
   selection that is a region is outlined as a region (§ "The note-taking
@@ -1057,7 +1057,7 @@ names the one it applies.
   [`palette-departures.test.ts`](../src/engine/color/palette-departures.test.ts)
   fails a bare departure in a slot named for a cursor, a held or dragged
   item, a hint or a mistake. Exemplar:
-  [`spokes/render.ts`](../src/games/spokes/render.ts) (`PURPLE` cursor).
+  [`fill/hubs-render.ts`](../src/engine/fill/hubs-render.ts) (`PURPLE` cursor).
 - **Pick the replacement against everything it lands on, in both schemes.**
   A cursor sits on every material the board has, and the lightness ladder
   flips in the dark scheme, so an argument from one scheme's ordering fails
@@ -1153,8 +1153,8 @@ surfaces of § "What a board looks like: pieces on a quiet surface". When a
 game's own color nearly equals its background, fix it.
 
 **Pair the cue with a `GamePref` when it is a solving aid and not game
-state.** Exemplars: [`spokes/render.ts`](../src/games/spokes/render.ts)
-(`COL_SATISFIED`, under the `mark-satisfied` pref of its `index.ts`),
+state.** Exemplars: [`fill/hubs-render.ts`](../src/engine/fill/hubs-render.ts)
+(`COL_SATISFIED`, under the `mark-satisfied` pref Spokes' description names),
 [`bridges/render.ts`](../src/games/bridges/render.ts) (`auto-mark-complete`
 likewise).
 

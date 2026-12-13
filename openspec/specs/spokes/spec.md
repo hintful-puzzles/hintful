@@ -383,6 +383,16 @@ The Spokes hint SHALL walk the ladder alone, which has no rung above Normal. The
 - **WHEN** a hint plan is walked to its end on a board the generator dealt at `Unreasonable`
 - **THEN** the board is not solved, and the hint then refuses with no deduction left
 
+### Requirement: Status bar: Spokes counts the hubs still short
+
+Spokes' status bar SHALL show how many hubs do not yet have as many lines as
+their number asks, because a finished board has none.
+
+#### Scenario: A hub gets its last line
+
+- **WHEN** the player draws the line that brings a hub to its number
+- **THEN** the count of clues left falls by one
+
 ### Requirement: Look: Spokes marks hubs whose spoke count is met
 
 Rendering SHALL distinguish a hub that already carries as many lines as its clue

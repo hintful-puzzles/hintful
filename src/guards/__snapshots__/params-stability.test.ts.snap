@@ -821,17 +821,14 @@ bump:settings.symmetry  full=3x3r4dt  brief=3x3"
 `;
 
 exports[`encoded params are byte-stable > spokes 1`] = `
-"default  full=6x6de  brief=6x6
+"default  full=5x7de  brief=5x7
 preset:4x4 Easy  full=4x4de  brief=4x4
 preset:4x4 Normal  full=4x4dt  brief=4x4
 preset:4x4 Unreasonable  full=4x4dh  brief=4x4
-preset:5x7 Easy  full=5x7de  brief=5x7
 preset:5x7 Normal  full=5x7dt  brief=5x7
 preset:5x7 Unreasonable  full=5x7dh  brief=5x7
-tier:1  full=6x6dt  brief=6x6
-tier:2  full=6x6dh  brief=6x6
-bump:w  full=7x6de  brief=7x6
-bump:h  full=6x7de  brief=6x7"
+bump:w  full=6x7de  brief=6x7
+bump:h  full=5x8de  brief=5x8"
 `;
 
 exports[`encoded params are byte-stable > starbattle 1`] = `

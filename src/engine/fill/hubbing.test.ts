@@ -219,6 +219,14 @@ describe("a fill board of hubs", () => {
     expect(closed).not.toBe(rim([]));
   });
 
+  it("counts the hubs still short of their lines", () => {
+    const left = (board: ReturnType<typeof fresh>) =>
+      game.statusbarText?.(board, game.newUi(board));
+    expect(left(fresh())).toBe("Clues left: 9");
+    const one = game.executeMove(fresh(), { set: [edge(0, 1), LINE] });
+    expect(left(one)).toBe("Clues left: 8");
+  });
+
   it("writes the board as text with its lines", () => {
     const board = game.executeMove(fresh(), {
       set: [edge(0, 1), LINE, edge(1, 3), LINE, edge(4, 8), LINE],

@@ -9,76 +9,118 @@
 import { shuffle } from "../../board/shuffle.ts";
 import { drawRejected } from "../../contract/deal-census.ts";
 import { retryLimit } from "../../contract/retry-limit.ts";
-import { randomUpto } from "../../random/index.ts";
-import { DEALING_BUDGET } from "../../solve/answer-search.ts";
+import { type RandomState, randomUpto } from "../../random/index.ts";
+import { DEALING_BUDGET, dealUnreasonable } from "../../solve/answer-search.ts";
+import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { encodeAnswer } from "../answer.ts";
 import type { Clues } from "../board.ts";
 import { encodeDesc } from "../desc.ts";
 import type { ThinnedSample } from "../sample.ts";
 import { searchAgainst, searches } from "../search.ts";
 import type { DealContext } from "./context.ts";
+import type { Draw } from "./search-tier.ts";
+
+/** The full answer of the space `sp`, a king's: what the deal thins. */
+export function fullAnswer(
+  sample: ThinnedSample,
+  sp: GridSpace,
+  rs: RandomState,
+): Uint8Array {
+  const { w, h } = sp;
+  const g = new Uint8Array(sp.edges.length).fill(sample.rest);
+  const draw = (a: number, b: number): void => {
+    g[sp.edgeOf(a, b)] = sample.thinned.value;
+  };
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w - 1; x++) draw(y * w + x, y * w + x + 1);
+  for (let y = 0; y < h - 1; y++)
+    for (let x = 0; x < w; x++) draw(y * w + x, (y + 1) * w + x);
+  for (let y = 0; y < h - 1; y++)
+    for (let x = 0; x < w - 1; x++) {
+      const i = y * w + x;
+      if (randomUpto(rs, 2)) draw(i, i + w + 1);
+      else draw(i + 1, i + w);
+    }
+  return g;
+}
+
+/** Take each line of answer `g` off in a random order, wherever both its
+ * squares keep one and `keeps` holds of the answer left. */
+function thin(
+  { value }: ThinnedSample["thinned"],
+  rest: number,
+  sp: GridSpace,
+  g: Uint8Array,
+  rs: RandomState,
+  keeps: () => boolean,
+): void {
+  const lines = sp.edges.filter((e) => g[e] === value);
+  const ends = (e: number) => [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]];
+  const degree = new Int32Array(sp.cells.length);
+  for (const e of lines) for (const c of ends(e)) degree[c]++;
+  const order = [...lines];
+  shuffle(order, rs);
+  for (const e of order) {
+    if (ends(e).some((c) => degree[c] === 1)) continue;
+    g[e] = rest;
+    if (keeps()) for (const c of ends(e)) degree[c]--;
+    else g[e] = value;
+  }
+}
 
 export function dealThinned<C extends Clues<C>>(
   cx: DealContext<C>,
   sample: ThinnedSample,
+  draw: Draw<C>,
 ): { desc: string; aux: string } {
-  const { module, deal, p, sp, rs, variations, finishes, board } = cx;
-  const { value } = sample.thinned;
-  const { w, h } = sp;
-  const searched = searches(module) && p.diff === module.tiers.length - 1;
+  const { module, deal, p, sp, rs, finishes, board } = cx;
   const derive = (g: Uint8Array): C => module.deriveClues(g, sp, {}, cx.given);
-  /** Whether the board answer `g` makes has no other answer the tier finds. */
-  const kept = (g: Uint8Array): boolean => {
-    const clues = derive(g);
-    if (!module.isAnswer(g, sp, clues, variations)) return false;
-    if (!searched) return finishes(clues, p.diff);
-    return searchAgainst(module, board(clues), g, DEALING_BUDGET).kind === "one";
-  };
+  const dealtAs = (g: Uint8Array) => ({
+    desc: encodeDesc(module, deal, sp, derive(g)),
+    aux: encodeAnswer(g),
+  });
+  const strip = (g: Uint8Array, keeps: () => boolean): void =>
+    thin(sample.thinned, sample.rest, sp, g, rs, keeps);
+
+  if (searches(module) && p.diff === module.tiers.length - 1) {
+    const answer = (g: Uint8Array) =>
+      searchAgainst(module, board(derive(g)), g, DEALING_BUDGET);
+    // Thinned as it is drawn: the full answer's board may have several
+    // answers where the board thinned from it has one.
+    const got = dealUnreasonable<Uint8Array>({
+      label: `fill: ${module.tiers[p.diff]} deal (${p.w}x${p.h})`,
+      draw: () => {
+        const g = draw(p.diff)?.g ?? null;
+        if (g !== null) strip(g, () => answer(g).kind === "one");
+        return g;
+      },
+      deduced: (g) => finishes(derive(g), p.diff - 1),
+      answer,
+    });
+    return dealtAs(got);
+  }
 
   const attempt = retryLimit("fill: deal thinned");
   for (;;) {
     attempt();
-    const g = new Uint8Array(sp.edges.length).fill(sample.rest);
-    const degree = new Int32Array(w * h);
-    const drawn: number[] = [];
-    const draw = (a: number, b: number): void => {
-      const e = sp.edgeOf(a, b);
-      g[e] = value;
-      degree[a]++;
-      degree[b]++;
-      drawn.push(e);
+    const g = draw(p.diff)?.g;
+    if (g === undefined) continue;
+    /** Whether the ladder finishes the board the answer left makes, at the
+     * answer left: an answer the rules refuse would be another board's. */
+    const kept = (): boolean => {
+      const clues = derive(g);
+      return module.isAnswer(g, sp, clues, cx.variations) && finishes(clues, p.diff);
     };
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w - 1; x++) draw(y * w + x, y * w + x + 1);
-    for (let y = 0; y < h - 1; y++)
-      for (let x = 0; x < w; x++) draw(y * w + x, (y + 1) * w + x);
-    for (let y = 0; y < h - 1; y++)
-      for (let x = 0; x < w - 1; x++) {
-        const i = y * w + x;
-        if (randomUpto(rs, 2)) draw(i, i + w + 1);
-        else draw(i + 1, i + w);
-      }
-    shuffle(drawn, rs);
-    for (const e of drawn) {
-      const a = sp.edgeEnds[2 * e];
-      const b = sp.edgeEnds[2 * e + 1];
-      if (degree[a] === 1 || degree[b] === 1) continue;
-      g[e] = sample.rest;
-      if (kept(g)) {
-        degree[a]--;
-        degree[b]--;
-      } else g[e] = value;
-    }
-    const clues = derive(g);
+    strip(g, kept);
     // The full answer's board may itself have others, where none came off.
-    if (!kept(g)) {
+    if (!kept()) {
       drawRejected("fill: the thinned board stops short");
       continue;
     }
-    if (p.diff > 0 && finishes(clues, p.diff - 1)) {
+    if (p.diff > 0 && finishes(derive(g), p.diff - 1)) {
       drawRejected("fill: the tier below finishes the board");
       continue;
     }
-    return { desc: encodeDesc(module, deal, sp, clues), aux: encodeAnswer(g) };
+    return dealtAs(g);
   }
 }

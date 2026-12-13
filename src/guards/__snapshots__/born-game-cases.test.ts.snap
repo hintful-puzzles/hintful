@@ -487,6 +487,15 @@ exports[`solo: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`spokes: pinned hint positions > says, at each pin 1`] = `
+{
+  "lineBreaks": "Drawing this line would leave the outlined 2 too few spokes, so rule it out.",
+  "saturation": "This 5 needs 5 lines and has only 5 free spokes, so each ringed spoke must be a line.",
+  "spareBreaks": "Ruling this spoke out would fill the outlined 6 and leave the outlined 5 too few spokes, so it must be a line.",
+  "twoOnes": "Connecting the outlined 1-hubs would strand them from the rest, so this spoke must be unused.",
+}
+`;
+
 exports[`starbattle: pinned hint positions > says, at each pin 1`] = `
 {
   "around": "No star may touch the outlined star, even diagonally, so each ringed square must be empty.",

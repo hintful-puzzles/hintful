@@ -494,6 +494,28 @@ cross.
   over 30 ms. The menu's deals take 29% more instructions and a whole hint
   walk 11% more.
 
+### Spokes (2026-12-13)
+
+Found built: links between hubs as king edges, and a crossed diagonal as the
+space's `crossedBy`, both already in the compiler and the solver. The board
+of hubs, the thinned deal and the one-character-a-square desc were not on the
+fill board; 2.5a to 2.5c built them, the drawing and drag from the
+hand-written game's.
+
+- A diagonal's crossing is read as unused while the line stands, and no mark
+  is stored on it: erasing the line leaves the crossing as the player had it.
+- No line is drawn past a hub's number.
+- No hint step rules out a full hub's other spokes, and a step asks for all
+  of its spokes at once, so a solve takes less than half as many steps.
+- A "Clues left: N" line, counting the hubs still short of their lines.
+- A hint's outline round a hub shows past the hub's dots.
+- A seed deals another board.
+- A saved game from before does not load; IDs and links do.
+- Deals: 5x7 Unreasonable is slower, 1.1 s median on 100 seeds (before 0.7),
+  the slowest 5.8 s (3.8); the menu's other boards are within the two trees'
+  intervals on 12. A two-wide Unreasonable board (2x5, 2x6) deals in under
+  a quarter of a second. A whole hint walk takes a third fewer instructions.
+
 ## Risks / Trade-offs
 
 - [The group too large for one change] → § "Decisions" 3.

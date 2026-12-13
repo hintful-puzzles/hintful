@@ -7120,16 +7120,16 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "dealThinned",
+        within: "thin",
         why: "the last line of a hub is thinned away",
-        find: "if (degree[a] === 1 || degree[b] === 1) continue;",
+        find: "if (ends(e).some((c) => degree[c] === 1)) continue;",
         replace: "",
       },
       {
         within: "dealThinned",
         why: "a line comes off a board that then has several answers",
-        find: "if (!searched) return finishes(clues, p.diff);",
-        replace: "if (!searched) return true;",
+        find: "return module.isAnswer(g, sp, clues, cx.variations) && finishes(clues, p.diff);",
+        replace: "return true;",
       },
     ],
   },

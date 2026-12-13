@@ -766,10 +766,9 @@ only has to be forced.
 - **Prove the skip is safe.** A suppressed move must not be load-bearing for
   the solve; if suppressing it would stall the plan, narrate it.
 
-Exemplar: Spokes, which hints a line before a mark and skips the rule-out
-between two finished hubs: `spokes-hint.test.ts`, "never marks a spoke
-whose both hubs are already satisfied", asserts the skip and says which
-filters keep the rule-out out of a plan.
+Exemplar: a born board of lines, where an open edge at a square with all its
+lines reads as none (`heldValues` in
+[`board.ts`](../src/engine/fill/board.ts)), so no step asks to cross it out.
 
 ### Show only what the board does not already say
 
@@ -810,7 +809,7 @@ What the loop cannot check:
 
 Use `showable` when the hidden firing must still move the board. A filter
 that trims within a firing and never applies what it drops filters at find
-time (Spokes).
+time.
 
 ## The hooks a hinted game implements
 

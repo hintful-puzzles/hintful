@@ -68,7 +68,7 @@ const CORNER = 8;
  * large part of a square and eat the dots. */
 const MIN_CORNER_TILE_SIZE = 24;
 
-/** Width of the outline ring outside a hub's rim. */
+/** How far the outline ring shows past a hub's dots. */
 const HINT_RING_WIDTH = 5;
 
 const COL_BORDER = FIRST_GAME_SLOT;
@@ -201,6 +201,13 @@ function drawRings(
       });
 }
 
+/** The lines a hub's packed spokes hold. */
+function linesOf(word: number): number {
+  let lines = 0;
+  for (let d = 0; d < 8; d++) if (spokeOf(word, d) === SPOKE_LINE) lines++;
+  return lines;
+}
+
 export function hubsRender<C extends Clues<C>>(
   module: FillRenderModule<C>,
   play: FillPlay,
@@ -256,6 +263,11 @@ export function hubsRender<C extends Clues<C>>(
       return ds;
     },
     ...NO_MARGINS,
+    // A hub's number is done when it has that many lines.
+    numbersLeft: (b) => {
+      const { numbers, spokes } = hubsOf(module, b);
+      return numbers.filter((n, c) => n > 0 && linesOf(spokes[c]) !== n).length;
+    },
     keySwatch: () => null,
     redraw: (dr, ds, frame) => {
       const { state: b, ui, flash, hint, mistakes } = frame;
@@ -401,8 +413,7 @@ export function hubsRender<C extends Clues<C>>(
         const tx = middleOf(x, ts);
         const ty = middleOf(y, ts);
         const hub = hubs.spokes[i];
-        let lines = 0;
-        for (let d = 0; d < 8; d++) if (spokeOf(hub, d) === SPOKE_LINE) lines++;
+        const lines = linesOf(hub);
 
         const tone = flash.win(sweepStep(x, y));
         const fill = tone
@@ -448,13 +459,15 @@ export function hubsRender<C extends Clues<C>>(
           else dr.drawLine(here, there, color, thick);
         }
         drawRings(dr, rings, tile, thick);
-        if (bits & HUB_OUTLINE)
-          dr.drawCircle(
-            { x: tx, y: ty },
+        if (bits & HUB_OUTLINE) {
+          // Past the dots, which stand a quarter of a radius out, and short of
+          // the corners, which the square's repaint does not clear.
+          const reach = Math.max(
             radius + HINT_RING_WIDTH,
-            COL_HINT_OUTLINE,
-            COL_HINT_OUTLINE,
+            Math.min(radius * 1.25 + HINT_RING_WIDTH, Math.SQRT2 * (ts / 2 - CORNER)),
           );
+          dr.drawCircle({ x: tx, y: ty }, reach, COL_HINT_OUTLINE, COL_HINT_OUTLINE);
+        }
         drawHub(dr, tx, ty, radius, thick, hub, wrong, border, fill);
 
         // A dot the step rules out is ringed, and keeps its open look: filled,
