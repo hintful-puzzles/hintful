@@ -586,6 +586,12 @@ export function marksOf<C>(
   marks.striking = striking;
   // Before the values are seeded, which may strike.
   if (module.edgeMarkValues !== undefined) marks.edgeCands.fill(module.edgeMarkValues);
+  // A side the player tied has the one meaning a tie states.
+  const tie = module.play?.tie;
+  if (tie !== undefined)
+    board.tie?.forEach((tied, e) => {
+      if (tied === 1) marks.edgeCands[e] &= 1 << tie.value;
+    });
   const ok = marks.seed(values, (c) => module.domainOf(sp, board.dealt, c));
   marks.marked.set(board.mark);
   // A square an arrow's clue sits in the middle of has nothing to aim at, so

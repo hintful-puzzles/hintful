@@ -694,13 +694,16 @@ A board born of a mark on the edges starts with every meaning its notation
 names (`edgeMarkValues`); no born board had one before, so a strike on it
 was nothing.
 
-A line of points is `straight(j, k)`: those from `j` through `k` to the rim. A step that reads squares alike cites one path of marks
-between them, `path(a, b, E)`, outlined; the engine places each cited mark
-the player lacks as a step before the one that cites it, its own citations
-first. It goes beside that step unless a square its technique `reads` has
-been filled since the ladder found it, where it goes at its own tick: a
-sentence never quotes a board that has moved on. So a born fill hint needs
-no fact graph or `placeNotes` for ties.
+A line of points is `straight(j, k)`: those from `j` through `k` to the rim. A
+step that reads squares alike cites one path of marks between them,
+`path(a, b, E)`, outlined; the engine places each cited mark the player lacks
+as a step before the one that cites it, its own citations first
+(`engine/hint/tie-steps.ts`). It goes beside that step unless a square its
+sentence speaks of, drawn or named in `marks.reads`, has been filled since the
+ladder found it, where it goes at its own tick: a sentence never quotes a
+board that has moved on. So a born fill hint needs no fact graph or
+`placeNotes` for ties. A tie is no step of the plan's length, since a plan of
+ties that no step cites would be empty.
 
 ## What each flip changed for a player
 

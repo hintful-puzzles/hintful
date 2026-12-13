@@ -874,6 +874,35 @@ answer's mark does not give the value.
   answer slants differently, and checks
 - **THEN** that tie alone is marked, and clearing the mistakes lets it go
 
+### Requirement: A hint places the ties its steps cite
+
+A born game's hint SHALL start its ladder from the sides the player has tied.
+A firing that ties a side SHALL be a step of its own, shown only where a later
+step cites the tie and the player lacks it, just before the first that does,
+or, once a square its sentence speaks of has since been filled, where the
+walk found it.
+
+#### Scenario: A tie asked for and then cited
+
+- **WHEN** a hint is asked on the `leaning` board `4x4` `e11a1b13b13a3f`
+- **THEN** its first step ties two squares, and its second cites that tie
+
+#### Scenario: A tie the player has made
+
+- **WHEN** the player ties those squares and asks again
+- **THEN** no step asks for that tie
+
+### Requirement: A hint's tie is drawn and pressed like the player's
+
+A step that asks for a tie SHALL ring its side with the tie drawn inside, a
+step SHALL draw each tie it cites in the outline's color, and the step's
+gesture SHALL be a press on the side in notes mode.
+
+#### Scenario: A cited tie
+
+- **WHEN** a step's sentence cites a tie the player holds
+- **THEN** that tie's bars are drawn in the outline's color
+
 ### Requirement: A mark on the edges starts with every meaning it names
 
 A born board's mark on the edges that says what it is `of` SHALL hold, on

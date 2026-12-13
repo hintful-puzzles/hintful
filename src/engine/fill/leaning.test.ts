@@ -17,6 +17,7 @@ import {
   DESC_TOO_SHORT,
   validateDesc,
 } from "../contract/desc-error.ts";
+import { stepMarks } from "../contract/hint-words.ts";
 import {
   CURSOR_DOWN,
   CURSOR_SELECT,
@@ -28,6 +29,7 @@ import {
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
+import { path } from "../solve/describe-runtime.ts";
 import { TIERS } from "../solve/ladder-runtime.ts";
 import { ladderWalk } from "../solve/ladder-walk.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
@@ -37,6 +39,7 @@ import { type FillBoard, marksOf, solveBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { applyEdit } from "./edit.ts";
 import { fillGame } from "./game.ts";
+import { ASKED_TIE, SIDE } from "./marks.ts";
 
 const game = fillGame("leaning", leaning);
 type Board = FillBoard<leaning.Dealt>;
@@ -423,5 +426,90 @@ describe("a tie across a side", () => {
     expect(() => applyEdit(leaning, { ...dealt, tie: null }, { tie: [0, 1] })).toThrow(
       /no ties/,
     );
+  });
+});
+
+describe("a tie in the hint", () => {
+  // A 4x4 board whose plan opens on a number that ties its two squares, and
+  // goes on to the squares that reads.
+  const b = board(4, 4, "e11a1b13b13a3f");
+  const sp = spaceOf(leaning, b);
+  const plan = () => {
+    const got = game.hint?.plan(b);
+    if (got?.ok !== true) throw new Error("no plan");
+    return got.steps;
+  };
+  const [tie, then] = plan();
+  const tied = game.executeMove(b, tie.move);
+
+  it("is a step of its own, just before the step that cites it", () => {
+    expect([tie.rung, tie.move]).toEqual(["share", { tie: [1, 1] }]);
+    expect([then.rung, then.continuesPrevious]).toEqual(["pair", true]);
+    // The side between squares 0 and 4, asked and then reasoned from.
+    const side = { x: 1, y: 2 };
+    expect(sp.edgeOf(0, 4)).toBe(1);
+    expect(stepMarks(tie).of("ring", ASKED_TIE)).toEqual([side]);
+    expect(stepMarks(then).of("outline", SIDE)).toEqual([side]);
+  });
+
+  it("is not asked where the player has made it", () => {
+    const got = game.hint?.plan(tied);
+    if (got?.ok !== true) throw new Error("no plan");
+    expect(got.steps[0].move).toEqual(then.move);
+  });
+
+  it("is ringed with its bars, and drawn in the outline's color once cited", () => {
+    // A bar stands along the side: thin, and a third of a tile and more long.
+    const bars = (ops: readonly DrawOp[], color: number) =>
+      ops.filter(
+        (op) =>
+          op.op === "rect" &&
+          op.color === color &&
+          Math.min(op.w, op.h) === 3 &&
+          Math.max(op.w, op.h) === 2 * Math.round(TS * 0.18) + 1,
+      );
+    const asked = draw(b, tie);
+    expect(asked.filter((op) => op.op === "ring")).toHaveLength(1);
+    // Two bars, drawn by each of the two squares, clipped to its half.
+    expect(bars(draw(tied, then), COL_HINT_OUTLINE)).toHaveLength(4);
+    expect(bars(draw(tied), COL_HINT_OUTLINE)).toHaveLength(0);
+  });
+
+  it("is the hint's gesture: a press on the side in notes mode", () => {
+    const ds = game.newDrawState(b, TS);
+    const ui = game.newUi(b);
+    const actions = game.hint?.gesture?.(b, ui, ds, tie.move, tie) ?? [];
+    expect(actions.map((a) => a.kind)).toEqual(["key", "click", "key"]);
+    const made: unknown[] = [];
+    for (const a of actions) {
+      const got =
+        a.kind === "click"
+          ? game.interpretMove(b, ui, ds, a.at, LEFT_BUTTON)
+          : a.kind === "key"
+            ? game.interpretMove(b, ui, ds, { x: 0, y: 0 }, a.code)
+            : null;
+      if (got !== null && typeof got === "object" && "tie" in got) made.push(got);
+    }
+    expect(made).toEqual([tie.move]);
+  });
+
+  it("is a move Check & Save finds a deduction for", () => {
+    const verdict = game.hint?.judgeMove?.(b, tied);
+    expect(verdict?.followed).toBe(true);
+    expect(verdict?.words.text).toContain("two squares sharing a number's line");
+  });
+
+  it("is cited along a way through tied sides only, the shortest", () => {
+    // Squares 0 and 1 side by side, and the way between them round by 4 and 5.
+    const round = [sp.edgeOf(0, 4), sp.edgeOf(4, 5), sp.edgeOf(5, 1)];
+    expect(path(sp, 0, 1, round)).toEqual(round);
+    expect(path(sp, 0, 1, [...round, sp.edgeOf(0, 1)])).toEqual([sp.edgeOf(0, 1)]);
+    expect(path(sp, 0, 1, round.slice(1))).toEqual([]);
+  });
+
+  it("is what the ladder starts from where the player has made it", () => {
+    const marked = game.executeMove(b, { tie: [1, 1] });
+    expect(marksOf(leaning, marked).marks.edgeCands[1]).toBe(1 << 3);
+    expect(marksOf(leaning, b).marks.edgeCands[1]).toBe(0b1110);
   });
 });

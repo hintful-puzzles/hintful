@@ -8,13 +8,18 @@
  * ring goes round both squares instead, numbers and all: it is empty where
  * the piece must go, and holds any other value's mark on the side between
  * them.
+ *
+ * A side a step asks the player to tie (`play.tie`) is ringed the same way,
+ * with the tie's bars inside.
  */
 
 import type { GameDrawing } from "../../../contract/game.ts";
+import type { Point } from "../../../contract/types.ts";
 import { squaresOfEdge } from "../../edge-target.ts";
 import type { AskedEdge } from "../../marks.ts";
 import type { CellLayout } from "../cell-text.ts";
 import type { HintPass } from "../hint.ts";
+import { drawTieBars } from "../layers/ties.ts";
 import type { FillPalette } from "../palette.ts";
 import type { FillSite } from "./site.ts";
 
@@ -33,15 +38,15 @@ function drawEdgeRing(
   const across = ny === y;
   // The side the first square has toward the second: right, or down.
   const d = across ? 1 : 2;
-  const room = {
-    x: coord(x, ts),
-    y: coord(y, ts),
-    w: (nx - x + 1) * ts,
-    h: (ny - y + 1) * ts,
-  };
   if ([...pal.edgeByValue.values()].some((p) => p.painter.covers)) {
     const text = [hint.markStyle.text(x, y), hint.markStyle.text(nx, ny)];
     const thickness = Math.max(2, Math.floor(ts / 12));
+    const room = {
+      x: coord(x, ts),
+      y: coord(y, ts),
+      w: (nx - x + 1) * ts,
+      h: (ny - y + 1) * ts,
+    };
     dr.drawRing(
       room,
       {
@@ -69,6 +74,38 @@ function drawEdgeRing(
     );
     return;
   }
+  // The value at half scale, so its line or cross has room inside the ring:
+  // drawn on a half-size tile each side of the edge whose side lies on it, as
+  // long as the ring.
+  ringSide(lay, hint, dr, ts, edge, (ink, { x: mx, y: my }, s) => {
+    const before = across
+      ? { x: mx - s, y: my - s / 2, w: s, h: s }
+      : { x: mx - s / 2, y: my - s, w: s, h: s };
+    const after = across ? { ...before, x: mx } : { ...before, y: my };
+    painter.paint(dr, before, d, ink);
+    painter.paint(dr, after, (d + 2) % 4, ink);
+  });
+}
+
+/** The pill across the side at half-grid point `at`, its inside drawn by
+ * `inside` about the side's middle, `long` across it. */
+function ringSide(
+  lay: CellLayout,
+  hint: HintPass,
+  dr: GameDrawing,
+  ts: number,
+  at: Point,
+  inside: (ink: number, middle: Point, long: number) => void,
+): void {
+  const { coord } = lay;
+  const [{ x, y }, { x: nx, y: ny }] = squaresOfEdge(at);
+  const across = ny === y;
+  const room = {
+    x: coord(x, ts),
+    y: coord(y, ts),
+    w: (nx - x + 1) * ts,
+    h: (ny - y + 1) * ts,
+  };
   const half = Math.floor(ts / 2);
   const mx = across ? coord(nx, ts) : coord(x, ts) + half;
   const my = across ? coord(y, ts) + half : coord(ny, ts);
@@ -86,25 +123,20 @@ function drawEdgeRing(
   );
   dr.drawRing(box, { enclose: [], avoid }, Math.max(2, band.outer + band.inner), {
     room,
-    // The value at half scale, so its line or cross has room inside the
-    // ring: drawn on a half-size tile each side of the edge whose side lies
-    // on it, as long as the ring.
-    inside: (ink) => {
-      const s = long;
-      const before = across
-        ? { x: mx - s, y: my - s / 2, w: s, h: s }
-        : { x: mx - s / 2, y: my - s, w: s, h: s };
-      const after = across ? { ...before, x: mx } : { ...before, y: my };
-      painter.paint(dr, before, d, ink);
-      painter.paint(dr, after, (d + 2) % 4, ink);
-    },
+    inside: (ink) => inside(ink, { x: mx, y: my }, long),
   });
 }
 
 export const edgeRings: FillSite = {
-  on: (cx) => cx.onEdges,
+  on: (cx) => cx.onEdges || cx.play.tie !== undefined,
   paint({ dr, ds, cx, lay, hint }) {
     for (const e of hint.askedEdges)
       drawEdgeRing(cx.pal, lay, hint, dr, ds.tileSize, e);
+    for (const at of hint.askedTies) {
+      const [a, z] = squaresOfEdge(at);
+      ringSide(lay, hint, dr, ds.tileSize, at, (ink, middle) =>
+        drawTieBars(dr, ds.tileSize, middle, a.y === z.y, ink),
+      );
+    }
   },
 };

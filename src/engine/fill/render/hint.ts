@@ -10,7 +10,7 @@
 
 import { COL_HINT_OUTLINE } from "../../color/roles.ts";
 import { CELL, type StepMarks, stepMarks } from "../../contract/hint-words.ts";
-import type { Rect } from "../../contract/types.ts";
+import type { Point, Rect } from "../../contract/types.ts";
 import {
   type HintMarkStyle,
   type MarkCell,
@@ -23,6 +23,7 @@ import { elementAtPoint, pointOfElement, squaresOfEdge } from "../edge-target.ts
 import {
   AIM,
   ASKED_EDGE,
+  ASKED_TIE,
   type AskedEdge,
   CENTER,
   type FillAim,
@@ -71,6 +72,10 @@ export interface HintPass {
   readonly askedAims: readonly FillAim[];
   /** On an answer on the edges, the edges a step asks a value of. */
   readonly askedEdges: readonly AskedEdge[];
+  /** The sides a step asks the player to tie, at their half-grid points, and
+   * those whose ties it reasons from, by edge. */
+  readonly askedTies: readonly Point[];
+  readonly citedTies: ReadonlySet<number>;
 }
 
 /** The text cell `(x, y)` shows, for a hint's ring to keep inside it: on a
@@ -357,9 +362,19 @@ export function hintPass<C extends Clues<C>>(
   const whole = (l: FillLink): boolean => ringed.has(l.cell) && ringed.has(l.to);
   const inPill = new Set(askedLinks.filter(whole).flatMap((l) => [l.cell, l.to]));
   const unlinked = targets.filter((c) => !inPill.has(c.y * w + c.x));
+  // A side a step reasons from on a board of ties is a tie, drawn in the
+  // outline's color; elsewhere it is an edge, a line on its tiles.
+  const tying = cx.play.tie !== undefined;
+  const citedTies = new Set(
+    tying
+      ? marks
+          .of("outline", SIDE)
+          .map((p) => elementAtPoint(spaceOf(cx.module, state), p))
+      : [],
+  );
   // The edges and the clues at centers it reasons from, drawn in the
   // outline's color, the line on its tiles and the halo after them.
-  if (marksSort(cx.module, "edge"))
+  if (!tying && marksSort(cx.module, "edge"))
     for (const e of marks.of("outline", SIDE)) {
       const [a, b] = squaresOfEdge(e);
       const d = dirTo(w, a.y * w + a.x, b.y * w + b.x);
@@ -401,5 +416,7 @@ export function hintPass<C extends Clues<C>>(
     whole,
     askedAims: cx.aimClues === null ? [] : marks.of("ring", AIM),
     askedEdges,
+    askedTies: tying ? marks.of("ring", ASKED_TIE) : [],
+    citedTies,
   };
 }

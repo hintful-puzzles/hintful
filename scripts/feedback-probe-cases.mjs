@@ -4328,7 +4328,7 @@ export const MODULES = [
       {
         within: "packTies",
         why: "a wrong tie is drawn as a right one",
-        find: "const code = wrong.has(e) ? WRONG : PLAYER;",
+        find: "const code = wrong.has(e) ? WRONG : cited.has(e) ? CITED : PLAYER;",
         replace: "const code = PLAYER;",
       },
     ],
@@ -6193,6 +6193,59 @@ export const MODULES = [
         why: "a mark on the edges starts with no meaning, so no strike is one",
         find: "marks.edgeCands.fill(module.edgeMarkValues);",
         replace: "marks.edgeCands.fill(0);",
+      },
+    ],
+  },
+  {
+    module: "src/engine/hint/tie-steps.ts",
+    cases: [
+      {
+        within: "placeTies",
+        why: "a tie cited after a square it speaks of is filled is asked late all the same",
+        find: "at = tie.tick;",
+        replace: "at = at + 0;",
+      },
+      {
+        within: "placeTies",
+        why: "a tie is asked after the tie its sentence cites",
+        find: "for (const e of tie.cites) cite(e, at);",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/board.ts",
+    testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    cases: [
+      {
+        within: "marksOf",
+        why: "the ladder starts blind to the sides the player tied",
+        find: "if (tied === 1) marks.edgeCands[e] &= 1 << tie.value;",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/solve/describe-runtime/lines.ts",
+    testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    cases: [
+      {
+        within: "path",
+        why: "a way between two squares crosses a side that is not one of the set",
+        find: "if (from.has(q) || !open.has(e)) return;",
+        replace: "if (from.has(q)) return;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/render/layers/ties.ts",
+    testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
+    cases: [
+      {
+        within: "packTies",
+        why: "a tie a step reasons from is drawn as any other",
+        find: "cited.has(e) ? CITED : PLAYER",
+        replace: "PLAYER",
       },
     ],
   },

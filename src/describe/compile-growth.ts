@@ -134,6 +134,7 @@ const WALKS = new Set([
   "ray",
   "sight",
   "through",
+  "path",
   "reaches",
   "connected",
   "cuts",

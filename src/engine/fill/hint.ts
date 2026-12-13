@@ -53,6 +53,7 @@ import { isSign, numberWords } from "./glyphs.ts";
 import {
   AIM,
   ASKED_EDGE,
+  ASKED_TIE,
   CENTER,
   type FillAim,
   type FillLink,
@@ -69,6 +70,8 @@ import type { FillPlay } from "./play.ts";
 export interface FillTarget extends Point {
   readonly value: number;
   readonly mark?: true;
+  /** As a `tie`, the side the point is on, to be tied (`play.tie`). */
+  readonly tie?: true;
 }
 
 /** What a step of the fill walk marks. */
@@ -381,17 +384,46 @@ export function fillHint<C extends object>(
             },
           },
         }),
+    // A side a firing ties is a step of its own, placed before the step that
+    // cites it, and marked by the player as a side tied (`play.tie`).
+    ...(module.play?.tie === undefined
+      ? {}
+      : {
+          ties: {
+            value: module.play.tie.value,
+            target: (b: FillBoard<C>, e: number): FillTarget => ({
+              ...pointOfElement(spaceOf(module, b), e),
+              value: 1,
+              tie: true,
+            }),
+            isTie: (t: FillTarget) => t.tie === true,
+            edgeAt: (b: FillBoard<C>, t: Point) =>
+              elementAtPoint(spaceOf(module, b), t),
+            edges: (b: FillBoard<C>) => b.tie?.length ?? 0,
+            held: (b: FillBoard<C>, e: number) => b.tie?.[e] === 1,
+            ring: {
+              kind: ASKED_TIE as MarkKind<unknown>,
+              of: (t: FillTarget): Point => ({ x: t.x, y: t.y }),
+            },
+          },
+        }),
     move: (targets, b) => {
       const cell = (t: FillTarget) => [t.y * b.w + t.x, t.value];
       const element = (t: FillTarget) =>
         module.answerSort === "edge"
           ? [elementAtPoint(spaceOf(module, b), t), t.value]
           : cell(t);
-      const set = targets.filter((t) => t.mark !== true).flatMap(element);
+      const set = targets
+        .filter((t) => t.mark !== true && t.tie !== true)
+        .flatMap(element);
+      const tie = targets
+        .filter((t) => t.tie === true)
+        .flatMap((t) => [elementAtPoint(spaceOf(module, b), t), t.value]);
       const mark = targets.filter((t) => t.mark === true).flatMap(cell);
       return {
         ...(set.length > 0 ? { set } : {}),
         ...(mark.length > 0 ? { mark } : {}),
+        ...(tie.length > 0 ? { tie } : {}),
       };
     },
     ...(module.STATED === undefined ? {} : { stated: module.STATED }),

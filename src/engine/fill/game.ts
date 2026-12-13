@@ -15,7 +15,7 @@ import { transposeDimensions } from "../game-id/params.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
 import { drawnAs, rulesCallouts } from "../hint/callouts.ts";
-import { drag, key, type PointerAction } from "../input/hint-gesture.ts";
+import { click, drag, key, type PointerAction } from "../input/hint-gesture.ts";
 import {
   LEFT_BUTTON,
   newCursor,
@@ -704,6 +704,11 @@ export function fillGame<C extends Clues<C> & object>(
     const aim = input.aim;
     const linked = new Set(aim !== null ? [] : marks.filter((_, i) => i % 2 === 0));
     const set = move.set ?? [];
+    // A side is tied by a press on it in notes mode.
+    const tie = input.tie;
+    const ties: PointerAction[] = [];
+    for (let i = 0; tie !== null && i < (move.tie ?? []).length; i += 2)
+      ties.push(click(tie.pointAt(b, ds, (move.tie ?? [])[i])));
     // The squares the secondary value rules out go first: a placement
     // may bring that value onto them (`rulesOut`), and a click after
     // would take it off again.
@@ -770,8 +775,12 @@ export function fillGame<C extends Clues<C> & object>(
       ...drags,
     ];
     // In notes mode a press on a square marks a side instead (`tie.ts`).
-    return ui.pencilMode === true
-      ? [key(PENCIL_MODE_BUTTON), ...actions, key(PENCIL_MODE_BUTTON)]
-      : actions;
+    const toggled = (of: PointerAction[]): PointerAction[] => [
+      key(PENCIL_MODE_BUTTON),
+      ...of,
+      key(PENCIL_MODE_BUTTON),
+    ];
+    if (ties.length > 0) return ui.pencilMode === true ? ties : toggled(ties);
+    return ui.pencilMode === true ? toggled(actions) : actions;
   }
 }

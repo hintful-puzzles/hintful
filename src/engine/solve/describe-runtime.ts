@@ -89,6 +89,7 @@ export {
   compass,
   lastOf,
   onward,
+  path,
   ray,
   slash,
   step,

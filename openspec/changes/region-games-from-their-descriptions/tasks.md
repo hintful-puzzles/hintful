@@ -1,6 +1,6 @@
 ## Next
 
-2.7e2, then on in order (design.md § "Decisions" 23).
+2.7e3, then on in order (design.md § "Decisions" 23).
 
 ## 1. Design
 
@@ -160,11 +160,12 @@ Subtasks are added as each game starts.
     - [x] 2.7e1 `straight` over points, and `line` in place of the four
           partial strikes: the ladder finishes the boards the hand-written
           Slant's does, counted (design.md § "Decisions" 23).
-    - [ ] 2.7e2 The ladder and Check & Save's verdict read the player's
-          ties, and the walk places a cited tie as a step (`path`), with its
-          gesture, ring and outline drawn.
+    - [x] 2.7e2 The hint reads the player's ties and asks for the ones its
+          steps cite. Look at a tie's ring between two discs at 2.7f.
     - [ ] 2.7e3 Every technique's words (`slant.description.yaml`'s steps,
-          said by each technique's `says`).
+          said by each technique's `says`). `leaning`'s `share`, `line`,
+          `pair` and `same` have stand-in words from 2.7e2, `line` outlining
+          only the pair's own numbers and no caps.
   - [ ] 2.7f The flip. Its hint's dead-end and loop steps mark squares,
         not points: a point with no number draws no mark.
 

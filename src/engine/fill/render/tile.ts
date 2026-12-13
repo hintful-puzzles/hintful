@@ -118,6 +118,8 @@ export function tileWordsOf<C extends Clues<C>>(
     readonly lineWord: Int32Array;
     readonly edgeWord: Int32Array;
     readonly hintWord: (x: number, y: number) => number;
+    /** The sides whose ties the hint reasons from. */
+    readonly citedTies: ReadonlySet<number>;
     readonly breaches: ReadonlyMap<number, Breach>;
     readonly aimWord: Int32Array | null;
   },
@@ -168,7 +170,7 @@ export function tileWordsOf<C extends Clues<C>>(
   highlit.forEach((k, i) => {
     ds.highlit.add(i, k);
   });
-  packTies(cx, ds.tied, shown, mistakes ?? [], ui);
+  packTies(cx, ds.tied, shown, mistakes ?? [], words.citedTies, ui);
   const along = alongOf(cx, shown, ui, hint !== undefined);
   const labels = labelsOf(cx, state);
   const balls = ballsOf(cx, shown, emptyIn(cx, shown));

@@ -57,6 +57,7 @@ import {
 import { type DescribedRulesOut, describedRulesOut } from "./described-rules-out.ts";
 import { type Judging, judgeWalked, type MovedFact } from "./move-judge.ts";
 import { type Clauses, statedSentence } from "./stated.ts";
+import { type Ties, tieWalk } from "./tie-steps.ts";
 
 /** What a step's highlights hold: the squares it decides, each with the value
  * it asks, and the squares drawn apart from the outline. */
@@ -258,6 +259,11 @@ interface FiringShape<
     markAt(state: State, cell: number): number;
     ring: { kind: MarkKind<unknown>; of(target: Target, state: State): unknown };
   };
+  /** Where a firing may tie two squares (`play.tie`): the tie is a step of
+   * its own, shown only before a step that cites it (`tie-steps.ts`). Its
+   * sentence marks the tie it asks as `{ring mark}`, and a sentence that
+   * cites ties marks their sides by their sort, `edge`. */
+  ties?: Ties<State, Target>;
   /** Each kind of step's words as the description states them: the compiled
    * module's `STATED`. A technique none of whose kinds it states is said by
    * `say`. */
@@ -420,21 +426,32 @@ export function describedFiringHint<
     ((spoken: unknown, state: State) => Sentence) | undefined
   >;
   const stated = spec.stated ?? {};
-  const { shows, marks } = spec;
+  const { shows, marks, ties } = spec;
   const isMark = (t: Target): boolean => marks?.isMark(t) === true;
+  const isTie = (t: Target): boolean => ties?.isTie(t) === true;
+  if (ties && spec.journey)
+    throw new Error(`${spec.name}: a firing that is a journey ties nothing`);
   // The element a target names: a square by its point, unless the answer's
   // elements are named otherwise. A mark is a square's.
   const { elements } = spec;
   const elementOf = (t: Point, state: State): number =>
     elements?.index(state, t) ?? t.y * spec.width(state) + t.x;
   // What a step asks is followed by slot: an element's value at its index,
-  // and a square's mark past every element.
-  const slots = (state: State): number => spec.size(state) * (marks ? 2 : 1);
+  // a square's mark past every element, and then each edge's tie.
+  const tieSlot = (state: State): number => spec.size(state) * (marks ? 2 : 1);
+  const slots = (state: State): number => tieSlot(state) + (ties?.edges(state) ?? 0);
   const slotOf = (t: Target, state: State): number =>
-    isMark(t) ? t.y * spec.width(state) + t.x + spec.size(state) : elementOf(t, state);
+    isMark(t)
+      ? t.y * spec.width(state) + t.x + spec.size(state)
+      : ties && isTie(t)
+        ? tieSlot(state) + ties.edgeAt(state, t)
+        : elementOf(t, state);
   const slotValue = (state: State, s: number): number => {
     const n = spec.size(state);
-    return s < n ? spec.valueAt(state, s) : (marks?.markAt(state, s - n) ?? -1);
+    if (s < n) return spec.valueAt(state, s);
+    const tie = s - tieSlot(state);
+    if (tie >= 0) return ties?.held(state, tie) ? 1 : 0;
+    return marks?.markAt(state, s - n) ?? -1;
   };
   // A technique is stated or overridden, never both: an override beside a
   // stated kind would silently win or lose by the order of a lookup.
@@ -508,6 +525,10 @@ export function describedFiringHint<
         return again;
       });
     const steps: Step[] = [];
+    const tieSteps =
+      ties === undefined
+        ? undefined
+        : tieWalk<State, Target, Move, H, Kind>(ties, state, m);
     for (
       let fired = 0;
       judging ? !judging.done(m) : fired < plan && !spec.done?.(state, m);
@@ -516,6 +537,7 @@ export function describedFiringHint<
       // What the board shows may hold a fact before the next firing does.
       if (judging?.done(m)) break;
       const before = m.grid.slice();
+      tieSteps?.before();
       const markedBefore = spec.marks === undefined ? null : m.marked.slice();
       const known = walk.graph.facts.length;
       const firstStep = steps.length;
@@ -527,7 +549,6 @@ export function describedFiringHint<
         judging?.took(walk.graph, known, f.entry.name, false);
         continue;
       }
-      fired++;
       const { says } = spokenOf<SaysOf>(f);
       // An ask's firing is its glance technique's.
       const technique = techniqueOf(f);
@@ -544,6 +565,10 @@ export function describedFiringHint<
         elementAt,
         unseen,
       );
+      const tied = tieSteps?.tied(f.facts) ?? null;
+      if (tied !== null) askTie(decided, state, tied, kind);
+      // A tie is no step of the plan's own, so it is none of its length.
+      else fired++;
       // The squares its placing techniques went on to decide.
       const followed: Target[] = [];
       if (spec.consequences !== false)
@@ -564,8 +589,8 @@ export function describedFiringHint<
       for (const [leg, group] of stepGroups(decided, followed, each).entries()) {
         const targets = [...group, ...followed];
         // The squares it decides, and apart from them the marks it sets.
-        const cells = group.filter((t) => !isMark(t));
-        const setMarks = group.filter(isMark);
+        const cells = group.filter((t) => !isMark(t) && !isTie(t));
+        const setMarks = group.filter((t) => isMark(t) || isTie(t));
         const fills = squaresOf(each ? cells.map(index) : filledBy(f));
         // What the squares of this step have of their own joins the firing's.
         const squares = cells.map(index);
@@ -637,14 +662,7 @@ export function describedFiringHint<
                 placing: (n: number) =>
                   cells.filter((t) => spec.want(t) === n).map(ringed),
                 consequences: followed.map(ringed),
-                ...(marks === undefined || setMarks.length === 0
-                  ? {}
-                  : {
-                      marking: {
-                        kind: marks.ring.kind as MarkKind<Point>,
-                        els: setMarks.map((t) => marks.ring.of(t, state) as Point),
-                      },
-                    }),
+                ...markingOf(setMarks, state),
                 marks: {
                   // What a step reasons from is not what its placing
                   // techniques drag along.
@@ -700,11 +718,13 @@ export function describedFiringHint<
         ) as H;
         const step = { rung: kind, explanation: words.text, words, highlights };
         if (spec.journey === undefined) {
-          steps.push({
+          const whole: Step = {
             ...step,
             move: spec.move(targets, state),
             ...(continued && leg > 0 ? { continuesPrevious: true } : {}),
-          });
+          };
+          if (tieSteps === undefined) steps.push(whole);
+          else tieSteps.take(steps, whole, tied, says, before);
           continue;
         }
         const { journey } = spec;
@@ -723,10 +743,10 @@ export function describedFiringHint<
         walk.graph,
         known,
         walked.name?.(technique) ?? f.entry.name,
-        steps.length > firstStep,
+        steps.length > firstStep || tied !== null,
       );
     }
-    return steps;
+    return tieSteps?.plan(steps) ?? steps;
   };
 
   const judgeMove = (before: State, after: State): MoveVerdict | null => {
@@ -811,6 +831,31 @@ export function describedFiringHint<
       : {}),
   };
 
+  /** A firing that ties side `tied` asks for the tie, and for nothing else:
+   * `decided` gains its target. */
+  function askTie(decided: Target[], state: State, tied: number, kind: string): void {
+    if (ties === undefined || decided.length > 0)
+      throw new Error(`${spec.name}: ${kind} ties a side and does more`);
+    decided.push(ties.target(state, tied));
+  }
+
+  /** The marks a step sets, a tie or squares' marks, as its words'
+   * `{ring mark}` draws them. */
+  function markingOf(
+    set: readonly Target[],
+    state: State,
+  ): { marking?: { kind: MarkKind<Point>; els: Point[] } } {
+    if (set.length === 0) return {};
+    const ring = isTie(set[0]) ? ties?.ring : marks?.ring;
+    if (ring === undefined) return {};
+    return {
+      marking: {
+        kind: ring.kind as MarkKind<Point>,
+        els: set.map((t) => ring.of(t, state) as Point),
+      },
+    };
+  }
+
   /** The squares a firing's `facts` decide, still open as it found them on
    * `before`, each with what it has of its own; then the marks it sets that
    * `markedBefore` lacks, so a link is drawn once its tent is. */
@@ -867,7 +912,9 @@ export function describedFiringHint<
     };
     if (!step.words) return { ...narrowed, explanation: step.explanation };
     const ringKind: MarkKind<Target> = elements?.ringKind ?? CELL;
-    const kept = new Set(left.filter((t) => !isMark(t)).map((t) => ringKind.key(t)));
+    const kept = new Set(
+      left.filter((t) => !isMark(t) && !isTie(t)).map((t) => ringKind.key(t)),
+    );
     const markKind = marks?.ring.kind;
     const keptMarks = new Set(
       left.filter(isMark).map((t) => markKind?.key(marks?.ring.of(t, state)) ?? ""),

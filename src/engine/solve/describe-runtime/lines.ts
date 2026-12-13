@@ -412,6 +412,41 @@ export function through(
 }
 
 /**
+ * `path(a, z, E)`: the edges of a shortest way from cell `a` to cell `z`
+ * across the edges `E`, in order from `a`; none where `a` is `z` or no way
+ * joins them.
+ */
+export function path(
+  sp: GridSpace,
+  a: number,
+  z: number,
+  E: readonly number[],
+): readonly number[] {
+  if (a < 0 || z < 0 || a === z) return [];
+  const open = new Set(E);
+  /** Each cell reached, by the cell and the edge it was reached from. */
+  const from = new Map<number, readonly [number, number]>([[a, [-1, -1]]]);
+  const queue = [a];
+  for (let i = 0; i < queue.length && !from.has(z); i++) {
+    const c = queue[i];
+    sp.edgeAdj[c].forEach((q, k) => {
+      const e = sp.cellEdges[c][k];
+      if (from.has(q) || !open.has(e)) return;
+      from.set(q, [c, e]);
+      queue.push(q);
+    });
+  }
+  const out: number[] = [];
+  for (let at = z; at !== a; ) {
+    const step = from.get(at);
+    if (step === undefined) return [];
+    out.push(step[1]);
+    at = step[0];
+  }
+  return out.reverse();
+}
+
+/**
  * `through(c, {e in edges where P})`: {@link through} over the edges `crosses`
  * holds of, asked only of the edges the walk from `c` meets. A set of edges
  * stated in place, not bound, is read this way, so a walk along one piece of

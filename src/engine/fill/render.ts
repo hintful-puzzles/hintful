@@ -348,6 +348,7 @@ export function fillRender<C extends Clues<C>>(
       lineWord,
       edgeWord,
       hintWord: hint.hintWord,
+      citedTies: hint.citedTies,
       breaches,
       aimWord,
     });

@@ -146,6 +146,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `described-hint.ts` — what a hint reads off a firing |
 | – `described-firing-hint.ts` — a described game's hint, a step a firing |
 | – `glance.ts` — marks a board shows at a glance, and asking for a deeper one |
+| – `tie-steps.ts` — where a hint places the ties its steps cite |
 | – `move-judge.ts` — whether the player's last move followed from the board |
 | – `described-rules-out.ts` — `Game.rulesOut` from the description |
 | – `described-edge-hint.ts` — the same, where the answer is on the edges |
@@ -1881,6 +1882,14 @@ and gives the kind its ring is drawn on: the fill engine names an edge by its
 half-grid point, rings it as `ASKED_EDGE` (`fill/marks.ts`, drawn by
 `fill/render/sites/edge-rings.ts`) and clicks it there; the marks a step
 reasons from stay squares. Exemplar: `engine/fill/hint.ts`.
+
+### `tie-steps.ts` — where a hint places the ties its steps cite
+
+A firing that ties two squares (`play.tie`) is a step of its own
+(`described-firing-hint.ts` makes it), shown only where a later step cites the
+tie. `tieWalk` keeps each as the walk goes and `placeTies` puts it before the
+first step that cites it, or where the walk found it once its sentence has
+expired.
 
 ### `glance.ts` — marks a board shows at a glance, and asking for a deeper one
 

@@ -409,8 +409,16 @@ description author acts on:
   that they slant alike): one note a side, on a board of buttons with its
   answer on the squares, in a notes mode of its own. It names a mark on the
   edges and the one value the tie says it holds, and the mark's `of` is what
-  Check & Save judges it by. The ladder reads the mark and not the player's
-  ties. No board keeps both ties and candidate notes.
+  Check & Save judges it by. A side the player tied starts the ladder with
+  that value alone. No board keeps both ties and candidate notes.
+- **A tie the ladder makes is a hint step of its own** (`tie-steps.ts`): a
+  technique strikes its side down to the tie's value in one firing, saying
+  `{ring mark}`, and does nothing else. The plan shows it only where a later
+  step cites it, placed before that step, or where the walk found it once a
+  square its sentence speaks of has been filled. A sentence cites ties by
+  marking their sides, `outline: { edge: … }`, mostly a way through the tied
+  ones, `path(a, b, E)`, and names the squares it speaks of and draws nowhere
+  in `marks.reads`, which is how the plan knows when it has expired.
 - **A mark on the cells may name a clue** (`notation: "one of clues(kind)"`,
   Galaxies' arrow): read `arrow(c)`, the clue or none, and made by
   `mark(c, q)`, which is false where `c` names another clue. Its `means`
@@ -437,6 +445,9 @@ description author acts on:
   partner losing its arrow with it, and the reach goes in mirror pairs
   (Galaxies'). The hint plays an arrow as the drag from its clue, one for
   each pair of squares.
+- **`path(a, b, E)` is the edges of a shortest way from `a` to `b` across
+  the edges `E`**, none where there is none: what a sentence outlines of a
+  chain it read with `through`.
 - **`through(c, E)` is `c` and the cells reached from it across the edges
   `E`**, each between two squares side by side: Slant's squares marked
   alike with one. Bind `E` once by `=`, since it is a set over every edge.

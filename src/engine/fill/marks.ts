@@ -16,6 +16,10 @@ export interface AskedEdge extends Point {
 
 export const ASKED_EDGE: MarkKind<AskedEdge> = { name: "edge", key: CELL.key };
 
+/** A side a step asks the player to tie (`play.tie`), at its half-grid
+ * point. */
+export const ASKED_TIE: MarkKind<Point> = { name: "tie", key: CELL.key };
+
 /** A clue at a center a step reasons from, at its half-grid point. */
 export const CENTER: MarkKind<Point> = { name: "center", key: CELL.key };
 

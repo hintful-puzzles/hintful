@@ -59,6 +59,7 @@ const GEOMETRY = new Set([
   "linked",
   "straight",
   "through",
+  "path",
   "w",
   "h",
   "order",
@@ -104,6 +105,7 @@ const TILING_HAS = new Set([
   "edges",
   "edge",
   "through",
+  "path",
   "connected",
   "cuts",
   "cut_edges",
@@ -203,7 +205,8 @@ export function rectCall(fn: string, vs: readonly Val[], env: Env): Val | null {
  * the mark on the edges, the squares round a point and a square's corners,
  * which way a diagonal runs
  * through one, the points the diagonals join, and the cells joined across a
- * set of edges. `null` for any other function.
+ * set of edges, with the edges of a way between two. `null` for any other
+ * function.
  */
 export function diagonalCall(fn: string, vs: readonly Val[], env: Env): Val | null {
   const arity = (n: number): void => {
@@ -304,6 +307,19 @@ export function diagonalCall(fn: string, vs: readonly Val[], env: Env): Val | nu
       return {
         code: `linked(sp, (${x}: number) => ${read.code}, ${vs[0].code})`,
         sort: setOf(elem("point")),
+      };
+    }
+    case "path": {
+      arity(3);
+      const E = vs[2];
+      if (!isSetOf(E.sort, "edge"))
+        throw new CompileError(
+          `path(a, b, E): E is a set of edges, not ${show(E.sort)}`,
+        );
+      env.used.add("path");
+      return {
+        code: `path(sp, ${cell(0)}, ${cell(1)}, ${E.code})`,
+        sort: setOf(elem("edge")),
       };
     }
     case "through": {
