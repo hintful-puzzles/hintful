@@ -1077,7 +1077,7 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
       saysFields.variants,
       tenv.factSays?.sorts ?? null,
       undefined,
-      null,
+      env.rings ?? null,
       env.numerals ? t.binders : null,
     );
   // The game's hook supplies a technique's terms whichever arm held, so every

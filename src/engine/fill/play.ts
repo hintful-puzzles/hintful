@@ -22,6 +22,7 @@ import type { AimDrag } from "./aim-drag.ts";
 import type { Way } from "./along.ts";
 import type { ClaimDrag } from "./claim-drag.ts";
 import type { ClickCycles } from "./click.ts";
+import type { FollowDrag } from "./follow-input.ts";
 import type { ReorderDrag } from "./order.ts";
 import type { SelectShape } from "./select.ts";
 import type { SquarePress } from "./square-drag.ts";
@@ -276,6 +277,11 @@ export interface FillPlay {
      * default, which G flips. */
     readonly possible: { readonly kw: string; readonly name: string };
   };
+  /** On an answer on the cells whose value names the square it links to, a
+   * board of linked chains (`follow.ts`): each square draws the direction of
+   * the clue kind `arrow`, and its chain's squares are numbered from a given
+   * of the clue kind `number`. */
+  readonly follow?: { readonly number: string; readonly arrow: string };
   /** Beside `trace`, the techniques whose lines a hint's step also draws
    * from its own, by id, each with what the step adds to its move
    * (`engine/hint/carried.ts`). */
@@ -397,6 +403,9 @@ export interface FillUi {
   /** On such a board, or one of spans, whether a hub or island whose lines
    * are drawn is lifted. */
   satisfied?: boolean;
+  /** On a board of linked chains, the drag from a square
+   * (`follow-input.ts`). */
+  followDrag?: FollowDrag | null;
   /** On a board of spans, the drag from an island (`spans-input.ts`). */
   spanDrag?: SpanDrag | null;
   /** On such a board, whether where a line could go is shown. */

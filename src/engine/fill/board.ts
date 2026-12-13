@@ -71,6 +71,9 @@ export const listOf = <C>(dealt: C, kind: keyof C): ClueList => dealt[kind] as C
 /** What a fill game's compiled module offers the engine, over its clues
  * `C`. */
 export interface FillModule<C> {
+  /** The square `c`'s value `d` links it to, -1 for none, on a board of
+   * linked chains (`play.follow`). */
+  toOf?(sp: GridSpace, dealt: C, c: number, d: number): number;
   /** The clues read off the dealt ones as a board loads (`deal.spelled`). */
   readonly spelled?: (sp: GridSpace, dealt: C) => Partial<C>;
   /** The words a dictionary lists of `n` letters, and the records the marks
@@ -425,6 +428,10 @@ export interface FillBoard<C> {
    * `null` on a board that keeps none, and on the view of one drawn in its
    * order. */
   readonly order: Int32Array | null;
+  /** On a board of linked chains (`play.follow`, `follow.ts`), each square's
+   * number, derived from its links and the numbers it showed before; `null`
+   * on any other board. */
+  readonly chain: Int32Array | null;
 }
 
 /** What a board's space is built from: its stored size, its clues, among
@@ -577,6 +584,10 @@ export function newBoard<C>(
   for (const c of elements) {
     const only = onlyValue(module.domainOf(sp, dealt, c));
     if (only === 0) continue;
+    // A square with one square to link to is the player's to link; only one
+    // that links nowhere is held from the start.
+    if (module.play?.follow !== undefined && module.toOf?.(sp, dealt, c, only) !== -1)
+      continue;
     values[c] = only;
     fixed[c] = 1;
   }
@@ -614,6 +625,7 @@ export function newBoard<C>(
       ]),
     ),
     dividers: module.play?.dividers === true ? new Int32Array(w).fill(-1) : null,
+    chain: module.play?.follow === undefined ? null : new Int32Array(w * h),
     order:
       module.play?.order === true ? Int32Array.from({ length: w }, (_, i) => i) : null,
   };

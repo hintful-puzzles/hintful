@@ -166,6 +166,8 @@
   "src/engine/testing/fixtures/stretching/stretching.description.yaml#tooLong": "879d33c6cf4d8230",
   "src/engine/testing/fixtures/stretching/stretching.description.yaml#twoClues": "6efa0bb94ecfcd0f",
   "src/engine/testing/fixtures/stretching/stretching.description.yaml#unreachable": "e5203882df688c20",
+  "src/engine/testing/fixtures/stringing/stringing.description.yaml#onlyBefore": "17eef5b06631a0c4 held",
+  "src/engine/testing/fixtures/stringing/stringing.description.yaml#onlyNext": "3953ba6be8f16211 held",
   "src/engine/testing/fixtures/tallying/tallying.description.yaml#corner": "c8fa19b0f9a329ea",
   "src/engine/testing/fixtures/tallying/tallying.description.yaml#full": "8ee3487dd946315b",
   "src/engine/testing/fixtures/tallying/tallying.description.yaml#room": "1629d7e577f21037",

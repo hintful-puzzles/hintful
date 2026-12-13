@@ -207,6 +207,17 @@ interface FiringShape<
   /** What a step's highlights hold, where it is more than the targets and the
    * strand. */
   highlights?(marked: Marked<Target>, state: State): H;
+  /** Where a decided fact is a relation between two things a step rings
+   * apart (a link, by the arrow it leaves and the square it reaches): each
+   * sort's kind, and the points of each a step's targets ring, which a
+   * sentence names `{ring <sort>: …}`. */
+  ringSorts?: {
+    readonly kinds: Readonly<Record<string, MarkKind<Point>>>;
+    of(
+      targets: readonly Target[],
+      state: State,
+    ): Readonly<Record<string, readonly Point[]>>;
+  };
   /** The description's `rulesOut`, the compiled module's `RULES_OUT`: the
    * game then has `Game.rulesOut` from the hooks, built from the same walk
    * (`described-rules-out.ts`). */
@@ -242,6 +253,10 @@ interface FiringShape<
   /** Whether element `e`, changed by a move that left `after`, was only
    * cleared by it, so the change is not the player's to judge a step by. */
   cleared?(after: State, e: number): boolean;
+  /** Whether element `e`, changed by `move`, was changed by the board and not
+   * by the player: a link it makes itself, or the one a new link takes the
+   * place of. */
+  byBoard?(move: Move, e: number): boolean;
   /** How many elements the answer has. */
   size(state: State): number;
   /** The value an element holds as the description reads it, 0 for none. */
@@ -560,14 +575,17 @@ export function describedFiringHint<
    * says they are made, past the plan's length. */
   const plan = spec.plan ?? DEFAULT_PLAN;
   /** The kind each sort a role may mark is drawn on, for the words. */
-  const sortKinds =
-    spec.sorts === undefined
-      ? {}
-      : {
-          kinds: Object.fromEntries(
-            Object.entries(spec.sorts).map(([k, v]) => [k, v.kind]),
-          ),
-        };
+  const sortKinds = {
+    kinds: {
+      ...Object.fromEntries(
+        Object.entries(spec.sorts ?? {}).map(([k, v]) => [k, v.kind]),
+      ),
+      ...spec.ringSorts?.kinds,
+    },
+  };
+  /** The ring by sort, where a step rings a relation's ends apart. */
+  const ringRole = (cells: readonly Target[], state: State) =>
+    spec.ringSorts === undefined ? {} : { ring: spec.ringSorts.of(cells, state) };
   const stepsAt = (state: State, cap: number, judging?: Judging): Step[] => {
     const walked = spec.walk(state, cap);
     if (walked === null) return [];
@@ -756,6 +774,7 @@ export function describedFiringHint<
                   ),
                   stripes: roleOf("stripes", stripes.map(pointOf)),
                   strand: roleOf("strand", strand.map(pointOf)),
+                  ...ringRole(cells, state),
                 },
                 ...sortKinds,
                 terms: {
@@ -899,7 +918,8 @@ export function describedFiringHint<
           slots(state),
           (i) => slotValue(state, i),
           (i) =>
-            i < spec.size(state) && spec.cleared?.(after, i) === true
+            i < spec.size(state) &&
+            (spec.cleared?.(after, i) === true || spec.byBoard?.(m, i) === true)
               ? slotValue(state, i)
               : slotValue(after, i),
         ),
@@ -1032,8 +1052,17 @@ export function describedFiringHint<
     const keptMarks = new Set(
       left.filter(isMark).map((t) => markKind?.key(marks?.ring.of(t, state)) ?? ""),
     );
+    const { ringSorts } = spec;
+    const keptSorts = new Set(
+      ringSorts === undefined
+        ? []
+        : Object.entries(ringSorts.of(left, state)).flatMap(([sort, ps]) => {
+            const kind = ringSorts.kinds[sort];
+            return ps.map((p) => `${kind.name} ${kind.key(p)}`);
+          }),
+    );
     const words = step.words.narrow((role, kind, key) =>
-      role !== "ring"
+      role !== "ring" || keptSorts.has(`${kind} ${key}`)
         ? true
         : kind === ringKind.name
           ? kept.has(key)

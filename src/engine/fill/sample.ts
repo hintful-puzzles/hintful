@@ -39,6 +39,7 @@ export type Sample =
   | OnceSample
   | PathsSample
   | ThinnedSample
+  | TrailSample
   | SearchSample
   | UniformSample
   | SpansSample
@@ -145,6 +146,15 @@ export interface PathsSample {
     };
   };
   readonly rest: number;
+}
+
+/** A trail through every square (`generate/trail.ts`), on a board of linked
+ * chains (`play.follow`): the answer links each square to the trail's next,
+ * the arrow clue points that way and the number clue numbers it. With the
+ * flag `corners` on, or none named, it runs from the top left square to the
+ * bottom right one. */
+export interface TrailSample {
+  readonly trail: { readonly corners?: string };
 }
 
 /** A full answer on a king's space thinned edge by edge

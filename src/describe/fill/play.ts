@@ -28,6 +28,7 @@ import { checkBeneath, recordHoldsOf } from "./beneath.ts";
 import { checkClosed, closedOf } from "./closed.ts";
 import { answerEnv, param } from "./emit.ts";
 import { checkFeatures, featuresOfFn } from "./features.ts";
+import { checkFollow, toOfFn } from "./follow.ts";
 import { checkLines } from "./lines.ts";
 import { linksOf } from "./links.ts";
 import { checkGaps, checkSigns, marginsOf } from "./locations.ts";
@@ -487,6 +488,7 @@ export function playOf(
   checkSets(json, p);
   checkLines(json, d, p);
   checkCarries(d, p);
+  checkFollow(d, p);
   checkWhole(json, whole);
   if (rest.covers !== undefined && values[rest.covers.value] === undefined)
     throw new CompileError(
@@ -631,6 +633,7 @@ export function playOf(
     ...closedOf(closed ?? null, env, measured),
     ...highlightedOf(highlights, env, measured),
     ...wholeOthersOf(whole?.others ?? null, env, measured),
+    ...toOfFn(d, p, env, measured),
     ...featuresOfFn(features?.of ?? null, env, measured),
     ...recordHoldsOf(json, d, env, measured),
     ...(p.along === undefined || p.list === undefined

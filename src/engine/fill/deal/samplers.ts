@@ -10,7 +10,9 @@ import { isOn, settingOf } from "../../game-id/settings/settings.ts";
 import { isUnder } from "../../game-id/settings/under.ts";
 import { growIslands } from "../../generate/islands.ts";
 import { rimWalk } from "../../generate/rim-walk.ts";
+import { directionTo, growTrail } from "../../generate/trail.ts";
 import { unlikeAreas } from "../../generate/unlike-areas.ts";
+import { randomUpto } from "../../random/index.ts";
 import { clueList, inHexagon } from "../../solve/describe-runtime.ts";
 import { type Clues, elementsOf, topValue } from "../board.ts";
 import { dividePartition } from "../divide.ts";
@@ -82,6 +84,7 @@ type SampleKey =
   | "once"
   | "paths"
   | "thinned"
+  | "trail"
   | "scatter"
   | "spans"
   | "uniform"
@@ -223,6 +226,43 @@ const SAMPLERS: {
     // In by the left side (3), out by the bottom (2).
     const at = [path[0], path[path.length - 1]];
     return { g, grown: null, own: { [ends]: clueList(at, [3, 2], sp.cells.length) } };
+  },
+  trail(sample, cx) {
+    const { follow } = cx.module.play ?? {};
+    const { sp } = cx;
+    if (follow === undefined || sp.cells.length !== sp.w * sp.h)
+      throw new Error("deal sample trail: a board of chains with no holes");
+    const n = sp.cells.length;
+    const { corners } = sample.trail;
+    let head = 0;
+    let tail = n - 1;
+    if (corners !== undefined && !isOn(cx.deal, cx.p, corners)) {
+      head = randomUpto(cx.rs, n);
+      tail = (head + 1 + randomUpto(cx.rs, n - 1)) % n;
+    }
+    const trail = growTrail(sp.w, sp.h, cx.rs, head, tail);
+    if (trail === null) return answer(null);
+    // The last square links to none, its value 1, and its arrow points up.
+    const g = new Uint8Array(n).fill(1);
+    const arrows = new Array<number>(n).fill(1);
+    const numbers = new Array<number>(n);
+    trail.forEach((c, k) => {
+      numbers[c] = k + 1;
+      const to = trail[k + 1];
+      if (to === undefined) return;
+      arrows[c] = directionTo(sp.w, c, to);
+      g[c] =
+        1 +
+        Math.max(
+          Math.abs((to % sp.w) - (c % sp.w)),
+          Math.abs(Math.floor(to / sp.w) - Math.floor(c / sp.w)),
+        );
+    });
+    const own = {
+      [follow.number]: clueList(sp.cells, numbers, n),
+      [follow.arrow]: clueList(sp.cells, arrows, n),
+    };
+    return { g, grown: null, own };
   },
   walls(sample, cx) {
     const parts = dividePartition(sample.walls.division, cx.sp, cx.sizes, cx.rs, (id) =>

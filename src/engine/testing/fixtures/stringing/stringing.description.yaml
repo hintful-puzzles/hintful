@@ -1,0 +1,232 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: squares linked into one numbered sequence, each
+# pointing along its arrow to the next. For the fill engine's tests of linked
+# chains (`play.follow`), of the trail sample and of the arrow-a-square desc,
+# on a description that names no game.
+game: stringing
+produces: lines
+sizes:
+  # A square's link is a value of the candidate mask, at most 31, so a side
+  # is at most 31 squares.
+  w: { min: 2, max: 9 }
+  h: { min: 2, max: 9 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+answer:
+  # 1 is the last square, which links to none. Any other value d links a
+  # square to the one d - 1 squares along its arrow.
+  value:
+    sort: cell
+    domain: >-
+      {d in range(1, w + h) where (d = 1) = (clue(number, c) = |cells|)
+      and (d = 1 or compass(c, clue(arrow, c), d - 1) != none)}
+    to: "compass(c, clue(arrow, c), d - 1)"
+define:
+  # The squares whose arrows point at square j: along each direction from
+  # j, those whose arrow points back the other way.
+  aims(j): >-
+    set(p over a in range(1, 8), k in range(1, w + h), p = compass(j, a, k)
+    where p != none and clue(arrow, p) = (a + 3) mod 8 + 1)
+  # Whether a square already links into square j.
+  entered(j): "exists p in aims(j): to(p) = j"
+  # One past the number of square e, where e ends a chain: counted along the
+  # links from each square given a number whose links reach e. Stated for
+  # the end, so it is counted once a chain.
+  top(e): >-
+    min(g in cells where e in chain(g) and clue(number, g) != none
+    of clue(number, g) + |chain(g)|)
+  # The number square c holds: its own, or one counted along its links from
+  # a square given one; none where its links reach none, or run into a loop.
+  num(c): >-
+    min(e in {last(c)} where e != none and top(e) != none of top(e) - |chain(c)|)
+  # Whether some square holds number k.
+  held(k): "count(x in cells where num(x) = k) > 0"
+  # How many numbers in a row after square c's are held by no square, and
+  # before it: the room its links may still take, read from c's number
+  # outward. None where no number is held beyond it, which the first and
+  # last numbers always are.
+  roomAfter(c): "min(k in range(num(c) + 1, |cells|) where held(k) of k - num(c) - 1)"
+  roomBefore(c): "min(k in range(1, num(c) - 1) where held(k) of num(c) - k - 1)"
+  # Whether square c's number and square j's let c link into j: j's follows
+  # c's, or where one of the two has a number, the squares the other's links
+  # join fit in the room beside it. A square c links to none yet ends its
+  # links, and a square j no square links into starts them.
+  fits(c, j): >-
+    (num(c) = none and num(j) = none)
+    or (num(c) != none and num(j) != none and num(j) = num(c) + 1)
+    or (num(c) != none and num(j) = none and |chain(j)| <= roomAfter(c))
+    or (num(c) = none and num(j) != none
+    and count(x in cells where c in chain(x)) <= roomBefore(j))
+  # The squares square c's arrow points at.
+  pointed(c): >-
+    set(t over d in range(1, w + h), t = compass(c, clue(arrow, c), d)
+    where t != none)
+  # Whether square c, which links to none yet, may link into square j: no
+  # square links into j, j's links do not lead round to c, and the numbers
+  # let it.
+  may(c, j): "not entered(j) and c not in chain(j) and fits(c, j)"
+  # Whether given number k is the least given past given number j.
+  nextGiven(j, k): >-
+    v(k) > v(j) and not (exists q in clues(number): v(q) > v(j) and v(q) < v(k))
+shape:
+  # The links run through every square in one sequence, from the first.
+  - "exists c in cells: |chain(c)| = |cells|"
+rules:
+  # Every square has an arrow, and the first and last numbers are given.
+  dealt: >-
+    (forall c in cells: clue(arrow, c) != none)
+    and (exists c in cells: clue(number, c) = 1)
+    and (exists c in cells: clue(number, c) = |cells|)
+# What the numbers' clues say of the numbers between two given ones, counted
+# from each end, so that a number placed twice, or a number and the next
+# placed off its arrow, shows while the links between are still being made.
+implied:
+  # Between given numbers j and k, the square i links on from j's is the
+  # square that many short of k's: one square holds each number.
+  between: >-
+    forall j in clues(number), k in clues(number) where nextGiven(j, k),
+    i in range(0, v(k) - v(j)),
+    x in cells where onward(at(j), i) = x,
+    y in cells where onward(y, v(k) - v(j) - i) = at(k): x = y
+  # The square holding each number between them points at the next.
+  pointing: >-
+    forall j in clues(number), k in clues(number) where nextGiven(j, k),
+    i in range(0, v(k) - v(j) - 1),
+    x in cells where onward(at(j), i) = x,
+    y in cells where onward(y, v(k) - v(j) - i - 1) = at(k):
+    exists e in range(1, w + h): compass(x, clue(arrow, x), e) = y
+  # No square leads to the first number.
+  first: "forall j in clues(number) where v(j) = 1, y in cells where at(j) in chain(y): y = at(j)"
+clues:
+  # A square's arrow, 1 up, and on clockwise to 8, up and left.
+  arrow: { at: cell, value: "range(1, 8)", means: "true" }
+  # A square's number: its place in the sequence, counted from 1.
+  number:
+    at: cell
+    value: "range(1, w * h)"
+    means: "|chain(at)| = |cells| + 1 - v"
+freedom: { kind: fill }
+play:
+  follow: { number: number, arrow: arrow }
+  plain: [number, arrow]
+  boards: [3x3c, 4x4c]
+  hintMarks:
+    ring: the link the step decides.
+deal:
+  answer: a sequence through every square, each square's arrow pointing on to the next
+  arrow: every square's
+  number: the first and last, and as many more as the board stays at its tier
+  tier: one of the tiers
+  sample:
+    trail: { corners: corners }
+  hide:
+    number: { keep: "clue(number, at) = 1 or clue(number, at) = |cells|" }
+settings:
+  corners:
+    kind: flag
+    letter: c
+    onBelow: 32
+    kw: corners
+    name: Start and end in corners
+    words: { on: "from corner to corner", off: free ends }
+    doc: The sequence runs from the top left square to the bottom right one.
+id:
+  - { each: arrow, letters: abcdefgh, given: number }
+tierLetters: eu
+unnamedTier: Easy
+tiers: [Easy, Unreasonable]
+names:
+  onlyNext: "the only square that can come next"
+  onlyBefore: "the only arrow that can lead in"
+techniques:
+  # Of the squares an arrow points at, only one can come next: every other
+  # already has a square before it, leads round to the arrow, or holds a
+  # number that cannot follow. The arrow links to it. One with none left
+  # makes the marks inconsistent. The last square links to none.
+  - kind: one.cell
+    as: onlyNext
+    tier: Easy
+    with:
+      square: "not known(c) and 1 not in cand(c)"
+      options: "{d in cand(c) where may(c, compass(c, clue(arrow, c), d - 1))}"
+    # The squares pointed at are striped, the ringed one among them, and each
+    # reason another is ruled out is a bit of why: it has a square before it,
+    # leads round to the arrow, or holds a number that cannot follow.
+    says:
+      terms:
+        rivals: "|pointed(c)| - 1"
+        why: >-
+          sum(z in {c} where exists t in pointed(c):
+          c not in chain(t) and entered(t) and not may(c, t) of 1)
+          + sum(z in {c} where exists t in pointed(c): c in chain(t) of 2)
+          + sum(z in {c} where exists t in pointed(c):
+          c not in chain(t) and not entered(t) and not may(c, t) of 4)
+      marks: { stripes: "set(t over t in pointed(c) where |pointed(c)| > 1)" }
+      wordings:
+        - when: "rivals = 0"
+          look: "{ring arrow: this arrow} points only at {ring square: the ringed square}"
+          move: "it must come next"
+        - when: "rivals = 1"
+          look: >-
+            {ring arrow: this arrow}'s {stripes: other square}
+            {or why: follows another | is in its chain | holds the wrong number}
+          move: "only {ring square: the ringed one} can follow"
+        - look: >-
+            {ring arrow: this arrow}'s {stripes: other squares}
+            {or why: follow others | are in its chain | hold the wrong number}
+          move: "only {ring square: the ringed one} can follow"
+  # Of the arrows pointing at a square, only one can lead into it, the
+  # others ruled out the same way, or already linking elsewhere. It links
+  # into it. Every square but the first has one, so one with none left
+  # makes the marks inconsistent.
+  - kind: one.place
+    as: onlyBefore
+    tier: Easy
+    with:
+      group: "j in cells where clue(number, j) != 1 and not entered(j)"
+      set: aims(j)
+      may: "not known(c) and 1 not in cand(c) and may(c, j)"
+      move: "(forall d in cand(c) where compass(c, clue(arrow, c), d - 1) = j: place(c, d))"
+    # The other arrows pointing at the square are outlined; the last square's
+    # points nowhere. A taken rival's link is drawn, so "already" would add
+    # only width.
+    says:
+      terms:
+        rivals: >-
+          count(i in aims(j) where 1 not in cand(i)
+          and (known(i) or not may(i, j)))
+        why: >-
+          sum(z in {j} where exists i in aims(j):
+          1 not in cand(i) and known(i) and compass(i, clue(arrow, i), 1) != none
+          of 1)
+          + sum(z in {j} where exists i in aims(j):
+          1 not in cand(i) and not known(i) and i in chain(j) of 2)
+          + sum(z in {j} where exists i in aims(j):
+          1 not in cand(i) and not known(i) and i not in chain(j)
+          and not may(i, j) of 4)
+      marks:
+        outline: >-
+          set(i over i in aims(j) where 1 not in cand(i)
+          and (known(i) or not may(i, j)))
+      wordings:
+        - when: "rivals = 0"
+          look: "only {ring arrow: this arrow} points at {ring square: the ringed square}"
+          move: "the square must follow it"
+        - when: "rivals = 1"
+          look: >-
+            {outline: the outlined arrow} into {ring square: the ringed square}
+            {or why: leads elsewhere | is in its chain | holds the wrong number}
+          move: "it must follow {ring arrow: this arrow}"
+        - look: >-
+            {outline: the outlined arrows} into {ring square: the ringed square}
+            {or why: lead elsewhere | are in its chain | hold the wrong number}
+          move: "it must follow {ring arrow: this arrow}"
+# Signpost's sentences, spoken through the hint's voice (`hint.ts`): a step
+# rings the arrow its link leaves by and the square it arrives at, stripes the
+# squares an arrow points at and outlines the other arrows into a square. The
+# reasons its `rivals` other squares or arrows are ruled out are the bits of
+# `why`: one already has a link (taken), is in the arrow's own chain, or holds
+# a number that cannot follow (the sentence has no room to tell a wrong number
+# from one that cannot fit the gap).

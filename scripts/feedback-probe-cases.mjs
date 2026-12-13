@@ -7380,4 +7380,32 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/fill/follow.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/stringing/stringing.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "settleFollow",
+        why: "a number is not linked to the next one its arrow reaches",
+        find: "if (d === 0) continue;",
+        replace: "continue;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/follow-input.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/stringing/stringing.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "followInput",
+        why: "a right drag off the board takes one square's links alone",
+        find: "before ? [from] : setMates(board, from)",
+        replace: "[from]",
+      },
+    ],
+  },
 ];

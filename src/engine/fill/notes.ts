@@ -29,6 +29,7 @@ import {
 import { applyDivider, type DividerMove, isDividerShaped } from "./dividers.ts";
 import { applyDone, type DoneMove, isDoneShaped } from "./done.ts";
 import { applyEdit, type Edit, editOf } from "./edit.ts";
+import { settleFollow } from "./follow.ts";
 import { applyReorder, isReorderShaped, type ReorderMove } from "./order.ts";
 
 /** A value typed into several cells of a selection at once (`select.ts`),
@@ -157,6 +158,7 @@ export function applyMove<C>(
   move: FillMove,
 ): FillBoard<C> {
   const after = applyAnyMove(module, board, move);
+  if (module.play?.follow !== undefined) return settleFollow(module, board, after);
   return module.play?.fullNotes === true
     ? settleFullNotes(module, board, after)
     : after;

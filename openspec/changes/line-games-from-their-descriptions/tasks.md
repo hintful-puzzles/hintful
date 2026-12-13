@@ -106,7 +106,21 @@ reads its gap entry again against its tree and records how much of its
         grammar, on the fixture: `engine/generate/islands.ts`
         (`sample: { spans }`). Boards no tier deals are `deal.unreached`.
   - [x] 2.6e The flip: `deal.unreached`, unbounded sizes, number fields.
-- [ ] 2.7 Signpost born.
+- [ ] 2.7 Signpost born. Read against the tree 2026-12-13: the answer is a
+      cell value (a distance along the arrow), so a move is the fill
+      board's `set`, and `to`, `chain()` and the search tier are met.
+  - [x] 2.7a `value.to` exported by the compiler; the numbers and letters
+        derived from chains, and the links between consecutive numbers the
+        board makes (gaps 3, 6, 7), on a `stringing` fixture.
+  - [x] 2.7b The trail deal and its strip (1), and a desc of an optional
+        number and a letter a square (2).
+  - [x] 2.7c Drawing, drag and keyboard linking and unlinking, preview,
+        text, win flash (4, 5, 8-10), in modules of their own as the
+        hubs' and spans' are.
+  - [x] 2.7d The hint: the technique's `says` states `rivals` and `why`;
+        the arrow marked apart from the square, keep-track, gesture (11).
+  - [ ] 2.7e The flip. The `stringing` description holds what
+        Signpost's gains; the `SIGNPOST_*` colors take engine names then.
 - [ ] 2.8 Ascent born.
 - [ ] 2.9 Loopy born.
 - [ ] 2.10 Net born.

@@ -36,6 +36,7 @@ export function sampledValue(sample: SampleJson | null): number {
     "latin" in sample ||
     "once" in sample ||
     "search" in sample ||
+    "trail" in sample ||
     "uniform" in sample ||
     "walls" in sample
   )
@@ -256,6 +257,16 @@ export function checkSample(
     for (const [kind, v] of Object.entries(sample.loop.toward ?? {}))
       if (d.clueKinds.get(kind)?.at !== "cell" || ![v].flat().every(Number.isInteger))
         throw new CompileError(`deal sample loop: ${kind} is no clue kind at a cell`);
+  }
+  if (sample !== null && "trail" in sample) {
+    if (json.play?.follow === undefined)
+      throw new CompileError("deal sample trail: a board of chains (play.follow)");
+    const { corners } = sample.trail;
+    if (
+      corners !== undefined &&
+      !settings.some((s) => s.id === corners && s.kind === "flag")
+    )
+      throw new CompileError(`deal sample trail: ${corners} is no flag`);
   }
   if (sample !== null && "walk" in sample) {
     if (json.answer.value.sort !== "edge" || json.space.grid === undefined)

@@ -58,3 +58,9 @@ export const AIM: MarkKind<FillAim> = {
 /** A line between two islands a step asks to be drawn or limited, by its
  * span's number. */
 export const ASKED_SPAN: MarkKind<number> = { name: "span", key: String };
+
+/** The arrow in a square: the end a link a step asks for leaves by. */
+export const ASKED_ARROW: MarkKind<Point> = {
+  name: "arrow",
+  key: (p) => `${p.x},${p.y}`,
+};

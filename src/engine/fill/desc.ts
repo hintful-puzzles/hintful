@@ -24,6 +24,7 @@ import { blocks } from "./segments/blocks.ts";
 import { borders } from "./segments/borders.ts";
 import { cells } from "./segments/cells.ts";
 import { dots } from "./segments/dots.ts";
+import { each } from "./segments/each.ts";
 import { lists } from "./segments/lists.ts";
 import { numbers } from "./segments/numbers.ts";
 import { pairs } from "./segments/pairs.ts";
@@ -46,6 +47,7 @@ const SEGMENT_KINDS = {
   borders,
   cells,
   dots,
+  each,
   letterRuns,
   lists,
   numbers,

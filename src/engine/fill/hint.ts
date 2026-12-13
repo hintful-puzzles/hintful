@@ -53,11 +53,13 @@ import {
   pointOfSquare,
   squareAtPoint,
 } from "./edge-target.ts";
+import { chainsOf, settleFollow } from "./follow.ts";
 import { aimedKind } from "./game-id.ts";
 import { isSign, numberWords } from "./glyphs.ts";
 import { lineAt } from "./line-room.ts";
 import {
   AIM,
+  ASKED_ARROW,
   ASKED_EDGE,
   ASKED_TIE,
   CENTER,
@@ -252,6 +254,20 @@ export function fillHint<C extends object>(
     walk(board, cap) {
       const { marks, ok, entries } = marksOf(module, board);
       if (!ok) return null;
+      if (module.play?.follow !== undefined)
+        return {
+          marks,
+          entries,
+          // The board links consecutive numbers itself after every move, so
+          // the walk's marks do, and no step asks for such a link.
+          settle: (m) => {
+            const held = { ...board, values: Uint8Array.from(m.grid) };
+            const settled = settleFollow(module, board, held).values;
+            for (let c = 0; c < settled.length; c++)
+              if (m.grid[c] === 0 && settled[c] !== 0) m.place(c, settled[c]);
+            return true;
+          },
+        };
       const numbered = module.play?.trace?.numbered;
       if (numbered !== undefined) {
         const along = lineContinuity(
@@ -327,6 +343,25 @@ export function fillHint<C extends object>(
     ...(module.RULES_OUT === undefined ? {} : { rulesOut: module.RULES_OUT }),
     width: (b) => b.w,
     sorts: markedSorts(module),
+    // A link is rung at both its ends: the arrow it leaves by and the square
+    // it reaches.
+    ...(module.play?.follow === undefined
+      ? {}
+      : {
+          ringSorts: {
+            kinds: { arrow: ASKED_ARROW, square: CELL as MarkKind<Point> },
+            of: (targets: readonly FillTarget[], b: FillBoard<C>) => {
+              const chains = chainsOf(module, b);
+              return {
+                arrow: targets.map((t) => ({ x: t.x, y: t.y })),
+                square: targets.map((t) => {
+                  const to = chains.target(t.y * b.w + t.x, t.value);
+                  return { x: to % b.w, y: Math.floor(to / b.w) };
+                }),
+              };
+            },
+          },
+        }),
     // On the edges a step names an edge by its half-grid point, where the
     // gesture clicks, and rings it there.
     ...(module.answerSort !== "edge"
@@ -441,6 +476,17 @@ export function fillHint<C extends object>(
           cleared: (b: FillBoard<C>, e: number) =>
             b.values[e] === 0 &&
             besideAlone(spaceOf(module, b), b.values, module.play?.alone ?? 0, e),
+        }),
+    // A link the player makes is the values its move gives; the board makes
+    // the rest of what changes.
+    ...(module.play?.follow === undefined
+      ? {}
+      : {
+          byBoard: (m: FillMove, e: number) =>
+            !("set" in m) ||
+            !(m.set ?? []).some(
+              (v, i, set) => i % 2 === 0 && v === e && set[i + 1] !== 0,
+            ),
         }),
     // Every move may be part of a step: one that sets no value the step asks
     // for, a note's, is judged off by what it changed.

@@ -622,6 +622,17 @@ description author acts on:
   the board's construction and no search looks for one. Its hint is its own
   too (`spans-hint.ts`): a firing learns a line's fewest or most lines, so a
   step draws or limits, and is made a drag at a time.
+- **A board whose links make one sequence says `play.follow`** (Signpost,
+  the `stringing` fixture): each square's value is how far along its arrow
+  the next square lies, 1 for none, exported as `to`. The board derives each
+  square's number, or its letter in a chain no given number is in, and links
+  two consecutive numbers itself after every move, so the hint's walk does
+  the same and no step asks for such a link. It is drawn and dragged by its
+  own modules (`fill/follow-input.ts`, `follow-render.ts`). A hint step
+  rings both ends of its link, which a wording names `{ring arrow: …}` and
+  `{ring square: …}`. Its deal grows one path through the board
+  (`sample: { trail }`), and the ID's `each` segment writes every square's
+  arrow with its number where it has one.
 - **A board may be any tiling** (`space: { tiling: true }`, Loopy's): the
   cells are its dots, the answer sits on its edges, and `faces` and
   `angles` are sorts, so a clue sits on a face. An angle is two edges side

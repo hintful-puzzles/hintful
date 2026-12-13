@@ -1742,6 +1742,19 @@
               }
             },
             {
+              "required": ["follow"],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": ["values"]
+                  },
+                  {
+                    "required": ["numbers"]
+                  }
+                ]
+              }
+            },
+            {
               "required": ["spans"],
               "not": {
                 "anyOf": [
@@ -2820,6 +2833,16 @@
               },
               "description": "On an answer on the edges of a king's space (`edges: king`) with `lines.takes`, a board of hubs (`engine/fill/hubs-render.ts`, `hubs-input.ts`, upstream Spokes'): each square with a number of the clue kind `clue` (at cells, a 0 or none being a square without one) a disc with a dot toward each square it may join, the lines drawn between squares, corner to corner too. A press on a hub aims at the dot it points toward and a drag from it toward the square it goes to; the left button draws the line and the right marks the edge unused, either clearing what is there. No line is drawn across a line, nor past a hub's number. `satisfied` is the preference, on by default, that lifts a hub whose lines are all drawn."
             },
+            "follow": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["number", "arrow"],
+              "properties": {
+                "number": { "type": "string" },
+                "arrow": { "type": "string" }
+              },
+              "description": "On an answer on the cells whose value names the square it links to (`answer.value.to`), a board of linked chains (`engine/fill/follow.ts`, upstream Signpost's): each square draws the direction of the clue kind `arrow` (1 up, on clockwise to 8), a drag from a square to another links them, and the squares a chain of links runs through are numbered from a given of the clue kind `number`, or lettered where it reaches none. A number and the next are linked by the board itself where the first's value can name the second."
+            },
             "spans": {
               "type": "object",
               "additionalProperties": false,
@@ -3640,6 +3663,17 @@
                   "order": {
                     "const": "columns"
                   }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["each", "letters", "given"],
+                "additionalProperties": false,
+                "description": "Every cell in reading order: a clue of the kind `each` as the letter at its place in `letters`, its least value first, after the number of the kind `given` where the cell is dealt one (upstream Signpost's). A number given twice is refused.",
+                "properties": {
+                  "each": { "type": "string" },
+                  "letters": { "type": "string" },
+                  "given": { "type": "string" }
                 }
               },
               {
@@ -5162,6 +5196,21 @@
                       }
                     },
                     "rest": { "type": "integer", "minimum": 1 }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "On a board of linked chains (`play.follow`), the answer as a trail through every square, each step any distance along one of eight directions (`engine/generate/trail.ts`, upstream signpost.c's): each square's value links it to the next, its arrow clue points that way and its number clue numbers it. The trail runs from the top left square to the bottom right one while the flag `corners` is on, or always with none named, and between any two squares otherwise.",
+                  "required": ["trail"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "trail": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "properties": {
+                        "corners": { "type": "string" }
+                      }
+                    }
                   }
                 },
                 {

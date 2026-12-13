@@ -402,6 +402,9 @@ export interface Env {
   /** Whether the board draws its values as numerals (`play.numbers`), a
    * letter past nine, so a hint's term said plainly is said so. */
   numerals: boolean;
+  /** Where a step rings a relation's two ends apart, the sorts a `{ring}`
+   * reference names one of (`play.follow`). */
+  rings?: readonly string[];
   /** The description's sizes the grid does not give, which the board deals
    * where a technique reads one: those read, by name. */
   sizes: { names: ReadonlySet<string>; read: Set<string> };

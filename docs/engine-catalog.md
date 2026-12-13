@@ -119,6 +119,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `laydomino.ts` — random domino tiling |
 | – `islands.ts` — islands grown with their joins |
 | – `rectangles.ts` — random tiling by rectangles |
+| – `trail.ts` — one path of straight steps through every square |
 | – `symmetric.ts` — parts symmetric about their centers |
 | – `symmetric-blacks.ts` — symmetric black-square placement |
 | – `symmetry.ts` — the symmetries a pattern keeps, and their orbits |
@@ -1251,7 +1252,10 @@ leaving the board there; and `one` where the answer is one loop or path, a loop
 finishing nothing where lines leave the board. walls the board gives are
 `play.walls`, drawn as bars and never on the rim. Counted lines straight from
 island to island are a board of spans (`play.spans`: `fill/spans-render.ts`,
-`spans-input.ts`), aimed by a drag between two islands. Lines between numbered discs,
+`spans-input.ts`), aimed by a drag between two islands. Squares linked into one
+numbered sequence are a board of chains (`play.follow`: `fill/follow.ts`, its
+numbers and letters; `follow-input.ts`, `follow-render.ts`), linked by a drag
+from one square to another. Lines between numbered discs,
 corner to corner too, are a board of hubs (`play.hubs`: `fill/hubs-render.ts`,
 `hubs-input.ts`; [`descriptions.md`](./descriptions.md) § "What every game
 does"). Such a board draws a clue as
@@ -1531,6 +1535,13 @@ upstream rect.c's draw: a base grid tiled, its singletons merged, then
 stretched to the board's size. Its order deals the boards. Exemplar:
 `fill/divide.ts`, a division into rectangles (`sample.walls`'
 `rectangles`, stretched by a decimal setting).
+
+### `trail.ts` — one path of straight steps through every square
+
+`growTrail` draws a path that visits every square of a grid once, each step a
+straight line any distance in one of eight directions, as upstream signpost.c
+grows one from both ends; `directionTo` names the way from one square to
+another. Exemplar: a board of chains' deal (`sample: { trail }`).
 
 ### `symmetric.ts` — parts symmetric about their centers
 

@@ -377,6 +377,25 @@ function checkEnds(seg: SegmentOf<"numbers">, d: Description): void {
 const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
   blocks: partition("blocks", (seg) => seg.blocks),
   walls: partition("walls", (seg) => seg.walls),
+  // A square's letter is its value's place among them, and a number's at most
+  // one a square.
+  each: {
+    names: (seg) => [seg.given, seg.each],
+    check(seg, { d }) {
+      const values = valuesOf(d, seg.each);
+      const letters = values === null ? 0 : values[1] - values[0] + 1;
+      if (
+        clueKind(seg.each, d).at !== "cell" ||
+        clueKind(seg.given, d).at !== "cell" ||
+        new Set(seg.letters).size !== letters ||
+        seg.letters.length !== letters ||
+        /[0-9]/.test(seg.letters)
+      )
+        throw new CompileError(
+          `id: each of ${seg.each}, which is no clue at a cell with a letter a value beside ${seg.given}'s numbers`,
+        );
+    },
+  },
   wallRuns: {
     names: (seg) => [seg.wallRuns],
     check(seg, { d }) {

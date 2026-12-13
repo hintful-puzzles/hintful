@@ -385,6 +385,7 @@ export function compileGame(
     },
     cellDomain: false,
     numerals: json.play?.numbers !== undefined,
+    ...(json.play?.follow === undefined ? {} : { rings: ["arrow", "square"] }),
     used,
     concluding: false,
     answer: null,

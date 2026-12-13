@@ -54,7 +54,14 @@ function emptyOf(
   const sample = sampleOf(json);
   const words = sample !== null && "words" in sample ? sample.words : null;
   const spanned = sample !== null && "spans" in sample ? sample.spans.number : null;
-  const laid = kind === words?.letters || kind === words?.lengths || kind === spanned;
+  // A trail lays its arrows and the numbers along it.
+  const trailed =
+    sample !== null && "trail" in sample ? Object.values(json.play?.follow ?? {}) : [];
+  const laid =
+    kind === words?.letters ||
+    kind === words?.lengths ||
+    kind === spanned ||
+    trailed.includes(kind);
   if (!never && !laid && !(kind in spelledKindsOf(json))) return null;
   if (c.at === "board")
     return `{ n: 0, ${[...c.fields.keys()].map((f) => `${f}: []`).join(", ")} }`;
