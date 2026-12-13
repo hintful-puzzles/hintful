@@ -6,6 +6,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import * as chaining from "../../generated/engine/testing/fixtures/chaining/chaining.compiled.ts";
 import * as threading from "../../generated/engine/testing/fixtures/threading/threading.compiled.ts";
 import * as pearl from "../../generated/games/pearl/pearl.compiled.ts";
 import { BLACK, WHITE } from "../color/colors.ts";
@@ -517,5 +518,48 @@ describe("a fill board whose lines are drawn", () => {
     );
     expect(boards).toBeGreaterThan(0);
     expect(solved).toBe(boards);
+  });
+});
+
+describe("a stroke on a board of lines through numbers", () => {
+  const lined = fillGame("chaining", chaining);
+  const paths = traceInput<chaining.Dealt, typeof ds>(chaining, chaining.play, () => 0);
+  const space = paramSpaceOf(chaining, { w: 3, h: 3 });
+  /** The lines of a 3 by 3 board after `strokes`, each a way through squares,
+   * as the pairs of squares they join. */
+  const linesAfter = (
+    ruleset: number,
+    desc: string,
+    strokes: readonly (readonly number[])[],
+  ) => {
+    let board = lined.newState({ w: 3, h: 3, diff: 0, sizes: { ruleset } }, desc);
+    const ui = lined.newUi(board);
+    for (const squares of strokes)
+      for (const [button, p] of stroke(squares)) {
+        const got = paths.interpretMove(board, ui, ds, p, button);
+        if (got !== null && got !== UI_UPDATE) board = applyEdit(chaining, board, got);
+      }
+    return space.edges
+      .filter((e) => board.values[e] === LINE)
+      .map((e) => `${space.edgeEnds[2 * e]}-${space.edgeEnds[2 * e + 1]}`)
+      .sort();
+  };
+  /** Along the top and down the right side. */
+  const drawn = [0, 1, 2, 5, 8];
+
+  it("draws again the line ahead, toward the higher numbers", () => {
+    // 1 and 2 at the top corners, 3 below the 2: from square 1, between the
+    // 1 and the 2, the line back to the 1 stays.
+    expect(linesAfter(0, "1a2e3", [drawn, [1, 4]])).toEqual(["0-1", "1-4"]);
+  });
+
+  it("draws nothing again from between two like numbers", () => {
+    // One pair at opposite corners: neither way along the line is ahead, so
+    // square 1 has its two lines and takes no third.
+    expect(linesAfter(1, "1g1", [drawn, [1, 4]])).toEqual(["0-1", "1-2", "2-5", "5-8"]);
+  });
+
+  it("draws a number's whole line again from the number", () => {
+    expect(linesAfter(1, "1g1", [drawn, [0, 3, 4]])).toEqual(["0-3", "3-4"]);
   });
 });

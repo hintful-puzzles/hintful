@@ -82,6 +82,34 @@ export function takesOf(
 }
 
 /**
+ * `ordersLines(sp, cl)`: whether the board's one line runs through its numbers
+ * in order, from `play.trace.redraws.ordered`. Nothing where it is not stated.
+ */
+export function ordersLinesOf(
+  ordered: string | null,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  if (ordered === null) return [];
+  const out = new Out(1);
+  const v = compileExpr(
+    measured(parse(ordered)),
+    new Map<string, Val>(),
+    { ...env, answer: { repeats: false } },
+    out,
+  );
+  expect(v, "bool", "play trace redraws ordered");
+  const body = [...out.text(), `  return ${v.code};`];
+  return [
+    "",
+    "/** Whether one line runs through the numbers in order (`play.trace`). */",
+    `export function ordersLines(${param("sp", "GridSpace", body)}, ${param("cl", "Dealt", body)}): boolean {`,
+    ...body,
+    "}",
+  ];
+}
+
+/**
  * `finishedCell(g, sp, cl, c)`: whether square `c` is shaded finished on the
  * values `g`, from `play.finished`. Nothing where there is no shade.
  */

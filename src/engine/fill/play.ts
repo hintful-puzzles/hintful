@@ -219,7 +219,13 @@ export interface FillPlay {
   /** On an answer on the edges, the lines are drawn from square to square
    * (`trace-input.ts`): how many a square takes (absent where each square's
    * clues say, `FillModule.takesOf`), and whether a drag closes a loop. */
-  readonly trace?: { readonly takes?: number; readonly loops?: true };
+  readonly trace?: {
+    readonly takes?: number;
+    readonly loops?: true;
+    /** The clue kind the lines run through, where a stroke draws the line
+     * ahead again (`mechanics/line-ahead.ts`). */
+    readonly redraws?: { readonly numbers: string };
+  };
   /** Beside `trace`, the techniques whose lines a hint's step also draws
    * from its own, by id, each with what the step adds to its move
    * (`engine/hint/carried.ts`). */

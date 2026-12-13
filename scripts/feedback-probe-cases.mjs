@@ -4091,6 +4091,12 @@ export const MODULES = [
     cases: [
       {
         within: "traceInput",
+        why: "a line through numbers in order is read as joining like numbers",
+        find: "ordered: module.ordersLines?.(spaceOf(module, b), b.dealt) ?? false,",
+        replace: "ordered: false,",
+      },
+      {
+        within: "traceInput",
         why: "a square takes any number of lines",
         find: "takes: (b, i) => takesAt(module, b)(i),",
         replace: "takes: () => 4,",

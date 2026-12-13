@@ -1,6 +1,6 @@
 ## Next
 
-2.2c: the drag wiring, on the `chaining` fixture. Then 2.2d and 2.2g.
+2.2d: what a board of chains draws, on `chaining`. Then 2.2g and the flip.
 
 ## 1. Design
 
@@ -37,12 +37,8 @@ reads its gap entry again against its tree and records how much of its
         `threading`.
   - [x] 2.2b Walls drawn on an edge board, `play.walls`, rim unwalled
         (Path 7), on `threading`.
-  - [ ] 2.2c A drag that replaces the line ahead, over numbered chains
-        (Path 2). The concept is `mechanics/line-ahead.ts`, which Path
-        uses. Left: the fill board's `play.trace` names the clue kind the
-        lines are numbered by, and the size that says they run in order
-        (`step`), and hands `lineAhead` to `LineRules.restarts`; tested on
-        2.2e's fixture, which threading's counts are not.
+  - [x] 2.2c A drag that draws the line ahead again (2): `play.trace.redraws`,
+        `numbers` and `ordered`, on `mechanics/line-ahead.ts`.
   - [ ] 2.2d Chain color (9), the clue disc over line ends filled when its
         chain is whole (8), the live error over a whole piece (10; read what
         `breaches` already does first), the win wave along the lines (11).

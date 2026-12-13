@@ -11,6 +11,7 @@ import { edgeBetween, squareEdges } from "../board/square-edges.ts";
 import type { UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import type { PointerAction } from "../input/hint-gesture.ts";
+import { lineAhead } from "../mechanics/line-ahead.ts";
 import {
   CROSS,
   dragPreview,
@@ -23,6 +24,7 @@ import {
   lineDrawing,
   OPEN,
 } from "../mechanics/line-drawing.ts";
+import type { ClueList } from "../solve/describe-runtime.ts";
 import {
   type Clues,
   type FillBoard,
@@ -75,11 +77,30 @@ export function traceInput<C extends Clues<C>, D extends Tiled>(
   const valueFor = (mark: EdgeMark): number =>
     mark === LINE ? primary : mark === CROSS ? secondary : 0;
 
+  const numbers = trace.redraws?.numbers;
+  const ahead = (b: FillBoard<C>, i: number, toward: number): number[] => {
+    const list = b.dealt[numbers as keyof C] as ClueList;
+    const takes = takesAt(module, b);
+    return lineAhead(
+      {
+        g: grid(b),
+        lined: (e) => markOf(b.values[spaceEdge(b, e)]) === LINE,
+        numberAt: (at) => (list.byAt[at] < 0 ? 0 : list.v[list.byAt[at]]),
+        takes,
+        ordered: module.ordersLines?.(spaceOf(module, b), b.dealt) ?? false,
+        highest: list.v.reduce((m, v) => Math.max(m, v), 0),
+      },
+      i,
+      toward,
+    );
+  };
+
   const rules: LineRules<FillBoard<C>> = {
     mark: (b, e) => markOf(b.values[spaceEdge(b, e)]),
     takes: (b, i) => takesAt(module, b)(i),
     loops: trace.loops === true,
     fixed: (b, e) => b.fixed[spaceEdge(b, e)] !== 0,
+    ...(numbers === undefined ? {} : { restarts: ahead }),
   };
   const moveOf = (b: FillBoard<C>, changes: readonly EdgeChange[]): Edit => ({
     set: changes.flatMap((c) => [spaceEdge(b, c.edge), valueFor(c.mark)]),

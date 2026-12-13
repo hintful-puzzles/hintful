@@ -168,6 +168,9 @@ export interface FillModule<C> {
   /** The lines square `c` takes, on a board whose lines are drawn and take
    * what each square's clues say (`play.trace.takes`). */
   takesOf?(sp: GridSpace, cl: C, c: number): number;
+  /** Whether one line runs through the board's numbers in order
+   * (`play.trace.redraws.ordered`). */
+  ordersLines?(sp: GridSpace, cl: C): boolean;
   /** Whether record `k` of the list beneath the board (`play.list`) holds of
    * the values `g` as placed, which strikes it. */
   recordHolds?(g: ArrayLike<number>, sp: GridSpace, cl: C, k: number): boolean;

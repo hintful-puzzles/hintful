@@ -2674,7 +2674,17 @@
                     { "$ref": "#/$defs/formula" }
                   ]
                 },
-                "loops": { "const": true }
+                "loops": { "const": true },
+                "redraws": {
+                  "type": "object",
+                  "required": ["numbers"],
+                  "additionalProperties": false,
+                  "description": "On a board of lines through numbers, the clue kind `numbers` at cells: a stroke from a number or from the middle of a line draws the line ahead again (`engine/mechanics/line-ahead.ts`, Flow Free's). Where `ordered` holds, a formula of the sizes, one line runs through the numbers in order and ahead is the way they rise; else each line joins two like numbers.",
+                  "properties": {
+                    "numbers": { "type": "string" },
+                    "ordered": { "$ref": "#/$defs/formula" }
+                  }
+                }
               }
             },
             "alone": {

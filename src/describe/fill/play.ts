@@ -36,6 +36,7 @@ import { recordSitesOf } from "./records.ts";
 import {
   finishedCellsOf,
   highlightedOf,
+  ordersLinesOf,
   takesOf,
   wallsOf,
   washedOf,
@@ -233,7 +234,7 @@ function checkAlone(json: DescriptionJson, p: PlayJson): void {
 /** Refuses lines drawn square to square (`trace`) off an answer on the edges
  * whose buttons are a line and the cross open edges read as, or beside an
  * input of the edges' own. */
-function checkTrace(json: DescriptionJson, p: PlayJson): void {
+function checkTrace(json: DescriptionJson, d: Description, p: PlayJson): void {
   if (p.carries !== undefined && p.trace === undefined)
     throw new CompileError(
       "play carries: it carries lines drawn, and there is no `trace`",
@@ -249,6 +250,9 @@ function checkTrace(json: DescriptionJson, p: PlayJson): void {
     throw new CompileError(
       "play trace: an answer on the edges with `primary` a line, `secondary` a cross, and `blank` the cross",
     );
+  const numbers = p.trace.redraws?.numbers;
+  if (numbers !== undefined && d.clueKinds.get(numbers)?.at !== "cell")
+    throw new CompileError(`play trace redraws: ${numbers} is no clue kind at a cell`);
   const beside = (["alone", "claims", "sweepWith", "picks", "links"] as const).filter(
     (k) => p[k] !== undefined,
   );
@@ -497,7 +501,7 @@ export function playOf(
   checkAlone(json, p);
   checkPicks(json, d, p);
   checkSets(json, p);
-  checkTrace(json, p);
+  checkTrace(json, d, p);
   checkCarries(d, p);
   checkWhole(json, whole);
   if (rest.covers !== undefined && values[rest.covers.value] === undefined)
@@ -584,12 +588,17 @@ export function playOf(
       ? {}
       : { wash: wash.pref === undefined ? {} : { pref: wash.pref } }),
     ...(walls === undefined ? {} : { walls: true }),
-    // A formula is compiled to `takesOf`.
+    // A formula is compiled: `takes` to `takesOf`, `ordered` to `ordersLines`.
     ...(trace === undefined
       ? {}
       : {
-          trace:
-            typeof trace.takes === "string" ? { ...trace, takes: undefined } : trace,
+          trace: {
+            ...trace,
+            takes: typeof trace.takes === "string" ? undefined : trace.takes,
+            ...(trace.redraws === undefined
+              ? {}
+              : { redraws: { numbers: trace.redraws.numbers } }),
+          },
         }),
     ...(finished === undefined ? {} : { finished: true }),
     ...(closed === undefined ? {} : { closed: true }),
@@ -622,6 +631,7 @@ export function playOf(
     ...washedOf(wash?.when ?? null, env, measured),
     ...wallsOf(walls ?? null, env, measured),
     ...takesOf(trace?.takes ?? null, env, measured),
+    ...ordersLinesOf(trace?.redraws?.ordered ?? null, env, measured),
     ...finishedCellsOf(finished ?? null, env, measured),
     ...closedOf(closed ?? null, env, measured),
     ...highlightedOf(highlights, env, measured),
