@@ -154,7 +154,9 @@ interface FiringShape<
    * board shows before each firing (`settle`, false where the board
    * contradicts itself), takes the `fallback` techniques only where nothing
    * else follows, goes on from what a firing `writes` beside its cells, and
-   * names a firing by its technique's `name`. */
+   * names a firing by its technique's `name`. Where `reads` is given, it
+   * says what a firing reads in place of its premise's cells, in the
+   * elements `writes` names (the numbers of the lines a player follows). */
   walk(
     state: State,
     cap: number,
@@ -164,6 +166,7 @@ interface FiringShape<
     settle?(marks: CellMarks): boolean;
     fallback?: readonly string[];
     writes?(taken: Taken): readonly number[];
+    reads?(taken: Taken): readonly number[];
     name?(technique: string): string;
   } | null;
   /** Whether the marks already are the answer: a plan ends there, though the
@@ -566,7 +569,7 @@ export function describedFiringHint<
       new Set(elements === undefined ? es : []);
     m.budget = stepBudget(spec.name);
     const caps = spec.caps?.(cap) ?? { [TIERS]: cap };
-    const read = (f: Taken): number[] => premiseOf(m, f);
+    const read = walked.reads ?? ((f: Taken): number[] => premiseOf(m, f));
     const walk = ladderWalk(m, entries, caps, read, {
       ...(fallback === undefined ? {} : { fallback }),
       ...(writes === undefined ? {} : { writes }),

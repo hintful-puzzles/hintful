@@ -62,6 +62,7 @@ import {
   SIDE,
 } from "./marks.ts";
 import { applyMove, type FillMove } from "./notes.ts";
+import { lineContinuity } from "./numbered.ts";
 import type { FillPlay } from "./play.ts";
 
 /** A square a step decides, and the value it asks; or, as a `mark`, the
@@ -243,6 +244,21 @@ export function fillHint<C extends object>(
     walk(board, cap) {
       const { marks, ok, entries } = marksOf(module, board);
       if (!ok) return null;
+      const numbered = module.play?.trace?.numbered;
+      if (numbered !== undefined) {
+        const along = lineContinuity(
+          board,
+          marks,
+          numbered.clue,
+          module.play?.primary ?? 0,
+        );
+        return {
+          marks,
+          entries,
+          reads: (f) => along.numbersOf(premiseOf(marks, f)),
+          writes: along.writes,
+        };
+      }
       if (links?.glance === undefined) return { marks, entries };
       const walk = glanceWalk(
         entries,

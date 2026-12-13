@@ -318,7 +318,7 @@ have round ends, so two halves meeting in a square's middle overlap, and
 their soft edges, drawn twice, darken into a knob at every square a line
 passes. Draw a square's two opposite halves as one stroke, and let only a
 turn meet in the middle. Exemplar:
-[`path/render.ts`](../src/games/path/render.ts).
+[`skeleton/edges/render.ts`](../src/skeleton/edges/render.ts).
 
 **A cross on a side is drawn by both squares, so the hint's outline goes
 under it.** An outline band painted after the tiles covers half of every
@@ -1046,7 +1046,8 @@ names the one it applies.
   outline, so a piece never hides a mark. A game drawing pale members as
   lines on the light cell edges them in `BLACK`, and one that writes a
   number on a member takes `FREE_TEXT`. Exemplar:
-  [`path/render.ts`](../src/games/path/render.ts).
+  [`fill/render/palette.ts`](../src/engine/fill/render/palette.ts), a line
+  through numbers.
 
 ### A board that has spent a default
 

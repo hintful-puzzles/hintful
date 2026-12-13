@@ -872,6 +872,35 @@ describe("what the fill board reads of a description", () => {
     expect(unsampled).not.toContain("clueHolds_");
   });
 
+  it("reads a choice a board's name gives no code for as its default", () => {
+    const code = compileEdited(
+      "src/engine/testing/fixtures/chaining/chaining.description.yaml",
+      (j: {
+        settings: { ruleset: { default?: number; choices: { code: string }[] } };
+      }) => {
+        const [path, pairs] = j.settings.ruleset.choices;
+        path.code = "z";
+        pairs.code = "";
+        j.settings.ruleset.default = 1;
+        return j;
+      },
+    );
+    expect(code).toContain('boards = [{"w":4,"h":4,"sizes":{"ruleset":1}}]');
+  });
+
+  it("offers a choice at no tier a size its bounds say has none", () => {
+    const code = compileEdited(
+      "src/engine/testing/fixtures/chaining/chaining.description.yaml",
+      (j: { settings: { ruleset: { choices: { bounds?: unknown }[] } } }) => {
+        j.settings.ruleset.choices[1].bounds = {
+          tiers: { Normal: { none: ["3x3", "3x4"] } },
+        };
+        return j;
+      },
+    );
+    expect(code).toContain('"none":["3x3","3x4"]');
+  });
+
   it("refuses a sampled deal whose clue reads a kind dealt after it", () => {
     type Json = { clues: Record<string, { means: string }> };
     const reading = (j: Json) => {

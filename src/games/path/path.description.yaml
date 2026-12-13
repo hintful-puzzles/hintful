@@ -1,6 +1,16 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: path
+catalog:
+  name: Path
+  aliases: [Zip, Numberlink, Arukone, Flow]
+  description: Path-joining puzzle
+  objective: >-
+    Draw one line through the numbers in order, or join each pair of like
+    numbers, so that the lines fill the grid and never cross.
+  collection: own
+  family: lines
+  similar: Zip, Numberlink, Arukone, Flow Free®
 help:
   rules: |-
     Draw lines through the middles of the squares, never diagonally, using
@@ -118,10 +128,8 @@ produces: lines
 sizes:
   w: { min: 3, max: 133 }
   h: { min: 3, max: 133 }
-  # How far apart two numbers a line joins are: 0 in Pairs, where a line
-  # joins like numbers, and 1 in Path, where it runs from each number to the
-  # next.
-  step: { min: 0, max: 1 }
+  # 0 Path, 1 Pairs.
+  ruleset: { min: 0, max: 1 }
 space:
   grid: { w: "w", h: "h" }
   edges: true
@@ -130,8 +138,12 @@ answer:
   # The edge between two squares side by side: 1 a line, 2 none.
   value:
     sort: edge
-    domain: "range(1, 2)"
+    domain: "{d in range(1, 2) where d = 2 or clue(wall, c) = none}"
 define:
+  # How far apart two numbers a line joins are: 0 in Pairs, where a line
+  # joins like numbers, and 1 in Path, where it runs from each number to the
+  # next.
+  step: "1 - ruleset"
   numbered(c): "clue(number, c) != none"
   # The lines square c takes: two through a square without a number; one
   # from a Pairs number, and in Path from the 1 and the highest number.
@@ -172,6 +184,24 @@ define:
   shortNear(a, b, d): >-
     exists t in piece(a) where t = a or t = b or t = d or spare(t):
     stuck(t) or (exists s in adj4(t): stuck(s))
+  # Whether square t has a line, or an edge left for one: short of lines
+  # there it is a dead end, and otherwise cut off.
+  dead(t): "lines(t) > 0 or (exists y in adj4(t): live(t, y))"
+  # Whether a square shortNear looks at is left a dead end, and whether
+  # one is cut off.
+  leavesDead(a, b, d): >-
+    exists t in piece(a) where t = a or t = b or t = d or spare(t):
+    (stuck(t) and dead(t)) or (exists s in adj4(t): stuck(s) and dead(s))
+  cutsOff(a, b, d): >-
+    exists t in piece(a) where t = a or t = b or t = d or spare(t):
+    (stuck(t) and not dead(t))
+    or (exists s in adj4(t): stuck(s) and not dead(s))
+  # Whether lines on edges i and j of a weighed square are a pair ruled
+  # out: not holding every edge that takes a line (P), or, where none does,
+  # holding one crossed out (X).
+  ruled(i, j, P, X): >-
+    (|P| > 0 and not (forall y in P: y = i or y = j))
+    or (|P| = 0 and (i in X or j in X))
   # Whether lines on both edges between square c and squares i and j, two
   # of its own, would break the board at once: close a loop, join two
   # numbers that may not meet, or leave a square short.
@@ -204,7 +234,7 @@ breaks:
       lines(t) + 1 = takes(t) or (exists z in before(y, adj4(t)): live(t, z)))
     terms:
       sq: t
-      dead: "lines(t) > 0 or (exists y in adj4(t): live(t, y))"
+      dead: "dead(t)"
       hasNum: "numbered(t)"
       num: "sum(k in {t} where numbered(k) of clue(number, k))"
     look: >-
@@ -242,14 +272,83 @@ clues:
   # A wall between two squares, which no line crosses.
   wall: { at: edge, value: "range(1, 1)", means: "value(at) = 2" }
 freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a line, key: L, paint: line }
+    2: { does: cross it out, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  trace:
+    takes: "takes(c)"
+    numbered: { clue: number, ordered: "step = 1" }
+  walls: "clue(wall, e) = 1"
+  plain: [number]
+  # A Pairs board is written with no letter, as the game's first ones were.
+  boards: [6x6z, 6x9z, 7x9z, 5x5, 7x7, 8x12, 10x15]
+  # Unreasonable is the Custom dialog's alone, and Path's Tricky is on the
+  # menu at 7x9 only, which leaves the menu as long as a menu may be. No
+  # Tricky Pairs 5x5: its boards keep three pairs, and take a median 0.8 s
+  # and at worst 1.9 s to find (16 deals, 2026-10-28).
+  boardTiers:
+    6x6z: [Easy, Normal]
+    6x9z: [Easy, Normal]
+    7x9z: [Easy, Tricky]
+    5x5: [Easy, Normal]
+    7x7: [Easy, Tricky]
+    8x12: [Easy, Tricky]
+    10x15: [Easy, Tricky]
+  # The first board needs both rungs, so that its hint draws every mark the
+  # legend lists.
+  defaultTier: Normal
+  hintMarks:
+    ring: the edges the step decides, drawn as the line or cross it asks for.
+    outline: the squares it reasons from, and the edges it tries lines on.
+settings:
+  ruleset:
+    kind: choice
+    gives: size
+    # Pairs was the game's only puzzle, so its strings carry no letter, and
+    # Path was first dealt as "Zip": both are kept so every link opens.
+    default: 1
+    choices:
+      - name: Path
+        code: z
+        rule: The numbers run from 1 up. Draw one line from the 1 to the highest number, passing the numbers in order.
+      - name: Pairs
+        code: ""
+        rule: Every number is on two squares. Join each pair with a line of its own.
+        # Proved 2026-10-28 by grading every way to lay paths of two squares
+        # or more on each board and counting the answers of each numbering:
+        # no 3x3 board is Normal, Tricky or Unreasonable. Up to 4x5, every
+        # Tricky board has a path the deal does not lay (two squares, a
+        # straight run of four, one touching itself), and so does every
+        # Normal board on 3x4 and 3x5 and every Unreasonable one up to 4x4.
+        # A 4x4 has 26 Normal boards the deal may lay, and a 4x5 eight
+        # Unreasonable ones, and both are left to it.
+        bounds:
+          tiers:
+            Normal: { none: [3x3, 3x4, 3x5] }
+            Tricky: { none: [3x3, 3x4, 3x5, 4x4, 4x5] }
+            Unreasonable: { none: [3x3, 3x4, 3x5, 4x4] }
 deal:
   answer: >-
     Pairs: paths laid at random, cut where the ladder stops short and joined
     where it still finishes at the tier; Path: one path through every square
   number: each path's two ends in Pairs; in Path the ends and as many squares along it as the tier needs
   wall: in Path, edges off the path the board needs at its tier
-  step: the ruleset
   tier: one of the tiers
+  sample:
+    paths:
+      value: 1
+      number: number
+      single: { on: Path, walls: { kind: wall, every: 8 } }
+    rest: 2
+id:
+  - digits: number
+    apart: _
+  - { wallRuns: wall, after: "," }
+tierLetters: entu
 tiers: [Easy, Normal, Tricky, Unreasonable]
 names:
   forced: "a square with no edge to spare"
@@ -278,8 +377,8 @@ techniques:
         # The lines the square takes.
         t: "takes(c)"
         # Whether the square has a number, and which: the game reads them.
-        hasNum: { supplied: flag }
-        num: { supplied: number }
+        hasNum: "numbered(c)"
+        num: "sum(k in {c} where numbered(k) of clue(number, k))"
         # Whether the step sets several edges.
         multi: { supplied: several }
       marks: {}
@@ -318,12 +417,9 @@ techniques:
     says:
       terms:
         c: c
-        i: i
-        j: j
-        # The two edges tried.
-        tried: { supplied: elements }
-      marks: {}
-      look: "lines on both {outline tried: outlined edges} would {broke}"
+      # The two edges tried.
+      marks: { outline: { edge: "{edge(c, i), edge(c, j)}" } }
+      look: "lines on both {outline edge: outlined edges} would {broke}"
       move: "{ring: this edge | these edges} must be a line"
   # A square that takes two more lines from four edges left, weighed whole:
   # of its six pairs of edges, those that would not break the board are
@@ -362,39 +458,60 @@ techniques:
         # a cross.
         single: "|P| = 1"
         twin: "|P| = 2"
-        hasNum: { supplied: flag }
-        num: { supplied: number }
-        # The edges of the pairs ruled out, for a line on one edge, and the
-        # kinds of break those pairs make: a bit for each of closing a loop,
-        # crowding a square, cutting one off, leaving a dead end and joining
-        # numbers wrongly.
-        tried: { supplied: elements }
-        why: { supplied: number }
+        hasNum: "numbered(c)"
+        num: "sum(k in {c} where numbered(k) of clue(number, k))"
+        # The kinds of break the pairs ruled out make, a bit for each of
+        # closing a loop, cutting a square off, leaving a dead end and
+        # joining numbers that may not meet: each pair's as `bothBreak`
+        # finds it, the lines first and the squares after.
+        why: >-
+          count(k in {c} where exists i in U, j in U
+          where index(i, U) < index(j, U):
+          ruled(i, j, P, X)
+          and closes(i, j, k))
+          + 2 * count(k in {c} where exists i in U, j in U
+          where index(i, U) < index(j, U):
+          ruled(i, j, P, X)
+          and not closes(i, j, k) and not joins(k, i, j)
+          and (with place(edge(k, i), 1): with place(edge(k, j), 1):
+          cutsOff(k, i, j)))
+          + 4 * count(k in {c} where exists i in U, j in U
+          where index(i, U) < index(j, U):
+          ruled(i, j, P, X)
+          and not closes(i, j, k) and not joins(k, i, j)
+          and (with place(edge(k, i), 1): with place(edge(k, j), 1):
+          leavesDead(k, i, j)))
+          + 8 * count(k in {c} where exists i in U, j in U
+          where index(i, U) < index(j, U):
+          ruled(i, j, P, X)
+          and not closes(i, j, k) and joins(k, i, j))
         multi: { supplied: several }
-      marks: {}
+      # The edges of the pairs ruled out, for a line on one edge: every edge
+      # left but the one it takes.
+      marks: { outline: { edge: "set(edge(c, y) over y in U - P)" } }
       wordings:
         - when: single
           look: >-
-            lines on any two of {outline tried: the outlined edges} would
-            {fit: {or why: close a loop | give a square too many lines | cut a square off |
+            lines on any two of {outline edge: the outlined edges} would
+            {fit: {or why: close a loop | cut a square off |
             leave a square a dead end | join numbers that may not meet} |
-            {or why: close a loop | overfill a square | cut a square off |
+            {or why: close a loop | cut a square off |
             leave a dead end | join numbers wrongly} | break a rule}
           move: "{ring: this edge | these edges} must be {if multi: lines | a line}"
         - when: twin
           look: >-
             lines on any other two edges of
             {outline c: the outlined {if hasNum: {num} | square}} would
-            {fit: {or why: close a loop | give a square too many lines | cut a square off |
+            {fit: {or why: close a loop | cut a square off |
             leave a square a dead end | join numbers that may not meet} |
-            {or why: close a loop | overfill a square | cut a square off |
+            {or why: close a loop | cut a square off |
             leave a dead end | join numbers wrongly} | break a rule}
           move: "{ring: this edge | these edges} must be {if multi: lines | a line}"
         - look: >-
             a line on {ring: this edge | these edges} and any other edge of
             {outline c: the outlined {if hasNum: {num} | square}} would
-            {fit: {or why: close a loop | give a square too many lines | cut a square off |
+            {fit: {or why: close a loop | cut a square off |
             leave a square a dead end | join numbers that may not meet} |
-            {or why: close a loop | overfill a square | cut a square off |
+            {or why: close a loop | cut a square off |
             leave a dead end | join numbers wrongly} | break a rule}
           move: "it must be crossed out"

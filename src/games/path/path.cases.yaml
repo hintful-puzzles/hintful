@@ -1,0 +1,146 @@
+# Path's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards as they
+# are played.
+#
+# The boards most cases play are 4x3, their edges numbered row by row, each
+# square's edge to the right before its edge down: 0 right of the first
+# square, 1 down from it, 2 right of the second.
+
+values:
+  line: 1
+  cross: 2
+
+hint:
+  params:
+    - {w: 5, h: 5, diff: 1, sizes: {ruleset: 1}}
+    - {w: 7, h: 7, diff: 2, sizes: {ruleset: 1}}
+    - {w: 6, h: 6, diff: 1, sizes: {ruleset: 0}}
+    - {w: 8, h: 8, diff: 2, sizes: {ruleset: 0}}
+  pins:
+    # Held on 1768 of 1768 positions walked.
+    forced: "5x5dn:1b2b3a4b2_1e4b3c"
+    # Held on 929 of 1768 positions walked.
+    lineBreaks:
+      id: "5x5dn:1c2_3a3d4c2_1b4d"
+      moves:
+        - {set: [0, 1]}
+        - {set: [35, 1, 39, 1]}
+        - {set: [4, 1]}
+    # Held on 794 of 1768 positions walked.
+    pairBreaks:
+      id: "5x5dn:d1a2_3e4b4_2b1c3"
+      moves:
+        - {set: [0, 1, 1, 1]}
+    # Held on 600 of 1768 positions walked.
+    weighed:
+      id: "7x7dt:e1_2a3a4_1_2b4g5_6a6b7_8a3d7c8f5"
+      moves:
+        - {set: [0, 1, 1, 1]}
+        - {set: [8, 1]}
+        - {set: [12, 1]}
+        - {set: [56, 1]}
+        - {set: [59, 1]}
+        - {set: [66, 1, 78, 1]}
+        - {set: [83, 1]}
+        - {set: [4, 1]}
+
+tiers:
+  absent:
+    - 3x3dn
+    - 3x4dn
+    - 5x3dn
+    - 3x3dt
+    - 4x3dt
+    - 4x4dt
+    - 3x5dt
+    - 5x4dt
+    - 3x3du
+    - 4x3du
+    - 3x5du
+    - 4x4du
+  dealt:
+    - 5x5de
+    - 7x5dn
+    - 7x7dt
+    - 8x12de
+    - 5x5du
+    - 6x6zde
+    - 5x5zdn
+    - 6x5zde
+    - 7x9zdt
+    - 5x5zdu
+
+ids:
+  - id: "4x3de:1_2_1c2e"
+    holds: {dealt.number.at: [0, 1, 2, 6]}
+    writesBack: true
+  # A wall between the second squares of the first two rows.
+  - id: "4x3zde:1f2_3b4,jf"
+    holds: {dealt.wall.at: [3]}
+    writesBack: true
+  - {id: "4x3de:1_2_1c2d", refused: DESC_TOO_SHORT}
+  - {id: "4x3de:1_2_1c2f", refused: DESC_TOO_LONG}
+  - {id: "4x3de:1_2_1c3e", refused: "/contradict/"}
+  - {id: "4x3de:1_3_1c3e", refused: "/contradict/"}
+  - {id: "4x3de:l", refused: "/contradict/"}
+  - {id: "4x3zde:1f2_3b3", refused: "/contradict/"}
+  # A Pairs board's numbers are not a Path board's, nor the other way round.
+  - {id: "4x3zde:1_2_1c2e", refused: "/contradict/"}
+  - {id: "4x3de:1f2_3b4", refused: "/contradict/"}
+  # Boards dealt at Tricky before 2026-10-28, which need a lookahead the
+  # ladder no longer has.
+  - {id: "6x6zdt:b3d5g2e4d1c6e,nzpb", opens: 6x6zdu}
+  - {id: "8x8zdt:n3c4a11_1c5g6b9_10a2a8f7c12k,akpzbzoj", opens: 8x8zdu}
+  - {id: "7x7dt:e1d2a3_1b4_5d2d3h6a5a6d4c", opens: 7x7du}
+  # Boards dealt before the ladder was described, at the tiers they say.
+  - {id: "5x5dn:1c2a2d3a4b1c4b3a", opens: 5x5dn}
+  - {id: "7x7dt:f1_2d2c3f4_3e1b5c4h6_5_6", opens: 7x7dt}
+  - {id: "8x8zdt:c7b9k8b12_10l11e6a5_2b3a4d1i,zjzazu", opens: 8x8zdt}
+
+params:
+  # Pairs writes no letter, and Path a z.
+  - {read: "6x4de", full: "6x4de", brief: "6x4"}
+  - {read: "6x6zdt", full: "6x6zdt", brief: "6x6z"}
+  # A string with no tier letter is Normal.
+  - {read: "10x10", full: "10x10dn", brief: "10x10"}
+  - {read: "2x5de", refused: "/at least 3/"}
+  - {read: "3x3dn", refused: "/No 3x3 Pairs puzzle is Normal/"}
+  # A 3x6 is not small both ways.
+  - {read: "3x6dn", full: "3x6dn", brief: "3x6"}
+  - {read: "3x3zdn", full: "3x3zdn", brief: "3x3z"}
+
+positions:
+  - id: "4x3de:1_2_1c2e"
+    moves:
+      - {set: [1, line, 9, line]}
+    status: ongoing
+  - id: "4x3de:1_2_1c2e"
+    solve: true
+    status: solved
+  # A line between two different numbers breaks the rules.
+  - id: "4x3de:1_2_1c2e"
+    moves:
+      - {set: [0, line]}
+    breaks: [clue.number]
+  - id: "4x3de:1_2_1c2e"
+    moves:
+      - {set: [1, line]}
+    mistakes: 0
+  # A line the answer lacks and a cross on one it has.
+  - id: "4x3de:1_2_1c2e"
+    moves:
+      - {set: [1, line, 11, line, 8, cross]}
+    mistakes: 2
+  # Every square has its lines, and the line passes the 3 before the 2.
+  - id: "4x3zde:1f2_3b4"
+    moves:
+      - {set: [1, line, 8, line, 14, line, 10, line, 3, line, 2, line, 4, line, 6, line, 11, line, 12, line, 16, line]}
+    status: ongoing
+  - id: "4x3zde:1f2_3b4"
+    moves:
+      - {set: [0, line, 2, line, 4, line, 7, line, 9, line, 11, line, 14, line, 15, line, 16, line, 6, line, 8, line]}
+    status: solved
+  # A wall stands as a cross from the start.
+  - id: "4x3zde:1f2_3b4,jf"
+    holds: {values: [0, 0, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]}

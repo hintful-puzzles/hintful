@@ -23,9 +23,9 @@ import { FIXTURE_GAMES } from "../engine/testing/fixture-games.ts";
 import type { AnyGame } from "../engine/testing/input-probe.ts";
 import type { DrawOp } from "../engine/testing/recording-drawing.ts";
 import { FIRST_SHARE, ofThisShare } from "../engine/testing/sweep-share.ts";
-import * as path from "../games/path/render.ts";
 import * as untangle from "../games/untangle/render.ts";
 import * as wordtrail from "../games/wordtrail/render.ts";
+import * as chaining from "../generated/engine/testing/fixtures/chaining/chaining.compiled.ts";
 import * as framing from "../generated/engine/testing/fixtures/framing/framing.compiled.ts";
 import * as matching from "../generated/engine/testing/fixtures/matching/matching.compiled.ts";
 import * as numbering from "../generated/engine/testing/fixtures/numbering/numbering.compiled.ts";
@@ -34,6 +34,7 @@ import * as boats from "../generated/games/boats/boats.compiled.ts";
 import * as dominosa from "../generated/games/dominosa/dominosa.compiled.ts";
 import * as galaxies from "../generated/games/galaxies/galaxies.compiled.ts";
 import * as mosaic from "../generated/games/mosaic/mosaic.compiled.ts";
+import * as path from "../generated/games/path/path.compiled.ts";
 import * as rect from "../generated/games/rect/rect.compiled.ts";
 import * as rome from "../generated/games/rome/rome.compiled.ts";
 import * as sticks from "../generated/games/sticks/sticks.compiled.ts";
@@ -96,6 +97,14 @@ const frameBesideLine = (play: FillPlay): Declared => ({
   why: "a Patches frame's side beside the half of a line a square draws: the frame closes round a number inside its square, the line runs the grid's edge",
 });
 
+const numberOnALineDisc = (play: FillPlay): Declared => ({
+  among: [
+    COL_INK,
+    ...family(fillPalette(play, true, false, true).COL_CHAIN_TEXT, CHAIN_COLORS),
+  ],
+  why: "one number, in ink on an open disc or on a pale filled one, whose color says which pair it is",
+});
+
 const DECLARED: Record<string, Declared[]> = {
   ballsort: [BALL_SYMBOLS],
   boats: [countBesideWaves(boats.play)],
@@ -108,13 +117,7 @@ const DECLARED: Record<string, Declared[]> = {
     },
   ],
   mosaic: [numberOnAPiece(mosaic.play)],
-  // A pair's color pale enough that its number takes ink.
-  path: [
-    {
-      among: [path.COL_TEXT, ...family(path.COL_PAIR_TEXT, CHAIN_COLORS)],
-      why: "one number, in ink on an open disc or on a pale filled one, whose color says which pair it is",
-    },
-  ],
+  path: [numberOnALineDisc(path.play)],
   rect: [frameBesideLine(rect.play)],
   // A picture board with no numerals, its areas walled.
   rome: [
@@ -141,6 +144,7 @@ const DECLARED: Record<string, Declared[]> = {
     },
   ],
   // The fixtures, each drawing what the game it is cut from draws.
+  chaining: [numberOnALineDisc(chaining.play)],
   framing: [frameBesideLine(framing.play)],
   numbering: [numberOnAPiece(numbering.play)],
   matching: [numberOnAPiece(matching.play, true)],
@@ -300,17 +304,6 @@ describe("no two unrelated marks are one color and one shape", () => {
           `that no board of ${boards} collides on; remove each one.`,
       ).toEqual([]);
     });
-
-    // The pair this guard exists for is still the same mark, so it is the
-    // wall's color alone that keeps it apart, and the guard would see it
-    // collapse.
-    if (id === "path")
-      it("path: a wall and a line reaching no number are one mark", () => {
-        const { marks } = censusOf("path");
-        expect(
-          alike(marks.get(path.COL_LINE) ?? [], marks.get(path.COL_WALL) ?? []),
-        ).not.toBeNull();
-      });
   }
 
   if (FIRST_SHARE)

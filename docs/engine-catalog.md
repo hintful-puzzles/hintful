@@ -502,7 +502,7 @@ it does that the helper would not.
 
 Write `textFormat` with it: the game gives each place's text, and the walk
 writes the rows, the lines between them and the newlines. `gridText` for
-cells in rows, joined by edges (`path/state.ts`) or with clues on them
+cells in rows, joined by edges (`spokes/state.ts`) or with clues on them
 (`tracks/state.ts`); `boxedGridText` for a rim round every cell
 (`engine/fill/text-format.ts`). A clue row above or below is the game's own line.
 
@@ -839,7 +839,7 @@ more than one puzzle, each ruleset a `name` and its `rule`.
 `rulesetField(game)` finds it, for the label, the menu's sections and the
 help, and `rulesetsMarkdown` is what a page's `{{rulesets}}` becomes. A
 ruleset's `only` is what it offers of the other fields (`only.ts`).
-Exemplar: `path/state.ts`; a born game states its rulesets in
+Exemplar: `fill/params/blocks.ts`; a born game states its rulesets in
 `settings:`, a choice that `gives: size` (Seismic's), each choice naming
 the clue kinds dealt on its boards alone (`deals`, the `emptying`
 fixture's), and one whose boards draw their values as letters (`letters`,
@@ -1251,8 +1251,11 @@ lines each square takes, `takes` is a formula; walls the board gives are
 a disc (`play.stones`), offers its squares as a lattice's dots
 (`play.lattice`), and, where its answer is one loop, runs the win flash round
 it. It counts a number done once the drawn lines satisfy it. Where a rule carries a drawn line on, a hint step draws that too
-(`play.carries`, `carried.ts`). Exemplars: `skeleton/edges/`,
-`path/`, `pearl/`, and `wordtrail/` for directed lines.
+(`play.carries`, `carried.ts`). A hint step that outlines an edge holding no
+line draws it thin (`EdgeValuePainter.thin`), and on a board of numbered
+lines the plan follows a number's line (`lineContinuity`, `numbered.ts`). A
+text copy writes a wall `#`. Exemplars: `skeleton/edges/`, `path/`,
+`pearl/`, and `wordtrail/` for directed lines.
 
 ### `border-grid.ts` — the half-grid edge geometry
 
@@ -1472,8 +1475,8 @@ both squares. In the tile, `drawEdgeHints` asks the game's declared
 an asked side's ring goes (`ring`), drawing the ring with the asked shape
 inside, under the square's content. The word's low
 `EDGE_HINT_BITS` bits are the module's; a game keeps its own hint bits
-above them. Exemplars: `path/render.ts`, with shaped edges; `tracks/render.ts`,
-whose outline role draws a bar.
+above them. Exemplars: `tracks/render.ts`, whose outline role draws a bar;
+`wordtrail/render.ts`.
 
 ## `generate/` — random partitions, tilings and placements
 
@@ -1641,12 +1644,12 @@ pieces near each other on different colors. **Give it what the puzzle
 gives, never the answer**: colors spread by where the answer's lines run
 tell a player which pairs do not touch. Call it in `newDrawState`, so a
 board wears the same colors each time it is opened. Exemplar:
-`path/render.ts`.
+`mechanics/line-chains.ts`.
 
 **Colors that run in an order**, a line that changes as it goes, take
 `FREE_RAMP` (`color/colors.ts`): `FREE`'s members in order of hue, one a
-hue, by index into it. Exemplar: the Path ruleset's line in
-`path/render.ts`.
+hue, by index into it. Exemplar: a line through numbers in order, in
+`mechanics/line-chains.ts`.
 
 ## `solve/` — the deduction ladder and what compiled descriptions run on
 

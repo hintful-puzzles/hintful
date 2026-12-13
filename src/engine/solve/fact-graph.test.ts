@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { pathGame } from "../../games/path/index.ts";
-import { pathWalk } from "../../games/path/solver.ts";
-import { DIFF_NORMAL, MODE_PATH, newState } from "../../games/path/state.ts";
+import * as path from "../../generated/games/path/path.compiled.ts";
+import { game as pathGame } from "../../generated/games/path/path.game.ts";
 import * as seismic from "../../generated/games/seismic/seismic.compiled.ts";
 import { marksOf } from "../fill/board.ts";
 import { fillGame } from "../fill/game.ts";
@@ -17,6 +16,9 @@ import {
 import { FactGraph, placeNotes, readsOf } from "./fact-graph.ts";
 import { TIERS } from "./ladder-runtime.ts";
 import { ladderWalk } from "./ladder-walk.ts";
+
+/** A Path ruleset board, 7x7 at Normal. */
+const PATH = { w: 7, h: 7, diff: path.TIER.normal, sizes: { ruleset: 0 } };
 
 const reads = (cells: number[], edges: number[] = []) => ({ cells, edges });
 
@@ -170,9 +172,8 @@ describe("what a fact rests on", () => {
     let checked = 0;
     let withParents = 0;
     for (const seed of [0, 1, 2, 3, 4, 5, 6, 7]) {
-      const p = { w: 7, h: 7, diff: DIFF_NORMAL, mode: MODE_PATH };
-      const state = newState(p, pathGame.newDesc(p, randomNew(`g${seed}`)).desc);
-      const { marks, entries } = pathWalk(state);
+      const desc = pathGame.newDesc(PATH, randomNew(`g${seed}`)).desc;
+      const { marks, entries } = marksOf(path, pathGame.newState(PATH, desc));
       const walk = ladderWalk(marks, entries, { [TIERS]: 99 }, () => []);
       const firingReads = new Map<number, ReturnType<typeof readsOf>>();
       for (;;) {
@@ -205,10 +206,9 @@ describe("what a fact rests on", () => {
   });
 
   it("rests, where the game says what a firing cites, on that and not on what the formula read", () => {
-    const p = { w: 7, h: 7, diff: DIFF_NORMAL, mode: MODE_PATH };
     const walkWith = (citing?: () => ReturnType<typeof reads> | null) => {
-      const state = newState(p, pathGame.newDesc(p, randomNew("g1")).desc);
-      const { marks, entries } = pathWalk(state);
+      const desc = pathGame.newDesc(PATH, randomNew("g1")).desc;
+      const { marks, entries } = marksOf(path, pathGame.newState(PATH, desc));
       const walk = ladderWalk(marks, entries, { [TIERS]: 99 }, () => [], { citing });
       while (true) {
         const taken = walk.next();

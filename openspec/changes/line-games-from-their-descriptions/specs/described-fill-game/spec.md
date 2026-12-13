@@ -69,7 +69,8 @@ SHALL read as no line.
 
 A born game whose lines are drawn SHALL be able to draw a wall as a bar along
 an edge, read off the clues or the lines, in a color that reads as structure
-and not as a line, and SHALL draw no wall round the board's rim.
+and not as a line, and SHALL draw no wall round the board's rim. A text copy
+of the board SHALL write a wall as `#`, apart from a cross.
 
 #### Scenario: A wall between two squares
 
@@ -153,3 +154,37 @@ read as, where that is not its default board's tier.
 
 - **WHEN** a params string naming no tier is read
 - **THEN** its tier is the stated one, and the default board keeps its own
+
+### Requirement: A born hint outlines an edge with no line thinly
+
+Where a born game's hint step reasons from an edge that holds no line, and its
+outline names the edge, the board SHALL draw a thin line along it in the
+outline's color.
+
+#### Scenario: Two edges tried
+
+- **WHEN** a step says lines on both outlined edges would break the board
+- **THEN** each of those edges shows a thin line in the outline's color
+
+### Requirement: A born hint follows a line through numbers
+
+Where a born game's lines run through numbers, a hint's plan SHALL prefer a
+next step on the line of a number its last step read or drew.
+
+#### Scenario: A plan stays with one line
+
+- **WHEN** a step draws a line reaching the 3, and another step on the 3's
+  line and one elsewhere are both open
+- **THEN** the step on the 3's line comes first
+
+### Requirement: A born choice may offer a size at no tier
+
+A born game's choice setting SHALL be able to name sizes at which no board of
+a tier is dealt for that choice, and a deal asked for one SHALL be refused,
+naming the size, the choice and the tier. A board arriving with its desc SHALL
+still open.
+
+#### Scenario: A size too small for a tier
+
+- **WHEN** a board is dealt at a size the choice names for the tier
+- **THEN** it is refused

@@ -123,8 +123,6 @@ export {
   STRIKE_EDGE,
   type Witness,
   witnessAll,
-  witnessNodes,
-  witnessOfDef,
 } from "./describe-runtime/marks.ts";
 export {
   connected,

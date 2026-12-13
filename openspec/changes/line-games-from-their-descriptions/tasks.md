@@ -1,6 +1,7 @@
 ## Next
 
-The flip (2.2h). Everything it expects is built on `chaining`.
+Tracks (2.3): read its gap entry in design.md against the tree, add its
+subtasks, and build what it expects on a fixture.
 
 ## 1. Design
 
@@ -32,7 +33,7 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.1f The `d`-less ID (`unnamedTier: Easy`), then the flip. Black
         pearls all stay, and the loop leans to both colors (design.md § "What
         each flip changed for a player"). Found built: the edge answer.
-- [ ] 2.2 Path born.
+- [x] 2.2 Path born.
   - [x] 2.2a `play.trace.takes` as a formula of the clues (Path 1), on
         `threading`.
   - [x] 2.2b Walls drawn on an edge board, `play.walls`, rim unwalled
@@ -49,10 +50,9 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.2g Walls as wall runs (6, `wallRuns`), and a gap or an unpaired
         number refused (12) by `rules.numbers`, as "clues contradict": the
         flip lists that wording change.
-  - [ ] 2.2h The flip. The `supplied` terms of `forced`, `pairBreaks` and
-        `weighed` (`path/hint.ts`, whose `why` reads each ruled-out pair's
-        break) and the plan's continuity along a number's line
-        (`numbersRead`) need an answer here.
+  - [x] 2.2h The flip. Also needed: a choice's `bounds.tiers` `none`, thin
+        tried edges, the plan along a number's line, walls `#` in text.
+        Found built: the line, readings, disc and wave.
 - [ ] 2.3 Tracks born.
 - [ ] 2.4 Wordtrail born.
 - [ ] 2.5 Spokes born.

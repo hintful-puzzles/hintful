@@ -302,6 +302,15 @@ exports[`palisade: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`path: pinned hint positions > says, at each pin 1`] = `
+{
+  "forced": "The outlined square has only two edges left for its two lines, so these edges must be a line.",
+  "lineBreaks": "A line on this edge would leave the outlined square a dead end, so it must be crossed out.",
+  "pairBreaks": "Lines on both outlined edges would join the outlined 1 to the 4, so this edge must be a line.",
+  "weighed": "Lines on any two of the outlined edges would leave a dead end or join numbers wrongly, so this edge must be a line.",
+}
+`;
+
 exports[`pearl: pinned hint positions > says, at each pin 1`] = `
 {
   "blackCannotRunOn": "The outlined square has its far edge ruled out, so this black pearl's line can't run straight through it.",

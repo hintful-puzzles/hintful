@@ -101,16 +101,26 @@ export function drawBrokeSets(
           drawn.set(s.role, (drawn.get(s.role) ?? new Set()).add(s.name));
   for (const [role, names] of drawn) {
     const i = marks.findIndex((m) => m.startsWith(`${role}: `));
-    if (i >= 0 && v.marks.find((m) => m.role === role)?.sort !== null)
-      throw new CompileError(
-        `${id}: a break's set is drawn as ${role}, which holds several sorts`,
-      );
-    const own = i < 0 ? [] : [`...${marks[i].slice(role.length + 2)}`];
     const codes = [...names].map((n) => `...${sets.get(n)}`);
-    const merged = `${role}: [...new Set([${[...own, ...codes].join(", ")}])]`;
-    if (i >= 0) marks[i] = merged;
+    const merged = (own: readonly string[]): string =>
+      `[...new Set([${[...own, ...codes].join(", ")}])]`;
+    // A role holding several sorts takes them as its squares, the sort
+    // `cell` (Path's `pairBreaks`, which outlines the edges it tries too).
+    if (i >= 0 && v.marks.some((m) => m.role === role && m.sort !== null)) {
+      if (v.marks.some((m) => m.role === role && m.sort === "cell"))
+        throw new CompileError(
+          `${id}: a break's set is drawn as ${role}, which marks squares already`,
+        );
+      const open = `${role}: { `;
+      marks[i] = `${open}"cell": ${merged([])}, ${marks[i].slice(open.length)}`;
+      const f = fields.findIndex((x) => x.startsWith(open));
+      fields[f] = `${open}"cell": readonly number[]; ${fields[f].slice(open.length)}`;
+      continue;
+    }
+    const code = `${role}: ${merged(i < 0 ? [] : [`...${marks[i].slice(role.length + 2)}`])}`;
+    if (i >= 0) marks[i] = code;
     else {
-      marks.push(merged);
+      marks.push(code);
       fields.push(`${role}: number[];`);
     }
   }

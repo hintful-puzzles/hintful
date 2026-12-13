@@ -9,13 +9,6 @@
  * are `verdictOf`'s table.
  */
 import { describe, expect, it } from "vitest";
-import { pathGame } from "../../games/path/index.ts";
-import { pathWalk } from "../../games/path/solver.ts";
-import {
-  DIFF_NORMAL,
-  MODE_PATH,
-  newState as newPathState,
-} from "../../games/path/state.ts";
 import { tracksGame } from "../../games/tracks/index.ts";
 import {
   E_NOTRACK,
@@ -29,9 +22,12 @@ import {
 import { NAMES } from "../../generated/games/lightup/lightup.compiled.ts";
 import { game as lightupGame } from "../../generated/games/lightup/lightup.game.ts";
 import { game as mathraxGame } from "../../generated/games/mathrax/mathrax.game.ts";
+import * as path from "../../generated/games/path/path.compiled.ts";
+import { game as pathGame } from "../../generated/games/path/path.game.ts";
 import { NAMES as UNRULY_NAMES } from "../../generated/games/unruly/unruly.compiled.ts";
 import { game as unrulyGame } from "../../generated/games/unruly/unruly.game.ts";
 import { D, dirX, dirY, L, R, U } from "../board/square-edges.ts";
+import { marksOf } from "../fill/board.ts";
 import { editOf } from "../fill/edit.ts";
 import type { FillParams } from "../fill/game-id.ts";
 import { randomNew } from "../random/index.ts";
@@ -424,10 +420,11 @@ describe("judgeMove, where a chain began", () => {
     // Path's walk, every firing citing the whole board: the graph then says
     // each chain rests on every firing before it, most of which it does not
     // need.
-    const p = { w: 7, h: 7, diff: DIFF_NORMAL, mode: MODE_PATH };
-    const state = newPathState(p, pathGame.newDesc(p, randomNew("g1")).desc);
+    const p = { w: 7, h: 7, diff: path.TIER.normal, sizes: { ruleset: 0 } };
+    const state = pathGame.newState(p, pathGame.newDesc(p, randomNew("g1")).desc);
+    const pathWalk = () => marksOf(path, state);
     const walked = (judging: Judging, wide: boolean): void => {
-      const { marks, entries } = pathWalk(state);
+      const { marks, entries } = pathWalk();
       const all: Reads = {
         cells: [...marks.grid.keys()],
         edges: [...marks.edgeCands.keys()],
@@ -436,7 +433,7 @@ describe("judgeMove, where a chain began", () => {
         aim: judging.aim,
         ...(wide ? { citing: () => all } : {}),
       });
-      judging.traced = walk.trace(() => pathWalk(state).marks);
+      judging.traced = walk.trace(() => pathWalk().marks);
       while (!judging.done(marks)) {
         const known = walk.graph.facts.length;
         const taken = walk.next();
@@ -445,7 +442,7 @@ describe("judgeMove, where a chain began", () => {
       }
     };
     // The facts of the walk's later firings, each judged as a move alone.
-    const { marks, entries } = pathWalk(state);
+    const { marks, entries } = pathWalk();
     const walk = ladderWalk(marks, entries, { [TIERS]: 99 }, () => []);
     while (true) {
       const taken = walk.next();

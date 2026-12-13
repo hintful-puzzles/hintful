@@ -29,6 +29,7 @@ import {
 } from "../input/pointer.ts";
 import { CHAIN_COLORS } from "../mechanics/line-chains.ts";
 import { type Flash, NO_FLASH } from "../render/win-wave.ts";
+import { PLACE } from "../solve/describe-runtime.ts";
 import { walkHints } from "../testing/hint-walk.ts";
 import type { AnyGame } from "../testing/input-probe.ts";
 import { walkHint } from "../testing/plan-walk.ts";
@@ -48,6 +49,7 @@ import {
 } from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
+import { lineContinuity } from "./numbered.ts";
 import { traceInput } from "./trace-input.ts";
 
 const LINE = 1;
@@ -671,5 +673,48 @@ describe("a stroke on a board of lines through numbers", () => {
     const nearThree = firstAt(([x, y]) => x > 1.7 * size && y > 1.7 * size);
     expect(nearOne).toBeGreaterThanOrEqual(0);
     expect(nearOne).toBeLessThan(nearThree);
+  });
+});
+
+describe("what a walk over lines through numbers carries on from", () => {
+  const space = paramSpaceOf(chaining, { w: 3, h: 3 });
+  const lined = fillGame("chaining", chaining);
+  // 1 and 2 at the top corners, 3 below the 2, and a line from the 1 to the
+  // middle of the top row.
+  const board = applyEdit(
+    chaining,
+    lined.newState({ w: 3, h: 3, diff: 0, sizes: { ruleset: 0 } }, "1a2e3"),
+    { set: [space.edgeOf(0, 1), LINE] },
+  );
+  const { marks } = marksOf(chaining, board);
+  const along = lineContinuity(board, marks, "number", LINE);
+
+  it("is the number each square's piece of line reaches", () => {
+    expect(along.numbersOf([1])).toEqual([1]);
+    // A square on no numbered line carries nothing.
+    expect(along.numbersOf([4])).toEqual([]);
+  });
+
+  it("and writes it for the lines a firing draws, and for no cross", () => {
+    const at = marks.sp.edgeOf(0, 1);
+    const taken = (value: number) => ({ facts: [PLACE, at, value] }) as never;
+    expect(along.writes(taken(LINE))).toEqual([1, 1]);
+    expect(along.writes(taken(2))).toEqual([]);
+  });
+});
+
+describe("a text copy of a walled board of lines", () => {
+  it("writes a wall apart from a cross", () => {
+    const lined = fillGame("chaining", chaining);
+    const space = paramSpaceOf(chaining, { w: 3, h: 3 });
+    // A wall between the second and third squares of the top row.
+    const board = applyEdit(
+      chaining,
+      lined.newState({ w: 3, h: 3, diff: 0, sizes: { ruleset: 0 } }, "1a2e3,aj"),
+      { set: [space.edgeOf(0, 1), 2] },
+    );
+    const [, top] = (lined.textFormat?.(board) ?? "").split("\n");
+    // The cross on the player's edge, then the wall.
+    expect(top).toBe("| 1 x   # 2 |");
   });
 });

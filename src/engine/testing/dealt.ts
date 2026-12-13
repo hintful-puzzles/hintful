@@ -145,18 +145,6 @@ export function openCostWindow(): void {
   dealtHere = 0;
 }
 
-/**
- * `deal`, called when first asked and kept: for a file's own boards, which
- * several of its tests share and a run may skip every one of.
- */
-export function dealOnce<T>(deal: () => T): () => T {
-  let kept: { board: T } | null = null;
-  return () => {
-    kept ??= { board: deal() };
-    return kept.board;
-  };
-}
-
 /** What the generators drew while this file loads; `null` before its load
  * window opens. */
 let loading: DealCensus | null = null;

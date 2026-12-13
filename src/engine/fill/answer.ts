@@ -110,6 +110,8 @@ export interface AnswerReading<C> {
   readonly edges?: {
     readonly text: Readonly<Record<number, EdgeValuePainter>>;
     readonly space: (board: FillBoard<C>) => GridSpace;
+    /** Whether a wall is drawn across the edge, which the text writes `#`. */
+    readonly walled?: (board: FillBoard<C>, e: number) => boolean;
   };
   /** The dealt partition whose parts hold the part clues. */
   readonly partition?: keyof C;

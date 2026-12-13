@@ -413,6 +413,28 @@ Found built: the edge answer, as § "Decisions" 2 expected.
   side known took about 40% off.
 - A saved game from before does not load; IDs and links do.
 
+### Path (2026-12-13)
+
+Found built: the line drawn square to square with its redraw, what the lines
+settle, the discs and colors, and the win wave.
+
+- The default board is the menu's first, 6x6 Normal; it was 7x7, which the
+  menu does not offer.
+- Numbers on their discs are two fifths of a square (a third for two
+  digits), as before; a hint's ring now fits between two of them.
+- Solve also crosses every edge off the lines.
+- The text copy is the engine's: a boxed grid, walls still `#`, empty squares
+  blank where they were `+`.
+- A refused ID says "clues contradict" for a gap or an unpaired number, and
+  a size with no board at a tier is named "NxM Pairs puzzle".
+- A hint step that weighs edges outlines the edges, and its sentence names
+  what the ruled-out pairs would do in fewer words ("close a loop, cut a
+  square off, leave a dead end or join numbers wrongly").
+- A seed deals another board. Deals cost much the same: on 100 seeds the
+  Tricky medians are 7x7 83 ms (before 63), 8x12 77 (64) and 10x15 107 (98),
+  the last within the two trees' intervals.
+- A saved game from before does not load; IDs and links do.
+
 ## Risks / Trade-offs
 
 - [The group too large for one change] → § "Decisions" 3.

@@ -344,7 +344,8 @@ headed by those words. Exemplars: `git grep -l modifierItem src/games`.
   A number that gives a size states one too, refused in its words: "No
   4x4 puzzle has regions of size 2." (Palisade's). A ruleset states the tiers it takes at every size
   as its choice's `tiers`, which is its `only`, and those it refuses at
-  some sizes alone as `bounds.tiers` (the `lettering` fixture's both).
+  some sizes alone as `bounds.tiers` (the `lettering` fixture's both), which
+may list sizes with no board outright (`none`, Path's Pairs).
 
 ### A choice's name is typed once
 

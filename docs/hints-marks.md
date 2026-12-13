@@ -302,8 +302,7 @@ erase and repaint undo it.
   puts the outline sides in the diff key, so a cell whose outline changed
   while it stayed evidence repaints with nothing to wire. A game with no
   notes passes `pack` no `markBits`, and its struck notes are not asked for
-  ([`mines/render.ts`](../src/games/mines/render.ts)). Exemplar:
-  [`path/render.ts`](../src/games/path/render.ts).
+  ([`mines/render.ts`](../src/games/mines/render.ts)).
   A game that paints the marks inside its own tile, because content goes
   over the outline or the tile animates, paints them with the same two
   calls: `drawMarkSides(dr, band, sidecar.outlineSides(i), …)` and

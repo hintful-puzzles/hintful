@@ -378,7 +378,10 @@ function gridFormat<C extends Clues<C>>(
   ): string | null => {
     if (edges === undefined || sp === null || !inside(x, y) || !inside(x2, y2))
       return null;
-    const v = values[sp.edgeOf(y * w + x, y2 * w + x2)];
+    const e = sp.edgeOf(y * w + x, y2 * w + x2);
+    // A wall stands in place of the value the board holds under it.
+    if (edges.walled?.(board, e) === true) return way === "beside" ? "#" : across("#");
+    const v = values[e];
     if (v !== 0)
       return way === "beside" ? edges.text[v][way] : across(edges.text[v][way]);
     return way === "beside" ? " " : across("   ");

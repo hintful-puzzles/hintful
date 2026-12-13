@@ -165,9 +165,14 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame, drawn?: number):
   const arrives = (f.chain >> ARRIVES_SHIFT) & CHAIN_FIELD;
   const marks: { painter: EdgeValuePainter; d: number; color: number }[] = [];
   const edged: { painter: EdgeValuePainter; d: number }[] = [];
+  // A side a step reasons from that holds nothing: a line it tries, where
+  // the answer has a line to try.
+  const tried = [...pal.edgeByValue.values()].find((p) => p.painter.thin);
   for (let d = 0; d < 4; d++) {
     const v = (f.edgeWord >> (EDGE_VALUE_BITS * d)) & VALUE_MASK;
     const placed = v === 0 ? undefined : pal.edgeByValue.get(v);
+    if (v === 0 && f.hintWord & (1 << (HINT_SIDE_SHIFT + d)))
+      tried?.painter.thin?.(f.dr, f.tile, d, COL_HINT_OUTLINE);
     if (placed === undefined || f.tint & (1 << (TINT_INSIDE_SHIFT + d))) continue;
     const bad =
       f.edgeWord & ((1 << (EDGE_ERR_SHIFT + d)) | (1 << (EDGE_MISTAKE_SHIFT + d)));

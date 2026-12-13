@@ -4079,6 +4079,18 @@ export const MODULES = [
         find: "ordered: module.ordersLines?.(sp, b.dealt) ?? false,",
         replace: "ordered: false,",
       },
+      {
+        within: "lineContinuity",
+        why: "a hint's next step carries on from no number's line",
+        find: "return on.length === 0 ? [] : [Math.min(...on)];",
+        replace: "return [];",
+      },
+      {
+        within: "lineContinuity",
+        why: "a cross is carried on from as a line is",
+        find: "return taken.facts[at] === PLACE && taken.facts[at + 2] === line;",
+        replace: "return true;",
+      },
     ],
   },
 
@@ -4609,8 +4621,8 @@ export const MODULES = [
       {
         within: "shownClue",
         why: "a number is drawn its numeral where its kind says a sign for it, or its values are letters",
-        find: "return { n, text: cx.numberText(at.kind, n), frame };",
-        replace: "return { n, text: String(n), frame };",
+        find: "const text = cx.numberText(at.kind, n);",
+        replace: "const text = String(n);",
       },
       {
         within: "paintNumber",

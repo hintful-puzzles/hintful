@@ -40,6 +40,9 @@ export interface EdgeValuePainter {
    * side of a square before any of them where the mark's own color needs one
    * to read. */
   under?(dr: GameDrawing, tile: Rect, d: number, color: number): void;
+  /** The same part of a side that holds nothing, drawn thinner: a line a
+   * hint step tries there. */
+  thin?(dr: GameDrawing, tile: Rect, d: number, color: number): void;
 }
 
 /** The middle of `tile`'s side `d`. */
@@ -101,6 +104,10 @@ const line: EdgeValuePainter = {
   },
   under(dr, tile, d, color) {
     dr.drawRect(lineHalf(tile, d, 1), color);
+  },
+  thin(dr, tile, d, color) {
+    const narrower = -Math.ceil(Math.max(1, Math.floor(tile.w / 2) >> 2) / 2);
+    dr.drawRect(lineHalf(tile, d, narrower), color);
   },
 };
 

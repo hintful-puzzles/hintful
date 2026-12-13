@@ -6248,6 +6248,15 @@
                             },
                             "longer": {
                               "$ref": "#/$defs/sizeBound"
+                            },
+                            "none": {
+                              "type": "array",
+                              "minItems": 1,
+                              "items": {
+                                "type": "string",
+                                "pattern": "^[1-9][0-9]*x[1-9][0-9]*$"
+                              },
+                              "description": "Sizes, `WxH`, at which the tier has no board on a board of the choice, either way round, where no one bound says which (Path's Pairs, small on both sides)."
                             }
                           }
                         }

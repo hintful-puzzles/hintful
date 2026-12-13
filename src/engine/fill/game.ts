@@ -324,7 +324,14 @@ export function fillGame<C extends Clues<C> & object>(
         }),
     ...(module.answerSort === "cell"
       ? {}
-      : { edges: { text: edgeTextOf(play), space: (b) => spaceOf(module, b) } }),
+      : {
+          edges: {
+            text: edgeTextOf(play),
+            space: (b) => spaceOf(module, b),
+            walled: (b, e) =>
+              module.walled?.(b.values, spaceOf(module, b), b.dealt, e) === true,
+          },
+        }),
     walls: (b) => walledParts(module, b),
     ...(deal.partitions === undefined
       ? {}

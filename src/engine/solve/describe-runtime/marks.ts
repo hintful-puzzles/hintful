@@ -352,12 +352,6 @@ export function witnessAll(...parts: (Witness | null)[]): Witness | null {
   return some.length === 1 ? some[0] : { held: "all", of: some };
 }
 
-/** Every node of `w`, outermost first: `w` itself, then what held under it. */
-export function witnessNodes(w: Witness | null): Witness[] {
-  if (w === null) return [];
-  return [w, ...(w.held === "all" ? w.of.flatMap(witnessNodes) : witnessNodes(w.of))];
-}
-
 /** The break that held in `w`: the innermost node of a definition named in
  * `breaks`, the first such where several held side by side, with the terms
  * its words read; `null` where none did. */
@@ -374,20 +368,6 @@ export function brokeAt(
   return w.held === "def" && breaks.includes(w.name)
     ? { name: w.name, says: w.says ?? {} }
     : null;
-}
-
-/** The first node of `w`, outermost first, that is the definition `name`'s. */
-export function witnessOfDef(w: Witness | null, name: string): Witness | null {
-  if (w === null) return null;
-  if (w.held === "def" && w.name === name) return w;
-  if (w.held === "all") {
-    for (const part of w.of) {
-      const found = witnessOfDef(part, name);
-      if (found !== null) return found;
-    }
-    return null;
-  }
-  return witnessOfDef(w.of, name);
 }
 
 /**

@@ -129,6 +129,9 @@ export interface ShownClue {
   readonly frame: FrameName | null;
   /** Where the clue is drawn as a disc (`play.stones`), its color. */
   readonly stone?: StoneColor;
+  /** A number the lines run through, drawn on a disc and set small inside
+   * its ring. */
+  readonly disc?: true;
 }
 
 /** A stone's color, by its value's `said` word. */
@@ -156,7 +159,8 @@ export function shownClue<C extends Clues<C>>(
   const n = listOf(state.dealt, at.kind).v[at.k];
   if (at.kind === cx.stones)
     return { n, text: "", frame, stone: cx.stoneAt(at.kind, n) };
-  return { n, text: cx.numberText(at.kind, n), frame };
+  const text = cx.numberText(at.kind, n);
+  return at.kind === cx.numbered ? { n, text, frame, disc: true } : { n, text, frame };
 }
 
 /** Where clue `clue` is drawn in cell `at`, its tile's top left `(tx, ty)`:
@@ -172,7 +176,17 @@ function clueInk(
   ty: number,
   clue: ShownClue,
 ): { origin: Point; options: DrawTextOptions; frame: Rect | null } {
-  const plain = numberText(ts, tx, ty);
+  const full = numberText(ts, tx, ty);
+  // Small enough on a disc that a hint's ring fits across a side between two.
+  const plain = clue.disc
+    ? {
+        ...full,
+        options: {
+          ...full.options,
+          size: Math.floor(clue.text.length > 1 ? ts / 3 : (ts * 2) / 5),
+        },
+      }
+    : full;
   if (clue.frame === null) return { ...plain, frame: null };
   const room = ringTextBox(lay.markBand(ts, at, walls));
   const [across, down] = FRAMES[clue.frame];

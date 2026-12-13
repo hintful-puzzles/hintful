@@ -213,8 +213,8 @@ it is (`step.rung === "trap" && ownRival(step)`), the board's, or the plan's.
 - **The plan is the third argument**; a predicate that calls the game's
   `hint` to see it pays for the plan twice.
 - **`{ leg: predicate }` is held by any step of the plan**, as a rung id is,
-  for a case of a rung that is only a later leg
-  (`path-hint.test.ts`). The board a `leg` is given is still the
+  for a case of a rung that is only a later leg.
+  The board a `leg` is given is still the
   one the plan was asked from, so it reads only what play does not change.
 - **A predicate reads the step's fields, never its sentence.** A regex over
   `step.explanation` is a name-keyed scan of our own output

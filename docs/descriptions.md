@@ -78,7 +78,7 @@ techniques are stated does in TypeScript:
    that the grid is not measured in (Salad's `nums`, Seismic's `mode`).
    A kind given on the squares where the board's array says so is
    `cluesWhere(array, given, value?)`;
-   [`path/solver.ts`](../src/games/path/solver.ts) deals clues so. The
+   [`loopy/solver.ts`](../src/games/loopy/solver.ts) deals clues so. The
    board goes on
    the space the module's `units` declare, `describedSpace(units, w, h,
    parts)` (`latinSpace(o)` is a Latin square's), asked for where it is
@@ -1249,8 +1249,7 @@ the compiled check guards this, and the other nets miss it. The soundness
 check judges one binding on one position, never a run. The generator drops
 the boards a stale read misgrades, so its own deals pass. Path's
 `pairBreaks` read its three edges as open after it had drawn one, and
-called 21 of 260 boards the old solver dealt impossible. `path.test.ts`
-grades three of them, and fails where the check is not compiled.
+called 21 of 260 boards the old solver dealt impossible.
 
 ## A conclusion that is false is a contradiction
 
@@ -1605,7 +1604,8 @@ sort's name**: `outline: { face: "{f}", cell: "{apex(a)}" }`, Loopy's clue and
 the dot beside it. The compiler refuses a set that is not of the sort it is
 named for, and the module types the role as an object of sets by sort. A
 stated clause names the sort it is over (`{outline face: this {n}}`), never the
-bare role, and a wording's `when` reads each set by the role and the sort
+bare role (or a term, to draw that term's elements alone; a sort of the same
+name wins), and a wording's `when` reads each set by the role and the sort
 (`|outlineFace| = 0`). A game whose steps mark several kinds states
 every role this way, so its hint reads each kind by its sort and never by which
 technique fired (Loopy's `outlineOf`, `solver.ts`). **A role of a sort between
@@ -1886,15 +1886,13 @@ firing's `says.witness` carries it (`Witness`, `engine/solve/describe-runtime/ma
 It is a tree over the formula: the side of an `or` that held (`arm`, the left
 tried first), the first member an `exists` held for (`member`: the binders'
 values), the cell and value a `with` supposed and what held under it
-(`supposing`), each definition read (`def`, by name: `witnessOfDef` finds
-one) and the parts of an `and` (`all`). A `not`, a `forall` and an aggregate
+(`supposing`), each definition read (`def`, by name) and the parts of an `and` (`all`). A `not`, a `forall` and an aggregate
 have none: a `forall` has no one member. Nothing in the conclusion is
 witnessed yet. It is a second read of the formula, so a part is compiled twice
 and a technique that says it costs about half again its module's size
 (Path's `lineBreaks`, 2026-11-13); only the hint path runs it, and the solve
 path's code is the same as without it (`compile.test.ts`, "a witness is
-written for a hint only"). Exemplar: Path's `lineBreaks`
-(`path-witness.test.ts`).
+written for a hint only").
 
 **A technique whose firing must say what it rests on says `reads: true`**: in
 the same hint-only block, the `for` clauses' `where`s and `premise`, and what
@@ -1913,7 +1911,7 @@ consumes it. **A set built over the whole board reads all of it**: Slant's
 `same`, reads every edge, so every firing after it rests on every earlier edge
 strike. A technique whose firing should rest on a few marks reads those
 (`through(c, alike)` in place of a bound `A`), or the graph over-cites.
-Exemplar: `path-witness.test.ts`.
+Exemplar: `fact-graph.test.ts`.
 
 **What a fact rests on is the engine's, derived from the reads**: the
 `reads` a firing says are what `ladderWalk`'s `FactGraph` (`walk.graph`)
@@ -1955,15 +1953,7 @@ fn`). **A break's set the words draw in a role is in that role's mark**
 (`{outline corner: …}` puts the corner in `marks.outline`), so the step
 draws what broke and the walk's premise (`premiseOf`) holds it; the game
 names no mark for it. Exemplar:
-`path-witness.test.ts`.
-
-**The witness is read where the sentence is built, by the name of what it
-holds**, not written into a term: `witnessOfDef(w, "shortNear")` finds the
-definition's node (null where that part of the formula did not hold, so its
-absence says which arm held), `witnessNodes(w)` lists every node, outermost
-first, and a `member` node's record is keyed by the binders' own names. A
-game's reason callback that re-reads the board to find what broke reads this
-instead, or states the break (above).
+`path.description.yaml`.
 
 `compiledRung(run, clues, reason)` pairs a compiled technique with the
 function that turns its binding and one fact into the reason the record

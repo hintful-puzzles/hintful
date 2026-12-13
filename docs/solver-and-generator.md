@@ -173,8 +173,7 @@ the game's solve. Exemplar:
   run, CI's included. The census calls `board` once and hands the board to
   every cap, so a solver that changes its input builds it in `solve`, from
   the desc `board` returned. A census fails in every run when a generator
-  ran while its file loaded. A board the file's CI checks share is dealt
-  through `dealOnce` (`testing/dealt.ts`).
+  ran while its file loaded.
 - **Record a rung the corpus cannot reach in the census's `unreached`, with
   its reason, and check it against the C first**: an unreachable deduction is
   the shape a porting bug takes. An entry may be structural, a rung foreclosed
@@ -806,7 +805,7 @@ question (`t − 1`) first, and its doc says why it takes a closure and not a
   at `t` proves the tier; a strip at `t` that removes nothing says the board
   is too easy. Stripping straight at `t` ends minimal for `t` and as often
   solvable at `t − 1`, found out only after the work. Exemplar:
-  `newPathDesc` in [`path/generator.ts`](../src/games/path/generator.ts).
+  `dealPaths` in [`fill/deal/paths.ts`](../src/engine/fill/deal/paths.ts).
 - **A grade belongs to a solve that finished.** The runner's grade is the
   highest tier that fired, so on a solve that stalled it says only that the
   solver ran out of facts. Reading it as "too easy" rejects a board for
@@ -1136,8 +1135,8 @@ Then one of these mends:
   stalled ladder left open, and run the ladder again until it finishes;
   then remove clues in a random order wherever it still finishes without
   them. The second half is not optional: without it Path's boards carried a
-  third more numbers than they needed. Exemplar: `mend` and `strip` in
-  [`path/generator.ts`](../src/games/path/generator.ts).
+  third more numbers than they needed. Exemplar: `dealPaths` in
+  [`fill/deal/paths.ts`](../src/engine/fill/deal/paths.ts).
 
 Rules for any of them:
 

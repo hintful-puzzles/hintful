@@ -451,10 +451,15 @@ function reference<E>(
   let kind = role === "ring" ? (cx.ringKind ?? cx.kind) : cx.kind;
   // A ring is in the marks only where a step gives it by sort.
   const ofRole = cx.marks[role as "outline"];
-  if (ofRole !== undefined && !Array.isArray(ofRole)) {
-    // A role of several sorts: the reference names the one it is over.
-    const bySort = ofRole as Readonly<Record<string, readonly E[]>>;
-    if (p.name === "" || !(p.name in bySort))
+  // A role of several sorts, which a reference names one of, a sort before a
+  // term of the same name; one naming a term instead draws the term's
+  // elements, as in any role.
+  const bySort =
+    ofRole === undefined || Array.isArray(ofRole)
+      ? null
+      : (ofRole as Readonly<Record<string, readonly E[]>>);
+  if (bySort !== null && (p.name in bySort || !(p.name in cx.terms))) {
+    if (!(p.name in bySort))
       throw new Error(
         `stated clause: {${role} ${p.name}} names no sort the step marks`,
       );

@@ -198,10 +198,16 @@ export const sizeOf =
       word === undefined ? written : written.slice(0, -word.code.length),
     );
     if (m === null) throw new CompileError(`play boards: ${b} is not WxH`);
+    // A size a board's name does not give is at its least, and a choice's at
+    // its default, as an ID that writes none reads it (Path's Pairs boards,
+    // whose code is empty and whose choice is the second).
     const sizes: Record<string, number> = Object.fromEntries(
       named
         .filter(([, s]) => s.gives === "size")
-        .map(([n]) => [n, json.sizes[n]?.min ?? 0]),
+        .map(([n, s]) => [
+          n,
+          (json.sizes[n]?.min ?? 0) + (s.kind === "choice" ? (s.default ?? 0) : 0),
+        ]),
     );
     if (cut !== null) {
       const [down, across] = cut;
