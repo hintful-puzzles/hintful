@@ -166,6 +166,10 @@ Subtasks are added as each game starts.
           said by each technique's `says`). `leaning`'s `share`, `line`,
           `pair` and `same` have stand-in words from 2.7e2, `line` outlining
           only the pair's own numbers and no caps.
+          Also fix `premiseOf` (`described-hint.ts`), seen 2026-12-13: it
+          hands the walk's continuity every marked element as a square, so
+          an edge's, a point's or a center's number is read as a square's
+          (likewise `filledBy` of a firing that strikes an edge's mark).
   - [ ] 2.7f The flip. Its hint's dead-end and loop steps mark squares,
         not points: a point with no number draws no mark.
 
