@@ -428,7 +428,10 @@ description author acts on:
   technique states it by striking from the mark, and the hint asks the player
   to set it, unless a line already runs to the square and says so. No line
   goes to a square marked to hold none (`play.lines`), and no such mark on a
-  square a line runs to.
+  square a line runs to. A square is a target beside the edges, a click acts
+  on its release, and the square pressed says what a drag does: from one
+  holding a line, the left button draws the edges it crosses; any other drag
+  marks squares along a row or column (`fill/square-drag.ts`).
 - **A mark on the cells may name a clue** (`notation: "one of clues(kind)"`,
   Galaxies' arrow): read `arrow(c)`, the clue or none, and made by
   `mark(c, q)`, which is false where `c` names another clue. Its `means`

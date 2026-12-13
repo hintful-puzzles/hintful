@@ -4179,6 +4179,40 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/square-drag.ts",
+    testedVia: [
+      "src/engine/fill/buttons.ts",
+      "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "squareDrag",
+        why: "a drag from a square with a line marks squares too",
+        find: "button === LEFT_BUTTON &&",
+        replace: "false &&",
+      },
+      {
+        within: "squareDrag",
+        why: "a drag marks squares whose mark is not the first's",
+        find: "if (b.squares?.[s] !== held) continue;",
+        replace: "",
+      },
+      {
+        within: "squareDrag",
+        why: "a drag off its row and column takes the square under it",
+        find: "else if (x === drag.sx)",
+        replace: "else if (y >= 0)",
+      },
+      {
+        within: "squareDrag",
+        why: "a drag that drew a line also clicks on release",
+        find: "if (endSweep(ui)) return UI_UPDATE;",
+        replace: "endSweep(ui);",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/trace-input.ts",
     testedVia: [
       "src/engine/fill/game.ts",

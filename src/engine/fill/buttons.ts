@@ -76,6 +76,7 @@ import { applyEdit, type Edit } from "./edit.ts";
 import { aimedKind } from "./game-id.ts";
 import { pickArm } from "./picks.ts";
 import { type FillPlay, type FillUi, newFillUi } from "./play.ts";
+import { SQUARE_DRAG_SAYS, type SquareDragInput, squareDrag } from "./square-drag.ts";
 import { type TieInput, tieInput } from "./tie.ts";
 
 /** Whether the painter named `paint` draws one of a pair of alike pieces. */
@@ -329,6 +330,16 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       : onEdges
         ? {
             sweep: {
+              // Where squares are marked, the sweep draws lines, edge to edge;
+              // the squares' drag is `square-drag.ts`'s.
+              ...(squares === undefined
+                ? {}
+                : {
+                    buttons: ["primary"] as const,
+                    reaches: (b: FillBoard<C>, _first: Point, next: Point) =>
+                      markedAt(b, next) < 0,
+                    says: SQUARE_DRAG_SAYS,
+                  }),
               // A sweep from an edge beside no value held alone takes none
               // that is beside one, which would empty it.
               holds: (b: FillBoard<C>, t: Point) => {
@@ -363,6 +374,10 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
         );
 
   const tie = play.tie === undefined ? null : tieInput<C, D>(module, origin);
+  const marking: SquareDragInput<C, D> | null =
+    squared === null
+      ? null
+      : squareDrag<C, D>(module, play, targetVerbs, squared.secondaryAim, origin);
 
   const links = play.links;
   const cluesOf = (b: FillBoard<C>): ClueList | null =>
@@ -415,6 +430,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
   function pendingEdit(b: FillBoard<C>, ui: FillUi): Edit | null {
     if (claim !== null) return claim.pending(b, ui);
     if (aim !== null) return aim.pending(b, ui);
+    if (marking !== null) return marking.pending(b, ui);
     const drag = ui.drag;
     if (drag === undefined || !drag.live || !ui.dragOk || ui.dragButton < 0)
       return null;
@@ -622,13 +638,9 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     }
     const claimed = (claim ?? aim)?.interpret(b, ui, ds, p, raw) ?? "pass";
     if (claimed !== "pass") return claimed;
-    // The right button's edge is only the strip along it: the rest of the
-    // square is the square.
-    const aimedAt =
-      squared !== null && stripModifiers(raw) === RIGHT_BUTTON
-        ? squared.secondaryAim(b, ds, p)
-        : p;
-    return interpretTargetVerbs(targetVerbs, b, ui, ds, aimedAt, raw);
+    const marked = marking?.interpret(b, ui, ds, p, raw) ?? "pass";
+    if (marked !== "pass") return marked;
+    return interpretTargetVerbs(targetVerbs, b, ui, ds, p, raw);
   }
 
   return {

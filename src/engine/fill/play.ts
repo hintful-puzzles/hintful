@@ -22,6 +22,7 @@ import type { ClaimDrag } from "./claim-drag.ts";
 import type { ClickCycles } from "./click.ts";
 import type { ReorderDrag } from "./order.ts";
 import type { SelectShape } from "./select.ts";
+import type { SquarePress } from "./square-drag.ts";
 
 /** A value the player places: what its verb does, as the Controls paragraph
  * completes "Click a square to …", the key or keys that place it, a letter
@@ -324,6 +325,9 @@ export interface FillUi {
   /** On a board whose parts are claimed by a drag (`FillPlay.claims`), the
    * drag under way, `null` where none is (`claim-drag.ts`). */
   claim?: ClaimDrag | null;
+  /** On a board whose squares are marked (`play.squares`), the press on it
+   * until its release. */
+  squarePress?: SquarePress | null;
   /** On a board whose lines are drawn (`FillPlay.trace`), the line being
    * drawn, `null` where none is. */
   stroke?: LineDrag | null;

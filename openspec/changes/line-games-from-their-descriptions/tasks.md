@@ -62,8 +62,8 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.3b What the marks and lines settle (5, 14): `play.lines`, moved out
         of `play.trace`. A cross over a line stays the player's, which
         upstream refused: list it at 2.3h.
-  - [ ] 2.3c The drags (3, 4): a left drag from a square holding a line
-        sweeps edges, any other marks squares along a row or column.
+  - [x] 2.3c The drags (3, 4), `fill/square-drag.ts`: a click acts on its
+        release, as in Tracks.
   - [ ] 2.3d Givens as sides on a square, the square lifted (6); the ID's
         sides with runs and its line numbers with one marked (10); the
         consecutive-ones flag.

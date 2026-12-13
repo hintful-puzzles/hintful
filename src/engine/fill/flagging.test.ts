@@ -12,8 +12,10 @@ import {
   CURSOR_SELECT,
   CURSOR_SELECT2,
   LEFT_BUTTON,
+  LEFT_DRAG,
   LEFT_RELEASE,
   RIGHT_BUTTON,
+  RIGHT_DRAG,
   RIGHT_RELEASE,
 } from "../input/pointer.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
@@ -49,14 +51,37 @@ const near = (c: number, dx = 0, dy = 0) => {
 const press = (button: number, at: { x: number; y: number }, board = fresh()) => {
   const ui = game.newUi(board);
   const made = game.interpretMove(board, ui, ds, at, button);
-  game.interpretMove(
+  const released = game.interpretMove(
     board,
     ui,
     ds,
     at,
     button === LEFT_BUTTON ? LEFT_RELEASE : RIGHT_RELEASE,
   );
-  return made;
+  // A click acts on the release, and a refused one changes no move.
+  expect(made).toBe(UI_UPDATE);
+  return released === UI_UPDATE ? null : released;
+};
+/** A drag of `button` from `from` through each point of `to`, its moves made
+ * on the board as they come. */
+const drag = (
+  button: number,
+  from: { x: number; y: number },
+  to: readonly { x: number; y: number }[],
+  start = fresh(),
+) => {
+  const ui = game.newUi(start);
+  let board = start;
+  const [dragged, released] =
+    button === LEFT_BUTTON ? [LEFT_DRAG, LEFT_RELEASE] : [RIGHT_DRAG, RIGHT_RELEASE];
+  const send = (b: number, at: { x: number; y: number }) => {
+    const move = game.interpretMove(board, ui, ds, at, b);
+    if (move !== null && move !== UI_UPDATE) board = game.executeMove(board, move);
+  };
+  send(button, from);
+  for (const at of to) send(dragged, at);
+  send(released, to.at(-1) ?? from);
+  return board;
 };
 /** Every square marked but the middle one, whose mark the next step asks. */
 const allButMiddle = () =>
@@ -267,6 +292,60 @@ describe("a fill board whose squares are marked", () => {
         exitsOf: (_s: unknown, _d: unknown, c: number) => (c < 2 ? 1 : 0),
       };
       expect(ruledValues(both, board)[sp.edgeOf(5, 8)]).toBe(CROSS);
+    });
+  });
+
+  describe("is dragged", () => {
+    const marks = (b: ReturnType<typeof fresh>) => [...(b.squares ?? [])];
+    const lines = (b: ReturnType<typeof fresh>) =>
+      sp.edges.filter((e) => b.values[e] === LINE);
+
+    it("marking the squares along a row, from a square with no line", () => {
+      const board = drag(LEFT_BUTTON, near(0), [near(1), near(2)]);
+      expect(marks(board)).toEqual([1, 1, 1, 0, 0, 0, 0, 0, 0]);
+      expect(lines(board)).toEqual([]);
+      // Again from a marked square, which now holds a line, draws lines.
+      expect(lines(drag(LEFT_BUTTON, near(0), [near(1)], board))).toEqual([
+        sp.edgeOf(0, 1),
+      ]);
+    });
+
+    it("marking down a column with the right button, a line there or not", () => {
+      const lined = applyEdit(flagging, fresh(), { set: [sp.edgeOf(4, 5), LINE] });
+      const board = drag(RIGHT_BUTTON, near(1), [near(4), near(7)], lined);
+      // Square 4 holds a line, so it is not marked to hold none.
+      expect(marks(board)).toEqual([0, 2, 0, 0, 0, 0, 0, 2, 0]);
+    });
+
+    it("keeping its last row or column where the pointer leaves both", () => {
+      const board = drag(LEFT_BUTTON, near(0), [near(1), near(8)]);
+      expect(marks(board)).toEqual([1, 1, 0, 0, 0, 0, 0, 0, 0]);
+    });
+
+    it("clearing the marks its first square's click would clear", () => {
+      const marked = applyEdit(flagging, fresh(), { square: [0, CROSS, 1, CROSS] });
+      const board = drag(RIGHT_BUTTON, near(0), [near(1), near(2)], marked);
+      // Square 2 held no mark, unlike the first, so it gets none.
+      expect(marks(board)).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    });
+
+    it("drawing the edges it crosses, from anywhere in a square with a line", () => {
+      const lined = applyEdit(flagging, fresh(), { set: [sp.edgeOf(0, 1), LINE] });
+      const board = drag(LEFT_BUTTON, near(1, -0.2, 0.1), [near(4), near(7)], lined);
+      expect(lines(board)).toEqual(
+        [sp.edgeOf(0, 1), sp.edgeOf(1, 4), sp.edgeOf(4, 7)].sort((a, b) => a - b),
+      );
+      expect(marks(board).every((m) => m === 0)).toBe(true);
+    });
+
+    it("clicking nothing where a drag that drew ends on its press", () => {
+      const lined = applyEdit(flagging, fresh(), { set: [sp.edgeOf(0, 1), LINE] });
+      const board = drag(LEFT_BUTTON, near(1), [near(4), near(1)], lined);
+      expect(marks(board).every((m) => m === 0)).toBe(true);
+    });
+
+    it("says both drags in the controls", () => {
+      expect(game.targetVerbs?.sweep?.says).toContain("marks the squares");
     });
   });
 

@@ -65,6 +65,19 @@ be the player's to lay or take off.
   a line
 - **THEN** no move is made
 
+### Requirement: A born board of marked squares has two drags
+
+Where a born game's squares are marked beside its lines, a left drag from a
+square holding a line SHALL draw a line across each edge it crosses, and any
+other drag SHALL mark the squares along the row or column it keeps to that
+held what the first held. A click SHALL act on its release.
+
+#### Scenario: Squares marked along a row
+
+- **WHEN** a drag starts on a square with no line and runs along its row
+- **THEN** every square it spans that held what the first held takes the mark
+  the first takes, in one move
+
 ### Requirement: A born drawn hint step draws what the rules carry on
 
 A born game whose lines are drawn SHALL be able to name rules that carry a
