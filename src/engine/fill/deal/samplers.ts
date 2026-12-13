@@ -81,7 +81,8 @@ type SampleKey =
   | "scatter"
   | "uniform"
   | "walk"
-  | "walls";
+  | "walls"
+  | "words";
 
 type Sampler<S> = <C extends Clues<C>>(sample: S, cx: DealContext<C>) => Drawn | null;
 
@@ -191,6 +192,45 @@ const SAMPLERS: {
         ? mendedWalls(sample, cx, parts)
         : wallsOf(sample, cx.sp, parts),
     );
+  },
+  words(sample, cx) {
+    const { forth, back, letters, lengths, count, cover, shortest, longest } =
+      sample.words;
+    const { sp } = cx;
+    if (sp.cells.length !== sp.w * sp.h)
+      throw new Error("deal sample words: a board with holes");
+    const lay = cx.module.layWords;
+    if (lay === undefined) throw new Error("deal sample words: no word list");
+    const laid = lay(
+      sp.w,
+      sp.h,
+      { count: cx.sizes[count], shortest, longest, cover },
+      cx.rs,
+    );
+    if (typeof laid === "string") return drawRejected(`fill: ${laid}`);
+    const g = new Uint8Array(sp.edges.length).fill(sample.rest);
+    const long = new Map<number, number>();
+    for (const trail of laid.trails) {
+      long.set(trail.length, (long.get(trail.length) ?? 0) + 1);
+      for (let k = 1; k < trail.length; k++) {
+        const e = sp.edgeOf(trail[k - 1], trail[k]);
+        g[e] = sp.edgeEnds[2 * e] === trail[k - 1] ? forth : back;
+      }
+    }
+    const open = sp.cells.filter((c) => laid.letters[c] !== 0);
+    const len = [...long.keys()].sort((a, b) => a - b);
+    return {
+      g,
+      grown: null,
+      own: {
+        [letters]: clueList(
+          open,
+          open.map((c) => laid.letters[c]),
+          sp.cells.length,
+        ),
+        [lengths]: { n: len.length, len, num: len.map((n) => long.get(n)) },
+      },
+    };
   },
   uniform<C extends Clues<C>>(sample: UniformSample, cx: DealContext<C>) {
     const first =

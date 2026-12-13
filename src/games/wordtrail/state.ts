@@ -23,6 +23,11 @@ import { dimensionParamConfig, numberItem } from "../../engine/game-id/params.ts
 import { choice, dims, num, paramsCodec } from "../../engine/game-id/params-codec.ts";
 import { WORD_LENGTHS } from "../../engine/generate/word-list/index.ts";
 import {
+  letterChar,
+  type Trail,
+  trailsOf,
+} from "../../engine/generate/word-list/trails.ts";
+import {
   CROSS,
   type EdgeChange,
   type EdgeMark,
@@ -30,7 +35,6 @@ import {
   type LineDrawingUi,
 } from "../../engine/mechanics/line-drawing.ts";
 import * as wordtrail from "../../generated/games/wordtrail/wordtrail.compiled.ts";
-import { letterChar, type Trail, trailsOf } from "./trails.ts";
 
 /** The shortest and longest words the list holds. */
 export const SHORTEST = WORD_LENGTHS[0];
@@ -134,7 +138,7 @@ export const { encodeParams, decodeParams } = paramsCodec(defaultParams, [
 /** The fewest and most letters a board of `p` holds: between about two
  * thirds and four fifths of its squares, and no more than its words can
  * spell. */
-export function letterRange(p: WordtrailParams): { least: number; most: number } {
+function letterRange(p: WordtrailParams): { least: number; most: number } {
   const area = p.w * p.h;
   return {
     least: Math.max(Math.ceil(area * 0.6), SHORTEST * p.words),

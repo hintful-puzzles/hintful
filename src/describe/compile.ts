@@ -91,7 +91,15 @@ function runtimeImport(
     ...(regions ? ["type Partition", "type Squares"] : []),
     ...[...used].sort(),
   ].filter(named);
-  const line = `import { ${names.join(", ")} } from "${runtime}";`;
+  // A spelled clue's reader is a module of its own, as it brings the word
+  // list with it.
+  const spelling = named("spelledTrails")
+    ? `\nimport { spelledTrails } from "${runtime.replace("describe-runtime.ts", "spelled.ts")}";`
+    : "";
+  const laying = named("layWords")
+    ? `\nimport { layWords } from "${runtime.replace("solve/describe-runtime.ts", "generate/word-list/lay.ts")}";`
+    : "";
+  const line = `import { ${names.join(", ")} } from "${runtime}";${spelling}${laying}`;
   // Read once a module: under Vitest each read of `import.meta.env` is a
   // lookup, and in the stale-read guard's condition, in every binding, it
   // doubled the cost of a solve (2026-11-10). A build folds it to `false`

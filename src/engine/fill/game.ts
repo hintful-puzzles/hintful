@@ -393,7 +393,7 @@ export function fillGame<C extends Clues<C> & object>(
       module,
       size.w,
       size.h,
-      { ...clues, ...givenOf(deal, p) },
+      { ...clues, ...module.spelled?.(sp, clues), ...givenOf(deal, p) },
       variationsOf(p),
     );
     // Full notes leave out what the givens rule out from the start.

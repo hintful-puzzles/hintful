@@ -21,6 +21,7 @@
 import { type SquareEdges, squareEdges } from "../../engine/board/square-edges.ts";
 import type { DifficultyVerdict } from "../../engine/contract/difficulty.ts";
 import type { RulesOf } from "../../engine/contract/rules.ts";
+import type { Trail } from "../../engine/generate/word-list/trails.ts";
 import {
   CROSS,
   type EdgeChange,
@@ -48,7 +49,6 @@ import {
 import type { Taken } from "../../engine/solve/ladder-walk.ts";
 import * as wordtrail from "../../generated/games/wordtrail/wordtrail.compiled.ts";
 import { DIFF_NORMAL, type EdgeCode, LINE_BACK } from "./state.ts";
-import type { Trail } from "./trails.ts";
 
 /** What the description reads an edge as holding: a line read from the
  * space's first end of the edge, none, or a line read from its second. */

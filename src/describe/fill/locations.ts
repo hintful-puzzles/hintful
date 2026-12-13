@@ -15,6 +15,7 @@ import {
   type Description,
   type DescriptionJson,
   type PlayJson,
+  spelledKindsOf,
   tallyKindOf,
 } from "../description.ts";
 import { type Expr, parse } from "../expr.ts";
@@ -43,7 +44,7 @@ export function universesOf(
 ): Record<string, string> {
   return Object.fromEntries(
     [...d.clueKinds]
-      .filter(([k]) => k !== tallyKindOf(json))
+      .filter(([k]) => k !== tallyKindOf(json) && !(k in spelledKindsOf(json)))
       .map(([k, c]) => {
         const u = env.regions.has(c.at)
           ? "parts"
@@ -70,6 +71,7 @@ export function recordsOfKinds(
 ): { records?: Record<string, FillRecords> } {
   const out: Record<string, FillRecords> = {};
   for (const [k, c] of d.clueKinds) {
+    // A tally and a spelled kind are no kind of the deal's.
     if (universes[k] !== "board") continue;
     const fields = [...c.fields];
     // Records read a binding are as many as the board deals: one list

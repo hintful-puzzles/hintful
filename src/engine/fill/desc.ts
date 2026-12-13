@@ -35,6 +35,7 @@ import { spans } from "./segments/spans.ts";
 import { stream } from "./segments/stream.ts";
 import { wallRuns } from "./segments/wall-runs.ts";
 import { walls } from "./segments/walls.ts";
+import { letterRuns, repeated } from "./segments/words.ts";
 
 /** Every segment kind, by the key an `id:` entry of it holds. The stream is
  * read by either of its two, since an entry of it may hold its own kind, its
@@ -45,11 +46,13 @@ const SEGMENT_KINDS = {
   borders,
   cells,
   dots,
+  letterRuns,
   lists,
   numbers,
   pairs,
   parts,
   records,
+  repeated,
   runs,
   spans,
   wallRuns,

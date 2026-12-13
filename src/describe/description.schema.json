@@ -3510,6 +3510,31 @@
               },
               {
                 "type": "object",
+                "required": ["repeated"],
+                "additionalProperties": false,
+                "description": "A clue at the board the sample deals, of a value and how many (`deal.sample.words.lengths`): each value written as a digit as many times as it counts, ascending.",
+                "properties": {
+                  "repeated": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["letterRuns"],
+                "additionalProperties": false,
+                "description": "A letter kind at cells: each square's letter in reading order, `a` to `z` for 1 to 26, and each run of squares without one as its length in decimal.",
+                "properties": {
+                  "letterRuns": {
+                    "type": "string"
+                  },
+                  "before": {
+                    "type": "string"
+                  }
+                }
+              },
+              {
+                "type": "object",
                 "required": ["lists"],
                 "additionalProperties": false,
                 "description": "A list kind at lines, each line's list in turn, its numbers between `.` and the lines between `/`, an empty list written as nothing (upstream's Pattern). With `order: columns`, the columns come first.",
@@ -4443,6 +4468,26 @@
               },
               "description": "By clue kind at cells, a kind of `oneIn`'s: the deal shows a clue of it on each square that kind's clues are on, valued as its meaning holds there, and a search tier's mend moves it with that kind's clue (Patches' shape, beside each number). A size's ruleset may deal it on its boards alone (`deals`)."
             },
+            "spelled": {
+              "type": "object",
+              "minProperties": 1,
+              "description": "By clue kind at the board with one field at cells, a kind the ID does not write: its records are read off each board as it loads, one for every trail of squares side by side, none twice, whose `letters` spell a word of the common list (`engine/generate/word-list`) as long as one of `lengths`. The field holds each square's place along the trail, from 1, and 0 off it.",
+              "additionalProperties": {
+                "type": "object",
+                "required": ["letters", "lengths"],
+                "additionalProperties": false,
+                "properties": {
+                  "letters": {
+                    "type": "string",
+                    "description": "The clue kind at cells holding a square's letter, 1 for a to 26 for z, and none on a dark square."
+                  },
+                  "lengths": {
+                    "type": "string",
+                    "description": "The clue kind at the board whose field `len` holds the lengths."
+                  }
+                }
+              }
+            },
             "records": {
               "type": "object",
               "minProperties": 1,
@@ -4899,6 +4944,44 @@
                             ]
                           },
                           "minProperties": 1
+                        }
+                      }
+                    },
+                    "rest": { "type": "integer", "minimum": 1 }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "The answer as common words laid at random as trails on a grid with no holes, on its edges: `forth` where a word reads from an edge's first square to its second, `back` the other way, and `rest` on every other (`engine/generate/word-list/lay.ts`). The sample deals the clue kind `letters` at a cell, each word's letters, 1 for a to 26 for z, and no clue on a square no word covers, and the clue kind `lengths` at the board, a record a length (field `len`, a range) with how many words have it (field `num`). `count` names the size the params give of how many words there are, and `cover` the least and most of the grid they cover, as shares of its squares. A draw of one word twice, or of a word that reads backwards as a word, is thrown away.",
+                  "required": ["words", "rest"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "words": {
+                      "type": "object",
+                      "required": [
+                        "forth",
+                        "back",
+                        "letters",
+                        "lengths",
+                        "count",
+                        "cover"
+                      ],
+                      "additionalProperties": false,
+                      "properties": {
+                        "forth": { "type": "integer", "minimum": 1 },
+                        "back": { "type": "integer", "minimum": 1 },
+                        "letters": { "type": "string" },
+                        "lengths": { "type": "string" },
+                        "count": { "type": "string" },
+                        "cover": {
+                          "type": "array",
+                          "minItems": 2,
+                          "maxItems": 2,
+                          "items": {
+                            "type": "number",
+                            "exclusiveMinimum": 0,
+                            "maximum": 1
+                          }
                         }
                       }
                     },

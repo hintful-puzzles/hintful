@@ -5,7 +5,11 @@
  */
 
 import { type GroupSample, groupTable } from "../../engine/fill/group-table.ts";
-import type { PathsSample, WallsSample } from "../../engine/fill/sample.ts";
+import type {
+  PathsSample,
+  WallsSample,
+  WordsSample,
+} from "../../engine/fill/sample.ts";
 import { SET_BLACKS_SYMM } from "../../engine/generate/symmetry.ts";
 import { CompileError, type Env } from "../compile-sorts.ts";
 import { kindsRead } from "../compile-terms.ts";
@@ -43,7 +47,33 @@ export function sampledValue(sample: SampleJson | null): number {
   if ("picture" in sample) return sample.picture.value;
   if ("pieces" in sample) return sample.pieces.value;
   if ("walk" in sample) return sample.walk.value;
+  if ("words" in sample) return sample.words.forth;
   return sample.scatter.value;
+}
+
+/** A sample of words, with the lengths a word may have: the range of its
+ * lengths' field `len`. */
+function wordsSampleOf(
+  d: Description,
+  sample: Extract<SampleJson, { words: unknown }>,
+): WordsSample {
+  const { lengths } = sample.words;
+  const len = d.clueKinds.get(lengths)?.fields.get("len")?.value;
+  const [lo, hi] = len?.k === "call" && len.fn === "range" ? len.args : [];
+  if (lo?.k !== "num" || hi?.k !== "num")
+    throw new CompileError(
+      `deal sample words: ${lengths} has no field len of a range of numbers`,
+    );
+  const { cover, ...words } = sample.words;
+  return {
+    ...sample,
+    words: {
+      ...words,
+      cover: [cover[0], cover[1]],
+      shortest: lo.v,
+      longest: hi.v,
+    },
+  };
 }
 
 /**
@@ -56,14 +86,20 @@ export function sampledValue(sample: SampleJson | null): number {
  */
 export function dealtSample(
   json: DescriptionJson,
+  d: Description,
   sample: SampleJson | null,
   settings: readonly SettingOut[],
 ):
-  | Exclude<SampleJson, { walls: unknown } | { group: unknown } | { paths: unknown }>
+  | Exclude<
+      SampleJson,
+      { walls: unknown } | { group: unknown } | { paths: unknown } | { words: unknown }
+    >
   | WallsSample
   | GroupSample
   | PathsSample
+  | WordsSample
   | null {
+  if (sample !== null && "words" in sample) return wordsSampleOf(d, sample);
   if (sample !== null && "paths" in sample)
     return pathsSampleOf(json, sample, settings);
   if (sample !== null && "group" in sample)
@@ -230,6 +266,20 @@ export function checkSample(
       !settings.some((s) => s.id === spread && s.kind === "flag")
     )
       throw new CompileError(`deal sample walk: ${spread} is no flag`);
+  }
+  if (sample !== null && "words" in sample) {
+    if (json.answer.value.sort !== "edge" || json.space.grid === undefined)
+      throw new CompileError("deal sample words: an answer on a grid's edges");
+    const { letters, lengths, count } = sample.words;
+    if (d.clueKinds.get(letters)?.at !== "cell")
+      throw new CompileError(`deal sample words: ${letters} is no clue kind at a cell`);
+    const listed = d.clueKinds.get(lengths);
+    if (listed?.at !== "board" || !listed.fields.has("num"))
+      throw new CompileError(
+        `deal sample words: ${lengths} is no clue kind at the board with a field num`,
+      );
+    if (!sizeSettings(settings).some((s) => s.id === count))
+      throw new CompileError(`deal sample words: ${count} is no size the params give`);
   }
   if (sample !== null && "paths" in sample) {
     if (json.answer.value.sort !== "edge" || json.space.grid === undefined)

@@ -301,3 +301,26 @@ runs the other way SHALL be a mistake.
 - **WHEN** the answer runs from one square to the next and the player drags
   from the second to the first
 - **THEN** the arrow points back and Check & Save flags the edge
+
+### Requirement: A born board may spell a clue from its letters
+
+A born game SHALL be able to declare a clue no game ID writes: every trail of
+squares side by side whose letters spell a common word of a listed length,
+read off a board's letters as it loads.
+
+#### Scenario: A word readable both ways
+
+- **WHEN** a row of letters spells a word forwards and another backwards
+- **THEN** the board holds both trails, one each way
+
+### Requirement: A born board may be dealt as words laid as trails
+
+A born game SHALL be able to deal its board as common words laid as trails
+on the grid, the squares no word covers dark, each line of the answer running
+the way its word reads, and to write such a board's game ID as the words'
+lengths and the squares' letters.
+
+#### Scenario: A board of three words
+
+- **WHEN** a board of three words is dealt
+- **THEN** its game ID lists three lengths that add up to the letters it holds

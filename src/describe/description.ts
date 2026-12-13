@@ -168,6 +168,11 @@ export type ChoiceJson = NonNullable<
 >[number];
 
 type DealJson = NonNullable<Game["deal"]>;
+/** The kinds read off a board's letters as it loads, by name
+ * (`deal.spelled`), which no ID writes and no deal deals. */
+export const spelledKindsOf = (
+  json: DescriptionJson,
+): NonNullable<DealJson["spelled"]> => json.deal?.spelled ?? {};
 
 /** How a description's deal samples an answer, or `null` where it does not. */
 export function sampleOf(json: DescriptionJson): SampleJson | null {

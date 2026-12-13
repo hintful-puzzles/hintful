@@ -65,6 +65,8 @@ export const listOf = <C>(dealt: C, kind: keyof C): ClueList => dealt[kind] as C
 /** What a fill game's compiled module offers the engine, over its clues
  * `C`. */
 export interface FillModule<C> {
+  /** The clues read off the dealt ones as a board loads (`deal.spelled`). */
+  readonly spelled?: (sp: GridSpace, dealt: C) => Partial<C>;
   /** The sort of element the answer's values sit on: a cell, or the edge
    * between two cells side by side. */
   readonly answerSort: "cell" | "edge";

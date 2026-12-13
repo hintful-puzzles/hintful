@@ -43,6 +43,7 @@ import {
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
 import { CELL, stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Point, Rect, Size } from "../../engine/contract/types.ts";
+import { letterChar, spell } from "../../engine/generate/word-list/trails.ts";
 import {
   drawEdgeHints,
   edgeHintWords,
@@ -79,7 +80,6 @@ import {
   type WordtrailState,
   type WordtrailUi,
 } from "./state.ts";
-import { letterChar, spell } from "./trails.ts";
 
 export const PREFERRED_TILE_SIZE = 48;
 

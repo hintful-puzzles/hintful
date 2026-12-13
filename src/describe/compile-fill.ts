@@ -24,6 +24,7 @@ import {
   growOf,
   mergeOf,
   sampleOf,
+  spelledKindsOf,
   tallyKindOf,
 } from "./description.ts";
 import type { Expr } from "./expr.ts";
@@ -129,7 +130,9 @@ function dealOf(
   const isMarker = (kind: string): boolean => markerKind(d, kind);
   const hexagon = hexagonOf(json, isMarker);
   // The tally is the params', which the ID does not write.
-  const written = kinds.filter((k) => k !== tallyKindOf(json));
+  // Nor a spelled kind, which is read off the letters.
+  const spelled = spelledKindsOf(json);
+  const written = kinds.filter((k) => k !== tallyKindOf(json) && !(k in spelled));
   checkNamed(id, [...written, ...partitions], hexagon?.outside ?? null);
   checkSegments(id, d, env, json);
   const hide = hideOf(json, d, settings);
@@ -226,7 +229,7 @@ function dealOf(
     ...present("parts", partsSpaceOf(json)),
     ...(hexagon === null ? {} : { hexagon }),
     settings,
-    sample: withBuildReads(dealtSample(json, sample, settings), d),
+    sample: withBuildReads(dealtSample(json, d, sample, settings), d),
     ...present("hide", hide),
     ...present("refuse", refuseOf(json, d)),
     ...(stripFrom === undefined ? {} : { stripFrom }),
@@ -295,6 +298,43 @@ function dealOf(
     ...buildCountOf(json, env),
     ...(oneKind === null ? [] : suitsOf(oneKind.json, env, measured, tiers)),
     ...hideFormulasOf(json, env, measured),
+    ...spelledOf(json, d),
+    ...(sample !== null && "words" in sample
+      ? [
+          "",
+          "/** The words the sample lays, from the word list. */",
+          "export { layWords };",
+        ]
+      : []),
+  ];
+}
+
+/** `spelled`, the clues `deal.spelled` reads off a board's letters. */
+function spelledOf(json: DescriptionJson, d: Description): string[] {
+  const entries = Object.entries(spelledKindsOf(json));
+  if (entries.length === 0) return [];
+  const read = entries.map(([kind, { letters, lengths }]) => {
+    const c = d.clueKinds.get(kind);
+    const fields = [...(c?.fields ?? [])];
+    if (c?.at !== "board" || fields.length !== 1 || fields[0][1].at !== "cell")
+      throw new CompileError(
+        `deal spelled ${kind}: a clue at the board with one field at cells`,
+      );
+    if (d.clueKinds.get(letters)?.at !== "cell")
+      throw new CompileError(`deal spelled ${kind}: ${letters} is no clue at cells`);
+    const listed = d.clueKinds.get(lengths);
+    if (listed?.at !== "board" || !listed.fields.has("len"))
+      throw new CompileError(
+        `deal spelled ${kind}: ${lengths} is no clue at the board with a field len`,
+      );
+    return `  ${kind}: spelledTrails(sp, cl.${letters}, cl.${lengths}.len),`;
+  });
+  return [
+    "",
+    "/** The clues read off a board's letters as it loads. */",
+    "export const spelled = (sp: GridSpace, cl: Dealt) => ({",
+    ...read,
+    "});",
   ];
 }
 
@@ -309,7 +349,7 @@ function clueMaxOf(
   const max: string[] = [];
   const least: Record<string, number> = {};
   for (const [kind, c] of d.clueKinds) {
-    if (kind === tallyKindOf(json)) continue;
+    if (kind === tallyKindOf(json) || kind in spelledKindsOf(json)) continue;
     const sorts = env.clues.get(kind) as ClueKind;
     // A value that is one of the board's elements (a sign's greater end) is
     // written by where it lies, never as a number.

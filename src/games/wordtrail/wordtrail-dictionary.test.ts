@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { edgeBetween, squareEdges } from "../../engine/board/square-edges.ts";
 import type { ReferenceItem } from "../../engine/contract/types.ts";
 import { commonWords } from "../../engine/generate/word-list/index.ts";
+import { spell } from "../../engine/generate/word-list/trails.ts";
 import { LEFT_BUTTON } from "../../engine/input/pointer.ts";
 import { CROSS } from "../../engine/mechanics/line-drawing.ts";
 import { randomNew } from "../../engine/random/index.ts";
@@ -24,7 +25,6 @@ import {
   type WordtrailParams,
   type WordtrailState,
 } from "./state.ts";
-import { spell } from "./trails.ts";
 
 const P: WordtrailParams = { w: 5, h: 5, words: 4, diff: DIFF_NORMAL };
 

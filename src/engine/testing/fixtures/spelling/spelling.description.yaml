@@ -1,0 +1,129 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: a board of letters whose every trail spelling a
+# word of a listed length is read off the letters as the board loads
+# (`deal spelled`), dealt as words laid as trails (`sample words`), for the
+# fill engine's tests of both, on a description that names no game.
+game: spelling
+produces: regions
+sizes:
+  w: { min: 2, max: 6 }
+  h: { min: 2, max: 6 }
+  words: { min: 1, max: 12 }
+settings:
+  words:
+    kind: number
+    gives: size
+    letter: n
+    kw: words
+    name: Words
+    doc: How many words the letters divide into.
+    min: 1
+    max: 12
+    default: 2
+    noBoard: "30 * words > 8 * w * h or 80 * words < 6 * w * h"
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  units: []
+answer:
+  # 1 where the line reads from the edge's first square to its second, 3 the
+  # other way, and 2 none.
+  value:
+    sort: edge
+    domain: "range(1, 3)"
+define:
+  open(c): "clue(letter, c) != none"
+  lined(e): "value(e) = 1 or value(e) = 3"
+  lines(c): "count(y in adj4(c) where lined(edge(c, y)))"
+  runs(x, y): >-
+    (x = end1(edge(x, y)) and value(edge(x, y)) = 1)
+    or (x = end2(edge(x, y)) and value(edge(x, y)) = 3)
+  size(k): "count(x in cells where pos(k, x) > 0)"
+  follows(k, x, y): "pos(k, x) > 0 and pos(k, y) = pos(k, x) + 1"
+  joins(k, x, y): "follows(k, x, y) or follows(k, y, x)"
+  fits(k): >-
+    forall x in cells where pos(k, x) > 0, y in adj4(x):
+    (follows(k, x, y) implies (value(edge(x, y)) != 2 and not runs(y, x)))
+    and (joins(k, x, y) or not lined(edge(x, y)))
+shape:
+  - "forall c in cells where not open(c): lines(c) = 0"
+  - "forall c in cells where open(c): exists k in clues(trail): pos(k, c) > 0 and fits(k)"
+clues:
+  letter: { at: cell, value: "range(1, 26)", means: "true" }
+  lengths:
+    at: board
+    fields:
+      len: { value: "range(3, 8)" }
+      num: { value: "range(1, 12)" }
+    means: "count(c in cells where open(c)) >= len(k) * num(k)"
+  trail:
+    at: board
+    fields:
+      pos: { at: cell, value: "range(0, 8)" }
+    means: >-
+      forall x in cells where pos(k, x) > 0:
+      open(x) and (pos(k, x) = 1 or (exists y in adj4(x): pos(k, y) = pos(k, x) - 1))
+rules:
+  count: "sum(k in clues(lengths) of num(k)) = words"
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a line, key: L, paint: line }
+    2: { does: cross it out, key: X, paint: cross }
+    3: { does: draw a line the other way, key: B, paint: line }
+  primary: 1
+  secondary: 2
+  blank: 2
+  lines: { takes: "2" }
+  trace: { back: 3 }
+  plain: [letter]
+  boards: [2x3n1, 4x4n3]
+  hintMarks:
+    ring: the edges the step decides.
+    outline: the square the step reasons from.
+deal:
+  answer: words of the common list laid at random as trails on the grid
+  letter: the words' letters
+  lengths: every word's length
+  trail: every trail of the letters that spells a word of a listed length
+  spelled:
+    trail: { letters: letter, lengths: lengths }
+  sample:
+    words:
+      forth: 1
+      back: 3
+      letters: letter
+      lengths: lengths
+      count: words
+      cover: [0.6, 0.8]
+    rest: 2
+id:
+  - repeated: lengths
+  - letterRuns: letter
+    before: ","
+tiers: [Easy]
+names:
+  onlyWord: "the words through a letter"
+techniques:
+  - id: onlyWord
+    tier: Easy
+    for: >-
+      c in cells where open(c),
+      T = {k in clues(trail) where pos(k, c) > 0 and fits(k)}
+    conclude: >-
+      |T| > 0
+      and (forall x in cells where pos(first(T), x) > 0, y in adj4(x)
+        where not known(edge(x, y))
+        and ((forall k in T: follows(k, x, y))
+          or (forall k in T: pos(k, x) > 0 and not joins(k, x, y))):
+        ((forall k in T: follows(k, x, y)) implies (x = end1(edge(x, y)) implies place(edge(x, y), 1)))
+        and ((forall k in T: follows(k, x, y)) implies (x = end1(edge(x, y)) or place(edge(x, y), 3)))
+        and ((forall k in T: follows(k, x, y)) or place(edge(x, y), 2)))
+    says:
+      terms: { c: c }
+      marks:
+        outline: "{c}"
+      wordings:
+        - look: "every word still fitting through {outline c: the outlined letter} agrees on {ring: this edge | these edges}"
+          move: "{ring: this edge | these edges} must be as shown"

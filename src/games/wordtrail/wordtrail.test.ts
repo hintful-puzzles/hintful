@@ -25,6 +25,7 @@ import {
 import { COL_ERROR } from "../../engine/color/roles.ts";
 import type { Point } from "../../engine/contract/types.ts";
 import { paramsError } from "../../engine/game-id/params.ts";
+import { letterChar, trailsOf } from "../../engine/generate/word-list/trails.ts";
 import {
   CURSOR_DOWN,
   CURSOR_RIGHT,
@@ -69,7 +70,6 @@ import {
   type WordtrailMove,
   type WordtrailState,
 } from "./state.ts";
-import { letterChar, trailsOf } from "./trails.ts";
 
 const P = { w: 4, h: 3, words: 2, diff: DIFF_EASY };
 const DESC = "45,namedlgo3p";

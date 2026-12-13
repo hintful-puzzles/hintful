@@ -6,6 +6,7 @@
 
 import { variationsOf } from "../../game-id/settings/flag.ts";
 import { isOn } from "../../game-id/settings/settings.ts";
+import type { layWords } from "../../generate/word-list/lay.ts";
 import type { RandomState } from "../../random/index.ts";
 import type { GridSpace, Partition } from "../../solve/describe-runtime.ts";
 import {
@@ -48,6 +49,9 @@ export type DealtFillModule<C> = SearchedFillModule<C> &
        * (`deal.oneIn`). */
       pick?: (n: number) => number,
     ): C;
+    /** The words a sample lays (`deal.sample.words`), which brings the word
+     * list with it. */
+    layWords?: typeof layWords;
     /** The most each kind's clue may be. */
     readonly clueMax: ClueMax<C>;
     /** The sites a sampled loop is grown toward (`deal.sample.loop.toward`). */

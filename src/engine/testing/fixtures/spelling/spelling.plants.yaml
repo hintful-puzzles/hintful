@@ -1,0 +1,15 @@
+# A defect planted in each of the techniques the description states, which the
+# soundness checks under research/technique-check must find unsound.
+
+techniques:
+  # An edge the words agree on drawn the other way round.
+  onlyWord:
+    conclude: >-
+      |T| > 0
+      and (forall x in cells where pos(first(T), x) > 0, y in adj4(x)
+        where not known(edge(x, y))
+        and ((forall k in T: follows(k, x, y))
+          or (forall k in T: pos(k, x) > 0 and not joins(k, x, y))):
+        ((forall k in T: follows(k, x, y)) implies (x = end1(edge(x, y)) implies place(edge(x, y), 3)))
+        and ((forall k in T: follows(k, x, y)) implies (x = end1(edge(x, y)) or place(edge(x, y), 1)))
+        and ((forall k in T: follows(k, x, y)) or place(edge(x, y), 2)))

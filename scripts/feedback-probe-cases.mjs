@@ -6920,4 +6920,46 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/solve/spelled.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spelling/spelling.compiled.ts"],
+    cases: [
+      {
+        within: "spelledTrails",
+        why: "a trail's places count from 0, so its first square reads as off it",
+        find: "places[c] = i + 1;",
+        replace: "places[c] = i;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/generate/word-list/lay.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spelling/spelling.compiled.ts"],
+    cases: [
+      {
+        within: "layWords",
+        why: "letters counted from 0, so a word reads shifted by one",
+        find: "words[j].charCodeAt(k) - 96;",
+        replace: "words[j].charCodeAt(k) - 97;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/segments/words.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spelling/spelling.compiled.ts"],
+    cases: [
+      {
+        within: "repeated",
+        why: "a length is written once however many words have it",
+        find: "new Array<number>(counts[i]).fill(v)",
+        replace: "[v]",
+      },
+      {
+        within: "letterRuns",
+        why: "a dark run at the board's end is left off",
+        find: "return dark > 0 ? out + String(dark) : out;",
+        replace: "return out;",
+      },
+    ],
+  },
 ];

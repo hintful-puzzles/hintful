@@ -1,6 +1,6 @@
 ## Next
 
-Wordtrail (2.4), split below: 2.4b is next.
+Wordtrail (2.4), split below: 2.4d is next.
 
 ## 1. Design
 
@@ -79,12 +79,11 @@ reads its gap entry again against its tree and records how much of its
       its entry is on the born board.
   - [x] 2.4a Lines that run one way (2, 3): `play.trace.back`, on `flowing`.
         The flip looks at the arrows and the start ring in the app.
-  - [ ] 2.4b A clue enumerated at load from the dealt ones and the word list
-        (6): every trail of the letters that spells a word of a listed length,
-        as an engine concept beside `engine/generate/word-list`.
-  - [ ] 2.4c The deal (7) and the desc (8): words laid as trails, the rest
-        dark; the lengths, then letters with dark runs counted; the size
-        refusal from the words' total. `words` stays a params setting.
+  - [x] 2.4b The trail clue: `deal.spelled`, read as a board loads, on
+        `spelling`, which is undealable until 2.4c's deal.
+  - [x] 2.4c The deal (`sample.words`) and desc (`repeated`, `letterRuns`),
+        with a rule holding the lengths to `words`, on `spelling`. The flip's
+        size refusal is `words`' `noBoard`, its wording the engine's.
   - [ ] 2.4d A piece of line colored by the list slot it fills, and the word
         boxes beneath the board filled from the drawn lines (4, 5).
   - [ ] 2.4e The dictionary as a reference over the enumerated clue (10).

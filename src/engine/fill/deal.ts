@@ -91,6 +91,7 @@ export function fillDraws<C extends Clues<C>>(
       ...module.deriveClues(g, on, grown, given, (n) => randomUpto(rs, n)),
       ...own,
     };
+    derived = { ...derived, ...module.spelled?.(on, derived) };
     for (const step of CLUE_STEPS) {
       const next = step(derived, cx, { g, on, tier });
       if (next === null) return null;

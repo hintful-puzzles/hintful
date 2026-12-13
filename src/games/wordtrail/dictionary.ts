@@ -19,10 +19,10 @@ import type {
   ReferenceSection,
 } from "../../engine/contract/types.ts";
 import { commonWords } from "../../engine/generate/word-list/index.ts";
+import { spell } from "../../engine/generate/word-list/trails.ts";
 import { wordsDrawn } from "./render.ts";
 import { fittingTrails } from "./solver.ts";
 import type { WordtrailState, WordtrailUi } from "./state.ts";
-import { spell } from "./trails.ts";
 
 function status(
   word: string,

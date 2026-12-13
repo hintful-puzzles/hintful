@@ -479,7 +479,26 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
         );
     },
   ),
+  letterRuns: numbers(
+    (seg) => seg.letterRuns,
+    (_seg, _cx, { kind, c, values }) => {
+      if (c.at !== "cell" || values === null || values[0] < 1 || values[1] > 26)
+        throw new CompileError(
+          `id: letterRuns of ${kind}, which is not a cell's letter of 1 to 26`,
+        );
+    },
+  ),
   lists: numbers((seg) => seg.lists),
+  repeated: numbers(
+    (seg) => seg.repeated,
+    (_seg, { d }, { kind, c }) => {
+      const len = [...c.fields][0]?.[1].value;
+      if (c.at !== "board" || d.clueKinds.get(kind)?.fields.size !== 2 || !len)
+        throw new CompileError(
+          `id: repeated of ${kind}, which is not a clue at the board of two fields`,
+        );
+    },
+  ),
   numbers: {
     names: (seg) =>
       seg.ends === undefined ? [seg.numbers] : [seg.numbers, seg.ends.kind],

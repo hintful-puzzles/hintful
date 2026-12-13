@@ -11,6 +11,7 @@
 
 import type { HintStep, HintTrackVerdict } from "../../engine/contract/game.ts";
 import type { Point } from "../../engine/contract/types.ts";
+import { spell } from "../../engine/generate/word-list/trails.ts";
 import { describedEdgeHint } from "../../engine/hint/described-edge-hint.ts";
 import { EDGE, trackEdgeStep } from "../../engine/mechanics/edge-hint.ts";
 import {
@@ -30,7 +31,6 @@ import {
   type WordtrailMove,
   type WordtrailState,
 } from "./state.ts";
-import { spell } from "./trails.ts";
 
 /** A step draws nothing beyond its words' marks and the move it asks for. */
 export type WordtrailHighlights = Record<string, never>;

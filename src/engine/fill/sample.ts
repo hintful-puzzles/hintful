@@ -41,6 +41,7 @@ export type Sample =
   | SearchSample
   | UniformSample
   | WalkSample
+  | WordsSample
   | WallsSample;
 
 /** The grid divided into parts no two of which, side by side, are of one
@@ -101,6 +102,26 @@ export interface WalkSample {
     readonly value: number;
     readonly ends: string;
     readonly spread?: string;
+  };
+  readonly rest: number;
+}
+
+/** Common words laid as trails, an answer on the edges, `words.forth` on an
+ * edge a word reads along from its first square, `words.back` against it and
+ * `rest` on every other (`generate/word-list/lay.ts`). The sample deals the
+ * words' letters and lengths, the clue kinds `letters` and `lengths`; `count`
+ * names the size of how many words there are, each `shortest` to `longest`
+ * letters, and together they cover `cover` of the grid. */
+export interface WordsSample {
+  readonly words: {
+    readonly forth: number;
+    readonly back: number;
+    readonly letters: string;
+    readonly lengths: string;
+    readonly count: string;
+    readonly cover: readonly [number, number];
+    readonly shortest: number;
+    readonly longest: number;
   };
   readonly rest: number;
 }

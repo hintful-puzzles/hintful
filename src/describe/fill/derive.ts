@@ -22,6 +22,7 @@ import {
   growOf,
   mergeOf,
   sampleOf,
+  spelledKindsOf,
   tallyKindOf,
 } from "../description.ts";
 import type { Binder, Expr } from "../expr.ts";
@@ -40,6 +41,24 @@ import {
 import { dealtBy, dealtPartitions } from "./partitions.ts";
 import { recordsBound, recordsOf } from "./records.ts";
 import { ruledKinds } from "./settings.ts";
+
+/** What `deriveClues` deals of a kind it does not derive, because only an ID
+ * carries it (`never`), the sample deals it or the letters spell it; `null`
+ * of any other. */
+function emptyOf(
+  json: DescriptionJson,
+  kind: string,
+  c: { at: string; fields: ReadonlyMap<string, unknown> },
+  never: boolean,
+): string | null {
+  const sample = sampleOf(json);
+  const words = sample !== null && "words" in sample ? sample.words : null;
+  const laid = kind === words?.letters || kind === words?.lengths;
+  if (!never && !laid && !(kind in spelledKindsOf(json))) return null;
+  if (c.at === "board")
+    return `{ n: 0, ${[...c.fields.keys()].map((f) => `${f}: []`).join(", ")} }`;
+  return `clueList([], [], sp.${UNIVERSE[c.at] ?? "cells"}.length)`;
+}
 
 /** What `deal.never` says no deal deals, which only an ID carries: whole
  * kinds (Pattern's given squares, which only upstream's pictures hold), and
@@ -418,9 +437,11 @@ export function derivedClues(
       env.used.add("inHexagon");
       continue;
     }
-    // A kind only an ID carries is dealt none.
-    if (never.includes(kind)) {
-      dealt.push(`${kind}: clueList([], [], sp.${UNIVERSE[c.at] ?? "cells"}.length)`);
+    // A kind only an ID carries, one the sample deals and one the letters
+    // spell as the board loads are derived as none.
+    const none = emptyOf(json, kind, c, never.includes(kind));
+    if (none !== null) {
+      dealt.push(`${kind}: ${none}`);
       continue;
     }
     // A clue at the board deals its records: one a binding where the deal

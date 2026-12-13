@@ -1,19 +1,14 @@
 /**
- * Every trail on a Wordtrail board that spells a word: what the description
- * deals as its `trail` clues, which every deduction and the answer check
- * read, and the generator's test of a board's uniqueness.
+ * Every trail on a board of letters that spells a common word
+ * (`index.ts`): what a board of words hidden as trails is judged by.
  *
  * A trail is squares side by side, none twice, whose letters read from its
- * first square spell a common word (`engine/generate/word-list`) as long as one of
- * the listed lengths. A word reads one way, so squares that spell a word
- * both ways round (TUB and BUT) are two trails, one each way.
+ * first square spell a word as long as one of the lengths asked for. A word
+ * reads one way, so squares that spell a word both ways round (TUB and BUT)
+ * are two trails, one each way.
  */
 
-import {
-  commonSpan,
-  narrowCommon,
-  type WordSpan,
-} from "../../engine/generate/word-list/index.ts";
+import { commonSpan, narrowCommon, type WordSpan } from "./index.ts";
 
 /** A trail, its squares in reading order. */
 export type Trail = readonly number[];
