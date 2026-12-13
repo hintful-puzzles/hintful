@@ -8,6 +8,7 @@
  * landed. Upstream tracks.c's two drags.
  */
 
+import { fromCoord } from "../board/geometry.ts";
 import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import {
@@ -82,8 +83,8 @@ export function squareDrag<C extends Clues<C>, D extends { readonly tileSize: nu
   /** The square pixel `p` is in, `-1` off the board. */
   function squareOf(b: FillBoard<C>, ds: D, p: Point): number {
     const o = origin(ds.tileSize, b);
-    const x = Math.floor((p.x - o) / ds.tileSize);
-    const y = Math.floor((p.y - o) / ds.tileSize);
+    const x = fromCoord(p.x, ds.tileSize, o);
+    const y = fromCoord(p.y, ds.tileSize, o);
     return x < 0 || y < 0 || x >= b.w || y >= b.h ? -1 : y * b.w + x;
   }
 
@@ -200,8 +201,8 @@ export function squareDrag<C extends Clues<C>, D extends { readonly tileSize: nu
     // The engine ends a drag the board changed under.
     if (drag === undefined || !drag.live) return UI_UPDATE;
     const o = origin(ds.tileSize, b);
-    const x = Math.floor((p.x - o) / ds.tileSize);
-    const y = Math.floor((p.y - o) / ds.tileSize);
+    const x = fromCoord(p.x, ds.tileSize, o);
+    const y = fromCoord(p.y, ds.tileSize, o);
     // Off the start's row and column, the drag keeps its last extent, so a
     // finger wandering off the board loses nothing.
     if (y === drag.sy) moveDrag(drag, Math.max(0, Math.min(b.w - 1, x)), y);
