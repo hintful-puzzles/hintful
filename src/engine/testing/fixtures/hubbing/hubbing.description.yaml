@@ -1,0 +1,134 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: lines between numbered hubs, to the eight squares
+# round each, none crossing and all the hubs joined. For the fill engine's
+# tests of a board of hubs (`play.hubs`), of edges corner to corner on an
+# answer on the edges, of a crossed edge read as none, of a mark for a square
+# in the ID and of an answer thinned as the deal, on a description that names
+# no game.
+game: hubbing
+produces: lines
+sizes:
+  w: { min: 2, max: 9 }
+  h: { min: 2, max: 9 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: king
+  units: []
+answer:
+  # The edge between two squares, side by side or corner to corner: 1 a line,
+  # 2 none, which it is where either end is no hub or it passes a blocked
+  # square.
+  value:
+    sort: edge
+    domain: >-
+      {d in range(1, 2) where d = 2
+      or (hub(end1(c)) and hub(end2(c)) and not blocked(c))}
+define:
+  # A square with a number above 0 is a hub; any other takes no line.
+  hub(c): "clue(number, c) != none and clue(number, c) > 0"
+  takes(c): "sum(k in {c} where hub(k) of clue(number, k))"
+  lines(c): "count(y in adj8(c) where value(edge(c, y)) = 1)"
+  spare(c): "lines(c) < takes(c)"
+  # Whether edge e runs between two squares beside a blocked one.
+  blocked(e): >-
+    exists c in cells where clue(block, c) != none: end1(e) in adj4(c) and end2(e) in adj4(c)
+  hubs: "count(y in cells where hub(y))"
+  open(S): "{e in S where not known(e)}"
+  crossed(e): "crossedBy(e) != none and value(crossedBy(e)) = 1"
+  live(a, b): >-
+    not known(edge(a, b)) and spare(a) and spare(b) and not crossed(edge(a, b))
+  free(c): >-
+    {y in adj8(c) where not known(edge(c, y)) and spare(y) and not crossed(edge(c, y))}
+rules:
+  uncrossed: >-
+    forall e in edges where crossedBy(e) != none:
+    value(e) = 2 or value(crossedBy(e)) = 2
+  joined: >-
+    forall L = {e in edges where value(e) = 1},
+    a in cells where hub(a), b in cells where hub(b): b in through(a, L)
+shape:
+  - "forall c in cells where not hub(c): lines(c) = 0"
+clues:
+  # A hub's number, 0 on a square without one.
+  number:
+    at: cell
+    value: "range(0, 8)"
+    means: "count(e in set(edge(at, y) over y in adj8(at)) where value(e) = 1) = v"
+  # A square no line reaches and no diagonal runs past.
+  block:
+    at: cell
+    value: "range(0, 0)"
+    means: "lines(at) = 0"
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a line, key: L, paint: line }
+    2: { does: mark it unused, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  lines: { takes: takes(c) }
+  hubs:
+    clue: number
+    satisfied: { kw: mark-satisfied, name: Highlight hubs once their spoke count is met }
+  boards: [3x3, 4x4]
+  hintMarks:
+    ring: the spokes the step decides.
+    outline: the hubs the step reasons from.
+deal:
+  answer: a full set of lines thinned while the board keeps one answer
+  number: each hub's lines in the answer
+  block: none; a board's ID may hold one, as an X
+  tier: one of the tiers
+  sample:
+    thinned: { value: 1 }
+    rest: 2
+id:
+  - { cells: number, marks: { X: block } }
+tiers: [Easy, Unreasonable]
+kindWords:
+  # A hub counts the lines from it, over its free spokes: one to a hub with
+  # all its lines, or across a line, counts as closed.
+  group: "c in cells where hub(c)"
+  set: "set(edge(c, y) over y in free(c))"
+  need: "takes(c) - lines(c)"
+  rest: 2
+  fill: 1
+  mark: outline
+  marks: { outline: "{c}", reads: "{c} + free(c)" }
+  unit: "this {clue}"
+  has: "{clue: its line | all {clue} of its lines}"
+  items: "{n: line | lines}"
+  slots: "free {n: spoke | spokes}"
+  restWord: "must be unused"
+  fillWord: "must be a line"
+  terms: { c: c, clue: "takes(c)", placed: "n < takes(c)" }
+names:
+  saturation: "a hub needing every free spoke"
+  twoOnes: "two 1-hubs cut off together"
+  exhaustion: "a hub with all its lines"
+techniques:
+  # A hub with only as many free spokes left as it still needs lines takes a
+  # line on each. One with fewer makes the marks inconsistent.
+  - kind: count.exact
+    as: saturation
+    tier: Easy
+  # A line between two 1-hubs would close the pair off from the other hubs.
+  - id: twoOnes
+    tier: Easy
+    for: >-
+      N = hubs where N > 2, e in edges, a = end1(e), b = end2(e)
+      where takes(a) = 1 and takes(b) = 1 and live(a, b)
+    conclude: "place(e, 2)"
+    says:
+      terms: { a: a, b: b }
+      marks: { outline: "{a, b}", reads: "{a, b}" }
+      look: "Connecting {outline: the outlined 1-hubs} would strand them from the rest"
+      move: "{ring: this spoke | these spokes} must be unused"
+  # A hub with all its lines takes none on its other free spokes: they are
+  # crossed out. One with more lines than its number makes the marks
+  # inconsistent.
+  - kind: count.met
+    as: exhaustion
+    tier: Easy

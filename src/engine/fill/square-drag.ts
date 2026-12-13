@@ -32,9 +32,10 @@ import {
   sweepTo,
   type TargetVerbs,
 } from "../input/target-verb.ts";
-import { type Clues, type FillBoard, type FillModule, holdsLine } from "./board.ts";
+import type { Clues, FillBoard, FillModule } from "./board.ts";
 import { squareAtPoint } from "./edge-target.ts";
 import type { Edit } from "./edit.ts";
+import { holdsLine } from "./line-room.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 
 /** A press on the board, until its release. */

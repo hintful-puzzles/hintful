@@ -20,9 +20,10 @@ import {
 } from "../input/pointer.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { rulesOf } from "./answer.ts";
-import { holdsLine, lineFits, marksOf, paramSpaceOf, ruledValues } from "./board.ts";
+import { marksOf, paramSpaceOf, ruledValues } from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
+import { holdsLine, lineFits } from "./line-room.ts";
 
 const TS = 32;
 const LINE = 1;

@@ -52,8 +52,23 @@ export function squaresOfEdge(p: Point): readonly [Point, Point] {
   ];
 }
 
+/** On a king's space, two diagonals cross at one middle, so an edge's point
+ * is instead on the grid of thirds: a square's middle at `(3x, 3y)`, and the
+ * edge from it toward `(dx, dy)` at `(3x + dx, 3y + dy)`, from either of its
+ * squares. Its own point is from its first. */
+function kingElement(sp: GridSpace, p: Point): number {
+  const x = Math.floor((p.x + 1) / 3);
+  const y = Math.floor((p.y + 1) / 3);
+  const tx = x + (p.x - 3 * x);
+  const ty = y + (p.y - 3 * y);
+  if ((tx === x && ty === y) || x < 0 || y < 0 || x >= sp.w || y >= sp.h) return -1;
+  if (tx < 0 || ty < 0 || tx >= sp.w || ty >= sp.h) return -1;
+  return sp.edgeOf(y * sp.w + x, ty * sp.w + tx);
+}
+
 /** The space's edge at half-grid point `p`, `-1` where none is. */
 export function elementAtPoint(sp: GridSpace, p: Point): number {
+  if (sp.king) return kingElement(sp, p);
   const e = edgeOfPoint(p);
   if (e === null || e.x < 0 || e.y < 0) return -1;
   const a = e.y * sp.w + e.x;
@@ -67,6 +82,8 @@ export function pointOfElement(sp: GridSpace, e: number): Point {
   const q = sp.edgeEnds[2 * e + 1];
   const x = p % sp.w;
   const y = Math.floor(p / sp.w);
+  if (sp.king)
+    return { x: 3 * x + (q % sp.w) - x, y: 3 * y + Math.floor(q / sp.w) - y };
   // A grid one square wide has its squares below one another `p + 1` apart.
   return q === p + sp.w
     ? { x: 2 * x + 1, y: 2 * y + 2 }

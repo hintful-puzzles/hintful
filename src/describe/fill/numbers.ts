@@ -73,16 +73,28 @@ export function numbersOf(
       throw new CompileError(
         `clue ${kind}: a number on its cell ranges over the cells it counts, and this one ranges over none`,
       );
-    const all = sets.reduce((a, b) => ({ k: "bin", op: "+", a, b }));
     const scratch: string[] = [];
     const out = new Out(2);
-    const v = compileExpr(
-      all,
-      new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),
-      answerEnv(env, { yes: false }, scratch),
-      out,
-    );
-    if (v.sort.k !== "set" || v.sort.of.k !== "elem" || v.sort.of.e !== env.answerSort)
+    const compiled = (e: Expr, into: string[], o: Out): Val =>
+      compileExpr(
+        e,
+        new Map<string, Val>([["at", { code: "at", sort: sorts.at }]]),
+        answerEnv(env, { yes: false }, into),
+        o,
+      );
+    const ofAnswer = ({ sort }: Val): boolean =>
+      sort.k === "set" && sort.of.k === "elem" && sort.of.e === env.answerSort;
+    // A set of the answer's elements built from another (the edges toward a
+    // square's neighbors) reads the built one alone.
+    const read = sets.filter((e) => ofAnswer(compiled(e, [], new Out(2))));
+    const all = (read.length > 0 ? read : sets).reduce((a, b) => ({
+      k: "bin",
+      op: "+",
+      a,
+      b,
+    }));
+    const v = compiled(all, scratch, out);
+    if (!ofAnswer(v))
       throw new CompileError(
         `clue ${kind}: the sets its meaning ranges over are not the answer's ${env.answerSort}s`,
       );

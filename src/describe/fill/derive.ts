@@ -365,6 +365,8 @@ export function derivedClues(
     );
   const holds: string[] = [];
   const derive = new Out(1);
+  /** The arrays the deriving loops' sets are built in. */
+  const deriveScratch: string[] = [];
   const dealt: string[] = [];
   const oneIn = oneInOf(json);
   for (const k of Object.keys(oneIn))
@@ -636,7 +638,12 @@ export function derivedClues(
       new Map(),
       // The loops read the sizes off the `cl` built before them, not
       // through the meaning's call.
-      { ...henv, readsClues: { yes: false }, readsSizes: { yes: false } },
+      {
+        ...henv,
+        readsClues: { yes: false },
+        readsSizes: { yes: false },
+        scratch: deriveScratch,
+      },
       loops,
       (sc) => {
         const el = (sc.get("at") as Val).code;
@@ -685,7 +692,7 @@ export function derivedClues(
   // A clue reads the partitions off the deal's, a part's its cells and a
   // cell's the size of its area (Seismic's given), and the sizes off the
   // params (ABCD's letters, which a clue a value is one of).
-  const derived = derive.text();
+  const derived = [...deriveScratch.map((x) => `  ${x}`), ...derive.text()];
   if (derived.some((l) => /\bcl\b/.test(l)))
     derived.unshift(
       `  const cl = { ${[

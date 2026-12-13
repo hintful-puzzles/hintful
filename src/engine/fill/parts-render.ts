@@ -25,9 +25,7 @@ import type { GameDrawing } from "../contract/game.ts";
 import { CELL, NOTE, stepMarks } from "../contract/hint-words.ts";
 import type { DrawTextOptions, Point, Rect } from "../contract/types.ts";
 import { drawStrike, glyphFont } from "../render/draw.ts";
-import { HintMarks } from "../render/hint-mark.ts";
 import { liveErrors } from "../render/live-errors.ts";
-import { OverlaySidecar } from "../render/overlay-sidecar.ts";
 import {
   pencilIndicatorBox,
   pencilIndicatorCanvas,
@@ -43,12 +41,8 @@ import { type Clues, type FillBoard, type FillModule, spaceOf } from "./board.ts
 import { encodeDesc } from "./desc.ts";
 import type { FillParams } from "./game-id.ts";
 import type { PartsSpace } from "./parts.ts";
-import {
-  carriedLook,
-  drawCarried,
-  eraseCarried,
-  newCarriedSprite,
-} from "./render/carried.ts";
+import { bareDrawState, NO_MARGINS } from "./render/bare.ts";
+import { carriedLook, drawCarried, eraseCarried } from "./render/carried.ts";
 import { COL_ERRTEXT, COL_INK, fillPalette, swatchOf } from "./render/palette.ts";
 import { type Band, bandWidth, drawBands } from "./render/parts-bands.ts";
 import {
@@ -435,36 +429,7 @@ export function partsRender<C extends Clues<C>>(
       const g = geometryOf(b);
       if (b.pencil !== null && pal.byValue.size > NOTED)
         throw new Error(`parts: a square's notes have room for ${NOTED} values`);
-      const none = new TileCache(0);
-      return {
-        tileSize,
-        parts: null,
-        dark: null,
-        tiles: new TileCache(g.w * g.h, { words: 3 }),
-        breaches: [],
-        struck: new OverlaySidecar(0),
-        highlit: new OverlaySidecar(0),
-        tied: new OverlaySidecar(0),
-        joints: new OverlaySidecar(0),
-        chained: new OverlaySidecar(0),
-        clues: none,
-        lists: none,
-        labels: none,
-        margins: none,
-        gaps: none,
-        slots: none,
-        discs: none,
-        centers: none,
-        marks: new HintMarks(),
-        tally: { shown: null },
-        counts: { shown: null },
-        recordList: { shown: null },
-        boxes: { shown: null },
-        band: { shown: null },
-        badges: none,
-        pencilModeShown: null,
-        carried: newCarriedSprite(),
-      };
+      return bareDrawState(tileSize, new TileCache(g.w * g.h, { words: 3 }));
     },
     redraw: (dr: GameDrawing, ds: FillDrawState, frame) => {
       const { state: b, ui, flash, mistakes, hint } = frame;
@@ -593,24 +558,7 @@ export function partsRender<C extends Clues<C>>(
       );
       drawCarried(dr, ds.carried, ts, ui.carry ?? null, pictured);
     },
-    numbersLeft: () => 0,
+    ...NO_MARGINS,
     keySwatch: (v) => swatchOf(pal.byValue, v),
-    partClueBox: () => null,
-    countPressed: () => null,
-    recordPressed: () => null,
-    recordPoint: () => {
-      throw new Error("parts: a board of parts has no list");
-    },
-    bandPressed: () => null,
-    bandGrid: () => null,
-    bandPoint: () => null,
-    badgePoint: () => null,
-    badgePressed: () => null,
-    featureSlots: () => {
-      throw new Error("parts: a board of parts has no features");
-    },
-    featureLetters: () => {
-      throw new Error("parts: a board of parts has no features");
-    },
   };
 }

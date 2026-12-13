@@ -20,6 +20,24 @@ export function checkLines(json: DescriptionJson, d: Description, p: PlayJson): 
   checkTakes(json, p);
   checkTrace(d, p);
   checkSquares(json, p);
+  checkHubs(json, d, p);
+}
+
+/** Refuses a board of hubs off a king's space with lines a square takes, or
+ * one that also draws lines another way. */
+function checkHubs(json: DescriptionJson, d: Description, p: PlayJson): void {
+  if (p.hubs === undefined) return;
+  if (json.space.edges !== "king" || p.lines?.takes === undefined)
+    throw new CompileError(
+      "play hubs: an answer on a king's space with `lines` a square takes",
+    );
+  if (d.clueKinds.get(p.hubs.clue)?.at !== "cell")
+    throw new CompileError(`play hubs: ${p.hubs.clue} is no clue kind at a cell`);
+  const beside = (["trace", "squares", "claims", "links", "alone"] as const).filter(
+    (k) => p[k] !== undefined,
+  );
+  if (beside.length > 0)
+    throw new CompileError(`play hubs: the board is drawn whole, beside ${beside}`);
 }
 
 /** Refuses what a square's lines are (`lines`) off an answer on the edges

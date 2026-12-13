@@ -10,6 +10,7 @@
 
 import type { IdSegment, SegmentKey, SegmentOf } from "../../engine/fill/desc.ts";
 import { codeSaid, isNumberCode } from "../../engine/fill/segments/code-said.ts";
+import { c2n } from "../../engine/game-id/desc-alphabet.ts";
 import { CompileError, type Env } from "../compile-sorts.ts";
 import { type Description, type DescriptionJson, dividesOf } from "../description.ts";
 import { dealtPartitions } from "./partitions.ts";
@@ -94,11 +95,37 @@ function numbered(kind: string, { d, env }: IdCheck) {
 function numbers<S>(
   name: (seg: S) => string,
   more: (seg: S, cx: IdCheck, kind: ReturnType<typeof numbered>) => void = () => {},
+  /** The kinds it writes beside its own. */
+  beside: (seg: S) => readonly string[] = () => [],
 ): SegmentRead<S> {
   return {
-    names: (seg) => [name(seg)],
-    check: (seg, cx) => more(seg, cx, numbered(name(seg), cx)),
+    names: (seg) => [name(seg), ...beside(seg)],
+    check(seg, cx) {
+      const kind = numbered(name(seg), cx);
+      more(seg, cx, kind);
+      const { marks = null } = seg as { marks?: Record<string, string> };
+      checkMarks(marks, cx, kind.values);
+    },
   };
+}
+
+/** Refuses a `cells` segment's marks that could not be read back: each a
+ * cell's one-valued marker, written by one character that is none of the
+ * numbers' own. */
+function checkMarks(
+  marks: Record<string, string> | null,
+  { d }: IdCheck,
+  values: readonly number[] | null,
+): void {
+  for (const [ch, kind] of Object.entries(marks ?? {})) {
+    if (!markerKind(d, kind))
+      throw new CompileError(
+        `id: marks of ${kind}, which is not a cell's one-valued marker`,
+      );
+    const read = c2n(ch);
+    if (ch.length !== 1 || (read !== null && read <= (values?.[1] ?? Infinity)))
+      throw new CompileError(`id: the mark ${ch} of ${kind} reads as a number`);
+  }
 }
 
 /** A stream's codes, each with what it stands for. */
@@ -478,6 +505,7 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
           `id: cells of ${kind} bracketed, and written as letters`,
         );
     },
+    (seg) => Object.values(seg.marks ?? {}),
   ),
   letterRuns: numbers(
     (seg) => seg.letterRuns,

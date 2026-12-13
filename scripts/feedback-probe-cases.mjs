@@ -4218,6 +4218,15 @@ export const MODULES = [
         find: "(exitsOf?.(sp, board.dealt, c) ?? 0);",
         replace: "0;",
       },
+    ],
+  },
+  {
+    module: "src/engine/fill/line-room.ts",
+    testedVia: [
+      "src/engine/fill/buttons.ts",
+      "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
+    ],
+    cases: [
       {
         within: "holdsLine",
         why: "a square a line leaves the board by may be marked to hold none",
@@ -7043,6 +7052,129 @@ export const MODULES = [
         why: "a step's words are not the reference aid's keys, so none is marked",
         find: "w.toLowerCase(),",
         replace: "w,",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/hubs-input.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/hubbing/hubbing.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "hubsInput",
+        why: "a press marks an edge a line crosses",
+        find: "if (x >= 0 && isLineValue(play, b.values[x])) return null;",
+        replace: "",
+      },
+      {
+        within: "hubsInput",
+        why: "a hub takes a line past its number",
+        find: "if (v === primary && !lineFits(module, b, e)) return null;",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/hubs.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/hubbing/hubbing.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "hubsOf",
+        why: "a spoke a line crosses is shown open",
+        find: "|| (x >= 0 && lined(x))",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/hubs-render.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/hubbing/hubbing.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "hubsRender",
+        why: "a hub with all its lines is not lifted",
+        find: "ui.satisfied !== false && lines === hubs.numbers[i]",
+        replace: "false",
+      },
+      {
+        within: "hubsRender",
+        why: "a group closed off has no red rim",
+        find: "else rim[sp.edgeEnds[2 * e]] = rim[sp.edgeEnds[2 * e + 1]] = 1;",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/deal/thinned.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/hubbing/hubbing.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "dealThinned",
+        why: "the last line of a hub is thinned away",
+        find: "if (degree[a] === 1 || degree[b] === 1) continue;",
+        replace: "",
+      },
+      {
+        within: "dealThinned",
+        why: "a line comes off a board that then has several answers",
+        find: "if (!searched) return finishes(clues, p.diff);",
+        replace: "if (!searched) return true;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/segments/cells.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/hubbing/hubbing.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "cells",
+        why: "a blocked square is read as a square with no number alone",
+        find: "marked[i].push(c);",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/edge-target.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/hubbing/hubbing.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "kingElement",
+        why: "a diagonal's point names the edge beside it",
+        find: "return sp.edgeOf(y * sp.w + x, ty * sp.w + tx);",
+        replace: "return sp.edgeOf(y * sp.w + x, y * sp.w + tx);",
+      },
+    ],
+  },
+  {
+    module: "src/engine/solve/described-rules.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/hubbing/hubbing.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "linesHeld",
+        why: "an edge a line crosses is left open",
+        find: "(x >= 0 && isLine(values[x])) ||",
+        replace: "",
       },
     ],
   },

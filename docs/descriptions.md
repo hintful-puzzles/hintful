@@ -594,6 +594,15 @@ description author acts on:
   `through` crosses them, and `crossedBy(e)` is the other diagonal of the
   four squares a diagonal crosses, none for an orthogonal edge. The module
   exports `edgeGeometry`, which the game passes to `describedSpace`.
+- **A board of hubs is drawn and aimed by its own modules** (`play.hubs`,
+  the `hubbing` fixture): a king's space, lines a square `takes` by number, a
+  press that aims from a hub's middle. No line is drawn across a line: the
+  press is refused and the crossed edge reads as none, stored nowhere. A
+  square without a number, and one the ID marks (the `cells` segment's
+  `marks`), is a hole the answer's domain keeps lines out of. Its deal
+  thins a full answer (`sample: { thinned }`), taking lines off while the
+  board keeps that one answer at the tier, so the description's rules must
+  say all that holds a board to them. Exemplar: Spokes.
 - **A line the deal decides is a run of edges** (Bridges' spans): the
   answer's value on each edge between squares is a count, and a shape rule
   makes a bridge run straight on through a square with no island, so the

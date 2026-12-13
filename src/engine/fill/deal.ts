@@ -35,6 +35,7 @@ import { rulesHeld } from "./deal/rules-held.ts";
 import { drawSample } from "./deal/samplers.ts";
 import { type Draw, dealEveryClue, dealStripped } from "./deal/search-tier.ts";
 import { dealSwapped } from "./deal/swapped.ts";
+import { dealThinned } from "./deal/thinned.ts";
 import { encodeDesc } from "./desc.ts";
 import { elementCount, type FillDeal, type FillParams } from "./game-id.ts";
 import { searches } from "./search.ts";
@@ -134,6 +135,8 @@ export function dealFill<C extends Clues<C>>(
     return climbFill(module, deal, sample, p, rs);
   if (sample !== null && "paths" in sample)
     return dealPaths(dealContext(module, deal, p, rs), sample);
+  if (sample !== null && "thinned" in sample)
+    return dealThinned(dealContext(module, deal, p, rs), sample);
   const { cx, hide, draw, sample: sampled } = fillDraws(module, deal, p, rs);
   const { sp } = cx;
   const { kind } = cx.hide;

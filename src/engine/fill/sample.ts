@@ -38,6 +38,7 @@ export type Sample =
   | LatinSample
   | OnceSample
   | PathsSample
+  | ThinnedSample
   | SearchSample
   | UniformSample
   | WalkSample
@@ -142,6 +143,14 @@ export interface PathsSample {
       readonly walls?: { readonly kind: string; readonly every: number };
     };
   };
+  readonly rest: number;
+}
+
+/** A full answer on a king's space thinned edge by edge
+ * (`deal/thinned.ts`): `thinned.value` on each edge the answer keeps and
+ * `rest` on each other. */
+export interface ThinnedSample {
+  readonly thinned: { readonly value: number };
   readonly rest: number;
 }
 

@@ -45,6 +45,7 @@ export function sampledValue(sample: SampleJson | null): number {
   if ("loop" in sample) return sample.loop.value;
   if ("paths" in sample) return sample.paths.value;
   if ("picture" in sample) return sample.picture.value;
+  if ("thinned" in sample) return sample.thinned.value;
   if ("pieces" in sample) return sample.pieces.value;
   if ("walk" in sample) return sample.walk.value;
   if ("words" in sample) return sample.words.forth;
@@ -294,6 +295,14 @@ export function checkSample(
     const wall = single?.walls?.kind;
     if (wall !== undefined && d.clueKinds.get(wall)?.at !== "edge")
       throw new CompileError(`deal sample paths: ${wall} is no clue kind at an edge`);
+  }
+  if (sample !== null && "thinned" in sample) {
+    if (json.space.edges !== "king")
+      throw new CompileError("deal sample thinned: an answer on a king's space");
+    if (hides)
+      throw new CompileError(
+        "deal sample thinned: the deal thins the answer, and hides nothing",
+      );
   }
   const unpair = json.deal?.unpair;
   if (unpair !== undefined) {

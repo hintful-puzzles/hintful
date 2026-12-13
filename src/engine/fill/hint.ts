@@ -40,7 +40,6 @@ import {
   heldValues,
   isAnswerOf,
   type LadderedFillModule,
-  lineAt,
   marksOf,
   marksSort,
   solveBoard,
@@ -56,6 +55,7 @@ import {
 } from "./edge-target.ts";
 import { aimedKind } from "./game-id.ts";
 import { isSign, numberWords } from "./glyphs.ts";
+import { lineAt } from "./line-room.ts";
 import {
   AIM,
   ASKED_EDGE,
@@ -344,11 +344,14 @@ export function fillHint<C extends object>(
                 : b.values.length + c;
             },
             ringKind: ASKED_EDGE,
-            // A step rings edges, or the squares marked beside them.
+            // A step rings edges, or the squares marked beside them; on a
+            // board of hubs, the spokes.
             ringNoun: (b: FillBoard<C>, rung: readonly Point[]) =>
-              b.squares !== null && rung.every((p) => squareAtPoint(b.w, p) >= 0)
-                ? "square"
-                : "edge",
+              module.play?.hubs !== undefined
+                ? "spoke"
+                : b.squares !== null && rung.every((p) => squareAtPoint(b.w, p) >= 0)
+                  ? "square"
+                  : "edge",
           },
         }),
     // What the board reads of an open edge is never asked for: a closed

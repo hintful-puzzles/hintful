@@ -385,3 +385,48 @@ with no letter dark.
 
 - **WHEN** a board is dealt whose words leave squares uncovered
 - **THEN** those squares are drawn dark and every other square is not
+
+### Requirement: A born board may join hubs
+
+A born game may declare its board as hubs: each square with a number a disc
+with a dot toward each of the eight squares it may join, and no dot toward a
+square without one. A press on a dot, or a drag from a hub toward the next,
+SHALL draw or mark that edge. No line SHALL be drawn across a line or past a
+hub's number, and an edge a line crosses SHALL read as unused without a mark
+being stored on it. A hint step SHALL name an edge a spoke.
+
+#### Scenario: A line across a line
+
+- **WHEN** a diagonal line is drawn and the player presses the dot of the
+  diagonal that crosses it
+- **THEN** nothing changes, the crossed diagonal's dots already showing as
+  unused
+
+#### Scenario: The crossing line is taken off
+
+- **WHEN** the player takes the drawn diagonal off again
+- **THEN** the other diagonal is open, with no mark left on it
+
+### Requirement: A born answer may be thinned from a full one
+
+Where a born game on a king's space deals by thinning, the deal SHALL take
+lines off a full answer in a random order, keeping a line at every square and
+keeping each removal only while the board has that one answer at the tier.
+
+#### Scenario: A thinned deal
+
+- **WHEN** a board is dealt at a tier
+- **THEN** every square has a number above 0, the tier finishes the board and
+  the tier below does not
+
+### Requirement: A born game's ID may mark a square
+
+Where a born game's ID writes a number for every square and a character in
+place of one, the character SHALL give that square the clue it stands for, and
+writing the board's ID SHALL write it back.
+
+#### Scenario: A blocked square in an ID
+
+- **WHEN** a game ID holds the mark at a square
+- **THEN** the board has that clue there, and writing the board's ID back
+  gives the same text

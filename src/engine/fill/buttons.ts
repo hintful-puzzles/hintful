@@ -58,8 +58,6 @@ import {
   type Clues,
   type FillBoard,
   type FillModule,
-  holdsLine,
-  lineFits,
   listOf,
   spaceOf,
 } from "./board.ts";
@@ -75,6 +73,7 @@ import {
 } from "./edge-target.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { aimedKind } from "./game-id.ts";
+import { holdsLine, lineFits } from "./line-room.ts";
 import { pickArm } from "./picks.ts";
 import { type FillPlay, type FillUi, newFillUi, putOutSpot } from "./play.ts";
 import { SQUARE_DRAG_SAYS, type SquareDragInput, squareDrag } from "./square-drag.ts";

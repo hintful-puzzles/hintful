@@ -108,12 +108,17 @@ export function linesHeld(
       (l, c) => l > 0 && !short.has(root(c)) && (out.size === 0 || out.has(root(c))),
     );
   }
-  for (const e of sp.edges)
+  for (const e of sp.edges) {
+    const x = sp.crossing[e];
     if (
       values[e] === 0 &&
-      (complete || full(sp.edgeEnds[2 * e]) || full(sp.edgeEnds[2 * e + 1]))
+      (complete ||
+        (x >= 0 && isLine(values[x])) ||
+        full(sp.edgeEnds[2 * e]) ||
+        full(sp.edgeEnds[2 * e + 1]))
     )
       values[e] = none;
+  }
   return values;
 }
 

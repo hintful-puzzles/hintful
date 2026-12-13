@@ -78,6 +78,7 @@ type SampleKey =
   | "latin"
   | "once"
   | "paths"
+  | "thinned"
   | "scatter"
   | "uniform"
   | "walk"
@@ -150,6 +151,10 @@ const SAMPLERS: {
   },
   lines: (sample, cx) => answer(sampleLines(sample, cx.sp, cx.sizes, cx.rs)),
   loop: (sample, cx) => answer(sampleLoop(sample, cx.sp, cx.rs, cx.module.loopSites)),
+  // Dealt whole by its own runner (`thinned.ts`), which draws no sample.
+  thinned: (): never => {
+    throw new Error("fill: an answer thinned is not sampled");
+  },
   paths(sample, cx) {
     const laid = layDraw(sample, cx);
     return laid === null

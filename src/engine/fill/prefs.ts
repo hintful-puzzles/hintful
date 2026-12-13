@@ -46,7 +46,21 @@ export function fillPrefs(
 ): GamePref<FillUi>[] {
   const notes = play.notes === true;
   const lattice = play.lattice;
+  const satisfied = play.hubs?.satisfied;
   return [
+    ...(satisfied === undefined
+      ? []
+      : [
+          {
+            kw: satisfied.kw,
+            name: satisfied.name,
+            type: "boolean",
+            get: (ui: FillUi) => ui.satisfied !== false,
+            set: (ui: FillUi, v: boolean) => {
+              ui.satisfied = v;
+            },
+          } satisfies GamePref<FillUi>,
+        ]),
     ...(lattice === undefined
       ? []
       : [

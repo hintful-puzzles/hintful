@@ -2777,6 +2777,30 @@
               "type": "string",
               "description": "The clue kind at a cell drawn as a disc on its square in place of a number, dark or light by what the kind says its value is (`said`), every value of its `range(a, b)` said `black` or `white` (Pearl's pearls). A broken one is ringed in the mistake's color."
             },
+            "hubs": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["clue", "satisfied"],
+              "properties": {
+                "clue": {
+                  "type": "string"
+                },
+                "satisfied": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kw", "name"],
+                  "properties": {
+                    "kw": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    }
+                  }
+                }
+              },
+              "description": "On an answer on the edges of a king's space (`edges: king`) with `lines.takes`, a board of hubs (`engine/fill/hubs-render.ts`, `hubs-input.ts`, upstream Spokes'): each square with a number of the clue kind `clue` (at cells, a 0 or none being a square without one) a disc with a dot toward each square it may join, the lines drawn between squares, corner to corner too. A press on a hub aims at the dot it points toward and a drag from it toward the square it goes to; the left button draws the line and the right marks the edge unused, either clearing what is there. No line is drawn across a line, nor past a hub's number. `satisfied` is the preference, on by default, that lifts a hub whose lines are all drawn."
+            },
             "lattice": {
               "type": "object",
               "additionalProperties": false,
@@ -3574,13 +3598,19 @@
                 "type": "object",
                 "required": ["cells"],
                 "additionalProperties": false,
-                "description": "A clue kind on every cell, each one character of the desc alphabet (`engine/game-id/desc-alphabet.ts`: `0`–`9`, `a`–`z`, `A`–`Z`), in reading order (upstream's Singles). With `bracketed`, each number is written in decimal, 10 and above in brackets (`[12]`, upstream's Dominosa).",
+                "description": "A clue kind on every cell, each one character of the desc alphabet (`engine/game-id/desc-alphabet.ts`: `0`–`9`, `a`–`z`, `A`–`Z`), in reading order (upstream's Singles). With `bracketed`, each number is written in decimal, 10 and above in brackets (`[12]`, upstream's Dominosa). `marks` gives a cell's one-valued kinds a character each, written for a cell holding one, whose own number is then the kind's least (upstream Spokes' `X`).",
                 "properties": {
                   "cells": {
                     "type": "string"
                   },
                   "bracketed": {
                     "const": true
+                  },
+                  "marks": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string"
+                    }
                   }
                 }
               },
@@ -4674,6 +4704,29 @@
             },
             "sample": {
               "oneOf": [
+                {
+                  "type": "object",
+                  "description": "The answer thinned from a full one (`engine/fill/deal/thinned.ts`, upstream Spokes'): on a board of hubs, `thinned.value` on every edge side by side and on one diagonal of each square of four, then taken off edge by edge in a random order, `rest` in its place, wherever each square at its ends keeps one and the board it leaves still has that one answer at the tier. The deal hides nothing: it thins.",
+                  "required": ["thinned", "rest"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "thinned": {
+                      "type": "object",
+                      "required": ["value"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "minimum": 1
+                        }
+                      }
+                    },
+                    "rest": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                },
                 {
                   "type": "object",
                   "description": "The answer built by the ladder: a random value on a random undecided cell, or `build.value` alone, then every cell the whole ladder decides from those, until every cell is decided. With `first`, a value is dealt first on the share of the cells option `share` gives, as a percentage, as symmetric as option `symmetry` asks (upstream's set_blacks, the choices none, 2-way mirror, 2-way rotational, 4-way mirror and 4-way rotational), and the build is on the clues those cells deal with every clue of `hide` hidden.",

@@ -1,0 +1,10 @@
+# A defect planted in each of the techniques the description states, keyed by
+# its id: the statement with a condition loosened, which the soundness checks
+# under research/technique-check must find unsound.
+
+techniques:
+  # A line between a 1-hub and a 2-hub read as closing them off.
+  twoOnes:
+    for: >-
+      N = hubs where N > 2, e in edges, a = end1(e), b = end2(e) where takes(a)
+      = 1 and takes(b) <= 2 and live(a, b)

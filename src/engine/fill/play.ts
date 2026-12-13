@@ -251,6 +251,17 @@ export interface FillPlay {
     readonly of: string;
     readonly fits: string;
   };
+  /** On an answer on the edges of a king's space whose values are a line
+   * and a cross, a board of hubs (`hubs-render.ts`, `hubs-input.ts`): each
+   * square with a number of the clue kind `clue` a disc with a dot toward
+   * every square it may join, a line drawn to a square next to it, corner to
+   * corner too. */
+  readonly hubs?: {
+    readonly clue: string;
+    /** The preference that lifts a hub whose lines are all drawn, on by
+     * default. */
+    readonly satisfied: { readonly kw: string; readonly name: string };
+  };
   /** Beside `trace`, the techniques whose lines a hint's step also draws
    * from its own, by id, each with what the step adds to its move
    * (`engine/hint/carried.ts`). */
@@ -348,6 +359,12 @@ export interface FillUi {
   /** On a board whose lines are drawn (`FillPlay.trace`), the line being
    * drawn, `null` where none is. */
   stroke?: LineDrag | null;
+  /** On a board of hubs, the drag from a hub: the square it began on, the
+   * one it aims at (`-1` for none) and whether the right button holds it;
+   * `null` where none is under way. */
+  hubDrag?: { from: number; to: number; right: boolean } | null;
+  /** On such a board, whether a hub whose lines are drawn is lifted. */
+  satisfied?: boolean;
   /** On a board with `FillPlay.lattice`, whether the player has its squares
    * drawn as dots. */
   lattice?: boolean;

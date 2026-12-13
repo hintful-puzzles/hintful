@@ -14,6 +14,7 @@ import {
   type CalloutMarks,
   type ClueList,
   describedSpace,
+  type EdgeGeometry,
   type GridSpace,
   hexStore,
   type ListClues,
@@ -82,6 +83,9 @@ export interface FillModule<C> {
   /** The sort of element the answer's values sit on: a cell, or the edge
    * between two cells side by side. */
   readonly answerSort: "cell" | "edge";
+  /** Which squares an edge joins, where not only those side by side (`king`,
+   * corner to corner too). */
+  readonly edgeGeometry?: EdgeGeometry;
   /** The units no value repeats in, those of every variation. */
   readonly units: readonly string[];
   /** The unit each variation adds, by the unit's name: a board has it only
@@ -261,45 +265,6 @@ export function takesAt<C>(
       ? 0
       : (takesOf?.(sp, board.dealt, c) ?? (stated as number)) -
         (exitsOf?.(sp, board.dealt, c) ?? 0);
-}
-
-/** Whether a line of `play`'s runs to square `c` on the values `grid`. */
-export const lineAt = (
-  play: Pick<FillPlay, "primary" | "trace">,
-  sp: GridSpace,
-  grid: ArrayLike<number>,
-  c: number,
-): boolean => sp.adj4Edges[c].some((e) => isLineValue(play, grid[e]));
-
-/** Whether square `c` already holds a line, one drawn to it or leaving the
- * board there, so it cannot be marked to hold none. */
-export function holdsLine<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
-  c: number,
-): boolean {
-  const sp = spaceOf(module, board);
-  return (
-    (module.exitsOf?.(sp, board.dealt, c) ?? 0) > 0 ||
-    lineAt(module.play ?? {}, sp, board.values, c)
-  );
-}
-
-/** Whether the line on edge `e` would give neither of its squares more lines
- * than it can have. */
-export function lineFits<C>(
-  module: FillModule<C>,
-  board: FillBoard<C>,
-  e: number,
-): boolean {
-  const sp = spaceOf(module, board);
-  const takes = takesAt(module, board);
-  return [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]].every(
-    (c) =>
-      sp.adj4Edges[c].filter(
-        (f) => f !== e && isLineValue(module.play ?? {}, board.values[f]),
-      ).length < takes(c),
-  );
 }
 
 /**
@@ -510,7 +475,8 @@ export function spaceOf<C>(module: FillModule<C>, b: SpaceOf): GridSpace {
     } else units = known;
   }
   const { boxes } = module;
-  if (boxes === undefined) return describedSpace(units, b.w, b.h);
+  if (boxes === undefined)
+    return describedSpace(units, b.w, b.h, [], module.edgeGeometry);
   const sizes = b.dealt as Readonly<Record<string, unknown>>;
   const dealt = sizes[boxes.name] as Partition | undefined;
   if (dealt !== undefined) return describedSpace(units, b.w, b.h, dealt.cells);
@@ -596,7 +562,7 @@ export function newBoard<C>(
   dealt: C,
   variations: readonly string[] = [],
 ): FillBoard<C> {
-  const sp = describedSpace(module.units, w, h);
+  const sp = describedSpace(module.units, w, h, [], module.edgeGeometry);
   const elements = elementsOf(module, sp);
   const values = new Uint8Array(elements.length);
   const fixed = new Uint8Array(elements.length);
