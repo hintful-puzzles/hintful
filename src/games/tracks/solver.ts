@@ -97,15 +97,6 @@ function dealtOf(b: Board): tracks.Dealt {
   };
 }
 
-/** The techniques a hint asks before any other, and the one it asks only
- * where nothing else fires: a square's own sides are read before a clue is
- * counted, and the loose end's argument is a last resort, as upstream's
- * ladder ran them (`ladderWalk`'s roles). */
-export const ROLES = {
-  prerequisite: ["oneWayIn", "bothSidesLeft"],
-  fallback: ["looseEnd"],
-} as const satisfies Record<string, readonly tracks.LadderId[]>;
-
 /** A board's ladder and what it reads the board as. */
 export interface Kept {
   readonly sp: GridSpace;

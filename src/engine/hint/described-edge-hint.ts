@@ -102,13 +102,6 @@ export interface EdgeHintSpec<
   /** The walk begins at the lowest tier that solves the board and goes up a
    * tier only where one has nothing to say. */
   tiers: { lowest(state: State): number; count: number | ((state: State) => number) };
-  /** The techniques the walk takes before any other (`prerequisite`) and only
-   * where nothing else follows (`fallback`), by id: a square's own sides before
-   * a clue is counted. */
-  roles?: {
-    readonly prerequisite?: readonly string[];
-    readonly fallback?: readonly string[];
-  };
   /** Whether the marks already are the answer: a plan ends there, though the
    * ladder may still have a mark to make (Separate's no-wall marks, once its
    * walls divide the board). */
@@ -266,7 +259,6 @@ export function describedEdgeHint<
         ];
       },
       {
-        ...spec.roles,
         ...(spec.writes === undefined
           ? {}
           : { writes: (taken: Taken) => spec.writes?.(taken, ctx) ?? [] }),

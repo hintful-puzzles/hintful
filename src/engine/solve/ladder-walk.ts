@@ -104,8 +104,6 @@ export function ladderWalk<S extends CellMarks>(
   caps: Caps,
   reads: (firing: Taken<S>) => readonly number[],
   roles: {
-    readonly prerequisite?: readonly string[];
-    readonly fallback?: readonly string[];
     readonly writes?: (firing: Taken<S>) => readonly number[];
     /**
      * What a firing rests on where the game knows a narrower answer than the
@@ -160,8 +158,8 @@ export function ladderWalk<S extends CellMarks>(
       return {
         id: entry.id,
         tier: entry.tier,
-        prerequisite: roles.prerequisite?.includes(entry.id),
-        fallback: roles.fallback?.includes(entry.id),
+        prerequisite: entry.asked === "first",
+        fallback: entry.asked === "last",
         run: () => entry.run(m),
         available: () => {
           const got = firings(m);

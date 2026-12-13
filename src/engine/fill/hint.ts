@@ -278,7 +278,6 @@ export function fillHint<C extends object>(
         marks,
         entries: walk.entries,
         settle: walk.settle,
-        fallback: walk.fallback,
         // A link is written at both its ends, and an ask where the firing it
         // was offered for reads, which is where the work goes next.
         writes: (taken) => {

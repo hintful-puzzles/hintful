@@ -182,7 +182,9 @@ names:
 techniques:
   # A square's own sides come first: a firing runs the ladder again from its
   # top, so a rail forced along a run of squares is laid before a clue is
-  # counted again.
+  # counted again. A hint's walk holds to that (`asked: first`): a square
+  # with a rail is a track square, which every line count reads. The loose
+  # end's argument is a last resort, as upstream's ladder ran it.
   #
   # What a step reasons from is said: the squares are its `outline`, and the
   # sides a term of edges (`sides`, `rails`). Edges stop at the board's rim, so
@@ -194,6 +196,7 @@ techniques:
   # track square so is inconsistent.
   - id: oneWayIn
     tier: Easy
+    asked: first
     for: "c in cells where not off(c) and |ways(c)| + drawn(c) < 2"
     conclude: "not on(c) and strike(c, 1)"
     says:
@@ -219,6 +222,7 @@ techniques:
   # track crosses every one.
   - id: bothSidesLeft
     tier: Easy
+    asked: first
     for: >-
       c in cells where on(c) and drawn(c) < 2,
       F = ways(c) where |F| > 0 and |F| + drawn(c) <= 2
@@ -347,6 +351,7 @@ techniques:
   # is finished or the loose end.
   - id: looseEnd
     tier: Normal
+    asked: last
     for: >-
       L in lines,
       F = {c in cells(L) where drawn(c) = 2} where clue(count, L) - |F| = 2

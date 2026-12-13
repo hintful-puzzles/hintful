@@ -600,9 +600,10 @@ function stepsFrom(
   };
   // Each idea, and a note after a lock, only once every one before it has
   // nothing anywhere: the easiest reason first, as a player would look.
-  const ids = ladder.entries.map((e) => e.id);
-  const walk = ladderWalk(m, ladder.entries, { [TIERS]: 0 }, reads, {
-    fallback: ids.slice(1),
+  const entries = ladder.entries.map((e, i) =>
+    i === 0 ? e : { ...e, asked: "last" as const },
+  );
+  const walk = ladderWalk(m, entries, { [TIERS]: 0 }, reads, {
     ...(judging ? { aim: judging.aim } : {}),
   });
   if (judging)

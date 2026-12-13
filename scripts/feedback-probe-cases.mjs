@@ -4055,6 +4055,24 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/solve/ladder-walk.ts",
+    cases: [
+      {
+        within: "ladderWalk",
+        why: "a technique stated first no longer holds the later ones back",
+        find: 'prerequisite: entry.asked === "first",',
+        replace: "prerequisite: false,",
+      },
+      {
+        within: "ladderWalk",
+        why: "a technique stated last is taken beside the walk's work",
+        find: 'fallback: entry.asked === "last",',
+        replace: "fallback: false,",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/mechanics/line-ahead.ts",
     cases: [
       {

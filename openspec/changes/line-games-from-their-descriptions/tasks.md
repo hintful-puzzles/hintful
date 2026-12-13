@@ -1,8 +1,8 @@
 ## Next
 
-Tracks (2.3), at 2.3f, the walk roles (`prerequisite`, `fallback`). The
-drawing (2.3e) is on the `laying` fixture, which holds Tracks' shape of board
-and whose exits only an ID puts there until 2.3g's deal.
+Tracks (2.3), at 2.3g, the deal. The drawing (2.3e) is on the `laying`
+fixture, which holds Tracks' shape of board and whose exits only an ID puts
+there until that deal.
 
 ## 1. Design
 
@@ -70,7 +70,9 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.3e The drawing (7-9, 13): `paint: rail`, exits and their line
         numbers read off `ends`, the win along the line, a bar on a blocked
         side.
-  - [ ] 2.3f Walk roles stated, `prerequisite` and `fallback` (12).
+  - [x] 2.3f Walk roles stated (12): a technique's `asked: first | last`,
+        carried by the compiled ladder and read by `ladderWalk`, which takes
+        no roles from a caller. Tracks' description states them.
   - [ ] 2.3g The deal (11): a track walked rim to rim through every line,
         detoured round a refused clue, givens added while the ladder
         progresses and then stripped. The consecutive-ones flag comes with

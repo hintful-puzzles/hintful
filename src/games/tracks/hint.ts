@@ -36,7 +36,6 @@ import {
   ladderOf,
   marksOf,
   NONE,
-  ROLES,
   shutEdge,
   TRACK,
 } from "./solver.ts";
@@ -325,7 +324,6 @@ export const { plan: tracksHint, judgeMove: tracksJudgeMove } = describedEdgeHin
   name: "tracks hint",
   walk: tracksWalk,
   tiers: { lowest: (state) => state.diff, count: (state) => state.diff + 1 },
-  roles: ROLES,
   done: (_marks, ctx) => ctx.finished(),
   // No technique crosses a side its squares close, or marks track on a square
   // a rail runs through, so a player's mark is decided where the

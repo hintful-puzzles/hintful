@@ -43,8 +43,6 @@ export interface GlanceDecl {
 export interface GlanceWalk {
   /** The ladder the walk takes: the glance techniques replaced by asks. */
   readonly entries: readonly LadderEntry[];
-  /** The asks' ids, which the walk takes only where nothing else follows. */
-  readonly fallback: readonly string[];
   /** Read the marks the board shows onto `m` before a firing is taken: the
    * drawn marks, and what the glance techniques find on them. Marks a firing
    * made since the last reading count as drawn, since its step asks for them.
@@ -139,12 +137,12 @@ export function glanceWalk(
   // Each ask serves the techniques above it that the walk's tier admits.
   const name = glance.map((e) => e.name).join(" or ");
   const out: LadderEntry[] = [];
-  const fallback: string[] = [];
+  const asks: string[] = [];
   const askEntry = (anyway: boolean): void => {
-    const id = `ask${fallback.length}`;
-    fallback.push(id);
-    const then = out.filter((e) => !fallback.includes(e.id) && admits(e, caps));
-    out.push({ id, name, tier: 0, run: ask(then, anyway) });
+    const id = `ask${asks.length}`;
+    asks.push(id);
+    const then = out.filter((e) => !asks.includes(e.id) && admits(e, caps));
+    out.push({ id, name, tier: 0, asked: "last", run: ask(then, anyway) });
   };
   for (const e of placing) {
     if (decl.askBefore?.includes(e.id)) askEntry(false);
@@ -154,7 +152,6 @@ export function glanceWalk(
 
   return {
     entries: out,
-    fallback,
     settle,
     serves: (taken) =>
       (taken.reasons[0] as { serves?: readonly number[] } | undefined)?.serves ?? [],

@@ -995,12 +995,13 @@ record. What the ladder gives is the walk and a certified rung list:
     leaves the plan where it was. `reads` is everything its premise rests on,
     not only what it fills: a firing that reads only its own square never
     continues (Slant's equivalence reads its whole class).
-  - **A rung that presumes the rungs before it ran dry says so**, in the
-    walk's roles. A `fallback` is asked only once every rung before it has
-    nothing (Tents' links); a `prerequisite` holds back every rung after it
-    until it has nothing (Tracks' `oneWayIn` and `bothSidesLeft`, which every
-    line count reads). The order of the first firing made both true; a plan
-    that weighs every rung at once does not.
+  - **A rung that presumes the rungs before it ran dry says so**, by
+    `asked` on its ladder entry, which a description states on the technique.
+    A `last` rung is asked only once every rung before it has nothing
+    (Tents' links); a `first` one holds back every rung after it until it has
+    nothing (Tracks' squares' own sides, which every line count reads). The
+    order of the first firing made both true; a plan that weighs every rung at
+    once does not.
   - **A hint rung that takes a technique's firing only where it serves
     another is a `keptRung`** (Tents' links): its facts are the compiled
     technique's own.

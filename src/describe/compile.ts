@@ -702,10 +702,11 @@ export function compileGame(
     "/** The ladder: each technique's tier, on its scale where that is not the",
     " * description's tiers, the least cap it runs at where that is above its",
     " * tier, the cap from which it no longer runs where it has one, the most",
-    " * times a board of its tier fires it where that is bounded, and the",
+    " * times a board of its tier fires it where that is bounded, where a",
+    " * hint's walk asks it where that is not with the others, and the",
     " * variation that adds it where one does, in the order the description",
     " * lists them, a variation's before the first of a higher tier. */",
-    "export const ladder: readonly { id: LadderId; name: string; tier: number; scale?: string; from?: number; until?: number; most?: number; variation?: string }[] = [",
+    'export const ladder: readonly { id: LadderId; name: string; tier: number; scale?: string; from?: number; until?: number; most?: number; asked?: "first" | "last"; variation?: string }[] = [',
     ...rungOrder(
       d.techniques.filter((t) => t.on === null),
       addedBy,
@@ -724,6 +725,7 @@ export function compileGame(
         ...(t.from === null ? [] : [`from: ${t.from}`]),
         ...(t.until === null ? [] : [`until: ${t.until}`]),
         ...(t.most === null ? [] : [`most: ${t.most}`]),
+        ...(t.asked === null ? [] : [`asked: ${JSON.stringify(t.asked)}`]),
         ...(by === undefined ? [] : [`variation: ${JSON.stringify(by)}`]),
       ];
       return `  { ${fields.join(", ")} },`;

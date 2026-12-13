@@ -152,8 +152,7 @@ interface FiringShape<
    * no technique above tier `cap`; `null` where the marks clash. Where marks
    * are read at a glance (`glance.ts`), the walk brings them up to what the
    * board shows before each firing (`settle`, false where the board
-   * contradicts itself), takes the `fallback` techniques only where nothing
-   * else follows, goes on from what a firing `writes` beside its cells, and
+   * contradicts itself), goes on from what a firing `writes` beside its cells, and
    * names a firing by its technique's `name`. Where `reads` is given, it
    * says what a firing reads in place of its premise's cells, in the
    * elements `writes` names (the numbers of the lines a player follows). */
@@ -164,7 +163,6 @@ interface FiringShape<
     marks: CellMarks;
     entries: readonly LadderEntry[];
     settle?(marks: CellMarks): boolean;
-    fallback?: readonly string[];
     writes?(taken: Taken): readonly number[];
     reads?(taken: Taken): readonly number[];
     name?(technique: string): string;
@@ -568,7 +566,7 @@ export function describedFiringHint<
   const stepsAt = (state: State, cap: number, judging?: Judging): Step[] => {
     const walked = spec.walk(state, cap);
     if (walked === null) return [];
-    const { marks: m, entries, settle, fallback, writes } = walked;
+    const { marks: m, entries, settle, writes } = walked;
     const w = spec.width(state);
     const pointOf = (c: number): Point => ({ x: c % w, y: Math.floor(c / w) });
     const elementAt = (e: number): Point => elements?.point(state, e) ?? pointOf(e);
@@ -581,7 +579,6 @@ export function describedFiringHint<
     const caps = spec.caps?.(cap) ?? { [TIERS]: cap };
     const read = walked.reads ?? ((f: Taken): number[] => premiseOf(m, f));
     const walk = ladderWalk(m, entries, caps, read, {
-      ...(fallback === undefined ? {} : { fallback }),
       ...(writes === undefined ? {} : { writes }),
       ...(judging ? { aim: judging.aim } : {}),
     });

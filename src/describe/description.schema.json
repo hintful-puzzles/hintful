@@ -491,6 +491,10 @@
       "minimum": 1,
       "description": "How many times a board of the technique's own tier fires it at most: one the ladder finishes at that tier only by firing it more is graded a tier above (upstream undead.c's Easy, three passes over its sightlines at most, the last narrowing nothing). The hint and the solve run it as often as it fires."
     },
+    "asked": {
+      "enum": ["first", "last"],
+      "description": "Where a hint's walk asks this technique. `first`: every technique listed after it waits until it has nothing to do, for one that keeps the marks current with what the later ones read (Tracks' squares' own sides). `last`: asked only once every technique listed before it has nothing, for one whose premise presumes that. Without it the walk takes whichever firing continues its latest steps. The solve and the deal take the list's order either way."
+    },
     "statement": {
       "type": "object",
       "description": "What a technique says, wherever it is stated.",
@@ -680,6 +684,9 @@
             "most": {
               "$ref": "#/$defs/most"
             },
+            "asked": {
+              "$ref": "#/$defs/asked"
+            },
             "rung": {
               "$ref": "#/$defs/rung"
             }
@@ -708,6 +715,9 @@
             },
             "most": {
               "$ref": "#/$defs/most"
+            },
+            "asked": {
+              "$ref": "#/$defs/asked"
             },
             "rung": {
               "$ref": "#/$defs/rung"
@@ -753,6 +763,9 @@
             },
             "most": {
               "$ref": "#/$defs/most"
+            },
+            "asked": {
+              "$ref": "#/$defs/asked"
             },
             "rung": {
               "$ref": "#/$defs/rung"

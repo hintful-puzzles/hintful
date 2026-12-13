@@ -271,6 +271,10 @@ export interface CompiledEntry<Id extends string = string> {
   /** How many times a board of its own tier fires it at most: one finished
    * at that tier only by more is graded above it ({@link overFired}). */
   most?: number;
+  /** Where a hint's walk asks it, where that is not with the others: `first`
+   * is its `prerequisite`, `last` its `fallback`
+   * (`deduction-fixpoint.ts`). */
+  asked?: "first" | "last";
   /** The variation that adds it, where one does. */
   variation?: string;
 }
