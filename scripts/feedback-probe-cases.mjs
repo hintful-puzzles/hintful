@@ -4049,6 +4049,24 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/mechanics/line-ahead.ts",
+    cases: [
+      {
+        within: "lineAhead",
+        why: "a number with room loses its line to a stroke a new way",
+        find: "if (n !== 0 && along === null && sides.length < board.takes(i)) return [];",
+        replace: "",
+      },
+      {
+        within: "likeRises",
+        why: "the side toward the number met is the one ahead",
+        find: "return meets.map((m) => (m ? -1 : 1));",
+        replace: "return meets.map((m) => (m ? 1 : -1));",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/render/region-walls.ts",
     testedVia: [
       "src/engine/fill/game.ts",

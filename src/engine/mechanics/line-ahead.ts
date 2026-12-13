@@ -1,0 +1,121 @@
+/**
+ * The lines a stroke from a square draws again on a board of lines through
+ * numbers, which `LineRules.restarts` hands the line drawing
+ * (`line-drawing.ts`): a path through the numbers in order, or a line
+ * joining two like numbers.
+ */
+
+import { across, type SquareEdges } from "../board/square-edges.ts";
+
+/** A board of lines through numbers, as the stroke reads it. */
+export interface NumberedLines {
+  readonly g: SquareEdges;
+  lined(e: number): boolean;
+  /** The number on square `i`, 0 for none. */
+  numberAt(i: number): number;
+  /** How many lines square `i` takes. */
+  takes(i: number): number;
+  /** Whether one line runs through the numbers in order, from 1 to
+   * `highest`; otherwise each line joins two like numbers. */
+  readonly ordered: boolean;
+  readonly highest: number;
+}
+
+/** One side of a square's line: its edges, out to the end of its piece, and
+ * the numbers it meets on the way, in order. */
+interface Side {
+  run: number[];
+  numbers: number[];
+}
+
+/**
+ * The lines that run on from square `i`, a number or a square in the middle
+ * of a line, to the end of its piece, through any numbers on the way: a
+ * stroke from there draws the line again (owner, 2026-10-23 for a number,
+ * 2026-11-09 for the middle of a line). A line's loose end has none, so a
+ * stroke from it pulls the line back. The stroke steps first to `toward`.
+ *
+ * A number with room for another line, stroked a new way, replaces nothing:
+ * the stroke is that line. A 3 with only its line on to the 4 lost the 4, 5
+ * and 6 to a stroke toward the 2 (owner, 2026-11-12).
+ *
+ * Where the numbers run in order, the side ahead is the one they rise along.
+ * Where they do not say, as on a fragment that meets no number, it is the
+ * side the stroke sets off along, and a stroke that sets off a new way
+ * replaces nothing. A player drawing back from the 3 toward the 2 lost that
+ * line to a stroke from the 3 on toward the 4 when it counted as ahead
+ * (owner, 2026-11-09). Between like numbers, a number's one line is ahead, as
+ * in Flow Free; from the middle of a line, the side away from the one number
+ * it meets, or else the side the stroke sets off along.
+ */
+export function lineAhead(board: NumberedLines, i: number, toward: number): number[] {
+  const { g } = board;
+  const n = board.numberAt(i);
+  const lined = (at: number, except: number): number => {
+    for (let d = 0; d < 4; d++) {
+      const e = g.around[at * 4 + d];
+      if (e >= 0 && e !== except && board.lined(e)) return e;
+    }
+    return -1;
+  };
+  const sides: Side[] = [];
+  let along: Side | null = null;
+  for (let d = 0; d < 4; d++) {
+    const first = g.around[i * 4 + d];
+    if (first < 0 || !board.lined(first)) continue;
+    const side: Side = { run: [first], numbers: [] };
+    for (let at = across(g, first, i); at !== i; ) {
+      const here = board.numberAt(at);
+      if (here !== 0) side.numbers.push(here);
+      const next = lined(at, side.run[side.run.length - 1]);
+      if (next < 0) break;
+      side.run.push(next);
+      at = across(g, next, at);
+    }
+    sides.push(side);
+    if (across(g, first, i) === toward) along = side;
+  }
+  if (n === 0 && sides.length < 2) return [];
+  if (n !== 0 && along === null && sides.length < board.takes(i)) return [];
+  if (!board.ordered && n !== 0) return sides.flatMap((s) => s.run);
+  const rises = board.ordered
+    ? orderedRises(board.highest, n, sides)
+    : likeRises(sides);
+  return sides.flatMap((side, k) =>
+    rises[k] > 0 || (rises[k] === 0 && side === along) ? side.run : [],
+  );
+}
+
+/** For each side of a square holding `n` (0 for no number), 1 where the
+ * numbers rise along it, -1 where they fall, and 0 where nothing says. */
+function orderedRises(highest: number, n: number, sides: readonly Side[]): number[] {
+  const own = sides.map(({ numbers: [a, b] }) => {
+    if (a === undefined) return n === 1 ? 1 : n === highest ? -1 : 0;
+    if (n !== 0) return Math.sign(a - n);
+    return b === undefined ? 0 : Math.sign(b - a);
+  });
+  return own.map((rise, k) => {
+    if (rise !== 0) return rise;
+    const other = sides.length === 2 ? 1 - k : -1;
+    if (other < 0) return 0;
+    if (own[other] !== 0) return -own[other];
+    const [a] = sides[k].numbers;
+    const [b] = sides[other].numbers;
+    if (n === 0 && a !== undefined && b !== undefined) return Math.sign(a - b);
+    // One side meets one number, the other none: the 1 is behind, the
+    // highest ahead.
+    const only = a ?? b;
+    if (n !== 0 || only === undefined) return 0;
+    const towardIt = only === 1 ? -1 : only === highest ? 1 : 0;
+    return a !== undefined ? towardIt : -towardIt;
+  });
+}
+
+/** For each side of a square in the middle of a line between like numbers, 1
+ * for the side away from the one number the line meets, -1 for the side
+ * toward it, and 0 where the line meets both numbers or neither. */
+function likeRises(sides: readonly Side[]): number[] {
+  const meets = sides.map((s) => s.numbers.length > 0);
+  if (meets[0] === meets[1]) return [0, 0];
+  return meets.map((m) => (m ? -1 : 1));
+}

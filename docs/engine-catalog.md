@@ -1236,7 +1236,9 @@ the board owns, as Path's walls) and its saved move;
 mistake check of a game that stores a mark per edge. A game whose lines run
 one way declares `directed`, and its `EdgeChange`s carry the square a line
 runs from; it stores that in its own edge code, which `edgeMistakes`
-compares whole. Draw such a line with `path-arrow.ts`. A born game takes it
+compares whole. On a board of lines through numbers, `restarts` is
+`lineAhead` (`line-ahead.ts`): the lines a stroke from a number or the
+middle of a line draws again. Draw such a line with `path-arrow.ts`. A born game takes it
 by `play.trace` (`fill/trace-input.ts`). Adopting it:
 [`input.md`](./input.md) § "The line drag". What a born drawn board reads of
 its open edges is `play.trace`'s (`linesHeld`). Where the clues say how many
