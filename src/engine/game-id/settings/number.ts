@@ -104,7 +104,7 @@ const wordsOf = (s: NumberSetting, v: number): string | null =>
         .replace("{percent}", String(Math.round(v * 100)))) ?? null;
 
 /** The value `s` has on board `p`. */
-const numberOf = (s: NumberSetting, p: BoardParams): number =>
+export const numberOf = (s: NumberSetting, p: BoardParams): number =>
   s.gives === "size" ? (p.sizes?.[s.id] ?? s.default) : dealValue(p, s.id, s.default);
 
 /** Sets `s` to `v` on `p`. */

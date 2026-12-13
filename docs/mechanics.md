@@ -345,7 +345,10 @@ headed by those words. Exemplars: `git grep -l modifierItem src/games`.
   4x4 puzzle has regions of size 2." (Palisade's). A ruleset states the tiers it takes at every size
   as its choice's `tiers`, which is its `only`, and those it refuses at
   some sizes alone as `bounds.tiers` (the `lettering` fixture's both), which
-may list sizes with no board outright (`none`, Path's Pairs).
+may list sizes with no board outright (`none`, Path's Pairs). Boards a tier
+  has none of by measure, which turn on a deal's number settings, are its
+  `deal.unreached` (the `spanning` fixture's); a deal asked for one would hold
+  the player until its deadline.
 
 ### A choice's name is typed once
 

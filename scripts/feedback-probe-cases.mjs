@@ -5227,7 +5227,7 @@ export const MODULES = [
       {
         within: "fillParams",
         why: "a size at sizes with no board is dealt",
-        find: 'else if (isNumber(s) && s.gives === "size" && noBoard(p, s.id))',
+        find: 'else if (isNumber(s) && s.gives === "size" && holds.noBoard?.(p, s.id))',
         replace: 'else if (isNumber(s) && s.gives === "size" && false)',
       },
       {
@@ -7353,6 +7353,18 @@ export const MODULES = [
         why: "a line drawn against the step is followed",
         find: 'if (want === null) return "off";',
         replace: "if (want === null) continue;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/game-id.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
+    cases: [
+      {
+        within: "validateParams",
+        why: "a board the description says is never dealt is dealt",
+        find: "u.tiers.includes(p.diff) &&",
+        replace: "u.tiers.includes(-1) &&",
       },
     ],
   },

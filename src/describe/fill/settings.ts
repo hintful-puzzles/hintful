@@ -614,3 +614,47 @@ export function noBoardOf(json: DescriptionJson, env: Env): string[] {
     ["setting: string"],
   );
 }
+
+/** The deal's `unreached` entries as the engine reads them, their `when`
+ * compiled by {@link unreachedOf}. */
+export function unreachedData(
+  json: DescriptionJson,
+  tiers: readonly string[],
+): { tiers: number[]; with?: string; without?: string; of: string }[] {
+  return (json.deal?.unreached ?? []).map(
+    ({ tiers: named, when: _when, with: on, without: off, of }) => {
+      for (const v of [on, off])
+        if (v !== undefined && json.variations?.[v] === undefined)
+          throw new CompileError(`deal unreached: no variation ${v}`);
+      return {
+        tiers: named.map((t) => tierIndex(tiers, t, "deal unreached")),
+        ...(on === undefined ? {} : { with: on }),
+        ...(off === undefined ? {} : { without: off }),
+        of,
+      };
+    },
+  );
+}
+
+/** `unreached(sp, cl, entry)`, whether the deal's `unreached` entry `entry`
+ * holds of a board's sizes and number settings; nothing where it states
+ * none. */
+export function unreachedOf(json: DescriptionJson, env: Env): string[] {
+  const stated = json.deal?.unreached ?? [];
+  if (stated.length === 0) return [];
+  const numbers = Object.entries(json.settings ?? {}).flatMap(([id, s]) =>
+    s.kind === "number" ? [id] : [],
+  );
+  return sizesFunction(
+    {
+      ...env,
+      sizes: { ...env.sizes, names: new Set([...env.sizes.names, ...numbers]) },
+    },
+    "deal unreached",
+    "/** Whether the deal's `unreached` entry `entry` holds of a board's sizes and\n * number settings. */",
+    "unreached",
+    "boolean",
+    (term) => stated.map((u, i) => `(entry === ${i} && ${term(u.when)})`).join(" || "),
+    ["entry: number"],
+  );
+}

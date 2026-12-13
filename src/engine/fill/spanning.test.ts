@@ -44,6 +44,7 @@ import { encodeDesc } from "./desc.ts";
 import { applyDone } from "./done.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
+import type { FillParams } from "./game-id.ts";
 import type { FillHint } from "./hint.ts";
 import type { FillMove } from "./notes.ts";
 import { spanReading, spansOf } from "./spans.ts";
@@ -245,6 +246,38 @@ describe("a fill board of spans, dealt", () => {
       if (got === undefined || !got.ok) throw new Error("spanning: no solve");
       expect(game.status(game.executeMove(board, got.move))).toBe("solved");
     }
+  });
+
+  it("refuses the boards its description says are never dealt at a tier", () => {
+    const refusal = (p: Partial<FillParams> & { settings?: Record<string, number> }) =>
+      game.validateParams?.({ ...game.defaultParams(), w: 5, h: 5, ...p }, true);
+    const at = (islands: number, expansion = 10) => ({ islands, expansion });
+    const unlooped = { variations: ["no loops"] };
+    // Three islands, up to a share of 15% of 25 squares.
+    expect(refusal({ diff: 1, settings: at(15) })).toBe(
+      "No puzzle of 3 islands is Normal.",
+    );
+    expect(refusal({ diff: 0, settings: at(15) })).toBeNull();
+    expect(refusal({ diff: 1, settings: at(19) })).toBeNull();
+    expect(refusal({ diff: 1, settings: at(19), ...unlooped })).toBe(
+      "No puzzle of 4 islands and no loops is Normal.",
+    );
+    expect(
+      refusal({ diff: 1, settings: at(19), ...unlooped, sizes: { maxb: 3 } }),
+    ).toBeNull();
+    expect(refusal({ diff: 1, settings: at(19, 100) })).toBe(
+      "No puzzle of 4 islands with loops and 100% expansion is Normal.",
+    );
+    expect(refusal({ diff: 1, settings: at(19, 100), ...unlooped })).toBe(
+      "No puzzle of 4 islands and no loops is Normal.",
+    );
+    // A desc's board is judged by what it holds, not by what a deal reaches.
+    expect(
+      game.validateParams?.(
+        { ...game.defaultParams(), w: 5, h: 5, diff: 1, settings: at(15) },
+        false,
+      ),
+    ).toBeNull();
   });
 
   it("closes no loop under the variation", () => {

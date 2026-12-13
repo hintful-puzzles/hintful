@@ -208,6 +208,17 @@ deal:
   answer: islands grown out from one another and joined by lines that cross nothing
   number: each island's lines in the answer
   tier: one of the tiers
+  # Boards too sparse to need Normal.
+  unreached:
+    - { tiers: [Normal], when: "islands * w * h < 400", of: "puzzle of 3 islands" }
+    - tiers: [Normal]
+      when: "islands * w * h < 500 and maxb = 2"
+      with: no loops
+      of: "puzzle of 4 islands and no loops"
+    - tiers: [Normal]
+      when: "islands * w * h < 500 and expansion = 100"
+      without: no loops
+      of: "puzzle of 4 islands with loops and 100% expansion"
   sample:
     spans:
       number: number

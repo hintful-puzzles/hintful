@@ -20,8 +20,8 @@ import {
   type SizeBounds,
 } from "../game-id/settings/bounds.ts";
 import { leastWords } from "../game-id/settings/choice.ts";
-import { dealOn, isFlag, noBoardWith } from "../game-id/settings/flag.ts";
-import { isNumber, noBoardAt } from "../game-id/settings/number.ts";
+import { dealOn, isFlag, noBoardWith, variationsOf } from "../game-id/settings/flag.ts";
+import { isNumber, noBoardAt, numberOf } from "../game-id/settings/number.ts";
 import {
   type BoardParams,
   gridSize,
@@ -197,6 +197,15 @@ export interface FillDeal extends SettingDeal {
   /** Where a search tier's strip starts every draw: from every clue, not
    * from a board of the lowest tier one draw in eight (Sticks'). */
   readonly stripFrom?: "everyClue";
+  /** The boards the deal has none of at a tier (`deal.unreached`), each
+   * refused as having no such tier where its formula and its variations
+   * hold. */
+  readonly unreached?: readonly {
+    readonly tiers: readonly number[];
+    readonly with?: string;
+    readonly without?: string;
+    readonly of: string;
+  }[];
   /** A bare letter older IDs write for a tier, by its index: read, never
    * written. */
   readonly tierFlag?: TierFlag;
@@ -397,7 +406,16 @@ export function fillParams(
   tiers: readonly string[],
   defaults: () => FillParams,
   bounds: BoardBounds = { all: {}, tiers: [] },
-  noBoard: (p: FillParams, setting: string) => boolean = () => false,
+  holds: {
+    noBoard?(p: FillParams, setting: string): boolean;
+    /** Whether the deal's `unreached` entry `entry` holds, by `values`, the
+     * board's sizes and number settings. */
+    unreached?(
+      p: FillParams,
+      values: Readonly<Record<string, number>>,
+      entry: number,
+    ): boolean;
+  } = {},
   usual: SettingContext["usual"] = (_p, id) => {
     const s = deal.settings.find((x) => x.id === id);
     return s !== undefined && "default" in s ? s.default : 0;
@@ -519,9 +537,14 @@ export function fillParams(
       // board to be dealt holds.
       if (full)
         for (const s of deal.settings)
-          if (isFlag(s) && s.gives === undefined && dealOn(s, p) && noBoard(p, s.id))
+          if (
+            isFlag(s) &&
+            s.gives === undefined &&
+            dealOn(s, p) &&
+            holds.noBoard?.(p, s.id)
+          )
             return noBoardWith(puzzleWords(cx, p), s.name);
-          else if (isNumber(s) && s.gives === "size" && noBoard(p, s.id))
+          else if (isNumber(s) && s.gives === "size" && holds.noBoard?.(p, s.id))
             return noBoardAt(s, p, cx);
       const outside = beyond(bounds.all, p);
       if (outside !== null) return `${outside}.`;
@@ -531,6 +554,23 @@ export function fillParams(
         for (const { tier, ...b } of bounds.tiers)
           if (tier === p.diff && beyond(b, p) !== null)
             return noSuchTier(puzzleWords(cx, p), tiers[tier]);
+      if (full && deal.unreached !== undefined) {
+        const values = {
+          ...sizesOf(p),
+          ...Object.fromEntries(
+            deal.settings.filter(isNumber).map((s) => [s.id, numberOf(s, p)]),
+          ),
+        };
+        const on = variationsOf(p);
+        for (const [i, u] of deal.unreached.entries())
+          if (
+            u.tiers.includes(p.diff) &&
+            (u.with === undefined || on.includes(u.with)) &&
+            (u.without === undefined || !on.includes(u.without)) &&
+            holds.unreached?.(p, values, i)
+          )
+            return noSuchTier(u.of, tiers[p.diff]);
+      }
       if (step !== undefined && (p.w % step !== 0 || p.h % step !== 0))
         return step === 2
           ? "Width and height must both be even."

@@ -4742,6 +4742,38 @@
               "enum": ["everyClue"],
               "description": "A search tier's deal strips every draw from every clue, and not from a board of the lowest tier but one draw in eight: quicker where the lowest tier's boards leave the search little to strip (Sticks')."
             },
+            "unreached": {
+              "type": "array",
+              "description": "The boards a fill game's deal has none of at a tier, by measure and not by rule, so a full ID asking one is refused at once as having no such tier (Bridges' three islands above Easy). Each entry holds of the sizes and the settings' numbers.",
+              "items": {
+                "type": "object",
+                "required": ["tiers", "when", "of"],
+                "additionalProperties": false,
+                "properties": {
+                  "tiers": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": { "type": "string" }
+                  },
+                  "when": {
+                    "$ref": "#/$defs/formula",
+                    "description": "A truth of the sizes and of the deal's number settings, by their names."
+                  },
+                  "with": {
+                    "type": "string",
+                    "description": "A variation that must be on for it to hold."
+                  },
+                  "without": {
+                    "type": "string",
+                    "description": "A variation that must be off for it to hold."
+                  },
+                  "of": {
+                    "type": "string",
+                    "description": "What the refusal says has no board of the tier: `puzzle of 3 islands` reads \"No puzzle of 3 islands is Normal.\""
+                  }
+                }
+              }
+            },
             "symmetric": {
               "type": "string",
               "description": "The clues `hide` leaves keep a symmetry: a symmetry by its name, or a deal option whose choices name them. A clue a square of whose orbit has none goes first, and each other with the clues of its orbit still shown."

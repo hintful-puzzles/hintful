@@ -500,3 +500,16 @@ time.
 - **WHEN** a step asks for two lines between two islands and the player drags
   one
 - **THEN** the step stays, asking for the rest
+
+### Requirement: A description may say which boards are never dealt at a tier
+
+A fill game's `deal.unreached` SHALL name boards, by the sizes, the deal's
+number settings and a variation on or off, that no deal finds at the tiers it
+lists, and a full ID asking one SHALL be refused at once as having no such
+tier. An ID that carries its own board SHALL NOT be refused for it.
+
+#### Scenario: Three islands above Easy
+
+- **WHEN** a board of three islands is asked at a tier above Easy
+- **THEN** the params are refused, saying no puzzle of 3 islands is that tier
+

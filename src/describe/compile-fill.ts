@@ -73,6 +73,8 @@ import {
   ruledKinds,
   type SettingOut,
   settingsOf,
+  unreachedData,
+  unreachedOf,
 } from "./fill/settings.ts";
 import { sightlinesOf } from "./fill/sightlines.ts";
 import { sizeSettings } from "./fill/sizes.ts";
@@ -233,6 +235,7 @@ function dealOf(
     ...present("hide", hide),
     ...present("refuse", refuseOf(json, d)),
     ...(stripFrom === undefined ? {} : { stripFrom }),
+    ...present("unreached", json.deal?.unreached && unreachedData(json, tiers)),
     ...present("tierFlag", tierFlag),
     ...present("unusedLetters", unusedLetters),
     ...present("unnamedTier", unnamedTier),
@@ -296,6 +299,7 @@ function dealOf(
     ...sightlinesOf(json, d, env, measured),
     ...fallbackMostOf(json, env),
     ...noBoardOf(json, env),
+    ...unreachedOf(json, env),
     ...buildCountOf(json, env),
     ...(oneKind === null ? [] : suitsOf(oneKind.json, env, measured, tiers)),
     ...hideFormulasOf(json, env, measured),

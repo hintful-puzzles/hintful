@@ -159,6 +159,13 @@ export interface BornModule<C>
     sizes: Readonly<Record<string, number>>,
     setting: string,
   ): boolean;
+  /** Whether the deal's `unreached` entry `entry` holds of a board's sizes
+   * and number settings, `values`. */
+  unreached?(
+    sp: GridSpace,
+    values: Readonly<Record<string, number>>,
+    entry: number,
+  ): boolean;
   readonly hintMarks: Readonly<Partial<Record<MarkRole, string>>>;
 }
 
@@ -230,8 +237,12 @@ export function fillGame<C extends Clues<C> & object>(
     module.tiers,
     defaultParams,
     module.bounds,
-    (p, setting) =>
-      module.noBoard?.(describedSpace([], p.w, p.h), sizesOf(p), setting) ?? false,
+    {
+      noBoard: (p, setting) =>
+        module.noBoard?.(describedSpace([], p.w, p.h), sizesOf(p), setting) ?? false,
+      unreached: (p, values, entry) =>
+        module.unreached?.(describedSpace([], p.w, p.h), values, entry) ?? false,
+    },
     // A preset's setting where the board is one, else the setting's default.
     (p, id) =>
       boards.find((b) => isBoard(p, b))?.settings?.[id] ??
