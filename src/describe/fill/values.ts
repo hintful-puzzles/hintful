@@ -63,6 +63,9 @@ export const sizeBound = (
   defs: Description["defs"],
 ) => {
   const hi = value?.k === "call" ? value.args[1] : undefined;
+  // A number of a size's (Bridges' `4 * maxb`).
+  if (hi?.k === "bin" && hi.op === "*" && hi.a.k === "num" && hi.b.k === "name")
+    return hi.a.v * (sizes[hi.b.name]?.max ?? Infinity);
   if (hi?.k !== "name") return Infinity;
   const def = defs.get(hi.name);
   if (def !== undefined && def.params.length === 0) return cap(def.body);

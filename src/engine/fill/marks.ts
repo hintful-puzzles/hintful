@@ -54,3 +54,7 @@ export const AIM: MarkKind<FillAim> = {
   name: "aim",
   key: (a) => `${a.cell}>${a.to}`,
 };
+
+/** A line between two islands a step asks to be drawn or limited, by its
+ * span's number. */
+export const ASKED_SPAN: MarkKind<number> = { name: "span", key: String };

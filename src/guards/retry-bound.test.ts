@@ -83,6 +83,9 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/generate/divvy.ts › divvyRectangleAttempt": [
     "each pass grows an omino by a square or returns null, and divvyRectangle counts the attempts",
   ],
+  "engine/generate/islands.ts › growIslands": [
+    "lines a square not yet lined, or counts a bad step of the fifty allowed",
+  ],
   "engine/board/grid/tilings/hat.ts › extendCoords": [
     "pushes a level each pass, up to n",
   ],

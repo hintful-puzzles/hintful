@@ -457,3 +457,46 @@ what they are.
 - **WHEN** an island is marked done with fewer lines than its number
 - **THEN** the check marks the island wrong, and clearing mistakes takes the
   mark off
+
+### Requirement: A born board of spans is played by its lines
+
+A board of spans SHALL draw a line when the player drags from an island toward
+the next one, one more each drag and none past the limit, and SHALL lower the
+limit with the right button, down to none and then lifted. A click on an
+island SHALL mark it done. The keyboard SHALL walk the islands, jump to one by
+its number, and draw, limit and mark without a pointer.
+
+#### Scenario: A drag past the limit
+
+- **WHEN** a player drags along a line that holds its limit
+- **THEN** the line is taken off
+
+#### Scenario: A drag the board changes under
+
+- **WHEN** an undo lands while a line is being dragged
+- **THEN** letting go draws nothing
+
+### Requirement: A born answer may be grown with its islands
+
+Where a born board of spans is dealt, the deal SHALL grow the islands and the
+lines joining them together, with no two islands side by side and one along
+every edge of the grid, and SHALL keep only a board that the tier finishes and
+the tier below does not.
+
+#### Scenario: A deal without loops
+
+- **WHEN** the variation that forbids loops is on
+- **THEN** the lines of the board dealt close no loop
+
+### Requirement: A born board of spans hints by its lines
+
+A step of the hint of a board of spans SHALL ask for the lines a firing forces
+to be drawn and the limits it forces to be set, band those lines, outline the
+islands it reasons from, and stay shown while the player makes it a drag at a
+time.
+
+#### Scenario: One drag of two
+
+- **WHEN** a step asks for two lines between two islands and the player drags
+  one
+- **THEN** the step stays, asking for the rest

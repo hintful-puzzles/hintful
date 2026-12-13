@@ -10,7 +10,7 @@ import type { Point } from "../contract/types.ts";
 import type { CandidateReading } from "../hint/candidate-hint.ts";
 import {
   type GridCursor,
-  type GridDrag,
+  GridDrag,
   isMouseDown,
   newCursor,
   newDrag,
@@ -267,7 +267,15 @@ export interface FillPlay {
    * island, a line between two islands in a row or column played as one, the
    * count drawn a floor and the player's limit a ceiling. An island marked
    * done (`done`) locks its lines. */
-  readonly spans?: { readonly clue: string };
+  readonly spans?: {
+    readonly clue: string;
+    /** The preference that lifts an island whose lines are all drawn, on by
+     * default. */
+    readonly satisfied: { readonly kw: string; readonly name: string };
+    /** The preference that shows where a line could still go, off by
+     * default, which G flips. */
+    readonly possible: { readonly kw: string; readonly name: string };
+  };
   /** Beside `trace`, the techniques whose lines a hint's step also draws
    * from its own, by id, each with what the step adds to its move
    * (`engine/hint/carried.ts`). */
@@ -353,6 +361,23 @@ export interface FillPlay {
   };
 }
 
+/** A drag from an island of a board of spans: the island it began on, the
+ * line it aims along (`-1` for none), and whether it limits the line rather
+ * than drawing it. A `GridDrag`, so the engine ends it where the board
+ * changes under it. */
+export class SpanDrag extends GridDrag {
+  constructor(
+    readonly from: number,
+    readonly right: boolean,
+  ) {
+    super();
+    this.live = true;
+  }
+  span = -1;
+  /** Whether the pointer has left the island's square. */
+  moved = false;
+}
+
 /** The engine's `Ui` for a fill game. */
 export interface FillUi {
   cursor: GridCursor;
@@ -369,8 +394,13 @@ export interface FillUi {
    * one it aims at (`-1` for none) and whether the right button holds it;
    * `null` where none is under way. */
   hubDrag?: { from: number; to: number; right: boolean } | null;
-  /** On such a board, whether a hub whose lines are drawn is lifted. */
+  /** On such a board, or one of spans, whether a hub or island whose lines
+   * are drawn is lifted. */
   satisfied?: boolean;
+  /** On a board of spans, the drag from an island (`spans-input.ts`). */
+  spanDrag?: SpanDrag | null;
+  /** On such a board, whether where a line could go is shown. */
+  possible?: boolean;
   /** On a board with `FillPlay.lattice`, whether the player has its squares
    * drawn as dots. */
   lattice?: boolean;

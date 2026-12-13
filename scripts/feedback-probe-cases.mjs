@@ -7250,4 +7250,122 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/generate/islands.ts",
+    cases: [
+      {
+        within: "growIslands",
+        why: "a new island is placed right beside another",
+        find: "if (isIsland(nx + dy, ny + dx) || isIsland(nx - dy, ny - dx)) return null;",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/generate/islands.ts",
+    cases: [
+      {
+        within: "growIslands",
+        why: "a board with no island along an edge is kept",
+        find: "!edged.every(Boolean)",
+        replace: "false",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/spans-input.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
+    cases: [
+      {
+        within: "spansInput",
+        why: "a line past its limit is not taken off",
+        find: "drawn >= limit ? 0 : drawn + 1",
+        replace: "drawn + 1",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/spans-input.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
+    cases: [
+      {
+        within: "lowered",
+        why: "a limit goes under the lines drawn",
+        find: "Math.max(drawn, 1)",
+        replace: "1",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/spans-input.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
+    cases: [
+      {
+        within: "spansInput",
+        why: "a marked island's lines are still changed",
+        find: "if (locked(b, span)) return null;",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/spans-render.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
+    cases: [
+      {
+        within: "spansRender",
+        why: "a satisfied island is lifted against the preference",
+        find: "ui.satisfied !== false && ",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/spans-render.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
+    cases: [
+      {
+        within: "spansRender",
+        why: "a limit is not written",
+        find: "limit: limit > 0 && limit < most ? limit : 0,",
+        replace: "limit: 0,",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/spans-hint.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
+    cases: [
+      {
+        within: "targetsOf",
+        why: "a step asks for no line",
+        find: "const lines = fewest(now) > fewest(was) ? fewest(now) : null;",
+        replace: "const lines = null;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/spans-hint.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
+    cases: [
+      {
+        within: "spansHint",
+        why: "a line drawn against the step is followed",
+        find: 'if (want === null) return "off";',
+        replace: "if (want === null) continue;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/spans-render.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
+    cases: [
+      {
+        within: "drawLineLook",
+        why: "the line a step asks about is not banded",
+        find: "if (look.ringed) {",
+        replace: "if (look.ringed && look.locked) {",
+      },
+    ],
+  },
 ];

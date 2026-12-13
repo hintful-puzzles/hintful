@@ -41,6 +41,7 @@ export type Sample =
   | ThinnedSample
   | SearchSample
   | UniformSample
+  | SpansSample
   | WalkSample
   | WordsSample
   | WallsSample;
@@ -151,6 +152,23 @@ export interface PathsSample {
  * `rest` on each other. */
 export interface ThinnedSample {
   readonly thinned: { readonly value: number };
+  readonly rest: number;
+}
+
+/** An answer on a board of spans: islands grown and joined, `rest` on every
+ * edge no line runs along, and each line's edges one more than its lines. */
+export interface SpansSample {
+  readonly spans: {
+    /** The clue kind at a cell that is each island's number. */
+    readonly number: string;
+    /** The number setting giving the share of the squares that are islands. */
+    readonly islands: string;
+    /** The number setting giving how far apart islands are grown
+     * (`generate/islands.ts`). */
+    readonly expansion: string;
+    /** The variation under which no lines close a loop. */
+    readonly unlooped?: string;
+  };
   readonly rest: number;
 }
 

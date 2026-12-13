@@ -1,7 +1,6 @@
 ## Next
 
-Bridges (2.6) is under way: 2.6b next. The `spanning` fixture states no deal
-yet, so it builds no game until 2.6b or 2.6d needs one.
+Bridges (2.6) is under way: what is left of 2.6d, then the flip (2.6e).
 
 ## 1. Design
 
@@ -103,10 +102,17 @@ reads its gap entry again against its tree and records how much of its
       one.
   - [x] 2.6a The board of spans (gaps 1-4, 7): `play.spans`, its readings,
         Solve and the mistake check, on a `spanning` fixture.
-  - [ ] 2.6b Its drawing, input, text and preferences (5, 6, 8).
-  - [ ] 2.6c Its hint steps, keep-track and gesture (9).
+  - [x] 2.6b Its drawing, input, text and preferences (5, 6, 8), after the
+        deal of 2.6d (10): a fixture with no deal builds no game.
+  - [x] 2.6c Its hint steps, keep-track and gesture (9): `spans-hint.ts`. A
+        step that limits is untried, the fixture's techniques none lowering.
   - [ ] 2.6d The deal that grows islands (10), the settings, the sizes and
-        the desc's grammar.
+        the desc's grammar. Done on the fixture: the deal
+        (`engine/generate/islands.ts`, `sample: { spans }`), the settings
+        and the desc. Left: the sizes, and the boards no tier can deal
+        (`sparseRefusal` in `games/bridges/state.ts`), which a retry limit
+        would throw on. At the flip, "Allow loops" becomes the "No loops"
+        checkbox and the three settings become number fields.
   - [ ] 2.6e The flip.
 - [ ] 2.7 Signpost born.
 - [ ] 2.8 Ascent born.

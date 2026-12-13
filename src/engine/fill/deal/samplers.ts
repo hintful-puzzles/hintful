@@ -8,6 +8,7 @@
 import { drawRejected } from "../../contract/deal-census.ts";
 import { isOn, settingOf } from "../../game-id/settings/settings.ts";
 import { isUnder } from "../../game-id/settings/under.ts";
+import { growIslands } from "../../generate/islands.ts";
 import { rimWalk } from "../../generate/rim-walk.ts";
 import { unlikeAreas } from "../../generate/unlike-areas.ts";
 import { clueList, inHexagon } from "../../solve/describe-runtime.ts";
@@ -21,6 +22,7 @@ import {
   type LatinSample,
   type OnceSample,
   type Sample,
+  type SpansSample,
   sampleAnswer,
   sampleDominoes,
   sampleLatin,
@@ -81,6 +83,7 @@ type SampleKey =
   | "paths"
   | "thinned"
   | "scatter"
+  | "spans"
   | "uniform"
   | "walk"
   | "walls"
@@ -171,6 +174,42 @@ const SAMPLERS: {
   once<C extends Clues<C>>(_: OnceSample, cx: DealContext<C>) {
     const top = topValue(cx.module, cx.sp, cx.sizes as unknown as C);
     return answer(sampleOnce(cx.sp.cells.length, top, cx.rs));
+  },
+  spans<C extends Clues<C>>(sample: SpansSample, cx: DealContext<C>) {
+    const { number, islands, expansion, unlooped } = sample.spans;
+    const { sp } = cx;
+    if (sp.cells.length !== sp.w * sp.h)
+      throw new Error("deal sample spans: a board with holes");
+    const set = (id: string) => settingOf(cx.deal, cx.p, id);
+    const grown = growIslands(
+      sp.w,
+      sp.h,
+      {
+        share: set(islands),
+        expansion: set(expansion),
+        // An edge's values are one more than the lines it may carry.
+        most: topValue(cx.module, sp, cx.sizes as unknown as C) - 1,
+        loops: unlooped === undefined || !cx.variations.includes(unlooped),
+      },
+      cx.rs,
+    );
+    if (grown === null) return drawRejected("fill: the islands grown miss an edge");
+    const g = new Uint8Array(sp.edges.length).fill(sample.rest);
+    const count = new Map<number, number>(grown.islands.map((c) => [c, 0]));
+    for (const { a, b, n } of grown.joins) {
+      const step = Math.floor(a / sp.w) === Math.floor(b / sp.w) ? 1 : sp.w;
+      for (let c = a; c < b; c += step) g[sp.edgeOf(c, c + step)] = n + 1;
+      count.set(a, (count.get(a) ?? 0) + n);
+      count.set(b, (count.get(b) ?? 0) + n);
+    }
+    const own = {
+      [number]: clueList(
+        grown.islands,
+        grown.islands.map((c) => count.get(c) ?? 0),
+        sp.cells.length,
+      ),
+    };
+    return { g, grown: null, own };
   },
   walk(sample, cx) {
     const { value, ends, spread } = sample.walk;

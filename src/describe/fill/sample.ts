@@ -45,6 +45,7 @@ export function sampledValue(sample: SampleJson | null): number {
   if ("loop" in sample) return sample.loop.value;
   if ("paths" in sample) return sample.paths.value;
   if ("picture" in sample) return sample.picture.value;
+  if ("spans" in sample) return 0;
   if ("thinned" in sample) return sample.thinned.value;
   if ("pieces" in sample) return sample.pieces.value;
   if ("walk" in sample) return sample.walk.value;
@@ -295,6 +296,19 @@ export function checkSample(
     const wall = single?.walls?.kind;
     if (wall !== undefined && d.clueKinds.get(wall)?.at !== "edge")
       throw new CompileError(`deal sample paths: ${wall} is no clue kind at an edge`);
+  }
+  if (sample !== null && "spans" in sample) {
+    const { number, islands, expansion, unlooped } = sample.spans;
+    if (json.play?.spans === undefined)
+      throw new CompileError("deal sample spans: a board of spans (play.spans)");
+    if (d.clueKinds.get(number)?.at !== "cell")
+      throw new CompileError(`deal sample spans: ${number} is no clue kind at a cell`);
+    for (const id of [islands, expansion])
+      if (json.settings?.[id]?.kind !== "number")
+        throw new CompileError(`deal sample spans: ${id} is no number setting`);
+    if (unlooped !== undefined && json.variations?.[unlooped] === undefined)
+      throw new CompileError(`deal sample spans: ${unlooped} is no variation`);
+    if (hides) throw new CompileError("deal sample spans: the deal hides nothing");
   }
   if (sample !== null && "thinned" in sample) {
     if (json.space.edges !== "king")

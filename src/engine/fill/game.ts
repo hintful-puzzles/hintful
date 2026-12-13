@@ -106,7 +106,11 @@ import {
 } from "./render.ts";
 import { answerSearched, searches } from "./search.ts";
 import { setPanel } from "./set-panel.ts";
+import { spansOf } from "./spans.ts";
 import { revealSpan } from "./spans-answer.ts";
+import { spansHint } from "./spans-hint.ts";
+import { type SpansInput, spansInput } from "./spans-input.ts";
+import { spansRender, spansText } from "./spans-render.ts";
 import { edgeTextOf, textFormat } from "./text-format.ts";
 import { type TraceInput, traceInput } from "./trace-input.ts";
 import { marginSidesOf } from "./value-margin.ts";
@@ -421,15 +425,21 @@ export function fillGame<C extends Clues<C> & object>(
   // A board whose cells are parts is drawn and aimed at over its squares.
   const partsOf = deal.parts === undefined ? null : geometryOfParts(module, deal.parts);
   const hubbed = play.hubs !== undefined;
+  const spanned = play.spans !== undefined;
+  const spans: SpansInput<C, FillDrawState> | null = spanned
+    ? spansInput(module, play, (b, edit) => applyMove(module, b, edit))
+    : null;
   const render: FillRender<C> = hubbed
     ? hubsRender(module, play)
-    : partsOf === null
-      ? fillRender(
-          module,
-          look,
-          (b, ui) => (trace ?? buttons ?? typed)?.previewed(b, ui) ?? b,
-        )
-      : partsRender(module, look, partsOf);
+    : spans !== null
+      ? spansRender(module, play, spans.previewed)
+      : partsOf === null
+        ? fillRender(
+            module,
+            look,
+            (b, ui) => (trace ?? buttons ?? typed)?.previewed(b, ui) ?? b,
+          )
+        : partsRender(module, look, partsOf);
   // A board of numbers is typed into; one of buttons is clicked and dragged.
   const parts =
     partsOf === null ? null : partsAim<C, FillDrawState>(partsOf, render.origin);
@@ -465,44 +475,46 @@ export function fillGame<C extends Clues<C> & object>(
     ? hubsInput(module, play)
     : null;
   const buttons: FillInput<C, FillDrawState> | null =
-    typed === null && trace === null && hubs === null
+    typed === null && trace === null && hubs === null && spans === null
       ? fillInput(module, play, render.origin, render.gap)
       : null;
   const inputs =
     hubs !== null
       ? { targetVerbs: hubs.targetVerbs, interpretMove: hubs.interpretMove }
-      : trace !== null
-        ? { interpretMove: trace.interpretMove }
-        : buttons !== null
-          ? { targetVerbs: buttons.targetVerbs, interpretMove: buttons.interpretMove }
-          : {
-              ...(typed === null || typed.targetVerbs === null
-                ? {}
-                : { targetVerbs: typed.targetVerbs }),
-              interpretMove: (
-                b: FillBoard<C>,
-                ui: FillUi,
-                ds: FillDrawState,
-                p: Point,
-                button: number,
-              ) =>
-                interpretOnView(b, ui, (v) =>
-                  (typed as NumberInput<C, FillDrawState>).interpretMove(
-                    v,
-                    ui,
-                    ds,
-                    p,
-                    button,
+      : spans !== null
+        ? { interpretMove: spans.interpretMove }
+        : trace !== null
+          ? { interpretMove: trace.interpretMove }
+          : buttons !== null
+            ? { targetVerbs: buttons.targetVerbs, interpretMove: buttons.interpretMove }
+            : {
+                ...(typed === null || typed.targetVerbs === null
+                  ? {}
+                  : { targetVerbs: typed.targetVerbs }),
+                interpretMove: (
+                  b: FillBoard<C>,
+                  ui: FillUi,
+                  ds: FillDrawState,
+                  p: Point,
+                  button: number,
+                ) =>
+                  interpretOnView(b, ui, (v) =>
+                    (typed as NumberInput<C, FillDrawState>).interpretMove(
+                      v,
+                      ui,
+                      ds,
+                      p,
+                      button,
+                    ),
                   ),
-                ),
-              // A board of features types nothing: its notes are its slots'.
-              ...(play.numbers?.features === undefined
-                ? {
-                    requestKeys: (p: FillParams, board?: FillBoard<C>) =>
-                      (typed as NumberInput<C, FillDrawState>).requestKeys(p, board),
-                  }
-                : { notesWithoutMode: true as const }),
-            };
+                // A board of features types nothing: its notes are its slots'.
+                ...(play.numbers?.features === undefined
+                  ? {
+                      requestKeys: (p: FillParams, board?: FillBoard<C>) =>
+                        (typed as NumberInput<C, FillDrawState>).requestKeys(p, board),
+                    }
+                  : { notesWithoutMode: true as const }),
+              };
   /** The key that places value `v` on board `b`: a button board's own key
    * for it, a typed board's glyph's. */
   const keyOf = (b: FillBoard<C>, v: number): number => {
@@ -548,9 +560,14 @@ export function fillGame<C extends Clues<C> & object>(
     // sweep, so no drag of buttons is kept.
     if (module.answerSort === "edge") {
       // Drawn lines start in squares, so their cursor walks them; a board of
-      // hubs walks its own grid of thirds, from the first hub.
+      // hubs walks its own grid of thirds, from the first hub, and one of
+      // spans its islands.
       if (play.hubs !== undefined) ui.hubDrag = null;
-      else if (play.trace === undefined) ui.cursor = newCursor(1, 1);
+      else if (play.spans !== undefined) {
+        ui.spanDrag = null;
+        const first = spansOf(module, b).clue.findIndex((k) => k >= 0);
+        ui.cursor = newCursor(first % b.w, Math.floor(first / b.w));
+      } else if (play.trace === undefined) ui.cursor = newCursor(1, 1);
       else ui.stroke = null;
       delete ui.drag;
       if (play.claims !== undefined) ui.claim = null;
@@ -646,7 +663,11 @@ export function fillGame<C extends Clues<C> & object>(
       play.spans === undefined
         ? revealOne
         : (b, solved) => revealSpan(module, b, solved),
-    textFormat: hubbed ? (b) => hubsText(module, b) : (b) => textFormat(reading, b),
+    textFormat: hubbed
+      ? (b) => hubsText(module, b)
+      : spanned
+        ? (b) => spansText(module, b)
+        : (b) => textFormat(reading, b),
     ...(prefs.length === 0 ? {} : { prefs }),
     ...(along === null || play.along?.panel === undefined || play.list === undefined
       ? {}
@@ -673,7 +694,9 @@ export function fillGame<C extends Clues<C> & object>(
         }),
     ...(rulesOut === undefined ? {} : { rulesOut }),
     hint: {
-      ...(walked ?? hint),
+      ...(spanned
+        ? spansHint(module, (b, edit) => applyMove(module, b, edit))
+        : (walked ?? hint)),
       marks: { roles: module.hintMarks },
       gesture: (b, ui, ds, move, step) => {
         if (typed !== null) {
@@ -687,6 +710,7 @@ export function fillGame<C extends Clues<C> & object>(
         if ("type" in move)
           throw new Error(`${id}: no gesture for ${JSON.stringify(move)}`);
         if (trace !== null) return trace.gesture(b, ds, move);
+        if (spans !== null) return spans.gesture(b, ds, move);
         if (hubs !== null) return hubs.gesture(b, ui, ds, move);
         return buttonGesture(
           module,

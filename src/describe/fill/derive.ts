@@ -53,7 +53,8 @@ function emptyOf(
 ): string | null {
   const sample = sampleOf(json);
   const words = sample !== null && "words" in sample ? sample.words : null;
-  const laid = kind === words?.letters || kind === words?.lengths;
+  const spanned = sample !== null && "spans" in sample ? sample.spans.number : null;
+  const laid = kind === words?.letters || kind === words?.lengths || kind === spanned;
   if (!never && !laid && !(kind in spelledKindsOf(json))) return null;
   if (c.at === "board")
     return `{ n: 0, ${[...c.fields.keys()].map((f) => `${f}: []`).join(", ")} }`;

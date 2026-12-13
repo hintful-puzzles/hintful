@@ -107,7 +107,7 @@ export const limitOn = <C>(board: FillBoard<C>, span: Span, most: number): numbe
 };
 
 /** Whether the island at `c` is marked done, which locks its lines. */
-function lockedAt<C>(play: FillPlay, board: FillBoard<C>, c: number): boolean {
+export function lockedAt<C>(play: FillPlay, board: FillBoard<C>, c: number): boolean {
   const kind = play.spans?.clue ?? "";
   const list = board.dealt[kind as keyof C] as ClueList;
   const k = list.at.indexOf(c);
@@ -115,7 +115,11 @@ function lockedAt<C>(play: FillPlay, board: FillBoard<C>, c: number): boolean {
 }
 
 /** Whether a line drawn across `span` runs through one of its squares. */
-function crossedByDrawn<C>(spans: Spans, board: FillBoard<C>, span: Span): boolean {
+export function crossedByDrawn<C>(
+  spans: Spans,
+  board: FillBoard<C>,
+  span: Span,
+): boolean {
   const middle = new Set(span.middle);
   return spans.list.some(
     (other) =>

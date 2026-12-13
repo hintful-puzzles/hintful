@@ -292,14 +292,20 @@ const STREAM: SegmentRead<SegmentOf<"codes">> = {
       partBound(c.value, json) ??
       pointBound(c.value, c.at) ??
       sizeBound(c.value, json.sizes, d.defs);
+    // Past 9 a code each writes the value whole (Bridges' `A`, a 10).
+    const coded = new Set(
+      codesOf(seg).flatMap((s) => (s.kind === kind ? [s.value] : [])),
+    );
+    const written = (v: number): boolean => v <= 9 || coded.has(v);
     if (
       seg.apart === undefined &&
       ((c.at !== "cell" && c.at !== "point") ||
         (values?.[0] ?? lowBound(c.value)) < 0 ||
-        top > 9)
+        !Number.isFinite(top) ||
+        !Array.from({ length: top + 1 }, (_, v) => v).every(written))
     )
       throw new CompileError(
-        `id: digits of ${kind}, which is not a cell's or a point's clue of the values 0 to 9`,
+        `id: digits of ${kind}, which is not a cell's or a point's clue of the values 0 to 9, or past them a code each`,
       );
     // A part's clue is written at the part's first cell (Solo's Killer
     // totals), so its partition is read before it, and nothing else is.

@@ -117,6 +117,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `divide.ts` — regions of unequal size |
 | – `mend-division.ts` — mend a division until it has one answer |
 | – `laydomino.ts` — random domino tiling |
+| – `islands.ts` — islands grown with their joins |
 | – `rectangles.ts` — random tiling by rectangles |
 | – `symmetric.ts` — parts symmetric about their centers |
 | – `symmetric-blacks.ts` — symmetric black-square placement |
@@ -1249,7 +1250,9 @@ it reads of its open edges (`linesHeld`) and refuses of a press (`lineFits`,
 `holdsLine`): `takes`, a formula where the clues say; `exits`, the lines
 leaving the board there; and `one` where the answer is one loop or path, a loop
 finishing nothing where lines leave the board. walls the board gives are
-`play.walls`, drawn as bars and never on the rim. Lines between numbered discs,
+`play.walls`, drawn as bars and never on the rim. Counted lines straight from
+island to island are a board of spans (`play.spans`: `fill/spans-render.ts`,
+`spans-input.ts`), aimed by a drag between two islands. Lines between numbered discs,
 corner to corner too, are a board of hubs (`play.hubs`: `fill/hubs-render.ts`,
 `hubs-input.ts`; [`descriptions.md`](./descriptions.md) § "What every game
 does"). Such a board draws a clue as
@@ -1514,6 +1517,13 @@ size, `regionsBeside` names the neighbors to widen it by, and `ringless`
 grows each piece as a tree; `withoutRings` divides a division's ringed
 parts again until none holds a ring (`division.trees`). Exemplar:
 `fill/deal/mend-walls.ts` (a division sampled as walls, `sample.mend`).
+
+### `islands.ts` — islands grown with their joins
+
+`growIslands` places islands and the straight lines joining them together, as
+upstream bridges.c grows them: no two islands side by side, one along every
+edge of the grid, and loops only where asked for. Exemplar: a board of spans'
+deal (`sample: { spans }`).
 
 ### `rectangles.ts` — random tiling by rectangles
 

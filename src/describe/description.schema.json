@@ -2823,13 +2823,31 @@
             "spans": {
               "type": "object",
               "additionalProperties": false,
-              "required": ["clue"],
+              "required": ["clue", "satisfied", "possible"],
               "properties": {
                 "clue": {
                   "type": "string"
+                },
+                "satisfied": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kw", "name"],
+                  "properties": {
+                    "kw": { "type": "string" },
+                    "name": { "type": "string" }
+                  }
+                },
+                "possible": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["kw", "name"],
+                  "properties": {
+                    "kw": { "type": "string" },
+                    "name": { "type": "string" }
+                  }
                 }
               },
-              "description": "On an answer on the edges whose values count lines, `1` none and `blank: 1`, a board of spans (`engine/fill/spans.ts`, upstream Bridges'): each square with a number of the clue kind `clue` (at cells) an island, and between two islands in a row or column, a square at least between them, one line, whose edges all hold the one value. The count the player draws is a floor, since more lines may be to come, and they may set a limit under it, which the ladder reads as the line's candidates. A clue kind of `done` over the islands marks one done, which locks its lines at what they hold."
+              "description": "On an answer on the edges whose values count lines, `1` none and `blank: 1`, a board of spans (`engine/fill/spans.ts`, upstream Bridges'): each square with a number of the clue kind `clue` (at cells) an island, and between two islands in a row or column, a square at least between them, one line, whose edges all hold the one value. The count the player draws is a floor, since more lines may be to come, and they may set a limit under it, which the ladder reads as the line's candidates. A clue kind of `done` over the islands marks one done, which locks its lines at what they hold. A drag from an island toward the next in that direction draws one more line, and past the limit takes the line off; with the right button it lowers the limit a step, down to none, drawn as crosses, and then lifts it. A click on an island marks it done. The keyboard cursor walks the islands, a number typed jumps to the nearest island showing it (`a` to `f` for 10 to 15, `0` for 16), Enter and an arrow draw a line, Space marks done, Ctrl and an arrow draws in one go and Shift and an arrow limits. `satisfied` is the preference, on by default, that lifts an island whose lines are all drawn, and `possible` the one, off by default and flipped by G, that shows where a line could still go."
             },
             "lattice": {
               "type": "object",
@@ -5089,6 +5107,26 @@
                             "maximum": 1
                           }
                         }
+                      }
+                    },
+                    "rest": { "type": "integer", "minimum": 1 }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "The answer of a board of spans (`play.spans`): islands grown out from one another over a grid with no holes, joined by lines that cross nothing (`engine/generate/islands.ts`, upstream bridges.c's `new_game_desc`), each line's edges one more than its lines and every other edge `rest`. The clue kind `number`, at a cell, takes each island's lines. `islands` names the number setting giving the share of the squares that are islands, as a percentage, and `expansion` the one giving the percentage of new islands put as far away as they can go, and of joins back to an island already there; `unlooped` names a variation under which no join closes a loop. A draw that leaves an edge of the grid with no island is thrown away.",
+                  "required": ["spans", "rest"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "spans": {
+                      "type": "object",
+                      "required": ["number", "islands", "expansion"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "number": { "type": "string" },
+                        "islands": { "type": "string" },
+                        "expansion": { "type": "string" },
+                        "unlooped": { "type": "string" }
                       }
                     },
                     "rest": { "type": "integer", "minimum": 1 }

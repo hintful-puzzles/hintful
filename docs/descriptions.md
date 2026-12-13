@@ -614,6 +614,14 @@ description author acts on:
   `allows` the least either leaves), and a group shut off is one that no
   bridge known drawn leaves (`closed(G)`). Read off one edge,
   `exactSpace` came out unsound in every world.
+- **A board of such lines is drawn and aimed by its own modules**
+  (`play.spans`, the `spanning` fixture: `fill/spans-input.ts`,
+  `spans-render.ts`): islands the player drags between, the edge's value the
+  count drawn and its `limit` the most the player allows. Its deal grows the
+  islands and their joins together (`sample: { spans }`), so the answer is
+  the board's construction and no search looks for one. Its hint is its own
+  too (`spans-hint.ts`): a firing learns a line's fewest or most lines, so a
+  step draws or limits, and is made a drag at a time.
 - **A board may be any tiling** (`space: { tiling: true }`, Loopy's): the
   cells are its dots, the answer sits on its edges, and `faces` and
   `angles` are sorts, so a clue sits on a face. An angle is two edges side

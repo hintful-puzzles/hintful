@@ -10,7 +10,7 @@ produces: lines
 sizes:
   w: { min: 3, max: 9 }
   h: { min: 3, max: 9 }
-  maxb: { min: 1, max: 4 }
+  maxb: { min: 2, max: 4 }
 space:
   grid: { w: "w", h: "h" }
   edges: true
@@ -147,18 +147,52 @@ clues:
   number:
     at: cell
     value: "range(1, 4 * maxb)"
-    means: "sum(y in adj4(at) of value(edge(at, y)) - 1) = clue(number, at)"
+    means: "sum(e in set(edge(at, y) over y in adj4(at)) of value(e) - 1) = v"
 freedom: { kind: fill }
 play:
   blank: 1
-  plain: [number]
-  spans: { clue: number }
+  spans:
+    clue: number
+    satisfied: { kw: auto-mark-complete, name: Highlight islands once their line count is met }
+    possible: { kw: show-hints, name: Show where a line could go }
+  # A few islands alone have no board above Easy.
+  bounds: { tiers: { Normal: { shorter: { min: 5 } } } }
   done: { number: island }
-  boards: [3x3, 4x4]
+  boards: [5x5, 7x7]
   hintMarks:
     ring: the lines the step decides.
     outline: the islands the step reasons from.
 settings:
+  no loops:
+    kind: flag
+    gives: variation
+    letter: L
+    kw: no-loops
+    name: No loops
+    words: no loops
+    rule: the lines may not close a loop.
+  islands:
+    kind: number
+    letter: i
+    kw: percentage-of-island-squares
+    name: "%age of island squares"
+    doc: Roughly what share of the squares are islands, three at least.
+    min: 1
+    max: 30
+    default: 30
+    words: "{n}% islands"
+  expansion:
+    kind: number
+    letter: e
+    kw: expansion-factor
+    name: Expansion factor (%age)
+    doc: >-
+      How often a new island is placed as far away as it can go, and, with
+      loops allowed, how often a line joins an island already there.
+    min: 0
+    max: 100
+    default: 10
+    words: "{n}% expansion"
   maxb:
     kind: number
     gives: size
@@ -166,10 +200,34 @@ settings:
     kw: max-lines
     name: Max. lines
     doc: The most lines that may join two islands.
-    min: 1
+    min: 2
     max: 4
     default: 2
     words: "max {n}"
+deal:
+  answer: islands grown out from one another and joined by lines that cross nothing
+  number: each island's lines in the answer
+  tier: one of the tiers
+  sample:
+    spans:
+      number: number
+      islands: islands
+      expansion: expansion
+      unlooped: no loops
+    rest: 1
+# The islands' numbers in reading order, 10 to 16 written A to G, and a letter
+# a run of other squares.
+id:
+  - digits: number
+    codes:
+      A: number 10
+      B: number 11
+      C: number 12
+      D: number 13
+      E: number 14
+      F: number 15
+      G: number 16
+tierLetters: "01"
 tiers: [Easy, Normal]
 names:
   exactSpace: "an island with no room to spare"
@@ -193,6 +251,8 @@ techniques:
     says:
       terms: { at: c, clue: "clue(number, c)", missing: n }
       marks: { reads: "{c}" }
+      look: "{outline at: this {clue}} has room for just the {missing} it still needs"
+      move: "draw the most {ring} can take"
   # An island whose number is more than all but one of the lines it may
   # still use could carry takes a bridge on each.
   - id: everyNeighbor
@@ -206,6 +266,8 @@ techniques:
     says:
       terms: { at: c, clue: "clue(number, c)", neighbors: "|A|" }
       marks: { reads: "{c}", outline: "set(far(c, y) over y in A)" }
+      look: "{outline at: this {clue}} needs more than all but one of {outline: its neighbors} could give"
+      move: "draw one on {ring}"
   # An island whose other lines could carry fewer bridges than its number
   # takes one on this line.
   - id: needsThisWay
@@ -217,9 +279,19 @@ techniques:
       and more(c, y) > 0 and V - more(c, y) < clue(number, c)
     conclude: "forall e in run(c, y): strike(e, 1)"
     says:
+      look: "{outline at: this {clue}} can't be made up from {outline: its other neighbors} alone"
+      move: "draw one on {ring}"
       terms: { at: c, clue: "clue(number, c)", elsewhere: "V - more(c, y)" }
       marks:
         reads: "{c}"
         outline: >-
           set(far(c, z) over z in adj4(c)
           where far(c, z) != none and z != y and most(c, z) > 0)
+variations:
+  no loops:
+    add:
+      rules:
+        # Each line carried joins two groups the rest would leave apart.
+        acyclic: >-
+          forall e in edges where value(e) > 1:
+          end2(e) not in through(end1(e), {x in edges where value(x) > 1 and x != e})
