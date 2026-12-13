@@ -53,7 +53,9 @@ play:
   lines: { takes: "2" }
   trace: { back: 3 }
   plain: [next]
-  boards: [3x3]
+  # The uniform deal keeps what happens to make chains, which on a bigger
+  # board is too seldom to deal; the tests take theirs by ID.
+  boards: [2x2]
   hintMarks:
     ring: the edges the step decides.
     outline: the square the step reasons from.
