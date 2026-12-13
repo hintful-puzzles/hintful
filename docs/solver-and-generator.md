@@ -283,7 +283,7 @@ solver stops on, and the hint is what the player meets. The engine gives
 `hintFinishes` ([`engine/solve/hint-finishes.ts`](../src/engine/solve/hint-finishes.ts));
 a game may walk its own hint engine instead. The walk reads the hint's
 refusals, so a hint that meets a board it cannot finish returns a refusal and
-does not throw. Exemplar: `signpost/index.ts`.
+does not throw. Exemplar: `mines/index.ts`.
 
 - **Close the gap in the engine first**: one deduction engine, so the hint
   knows what the solver does (§ "One engine, two projections"). A board with

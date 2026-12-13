@@ -9,16 +9,16 @@
  */
 
 import { gridText } from "../board/grid-text.ts";
+import { darkValue, mix, token } from "../color/color-token.ts";
 import { BLUE_BOLD, PURPLE } from "../color/colors.ts";
-import { cellSurface, givenSurface, HELD, INK, surfaceGrid } from "../color/palette.ts";
 import {
-  SIGNPOST_NUMBER_SET_MID,
-  SIGNPOST_ON_REGION_FAINT,
-  SIGNPOST_ON_REGION_MID,
-  SIGNPOST_REGION_BACKGROUNDS,
-  signpostArrowDim,
-  signpostWashedRegion,
-} from "../color/palette-games.ts";
+  CHAIN_FILLS,
+  cellSurface,
+  givenSurface,
+  HELD,
+  INK,
+  surfaceGrid,
+} from "../color/palette.ts";
 import {
   COL_ERROR,
   COL_FLASH,
@@ -82,7 +82,7 @@ const COL_ARROW_BG_DIM = FIRST_GAME_SLOT + 6;
 const COL_NUMBER = FIRST_GAME_SLOT + 7;
 const COL_NUMBER_SET = FIRST_GAME_SLOT + 8;
 const COL_NUMBER_SET_MID = FIRST_GAME_SLOT + 9;
-const NBACKGROUNDS = SIGNPOST_REGION_BACKGROUNDS.length;
+const NBACKGROUNDS = CHAIN_FILLS.length;
 const COL_B0 = FIRST_GAME_SLOT + 10;
 const COL_M0 = COL_B0 + 1 * NBACKGROUNDS;
 const COL_D0 = COL_B0 + 2 * NBACKGROUNDS;
@@ -114,11 +114,48 @@ const F_FLASH_LEAD = 0x2000;
 
 // --- palette ----------------------------------------------------------
 
+/** `c` a share of the way toward the ink, in each scheme: the dark scheme's
+ * ink is light, so there the step is toward white from the fill's own dark
+ * value. Authored, because the inversion the app would otherwise apply lands
+ * the mark on its fill. */
+const towardInk = (c: Color, share: number): Color => {
+  const dark = darkValue(c);
+  if (dark === null) throw new Error("a chain fill authors its dark value");
+  return token(mix(c, INK, share), mix(dark, [1, 1, 1], share));
+};
+
 /**
- * Port of `game_colors`: 12 named colors + four ramps of one entry a region
- * background. Every value
- * is a token (the arithmetic that does not involve the host background lives
- * in `palette-games.ts`); what is left here is which slot each one occupies.
+ * A number or arrow drawn **on** a chain's fill, at two strengths: `MID` for a
+ * mark that should read clearly against it, `FAINT` for one that should be
+ * present without competing (a square's own arrow when it is not the focus).
+ *
+ * Both are interpolations toward {@link INK} rather than authored colors,
+ * because what they mean is *"this much of the way from the fill toward the
+ * mark"*: change a fill and its two derived strengths follow.
+ */
+const ON_CHAIN_MID: readonly Color[] = CHAIN_FILLS.map((c) => towardInk(c, 0.3));
+
+/** @see ON_CHAIN_MID */
+const ON_CHAIN_FAINT: readonly Color[] = CHAIN_FILLS.map((c) => towardInk(c, 0.1));
+
+/** A **fixed** number at mid strength, on the anchored chain's gray: the one
+ * place {@link ON_CHAIN_MID}'s "toward the ink" rule does not apply, because
+ * the mark is blue rather than black. */
+const CHAIN_FIXED_NUMBER_MID = token(mix(CHAIN_FILLS[0], BLUE_BOLD, 0.3));
+
+/** A tenth of the way from the board toward an arrow, so a square in no chain
+ * still shows where its arrow would be. */
+const emptyArrowDim = (background: Color): Color => mix(background, INK, 0.1);
+
+/** A chain's fill **washed halfway into the board**: how a square shows its
+ * chain while something else holds the player's attention. Relative to the
+ * board rather than authored, so it stays a wash under any host background. */
+const washedChainFill = (background: Color, fill: Color): Color =>
+  mix(background, fill, 0.5);
+
+/**
+ * Upstream signpost.c's `game_colors`: twelve named colors and four ramps of
+ * one entry a chain fill.
  */
 function buildPalette(background: Color): Color[] {
   const ret = rolePalette(background);
@@ -135,16 +172,16 @@ function buildPalette(background: Color): Color[] {
   // **This square's number is fixed** — a clue you were given, or one the
   // chain has forced, as opposed to one still floating.
   ret[COL_NUMBER_SET] = BLUE_BOLD;
-  ret[COL_NUMBER_SET_MID] = SIGNPOST_NUMBER_SET_MID;
+  ret[COL_NUMBER_SET_MID] = CHAIN_FIXED_NUMBER_MID;
   ret[COL_DRAG_ORIGIN] = HELD;
   // A tenth off the surface the chainless square is painted in.
-  ret[COL_ARROW_BG_DIM] = signpostArrowDim(cellSurface(background));
+  ret[COL_ARROW_BG_DIM] = emptyArrowDim(cellSurface(background));
 
   for (let c = 0; c < NBACKGROUNDS; c++) {
-    ret[COL_B0 + c] = SIGNPOST_REGION_BACKGROUNDS[c];
-    ret[COL_M0 + c] = SIGNPOST_ON_REGION_MID[c];
-    ret[COL_D0 + c] = SIGNPOST_ON_REGION_FAINT[c];
-    ret[COL_X0 + c] = signpostWashedRegion(background, SIGNPOST_REGION_BACKGROUNDS[c]);
+    ret[COL_B0 + c] = CHAIN_FILLS[c];
+    ret[COL_M0 + c] = ON_CHAIN_MID[c];
+    ret[COL_D0 + c] = ON_CHAIN_FAINT[c];
+    ret[COL_X0 + c] = washedChainFill(background, CHAIN_FILLS[c]);
   }
   return ret;
 }

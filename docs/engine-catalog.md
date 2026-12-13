@@ -2013,8 +2013,7 @@ the technique and arm, and calls the game's `step` with the marks before and
 after the firing, to make the move and highlights from. A game whose words
 read the firing's premise itself gives one `say` for every technique, and the
 squares a premise reads are the description's `marks.reads`; the `reads` hook
-is for what no term names, such as the squares a link's premise reads
-(`signpost/hint.ts`). The plan's length is the engine's unless a game states
+is for what no term names. The plan's length is the engine's unless a game states
 its own reason. Keep-track is the game's, `trackTargets` where its step names
 its targets; a step reached a little at a time toward a count (a bridge a
 drag, a dot a press) judges progress itself.

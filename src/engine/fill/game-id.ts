@@ -409,7 +409,7 @@ export function fillParams(
   holds: {
     noBoard?(p: FillParams, setting: string): boolean;
     /** Whether the deal's `unreached` entry `entry` holds, by `values`, the
-     * board's sizes and number settings. */
+     * board's sizes, number settings and deal flags. */
     unreached?(
       p: FillParams,
       values: Readonly<Record<string, number>>,
@@ -558,7 +558,12 @@ export function fillParams(
         const values = {
           ...sizesOf(p),
           ...Object.fromEntries(
-            deal.settings.filter(isNumber).map((s) => [s.id, numberOf(s, p)]),
+            deal.settings.flatMap((s) => {
+              if (isNumber(s)) return [[s.id, numberOf(s, p)]];
+              return isFlag(s) && s.gives === undefined
+                ? [[s.id, dealOn(s, p) ? 1 : 0]]
+                : [];
+            }),
           ),
         };
         const on = variationsOf(p);

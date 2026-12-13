@@ -351,11 +351,7 @@ export const RULES = [
  */
 export const QUOTATIONS = {
   behaviour: ["src/utils/sentry.ts"],
-  game_colours: [
-    "openspec/specs/repo-layout/spec.md",
-    "src/games/loopy/render.ts",
-    "src/games/signpost/render.ts",
-  ],
+  game_colours: ["openspec/specs/repo-layout/spec.md", "src/games/loopy/render.ts"],
   frontend_default_colour: [
     "src/engine/color/color-mkhighlight.ts",
     "src/engine/contract/game.ts",

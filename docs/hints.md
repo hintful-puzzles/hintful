@@ -296,7 +296,7 @@ What binding a hint turns up:
 - **Two marks of one role are told apart by their kind, not their color.**
   Where a step decides two different things, give one a kind of its own and
   let the game draw its ring, so the sentence can say "this arrow" and "the
-  ringed square". Exemplar: `ARROW` in `signpost/hint-marks.ts`.
+  ringed square". Exemplar: `ASKED_ARROW` in `engine/fill/marks.ts`.
 - **A kind's key must tell apart every mark that can be drawn separately.**
   `stepMarks` keeps one element per key, so two marks sharing a key merge and
   one is never painted. Untangle keys a crossing by its pair of lines, since

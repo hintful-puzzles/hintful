@@ -731,9 +731,9 @@ for a game whose clues are on rows and columns.
 
 **A move that carries a piece from one cell to another is a `carry`
 gesture (`play.gestures`, [`position/carry-input.ts`](../src/engine/position/carry-input.ts)):
-Pegs declares it, and Ball Sort with `target: col`, a tube the target. For any other, copy [`signpost/index.ts`](../src/games/signpost/index.ts); do not bend `GridDrag`
-to it.** `GridDrag` keeps both ends in one coordinate space, and here the
-`Ui` holds the anchor in grid cells and the pointer in pixels, and the
+Pegs declares it, and Ball Sort with `target: col`, a tube the target. For any other, copy [`fill/follow-input.ts`](../src/engine/fill/follow-input.ts); do not bend
+`GridDrag` to it.** `GridDrag` keeps both ends in one coordinate space, and there the
+`Ui` holds the anchor as a square and the pointer in pixels, and the
 release does not read the far end: it derives the target cell from the pixel
 position again. A sprite drag that is not a carry, a third one, is
 the time to build an anchor-only drag in the engine.

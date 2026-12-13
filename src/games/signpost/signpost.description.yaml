@@ -1,6 +1,13 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: signpost
+catalog:
+  name: Signpost
+  description: Square-connecting puzzle
+  objective: Connect the squares into a path following the arrows.
+  collection: original
+  family: lines
+  similar: Arrow Path, Arrows, Pfeilpfad
 help:
   rules: |-
     Connect all the squares together into a sequence, so that every
@@ -109,6 +116,10 @@ define:
     or (num(c) != none and num(j) = none and |chain(j)| <= roomAfter(c))
     or (num(c) = none and num(j) != none
     and count(x in cells where c in chain(x)) <= roomBefore(j))
+  # The squares square c's arrow points at.
+  pointed(c): >-
+    set(t over d in range(1, w + h), t = compass(c, clue(arrow, c), d)
+    where t != none)
   # Whether square c, which links to none yet, may link into square j: no
   # square links into j, j's links do not lead round to c, and the numbers
   # let it.
@@ -154,11 +165,66 @@ clues:
     value: "range(1, w * h)"
     means: "|chain(at)| = |cells| + 1 - v"
 freedom: { kind: fill }
+play:
+  follow: { number: number, arrow: arrow }
+  plain: [number, arrow]
+  # Upstream's four sizes, its 6x6 and 7x7 made upright boards of about their
+  # area, with the ends in the corners, then its two boards with free ends.
+  boards: [4x4c, 5x5c, 5x7c, 6x8c]
+  variants:
+    - { board: 4x4c0, with: [], tier: Easy }
+    - { board: 5x5c0, with: [], tier: Easy }
+  # A board of one square has no link to make.
+  bounds:
+    area: { min: 2 }
+    # Every board of these with its first and last numbers showing was tried,
+    # and the ladder finishes each one that has a single answer. A 1x6 strip
+    # is the smallest board that has the tier. A larger board is dealt however
+    # long it takes: measured 2026-10-21, twelve deals a size, a 30x30 took
+    # 114 s and gave up on five.
+    tiers:
+      Unreasonable:
+        area: { min: 6 }
+        none: [2x3, 2x4]
+  hintMarks:
+    ring: >-
+      the link the step decides, at both ends: the arrow it leaves by is drawn
+      in the hint color, and the square it arrives at is ringed.
+    outline: >-
+      the other squares whose arrows point at the ringed square, when the
+      sentence says why none of them can lead into it.
+    stripes: >-
+      the squares an arrow points at, when the sentence says which of them can
+      come next.
 deal:
   answer: a sequence through every square, each square's arrow pointing on to the next
   arrow: every square's
   number: the first and last, and as many more as the board stays at its tier
   tier: one of the tiers
+  sample:
+    trail: { corners: cornered }
+  hide:
+    number: { keep: "clue(number, at) = 1 or clue(number, at) = |cells|" }
+  # With its ends in the corners; a 3x3 with free ends has the tier.
+  unreached:
+    - tiers: [Unreasonable]
+      when: "w = 3 and h = 3 and cornered = 1"
+      of: 3x3 puzzle with its ends in the corners
+settings:
+  cornered:
+    kind: flag
+    letter: c
+    onBelow: 32
+    kw: start-and-end-in-corners
+    name: Start and end in corners
+    words: { on: "from corner to corner", off: free ends }
+    doc: >-
+      Make the sequence start in the top left corner and end in the bottom right
+      one. Otherwise its first and last squares can be anywhere in the grid.
+id:
+  - { each: arrow, letters: abcdefgh, given: number }
+tierLetters: eu
+unnamedTier: Easy
 tiers: [Easy, Unreasonable]
 names:
   onlyNext: "the only square that can come next"
@@ -174,9 +240,32 @@ techniques:
     with:
       square: "not known(c) and 1 not in cand(c)"
       options: "{d in cand(c) where may(c, compass(c, clue(arrow, c), d - 1))}"
+    # The squares pointed at are striped, the ringed one among them, and each
+    # reason another is ruled out is a bit of why: it has a square before it,
+    # leads round to the arrow, or holds a number that cannot follow.
     says:
-      terms: {}
-      marks: {}
+      terms:
+        rivals: "|pointed(c)| - 1"
+        why: >-
+          sum(z in {c} where exists t in pointed(c):
+          c not in chain(t) and entered(t) and not may(c, t) of 1)
+          + sum(z in {c} where exists t in pointed(c): c in chain(t) of 2)
+          + sum(z in {c} where exists t in pointed(c):
+          c not in chain(t) and not entered(t) and not may(c, t) of 4)
+      marks: { stripes: "set(t over t in pointed(c) where |pointed(c)| > 1)" }
+      wordings:
+        - when: "rivals = 0"
+          look: "{ring arrow: this arrow} points only at {ring square: the ringed square}"
+          move: "it must come next"
+        - when: "rivals = 1"
+          look: >-
+            {ring arrow: this arrow}'s {stripes: other square}
+            {or why: follows another | is in its chain | holds the wrong number}
+          move: "only {ring square: the ringed one} can follow"
+        - look: >-
+            {ring arrow: this arrow}'s {stripes: other squares}
+            {or why: follow others | are in its chain | hold the wrong number}
+          move: "only {ring square: the ringed one} can follow"
   # Of the arrows pointing at a square, only one can lead into it, the
   # others ruled out the same way, or already linking elsewhere. It links
   # into it. Every square but the first has one, so one with none left
@@ -189,52 +278,43 @@ techniques:
       set: aims(j)
       may: "not known(c) and 1 not in cand(c) and may(c, j)"
       move: "(forall d in cand(c) where compass(c, clue(arrow, c), d - 1) = j: place(c, d))"
+    # The other arrows pointing at the square are outlined; the last square's
+    # points nowhere. A taken rival's link is drawn, so "already" would add
+    # only width.
     says:
-      terms: {}
-      marks: {}
-# Signpost's sentences, spoken through the hint's voice (`hint.ts`): a step
-# rings the arrow its link leaves by and the square it arrives at, stripes the
-# squares an arrow points at and outlines the other arrows into a square. The
-# reasons its `rivals` other squares or arrows are ruled out are the bits of
-# `why`: one already has a link (taken), is in the arrow's own chain, or holds
-# a number that cannot follow (the sentence has no room to tell a wrong number
-# from one that cannot fit the gap).
-steps:
-  # Of the squares an arrow points at, only one can come next. The striped
-  # squares are every square it points at, the ringed one among them.
-  onlyNext:
-    ring: [arrow, square]
-    terms: { rivals: number, why: number }
-    marks: { stripes: [line] }
-    wordings:
-      - when: "rivals = 0"
-        look: "{ring arrow: this arrow} points only at {ring square: the ringed square}"
-        move: "it must come next"
-      - when: "rivals = 1"
-        look: >-
-          {ring arrow: this arrow}'s {stripes line: other square}
-          {or why: follows another | is in its chain | holds the wrong number}
-        move: "only {ring square: the ringed one} can follow"
-      - look: >-
-          {ring arrow: this arrow}'s {stripes line: other squares}
-          {or why: follow others | are in its chain | hold the wrong number}
-        move: "only {ring square: the ringed one} can follow"
-  # Of the arrows pointing at a square, only one can lead into it. A taken
-  # rival's link is drawn, so "already" would add only width.
-  onlyBefore:
-    ring: [arrow, square]
-    terms: { rivals: number, why: number }
-    marks: { outline: [others] }
-    wordings:
-      - when: "rivals = 0"
-        look: "only {ring arrow: this arrow} points at {ring square: the ringed square}"
-        move: "the square must follow it"
-      - when: "rivals = 1"
-        look: >-
-          {outline others: the outlined arrow} into {ring square: the ringed square}
-          {or why: leads elsewhere | is in its chain | holds the wrong number}
-        move: "it must follow {ring arrow: this arrow}"
-      - look: >-
-          {outline others: the outlined arrows} into {ring square: the ringed square}
-          {or why: lead elsewhere | are in its chain | hold the wrong number}
-        move: "it must follow {ring arrow: this arrow}"
+      terms:
+        rivals: >-
+          count(i in aims(j) where 1 not in cand(i)
+          and (known(i) or not may(i, j)))
+        why: >-
+          sum(z in {j} where exists i in aims(j):
+          1 not in cand(i) and known(i) and compass(i, clue(arrow, i), 1) != none
+          of 1)
+          + sum(z in {j} where exists i in aims(j):
+          1 not in cand(i) and not known(i) and i in chain(j) of 2)
+          + sum(z in {j} where exists i in aims(j):
+          1 not in cand(i) and not known(i) and i not in chain(j)
+          and not may(i, j) of 4)
+      marks:
+        outline: >-
+          set(i over i in aims(j) where 1 not in cand(i)
+          and (known(i) or not may(i, j)))
+      wordings:
+        - when: "rivals = 0"
+          look: "only {ring arrow: this arrow} points at {ring square: the ringed square}"
+          move: "the square must follow it"
+        - when: "rivals = 1"
+          look: >-
+            {outline: the outlined arrow} into {ring square: the ringed square}
+            {or why: leads elsewhere | is in its chain | holds the wrong number}
+          move: "it must follow {ring arrow: this arrow}"
+        - look: >-
+            {outline: the outlined arrows} into {ring square: the ringed square}
+            {or why: lead elsewhere | are in its chain | hold the wrong number}
+          move: "it must follow {ring arrow: this arrow}"
+# Signpost's sentences: a step rings the arrow its link leaves by and the
+# square it arrives at, stripes the squares an arrow points at and outlines
+# the other arrows into a square. The reasons its `rivals` other squares or
+# arrows are ruled out are the bits of `why`: one already has a link (taken), is
+# in the arrow's own chain, or holds a number that cannot follow (the sentence
+# has no room to tell a wrong number from one that cannot fit the gap).

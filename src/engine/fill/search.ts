@@ -145,6 +145,7 @@ export function searchedPositions<C>(
     next.striking = striking;
     return next;
   };
+  const chains = module.play?.follow !== undefined;
   const aims = aimBranch(module, board, sp, fork, {
     ...(from.last === undefined ? {} : { last: from.last }),
     ...(from.random === undefined ? {} : { random: from.random }),
@@ -164,14 +165,18 @@ export function searchedPositions<C>(
         const decided = decidedValues(module, board, m.grid);
         // A rule the open position already breaks is broken on every
         // completion of it (`violations`), where the ladder may have no
-        // technique that sees it: a group past its size.
+        // technique that sees it: a group past its size. A board of linked
+        // chains is not asked: each read of a chain still open throws, and
+        // the check took 7 of 10 parts of Signpost's 6x8 Unreasonable deal
+        // to close 151 of 8,341 stuck positions (2026-12-13).
         if (decided === null)
-          return module.violations(
-            heldValues(module, board, m.grid),
-            sp,
-            board.dealt,
-            board.variations,
-          ).length > 0
+          return !chains &&
+            module.violations(
+              heldValues(module, board, m.grid),
+              sp,
+              board.dealt,
+              board.variations,
+            ).length > 0
             ? "contradiction"
             : "stuck";
         return isAnswerOf(module, board, decided) ? "solved" : "contradiction";

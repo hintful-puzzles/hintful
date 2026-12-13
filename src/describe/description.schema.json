@@ -4791,7 +4791,7 @@
                   },
                   "when": {
                     "$ref": "#/$defs/formula",
-                    "description": "A truth of the sizes and of the deal's number settings, by their names."
+                    "description": "A truth of the sizes and of the deal's number settings and flags (1 on, 0 off), by their names."
                   },
                   "with": {
                     "type": "string",

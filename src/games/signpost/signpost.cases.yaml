@@ -1,0 +1,103 @@
+# Signpost's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards as they
+# are played.
+#
+# A square's value is one more than how far along its arrow the square it
+# links to lies, so 0 is no link and 1 the last square's.
+
+hint:
+  params:
+    - {w: 5, h: 5, diff: 0, settings: {cornered: 0}}
+    - {w: 4, h: 4, diff: 0}
+    - {w: 7, h: 7, diff: 0}
+  pins:
+    # Held on 857 of 857 positions walked.
+    onlyNext: "5x5de:d25a7edf19e1ccbechfggccahhcacag"
+    # Held on 671 of 857 positions walked.
+    onlyBefore:
+      id: "5x5de:defgfdcchg11dbhh1g25achagabc13ga"
+      moves:
+        - {set: [8, 2]}
+
+tiers:
+  # One of each shape the bounds and `deal.unreached` refuse.
+  absent: [1x5cdu, 2x2du, 2x3du, 2x4cdu, 3x3cdu]
+  # The smallest boards that carry the tier, and the largest preset.
+  dealt: [1x6cdu, 6x1du, 3x3du, 2x5cdu, 7x7cdu]
+
+ids:
+  # A board of one chain that the ladder does not reach opens as
+  # Unreasonable, whatever its ID says of the tier.
+  - {id: "4x4:1edgeddbgbfgacca16a", opens: "4x4du"}
+  - {id: "4x4cde:1edgeddbgbfgacca16a", opens: "4x4cdu"}
+  - {id: "4x4c:1eeeedgcfb8gahbca16a", opens: "4x4cde", writesBack: true}
+  # The same without its 8, which then goes in more than one place.
+  - {id: "4x4c:1eeeedgcfbgahbca16a", refused: DESC_NOT_UNIQUE}
+  # The same with the 1's arrow pointing off the grid.
+  - {id: "4x4c:1aeeedgcfb8gahbca16a", refused: DESC_CONTRADICTORY}
+  - {id: "2x2:1ca1a4a", refused: DESC_REPEATED}
+  - {id: "2x2:1ca0a4a", refused: DESC_OUT_OF_RANGE}
+  - {id: "2x2:1ca5a4a", refused: DESC_OUT_OF_RANGE}
+  - {id: "2x2:1ca2a4ab", refused: DESC_TOO_LONG}
+  - {id: "2x2:1ca2a4", refused: DESC_TOO_SHORT}
+
+params:
+  - {read: "5x5cde", full: "5x5cde", brief: "5x5", label: "5x5 Easy"}
+  # A string from before the tiers is Easy, and one with no `c` has free ends.
+  - {read: "5x5c", full: "5x5cde"}
+  - {read: "6x4", full: "6x4de", label: "6x4 Easy, free ends"}
+  - {read: "4x4cdu", full: "4x4cdu", brief: "4x4"}
+  - {read: "1x1", refused: "/at least 2/"}
+  - {read: "4x32de", refused: "/at most 31/"}
+  - {read: "1x5du", refused: "No 1x5 puzzle is Unreasonable."}
+  - {read: "2x3cdu", refused: "No 2x3 puzzle is Unreasonable."}
+  - {read: "4x2du", refused: "No 4x2 puzzle is Unreasonable."}
+  - {read: "3x3cdu", refused: "No 3x3 puzzle with its ends in the corners is Unreasonable."}
+  - {read: "3x3du"}
+  - {read: "1x6cdu"}
+  - {read: "31x31cdu"}
+
+positions:
+  # An arrow with a second square ahead of it, ruled out by its number.
+  - id: "5x5de:degffe1egegb4eccacbbagca25aah"
+    showHint: true
+    steps:
+      - {rung: onlyNext, says: "This arrow's other square holds the wrong number, so only the ringed one can follow."}
+  - id: "5x5de:e24deeee15hgagcedf18h12cbaa25a1babha"
+    moves:
+      - {set: [6, 2]}
+      - {set: [8, 2]}
+    steps:
+      - {rung: onlyBefore, says: "/./"}
+  - id: "4x4cde:1eeeedgcfb8gahbca16a"
+    solve: true
+    status: solved
+  # The 1 linked down, and that square on to the 3's place, whose arrow misses
+  # the given 4.
+  - id: "4x4cde:1ed4ffbdaebeeabbh16a"
+    moves:
+      - {set: [0, 2]}
+      - {set: [4, 2]}
+    breaks: [pointing]
+
+input:
+  # Enter picks a square up as the one before, and X takes its link off.
+  - id: "4x4cde:1eeeedgcfb8gahbca16a"
+    events:
+      - {key: select, returns: ui}
+      - {key: right}
+      - {key: select}
+      - {key: down}
+      - {key: select, returns: move, holds: {values.1: 2}}
+      - {key: "x", returns: move, holds: {values.1: 0}}
+  # Space picks it up as the one after.
+  - id: "4x4cde:1eeeedgcfb8gahbca16a"
+    events:
+      - {key: select}
+      - {key: right}
+      - {key: down}
+      - {key: select2}
+      - {key: up}
+      - {key: select2, returns: move, holds: {values.1: 2}}
+      - {key: "X", returns: move, holds: {values.1: 0}}

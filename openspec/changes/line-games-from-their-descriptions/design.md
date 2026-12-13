@@ -542,6 +542,28 @@ The sweeps that deal every value of a setting read choices and checkboxes and no
 number, so they no longer deal a bridge limit of 1, 3 or 4; the cases deal
 limits of 1 and 4.
 
+### Signpost (2026-12-13)
+
+Found built: nothing of the board of linked chains; 2.7a to 2.7d built it as
+`play.follow`, with its trail deal and arrow ID. The flip moved the chain
+colors beside the other palettes, let `deal.unreached` read a flag, gave the
+hint's walk both ends of each link to carry on from, and stopped the search
+asking the rules of a chain board's stuck positions (7 of 10 parts of the 6x8
+Unreasonable deal; with it gone the deal takes 55 ms against 58 before).
+
+- A hint follows a chain it has begun more often: of 2,230 steps on 80 boards,
+  606 touch the step before, where 466 did.
+- A keyboard cursor stays shown when the board is solved, where it hid.
+- A 1x1 ID is refused, where it opened as a finished board. No generator
+  writes one.
+- A refused ID is refused in the engine's words.
+- A seed deals another board.
+- A saved game from before does not load; IDs and links do.
+
+The exhaustive walk over every chain of the small shapes went with the game's
+tests; the absent-tier cells of its cases hold the claim by the generator's
+tries, as for every game whose deal hides clues.
+
 ## Risks / Trade-offs
 
 - [The group too large for one change] → § "Decisions" 3.

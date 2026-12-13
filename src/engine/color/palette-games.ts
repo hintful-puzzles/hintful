@@ -5,9 +5,8 @@
  * [`palette.ts`](./palette.ts); read those first. What lands *here* is the
  * remainder: a color that has **no value to author** because it is a function —
  * of the host background, of the game's own bevel, or of another color.
- * Signpost's dimmed arrow is a tenth of the way from the board toward the ink
- * and means "where the arrow would be"; there is no scheme in which that is a
- * constant.
+ * Loopy's faint line is a share of the way from the board toward the ink, and
+ * there is no scheme in which that is a constant.
  *
  * In dark mode `puzzle/components/view.ts` hands the engine **pure white** as
  * the background (`resolvePalette` shifts it to a light gray before a game sees
@@ -17,7 +16,7 @@
  *
  * Two rules hold here:
  *
- * - **every export is prefixed with its game's id** — `signpostArrowDim`.
+ * - **every export is prefixed with its game's id** — `guessHold`.
  *   `palette-source.test.ts` derives each game's allowed colors
  *   from that prefix, so the prefix is load-bearing, not decoration;
  * - **an absolute value here is an exception and says why.** There is none.
@@ -26,75 +25,7 @@
  */
 
 import type { Color } from "../contract/types.ts";
-import { darkValue, mix, scale, token } from "./color-token.ts";
-import { BLUE_BOLD, GRAY_WASH, REGION_FILLS } from "./colors.ts";
-import { INK } from "./palette.ts";
-
-// --- signpost ----------------------------------------------------------
-
-/**
- * Signpost's **region backgrounds**: the color a square takes from the chain
- * it belongs to, so that one unbroken sequence of arrows reads as one object.
- * First the gray of a chain anchored to the real numbers, then a floating
- * chain's color by its letter: the region palette's eight ({@link
- * REGION_FILLS}), so a chain is colored as a region is in every other game.
- *
- * In the order that stands the eight furthest apart from one to the next,
- * since chains are lettered from the lowest free letter and so the first few
- * are the ones on the board together. A ninth floating chain takes the first
- * color again, and its letter tells it apart. The eight are not stretched to
- * more by mixing two of them: a mix of two fills this faint is a gray near
- * the others, and two such mixes stood 0.009 apart.
- */
-export const SIGNPOST_REGION_BACKGROUNDS: readonly Color[] = [
-  GRAY_WASH,
-  // yellow, blue, pink, green, violet, peach, teal, orchid
-  ...[0, 5, 3, 4, 2, 6, 1, 7].map((k) => REGION_FILLS[k]),
-];
-
-/** `c` a share of the way toward the ink, in each scheme: the dark scheme's
- * ink is light, so there the step is toward white from the fill's own dark
- * value. Authored, because the inversion the app would otherwise apply lands
- * the mark on its fill. */
-const towardInk = (c: Color, share: number): Color => {
-  const dark = darkValue(c);
-  if (dark === null) throw new Error("a region background authors its dark value");
-  return token(mix(c, INK, share), mix(dark, [1, 1, 1], share));
-};
-
-/**
- * A number or arrow drawn **on** a region, at two strengths: `MID` for a mark
- * that should read clearly against its region, `FAINT` for one that should be
- * present without competing (a square's own arrow when it is not the focus).
- *
- * Both are interpolations toward {@link INK} rather than authored colors,
- * because what they mean is *"this much of the way from the region toward the
- * mark"*: change a region and its two derived strengths follow.
- */
-export const SIGNPOST_ON_REGION_MID: readonly Color[] = SIGNPOST_REGION_BACKGROUNDS.map(
-  (c) => towardInk(c, 0.3),
-);
-
-/** @see SIGNPOST_ON_REGION_MID */
-export const SIGNPOST_ON_REGION_FAINT: readonly Color[] =
-  SIGNPOST_REGION_BACKGROUNDS.map((c) => towardInk(c, 0.1));
-
-/** A **set** number at mid strength, on the plain (region 0) background — the
- * one place {@link SIGNPOST_ON_REGION_MID}'s "toward the ink" rule does not
- * apply, because the mark is blue rather than black. */
-export const SIGNPOST_NUMBER_SET_MID = token(
-  mix(SIGNPOST_REGION_BACKGROUNDS[0], BLUE_BOLD, 0.3),
-);
-
-/** Signpost's dimmed arrow background: a tenth of the way from the board toward
- * the arrow, so a square with no chain still shows where its arrow would be. */
-export const signpostArrowDim = (background: Color): Color => mix(background, INK, 0.1);
-
-/** A region **washed halfway into the board** — how a square shows the chain it
- * belongs to while something else holds the player's attention. Relative to the
- * board rather than authored, so it stays a wash under any host background. */
-export const signpostWashedRegion = (background: Color, region: Color): Color =>
-  mix(background, region, 0.5);
+import { scale, token } from "./color-token.ts";
 
 // --- guess --------------------------------------------------------------
 

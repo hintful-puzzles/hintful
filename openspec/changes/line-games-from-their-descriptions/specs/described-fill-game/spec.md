@@ -505,7 +505,7 @@ line writes the line, and a wrong line is one mistake.
 ### Requirement: A description may say which boards are never dealt at a tier
 
 A fill game's `deal.unreached` SHALL name boards, by the sizes, the deal's
-number settings and a variation on or off, that no deal finds at the tiers it
+number settings and flags and a variation on or off, that no deal finds at the tiers it
 lists, and a full ID asking one SHALL be refused at once as having no such
 tier. An ID that carries its own board SHALL NOT be refused for it.
 
@@ -514,3 +514,43 @@ tier. An ID that carries its own board SHALL NOT be refused for it.
 - **WHEN** a board of three islands is asked at a tier above Easy
 - **THEN** the params are refused, saying no puzzle of 3 islands is that tier
 
+
+### Requirement: A born board may link its squares into numbered chains
+
+Where a fill game's answer is each square's link along its arrow, the board
+SHALL number each chain from a given number on it and letter one with none,
+link a number to the next itself, take its links by drag and keyboard, and
+hint a link at a time, carrying on from either end of its latest links.
+
+#### Scenario: A hint follows a chain
+
+- **WHEN** a hint step has linked two squares and a link from either of them is
+  forced
+- **THEN** the next step takes such a link before one elsewhere on the board
+
+### Requirement: A born square may draw its own arrow
+
+A fill game SHALL be able to deal a direction to every square and write it in
+its ID beside the square's number, or alone where the square shows none.
+
+#### Scenario: An arrow with no number
+
+- **WHEN** a board is written as a game ID
+- **THEN** each square without a given number is one letter, its direction
+
+## MODIFIED Requirements
+
+### Requirement: The search beneath the ladder stops where a rule already breaks
+
+The search that proves a board of the search tier one answer SHALL count a
+position where the ladder stops as a dead end where a rule its description
+states is already broken on it, as the live errors read it, so a group past
+its size or a wall inside one ends the branch at once. A board of linked chains
+is not asked, the check costing more than the positions it saves.
+
+#### Scenario: An Unreasonable board of the hand-written Palisade
+
+- **WHEN** the Palisade board `8x10n8du:c1a23b2a11d2232b1b1f1b1h2d12d2e0b0h3`
+  is opened
+- **THEN** it opens as Unreasonable, its one answer proved within the
+  search's 2,000 positions

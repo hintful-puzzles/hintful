@@ -160,10 +160,11 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/position/shapes-deal.ts › undoJumps": [
     "each pass adds a piece to a finite board, and one with none to undo leaves",
   ],
-  "games/signpost/generator.ts › newGameFill": [
-    "numbers a cell each pass or returns",
-    "numbers a cell each pass or returns",
-    "numbers a cell each pass or returns",
+  "engine/generate/trail.ts › grow": [
+    "each pass takes a square, and one with none to take returns",
+  ],
+  "engine/generate/trail.ts › growTrail": [
+    "each pass grows a half by a square at least or returns",
   ],
 };
 

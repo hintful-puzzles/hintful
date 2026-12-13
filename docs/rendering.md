@@ -380,8 +380,10 @@ side. The gestures themselves are [`input.md`](./input.md).
 **A game whose `redraw` previews a drag by simulating the release keeps move
 application in a module of its own.** `render.ts` needs `executeMove` and
 the release-move helper, and if those live in `index.ts` the two files
-import each other. Put them in a small `moves.ts` both import. Exemplar:
-[`signpost/moves.ts`](../src/games/signpost/moves.ts).
+import each other. Put them in a small `moves.ts` both import. In the engine
+the release's move is `released` in
+[`fill/follow-input.ts`](../src/engine/fill/follow-input.ts), which the
+board's renderer asks and then applies.
 
 **Reach for this before a table of cases.** Where a release does one of
 several things, ask the release's own function for its move, execute it, and

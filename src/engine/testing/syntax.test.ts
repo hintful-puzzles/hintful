@@ -110,12 +110,12 @@ describe("a name's declaration", () => {
 describe("a guard keyed on an export", () => {
   it("refuses an export no game uses, rather than reading an empty population as health", () => {
     const used = {
-      module: "src/engine/solve/answer-search.ts",
-      name: "searchTierContract",
+      module: "src/engine/input/loss-count.ts",
+      name: "lossCodec",
     };
-    expect(() =>
-      gamesUsing(["signpost"], { ...used, name: "searchTierContracz" }),
-    ).toThrow(/renamed or moved/);
-    expect(gamesUsing(["signpost"], used)).toEqual(["signpost"]);
+    expect(() => gamesUsing(["mines"], { ...used, name: "lossCodez" })).toThrow(
+      /renamed or moved/,
+    );
+    expect(gamesUsing(["mines"], used)).toEqual(["mines"]);
   });
 });

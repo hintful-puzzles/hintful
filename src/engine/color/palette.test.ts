@@ -24,7 +24,6 @@ import { mkhighlight } from "./color-mkhighlight.ts";
 import { darkValue } from "./color-token.ts";
 import * as colors from "./colors.ts";
 import * as roles from "./palette.ts";
-import { SIGNPOST_REGION_BACKGROUNDS } from "./palette-games.ts";
 
 /** A light host background, standing in for the frontend's theme color. */
 const BG: Color = [0.827, 0.827, 0.827];
@@ -389,7 +388,7 @@ describe("the shared color vocabulary", () => {
       const [qx, qy] = plane(q);
       return Math.hypot(p[0] - q[0], px - qx, py - qy);
     };
-    const chains = SIGNPOST_REGION_BACKGROUNDS.slice(1);
+    const chains = roles.CHAIN_FILLS.slice(1);
     expect(chains.length).toBeGreaterThanOrEqual(4);
     for (const scheme of [(c: Color) => c, inDark])
       for (let i = 0; i < chains.length; i++)

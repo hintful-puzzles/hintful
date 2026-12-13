@@ -1,7 +1,8 @@
 ## Next
 
-2.7e, Signpost's flip; 2.7a to 2.7d are in (`play.follow`). Then 2.8. The
-change is not split: design.md § "Decisions" 3 allows it, nothing needs it.
+2.8, Ascent born. Read its hint planner against the tree first (design.md
+§ "Risks / Trade-offs"). The change is not split: design.md § "Decisions" 3
+allows it, nothing needs it.
 
 ## 1. Design
 
@@ -106,7 +107,7 @@ reads its gap entry again against its tree and records how much of its
         grammar, on the fixture: `engine/generate/islands.ts`
         (`sample: { spans }`). Boards no tier deals are `deal.unreached`.
   - [x] 2.6e The flip: `deal.unreached`, unbounded sizes, number fields.
-- [ ] 2.7 Signpost born. Read against the tree 2026-12-13: the answer is a
+- [x] 2.7 Signpost born. Read against the tree 2026-12-13: the answer is a
       cell value (a distance along the arrow), so a move is the fill
       board's `set`, and `to`, `chain()` and the search tier are met.
   - [x] 2.7a `value.to` exported by the compiler; the numbers and letters
@@ -119,14 +120,8 @@ reads its gap entry again against its tree and records how much of its
         hubs' and spans' are.
   - [x] 2.7d The hint: the technique's `says` states `rivals` and `why`;
         the arrow marked apart from the square, keep-track, gesture (11).
-  - [ ] 2.7e The flip. `diff` of the `stringing` description against
-        Signpost's is what Signpost's gains, `says` wordings in place of its
-        `steps:`. Then: `catalog`, the menu (4x4c, 5x5c, 5x7c, 6x8c at both
-        tiers, 4x4 and 5x5 Easy), `deal.unreached` for the small Unreasonable
-        boards `validateParams` refuses, cases from its tests, the
-        `SIGNPOST_*` colors renamed, spec deltas for `openspec/specs/signpost`,
-        and a look in the app (drag preview, dimming, win flash, hint frames):
-        nothing of `play.follow` has been seen there.
+  - [x] 2.7e The flip, cases from its tests and a look in the app; what it
+        found and changed is design.md § "What each flip changed for a player".
 - [ ] 2.8 Ascent born.
 - [ ] 2.9 Loopy born.
 - [ ] 2.10 Net born.

@@ -314,7 +314,7 @@ const referencedInOwnModule = (tree: ts.SourceFile, ref: ExportRef): boolean =>
  * an identity check over palette entries calls it unused.
  */
 describe("a per-game token belongs to the game it names", () => {
-  /** The game a token's name claims. `SIGNPOST_REGION_0` → `signpost`;
+  /** The game a token's name claims. `SPOKES_CURSOR` → `spokes`;
    * `netslideBorder` → `netslide`. Taking the whole run before the first
    * underscore (or the leading lower-case run) rather than testing prefixes
    * avoids the trap that `NETSLIDE_*` also starts with `net`. */

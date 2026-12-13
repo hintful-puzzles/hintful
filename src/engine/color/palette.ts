@@ -43,11 +43,13 @@ import {
   BLUE,
   BLUE_WASH,
   GRAY_BOLD,
+  GRAY_WASH,
   GREEN,
   HINT_REFERENCE_COLORS,
   PURPLE_BED,
   RED,
   RED_WASH,
+  REGION_FILLS,
   TWO,
   TWO_WASH,
   WHITE,
@@ -413,6 +415,28 @@ export const REGION_DONE: Color = TWO_WASH[0];
 export function surfaceGrid(background: Color): Color {
   return token(scale(background, 0.66), [0.06, 0.06, 0.06]);
 }
+
+// --- linked chains ----------------------------------------------------
+
+/**
+ * The color a square takes from the chain of links it belongs to (a board of
+ * `play.follow`), so that one unbroken sequence reads as one object. First the
+ * gray of a chain anchored to the real numbers, then a floating chain's color
+ * by its letter: the region palette's eight ({@link REGION_FILLS}), so a chain
+ * is colored as a region is in every other game.
+ *
+ * In the order that stands the eight furthest apart from one to the next,
+ * since chains are lettered from the lowest free letter and so the first few
+ * are the ones on the board together. A ninth floating chain takes the first
+ * color again, and its letter tells it apart. The eight are not stretched to
+ * more by mixing two of them: a mix of two fills this faint is a gray near
+ * the others, and two such mixes stood 0.009 apart.
+ */
+export const CHAIN_FILLS: readonly Color[] = [
+  GRAY_WASH,
+  // yellow, blue, pink, green, violet, peach, teal, orchid
+  ...[0, 5, 3, 4, 2, 6, 1, 7].map((k) => REGION_FILLS[k]),
+];
 
 // --- the solved flash ---------------------------------------------------
 

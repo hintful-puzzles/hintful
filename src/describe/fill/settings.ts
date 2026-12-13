@@ -637,13 +637,13 @@ export function unreachedData(
 }
 
 /** `unreached(sp, cl, entry)`, whether the deal's `unreached` entry `entry`
- * holds of a board's sizes and number settings; nothing where it states
+ * holds of a board's sizes, number settings and deal flags; nothing where it states
  * none. */
 export function unreachedOf(json: DescriptionJson, env: Env): string[] {
   const stated = json.deal?.unreached ?? [];
   if (stated.length === 0) return [];
   const numbers = Object.entries(json.settings ?? {}).flatMap(([id, s]) =>
-    s.kind === "number" ? [id] : [],
+    s.kind === "number" || (s.kind === "flag" && s.gives === undefined) ? [id] : [],
   );
   return sizesFunction(
     {
@@ -651,7 +651,7 @@ export function unreachedOf(json: DescriptionJson, env: Env): string[] {
       sizes: { ...env.sizes, names: new Set([...env.sizes.names, ...numbers]) },
     },
     "deal unreached",
-    "/** Whether the deal's `unreached` entry `entry` holds of a board's sizes and\n * number settings. */",
+    "/** Whether the deal's `unreached` entry `entry` holds of a board's sizes,\n * number settings and deal flags. */",
     "unreached",
     "boolean",
     (term) => stated.map((u, i) => `(entry === ${i} && ${term(u.when)})`).join(" || "),

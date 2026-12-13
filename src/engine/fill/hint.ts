@@ -254,10 +254,26 @@ export function fillHint<C extends object>(
     walk(board, cap) {
       const { marks, ok, entries } = marksOf(module, board);
       if (!ok) return null;
-      if (module.play?.follow !== undefined)
+      if (module.play?.follow !== undefined) {
+        const chains = chainsOf(module, board);
+        /** Both ends of each link a firing makes. */
+        const ends = ({ facts }: { readonly facts: readonly number[] }): number[] => {
+          const out: number[] = [];
+          for (let i = 0; i < facts.length; i += 3) {
+            const at = facts[i + 1];
+            const to = chains.target(at, facts[i + 2]);
+            out.push(at, ...(to < 0 ? [] : [to]));
+          }
+          return out;
+        };
         return {
           marks,
           entries,
+          // The walk carries on along a chain from either end of its latest
+          // links. A firing's formula reads far more, whole chains for their
+          // numbers, which would call almost any link a continuation.
+          reads: ends,
+          writes: ends,
           // The board links consecutive numbers itself after every move, so
           // the walk's marks do, and no step asks for such a link.
           settle: (m) => {
@@ -268,6 +284,7 @@ export function fillHint<C extends object>(
             return true;
           },
         };
+      }
       const numbered = module.play?.trace?.numbered;
       if (numbered !== undefined) {
         const along = lineContinuity(

@@ -163,7 +163,7 @@ export interface BornModule<C>
     setting: string,
   ): boolean;
   /** Whether the deal's `unreached` entry `entry` holds of a board's sizes
-   * and number settings, `values`. */
+   * number settings and deal flags, `values`. */
   unreached?(
     sp: GridSpace,
     values: Readonly<Record<string, number>>,

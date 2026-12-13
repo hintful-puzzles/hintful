@@ -164,9 +164,12 @@ describe("a params refusal", () => {
     // An unmatched glob yields `{}`, and every assertion below would then pass
     // over nothing.
     expect(Object.keys(tree).length).toBeGreaterThan(300);
-    // Far under the count, which falls as games are born from descriptions.
-    expect(found.validators).toBeGreaterThan(10);
-    expect(found.refusals.length).toBeGreaterThan(50);
+    // No floor on the count, which falls as games are born from descriptions:
+    // the fill engine's validator is what every born game is refused by.
+    expect(found.validators).toBeGreaterThan(1);
+    expect(
+      found.refusals.filter((r) => r.where.startsWith("src/engine/fill/")),
+    ).not.toEqual([]);
   });
 
   it("is something the scan can read", () => {

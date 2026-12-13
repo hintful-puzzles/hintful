@@ -111,7 +111,8 @@ freedom: { kind: fill }
 play:
   follow: { number: number, arrow: arrow }
   plain: [number, arrow]
-  boards: [3x3c, 4x4c]
+  # No 3x3 board with its ends in the corners is Unreasonable.
+  boards: [4x4c, 5x5c]
   hintMarks:
     ring: the link the step decides.
 deal:

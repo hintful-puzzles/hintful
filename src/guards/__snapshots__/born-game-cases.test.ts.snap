@@ -425,6 +425,13 @@ exports[`separate: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`signpost: pinned hint positions > says, at each pin 1`] = `
+{
+  "onlyBefore": "Only this arrow points at the ringed square, so the square must follow it.",
+  "onlyNext": "This arrow points only at the ringed square, so it must come next.",
+}
+`;
+
 exports[`singles: pinned hint positions > says, at each pin 1`] = `
 {
   "besideCovered": "No shaded square may touch the outlined shaded square, so these squares (1, 3, 2 and 6) must be clear.",
