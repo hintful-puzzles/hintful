@@ -135,13 +135,14 @@ describe("a fill board of spans", () => {
     const short = draw(corners(), [TOP, 1], [RIGHT, 1]);
     expect(findMistakes(spanning, short)).toEqual([]);
     const over = draw(corners(), [RIGHT, 2]);
-    expect(findMistakes(spanning, over)).toEqual(
-      lineOf(over, RIGHT).map((cell) => ({ cell, kind: "value" })),
-    );
+    // One mistake a line, however many edges it runs along.
+    expect(findMistakes(spanning, over)).toEqual([
+      { cell: lineOf(over, RIGHT)[0], kind: "value" },
+    ]);
     const under = limit(corners(), LEFT, 1);
-    expect(findMistakes(spanning, under).map((m) => m.cell)).toEqual(
-      lineOf(under, LEFT),
-    );
+    expect(findMistakes(spanning, under).map((m) => m.cell)).toEqual([
+      lineOf(under, LEFT)[0],
+    ]);
   });
 
   it("flags an island marked done short of its number, and unmarks it", () => {
@@ -525,11 +526,8 @@ describe("a fill board of spans, hinted", () => {
     expect(span.edges.length).toBeGreaterThan(0);
   });
 
-  it("bands the lines a step asks for", () => {
+  it("rings the line a step asks about", () => {
     const { recording } = hinted();
-    const bands = recording.ops.filter(
-      (o) => o.op === "rect" && (o.w === 2 || o.h === 2),
-    );
-    expect(bands.length).toBeGreaterThan(0);
+    expect(recording.ops.filter((o) => o.op === "ring").length).toBeGreaterThan(0);
   });
 });

@@ -122,10 +122,9 @@ preset:13x17 Tricky  full=13x17i30e10m2d2  brief=13x17m2
 preset:10x10 Normal, no loops  full=10x10i30e10m2Ld1  brief=10x10m2L
 bump:w  full=8x7i30e10m2d0  brief=8x7m2
 bump:h  full=7x8i30e10m2d0  brief=7x8m2
-bump:maxb  full=7x7i30e10m3d0  brief=7x7m3
-bump:islands  full=7x7i31e10m2d0  brief=7x7m2
-bump:expansion  full=7x7i30e11m2d0  brief=7x7m2
-flip:allowloops  full=7x7i30e10m2Ld0  brief=7x7m2L"
+bump:settings.islands  full=7x7i31e10m2d0  brief=7x7m2
+bump:settings.expansion  full=7x7i30e11m2d0  brief=7x7m2
+bump:sizes.maxb  full=7x7i30e10m3d0  brief=7x7m3"
 `;
 
 exports[`encoded params are byte-stable > clusters 1`] = `

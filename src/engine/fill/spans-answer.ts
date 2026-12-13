@@ -25,7 +25,8 @@ function shortDone<C>(module: FillModule<C>, board: FillBoard<C>): FillMistake[]
   }).filter((m) => m !== null);
 }
 
-/** Every edge of each wrong span, then each island wrongly marked done. */
+/** Each wrong span once, by its first edge, then each island wrongly marked
+ * done: a line is one mistake however long it is. */
 export function spanMistakes<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
@@ -37,7 +38,7 @@ export function spanMistakes<C>(
     const needed = Math.max(answer[span.edges[0]], 1) - 1;
     if (drawnOn(board, span) <= needed && limitOn(board, span, most) >= needed)
       continue;
-    for (const e of span.edges) out.push({ cell: e, kind: "value" });
+    out.push({ cell: span.edges[0], kind: "value" });
   }
   return [...out, ...shortDone(module, board)];
 }
@@ -52,11 +53,14 @@ export function clearSpans<C>(
   const set: number[] = [];
   const limit: number[] = [];
   const values = board.values.slice();
+  const spans = spansOf(module, board);
   for (const m of mistakes) {
     if (m.kind !== "value") continue;
-    values[m.cell] = 0;
-    set.push(m.cell, 0);
-    if (board.limits?.[m.cell]) limit.push(m.cell, 0);
+    for (const e of spans.list[spans.of[m.cell]].edges) {
+      values[e] = 0;
+      set.push(e, 0);
+      if (board.limits?.[e]) limit.push(e, 0);
+    }
   }
   const kind = module.play?.spans?.clue ?? "";
   const after = { ...board, values };

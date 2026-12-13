@@ -3,16 +3,10 @@
  * run of blanks.** `a` = 1 blank … `z` = 26, and a run longer than 26 is
  * written as repeated `z`s.
  *
- * A game with this desc reads it once, with this scanner inside its one parse
- * (`desc-reader.ts`'s `readDesc`). The bytes it parses are frozen, so it
- * reproduces them exactly rather than improving on them.
- *
- * WHAT DOES NOT LIVE HERE is any game's *meaning*. The scanner reports what it
- * read and never what is legal: which value characters a game accepts, what
- * range they fall in, how many squares its grid holds and what its error
- * messages say all stay with the game, which is why {@link scanRunLength}
- * yields a bare character for anything that is not a run letter — including
- * characters the game will reject.
+ * This module writes the grammar. A game's own parse reads it with
+ * `desc-reader.ts`'s cursor, and keeps its *meaning* itself: which value
+ * characters it accepts, what range they fall in, how many squares its grid
+ * holds and what its error messages say.
  *
  * **The games with a richer desc do not use this, and should not.** Towers,
  * Keen, Solo, Undead, Unequal, Mathrax, Salad, Boats, Tents, Tracks and Pattern
@@ -45,28 +39,7 @@
  * everything that is not a blank run a single value character".
  */
 
-/** One token of a run-length desc. */
-export type RunLengthToken =
-  /** A letter standing for `blanks` empty cells (`a` = 1 … `z` = 26). */
-  | { readonly blanks: number }
-  /** Any other character, handed back unread for the game to interpret. */
-  | { readonly value: string };
-
 const A = "a".charCodeAt(0);
-
-/**
- * Read `desc` as run-length tokens, left to right.
- *
- * Consecutive `z`s are yielded as separate tokens rather than summed, because
- * that is what the games do and a caller adding them up gets the same total
- * either way.
- */
-export function* scanRunLength(desc: string): Generator<RunLengthToken> {
-  for (const ch of desc) {
-    if (ch >= "a" && ch <= "z") yield { blanks: ch.charCodeAt(0) - A + 1 };
-    else yield { value: ch };
-  }
-}
 
 /**
  * Write `count` cells as a run-length desc: `emit(i)` returns the value

@@ -1,0 +1,142 @@
+# Bridges' cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards as they
+# are played.
+#
+# A line's value is one more than the bridges along it. Edges are numbered by
+# their first square, row by row, then their second: on a 3x3 board 0 and 2
+# join the top row, 8 and 10 the middle row.
+
+values:
+  none: 1
+  one: 2
+  two: 3
+
+hint:
+  params:
+    - {w: 7, h: 7, diff: 1, settings: {islands: 30, expansion: 10}}
+    - {w: 7, h: 7, diff: 2, settings: {islands: 30, expansion: 10}}
+    - {w: 10, h: 10, diff: 2, variations: [no loops], settings: {islands: 30, expansion: 10}}
+  pins:
+    # Held on 555 of 555 positions walked.
+    exactSpace: "7x7i30e10m2d1:3c4a4b4b3g3b4a1g1h3a4a1a1"
+    # Held on 215 of 555 positions walked.
+    everyNeighbor:
+      id: "7x7i30e10m2d1:1a3a3a3g3a7c5g1a6a4a3g1a3b1a"
+      moves:
+        - {set: [80, 2, 81, 2, 82, 2]}
+    # Held on 334 of 555 positions walked.
+    needsThisWay:
+      id: "7x7i30e10m2d2:2a2a1a2i4c2j1b3g3a4c4"
+      moves:
+        - {set: [58, 2, 60, 2, 62, 2]}
+        - {set: [64, 3, 77, 3, 80, 3, 81, 3, 82, 3, 83, 3]}
+        - {set: [1, 2, 14, 2, 27, 2, 40, 2, 53, 2, 66, 2, 78, 2, 79, 2]}
+    # Held on 126 of 555 positions walked.
+    sealing:
+      id: "7x7i30e10m2d1:2a3c4i1a2p3c3c2d4"
+      moves:
+        - {set: [4, 3, 6, 3, 8, 3, 10, 3, 12, 3, 25, 3, 38, 3, 51, 3, 64, 3, 77, 3]}
+        - {set: [79, 3, 80, 3, 81, 3, 82, 3, 83, 3]}
+        - {set: [1, 2, 14, 2, 27, 2, 40, 2, 53, 2, 65, 2, 67, 2, 69, 2, 71, 2]}
+        - {set: [35, 2, 48, 2, 61, 2]}
+    # Held on 149 of 555 positions walked.
+    tooMany.sealed:
+      id: "7x7i30e10m2d2:2a3a3a1u2c2i2a4c3"
+      moves:
+        - {set: [12, 2, 25, 2, 38, 2, 51, 2, 64, 2, 77, 2, 80, 3, 81, 3, 82, 3, 83, 3]}
+        - {set: [4, 2, 6, 2, 9, 2, 22, 2, 35, 2, 48, 2]}
+    # Held on 228 of 555 positions walked.
+    tooMany.starved:
+      id: "7x7i30e10m2d2:2a2a1a2i4c2j1b3g3a4c4"
+      moves:
+        - {set: [58, 2, 60, 2, 62, 2]}
+        - {set: [64, 3, 77, 3, 80, 3, 81, 3, 82, 3, 83, 3]}
+        - {set: [1, 2, 14, 2, 27, 2, 40, 2, 53, 2, 66, 2, 78, 2, 79, 2]}
+        - {set: [12, 2, 25, 2]}
+    # Held on 26 of 555 positions walked.
+    mustReachOut:
+      id: "10x10i30e10m2Ld2:2b4b3a1c2a1d2p2b42a3a1b2l3b5c6a5j3a1a1b3a2c2f"
+      moves:
+        - {set: [12, 2, 14, 2]}
+        - {set: [115, 3, 134, 3, 152, 2, 154, 2]}
+        - {set: [121, 3, 140, 3, 159, 3]}
+        - {set: [75, 2, 94, 2, 113, 2, 128, 2, 130, 2, 132, 2, 151, 2]}
+        - {set: [24, 2, 43, 2, 62, 2]}
+        - {set: [37, 2, 56, 2]}
+        - {set: [91, 2, 110, 2]}
+        - {limit: [28, 1, 47, 1, 66, 1]}
+        - {limit: [85, 1, 104, 1, 123, 1, 142, 1]}
+        - {set: [160, 2, 162, 2, 164, 2]}
+        - {limit: [1, 2, 20, 2, 39, 2, 58, 2]}
+        - {set: [0, 2, 2, 2, 4, 2]}
+        - {limit: [13, 2, 32, 2, 51, 2]}
+        - {set: [6, 2, 8, 2, 10, 2]}
+        - {set: [69, 2, 71, 2, 73, 2]}
+        - {limit: [77, 2, 96, 2]}
+        - {limit: [114, 2, 116, 2, 118, 2]}
+        - {limit: [166, 2, 168, 2]}
+        - {set: [129, 2, 148, 2]}
+        - {limit: [166, 1, 168, 1]}
+        - {set: [129, 3, 148, 3]}
+        - {set: [132, 3, 151, 3]}
+    # Held on 128 of 555 positions walked.
+    loop:
+      id: "10x10i30e10m2Ld2:3b4b2b2n2a7a4s3zc1b1a2b3b33c2e"
+      moves:
+        - {set: [50, 3, 52, 3, 55, 3, 74, 3]}
+        - {set: [93, 2, 112, 2, 131, 2]}
+        - {set: [154, 2, 156, 2]}
+        - {set: [0, 2, 2, 2, 4, 2, 1, 2, 20, 2, 39, 2, 58, 2, 77, 2, 96, 2, 115, 2, 134, 2, 153, 2]}
+        - {set: [13, 2, 32, 2, 46, 2, 48, 2, 51, 2, 70, 2, 89, 2, 108, 2, 127, 2, 146, 2]}
+        - {set: [18, 2, 37, 2, 56, 2, 75, 2, 94, 2, 113, 2, 132, 2, 151, 2, 164, 2, 166, 2, 168, 2]}
+        - {set: [171, 2, 172, 2, 173, 2, 174, 2]}
+
+tiers:
+  # One cell of each family `deal.unreached` names.
+  absent:
+    - 3x3i30e10m2d1
+    - 4x4i30e10m2d2
+    - 5x5i20e10m2Ld2
+    - 5x5i20e10m1d1
+    - 7x7i30e100m1d1
+  # Rare and quick: found once in tens of thousands of boards, each of which
+  # takes microseconds.
+  dealt: [9x9i5e10m4d1, 10x10i5e10m2d2, 4x4i30e10m2d1, 11x11i5e10m4d2, 7x7i30e10m1d0]
+
+params:
+  - {read: "7x7i30e10m2d2", full: "7x7i30e10m2d2", brief: "7x7m2"}
+  - {read: "7x7m2L", brief: "7x7m2L"}
+  - {read: "2x2d0", refused: "/at least 3/"}
+  - {read: "8x8i5e10m2d1", refused: "No puzzle of 3 islands is Normal."}
+  - {read: "9x9i5e10m2d2", refused: "No puzzle of 4 islands is Tricky."}
+  - {read: "9x9i5e10m2d1"}
+  - {read: "10x10i5e10m2d2"}
+  - {read: "10x10i5e10m3Ld2"}
+  - {read: "4x6i30e10m1d1"}
+  - {read: "7x7i30e100m1Ld1"}
+
+ids:
+  - id: "3x3i30e10m2d0:2a2c2a2"
+    writesBack: true
+  - {id: "3x3i30e10m2d0:zzz", refused: DESC_TOO_LONG}
+  - {id: "3x3i30e10m2d0:1i", refused: DESC_TOO_LONG}
+
+positions:
+  - id: "3x3i30e10m2d0:2a2c2a2"
+    statusbar: "Clues left: 4"
+  - id: "3x3i30e10m2d0:2a2c2a2"
+    solve: true
+    status: solved
+  # A second bridge on a side leaves the islands short elsewhere, and the two
+  # it joins closed off from the rest.
+  - id: "3x3i30e10m2d0:2a2c2a2"
+    moves:
+      - {set: [0, two, 2, two]}
+    mistakes: 1
+    breaks: [joined]
+  # A limit under what the answer needs.
+  - id: "3x3i30e10m2d0:2a2c2a2"
+    moves:
+      - {limit: [0, none, 2, none]}
+    mistakes: 1

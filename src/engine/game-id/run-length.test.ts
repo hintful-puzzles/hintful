@@ -4,41 +4,24 @@
  * A desc is a player promise: a `params:desc` game ID must decode to the same
  * board for ever, so the bytes are pinned here at the boundaries where an
  * encoder can round a run differently (26, 27, 52, 53 blanks), and a fuzz
- * holds encoding and scanning to each other. When the grammar was extracted,
+ * reads what it writes back. When the grammar was extracted,
  * the encoder was fuzzed against Palisade's own, 4,000 trials byte for byte
  * (`7308155b`).
  */
 
 import { describe, expect, it } from "vitest";
-import { encodeRunLength, scanRunLength } from "./run-length.ts";
+import { encodeRunLength } from "./run-length.ts";
 
 /** Decode a desc back to one entry per square, `null` for a blank. */
 function decode(desc: string): (string | null)[] {
   const read: (string | null)[] = [];
-  for (const tok of scanRunLength(desc)) {
-    if ("blanks" in tok) for (let k = 0; k < tok.blanks; k++) read.push(null);
-    else read.push(tok.value);
+  for (const ch of desc) {
+    if (ch >= "a" && ch <= "z")
+      for (let k = "a".charCodeAt(0); k <= ch.charCodeAt(0); k++) read.push(null);
+    else read.push(ch);
   }
   return read;
 }
-
-describe("scanRunLength", () => {
-  it("reads letters as blank runs and everything else as a value", () => {
-    expect([...scanRunLength("a3z0")]).toEqual([
-      { blanks: 1 },
-      { value: "3" },
-      { blanks: 26 },
-      { value: "0" },
-    ]);
-  });
-
-  it("hands back characters a game will reject, rather than judging them", () => {
-    // The scanner reports what it read and never what is legal — which value
-    // characters are allowed is the game's rule, and its error message is too.
-    expect([...scanRunLength("!")]).toEqual([{ value: "!" }]);
-    expect([...scanRunLength("")]).toEqual([]);
-  });
-});
 
 describe("encodeRunLength", () => {
   it("drops a trailing run of blanks", () => {
@@ -55,7 +38,7 @@ describe("encodeRunLength", () => {
     expect(afterBlanks(53)).toBe("zza1");
   });
 
-  it("round-trips through the scanner, over runs past 26 and 52", () => {
+  it("reads back what it writes, over runs past 26 and 52", () => {
     let seed = 12345;
     const rnd = (): number => {
       seed = (seed * 1103515245 + 12345) & 0x7fffffff;

@@ -390,7 +390,7 @@ second statement of what a drag does, and cells packed into the tile key
 repaint and restore themselves. Read no more than those cells from the
 executed board: it carries the release's consequences elsewhere, and showing
 them recolors pieces the finger is not on. Exemplar:
-[`bridges/moves.ts`](../src/games/bridges/moves.ts) (`dragReleaseOps`).
+[`fill/spans-input.ts`](../src/engine/fill/spans-input.ts) (`previewed`).
 
 ### `changedState` cancels a dangling drag
 
@@ -1155,8 +1155,8 @@ game's own color nearly equals its background, fix it.
 **Pair the cue with a `GamePref` when it is a solving aid and not game
 state.** Exemplars: [`fill/hubs-render.ts`](../src/engine/fill/hubs-render.ts)
 (`COL_SATISFIED`, under the `mark-satisfied` pref Spokes' description names),
-[`bridges/render.ts`](../src/games/bridges/render.ts) (`auto-mark-complete`
-likewise).
+[`fill/spans-render.ts`](../src/engine/fill/spans-render.ts)
+(`auto-mark-complete`, likewise Bridges').
 
 ### Completed regions share one color
 

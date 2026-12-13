@@ -457,7 +457,7 @@ describe("no game privately restates what an engine fact module owns", () => {
       "isDigit",
       "parseLeadingInt",
       "n2c",
-      "scanRunLength",
+      "encodeRunLength",
     ])
       expect(exported).toContain(name);
   });

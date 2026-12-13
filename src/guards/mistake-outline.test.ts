@@ -43,8 +43,9 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
     expect(FILL_GAMES.length).toBeGreaterThanOrEqual(14);
   });
 
-  for (const { id, game } of FILL_GAMES)
+  for (const { id, game, compiled } of FILL_GAMES)
     it(id, () => {
+      const spanned = "spans" in (compiled["play"] as object);
       expect(game.findMistakes, `${id} has no mistake check`).toBeDefined();
       const { params } = dealtBoards(game, { scalarEnds: false })[0];
       const board = `${game.encodeParams(params, true)}:${dealt(game, params).desc}`;
@@ -61,13 +62,23 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
         if (fresh.fixed[c]) continue;
         for (const v of entered) {
           if (v === answer[c]) continue;
+          // A line with fewer than the answer's is short, not wrong.
+          if (spanned && v < answer[c]) continue;
           const moves = [{ set: [c, v] }];
+          // An edge no line runs along takes no value on a board of spans.
+          try {
+            game.executeMove(fresh, moves[0]);
+          } catch {
+            continue;
+          }
           if (errorOps(renderScenario({ game, id: board, moves })) > 0) continue;
-          // A square played whole with its part writes the part's others too.
+          // A square played whole with its part writes the part's others too,
+          // and a line its every edge, which is one mistake.
           const after = (game.executeMove(fresh, moves[0]) as FillBoard).values;
-          const wrong = after.filter(
+          const written = after.filter(
             (x, d) => x !== fresh.values[d] && x !== answer[d],
           ).length;
+          const wrong = spanned ? Math.min(written, 1) : written;
           expect(wrong, `${board}: ${v} at ${c}, written wrong`).toBeGreaterThan(0);
           const shown = renderScenario({ game, id: board, moves, showMistakes: true });
           expect(shown.mistakeCount, `${board}: ${v} at ${c}`).toBe(wrong);

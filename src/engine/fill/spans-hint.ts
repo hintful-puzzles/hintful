@@ -7,6 +7,8 @@
  */
 
 import type { HintStep, HintTrackVerdict } from "../contract/game.ts";
+import type { MarkKind } from "../contract/hint-words.ts";
+import type { Point } from "../contract/types.ts";
 import {
   type DescribedEdgeHint,
   describedEdgeHint,
@@ -38,6 +40,9 @@ export interface SpanTarget {
 /** What a step of a board of spans marks beside its words. */
 export interface SpansHighlights {
   readonly targets: readonly SpanTarget[];
+  /** The lines drawn that join the islands of a group the step speaks of
+   * (a technique's `joins` term), outlined with its islands. */
+  readonly joins: readonly number[];
 }
 
 interface Context<C> {
@@ -143,7 +148,12 @@ export function spansHint<C extends object>(
     step: (fired) => {
       const targets = targetsOf(fired);
       if (targets.length === 0) return [];
-      const highlights = { targets };
+      const { joins = [] } = fired.says.terms as { joins?: readonly number[] };
+      const { of } = fired.ctx.spans;
+      const highlights = {
+        targets,
+        joins: [...new Set(joins.map((e) => of[e]).filter((s) => s >= 0))],
+      };
       return [
         { move: moveOf(fired.ctx.spans, targets), highlights, marked: highlights },
       ];
@@ -152,6 +162,12 @@ export function spansHint<C extends object>(
     ringKind: ASKED_SPAN,
     ringNoun: "line",
     ring: (marked) => marked.targets.map((t) => t.span),
+    // A technique's `links` term names lines by their edges. A line is no
+    // square, so it is cast to what the walk's marks are typed as.
+    termKinds: { links: ASKED_SPAN as unknown as MarkKind<Point> },
+    termAt: {
+      links: (e, board) => spansOf(module, board).of[e] as unknown as Point,
+    },
     ...(module.STATED === undefined ? {} : { stated: module.STATED }),
   });
 
@@ -159,10 +175,18 @@ export function spansHint<C extends object>(
     ...walk,
     rungs,
     keepTrack(m, step, board) {
-      // Marking an island done changes no line the step decides.
-      if ("type" in m) return m.type === "done" ? "onTrack" : "off";
       const targets = step.highlights?.targets ?? [];
       const spans = spansOf(module, board);
+      if ("type" in m) {
+        // Marking an island done locks its lines, so a step that still asks
+        // for one of them cannot be made.
+        if (m.type !== "done") return "off";
+        const c = spans.clue.indexOf(m.k);
+        const marking = board.done[m.kind]?.[m.k] !== 1;
+        return marking && targets.some((t) => spans.at[c].includes(t.span))
+          ? "off"
+          : "onTrack";
+      }
       const most = spanMost(module, board);
       const edits = [
         { list: m.set, key: "lines" },
@@ -195,7 +219,7 @@ export function spansHint<C extends object>(
       });
       if (left.length === 0) return "completed";
       step.move = moveOf(spans, left);
-      step.highlights = { targets: left };
+      step.highlights = { targets: left, joins: step.highlights?.joins ?? [] };
       if (step.words) {
         const kept = new Set(left.map((t) => ASKED_SPAN.key(t.span)));
         step.words = step.words.narrow(

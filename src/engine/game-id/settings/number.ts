@@ -101,6 +101,7 @@ const wordsOf = (s: NumberSetting, v: number): string | null =>
     ? s.none?.words
     : s.words
         ?.replaceAll("{n}", String(v))
+        .replaceAll("{s}", v === 1 ? "" : "s")
         .replace("{percent}", String(Math.round(v * 100)))) ?? null;
 
 /** The value `s` has on board `p`. */

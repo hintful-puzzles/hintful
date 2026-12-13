@@ -648,11 +648,10 @@ Exemplar: `mines/state.ts`.
 ### `run-length.ts` — the letter-run desc grammar
 
 Reach for it when everything in the desc that is not a run of blanks is a
-single value character. `scanRunLength(desc)` yields `{ blanks }` for a
-letter run (`a` is 1, `z` is 26, longer runs as repeated `z`s) and
-`{ value }` for anything else, illegal characters included: which values
-are legal and the refusal are the game's. `encodeRunLength(count, emit)`
-writes. Exemplar: `bridges/state.ts`.
+single value character. `encodeRunLength(count, emit)` writes it (`a` is one
+blank, `z` is 26, longer runs as repeated `z`s); the game reads it in its
+parse, where which values are legal and the refusal are its own. Exemplar:
+`loopy/state.ts`.
 
 - **`keepTrailingBlanks` is not a style option.** A game whose parse
   rejects a desc that does not fill the grid exactly must keep the last
@@ -1727,8 +1726,8 @@ a value a cell and the values each may still hold, and the edges' and
 cells' marks where the description keeps them. `WideCellMarks` holds a
 domain whose values run past 31 (`ascent/solver.ts`). A game's solver
 extends `CellMarks` only to keep a Search no description states. Exemplar:
-`bridges/solver.ts`; the guide is [`descriptions.md`](./descriptions.md)
-§ "The runtime a ladder runs on".
+`engine/solve/ladder-walk.ts`; the guide is
+[`descriptions.md`](./descriptions.md) § "The runtime a ladder runs on".
 
 ### `ladder-runtime.ts` — what a compiled ladder runs on
 
@@ -1736,7 +1735,7 @@ Reach for `describedLadder` when a game's techniques are stated in a
 description: the pairing of each technique with its reason, and
 `ladderTechniques` and `runLadder` to run it on the marks capped per scale.
 `keptRung` makes a hint rung of the compiled firings that serve another.
-Exemplar: `bridges/solver.ts`; the guide is
+Exemplar: `engine/fill/board.ts`; the guide is
 [`descriptions.md`](./descriptions.md) § "The runtime a ladder runs on".
 
 ### `ladder-walk.ts` — a hint's walk over a compiled ladder

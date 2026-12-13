@@ -516,6 +516,32 @@ hand-written game's.
   intervals on 12. A two-wide Unreasonable board (2x5, 2x6) deals in under
   a quarter of a second. A whole hint walk takes a third fewer instructions.
 
+### Bridges (2026-12-13)
+
+Found built: the line drawn square to square, the discs and the lit clue. The
+board of spans, its hint and the island deal were not on the fill board; 2.6a to
+2.6d built them.
+
+- "Allow loops" is the "No loops" checkbox, and the island percentage, the
+  expansion and the bridge limit are number fields taking any value in range.
+- A board's name says its bridge limit only where it is not two.
+- A hint rings a line with the engine's ring and outlines the islands and
+  bridges it reasons from; sentences are reworded from the description.
+- A hint's bridges are added beside those drawn, which stay where they are,
+  and its limit on a bridged line is written clear of the bridge: either side
+  of one running down, above one running across.
+- A wrong line is drawn in the error red, where it was the pale wash.
+- A "Clues left: N" line, counting the islands short of their numbers.
+- The text copy is the engine's.
+- A refused ID says "clues contradict" for islands side by side; a hand-typed
+  ID with no islands is taken, where fewer than two were refused.
+- A seed deals another board.
+- A saved game from before does not load; IDs and links do.
+
+The sweeps that deal every value of a setting read choices and checkboxes and no
+number, so they no longer deal a bridge limit of 1, 3 or 4; the cases deal
+limits of 1 and 4.
+
 ## Risks / Trade-offs
 
 - [The group too large for one change] → § "Decisions" 3.

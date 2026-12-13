@@ -136,9 +136,6 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
     "places a ball each pass",
     "rejection sampling over squares, and validateParams keeps the balls fewer than the squares",
   ],
-  "games/bridges/generator.ts › newBridgesDesc": [
-    "adds an island each pass, and misses count `badTries` to MAX_NEWISLAND_TRIES",
-  ],
   "games/guess/state.ts › newDesc": [
     "rejection sampling over colors, and validateParams keeps the pegs no more than the colors",
   ],

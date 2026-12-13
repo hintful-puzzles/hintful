@@ -491,9 +491,10 @@ the tier below does not.
 ### Requirement: A born board of spans hints by its lines
 
 A step of the hint of a board of spans SHALL ask for the lines a firing forces
-to be drawn and the limits it forces to be set, band those lines, outline the
-islands it reasons from, and stay shown while the player makes it a drag at a
-time.
+to be drawn and the limits it forces to be set, ring those lines, outline the
+islands and bridges it reasons from, and stay shown while the player makes it a
+drag at a time. A line SHALL be drawn and marked whole: an edge written for a
+line writes the line, and a wrong line is one mistake.
 
 #### Scenario: One drag of two
 

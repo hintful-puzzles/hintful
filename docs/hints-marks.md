@@ -202,7 +202,7 @@ hint color"). A box longer than it is wide is ringed by a pill.
 | --- | --- | --- |
 | A side between two squares | a pill across the side, with the game's own line or cross, through `engine/mechanics/edge-hint.ts` | `skeleton/edges/render.ts` |
 | A side on a board of walls | a pill along the side, with the wall or the cross | `engine/fill/render/hint.ts` |
-| A span between two elements | a pill round the span, with the part the move adds | `bridges/render.ts` |
+| A span between two elements | a pill round the span, with the part the move adds | `engine/fill/spans-render.ts` |
 | A dot, a peg, a vertex | a circle round it | `engine/position/discs-draw.ts`, `untangle/render.ts` |
 | A piece over two squares (a domino's spot) | one pill round both squares, empty where the piece must go, else the mark between them | `engine/fill/render/sites/edge-rings.ts` |
 | A rectangle a step on walls decides whole | one ring round its squares | `engine/fill/render/hint.ts` |
@@ -654,6 +654,13 @@ engine colors every hint mark".
   the mark's own (Mathrax's tiles leave a marked cell's quarters to the pass
   over the marks). The edge stays off what covers a mark: the app measures
   that from the inks drawn alone.
+- **A mark only adds ink.** A bar that shifts to make room for an added one,
+  or a patch of background under a number the step writes, is found too and
+  colored as the mark; and making the room in the frame without the mark
+  fails `hint-quality`, whose frame without references is the unhinted one.
+  So the board's content stays where it is and the mark goes beside or over
+  it ([`fill/spans-render.ts`](../src/engine/fill/spans-render.ts)). No guard
+  reads the first half; look at the frame in the app.
 - **Pick no hint color, and add no keyline.** The app finds an ink's marks by
   drawing the inks in black and then white, so a mark is found whole on
   content of any color, and it keeps the ink's own coverage: stripes stay as

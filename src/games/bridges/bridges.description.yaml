@@ -1,6 +1,14 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: bridges
+catalog:
+  name: Bridges
+  aliases: ["Hashiwokakero", "Hashi"]
+  description: Bridge-placing puzzle
+  objective: Connect all the islands with a network of bridges.
+  collection: original
+  family: lines
+  similar: "Hashiwokakero (橋をかけろ)"
 help:
   rules: |-
     Draw horizontal or vertical bridges to link up all the islands.
@@ -9,7 +17,8 @@ help:
     end there, a double bridge counting as two. Loops of bridges are
     allowed.
 
-    Two settings change these rules; a board's name says when one does:
+    A board's name says when a setting changes these rules: how many bridges
+    may join two islands (**Max. bridges per direction**), or:
 
     {{modifiers}}
   controls: |-
@@ -55,8 +64,8 @@ help:
       says: "the number on {outline island: an island} counts its bridges, a double bridge as two"
 produces: lines
 sizes:
-  w: { min: 3, max: 100 }
-  h: { min: 3, max: 100 }
+  w: { min: 3 }
+  h: { min: 3 }
   # The most bridges one line may carry.
   maxb: { min: 1, max: 4 }
 space:
@@ -198,8 +207,85 @@ clues:
   number:
     at: cell
     value: "range(1, 4 * maxb)"
-    means: "sum(y in adj4(at) of value(edge(at, y)) - 1) = clue(number, at)"
+    means: "sum(e in set(edge(at, y) over y in adj4(at)) of value(e) - 1) = v"
 freedom: { kind: fill }
+play:
+  blank: 1
+  spans:
+    clue: number
+    satisfied: { kw: auto-mark-complete, name: Highlight islands once their bridge count is met }
+    possible: { kw: show-hints, name: Show possible bridge locations }
+  done: { number: island }
+  boards: [7x7, 10x10, 13x17]
+  default: 7x7
+  variants: [{ board: 10x10, with: [no loops], tier: Normal }]
+  hintMarks:
+    ring: >-
+      what the step decides along a line, in the hint color. Bridges drawn in
+      the hint color are the ones to add; a line that already carries a bridge
+      keeps it in the board's own ink, so you can see how many the hint is
+      asking you to add. A pair of small crosses means no bridge may ever run
+      there, and a ≤1 means at most one may: the same marks you draw yourself
+      with the right mouse button, and later hints count on them being there.
+      The sentence calls the line they lie on “the ringed line”.
+    outline: >-
+      what the step reasons from. The island the sentence is about (“this 5”),
+      the islands it counts and the bridges between them are outlined, each in
+      the color of the words that name them: when a hint says “these 2
+      islands” or “the outlined group”, these are the ones it means.
+settings:
+  islands:
+    kind: number
+    letter: i
+    kw: percentage-of-island-squares
+    name: "%age of island squares"
+    doc: >-
+      Roughly what share of the grid's squares are islands. There are always at
+      least three, and the generator may stop short of the target when it runs
+      out of room. A board of three islands has only Easy puzzles, and one of
+      four has none at Tricky.
+    min: 1
+    max: 30
+    default: 30
+    words: "{n}% islands"
+  expansion:
+    kind: number
+    letter: e
+    kw: expansion-factor
+    name: Expansion factor (%age)
+    doc: >-
+      How often a new island is placed as far away as it can go, rather than at
+      a random distance, when the generator grows the puzzle; higher values
+      give longer bridges. With loops allowed, it is also how often a bridge
+      joins an island that is already there, which is what makes loops.
+    min: 0
+    max: 100
+    default: 10
+    words: "{n}% expansion"
+  maxb:
+    kind: number
+    gives: size
+    letter: m
+    kw: max-bridges-per-direction
+    name: Max. bridges per direction
+    doc: The most bridges that may join two islands.
+    # With one bridge a line no "at most" limit can exist, and sealing a group
+    # off is Normal's, so Tricky has almost nothing left that a Normal board
+    # could not need: measured, generation gave up on most seeds. It is rare
+    # and not absent, so it is dealt.
+    min: 1
+    max: 4
+    default: 2
+    unsaid: default
+    words: "max {n} bridge{s}"
+  no loops:
+    kind: flag
+    gives: variation
+    letter: L
+    kw: no-loops
+    name: No loops
+    words: no loops
+    rule: the bridges may not form a closed loop.
 deal:
   answer: >-
     islands grown from one at random, each joined to the last by up to the
@@ -207,8 +293,58 @@ deal:
     islands; dealt where the ladder finishes it at the tier and not at the
     one below
   number: each island's bridges in the answer
-  maxb: the setting
   tier: one of the tiers
+  sample:
+    spans:
+      number: number
+      islands: islands
+      expansion: expansion
+      unlooped: no loops
+    rest: 1
+  # Boards too sparse or too constrained to need the tier: measured
+  # 2026-10-05 by running the generator out at each family over several
+  # shapes, the count beside each the boards built with none found. The
+  # islands are the share of the grid, three at least.
+  unreached:
+    # 3 islands: 30,000,000.
+    - { tiers: [Normal, Tricky], when: "islands * w * h < 400", of: "puzzle of 3 islands" }
+    # 4 islands: 40,000,000.
+    - { tiers: [Tricky], when: "islands * w * h >= 400 and islands * w * h < 500", of: "puzzle of 4 islands" }
+    # 5 islands, two bridges a line and no loop: 8,000,000. With a loop it is
+    # found once in about 100,000, and with three bridges a line at once.
+    - tiers: [Tricky]
+      when: "islands * w * h >= 500 and islands * w * h < 600 and maxb = 2"
+      with: no loops
+      of: puzzle of 5 islands with two bridges a line and no loops
+    - tiers: [Tricky]
+      when: "islands * w * h >= 500 and islands * w * h < 600 and maxb = 2 and expansion = 0"
+      without: no loops
+      of: puzzle of 5 islands with two bridges a line and no loops
+    # One bridge a line, 4 or 5 islands: 20,000,000. Six deal.
+    - tiers: [Normal]
+      when: "maxb = 1 and islands * w * h >= 400 and islands * w * h < 500"
+      of: puzzle of 4 islands with one bridge a line
+    - tiers: [Normal]
+      when: "maxb = 1 and islands * w * h >= 500 and islands * w * h < 600"
+      of: puzzle of 5 islands with one bridge a line
+    # One bridge a line, every join taken: 4,000,000 over eight sizes.
+    - tiers: [Normal]
+      when: "maxb = 1 and expansion = 100"
+      without: no loops
+      of: puzzle with one bridge a line, loops and 100% expansion
+# The islands' numbers in reading order, 10 to 16 written A to G, and a letter
+# a run of other squares.
+id:
+  - digits: number
+    codes:
+      A: number 10
+      B: number 11
+      C: number 12
+      D: number 13
+      E: number 14
+      F: number 15
+      G: number 16
+tierLetters: "012"
 tiers: [Easy, Normal, Tricky]
 names:
   exactSpace: "an island with no room to spare"
@@ -236,6 +372,12 @@ techniques:
     says:
       terms: { at: c, clue: "clue(number, c)", missing: n }
       marks: { reads: "{c}" }
+      wordings:
+        - when: "missing = 1"
+          look: "{outline at: this {clue}} still needs one more bridge and has room for exactly one"
+          move: "it must be drawn on {ring: the ringed line}"
+        - look: "{outline at: this {clue}} still needs {missing} more bridges and has room for exactly {missing}"
+          move: "{ring: the ringed bridges} must all be drawn"
   # An island whose number is more than all but one of the lines it may
   # still use could carry takes a bridge on each.
   - id: everyNeighbor
@@ -247,8 +389,17 @@ techniques:
     conclude: >-
       forall y in A where has(c, y) = 0, e in run(c, y): strike(e, 1)
     says:
-      terms: { at: c, clue: "clue(number, c)", neighbors: "|A|" }
+      terms: { at: c, clue: "clue(number, c)", neighbors: "|A|", others: "|A| - 1" }
       marks: { reads: "{c}", outline: "set(far(c, y) over y in A)" }
+      wordings:
+        - when: "neighbors = 1"
+          look: "{outline at: this {clue}} has just {outline: one outlined neighbor} left to reach"
+          move: "{ring: the ringed line} must take at least one bridge"
+        - when: "neighbors = 2"
+          look: "{outline at: this {clue}} needs more bridges than {outline: either outlined neighbor} could carry alone"
+          move: "{ring: each ringed line} must take at least one"
+        - look: "{outline at: this {clue}} needs more bridges than any {others} of {outline: its {neighbors} neighbors} could carry"
+          move: "{ring: each ringed line} must take one"
   # An island whose other lines could carry fewer bridges than its number
   # takes one on this line.
   - id: needsThisWay
@@ -263,9 +414,16 @@ techniques:
       terms: { at: c, clue: "clue(number, c)", elsewhere: "V - more(c, y)" }
       marks:
         reads: "{c}"
+        # Those with room to take some, or every other one where none has.
         outline: >-
           set(far(c, z) over z in adj4(c)
-          where far(c, z) != none and z != y and most(c, z) > 0)
+          where far(c, z) != none and z != y and (most(c, z) > 0 or V = more(c, y)))
+      wordings:
+        - when: "elsewhere = 0"
+          look: "{outline at: this {clue}'s} {outline: other neighbors} can take no bridges at all"
+          move: "every bridge it needs must run along {ring: the ringed line}"
+        - look: "{outline at: this {clue}} can take at most {elsewhere: 1 bridge | {elsewhere} bridges} from {outline: its other neighbors}"
+          move: "one must run along {ring: the ringed line}"
   # A bridge on a line between two islands that each need one more would
   # finish a group shut off from the rest: the line is blocked.
   - id: sealing
@@ -279,8 +437,10 @@ techniques:
       and count(x in G where island(x)) < N
     conclude: "forall e in run(c, y), d in cand(e) where d > 1: strike(e, d)"
     says:
-      terms: { at: c, links: "links(G)" }
+      terms: { at: c, size: "|isles(G)|", joins: "links(G)" }
       marks: { reads: "{c}", outline: "isles(G)" }
+      look: "a bridge on {ring: the ringed line} would shut {outline: these {size} islands} off as a finished group"
+      move: "the line must be blocked"
   # The fewest bridges past those a line has that would break the board at
   # once, leaving an island short or a finished group shut off: the line
   # takes fewer.
@@ -295,7 +455,13 @@ techniques:
       where k > 0
     conclude: "forall e in H, d in cand(e) where d > k: strike(e, d)"
     says:
-      terms: { at: c, clue: "clue(number, c)", limit: "k - 1" }
+      terms:
+        at: c
+        clue: "clue(number, c)"
+        # The bridges the trial puts on the line, and the most it may take.
+        over: k
+        most: "k - 1"
+        blocked: "k = 1"
       marks: { reads: "{c}" }
       arms:
         # The bridge would finish a group, every island of it with all its
@@ -304,13 +470,18 @@ techniques:
           when: >-
             closed(G) and (forall x in G where island(x): needAt(x, H, k) = 0)
             and count(x in G where island(x)) < N
-          terms: { links: "links(G)" }
+          terms: { size: "|isles(G)|", joins: "links(G)" }
           marks: { outline: "isles(G)" }
-        # Or it would leave an island short.
+          look: "{over: a bridge | {spelled over} bridges} on {ring: the ringed line} would shut {outline: these {size} islands} off as a finished group"
+          move: "{if blocked: the line must be blocked | the line can take at most {spelled most}}"
+        # Or it would leave an island short: the one it starts from, where
+        # nothing else is left to outline.
         starved:
           when: "true"
-          terms: { starved: "starved(c, y, H, k)" }
+          terms: { self: "starved(c, y, H, k) = c" }
           marks: { outline: "{starved(c, y, H, k)}" }
+          look: "{over: a bridge | {spelled over} bridges} on {ring: the ringed line} would leave {if self: {outline at: this {clue} itself} | {outline: the outlined island}} short of its count"
+          move: "{if blocked: the line must be blocked | the line can take at most {spelled most}}"
   # An island that would fill its other lines to the most each allows, and
   # so finish a group shut off from the rest: this line takes a bridge.
   - id: mustReachOut
@@ -328,8 +499,10 @@ techniques:
       and count(x in G where island(x)) < N
     conclude: "forall e in run(c, y): strike(e, 1)"
     says:
-      terms: { at: c, clue: "clue(number, c)", links: "links(G)" }
-      marks: { reads: "{c}", outline: "isles(G)" }
+      terms: { at: c, clue: "clue(number, c)", joins: "links(G)" }
+      marks: { reads: "{c}", outline: "{x in isles(G) where x != c}" }
+      look: "filling {outline at: this {clue}'s} other links to the full would seal off {outline: the outlined group}"
+      move: "{ring: the ringed line} must take a bridge"
 variations:
   no loops:
     add:
@@ -354,101 +527,6 @@ variations:
           says:
             terms: { at: c, links: "links(through(c, L))" }
             marks: { reads: "{c}", outline: "isles(through(c, L))" }
-# A step's sentence is a declared step, spoken through the hint's voice
-# (`hint.ts`) with the terms its technique says. An island is named by its
-# clue, the one thing about it the player can read off the board, and the
-# island a sentence is about (`focus`) is outlined in a color of its own; a
-# bridge has no name at all, so a sentence names the line it runs along by
-# its ring, which the drawn hint bar or cross shows. Counts of bridges are
-# words: a limit is at most one less than the most bridges the Custom dialog
-# offers, and the count one past it at most that many.
-phrases:
-  # The trial a limiting step makes, one bridge past what it allows on the
-  # line it decides, and its conclusion of that line: at none the no-line the
-  # player crosses out, above it the "at most" mark they write with the same
-  # gesture.
-  tooMany: "{over} on {ring: the ringed line}"
-  limited: "{if blocked: the line must be blocked | the line can take at most {most}}"
-steps:
-  # An island `missing` bridges short of its clue with room for exactly that
-  # many; the picture draws every bridge the move adds.
-  exactSpace:
-    ring: line
-    terms: { clue: number, missing: number }
-    marks: { outline: [focus] }
-    wordings:
-      - when: "missing = 1"
-        look: "{outline focus: this {clue}} still needs one more bridge and has room for exactly one"
-        move: "it must be drawn on {ring: the ringed line}"
-      - look: "{outline focus: this {clue}} still needs {missing} more bridges and has room for exactly {missing}"
-        move: "{ring: the ringed bridges} must all be drawn"
-  # An island whose clue exceeds what all but one of its `neighbors` could
-  # carry. With one neighbor the count is vacuous, and the reason is that
-  # there is nowhere else for a bridge to go; `others` is one fewer.
-  everyNeighbor:
-    ring: line
-    terms: { clue: number, neighbors: number, others: number }
-    marks: { outline: [focus, islands] }
-    wordings:
-      - when: "neighbors = 1"
-        look: "{outline focus: this {clue}} has just {outline islands: one outlined neighbor} left to reach"
-        move: "{ring: the ringed line} must take at least one bridge"
-      - when: "neighbors = 2"
-        look: "{outline focus: this {clue}} needs more bridges than {outline islands: either outlined neighbor} could carry alone"
-        move: "{ring: each ringed line} must take at least one"
-      - look: "{outline focus: this {clue}} needs more bridges than any {others} of {outline islands: its {neighbors} neighbors} could carry"
-        move: "{ring: each ringed line} must take one"
-  loop:
-    ring: line
-    marks: { outline: [islands, spans] }
-    look: "{outline islands: this island | these islands} are linked by {outline spans: the outlined bridge | the outlined bridges}"
-    follows: "one more would close a loop"
-    move: "{ring: the ringed line} must be blocked"
-  # An island that can draw at most `elsewhere` bridges anywhere but this way.
-  needsThisWay:
-    ring: line
-    terms: { clue: number, elsewhere: number }
-    marks: { outline: [focus, islands] }
-    wordings:
-      - when: "elsewhere = 0"
-        look: "{outline focus: this {clue}'s} {outline islands: other neighbors} can take no bridges at all"
-        move: "every bridge it needs must run along {ring: the ringed line}"
-      - look: "{outline focus: this {clue}} can take at most {elsewhere: 1 bridge | {elsewhere} bridges} from {outline islands: its other neighbors}"
-        move: "one must run along {ring: the ringed line}"
-  # One bridge past the limit would complete a group of `size` islands, all
-  # satisfied and cut off from the rest; the group is its islands and the
-  # bridges already linking them, which the words name with them.
-  sealGroup:
-    ring: line
-    terms:
-      size: number
-      over: [a bridge, two bridges, three bridges, four bridges]
-      blocked: flag
-      most: [none, one, two, three]
-    marks: { outline: [group] }
-    look: "{tooMany} would shut {outline group: these {size} islands} off as a finished group"
-    move: "{limited}"
-  # One bridge past the limit leaves some island unable to reach its clue:
-  # `self` where it is the one the bridge would start from, which "the
-  # outlined island" would point away from.
-  starve:
-    ring: line
-    terms:
-      clue: number
-      self: flag
-      over: [a bridge, two bridges, three bridges, four bridges]
-      blocked: flag
-      most: [none, one, two, three]
-    marks: { outline: [focus, islands] }
-    look: >-
-      {tooMany} would leave {if self: {outline focus: this {clue} itself} | {outline islands: the outlined island}}
-      short of its count
-    move: "{limited}"
-  # Filling every other way to its limit would seal off a finished group, so
-  # this way cannot be the empty one.
-  mustReachOut:
-    ring: line
-    terms: { clue: number }
-    marks: { outline: [focus, group] }
-    look: "filling {outline focus: this {clue}'s} other links to the full would seal off {outline group: the outlined group}"
-    move: "{ring: the ringed line} must take a bridge"
+            look: "{outline: these islands} are linked by {outline links: the outlined bridge | the outlined bridges}"
+            follows: "one more would close a loop"
+            move: "{ring: the ringed line} must be blocked"

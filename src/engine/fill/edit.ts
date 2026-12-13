@@ -9,6 +9,7 @@ import { rejectMove } from "../contract/assert-never.ts";
 import type { Partition } from "../solve/describe-runtime.ts";
 import { emptyBeside, emptyRuledBeside } from "./alone.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import { spansOf } from "./spans.ts";
 
 export interface Edit {
   /** Cell, value, cell, value, ...: 0 empties the cell. */
@@ -87,6 +88,20 @@ export function wholeWrites<C>(
     .map((p) => [p, v === 0 ? 0 : whole.others(v)] as const);
 }
 
+/** The edges a value set on edge `c` writes on a board of spans, its whole
+ * line, since a line is played as one. An edge on no line takes none: a move
+ * that writes it was not built by the engine. */
+function lineEdges<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  c: number,
+): readonly number[] {
+  const spans = spansOf(module, board);
+  const span = spans.list[spans.of[c]];
+  if (span === undefined) throw new Error(`edit: no line runs along edge ${c}`);
+  return span.edges;
+}
+
 /**
  * The board after `edit`: its values, then its notes, then its marks, then
  * every mark whose `while` the new values break dropped. A fixed cell, a
@@ -113,6 +128,7 @@ export function applyEdit<C>(
   };
   const cellOf = (c: number): number => indexOf(c, n);
   const set = edit.set ?? [];
+  const spanned = module.play?.spans !== undefined;
   const alone = module.play?.alone;
   const edges = alone === undefined ? null : spaceOf(module, board);
   // A value placed on a cell takes the place of its notes.
@@ -125,7 +141,8 @@ export function applyEdit<C>(
     const c = cellOf(set[i]);
     if (board.fixed[c]) throw new Error(`edit: cell ${c} is fixed`);
     const v = set[i + 1];
-    put(c, v);
+    if (spanned) for (const e of lineEdges(module, board, c)) put(e, v);
+    else put(c, v);
     if (edges !== null && v === alone) emptyBeside(edges, values, c);
     for (const [p, w] of wholeWrites(module, board, c, v)) put(p, w);
   }

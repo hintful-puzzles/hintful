@@ -7373,10 +7373,10 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
       {
-        within: "drawLineLook",
-        why: "the line a step asks about is not banded",
-        find: "if (look.ringed) {",
-        replace: "if (look.ringed && look.locked) {",
+        within: "spansRender",
+        why: "the line a step asks about is not ringed",
+        find: "if (look === null || !look.ringed) continue;",
+        replace: "if (look === null || !look.locked) continue;",
       },
     ],
   },
