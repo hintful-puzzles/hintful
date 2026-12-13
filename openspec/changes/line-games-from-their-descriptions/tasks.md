@@ -1,7 +1,7 @@
 ## Next
 
-Tracks (2.3), at 2.3h, the flip: its description on 2.3a to 2.3g's keys,
-which the `laying` fixture shows the deal and the givens of.
+Wordtrail (2.4): read its gap entry against the tree before splitting it into
+subtasks.
 
 ## 1. Design
 
@@ -53,10 +53,8 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.2h The flip. Also needed: a choice's `bounds.tiers` `none`, thin
         tried edges, the plan along a number's line, walls `#` in text.
         Found built: the line, readings, disc and wave.
-- [ ] 2.3 Tracks born. Read against the tree 2026-12-13: its rail drag is
-      the edge verbs' sweep (`buttons.ts`, `Sweep.reaches`), not
-      `play.trace`, so its line is found built there; gap entry 4 needs no
-      second line drawing.
+- [x] 2.3 Tracks born. Its rail drag was found built, as the edge verbs'
+      sweep (`buttons.ts`, `Sweep.reaches`), not `play.trace`.
   - [x] 2.3a A mark on a square beside an answer on the edges (gaps 1, 2):
         `play.squares`, on `flagging`.
   - [x] 2.3b What the marks and lines settle (5, 14): `play.lines`, moved out
@@ -75,15 +73,8 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.3g The deal (11): `sample.walk` (`generate/rim-walk.ts`, which the
         hand-written generator now walks with), a hidden kind `added`
         (`fill/deal/add.ts`) and the flag `written: offAlone`, on `laying`.
-  - [ ] 2.3h The flip. An ID with two exits on columns, or on rows, is to
-        be refused by the description's rules. Set
-        against Tracks' own (2.3e left these): a cited side on the board's
-        rim has no mark (`SIDE` names edges alone), the text copy shows no
-        exit and puts the columns' numbers below, and a marking drag previews
-        without upstream's add and remove colors. A counted row's number is
-        hatched with its row, not recolored (a recolored one looked
-        dark in the app, though the board canvas held the hint color; the
-        `hint-colors` layer over it is the likely cause).
+  - [x] 2.3h The flip. What a player sees differently is in design.md, and
+        what it found in the engine in its commit.
 - [ ] 2.4 Wordtrail born.
 - [ ] 2.5 Spokes born.
 - [ ] 2.6 Bridges born.

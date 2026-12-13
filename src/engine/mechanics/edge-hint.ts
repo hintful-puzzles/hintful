@@ -124,10 +124,6 @@ const RING_CROSS = 2;
 const OUTLINE_LINE = 3;
 const OUTLINE_CROSS = 4;
 
-/** How many low bits of a square's word {@link edgeHintWords} uses; a game
- * that keeps the word beside bits of its own puts them above these. */
-export const EDGE_HINT_BITS = 4 * SIDE_BITS;
-
 function sideMark({ shape, role }: EdgeHint): number {
   if (role === "ring") return shape === "line" ? RING_LINE : RING_CROSS;
   return shape === "line" ? OUTLINE_LINE : OUTLINE_CROSS;

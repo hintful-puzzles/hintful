@@ -326,11 +326,7 @@ draft".
 
 `trackTargets` is the `hint.keepTrack` verdict for a step that decides
 several squares or edges, and the targets left. `changedCells` is the diff
-for a board with one value per cell. `keepTrackBy` is the whole
-`hint.keepTrack` from a codec: how the game executes a move, diffs two
-boards, keys and values a target, rebuilds the shrunk move (or leaves the
-step whole, as a Tents link is) and keys a target's ring. Exemplar:
-`tracks/hint.ts`. What the verdict and the shrinking owe:
+for a board with one value per cell. What the verdict and the shrinking owe:
 [`hints-marks.md`](./hints-marks.md) § "Group one firing into one step".
 
 ### `hint-words.ts` — a hint's words bound to its marks
@@ -504,7 +500,7 @@ it does that the helper would not.
 Write `textFormat` with it: the game gives each place's text, and the walk
 writes the rows, the lines between them and the newlines. `gridText` for
 cells in rows, joined by edges (`spokes/state.ts`) or with clues on them
-(`tracks/state.ts`); `boxedGridText` for a rim round every cell
+(`wordtrail/state.ts`); `boxedGridText` for a rim round every cell
 (`engine/fill/text-format.ts`). A clue row above or below is the game's own line.
 
 **A game whose text is not a walk over its places keeps its own and says
@@ -1249,7 +1245,8 @@ by `play.trace` (`fill/trace-input.ts`), and the numbered lines by its
 drawn or swept, says what a square's lines are in `play.lines`, which is what
 it reads of its open edges (`linesHeld`) and refuses of a press (`lineFits`,
 `holdsLine`): `takes`, a formula where the clues say; `exits`, the lines
-leaving the board there; and `one` where the answer is one loop or path. walls the board gives are
+leaving the board there; and `one` where the answer is one loop or path, a loop
+finishing nothing where lines leave the board. walls the board gives are
 `play.walls`, drawn as bars and never on the rim. Such a board draws a clue as
 a disc (`play.stones`), offers its squares as a lattice's dots
 (`play.lattice`), and, where its answer is one loop, runs the win flash round
@@ -1476,10 +1473,7 @@ edges its sentence gives a shape (`ShapedEdge`), and `trackEdgeStep` is the
 both squares. In the tile, `drawEdgeHints` asks the game's declared
 `EdgeShapes` for its own line and cross in the outline's ink, and for where
 an asked side's ring goes (`ring`), drawing the ring with the asked shape
-inside, under the square's content. The word's low
-`EDGE_HINT_BITS` bits are the module's; a game keeps its own hint bits
-above them. Exemplars: `tracks/render.ts`, whose outline role draws a bar;
-`wordtrail/render.ts`.
+inside, under the square's content. Exemplars: `skeleton/edges/render.ts`, `wordtrail/render.ts`.
 
 ## `generate/` — random partitions, tilings and placements
 
@@ -1976,9 +1970,9 @@ read the firing's premise itself gives one `say` for every technique, and the
 squares a premise reads are the description's `marks.reads`; the `reads` hook
 is for what no term names, such as the hubs a Check's trial breaks
 (`spokes/solver.ts`). The plan's length is the engine's unless a game states
-its own reason. Keep-track is the game's, `keepTrackBy` where its step names
+its own reason. Keep-track is the game's, `trackTargets` where its step names
 its targets; a step reached a little at a time toward a count (a bridge a
-drag, a dot a press) judges progress itself. Exemplar: `tracks/hint.ts`.
+drag, a dot a press) judges progress itself.
 
 ### `apart-by-position.ts` — two things of one name, told apart
 

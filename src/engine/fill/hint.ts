@@ -342,7 +342,11 @@ export function fillHint<C extends object>(
                 : b.values.length + c;
             },
             ringKind: ASKED_EDGE,
-            ringNoun: "edge",
+            // A step rings edges, or the squares marked beside them.
+            ringNoun: (b: FillBoard<C>, rung: readonly Point[]) =>
+              b.squares !== null && rung.every((p) => squareAtPoint(b.w, p) >= 0)
+                ? "square"
+                : "edge",
           },
         }),
     // What the board reads of an open edge is never asked for: a closed

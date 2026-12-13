@@ -83,9 +83,9 @@ export interface Statement {
   expr: Expr;
   /** The variation that adds it, or `null`. */
   on: string | null;
-  /** The labels its breach is drawn as (`breaches`), none where it is drawn
-   * at its squares. */
-  labels: readonly LabelSource[];
+  /** The labels its breach is drawn as (`breaches`): `null` where it is
+   * drawn at its squares, and an empty list where it is drawn nowhere. */
+  labels: readonly LabelSource[] | null;
 }
 
 /** A label of a breach, read in the binding that breaks the statement: the
@@ -406,7 +406,7 @@ class Check {
   }
 
   /** The labels of the statement being read, its breach drawn as them. */
-  private labels: readonly LabelSource[] = [];
+  private labels: readonly LabelSource[] | null = null;
 
   /** Each violation of `e`, a statement named `rule` (of clue `clue`, or
    * `-1`), at the bindings of its leading `forall`s and conjunctions, each
@@ -416,16 +416,16 @@ class Check {
     clue: string,
     e: Expr,
     scope: Scope,
-    labels: readonly LabelSource[] = [],
+    labels: readonly LabelSource[] | null = null,
   ): void {
     this.labels = labels;
     this.where(rule, clue, this.measured(e), scope, [], SURE);
-    this.labels = [];
+    this.labels = null;
   }
 
   /** A cycle's or a diagonal's violation names no binding to label. */
   private unlabeled(rule: string, form: string): void {
-    if (this.labels.length > 0)
+    if (this.labels !== null)
       throw new CompileError(
         `breaches: ${rule} is read as ${form}, which labels nothing`,
       );
@@ -437,8 +437,9 @@ class Check {
   private push(rule: string, clue: string, at: string, scope: Scope): void {
     const { out, env } = this;
     const head = `rule: ${JSON.stringify(rule)}, clue: ${clue}`;
-    if (this.labels.length === 0) {
-      out.emit(`_out.push({ ${head}, at: ${at} });`);
+    if (this.labels === null || this.labels.length === 0) {
+      const none = this.labels === null ? "" : ", labels: []";
+      out.emit(`_out.push({ ${head}, at: ${at}${none} });`);
       return;
     }
     // The place first: a label's reads join the ones it was read from.

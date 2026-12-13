@@ -119,10 +119,10 @@ adds to the ring and never stands in for it: "ringed" names the round mark
 round it (requirement "A move's shape is shown inside its ring"). The hint
 shows where and which action without performing it (§ "Highlight, never
 perform"); a uniform tint cannot express an orientation or a kind.
-Exemplar: `drawHintMarks` in
-[`tracks/render.ts`](../src/games/tracks/render.ts), a pill across a side
-with its rail stubs or cross inside, and a square's ring with the "must be
-empty" cross inside.
+Exemplar:
+[`engine/fill/render/hint.ts`](../src/engine/fill/render/hint.ts), a pill
+across a side with its line or cross inside, and a square's ring with the
+mark it asks inside.
 
 **An arrow the player presses is filled; an element the step acts on is
 ringed.** Such an arrow sits in the board's margin and the player clicks it
@@ -200,7 +200,7 @@ hint color"). A box longer than it is wide is ringed by a pill.
 
 | The element | The ring, and what goes inside it | Exemplar |
 | --- | --- | --- |
-| A side between two squares | a pill across the side, with the game's own line or cross, through `engine/mechanics/edge-hint.ts` | `tracks/render.ts`, `skeleton/edges/render.ts` |
+| A side between two squares | a pill across the side, with the game's own line or cross, through `engine/mechanics/edge-hint.ts` | `skeleton/edges/render.ts` |
 | A side on a board of walls | a pill along the side, with the wall or the cross | `engine/fill/render/hint.ts` |
 | A span between two elements | a pill round the span, with the part the move adds | `bridges/render.ts` |
 | A dot, a peg, a vertex | a circle round it | `engine/position/discs-draw.ts`, `untangle/render.ts` |
@@ -332,8 +332,7 @@ a cell.
 - **A contour is one reference's.** The app colors each reference apart, so
   two cells share an outline only when the same references name them
   (`StepMarks.together`); two references that touch are two closed shapes.
-  Take the sides from `evidenceSides(words)` (`evidenceSidesOf` where the
-  squares are a mark kind of the game's own) or `OverlaySidecar.pack`, and
+  Take the sides from `evidenceSides(words)` or `OverlaySidecar.pack`, and
   give `HintMarkStyle` the step's `words`; never `outlineSides` over the
   whole outline set.
 - **One shape for one role.** Do not outline one kind of evidence cell and

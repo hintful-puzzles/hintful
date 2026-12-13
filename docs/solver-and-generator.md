@@ -1103,7 +1103,7 @@ Then one of these mends:
 - **Build the property into the draw.** A filter that throws away what a
   draw could have been made to produce is replaced by a draw that produces
   it. Exemplar: the walk in
-  [`tracks/generator.ts`](../src/games/tracks/generator.ts), which may not
+  [`generate/rim-walk.ts`](../src/engine/generate/rim-walk.ts), which may not
   leave while a line is bare.
 - **Mend the part that failed.** Where a failed draw has a second answer in
   a few neighboring regions, draw those regions again and keep the step if
@@ -1658,7 +1658,7 @@ but if each wall is a real solution boundary it is partial progress.
 
 Exemplars: [`engine/fill/answer.ts`](../src/engine/fill/answer.ts),
 whose claims (`play.claims`) read a rectangle drawn short of its clue as no
-mistake, and [`tracks/index.ts`](../src/games/tracks/index.ts). A game that stores a mark per
+mistake. A game that stores a mark per
 `square-edges.ts` edge passes its marks and its answer's lines to
 `edgeMistakes` in [`engine/mechanics/line-drawing.ts`](../src/engine/mechanics/line-drawing.ts),
 which says this rule once: `skeleton/edges/index.ts`.

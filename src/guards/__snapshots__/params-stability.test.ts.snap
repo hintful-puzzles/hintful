@@ -934,7 +934,7 @@ preset:15x15 Tricky  full=15x15dh  brief=15x15
 tier:2  full=8x8dh  brief=8x8
 bump:w  full=9x8dt  brief=9x8
 bump:h  full=8x9dt  brief=8x9
-flip:singleOnes  full=8x8dto  brief=8x8"
+bump:settings.apart  full=8x8dto  brief=8x8"
 `;
 
 exports[`encoded params are byte-stable > twiddle 1`] = `

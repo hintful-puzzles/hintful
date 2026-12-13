@@ -9,8 +9,8 @@ sizing, and the color palette. It rests on the specs
 [`testing`](../openspec/specs/testing/spec.md) (in-process render
 verification). Gesture semantics are [`input.md`](./input.md), what a hint
 step draws is [`hints.md`](./hints.md), and the render test harness is
-[`testing.md`](./testing.md). A full game's renderer to read end to end is
-[`tracks/render.ts`](../src/games/tracks/render.ts).
+[`testing.md`](./testing.md). A full renderer to read end to end is the fill
+board's, [`engine/fill/render.ts`](../src/engine/fill/render.ts).
 
 ## What every game does
 

@@ -1061,11 +1061,12 @@ function violationsOf(json: DescriptionJson, d: Description, env: Env): string[]
       name: r.name,
       expr: parse(r.src),
       on: r.on,
-      labels: (json.breaches?.[r.name] ?? []).map((l) => ({
-        at: parse(l.at),
-        place: l.place,
-        says: labelText(l.says),
-      })),
+      labels:
+        json.breaches?.[r.name]?.map((l) => ({
+          at: parse(l.at),
+          place: l.place,
+          says: labelText(l.says),
+        })) ?? null,
     })),
     clueMeanings,
     domain,

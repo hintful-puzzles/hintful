@@ -107,7 +107,11 @@ describe("a game's own description error", () => {
     // An unmatched glob yields `{}`, and every assertion below would then pass
     // over nothing.
     expect(filesScanned).toBeGreaterThan(300);
-    expect(calls.length).toBeGreaterThan(10);
+    // A sentence in the engine and one in a game, so both globs were read and
+    // the call was bound. No count: a description takes its game's away.
+    const owners = new Set(calls.map((c) => c.owner));
+    expect(owners.has("engine")).toBe(true);
+    expect(owners.size).toBeGreaterThan(1);
   });
 
   it("is a literal sentence the scan can read", () => {

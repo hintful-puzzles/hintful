@@ -1511,6 +1511,13 @@ says how each form is read; what a description's author acts on:
   rules'"). A label that reads a square still open drops the violation's
   labels, which is then drawn at what it read; a statement read as a cycle
   names no binding, and its labels are refused.
+- **A statement whose breach would paint what another rightly leaves alone is
+  drawn nowhere**, by an empty list under `breaches:`. Tracks' `path` names a
+  stray piece and the track from A or B alike; its implied `reachesEnd`, said
+  of each rail, paints the stray piece alone. State the rule in the form the
+  soundness check proves against and give the drawing this way, rather than
+  swapping them: `reachesEnd` as the rule kept the check from finding any
+  board of side 3 (2026-12-13).
 
 The guard is `src/guards/rule-violations.test.ts`: every game that declares
 `rules` (`docs/rendering.md` § "Live errors are the rules'") undecides its

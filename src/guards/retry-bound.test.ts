@@ -116,6 +116,10 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/position/path-deal.ts › grow": [
     "a path takes an empty cell each pass, or it stops",
   ],
+  "engine/generate/rim-walk.ts › spreadOnes": [
+    "each bend leaves one line fewer with a clue of 1, or it stops",
+  ],
+  "engine/generate/rim-walk.ts › walk": ["enters a free square each pass, or stops"],
   "engine/generate/unlike-areas.ts › drawn": [
     "each pass that goes round again merges two regions",
   ],
@@ -161,10 +165,6 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
     "numbers a cell each pass or returns",
     "numbers a cell each pass or returns",
   ],
-  "games/tracks/generator.ts › spreadOnes": [
-    "each bend leaves one line fewer with a clue of 1, or it stops",
-  ],
-  "games/tracks/generator.ts › walk": ["enters a free square each pass, or stops"],
 };
 
 type FunctionNode = ts.FunctionLikeDeclaration;

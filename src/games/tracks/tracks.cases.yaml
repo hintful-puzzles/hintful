@@ -1,0 +1,195 @@
+# Tracks' cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards as they
+# are played.
+#
+# The boards most cases play are 4x5, their edges numbered row by row, each
+# square's edge to the right before its edge down.
+
+values:
+  track: 1
+  cross: 2
+
+hint:
+  params:
+    - {w: 4, h: 4, diff: 0, sizes: {}}
+    - {w: 8, h: 8, diff: 0, sizes: {}}
+    - {w: 8, h: 8, diff: 2, sizes: {}}
+    - {w: 10, h: 10, diff: 2, sizes: {}}
+    - {w: 6, h: 4, diff: 1, sizes: {}}
+  pins:
+    # Held on 1289 of 2132 positions walked.
+    oneWayIn: "4x4de:h5f3,3,4,4,S4,4,4,S4,3"
+    # Held on 2132 of 2132 positions walked.
+    bothSidesLeft: "4x4de:hCf5,4,4,4,S3,4,4,S3,4"
+    # Held on 1673 of 2132 positions walked.
+    clueFull: "4x4de:l6b3,4,2,2,S2,2,3,3,S2"
+    # Held on 1652 of 2132 positions walked.
+    clueExact: "4x4de:Ak6c,S4,3,3,4,S3,4,3,4"
+    # Held on 893 of 2132 positions walked.
+    closeLoop:
+      id: "10x10dh:b5p6fCd6b5dCdCcCa69b6f6u95e3f9b,9,8,7,8,6,6,9,S7,10,8,8,9,9,10,9,S9,5,3,9,7"
+      moves:
+        - {square: [29, 2]}
+        - {set: [16, 1]}
+        - {set: [94, 1]}
+        - {set: [115, 1]}
+        - {square: [20, 1, 22, 1, 23, 1, 24, 1, 27, 1, 28, 1]}
+        - {square: [32, 1, 37, 1]}
+        - {square: [68, 1, 78, 1, 88, 1]}
+    # Held on 384 of 2132 positions walked.
+    strand:
+      id: "10x10dh:v9k6i5p3gAn3e6gAa,3,5,7,7,6,6,8,9,S7,5,2,2,7,9,8,5,6,10,6,S8"
+      moves:
+        - {square: [99, 2]}
+        - {square: [70, 1, 71, 1, 72, 1, 73, 1, 75, 1, 76, 1, 77, 1, 78, 1]}
+        - {square: [0, 2, 10, 2, 20, 2, 30, 2, 40, 2, 50, 2, 60, 2]}
+        - {set: [133, 1, 134, 1]}
+        - {square: [31, 1, 35, 1, 36, 1, 37, 1, 38, 1, 39, 1]}
+        - {square: [1, 2]}
+        - {square: [11, 2]}
+        - {square: [21, 2]}
+        - {set: [59, 1, 60, 1]}
+        - {square: [81, 2, 91, 2]}
+        - {set: [135, 1]}
+        - {square: [92, 1, 93, 1, 94, 1, 95, 1, 96, 1, 97, 1]}
+        - {set: [157, 1, 173, 1]}
+        - {set: [175, 1, 174, 1]}
+        - {set: [167, 1, 177, 1]}
+        - {square: [83, 2, 86, 2, 89, 2]}
+        - {set: [149, 1]}
+        - {set: [138, 1]}
+        - {set: [121, 1, 139, 1]}
+        - {set: [176, 1]}
+        - {set: [144, 1]}
+        - {square: [4, 2, 14, 2, 54, 2, 64, 2]}
+    # Held on 96 of 2132 positions walked.
+    finishEarly: "5x4dt:j5d9d,S2,3,3,3,3,3,3,S4,4"
+    # Held on 124 of 2132 positions walked.
+    looseEnd:
+      id: "8x8dh:m9b6zrCb,3,3,1,3,3,S7,6,5,7,6,S7,1,2,2,4,2"
+      moves:
+        - {square: [56, 2, 57, 2, 58, 2, 59, 2, 62, 2, 63, 2]}
+        - {set: [99, 1]}
+    # Held on 670 of 2132 positions walked.
+    sharedFate:
+      id: "8x8dh:j9e5zt5,3,6,6,3,2,2,2,S1,4,4,S3,2,1,2,5,4"
+      moves:
+        - {square: [19, 2, 20, 2, 21, 2, 22, 2, 23, 2]}
+        - {square: [7, 2, 15, 2, 31, 2, 39, 2, 47, 2, 55, 2]}
+    # Held on 486 of 2132 positions walked.
+    sharedFateEmpties:
+      id: "8x8dh:m9b6zrCb,3,3,1,3,3,S7,6,5,7,6,S7,1,2,2,4,2"
+      moves:
+        - {square: [56, 2, 57, 2, 58, 2, 59, 2, 62, 2, 63, 2]}
+        - {set: [99, 1]}
+        - {set: [1, 1]}
+        - {set: [0, 1]}
+        - {square: [24, 2, 32, 2, 40, 2, 48, 2]}
+    # Held on 427 of 2132 positions walked.
+    parity:
+      id: "10x10dh:6n69g9uCcCb5s6c6AAApCb,9,5,8,6,6,8,9,S9,7,5,7,8,5,5,7,S8,9,9,7,7"
+      moves:
+        - {square: [0, 2]}
+        - {set: [171, 1]}
+        - {square: [10, 1, 20, 1, 30, 1, 40, 1]}
+        - {set: [19, 1, 20, 1]}
+        - {set: [58, 1, 76, 1]}
+
+tiers:
+  absent:
+    - 4x4dt
+    - 4x4dh
+  dealt:
+    - 4x5dt
+    - 4x5dh
+    - 8x8de
+    - 8x8dt
+    - 10x10dh
+    - 8x10de
+
+ids:
+  - id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2"
+    writesBack: true
+  # A clue square's character adds up the sides its track leaves by.
+  - id: "8x8dt:zn5CbApAb,5,8,8,7,4,S4,3,3,2,3,4,4,5,S8,8,8"
+    writesBack: true
+  - {id: "8x8dt:zn5CbApAc,5,8,8,7,4,S4,3,3,2,3,4,4,5,S8,8,8", refused: DESC_TOO_LONG}
+  - {id: "8x8dt:zn5CbApAb,9,8,8,7,4,S4,3,3,2,3,4,4,5,S8,8,8", refused: DESC_OUT_OF_RANGE}
+  # Track off the grid anywhere but A and B: the top row's third square, given
+  # from its left side to its bottom, and then from its top.
+  - id: "8x8dt:bCtCCzlC,2,5,2,2,2,2,5,S6,4,5,4,S4,4,1,2,2"
+    writesBack: true
+  - {id: "8x8dt:bAtCCzlC,2,5,2,2,2,2,5,S6,4,5,4,S4,4,1,2,2", refused: "/contradict/"}
+  # One clue square's sides must be two.
+  - {id: "6x6de:1zc,1,1,1,1,1,S1,1,S1,1,1,1,1", refused: "/can't have one/"}
+  - {id: "6x6de:f0pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2", refused: "/contradict/"}
+  - {id: "6x6de:f6pCkG,2,3,3,2,3,S3,3,S3,3,3,2,2", refused: "/can't have one/"}
+  - {id: "6x6de:f6pCm,2,3,3,2,3,S3,3,S3,3,3,2,2", refused: DESC_TOO_LONG}
+  - {id: "6x6de:f6pCkC,2,3", refused: DESC_TOO_SHORT}
+  - {id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2,", refused: DESC_TOO_LONG}
+  # One entrance, on a row, and one exit, on a column.
+  - {id: "6x6de:f6pCkC,2,3,3,2,3,3,3,3,3,3,2,2", refused: "/contradict/"}
+  - {id: "6x6de:f6pCkC,S2,3,3,2,3,S3,3,3,3,3,2,2", refused: "/contradict/"}
+  - {id: "6x6de:f6pCkC,2,3,3,2,3,3,3,S3,S3,3,2,2", refused: "/contradict/"}
+
+positions:
+  - id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2"
+    solve: true
+    status: solved
+    mistakes: 0
+  - id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2"
+    mistakes: 0
+    status: ongoing
+  # A rail or a cross the answer lacks is a mistake, on a square and an edge.
+  - id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2"
+    moves:
+      - {square: [5, track]}
+    mistakes: 1
+  - id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2"
+    moves:
+      - {square: [0, cross]}
+    mistakes: 1
+  # The first row asks for 3, and squares marked track count toward it.
+  - id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2"
+    moves:
+      - {square: [0, track, 1, track, 2, track]}
+    breaks: []
+  - id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2"
+    moves:
+      - {square: [0, track, 1, track, 2, track, 3, track]}
+    breaks: [clue.count]
+  # A closed loop of rails.
+  - id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2"
+    moves:
+      - {set: [37, track, 38, track, 40, track, 48, track]}
+    breaks: [clue.count, path, reachesEnd]
+    recorded: true
+
+params:
+  - {read: "8x8de", full: "8x8de", brief: "8x8"}
+  - {read: "10x8dto", full: "10x8dto", brief: "10x8"}
+  # A string with no tier letter is Normal.
+  - {read: "8x8", full: "8x8dt", brief: "8x8"}
+  - {read: "3x3de", refused: "/at least 4/"}
+  - {read: "4x4dt", refused: "/No 4x4 puzzle is Normal/"}
+
+input:
+  # Cells here are half-grid points, a square's middle odd both ways. A drag
+  # from a square holding no track marks squares along its row, and one from
+  # a square holding track lays rails across the edges it crosses.
+  - id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2"
+    events:
+      - {press: [7, 1], button: left}
+      - {drag: [11, 1], button: left}
+      - {release: [11, 1], button: left, holds: {squares.3: 1, squares.4: 1, squares.5: 1, values.6: 0}}
+      - {press: [7, 1], button: left}
+      - {drag: [9, 1], button: left}
+      - {drag: [11, 1], button: left}
+      - {release: [11, 1], button: left, holds: {values.6: 1, values.8: 1}}
+  # A right drag marks squares as holding no track.
+  - id: "6x6de:f6pCkC,2,3,3,2,3,S3,3,S3,3,3,2,2"
+    events:
+      - {press: [7, 1], button: right}
+      - {drag: [11, 1], button: right}
+      - {release: [11, 1], button: right, holds: {squares.3: 2, squares.5: 2, values.6: 0}}

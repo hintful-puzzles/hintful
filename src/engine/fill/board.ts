@@ -313,13 +313,16 @@ export function heldValues<C, G extends Uint8Array | Int8Array | Int16Array>(
   if (lines !== undefined && wall !== undefined && none !== undefined) {
     if (!g.includes(0)) return g;
     // Here the left button's value is a line, not a wall (`checkTakes`).
+    const sp = spaceOf(module, board);
+    const { exitsOf } = module;
     return linesHeld(
       Uint8Array.from(g),
-      spaceOf(module, board),
+      sp,
       wall,
       none,
       takesAt(module, board),
       lines.one === true,
+      exitsOf && ((c) => exitsOf(sp, board.dealt, c) > 0),
     );
   }
   if (alone !== undefined && blank !== undefined)

@@ -503,7 +503,8 @@ whether the drag made a move, in which case the release is not a click.
 
 **Split two drags by what the press lands on, and prefer what the target holds
 to where in it the press falls**, since a split by position turns on a few
-pixels. Exemplar: [`tracks/index.ts`](../src/games/tracks/index.ts).
+pixels. Exemplar:
+[`engine/fill/square-drag.ts`](../src/engine/fill/square-drag.ts).
 
 **Do not write a second paint drag beside the model's.** Where the drag is the
 game's own gesture on that target, the click stays one mark a press.

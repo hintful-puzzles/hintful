@@ -419,7 +419,8 @@ interface AnswerElements<State, Target extends Point> {
   point(state: State, e: number): Point;
   index(state: State, at: Point): number;
   readonly ringKind: MarkKind<Target>;
-  readonly ringNoun: Noun;
+  /** What a ring's `{noun}` calls the elements a step rings. */
+  ringNoun(state: State, rung: readonly Point[]): Noun;
 }
 
 /** What a game supplies for a hint whose step is a firing: the move that makes
@@ -724,7 +725,7 @@ export function describedFiringHint<
                   ? {}
                   : {
                       ringKind: elements.ringKind as MarkKind<Point>,
-                      ringNoun: elements.ringNoun,
+                      ringNoun: elements.ringNoun(state, cells.map(ringed)),
                     }),
                 later: continued && leg > 0,
                 ...(spec.termKinds === undefined ? {} : { termKinds: spec.termKinds }),

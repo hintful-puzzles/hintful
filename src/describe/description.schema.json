@@ -986,7 +986,6 @@
       "type": "object",
       "additionalProperties": {
         "type": "array",
-        "minItems": 1,
         "items": {
           "type": "object",
           "required": ["at", "says", "place"],
@@ -1007,7 +1006,7 @@
           }
         }
       },
-      "description": "A rule's or an implied statement's breach labeled at its squares, by the statement's name: each binding that breaks it is drawn as its labels, in red, in place of its squares in error (Group's `(ab)c` and `a(bc)`)."
+      "description": "A rule's or an implied statement's breach labeled at its squares, by the statement's name: each binding that breaks it is drawn as its labels, in red, in place of its squares in error (Group's `(ab)c` and `a(bc)`). An empty list draws it nowhere, for a statement whose breach would paint elements another statement rightly leaves alone (Tracks' `path`)."
     },
     "clues": {
       "type": "object",

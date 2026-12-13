@@ -475,9 +475,8 @@ longer walks go to the game's deep tier, which the game's own commits run
 A generation check runs the solver's verdict-only completion. The
 interactive completion path (error marking, loop and path marking, flash
 labeling) is other code, and no generation check runs it.
-Play the solve move, or the moves, to a solved board. Exemplars:
-[`skeleton.test.ts`](../src/skeleton/grid/skeleton.test.ts),
-[`tracks.test.ts`](../src/games/tracks/tracks.test.ts).
+Play the solve move, or the moves, to a solved board. Exemplar:
+[`skeleton.test.ts`](../src/skeleton/grid/skeleton.test.ts).
 
 ## When the boards a seed deals move
 

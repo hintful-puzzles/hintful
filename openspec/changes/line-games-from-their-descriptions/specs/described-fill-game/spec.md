@@ -44,7 +44,15 @@ leaving the board SHALL count as one of its square's.
 
 Where the answer is one piece of line, a loop or a path, every open edge SHALL
 read as no line once a piece is complete, every square in it holding all it
-takes.
+takes. Where lines leave the board, only a piece that does so SHALL be
+complete, a loop being no answer there.
+
+#### Scenario: A loop on a board whose path leaves it
+
+- **WHEN** the player's lines close a loop on a board whose path leaves the
+  board
+- **THEN** the open edges are still read as open, and the path's two ways in
+  are not shown broken for it
 
 #### Scenario: A path finished short of a clue
 

@@ -572,6 +572,22 @@ exports[`towers: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`tracks: pinned hint positions > says, at each pin 1`] = `
+{
+  "bothSidesLeft": "The track can't leave the board, so it must run through the ringed one.",
+  "closeLoop": "This side would close the outlined track into a loop, so it must be blocked.",
+  "clueExact": "This row needs 3 more track squares by its number and has only 3 open, so each ringed square must carry track.",
+  "clueFull": "This row already has all 2 track squares its number asks for, the outlined ones, so each ringed square must be empty.",
+  "finishEarly": "Crossing this side would finish the track with only the outlined ones in this column, too few, so it must be blocked.",
+  "looseEnd": "This column has 2 track squares left, and the outlined ones can't cross it, so the loose end must run on (ringed).",
+  "oneWayIn": "With the outlined side blocked, the ringed square has one way in, and track needs two, so it must be empty.",
+  "parity": "Every entry to the striped block needs an exit, and it has 24 outlined crossings, so this last side must be blocked.",
+  "sharedFate": "With the outlined side blocked, track in this square runs down, but this column allows just one, so it must be empty.",
+  "sharedFateEmpties": "Emptying this square empties the outlined one too, but this row spares just one, so it must carry track.",
+  "strand": "Crossing this side would finish the track from A to B, stranding the outlined track, so the side must be blocked.",
+}
+`;
+
 exports[`undead: pinned hint positions > says, at each pin 1`] = `
 {
   "justRoom": "Exactly as many squares can still hold a ghost as there are ghosts left to place, so this square can only be a ghost.",

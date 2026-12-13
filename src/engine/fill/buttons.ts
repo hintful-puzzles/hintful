@@ -71,6 +71,7 @@ import {
   elementAtPoint,
   squareAtPoint,
   squaresAndEdges,
+  squaresOfEdge,
 } from "./edge-target.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { aimedKind } from "./game-id.ts";
@@ -336,8 +337,14 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
                 ? {}
                 : {
                     buttons: ["primary"] as const,
-                    reaches: (b: FillBoard<C>, _first: Point, next: Point) =>
-                      markedAt(b, next) < 0,
+                    // From an edge beside a square holding a line, as
+                    // the drag that opens there, to edges.
+                    reaches: (b: FillBoard<C>, first: Point, next: Point) =>
+                      markedAt(b, next) < 0 &&
+                      squaresOfEdge(first).some(({ x, y }) => {
+                        const c = y * b.w + x;
+                        return b.squares?.[c] === primary || holdsLine(module, b, c);
+                      }),
                     says: SQUARE_DRAG_SAYS,
                   }),
               // A sweep from an edge beside no value held alone takes none

@@ -67,7 +67,8 @@ export type RulesSpace<State> =
  * one piece (`one`), once a piece is complete, every square in it holding all
  * it takes, which can only be the answer, every open edge does. So a loop or
  * a path finished with lines elsewhere is finished as it stands, and a clue it
- * leaves short shows.
+ * leaves short shows. Where lines leave the board (`leaves`), only a piece
+ * that does so is complete: a loop is no answer there, so it finishes nothing.
  */
 export function linesHeld(
   values: Uint8Array,
@@ -76,6 +77,7 @@ export function linesHeld(
   none: number,
   takes: (c: number) => number = () => 2,
   one = true,
+  leaves?: (c: number) => boolean,
 ): Uint8Array {
   const n = sp.cells.length;
   const parent = Int32Array.from({ length: n }, (_, i) => i);
@@ -98,7 +100,11 @@ export function linesHeld(
     // The pieces with a square still short of its lines.
     const short = new Set<number>();
     for (let c = 0; c < n; c++) if (lines[c] > 0 && !full(c)) short.add(root(c));
-    complete = lines.some((l, c) => l > 0 && !short.has(root(c)));
+    const out = new Set<number>();
+    for (let c = 0; c < n; c++) if (leaves?.(c)) out.add(root(c));
+    complete = lines.some(
+      (l, c) => l > 0 && !short.has(root(c)) && (out.size === 0 || out.has(root(c))),
+    );
   }
   for (const e of sp.edges)
     if (

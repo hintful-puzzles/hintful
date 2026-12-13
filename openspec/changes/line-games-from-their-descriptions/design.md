@@ -435,6 +435,42 @@ settle, the discs and colors, and the win wave.
   the last within the two trees' intervals.
 - A saved game from before does not load; IDs and links do.
 
+### Tracks (2026-12-13)
+
+Found built: the drag that lays rails, as the edge verbs' sweep (the note at
+2.3 in `tasks.md`); the walk that draws the track, which the hand-written
+generator now shared.
+
+- A dealt given is a square's two sides, as before, but the deal adds them to
+  a bare board where it stripped them from a full one, so a seed deals another
+  board and the givens cluster differently.
+- The line numbers of a row or column a hint counts are striped with their
+  line, where they were recolored.
+- A side on the board's rim that a hint reasons from has no mark; a sentence
+  whose blocked sides are all the rim's says "The track can't leave the
+  board".
+- Hint sentences are reworded around "the outlined side", a line's clue is
+  "its number", and `sharedFate` no longer quotes the number's value. Which
+  line is counted first differs.
+- A live error colors rails between squares; the half of a rail that leaves
+  the board stays ink.
+- The right button takes a rail up, and the left button clears a cross, where
+  both made no move.
+- A marking drag previews the marks as they will be, without upstream's add
+  and remove colors.
+- The text copy is the engine's: a boxed grid, the columns' numbers below, no
+  exit shown.
+- Solve crosses the edges off the track, as before, and leaves the squares
+  with no track blank, where it crossed them: the lines say what a square
+  holds.
+- A refused ID says "clues contradict" or "can't have one" for two exits on
+  one edge or a square without two sides.
+- A saved game from before does not load; IDs and links do.
+- Deals cost much the same (7% more instructions over the menu). On 100 seeds
+  the medians are 8x8 Easy 2 ms (before 1), 15x15 Normal 52 (41) and 15x15
+  Tricky 88 (64), the slowest of those 275 ms (154). A whole hint walk costs a
+  third more instructions.
+
 ## Risks / Trade-offs
 
 - [The group too large for one change] → § "Decisions" 3.

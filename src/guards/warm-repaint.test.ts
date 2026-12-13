@@ -145,6 +145,12 @@ const UNREACHED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
       "square alone; the engine's board of cells reads a ringed square for " +
       "a game whose token is aimed, as Inertia's.",
   },
+  tracks: {
+    "ring|cell":
+      "A step deciding a square rings it as a mark asked of it, at its " +
+      "half-grid point (ring|edge); the engine's fill board reads a ringed " +
+      "square for every game.",
+  },
   wordtrail: {
     "outline|edge":
       "Every technique reasons from a letter, so its hint outlines letters; " +

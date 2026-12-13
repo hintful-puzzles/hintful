@@ -1,6 +1,13 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: tracks
+catalog:
+  name: Tracks
+  aliases: [Train Tracks]
+  description: Path-finding railway track puzzle
+  objective: Fill in the railway track according to the clues.
+  collection: original
+  family: lines
 help:
   rules: |-
     Complete the track from A to B so that the rows and
@@ -8,25 +15,24 @@ help:
     clues to the top and right of the grid. There are only straight and
     90-degree curved rail sections, and the track may not cross itself.
   controls: |-
-    A click near the middle of a square addresses the square, and a click
-    near one of its sides addresses the edge there.
+    A click near the middle of a square addresses the square, and a click near
+    one of its sides addresses the edge there. In a square, track is a colored
+    bed that says it holds track, even before you know which sides it crosses;
+    on an edge it is a rail joining the two squares.
 
     {{controls}}
-
-    A left-drag from a square that holds no track yet, and any right-drag, marks
-    squares instead: drag along a row or column to lay a straight line of is-track
-    or is-not-track indicators, useful for filling in rows or columns to match the
-    clue. So mark the squares first, then drag through them to lay the track.
-    Either kind of drag is one step of Undo.
 
     A right-click crosses an edge only when it lands on the narrow strip right
     along that edge; anywhere else in a square it marks the square, which is the
     mark you will want far more often.
 
-    A square that holds track is filled with color, whether or not its rails are in yet, and
-    so is a square a rail leads into. A square you have said holds no track shows
-    a cross, the same "ruled out" mark the other puzzles use, and an edge the
-    track can't cross shows a smaller one.
+    So mark the squares first, then drag through them to lay the track. Either
+    kind of drag is one step of Undo.
+
+    A square that holds track is filled with color, whether or not its rails are
+    in yet, and so is a square a rail leads into. A square you have said holds
+    no track shows a cross, the same "ruled out" mark the other puzzles use, and
+    an edge the track can't cross shows a smaller one.
   hints: |-
     **Hint** explains the next step rather than simply making it, and because
     Tracks decides two different kinds of thing — whole squares, and the
@@ -35,9 +41,7 @@ help:
     {{hint-marks}}
 
     Half of most Tracks deductions is a clue rather than anything on the grid, so
-    when a hint says "by clue 4, this column's track squares are the outlined
-    ones", the 4 it means is the one that has changed color, and the squares it
-    is counting are the ones outlined.
+    a hint that counts a row or column stripes it, through its number.
 
     Every hint is a deduction you could have made from what is on the board, so it
     never guesses. It is refused while anything you have marked contradicts the
@@ -57,11 +61,20 @@ space:
   units: []
 answer:
   # The edge between two squares side by side: 1 the track crosses it, 2 it
-  # does not.
+  # does not. A square dealt its sides fixes each of its edges.
   value:
     sort: edge
-    domain: "range(1, 2)"
-given: [value]
+    domain: >-
+      {d in range(1, 2) where (clue(sides, end1(c)) = none
+      or ((step(end1(c), 1) = end2(c) and clue(sides, end1(c)) / 2 mod 2 = 1)
+      or (step(end1(c), 2) = end2(c) and clue(sides, end1(c)) / 8 mod 2 = 1)
+      or (step(end1(c), 3) = end2(c) and clue(sides, end1(c)) / 4 mod 2 = 1)
+      or (step(end1(c), 4) = end2(c) and clue(sides, end1(c)) mod 2 = 1)) = (d = 1))
+      and (clue(sides, end2(c)) = none
+      or ((step(end2(c), 1) = end1(c) and clue(sides, end2(c)) / 2 mod 2 = 1)
+      or (step(end2(c), 2) = end1(c) and clue(sides, end2(c)) / 8 mod 2 = 1)
+      or (step(end2(c), 3) = end1(c) and clue(sides, end2(c)) / 4 mod 2 = 1)
+      or (step(end2(c), 4) = end1(c) and clue(sides, end2(c)) mod 2 = 1)) = (d = 1))}
 marks:
   # A square: 1 it holds track, 2 it holds none.
   track:
@@ -107,8 +120,11 @@ shape:
   # A square holds two rails, or none; an end counts as one.
   - "forall c in cells: drawn(c) = 0 or drawn(c) = 2"
 rules:
-  # The track has two ends, A and B, so it is a path and never a loop.
-  ends: "count(q in clues(end)) = 2"
+  # The track has two ends, A on the left edge and B on the bottom edge, so
+  # it is a path and never a loop.
+  ends: >-
+    count(q in clues(end)) = 2 and count(q in clues(end) where v(q) = 2) = 1
+    and count(q in clues(end) where v(q) = 3) = 1
   # The track is one piece: every square with track reaches every other
   # along it. With its two ends, it is one path from one to the other.
   path: >-
@@ -118,40 +134,116 @@ rules:
 implied:
   # Every rail reaches an end along the track: with the shape and the two
   # ends, the same as `path` on a whole board. Said of each rail, so the
-  # rails of a piece that can no longer reach an end are where it breaks,
-  # where `path` names that piece and the track it is apart from alike. The
-  # set is written in place, where the check reads it as a walk.
+  # rails of a piece that can no longer reach an end are where it breaks.
+  # The set is written in place, where the check reads it as a walk.
   reachesEnd: >-
     forall e in edges where value(e) = 1: exists q in clues(end):
     at(q) in through(end1(e), {x in edges where value(x) = 1})
+# `path` names a stray piece and the track it is apart from alike, the track
+# from A or B with it: `reachesEnd` paints the stray piece alone.
+breaches:
+  path: []
 clues:
+  # Where the track leaves the board, A or B: the square, and the side it
+  # leaves by, numbered as `step` numbers them (1 up, 2 down, 3 left, 4
+  # right), which is the board's edge. Dealt before the line numbers, which
+  # read it.
+  end:
+    at: cell
+    value: "range(1, 4)"
+    means: "drawn(at) = 2 and step(at, v) = none"
   # A number beside a row or column: how many of its squares hold track.
   count:
     at: line
     value: "range(0, |cells(at)|)"
     complete: true
     means: "count(c in cells(at) where drawn(c) > 0) = v"
-  # Where the track leaves the board, A or B: the square, and the side it
-  # leaves by, numbered as `step` numbers them (1 up, 2 down, 3 left, 4
-  # right), which is the board's edge.
-  end:
+  # A square's two sides, as their bits: 1 right, 2 up, 4 left, 8 down.
+  sides:
     at: cell
-    value: "range(1, 4)"
-    means: "drawn(at) = 2 and step(at, v) = none"
+    value: "range(3, 12)"
+    means: >-
+      (v mod 2) + (v / 2 mod 2) + (v / 4 mod 2) + (v / 8 mod 2) = 2
+      and (forall y in adj4(at): (value(edge(at, y)) = 1) =
+      ((step(at, 1) = y and v / 2 mod 2 = 1)
+      or (step(at, 2) = y and v / 8 mod 2 = 1)
+      or (step(at, 3) = y and v / 4 mod 2 = 1)
+      or (step(at, 4) = y and v mod 2 = 1)))
 freedom: { kind: fill }
+play:
+  values:
+    1: { does: lay track, key: L, paint: rail }
+    2: { does: cross it out, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  lines: { takes: 2, exits: exits(c), one: true }
+  squares:
+    mark: track
+    line: mark a square as holding track
+    none: mark a square as holding none
+  lifted: sides
+  boards: [8x8, 8x10, 10x10, 10x15, 15x15]
+  # Tricky at 10x10 and 15x15 only, which keeps the menu short.
+  boardTiers:
+    8x8: [Easy, Normal]
+    8x10: [Easy, Normal]
+    10x15: [Easy, Normal]
+  default: 8x8
+  defaultTier: Normal
+  bounds:
+    tiers:
+      # None in 50,000 boards built at each tier above Easy (2026-10-05).
+      Normal: { none: [4x4] }
+      Tricky: { none: [4x4] }
+  hintMarks:
+    ring: "what the step decides: a ring round a square means that square is settled (with a cross in it as well, it must be empty; a ring on its own means it must carry track, though not yet which way); a rail through a side means the track must cross that side, and a cross on a side means it must not."
+    outline: >-
+      what the step reasons from: an outline round the squares it counts and a
+      bar on a side whose state is part of the argument.
+    stripes: >-
+      the row or column the sentence calls “this row” or “this column”, striped
+      through its number, or the closed block a sentence about crossings is
+      about.
 deal:
   answer: a track walked at random from the left edge to the bottom edge, through every row and column
   count: every row's and column's track squares
   end: where the track leaves the board, on the left and at the bottom
-  givens: >-
+  sides: >-
     the squares at each end, and squares of track added at random while the
-    ladder does not finish the board at the tier, then removed in a random
-    order while it still does
+    ladder gets further, then removed in a random order while it still
+    finishes the board at the tier
   tier: one of the tiers, the board finished at it and not at the tier below
+  sample:
+    walk: { value: 1, ends: end, spread: apart }
+    rest: 2
+  never: end
+  hide:
+    sides: { added: true, keep: "exists q in clues(end): at(q) = at" }
+settings:
+  apart:
+    kind: flag
+    letter: o
+    written: offAlone
+    after: tier
+    kw: disallow-consecutive-1-clues
+    name: Disallow consecutive 1 clues
+    words: { on: disallowing adjacent 1s, off: allow adjacent 1’s }
+    doc: >-
+      Read the numbers along the top from left to right and then down the
+      right-hand side. With this on, no two next to each other in that run are
+      both 1, and neither the first nor the last of them is a 1. Every number
+      is at least 1 either way.
+id:
+  - { digits: sides, alphabet: true }
+  - numbers: count
+    before: ","
+    order: columns
+    ends: { sign: S, kind: end, columns: 2, rows: 3 }
+tierLetters: eth
 tiers: [Easy, Normal, Tricky]
 # A line's clue count: the group a count kind reads. A square's mark is only
 # narrowed, so a count strikes what it rules out: 1 is track, 2 none.
-# `clueAt` is the line's clue in the margin, which the sentence outlines.
 kindWords:
   group: "L in lines"
   set: "cells(L)"
@@ -159,12 +251,14 @@ kindWords:
   restMove: "strike(c, 1)"
   fillMove: "strike(c, 2)"
   zero: "clue(count, L) = 0"
-  mark: stripes L
-  unit: "this {if col: column | row}"
+  mark: stripes
+  unit: "this {unit}"
   has: >-
-    {target: the one track square | all {target} track squares} {outline
-    clueAt: its clue} asks for, {outline: the outlined one | the outlined ones}
-  items: "track {n: square | squares} by {outline clueAt: its clue}"
+    {target: the one track square | all {target} track squares} its number
+    asks for, {outline: the outlined one | the outlined ones}
+  items: "track {n: square | squares} by its number"
+  # "open squares" after "track squares" runs the sentence past its limit.
+  slots: open
   restWord: must be empty
   fillWord: must carry track
 names:
@@ -186,11 +280,9 @@ techniques:
   # with a rail is a track square, which every line count reads. The loose
   # end's argument is a last resort, as upstream's ladder ran it.
   #
-  # What a step reasons from is said: the squares are its `outline`, and the
-  # sides a term of edges (`sides`, `rails`). Edges stop at the board's rim, so
-  # the game supplies what a sentence outlines (`shut`, `crossing`) as pieces:
-  # those edges' sides, a square's sides on the rim from the ends, and a
-  # line's clue with the squares it counts.
+  # What a step reasons from is its `outline`, squares and sides by sort.
+  # Edges stop at the board's rim, which the board shows shut, so a sentence
+  # whose sides are all the rim's says so instead of pointing at them.
   #
   # A square left fewer than two sides the track could cross holds none. A
   # track square so is inconsistent.
@@ -203,20 +295,19 @@ techniques:
       terms:
         c: c
         open: "|ways(c)| + drawn(c)"
-        sides: "set(edge(c, y) over y in adj4(c) where shut(c, y))"
-        # `sides` and the square's sides on the board's rim.
-        shut: { supplied: elements }
-      marks: { reads: "{c}" }
+      marks:
+        reads: "{c}"
+        outline: { edge: "set(edge(c, y) over y in adj4(c) where shut(c, y))" }
       wordings:
         - when: "open = 0"
           look: >-
-            {outline shut: the outlined side | the outlined sides} block every way
-            into {ring: the ringed square}
+            With {outline edge: the outlined side | the outlined sides} blocked,
+            there is no way into {ring: the ringed square}
           follows: "no track can reach it"
           move: "it must be empty"
         - look: >-
-            {outline shut: the outlined side | the outlined sides} leave {ring: the
-            ringed square} one way in, and track needs two
+            With {outline edge: the outlined side | the outlined sides} blocked,
+            {ring: the ringed square} has one way in, and track needs two
           move: "it must be empty"
   # A track square with as many sides left as it still needs rails: the
   # track crosses every one.
@@ -228,34 +319,34 @@ techniques:
       F = ways(c) where |F| > 0 and |F| + drawn(c) <= 2
     conclude: "|F| + drawn(c) = 2 and (forall y in F: place(edge(c, y), 1))"
     says:
-      # `shut` is `sides` and the square's sides on the board's rim.
       terms:
         c: c
-        sides: "set(edge(c, y) over y in adj4(c) where shut(c, y))"
-        shut: { supplied: elements }
-      marks: { reads: "{c}" }
-      look: "The track can't cross {outline shut: the outlined side | the outlined sides}"
-      move: "it must run through {ring: the ringed one | the ringed ones}"
+        # Whether every side the track can't cross is the board's edge.
+        bare: "not (exists y in adj4(c): shut(c, y))"
+      marks:
+        reads: "{c}"
+        outline: { edge: "set(edge(c, y) over y in adj4(c) where shut(c, y))" }
+      wordings:
+        - when: bare
+          look: "The track can't leave the board"
+          move: "it must run through {ring: the ringed one | the ringed ones}"
+        - look: "The track can't cross {outline edge: the outlined side | the outlined sides}"
+          move: "it must run through {ring: the ringed one | the ringed ones}"
   # A row or column with all the track squares its clue allows: the rest
   # hold none. One with more is inconsistent.
   - kind: count.met
     as: clueFull
     tier: Easy
     with:
-      marks: { reads: "cells(L)", outline: "{c in cells(L) where on(c)}" }
-      terms: { L: L, clueAt: L, target: "clue(count, L)", col: "L in cols" }
+      marks: { stripes: "cells(L)", reads: "cells(L)", outline: "{c in cells(L) where on(c)}" }
+      terms: { target: "clue(count, L)" }
   # A row or column with as few squares open as its clue still wants: they
   # hold track. One with fewer is inconsistent.
   - kind: count.exact
     as: clueExact
     tier: Easy
     with:
-      marks: { reads: "cells(L)" }
       terms:
-        L: L
-        clueAt: L
-        target: "clue(count, L)"
-        col: "L in cols"
         placed: "n < clue(count, L)"
   # An open side between two track squares the rails already join: crossing
   # it would close a loop, which a track never makes.
@@ -310,24 +401,27 @@ techniques:
     conclude: "place(e, 2)"
     says:
       # The side, and the line the joined track would leave short: the first
-      # such column, or else the first such row, as the sentence names it,
-      # with its track squares.
+      # such column, or else the first such row, striped, with the squares the
+      # track already has in it.
       terms:
         e: e
         G: G
         H: H
-        short: >-
-          set(L over
+        laid: >-
+          |set(c over
           C = {L in cols where count(c in cells(L) where c in G or c in H) < clue(count, L)},
           R = {L in rows where count(c in cells(L) where c in G or c in H) < clue(count, L)},
-          L in lines where (|C| > 0 and L = first(C)) or (|C| = 0 and L = first(R)))
-        col: >-
-          exists L in cols where count(c in cells(L) where c in G or c in H) < clue(count, L): true
-        # The short line's clue and the squares the track already has in it.
-        unmet: { supplied: elements }
+          L in lines where (|C| > 0 and L = first(C)) or (|C| = 0 and L = first(R)),
+          c in cells(L) where on(c))|
       marks:
         reads: >-
           {end1(e)} + set(c over
+          C = {L in cols where count(c in cells(L) where c in G or c in H) < clue(count, L)},
+          R = {L in rows where count(c in cells(L) where c in G or c in H) < clue(count, L)},
+          L in lines where (|C| > 0 and L = first(C)) or (|C| = 0 and L = first(R)),
+          c in cells(L))
+        stripes: >-
+          set(c over
           C = {L in cols where count(c in cells(L) where c in G or c in H) < clue(count, L)},
           R = {L in rows where count(c in cells(L) where c in G or c in H) < clue(count, L)},
           L in lines where (|C| > 0 and L = first(C)) or (|C| = 0 and L = first(R)),
@@ -338,11 +432,17 @@ techniques:
           R = {L in rows where count(c in cells(L) where c in G or c in H) < clue(count, L)},
           L in lines where (|C| > 0 and L = first(C)) or (|C| = 0 and L = first(R)),
           c in cells(L) where on(c))
-      look: >-
-        Crossing {ring: this side | these sides} would finish the track from A to B
-        short of {stripes short: this {if col: column | row}}'s {outline unmet:
-        outlined clue}
-      move: "the side must be blocked"
+      wordings:
+        - when: "laid = 0"
+          look: >-
+            Crossing {ring: this side | these sides} would finish the track with
+            no track in {stripes: this {unit}}
+          move: "the side must be blocked"
+        - look: >-
+            Crossing {ring: this side | these sides} would finish the track with
+            only {outline: the outlined one | the outlined ones} in {stripes: this
+            {unit}}, too few
+          move: "it must be blocked"
   # A row or column two track squares short of its clue, besides its
   # finished ones, with one loose end running along it, and no square
   # unfinished in it that the track could cross it through: the loose end
@@ -363,20 +463,18 @@ techniques:
       Q = {y in adj4(p) where y in cells(L) and value(edge(p, y)) != 1}
     conclude: "|Q| = 1 and (forall y in Q: place(edge(p, y), 1))"
     says:
-      # Every unfinished square has a side shut across the line, which is
-      # why none can be crossed straight through.
-      # `unable` is those squares and the sides that shut them, `sides` and
-      # the board's rim.
-      terms:
-        L: L
-        clueAt: L
-        col: "L in cols"
-        sides: "set(edge(c, y) over c in cells(L) where drawn(c) != 2, y in adj4(c) where y not in cells(L) and shut(c, y))"
-        unable: { supplied: elements }
-      marks: { reads: "cells(L)", outline: "{c in cells(L) where drawn(c) != 2}" }
+      # Every unfinished square has a side shut across the line, which is why
+      # none can be crossed straight through: the sides outlined, and the rim.
+      terms: {}
+      marks:
+        stripes: "cells(L)"
+        reads: "cells(L)"
+        outline:
+          cell: "{c in cells(L) where drawn(c) != 2}"
+          edge: "set(edge(c, y) over c in cells(L) where drawn(c) != 2, y in adj4(c) where y not in cells(L) and shut(c, y))"
       look: >-
-        {stripes L: This {if col: column | row}} has {outline clueAt: 2 track
-        squares left}, and none of {outline unable: the outlined ones} can cross it
+        {stripes: This {unit}} has 2 track squares left, and {outline cell: the
+        outlined ones} can't cross it
       move: "the loose end must run {ring: on (ringed)}"
   # A row or column one track square short of its clue: a square whose
   # only way on, were it track, is into the next square along the line
@@ -390,27 +488,35 @@ techniques:
       and count(y in adj4(p) where y != q and not shut(p, y)) < 2
     conclude: "strike(p, 1)"
     says:
-      # `shut` is `sides` and the square's sides on the board's rim, and
-      # `lineClue` the line's clue and the squares it counts.
+      # With no side shut inside the board, p is a corner: its two sides on
+      # the rim leave it q and one other.
       terms:
         L: L
         p: p
         q: q
-        col: "L in cols"
         target: "clue(count, L)"
         up: "step(p, 1) = q"
         down: "step(p, 2) = q"
         left: "step(p, 3) = q"
-        sides: "set(edge(p, y) over y in adj4(p) where shut(p, y))"
-        shut: { supplied: elements }
-        lineClue: { supplied: elements }
-      marks: { reads: "cells(L)", outline: "{c in cells(L) where on(c)}" }
-      look: >-
-        {outline shut: the outlined side | the outlined sides} send track in {ring:
-        this square | these squares} {if up: upward | {if down: downward | {if left:
-        to the left | to the right}}}, but {stripes L: this {if col: column |
-        row}}'s {outline lineClue: clue {target}} allows one more
-      move: "it must be empty"
+        corner: "not (exists y in adj4(p): shut(p, y))"
+      marks:
+        stripes: "cells(L)"
+        reads: "cells(L)"
+        outline:
+          cell: "{c in cells(L) where on(c)}"
+          edge: "set(edge(p, y) over y in adj4(p) where shut(p, y))"
+      wordings:
+        - when: corner
+          look: >-
+            Track in {ring: this corner square} would run {if up: up | {if
+            down: down | {if left: left | right}}}, but {stripes: this {unit}}
+            allows just one
+          move: "it must be empty"
+        - look: >-
+            With {outline edge: the outlined side | the outlined sides} blocked,
+            track in {ring: this square} runs {if up: up | {if down: down | {if left: left |
+            right}}}, but {stripes: this {unit}} allows just one
+          move: "it must be empty"
   # A row or column one empty square short of its clue: the same square
   # left empty would empty the next too, so the next holds track.
   - id: sharedFateEmpties
@@ -422,21 +528,17 @@ techniques:
       and count(y in adj4(p) where y != q and not shut(p, y)) < 2
     conclude: "strike(q, 2)"
     says:
-      # As `sharedFate`'s.
-      terms:
-        L: L
-        p: p
-        q: q
-        col: "L in cols"
-        target: "clue(count, L)"
-        sides: "set(edge(p, y) over y in adj4(p) where shut(p, y))"
-        shut: { supplied: elements }
-        lineClue: { supplied: elements }
-      marks: { reads: "cells(L)", outline: "{c in cells(L) where off(c)}" }
+      # As `sharedFate`'s: p, outlined, is emptied by emptying the ringed q.
+      terms: {}
+      marks:
+        stripes: "cells(L)"
+        reads: "cells(L)"
+        outline:
+          cell: "{p}"
+          edge: "set(edge(p, y) over y in adj4(p) where shut(p, y))"
       look: >-
-        Emptying {ring: this square | these squares} empties {outline shut: the
-        outlined one} too, but {stripes L: this {if col: column | row}}'s {outline
-        lineClue: clue {target}} spares one more
+        Emptying {ring: this square} empties {outline cell: the outlined one}
+        too, but {stripes: this {unit}} spares just one
       move: "it must carry track"
   # An open side whose squares no other open side joins: the track crosses
   # into the block on one side of it as often as it leaves, its ends
@@ -455,20 +557,35 @@ techniques:
       + exits(c))
     conclude: "(k mod 2 = 1 implies place(e, 1)) and (k mod 2 = 0 implies place(e, 2))"
     says:
-      # The block is the argument, striped, and the rails across its border
-      # are the crossings counted.
-      # `crossing` is those rails and the places an end in the block leaves the
-      # board by.
+      # The block is the argument, striped. The rails across its border, and
+      # the ways off the board A or B make in it, are the crossings counted.
       terms:
         e: e
         k: k
-        none: "k = 0"
+        ends: "sum(c in G of exits(c))"
+        rails: "sum(c in G of count(y in adj4(c) where y not in G and value(edge(c, y)) = 1))"
         carries: "k mod 2 = 1"
-        rails: "set(edge(c, y) over c in G, y in adj4(c) where y not in G and value(edge(c, y)) = 1)"
-        crossing: { supplied: elements }
-      marks: { reads: "{end1(e)} + G", stripes: "G" }
-      look: >-
-        Every entry to {stripes: the striped block} needs an exit, and {if none: no
-        crossing is marked yet | it has {outline crossing: {k} outlined {k:
-        crossing | crossings}}}
-      move: "{ring: this last side} must {if carries: carry track | be blocked}"
+      marks:
+        reads: "{end1(e)} + G"
+        stripes: "G"
+        outline: { edge: "set(edge(c, y) over c in G, y in adj4(c) where y not in G and value(edge(c, y)) = 1)" }
+      wordings:
+        - when: "k = 0"
+          look: >-
+            Every entry to {stripes: the striped block} needs an exit, and no
+            crossing is marked yet
+          move: "{ring: this last side} must {if carries: carry track | be blocked}"
+        - when: "ends = 0"
+          look: >-
+            Every entry to {stripes: the striped block} needs an exit, and it has
+            {outline edge: {k} outlined {k: crossing | crossings}}
+          move: "{ring: this last side} must {if carries: carry track | be blocked}"
+        - when: "rails = 0"
+          look: >-
+            {stripes: The striped block} needs an exit per entry, counting {ends:
+            its lettered end | both lettered ends}
+          move: "{ring: this last side} must {if carries: carry track | be blocked}"
+        - look: >-
+            {stripes: The striped block} needs an exit per entry: {outline edge:
+            {rails} outlined} and {ends: 1 lettered | 2 lettered}
+          move: "{ring: this last side} must {if carries: carry track | be blocked}"

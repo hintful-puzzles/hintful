@@ -9,25 +9,16 @@
  * are `verdictOf`'s table.
  */
 import { describe, expect, it } from "vitest";
-import { tracksGame } from "../../games/tracks/index.ts";
-import {
-  E_NOTRACK,
-  E_TRACK,
-  S_NOTRACK,
-  sEFlags,
-  stateToBoard,
-  type TracksOp,
-  type TracksState,
-} from "../../games/tracks/state.ts";
 import { NAMES } from "../../generated/games/lightup/lightup.compiled.ts";
 import { game as lightupGame } from "../../generated/games/lightup/lightup.game.ts";
 import { game as mathraxGame } from "../../generated/games/mathrax/mathrax.game.ts";
 import * as path from "../../generated/games/path/path.compiled.ts";
 import { game as pathGame } from "../../generated/games/path/path.game.ts";
+import * as tracks from "../../generated/games/tracks/tracks.compiled.ts";
+import { game as tracksGame } from "../../generated/games/tracks/tracks.game.ts";
 import { NAMES as UNRULY_NAMES } from "../../generated/games/unruly/unruly.compiled.ts";
 import { game as unrulyGame } from "../../generated/games/unruly/unruly.game.ts";
-import { D, dirX, dirY, L, R, U } from "../board/square-edges.ts";
-import { marksOf } from "../fill/board.ts";
+import { marksOf, ruledValues } from "../fill/board.ts";
 import { editOf } from "../fill/edit.ts";
 import type { FillParams } from "../fill/game-id.ts";
 import { randomNew } from "../random/index.ts";
@@ -497,38 +488,24 @@ describe("judgeMove, a mark no firing makes", () => {
     state = tracksGame.executeMove(state, res.steps[0].move);
     path.push(state);
   }
-  const answer = stateToBoard(state);
-  const { w, h } = answer;
+  const answer = ruledValues(tracks, state);
   /** The crosses of the answer's open sides not yet marked at `at`, each
    * with whether a square either side already says it. */
-  const crosses = (at: TracksState): { op: TracksOp; shown: boolean }[] => {
-    const b = stateToBoard(at);
-    const rails = (x: number, y: number): number =>
-      [R, U, L, D].filter((d) => sEFlags(b, x, y, d) & E_TRACK).length;
-    const closes = (x: number, y: number): boolean =>
-      (b.sflags[y * w + x] & S_NOTRACK) !== 0 || rails(x, y) === 2;
-    const out: { op: TracksOp; shown: boolean }[] = [];
-    for (let y = 0; y < h; y++)
-      for (let x = 0; x < w; x++)
-        for (const dir of [R, D]) {
-          const [nx, ny] = [x + dirX(dir), y + dirY(dir)];
-          if (nx >= w || ny >= h) continue;
-          if (sEFlags(answer, x, y, dir) & E_TRACK) continue;
-          if (sEFlags(b, x, y, dir) & E_NOTRACK) continue;
-          const op = { kind: "edge", x, y, dir, track: false, set: true } as const;
-          out.push({ op, shown: closes(x, y) || closes(nx, ny) });
-        }
-    return out;
+  const crosses = (at: typeof state): { e: number; shown: boolean }[] => {
+    const held = ruledValues(tracks, at);
+    return [...at.values.keys()]
+      .filter((e) => at.values[e] === 0 && answer[e] === 2)
+      .map((e) => ({ e, shown: held[e] === 2 }));
   };
 
   it("names a cross the board already shows as such, and follows the rest", () => {
     let shown = 0;
     let reached = 0;
     for (const at of [path[0], path[Math.floor(path.length / 2)]])
-      for (const { op, shown: isShown } of crosses(at)) {
-        const after = tracksGame.executeMove(at, { ops: [op] });
+      for (const { e, shown: isShown } of crosses(at)) {
+        const after = tracksGame.executeMove(at, { set: [e, 2] });
         const verdict = tracksJudge(at, after, tracksGame.newUi(at));
-        expect(verdict?.followed, JSON.stringify(op)).toBe(true);
+        expect(verdict?.followed, `edge ${e}`).toBe(true);
         if (isShown) {
           expect(verdict?.words.text).toBe(verdictOf({ kind: "shown" }).words.text);
           shown++;
