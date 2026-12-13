@@ -1,6 +1,9 @@
 ## Next
 
 2.1b: a closed loop's open edges read as none, on the `threading` fixture.
+It belongs in `heldValues` (`fill/board.ts`): `oneLoopHeld`
+(`solve/described-rules.ts`) generalized by `play.trace`'s `takes` and
+`loops`, which Path's full squares then read too.
 
 ## 1. Design
 
