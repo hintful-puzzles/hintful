@@ -1,6 +1,7 @@
 ## Next
 
-2.2d: what a board of chains draws, on `chaining`. Then 2.2g and the flip.
+2.2d, on `chaining`: fold `trace.redraws` into one key naming the numbered
+lines, which the colors and discs read too. Then 2.2g and the flip (2.2h).
 
 ## 1. Design
 
