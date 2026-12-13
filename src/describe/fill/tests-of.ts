@@ -54,28 +54,31 @@ export function wallsOf(
 }
 
 /**
- * `takesOf(sp, cl, c)`: the lines square `c` takes, from a formula for
- * `play.trace.takes`. Nothing where every square takes one number.
+ * `takesOf(sp, cl, c)` and `exitsOf(sp, cl, c)`: the lines square `c` takes
+ * and those that leave the board there, from `play.lines`. Nothing where
+ * `stated` is a number every square shares, or is not stated.
  */
-export function takesOf(
-  takes: number | string | null,
+export function lineCountOf(
+  name: "takesOf" | "exitsOf",
+  where: string,
+  stated: number | string | null,
   env: Env,
   measured: (e: Expr) => Expr,
 ): string[] {
-  if (typeof takes !== "string") return [];
+  if (typeof stated !== "string") return [];
   const out = new Out(1);
   const v = compileExpr(
-    measured(parse(takes)),
+    measured(parse(stated)),
     new Map<string, Val>([["c", { code: "c", sort: elem("cell") }]]),
     { ...env, answer: { repeats: false } },
     out,
   );
-  expect(v, "num", "play trace takes");
+  expect(v, "num", `play ${where}`);
   const body = [...out.text(), `  return ${v.code};`];
   return [
     "",
-    "/** The lines square `c` takes (`play.trace.takes`). */",
-    `export function takesOf(${param("sp", "GridSpace", body)}, ${param("cl", "Dealt", body)}, c: number): number {`,
+    `/** Square \`c\`'s \`play.${where.replace(" ", ".")}\`. */`,
+    `export function ${name}(${param("sp", "GridSpace", body)}, ${param("cl", "Dealt", body)}, c: number): number {`,
     ...body,
     "}",
   ];

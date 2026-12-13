@@ -30,13 +30,7 @@ import type { Clauses } from "../hint/stated.ts";
 import type { PairIndex } from "../render/piece.ts";
 import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
-import {
-  type ClueList,
-  type GridSpace,
-  MARK,
-  PLACE,
-  STRIKE_EDGE,
-} from "../solve/describe-runtime.ts";
+import { type ClueList, MARK, PLACE, STRIKE_EDGE } from "../solve/describe-runtime.ts";
 import { besideAlone } from "./alone.ts";
 import {
   asDealt,
@@ -46,6 +40,7 @@ import {
   heldValues,
   isAnswerOf,
   type LadderedFillModule,
+  lineAt,
   marksOf,
   marksSort,
   solveBoard,
@@ -169,14 +164,6 @@ export function pairPieces(
  * or a callout marks it (`marksSort`). The hint and the solved board's
  * callouts draw each the same way.
  */
-/** Whether a line, an edge holding `primary` on `grid`, runs to square `c`. */
-const lineAt = (
-  sp: GridSpace,
-  grid: CellMarks["grid"],
-  c: number,
-  primary: number,
-): boolean => sp.adj4Edges[c].some((e) => grid[e] === primary);
-
 export function markedSorts<C>(
   module: FillModule<C>,
 ): Readonly<Record<string, MarkedSort<FillBoard<C>>>> {
@@ -361,11 +348,11 @@ export function fillHint<C extends object>(
         }),
     // What the board reads of an open edge is never asked for: a closed
     // group's inside (`play.closed`), beside a value held alone
-    // (`play.alone`), and past the lines a cell takes or a closed loop
-    // (`play.trace`).
+    // (`play.alone`), and past the lines a square can have or a complete
+    // piece of line (`play.lines`).
     ...(module.oneRegion === undefined &&
     module.play?.alone === undefined &&
-    module.play?.trace === undefined &&
+    module.play?.lines === undefined &&
     module.play?.squares === undefined
       ? {}
       : {
@@ -399,10 +386,10 @@ export function fillHint<C extends object>(
     // but opening a wall the board draws, which a claim's reading takes as
     // none, does. And a value held alone empties what else is at its
     // squares, so ruling one of those out in the same step draws nothing. A
-    // drawn board shows what its lines settle, so no step asks a cross for it.
+    // board of lines shows what they settle, so no step asks a cross for it.
     ...((module.oneRegion === undefined || module.play?.claims === undefined) &&
     module.play?.alone === undefined &&
-    module.play?.trace === undefined
+    module.play?.lines === undefined
       ? {}
       : {
           unseen: (
@@ -417,7 +404,7 @@ export function fillHint<C extends object>(
               return (
                 f.value !== alone && besideAlone(spaceOf(module, b), after, alone, f.at)
               );
-            if (module.play?.trace !== undefined) {
+            if (module.play?.lines !== undefined) {
               const rest = after.slice();
               rest[f.at] = 0;
               return (

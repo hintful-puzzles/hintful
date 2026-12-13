@@ -169,9 +169,11 @@ export interface FillModule<C> {
     cl: C,
     c: number,
   ) => boolean)[];
-  /** The lines square `c` takes, on a board whose lines are drawn and take
-   * what each square's clues say (`play.trace.takes`). */
+  /** The lines square `c` takes, where each square's clues say
+   * (`play.lines.takes`). */
   takesOf?(sp: GridSpace, cl: C, c: number): number;
+  /** The lines that leave the board at square `c` (`play.lines.exits`). */
+  exitsOf?(sp: GridSpace, cl: C, c: number): number;
   /** Whether one line runs through the board's numbers in order
    * (`play.trace.redraws.ordered`). */
   ordersLines?(sp: GridSpace, cl: C): boolean;
@@ -227,27 +229,70 @@ export function ruledValues<C>(module: FillModule<C>, board: FillBoard<C>): Uint
   return heldValues(module, board, washedValues(module, board));
 }
 
-/** The lines each square of a board whose lines are drawn takes
- * (`play.trace.takes`): one number for every square, or each square's own. */
+/** The lines each square of a board of lines (`play.lines`) can have on the
+ * board: what it takes less those leaving the board there, and none where the
+ * player marked it to hold none. */
 export function takesAt<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
 ): (c: number) => number {
-  const { takesOf } = module;
-  if (takesOf !== undefined) {
-    const sp = spaceOf(module, board);
-    return (c) => takesOf(sp, board.dealt, c);
-  }
-  const takes = module.play?.trace?.takes;
-  if (takes === undefined) throw new Error("play trace: no lines a square takes");
-  return () => takes;
+  const { takesOf, exitsOf } = module;
+  const stated = module.play?.lines?.takes;
+  if (takesOf === undefined && stated === undefined)
+    throw new Error("play lines: no lines a square takes");
+  const sp = spaceOf(module, board);
+  const none = module.play?.secondary;
+  return (c) =>
+    board.squares?.[c] === none
+      ? 0
+      : (takesOf?.(sp, board.dealt, c) ?? (stated as number)) -
+        (exitsOf?.(sp, board.dealt, c) ?? 0);
+}
+
+/** Whether a line, an edge holding `line` on `grid`, runs to square `c`. */
+export const lineAt = (
+  sp: GridSpace,
+  grid: ArrayLike<number>,
+  c: number,
+  line: number,
+): boolean => sp.adj4Edges[c].some((e) => grid[e] === line);
+
+/** Whether square `c` already holds a line, one drawn to it or leaving the
+ * board there, so it cannot be marked to hold none. */
+export function holdsLine<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  c: number,
+): boolean {
+  const sp = spaceOf(module, board);
+  return (
+    (module.exitsOf?.(sp, board.dealt, c) ?? 0) > 0 ||
+    lineAt(sp, board.values, c, module.play?.primary ?? 0)
+  );
+}
+
+/** Whether the line on edge `e` would give neither of its squares more lines
+ * than it can have. */
+export function lineFits<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  e: number,
+): boolean {
+  const sp = spaceOf(module, board);
+  const line = module.play?.primary;
+  const takes = takesAt(module, board);
+  return [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]].every(
+    (c) =>
+      sp.adj4Edges[c].filter((f) => f !== e && board.values[f] === line).length <
+      takes(c),
+  );
 }
 
 /**
  * The values `g` with what a board reads of an open edge and no technique
  * need state: beside a value held alone (`play.alone`), the blank value; on a
- * board whose lines are drawn (`play.trace`), none at a cell holding all the
- * lines it takes, and none anywhere once a loop is closed where the lines are
+ * board of lines (`play.lines`), none at a square holding all the lines it
+ * can have, and none anywhere once a piece is complete where the lines are
  * one; on
  * a board whose closed groups are regions (`play.closed`), each open edge
  * inside a group the walls close off as the secondary value, none, since no
@@ -264,17 +309,17 @@ export function heldValues<C, G extends Uint8Array | Int8Array | Int16Array>(
   const none = module.play?.secondary;
   const alone = module.play?.alone;
   const blank = module.play?.blank;
-  const trace = module.play?.trace;
-  if (trace !== undefined && wall !== undefined && none !== undefined) {
+  const lines = module.play?.lines;
+  if (lines !== undefined && wall !== undefined && none !== undefined) {
     if (!g.includes(0)) return g;
-    // Here the left button's value is a line, not a wall (`checkTrace`).
+    // Here the left button's value is a line, not a wall (`checkTakes`).
     return linesHeld(
       Uint8Array.from(g),
       spaceOf(module, board),
       wall,
       none,
       takesAt(module, board),
-      trace.loops === true,
+      lines.one === true,
     );
   }
   if (alone !== undefined && blank !== undefined)

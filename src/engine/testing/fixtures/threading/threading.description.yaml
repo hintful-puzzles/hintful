@@ -66,7 +66,8 @@ play:
   blank: 2
   # A square off the loop takes no line, and two side by side have a wall
   # drawn between them.
-  trace: { takes: "2 - 2 * count(k in {c} where clue(bead, k) = 2)", loops: true }
+  lines: { takes: "2 - 2 * count(k in {c} where clue(bead, k) = 2)", one: true }
+  trace: { loops: true }
   walls: "clue(bead, end1(e)) = 2 and clue(bead, end2(e)) = 2"
   carries:
     onward: ", and on along {ring: the next edge | the next edges}"

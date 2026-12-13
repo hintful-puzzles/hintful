@@ -37,8 +37,8 @@ import { recordSitesOf } from "./records.ts";
 import {
   finishedCellsOf,
   highlightedOf,
+  lineCountOf,
   ordersLinesOf,
-  takesOf,
   wallsOf,
   washedOf,
 } from "./tests-of.ts";
@@ -466,6 +466,7 @@ export function playOf(
     highlights,
     whole,
     trace,
+    lines,
     ...rest
   } = p;
   checkClick(p);
@@ -560,13 +561,21 @@ export function playOf(
       ? {}
       : { wash: wash.pref === undefined ? {} : { pref: wash.pref } }),
     ...(walls === undefined ? {} : { walls: true }),
-    // A formula is compiled: `takes` to `takesOf`, `ordered` to `ordersLines`.
+    // A formula is compiled: `takes` to `takesOf`, `exits` to `exitsOf`,
+    // `ordered` to `ordersLines`.
+    ...(lines === undefined
+      ? {}
+      : {
+          lines: {
+            ...(typeof lines.takes === "number" ? { takes: lines.takes } : {}),
+            ...(lines.one === undefined ? {} : { one: true }),
+          },
+        }),
     ...(trace === undefined
       ? {}
       : {
           trace: {
             ...trace,
-            takes: typeof trace.takes === "string" ? undefined : trace.takes,
             ...(trace.numbered === undefined
               ? {}
               : { numbered: { clue: trace.numbered.clue } }),
@@ -602,7 +611,8 @@ export function playOf(
     ...repeatOf(d, env, measured),
     ...washedOf(wash?.when ?? null, env, measured),
     ...wallsOf(walls ?? null, env, measured),
-    ...takesOf(trace?.takes ?? null, env, measured),
+    ...lineCountOf("takesOf", "lines takes", lines?.takes ?? null, env, measured),
+    ...lineCountOf("exitsOf", "lines exits", lines?.exits ?? null, env, measured),
     ...ordersLinesOf(trace?.numbered?.ordered ?? null, env, measured),
     ...finishedCellsOf(finished ?? null, env, measured),
     ...closedOf(closed ?? null, env, measured),

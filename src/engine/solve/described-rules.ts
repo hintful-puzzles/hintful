@@ -63,18 +63,19 @@ export type RulesSpace<State> =
 /**
  * `values`, one per edge of `sp`, `line`, `none` or 0 where undecided, with
  * what the lines make certain of every answer read in place: an open edge at
- * a dot holding `takes` lines holds none, and where the answer is one loop
- * (`loop`), once the lines close a loop, which can only be it, every open edge
- * does. So a loop closed with lines elsewhere is finished as it stands, and a
- * clue it leaves short shows (Loopy's and Pearl's).
+ * a square holding the lines it `takes` holds none, and where the answer is
+ * one piece (`one`), once a piece is complete, every square in it holding all
+ * it takes, which can only be the answer, every open edge does. So a loop or
+ * a path finished with lines elsewhere is finished as it stands, and a clue it
+ * leaves short shows.
  */
 export function linesHeld(
   values: Uint8Array,
   sp: GridSpace,
   line: number,
   none: number,
-  takes: number | ((c: number) => number) = 2,
-  loop = true,
+  takes: (c: number) => number = () => 2,
+  one = true,
 ): Uint8Array {
   const n = sp.cells.length;
   const parent = Int32Array.from({ length: n }, (_, i) => i);
@@ -83,23 +84,26 @@ export function linesHeld(
     return c;
   };
   const lines = new Int32Array(n);
-  let closed = false;
   for (const e of sp.edges) {
     if (values[e] !== line) continue;
     const a = sp.edgeEnds[2 * e];
     const b = sp.edgeEnds[2 * e + 1];
     lines[a]++;
     lines[b]++;
-    const [ra, rb] = [root(a), root(b)];
-    if (ra === rb) closed = true;
-    else parent[ra] = rb;
+    parent[root(a)] = root(b);
   }
-  const takesAt = typeof takes === "number" ? () => takes : takes;
-  const full = (c: number): boolean => lines[c] >= takesAt(c);
+  const full = (c: number): boolean => lines[c] >= takes(c);
+  let complete = false;
+  if (one) {
+    // The pieces with a square still short of its lines.
+    const short = new Set<number>();
+    for (let c = 0; c < n; c++) if (lines[c] > 0 && !full(c)) short.add(root(c));
+    complete = lines.some((l, c) => l > 0 && !short.has(root(c)));
+  }
   for (const e of sp.edges)
     if (
       values[e] === 0 &&
-      ((loop && closed) || full(sp.edgeEnds[2 * e]) || full(sp.edgeEnds[2 * e + 1]))
+      (complete || full(sp.edgeEnds[2 * e]) || full(sp.edgeEnds[2 * e + 1]))
     )
       values[e] = none;
   return values;

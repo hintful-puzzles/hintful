@@ -62,6 +62,7 @@ play:
   primary: 1
   secondary: 2
   blank: 2
+  lines: { takes: 2, one: true }
   squares:
     mark: flag
     line: mark a square as holding a line

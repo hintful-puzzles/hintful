@@ -2662,11 +2662,11 @@
               "description": "Beside `trace`, what the rules carry on from the lines a hint's step draws (`engine/hint/carried.ts`): by technique id, in the order said, what the step adds to its move for that technique's lines, a clause whose `{ring: words}` are those edges. A step draws every line a named technique offers because of what the step set, to the end of the run, so the player is not asked for it a square at a time. The technique is one of the ladder's, run where it stands; one stated beneath a technique that decides the same is only ever carried, and states no words.",
               "additionalProperties": { "$ref": "#/$defs/clause" }
             },
-            "trace": {
+            "lines": {
               "type": "object",
               "required": ["takes"],
               "additionalProperties": false,
-              "description": "On an answer on the edges whose `primary` value is a line, `secondary` a cross and `blank` the cross, lines are drawn from square to square (`engine/mechanics/line-drawing.ts`): the left button drags a line along the edges it passes, draws back over its end to take steps back, takes lines up where it passes only lines, and clicks an edge; the right button crosses one and drags to cross every edge it passes; and from the keyboard the cursor walks the squares, Enter starting and drawing a line, Ctrl+arrow drawing one side and Shift+arrow crossing it. No square takes more than `takes` lines, a number or a formula of `c` reading the clues (one line where a numbered square is a path's end), so an open edge at a square holding them reads as the `blank` value to the rules, the live errors, the hint and the deal. With `loops`, the answer's lines are one closed loop: a drag back onto its first square closes one there, and once the lines close a loop every open edge reads as `blank`, so a clue it leaves short shows.",
+              "description": "On an answer on the edges whose `primary` value is a line, `secondary` a cross and `blank` the cross, what a square's lines are. No square takes more than `takes` lines, a number or a formula of `c` reading the clues (one line where a numbered square is a path's end), less its `exits`, a formula of `c` counting the lines that leave the board there, and none where the player marked it to hold none (`squares`). An open edge at a square holding all it takes reads as the `blank` value to the rules, the live errors, the hint and the deal, and a line past that is refused, as is marking none on a square a line runs to or leaves by. With `one`, the answer's lines are one piece, a loop or a path, so once a piece is complete, every square in it holding all it takes, every open edge reads as `blank`, and a clue it leaves short shows.",
               "properties": {
                 "takes": {
                   "anyOf": [
@@ -2674,6 +2674,15 @@
                     { "$ref": "#/$defs/formula" }
                   ]
                 },
+                "exits": { "$ref": "#/$defs/formula" },
+                "one": { "const": true }
+              }
+            },
+            "trace": {
+              "type": "object",
+              "additionalProperties": false,
+              "description": "Beside `lines`, the lines are drawn from square to square (`engine/mechanics/line-drawing.ts`): the left button drags a line along the edges it passes, draws back over its end to take steps back, takes lines up where it passes only lines, and clicks an edge; the right button crosses one and drags to cross every edge it passes; and from the keyboard the cursor walks the squares, Enter starting and drawing a line, Ctrl+arrow drawing one side and Shift+arrow crossing it. No drag, click or key gives a square more than it takes. With `loops`, a drag back onto its first square closes a loop there.",
+              "properties": {
                 "loops": { "const": true },
                 "numbered": {
                   "type": "object",

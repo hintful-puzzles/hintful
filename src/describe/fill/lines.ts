@@ -11,21 +11,17 @@ import {
   type PlayJson,
 } from "../description.ts";
 
-/** Refuses `trace` or `squares` on a board they do not fit. */
+/** Refuses `lines`, `trace` or `squares` on a board they do not fit. */
 export function checkLines(json: DescriptionJson, d: Description, p: PlayJson): void {
-  checkTrace(json, d, p);
+  checkTakes(json, p);
+  checkTrace(d, p);
   checkSquares(json, p);
 }
 
-/** Refuses lines drawn square to square (`trace`) off an answer on the edges
- * whose buttons are a line and the cross open edges read as, or beside an
- * input of the edges' own. */
-function checkTrace(json: DescriptionJson, d: Description, p: PlayJson): void {
-  if (p.carries !== undefined && p.trace === undefined)
-    throw new CompileError(
-      "play carries: it carries lines drawn, and there is no `trace`",
-    );
-  if (p.trace === undefined) return;
+/** Refuses what a square's lines are (`lines`) off an answer on the edges
+ * whose buttons are a line and the cross open edges read as. */
+function checkTakes(json: DescriptionJson, p: PlayJson): void {
+  if (p.lines === undefined) return;
   const paint = (v?: number) => (v === undefined ? undefined : p.values?.[v]?.paint);
   if (
     json.answer.value.sort !== "edge" ||
@@ -34,8 +30,20 @@ function checkTrace(json: DescriptionJson, d: Description, p: PlayJson): void {
     p.blank !== p.secondary
   )
     throw new CompileError(
-      "play trace: an answer on the edges with `primary` a line, `secondary` a cross, and `blank` the cross",
+      "play lines: an answer on the edges with `primary` a line, `secondary` a cross, and `blank` the cross",
     );
+}
+
+/** Refuses lines drawn square to square (`trace`) without `lines`, or beside
+ * an input of the edges' own. */
+function checkTrace(d: Description, p: PlayJson): void {
+  if (p.carries !== undefined && p.trace === undefined)
+    throw new CompileError(
+      "play carries: it carries lines drawn, and there is no `trace`",
+    );
+  if (p.trace === undefined) return;
+  if (p.lines === undefined)
+    throw new CompileError("play trace: it draws lines, and there is no `lines`");
   const numbered = p.trace.numbered?.clue;
   if (numbered !== undefined && d.clueKinds.get(numbered)?.at !== "cell")
     throw new CompileError(

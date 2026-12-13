@@ -216,11 +216,17 @@ export interface FillPlay {
    * the walls close off is a single region (`oneRegion`): such a group, its
    * rules all holding there, is shaded finished. */
   readonly closed?: true;
-  /** On an answer on the edges, the lines are drawn from square to square
-   * (`trace-input.ts`): how many a square takes (absent where each square's
-   * clues say, `FillModule.takesOf`), and whether a drag closes a loop. */
-  readonly trace?: {
+  /** On an answer on the edges whose values are a line and a cross, what a
+   * square's lines are: how many it takes (absent where each square's clues
+   * say, `FillModule.takesOf`), and whether the answer's lines are one
+   * piece. */
+  readonly lines?: {
     readonly takes?: number;
+    readonly one?: true;
+  };
+  /** Beside `lines`, they are drawn from square to square
+   * (`trace-input.ts`), and whether a drag closes a loop. */
+  readonly trace?: {
     readonly loops?: true;
     /** The clue kind the lines run through: a stroke draws the line ahead
      * again (`mechanics/line-ahead.ts`), and each piece is colored by its

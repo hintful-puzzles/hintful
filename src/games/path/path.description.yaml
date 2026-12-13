@@ -279,8 +279,9 @@ play:
   primary: 1
   secondary: 2
   blank: 2
-  trace:
+  lines:
     takes: "takes(c)"
+  trace:
     numbered: { clue: number, ordered: "step = 1" }
   walls: "clue(wall, e) = 1"
   plain: [number]

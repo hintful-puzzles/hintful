@@ -16,13 +16,13 @@ adds.
 - **THEN** the two edges between them hold the line, in one move that one
   undo takes back
 
-### Requirement: A born game reads what its drawn lines settle
+### Requirement: A born game reads what its lines settle
 
-Where a born game's lines are drawn and a square takes at most so many, an
-open edge at a square holding them SHALL read as no line to the live errors,
-the deal, the search and the hint, and no hint step SHALL ask the player to
-cross it out. Where the answer is one closed loop, every open edge SHALL so
-read once the lines close a loop.
+Where a born game's answer is lines on edges and a square can have at most so
+many, an open edge at a square holding them, or at one the player marked to
+hold none, SHALL read as no line to the live errors, the deal, the search and
+the hint, and no hint step SHALL ask the player to cross it out. A line
+leaving the board SHALL count as one of its square's.
 
 #### Scenario: A loop closed short of a number
 
@@ -34,6 +34,36 @@ read once the lines close a loop.
 
 - **WHEN** a hint step's lines give a square all the lines it takes
 - **THEN** the step asks for no cross on that square's other edges
+
+#### Scenario: A square marked to hold no line
+
+- **WHEN** the player marks a square to hold none
+- **THEN** its open edges read as no line
+
+### Requirement: A born game reads a complete piece of line as the answer
+
+Where the answer is one piece of line, a loop or a path, every open edge SHALL
+read as no line once a piece is complete, every square in it holding all it
+takes.
+
+#### Scenario: A path finished short of a clue
+
+- **WHEN** the player's lines join a path's two ways off the board and leave a
+  clue unmet
+- **THEN** the clue shows as broken, with no cross drawn by the player
+
+### Requirement: A born game refuses what its lines rule out
+
+Where a born game states what a square's lines are, no press SHALL lay a line
+at a square that can have no more, and none SHALL mark as holding none a
+square a line runs to or leaves the board by. A cross on an edge SHALL still
+be the player's to lay or take off.
+
+#### Scenario: A third line
+
+- **WHEN** a square holds its two lines and a third edge of it is pressed for
+  a line
+- **THEN** no move is made
 
 ### Requirement: A born drawn hint step draws what the rules carry on
 
@@ -55,8 +85,9 @@ line a rule offered before the step SHALL stay a step of its own.
 
 ### Requirement: A born drawn square's lines may come from its clues
 
-A born game whose lines are drawn SHALL be able to state how many lines each
-square takes as a formula of the clues. No drag, click or key SHALL give a
+A born game of lines on edges SHALL be able to state how many lines each
+square takes as a formula of the clues, and how many of them leave the board
+there. No drag, click or key SHALL give a
 square more, and an open edge at a square holding its own number of lines
 SHALL read as no line.
 

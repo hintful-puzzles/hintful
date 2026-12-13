@@ -18,7 +18,7 @@ import {
 } from "../input/pointer.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { rulesOf } from "./answer.ts";
-import { marksOf, paramSpaceOf, ruledValues } from "./board.ts";
+import { holdsLine, lineFits, marksOf, paramSpaceOf, ruledValues } from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 
@@ -199,6 +199,75 @@ describe("a fill board whose squares are marked", () => {
     const got = game.hint.plan(board);
     if (!got.ok) throw new Error(got.error);
     expect(got.steps.flatMap((s) => (s.move as Edit).square ?? [])).toEqual([]);
+  });
+
+  describe("whose squares take two lines", () => {
+    const line = (a: number, b: number): Edit => ({ set: [sp.edgeOf(a, b), LINE] });
+    const played = (...moves: Edit[]) =>
+      moves.reduce((b, m) => applyEdit(flagging, b, m), fresh());
+    /** What the rules read edge `a`-`b` as. */
+    const ruled = (board: ReturnType<typeof fresh>, a: number, b: number) =>
+      ruledValues(flagging, board)[sp.edgeOf(a, b)];
+    const edge = (a: number, b: number) => ({
+      x: (near(a).x + near(b).x) / 2,
+      y: (near(a).y + near(b).y) / 2,
+    });
+
+    it("refuses a third line at a square", () => {
+      const board = played(line(1, 4), line(3, 4));
+      expect(press(LEFT_BUTTON, edge(4, 5), board)).toBeNull();
+      // Its cross still goes, and a line at the squares beside it.
+      expect(press(RIGHT_BUTTON, edge(4, 5), board)).toEqual({
+        set: [sp.edgeOf(4, 5), CROSS],
+      });
+      expect(press(LEFT_BUTTON, edge(2, 5), board)).toEqual({
+        set: [sp.edgeOf(2, 5), LINE],
+      });
+    });
+
+    it("refuses a line at a square marked to hold none, and that mark on a square with one", () => {
+      const none = played({ square: [4, CROSS] });
+      expect(press(LEFT_BUTTON, edge(4, 5), none)).toBeNull();
+      expect(press(RIGHT_BUTTON, near(1), played(line(0, 1)))).toBeNull();
+      expect(press(LEFT_BUTTON, near(1), played(line(0, 1)))).toEqual({
+        square: [1, LINE],
+      });
+    });
+
+    it("reads a full square's open edges, and an unused one's, as none", () => {
+      expect(ruled(fresh(), 4, 5)).toBe(0);
+      expect(ruled(played(line(1, 4), line(3, 4)), 4, 5)).toBe(CROSS);
+      expect(ruled(played({ square: [4, CROSS] }), 4, 5)).toBe(CROSS);
+    });
+
+    it("reads every open edge as none once a piece of line is complete", () => {
+      // A loop round the top left four squares.
+      const loop = played(line(0, 1), line(1, 4), line(4, 3), line(3, 0));
+      expect(ruled(loop, 5, 8)).toBe(CROSS);
+      const open = played(line(0, 1), line(1, 4), line(4, 3));
+      expect(ruled(open, 5, 8)).toBe(0);
+    });
+
+    it("counts a line leaving the board as one of a square's two", () => {
+      // The fixture deals no exit; a module saying square 0 has one.
+      const exiting = {
+        ...flagging,
+        exitsOf: (_s: unknown, _d: unknown, c: number) => (c === 0 ? 1 : 0),
+      };
+      const board = played(line(0, 1));
+      expect(ruledValues(exiting, board)[sp.edgeOf(0, 3)]).toBe(CROSS);
+      expect(lineFits(exiting, fresh(), sp.edgeOf(0, 1))).toBe(true);
+      expect(lineFits(exiting, board, sp.edgeOf(0, 3))).toBe(false);
+      expect(holdsLine(exiting, fresh(), 0)).toBe(true);
+      // From that exit to square 1's end of line is a piece still open; with
+      // an exit at each end it is complete.
+      expect(ruledValues(exiting, board)[sp.edgeOf(5, 8)]).toBe(0);
+      const both = {
+        ...flagging,
+        exitsOf: (_s: unknown, _d: unknown, c: number) => (c < 2 ? 1 : 0),
+      };
+      expect(ruledValues(both, board)[sp.edgeOf(5, 8)]).toBe(CROSS);
+    });
   });
 
   describe("is drawn", () => {

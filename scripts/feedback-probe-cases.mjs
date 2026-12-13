@@ -3998,9 +3998,15 @@ export const MODULES = [
       },
       {
         within: "linesHeld",
-        why: "a closed loop leaves the edges off it open",
-        find: "((loop && closed) ||",
+        why: "a complete piece of line leaves the edges off it open",
+        find: "(complete ||",
         replace: "(false ||",
+      },
+      {
+        within: "linesHeld",
+        why: "a piece with a square short of its lines is complete",
+        find: "!short.has(root(c))",
+        replace: "true",
       },
     ],
   },
@@ -4134,6 +4140,40 @@ export const MODULES = [
         why: "a board with no rim is walled round anyway",
         find: "((y === 0 ? rim : walled(i - w, i)) ? TOP : 0) |",
         replace: "((y === 0 ? true : walled(i - w, i)) ? TOP : 0) |",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/board.ts",
+    testedVia: [
+      "src/engine/fill/buttons.ts",
+      "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "takesAt",
+        why: "a square marked to hold no line takes its two still",
+        find: "board.squares?.[c] === none",
+        replace: "false",
+      },
+      {
+        within: "takesAt",
+        why: "a line leaving the board is not one of a square's two",
+        find: "(exitsOf?.(sp, board.dealt, c) ?? 0);",
+        replace: "0;",
+      },
+      {
+        within: "holdsLine",
+        why: "a square a line leaves the board by may be marked to hold none",
+        find: "(module.exitsOf?.(sp, board.dealt, c) ?? 0) > 0 ||",
+        replace: "",
+      },
+      {
+        within: "lineFits",
+        why: "a third line is laid at a square",
+        find: "takes(c),",
+        replace: "takes(c) + 1,",
       },
     ],
   },
@@ -6477,6 +6517,12 @@ export const MODULES = [
       "src/generated/engine/testing/fixtures/flagging/flagging.compiled.ts",
     ],
     cases: [
+      {
+        within: "fillInput",
+        why: "a square a line runs to is marked to hold none",
+        find: "if (v === secondary && play.lines !== undefined && holdsLine(module, b, s))",
+        replace: "if (false)",
+      },
       {
         within: "fillInput",
         why: "a right press in a square marks the edge nearest it",

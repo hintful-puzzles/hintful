@@ -426,7 +426,9 @@ description author acts on:
   the answer a square at a time, and a board is solved only with every mark
   holding, where the answer's lines settle none of them for the player. A
   technique states it by striking from the mark, and the hint asks the player
-  to set it, unless a line already runs to the square and says so.
+  to set it, unless a line already runs to the square and says so. No line
+  goes to a square marked to hold none (`play.lines`), and no such mark on a
+  square a line runs to.
 - **A mark on the cells may name a clue** (`notation: "one of clues(kind)"`,
   Galaxies' arrow): read `arrow(c)`, the clue or none, and made by
   `mark(c, q)`, which is false where `c` names another clue. Its `means`

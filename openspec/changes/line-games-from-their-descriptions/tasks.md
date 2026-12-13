@@ -59,9 +59,9 @@ reads its gap entry again against its tree and records how much of its
       second line drawing.
   - [x] 2.3a A mark on a square beside an answer on the edges (gaps 1, 2):
         `play.squares`, on `flagging`.
-  - [ ] 2.3b What the marks and lines settle (5, 14): no third line and no
-        mark against a line refused, a full or unused square's open edges
-        read as none (the lines a square takes less its exits).
+  - [x] 2.3b What the marks and lines settle (5, 14): `play.lines`, moved out
+        of `play.trace`. A cross over a line stays the player's, which
+        upstream refused: list it at 2.3h.
   - [ ] 2.3c The drags (3, 4): a left drag from a square holding a line
         sweeps edges, any other marks squares along a row or column.
   - [ ] 2.3d Givens as sides on a square, the square lifted (6); the ID's

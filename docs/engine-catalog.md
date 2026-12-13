@@ -1244,9 +1244,11 @@ each piece's color, the whole numbers, the pieces broken and the win flash's
 way. Draw such a line with `path-arrow.ts`. A born game takes it
 by `play.trace` (`fill/trace-input.ts`), and the numbered lines by its
 `numbered`. Adopting it:
-[`input.md`](./input.md) § "The line drag". What a born drawn board reads of
-its open edges is `play.trace`'s (`linesHeld`). Where the clues say how many
-lines each square takes, `takes` is a formula; walls the board gives are
+[`input.md`](./input.md) § "The line drag". A born board of lines on edges,
+drawn or swept, says what a square's lines are in `play.lines`, which is what
+it reads of its open edges (`linesHeld`) and refuses of a press (`lineFits`,
+`holdsLine`): `takes`, a formula where the clues say; `exits`, the lines
+leaving the board there; and `one` where the answer is one loop or path. walls the board gives are
 `play.walls`, drawn as bars and never on the rim. Such a board draws a clue as
 a disc (`play.stones`), offers its squares as a lattice's dots
 (`play.lattice`), and, where its answer is one loop, runs the win flash round

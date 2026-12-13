@@ -201,7 +201,8 @@ play:
   primary: 1
   secondary: 2
   blank: 2
-  trace: { takes: 2, loops: true }
+  lines: { takes: 2, one: true }
+  trace: { loops: true }
   # What the pearls' own rules carry on from a line is drawn with the step
   # that draws it (the owner, 2026-09-27): asked a step each, they teach
   # nothing.

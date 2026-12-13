@@ -58,6 +58,8 @@ import {
   type Clues,
   type FillBoard,
   type FillModule,
+  holdsLine,
+  lineFits,
   listOf,
   spaceOf,
 } from "./board.ts";
@@ -252,12 +254,18 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       if (s >= 0) {
         const was = b.squares?.[s] ?? 0;
         const v = to(was);
-        return v === was ? null : { square: [s, v] };
+        if (v === was) return null;
+        // A square a line runs to or leaves by holds one.
+        if (v === secondary && play.lines !== undefined && holdsLine(module, b, s))
+          return null;
+        return { square: [s, v] };
       }
       const c = elementAt(b, t);
       if (c < 0) return null;
       const v = to(b.values[c]);
       if (b.fixed[c] || v === b.values[c]) return null;
+      if (v === primary && play.lines !== undefined && !lineFits(module, b, c))
+        return null;
       // Beside a value held alone, nothing else goes.
       if (v !== 0 && v !== play.alone && taken(b, c)) return null;
       return { set: [c, v] };
