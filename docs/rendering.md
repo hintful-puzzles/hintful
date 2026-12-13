@@ -623,7 +623,7 @@ grid while a gesture is live, and paints only what they say:
   moving the rule fails the typecheck.
 - **`rules.grid` reads what one rule makes certain of every answer**, so a
   statement read alone sees it as the player does: Light Up's lit square
-  holds no bulb; and in a one-loop game (`oneLoopHeld`, Loopy
+  holds no bulb; and in a one-loop game (`linesHeld`, Loopy
   and Pearl) an open edge at a dot with two lines is none, and every open
   edge is once a loop closes, so the loop and the lines apart from it are
   each finished, and a clue it leaves short shows; and in a game of regions

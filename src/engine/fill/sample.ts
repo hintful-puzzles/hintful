@@ -31,6 +31,7 @@ export type Sample =
   | GroupSample
   | AreasSample
   | LinesSample
+  | LoopSample
   | PictureSample
   | PiecesSample
   | LatinSample
@@ -72,6 +73,17 @@ export function wallsOf(
   for (const e of sp.edges)
     g[e] = parts[sp.edgeEnds[2 * e]] === parts[sp.edgeEnds[2 * e + 1]] ? rest : value;
   return g;
+}
+
+/** One loop through the cells, an answer on the edges, `loop.value` on its
+ * edges and `rest` on every other (`loop-sample.ts`). `toward` names the
+ * clues whose sites the loop is grown to hold more of, by kind their value. */
+export interface LoopSample {
+  readonly loop: {
+    readonly value: number;
+    readonly toward?: Readonly<Record<string, number>>;
+  };
+  readonly rest: number;
 }
 
 /** A Latin square on the board, its values `1` to its side. */

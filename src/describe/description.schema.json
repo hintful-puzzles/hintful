@@ -2661,7 +2661,7 @@
               "type": "object",
               "required": ["takes"],
               "additionalProperties": false,
-              "description": "On an answer on the edges whose `primary` value is a line, `secondary` a cross and `blank` the cross, lines are drawn from square to square (`engine/mechanics/line-drawing.ts`): the left button drags a line along the edges it passes, draws back over its end to take steps back, takes lines up where it passes only lines, and clicks an edge; the right button crosses one and drags to cross every edge it passes; and from the keyboard the cursor walks the squares, Enter starting and drawing a line, Ctrl+arrow drawing one side and Shift+arrow crossing it. No square takes more than `takes` lines. With `loops`, a drag back onto its first square closes a loop there.",
+              "description": "On an answer on the edges whose `primary` value is a line, `secondary` a cross and `blank` the cross, lines are drawn from square to square (`engine/mechanics/line-drawing.ts`): the left button drags a line along the edges it passes, draws back over its end to take steps back, takes lines up where it passes only lines, and clicks an edge; the right button crosses one and drags to cross every edge it passes; and from the keyboard the cursor walks the squares, Enter starting and drawing a line, Ctrl+arrow drawing one side and Shift+arrow crossing it. No square takes more than `takes` lines, so an open edge at a square holding them reads as the `blank` value to the rules, the live errors, the hint and the deal. With `loops`, the answer's lines are one closed loop: a drag back onto its first square closes one there, and once the lines close a loop every open edge reads as `blank`, so a clue it leaves short shows.",
               "properties": {
                 "takes": { "type": "integer", "minimum": 1, "maximum": 4 },
                 "loops": { "const": true }
@@ -4741,6 +4741,28 @@
                       "type": "integer",
                       "minimum": 1
                     }
+                  }
+                },
+                {
+                  "type": "object",
+                  "description": "The answer as one loop through the cells of a grid of two or more each way, on its edges: `value` on the loop's and `rest` on every other, grown at random round the faces where four cells meet (`engine/generate/loopgen.ts`). With `toward`, by clue kind at a cell a value, the growth leans to loops holding more cells where such a clue holds (Pearl's black pearls); such a meaning reads the answer alone, and one reading more than two squares from its cell steers worse.",
+                  "required": ["loop", "rest"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "loop": {
+                      "type": "object",
+                      "required": ["value"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": { "type": "integer", "minimum": 1 },
+                        "toward": {
+                          "type": "object",
+                          "additionalProperties": { "type": "integer" },
+                          "minProperties": 1
+                        }
+                      }
+                    },
+                    "rest": { "type": "integer", "minimum": 1 }
                   }
                 },
                 {

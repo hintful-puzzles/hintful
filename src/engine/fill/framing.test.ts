@@ -32,6 +32,7 @@ import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.t
 import { encodeAnswer } from "./answer.ts";
 import {
   type FillBoard,
+  heldValues,
   newBoard,
   paramSpaceOf,
   ruledValues,
@@ -672,6 +673,25 @@ describe("a claim: a group walled round a number, open inside, its walls none un
         `a step only opens the walled region: ${step.explanation}`,
       ).toBe(false);
     }
+  });
+
+  it("asks, at no step of a plan, to open an edge the board already fills", () => {
+    const { board } = claimedBoard();
+    const got = game.hint.plan(board, undefined, game.newUi(board));
+    if (!got.ok) throw new Error(got.error);
+    let b = board;
+    let opening = 0;
+    for (const step of got.steps) {
+      const set = (step.move as Edit).set ?? [];
+      const held = heldValues(framing, b, b.values);
+      for (let i = 0; i < set.length; i += 2) {
+        if (set[i + 1] !== 2) continue;
+        opening++;
+        expect(held[set[i]], step.explanation).not.toBe(2);
+      }
+      b = game.executeMove(b, step.move as Edit);
+    }
+    expect(opening).toBeGreaterThan(0);
   });
 
   it("finds a claim that takes a square its rectangle does not wrong where it opens an edge the answer walls", () => {

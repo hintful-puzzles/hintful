@@ -23,7 +23,7 @@ import {
   rangeMask,
   tilingSpace,
 } from "../../engine/solve/describe-runtime.ts";
-import { describedRules, oneLoopHeld } from "../../engine/solve/described-rules.ts";
+import { describedRules, linesHeld } from "../../engine/solve/described-rules.ts";
 import {
   describedLadder,
   type Ladder,
@@ -153,7 +153,7 @@ export function recordedEdges(
 export const rules: RulesOf<PearlState> = describedRules(pearl, {
   grid: (s) => {
     const g = geometryOf(s.w, s.h);
-    return oneLoopHeld(recordedEdges(s, g), g.sp, LINE, NONE);
+    return linesHeld(recordedEdges(s, g), g.sp, LINE, NONE);
   },
   space: (s) => geometryOf(s.w, s.h).sp,
   deals: (s) => [dealtOf(s.clues)],

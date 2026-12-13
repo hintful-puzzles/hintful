@@ -314,9 +314,12 @@ export function fillHint<C extends object>(
           },
         }),
     // What the board reads of an open edge is never asked for: a closed
-    // group's inside (`play.closed`), and beside a value held alone
-    // (`play.alone`).
-    ...(module.oneRegion === undefined && module.play?.alone === undefined
+    // group's inside (`play.closed`), beside a value held alone
+    // (`play.alone`), and past the lines a cell takes or a closed loop
+    // (`play.trace`).
+    ...(module.oneRegion === undefined &&
+    module.play?.alone === undefined &&
+    module.play?.trace === undefined
       ? {}
       : {
           holds: (b: FillBoard<C>, grid: CellMarks["grid"], f: MovedFact) =>
@@ -325,9 +328,11 @@ export function fillHint<C extends object>(
     // Where a claim's inside is drawn as its fill, opening it draws nothing;
     // but opening a wall the board draws, which a claim's reading takes as
     // none, does. And a value held alone empties what else is at its
-    // squares, so ruling one of those out in the same step draws nothing.
+    // squares, so ruling one of those out in the same step draws nothing. A
+    // drawn board shows what its lines settle, so no step asks a cross for it.
     ...((module.oneRegion === undefined || module.play?.claims === undefined) &&
-    module.play?.alone === undefined
+    module.play?.alone === undefined &&
+    module.play?.trace === undefined
       ? {}
       : {
           unseen: (
@@ -342,6 +347,14 @@ export function fillHint<C extends object>(
               return (
                 f.value !== alone && besideAlone(spaceOf(module, b), after, alone, f.at)
               );
+            if (module.play?.trace !== undefined) {
+              const rest = after.slice();
+              rest[f.at] = 0;
+              return (
+                f.value === module.play.secondary &&
+                heldValues(module, b, rest)[f.at] === f.value
+              );
+            }
             return (
               b.values[f.at] === 0 && heldValues(module, b, grid)[f.at] === f.value
             );

@@ -3984,6 +3984,49 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/solve/described-rules.ts",
+    testedVia: [
+      "src/engine/fill/board.ts",
+      "src/generated/engine/testing/fixtures/threading/threading.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "linesHeld",
+        why: "a dot holding every line it takes leaves its other edges open",
+        find: "lines[sp.edgeEnds[2 * e]] >= takes ||",
+        replace: "false ||",
+      },
+      {
+        within: "linesHeld",
+        why: "a closed loop leaves the edges off it open",
+        find: "((loop && closed) ||",
+        replace: "(false ||",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/loop-sample.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/threading/threading.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "loopBias",
+        why: "a turned edge's sites are read at its ends alone",
+        find: "for (const n of sp.adj4[c]) out.add(n);",
+        replace: "",
+      },
+      {
+        within: "sampleLoop",
+        why: "the loop is grown with no lean toward its sites",
+        find: ": loopBias(sample, sp, sites);",
+        replace: ": undefined;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/fill/trace-input.ts",
     testedVia: [
       "src/engine/fill/game.ts",
@@ -4592,6 +4635,12 @@ export const MODULES = [
         why: "a step asks for crosses the domino it lays clears",
         find: "besideAlone(spaceOf(module, b), after, alone, f.at)",
         replace: "false",
+      },
+      {
+        within: "fillHint",
+        why: "a step asks for crosses the lines it draws settle",
+        find: "f.value === module.play.secondary &&",
+        replace: "false &&",
       },
       {
         within: "fillHint",

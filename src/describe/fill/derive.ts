@@ -275,6 +275,30 @@ function recordsDerived(
   return `${kind}: { n: ${kind}_${last}.length, ${fields.map(([f]) => `${f}: ${kind}_${f}`).join(", ")} }`;
 }
 
+/** `loopSites(g, sp, at)`, how many of the sites a loop sample is grown
+ * toward (`deal.sample.loop.toward`) the answer `g` holds at cell `at`. */
+function loopSitesOf(
+  json: DescriptionJson,
+  readingAnswer: ReadonlySet<string>,
+): string[] {
+  const sample = sampleOf(json);
+  if (sample === null || !("loop" in sample)) return [];
+  const toward = Object.entries(sample.loop.toward ?? {});
+  if (toward.length === 0) return [];
+  for (const [kind] of toward)
+    if (!readingAnswer.has(kind))
+      throw new CompileError(
+        `deal sample loop: ${kind}'s meaning reads more than the answer`,
+      );
+  return [
+    "",
+    "/** How many of the sites the loop is grown toward are at cell `at`. */",
+    "export function loopSites(g: ArrayLike<number>, sp: GridSpace, at: number): number {",
+    `  return ${toward.map(([k, v]) => `Number(clueHolds_${k}(g, sp, at, ${v}))`).join(" + ")};`,
+    "}",
+  ];
+}
+
 /**
  * For a description whose deal samples an answer: `clueHolds_<kind>(g, sp,
  * at, v)`, whether a clue of each kind at `at` valued `v` holds of the whole
@@ -341,6 +365,9 @@ export function derivedClues(
     ...(everySet === null ? [] : [everySet]),
   ];
   const tally = tallyKindOf(json) ?? undefined;
+  /** The kinds whose `clueHolds` reads the answer and the space alone, which
+   * a loop sample's `toward` may name. */
+  const readingAnswer = new Set<string>();
   /** Whether a kind sits at the dealt partition's parts, whose cells its
    * meaning reads off the partition. */
   const atParts = (c: { at: string }): boolean => grown.includes(c.at);
@@ -456,6 +483,16 @@ export function derivedClues(
       ...out.text(),
       `  return ${means.code};`,
     ];
+    if (
+      group === undefined &&
+      by === undefined &&
+      !parts &&
+      !readsSizes.yes &&
+      !before &&
+      per === null &&
+      c.at === "cell"
+    )
+      readingAnswer.add(kind);
     holds.push(
       "",
       group === undefined && by === undefined
@@ -657,6 +694,7 @@ export function derivedClues(
         )
         .join(", ")} };`,
     );
+  holds.push(...loopSitesOf(json, readingAnswer));
   return [
     ...holds,
     "",

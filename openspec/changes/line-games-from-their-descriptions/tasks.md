@@ -1,9 +1,7 @@
 ## Next
 
-2.1b: a closed loop's open edges read as none, on the `threading` fixture.
-It belongs in `heldValues` (`fill/board.ts`): `oneLoopHeld`
-(`solve/described-rules.ts`) generalized by `play.trace`'s `takes` and
-`loops`, which Path's full squares then read too.
+2.1d: a clue disc on a cell over edges, the win wave and the look preference
+(design.md § "The gap list (1.1)", Pearl 5 to 7), on the `threading` fixture.
 
 ## 1. Design
 
@@ -24,14 +22,18 @@ reads its gap entry again against its tree and records how much of its
 - [ ] 2.1 Pearl born.
   - [x] 2.1a `play.trace`, on `threading` (Pearl 1). The flip writes the
         Controls paragraph (no `{{controls}}`) and looks at the frames.
-  - [ ] 2.1b A closed loop's open edges read as none (2).
-  - [ ] 2.1c A loop grown as the deal (3), and hiding per value (4) or
-        its removal.
+  - [x] 2.1b A closed loop's and a full square's open edges read as none
+        (2): `linesHeld`; `trace.loops` states the answer is one loop.
+  - [x] 2.1c A loop grown as the deal (3): `sample.loop`, with `toward`.
+        Hiding per value (4) is not built (see 2.1f).
   - [ ] 2.1d A clue disc on a cell over edges (5), the win wave (6), the
         look preference (7).
   - [ ] 2.1e Carried lines and evident crosses in a step (8), the hint's
         supplied terms restated, keep-track checked.
-  - [ ] 2.1f The `d`-less ID (9), then the flip.
+  - [ ] 2.1f The `d`-less ID (9), then the flip. It hides any pearl, and
+        keeps that only if its boards' black and white counts hold up beside
+        HEAD's; it times the loop's lean, a formula where the hand-written
+        one kept flat arrays.
 - [ ] 2.2 Path born.
 - [ ] 2.3 Tracks born.
 - [ ] 2.4 Wordtrail born.

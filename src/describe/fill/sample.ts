@@ -38,6 +38,7 @@ export function sampledValue(sample: SampleJson | null): number {
     return 0;
   if ("dominoes" in sample) return sample.dominoes.value;
   if ("lines" in sample) return sample.lines.value;
+  if ("loop" in sample) return sample.loop.value;
   if ("picture" in sample) return sample.picture.value;
   if ("pieces" in sample) return sample.pieces.value;
   return sample.scatter.value;
@@ -182,6 +183,13 @@ export function checkSample(
       !sizeSettings(settings).some((s) => s.id === count)
     )
       throw new CompileError(`deal sample: ${count} is no size the params give`);
+  }
+  if (sample !== null && "loop" in sample) {
+    if (json.answer.value.sort !== "edge" || json.space.grid === undefined)
+      throw new CompileError("deal sample loop: an answer on a grid's edges");
+    for (const [kind, v] of Object.entries(sample.loop.toward ?? {}))
+      if (d.clueKinds.get(kind)?.at !== "cell" || !Number.isInteger(v))
+        throw new CompileError(`deal sample loop: ${kind} is no clue kind at a cell`);
   }
   const unpair = json.deal?.unpair;
   if (unpair !== undefined) {

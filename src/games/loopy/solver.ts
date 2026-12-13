@@ -34,7 +34,7 @@ import {
   STRIKE_EDGE,
   tilingSpace,
 } from "../../engine/solve/describe-runtime.ts";
-import { describedRules, oneLoopHeld } from "../../engine/solve/described-rules.ts";
+import { describedRules, linesHeld } from "../../engine/solve/described-rules.ts";
 import type { FactGraph } from "../../engine/solve/fact-graph.ts";
 import {
   compiledRung,
@@ -79,7 +79,7 @@ export function dealtOf(clues: Int8Array): loopy.Dealt {
 
 export const rules: RulesOf<LoopyState> = describedRules(loopy, {
   grid: (s) =>
-    oneLoopHeld(Uint8Array.from(s.lines, describedOf), tilingSpace(s.grid), LINE, NONE),
+    linesHeld(Uint8Array.from(s.lines, describedOf), tilingSpace(s.grid), LINE, NONE),
   space: (s) => tilingSpace(s.grid),
   deals: (s) => [dealtOf(s.clues)],
 });

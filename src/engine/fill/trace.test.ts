@@ -27,7 +27,8 @@ import { walkHints } from "../testing/hint-walk.ts";
 import type { AnyGame } from "../testing/input-probe.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { expectDragRepeatsThePress } from "../testing/sweep-probe.ts";
-import { type FillBoard, paramSpaceOf } from "./board.ts";
+import { rulesOf } from "./answer.ts";
+import { type FillBoard, heldValues, paramSpaceOf, ruledValues } from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import { traceInput } from "./trace-input.ts";
@@ -208,6 +209,59 @@ describe("a fill board whose lines are drawn", () => {
       }).recording.ops.filter((o) => o.op === "line" && o.color === COL_CURSOR);
       // One square's corner brackets, two strokes a corner.
       expect(lines).toHaveLength(8);
+    });
+  });
+
+  describe("reads what the lines settle", () => {
+    const lay = (...squares: number[]) => {
+      const set: number[] = [];
+      for (let i = 1; i < squares.length; i++)
+        set.push(sp.edgeOf(squares[i - 1], squares[i]), LINE);
+      return applyEdit(threading, fresh().board, { set });
+    };
+    const read = (b: FillBoard<threading.Dealt>, a: number, z: number) =>
+      heldValues(threading, b, b.values)[sp.edgeOf(a, z)];
+
+    it("with no line at an edge of a square that has its two", () => {
+      const b = lay(0, 1, 2);
+      expect(read(b, 1, 4)).toBe(CROSS);
+      // Squares 0 and 2 have one line each, so their other edges stay open.
+      expect([read(b, 0, 3), read(b, 2, 5)]).toEqual([0, 0]);
+      expect(b.values[sp.edgeOf(1, 4)]).toBe(0);
+    });
+
+    it("with no line anywhere else once a loop is closed", () => {
+      const b = lay(0, 1, 4, 3, 0);
+      expect(read(b, 7, 8)).toBe(CROSS);
+      expect(ruledValues(threading, b).includes(0)).toBe(false);
+      // Square 2's number is 2 and the loop left it out, which shows.
+      expect(rulesOf(threading).violations(b, ruledValues(threading, b))).not.toEqual(
+        [],
+      );
+    });
+
+    it("and asks for no cross it reads already", () => {
+      let asked = 0;
+      walkHints(
+        game,
+        { steps: 200 },
+        {
+          shown: (step, _i, b) => {
+            const move = step.move as Edit;
+            // The board the step was asked of, which the midend keeps private.
+            const before = (
+              b.midend as unknown as { state: FillBoard<threading.Dealt> }
+            ).state;
+            const held = heldValues(threading, before, before.values);
+            const set = move.set ?? [];
+            for (let i = 0; i < set.length; i += 2) {
+              asked++;
+              expect(held[set[i]] === CROSS && set[i + 1] === CROSS).toBe(false);
+            }
+          },
+        },
+      );
+      expect(asked).toBeGreaterThan(0);
     });
   });
 

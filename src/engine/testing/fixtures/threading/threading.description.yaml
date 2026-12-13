@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../../../../describe/description.schema.json
 
-# A fixture, not a game: lines drawn from square to square, no square taking
-# more than two, each number counting the lines at its square, for the fill
-# engine's tests of lines drawn square to square (`play.trace`), on a
+# A fixture, not a game: one loop drawn from square to square, each number
+# counting the lines at its square, for the fill engine's tests of lines drawn
+# square to square (`play.trace`) and of a loop sampled as a deal, on a
 # description that names no game.
 game: threading
 produces: lines
@@ -25,9 +25,26 @@ define:
   lines(c): "count(e in round(c) where value(e) = 1)"
   # The edges of S not yet decided.
   open(S): "{e in S where not known(e)}"
+  # Whether square c has a way through that fits the edges known, with edge e
+  # as d: two lines or none, and as many as its number where it has one.
+  fits(c, e, d): >-
+    exists fill g of round(c) from cand
+    where g(e) = d
+    and (count(x in round(c) where g(x) = 1) = 0
+    or count(x in round(c) where g(x) = 1) = 2)
+    and (clue(number, c) = none
+    or count(x in round(c) where g(x) = 1) = clue(number, c)): true
 shape:
-  # No square takes more than two lines.
-  - "forall c in cells: lines(c) <= 2"
+  # A square takes two lines, or none.
+  - "forall c in cells: lines(c) = 0 or lines(c) = 2"
+rules:
+  # The lines are one loop: every square with a line reaches every other
+  # along them, and there is a line.
+  loop: >-
+    (exists e in edges: value(e) = 1)
+    and (forall L = {e in edges where value(e) = 1},
+    a in cells where lines(a) > 0, b in cells where lines(b) > 0:
+    b in through(a, L))
 clues:
   # The lines at a square.
   number: { at: cell, value: "range(0, 2)", means: "count(e in round(at) where value(e) = 1) = v" }
@@ -45,11 +62,11 @@ play:
     ring: the edges the step decides.
     outline: the number the step reasons from.
 deal:
-  answer: each edge a line at three in ten
+  answer: a loop grown at random, leaning to squares off it
   number: every square's, then each hidden while the board still finishes
   tier: the one tier
   sample:
-    scatter: { value: 1, share: 0.3 }
+    loop: { value: 1, toward: { number: 0 } }
     rest: 2
   hide: number
 id:
@@ -73,6 +90,9 @@ kindWords:
   fillWord: "must be a line"
 names:
   numberCount: "a number's count of lines"
+  square: "a square's only way through"
+  closed: "the loop already closed"
+  earlyLoop: "a loop closing too early"
 # A board loads only where deduction solves it, so it has the one step that
 # solves the boards its tests load.
 techniques:
@@ -83,3 +103,36 @@ techniques:
     tier: Easy
     with:
       terms: { placed: "n < v(q)", clue: "v(q)" }
+  # A square's ways through: two lines or none, two where a number is.
+  - kind: ways.lock
+    as: square
+    tier: Easy
+    with:
+      group: "c in cells"
+      sides: round(c)
+      fits: "fits(c, e, @)"
+      every: exists
+    says:
+      terms: { c: c }
+      marks: { outline: "{c}" }
+      look: "{outline: this square} has one way left for its lines"
+      move: "settle {ring: this edge | these edges}"
+  # The lines are closed, so they are the loop and every other edge is empty.
+  - kind: loop.closed
+    as: closed
+    tier: Easy
+    with: { lines: lines }
+    says:
+      terms: {}
+      marks: {}
+  # An edge whose squares the lines already join would close a loop early.
+  - kind: loop.early
+    as: earlyLoop
+    tier: Easy
+    with:
+      elsewhere: "exists c in cells: c not in G and lines(c) > 0"
+      terms: { e: e }
+      marks: { reads: "{end1(e), end2(e)}", outline: "G" }
+      line: outline
+      off: "true"
+      offWords: leaves lines out

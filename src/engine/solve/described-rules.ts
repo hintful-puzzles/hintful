@@ -62,17 +62,19 @@ export type RulesSpace<State> =
 
 /**
  * `values`, one per edge of `sp`, `line`, `none` or 0 where undecided, with
- * what "the lines are one loop, two at each dot they pass" makes certain of
- * every answer read in place: an open edge at a dot with two lines holds
- * none, and once the lines close a loop, which can only be the loop, every
- * open edge does. So a loop closed with lines elsewhere is finished as it
- * stands, and a clue it leaves short shows (Loopy's and Pearl's).
+ * what the lines make certain of every answer read in place: an open edge at
+ * a dot holding `takes` lines holds none, and where the answer is one loop
+ * (`loop`), once the lines close a loop, which can only be it, every open edge
+ * does. So a loop closed with lines elsewhere is finished as it stands, and a
+ * clue it leaves short shows (Loopy's and Pearl's).
  */
-export function oneLoopHeld(
+export function linesHeld(
   values: Uint8Array,
   sp: GridSpace,
   line: number,
   none: number,
+  takes = 2,
+  loop = true,
 ): Uint8Array {
   const n = sp.cells.length;
   const parent = Int32Array.from({ length: n }, (_, i) => i);
@@ -95,7 +97,9 @@ export function oneLoopHeld(
   for (const e of sp.edges)
     if (
       values[e] === 0 &&
-      (closed || lines[sp.edgeEnds[2 * e]] === 2 || lines[sp.edgeEnds[2 * e + 1]] === 2)
+      ((loop && closed) ||
+        lines[sp.edgeEnds[2 * e]] >= takes ||
+        lines[sp.edgeEnds[2 * e + 1]] >= takes)
     )
       values[e] = none;
   return values;

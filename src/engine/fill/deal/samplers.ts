@@ -13,6 +13,7 @@ import { inHexagon } from "../../solve/describe-runtime.ts";
 import { type Clues, elementsOf, topValue } from "../board.ts";
 import { dividePartition } from "../divide.ts";
 import { sampleGroup } from "../group-table.ts";
+import { sampleLoop } from "../loop-sample.ts";
 import { piecesOf } from "../params/tally.ts";
 import {
   type AreasSample,
@@ -67,6 +68,7 @@ type SampleKey =
   | "dominoes"
   | "group"
   | "lines"
+  | "loop"
   | "picture"
   | "pieces"
   | "latin"
@@ -140,6 +142,7 @@ const SAMPLERS: {
     return { g: got.g, grown: null, blank: got.blank };
   },
   lines: (sample, cx) => answer(sampleLines(sample, cx.sp, cx.sizes, cx.rs)),
+  loop: (sample, cx) => answer(sampleLoop(sample, cx.sp, cx.rs, cx.module.loopSites)),
   picture: (sample, cx) => answer(samplePicture(sample, cx.sp, cx.rs)),
   pieces: (sample, cx) =>
     answer(samplePieces(sample, cx.sp.w, cx.sp.h, piecesOf(cx.deal, cx.p), cx.rs)),

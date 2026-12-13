@@ -23,6 +23,7 @@ import {
   sizesOf,
 } from "../game-id.ts";
 import type { GrowSizes } from "../grow.ts";
+import type { LoopSites } from "../loop-sample.ts";
 import type { SearchedFillModule } from "../search.ts";
 import { type HideSettings, hideSettingsOf } from "./hide-settings.ts";
 import type { BesideKind, OneInKind } from "./one-in.ts";
@@ -49,6 +50,8 @@ export type DealtFillModule<C> = SearchedFillModule<C> &
     ): C;
     /** The most each kind's clue may be. */
     readonly clueMax: ClueMax<C>;
+    /** The sites a sampled loop is grown toward (`deal.sample.loop.toward`). */
+    loopSites?: LoopSites;
     growBy?(sp: GridSpace, sizes: Readonly<Record<string, number>>): GrowSizes;
     /** By kind dealt one in a group (`deal.oneIn`), a clue's group and its
      * value there. */

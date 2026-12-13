@@ -21,7 +21,7 @@ import {
   type StatedCallout,
   type Violation,
 } from "../solve/describe-runtime.ts";
-import { regionsHeld } from "../solve/described-rules.ts";
+import { linesHeld, regionsHeld } from "../solve/described-rules.ts";
 import {
   type Caps,
   type CompiledLadder,
@@ -219,7 +219,10 @@ export function ruledValues<C>(module: FillModule<C>, board: FillBoard<C>): Uint
 
 /**
  * The values `g` with what a board reads of an open edge and no technique
- * need state: beside a value held alone (`play.alone`), the blank value; on
+ * need state: beside a value held alone (`play.alone`), the blank value; on a
+ * board whose lines are drawn (`play.trace`), none at a cell holding all the
+ * lines it takes, and none anywhere once a loop is closed where the lines are
+ * one; on
  * a board whose closed groups are regions (`play.closed`), each open edge
  * inside a group the walls close off as the secondary value, none, since no
  * answer has a wall there. `g` itself where none changes, and a copy where
@@ -235,6 +238,19 @@ export function heldValues<C, G extends Uint8Array | Int8Array | Int16Array>(
   const none = module.play?.secondary;
   const alone = module.play?.alone;
   const blank = module.play?.blank;
+  const trace = module.play?.trace;
+  if (trace !== undefined && wall !== undefined && none !== undefined) {
+    if (!g.includes(0)) return g;
+    // Here the left button's value is a line, not a wall (`checkTrace`).
+    return linesHeld(
+      Uint8Array.from(g),
+      spaceOf(module, board),
+      wall,
+      none,
+      trace.takes,
+      trace.loops === true,
+    );
+  }
   if (alone !== undefined && blank !== undefined)
     return readBeside(spaceOf(module, board), g, alone, blank);
   if (oneRegion === undefined || wall === undefined || none === undefined) return g;
