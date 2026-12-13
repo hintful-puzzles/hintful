@@ -889,21 +889,21 @@ built first. So the next family's order is the question, as the bar says:
 route task 1.4's filing takes it up, ordering by shared needs and saying
 which of them each later game expects to find built.
 
-**4. Cost.** `compare-cost` with five rounds, instructions in G, the
-hand-written game then the born one:
+**4. Cost.** `compare-cost` with five rounds, after Decision 24,
+instructions in G, the hand-written game then the born one:
 
 | Game | Walk | Deal | Tries, walk | Hint steps |
 | --- | --- | --- | --- | --- |
-| Palisade | 2.25, 2.48 (1.1×) | 13.21, 15.64 (1.2×) | 4,267, 6,530 | 1,464, 1,025 |
-| Separate | 1.41, 1.80 (1.3×) | 12.75, 17.71 (1.4×) | 2,388, 3,489 | 1,043, 1,047 |
-| Rect | 2.45, 3.63 (1.5×) | 19.52, 37.57 (1.9×) | 1,589, 2,613 | 409, 410 |
-| Galaxies | 3.84, 5.49 (1.4×) | 4.49, 6.80 (1.5×) | 6,590, 7,877 | 1,357, 1,357 |
-| Filling | 1.60, 2.45 (1.5×) | 8.86, 8.67 (1.0×) | 2,912, 3,099 | 153, 154 |
-| Dominosa | 4.46, 4.87 (1.1×) | 31.20, 12.36 (0.4×) | 5,294, 4,533 | 1,368, 1,368 |
-| Slant | 1.66, 3.95 (2.4×) | 4.65, 4.36 (0.9×) | 2,537, 1,887 | 754, 514 |
+| Palisade | 2.25, 2.48 (1.1×) | 13.23, 15.61 (1.2×) | 4,267, 6,530 | 1,464, 1,025 |
+| Separate | 1.42, 1.80 (1.3×) | 12.76, 17.58 (1.4×) | 2,388, 3,489 | 1,043, 1,047 |
+| Rect | 2.44, 3.65 (1.5×) | 19.49, 37.35 (1.9×) | 1,589, 2,613 | 409, 410 |
+| Galaxies | 3.84, 5.43 (1.4×) | 4.50, 6.10 (1.4×) | 6,590, 7,877 | 1,357, 1,357 |
+| Filling | 1.60, 2.59 (1.6×) | 8.86, 8.73 (1.0×) | 2,912, 3,099 | 153, 154 |
+| Dominosa | 4.46, 4.88 (1.1×) | 31.20, 12.38 (0.4×) | 5,294, 4,533 | 1,368, 1,368 |
+| Slant | 1.66, 3.95 (2.4×) | 4.65, 4.37 (0.9×) | 2,537, 1,887 | 754, 514 |
 
 Both trees leave the same boards unsolved, all Unreasonable. Where a walk
-or a deal tries more (Palisade, Separate, Rect), that is the compiled ladder
+or a deal tries more (Palisade, Separate, Rect, Galaxies), that is the compiled ladder
 run by its tiers where the hand-written solver chose; where it tries no more
 (Filling, Slant), each try is dearer, which was not profiled. Neither
 reaches a player: bundled as the app is, a hint plan asked afresh on each

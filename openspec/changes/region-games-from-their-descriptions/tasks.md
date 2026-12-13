@@ -1,6 +1,6 @@
 ## Next
 
-3.1, then 3.2: every game of the change is born.
+3.2: the change is judged; archive it.
 
 ## 1. Design
 
@@ -170,8 +170,6 @@ Subtasks are added as each game starts.
 
 ## 3. Judged
 
-- [ ] 3.1 The family judged by `docs/descriptions.md` § "Judging a family
-      moved onto its description" against a worktree of `a5fdd0a08`,
-      recorded in design.md § "The figures (3.1)". Verify:
-      `npm run test:hint-sweeps`, then the gate, pass.
+- [x] 3.1 The family judged (2026-12-13): design.md § "The figures (3.1)"
+      and § "Decisions" 24, which the cost bar asked for.
 - [ ] 3.2 Archive with the last commit; mark the route's task 1.3 done.

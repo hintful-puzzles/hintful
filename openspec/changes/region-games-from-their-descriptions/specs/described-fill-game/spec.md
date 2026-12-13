@@ -310,8 +310,8 @@ it; and written by the ID's `dots` over the centers in reading order.
 
 A clue kind at a point (`at: point`), the rim's points included, SHALL be
 drawn as a disc where its grid lines cross, wholly on the canvas, its rim and
-number red where it breaks and in the hint's color where a step reads it,
-and printed in its point's place in the board's text. A run-letter stream's
+number red where it breaks and in the hint's color where a step reads it, a
+lone digit at half a tile, and printed in its point's place in the board's text. A run-letter stream's
 `digits` SHALL write it over the points in reading order, refusing a number
 above the squares at its point.
 
@@ -322,16 +322,33 @@ above the squares at its point.
   each drawn on a disc there, and the ID is written back the same
 - **AND** `2c2d` is refused as out of range
 
+### Requirement: A board with clues on its cells' corners washes its cursor
+
+Where clues are drawn at points, which cover the cells' corners, the cursor
+SHALL be a wash of its whole square, in notes mode too.
+
+#### Scenario: A cursor among four numbers
+
+- **WHEN** the cursor is on a square with a disc at each corner
+- **THEN** the square is washed
+
 ### Requirement: A value may be a line from corner to corner
 
 A value's `paint` SHALL be `falling` (`\`) or `rising` (`/`), a line from
 corner to corner of its square, red where a rule breaks there, and its `key`
-SHALL allow `\` and `/`.
+SHALL allow `\` and `/`. A line spills past its corners, and the squares
+beside each corner SHALL draw that spill, so lines meeting at a point join.
 
 #### Scenario: A loop on the leaning fixture
 
 - **WHEN** four lines on the board close a loop
 - **THEN** those four are drawn red, and no other
+
+#### Scenario: Two lines meeting across a corner
+
+- **WHEN** two squares corner to corner hold lines ending at their shared
+  point
+- **THEN** the other two squares there each draw a spill into their corner
 
 ### Requirement: Dot runs may be written in upstream Galaxies' open form
 
