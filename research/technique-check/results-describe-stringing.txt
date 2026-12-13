@@ -1,0 +1,8 @@
+..  stringing  onlyNext: not proved whole in time, asked on 128 boards: no defect
+ok  stringing  onlyNext                       3  held     (want sound   )  1152 queries  120.0s
+ok  stringing  onlyNext (planted)             3  unsound  (want unsound )     1 queries    3.1s   at cell 0
+ok  src/engine/testing/fixtures/stringing/stringing.description.yaml#onlyNext: recorded held, proved whole on 0 of 1 boards and asked on sampled answers on the rest
+..  stringing  onlyBefore: not proved whole in time, asked on 128 boards: no defect
+ok  stringing  onlyBefore                     3  held     (want sound   )  1024 queries  120.0s
+ok  stringing  onlyBefore (planted)           3  unsound  (want unsound )     1 queries    1.4s   at cell 0
+ok  src/engine/testing/fixtures/stringing/stringing.description.yaml#onlyBefore: recorded held, proved whole on 0 of 1 boards and asked on sampled answers on the rest
