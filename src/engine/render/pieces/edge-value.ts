@@ -36,6 +36,10 @@ export interface EdgeValuePainter {
   /** The part of the mark that lies in `tile`, on its side `d` (up, right,
    * down, left), in `color`. */
   paint(dr: GameDrawing, tile: Rect, d: number, color: number): void;
+  /** The same part a pixel wider, in the edge's `color`, drawn under every
+   * side of a square before any of them where the mark's own color needs one
+   * to read. */
+  under?(dr: GameDrawing, tile: Rect, d: number, color: number): void;
 }
 
 /** The middle of `tile`'s side `d`. */
@@ -70,6 +74,22 @@ const wall: EdgeValuePainter = {
   },
 };
 
+/** The half of a line that lies in `tile` on its side `d`, `wider` pixels
+ * past the line's own width all round. */
+function lineHalf(tile: Rect, d: number, wider: number): Rect {
+  const half = Math.floor(tile.w / 2);
+  const t = Math.max(1, half >> 2) + wider;
+  const cx = tile.x + half;
+  const cy = tile.y + half;
+  const to = sideMiddle(tile, d);
+  return {
+    x: Math.min(cx, to.x) - t,
+    y: Math.min(cy, to.y) - t,
+    w: Math.abs(to.x - cx) + 2 * t + 1,
+    h: Math.abs(to.y - cy) + 2 * t + 1,
+  };
+}
+
 /** A line: Pearl's and Tracks' laid line, from the square's middle to the
  * side, with a cap at the middle where it meets the square's other lines. */
 const line: EdgeValuePainter = {
@@ -77,22 +97,10 @@ const line: EdgeValuePainter = {
   above: " | ",
   colors: () => [INK],
   paint(dr, tile, d, color) {
-    const half = Math.floor(tile.w / 2);
-    const t = Math.max(1, half >> 2);
-    const cx = tile.x + half;
-    const cy = tile.y + half;
-    const to = sideMiddle(tile, d);
-    const x0 = Math.min(cx, to.x) - t;
-    const y0 = Math.min(cy, to.y) - t;
-    dr.drawRect(
-      {
-        x: x0,
-        y: y0,
-        w: Math.abs(to.x - cx) + 2 * t + 1,
-        h: Math.abs(to.y - cy) + 2 * t + 1,
-      },
-      color,
-    );
+    dr.drawRect(lineHalf(tile, d, 0), color);
+  },
+  under(dr, tile, d, color) {
+    dr.drawRect(lineHalf(tile, d, 1), color);
   },
 };
 

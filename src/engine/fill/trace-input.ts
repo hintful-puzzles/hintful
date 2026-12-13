@@ -24,7 +24,6 @@ import {
   lineDrawing,
   OPEN,
 } from "../mechanics/line-drawing.ts";
-import type { ClueList } from "../solve/describe-runtime.ts";
 import {
   type Clues,
   type FillBoard,
@@ -33,6 +32,7 @@ import {
   takesAt,
 } from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
+import { numberedLines } from "./numbered.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 
 /** What the input reads of its draw state. */
@@ -77,30 +77,16 @@ export function traceInput<C extends Clues<C>, D extends Tiled>(
   const valueFor = (mark: EdgeMark): number =>
     mark === LINE ? primary : mark === CROSS ? secondary : 0;
 
-  const numbers = trace.redraws?.numbers;
-  const ahead = (b: FillBoard<C>, i: number, toward: number): number[] => {
-    const list = b.dealt[numbers as keyof C] as ClueList;
-    const takes = takesAt(module, b);
-    return lineAhead(
-      {
-        g: grid(b),
-        lined: (e) => markOf(b.values[spaceEdge(b, e)]) === LINE,
-        numberAt: (at) => (list.byAt[at] < 0 ? 0 : list.v[list.byAt[at]]),
-        takes,
-        ordered: module.ordersLines?.(spaceOf(module, b), b.dealt) ?? false,
-        highest: list.v.reduce((m, v) => Math.max(m, v), 0),
-      },
-      i,
-      toward,
-    );
-  };
+  const numbered = trace.numbered?.clue;
+  const ahead = (b: FillBoard<C>, i: number, toward: number): number[] =>
+    lineAhead(numberedLines(module, b, numbered as string, primary), i, toward);
 
   const rules: LineRules<FillBoard<C>> = {
     mark: (b, e) => markOf(b.values[spaceEdge(b, e)]),
     takes: (b, i) => takesAt(module, b)(i),
     loops: trace.loops === true,
     fixed: (b, e) => b.fixed[spaceEdge(b, e)] !== 0,
-    ...(numbers === undefined ? {} : { restarts: ahead }),
+    ...(numbered === undefined ? {} : { restarts: ahead }),
   };
   const moveOf = (b: FillBoard<C>, changes: readonly EdgeChange[]): Edit => ({
     set: changes.flatMap((c) => [spaceEdge(b, c.edge), valueFor(c.mark)]),

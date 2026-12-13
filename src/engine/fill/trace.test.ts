@@ -9,8 +9,8 @@ import { describe, expect, it } from "vitest";
 import * as chaining from "../../generated/engine/testing/fixtures/chaining/chaining.compiled.ts";
 import * as threading from "../../generated/engine/testing/fixtures/threading/threading.compiled.ts";
 import * as pearl from "../../generated/games/pearl/pearl.compiled.ts";
-import { BLACK, WHITE } from "../color/colors.ts";
-import { DRAG_ADD, DRAG_REMOVE, wallFill } from "../color/palette.ts";
+import { BLACK, FREE, WHITE } from "../color/colors.ts";
+import { DRAG_ADD, DRAG_REMOVE, givenSurface, wallFill } from "../color/palette.ts";
 import { COL_CURSOR, COL_ERROR, COL_FLASH, COL_FLASH_LEAD } from "../color/roles.ts";
 import { UI_UPDATE } from "../contract/game.ts";
 import { carrier } from "../hint/carried.ts";
@@ -27,6 +27,8 @@ import {
   RIGHT_BUTTON,
   RIGHT_RELEASE,
 } from "../input/pointer.ts";
+import { CHAIN_COLORS } from "../mechanics/line-chains.ts";
+import { type Flash, NO_FLASH } from "../render/win-wave.ts";
 import { walkHints } from "../testing/hint-walk.ts";
 import type { AnyGame } from "../testing/input-probe.ts";
 import { walkHint } from "../testing/plan-walk.ts";
@@ -561,5 +563,113 @@ describe("a stroke on a board of lines through numbers", () => {
 
   it("draws a number's whole line again from the number", () => {
     expect(linesAfter(1, "1g1", [drawn, [0, 3, 4]])).toEqual(["0-3", "3-4"]);
+  });
+
+  const boardOf = (ruleset: number, desc: string, set: number[] = []) => {
+    const board = lined.newState({ w: 3, h: 3, diff: 0, sizes: { ruleset } }, desc);
+    return set.length === 0 ? board : applyEdit(chaining, board, { set });
+  };
+  const drawn3 = (
+    state: ReturnType<typeof boardOf>,
+    flash: Flash = NO_FLASH,
+  ): RecordingDrawing => {
+    const dr = new RecordingDrawing(lined.colors([1, 1, 1]));
+    lined.redraw(dr, preferredDrawState(lined, state), {
+      prev: null,
+      state,
+      dir: 1,
+      ui: lined.newUi(state),
+      animTime: 0,
+      flash,
+    });
+    return dr;
+  };
+  /** The colors the board is drawn in, and its frame after a line along each
+   * of `ways`. */
+  const frame = (ruleset: number, desc: string, ...ways: number[][]) => {
+    const set = ways.flatMap((way) =>
+      way.slice(1).flatMap((c, i) => [space.edgeOf(way[i], c), LINE]),
+    );
+    // Drawn straight from the board: a few numbers on so small a board seldom
+    // have one answer, which a game ID must.
+    const colors = lined.colors([1, 1, 1]);
+    const recording = drawn3(boardOf(ruleset, desc, set));
+    const inks = (color: number) => String(colors[color]);
+    const chain = new Set(FREE.slice(0, CHAIN_COLORS).map(String));
+    /** The filled rects, a line's halves, by the ink of each. */
+    const lines = (match: (ink: string) => boolean) =>
+      recording.ops.flatMap((o) =>
+        o.op === "rect" && match(inks(o.color)) ? [inks(o.color)] : [],
+      );
+    return {
+      chained: lines((ink) => chain.has(ink)),
+      red: lines((ink) => ink === inks(COL_ERROR)),
+      /** The inks of the discs' fills. */
+      discs: recording.ops.flatMap((o) =>
+        o.op === "circle" && chain.has(inks(o.fill)) ? [inks(o.fill)] : [],
+      ),
+      /** How many discs have the hollow of a number whose lines are open. */
+      open: recording.ops.filter(
+        (o) => o.op === "circle" && inks(o.fill) === String(givenSurface([1, 1, 1])),
+      ).length,
+    };
+  };
+
+  it("colors each stretch of the line by the number it comes from", () => {
+    // 1 and 2 at the top corners, 3 at the bottom right, one line through all.
+    const whole = frame(0, "1a2e3", [0, 1, 2, 5, 4, 3, 6, 7, 8]);
+    // The stretch from the 1, two edges, and the one from the 2, six.
+    expect(new Set(whole.chained).size).toBe(2);
+    expect(whole.chained).toHaveLength(16);
+    expect(new Set(whole.discs).size).toBe(3);
+    expect([whole.red.length, whole.open]).toEqual([0, 0]);
+  });
+
+  it("fills a number's disc once its lines are whole", () => {
+    expect(frame(1, "1g1").open).toBe(2);
+    expect(frame(1, "1g1", [0, 1, 2]).open).toBe(2);
+    expect(frame(1, "1g1", [0, 1, 2, 5, 8]).open).toBe(0);
+    // Joined, with a branch off the line: a broken piece fills no disc.
+    expect(frame(1, "1g1", [0, 1, 2, 5, 8], [1, 4]).open).toBe(2);
+  });
+
+  it("draws a piece that breaks a rule red whole", () => {
+    // From the 1 down to the 3, past the 2.
+    const got = frame(0, "1a2e3", [0, 3, 6, 7, 8]);
+    expect(got.red).toHaveLength(8);
+    expect(got.chained).toEqual([]);
+    // A loop through no number breaks no number's clue, only the rule, at the
+    // loop's lines: the tail on to the 3 is red as part of the piece.
+    expect(frame(0, "1a2e3", [3, 4, 7, 6, 3], [4, 5, 8]).red).toHaveLength(12);
+  });
+
+  it("runs the win flash along the lines from the 1", () => {
+    const way = [0, 1, 2, 5, 4, 3, 6, 7, 8];
+    const board = boardOf(
+      0,
+      "1a2e3",
+      way.slice(1).flatMap((c, i) => [space.edgeOf(way[i], c), LINE]),
+    );
+    const size = lined.preferredTileSize;
+    const run = winFlashRun(
+      (flash) => drawn3(board, flash).ops,
+      (ops) =>
+        ops.flatMap((o) =>
+          o.op === "rect" &&
+          (o.color === COL_FLASH || o.color === COL_FLASH_LEAD) &&
+          o.w * o.h < (size * size) / 2
+            ? [JSON.stringify([o.x, o.y, o.w, o.h])]
+            : [],
+        ),
+    );
+    expect(new Set(run.frames.flat()).size).toBe(16);
+    // The first half of the line from the 1 lights before the last half into
+    // the 3.
+    const firstAt = (predicate: (r: number[]) => boolean) =>
+      run.frames.findIndex((f) => f.some((s) => predicate(JSON.parse(s))));
+    const nearOne = firstAt(([x, y]) => x < size && y < size);
+    const nearThree = firstAt(([x, y]) => x > 1.7 * size && y > 1.7 * size);
+    expect(nearOne).toBeGreaterThanOrEqual(0);
+    expect(nearOne).toBeLessThan(nearThree);
   });
 });

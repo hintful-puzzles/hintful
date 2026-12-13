@@ -4067,6 +4067,50 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/fill/numbered.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/chaining/chaining.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "numberedLines",
+        why: "a line through numbers in order is read as joining like numbers",
+        find: "ordered: module.ordersLines?.(sp, b.dealt) ?? false,",
+        replace: "ordered: false,",
+      },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/render/layers/chains.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/chaining/chaining.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "chainsFor",
+        why: "a number that no longer agrees with its piece breaks nothing",
+        find: "if (b.values[e] === play.primary) from.push(sp.edgeEnds[2 * e]);",
+        replace: "continue;",
+      },
+      {
+        within: "chainsFor",
+        why: "no number's disc fills",
+        find: "word |= NUMBER_WHOLE;",
+        replace: "word |= 0;",
+      },
+      {
+        within: "chainOrder",
+        why: "the win flash sweeps the board instead of running along the lines",
+        find: ": chainSteps(numberedLines(module, b, numbered, play.primary as number));",
+        replace: ": null;",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/render/region-walls.ts",
     testedVia: [
       "src/engine/fill/game.ts",
@@ -4089,12 +4133,6 @@ export const MODULES = [
       "src/generated/engine/testing/fixtures/threading/threading.compiled.ts",
     ],
     cases: [
-      {
-        within: "traceInput",
-        why: "a line through numbers in order is read as joining like numbers",
-        find: "ordered: module.ordersLines?.(spaceOf(module, b), b.dealt) ?? false,",
-        replace: "ordered: false,",
-      },
       {
         within: "traceInput",
         why: "a square takes any number of lines",

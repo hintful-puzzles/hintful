@@ -250,9 +250,15 @@ function checkTrace(json: DescriptionJson, d: Description, p: PlayJson): void {
     throw new CompileError(
       "play trace: an answer on the edges with `primary` a line, `secondary` a cross, and `blank` the cross",
     );
-  const numbers = p.trace.redraws?.numbers;
-  if (numbers !== undefined && d.clueKinds.get(numbers)?.at !== "cell")
-    throw new CompileError(`play trace redraws: ${numbers} is no clue kind at a cell`);
+  const numbered = p.trace.numbered?.clue;
+  if (numbered !== undefined && d.clueKinds.get(numbered)?.at !== "cell")
+    throw new CompileError(
+      `play trace numbered: ${numbered} is no clue kind at a cell`,
+    );
+  if (numbered !== undefined && p.trace.loops === true)
+    throw new CompileError(
+      "play trace: `loops` and `numbered`, and a loop has no ends",
+    );
   const beside = (["alone", "claims", "sweepWith", "picks", "links"] as const).filter(
     (k) => p[k] !== undefined,
   );
@@ -595,9 +601,9 @@ export function playOf(
           trace: {
             ...trace,
             takes: typeof trace.takes === "string" ? undefined : trace.takes,
-            ...(trace.redraws === undefined
+            ...(trace.numbered === undefined
               ? {}
-              : { redraws: { numbers: trace.redraws.numbers } }),
+              : { numbered: { clue: trace.numbered.clue } }),
           },
         }),
     ...(finished === undefined ? {} : { finished: true }),
@@ -631,7 +637,7 @@ export function playOf(
     ...washedOf(wash?.when ?? null, env, measured),
     ...wallsOf(walls ?? null, env, measured),
     ...takesOf(trace?.takes ?? null, env, measured),
-    ...ordersLinesOf(trace?.redraws?.ordered ?? null, env, measured),
+    ...ordersLinesOf(trace?.numbered?.ordered ?? null, env, measured),
     ...finishedCellsOf(finished ?? null, env, measured),
     ...closedOf(closed ?? null, env, measured),
     ...highlightedOf(highlights, env, measured),

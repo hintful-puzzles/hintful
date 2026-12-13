@@ -89,8 +89,11 @@ export function fillSetup<C extends Clues<C>>(
   );
   /** The clue kind drawn as a disc on its square (`play.stones`). */
   const stones = (play.stones ?? null) as (keyof C & string) | null;
-  /** Whether the win flash runs round the loop the lines make. */
-  const loopWave = play.trace?.loops === true;
+  /** The clue kind the drawn lines run through (`play.trace.numbered`). */
+  const numbered = play.trace?.numbered?.clue ?? null;
+  /** Whether the win flash runs along the drawn lines, round a loop or
+   * through the numbers, lighting them and no square's ground. */
+  const lineWave = play.trace?.loops === true || numbered !== null;
   const clueCells = module.clueCells ?? {};
   /** The kinds at the dealt partition's parts, each drawn at its part's
    * first cell as its number and its sign. */
@@ -395,7 +398,8 @@ export function fillSetup<C extends Clues<C>>(
     frameAt,
     stones,
     stoneAt,
-    loopWave,
+    numbered,
+    lineWave,
     marginValues,
     marginSides,
     labelParts,

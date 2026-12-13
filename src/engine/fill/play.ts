@@ -222,9 +222,10 @@ export interface FillPlay {
   readonly trace?: {
     readonly takes?: number;
     readonly loops?: true;
-    /** The clue kind the lines run through, where a stroke draws the line
-     * ahead again (`mechanics/line-ahead.ts`). */
-    readonly redraws?: { readonly numbers: string };
+    /** The clue kind the lines run through: a stroke draws the line ahead
+     * again (`mechanics/line-ahead.ts`), and each piece is colored by its
+     * number (`mechanics/line-chains.ts`). */
+    readonly numbered?: { readonly clue: string };
   };
   /** Beside `trace`, the techniques whose lines a hint's step also draws
    * from its own, by id, each with what the step adds to its move

@@ -7,6 +7,8 @@
 import {
   BLACK,
   BLUE_BOLD,
+  FREE,
+  FREE_TEXT,
   GRAY_WASH,
   GREEN,
   GREEN_WASH,
@@ -45,6 +47,7 @@ import {
 } from "../../color/palette.ts";
 import { COL_BACKGROUND, FIRST_GAME_SLOT, rolePalette } from "../../color/roles.ts";
 import type { Color } from "../../contract/types.ts";
+import { CHAIN_COLORS } from "../../mechanics/line-chains.ts";
 import type { PencilIndicatorStyle } from "../../render/pencil-indicator.ts";
 import type { EdgeValuePainter } from "../../render/pieces/edge-value.ts";
 import { PAINTERS, type Painter, type PainterName } from "../../render/pieces/index.ts";
@@ -201,6 +204,13 @@ export interface FillPalette {
   readonly COL_STROKE: number;
   /** A dark stone's fill and a light one's (`play.stones`). */
   readonly COL_STONE: number;
+  /** The first of the colors a line through numbers takes
+   * (`play.trace.numbered`), color `k` this one plus `k`; then the ink on a
+   * disc filled with each; and the edge drawn under a colored line and
+   * disc. */
+  readonly COL_CHAIN: number;
+  readonly COL_CHAIN_TEXT: number;
+  readonly COL_CHAIN_EDGE: number;
   readonly PENCIL_STYLE: PencilIndicatorStyle;
   colors(background: Color): Color[];
 }
@@ -337,6 +347,10 @@ export function fillPalette(
    * picks' where the board has either. */
   const COL_STONE =
     COL_PICK + (play.trace === undefined && play.picks === undefined ? 0 : 2);
+  /** The lines' colors through numbers, past the stones'. */
+  const COL_CHAIN = COL_STONE + (play.stones === undefined ? 0 : 2);
+  const COL_CHAIN_TEXT = COL_CHAIN + CHAIN_COLORS;
+  const COL_CHAIN_EDGE = COL_CHAIN_TEXT + CHAIN_COLORS;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -437,6 +451,15 @@ export function fillPalette(
       out[COL_STONE] = BLACK;
       out[COL_STONE + 1] = WHITE;
     }
+    if (play.trace?.numbered !== undefined) {
+      for (let k = 0; k < CHAIN_COLORS; k++) {
+        out[COL_CHAIN + k] = FREE[k];
+        out[COL_CHAIN_TEXT + k] = FREE_TEXT[k];
+      }
+      // `BLACK`, not `INK`: the edge is what a pale color's line reads against
+      // in the light scheme, and on the dark board it vanishes.
+      out[COL_CHAIN_EDGE] = BLACK;
+    }
     // An authored color, not a tint of the board: the player steers by it.
     if (aiming) out[COL_DRAG] = DRAG_ADD;
     if (centered && play.closed === true) out[COL_DARK_FINISHED] = darkRegion(bg);
@@ -480,6 +503,9 @@ export function fillPalette(
     COL_PICK,
     COL_STROKE,
     COL_STONE,
+    COL_CHAIN,
+    COL_CHAIN_TEXT,
+    COL_CHAIN_EDGE,
     PENCIL_STYLE,
     colors,
   };

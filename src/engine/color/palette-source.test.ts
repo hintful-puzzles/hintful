@@ -161,10 +161,11 @@ const sourceModules = import.meta.glob<string>("../../games/**/*.ts", {
 });
 
 /** The engine's painters, which a game born from its description names in
- * its `play:`, and the position engine's, which says a tube's color by name:
- * their colors are that game's. */
+ * its `play:`, the position engine's, which says a tube's color by name, and
+ * the shared mechanics, which pick a line's color: their colors are that
+ * game's. */
 const painterModules = import.meta.glob<string>(
-  ["../render/pieces/*.ts", "../position/*.ts"],
+  ["../render/pieces/*.ts", "../position/*.ts", "../mechanics/*.ts"],
   {
     query: "?raw",
     import: "default",

@@ -59,8 +59,11 @@ export interface TileFrame {
   readonly piece: Placed | null;
   readonly lay: CellLayout;
   /** Whether the win flash lights the square's lines and leaves its ground
-   * (`loop-wave.ts`). */
+   * (`loop-wave.ts`, `chains.ts`). */
   readonly litLines: boolean;
+  /** On a board of lines through numbers, what the square's lines show
+   * (`chains.ts`'s word), and 0 on any other. */
+  readonly chain: number;
   /** Whether the square is drawn as a dot of a lattice (`lattice.ts`), with
    * no grid line round it. */
   readonly lattice: boolean;

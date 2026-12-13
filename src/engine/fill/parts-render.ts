@@ -445,6 +445,7 @@ export function partsRender<C extends Clues<C>>(
         highlit: new OverlaySidecar(0),
         tied: new OverlaySidecar(0),
         joints: new OverlaySidecar(0),
+        chained: new OverlaySidecar(0),
         clues: none,
         lists: none,
         labels: none,

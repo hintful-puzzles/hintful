@@ -27,6 +27,7 @@ import {
   PICK_SHIFT,
   TONE_SHIFT,
 } from "../tile-word.ts";
+import { CHAIN_FIELD, chainsOf, NUMBER_COLOR_SHIFT, NUMBER_WHOLE } from "./chains.ts";
 import { darkEdge } from "./edge-values.ts";
 import type { TileFrame } from "./layer.ts";
 
@@ -57,13 +58,17 @@ export function numberStates<C extends Clues<C>>(
 }
 
 function numberStatesOf<C extends Clues<C>>(
-  { numbers, rules, module, clueCells }: FillSetup<C>,
+  cx: FillSetup<C>,
   b: FillBoard<C>,
 ): Map<number, number> {
+  const { numbers, rules, module, clueCells, numbered } = cx;
   const out = new Map<number, number>();
   if (numbers.length === 0) return out;
   const broken = liveErrors(rules, b).clues;
   const sp = spaceOf(module, b);
+  // A number the lines run through is done where its lines are whole, not
+  // where its clue is met, which it may be with no line at all.
+  const whole = chainsOf(cx, b)?.whole;
   const { trace, secondary } = module.play ?? {};
   const undrawn =
     trace === undefined || secondary === undefined
@@ -79,7 +84,9 @@ function numberStatesOf<C extends Clues<C>>(
     const cellsOf = clueCells[kind];
     list.at.forEach((c, k) => {
       if (bad.has(k)) out.set(c, NUMBER_BROKEN);
-      else if (
+      else if (kind === numbered) {
+        if (whole?.has(c)) out.set(c, NUMBER_DONE);
+      } else if (
         undrawn === null
           ? cellsOf?.(sp, c).every((d) => b.values[d] !== 0)
           : !unmet.has(k)
@@ -227,12 +234,14 @@ export function paintNumber(
     lineWord,
     edgeWord,
     tint,
+    chain,
     clue,
     part,
     piece,
     lay,
   }: TileFrame,
   island: boolean,
+  numbered: boolean,
 ): void {
   if (clue === null) return;
   const full = clueInk(lay, ts, at, part?.walls ?? null, tx, ty, clue);
@@ -249,6 +258,10 @@ export function paintNumber(
   if (clue.n < 0) return;
   if (clue.stone !== undefined) {
     paintStone(pal, dr, ts, full.origin, clue.stone, lineWord & NUMBER_BROKEN);
+    return;
+  }
+  if (numbered) {
+    paintChainDisc(pal, dr, ts, full, clue.text, chain);
     return;
   }
   if (island) dr.drawCircle(full.origin, ts * 0.3, COL_CELL, COL_INK);
@@ -279,6 +292,31 @@ export function paintNumber(
   } else if (lineWord & NUMBER_DONE)
     color = dark ? pal.COL_NUMBER_LIGHT_DONE : pal.COL_NUMBER_DONE;
   dr.drawText(shown.origin, shown.options, color, clue.text);
+}
+
+/** A number the lines run through: a disc ringed in its color while its
+ * lines are open, and filled with it once they are whole, edged as they
+ * are. */
+function paintChainDisc(
+  pal: FillPalette,
+  dr: TileFrame["dr"],
+  ts: number,
+  { origin, options }: { origin: Point; options: DrawTextOptions },
+  text: string,
+  chain: number,
+): void {
+  const color = (chain >> NUMBER_COLOR_SHIFT) & CHAIN_FIELD;
+  const whole = (chain & NUMBER_WHOLE) !== 0;
+  const fill = pal.COL_CHAIN + color;
+  const r = Math.floor((ts * 3) / 8);
+  dr.drawCircle(origin, r + 1, pal.COL_CHAIN_EDGE, pal.COL_CHAIN_EDGE);
+  dr.drawCircle(origin, r, fill, fill);
+  if (!whole) {
+    const ring = Math.max(2, Math.floor(ts / 12));
+    dr.drawCircle(origin, r - ring, pal.COL_CHAIN_EDGE, pal.COL_CHAIN_EDGE);
+    dr.drawCircle(origin, r - ring - 1, pal.COL_GIVEN, pal.COL_GIVEN);
+  }
+  dr.drawText(origin, options, whole ? pal.COL_CHAIN_TEXT + color : COL_INK, text);
 }
 
 /** A clue drawn as a disc, ringed in red where the rules break it. A light

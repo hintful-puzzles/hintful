@@ -1,7 +1,6 @@
 ## Next
 
-2.2d, on `chaining`: fold `trace.redraws` into one key naming the numbered
-lines, which the colors and discs read too. Then 2.2g and the flip (2.2h).
+2.2g (the desc refused), then the flip (2.2h).
 
 ## 1. Design
 
@@ -40,9 +39,9 @@ reads its gap entry again against its tree and records how much of its
         (Path 7), on `threading`.
   - [x] 2.2c A drag that draws the line ahead again (2): `play.trace.redraws`,
         `numbers` and `ordered`, on `mechanics/line-ahead.ts`.
-  - [ ] 2.2d Chain color (9), the clue disc over line ends filled when its
-        chain is whole (8), the live error over a whole piece (10; read what
-        `breaches` already does first), the win wave along the lines (11).
+  - [x] 2.2d Chain color, discs, red pieces and the win wave (8-11):
+        `play.trace.numbered`, on `mechanics/line-chains.ts`. The flip looks
+        at the frames, in both schemes.
   - [x] 2.2e Paths dealt (3): `sample.paths`, `generate/paths.ts`, the
         `chaining` fixture, which takes 2.2c's and 2.2d's tests.
   - [x] 2.2f The deal mends and strips the sample (4, 5): `deal/paths.ts`.

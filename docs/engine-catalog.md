@@ -1239,8 +1239,11 @@ one way declares `directed`, and its `EdgeChange`s carry the square a line
 runs from; it stores that in its own edge code, which `edgeMistakes`
 compares whole. On a board of lines through numbers, `restarts` is
 `lineAhead` (`line-ahead.ts`): the lines a stroke from a number or the
-middle of a line draws again. Draw such a line with `path-arrow.ts`. A born game takes it
-by `play.trace` (`fill/trace-input.ts`). Adopting it:
+middle of a line draws again, and `line-chains.ts` is what such a board shows:
+each piece's color, the whole numbers, the pieces broken and the win flash's
+way. Draw such a line with `path-arrow.ts`. A born game takes it
+by `play.trace` (`fill/trace-input.ts`), and the numbered lines by its
+`numbered`. Adopting it:
 [`input.md`](./input.md) § "The line drag". What a born drawn board reads of
 its open edges is `play.trace`'s (`linesHeld`). Where the clues say how many
 lines each square takes, `takes` is a formula; walls the board gives are

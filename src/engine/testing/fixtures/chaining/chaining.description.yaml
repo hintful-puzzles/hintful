@@ -78,7 +78,7 @@ play:
   blank: 2
   trace:
     takes: "takes(c)"
-    redraws: { numbers: number, ordered: "step = 1" }
+    numbered: { clue: number, ordered: "step = 1" }
   walls: "clue(wall, e) = 1"
   plain: [number]
   boards: [4x4]

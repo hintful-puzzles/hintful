@@ -17,6 +17,7 @@ import { describe, expect, it } from "vitest";
 import "../games/index.ts";
 import type { FillPlay } from "../engine/fill/play.ts";
 import { COL_INK, fillPalette, fillSlots } from "../engine/fill/render/palette.ts";
+import { CHAIN_COLORS } from "../engine/mechanics/line-chains.ts";
 import { COL_SYMBOL } from "../engine/position/tubes-draw.ts";
 import { FIXTURE_GAMES } from "../engine/testing/fixture-games.ts";
 import type { AnyGame } from "../engine/testing/input-probe.ts";
@@ -110,7 +111,7 @@ const DECLARED: Record<string, Declared[]> = {
   // A pair's color pale enough that its number takes ink.
   path: [
     {
-      among: [path.COL_TEXT, ...family(path.COL_PAIR_TEXT, path.PAIRS)],
+      among: [path.COL_TEXT, ...family(path.COL_PAIR_TEXT, CHAIN_COLORS)],
       why: "one number, in ink on an open disc or on a pale filled one, whose color says which pair it is",
     },
   ],

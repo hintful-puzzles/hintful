@@ -22,6 +22,7 @@ import type { CellLayout } from "./cell-text.ts";
 import { paintAim } from "./layers/aims.ts";
 import { alongOf } from "./layers/along.ts";
 import { type Breach, breachKey, paintBreach } from "./layers/breaches.ts";
+import { chainOrder, chainsOf } from "./layers/chains.ts";
 import { paintDot } from "./layers/dots.ts";
 import {
   coveredSide,
@@ -189,7 +190,19 @@ export function tileWordsOf<C extends Clues<C>>(
   const balls = ballsOf(cx, shown, emptyIn(cx, shown));
   const { parts } = ds;
   const pictured = cx.pictured(ui) ? PICTURED : 0;
-  const around = flash.winning && cx.loopWave ? loopOrder(cx, shown) : null;
+  // The positions round a loop or along numbered lines, which the win flash
+  // travels in place of the sweep.
+  const around =
+    flash.winning && cx.lineWave
+      ? cx.numbered === null
+        ? loopOrder(cx, shown)
+        : chainOrder(cx, shown)
+      : null;
+  const chains = chainsOf(cx, shown);
+  ds.chained.clear();
+  chains?.words.forEach((word, i) => {
+    ds.chained.add(i, word);
+  });
   const tiles: (TileWords | null)[] = new Array(w * h).fill(null);
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
@@ -320,6 +333,7 @@ function drawTile<C extends Clues<C>>(
   struck: number,
   tied: number,
   joints: number,
+  chain: number,
   spill: readonly RaisedAt[],
   crossed: boolean,
   empty: number,
@@ -365,7 +379,8 @@ function drawTile<C extends Clues<C>>(
     faded: play.highlights?.[t.highlight]?.paint === "faded",
     piece: v === 0 || lineWord & WASH_HIDES ? null : pieceOf(v),
     lay,
-    litLines: cx.loopWave,
+    litLines: cx.lineWave,
+    chain,
     lattice,
   };
 
@@ -421,7 +436,7 @@ function drawTile<C extends Clues<C>>(
   paintDiamonds(frame);
   // Lines run in to an island, and none to a number a domino covers.
   const island = cx.onEdges && cx.rimWall === 0 && play.alone === undefined;
-  paintNumber(pal, frame, island);
+  paintNumber(pal, frame, island, cx.numbered !== null && t.clue !== null);
   paintNumberHint(pal, frame);
   if (word & MISTAKE && !raised) drawMistake(dr, ts, tx, ty);
   paintTies(tied, pal.COL_PENCIL, frame);
@@ -493,6 +508,7 @@ export function paintTiles<C extends Clues<C>>(
         ds.struck.struck[i],
         ds.tied.packed[i],
         ds.joints.packed[i],
+        ds.chained.packed[i],
         raisedInto(x, y),
         crossed,
         empty,

@@ -83,7 +83,7 @@ export function takesOf(
 
 /**
  * `ordersLines(sp, cl)`: whether the board's one line runs through its numbers
- * in order, from `play.trace.redraws.ordered`. Nothing where it is not stated.
+ * in order, from `play.trace.numbered.ordered`. Nothing where it is not stated.
  */
 export function ordersLinesOf(
   ordered: string | null,
@@ -98,7 +98,7 @@ export function ordersLinesOf(
     { ...env, answer: { repeats: false } },
     out,
   );
-  expect(v, "bool", "play trace redraws ordered");
+  expect(v, "bool", "play trace numbered ordered");
   const body = [...out.text(), `  return ${v.code};`];
   return [
     "",

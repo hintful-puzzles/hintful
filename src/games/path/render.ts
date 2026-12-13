@@ -14,18 +14,14 @@
  */
 
 import {
-  across,
   DX,
   DY,
   type EdgeLayout,
-  edgeBetween,
-  pieceThrough,
   reverse,
-  sideOf,
   squareCenter,
   squareEdges,
 } from "../../engine/board/square-edges.ts";
-import { BLACK, FREE, FREE_RAMP, FREE_TEXT } from "../../engine/color/colors.ts";
+import { BLACK, FREE, FREE_TEXT } from "../../engine/color/colors.ts";
 import {
   cellSurface,
   DRAG_ADD,
@@ -60,6 +56,15 @@ import {
   stepEdgeHints,
 } from "../../engine/mechanics/edge-hint.ts";
 import {
+  brokenEdges,
+  brokenPieces,
+  CHAIN_COLORS,
+  type ChainedLines,
+  chainColors,
+  chainLook,
+  chainSteps,
+} from "../../engine/mechanics/line-chains.ts";
+import {
   CROSS,
   dragPreview,
   type EdgeMistake,
@@ -69,7 +74,6 @@ import { drawRectCorners, glyphFont } from "../../engine/render/draw.ts";
 import { drawMarkSides, evidenceSides } from "../../engine/render/hint-mark.ts";
 import { liveErrors } from "../../engine/render/live-errors.ts";
 import { textBox } from "../../engine/render/ring.ts";
-import { type PieceBox, spreadColors } from "../../engine/render/spread-colors.ts";
 import { TileCache } from "../../engine/render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../../engine/render/win-wave.ts";
 import type { PathHighlights } from "./hint.ts";
@@ -103,13 +107,10 @@ const COL_DRAG_REMOVE = FIRST_GAME_SLOT + 8;
 /** The first of a pair's colors, one slot each: a pair's discs and every line
  * reaching them. */
 const COL_PAIR = FIRST_GAME_SLOT + 9;
-/** How many of the free colors pairs take: all but the gray, whose line in
- * the dark scheme sits near the white of a line reaching no number. */
-export const PAIRS = 9;
 /** The first of the numbers on a pair's filled disc, one slot a color. */
-export const COL_PAIR_TEXT = COL_PAIR + PAIRS;
+export const COL_PAIR_TEXT = COL_PAIR + CHAIN_COLORS;
 /** A wall between two squares. */
-export const COL_WALL = COL_PAIR_TEXT + PAIRS;
+export const COL_WALL = COL_PAIR_TEXT + CHAIN_COLORS;
 
 export function colors(defaultBackground: Color): Color[] {
   const out = rolePalette(defaultBackground);
@@ -124,7 +125,7 @@ export function colors(defaultBackground: Color): Color[] {
   out[COL_EDGE] = BLACK;
   out[COL_DRAG_ADD] = DRAG_ADD;
   out[COL_DRAG_REMOVE] = DRAG_REMOVE;
-  for (let k = 0; k < PAIRS; k++) {
+  for (let k = 0; k < CHAIN_COLORS; k++) {
     out[COL_PAIR + k] = FREE[k];
     out[COL_PAIR_TEXT + k] = FREE_TEXT[k];
   }
@@ -194,37 +195,8 @@ export function newDrawState(state: PathState, tileSize: number): PathDrawState 
   return {
     tileSize,
     tiles: new TileCache(state.w * state.h, { words: 3 }),
-    numberColor: state.mode === MODE_PATH ? rampColors(state) : pairColors(state),
+    numberColor: chainColors(state.w, state.ends, state.mode === MODE_PATH),
   };
-}
-
-/** A color for each number along {@link FREE_RAMP}, so that two consecutive
- * numbers never share one: a color a number, round the hue wheel again when
- * the numbers outrun the ramp. */
-export function rampColors({ ends }: Pick<PathState, "ends">): Int32Array {
-  const last = Math.max(...ends);
-  return Int32Array.from(
-    { length: last + 1 },
-    (_, n) => FREE_RAMP[(n - 1 + FREE_RAMP.length) % FREE_RAMP.length],
-  );
-}
-
-/** A color for each number, its two squares' box spread over the set
- * (`spreadColors`), so that pairs given near each other differ. */
-function pairColors({ w, ends }: PathState): Int32Array {
-  const boxes: PieceBox[] = [];
-  ends.forEach((n, i) => {
-    if (n === NO_END) return;
-    const [x, y] = [i % w, Math.floor(i / w)];
-    const b = boxes[n - 1];
-    if (b) {
-      b.x0 = Math.min(b.x0, x);
-      b.y0 = Math.min(b.y0, y);
-      b.x1 = Math.max(b.x1, x);
-      b.y1 = Math.max(b.y1, y);
-    } else boxes[n - 1] = { x0: x, y0: y, x1: x, y1: y };
-  });
-  return Int32Array.of(0, ...spreadColors(boxes, PAIRS));
 }
 
 // --- one square -------------------------------------------------------------
@@ -406,7 +378,7 @@ function drawTile(
   const arrivingColor =
     lit >= 0 ? lit : COL_PAIR + ((square >> K_ARRIVES_COLOR) & 0xf) - 1;
   const colored = (color: number): boolean =>
-    (color >= COL_PAIR && color < COL_PAIR + PAIRS) ||
+    (color >= COL_PAIR && color < COL_PAIR + CHAIN_COLORS) ||
     color === COL_FLASH ||
     color === COL_FLASH_LEAD;
   const strokes: Stroke[] = [];
@@ -466,16 +438,17 @@ function drawTile(
 // --- redraw -----------------------------------------------------------------
 
 /**
- * The pieces of line the rules say break already (`docs/rendering.md` §
- * "Live errors are the rules'"): each square of a piece with a line some
- * violation is at, or a number whose clue is broken. A piece is drawn red
- * whole, wherever on it the rule breaks: a loop, a square with three lines
- * or none left to take, or two numbers that may not meet.
+ * The squares of the pieces of line the rules say break already
+ * (`docs/rendering.md` § "Live errors are the rules'"): a piece with a line
+ * some violation is at, or a number whose clue is broken.
  */
-function brokenSquares(state: PathState, edges: Uint8Array): Uint8Array {
-  const g = squareEdges(state.w, state.h);
+function brokenSquares(
+  state: PathState,
+  lines: ChainedLines,
+  edges: Uint8Array,
+): Uint8Array {
+  const g = lines.g;
   const live = liveErrors(rules, state, rulesGrid(state, edges));
-  const out = new Uint8Array(g.cells);
   const from: number[] = [];
   for (const [, list] of live.byRule)
     for (const at of list)
@@ -489,37 +462,18 @@ function brokenSquares(state: PathState, edges: Uint8Array): Uint8Array {
     const numbered = [...state.ends.keys()].filter((i) => state.ends[i] !== NO_END);
     for (const k of broken) from.push(numbered[k]);
   }
-  for (const i of from)
-    if (!out[i])
-      for (const j of pieceThrough(g, (e) => edges[e] === LINE, i)) out[j] = 1;
-  return out;
+  return brokenPieces(lines, from);
 }
 
-/** The pieces of line: `broken`, the edges of every piece the rules say
- * breaks; and `reach`, the number each square's piece reaches, or
- * {@link NO_END} where it reaches none or is broken. */
-function pieces(
-  state: PathState,
-  edges: Uint8Array,
-): { broken: Uint8Array; reach: Uint8Array } {
-  const { ends } = state;
-  const g = squareEdges(state.w, state.h);
-  const bad = brokenSquares(state, edges);
-  const broken = new Uint8Array(g.edgeCount);
-  for (let e = 0; e < g.edgeCount; e++)
-    if (edges[e] === LINE && bad[g.a[e]]) broken[e] = 1;
-  const reach = new Uint8Array(g.cells);
-  const seen = new Uint8Array(g.cells);
-  for (let start = 0; start < g.cells; start++) {
-    if (seen[start] || bad[start]) continue;
-    const piece = pieceThrough(g, (e) => edges[e] === LINE, start);
-    const number = piece.map((i) => ends[i]).find((v) => v !== NO_END) ?? NO_END;
-    for (const i of piece) {
-      seen[i] = 1;
-      reach[i] = number;
-    }
-  }
-  return { broken, reach };
+/** `edges` on `state`'s board as lines through its numbers. */
+function chainedLines(state: PathState, edges: Uint8Array): ChainedLines {
+  return {
+    g: squareEdges(state.w, state.h),
+    lined: (e) => edges[e] === LINE,
+    numberAt: (i) => state.ends[i],
+    ordered: state.mode === MODE_PATH,
+    highest: state.ends.reduce((m, v) => Math.max(m, v), 0),
+  };
 }
 
 export function redraw(
@@ -540,14 +494,10 @@ export function redraw(
   const drag = dragPreview(pathLines, state, ui.stroke);
   const edges = withChanges(state, drag);
   const dragged = new Map(drag.map((c) => [c.edge, c.mark]));
-  const { broken, reach, done, arrives, arrivesFrom }: LineLook =
-    state.mode === MODE_PATH
-      ? onePathPieces(state, edges)
-      : {
-          ...pieces(state, edges),
-          done: doneNumbers(state, edges),
-          ...noArrivals(g.cells),
-        };
+  const lines = chainedLines(state, edges);
+  const bad = brokenSquares(state, lines, edges);
+  const { reach, done, arrives, arrivesFrom } = chainLook(lines, bad);
+  const broken = new Set(brokenEdges(lines, bad));
   const wrong = new Set(mistakes?.map((m) => m.edge));
 
   // The displayed step's marks, read from its words and from nowhere else:
@@ -567,7 +517,7 @@ export function redraw(
 
   const numberAt = (x: number, y: number): number =>
     x >= 0 && x < w && y >= 0 && y < h ? ends[y * w + x] : NO_END;
-  const steps = flash.winning ? lineSteps(state, edges) : null;
+  const steps = flash.winning ? chainSteps(lines) : null;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
@@ -591,7 +541,7 @@ export function redraw(
         const side =
           edges[e] |
           (state.walls[e] ? S_WALL : 0) |
-          (broken[e] ? S_ERROR : 0) |
+          (broken.has(e) ? S_ERROR : 0) |
           (wrong.has(e) && was === undefined ? S_WRONG : 0) |
           (was === LINE ? S_DRAG_ADD : 0) |
           (was !== undefined && was !== LINE && state.edges[e] === LINE
@@ -603,156 +553,4 @@ export function redraw(
         drawTile(dr, ds, x, y, square, sides, hints, numberAt);
     }
   }
-}
-
-/** What the lines show: the broken edges, each square's color by the number
- * it takes it from (`reach`, as {@link pieces} says), the numbers whose
- * discs fill, and on a square whose line changes color, the side it changes
- * on (`arrives`, -1 for none) and the number that side's color is from. */
-interface LineLook {
-  broken: Uint8Array;
-  reach: Uint8Array;
-  done: Set<number>;
-  arrives: Int8Array;
-  arrivesFrom: Uint8Array;
-}
-
-/**
- * Each square's step along the lines, numbers in order, so the win flash
- * travels them as they are read (owner, 2026-11-09): under Path, the one
- * line from the 1; under Pairs, the 1s' line from its first square in
- * reading order, then the 2s', and on. `null` where the lines do not reach
- * every square.
- */
-function lineSteps(state: PathState, edges: Uint8Array): Int32Array | null {
-  const g = squareEdges(state.w, state.h);
-  const steps = new Int32Array(g.cells).fill(-1);
-  let k = 0;
-  for (
-    let n = 1, start = state.ends.indexOf(n);
-    start >= 0;
-    start = state.ends.indexOf(++n)
-  ) {
-    for (let at = steps[start] < 0 ? start : -1; at >= 0; k++) {
-      steps[at] = k;
-      let next = -1;
-      for (let d = 0; d < 4 && next < 0; d++) {
-        const e = g.around[at * 4 + d];
-        if (e >= 0 && edges[e] === LINE && steps[across(g, e, at)] < 0)
-          next = across(g, e, at);
-      }
-      at = next;
-    }
-  }
-  return steps.includes(-1) ? null : steps;
-}
-
-function noArrivals(cells: number): Pick<LineLook, "arrives" | "arrivesFrom"> {
-  return { arrives: new Int8Array(cells).fill(-1), arrivesFrom: new Uint8Array(cells) };
-}
-
-/**
- * Path's pieces of line, as {@link pieces} gives Pairs', and `done`, the
- * numbers whose line reaches the number before them and the one after (or
- * only one of those, for the 1 and the highest). A piece is broken where the
- * rules say ({@link brokenSquares}). Along an unbroken piece, a square's color is that of the line from
- * the number behind it, the one it passed last going up: on a number's own
- * square, that number, but for the half of its line that arrives from the
- * number before. Before a piece's first number it is the line into that
- * number, and on a piece with only one number, whose way up the piece does
- * not yet show, every square takes that number's.
- */
-function onePathPieces(state: PathState, edges: Uint8Array): LineLook {
-  const { ends } = state;
-  const g = squareEdges(state.w, state.h);
-  const last = Math.max(...ends);
-  const linked = (i: number): number[] => {
-    const out: number[] = [];
-    for (let k = 0; k < 4; k++) {
-      const e = g.around[i * 4 + k];
-      if (e >= 0 && edges[e] === LINE) out.push(across(g, e, i));
-    }
-    return out;
-  };
-  const bad = brokenSquares(state, edges);
-  const broken = new Uint8Array(g.edgeCount);
-  for (let e = 0; e < g.edgeCount; e++)
-    if (edges[e] === LINE && bad[g.a[e]]) broken[e] = 1;
-  const reach = new Uint8Array(g.cells);
-  const done = new Set<number>();
-  const { arrives, arrivesFrom } = noArrivals(g.cells);
-  const seen = new Uint8Array(g.cells);
-  for (let start = 0; start < g.cells; start++) {
-    if (seen[start] || bad[start]) continue;
-    const piece = pieceThrough(g, (e) => edges[e] === LINE, start);
-    for (const i of piece) seen[i] = 1;
-    // A piece the rules let stand is a run from one end to the other; one
-    // that is not, or whose numbers are out of order, takes no color.
-    const end = piece.find((i) => linked(i).length < 2);
-    const walk: number[] = [];
-    if (end !== undefined && piece.every((i) => linked(i).length <= 2))
-      for (let at = end, prev = -1; walk.length < piece.length; ) {
-        walk.push(at);
-        const next = linked(at).find((j) => j !== prev);
-        if (next === undefined) break;
-        [prev, at] = [at, next];
-      }
-    const numbers = walk.map((i) => ends[i]).filter((v) => v !== NO_END);
-    const ordered = numbers.every(
-      (v, k) => k === 0 || Math.abs(v - numbers[k - 1]) === 1,
-    );
-    if (walk.length < piece.length || !ordered || numbers.length === 0) continue;
-    if (numbers.length > 1 && numbers[0] > numbers[1]) {
-      walk.reverse();
-      numbers.reverse();
-    }
-    let behind = numbers.length > 1 ? Math.max(1, numbers[0] - 1) : numbers[0];
-    walk.forEach((i, t) => {
-      if (ends[i] !== NO_END) {
-        // The half of its line that comes up from the number before is that
-        // stretch's, which only shows once the piece has two numbers.
-        if (t > 0 && numbers.length > 1) {
-          const e = edgeBetween(g, i, walk[t - 1]);
-          arrives[i] = sideOf(g, e, i);
-          arrivesFrom[i] = behind;
-        }
-        behind = ends[i];
-      }
-      reach[i] = behind;
-    });
-    const has = new Set(numbers);
-    for (const n of numbers)
-      if ((n === 1 || has.has(n - 1)) && (n === last || has.has(n + 1))) done.add(n);
-  }
-  return { broken, reach, done, arrives, arrivesFrom };
-}
-
-/** The numbers whose two squares a line joins, with nothing broken on it. */
-function doneNumbers(state: PathState, edges: Uint8Array): Set<number> {
-  const { ends } = state;
-  const g = squareEdges(state.w, state.h);
-  const out = new Set<number>();
-  for (let start = 0; start < g.cells; start++) {
-    if (ends[start] === NO_END) continue;
-    // Walk the line from one end; it must reach the like number.
-    let prev = -1;
-    let at = start;
-    for (;;) {
-      let next = -1;
-      for (let k = 0; k < 4; k++) {
-        const e = g.around[at * 4 + k];
-        if (e < 0 || edges[e] !== LINE) continue;
-        const j = g.a[e] === at ? g.b[e] : g.a[e];
-        if (j !== prev) next = j;
-      }
-      if (next < 0 || next === start) break;
-      prev = at;
-      at = next;
-      if (ends[at] !== NO_END) {
-        if (ends[at] === ends[start]) out.add(ends[at]);
-        break;
-      }
-    }
-  }
-  return out;
 }

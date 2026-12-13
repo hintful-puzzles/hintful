@@ -10,6 +10,7 @@
 import { COL_CURSOR, COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
 import type { GridCursor } from "../../../input/pointer.ts";
 import { drawRectCorners } from "../../../render/draw.ts";
+import type { EdgeValuePainter } from "../../../render/pieces/edge-value.ts";
 import { type WinTone, winSlot } from "../../../render/win-wave.ts";
 import type { FillMistake } from "../../answer.ts";
 import { type Clues, type FillBoard, spaceOf } from "../../board.ts";
@@ -32,6 +33,12 @@ import {
   TINT_SIDE_SHIFT,
   TONE_SHIFT,
 } from "../tile-word.ts";
+import {
+  ARRIVES_COLOR_SHIFT,
+  ARRIVES_SHIFT,
+  CHAIN_FIELD,
+  PIECE_SHIFT,
+} from "./chains.ts";
 import type { TileFrame } from "./layer.ts";
 
 const VALUE_MASK = (1 << EDGE_VALUE_BITS) - 1;
@@ -149,8 +156,15 @@ export function coveredSide(pal: FillPalette, edgeWord: number): number {
 
 /** The tile's half of the value on each of its sides: none inside a claim,
  * whose fill says it, and a wall round a claim not yet settled in its
- * clue's line color (`layers/tints.ts`). */
+ * clue's line color (`layers/tints.ts`). On a board of lines through
+ * numbers a line takes its piece's color (`layers/chains.ts`), with an edge
+ * under it, every edge before any color so that one side's edge never cuts
+ * across another at a turn. */
 export function paintEdgeValues(pal: FillPalette, f: TileFrame, drawn?: number): void {
+  const piece = (f.chain >> PIECE_SHIFT) & CHAIN_FIELD;
+  const arrives = (f.chain >> ARRIVES_SHIFT) & CHAIN_FIELD;
+  const marks: { painter: EdgeValuePainter; d: number; color: number }[] = [];
+  const edged: { painter: EdgeValuePainter; d: number }[] = [];
   for (let d = 0; d < 4; d++) {
     const v = (f.edgeWord >> (EDGE_VALUE_BITS * d)) & VALUE_MASK;
     const placed = v === 0 ? undefined : pal.edgeByValue.get(v);
@@ -159,18 +173,23 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame, drawn?: number):
       f.edgeWord & ((1 << (EDGE_ERR_SHIFT + d)) | (1 << (EDGE_MISTAKE_SHIFT + d)));
     const line = (f.tint >> (TINT_SIDE_SHIFT + TINT_SIDE_BITS * d)) & TINT_FILL;
     const reasoned = (f.hintWord & (1 << (HINT_SIDE_SHIFT + d))) !== 0;
-    // The win flash lights a mark covering its squares, and the lines of a
-    // loop it runs round.
+    // The win flash lights a mark covering its squares, and the lines it
+    // runs along.
     const tone =
       placed.painter.covers || (f.litLines && v === drawn)
         ? (((f.word >> TONE_SHIFT) & 3) as WinTone)
         : 0;
     const added = (f.edgeWord & (1 << (EDGE_ADDED_SHIFT + d))) !== 0;
     const dropped = (f.edgeWord & (1 << (EDGE_DROPPED_SHIFT + d))) !== 0;
-    placed.painter.paint(
-      f.dr,
-      f.tile,
-      d,
+    // The number whose color the side takes: the line arriving from the
+    // number before is still that stretch's.
+    const chain =
+      v !== drawn || piece === 0
+        ? 0
+        : d + 1 === arrives
+          ? (f.chain >> ARRIVES_COLOR_SHIFT) & CHAIN_FIELD
+          : piece;
+    const color =
       added || dropped
         ? pal.COL_STROKE + (dropped ? 1 : 0)
         : tone
@@ -179,9 +198,18 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame, drawn?: number):
             ? COL_ERROR
             : reasoned
               ? COL_HINT_OUTLINE
-              : line > 0
-                ? pal.COL_TINT_LINE + line - 1
-                : placed.slot[0],
-    );
+              : chain > 0
+                ? pal.COL_CHAIN + chain - 1
+                : line > 0
+                  ? pal.COL_TINT_LINE + line - 1
+                  : placed.slot[0];
+    marks.push({ painter: placed.painter, d, color });
+    // A lit line is edged as a colored one is, so the flash's pale lead
+    // reads on the square.
+    if (chain > 0 && !added && !dropped && bad === 0 && !reasoned)
+      edged.push({ painter: placed.painter, d });
   }
+  for (const { painter, d } of edged)
+    painter.under?.(f.dr, f.tile, d, pal.COL_CHAIN_EDGE);
+  for (const { painter, d, color } of marks) painter.paint(f.dr, f.tile, d, color);
 }

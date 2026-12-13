@@ -54,6 +54,7 @@ import { layoutOf, tallyBeneath } from "./render/geometry.ts";
 import { hintPass } from "./render/hint.ts";
 import { aimWords } from "./render/layers/aims.ts";
 import { breachesOf } from "./render/layers/breaches.ts";
+import { chainsOf } from "./render/layers/chains.ts";
 import { edgeWordsOf } from "./render/layers/edge-values.ts";
 import { featureTexts } from "./render/layers/features.ts";
 import { addLinks } from "./render/layers/links.ts";
@@ -144,6 +145,9 @@ export interface FillDrawState {
   readonly tied: OverlaySidecar;
   /** The corners other cells' pieces spill into (`layers/joints.ts`). */
   readonly joints: OverlaySidecar;
+  /** Per cell, what its numbered lines show (`layers/chains.ts`), a lane
+   * the tiles' key has no room for. */
+  readonly chained: OverlaySidecar;
   /** Per line, its clue's error, hint and hatch. */
   readonly clues: TileCache;
   /** Per line, its list's error, hatch, cursor and font. */
@@ -338,6 +342,8 @@ export function fillRender<C extends Clues<C>>(
     const viewed = lines === null ? live : viewedErrors(state.w, lines, live);
     const { word, lineWord, edgeErrors, ...errors } = errorWords(cx, state, viewed);
     const breaches = breachesOf(viewed.labels, cx.glyphOf(state));
+    // A piece of numbered line that breaks a rule is red whole.
+    for (const e of chainsOf(cx, shown)?.broken ?? []) edgeErrors[e] = 1;
     addLinks(cx, word, shown, mistakes ?? []);
     const aimWord = aimWords(
       cx,
@@ -409,18 +415,20 @@ export function fillRender<C extends Clues<C>>(
       const highlit = new OverlaySidecar(b.w * b.h);
       const tied = new OverlaySidecar(b.w * b.h);
       const joints = new OverlaySidecar(b.w * b.h);
+      const chained = new OverlaySidecar(b.w * b.h);
       return {
         tileSize: metrics.tileOf(tileSize),
         parts: partsOf(cx, b),
         tiles: new TileCache(b.w * b.h, {
           words: 7,
-          overlays: [struck, highlit, tied, joints],
+          overlays: [struck, highlit, tied, joints, chained],
         }),
         breaches: new Array<string | null>(b.w * b.h).fill(null),
         struck,
         highlit,
         tied,
         joints,
+        chained,
         clues: new TileCache(b.w + b.h),
         lists: new TileCache(b.w + b.h),
         labels: new TileCache(cx.labelStart === null ? 0 : b.w + b.h),

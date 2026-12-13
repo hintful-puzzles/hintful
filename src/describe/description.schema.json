@@ -2675,13 +2675,13 @@
                   ]
                 },
                 "loops": { "const": true },
-                "redraws": {
+                "numbered": {
                   "type": "object",
-                  "required": ["numbers"],
+                  "required": ["clue"],
                   "additionalProperties": false,
-                  "description": "On a board of lines through numbers, the clue kind `numbers` at cells: a stroke from a number or from the middle of a line draws the line ahead again (`engine/mechanics/line-ahead.ts`, Flow Free's). Where `ordered` holds, a formula of the sizes, one line runs through the numbers in order and ahead is the way they rise; else each line joins two like numbers.",
+                  "description": "The lines run through numbers, the clue kind `clue` at cells. Where `ordered` holds, a formula of the sizes, one line runs through the numbers in order; else each line joins two like numbers. A stroke from a number or from the middle of a line draws the line ahead again (`engine/mechanics/line-ahead.ts`, Flow Free's). Each piece of line takes its number's color (`engine/mechanics/line-chains.ts`): one a pair, spread so pairs given near each other differ, or along numbers in order one a number, changing at each. A number is drawn as a disc ringed in its color and filled once its lines are whole, a piece that breaks a rule is red whole, and the win flash travels the lines as the numbers are read.",
                   "properties": {
-                    "numbers": { "type": "string" },
+                    "clue": { "type": "string" },
                     "ordered": { "$ref": "#/$defs/formula" }
                   }
                 }
