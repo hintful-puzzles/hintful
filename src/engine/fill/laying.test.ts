@@ -286,16 +286,20 @@ describe("a fill board of lines with sides dealt and ways off it", () => {
     const pal = fillPalette(laying.play, false, false, true, false, false, false);
     const drawn = (edgeWord: number) => {
       const dr = new RecordingDrawing(pal.colors([1, 1, 1]));
-      paintEdgeValues(pal, {
-        dr,
-        ts: TS,
-        tile: { x: 0, y: 0, w: TS, h: TS },
-        edgeWord,
-        hintWord: 1 << HINT_SIDE_SHIFT,
-        tint: 0,
-        word: 0,
-        chain: 0,
-      } as never);
+      paintEdgeValues(
+        pal,
+        {
+          dr,
+          ts: TS,
+          tile: { x: 0, y: 0, w: TS, h: TS },
+          edgeWord,
+          hintWord: 1 << HINT_SIDE_SHIFT,
+          tint: 0,
+          word: 0,
+          chain: 0,
+        } as never,
+        laying.play,
+      );
       return dr.ops.map((o) => o.op);
     };
     expect(drawn(0)).toEqual(["line", "line"]);

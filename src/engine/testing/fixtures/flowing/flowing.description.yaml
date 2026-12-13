@@ -1,0 +1,86 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: lines that run one way, drawn from square to square,
+# each square's clue naming the square its line runs on to, for the fill
+# engine's tests of directed lines (`play.trace.back`), on a description that
+# names no game.
+game: flowing
+produces: lines
+sizes:
+  w: { min: 2, max: 9 }
+  h: { min: 2, max: 9 }
+space:
+  grid: { w: "w", h: "h" }
+  edges: true
+  units: []
+answer:
+  # The edge between two squares side by side: 1 a line read from the edge's
+  # first square to its second, 3 one read the other way, 2 none.
+  value:
+    sort: edge
+    domain: "range(1, 3)"
+define:
+  # Whether a line runs from square x to square y.
+  runs(x, y): >-
+    (x = end1(edge(x, y)) and value(edge(x, y)) = 1)
+    or (x = end2(edge(x, y)) and value(edge(x, y)) = 3)
+  # Whether clue next of square x names square y.
+  names(x, y): "clue(next, x) != 0 and step(x, clue(next, x)) = y"
+shape:
+  # A square takes at most one line in.
+  - "forall c in cells: count(y in adj4(c) where runs(y, c)) <= 1"
+rules:
+  # No lines run round in a loop.
+  noLoop: >-
+    forall e in edges where value(e) != 2:
+    end2(e) not in through(end1(e), {x in edges where value(x) != 2 and x != e})
+clues:
+  # Which way the line out of a square runs: 1 up, 2 down, 3 left, 4 right,
+  # and 0 where none leaves it.
+  next:
+    at: cell
+    value: "range(0, 4)"
+    means: "forall y in adj4(at): runs(at, y) = (v != 0 and step(at, v) = y)"
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a line, key: L, paint: line }
+    2: { does: cross it out, key: X, paint: cross }
+    3: { does: draw a line the other way, key: B, paint: line }
+  primary: 1
+  secondary: 2
+  blank: 2
+  lines: { takes: "2" }
+  trace: { back: 3 }
+  plain: [next]
+  boards: [3x3]
+  hintMarks:
+    ring: the edges the step decides.
+    outline: the square the step reasons from.
+deal:
+  answer: each edge at random, kept where the lines make chains
+  next: every square's
+  tier: the one tier
+  sample: { uniform: true }
+id:
+  - cells: next
+tiers: [Easy]
+names:
+  pointed: "a square's arrow"
+techniques:
+  # An edge is a line the way a square at either end names it, and none
+  # where neither names it.
+  - id: pointed
+    tier: Easy
+    for: >-
+      e in edges where not known(e), a = end1(e), b = end2(e)
+      where clue(next, a) != none and clue(next, b) != none
+    conclude: >-
+      (names(a, b) implies place(e, 1))
+      and (names(b, a) implies place(e, 3))
+      and (names(a, b) or names(b, a) or place(e, 2))
+    says:
+      terms: { e: e }
+      marks: { outline: "{end1(e), end2(e)}" }
+      look: "{outline: these squares'} arrows say what {ring: this edge | these edges} holds"
+      move: "set it"

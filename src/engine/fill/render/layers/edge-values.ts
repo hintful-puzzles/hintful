@@ -10,12 +10,19 @@
 import { COL_CURSOR, COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
 import type { GridCursor } from "../../../input/pointer.ts";
 import { drawRectCorners } from "../../../render/draw.ts";
-import type { EdgeValuePainter } from "../../../render/pieces/edge-value.ts";
+import { drawPathStart } from "../../../render/path-arrow.ts";
+import {
+  discRadius,
+  type EdgeValuePainter,
+  runsOut,
+} from "../../../render/pieces/edge-value.ts";
 import { type WinTone, winSlot } from "../../../render/win-wave.ts";
 import type { FillMistake } from "../../answer.ts";
 import { type Clues, type FillBoard, spaceOf } from "../../board.ts";
 import { exitsOn } from "../../exits.ts";
+import { type FillPlay, isLineValue } from "../../play.ts";
 import type { FillPalette } from "../palette.ts";
+import { COL_CELL } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
 import {
   CORNER_CURSOR_SHIFT,
@@ -65,12 +72,13 @@ export function edgeWordsOf<C extends Clues<C>>(
   for (const m of mistakes) if (m.kind === "value") wrong.add(m.cell);
   const blank = cx.module.play?.blank;
   const line = cx.play.primary;
+  const lined = (v: number) => isLineValue(cx.play, v);
   for (const e of sp.edges) {
+    // A line turned round is one the drag adds.
     const added =
-      drawn !== null && shown.values[e] === line && drawn.values[e] !== line;
-    const dropped =
-      drawn !== null && shown.values[e] !== line && drawn.values[e] === line;
-    const held = dropped ? (line as number) : shown.values[e];
+      drawn !== null && lined(shown.values[e]) && drawn.values[e] !== shown.values[e];
+    const dropped = drawn !== null && !lined(shown.values[e]) && lined(drawn.values[e]);
+    const held = dropped ? (drawn?.values[e] as number) : shown.values[e];
     const barred = shown.fixed[e] !== 0 && held === blank;
     const v = barred ? 0 : held;
     if (v > VALUE_MASK) throw new Error(`edge ${e}: value ${v} has no room in a side`);
@@ -168,7 +176,8 @@ export function coveredSide(pal: FillPalette, edgeWord: number): number {
  * numbers a line takes its piece's color (`layers/chains.ts`), with an edge
  * under it, every edge before any color so that one side's edge never cuts
  * across another at a turn. */
-export function paintEdgeValues(pal: FillPalette, f: TileFrame, drawn?: number): void {
+export function paintEdgeValues(pal: FillPalette, f: TileFrame, play: FillPlay): void {
+  const drawn = play.primary;
   const piece = (f.chain >> PIECE_SHIFT) & CHAIN_FIELD;
   const arrives = (f.chain >> ARRIVES_SHIFT) & CHAIN_FIELD;
   const marks: {
@@ -176,6 +185,7 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame, drawn?: number):
     d: number;
     color: number;
     beside: number;
+    value: number;
   }[] = [];
   const edged: { painter: EdgeValuePainter; d: number }[] = [];
   // The sides of the square holding value `v`.
@@ -203,7 +213,7 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame, drawn?: number):
     // The win flash lights a mark covering its squares, and the lines it
     // runs along.
     const tone =
-      placed.painter.covers || (f.litLines && v === drawn)
+      placed.painter.covers || (f.litLines && isLineValue(play, v))
         ? (((f.word >> TONE_SHIFT) & 3) as WinTone)
         : 0;
     const added = (f.edgeWord & (1 << (EDGE_ADDED_SHIFT + d))) !== 0;
@@ -230,7 +240,7 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame, drawn?: number):
                 : line > 0
                   ? pal.COL_TINT_LINE + line - 1
                   : placed.slot[0];
-    marks.push({ placed, d, color, beside: beside(v) });
+    marks.push({ placed, d, color, beside: beside(v), value: v });
     // A lit line is edged as a colored one is, so the flash's pale lead
     // reads on the square.
     if (chain > 0 && !added && !dropped && bad === 0 && !reasoned)
@@ -242,6 +252,33 @@ export function paintEdgeValues(pal: FillPalette, f: TileFrame, drawn?: number):
     placed.painter.bed?.(f.dr, f.tile, d, beside, placed.slot);
   for (const { placed, d, color, beside } of marks)
     placed.painter.paint(f.dr, f.tile, d, color, beside, placed.slot);
+  paintRunStart(f, play, marks);
+}
+
+/** The ring round the first square of a run of lines that run one way: a
+ * line out of it and none in, in that line's color. */
+function paintRunStart(
+  f: TileFrame,
+  play: FillPlay,
+  marks: readonly { d: number; color: number; value: number }[],
+): void {
+  if (play.trace?.back === undefined) return;
+  let out: number | null = null;
+  for (const { d, color, value } of marks) {
+    if (!runsOut(value === play.primary, d)) return;
+    out = color;
+  }
+  if (out === null) return;
+  const { dr, ts, tile } = f;
+  const half = Math.floor(ts / 2);
+  drawPathStart(
+    dr,
+    ts,
+    { x: tile.x + half, y: tile.y + half },
+    discRadius(ts),
+    out,
+    COL_CELL,
+  );
 }
 
 /** A short bar along side `d`, for a side a step reasons from that the board

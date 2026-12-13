@@ -4945,8 +4945,8 @@ export const MODULES = [
       {
         within: "fillHint",
         why: "a square a line runs to is asked for its mark",
-        find: "if (value === primary && lineAt(spaceOf(module, b), grid, c, primary))",
-        replace: "if (false)",
+        find: "lineAt(module.play ?? {}, spaceOf(module, b), grid, c)",
+        replace: "false",
       },
       {
         within: "fillHint",
@@ -6881,6 +6881,42 @@ export const MODULES = [
         why: "a number past 9 is written as two characters, not its letter",
         find: "write: n2cUpper,",
         replace: "write: String,",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/trace-input.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/flowing/flowing.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "traceInput",
+        why: "a line that runs one way is drawn one way whatever way the drag went",
+        find: "return back;",
+        replace: "return primary;",
+      },
+      {
+        within: "traceInput",
+        why: "every line is read as running from its edge's first square",
+        find: "spaceOf(module, b).edgeEnds[2 * e + (v === back ? 1 : 0)];",
+        replace: "spaceOf(module, b).edgeEnds[2 * e];",
+      },
+    ],
+  },
+  {
+    module: "src/engine/render/pieces/edge-value.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/flowing/flowing.compiled.ts",
+      "src/engine/fill/game.ts",
+    ],
+    cases: [
+      {
+        within: "runsOut",
+        why: "an arrow points back along its line on two sides",
+        find: "forth === (d === 1 || d === 2);",
+        replace: "forth === (d === 3 || d === 2);",
       },
     ],
   },

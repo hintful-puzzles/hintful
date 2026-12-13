@@ -2696,6 +2696,10 @@
               "description": "Beside `lines`, the lines are drawn from square to square (`engine/mechanics/line-drawing.ts`): the left button drags a line along the edges it passes, draws back over its end to take steps back, takes lines up where it passes only lines, and clicks an edge; the right button crosses one and drags to cross every edge it passes; and from the keyboard the cursor walks the squares, Enter starting and drawing a line, Ctrl+arrow drawing one side and Shift+arrow crossing it. No drag, click or key gives a square more than it takes. With `loops`, a drag back onto its first square closes a loop there.",
               "properties": {
                 "loops": { "const": true },
+                "back": {
+                  "type": "integer",
+                  "description": "Where the lines run one way, the value of a line read from its edge's second square to its first, the right or lower one to the other; `primary` is the line read the other way, and both are painted `line`. Each is drawn as an arrow, a run's first square ringed. A square takes one line in and one out and no run closes on itself; a drag lays its lines the way it passes them, and a click turns a line round and then takes it off."
+                },
                 "numbered": {
                   "type": "object",
                   "required": ["clue"],

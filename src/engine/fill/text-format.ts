@@ -20,18 +20,25 @@ import type { AnswerReading } from "./answer.ts";
 import { type Clues, type FillBoard, listOf } from "./board.ts";
 import { discClueAt, signedText } from "./discs.ts";
 import { BALL_GLYPH } from "./glyphs.ts";
-import type { FillPlay } from "./play.ts";
+import { type FillPlay, isLineValue } from "./play.ts";
 import { slotClueAt } from "./slots.ts";
 import { marginClueAt } from "./value-margin.ts";
 
-/** Each value an edge may hold, its text, by the edge painter its `paint`
- * names. */
+/** The name of the edge painter value `v` is drawn by: its `paint`, or the
+ * arrow its way round where the board's lines run one way. */
+export function edgePaintOf(play: FillPlay, v: number, paint: string): string {
+  if (play.trace?.back === undefined || !isLineValue(play, v)) return paint;
+  return v === play.primary ? "arrow" : "arrowBack";
+}
+
+/** Each value an edge may hold, its text, by its edge painter. */
 export function edgeTextOf(play: FillPlay): Readonly<Record<number, EdgeValuePainter>> {
   return Object.fromEntries(
     Object.entries(play.values ?? {}).map(([v, { paint }]) => {
-      if (!(paint in EDGE_VALUE_PAINTERS))
-        throw new Error(`play: no edge painter ${paint}`);
-      return [Number(v), EDGE_VALUE_PAINTERS[paint as EdgeValuePainterName]];
+      const name = edgePaintOf(play, Number(v), paint);
+      if (!(name in EDGE_VALUE_PAINTERS))
+        throw new Error(`play: no edge painter ${name}`);
+      return [Number(v), EDGE_VALUE_PAINTERS[name as EdgeValuePainterName]];
     }),
   );
 }

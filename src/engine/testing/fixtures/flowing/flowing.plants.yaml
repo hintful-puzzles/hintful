@@ -1,0 +1,10 @@
+# A defect planted in each of the techniques the description states, which the
+# soundness checks under research/technique-check must find unsound.
+
+techniques:
+  # An edge one square names read as a line the other way round.
+  pointed:
+    conclude: >-
+      (names(a, b) implies place(e, 3))
+      and (names(b, a) implies place(e, 1))
+      and (names(a, b) or names(b, a) or place(e, 2))

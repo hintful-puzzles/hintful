@@ -8,6 +8,7 @@
 import { loopSteps, walkLoop } from "../../../render/win-wave.ts";
 import { type Clues, type FillBoard, spaceOf } from "../../board.ts";
 import { exitsOn } from "../../exits.ts";
+import { isLineValue } from "../../play.ts";
 import type { FillSetup } from "../setup.ts";
 
 /** Each square's step along the line board `b`'s lines make: from the first
@@ -20,7 +21,7 @@ export function loopOrder<C extends Clues<C>>(
   const sp = spaceOf(module, b);
   const links: [number, number][] = [];
   for (const e of sp.edges)
-    if (b.values[e] === play.primary)
+    if (isLineValue(play, b.values[e]))
       links.push([sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]]);
   const from = ends === null ? undefined : exitsOn(ends, b)[0]?.cell;
   if (from !== undefined) return stepsFrom(from, links, b.w * b.h);

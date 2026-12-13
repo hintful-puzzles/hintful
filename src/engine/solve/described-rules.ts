@@ -61,7 +61,8 @@ export type RulesSpace<State> =
   | { space(state: State): GridSpace; size?: never };
 
 /**
- * `values`, one per edge of `sp`, `line`, `none` or 0 where undecided, with
+ * `values`, one per edge of `sp`, a line (`line`, or each value it holds of), `none` or 0 where
+ * undecided, with
  * what the lines make certain of every answer read in place: an open edge at
  * a square holding the lines it `takes` holds none, and where the answer is
  * one piece (`one`), once a piece is complete, every square in it holding all
@@ -73,7 +74,7 @@ export type RulesSpace<State> =
 export function linesHeld(
   values: Uint8Array,
   sp: GridSpace,
-  line: number,
+  line: number | ((v: number) => boolean),
   none: number,
   takes: (c: number) => number = () => 2,
   one = true,
@@ -85,9 +86,10 @@ export function linesHeld(
     while (parent[c] !== c) c = parent[c] = parent[parent[c]];
     return c;
   };
+  const isLine = typeof line === "number" ? (v: number) => v === line : line;
   const lines = new Int32Array(n);
   for (const e of sp.edges) {
-    if (values[e] !== line) continue;
+    if (!isLine(values[e])) continue;
     const a = sp.edgeEnds[2 * e];
     const b = sp.edgeEnds[2 * e + 1];
     lines[a]++;

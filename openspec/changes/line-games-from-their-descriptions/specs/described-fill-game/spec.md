@@ -286,3 +286,18 @@ them, from the first way out where the board has one.
 
 - **WHEN** the track from A to B is completed
 - **THEN** the highlight starts at A's square
+
+### Requirement: A born game's lines may run one way
+
+A born game whose lines are drawn SHALL be able to say that each line runs one
+way. A drag SHALL lay each line the way it passes, a square SHALL take one
+line in and one out, no run of lines SHALL close on itself, and a click SHALL
+turn a line round and then take it off. Each line SHALL be drawn as an arrow
+pointing the way it runs, a run's first square ringed, and a line the answer
+runs the other way SHALL be a mistake.
+
+#### Scenario: A line drawn backwards
+
+- **WHEN** the answer runs from one square to the next and the player drags
+  from the second to the first
+- **THEN** the arrow points back and Check & Save flags the edge

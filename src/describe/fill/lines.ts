@@ -58,11 +58,29 @@ function checkTrace(d: Description, p: PlayJson): void {
     throw new CompileError(
       "play trace: `loops` and `numbered`, and a loop has no ends",
     );
+  checkBack(p);
   const beside = (["alone", "claims", "sweepWith", "picks", "links"] as const).filter(
     (k) => p[k] !== undefined,
   );
   if (beside.length > 0)
     throw new CompileError(`play trace: it takes the edges' input, and ${beside[0]}`);
+}
+
+/** Refuses lines that run one way (`trace.back`) without both ways painted a
+ * line, or beside what reads a line as running neither way: a loop, lines
+ * through numbers and lines carried. */
+function checkBack(p: PlayJson): void {
+  const back = p.trace?.back;
+  if (back === undefined) return;
+  if (back === p.primary || back === p.secondary)
+    throw new CompileError("play trace back: a value of its own, no button's");
+  for (const v of [p.primary as number, back])
+    if (p.values?.[v]?.paint !== "line")
+      throw new CompileError(`play trace back: value ${v} is painted \`line\``);
+  if (p.trace?.loops === true || p.trace?.numbered !== undefined || p.carries)
+    throw new CompileError(
+      "play trace back: a run of lines that runs one way closes no loop, runs through no numbers and is not carried",
+    );
 }
 
 /** Refuses marks on squares (`squares`) off an answer on the edges whose

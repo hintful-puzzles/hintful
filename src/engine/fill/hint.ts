@@ -363,7 +363,7 @@ export function fillHint<C extends object>(
             f.kind === STRIKE_EDGE
               ? b.squares !== null &&
                 f.value === module.play?.secondary &&
-                lineAt(spaceOf(module, b), grid, f.at, module.play?.primary ?? 0)
+                lineAt(module.play ?? {}, spaceOf(module, b), grid, f.at)
               : f.kind === PLACE && heldValues(module, b, grid)[f.at] === f.value,
         }),
     // A square's mark is decided by striking the other value from it, and
@@ -380,7 +380,10 @@ export function fillHint<C extends object>(
             const { primary = 0, secondary = 0 } = module.play ?? {};
             const value = primary + secondary - gone;
             if (b.squares?.[c] === value) return null;
-            if (value === primary && lineAt(spaceOf(module, b), grid, c, primary))
+            if (
+              value === primary &&
+              lineAt(module.play ?? {}, spaceOf(module, b), grid, c)
+            )
               return null;
             return { element: b.values.length + c, value };
           },

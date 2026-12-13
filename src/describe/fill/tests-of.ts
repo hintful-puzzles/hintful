@@ -78,7 +78,7 @@ export function lineCountOf(
   return [
     "",
     `/** Square \`c\`'s \`play.${where.replace(" ", ".")}\`. */`,
-    `export function ${name}(${param("sp", "GridSpace", body)}, ${param("cl", "Dealt", body)}, c: number): number {`,
+    `export function ${name}(${param("sp", "GridSpace", body)}, ${param("cl", "Dealt", body)}, ${param("c", "number", body)}): number {`,
     ...body,
     "}",
   ];

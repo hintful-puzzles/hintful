@@ -460,7 +460,7 @@ function drawTile<C extends Clues<C>>(
   paintBars(frame);
   paintLinkHalves(frame);
   paintAim(pal.COL_DRAG, frame);
-  paintEdgeValues(pal, frame, play.primary);
+  paintEdgeValues(pal, frame, play);
   paintDiamonds(frame);
   // Lines run in to an island, and none to a number a domino covers.
   const island = cx.onEdges && cx.rimWall === 0 && play.alone === undefined;

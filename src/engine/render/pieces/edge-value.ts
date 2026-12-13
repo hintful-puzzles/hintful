@@ -17,6 +17,7 @@ import { INK, RULED_OUT, SHADED } from "../../color/palette.ts";
 import { COL_BACKGROUND } from "../../color/roles.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import type { Color, Point, Rect } from "../../contract/types.ts";
+import { drawPathArrow } from "../path-arrow.ts";
 import { drawPiecePart, JOIN_DOWN, JOIN_LEFT, JOIN_RIGHT, JOIN_UP } from "../piece.ts";
 import { wallHalf } from "../region-walls.ts";
 
@@ -172,6 +173,43 @@ function bend(tile: Rect, d: number, p: number) {
   return at;
 }
 
+/** Whether an arrow on side `d` points out of its square. `forth` is a line
+ * running from its edge's first square, the left or upper, to its second. */
+export const runsOut = (forth: boolean, d: number): boolean =>
+  forth === (d === 1 || d === 2);
+
+/** The radius of the disc an arrow's ends stop at, round a square's middle. */
+export const discRadius = (ts: number): number => Math.floor(ts * 0.3);
+
+/** A line that runs one way, drawn as the arrow across the side from one
+ * square's disc to the next's; each square draws the whole arrow and keeps
+ * its own part. */
+function arrowOf(forth: boolean): EdgeValuePainter {
+  return {
+    joins: true,
+    beside: forth ? ">" : "<",
+    above: forth ? " v " : " ^ ",
+    colors: () => [INK],
+    paint(dr, tile, d, color) {
+      const half = Math.floor(tile.w / 2);
+      const here = { x: tile.x + half, y: tile.y + half };
+      const there = {
+        x: here.x + [0, tile.w, 0, -tile.w][d],
+        y: here.y + [-tile.w, 0, tile.w, 0][d],
+      };
+      const out = runsOut(forth, d);
+      drawPathArrow(
+        dr,
+        tile.w,
+        out ? here : there,
+        out ? there : here,
+        color,
+        discRadius(tile.w),
+      );
+    },
+  };
+}
+
 /** A side's two short rail ends, the track's picture where it runs no
  * further. */
 function railEnds(dr: GameDrawing, tile: Rect, d: number, color: number): void {
@@ -283,6 +321,8 @@ const cross: EdgeValuePainter = {
 export const EDGE_VALUE_PAINTERS = {
   wall,
   line,
+  arrow: arrowOf(true),
+  arrowBack: arrowOf(false),
   rail,
   domino,
   cross,

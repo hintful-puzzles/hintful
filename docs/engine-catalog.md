@@ -1240,7 +1240,8 @@ middle of a line draws again, and `line-chains.ts` is what such a board shows:
 each piece's color, the whole numbers, the pieces broken and the win flash's
 way. Draw such a line with `path-arrow.ts`. A born game takes it
 by `play.trace` (`fill/trace-input.ts`), and the numbered lines by its
-`numbered`. Adopting it:
+`numbered`; lines that run one way by `back`, the value of a line read
+against its edge, both values painted `line` and drawn as arrows. Adopting it:
 [`input.md`](./input.md) § "The line drag". A born board of lines on edges,
 drawn or swept, says what a square's lines are in `play.lines`, which is what
 it reads of its open edges (`linesHeld`) and refuses of a press (`lineFits`,

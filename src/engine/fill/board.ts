@@ -37,7 +37,7 @@ import { readBeside } from "./alone.ts";
 import { claimedValues } from "./claims.ts";
 import { aimedKind, type FillDeal } from "./game-id.ts";
 import { partsStore } from "./parts.ts";
-import type { FillPlay } from "./play.ts";
+import { type FillPlay, isLineValue } from "./play.ts";
 
 /** A board's clues by kind, a list kind's as lists (Pattern's runs), its
  * dealt partitions by name, the sizes its params give beyond the grid's
@@ -249,13 +249,13 @@ export function takesAt<C>(
         (exitsOf?.(sp, board.dealt, c) ?? 0);
 }
 
-/** Whether a line, an edge holding `line` on `grid`, runs to square `c`. */
+/** Whether a line of `play`'s runs to square `c` on the values `grid`. */
 export const lineAt = (
+  play: Pick<FillPlay, "primary" | "trace">,
   sp: GridSpace,
   grid: ArrayLike<number>,
   c: number,
-  line: number,
-): boolean => sp.adj4Edges[c].some((e) => grid[e] === line);
+): boolean => sp.adj4Edges[c].some((e) => isLineValue(play, grid[e]));
 
 /** Whether square `c` already holds a line, one drawn to it or leaving the
  * board there, so it cannot be marked to hold none. */
@@ -267,7 +267,7 @@ export function holdsLine<C>(
   const sp = spaceOf(module, board);
   return (
     (module.exitsOf?.(sp, board.dealt, c) ?? 0) > 0 ||
-    lineAt(sp, board.values, c, module.play?.primary ?? 0)
+    lineAt(module.play ?? {}, sp, board.values, c)
   );
 }
 
@@ -279,12 +279,12 @@ export function lineFits<C>(
   e: number,
 ): boolean {
   const sp = spaceOf(module, board);
-  const line = module.play?.primary;
   const takes = takesAt(module, board);
   return [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]].every(
     (c) =>
-      sp.adj4Edges[c].filter((f) => f !== e && board.values[f] === line).length <
-      takes(c),
+      sp.adj4Edges[c].filter(
+        (f) => f !== e && isLineValue(module.play ?? {}, board.values[f]),
+      ).length < takes(c),
   );
 }
 
@@ -318,7 +318,7 @@ export function heldValues<C, G extends Uint8Array | Int8Array | Int16Array>(
     return linesHeld(
       Uint8Array.from(g),
       sp,
-      wall,
+      (v) => isLineValue(module.play ?? {}, v),
       none,
       takesAt(module, board),
       lines.one === true,

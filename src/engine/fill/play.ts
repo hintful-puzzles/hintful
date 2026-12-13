@@ -236,6 +236,9 @@ export interface FillPlay {
      * again (`mechanics/line-ahead.ts`), and each piece is colored by its
      * number (`mechanics/line-chains.ts`). */
     readonly numbered?: { readonly clue: string };
+    /** Where lines run one way, the value of one running from its edge's
+     * second square to its first; `primary` runs the other way. */
+    readonly back?: number;
   };
   /** Beside `trace`, the techniques whose lines a hint's step also draws
    * from its own, by id, each with what the step adds to its move
@@ -464,3 +467,9 @@ export function newFillUi(): FillUi {
     hiddenShown: false,
   };
 }
+
+/** Whether an edge holding `v` holds a line, whichever way it runs. */
+export const isLineValue = (
+  play: Pick<FillPlay, "primary" | "trace">,
+  v: number,
+): boolean => v !== 0 && (v === play.primary || v === play.trace?.back);

@@ -1,7 +1,6 @@
 ## Next
 
-Wordtrail (2.4): read its gap entry against the tree before splitting it into
-subtasks.
+Wordtrail (2.4), split below: 2.4b is next.
 
 ## 1. Design
 
@@ -75,7 +74,21 @@ reads its gap entry again against its tree and records how much of its
         (`fill/deal/add.ts`) and the flag `written: offAlone`, on `laying`.
   - [x] 2.3h The flip. What a player sees differently is in design.md, and
         what it found in the engine in its commit.
-- [ ] 2.4 Wordtrail born.
+- [ ] 2.4 Wordtrail born. Read against the tree 2026-12-13: the directed rules
+      are already in `mechanics/line-drawing.ts` (gap 2), and nothing else of
+      its entry is on the born board.
+  - [x] 2.4a Lines that run one way (2, 3): `play.trace.back`, on `flowing`.
+        The flip looks at the arrows and the start ring in the app.
+  - [ ] 2.4b A clue enumerated at load from the dealt ones and the word list
+        (6): every trail of the letters that spells a word of a listed length,
+        as an engine concept beside `engine/generate/word-list`.
+  - [ ] 2.4c The deal (7) and the desc (8): words laid as trails, the rest
+        dark; the lengths, then letters with dark runs counted; the size
+        refusal from the words' total. `words` stays a params setting.
+  - [ ] 2.4d A piece of line colored by the list slot it fills, and the word
+        boxes beneath the board filled from the drawn lines (4, 5).
+  - [ ] 2.4e The dictionary as a reference over the enumerated clue (10).
+  - [ ] 2.4f The flip, its hint's word terms stated as terms (9).
 - [ ] 2.5 Spokes born.
 - [ ] 2.6 Bridges born.
 - [ ] 2.7 Signpost born.

@@ -54,7 +54,7 @@ import type { PencilIndicatorStyle } from "../../render/pencil-indicator.ts";
 import type { EdgeValuePainter } from "../../render/pieces/edge-value.ts";
 import { PAINTERS, type Painter, type PainterName } from "../../render/pieces/index.ts";
 import type { FillPlay } from "../play.ts";
-import { edgeTextOf } from "../text-format.ts";
+import { edgePaintOf, edgeTextOf } from "../text-format.ts";
 
 /** The fills a dealt partition's parts take: the region palette's first four,
  * as Star Battle's. */
@@ -140,7 +140,10 @@ export function fillSlots(
   };
   if (onEdges)
     for (const [v, { paint }] of Object.entries(play.values ?? {}))
-      edgeByValue.set(Number(v), place(paint, edgeTextOf(play)[Number(v)]));
+      edgeByValue.set(
+        Number(v),
+        place(edgePaintOf(play, Number(v), paint), edgeTextOf(play)[Number(v)]),
+      );
   else
     for (const [v, { paint }] of [
       ...Object.entries(play.values ?? {}),
