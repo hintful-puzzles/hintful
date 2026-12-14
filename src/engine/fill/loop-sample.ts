@@ -1,12 +1,17 @@
 /**
- * An answer on the edges of a square grid that is one loop through the cells
- * (`deal.sample`'s `loop`), grown by `generate/loopgen.ts` round the faces
- * where four cells meet. With `toward`, the growth leans to loops holding
- * more of the sites it counts, as upstream pearl.c `pearl_loopgen_bias`
- * leans to the loop's black pearls.
+ * An answer on the edges that is one loop (`deal.sample`'s `loop`), grown by
+ * `generate/loopgen.ts` round the faces: on a grid of squares, those where
+ * four cells meet; on a tiling, the grid's own. With `toward`, the growth on
+ * squares leans to loops holding more of the sites it counts, as upstream
+ * pearl.c `pearl_loopgen_bias` leans to the loop's black pearls.
  */
 
-import { gridNewSquare } from "../board/grid/index.ts";
+import {
+  type Grid,
+  type GridEdge,
+  type GridFace,
+  gridNewSquare,
+} from "../board/grid/index.ts";
 import { FACE_BLACK, FACE_WHITE, generateLoop } from "../generate/loopgen.ts";
 import type { RandomState } from "../random/index.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
@@ -95,8 +100,21 @@ export function loopBias(
   };
 }
 
-/** The answer: `sample.loop.value` on each edge of a loop grown at random,
- * `sample.rest` on every other. */
+/** A loop grown at random round some faces of `g`, as the edges it is drawn
+ * on: those between a face inside it and one outside, the exterior outside. */
+function grownLoop(
+  g: Grid,
+  rs: RandomState,
+  bias?: (board: Int8Array, face: number) => number,
+): (e: GridEdge) => boolean {
+  const board = new Int8Array(g.numFaces);
+  generateLoop(g, board, rs, bias);
+  const color = (f: GridFace | null) => (f === null ? FACE_BLACK : board[f.index]);
+  return (e) => color(e.face1) !== color(e.face2);
+}
+
+/** The answer on a grid of squares: `sample.loop.value` on each edge of a
+ * loop grown at random through the cells, `sample.rest` on every other. */
 export function sampleLoop(
   sample: LoopSample,
   sp: GridSpace,
@@ -106,19 +124,28 @@ export function sampleLoop(
   if (sp.w < 2 || sp.h < 2 || sp.cells.length !== sp.w * sp.h)
     throw new Error("deal sample loop: a grid of at least 2 by 2, with no holes");
   const g = gridNewSquare(sp.w - 1, sp.h - 1);
-  const board = new Int8Array(g.numFaces);
   const bias =
     sample.loop.toward === undefined || sites === undefined
       ? undefined
       : loopBias(sample, sp, sites);
-  generateLoop(g, board, rs, bias);
-  const color = (f: { index: number } | null) =>
-    f === null ? FACE_BLACK : board[f.index];
+  const on = grownLoop(g, rs, bias);
   const values = new Int16Array(sp.edges.length);
   const cellOf = (d: { x: number; y: number }) =>
     (d.y / g.tileSize) * sp.w + d.x / g.tileSize;
   for (const e of g.edges)
-    values[sp.edgeOf(cellOf(e.dot1), cellOf(e.dot2))] =
-      color(e.face1) === color(e.face2) ? sample.rest : sample.loop.value;
+    values[sp.edgeOf(cellOf(e.dot1), cellOf(e.dot2))] = on(e)
+      ? sample.loop.value
+      : sample.rest;
   return values;
+}
+
+/** The answer on a tiling, whose space numbers its edges as the grid does:
+ * the loop grown round the grid's own faces. */
+export function sampleTiledLoop(
+  sample: LoopSample,
+  g: Grid,
+  rs: RandomState,
+): Int16Array {
+  const on = grownLoop(g, rs);
+  return Int16Array.from(g.edges, (e) => (on(e) ? sample.loop.value : sample.rest));
 }

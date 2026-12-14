@@ -255,8 +255,11 @@ export function checkSample(
       throw new CompileError(`deal sample: ${count} is no size the params give`);
   }
   if (sample !== null && "loop" in sample) {
-    if (json.answer.value.sort !== "edge" || json.space.grid === undefined)
+    const tiled = json.space.tiling !== undefined;
+    if (json.answer.value.sort !== "edge" || (!tiled && json.space.grid === undefined))
       throw new CompileError("deal sample loop: an answer on a grid's edges");
+    if (tiled && sample.loop.toward !== undefined)
+      throw new CompileError("deal sample loop: toward, on a grid of squares alone");
     for (const [kind, v] of Object.entries(sample.loop.toward ?? {}))
       if (d.clueKinds.get(kind)?.at !== "cell" || ![v].flat().every(Number.isInteger))
         throw new CompileError(`deal sample loop: ${kind} is no clue kind at a cell`);

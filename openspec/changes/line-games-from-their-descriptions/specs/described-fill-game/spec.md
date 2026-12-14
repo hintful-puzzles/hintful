@@ -755,6 +755,19 @@ refused.
 - **THEN** the same patch is built from its description, and the clues are read
   on its faces
 
+### Requirement: A born game's deal on a tiling draws its patch
+
+A deal on a tiling SHALL draw the patch of the tiling and deal its board on
+that patch's grid, a sampled loop grown round the grid's faces. An aperiodic
+patch far under its size SHALL be drawn again, the largest drawn being taken
+where none reaches it, and one whose boards run out SHALL be replaced by
+another patch before the deal gives up.
+
+#### Scenario: A patch that cannot carry the board
+
+- **WHEN** an aperiodic patch yields no board in its bound
+- **THEN** another patch is drawn and dealt on
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

@@ -41,7 +41,7 @@ clues:
   number:
     at: face
     value: "range(0, 30)"
-    means: "count(e in edges(at) where value(e) = 1) = clue(number, at)"
+    means: "count(e in edges(at) where value(e) = 1) = v"
 freedom: { kind: fill }
 play:
   values:
@@ -77,8 +77,15 @@ settings:
         bounds: { shorter: { min: 3 } }
 deal:
   answer: a loop grown over the faces at random
-  number: each face's lines in the answer
+  number: >-
+    each face's lines in the answer, then removed in a random order while the
+    ladder still finishes the board
   tier: the one tier
+  sample:
+    loop: { value: 1 }
+    rest: 2
+  hide:
+    number: {}
 id:
   - digits: number
     alphabet: true

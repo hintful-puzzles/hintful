@@ -5228,7 +5228,7 @@
                 },
                 {
                   "type": "object",
-                  "description": "The answer as one loop through the cells of a grid of two or more each way, on its edges: `value` on the loop's and `rest` on every other, grown at random round the faces where four cells meet (`engine/generate/loopgen.ts`). With `toward`, by clue kind at a cell a value, the growth leans to loops holding more cells where such a clue holds (Pearl's black pearls); such a meaning reads the answer alone, and one reading more than two squares from its cell steers worse.",
+                  "description": "The answer as one loop on the edges: `value` on the loop's and `rest` on every other, grown at random round the faces (`engine/generate/loopgen.ts`). On a grid of two or more each way the loop runs through the cells, its faces those where four cells meet; on a tiling it runs along the tiling's edges. With `toward`, on a grid alone,by clue kind at a cell a value, the growth leans to loops holding more cells where such a clue holds (Pearl's black pearls); such a meaning reads the answer alone, and one reading more than two squares from its cell steers worse.",
                   "required": ["loop", "rest"],
                   "additionalProperties": false,
                   "properties": {

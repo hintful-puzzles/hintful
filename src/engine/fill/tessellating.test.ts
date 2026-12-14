@@ -1,8 +1,8 @@
 /**
  * A board on a tiling (`space.tiling` by a setting) on the `tessellating`
  * fixture: the grid type as a setting, the game ID's `<grid>_<clues>`, the
- * board read on the grid's own space, and the answer check, Solve and the
- * mistake check over its edges.
+ * board read on the grid's own space, the deal on a patch, and the answer
+ * check, Solve and the mistake check over its edges.
  */
 
 import { describe, expect, it } from "vitest";
@@ -19,13 +19,7 @@ import { applyEdit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import { tilingType, writeTiling } from "./tessellation.ts";
 
-// The fixture states no sample yet, so nothing here deals a board.
-const game = fillGame<tessellating.Dealt>("tessellating", {
-  ...tessellating,
-  deriveClues: () => {
-    throw new Error("tessellating: no deal");
-  },
-});
+const game = fillGame<tessellating.Dealt>("tessellating", tessellating);
 const reading = { blank: 2 } as Parameters<typeof status>[1];
 
 /** A loop grown on the tiling the params `params` name, every face's count
@@ -84,6 +78,25 @@ describe("a fill board on a tiling", () => {
     expect(desc.includes("_")).toBe(gridDesc !== null);
     // A second load is the same board on the same grid.
     expect(game.newState(p, desc).tiling).toBe(board.tiling);
+  });
+
+  it.each(TILINGS)("deals %s a board its ID loads, clues hidden", (params) => {
+    const p = game.decodeParams(`${params}de`);
+    const deal = () => game.newDesc(p, randomNew(`deal${params}`));
+    const { desc, aux } = deal();
+    expect(loadVerdict(game, p, desc)).toBeNull();
+    const board = game.newState(p, desc);
+    // Only some faces keep their number.
+    const shown = board.dealt.number.v.length;
+    expect(shown).toBeGreaterThan(0);
+    expect(shown).toBeLessThan(board.tiling?.numFaces ?? 0);
+    // The deal's answer is the board's, one loop its numbers allow.
+    const solved = game.solve?.(board, board, aux);
+    if (!solved?.ok) throw new Error("no answer");
+    expect(status(tessellating, reading, game.executeMove(board, solved.move))).toBe(
+      "solved",
+    );
+    expect(deal().desc).toBe(desc);
   });
 
   it("refuses an ID short a face, or with a grid its tiling cannot have", () => {

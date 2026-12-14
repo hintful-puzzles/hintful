@@ -1,14 +1,15 @@
 /**
- * Building a Loopy grid: which patch of an aperiodic tiling a deal is given.
- * Upstream draws one description and builds it. This draws again in two cases.
+ * Which patch of a tiling a deal is given. An aperiodic tiling's grid
+ * description is drawn at random, and upstream draws one and builds it. This
+ * draws again in two cases.
  *
  * **A patch that is empty.** A small Penrose patch can come out *empty*: the
  * seed triangle lands outside the bounding box, so the trimming BFS never runs
  * and every face is discarded. Upstream then aborts inside `dsf_new(0)`,
  * reachable from its own Custom dialog, because `loopy.c` accepts 3×3 for both
  * Penrose variants. `grid.ts` raises {@link GridTrimmedAwayError} instead. The
- * failure is *per seed*, not per size, so the minimum sizes are not raised for
- * it: that would forbid sizes that work for most seeds.
+ * failure is *per seed*, not per size, so no minimum size is raised for it:
+ * that would forbid sizes that work for most seeds.
  *
  * **A patch far under its size.** A patch is cut from a random place in the
  * tiling and trimmed to the faces around one connected run of landlocked dots.
@@ -18,15 +19,12 @@
  * {@link usualFaces} for the line.
  *
  * - **Determinism is preserved**: every draw is from the same RNG stream, so a
- *   `params#seed` game ID still reproduces its board.
+ *   seed still reproduces its board.
  * - **Only the choice of description changes.** What a description builds is
  *   fixed, since saved games and shared IDs carry descriptions.
  * - **No size is refused for it.** Where no patch reaches the line, the
  *   largest one drawn is the board. A run of nothing but empty patches throws
  *   `RetryLimitExceeded`: that is a size with no board at all.
- *
- * One configuration never succeeds at all, Penrose kite/dart at width 3, so
- * `validateParams` rejects it up front (`params.ts` has the measurement).
  */
 import {
   APERIODIC_GRID_TYPES,
@@ -35,16 +33,21 @@ import {
   type GridType,
   gridNew,
   gridNewDesc,
-} from "../../engine/board/grid/index.ts";
-import { RetryLimitExceeded } from "../../engine/contract/retry-limit.ts";
-import type { RandomState } from "../../engine/random/index.ts";
+} from "../board/grid/index.ts";
+import { RetryLimitExceeded } from "../contract/retry-limit.ts";
+import type { RandomState } from "../random/index.ts";
 
 /** A freshly described grid: the description that produced it (`null` for the
  * tilings that take none) alongside the built grid. */
-export interface BuiltGrid {
-  desc: string | null;
-  grid: Grid;
+export interface Patch {
+  readonly desc: string | null;
+  readonly grid: Grid;
 }
+
+/** Whether a second draw of `type`'s description can build a different grid:
+ * only the aperiodic tilings' descriptions consume randomness. */
+export const patchVaries = (type: GridType): boolean =>
+  (APERIODIC_GRID_TYPES as readonly GridType[]).includes(type);
 
 /**
  * About how many faces a patch of an aperiodic tiling has at a size: the box
@@ -100,16 +103,14 @@ function gridOrNull(
  * until a patch has more than half the faces its size usually gives, and take
  * the largest drawn where none does. See the module doc.
  */
-export function buildLoopyGrid(
+export function drawPatch(
   type: GridType,
   w: number,
   h: number,
   rng: RandomState,
-): BuiltGrid {
-  // Only these tilings' descriptions consume randomness, so only for these is
-  // a second draw a different grid.
-  const varies = (APERIODIC_GRID_TYPES as readonly GridType[]).includes(type);
-  let largest: BuiltGrid | null = null;
+): Patch {
+  const varies = patchVaries(type);
+  let largest: Patch | null = null;
   for (let drawn = 0; drawn < PATCH_DRAWS; drawn++) {
     const desc = gridNewDesc(type, w, h, rng);
     const grid = gridOrNull(type, w, h, desc);
@@ -120,7 +121,7 @@ export function buildLoopyGrid(
     }
   }
   if (largest === null) {
-    throw new RetryLimitExceeded("loopy: grid construction", PATCH_DRAWS);
+    throw new RetryLimitExceeded("grid construction", PATCH_DRAWS);
   }
   return largest;
 }

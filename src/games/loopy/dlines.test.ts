@@ -16,6 +16,7 @@ import {
   type Grid,
   type GridType,
 } from "../../engine/board/grid/index.ts";
+import { drawPatch } from "../../engine/generate/patch.ts";
 import { randomNew } from "../../engine/random/index.ts";
 import { tilingSpace } from "../../engine/solve/describe-runtime.ts";
 import {
@@ -28,12 +29,11 @@ import {
   setAtLeastOne,
   setAtMostOne,
 } from "./dlines.ts";
-import { buildLoopyGrid } from "./grid-build.ts";
 import { LOOPY_GRIDS, validateParams } from "./params.ts";
 
 /** A small-but-representative patch of each tiling, at that type's own minimum
  * sizes where they are large (hats/spectres need 6). Built through the real
- * `buildLoopyGrid` path, so the aperiodic tilings get a genuine description —
+ * `drawPatch` path, so the aperiodic tilings get a genuine description —
  * and so a Penrose seed that degenerates is retried rather than throwing, which
  * at these minimum sizes it routinely does. */
 function buildGrid(type: GridType, seed: string): Grid {
@@ -48,7 +48,7 @@ function buildGrid(type: GridType, seed: string): Grid {
     size++;
     if (size > 12) throw new Error(`no valid square size for ${type}`);
   }
-  return buildLoopyGrid(type, size, size, randomNew(seed)).grid;
+  return drawPatch(type, size, size, randomNew(seed)).grid;
 }
 
 describe("dline indexing", () => {

@@ -4015,8 +4015,15 @@ export const MODULES = [
     module: "src/engine/fill/loop-sample.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/threading/threading.compiled.ts",
+      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
     ],
     cases: [
+      {
+        within: "sampleTiledLoop",
+        why: "no edge of a tiling is on the grown loop",
+        find: "(on(e) ? sample.loop.value : sample.rest)",
+        replace: "sample.rest",
+      },
       {
         within: "loopBias",
         why: "a turned edge's sites are read at its ends alone",
@@ -7751,6 +7758,34 @@ export const MODULES = [
         why: "an ID leaves out the patch its clues are on",
         find: "gridDesc === null ? clues :",
         replace: "true ? clues :",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/deal/patches.ts",
+    cases: [
+      {
+        within: "dealOnPatches",
+        why: "a patch that runs out of boards ends the deal",
+        find: "if (!varies || !(e instanceof RetryLimitExceeded)) throw e;",
+        replace: "throw e;",
+      },
+      {
+        within: "dealOnPatches",
+        why: "an aperiodic patch is given no bound of its own",
+        find: "deal(patch.grid, varies ? PATCH_BOARDS : undefined)",
+        replace: "deal(patch.grid, undefined)",
+      },
+    ],
+  },
+  {
+    module: "src/engine/generate/patch.ts",
+    cases: [
+      {
+        within: "drawPatch",
+        why: "a patch far under its size is taken",
+        find: "2 * grid.numFaces > usualFaces(w, h)",
+        replace: "true",
       },
     ],
   },

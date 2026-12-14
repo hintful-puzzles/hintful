@@ -1,6 +1,6 @@
 ## Next
 
-2.9b, the deal on a tiling. The change is not split: design.md
+2.9c, drawing and text on a tiling. The change is not split: design.md
 § "Decisions" 3 allows it, nothing needs it.
 
 ## 1. Design
@@ -156,11 +156,9 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.9a The board on a tiling (gaps 1, 4, 5): its `Grid`, the grid
         type as a size choice, the desc `<grid>_<clues>`, answer check,
         Solve and mistakes, on the `tessellating` fixture.
-  - [ ] 2.9b The deal (gap 6): `grid-build.ts`'s patch draws as an engine
-        module, a loop grown over the faces (`sample.loop`), clues hidden at
-        faces. It drops the fixture test's stubbed `deriveClues`. Loopy's
-        choices state its minima (the longer side too, Floret's and Cairo's),
-        so compare the size refusals' words at the flip.
+  - [x] 2.9b The deal (gap 6): `generate/patch.ts`, `sample.loop` over a
+        tiling's faces and `fill/deal/patches.ts`. What it leaves the flip is
+        at 2.9g.
   - [ ] 2.9c Drawing and text (gaps 1, 11): faces, edges, dots, clues at the
         incenter, faint crosses as a preference, the win wave.
   - [ ] 2.9d Input (gaps 2, 3, 9, 10): the nearest edge, the cursor walking
@@ -168,7 +166,14 @@ reads its gap entry again against its tree and records how much of its
   - [ ] 2.9e Candidate notes on angles and edge pairs (gap 7).
   - [ ] 2.9f The hint (gaps 7, 8): the walk that places notes, count
         witnesses, keep-track and gesture.
-  - [ ] 2.9g The menu with its "More..." group (gap 4), and the flip.
+  - [ ] 2.9g The menu with its "More..." group (gap 4), and the flip. From
+        2.9b: Loopy's `means` compares with `clue(number, at)`, which a derive
+        refuses, so it says `= v`. Its choices state its minima (the longer
+        side too, Floret's and Cairo's), so compare the size refusals' words.
+        `patches.ts`'s 500 boards a patch count every draw, a loop whose full
+        clues are not unique among them, where the hand-written count did not:
+        deal the aperiodic menu boards and the smallest Penrose sizes at each
+        tier before trusting the figure.
 - [ ] 2.10 Net born.
 
 ## 3. Judged

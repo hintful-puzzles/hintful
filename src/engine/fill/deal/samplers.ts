@@ -20,7 +20,7 @@ import type { Clues } from "../board.ts";
 import { dividePartition } from "../divide.ts";
 import { elementsOf, topValue } from "../domain.ts";
 import { sampleGroup } from "../group-table.ts";
-import { sampleLoop } from "../loop-sample.ts";
+import { sampleLoop, sampleTiledLoop } from "../loop-sample.ts";
 import { piecesOf } from "../params/tally.ts";
 import {
   type AreasSample,
@@ -161,7 +161,12 @@ const SAMPLERS: {
     return { g: got.g, grown: null, blank: got.blank };
   },
   lines: (sample, cx) => answer(sampleLines(sample, cx.sp, cx.sizes, cx.rs)),
-  loop: (sample, cx) => answer(sampleLoop(sample, cx.sp, cx.rs, cx.module.loopSites)),
+  loop: (sample, cx) =>
+    answer(
+      cx.tiling === undefined
+        ? sampleLoop(sample, cx.sp, cx.rs, cx.module.loopSites)
+        : sampleTiledLoop(sample, cx.tiling, cx.rs),
+    ),
   thinned: (sample, cx) => answer(fullAnswer(sample, cx.sp, cx.rs)),
   paths(sample, cx) {
     const laid = layDraw(sample, cx);

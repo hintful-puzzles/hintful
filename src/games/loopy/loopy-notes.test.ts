@@ -17,6 +17,7 @@ import { describe, expect, it } from "vitest";
 import type { Grid, GridFace } from "../../engine/board/grid/index.ts";
 import { COL_CURSOR } from "../../engine/color/roles.ts";
 import { UI_UPDATE } from "../../engine/contract/game.ts";
+import { drawPatch } from "../../engine/generate/patch.ts";
 import {
   CURSOR_DOWN,
   CURSOR_RIGHT,
@@ -38,7 +39,6 @@ import { RecordingDrawing } from "../../engine/testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../../engine/testing/render-scenario.ts";
 import { dlineEnds, dlineIndexFromDot, dlineIndexFromFace } from "./dlines.ts";
 import { newDesc } from "./generator.ts";
-import { buildLoopyGrid } from "./grid-build.ts";
 import { type LoopyMove, type LoopyUi, loopyGame } from "./index.ts";
 import { cornerArc, cornerAt, cursorCorner } from "./notes.ts";
 import {
@@ -85,7 +85,7 @@ describe("a corner is where a tap in it lands, on every tiling", () => {
   for (const [type, spec] of LOOPY_GRIDS.entries()) {
     it(`${spec.type}: the corners round each dot make one turn, and a tap in a face's corner resolves to it`, () => {
       const size = Math.max(4, spec.amin);
-      const { grid } = buildLoopyGrid(
+      const { grid } = drawPatch(
         gridTypeOf({ w: size, h: size, diff: 0, type }),
         size,
         size,
@@ -138,7 +138,7 @@ describe("a corner is where a tap in it lands, on every tiling", () => {
   }
 
   it("resolves nothing far off the board", () => {
-    const { grid } = buildLoopyGrid(
+    const { grid } = drawPatch(
       gridTypeOf({ w: 5, h: 5, diff: 0, type: 0 }),
       5,
       5,
@@ -299,7 +299,7 @@ describe("notes mode by keyboard", () => {
   it("every corner of every tiling is clockwise from one of its edges at its dot", () => {
     for (const [type, spec] of LOOPY_GRIDS.entries()) {
       const size = Math.max(4, spec.amin);
-      const { grid } = buildLoopyGrid(
+      const { grid } = drawPatch(
         gridTypeOf({ w: size, h: size, diff: 0, type }),
         size,
         size,

@@ -28,6 +28,7 @@ import type { Grid, GridDot, GridEdge } from "../../engine/board/grid/index.ts";
 import { COL_CURSOR } from "../../engine/color/roles.ts";
 import { UI_UPDATE } from "../../engine/contract/game.ts";
 import { presetMenu } from "../../engine/game-id/param-label.ts";
+import { drawPatch } from "../../engine/generate/patch.ts";
 import {
   CURSOR_DOWN,
   CURSOR_LEFT,
@@ -56,7 +57,6 @@ import {
   walkEdge,
 } from "./cursor.ts";
 import { newDesc } from "./generator.ts";
-import { buildLoopyGrid } from "./grid-build.ts";
 import { type LoopyMove, type LoopyUi, loopyGame } from "./index.ts";
 import {
   DIFF_EASY,
@@ -167,7 +167,7 @@ describe("walking covers every edge, and aiming covers the rest (design D5)", ()
 
   for (const [i, p] of presetList.entries()) {
     it(`${encodeParams(p, true)}: every edge is walkable, or aimable where the walk cannot reach`, () => {
-      const { grid } = buildLoopyGrid(gridTypeOf(p), p.w, p.h, randomNew(`kb-${i}`));
+      const { grid } = drawPatch(gridTypeOf(p), p.w, p.h, randomNew(`kb-${i}`));
       expect(grid.numDots).toBeGreaterThan(0);
       const { edges, dots } = walkCoverage(grid);
       const unwalkable = grid.edges.filter((e) => !edges.has(e.index));
@@ -228,7 +228,7 @@ describe("walking covers every edge, and aiming covers the rest (design D5)", ()
     // both ends resolve it the same way — so a third of the edges are never
     // walked. Shown by counting what the *shipped* rule leaves: nothing.
     const p = presetList.find((q) => q.type === TRIANGULAR) as LoopyParams;
-    const { grid } = buildLoopyGrid(gridTypeOf(p), p.w, p.h, randomNew("kb-tri"));
+    const { grid } = drawPatch(gridTypeOf(p), p.w, p.h, randomNew("kb-tri"));
     const tied = grid.dots.filter((d) => d.edges.length === 6);
     expect(tied.length).toBeGreaterThan(0);
     expect(walkCoverage(grid).edges.size).toBe(grid.numEdges);

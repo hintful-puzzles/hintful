@@ -4,13 +4,14 @@
  * share. `deal.ts` builds one a deal and hands it to each step.
  */
 
+import type { Grid } from "../../board/grid/index.ts";
 import { dealOn, isFlag, variationsOf } from "../../game-id/settings/flag.ts";
 import { isOn } from "../../game-id/settings/settings.ts";
 import type { layWords } from "../../generate/word-list/lay.ts";
 import type { RandomState } from "../../random/index.ts";
 import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
 import type { GridSpace, Partition } from "../../solve/describe-runtime.ts";
-import { clueList } from "../../solve/describe-runtime.ts";
+import { clueList, tilingSpace } from "../../solve/describe-runtime.ts";
 import {
   type Clues,
   type FillBoard,
@@ -110,6 +111,9 @@ export interface DealBase<C extends Clues<C>> {
   readonly p: FillParams;
   readonly rs: RandomState;
   readonly sp: GridSpace;
+  /** The patch a board on a tiling is dealt on (`patches.ts`), whose space
+   * `sp` is; absent on a board of squares. */
+  readonly tiling?: Grid;
   readonly variations: readonly string[];
   readonly given: Given;
   board(clues: C): FillBoard<C>;
@@ -171,17 +175,21 @@ export function dealBase<C extends Clues<C>>(
   deal: FillDeal,
   p: FillParams,
   rs: RandomState,
+  tiling?: Grid,
 ): DealBase<C> {
-  const sp = paramSpaceOf(module, p);
+  const sp = tiling === undefined ? paramSpaceOf(module, p) : tilingSpace(tiling);
   const variations = variationsOf(p);
+  // A tiling's board is stored by the params' size, its space by the grid's.
+  const size = tiling === undefined ? sp : p;
   const board = (clues: C): FillBoard<C> =>
-    newBoard(module, sp.w, sp.h, clues, variations);
+    newBoard(module, size.w, size.h, clues, variations, tiling);
   return {
     module,
     deal,
     p,
     rs,
     sp,
+    ...(tiling === undefined ? {} : { tiling }),
     variations,
     given: givenBy(module, deal, p, sp),
     board,
@@ -195,8 +203,9 @@ export function dealContext<C extends Clues<C>>(
   deal: FillDeal,
   p: FillParams,
   rs: RandomState,
+  tiling?: Grid,
 ): DealContext<C> {
-  const base = dealBase(module, deal, p, rs);
+  const base = dealBase(module, deal, p, rs, tiling);
   const sizes: Record<string, number> = { ...sizesOf(p) };
   // A flag of the deal's alone, which `deal.hide`'s formulas read.
   for (const s of deal.settings)

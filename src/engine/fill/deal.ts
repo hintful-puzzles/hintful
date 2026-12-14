@@ -12,6 +12,7 @@
  * `pick`, the clue steps (`clue-steps.ts`), then the hide (`hide.ts`).
  */
 
+import type { Grid } from "../board/grid/index.ts";
 import { drawRejected } from "../contract/deal-census.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
@@ -31,6 +32,7 @@ import { movedOut, movesOut } from "./deal/move-out.ts";
 import { insideExchanges } from "./deal/once-each.ts";
 import { oneInMended } from "./deal/one-in.ts";
 import { grownRound } from "./deal/partition.ts";
+import { dealOnPatches } from "./deal/patches.ts";
 import { dealPaths } from "./deal/paths.ts";
 import { rulesHeld } from "./deal/rules-held.ts";
 import { drawSample } from "./deal/samplers.ts";
@@ -40,6 +42,7 @@ import { dealThinned } from "./deal/thinned.ts";
 import { encodeDesc } from "./desc.ts";
 import { elementCount, type FillDeal, type FillParams } from "./game-id.ts";
 import { searches } from "./search.ts";
+import { tilingType } from "./tessellation.ts";
 
 /**
  * A deal's draws: each a board with its answer and every clue it shows,
@@ -52,10 +55,11 @@ export function fillDraws<C extends Clues<C>>(
   deal: FillDeal,
   p: FillParams,
   rs: RandomState,
+  tiling?: Grid,
 ) {
   const { sample } = deal;
   if (sample === null) throw new Error("deal: the description samples no answer");
-  const cx = dealContext(module, deal, p, rs);
+  const cx = dealContext(module, deal, p, rs, tiling);
   const { sp, sizes, variations, given } = cx;
   const { kind, symmetry } = cx.hide;
   const hide = hideOf(cx);
@@ -83,12 +87,15 @@ export function fillDraws<C extends Clues<C>>(
     own?: object,
   ): { g: Int16Array; clues: C } | null => {
     // The board's units, where it deals the partition among them.
-    const on = spaceOf(module, {
-      w: sp.w,
-      h: sp.h,
-      dealt: { ...sizes, ...grown },
-      variations,
-    });
+    const on =
+      cx.tiling === undefined
+        ? spaceOf(module, {
+            w: sp.w,
+            h: sp.h,
+            dealt: { ...sizes, ...grown },
+            variations,
+          })
+        : sp;
     let derived = {
       ...module.deriveClues(g, on, grown, given, (n) => randomUpto(rs, n)),
       ...own,
@@ -131,12 +138,28 @@ export function dealFill<C extends Clues<C>>(
   p: FillParams,
   rs: RandomState,
 ): { desc: string; aux: string } {
+  if (deal.tiling === undefined) return dealBoard(module, deal, p, rs);
+  return dealOnPatches(tilingType(deal, p), p.w, p.h, rs, (grid, boards) =>
+    dealBoard(module, deal, p, rs, grid, boards),
+  );
+}
+
+/** The deal of one board: on a tiling, of its patch `tiling`, in at most
+ * `boards` draws where given. */
+function dealBoard<C extends Clues<C>>(
+  module: DealtFillModule<C>,
+  deal: FillDeal,
+  p: FillParams,
+  rs: RandomState,
+  tiling?: Grid,
+  boards?: number,
+): { desc: string; aux: string } {
   const { sample } = deal;
   if (sample !== null && "scatter" in sample && sample.climb === true)
     return climbFill(module, deal, sample, p, rs);
   if (sample !== null && "paths" in sample)
     return dealPaths(dealContext(module, deal, p, rs), sample);
-  const { cx, hide, draw, sample: sampled } = fillDraws(module, deal, p, rs);
+  const { cx, hide, draw, sample: sampled } = fillDraws(module, deal, p, rs, tiling);
   const { sp } = cx;
   const { kind } = cx.hide;
   if ("thinned" in sampled) return dealThinned(cx, sampled, draw);
@@ -166,7 +189,7 @@ export function dealFill<C extends Clues<C>>(
 
   const refusal = refusalOf(cx);
   const moved = movesOut(cx);
-  const attempt = retryLimit("fill: deal");
+  const attempt = retryLimit("fill: deal", boards);
   for (;;) {
     attempt();
     const drawn = draw(p.diff);

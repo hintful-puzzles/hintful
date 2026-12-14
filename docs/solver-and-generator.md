@@ -1064,7 +1064,7 @@ replaces it. Exemplar: the fleet placement in Boats' `validateParams`.
 keep the largest where nothing is large enough.** Nothing fails there, so
 neither a retry on error nor a refusal sees it; the spread of the drawn
 thing's size does. Exemplar:
-[`loopy/grid-build.ts`](../src/games/loopy/grid-build.ts).
+[`engine/generate/patch.ts`](../src/engine/generate/patch.ts).
 
 - **State what the size usually gives as arithmetic**, not as a table.
 - **Change which description is drawn, never what a description builds.**

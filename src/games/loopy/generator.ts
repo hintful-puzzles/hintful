@@ -7,7 +7,6 @@
  * divergence anywhere in the solver changes which descriptions come out.
  */
 
-import { APERIODIC_GRID_TYPES, type GridType } from "../../engine/board/grid/index.ts";
 import { shuffle } from "../../engine/board/shuffle.ts";
 import { descVerdict } from "../../engine/contract/desc-error.ts";
 import {
@@ -16,8 +15,8 @@ import {
   retryLimit,
 } from "../../engine/contract/retry-limit.ts";
 import { FACE_BLACK, FACE_GRAY, generateLoop } from "../../engine/generate/loopgen.ts";
+import { drawPatch, patchVaries } from "../../engine/generate/patch.ts";
 import type { RandomState } from "../../engine/random/index.ts";
-import { buildLoopyGrid } from "./grid-build.ts";
 import { gridTypeOf, type LoopyParams } from "./params.ts";
 import { gameHasUniqueSoln } from "./solver.ts";
 import {
@@ -110,7 +109,7 @@ const PATCH_BOARDS = 500;
  *
  * - The **outer** loop draws a grid description and builds the grid. Which
  *   patch of an aperiodic tiling that is, past the one upstream would draw, is
- *   `grid-build.ts`'s.
+ *   `engine/generate/patch.ts`'s.
  * - The **inner** loop is upstream's `goto newboard_please`: it re-draws the
  *   loop and its clues over the **already-built grid** until the result is
  *   uniquely solvable at the requested difficulty and *not* solvable one
@@ -121,7 +120,7 @@ const PATCH_BOARDS = 500;
  * where it currently agrees. Upstream calls `grid_new_desc` exactly once,
  * outside its retry loop, and so do we.
  *
- * **One more recovery upstream lacks**, on top of `grid-build.ts`'s: if
+ * **One more recovery upstream lacks**, on top of that module's: if
  * the inner loop exhausts its budget on an aperiodic grid, the *patch* is
  * unfavorable rather than the params. Upstream concedes the hazard in a
  * comment — *"this can loop for ever if the params are suitably unfavorable"* —
@@ -133,14 +132,12 @@ const PATCH_BOARDS = 500;
  */
 export function newDesc(p: LoopyParams, rng: RandomState): { desc: string } {
   const type = gridTypeOf(p);
-  // Only these tilings' descriptions consume randomness, so only for these can
-  // a fresh draw produce a different grid to try.
-  const gridVaries = (APERIODIC_GRID_TYPES as readonly GridType[]).includes(type);
+  const gridVaries = patchVaries(type);
   const patch = retryLimit("loopy: unfavorable grid patch", gridVaries ? PATCHES : 1);
 
   for (;;) {
     patch();
-    const { desc: gridDesc, grid } = buildLoopyGrid(type, p.w, p.h, rng);
+    const { desc: gridDesc, grid } = drawPatch(type, p.w, p.h, rng);
 
     const state: LoopyState = {
       grid,

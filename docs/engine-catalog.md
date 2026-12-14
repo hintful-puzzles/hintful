@@ -126,6 +126,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `paths.ts` — random paths through a grid |
 | – `rim-walk.ts` — a path from one side of a board to another |
 | – `loopgen.ts` — random loop generation |
+| – `patch.ts` — which patch of a tiling a deal is given |
 | – `word-list/` — English words to deal and to accept |
 | – `region-fill.ts` — a fill for each region of a division |
 | `solve/` — the deduction ladder and what compiled descriptions run on |
@@ -1631,15 +1632,21 @@ line it crosses once stands where that gives too much away.
 
 ### `loopgen.ts` — random loop generation
 
-A born game whose answer is one loop on a grid's edges samples it with
-`sample.loop` (`fill/loop-sample.ts`), which leans the growth toward the
-cells a named clue holds at.
+A born game whose answer is one loop on a grid's or a tiling's edges samples
+it with `sample.loop` (`fill/loop-sample.ts`), which on a grid leans the growth
+toward the cells a named clue holds at.
 
 `generateLoop(g, board, rng, bias?)` draws a random loop over a `Grid`.
 Its order deals the boards; its header records the draw order. A `bias`
 callback's only observable effect is its return value, so one that
 recomputes from scratch on each call deals what an incremental one would,
 and is far simpler. Exemplar: `loopy/generator.ts`.
+
+### `patch.ts` — which patch of a tiling a deal is given
+
+`drawPatch` draws a tiling's grid description and builds it, drawing an
+aperiodic patch again where it is empty or far under its size. Exemplar: a born
+game's deal on a tiling (`fill/deal/patches.ts`).
 
 ### `word-list/` — English words to deal and to accept
 

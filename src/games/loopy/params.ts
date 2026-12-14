@@ -132,7 +132,7 @@ export function validateParams(p: LoopyParams, full: boolean): string | null {
   // during generation. A Penrose kite/dart patch of width 3 comes out empty for
   // every seed and every height — 0 successes in 200 descriptions for each of
   // 3x3 through 3x8, where every other aperiodic configuration surveyed
-  // succeeds at least ~20% of the time — so `buildLoopyGrid`'s retry cannot
+  // succeeds at least ~20% of the time — so `drawPatch`'s retry cannot
   // rescue it. Rejecting it here lets the Custom dialog show a reason instead
   // of failing on "New game". A width bound, not an `amin` bump: 4x3 and wider
   // generate fine.
