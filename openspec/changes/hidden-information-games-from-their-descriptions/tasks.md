@@ -1,6 +1,6 @@
 ## Next
 
-2.3d.
+2.3e. First check that CI and Gate are green on main.
 
 ## 1. Design
 
