@@ -1436,6 +1436,8 @@ light, `pieces.ts` pieces of several cells, `path-draw.ts`
 paths, and their leaving, each in an art of `path-art.ts`), `line-draw.ts`
 draws a sliding line on its way and the arrows, whatever is on the squares,
 `tubes-draw.ts` balls in tubes standing in rows, a run lifted out and a pour in flight,
+`points-draw.ts` points at coordinates joined by the lines of a relation, the
+crossed ones found by its own pass (`points.ts`), moved by `points-input.ts`,
 `cells-draw.ts` kinds of square by painter with a token on them,
 `tours.ts` plans a token that slides until stopped: its tour, and its hint's leg to the nearest cell it can gather,
 `pushes.ts` plans a token that walks and pushes pieces onto goals: a search over pushes from both ends, and its hint's push or run with what it settled of the piece's other pushes,

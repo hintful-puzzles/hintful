@@ -54,6 +54,11 @@ export const DESC_OUT_OF_RANGE = descError(
 /** A value that must appear once appears twice (a tile of a sliding puzzle). */
 export const DESC_REPEATED = descError("This game ID gives the same number twice.");
 
+/** A line between two points that are one. */
+export const DESC_SELF_JOIN = descError(
+  "This game ID has a line that joins a point to itself.",
+);
+
 /** A value that must appear exactly twice, the two ends of something, does
  * not: a number of Path given on one square, or on three. */
 export const DESC_UNPAIRED = descError(

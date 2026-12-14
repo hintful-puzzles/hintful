@@ -3,7 +3,8 @@
  * turn), a network (`network-draw.ts`), pieces
  * (`pieces.ts`), paths (`path-draw.ts`), colors (`colors-draw.ts`), discs
  * (`discs-draw.ts`), tubes (`tubes-draw.ts`), cells (`cells-draw.ts`),
- * cards (`cards-draw.ts`) or a tiling (`tiling-draw.ts`). */
+ * cards (`cards-draw.ts`), a tiling (`tiling-draw.ts`) or points
+ * (`points-draw.ts`). */
 
 import type { Frame, GameDrawing } from "../contract/game.ts";
 import type { Color, PaletteScheme, Size } from "../contract/types.ts";
@@ -67,6 +68,16 @@ import {
   redrawPieces,
 } from "./pieces.ts";
 import {
+  newPointsDrawState,
+  POINTS_MOVE_TIME,
+  POINTS_SOLVE_TIME,
+  type PointsDraw,
+  type PointsStepOf,
+  pointsColors,
+  pointsScheme,
+  redrawPoints,
+} from "./points-draw.ts";
+import {
   CHANGE_TIME,
   newPositionDrawState,
   type PairDraw,
@@ -109,7 +120,8 @@ export type PositionDraw =
   | TubesDraw
   | CellsDraw
   | CardsDraw
-  | TilingDraw;
+  | TilingDraw
+  | PointsDraw;
 
 /** What differs between the ways a planning game is drawn. */
 interface PositionLook {
@@ -150,6 +162,7 @@ export function lookOf(
   rulesOn: RulesOn | null = null,
   picking: Picking | null = null,
   tiledOf: ((s: PositionState<Layers, unknown>) => SolidTiled) | null = null,
+  puts: PointsStepOf | null = null,
 ): PositionLook {
   const look = drawnLook(
     draw,
@@ -161,6 +174,7 @@ export function lookOf(
     rulesOn,
     picking,
     tiledOf,
+    puts,
   );
   return {
     ...look,
@@ -179,6 +193,7 @@ function drawnLook(
   rulesOn: RulesOn | null,
   picking: Picking | null,
   tiledOf: ((s: PositionState<Layers, unknown>) => SolidTiled) | null,
+  puts: PointsStepOf | null,
 ): PositionLook {
   if ("tiling" in draw) {
     // The compiler holds a drawn tiling to a tiled board.
@@ -189,6 +204,20 @@ function drawnLook(
       colors: tilingColors,
       newDrawState: newPositionDrawState,
       redraw: (dr, ds, frame) => redrawTiling(draw, tiledOf, dr, ds, frame),
+    };
+  }
+  if ("points" in draw) {
+    // The compiler holds a board of points to the gesture that puts them,
+    // whose move a step's marks are read off.
+    if (puts === null) throw new Error("position: points drawn, and none put");
+    return {
+      // A point glides; Solve's line of moves is slower.
+      moveTime: (_, _was, _now, _dir, via) =>
+        via.length > 0 ? POINTS_SOLVE_TIME : POINTS_MOVE_TIME,
+      paletteScheme: pointsScheme,
+      colors: pointsColors,
+      newDrawState: newPointsDrawState,
+      redraw: (dr, ds, frame) => redrawPoints(draw, puts, dr, ds, frame),
     };
   }
   if ("network" in draw) {

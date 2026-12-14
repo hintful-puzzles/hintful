@@ -107,6 +107,8 @@ export type PositionSegmentJson = Extract<
   | { network: string }
   | { pieces: string }
   | { paths: string }
+  | { joins: string }
+  | { circle: string[] }
   | { blank: string }
   | { at: string }
   | { number: string }
@@ -128,6 +130,12 @@ export type CarryJson = Extract<PositionPlayJson["gestures"][string], { carry: t
 export type PickJson = Extract<
   PositionPlayJson["gestures"][string],
   { pick: readonly string[] }
+>;
+
+/** A gesture that puts a point anywhere. */
+export type PointJson = Extract<
+  PositionPlayJson["gestures"][string],
+  { point: string }
 >;
 
 /** A gesture that slides a line. */

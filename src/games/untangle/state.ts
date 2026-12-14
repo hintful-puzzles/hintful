@@ -19,8 +19,8 @@
 
 import {
   DESC_REPEATED,
+  DESC_SELF_JOIN,
   type DescParse,
-  puzzleDescError,
 } from "../../engine/contract/desc-error.ts";
 import type { HintStep } from "../../engine/contract/game.ts";
 import { readDesc } from "../../engine/game-id/desc-reader.ts";
@@ -374,7 +374,7 @@ export function parseDesc(p: UntangleParams, desc: string): DescParse<Edge[]> {
       const a = r.int(0, n - 1);
       r.expect("-");
       const b = r.int(0, n - 1);
-      if (a === b) r.fail(SELF_EDGE);
+      if (a === b) r.fail(DESC_SELF_JOIN);
       const key = packEdge(a, b, n);
       if (seen.has(key)) r.fail(DESC_REPEATED);
       seen.add(key);
@@ -385,10 +385,6 @@ export function parseDesc(p: UntangleParams, desc: string): DescParse<Edge[]> {
     return edges;
   });
 }
-
-const SELF_EDGE = puzzleDescError(
-  "This game ID has a line that joins a point to itself.",
-);
 
 /** Parse the generator's `aux` solved layout (`S` then `P<i>:x,y/d`
  * per vertex, `;`-separated) into rational points, or `null` if it is

@@ -11,6 +11,7 @@ import { descValue } from "../contract/desc-error.ts";
 import type { DifficultyContract } from "../contract/difficulty.ts";
 import {
   type Game,
+  type GamePref,
   type HintMarkLegend,
   type SolveResult,
   UI_UPDATE,
@@ -94,6 +95,9 @@ import {
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
 import { pickInput } from "./pick-input.ts";
+import { extentOf, POINT, POINTS_TILE } from "./points.ts";
+import type { PointsDraw } from "./points-draw.ts";
+import { pointsInput } from "./points-input.ts";
 import { reacher } from "./reaches.ts";
 import {
   borderOf,
@@ -254,6 +258,12 @@ function roomOf<P extends Layers, M, B, D extends string>(
   };
 }
 
+/** A board of `n` points: a square. */
+const pointsSize = ({ points }: PointsDraw, n: number, tileSize: number): Size => {
+  const side = extentOf(n, points.density) * tileSize;
+  return { w: side, h: side };
+};
+
 /** A callout's cell on a board of tiles: the tile that stands there. */
 const onTiles = (draw: TilesDraw) =>
   drawnAs(
@@ -365,7 +375,7 @@ export function positionParts<
   type Input = Pick<
     Game<BoardParams, State, PositionMove<M>, PositionUi, PositionDrawState>,
     "interpretMove" | "changedState" | "targetVerbs" | "keysActAt" | "hover" | "uiCodec"
-  > & { newUi(s: State): PositionUi };
+  > & { newUi(s: State): PositionUi; prefs?: GamePref<PositionUi>[] };
   const cards = "cards" in play.draw ? play.draw : null;
   const picking = "picks" in gesture ? gesture : null;
   /** Where a board of cards lays its cards and a pick's buttons. */
@@ -393,6 +403,12 @@ export function positionParts<
     if ("lifts" in gesture) return liftInput(gesture, rulesOf);
     if ("slides" in gesture) return slideInput(gesture, on);
     if ("block" in gesture) return blockInput(gesture, rulesOf);
+    if ("puts" in gesture) {
+      // The compiler holds points to be put where they are drawn.
+      if (!("points" in play.draw))
+        throw new Error("position: a point, and none drawn");
+      return pointsInput<P, M, B, PositionDrawState>(gesture, play.draw);
+    }
     const { verbs, ...keys } = tapInput<P, M, B, D, PositionDrawState>(
       gesture,
       rulesOf,
@@ -438,6 +454,15 @@ export function positionParts<
     uiCodec: lossCodec,
   });
   const inset = borderOf(gesture);
+  const puts =
+    "puts" in gesture
+      ? ({ move }: { readonly move: unknown }) => {
+          const made = move as Readonly<Record<string, number | string>>;
+          if (made["move"] !== gesture.puts) return null;
+          const [x, y, d] = gesture.at.map((b) => made[b] as number);
+          return { point: made[gesture.point] as number, to: { x, y, d } };
+        }
+      : null;
   const turnedOn = (board: PositionBoard<unknown>) =>
     "tiles" in play.draw
       ? turnedOf(play.id, play.draw.tiles.layer, board.variations)
@@ -470,6 +495,7 @@ export function positionParts<
           rulesOn: (board) => on.rulesOnBoard(board as PositionBoard<B>),
         },
     on.tiledOf,
+    puts,
   );
   const gated = "pieces" in play.draw && play.draw.pieces.gate !== undefined;
   /** Why the board is never turned on its side, where it is not: a
@@ -648,7 +674,9 @@ export function positionParts<
         ? { cell: blocks === null ? onTiles(play.draw) : byIndex(blockKind(play.draw)) }
         : "network" in play.draw
           ? { cell: byIndex(wiredKind(play.draw)) }
-          : {},
+          : "points" in play.draw
+            ? { cell: byIndex(POINT) }
+            : {},
     ),
     notApplicable: {
       ...(play.noMistakes === undefined ? {} : { findMistakes: play.noMistakes }),
@@ -659,28 +687,32 @@ export function positionParts<
     textFormat: (s) =>
       positionText(play.draw, s, turnedOn(s.board), status(s) === "lost"),
     preferredTileSize:
-      "tubes" in play.draw
-        ? PREFERRED_TUBES_TILE
-        : "cards" in play.draw
-          ? PREFERRED_CARDS_TILE
-          : "cells" in play.draw
-            ? PREFERRED_CELLS_TILE
-            : PREFERRED_TILE_SIZE,
+      "points" in play.draw
+        ? POINTS_TILE
+        : "tubes" in play.draw
+          ? PREFERRED_TUBES_TILE
+          : "cards" in play.draw
+            ? PREFERRED_CARDS_TILE
+            : "cells" in play.draw
+              ? PREFERRED_CELLS_TILE
+              : PREFERRED_TILE_SIZE,
     ...painted,
     /** The board blinks on the move that loses it, its only flash. */
     flashLength: (from, to, dir) =>
       dir > 0 && status(from) === "ongoing" && status(to) === "lost" ? LOSS_BLINK_S : 0,
     computeSize: (p: Size, tileSize: number) =>
-      "tubes" in play.draw
-        ? tubesSize(p, tileSize)
-        : "cards" in play.draw
-          ? cardsLayout(cardsShape(play.draw, p.w * p.h, picking), tileSize).size
-          : "tiling" in play.draw
-            ? // A tiled board's size is its params', which name the tiling.
-              tilingLayout(tilingOf(play, p as BoardParams), tileSize).size
-            : "colors" in play.draw && play.draw.colors.bounds === "joined"
-              ? joinedSize(p, tileSize)
-              : positionSize(p, tileSize, inset),
+      "points" in play.draw
+        ? pointsSize(play.draw, p.w, tileSize)
+        : "tubes" in play.draw
+          ? tubesSize(p, tileSize)
+          : "cards" in play.draw
+            ? cardsLayout(cardsShape(play.draw, p.w * p.h, picking), tileSize).size
+            : "tiling" in play.draw
+              ? // A tiled board's size is its params', which name the tiling.
+                tilingLayout(tilingOf(play, p as BoardParams), tileSize).size
+              : "colors" in play.draw && play.draw.colors.bounds === "joined"
+                ? joinedSize(p, tileSize)
+                : positionSize(p, tileSize, inset),
     newDrawState: (s, tileSize) => newDrawState(s.board, tileSize),
     animLength: (from, to, dir, { settled }) =>
       settled === true

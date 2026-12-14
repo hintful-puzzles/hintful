@@ -2825,6 +2825,18 @@ moves never listed).
   are on cells, and its ring may name the run and the slots it lands in as
   two sorts. It reproduced the hand-written Ball Sort op for op, and its
   snapshots keep that. Exemplar: `tubing`; the game is Ball Sort.
+- **Points put anywhere are drawn as `points`, moved by a `point` gesture**
+  ([`points-draw.ts`](../src/engine/position/points-draw.ts),
+  [`points-input.ts`](../src/engine/position/points-input.ts)): a list board
+  whose points' coordinates are three layers of every integer, joined by the
+  lines of a dealt relation. The ID writes the lines (`joins`) and lays the
+  start round a circle from the size (`circle`), so no coordinate is in it.
+  The lines that cross are the engine's own pass, not a view of the rules: the
+  compiled one costs about ten times as much a frame. A description's finish
+  that means "no lines cross" must agree with that pass, which the fixture's
+  test holds. The board has no text format. Exemplar: the
+  [`webbing`](../src/engine/testing/fixtures/webbing/webbing.description.yaml)
+  fixture.
 - **A list board's numbers are drawn as `cards`**
   ([`cards-draw.ts`](../src/engine/position/cards-draw.ts), the geometry in
   [`cards-layout.ts`](../src/engine/position/cards-layout.ts)): each place a

@@ -5,6 +5,7 @@ import {
   DESC_MALFORMED,
   DESC_OUT_OF_RANGE,
   DESC_REPEATED,
+  DESC_SELF_JOIN,
   DESC_TOO_LONG,
   DESC_UNBALANCED_TUBES,
   type DescParse,
@@ -17,15 +18,18 @@ import type { BoardParams } from "../game-id/settings/setting.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import { type Across, type Network, readNetwork, writeNetwork } from "./network.ts";
 import { type PathLayers, readPaths, writePaths } from "./paths.ts";
+import { type Coordinates, circleOf, extentOf, linesOf } from "./points.ts";
 
 /** A segment of the desc, after `before`. */
 export type PositionSegment =
   | AtSegment
   | BitsSegment
   | BlankSegment
+  | CircleSegment
   | ListSegment
   | NetworkSegment
   | NumberSegment
+  | JoinsSegment
   | PathsSegment
   | PiecesSegment
   | TableSegment
@@ -51,6 +55,22 @@ interface BlankSegment {
   readonly board?: true;
   readonly faces?: string;
   readonly open?: true;
+}
+
+/** A dealt relation on a list board as the pairs it joins, `a-b` with commas
+ * between, the lower of each first and in order: a board's lines. A pair
+ * written the other way round, or out of order, is read as the same one. */
+interface JoinsSegment {
+  readonly joins: string;
+  readonly before?: string;
+}
+
+/** The layers `circle` of points' coordinates, which the desc does not write:
+ * the points start evenly round a circle (`points.ts`). `density` is the
+ * square's, as the board is drawn. */
+interface CircleSegment {
+  readonly circle: Coordinates;
+  readonly density: number;
 }
 
 /** A number: `par`, the fewest moves the deal found finish the board, or a
@@ -365,6 +385,46 @@ function readTable(r: DescReader, s: TableSegment, size: number) {
   };
 }
 
+/** The relation {@link JoinsSegment} writes, on `size` points: each point's
+ * set in order. */
+function readJoins(r: DescReader, size: number): number[][] {
+  const sets = Array.from({ length: size }, () => new Set<number>());
+  do {
+    const a = r.int(0, size - 1);
+    r.expect("-");
+    const b = r.int(0, size - 1);
+    if (a === b) r.fail(DESC_SELF_JOIN);
+    if (sets[a].has(b)) r.fail(DESC_REPEATED);
+    sets[a].add(b);
+    sets[b].add(a);
+  } while (r.accept(","));
+  return sets.map((set) => [...set].sort((a, b) => a - b));
+}
+
+/** A layer the desc does not write, at 0 on a board of `size` cells. */
+function blankLayer(
+  s: BlankSegment,
+  size: number,
+  sizes?: Readonly<Record<string, number>>,
+): Int32Array | Float64Array {
+  if (s.board === true) return new Float64Array(1);
+  if (s.faces !== undefined) return new Int32Array(sizes?.[s.faces] ?? 0);
+  return s.open === true ? new Float64Array(size) : new Int32Array(size);
+}
+
+/** The layers a {@link CircleSegment} lays on `size` points. */
+function circleLayers(
+  { circle: [x, y, d], density }: CircleSegment,
+  size: number,
+): Record<string, Float64Array> {
+  const laid = circleOf(size, extentOf(size, density));
+  return {
+    [x]: Float64Array.from(laid, (p) => p.x),
+    [y]: Float64Array.from(laid, (p) => p.y),
+    [d]: Float64Array.from(laid, (p) => p.d),
+  };
+}
+
 /** The desc of a board `w` wide that starts so, `dealt` with its sizes, with
  * these `variations` on. */
 export function encodePosition(
@@ -384,7 +444,11 @@ export function encodePosition(
   };
   return id
     .map((s) => {
-      if ("blank" in s) return "";
+      if ("blank" in s || "circle" in s) return "";
+      if ("joins" in s) {
+        const lines = linesOf((dealt as Relations)[s.joins]);
+        return `${s.before ?? ""}${lines.map(({ a, b }) => `${a}-${b}`).join(",")}`;
+      }
       if ("number" in s) {
         const n =
           s.number === "par"
@@ -481,18 +545,19 @@ export const decodePosition = (
     const afterEnd: (() => void)[] = [];
     for (const s of id) {
       if ("blank" in s) {
-        position[s.blank] =
-          s.board === true
-            ? new Float64Array(1)
-            : s.faces !== undefined
-              ? new Int32Array(board.sizes?.[s.faces] ?? 0)
-              : s.open === true
-                ? new Float64Array(size)
-                : new Int32Array(size);
+        position[s.blank] = blankLayer(s, size, board.sizes);
+        continue;
+      }
+      if ("circle" in s) {
+        Object.assign(position, circleLayers(s, size));
         continue;
       }
       if ("number" in s && s.optional === true && r.peek() === null) continue;
       r.expect(s.before ?? "");
+      if ("joins" in s) {
+        dealt[s.joins] = readJoins(r, size);
+        continue;
+      }
       if ("number" in s) {
         if (s.number === "par") par = r.int(0, MOST);
         else dealt[s.number] = r.int(s.least ?? 0, s.most ?? Number.MAX_SAFE_INTEGER);

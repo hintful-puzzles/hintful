@@ -1,6 +1,6 @@
 ## Next
 
-2.1: the points look and its ID segments, on a fixture.
+2.2: the planar graph dealt, on a fixture.
 
 ## 1. The gap list
 
@@ -12,14 +12,11 @@
 Each capability is on a fixture of its own with a plant for `npm run probe`,
 its schema text and its guide (design.md § "Decisions" 4).
 
-- [ ] 2.1 The points look and ID: `draw: points` (density, lines, crossed
-      pass, frame, numbers, roles, tween, win sweep, mark kinds `spot` and
-      `crossing`), `id` segments `pairs` and `circle`, on a fixture of points.
-      Verify: its tests, the crossing pass held to the compiled finish.
+- [x] 2.1 The points board, played: `draw: points`, gesture `point` with its
+      preferences, `id` segments `joins` and `circle`; fixture `webbing`.
+      Spot and crossing marks are drawn there, unmarked by a step until 2.5.
 - [ ] 2.2 The planar graph dealt: `deal.graph`, its `aux` the scattered
       layout. Verify: planar by construction, never dealt finished.
-- [ ] 2.3 Play and preferences: the `point` gesture (drag, snap, clamp,
-      cursor, `keysActAt`), the three preferences.
 - [ ] 2.4 Layouts and Solve: `planar.ts` and `solution.ts` moved, Solve a
       `line` of `place`, `hasNoSolution`.
 - [ ] 2.5 The planner `untangles` (search, endgame, landing moved), its facts

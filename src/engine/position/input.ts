@@ -17,6 +17,7 @@ import type { PositionMove, PositionState } from "./board.ts";
 import type { CarryingMove, HeldPiece } from "./journey.ts";
 import type { SlidingMove } from "./line-slide.ts";
 import type { Picked, PickingMove } from "./pick-input.ts";
+import type { PointGesture, PointsUi } from "./points-input.ts";
 import { border } from "./render.ts";
 import type { Run, RunningMove } from "./run-input.ts";
 import type { LineDrag } from "./slide-input.ts";
@@ -72,7 +73,8 @@ export interface LiftingMove {
 
 /** How a planning game is played: by taps, by holding a piece, by lifting a
  * piece to a cell, by sliding a line, by a move of a block and its move
- * back, or by picking two cells and a move's button. */
+ * back, by picking two cells and a move's button, or by putting points
+ * anywhere. */
 export type PositionGesture =
   | TapGesture
   | BlockGesture
@@ -80,7 +82,8 @@ export type PositionGesture =
   | AimingMove
   | LiftingMove
   | SlidingMove
-  | PickingMove;
+  | PickingMove
+  | PointGesture;
 
 export interface PositionUi {
   /** The cursor, in a game whose arrow keys move one. */
@@ -123,6 +126,14 @@ export interface PositionUi {
   /** The cell picked and the button chosen, in a game whose moves are picked
    * by two cells and a button, until a move or Escape puts them down. */
   pick?: Picked | null;
+  /** The point held and the cursor's, in a game whose points are put
+   * anywhere. */
+  points?: PointsUi;
+  /** The preferences of a board of points: to put a point on the grid alone,
+   * to see crossed lines, to see each point's number. */
+  snap?: boolean;
+  crossed?: boolean;
+  numbers?: boolean;
 }
 
 /** A piece lifted from the cell `from`: dragged by the pointer, or picked up

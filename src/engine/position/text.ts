@@ -31,7 +31,7 @@ export function positionText<P extends Layers, B>(
   lost = false,
 ): string | null {
   const { w, h } = board;
-  if ("network" in draw || "tiling" in draw) return null;
+  if ("network" in draw || "tiling" in draw || "points" in draw) return null;
   if ("cards" in draw) return cardsText(draw, { board, position });
   if ("tiles" in draw) {
     const { layer, hole } = draw.tiles;

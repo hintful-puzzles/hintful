@@ -1,0 +1,334 @@
+/**
+ * The input of a planning game whose points are put anywhere: a point is
+ * dragged and let go, or picked out by the keyboard's cursor, picked up,
+ * moved and put down. A drop writes the pixel it landed on, or with the snap
+ * preference the middle of a cell of a grid as fine as the points are many,
+ * held inside the frame.
+ */
+
+import { type GamePref, UI_UPDATE, type UiUpdate } from "../contract/game.ts";
+import type { Point } from "../contract/types.ts";
+import {
+  CURSOR_DOWN,
+  CURSOR_LEFT,
+  CURSOR_RIGHT,
+  CURSOR_SELECT,
+  CURSOR_SELECT2,
+  CURSOR_UP,
+  isCursorMove,
+  LEFT_BUTTON,
+  LEFT_DRAG,
+  LEFT_RELEASE,
+  MOD_SHFT,
+  stripModifiers,
+} from "../input/pointer.ts";
+import type { Layers } from "../solve/position-runtime.ts";
+import type { PositionMove, PositionState } from "./board.ts";
+import type { PositionUi } from "./input.ts";
+import {
+  extentOf,
+  GRAB_RADIUS,
+  POINT_MARGIN,
+  pointsOf,
+  type Rational,
+} from "./points.ts";
+import { type PointsDraw, type PointsDrawState, pixelOf } from "./points-draw.ts";
+
+/** The move `puts`, which takes the point on its binder `point` to the place
+ * its binders `at` give, as `x`, `y` and the denominator they share. `does` is
+ * what it does, as the controls say it, and `snap` the player's preference to
+ * put a point on a grid alone. */
+export interface PointGesture {
+  readonly puts: string;
+  readonly point: string;
+  readonly at: readonly [string, string, string];
+  readonly does: string;
+  readonly snap?: { readonly kw: string; readonly name: string };
+}
+
+/** What the player has in hand on a board of points. */
+export interface PointsUi {
+  /** The point held, or -1. */
+  held: number;
+  /** The point the cursor is on, or -1: never while one is held. */
+  cursor: number;
+  /** Where the held point is, not yet put down. */
+  at: Rational;
+  /** Whether the drop just made was one the board had drawn, so the point is
+   * where it is shown and does not glide there. */
+  dropped: boolean;
+}
+
+/** Tab, which cycles the cursor beside `CURSOR_SELECT2`. */
+const TAB = 9;
+
+/** Where a drop at pixel `(x, y)` puts a point on a square of side `extent`
+ * drawn at `ts` a unit: held inside the frame, then rounded, since a pointer's
+ * pixels may be fractions and the coordinates are whole. */
+export function droppedAt(extent: number, ts: number, x: number, y: number): Rational {
+  const size = extent * ts;
+  const held = (v: number) =>
+    Math.round(Math.max(POINT_MARGIN, Math.min(size - POINT_MARGIN, v)));
+  return { x: held(x), y: held(y), d: ts };
+}
+
+/** The cell of a snap grid of `n - 1` a side that pixel `(x, y)` is in, as
+ * the coordinates of its middle. */
+export function snappedAt(
+  extent: number,
+  ts: number,
+  n: number,
+  x: number,
+  y: number,
+): Rational {
+  const dropped = droppedAt(extent, ts, x, y);
+  const cells = n - 1;
+  const cell = (v: number) => Math.trunc((cells * v) / (extent * ts));
+  return {
+    x: (cell(dropped.x) * 2 + 1) * extent,
+    y: (cell(dropped.y) * 2 + 1) * extent,
+    d: cells * 2,
+  };
+}
+
+/** The input of a game played by `gesture` on the board `draw` describes. */
+export function pointsInput<
+  P extends Layers,
+  M extends { readonly move: string },
+  B,
+  Ds extends { readonly tileSize: number },
+>(gesture: PointGesture, { points: draw }: PointsDraw) {
+  type State = PositionState<P, B>;
+  const { puts, point, at } = gesture;
+
+  const pointsIn = (s: State): Rational[] => pointsOf(s.position, draw.at);
+  /** The move that puts point `i` at `to`. */
+  const put = (i: number, to: Rational): M =>
+    ({
+      move: puts,
+      [point]: i,
+      [at[0]]: to.x,
+      [at[1]]: to.y,
+      [at[2]]: to.d,
+    }) as unknown as M;
+
+  /** The held point taken to pixel `(x, y)`. */
+  const carry = (
+    s: State,
+    ui: PositionUi,
+    { tileSize }: Ds,
+    x: number,
+    y: number,
+  ): void => {
+    const extent = extentOf(s.board.w, draw.density);
+    const held = ui.points as PointsUi;
+    held.at =
+      ui.snap === true
+        ? snappedAt(extent, tileSize, s.board.w, x, y)
+        : droppedAt(extent, tileSize, x, y);
+  };
+
+  /** The nearest point to pixel `(x, y)` that is close enough to take, or
+   * -1. */
+  const under = (s: State, ts: number, x: number, y: number): number => {
+    let best = -1;
+    let bestd = GRAB_RADIUS * GRAB_RADIUS;
+    for (const [i, p] of pointsIn(s).entries()) {
+      const middle = pixelOf(p, ts);
+      const d = (middle.x - x) ** 2 + (middle.y - y) ** 2;
+      if (d <= bestd && (best === -1 || d < bestd)) {
+        best = i;
+        bestd = d;
+      }
+    }
+    return best;
+  };
+
+  /** Puts the held point down, the cursor staying on it where `stay`. */
+  const putDown = (ui: PositionUi, ds: Ds, to: Rational, stay: boolean): M => {
+    const held = ui.points as PointsUi;
+    const i = held.held;
+    held.cursor = stay ? i : -1;
+    held.held = -1;
+    held.dropped = (ds as unknown as PointsDrawState).last?.held === i;
+    return put(i, to);
+  };
+
+  const arrow = (s: State, ui: PositionUi, ds: Ds, button: number) => {
+    const held = ui.points as PointsUi;
+    if (held.held >= 0) {
+      // A held point goes half a tile.
+      const step = Math.trunc(ds.tileSize / 2);
+      const [dx, dy] = DELTA[button];
+      const from = pixelOf(held.at, ds.tileSize);
+      carry(s, ui, ds, from.x + dx * step, from.y + dy * step);
+      return UI_UPDATE;
+    }
+    // The nearest point within a quarter turn of the arrow's way.
+    const shown = held.cursor >= 0;
+    if (!shown) held.cursor = 0;
+    const pts = pointsIn(s);
+    const here = pts[held.cursor];
+    let best = -1;
+    let bestd = 0;
+    for (const [i, p] of pts.entries()) {
+      const dx = p.x * here.d - here.x * p.d;
+      const dy = p.y * here.d - here.y * p.d;
+      if (i === held.cursor || (dx === 0 && dy === 0) || !towards(button, dx, dy))
+        continue;
+      const d = (dx * dx + dy * dy) / (here.d * p.d) ** 2;
+      if (best === -1 || d < bestd) {
+        best = i;
+        bestd = d;
+      }
+    }
+    if (best >= 0) {
+      held.cursor = best;
+      return UI_UPDATE;
+    }
+    // Nothing lies that way, and the press still showed a hidden cursor.
+    return shown ? null : UI_UPDATE;
+  };
+
+  const select = (s: State, ui: PositionUi, ds: Ds) => {
+    const held = ui.points as PointsUi;
+    if (held.held >= 0) {
+      // A point put down where it was picked up goes back as it was held,
+      // not rounded to the pixel the pick-up read it at, so that the board is
+      // the same board and no step of the history.
+      const was = pointsIn(s)[held.held];
+      const pixel = pixelOf(was, ds.tileSize);
+      const unmoved =
+        held.at.d === ds.tileSize && held.at.x === pixel.x && held.at.y === pixel.y;
+      return putDown(ui, ds, unmoved ? was : held.at, true);
+    }
+    if (held.cursor < 0) {
+      held.cursor = 0;
+      return UI_UPDATE;
+    }
+    held.held = held.cursor;
+    held.cursor = -1;
+    const pixel = pixelOf(pointsIn(s)[held.held], ds.tileSize);
+    held.at = { x: pixel.x, y: pixel.y, d: ds.tileSize };
+    return UI_UPDATE;
+  };
+
+  const prefs: GamePref<PositionUi>[] = [
+    ...(gesture.snap === undefined
+      ? []
+      : [
+          {
+            ...gesture.snap,
+            type: "boolean" as const,
+            get: (ui: PositionUi) => ui.snap === true,
+            set: (ui: PositionUi, v: boolean) => {
+              ui.snap = v;
+            },
+          },
+        ]),
+    ...(draw.crossed === undefined
+      ? []
+      : [
+          {
+            kw: draw.crossed.kw,
+            name: draw.crossed.name,
+            type: "boolean" as const,
+            get: (ui: PositionUi) => ui.crossed === true,
+            set: (ui: PositionUi, v: boolean) => {
+              ui.crossed = v;
+            },
+          },
+        ]),
+    ...(draw.numbers === undefined
+      ? []
+      : [
+          {
+            kw: draw.numbers.kw,
+            name: draw.numbers.name,
+            type: "choices" as const,
+            choices: [...draw.numbers.choices],
+            get: (ui: PositionUi) => (ui.numbers === true ? 1 : 0),
+            set: (ui: PositionUi, v: number) => {
+              ui.numbers = v === 1;
+            },
+          },
+        ]),
+  ];
+
+  return {
+    prefs,
+    newUi: (): PositionUi => ({
+      points: { held: -1, cursor: -1, at: { x: 0, y: 0, d: 1 }, dropped: false },
+      snap: false,
+      crossed: draw.crossed?.default === true,
+      numbers: false,
+    }),
+    // A move, Undo and Redo each let go of the held point. A drop the board
+    // had drawn is already where it goes.
+    changedState(ui: PositionUi): void {
+      const held = ui.points as PointsUi;
+      held.held = -1;
+      ui.settled = held.dropped;
+      held.dropped = false;
+    },
+    interpretMove(
+      s: State,
+      ui: PositionUi,
+      ds: Ds,
+      p: Point,
+      button: number,
+    ): PositionMove<M> | UiUpdate | null {
+      const held = ui.points as PointsUi;
+      const { x, y } = p;
+      if (button === LEFT_BUTTON) {
+        const i = under(s, ds.tileSize, x, y);
+        if (i < 0) return null;
+        held.held = i;
+        held.cursor = -1;
+        carry(s, ui, ds, x, y);
+        return UI_UPDATE;
+      }
+      if (button === LEFT_DRAG || button === LEFT_RELEASE) {
+        if (held.held < 0) return null;
+        if (button === LEFT_DRAG) {
+          carry(s, ui, ds, x, y);
+          return UI_UPDATE;
+        }
+        // A drop off the board lands where the frame holds it.
+        return putDown(ui, ds, held.at, false);
+      }
+      if (isCursorMove(button)) return arrow(s, ui, ds, button);
+      if (button === CURSOR_SELECT) return select(s, ui, ds);
+      const base = stripModifiers(button);
+      if (base === CURSOR_SELECT2 || base === TAB) {
+        if (held.held >= 0) return null;
+        const n = s.board.w;
+        const step = button & MOD_SHFT ? -1 : 1;
+        held.cursor = held.cursor < 0 ? 0 : (held.cursor + step + n) % n;
+        return UI_UPDATE;
+      }
+      return null;
+    },
+    /** The held point, where it is held, or else the cursor's. */
+    keysActAt(s: State, ui: PositionUi, { tileSize }: Ds): Point | null {
+      const held = ui.points as PointsUi;
+      const p = held.held >= 0 ? held.at : pointsIn(s)[held.cursor];
+      return p === undefined ? null : pixelOf(p, tileSize);
+    },
+  };
+}
+
+/** Each arrow's step along the two axes. */
+const DELTA: Readonly<Record<number, readonly [number, number]>> = {
+  [CURSOR_UP]: [0, -1],
+  [CURSOR_DOWN]: [0, 1],
+  [CURSOR_LEFT]: [-1, 0],
+  [CURSOR_RIGHT]: [1, 0],
+};
+
+/** Whether `(dx, dy)`, `y` growing downward, is within an eighth of a turn
+ * either side of the arrow's way (upstream untangle.c). */
+function towards(button: number, dx: number, dy: number): boolean {
+  const [ux, uy] = DELTA[button];
+  return ux === 0 ? uy * dy >= Math.abs(dx) : ux * dx >= Math.abs(dy);
+}

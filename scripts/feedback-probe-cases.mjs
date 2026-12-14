@@ -1803,6 +1803,29 @@ export const MODULES = [
   },
 
   {
+    module: "src/engine/position/points.ts",
+    cases: [
+      {
+        within: "crossingPairs",
+        why: "two lines that share a point do not cross at it",
+        find: "if (f.a === e.a || f.a === e.b || f.b === e.a || f.b === e.b) continue;",
+        replace: "if (f.a === e.a) continue;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/position/points-input.ts",
+    cases: [
+      {
+        within: "droppedAt",
+        why: "a point let go outside the frame is held inside it",
+        find: "Math.max(POINT_MARGIN, ",
+        replace: "Math.max(-1000, ",
+      },
+    ],
+  },
+
+  {
     module: "src/engine/position/pick-input.ts",
     cases: [
       {
@@ -3041,10 +3064,10 @@ export const MODULES = [
         replace: "false ? c :",
       },
       {
-        within: "decodePosition",
+        within: "blankLayer",
         why: "a layer over the faces is left as long as the cells",
-        find: "? new Int32Array(board.sizes?.[s.faces] ?? 0)",
-        replace: "? new Int32Array(size)",
+        find: "new Int32Array(sizes?.[s.faces] ?? 0)",
+        replace: "new Int32Array(size)",
       },
       {
         within: "decodePosition",
@@ -3150,17 +3173,16 @@ export const MODULES = [
         replace: "",
       },
       {
-        within: "decodePosition",
+        within: "blankLayer",
         why: "a count of the board left blank is a layer of cells",
-        find: "s.board === true\n            ? new Float64Array(1)\n            :",
-        replace: "false\n            ? new Float64Array(1)\n            :",
+        find: "if (s.board === true)",
+        replace: "if (false)",
       },
       {
-        within: "decodePosition",
+        within: "blankLayer",
         why: "a carried layer of any integer left blank is held as 32 bits, and a large product wraps",
-        find: "                ? new Float64Array(size)\n                : new Int32Array(size);",
-        replace:
-          "                ? new Int32Array(size)\n                : new Int32Array(size);",
+        find: "s.open === true ? new Float64Array(size) : new Int32Array(size)",
+        replace: "new Int32Array(size)",
       },
       {
         within: "decodePosition",

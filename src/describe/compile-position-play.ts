@@ -21,6 +21,7 @@ import {
   type PickJson,
   type PlanningApplied,
   type PlanningJson,
+  type PointJson,
   type PositionPlayJson,
   type PositionSegmentJson,
   piecesStarts,
@@ -138,6 +139,10 @@ function checkGestures(
     const gesture = Object.hasOwn(gestures, name) ? gestures[name] : others.get(name);
     if (gesture === undefined)
       throw new CompileError(`${where}: the move has no gesture`);
+    if ("point" in gesture) {
+      checkPoint(where, gesture, { name, binders, sorts });
+      continue;
+    }
     if ("hold" in gesture) {
       checkHold(where, gesture, binders, sorts);
       continue;
@@ -376,6 +381,30 @@ function checkRun(where: string, { drag, behind }: RunJson, move: MoveBinders): 
     );
 }
 
+/** Refuses a point gesture whose binders are not its move's whole binding:
+ * a point, and the three whole numbers that place it. */
+function checkPoint(
+  where: string,
+  { point, at }: PointJson,
+  { binders, sorts }: MoveBinders,
+): void {
+  const sort = sorts.get(point);
+  if (!binders.some((b) => b.name === point) || sort?.k !== "elem" || sort.e !== "cell")
+    throw new CompileError(`${where}: the point is ${point}, no cell of its move`);
+  for (const name of at) {
+    const binder = binders.find((b) => b.name === name);
+    if (
+      binder?.kind !== "in" ||
+      binder.of.k !== "name" ||
+      binder.of.name !== OPEN_DOMAIN
+    )
+      throw new CompileError(`${where}: the point goes to ${name}, not in integers`);
+  }
+  for (const b of binders)
+    if (b.name !== point && !at.includes(b.name))
+      throw new CompileError(`${where}: the point's gesture does not give ${b.name}`);
+}
+
 /** Refuses a hold whose binders are not its move's whole binding, a cell and
  * a neighbor of it: the two the engine makes each step of a journey from. */
 function checkHold(
@@ -599,6 +628,16 @@ export function gestureOf(
       })),
     };
   }
+  if ("point" in gesture) {
+    const { point, at, does, snap } = gesture;
+    return {
+      puts: move,
+      point,
+      at: [at[0], at[1], at[2]] as const,
+      does,
+      ...(snap === undefined ? {} : { snap }),
+    };
+  }
   if ("hold" in gesture) return carryingOf(move, gesture, applied);
   if ("aim" in gesture) return { aims: move, ...gesture };
   if ("carry" in gesture) {
@@ -802,6 +841,39 @@ function drawnPieces(drawn: Extract<DrawJson, { pieces: string }>, json: Plannin
   const beside = { main, wall, gate, goal };
   const stated = Object.entries(beside).filter(([, v]) => v !== undefined);
   return { pieces: { layer, ...Object.fromEntries(stated) } };
+}
+
+/** A list board's points: refused but on a list board, their coordinates
+ * layers of every integer and their lines a dealt relation. */
+function drawnPoints(
+  drawn: Extract<DrawJson, { points: readonly string[] }>,
+  json: PlanningJson,
+) {
+  const { space } = json;
+  if (space.cells === undefined)
+    throw new CompileError(
+      "play draw: points are a list board's, and cells are a grid",
+    );
+  checkCircle(drawn.points, json);
+  if (!Object.hasOwn(space.relations ?? {}, drawn.lines))
+    throw new CompileError(`play draw: no relation ${drawn.lines}`);
+  const { points, lines, density, crossed, numbers } = drawn;
+  return {
+    points: {
+      at: [points[0], points[1], points[2]] as const,
+      lines,
+      density,
+      ...(crossed === undefined ? {} : { crossed }),
+      ...(numbers === undefined
+        ? {}
+        : {
+            numbers: {
+              ...numbers,
+              choices: [numbers.choices[0], numbers.choices[1]] as const,
+            },
+          }),
+    },
+  };
 }
 
 /** A list board's cards: refused but on a list board, its target a size,
@@ -1017,6 +1089,11 @@ function drawOf(draw: NonNullable<PositionPlayJson["draw"]>, applied: PlanningJs
         ...(pushes === undefined ? {} : { pushes }),
       },
     };
+  }
+  const [points] = draw.flatMap((d) => ("points" in d ? [d] : []));
+  if (points !== undefined) {
+    if (draw.length > 1) throw new CompileError("play draw: points are drawn alone");
+    return drawnPoints(points, applied);
   }
   const [cards] = draw.flatMap((d) => ("cards" in d ? [d] : []));
   if (cards !== undefined) {
@@ -1388,6 +1465,8 @@ function writtenBy(
   if ("network" in s) return [s.network, networkOf(json).across];
   if ("paths" in s) return [s.paths, s.way, s.head];
   if ("blank" in s) return [s.blank];
+  if ("joins" in s) return [s.joins];
+  if ("circle" in s) return s.circle;
   if ("list" in s)
     return s.turned === undefined || turning === null
       ? [s.list]
@@ -1541,6 +1620,17 @@ function segmentsOf(
       checkPaths(s, applied);
       continue;
     }
+    if ("joins" in s) {
+      if (!isRelation(s.joins))
+        throw new CompileError(`id: joins of ${s.joins}, no dealt relation`);
+      if (applied.space.cells === undefined)
+        throw new CompileError("id: joins join places, and a list board has them");
+      continue;
+    }
+    if ("circle" in s) {
+      checkCircle(s.circle, applied);
+      continue;
+    }
     if ("blank" in s) {
       const layer = Object.hasOwn(applied.position, s.blank)
         ? applied.position[s.blank]
@@ -1674,6 +1764,9 @@ function segmentsOf(
       if (layer.over === "faces") return { ...s, faces: applied.space.faces };
       return layer.domain.trim() === OPEN_DOMAIN ? { ...s, open: true } : s;
     }
+    if ("circle" in s)
+      // The circle is laid on the square the points are drawn on.
+      return { ...s, density: densityOf(applied) };
     if ("number" in s && s.number !== "par") {
       const { min, max } = applied.sizes[s.number];
       return { ...s, least: min, ...(max === undefined ? {} : { most: max }) };
@@ -1703,6 +1796,29 @@ function segmentsOf(
       throw new CompileError(`id: ${s.bits} holds ${once} once, which is no number`);
     return { ...s, once: value.v };
   });
+}
+
+/** The square's units of area to a point, which the points are drawn and
+ * laid on. */
+function densityOf({ play }: PlanningJson): number {
+  const [drawn] = (play?.draw ?? []).flatMap((d) => ("points" in d ? [d] : []));
+  if (drawn === undefined)
+    throw new CompileError("id: a circle is laid on a board of points");
+  return drawn.density;
+}
+
+/** Refuses a circle unless its layers are each a whole number a cell, of
+ * every integer, which the coordinates of a point are. */
+function checkCircle(layers: readonly string[], { position }: PlanningJson): void {
+  for (const name of layers) {
+    const layer = Object.hasOwn(position, name) ? position[name] : null;
+    if (
+      layer === null ||
+      layer.over !== undefined ||
+      layer.domain.trim() !== OPEN_DOMAIN
+    )
+      throw new CompileError(`id: circle of ${name}, no layer of every integer a cell`);
+  }
 }
 
 /** The list among a menu's lists by name whose boards its settings alone
@@ -1960,6 +2076,10 @@ export function positionPlayBlock(
       throw new CompileError(`play score: ${score} is no count over the board`);
   }
   const moving = gestureOf(play.gestures, applied, moves);
+  if ("puts" in moving !== draw.some((d) => "points" in d))
+    throw new CompileError(
+      "play draw: points are put anywhere by a `point` gesture, and only there",
+    );
   // A piece lifted from a board with squares it lacks leaves the cursor off them.
   const [discs] = draw.flatMap((d) => ("discs" in d ? [d] : []));
   const gesture =
