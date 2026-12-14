@@ -367,10 +367,21 @@ describe("a per-game token belongs to the game it names", () => {
  * what Unruly imports), or the app paints it over the board (a hint's
  * reference colors).
  */
+/** The engine's renderers, which hold the colors of a game born from its
+ * description. */
+const rendererTrees = Object.entries(
+  import.meta.glob<string>(["../**/*.ts", "!../**/*.test.ts", "!./**"], {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }),
+).map(([key, text]) => parsed(fromHere(key), text));
+
 it("declares no named color nothing can show", () => {
   const used = new Set(
     [
       ...sources.map((s) => s.tree),
+      ...rendererTrees,
       ...painterTrees,
       paletteTree,
       tableTree,

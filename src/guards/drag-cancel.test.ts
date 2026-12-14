@@ -16,6 +16,7 @@
 
 import { describe, expect, it } from "vitest";
 import "../games/index.ts";
+import { NOT_STARTED } from "../engine/contract/solve-failure.ts";
 import type { Point } from "../engine/contract/types.ts";
 import {
   GridDrag,
@@ -50,8 +51,18 @@ function dragGames() {
  * Solve's step, taken back. A restart will not do, since on a board nothing
  * has been played on it replaces nothing.
  */
-function stageReplacement(m: { solve(): string | null; undo(): void }, id: string) {
-  expect(m.solve(), `${id}: Solve is how this sweep replaces the state`).toBeNull();
+function stageReplacement(
+  m: { solve(): string | null; executeHint(): string | null; undo(): void },
+  id: string,
+) {
+  let solved = m.solve();
+  // A board laid out by its first move has nothing to solve until that move is
+  // made; the hint makes it.
+  if (solved === NOT_STARTED) {
+    expect(m.executeHint(), `${id}: no hint to start the board with`).toBeNull();
+    solved = m.solve();
+  }
+  expect(solved, `${id}: Solve is how this sweep replaces the state`).toBeNull();
   m.undo();
 }
 

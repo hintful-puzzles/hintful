@@ -186,7 +186,6 @@ describe("the named colors", () => {
       "TEAL",
       "BLUE",
       "PURPLE",
-      "PINK",
       "GRAY",
     ]) {
       const steps = named.filter(

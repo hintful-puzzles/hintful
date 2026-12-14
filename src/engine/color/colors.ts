@@ -323,9 +323,7 @@ export const PURPLE_BED: Color = (() => {
   return token(mix(PURPLE_WASH, deep, 0.5), deep);
 })();
 
-/** Pink. */
-export const PINK: Color = of("PINK", "base");
-/** @see PINK */
+/** Pink, which nothing shows but as a wash. */
 export const PINK_WASH: Color = of("PINK", "wash");
 
 /** Gray — the achromatic member. */
