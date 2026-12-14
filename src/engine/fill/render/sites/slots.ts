@@ -1,7 +1,8 @@
 /**
  * Each slot's clue, in the margin beyond its line's end: red where the rules
  * break it, gray where the player marks it done, hatched where a step
- * stripes its line, and outlined where a step reasons from it. The raised
+ * stripes its line, outlined where a step reasons from it and ringed where
+ * one asks for it. The raised
  * values of the top row and right column reach in over it. Where the slots
  * are probed (`probe.ts`), one with nothing revealed wears a small frame to
  * press, the one the pointer holds or the cursor is on is lit with its twin,
@@ -18,6 +19,7 @@ import {
 import { CELL } from "../../../contract/hint-words.ts";
 import { drawThickRectOutline, glyphFont } from "../../../render/draw.ts";
 import { hatchPeriod } from "../../../render/hatch.ts";
+import { NOTHING_TO_CLEAR } from "../../../render/ring.ts";
 import { spaceOf } from "../../board.ts";
 import { isDone } from "../../done.ts";
 import { litWith, probedText } from "../../probe.ts";
@@ -52,6 +54,8 @@ export const slots: FillSite = {
         ? []
         : litWith(probed, b, checked.slot),
     );
+    // A step's ring on a slot it asks to be probed.
+    const rung = new Set(marks.of("ring", CELL).map((c) => slotAt(w, h, c.x, c.y)));
     const revealed = checked !== null && checked !== "right" && checked.revealed;
     for (const s of sp.slots) {
       const clue = slotClueAt(cx.slotClues, b, s);
@@ -76,7 +80,8 @@ export const slots: FillSite = {
         (outlined.has(s) ? 8 : 0) |
         (lit.has(s) ? 16 : 0) |
         (cursor === s ? 32 : 0) |
-        (evidence.has(s) ? (revealed ? 64 : 128) : 0);
+        (evidence.has(s) ? (revealed ? 64 : 128) : 0) |
+        (rung.has(s) ? 256 : 0);
       // A probe writes a slot, and its number goes by the order of probes.
       const chars = Array.from(written ?? "").reduce(
         (n, c) => n * 128 + c.charCodeAt(0),
@@ -124,6 +129,7 @@ export const slots: FillSite = {
           1,
           COL_GRID,
         );
+      if (key & 256) dr.drawRing(box, NOTHING_TO_CLEAR, thick);
       if (cursor === s)
         drawThickRectOutline(dr, box.x, box.y, ts, ts, thick, COL_CURSOR);
       if (key & 8) {

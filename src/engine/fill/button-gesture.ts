@@ -23,6 +23,7 @@ import {
 import { applyMove, type FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 import type { FillDrawState } from "./render.ts";
+import { slotPoint } from "./slots.ts";
 
 /** The hint's gesture on a board of buttons: a square is clicked with the
  * button whose verb the step keeps, and a link is dragged from its square
@@ -41,6 +42,14 @@ export function buttonGesture<C extends Clues<C>>(
   const { geometry } = input.targetVerbs;
   const at = (c: number) =>
     geometry.pointAt(b, ds, { x: c % b.w, y: Math.floor(c / b.w) }, ui);
+  // A probe is a press on its slot, and the check on the button in the rim's
+  // corner.
+  if (move.probe !== undefined)
+    return move.probe.map((s) =>
+      click(geometry.pointAt(b, ds, slotPoint(b.w, b.h, s), ui)),
+    );
+  if (move.check !== undefined)
+    return [click(geometry.pointAt(b, ds, { x: -1, y: -1 }, ui))];
   const marks = move.mark ?? [];
   // A link drag places its square's value; an arrow is a square's and
   // places none, so names no element of an answer on the edges.

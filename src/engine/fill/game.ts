@@ -81,6 +81,7 @@ import { geometryOfParts, partsRender } from "./parts-render.ts";
 import { placeAnimLength } from "./place-anim.ts";
 import { type FillPlay, type FillUi, newFillUi } from "./play.ts";
 import { fillPrefs } from "./prefs.ts";
+import { probedHint } from "./probe-hint.ts";
 import { listedOf, listRecords } from "./record-list.ts";
 import { recordPanel } from "./record-panel.ts";
 import {
@@ -626,7 +627,10 @@ export function fillGame<C extends Clues<C> & object>(
         ) ?? 0;
     return ui;
   };
-  const { hint, rulesOut } = fillHint(module);
+  const walk = fillHint(module);
+  const { rulesOut } = walk;
+  // A probed board's walk goes on by probing where the ladder stops.
+  const hint = module.probed === undefined ? walk.hint : probedHint(module, walk.hint);
   const planned =
     play.sequence === undefined ? null : sequenceHint(module, play.sequence);
   // A board that keeps notes is hinted by the candidate walk.

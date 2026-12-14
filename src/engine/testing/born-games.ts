@@ -112,3 +112,14 @@ export function bornWithoutNotes(id: string): boolean {
     (born.compiled["play"] as { readonly notes?: true } | undefined)?.notes !== true
   );
 }
+
+/**
+ * Whether game `id` is born on the fill board and probes no clue kind (its
+ * compiled `probed`). Only a probed board's hint searches (`probe-hint.ts`),
+ * so a guard asking which games' code can leaves such a game out, as
+ * {@link bornWithoutPlanner} does.
+ */
+export function bornUnprobed(id: string): boolean {
+  const born = BORN_GAMES.find((b) => b.id === id);
+  return born !== undefined && !born.planning && born.compiled["probed"] === undefined;
+}

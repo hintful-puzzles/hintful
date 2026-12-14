@@ -73,3 +73,24 @@ places elsewhere, and a loaded board loads.
 
 - **WHEN** a game ID's held answer and another layout send every probe alike
 - **THEN** the ID is refused as not having one answer
+
+### Requirement: A probed board's hint probes where its ladder stops
+
+On a board with a probed clue kind, where the ladder has no step, the hint
+SHALL ask for a probe of a slot whose answer the squares settled do not give;
+where no slot is left to tell more, SHALL offer the values the revealed clues
+allow, found by search; and where the board is checked and the marks show the
+answer, SHALL ask for the check. It SHALL read only the revealed clues and the
+player's marks, and SHALL word each step as the description states
+(`probed.says`).
+
+#### Scenario: Nothing is settled yet
+
+- **WHEN** the player asks for a hint on a board with no clue revealed
+- **THEN** the hint rings a slot and asks for a press on it
+
+#### Scenario: Squares no single clue settles
+
+- **WHEN** no slot is left to tell more and no technique settles a square
+- **THEN** the hint offers, as one run of steps, values that send every probe
+  as it was answered

@@ -14,6 +14,16 @@
     "$ref": "#/$defs/game"
   },
   "$defs": {
+    "probedStep": {
+      "type": "object",
+      "required": ["move"],
+      "additionalProperties": false,
+      "properties": {
+        "look": { "$ref": "#/$defs/clause" },
+        "move": { "$ref": "#/$defs/clause" },
+        "effect": { "$ref": "#/$defs/clause" }
+      }
+    },
     "outlineShape": {
       "enum": ["square", "sheared", "hexagonal"]
     },
@@ -1160,7 +1170,7 @@
           },
           "probed": {
             "type": "object",
-            "required": ["does"],
+            "required": ["does", "says"],
             "additionalProperties": false,
             "description": "A kind the player uncovers a clue at a time, on a fill board whose ID holds the answer (`id`'s `held`, `freedom` `query`), and no ID writes: a press on an element of its sort, a slot, is a move that reveals the clue the answer gives there, which undo takes back. The keyboard's cursor walks the slots round the board. Pressing a revealed one again lights it while held, and the cursor on it lights it. One kind a board.",
             "properties": {
@@ -1168,6 +1178,18 @@
                 "type": "string",
                 "minLength": 1,
                 "description": "What the press does, completing the Controls paragraph's sentence `on a square round the edge, ...`: `fire a laser into the box from it`."
+              },
+              "says": {
+                "type": "object",
+                "required": ["probe", "rules", "search"],
+                "additionalProperties": false,
+                "description": "The hint's words beyond the ladder's steps, each a step's clauses, about the board. `probe` asks for a slot to be probed (`{ring: this slot}`, `any` a flag for a clue revealed already); `rules`, where every revealed clue is settled, for one square the rules alone decide (`more`, how many remain); `search`, for the squares found by trying, a run of moves whose first leg says `look` and outlines the rest (`others` a flag for there being any) and whose last says `effect`; `check`, on a checked board, for the button.",
+                "properties": {
+                  "probe": { "$ref": "#/$defs/probedStep" },
+                  "rules": { "$ref": "#/$defs/probedStep" },
+                  "search": { "$ref": "#/$defs/probedStep" },
+                  "check": { "$ref": "#/$defs/probedStep" }
+                }
               },
               "twins": {
                 "type": "object",

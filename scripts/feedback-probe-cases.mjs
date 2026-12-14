@@ -8339,6 +8339,27 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/fill/probe-hint.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/sounding/sounding.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "probedHint",
+        why: "a slot is probed whose answer the squares settled already give",
+        find: "}) >= 0,",
+        replace: "}) >= -1,",
+      },
+      {
+        within: "probedHint",
+        why: "squares the revealed clues settle are offered as a search's run",
+        find: "board.dealt) < 0)",
+        replace: "board.dealt) < -1)",
+      },
+    ],
+  },
+  {
     module: "src/engine/solve/describe-runtime/beams.ts",
     testedVia: ["src/generated/engine/testing/fixtures/sounding/sounding.compiled.ts"],
     cases: [

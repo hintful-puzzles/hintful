@@ -33,10 +33,13 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
     refuse("and marked done, which it cannot be");
   if (json.play?.numbers !== undefined || d.answerSort !== "cell")
     refuse("on a board whose squares are not clicked, which alone takes a probe");
-  const { does, twins } = json.clues?.[kind].probed ?? refuse("with nothing stated");
+  const { does, twins, says } =
+    json.clues?.[kind].probed ?? refuse("with nothing stated");
+  if ((says.check !== undefined) !== (json.play?.check === true))
+    refuse("and says.check is for a checked board, which states it");
   return [
     "",
     "/** The clue kind the player uncovers a clue at a time (`fill/probe.ts`). */",
-    `export const probed = ${JSON.stringify({ kind, does, ...(twins ? { twins } : {}) })} as const;`,
+    `export const probed = ${JSON.stringify({ kind, does, says, ...(twins ? { twins } : {}) })} as const;`,
   ];
 }

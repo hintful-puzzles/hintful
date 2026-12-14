@@ -2,10 +2,11 @@
 
 2.1e: the hint (S4, Blackbox 6).
 
-The probed rim (2.1b) and the check (2.1c) have been seen only as rendered
-fixture frames: the flip looks at them in the app, in both schemes, held and
-by keyboard. The hint (2.1e) ends a walk with the check's move,
-`{ check: [] }`, and rings the button.
+The probed rim (2.1b), the check (2.1c) and the hint's rings on a slot and
+on the button (2.1e) have been seen only as rendered fixture frames: the flip
+looks at them in the app, in both schemes, held and by keyboard. The flip
+writes Black Box's `probed.says` and its `ray`'s `says:` from today's `steps:`
+words.
 
 ## 1. Design
 
@@ -33,7 +34,8 @@ starts.
   - [x] 2.1d The deal and the ID's refusals (Blackbox 5): `sample.pinned`
         and `probe-answer.ts`, on fixture `sounding`. Densest custom boards
         count about 3x slower than by hand: 2.1f's `compare-cost` judges it.
-  - [ ] 2.1e The hint: a probe and the search fallbacks (S4, Blackbox 6).
+  - [x] 2.1e The hint: a probe, the search fallbacks and the check (S4,
+        Blackbox 6): `probe-hint.ts` and `probed.says`, on fixture `sounding`.
   - [ ] 2.1f The status line, the range setting, the params (Blackbox 7, 8),
         then the flip. The params' refusals keep the fewest and most balls
         in order and under the squares: the deal assumes both.

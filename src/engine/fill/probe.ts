@@ -9,12 +9,15 @@
 import { type ClueList, clueList, type GridSpace } from "../solve/describe-runtime.ts";
 import { type FillBoard, type FillModule, listOf, spaceOf } from "./board.ts";
 import type { Given } from "./game-id.ts";
+import type { ProbedSays } from "./probe-hint.ts";
 
 /** What a compiled module says of its probed kind. */
 export interface Probed {
   readonly kind: string;
   /** What a press on a slot does, for the Controls paragraph. */
   readonly does: string;
+  /** What a hint says beyond the ladder's steps (`probe-hint.ts`). */
+  readonly says: ProbedSays;
   /** Where the values are slots, one past the last saying none: the letter
    * of a clue naming its own slot, and of one naming none. */
   readonly twins?: { readonly back: string; readonly none: string };

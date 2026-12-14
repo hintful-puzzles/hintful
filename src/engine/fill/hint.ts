@@ -345,7 +345,9 @@ export function fillHint<C extends object>(
     // Where an open cell reads as a value, the values can be the answer
     // before every cell is decided, and a plan ends there. A wall a claim's
     // reading takes as none is still drawn, and is read as the board has it.
-    ...(module.play?.blank === undefined
+    // A probed board is not answered by its marks, and shows the player what
+    // the ladder settles before it asks for another probe.
+    ...(module.play?.blank === undefined || module.probed !== undefined
       ? {}
       : {
           done: (board: FillBoard<C>, m: CellMarks): boolean =>

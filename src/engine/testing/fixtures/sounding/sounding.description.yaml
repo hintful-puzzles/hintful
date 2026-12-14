@@ -32,6 +32,26 @@ clues:
     probed:
       does: send a beam into the box from it
       twins: { back: R, none: H }
+      says:
+        probe:
+          look: "{if any: the beams sent so far settle no other square | no beam is sent yet}"
+          move: "send one in from {ring: this slot}"
+          effect: "nothing settled yet decides where it goes"
+        rules:
+          look: >-
+            every beam's way is settled, and {more: 1 more stone hides |
+            {more} more stones hide} on squares no beam reaches
+          move: "put a stone on {ring: this square}"
+        search:
+          look: >-
+            no beam settles a square alone, but {if others: with stones on
+            {ring: this square} and {outline: the outlined ones} | with a stone
+            on {ring: this square}} every beam goes where it went
+          move: "put a stone on {ring: this square}"
+          effect: "then every beam is explained"
+        check:
+          move: "press {ring: the ringed button}"
+          effect: "the stones you have send every beam where it went"
 freedom: { kind: query }
 play:
   values:
