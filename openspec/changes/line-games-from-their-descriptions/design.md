@@ -684,8 +684,73 @@ a deal 27% more instructions for 2% fewer technique tries. On 100 seeds,
 hand-written then born, median ms: 7x7 Unreasonable 32, 38; 9x11 Unreasonable
 74, 80; 11x11 93, 101; 11x13 90, 102; wrapping 7x9 Unreasonable 85, 115; the
 Easy boards under 15. Each Unreasonable board passed 100 ms on some seeds
-before the flip too (18 to 45 of 100, now 24 to 53). 3.1 says where the
-instructions go.
+before the flip too (18 to 45 of 100, now 24 to 53). The instructions are
+in the compiled techniques: of a profile of 80 born deals, `fit.lock`,
+`seal.lock`, `loop.lock`, `loop.note` and `fit.note` are half, where the
+hand-written ladder read its own typed arrays.
+
+## The figures (3.1)
+
+Against `de326444b`, read 2026-12-14, by `docs/descriptions.md`
+§ "Judging a family moved onto its description".
+
+**1. Lines.** The ten flips remove 35,078 lines of hand-written TypeScript
+under `src/games/` (tests, JSON and YAML excluded): Pearl 2,303, Path 3,046,
+Tracks 3,479, Wordtrail 1,967, Spokes 2,535, Bridges 3,903, Signpost 2,525,
+Ascent 5,696, Loopy 5,423, Net 4,201. Over the same range `src/engine/` (its
+`testing/` aside) and `src/describe/` gain 23,849 net, 0.68 of that: the fill
+engine 19,940, the compiler 1,734, deals' generators 1,260, the two halves of
+`mechanics/` 386. The new lines are each a module of one concern under the
+fill board (its drawing, input, hint and deal of spans, of a tiling, of
+turned pieces), and the gate holds every file of the fill engine to 800
+lines. The ratio is above the region family's (0.41) because these games
+share less of a board: spans, hubs, linked chains, a tiling and turned
+pieces are each one.
+
+**2. Capabilities, each a concept.**
+
+| Flip | Added |
+| --- | --- |
+| Pearl | a line drawn square to square; what a closed loop settles, and a step carrying it on; a loop grown as the deal; a clue disc over an edge answer; a win wave along a line; a look preference; a setting an ID may omit |
+| Path | paths dealt by joining and by backbite; a sample mended and stripped; walls dealt off the answer; a clue at edges written as wall runs; a color a chain |
+| Tracks | marks on cells beside an edge answer; a square's sides dealt as givens; exits off the rim; line clues at the top and right; a path from rim to rim |
+| Wordtrail | a directed edge and its arrow; a clue enumerated at load; word boxes filled from chains; a reference dictionary |
+| Spokes | diagonal edges drawn and aimed; a target by angle; a crossing read as ruled out; a hub with a dot per edge; a deal thinned from a full answer |
+| Bridges | a link between clue cells as one value; a counted edge; a placed value read as a floor; a player's upper limit; a cursor from clue to clue; islands grown as the deal |
+| Signpost | a board of linked chains; a trail as the deal; an ID of numbers and arrows |
+| Ascent | a wide domain; hexagons; numbers moved out to rim arrows; a store whose size a setting shapes; a mode letter; a hint planner over runs and routes |
+| Loopy | a fill board on any tiling; notes on corners and pairs, and the hint that places them; a menu's "More..." group |
+| Net | a wrapping grid; pieces a player turns, as state beside the answer; a tree rewired as the deal; hint reasons by the way a piece lies |
+
+**3. Share met.** Counted from § "The gap list (1.1)" at each flip's
+re-read, each listed need one item, met or new: Pearl 6 of 15, Path 8 of 16,
+Tracks 5 of 16, Wordtrail 5 of 14, Spokes 4 of 14, Bridges 6 of 15, Signpost
+7 of 17, Ascent 5 of 16, Loopy 9 of 18, Net 4 of 14. The share does not rise,
+though the order was by shared needs and the shared ones were there: the line,
+the loop and path deals, the discs, the wave. What each game brought besides
+was a board (spans, hubs, chains, a tiling, turned pieces) with its drawing,
+input and hint, which no order shares. So the order is not the question here:
+a game whose board is its own costs about a board, and the route's last one,
+Untangle, is such a game.
+
+**4. Cost.** `compare-cost` against `de326444b`, five rounds, instructions in
+G, the hand-written game then the born one (2026-12-14):
+
+| Game | Walk | Deal | Tries, walk | Hint steps |
+| --- | --- | --- | --- | --- |
+| Pearl | 8.77, 8.65 (-1%) | 40.9, 100.2 (+145%) | 12,867, 14,218 | 2,078, 2,069 |
+| Path | 17.9, 24.1 (+35%) | 74.8, 57.9 (-23%) | 3,406, 4,766 | 2,802, 2,781 |
+| Tracks | 4.05, 5.21 (+29%) | 6.20, 11.2 (+81%) | 5,051, 7,733 | 1,498, 1,485 |
+| Wordtrail | 1.48, 1.75 (+19%) | 1.48, 1.79 (+21%) | 311, 396 | 291, 280 |
+| Spokes | 6.11, 4.83 (-21%) | 109.9, 105.7 (-4%) | 2,320, 1,972 | 1,043, 408 |
+| Bridges | 1.91, 2.37 (+24%) | 4.50, 4.57 (+1%) | 889, 1,219 | 432, 432 |
+| Signpost | 2.34, 2.55 (+9%) | 9.22, 13.3 (+44%) | 1,181, 1,783 | 711, 711 |
+| Ascent | 4.27, 5.09 (+19%) | 8.96, 12.2 (+36%) | 5,262, 5,262 | 893, 893 |
+| Loopy | 46.9, 47.8 (+2%) | 155.0, 129.4 (-17%) | 255,441, 255,441 | 16,683, 16,683 |
+| Net | 35.5, 33.1 (-7%) | 34.9, 51.8 (+48%) | 3,861, 3,861 | 4,205, 4,205 |
+
+**5. Steps.** No game takes more steps on the same boards. Spokes takes less
+than half, since a step asks for all of a hub's spokes at once.
 
 ## Risks / Trade-offs
 

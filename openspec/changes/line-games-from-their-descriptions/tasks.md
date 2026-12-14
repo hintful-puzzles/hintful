@@ -1,7 +1,10 @@
 ## Next
 
-3.1 and 3.2. Every game is flipped. 3.1's baseline is `de326444b`, in a
-worktree inside the scratchpad.
+3.1a, then 3.2. The figures are in design.md § "The figures (3.1)". Pearl fails
+the bar: `10x10dt` deals in 517 ms median, 68 before (12 seeds, against
+`de326444b`). Time on 100 seeds before judging: Pearl `8x10dt` (48, 119),
+Loopy `3x6t9dh` (75, 103), Net `7x9wdu` (90, 109). The bar holds a walk
+too, which `--times` does not time: Path (+35%) and Tracks (+29%).
 
 ## 1. Design
 
@@ -176,5 +179,8 @@ reads its gap entry again against its tree and records how much of its
 
 ## 3. Judged
 
-- [ ] 3.1 The family judged, in design.md § "The figures (3.1)".
+- [x] 3.1 The family judged, in design.md § "The figures (3.1)".
+- [ ] 3.1a Every board newly over 100 ms is fixed in the engine or compiler
+      (`docs/descriptions.md` § "Judging a family moved onto its description", 4). Pearl's flip put its
+      cost in the compiled `ways.lock` enumeration.
 - [ ] 3.2 Archive with the last commit; mark the route's task 1.4 done.
