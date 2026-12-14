@@ -1,6 +1,14 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: untangle
+catalog:
+  name: Untangle
+  aliases: [Planarity]
+  description: Planar graph layout puzzle
+  objective: Reposition the points so that the lines do not cross.
+  collection: original
+  family: rearranging
+  similar: Planarity
 help:
   rules: |-
     Move the points around so that none of the lines cross.
@@ -89,7 +97,6 @@ define:
     exists p in cells, q in joined(p) where
       index(p, cells) < index(q, cells) and p != a and p != b and q != a and q != b:
       crosses(a, b, p, q)
-views: [crossed]
 moves:
   # Put point p at (px/pd, py/pd). A drag moves one point; Solve moves
   # every point, one after another.
@@ -200,6 +207,83 @@ steps:
     terms: { better: flag, change: { clause: [change] } }
     move: "{ring point: this point} goes to {spot}"
     effect: "{change}"
+settings:
+  n:
+    kind: number
+    letter: ""
+    kw: number-of-points
+    name: Number of points
+    doc: How many points the puzzle has. More points means more lines to untangle.
+    gives: size
+    min: 4
+    max: 2000
+    default: 10
+    words: "{n} points"
 deal:
-  start: >-
-    a planar graph, its points set out round a circle
+  graph: { relation: joined, degree: 4 }
+id:
+  - { joins: joined }
+  - { circle: [xnum, ynum, denom] }
+# No move is forced, so every step is told by what the planner measured: what
+# the move does to the point's crossings, and on a journey its place in it.
+hint:
+  planner: { untangles: place }
+  say:
+    - step: clear
+      when: "told = move and after < before"
+      ring: &move { point: "{point}", spot: spot }
+      terms:
+        better: better
+        change: &change
+          step: change
+          terms: { how: how, before: before, after: after, n: removed, some: some }
+          marks: { outline: { cleared: cleared } }
+    - step: rearrange
+      when: "told = move"
+      ring: *move
+      terms: { better: better, change: *change, opens: opens }
+    - step: journeyFirst
+      when: "told = first"
+      ring: { point: "{point}", spot: spot, all: "moved" }
+      terms: { better: better, change: *change, legs: legs, finishes: finishes }
+      relation: planned
+    - step: journeyNext
+      when: "told = next"
+      ring: { point: "{point}", spot: spot, rest: "rest" }
+      terms: { better: better, change: *change, left: left }
+      relation: planned
+    - step: journeyLast
+      ring: *move
+      terms: { better: better, change: *change }
+      relation: planned
+play:
+  hintMarks:
+    ring: >-
+      the move the step decides: the point to move, and the spot to drop it on
+      (*a better spot* when the move cuts that point's crossings, *a new spot*
+      when it only sets up a later move), each in a ring, with each ring
+      holding its end of the line between them. When only a few crossings are
+      left, the hint may move several points together so that none of their
+      lines crosses anything; the other points it will move next are ringed too
+      (*these 3 points* and *the other 2*, in its words), and it moves them one
+      at a time.
+    outline: >-
+      the crossings the move clears, each with a ring round it, so you can
+      count them.
+  gestures:
+    place:
+      point: p
+      at: [px, py, pd]
+      does: drag a point to move it
+      snap: { kw: snap-to-grid, name: Snap points to a grid }
+  draw:
+    - points: [xnum, ynum, denom]
+      lines: joined
+      density: 3
+      crossed: { kw: show-crossed-edges, name: Show edges that cross another edge, default: true }
+      numbers: { kw: vertex-style, name: Display style for vertices, choices: [Circles, Numbers] }
+  boards: ["6", "10", "15", "20", "25"]
+  default: "10"
+  noMistakes: >-
+    Any arrangement of the points with no lines crossing wins, so there is no
+    single answer to check a move against.

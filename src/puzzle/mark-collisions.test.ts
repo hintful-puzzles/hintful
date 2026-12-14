@@ -18,12 +18,12 @@ import "../games/index.ts";
 import type { FillPlay } from "../engine/fill/play.ts";
 import { COL_INK, fillPalette, fillSlots } from "../engine/fill/render/palette.ts";
 import { CHAIN_COLORS } from "../engine/mechanics/line-chains.ts";
+import { POINTS_COL_LINE, POINTS_COL_OUTLINE } from "../engine/position/points-draw.ts";
 import { COL_SYMBOL } from "../engine/position/tubes-draw.ts";
 import { FIXTURE_GAMES } from "../engine/testing/fixture-games.ts";
 import type { AnyGame } from "../engine/testing/input-probe.ts";
 import type { DrawOp } from "../engine/testing/recording-drawing.ts";
 import { FIRST_SHARE, ofThisShare } from "../engine/testing/sweep-share.ts";
-import * as untangle from "../games/untangle/render.ts";
 import * as chaining from "../generated/engine/testing/fixtures/chaining/chaining.compiled.ts";
 import * as framing from "../generated/engine/testing/fixtures/framing/framing.compiled.ts";
 import * as matching from "../generated/engine/testing/fixtures/matching/matching.compiled.ts";
@@ -105,6 +105,13 @@ const numberOnALineDisc = (play: FillPlay): Declared => ({
   why: "one number, in ink on an open disc or on a pale filled one, whose color says which pair it is",
 });
 
+/** A board of points draws its lines and its frame in ink. */
+const lineBesideFrame = {
+  among: [POINTS_COL_LINE],
+  against: [POINTS_COL_OUTLINE],
+  why: "a line beside the board's frame: a line ends at a point at each end",
+};
+
 const DECLARED: Record<string, Declared[]> = {
   ballsort: [BALL_SYMBOLS],
   boats: [countBesideWaves(boats.play)],
@@ -128,13 +135,7 @@ const DECLARED: Record<string, Declared[]> = {
     },
   ],
   sticks: [numberOnAPiece(sticks.play)],
-  untangle: [
-    {
-      among: [untangle.COL_LINE],
-      against: [untangle.COL_OUTLINE],
-      why: "an edge beside the play area's frame: an edge ends at a vertex at each end",
-    },
-  ],
+  untangle: [lineBesideFrame],
   // A word's color pale enough in the light scheme that its letters take ink,
   // as an open letter's does.
   wordtrail: [
@@ -144,6 +145,7 @@ const DECLARED: Record<string, Declared[]> = {
     },
   ],
   // The fixtures, each drawing what the game it is cut from draws.
+  webbing: [lineBesideFrame],
   chaining: [numberOnALineDisc(chaining.play)],
   framing: [frameBesideLine(framing.play)],
   numbering: [numberOnAPiece(numbering.play)],

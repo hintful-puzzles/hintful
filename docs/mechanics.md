@@ -802,7 +802,7 @@ Declare per-game preferences in `Game.prefs` and keep the values on the
 `set(ui, v)`, and `newUi` sets the defaults. The midend builds the dialog,
 persists the choices per puzzle and re-applies them after every `newUi`.
 Choice values are zero-based indices and booleans are real booleans.
-Exemplar: [`untangle/index.ts`](../src/games/untangle/index.ts). A game with
+Exemplar: `prefs` in [`points-input.ts`](../src/engine/position/points-input.ts). A game with
 notes declares the shared ones ("Pencil marks: the full note-taking UX").
 
 - **Add nothing to repaint for a render-only preference.** The midend drops

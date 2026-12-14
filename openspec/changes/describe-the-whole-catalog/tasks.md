@@ -1,8 +1,7 @@
 ## Next
 
-By design.md § "The order" (the owner, 2026-12-10),
-`untangle-from-its-description` (1.5's last, moved after 1.4), then 1.6. § 0
-to 1.4 are done.
+1.6: file the hidden-information change, with its gap list as its first task.
+§ 0 to 1.5 are done.
 
 ## 0. The refactor first
 
@@ -55,17 +54,8 @@ is archived, with its figures recorded in its own design.md.
 - [x] 1.4 Lines and loops: `line-games-from-their-descriptions` (filed
       2026-12-13), its flips ordered by the needs they share, each saying
       which it expects to find built.
-- [ ] 1.5 Moving pieces: `a-position-game-from-its-description` (the board,
-      Flip and Fifteen; archived), then `one-model-for-moving-pieces`
-      (pieces, Slide and Thrums; archived), then
-      `permutation-games-from-their-descriptions` (archived), then
-      `tap-games-from-their-descriptions` (Flood and Same Game; archived), then
-      `cell-to-cell-games-from-their-descriptions` (Pegs and Ballsort; archived),
-      then `pieces-and-a-mover-games-from-their-descriptions` (Inertia and
-      Sokoban; archived 2026-12-10), then
-      `free-form-games-from-their-descriptions` (Numgame and Cube;
-      archived 2026-12-11), then `untangle-from-its-description` (split from it
-      2026-12-10; after 1.4, design.md § "The order").
+- [x] 1.5 Moving pieces: its groups' changes, one after another, each
+      archived with its figures, the last `untangle-from-its-description`.
 - [ ] 1.6 Hidden information.
 - [ ] 1.7 The query in design.md § "Context" finds no hand-written game,
       and the `game-lines` ceiling stands at the TypeScript that is left

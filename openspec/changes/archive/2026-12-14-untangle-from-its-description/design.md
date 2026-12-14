@@ -168,3 +168,49 @@ journey's later legs; the last `say` entry has no `when`, as every planner's.
 
 One wording fix, in both descriptions: a move that raises one crossing now
 says "from 1 crossing", not "from 1 crossings".
+
+## What the flip changed for a player (2.6, 2026-12-14)
+
+Game IDs, shared links, the params string and the preference keys are as they
+were, and a seed deals the same desc and `aux` (checked on the 20-point seed
+the old tests pinned).
+
+- A saved game from before does not load.
+- A status line under the board counts the moves. A solution is one step of
+  Undo and counts one move for each point ("Auto-solved. Moves: 25").
+- A move that raises one crossing says "from 1 crossing".
+- An empty params string reads as the default 10 points, as every game from a
+  description reads one; it was refused.
+
+Looked at in the app (Chrome): a drag, the keyboard's cursor and carry, a
+hint's frame and sentence, numbered points, dark mode, Solve on 25 points, and
+`play-smoke` to the solve.
+
+## The figures (3.1, 2026-12-14)
+
+Judged by `docs/descriptions.md` § "Judging a family moved onto its
+description", against `f526cac47`, the commit before the change's first code.
+
+1. **Lines.** The game's 4,187 lines of TypeScript go (tests excluded), and
+   `src/engine/` and `src/describe/` gain 4,237 net. About two thirds are the
+   planners, the layouts and the planarity test, moved into `engine/points/`,
+   which names no game; the rest is the points board (`position/points-draw`,
+   `points-input`, `graph-deal`) and the compiler's keys for it. The
+   description goes from 191 lines to 289.
+2. **Capabilities**, each a concept: a look of points at coordinates joined by
+   lines; a gesture that puts a point anywhere, with a cursor over points; a
+   deal of a planar graph; ID segments for a relation as pairs and for a start
+   laid round a circle; a planner that takes crossings off; marks at a spot
+   and at a crossing; a clause as a step's term; a planner's own relation
+   between steps.
+3. **Met against new**: 4 met, 15 new (§ "The gap list"). The low share is the
+   family's last and least alike game: nothing before it held a coordinate.
+4. **Cost**, against the hand-written game (`--base f068f48f1`, the commit
+   before the flip). Walk instructions 3.361 → 3.250 G over 8 boards, five
+   rounds (-3%). Deal instructions 0.046 → 0.066 G (+42%), a fraction of a
+   millisecond a board: no menu board's median deal is over 1 ms in either
+   tree. Walks of 15, 20 and 25 points are over 100 ms in both (medians of 5
+   boards, hand-written / born: 286 / 270, 684 / 728, 3917 / 4326 ms, the
+   intervals overlapping), so none is newly over the bar.
+5. **Steps**: 27 and 27 on the same boards.
+6. Not a born game.

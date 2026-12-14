@@ -888,8 +888,9 @@ to integers at the boundary.** `devicePixelRatio` scaling delivers sub-pixel
 coordinates. A game that converts a pixel to a cell with
 [`fromCoord`](../src/engine/board/geometry.ts) is unaffected. Check the integer
 invariant again in `executeMove`, the one place a drag, a solve, a replay and
-a load all pass, so a bypass fails loudly. Exemplar: `placeDraggedPoint` in
-[`untangle/index.ts`](../src/games/untangle/index.ts).
+a load all pass, so a bypass fails loudly. A board of points does both:
+`droppedAt` in [`points-input.ts`](../src/engine/position/points-input.ts)
+rounds, and the compiled move refuses a fraction.
 
 ## An aid extends the move, at the one place the move is built
 

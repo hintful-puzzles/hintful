@@ -1,1 +1,1 @@
-6 points #0: 4 steps, solved, a84a89f048d8ce0a [clear:1 journey:3]
+6 points #0: 4 steps, solved, d00f8808c75f91a2 [clear:1 journeyFirst:1 journeyLast:1 journeyNext:1]

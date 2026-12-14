@@ -73,7 +73,8 @@ number that changes or a consequence that can be proved, so an empty
 `explanation` is never the answer. Exemplars:
 [`inertia.description.yaml`](../src/games/inertia/inertia.description.yaml),
 whose proof is its `stranded` dead end, and for a measurement
-[`untangle/hint.ts`](../src/games/untangle/hint.ts).
+[`points/untangle.ts`](../src/engine/points/untangle.ts), worded by
+[`untangle.description.yaml`](../src/games/untangle/untangle.description.yaml).
 
 - **Organize the narration as verified claims**, one branch per claim the code
   checks on the board the step is shown on: forced (every other move loses),
@@ -89,7 +90,8 @@ whose proof is its `stranded` dead end, and for a measurement
 
 Pick the move that most improves a scalar the player can count, and say the
 count before and after in one sentence. Exemplar:
-[`untangle/hint.ts`](../src/games/untangle/hint.ts).
+[`points/untangle.ts`](../src/engine/points/untangle.ts), worded by
+[`untangle.description.yaml`](../src/games/untangle/untangle.description.yaml).
 
 - **Write every count as a numeral**, so one sentence holds one notation.
 - **Search in floats for speed, then recount the chosen move exactly** with the

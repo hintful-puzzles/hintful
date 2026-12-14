@@ -1,0 +1,7 @@
+{
+  "clear": "Move this point to a better spot: it cuts its crossings from 27 to 8, clearing the outlined ones.",
+  "rearrange": "Move this point to a new spot: it keeps its crossings at 1, clearing the outlined one, but frees a move removing 1.",
+  "journeyFirst": "Moving these 5 points solves the puzzle. First, this point goes to a better spot: it clears the outlined 5, leaving 6.",
+  "journeyNext": "Next, this point goes to a better spot, before the other 3: it clears the outlined 10, leaving 5.",
+  "journeyLast": "Last, this point goes to a new spot: its lines stay clear."
+}

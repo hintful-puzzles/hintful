@@ -92,8 +92,8 @@ export interface PointsDrawState extends PositionDrawState {
 }
 
 const COL_PLAY_AREA = FIRST_GAME_SLOT;
-const COL_LINE = FIRST_GAME_SLOT + 1;
-const COL_OUTLINE = FIRST_GAME_SLOT + 2;
+export const POINTS_COL_LINE = FIRST_GAME_SLOT + 1;
+export const POINTS_COL_OUTLINE = FIRST_GAME_SLOT + 2;
 const COL_POINT = FIRST_GAME_SLOT + 3;
 const COL_HELD = FIRST_GAME_SLOT + 4;
 const COL_NEIGHBOR = FIRST_GAME_SLOT + 5;
@@ -105,8 +105,8 @@ export function pointsColors(defaultBackground: Color): Color[] {
   const { background, lowlight } = mkhighlight(defaultBackground);
   const out = rolePalette(lowlight);
   out[COL_PLAY_AREA] = background;
-  out[COL_LINE] = INK;
-  out[COL_OUTLINE] = INK;
+  out[POINTS_COL_LINE] = INK;
+  out[POINTS_COL_OUTLINE] = INK;
   out[COL_POINT] = TWO[1]; // a ball the player moves
   out[COL_HELD] = HELD;
   // The points joined to the held one, against the rest: the pair.
@@ -248,7 +248,7 @@ export function redrawPoints<P extends Layers, B, M>(
     const first = rank !== null && rank[b] < rank[a] ? b : a;
     const tone = ds.lit[first];
     const lit = tone ? winSlot(tone) : null;
-    const color = lit ?? (showCrossed && red.has(i) ? COL_ERROR : COL_LINE);
+    const color = lit ?? (showCrossed && red.has(i) ? COL_ERROR : POINTS_COL_LINE);
     // A lit line is wider: one pixel of a flash color is lost on the board.
     dr.drawLine(middles[a], middles[b], color, lit === null ? 1 : 3);
   }
@@ -277,7 +277,7 @@ export function redrawPoints<P extends Layers, B, M>(
       } else {
         // A lit point rests in the pair's yellow, which is the body's color,
         // so with its ink ring kept the body would pass over it unseen.
-        dr.drawCircle(middles[i], POINT_RADIUS, lit ?? c, lit ?? COL_OUTLINE);
+        dr.drawCircle(middles[i], POINT_RADIUS, lit ?? c, lit ?? POINTS_COL_OUTLINE);
       }
     }
   }
@@ -299,7 +299,7 @@ export function redrawPoints<P extends Layers, B, M>(
 function drawBoard(dr: GameDrawing, size: number): void {
   dr.drawRect({ x: 0, y: 0, w: size, h: size }, COL_PLAY_AREA);
   const side = size - 2 * FRAME_INSET;
-  drawRectOutline(dr, FRAME_INSET, FRAME_INSET, side, side, COL_OUTLINE);
+  drawRectOutline(dr, FRAME_INSET, FRAME_INSET, side, side, POINTS_COL_OUTLINE);
 }
 
 /** A ring round each crossing a step clears and each point a callout names,

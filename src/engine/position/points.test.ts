@@ -6,7 +6,14 @@
 
 import { describe, expect, it } from "vitest";
 import * as webbing from "../../generated/engine/testing/fixtures/webbing/webbing.compiled.ts";
+import {
+  COL_ERROR,
+  COL_FLASH,
+  COL_FLASH_LEAD,
+  COL_HINT_OUTLINE,
+} from "../color/roles.ts";
 import type { GamePref } from "../contract/game.ts";
+import { stepMarks } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 import {
   CURSOR_LEFT,
@@ -18,19 +25,29 @@ import {
   LEFT_RELEASE,
   MOD_SHFT,
 } from "../input/pointer.ts";
+import { Midend } from "../midend/midend.ts";
 import {
+  CROSSING,
   circleOf,
   crossingPairs,
   extentOf,
   linesOf,
+  POINT,
   POINT_MARGIN,
   pointsOf,
 } from "../points/points.ts";
-import { NO_FLASH } from "../render/win-wave.ts";
-import { opsOfKind, RecordingDrawing } from "../testing/recording-drawing.ts";
-import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { randomNew } from "../random/index.ts";
+import { type Flash, NO_FLASH } from "../render/win-wave.ts";
+import { expectRing, ringsOf } from "../testing/mark-shape.ts";
+import {
+  type DrawOp,
+  opsOfKind,
+  RecordingDrawing,
+} from "../testing/recording-drawing.ts";
+import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
+import { expectWinFlashTravels, winFlashRun } from "../testing/win-flash.ts";
 import { encodePosition } from "./desc.ts";
-import { positionParts } from "./game.ts";
+import { positionGame, positionParts } from "./game.ts";
 import type { PositionUi } from "./input.ts";
 import { droppedAt, snappedAt } from "./points-input.ts";
 
@@ -284,5 +301,123 @@ describe("a frame", () => {
         }),
       ),
     ).toBe(3);
+  });
+});
+
+const played = positionGame("webbing", webbing);
+
+describe("a hint's frame", () => {
+  const id =
+    "10:0-4,0-5,0-7,0-8,1-2,1-3,1-8,1-9,2-4,2-6,2-9,3-5,3-6,3-9,4-7,4-8,5-7,6-9";
+
+  it("rings the point and its spot, the move inside, and each cleared crossing", () => {
+    const { recording, hint } = renderScenario({ game: played, id, showHint: true });
+    expectRing(recording.ops, { rings: 2 });
+    const ink = ringsOf(recording.ops)[0].color;
+    expect(
+      opsOfKind(recording.ops, "line").filter((o) => o.color === ink),
+    ).toHaveLength(2);
+    const cleared = stepMarks(hint).of("outline", CROSSING);
+    expect(cleared.length).toBeGreaterThan(0);
+    // Two strokes to a crossing's ring.
+    expect(
+      opsOfKind(recording.ops, "circle").filter(
+        (o) => o.fill === -1 && o.outline === COL_HINT_OUTLINE,
+      ),
+    ).toHaveLength(2 * cleared.length);
+  });
+
+  it("keeps the spot's ring and its end of the line with the point's hidden", () => {
+    // The app finds a reference's marks by drawing the board without them: a
+    // spot whose end of the line went with the point read as the point's.
+    const { midend, palette, hint } = renderScenario({
+      game: played,
+      id,
+      showHint: true,
+    });
+    const refs = hint?.words?.refs ?? [];
+    const moved = (hint?.move as unknown as { p: number }).p;
+    const point = refs.findIndex(
+      (r) => r.kind === POINT && r.elements.length === 1 && r.elements[0] === moved,
+    );
+    expect(point).toBeGreaterThanOrEqual(0);
+    midend.hideHintReference(point);
+    const hidden = new RecordingDrawing(palette);
+    midend.redraw(hidden);
+    expectRing(hidden.ops, { rings: 1 });
+    const ink = ringsOf(hidden.ops)[0].color;
+    expect(opsOfKind(hidden.ops, "line").filter((o) => o.color === ink)).toHaveLength(
+      1,
+    );
+  });
+});
+
+describe("a preference changed", () => {
+  it("repaints the board without the crossed lines' color", () => {
+    const midend = new Midend(played);
+    expect(midend.newGameFromId(`6:${DESC}`)).toBeNull();
+    const red = () => {
+      const dr = new RecordingDrawing(midend.getColorPalette(DEFAULT_BACKGROUND));
+      midend.redraw(dr);
+      return opsOfKind(dr.ops, "line").filter((o) => o.color === COL_ERROR).length;
+    };
+    expect(red()).toBeGreaterThan(0);
+    midend.setPreferences({ "show-crossed-edges": false });
+    expect(red()).toBe(0);
+  });
+});
+
+describe("the win flash", () => {
+  const n = 10;
+  const { desc } = played.newDesc(played.decodeParams(`${n}`), randomNew("flash"));
+  const dealt = played.newState(played.decodeParams(`${n}`), desc);
+  const answer = played.solve?.(dealt, dealt);
+  if (!answer?.ok) throw new Error("the board does not solve");
+  const state = played.executeMove(dealt, answer.move);
+
+  const paint = (flash: Flash) => {
+    const dr = new RecordingDrawing(played.colors(DEFAULT_BACKGROUND));
+    played.redraw(dr, played.newDrawState(state, TS), {
+      prev: null,
+      state,
+      dir: 1,
+      ui: played.newUi(state),
+      animTime: 0,
+      flash,
+    });
+    return dr.ops;
+  };
+  const isFlash = (color: number) => color === COL_FLASH || color === COL_FLASH_LEAD;
+  const flashLines = (ops: readonly DrawOp[]) =>
+    opsOfKind(ops, "line").filter((o) => isFlash(o.color));
+  /** The points a frame draws in a flash color, ring and all, as `x,y`. */
+  const points = (ops: readonly DrawOp[]): string[] =>
+    opsOfKind(ops, "circle")
+      .filter((o) => o.outline === o.fill && isFlash(o.fill))
+      .map((o) => `${o.cx},${o.cy}`);
+  const step = (key: string): number => {
+    const [x, y] = key.split(",").map(Number);
+    return x - y;
+  };
+
+  it("travels every point, from the bottom left to the top right", () => {
+    expectWinFlashTravels(winFlashRun(paint, points), n, step);
+  });
+
+  it("draws a lit line three pixels wide, lit with the end it reaches first", () => {
+    const { frames } = winFlashRun(paint, (frame) => frame);
+    for (const ops of frames) {
+      const on = new Set(points(ops));
+      for (const op of flashLines(ops)) {
+        const a = `${op.x1},${op.y1}`;
+        const b = `${op.x2},${op.y2}`;
+        expect(on.has(step(a) <= step(b) ? a : b)).toBe(true);
+      }
+    }
+    const lines = frames.flatMap(flashLines);
+    expect(new Set(lines.map((op) => op.thickness))).toEqual(new Set([3]));
+    expect(new Set(lines.map((op) => op.color))).toEqual(
+      new Set([COL_FLASH, COL_FLASH_LEAD]),
+    );
   });
 });

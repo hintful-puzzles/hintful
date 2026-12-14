@@ -1,0 +1,59 @@
+# Untangle's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): its IDs, params and refusals, a move,
+# Solve, a lines-that-cannot-be-drawn-apart board, an owner's board walked to
+# its finish, and a position for each step of its hint. The points board,
+# its drawing, its input, its deal and its planner are tested on the
+# `webbing` fixture (engine/position/points.test.ts, graph-deal.test.ts,
+# untangles.test.ts), the last also holding the planner's counts and an
+# owner's board it walks with the deal's answer.
+
+ids:
+  # The lines alone: the points are laid round a circle.
+  - {id: "6:0-2,0-5,1-2,1-3,1-4,1-5,2-4,2-5,3-4,3-5", writesBack: true}
+  # A pair written the other way round, and out of order, names the same line.
+  - {id: "4:2-1,1-0,2-3", holds: {}}
+  - {id: "4:0-1,1-2,0-1", refused: DESC_REPEATED}
+  - {id: "4:0-1,1-2,1-0", refused: DESC_REPEATED}
+  - {id: "4:0-1,1-1", refused: DESC_SELF_JOIN}
+  - {id: "4:0-1,1-4", refused: DESC_OUT_OF_RANGE}
+  - {id: "4:0-1,", refused: DESC_TOO_SHORT}
+  # Five points each joined to the other four: no drawing has them apart.
+  - {id: "5:0-1,0-2,0-3,0-4,1-2,1-3,1-4,2-3,2-4,3-4", refused: DESC_NO_SOLUTION}
+
+params:
+  - {read: "10", full: "10", brief: "10", label: 10 points}
+  # A string with no number reads as the default board.
+  - {read: "", full: "10"}
+  - {read: "3", refused: Number of points must be at least 4.}
+  - {read: "100000", refused: Number of points must be at most 2000.}
+
+positions:
+  - id: "6:0-2,0-5,1-2,1-3,1-4,1-5,2-4,2-5,3-4,3-5"
+    moves: [{move: place, p: 0, px: 123, py: 45, pd: 64}]
+    status: ongoing
+    statusbar: "Moves: 1"
+  # Solve needs no record of the deal: the lines are enough.
+  - id: "6:0-2,0-5,1-2,1-3,1-4,1-5,2-4,2-5,3-4,3-5"
+    solve: true
+    status: solved
+  # The owner's board: the hint once nudged a point with nothing to untangle,
+  # and took 35 moves here.
+  - id: "20:0-5,0-10,0-12,0-19,1-4,1-8,1-10,1-16,2-6,2-13,2-17,3-7,3-14,3-19,4-8,4-18,5-7,5-12,5-19,6-9,6-11,6-17,7-14,7-19,8-16,8-18,9-11,9-15,10-12,13-14,13-15,13-17,14-17,15-16,15-18,16-18"
+    within: 24
+
+hint:
+  params: [{n: 6}, {n: 15}, {n: 25}]
+  seeds: 4
+  pins:
+    # Held on 21 of 66 positions walked.
+    clear: "10:0-1,0-5,0-7,0-9,1-8,2-5,2-6,2-8,2-9,3-4,3-6,3-7,4-6,4-7,5-8,5-9,6-9"
+    # Held on 45 of 66 positions walked.
+    journeyFirst: "10:0-1,0-3,0-5,0-6,1-3,2-4,2-8,3-4,3-7,4-7,5-6,5-9,6-7,6-9,7-9,8-9"
+    # Held on 39 of 66 positions walked.
+    journeyNext: "10:0-1,0-3,0-5,0-6,1-3,2-4,2-8,3-4,3-7,4-7,5-6,5-9,6-7,6-9,7-9,8-9"
+    # Held on 45 of 66 positions walked.
+    journeyLast: "10:0-1,0-3,0-5,0-6,1-3,2-4,2-8,3-4,3-7,4-7,5-6,5-9,6-7,6-9,7-9,8-9"
+    # A board part-way where no move removes a crossing: pinned by hand.
+    rearrange:
+      id: "15:0-4,0-7,0-12,0-13,1-2,1-8,1-11,2-3,2-9,3-6,3-8,3-9,4-6,4-13,4-14,5-10,5-12,6-13,6-14,7-9,7-10,7-13,8-11,8-14,9-10,10-12,11-14"
+      moves: [{move: place, p: 8, px: 159, py: 149, pd: 64}, {move: place, p: 13, px: 291, py: 215, pd: 64}, {move: place, p: 5, px: 95, py: 235, pd: 64}, {move: place, p: 0, px: 225, py: 268, pd: 64}, {move: place, p: 11, px: 199, py: 69, pd: 64}, {move: place, p: 6, px: 265, py: 175, pd: 64}, {move: place, p: 3, px: 172, py: 202, pd: 64}, {move: place, p: 14, px: 225, py: 122, pd: 64}, {move: place, p: 9, px: 146, py: 281, pd: 64}, {move: place, p: 2, px: 66, py: 56, pd: 64}, {move: place, p: 1, px: 142, py: 87, pd: 64}]

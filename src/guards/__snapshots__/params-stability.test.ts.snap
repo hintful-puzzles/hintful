@@ -1007,7 +1007,10 @@ preset:6 points  full=6
 preset:15 points  full=15
 preset:20 points  full=20
 preset:25 points  full=25
-bump:n  full=11"
+bump:w  full=10
+bump:h  full=10
+bump:diff  full=10
+bump:sizes.n  full=11"
 `;
 
 exports[`encoded params are byte-stable > wordguess 1`] = `

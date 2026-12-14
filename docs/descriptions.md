@@ -2845,9 +2845,9 @@ moves never listed).
   `untangles`: a `say` entry gives a step's `spot` and `cleared` marks by the
   planner's facts of those names, since neither is a set of cells, a `clause`
   term as `{ step, terms, marks }`, and a journey's place in its run by
-  `relation: planned`. Exemplar: the
-  [`webbing`](../src/engine/testing/fixtures/webbing/webbing.description.yaml)
-  fixture.
+  `relation: planned`. Exemplar:
+  [`untangle`](../src/games/untangle/untangle.description.yaml), and the
+  `webbing` fixture its engine tests run on.
 - **A list board's numbers are drawn as `cards`**
   ([`cards-draw.ts`](../src/engine/position/cards-draw.ts), the geometry in
   [`cards-layout.ts`](../src/engine/position/cards-layout.ts)): each place a
@@ -3308,11 +3308,11 @@ moves never listed).
   nothing but block, which `journey-search-games.test.ts` checks of every
   game that plans by it. A copy
   a hint narrates from, as Inertia's slide path, is held to the compiled
-  move the same way. Same Game's groups and removal (18× to 42×) and
-  Untangle's `findCrossings` (10× to 13× its `crossed` view) are kept so
-  (2026-11-01; `clears.test.ts` "leaves the board the compiled move does",
-  `untangle.test.ts` "crosses as the description
-  says"). `folds` needs none: it plays the compiled moves on each pair of
+  move the same way. Same Game's groups and removal (18× to 42×) is kept so
+  (2026-11-01; `clears.test.ts` "leaves the board the compiled move does"),
+  as is a board of points' pass for crossed lines, at 10× to 13× the speed of
+  a compiled view (2026-11-01; `points.test.ts` "finds a crossing exactly
+  where the compiled finish says there is one"). `folds` needs none: it plays the compiled moves on each pair of
   values once, at twice the hand-written hint's cost.
 
 Its comparison with the code it replaced is in the `report.md` of
