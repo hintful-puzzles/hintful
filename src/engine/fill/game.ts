@@ -26,12 +26,13 @@ import {
   type FillMistake,
   findMistakes,
   revealOne,
+  revealTurn,
   rulesOf,
   solve,
   status,
 } from "./answer.ts";
 import { bandKey, pressBadge, pressBand } from "./band.ts";
-import { type Clues, type FillBoard, solveBoard, spaceOf } from "./board.ts";
+import { type Clues, type FillBoard, spaceOf } from "./board.ts";
 import { buttonGesture } from "./button-gesture.ts";
 import { type FillInput, fillInput } from "./buttons.ts";
 import { type CandidateFillModule, candidateFill } from "./candidates.ts";
@@ -91,6 +92,7 @@ import { answerSearched, searches } from "./search.ts";
 import { sequenceHint } from "./sequence-hint.ts";
 import { sequenceBoard } from "./sequence-input.ts";
 import { setPanel } from "./set-panel.ts";
+import { solveBoard } from "./solving.ts";
 import { spansOf } from "./spans.ts";
 import { revealSpan } from "./spans-answer.ts";
 import { spansHint } from "./spans-hint.ts";
@@ -697,9 +699,11 @@ export function fillGame<C extends Clues<C> & object>(
     findMistakes: (b) => findMistakes(module, b),
     clearMistakes: (b, mistakes) => clearMistakes(module, b, mistakes),
     revealOne:
-      play.spans === undefined
-        ? revealOne
-        : (b, solved) => revealSpan(module, b, solved),
+      play.spans !== undefined
+        ? (b, solved) => revealSpan(module, b, solved)
+        : play.turns !== undefined
+          ? (b, solved) => revealTurn(module, b, solved)
+          : revealOne,
     textFormat: textOf(module, play, reading),
     ...(prefs.length === 0 ? {} : { prefs }),
     ...(along === null || play.along?.panel === undefined || play.list === undefined

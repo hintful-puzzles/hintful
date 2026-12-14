@@ -5,8 +5,9 @@
 
 import type { ClueList } from "../../solve/describe-runtime.ts";
 import { ladderTechniques, runLadder, type Said } from "../../solve/ladder-runtime.ts";
-import { type Clues, capsOf, type FillBoard, marksOf } from "../board.ts";
+import type { Clues, FillBoard } from "../board.ts";
 import type { SearchedFillModule } from "../search.ts";
+import { capsOf, marksOf } from "../solving.ts";
 import { offsetsOf } from "./keeping.ts";
 
 /** What a firing of a technique reads of the clues, by its bindings: the

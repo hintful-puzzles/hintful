@@ -25,12 +25,13 @@ import { randomNew } from "../random/index.ts";
 import { type Flash, NO_FLASH, WIN_NONE } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
-import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
+import { type FillBoard, spaceOf } from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import type { FillMove } from "./notes.ts";
 import { numberInput } from "./numbers.ts";
 import type { FillUi } from "./play.ts";
+import { solveBoard } from "./solving.ts";
 
 const game = fillGame("poling", poling);
 type Board = FillBoard<poling.Dealt>;

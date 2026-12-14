@@ -37,11 +37,12 @@ import { ladderWalk } from "../solve/ladder-walk.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillMistake } from "./answer.ts";
-import { type FillBoard, marksOf, solveBoard, spaceOf } from "./board.ts";
+import { type FillBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { applyEdit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import { ASKED_TIE, SIDE } from "./marks.ts";
+import { marksOf, solveBoard } from "./solving.ts";
 
 const game = fillGame("leaning", leaning);
 type Board = FillBoard<leaning.Dealt>;

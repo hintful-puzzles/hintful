@@ -1,121 +1,483 @@
 # yaml-language-server: $schema=../../../../describe/description.schema.json
 
-# A fixture, not a game: a Latin square, some of its squares given, the
-# givens left keeping a symmetry the player chooses among eight, written in
-# a full game ID as upstream solo.c writes it (`m4`, the default unwritten),
-# after a rule the player switches on that adds the two diagonals. For the
-# fill engine's tests of a symmetric hide by the orbits of any symmetry, and
-# of a deal option written as its choice's code, on a description that names
-# no game.
+# A fixture, not a game: pieces of wire a player turns into one network with
+# no loops. For the fill engine's tests of a board of turned pieces
+# (`play.turns`): a wrapping grid read as a tiling, the ID of wires and
+# walls, and the sides the player records, on a description that names no
+# game.
 game: turning
-produces: latin
+produces: regions
 sizes:
-  w: { min: 4, max: 7 }
+  w: { min: 1, max: 9 }
+  h: { min: 1, max: 9 }
+  # 1 where the sides meet round the grid's edge.
+  wrap: { min: 0, max: 1 }
 space:
-  grid: { w: "w", h: "w" }
-  units: [rows, cols]
+  # The squares are the dots of a tiling, joined by the sides between them,
+  # its edges, and across the grid's edge where the board wraps round. A
+  # face is where four squares meet, so two sides of a square meet at a
+  # corner where they bound one face.
+  tiling: square
+  units: []
 answer:
-  value: { sort: cell, domain: "range(1, w)" }
-given: [value]
-marks:
-  cand: { sort: cell, notation: "set of range(1, w)" }
-shape:
-  - "latin(value, units)"
-variations:
-  # The diagonals are units, after the rest.
-  X:
-    add:
-      space: { diagonals: true, units: [diagonals] }
+  # Each side between two squares: 1 a wire crosses it, 2 none does.
+  value:
+    sort: edge
+    domain: "{d in range(1, 2) where d = 2 or clue(wall, c) = none}"
+define:
+  # The wires of the piece on square c: one for a dead end, two for a
+  # straight or a corner, three for a T, four for a cross.
+  arms(c): "clue(piece, c) - count(k in {c} where clue(piece, k) >= 3)"
+  # Whether two sides of a square meet at a corner.
+  bent(e, x): "exists f in faces(e): f in faces(x)"
+  # Whether square c can turn so that its wires fit the sides known, with
+  # side e as d: a wire (1) or none (2). Its two wires, where it has two,
+  # meet at a corner for a corner piece and lie straight for a straight.
+  fits(c, e, d): >-
+    exists fill g of edges(c) from cand
+    where g(e) = d and count(x in edges(c) where g(x) = 1) = arms(c)
+    and (forall x in edges(c), y in before(x, edges(c))
+    where arms(c) = 2 and g(x) = 1 and g(y) = 1:
+    bent(x, y) = (clue(piece, c) = 3)): true
+  # Whether some way square c can turn carries a wire across side e.
+  usable(c, e): "fits(c, e, 1)"
+  # The same, and turned so it closes no loop: none of its new wires
+  # reaches a square the known wires L already join to c (its group G), and
+  # no two reach squares they already join to each other.
+  loopFits(c, e, d, L, G): >-
+    exists fill g of edges(c) from cand
+    where g(e) = d and count(x in edges(c) where g(x) = 1) = arms(c)
+    and (forall x in edges(c), y in before(x, edges(c))
+    where arms(c) = 2 and g(x) = 1 and g(y) = 1:
+    bent(x, y) = (clue(piece, c) = 3))
+    and (forall x in edges(c) where g(x) = 1 and not known(x): other(x, c) not in G)
+    and (forall x in edges(c), y in before(x, edges(c))
+    where g(x) = 1 and g(y) = 1 and not known(x) and not known(y):
+    other(y, c) not in through(other(x, c), L)): true
+  # The squares a wire into square u could reach: a dead end has no other
+  # wire to lead on with; any other square leads on across the sides P, and
+  # across the sides U to the dead ends beside the squares it reaches. U is
+  # the sides some way of each of their squares wires, and P those of U
+  # between two squares that are not dead ends.
+  run(u, P, U): >-
+    through(u, P)
+    + set(z over t in through(u, P) where arms(t) > 1, y in edges(t),
+    z = other(y, t) where arms(z) = 1 and y in U)
+  # Whether square j, with a wire across side x, has a way to turn that
+  # fits the sides known and carries the wire on across side y.
+  passes(j, x, y): >-
+    exists fill q of edges(j) from cand
+    where q(x) = 1 and q(y) = 1 and count(z in edges(j) where q(z) = 1) = arms(j)
+    and (forall z in edges(j), w in before(z, edges(j))
+    where arms(j) = 2 and q(z) = 1 and q(w) = 1:
+    bent(z, w) = (clue(piece, j) = 3)): true
+  # The squares a wire from square c across side x into square j could
+  # reach: j, and on from each side j could carry the wire on across, the
+  # run past it, not back through c or j.
+  reach(c, j, x, P, U): >-
+    {j} + set(t over y in edges(j) where y != x and passes(j, x, y),
+    t in run(other(y, j), P - edges(c) - edges(j), U))
+  # The sides x of square c whose reach, with c, is every square: a way
+  # that wires one of them seals nothing off.
+  open(c, P, U): >-
+    {x in edges(c) where |{c} + reach(c, other(x, c), x, P, U)| >= |cells|}
+  # The same as loopFits, and turned so it closes no group off from the
+  # rest: its wires, and the squares they could run on to, reach every
+  # square. K is open(c, P, U).
+  sealFits(c, e, d, L, G, P, U, K): >-
+    exists fill g of edges(c) from cand
+    where g(e) = d and count(x in edges(c) where g(x) = 1) = arms(c)
+    and (forall x in edges(c), y in before(x, edges(c))
+    where arms(c) = 2 and g(x) = 1 and g(y) = 1:
+    bent(x, y) = (clue(piece, c) = 3))
+    and (forall x in edges(c) where g(x) = 1 and not known(x): other(x, c) not in G)
+    and (forall x in edges(c), y in before(x, edges(c))
+    where g(x) = 1 and g(y) = 1 and not known(x) and not known(y):
+    other(y, c) not in through(other(x, c), L))
+    and ((exists x in edges(c) where g(x) = 1: x in K)
+    or |{c} + set(t over x in edges(c) where g(x) = 1,
+    t in reach(c, other(x, c), x, P, U))| >= |cells|): true
+  # The same as sealFits, and turned so it leaves each square beside it
+  # some way to turn that fits the sides known and this square's wires, and
+  # closes no loop through the wires known and this square's.
+  strandFits(c, e, d, L, G, P, U, K): >-
+    exists fill g of edges(c) from cand
+    where g(e) = d and count(x in edges(c) where g(x) = 1) = arms(c)
+    and (forall x in edges(c), y in before(x, edges(c))
+    where arms(c) = 2 and g(x) = 1 and g(y) = 1:
+    bent(x, y) = (clue(piece, c) = 3))
+    and (forall x in edges(c) where g(x) = 1 and not known(x): other(x, c) not in G)
+    and (forall x in edges(c), y in before(x, edges(c))
+    where g(x) = 1 and g(y) = 1 and not known(x) and not known(y):
+    other(y, c) not in through(other(x, c), L))
+    and ((exists x in edges(c) where g(x) = 1: x in K)
+    or |{c} + set(t over x in edges(c) where g(x) = 1,
+    t in reach(c, other(x, c), x, P, U))| >= |cells|)
+    and (forall M = L + {x in edges(c) where g(x) = 1}, x in edges(c), j = other(x, c)
+    where j != c and (exists y in edges(j): not known(y) and c not in ends(y)):
+    exists fill q of edges(j) from cand
+    where (forall y in edges(j) where c in ends(y): q(y) = g(y))
+    and count(y in edges(j) where q(y) = 1) = arms(j)
+    and (forall y in edges(j), z in before(y, edges(j))
+    where arms(j) = 2 and q(y) = 1 and q(z) = 1:
+    bent(y, z) = (clue(piece, j) = 3))
+    and (forall y in edges(j) where q(y) = 1 and not known(y) and c not in ends(y):
+    other(y, j) not in through(j, M))
+    and (forall y in edges(j), z in before(y, edges(j))
+    where q(y) = 1 and q(z) = 1 and not known(y) and not known(z)
+    and c not in ends(y) and c not in ends(z):
+    other(z, j) not in through(other(y, j), M)): true): true
+rules:
+  # Every square holds a piece.
+  pieces: "forall c in cells: clue(piece, c) != none"
+  # The wires are one network: every square reaches every other along
+  # them. Said of every pair, so a group of squares closed off is where it
+  # breaks, where from one square it would be every square that one does
+  # not reach.
+  network: >-
+    forall L = {e in edges where value(e) = 1}, a in cells, b in cells:
+    b in through(a, L)
+  # No wire closes a loop. Said of each wire, so a loop's wires are where
+  # it breaks.
+  noLoop: >-
+    forall e in edges where value(e) = 1:
+    end2(e) not in through(end1(e), {x in edges where value(x) = 1 and x != e})
+clues:
+  # The piece on a square, however it is turned: 1 a dead end, 2 a
+  # straight, 3 a corner, 4 a T, 5 a cross.
+  piece:
+    at: cell
+    value: "range(1, 5)"
+    means: >-
+      count(e in edges(at) where value(e) = 1) = arms(at)
+      and (forall e in edges(at), x in before(e, edges(at))
+      where arms(at) = 2 and value(e) = 1 and value(x) = 1:
+      bent(e, x) = (v = 3))
+  # A wall between two squares, which no wire crosses.
+  wall: { at: edge, value: "range(1, 1)", means: "value(at) = 2" }
 freedom: { kind: fill }
-play:
-  numbers: {}
-  boards: [5x5, 6x6]
-  hintMarks:
-    ring: the square the step decides.
-    strike: the notes the step crosses out.
-    outline: the squares the step reasons from.
-    stripes: the row, column or diagonal the step is about.
-deal:
-  answer: searched
-  given: every square's number, then each hidden with the others of its orbit while the board still finishes
-  tier: the one tier
-  sample: { search: true }
-  hide: given
-  symmetric: symmetry
 settings:
-  X:
-    kind: flag
-    gives: variation
-    letter: x
-    kw: diagonals
-    name: Diagonals
-    words: X
-    rule: each of the two diagonals holds every number once too.
-  symmetry:
+  wrap:
     kind: choice
-    kw: symmetry
-    name: Symmetry
-    default: 1
-    doc: The symmetry the given numbers keep.
+    gives: size
     choices:
-      - { name: None, words: no symmetry, code: a, symmetry: none }
-      - { name: 2-way rotation, code: r2, symmetry: halfTurn }
-      - { name: 4-way rotation, code: r4, symmetry: quarterTurn }
-      - { name: 2-way mirror, code: m2, symmetry: mirrorLeftRight }
-      - { name: 2-way diagonal mirror, code: md2, symmetry: mirrorDiagonal }
-      - { name: 4-way mirror, code: m4, symmetry: mirrorBothWays }
-      - { name: 4-way diagonal mirror, code: md4, symmetry: mirrorBothDiagonals }
-      - { name: 8-way mirror, code: m8, symmetry: mirrorEightWays }
+      - { name: Bordered, code: "", rule: The network stays inside the grid. }
+      - name: Wrapping
+        code: w
+        rule: The network may run off one edge of the grid and come back on the opposite one.
+play:
+  turns: { piece: piece, wall: wall, wraps: wrap }
+  values:
+    1: { does: note a wire across a side, key: W, paint: line }
+    2: { does: note that none crosses it, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  boards: [3x3]
+  hintMarks:
+    ring: what the step decides.
+    outline: what the step reasons from.
+    stripes: the squares a turning would close a loop through, or seal off.
 id:
-  - digits: given
-    apart: _
-tiers: [Easy]
+  - { turned: piece, wall: wall }
+tiers: [Easy, Unreasonable]
 names:
-  dup: "a placed number's row and column"
-  single: "the only number left in a square"
-  regionsFull: "every other number already placed"
-  hiddenSingle: "the only square left for a number"
-  set: "numbers already accounted for"
-# The walk's words for how far a placed number reaches: its row and column,
-# and with X on its diagonals.
-steps:
-  clean:
-    ring: cell
-    terms: { X: flag }
-    wordings:
-      - when: X
-        move: "any number already in its square's row, column or diagonal"
-      - move: "any number already in its square's row or column"
-  note:
-    ring: cell
-    terms: { X: flag, vs: values, unruled: flag }
-    wordings:
-      - when: unruled
-        look: "No number stands in {ring}'s row or column yet"
-        move: "pencil in every one"
-      - when: X
-        look: "Only {vs} {vs: isn't | aren't} already in {ring}'s row, column or diagonal"
-        move: "pencil {vs: it | them} in"
-      - look: "Only {vs} {vs: isn't | aren't} already in {ring}'s row or column"
-        move: "pencil {vs: it | them} in"
-  cull:
-    ring: cell
-    terms: { X: flag, n: number }
-    wordings:
-      - when: X
-        move: "row, column or diagonal"
-      - move: "row or column"
-  regionsFull:
-    ring: cell
-    terms: { X: flag, n: number }
-    wordings:
-      - when: X
-        look: "Every other number is already in {ring}'s row, column or diagonal"
-        move: "it can only be {n}"
-      - look: "Every other number is already in {ring}'s row or column"
-        move: "it can only be {n}"
+  fitLock: "the only way a square fits"
+  fitNote: "a side every fitting way shares"
+  loopLock: "the only way without a loop"
+  loopNote: "a side fixed by avoiding loops"
+  sealLock: "the only way that seals nothing off"
+  sealNote: "a side fixed by sealing nothing off"
+  strandLock: "the only way that leaves none stuck"
+  strandNote: "a side fixed by leaving none stuck"
 techniques:
-  - { use: latin.placed, tier: Easy, rung: dup }
-  - { use: latin.hiddenSingle, tier: Easy, rung: hiddenSingle }
-  - { use: latin.single, tier: Easy, rung: single }
-  - { use: latin.set, tier: Easy, rung: set }
+  # Each idea comes as a lock, where one way of turning a square is left,
+  # and a note, where every way left agrees about one side. A lock comes
+  # before a note, and an idea before a harder one: a solve runs the ladder
+  # from its top after every firing.
+  #
+  # A square with one way left that fits its piece and the sides known:
+  # each of its open sides is as that way has it. One with no way left is
+  # inconsistent.
+  - kind: ways.lock
+    as: fitLock
+    tier: Easy
+    with: { group: c in cells, fits: "fits(c, e, @)" }
+  # A side every way left that fits agrees about.
+  - kind: ways.note
+    as: fitNote
+    tier: Easy
+    with: { group: c in cells, fits: "fits(c, e, @)" }
+  # The same, among the ways that close no loop.
+  # A lock binds what its ways read once a square has an open side; a note
+  # reads a side of every square.
+  - kind: ways.lock
+    as: loopLock
+    tier: Easy
+    with:
+      group: "L ={e in edges where value(e) = 1}, c in cells"
+      reads: ", G = through(c, L)"
+      fits: &loopFits "loopFits(c, e, @, L, G)"
+  - kind: ways.note
+    as: loopNote
+    tier: Easy
+    with: { group: "L = {e in edges where value(e) = 1}, c in cells, G = through(c, L)", fits: *loopFits }
+  # The same, among the ways that also seal nothing off.
+  - kind: ways.lock
+    as: sealLock
+    tier: Easy
+    with:
+      group: &sealCell >-
+        L = {e in edges where value(e) = 1},
+        U = {e in edges where usable(end1(e), e) and usable(end2(e), e)},
+        P = {e in U where arms(end1(e)) > 1 and arms(end2(e)) > 1},
+        c in cells
+      reads: &sealReads ", G = through(c, L), K = open(c, P, U)"
+      fits: &sealFits "sealFits(c, e, @, L, G, P, U, K)"
+  - kind: ways.note
+    as: sealNote
+    tier: Easy
+    with:
+      group: &sealGroup >-
+        L = {e in edges where value(e) = 1},
+        U = {e in edges where usable(end1(e), e) and usable(end2(e), e)},
+        P = {e in U where arms(end1(e)) > 1 and arms(end2(e)) > 1},
+        c in cells, G = through(c, L), K = open(c, P, U)
+      fits: *sealFits
+  # The same, among the ways that also leave each square beside them a way
+  # to turn.
+  - kind: ways.lock
+    as: strandLock
+    tier: Easy
+    with: { group: *sealCell, reads: *sealReads, fits: "strandFits(c, e, @, L, G, P, U, K)" }
+  - kind: ways.note
+    as: strandNote
+    tier: Easy
+    with: { group: *sealGroup, fits: "strandFits(c, e, @, L, G, P, U, K)" }
+# The hint's words. Each firing is a step the planner reads (`hint.ts`): why
+# each way of turning the tile is ruled out, said as the fit (the known sides
+# a way must agree with), how the one turning that fails lies, and what it
+# would do (the trap). The fit, the way it lies and the trap are clause steps
+# a step's sentence says in place.
+phrases:
+  # How a tile that keeps its turning stays.
+  stay: "{if across: across | {if upright: upright | as it is}}"
+  theWalls: "{walls: the wall | the walls}"
+  notes: "{outline note: the outlined note | the outlined notes}"
+  locks: "{outline lock: the outlined lock | the outlined locks}"
+  notesLocks: "{outline note: the outlined note | the outlined notes} and {outline lock: lock | locks}"
+  striped: "{stripes cell: {n: the striped square | the striped squares}}"
+  someStriped: "{stripes cell: {n: the striped square | some striped squares}}"
+  # A striped square across the edge of a wrapping grid, which nothing on
+  # screen shows.
+  someStripedWrap: >-
+    {if wrap: {someStriped} {n: (across the wrapped edge) | (one across the wrapped edge)} | {someStriped}}
+  stripedWrap: >-
+    {if wrap: {striped} {n: (across the wrapped edge) | (one across the wrapped edge)} | {striped}}
+  leftSquares: "{outline left: {left: the outlined square | one of the outlined squares}}"
+  square: "{outline square: {if other: the other outlined {stranded} | the outlined {stranded}}}"
+  tile: "{outline tile: the outlined {shape}}"
+steps:
+  # A tile left one way to turn: turned to it, or locked where it already
+  # shows it (`lock`). Its fit is the known sides every other way breaks.
+  tileFits:
+    ring: cell
+    terms:
+      shape: &shape [dead end, straight, corner, T, cross]
+      lock: flag
+      across: flag
+      upright: flag
+      known: &known { clause: [fitWalls, fitMarks, fitBoth] }
+    look: "{ring: this {shape}} must fit {known}"
+    follows: &tileFollows "{if lock: it must stay {stay} | only one way fits}"
+    move: &tileMove "{if lock: lock it | turn it}"
+  # The one turning that fails lies as `way` says and is trapped; or, with no
+  # fit, every other turning is.
+  tileTrapped:
+    ring: cell
+    terms:
+      shape: *shape
+      lock: flag
+      across: flag
+      upright: flag
+      way: &way { clause: [lyingAcross, standingUpright, pointing, pointingOther, pointingBut] }
+      trap: &trap { clause: [trapThrough, trapSome, trapOrLeave, trapLeave, trapStrands, trapFace, trapJoin] }
+    look: &tileTrappedLook "{way}, {ring: this {shape}} {trap}"
+    follows: *tileFollows
+    move: *tileMove
+    long: &long >-
+      a turning ruled out because it would close a loop or seal a group off is
+      a second premise beside the known sides the others clash with, named by
+      its wires, or a way of turning the tile goes unaccounted for; where dead
+      ends seal the group it says they have no other wire and counts what is
+      cut off, since the bare "seal off" read as opaque in playtest
+      (2026-09-30); a wrapped grid's edge is named, as nothing on screen shows
+      it
+  # The same, the fit ruling out the other ways: said where the conclusion
+  # does its work.
+  tileTrappedFit:
+    ring: cell
+    terms: { shape: *shape, lock: flag, across: flag, upright: flag, way: *way, trap: *trap, known: *known }
+    look: *tileTrappedLook
+    follows: "{if lock: it can fit {known} only {stay} | only one way fits {known}}"
+    move: *tileMove
+    long: *long
+  # Several turnings trapped, among the ways that fit: the rest fall to the
+  # fit and need not be trapped at all.
+  tileFitting:
+    ring: cell
+    terms: { shape: *shape, lock: flag, across: flag, upright: flag, trap: *trap, known: *known }
+    look: "every other way {ring: this {shape}} fits {known} {trap}"
+    follows: *tileFollows
+    move: *tileMove
+    long: *long
+  # The lock after the turn, for the turn's reason.
+  thenLock:
+    ring: cell
+    terms: { shape: *shape }
+    move: &lockIt "lock {ring: this {shape}}"
+    later: *lockIt
+    again: "no other way fits"
+  # A side every surviving turning of the outlined tile agrees on: a wire
+  # (`wire`) or none, pointing `d` from the tile.
+  noteFits:
+    ring: side
+    terms: { shape: *shape, wire: flag, d: number, known: *known }
+    marks: &tileMark { outline: [tile] }
+    look: "{tile} must fit {known}"
+    follows: &noteFollows "{if wire: it must point {d} | it can never point {d}}"
+    move: &noteMove "note {if wire: a wire | no wire} across {ring: this side}"
+  noteTrapped:
+    ring: side
+    terms: { shape: *shape, wire: flag, d: number, way: *way, trap: *trap }
+    marks: *tileMark
+    look: &noteTrappedLook "{way}, {tile} {trap}"
+    follows: *noteFollows
+    move: *noteMove
+    long: *long
+  noteTrappedFit:
+    ring: side
+    terms: { shape: *shape, wire: flag, d: number, way: *way, trap: *trap, known: *known }
+    marks: *tileMark
+    look: *noteTrappedLook
+    follows: "to fit {known}, {if wire: it must point {d} | it can never point {d}}"
+    move: *noteMove
+    long: *long
+  noteFitting:
+    ring: side
+    terms: { shape: *shape, wire: flag, d: number, trap: *trap, known: *known }
+    marks: *tileMark
+    look: "every way {tile} fits {known} {if wire: but {d} | pointing {d}} {trap}"
+    follows: *noteFollows
+    move: *noteMove
+    long: *long
+  # The known sides a turning must agree with: walls, notes and locks, and
+  # first `it`, the step's tile, where a square beside it must fit it.
+  fitWalls:
+    ring: cell
+    terms: { walls: number, it: flag }
+    move: "{if it: it and {theWalls} | {theWalls}}"
+  fitMarks:
+    ring: cell
+    terms: { it: flag }
+    marks: &fitMarks { outline: [note, lock] }
+    wordings:
+      - when: "|outlineLock| = 0"
+        move: "{if it: it and {notes} | {notes}}"
+      - when: "|outlineNote| = 0"
+        move: "{if it: it and {locks} | {locks}}"
+      - move: "{if it: it and {notesLocks} | {notesLocks}}"
+  fitBoth:
+    ring: cell
+    terms: { walls: number, it: flag }
+    marks: *fitMarks
+    wordings:
+      - when: "|outlineLock| = 0"
+        move: "{if it: it, {theWalls} and {notes} | {theWalls} and {notes}}"
+      - when: "|outlineNote| = 0"
+        move: "{if it: it, {theWalls} and {locks} | {theWalls} and {locks}}"
+      - move: "{if it: it, {theWalls} and {notesLocks} | {theWalls} and {notesLocks}}"
+  fitIt:
+    ring: cell
+    move: "it"
+  # How the turning that fails lies, or which turnings fail where several do.
+  lyingAcross:
+    ring: cell
+    move: "lying across"
+  standingUpright:
+    ring: cell
+    move: "standing upright"
+  pointing:
+    ring: cell
+    terms: { dirs: values }
+    move: "pointing {dirs}"
+  pointingOther:
+    ring: cell
+    move: "pointing any other way"
+  pointingBut:
+    ring: cell
+    terms: { d: number }
+    move: "pointing any way but {d}"
+  # What a turning that fails would do: close a loop through the striped
+  # squares or seal them off as a group (`verb`), of `n` striped squares,
+  # one of them across the wrapped edge (`wrap`).
+  trapThrough:
+    ring: cell
+    terms: &trapTerms
+      verb: &verb [close a loop through or seal off, close a loop through, seal off]
+      n: number
+      wrap: flag
+    marks: &striped { stripes: [cell] }
+    move: "would {verb} {stripedWrap}"
+  # Several turnings, each closing off a group of its own: the stripes are
+  # their union, so no one count is true of every turning.
+  trapSome:
+    ring: cell
+    terms: *trapTerms
+    marks: *striped
+    move: "would {verb} {someStripedWrap}"
+  # Or leave one of the `left` outlined squares no way to turn.
+  trapOrLeave:
+    ring: cell
+    terms: { verb: *verb, n: number, wrap: flag, left: number }
+    marks: &leftMarks { stripes: [cell], outline: [left] }
+    move: >-
+      would {verb} {someStripedWrap}, or leave {leftSquares} no way to turn without closing a loop
+  trapLeave:
+    ring: cell
+    terms: { n: number, left: number }
+    marks: *leftMarks
+    move: "would leave {leftSquares} no way to turn without closing a loop through {someStriped}"
+  # The one turning leaves the outlined square beside it (a `stranded`
+  # piece, `other` where it is the step's own piece too) no way to fit the
+  # tile and its own known sides (`known`) without closing a loop, through
+  # the striped squares (`several` loops).
+  trapStrands:
+    ring: cell
+    terms:
+      stranded: *shape
+      other: flag
+      edge: flag
+      several: flag
+      n: number
+      known: { clause: [fitIt, fitWalls, fitMarks, fitBoth] }
+    marks: { stripes: [cell], outline: [square] }
+    move: >-
+      would leave {if edge: {square} (across the wrapped edge) | {square}} no way to fit {known}
+      without closing a loop through {if several: {someStriped} | {striped}}
+  # A dead end facing the striped one: two dead ends can never face each
+  # other.
+  trapFace:
+    ring: cell
+    terms: { wrap: flag }
+    marks: *striped
+    move: >-
+      would face {if wrap: {stripes cell: the striped dead end} (across the wrapped edge) | {stripes cell: the striped dead end}}
+  # Joining the striped dead ends, which have no other wire to lead out
+  # with, closes all `all` off from the rest.
+  trapJoin:
+    ring: cell
+    terms: { wrap: flag, all: number }
+    marks: *striped
+    move: >-
+      would join {if wrap: {stripes cell: the striped dead ends} (one across the wrapped edge) | {stripes cell: the striped dead ends}},
+      which have no other wire, closing all {spelled all} off from the rest

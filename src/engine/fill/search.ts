@@ -17,16 +17,14 @@ import { ladderTechniques, runLadder } from "../solve/ladder-runtime.ts";
 import { aimBranch } from "./aim-search.ts";
 import {
   asDealt,
-  capsOf,
   decidedValues,
   type FillBoard,
   heldValues,
-  isAnswerOf,
   type LadderedFillModule,
-  marksOf,
   spaceOf,
 } from "./board.ts";
 import type { FillDeal } from "./game-id.ts";
+import { capsOf, isAnswerOf, marksOf } from "./solving.ts";
 
 /** A fill module as the search reads it: its ladder, where clues are
  * numbers on their cells the cells each reads, and its deal's partitions. */

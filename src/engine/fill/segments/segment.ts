@@ -37,6 +37,8 @@ export interface Encoding<C> {
   readonly values: number;
   /** How the board draws its values, on a board of numbers; else `null`. */
   readonly glyphs: ValueGlyphs | null;
+  /** As {@link Decoding.squares}. */
+  readonly squares: { readonly w: number; readonly h: number } | null;
 }
 
 /** What a segment reads into: `out`, the clues read so far, which a later
@@ -61,7 +63,8 @@ export interface Decoding<C> {
   readonly off: ReadonlySet<string>;
   /** As {@link Encoding.glyphs}. */
   readonly glyphs: ValueGlyphs | null;
-  /** The grid of squares a board of parts is divided on; `null` on any
+  /** The grid of squares a board's space is not itself: the one a board of
+   * parts is divided on, and a board of turned pieces'; `null` on any
    * other board. */
   readonly squares: { readonly w: number; readonly h: number } | null;
 }

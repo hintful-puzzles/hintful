@@ -14,7 +14,6 @@ import { RetryLimitExceeded } from "../engine/contract/retry-limit.ts";
 import {
   type FillBoard,
   heldValues,
-  isAnswerOf,
   paramSpaceOf,
   spaceOf,
 } from "../engine/fill/board.ts";
@@ -24,6 +23,7 @@ import { dealFill, fillDraws } from "../engine/fill/deal.ts";
 import { elementsOf } from "../engine/fill/domain.ts";
 import { aimedKind, elementCount, type FillParams } from "../engine/fill/game-id.ts";
 import { searchAgainst, searches } from "../engine/fill/search.ts";
+import { isAnswerOf } from "../engine/fill/solving.ts";
 import { presetMenu } from "../engine/game-id/param-label.ts";
 import { paramsError } from "../engine/game-id/params.ts";
 import { randomNew, randomUpto } from "../engine/random/index.ts";

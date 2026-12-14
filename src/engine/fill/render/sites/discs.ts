@@ -9,7 +9,7 @@
 
 import { COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
 import { glyphFont } from "../../../render/draw.ts";
-import { marksSort, spaceOf } from "../../board.ts";
+import { spaceOf } from "../../board.ts";
 import {
   discCells,
   discClueAt,
@@ -18,6 +18,7 @@ import {
   signedText,
 } from "../../discs.ts";
 import { POINT } from "../../marks.ts";
+import { marksSort } from "../../solving.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSite } from "./site.ts";
 

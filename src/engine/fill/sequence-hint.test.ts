@@ -12,13 +12,14 @@ import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
-import { type FillBoard, solveBoard } from "./board.ts";
+import type { FillBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
 import { ROUTE_PATH } from "./marks.ts";
 import { positionsOf, sequenceFacts } from "./sequence.ts";
 import { SEQUENCE_RUNGS, sequenceHint } from "./sequence-hint.ts";
 import { readPath } from "./sequence-premises.ts";
 import { runRoutes, runsOf } from "./sequence-runs.ts";
+import { solveBoard } from "./solving.ts";
 
 const game = fillGame("winding", stepping);
 const { sequence } = stepping.play;

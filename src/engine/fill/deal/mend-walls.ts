@@ -11,8 +11,9 @@
 import { retryLimit } from "../../contract/retry-limit.ts";
 import { redivide, regionsBeside } from "../../generate/redivide.ts";
 import { randomUpto } from "../../random/index.ts";
-import { type Clues, heldValues, solveBoard } from "../board.ts";
+import { type Clues, heldValues } from "../board.ts";
 import { type WallsSample, wallsOf } from "../sample.ts";
+import { solveBoard } from "../solving.ts";
 import type { DealContext } from "./context.ts";
 
 /**

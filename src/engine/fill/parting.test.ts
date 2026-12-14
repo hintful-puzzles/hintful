@@ -14,7 +14,7 @@ import { ringless } from "../generate/redivide.ts";
 import { randomNew } from "../random/index.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { encodeAnswer } from "./answer.ts";
-import { newBoard, paramSpaceOf, solveBoard } from "./board.ts";
+import { newBoard, paramSpaceOf } from "./board.ts";
 import { partsOf } from "./deal/once-each.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, encodeDesc } from "./desc.ts";
@@ -23,6 +23,7 @@ import { fillGame } from "./game.ts";
 import { fillSlots } from "./render/palette.ts";
 import type { WallsSample } from "./sample.ts";
 import { searchBoard } from "./search.ts";
+import { solveBoard } from "./solving.ts";
 
 /** A board of `parting` dealt at `diff`, its letters and its answer. */
 function dealt(w: number, h: number, k: number, diff: number, seed: string) {

@@ -45,14 +45,7 @@ import {
   ladderTechniques,
   runLadder,
 } from "../solve/ladder-runtime.ts";
-import {
-  type Clues,
-  capsOf,
-  type FillBoard,
-  isAnswerOf,
-  ladderOf,
-  marksOf,
-} from "./board.ts";
+import type { Clues, FillBoard } from "./board.ts";
 import type { Edit } from "./edit.ts";
 import { applyMove, type FillMove } from "./notes.ts";
 import type { FillRenderModule } from "./render/setup.ts";
@@ -75,6 +68,7 @@ import {
   sentenceOf,
   sequenceVoice,
 } from "./sequence-words.ts";
+import { capsOf, isAnswerOf, ladderOf, marksOf } from "./solving.ts";
 
 /** How a description's `play.sequence` names the ladder for the planner. */
 export interface SequencePlay {

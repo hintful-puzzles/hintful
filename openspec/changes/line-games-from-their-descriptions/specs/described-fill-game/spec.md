@@ -895,6 +895,31 @@ SHALL NOT count against that bound, its own run of such draws being bounded.
   at Normal
 - **THEN** a board of that tier is dealt, where one is dealt at all
 
+### Requirement: A born board may be one of pieces the player turns
+
+A born board with `play.turns` SHALL hold wires on each square that the
+player turns a quarter at a time and locks, on a grid that may wrap, with
+walls and the way each piece is dealt turned written in its game ID. The
+board SHALL count as solved by the way its squares are turned.
+
+#### Scenario: A board turned into its answer with nothing recorded
+
+- **WHEN** the last piece is turned so that the wires join every square
+- **THEN** the board is solved, though no side is noted and no square locked
+
+### Requirement: A born board of turned pieces judges what the player records
+
+On a born board with `play.turns` the player's side notes SHALL be the
+answer's values, and the rules SHALL read a locked square's sides before a
+note, and a note before a wall. Solve and Reveal SHALL turn and lock squares,
+and the mistake check SHALL flag a locked square turned against the answer
+and a note it does not bear out.
+
+#### Scenario: A lock that disagrees with a note
+
+- **WHEN** a square is locked with no wire toward a side noted as wired
+- **THEN** the rules read that side as holding no wire
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

@@ -19,14 +19,11 @@ import { ladderTechniques, runLadder } from "../solve/ladder-runtime.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { rulesOf } from "./answer.ts";
 import {
-  capsOf,
   decidedValues,
   type FillBoard,
-  marksOf,
   newBoard,
   paramSpaceOf,
   ruledValues,
-  solveBoard,
 } from "./board.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc } from "./desc.ts";
@@ -34,6 +31,7 @@ import { fillGame } from "./game.ts";
 import { finishedOf } from "./render/layers/finished.ts";
 import { COL_CELL, fillSlots } from "./render/palette.ts";
 import { searchBoard } from "./search.ts";
+import { capsOf, marksOf, solveBoard } from "./solving.ts";
 
 const WALL = 1;
 const NONE = 2;

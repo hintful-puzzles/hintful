@@ -14,8 +14,9 @@ import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
-import { type FillBoard, solveBoard } from "./board.ts";
+import type { FillBoard } from "./board.ts";
 import { fillGame } from "./game.ts";
+import { solveBoard } from "./solving.ts";
 
 const game = fillGame("totaling", totaling);
 type Board = FillBoard<totaling.Dealt>;

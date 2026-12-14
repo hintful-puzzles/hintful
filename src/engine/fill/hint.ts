@@ -34,15 +34,10 @@ import { type ClueList, MARK, PLACE, STRIKE_EDGE } from "../solve/describe-runti
 import { besideAlone } from "./alone.ts";
 import {
   asDealt,
-  capsOf,
   type FillBoard,
   type FillModule,
   heldValues,
-  isAnswerOf,
   type LadderedFillModule,
-  marksOf,
-  marksSort,
-  solveBoard,
   spaceOf,
 } from "./board.ts";
 import type { CandidateFillHint } from "./candidates.ts";
@@ -74,6 +69,7 @@ import { applyMove, type FillMove } from "./notes.ts";
 import { lineContinuity } from "./numbered.ts";
 import type { FillPlay } from "./play.ts";
 import type { SequenceHighlights } from "./sequence-hint.ts";
+import { capsOf, isAnswerOf, marksOf, marksSort, solveBoard } from "./solving.ts";
 import type { SpansHighlights } from "./spans-hint.ts";
 import { tiledPoint } from "./tessellation.ts";
 

@@ -2885,6 +2885,17 @@
               "type": "string",
               "description": "The clue kind at a cell drawn as a disc on its square in place of a number, dark or light by what the kind says its value is (`said`), every value of its `range(a, b)` said `black` or `white` (Pearl's pearls). A broken one is ringed in the mistake's color."
             },
+            "turns": {
+              "type": "object",
+              "required": ["piece", "wall", "wraps"],
+              "additionalProperties": false,
+              "properties": {
+                "piece": { "type": "string" },
+                "wall": { "type": "string" },
+                "wraps": { "type": "string" }
+              },
+              "description": "On an answer on the sides of a grid of squares (`space.tiling: square`), 1 a wire crosses a side and 2 none does, a board of pieces the player turns (`engine/fill/turning*.ts`, upstream Net's): each square holds wires, turned a quarter at a time and locked, which the game ID writes (`id: { turned }`), and the player's side notes are the answer's values. `piece` is the clue kind at a cell saying which piece a square holds (1 a dead end, 2 a straight, 3 a corner, 4 a T, 5 a cross), `wall` the clue kind at edges saying no wire crosses a side, and `wraps` the size of 0 and 1 a ruleset gives: at 1 the sides meet round the edge of the grid. The rules read what the player recorded, locks first, then notes, then walls."
+            },
             "hubs": {
               "type": "object",
               "additionalProperties": false,
@@ -3744,6 +3755,16 @@
                   "spans": {
                     "type": "string"
                   }
+                }
+              },
+              {
+                "type": "object",
+                "required": ["turned", "wall"],
+                "additionalProperties": false,
+                "description": "A board of turned pieces (`play.turns`) as upstream `net.c` writes it: a lowercase hex digit a square in reading order, the wires it is dealt turned to, then `v` where a wall stands on its right and `h` where one stands below it. Neither is written on the edge of a grid that does not wrap. `turned` names the piece's clue kind and `wall` the walls'.",
+                "properties": {
+                  "turned": { "type": "string" },
+                  "wall": { "type": "string" }
                 }
               },
               {

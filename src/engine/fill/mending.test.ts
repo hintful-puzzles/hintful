@@ -11,13 +11,14 @@ import { newDealCensus, takingCensus } from "../contract/deal-census.ts";
 import { descValue } from "../contract/desc-error.ts";
 import { randomNew } from "../random/index.ts";
 import { encodeAnswer } from "./answer.ts";
-import { newBoard, paramSpaceOf, solveBoard } from "./board.ts";
+import { newBoard, paramSpaceOf } from "./board.ts";
 import { dealContext } from "./deal/context.ts";
 import { mendedWalls } from "./deal/mend-walls.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc } from "./desc.ts";
 import { dividePartition } from "./divide.ts";
 import { wallsOf } from "./sample.ts";
+import { solveBoard } from "./solving.ts";
 
 const OPEN = 2;
 const sample = { walls: { division: { equal: 3 }, value: 1, rest: OPEN } } as const;

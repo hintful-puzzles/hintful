@@ -9,11 +9,12 @@ import * as boxing from "../../generated/engine/testing/fixtures/boxing/boxing.c
 import type { HintStep } from "../contract/game.ts";
 import type { CandidateReading } from "../hint/candidate-hint.ts";
 import { randomNew } from "../random/index.ts";
-import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
+import { type FillBoard, spaceOf } from "./board.ts";
 import type { CandidateFillHint } from "./candidates.ts";
 import { fillGame } from "./game.ts";
 import type { FillHint } from "./hint.ts";
 import type { FillMove } from "./notes.ts";
+import { solveBoard } from "./solving.ts";
 
 const game = fillGame("boxing", boxing);
 type Board = FillBoard<boxing.Dealt>;

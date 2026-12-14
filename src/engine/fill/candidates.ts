@@ -68,14 +68,7 @@ import { type StepTable, type StepType, stepVoice } from "../hint/step-voice.ts"
 import { CellMarks, type DupReason } from "../solve/cell-marks.ts";
 import { type GridSpace, PLACE } from "../solve/describe-runtime.ts";
 import type { Firing as LadderFiring, Said } from "../solve/ladder-runtime.ts";
-import {
-  capsOf,
-  type FillBoard,
-  type LadderedFillModule,
-  ladderOf,
-  listOf,
-  spaceOf,
-} from "./board.ts";
+import { type FillBoard, type LadderedFillModule, listOf, spaceOf } from "./board.ts";
 import { type FillRegion, regionsOf } from "./candidate-regions.ts";
 import { pressTrack } from "./cycles.ts";
 import { wholeWrites } from "./edit.ts";
@@ -89,6 +82,7 @@ import {
 } from "./notes.ts";
 import { recordPoint } from "./record-list.ts";
 import { slotPoint } from "./slots.ts";
+import { capsOf, ladderOf } from "./solving.ts";
 import { marginPoint, marginSidesOf } from "./value-margin.ts";
 import { type WalkStep, walkRungsOf, walkStepsOf } from "./walk-steps.ts";
 

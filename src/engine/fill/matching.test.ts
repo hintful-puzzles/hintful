@@ -28,7 +28,7 @@ import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { winFlashRun } from "../testing/win-flash.ts";
 import { encodeAnswer } from "./answer.ts";
-import { newBoard, paramSpaceOf, ruledValues, solveBoard } from "./board.ts";
+import { newBoard, paramSpaceOf, ruledValues } from "./board.ts";
 import { fillInput } from "./buttons.ts";
 import { setExchanges, setsOf } from "./deal/every-set.ts";
 import { partsOf } from "./deal/once-each.ts";
@@ -43,6 +43,7 @@ import { COL_ERRTEXT, fillPalette, fillSlots } from "./render/palette.ts";
 import type { WallsSample } from "./sample.ts";
 import { searchBoard } from "./search.ts";
 import { squaresOfSet } from "./set-panel.ts";
+import { solveBoard } from "./solving.ts";
 
 const BACKGROUND: Color = [0.9, 0.9, 0.9];
 

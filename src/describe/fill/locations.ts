@@ -160,7 +160,13 @@ export function checkGaps(p: PlayJson, d: Description, env: Env): void {
   const walled =
     p.walls === undefined ? new Set<string>() : kindsRead(parse(p.walls), env.defs);
   for (const [k, c] of d.clueKinds)
-    if (c.at === "edge" && p.gaps?.[k] === undefined && !walled.has(k))
+    if (
+      c.at === "edge" &&
+      p.gaps?.[k] === undefined &&
+      !walled.has(k) &&
+      // A board of turned pieces draws its walls itself.
+      p.turns?.wall !== k
+    )
       throw new CompileError(
         `clue ${k}: a clue at an edge, and no painter in play gaps and no wall in play walls`,
       );

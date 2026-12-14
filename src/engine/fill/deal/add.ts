@@ -13,7 +13,8 @@
 
 import { shuffle } from "../../board/shuffle.ts";
 import type { ClueList } from "../../solve/describe-runtime.ts";
-import { type Clues, solveBoard } from "../board.ts";
+import type { Clues } from "../board.ts";
+import { solveBoard } from "../solving.ts";
 import type { DealContext } from "./context.ts";
 import type { Hide } from "./hide.ts";
 

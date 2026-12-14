@@ -12,6 +12,7 @@ import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import { setLine } from "./sequence.ts";
 import { spansOf } from "./spans.ts";
 import { ALIKE, CORNER_NOTES, OPPOSED, pairEnds, UNPAIRED } from "./tiling-notes.ts";
+import { LOCKED, type Turned, turn } from "./turning.ts";
 
 export interface Edit {
   /** Cell, value, cell, value, ...: 0 empties the cell. */
@@ -44,6 +45,12 @@ export interface Edit {
   readonly join?: readonly number[];
   /** Square, square, ...: the line between the two taken away. */
   readonly part?: readonly number[];
+  /** Square, quarters, ...: a piece turned (`play.turns`, `turning.ts`), 1
+   * anticlockwise, -1 clockwise, 2 half round. */
+  readonly turn?: readonly number[];
+  /** Square, 1 or 0, ...: a piece locked or unlocked. Unlocking is made
+   * before the turns and locking after them. */
+  readonly lock?: readonly number[];
 }
 
 /**
@@ -72,7 +79,9 @@ function isEdit(move: unknown): move is Edit {
           k === "tie" ||
           k === "square" ||
           k === "join" ||
-          k === "part") &&
+          k === "part" ||
+          k === "turn" ||
+          k === "lock") &&
         Array.isArray(v) &&
         v.length % 2 === 0 &&
         v.every((x) => typeof x === "number"),
@@ -121,6 +130,38 @@ function lineEdges<C>(
   const span = spans.list[spans.of[c]];
   if (span === undefined) throw new Error(`edit: no line runs along edge ${c}`);
   return span.edges;
+}
+
+/** The pieces after `turns` and `locks` (`play.turns`). */
+function turnPieces<C>(
+  board: FillBoard<C>,
+  turns: readonly number[],
+  locks: readonly number[],
+): Turned {
+  if (board.turned === null) throw new Error("edit: the board turns no pieces");
+  const tiles = board.turned.tiles.slice();
+  const squareOf = (c: number): number => {
+    if (!Number.isInteger(c) || c < 0 || c >= tiles.length)
+      throw new Error(`edit: no cell ${c}`);
+    return c;
+  };
+  const lockWhere = (on: number): void => {
+    for (let i = 0; i < locks.length; i += 2) {
+      if (locks[i + 1] !== 0 && locks[i + 1] !== 1)
+        throw new Error(`edit: no lock ${locks[i + 1]}`);
+      const c = squareOf(locks[i]);
+      if (locks[i + 1] === on) tiles[c] = on ? tiles[c] | LOCKED : tiles[c] & ~LOCKED;
+    }
+  };
+  lockWhere(0);
+  for (let i = 0; i < turns.length; i += 2) {
+    const c = squareOf(turns[i]);
+    if (tiles[c] & LOCKED) throw new Error(`edit: cell ${c} is locked`);
+    tiles[c] = turn(tiles[c], turns[i + 1]);
+  }
+  lockWhere(1);
+  const spun = turns.length === 2 ? ([turns[0], turns[1]] as const) : null;
+  return { tiles, spun };
 }
 
 /**
@@ -232,8 +273,14 @@ export function applyEdit<C>(
     for (let c = 0; c < mark.length; c++)
       if (mark[c] >= 0 && !markWhile(values, sp, board.dealt, c)) mark[c] = -1;
   }
+  const turned =
+    edit.turn === undefined && edit.lock === undefined
+      ? // Any other edit ends a turn's animation.
+        board.turned && { ...board.turned, spun: null }
+      : turnPieces(board, edit.turn ?? [], edit.lock ?? []);
   return {
     ...board,
+    turned,
     values,
     mark,
     pencil,

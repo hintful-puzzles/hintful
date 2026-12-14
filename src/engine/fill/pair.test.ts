@@ -26,13 +26,7 @@ import { NO_FLASH } from "../render/win-wave.ts";
 import { clueList } from "../solve/describe-runtime.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
-import {
-  type FillBoard,
-  newBoard,
-  paramSpaceOf,
-  solveBoard,
-  spaceOf,
-} from "./board.ts";
+import { type FillBoard, newBoard, paramSpaceOf, spaceOf } from "./board.ts";
 import { fillInput } from "./buttons.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, encodeDesc } from "./desc.ts";
@@ -42,6 +36,7 @@ import { type FillParams, fillParams } from "./game-id.ts";
 import { newFillUi } from "./play.ts";
 import { PLACE_ANIM_TIME } from "./render/tile.ts";
 import { fillRender } from "./render.ts";
+import { solveBoard } from "./solving.ts";
 
 const BLOCK = 1;
 const DISC = 2;

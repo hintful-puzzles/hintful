@@ -23,7 +23,6 @@ import {
   type FillBoard,
   type FillModule,
   type LadderedFillModule,
-  ladderOf,
   spaceOf,
 } from "./board.ts";
 import { applyDivider, type DividerMove, isDividerShaped } from "./dividers.ts";
@@ -32,6 +31,7 @@ import { applyEdit, type Edit, editOf } from "./edit.ts";
 import { settleFollow } from "./follow.ts";
 import { applyReorder, isReorderShaped, type ReorderMove } from "./order.ts";
 import { settleLines } from "./sequence.ts";
+import { ladderOf } from "./solving.ts";
 
 /** A value typed into several cells of a selection at once (`select.ts`),
  * each of them open: `autoElim` as a typed cell's. */

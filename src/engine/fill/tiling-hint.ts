@@ -31,9 +31,10 @@ import {
 import type { Point } from "../contract/types.ts";
 import { type Judging, judgeWalked } from "../hint/move-judge.ts";
 import { type FactGraph, placeNotes } from "../solve/fact-graph.ts";
-import { type Clues, type FillBoard, marksOf } from "./board.ts";
+import type { Clues, FillBoard } from "./board.ts";
 import { ASKED_EDGE } from "./marks.ts";
 import { applyMove, type FillMove } from "./notes.ts";
+import { marksOf } from "./solving.ts";
 import { tiledPoint } from "./tessellation.ts";
 import {
   KINDS,

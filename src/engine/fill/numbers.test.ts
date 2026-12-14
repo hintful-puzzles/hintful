@@ -13,7 +13,7 @@ import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
-import { type FillBoard, paramSpaceOf, solveBoard, spaceOf } from "./board.ts";
+import { type FillBoard, paramSpaceOf, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
 import { isCandidateMove } from "./notes.ts";
@@ -21,6 +21,7 @@ import { numberInput } from "./numbers.ts";
 import { type FillUi, newFillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
 import { sampleLatin } from "./sample.ts";
+import { solveBoard } from "./solving.ts";
 
 const game = fillGame("squaring", squaring);
 const P = { w: 4, h: 4, diff: 0 };

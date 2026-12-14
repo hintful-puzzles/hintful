@@ -431,6 +431,16 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
         );
     },
   },
+  turned: {
+    names: (seg) => [seg.turned, seg.wall],
+    check(seg, { json }) {
+      const turns = json.play?.turns;
+      if (turns?.piece !== seg.turned || turns.wall !== seg.wall)
+        throw new CompileError(
+          `id: turned ${seg.turned} and ${seg.wall}, which are not \`play.turns\``,
+        );
+    },
+  },
   wallRuns: {
     names: (seg) => [seg.wallRuns],
     check(seg, { d }) {

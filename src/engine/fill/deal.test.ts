@@ -38,7 +38,7 @@ import { MAX_REGENERATE, RetryLimitExceeded } from "../contract/retry-limit.ts";
 import { randomNew } from "../random/index.ts";
 import { clueList } from "../solve/describe-runtime.ts";
 import { partners } from "../testing/symmetry-partners.ts";
-import { newBoard, paramSpaceOf, solveBoard } from "./board.ts";
+import { newBoard, paramSpaceOf } from "./board.ts";
 import { latinNumbers } from "./deal/latin-numbers.ts";
 import { REFUSED_IN_A_ROW } from "./deal/rules-held.ts";
 import { dealFill } from "./deal.ts";
@@ -52,6 +52,7 @@ import {
   samplePieces,
 } from "./sample.ts";
 import { partitionOf } from "./segments/segment.ts";
+import { solveBoard } from "./solving.ts";
 
 const PIECE = 1;
 const SHADED = 1;

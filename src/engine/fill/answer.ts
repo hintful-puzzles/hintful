@@ -19,9 +19,7 @@ import {
   asDealt,
   type FillBoard,
   type FillModule,
-  isAnswerOf,
   ruledValues,
-  solveBoard,
   spaceOf,
 } from "./board.ts";
 import { claimedValues } from "./claims.ts";
@@ -31,9 +29,11 @@ import type { Edit } from "./edit.ts";
 import { wrongFeatures } from "./features.ts";
 import type { FillMove } from "./notes.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
+import { isAnswerOf, solveBoard } from "./solving.ts";
 import { spanReading } from "./spans.ts";
 import { clearSpans, fillSpans, spanMistakes } from "./spans-answer.ts";
 import { ALIKE, OPPOSED, pairEnds, UNPAIRED } from "./tiling-notes.ts";
+import { nextToReveal, turnedValues, turnToward, wrongLocks } from "./turning.ts";
 import type { MarginSides } from "./value-margin.ts";
 
 /** A cell the player's board holds against the answer: its value, the mark
@@ -43,7 +43,10 @@ import type { MarginSides } from "./value-margin.ts";
  * answer does not bear out, `cell` then its angle, or its pair's `pairKey`. */
 export interface FillMistake {
   readonly cell: number;
+  /** On a board of turned pieces (`play.turns`), a locked square turned
+   * against the answer is `lock`. */
   readonly kind:
+    | "lock"
     | "value"
     | "mark"
     | "note"
@@ -214,7 +217,11 @@ export function status<C>(
   reading: AnswerReading<C>,
   board: FillBoard<C>,
 ): GameStatus {
-  const g = checked(reading, board);
+  // Turned pieces are judged as they stand, whatever the player recorded.
+  const g =
+    module.play?.turns === undefined
+      ? checked(reading, board)
+      : turnedValues(module, board);
   if (reading.blank === null && g.includes(0)) return "ongoing";
   if (!isAnswerOf(module, board, g)) return "ongoing";
   return squaresHold(module, board, g, board.squares) ? "solved" : "ongoing";
@@ -271,6 +278,8 @@ function fillWith<C>(
   answer: Int16Array,
 ): Edit {
   if (module.play?.spans !== undefined) return fillSpans(board, answer);
+  // The pieces turned and locked as the answer has them, the notes left.
+  if (module.play?.turns !== undefined) return turnToward(module, board, answer);
   const set: number[] = [];
   const mark: number[] = [];
   // The lines say what a square holds, so a solve keeps no mark on one.
@@ -349,6 +358,14 @@ export function findMistakes<C>(
     ...tilingNoteMistakes(module, board, answer),
     ...squareMistakes(module, board, answer),
   ];
+  if (module.play?.turns !== undefined)
+    return [
+      ...wrongLocks(module, board, answer).map((cell) => ({
+        cell,
+        kind: "lock" as const,
+      })),
+      ...cells(),
+    ];
   const { marksHold, markHolds } = module;
   const sp = spaceOf(module, board);
   if (markHolds !== undefined)
@@ -472,6 +489,7 @@ export function clearMistakes<C>(
   const square: number[] = [];
   const corner: number[] = [];
   const pair: number[] = [];
+  const lock: number[] = [];
   const notes: FillMove[] = [];
   const full = module.play?.fullNotes === true;
   const emptied = new Set<number>();
@@ -491,6 +509,7 @@ export function clearMistakes<C>(
     else if (m.kind === "square") square.push(m.cell, 0);
     else if (m.kind === "corner") corner.push(m.cell, 0);
     else if (m.kind === "pair") pair.push(m.cell, UNPAIRED);
+    else if (m.kind === "lock") lock.push(m.cell, 0);
     else if (full)
       whole.push(m.cell, module.domainOf(spaceOf(module, board), board.dealt, m.cell));
     else
@@ -502,7 +521,7 @@ export function clearMistakes<C>(
         pencil: true,
       });
   return [
-    ...([set, mark, whole, tie, square, corner, pair].some((l) => l.length > 0)
+    ...([set, mark, whole, tie, square, corner, pair, lock].some((l) => l.length > 0)
       ? [
           {
             set,
@@ -512,11 +531,24 @@ export function clearMistakes<C>(
             ...(tie.length > 0 ? { tie } : {}),
             ...(corner.length > 0 ? { corner } : {}),
             ...(pair.length > 0 ? { pair } : {}),
+            ...(lock.length > 0 ? { lock } : {}),
           },
         ]
       : []),
     ...notes,
   ];
+}
+
+/** One square of a board of turned pieces turned and locked as the solved
+ * board has it. */
+export function revealTurn<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  solved: FillBoard<C>,
+): Edit | null {
+  const answer = turnedValues(module, solved);
+  const at = nextToReveal(module, board, answer);
+  return at === null ? null : turnToward(module, board, answer, at);
 }
 
 /** The first cell in reading order whose value is not the solved board's,

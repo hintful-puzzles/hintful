@@ -45,11 +45,12 @@ import { type GridSpace, opp } from "../solve/describe-runtime.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
 import { aimBranch } from "./aim-search.ts";
-import { type FillBoard, marksOf, solveBoard, spaceOf } from "./board.ts";
+import { type FillBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
 import type { FillMove } from "./notes.ts";
 import { searchAgainst, searchBoard, searchedPositions } from "./search.ts";
+import { marksOf, solveBoard } from "./solving.ts";
 
 const game = fillGame("orbiting", orbiting);
 type Board = FillBoard<orbiting.Dealt>;

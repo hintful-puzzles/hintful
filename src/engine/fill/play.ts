@@ -252,6 +252,15 @@ export interface FillPlay {
      * second square to its first; `primary` runs the other way. */
     readonly back?: number;
   };
+  /** On an answer on the sides of a grid of squares, a wire (1) or none (2),
+   * a board of pieces the player turns and locks (`turning.ts`): the clue
+   * kinds saying each square's piece and each walled side, and the size of 0
+   * and 1 at which the sides meet round the grid's edge. */
+  readonly turns?: {
+    readonly piece: string;
+    readonly wall: string;
+    readonly wraps: string;
+  };
   /** The clue the letters spell (`deal.spelled`) whose lengths are boxes
    * beneath the board, which the drawn lines fill (`record-boxes.ts`). */
   readonly boxes?: string;

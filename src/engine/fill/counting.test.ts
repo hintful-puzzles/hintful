@@ -29,10 +29,11 @@ import { NO_FLASH } from "../render/win-wave.ts";
 import { perElement, perPlace, perValue } from "../solve/describe-runtime.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND, renderScenario } from "../testing/render-scenario.ts";
-import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
+import { type FillBoard, spaceOf } from "./board.ts";
 import { fillGame } from "./game.ts";
 import type { FillHint } from "./hint.ts";
 import { type FillMove, isCandidateMove } from "./notes.ts";
+import { solveBoard } from "./solving.ts";
 import { marginPlaceAt, marginPoint } from "./value-margin.ts";
 
 const game = fillGame("counting", counting);

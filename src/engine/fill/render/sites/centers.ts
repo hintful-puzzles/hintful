@@ -12,8 +12,9 @@
 
 import { COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
 import { RING_PICKED } from "../../aim-drag.ts";
-import { listOf, marksSort, spaceOf } from "../../board.ts";
+import { listOf, spaceOf } from "../../board.ts";
 import { CENTER } from "../../marks.ts";
+import { marksSort } from "../../solving.ts";
 import { COL_INK } from "../palette.ts";
 import type { FillSite } from "./site.ts";
 

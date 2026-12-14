@@ -35,6 +35,7 @@ import { runs } from "./segments/runs.ts";
 import { placeCount, type SegmentKind } from "./segments/segment.ts";
 import { spans } from "./segments/spans.ts";
 import { stream } from "./segments/stream.ts";
+import { turned } from "./segments/turned.ts";
 import { wallRuns } from "./segments/wall-runs.ts";
 import { walls } from "./segments/walls.ts";
 import { letterRuns, repeated } from "./segments/words.ts";
@@ -58,6 +59,7 @@ const SEGMENT_KINDS = {
   repeated,
   runs,
   spans,
+  turned,
   wallRuns,
   walls,
   codes: stream,
@@ -107,8 +109,11 @@ export function encodeDesc<C extends Clues<C>>(
   deal: FillDeal,
   sp: GridSpace,
   dealt: C,
+  /** As `decodeDesc`'s. */
+  squares: { readonly w: number; readonly h: number } | null = null,
 ): string {
   const cx = {
+    squares,
     deal,
     sp,
     dealt,

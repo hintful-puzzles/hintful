@@ -32,14 +32,7 @@ import { randomNew } from "../random/index.ts";
 import { clueList } from "../solve/describe-runtime.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { clearMistakes, findMistakes, rulesOf, solve, status } from "./answer.ts";
-import {
-  type FillBoard,
-  marksOf,
-  newBoard,
-  ruledValues,
-  solveBoard,
-  spaceOf,
-} from "./board.ts";
+import { type FillBoard, newBoard, ruledValues, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { applyDone } from "./done.ts";
 import { applyEdit, type Edit } from "./edit.ts";
@@ -47,6 +40,7 @@ import { fillGame } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import type { FillHint } from "./hint.ts";
 import type { FillMove } from "./notes.ts";
+import { marksOf, solveBoard } from "./solving.ts";
 import { spanReading, spansOf } from "./spans.ts";
 import { revealSpan } from "./spans-answer.ts";
 import type { SpansHighlights } from "./spans-hint.ts";

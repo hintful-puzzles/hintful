@@ -18,7 +18,7 @@ import { clueList } from "../solve/describe-runtime.ts";
 import { opsOfKind, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { solve } from "./answer.ts";
-import { asDealt, isAnswerOf, newBoard, paramSpaceOf, solveBoard } from "./board.ts";
+import { asDealt, newBoard, paramSpaceOf } from "./board.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
@@ -35,6 +35,7 @@ import {
   sequenceRender,
 } from "./sequence-render.ts";
 import { newSequenceUi } from "./sequence-selection.ts";
+import { isAnswerOf, solveBoard } from "./solving.ts";
 
 const W = 7;
 const CELLS = W * W;

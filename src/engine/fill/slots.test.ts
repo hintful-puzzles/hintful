@@ -40,11 +40,12 @@ import {
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { expectDragRepeatsThePress } from "../testing/sweep-probe.ts";
-import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
+import { type FillBoard, spaceOf } from "./board.ts";
 import { dealFill } from "./deal.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
 import type { FillDeal, HiddenKind } from "./game-id.ts";
+import { solveBoard } from "./solving.ts";
 
 /** The flanking deal's hide, read as the engine's type. */
 const hidden: readonly HiddenKind[] = flanking.deal.hide;

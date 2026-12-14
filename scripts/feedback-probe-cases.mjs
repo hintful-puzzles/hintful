@@ -4378,7 +4378,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/board.ts",
+    module: "src/engine/fill/solving.ts",
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
     cases: [
       {
@@ -5289,18 +5289,6 @@ export const MODULES = [
     module: "src/engine/fill/board.ts",
     cases: [
       {
-        within: "marksOf",
-        why: "a square under a dot's middle is open, so the hint gives it to its dot",
-        find: "if (under.length === 1) marks.marked[under[0]] = q;",
-        replace: "",
-      },
-      {
-        within: "marksOf",
-        why: "the hint reads a claim's walls as the region's end before it holds",
-        find: "const values = claimedValues(module, board, () => sp).slice();",
-        replace: "const values = board.values.slice();",
-      },
-      {
         within: "heldValues",
         why: "the live errors never read a closed region's open edges as none",
         find: "(G) => oneRegion(G, sp, board.dealt),",
@@ -5311,6 +5299,23 @@ export const MODULES = [
         why: "a position with open edges left inside its closed regions is finished",
         find: "return held.includes(0) ? null : held;",
         replace: "return held;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/solving.ts",
+    cases: [
+      {
+        within: "marksOf",
+        why: "a square under a dot's middle is open, so the hint gives it to its dot",
+        find: "if (under.length === 1) marks.marked[under[0]] = q;",
+        replace: "",
+      },
+      {
+        within: "marksOf",
+        why: "the hint reads a claim's walls as the region's end before it holds",
+        find: "const values = claimedValues(module, board, () => sp).slice();",
+        replace: "const values = board.values.slice();",
       },
       {
         within: "solveBoard",
@@ -6846,7 +6851,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/board.ts",
+    module: "src/engine/fill/solving.ts",
     testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
     cases: [
       {
@@ -6875,7 +6880,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/board.ts",
+    module: "src/engine/fill/solving.ts",
     testedVia: "src/generated/engine/testing/fixtures/leaning/leaning.compiled.ts",
     cases: [
       {
@@ -7448,6 +7453,24 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/fill/turning.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
+    cases: [
+      {
+        within: "recordedValues",
+        why: "a note outranks a lock",
+        find: "if (out[e] === 0) out[e] = b.values[e];",
+        replace: "out[e] = b.values[e] || out[e];",
+      },
+      {
+        within: "nextToReveal",
+        why: "a square turned right is revealed before one turned wrong",
+        find: "open.find((i) => (tiles[i] & 0xf) !== solution[i]) ?? open[0]",
+        replace: "open[0]",
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/spans-input.ts",
     testedVia: ["src/generated/engine/testing/fixtures/spanning/spanning.compiled.ts"],
     cases: [
@@ -7788,7 +7811,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/fill/board.ts",
+    module: "src/engine/fill/solving.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
     ],

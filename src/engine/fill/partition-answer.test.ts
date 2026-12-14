@@ -15,7 +15,7 @@ import type { GridSpace } from "../solve/describe-runtime.ts";
 import { walkHints } from "../testing/hint-walk.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { encodeAnswer } from "./answer.ts";
-import { newBoard, paramSpaceOf, solveBoard } from "./board.ts";
+import { newBoard, paramSpaceOf } from "./board.ts";
 import { fillInput } from "./buttons.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc } from "./desc.ts";
@@ -24,6 +24,7 @@ import { fillGame } from "./game.ts";
 import { newFillUi } from "./play.ts";
 import { fillSlots } from "./render/palette.ts";
 import { wallsOf } from "./sample.ts";
+import { solveBoard } from "./solving.ts";
 
 const WALL = 1;
 const OPEN = 2;

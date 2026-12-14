@@ -12,13 +12,7 @@ import type { RandomState } from "../../random/index.ts";
 import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
 import type { GridSpace, Partition } from "../../solve/describe-runtime.ts";
 import { clueList, tilingSpace } from "../../solve/describe-runtime.ts";
-import {
-  type Clues,
-  type FillBoard,
-  newBoard,
-  paramSpaceOf,
-  solveBoard,
-} from "../board.ts";
+import { type Clues, type FillBoard, newBoard, paramSpaceOf } from "../board.ts";
 import {
   type ClueMax,
   type FillDeal,
@@ -30,6 +24,7 @@ import {
 import type { GrowSizes } from "../grow.ts";
 import type { LoopSites } from "../loop-sample.ts";
 import type { SearchedFillModule } from "../search.ts";
+import { solveBoard } from "../solving.ts";
 import { type HideSettings, hideSettingsOf } from "./hide-settings.ts";
 import type { BesideKind, OneInKind } from "./one-in.ts";
 import type { OneKindModule } from "./one-kind.ts";

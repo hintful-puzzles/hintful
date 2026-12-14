@@ -18,11 +18,12 @@ import {
   solve,
   status,
 } from "./answer.ts";
-import { newBoard, paramSpaceOf, solveBoard, spaceOf } from "./board.ts";
+import { newBoard, paramSpaceOf, spaceOf } from "./board.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc } from "./desc.ts";
 import { applyEdit } from "./edit.ts";
 import { applyMove } from "./notes.ts";
+import { solveBoard } from "./solving.ts";
 
 const PIECE = 1;
 const EMPTY = 2;

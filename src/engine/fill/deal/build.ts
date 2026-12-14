@@ -9,9 +9,10 @@ import { variationsOf } from "../../game-id/settings/flag.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { ladderTechniques, runLadder } from "../../solve/ladder-runtime.ts";
-import { type Clues, capsOf, marksOf, newBoard } from "../board.ts";
+import { type Clues, newBoard } from "../board.ts";
 import { type FillDeal, type FillParams, sizesOf } from "../game-id.ts";
 import type { BuiltSample } from "../sample.ts";
+import { capsOf, marksOf } from "../solving.ts";
 import { withLatin } from "./clue-steps.ts";
 import {
   type DealContext,

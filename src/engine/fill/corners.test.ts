@@ -22,13 +22,14 @@ import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
-import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
+import { type FillBoard, spaceOf } from "./board.ts";
 import { cluesRead } from "./deal/clues-read.ts";
 import { firstKindEach } from "./deal/first-kind.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
 import { type FillParams, givenOf } from "./game-id.ts";
 import { kindsOn } from "./params/set.ts";
+import { solveBoard } from "./solving.ts";
 
 const game = fillGame("cornering", cornering);
 type Board = FillBoard<cornering.Dealt>;

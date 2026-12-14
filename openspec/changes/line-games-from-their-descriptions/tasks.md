@@ -171,7 +171,23 @@ reads its gap entry again against its tree and records how much of its
         (design.md § "Decisions" 7). The fixture carries Loopy's ladder.
   - [x] 2.9g The menu's "More..." group (gap 4) and the flip (design.md
         § "What each flip changed for a player").
-- [ ] 2.10 Net born.
+- [ ] 2.10 Net born. Read against the tree 2026-12-14: the answer is on the
+      sides, so a side note is the fill board's `set`; the pieces' turning and
+      locks are state beside it, read with the notes and walls (`solver.ts`
+      `recordedMarks`). The board is modules of its own (`fill/turning-*.ts`)
+      on a `turning` fixture, under `play.turns`, its code the hand-written
+      game's, said over the description's names.
+  - [ ] 2.10a The board (gaps 1-3, 5, 6): the squares as a tiling that wraps,
+        wires and walls in the desc, barrier rate in the params, turns and
+        locks as edits, the reading, status, Solve and mistakes.
+  - [ ] 2.10b The deal and search (7, 8): a grown tree rewired where the
+        lower techniques stall, walls at the rate, the start turned.
+  - [ ] 2.10c The drawing (9), wrapped and scrolled.
+  - [ ] 2.10d The input (10): turn, lock, jumble, source, scroll, notes mode,
+        keyboard, preference, saved view, status line, gesture.
+  - [ ] 2.10e The hint (11): `explain.ts` and `hint.ts` as engine modules, the
+        description naming which techniques give which reason.
+  - [ ] 2.10f The flip.
 
 ## 3. Judged
 

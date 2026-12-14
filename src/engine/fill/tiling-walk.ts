@@ -22,14 +22,12 @@ import { ladderWalk, type Taken } from "../solve/ladder-walk.ts";
 import { stepBudget } from "../solve/step-budget.ts";
 import {
   type Clues,
-  capsOf,
   decidedValues,
   type FillBoard,
-  isAnswerOf,
   type LadderedFillModule,
-  marksOf,
   spaceOf,
 } from "./board.ts";
+import { capsOf, isAnswerOf, marksOf } from "./solving.ts";
 import { pairEnds } from "./tiling-notes.ts";
 import { rolesOf, type TilingReasoning, type TilingRole } from "./tiling-reasons.ts";
 

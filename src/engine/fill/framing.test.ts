@@ -36,7 +36,6 @@ import {
   newBoard,
   paramSpaceOf,
   ruledValues,
-  solveBoard,
   spaceOf,
 } from "./board.ts";
 import { claimsOf } from "./claims.ts";
@@ -54,6 +53,7 @@ import { type FillPlay, type FillUi, newFillUi } from "./play.ts";
 import { fillRender } from "./render.ts";
 import type { WallsSample } from "./sample.ts";
 import { searchBoard } from "./search.ts";
+import { solveBoard } from "./solving.ts";
 
 const game = fillGame("framing", framing);
 

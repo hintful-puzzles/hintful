@@ -14,9 +14,10 @@ import { NO_FLASH } from "../render/win-wave.ts";
 import { compareLists } from "../solve/describe-runtime.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
-import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
+import { type FillBoard, spaceOf } from "./board.ts";
 import { fillGame } from "./game.ts";
 import { recordPoint } from "./record-list.ts";
+import { solveBoard } from "./solving.ts";
 
 const game = fillGame("listing", listing);
 type Board = FillBoard<listing.Dealt>;

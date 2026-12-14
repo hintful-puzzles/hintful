@@ -11,13 +11,14 @@ import {
   type Partition,
   squares as squaresOf,
 } from "../../solve/describe-runtime.ts";
-import { type Clues, solveBoard, spaceOf } from "../board.ts";
+import { type Clues, spaceOf } from "../board.ts";
 import { dividePartition } from "../divide.ts";
 import { dividesOn, type FillDeal } from "../game-id.ts";
 import { growPartition } from "../grow.ts";
 import { squareSpace } from "../parts.ts";
 import { searchedPositions } from "../search.ts";
 import { partitionOf } from "../segments/segment.ts";
+import { solveBoard } from "../solving.ts";
 import type { DealContext, Grown } from "./context.ts";
 
 /** The positions the mend's search for a second answer may try from where

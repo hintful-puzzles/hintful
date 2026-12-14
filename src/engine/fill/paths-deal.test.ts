@@ -10,9 +10,10 @@ import * as chaining from "../../generated/engine/testing/fixtures/chaining/chai
 import { descValue } from "../contract/desc-error.ts";
 import { randomNew } from "../random/index.ts";
 import { clueList } from "../solve/describe-runtime.ts";
-import { newBoard, paramSpaceOf, solveBoard } from "./board.ts";
+import { newBoard, paramSpaceOf } from "./board.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, encodeDesc } from "./desc.ts";
+import { solveBoard } from "./solving.ts";
 
 const PATH = 0;
 const PAIRS = 1;

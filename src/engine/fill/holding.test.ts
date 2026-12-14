@@ -27,10 +27,11 @@ import {
 import { randomNew } from "../random/index.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
-import { paramSpaceOf, solveBoard } from "./board.ts";
+import { paramSpaceOf } from "./board.ts";
 import { fillGame } from "./game.ts";
 import type { FillMove } from "./notes.ts";
 import { COL_INK } from "./render/palette.ts";
+import { solveBoard } from "./solving.ts";
 
 const game = fillGame("holding", holding);
 

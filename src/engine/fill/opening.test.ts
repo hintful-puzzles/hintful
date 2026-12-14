@@ -11,9 +11,10 @@ import * as opening from "../../generated/engine/testing/fixtures/opening/openin
 import { newDealCensus, takingCensus } from "../contract/deal-census.ts";
 import { validateDesc } from "../contract/desc-error.ts";
 import { randomNew } from "../random/index.ts";
-import { type FillBoard, solveBoard } from "./board.ts";
+import type { FillBoard } from "./board.ts";
 import { opening as opened } from "./deal/opened.ts";
 import { fillGame } from "./game.ts";
+import { solveBoard } from "./solving.ts";
 
 const game = fillGame("opening", opening);
 type Board = FillBoard<opening.Dealt>;

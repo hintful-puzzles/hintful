@@ -273,13 +273,16 @@ function dealOf(
     // A record's sides of a kind valued 0 or 1 are written from both ends,
     // and of one valued 0 to 2 from the end it names.
     id: id.map((seg) =>
-      !("records" in seg)
-        ? seg
-        : flagKind(d, seg.sides)
-          ? { ...seg, both: true }
-          : endKind(d, seg.sides)
-            ? { ...seg, ends: true }
-            : seg,
+      // The size the sides wrap by is `play`'s, and the segment reads it.
+      "turned" in seg
+        ? { ...seg, wraps: json.play?.turns?.wraps }
+        : !("records" in seg)
+          ? seg
+          : flagKind(d, seg.sides)
+            ? { ...seg, both: true }
+            : endKind(d, seg.sides)
+              ? { ...seg, ends: true }
+              : seg,
     ),
     ...(ruledKinds(json).size === 0 ? {} : { idKinds: id.map(segmentNames) }),
     universes,

@@ -50,7 +50,9 @@ export function newStateOf<C extends Clues<C> & object>(
         perValuesOf(module, sp, given),
         sizes,
         glyphsIn(module, sp, given),
-        deal.parts === undefined ? null : { w: p.w, h: p.h },
+        deal.parts === undefined && play.turns === undefined
+          ? null
+          : { w: p.w, h: p.h },
       ),
     );
     const board = newBoard<C>(

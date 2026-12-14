@@ -39,17 +39,11 @@ import { renderScenario } from "../testing/render-scenario.ts";
 import { expectDragRepeatsThePress } from "../testing/sweep-probe.ts";
 import { winFlashRun } from "../testing/win-flash.ts";
 import { rulesOf } from "./answer.ts";
-import {
-  capsOf,
-  type FillBoard,
-  heldValues,
-  marksOf,
-  paramSpaceOf,
-  ruledValues,
-} from "./board.ts";
+import { type FillBoard, heldValues, paramSpaceOf, ruledValues } from "./board.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
 import { lineContinuity } from "./numbered.ts";
+import { capsOf, marksOf } from "./solving.ts";
 import { traceInput } from "./trace-input.ts";
 
 const LINE = 1;

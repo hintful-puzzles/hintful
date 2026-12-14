@@ -14,7 +14,7 @@ import { randomNew } from "../random/index.ts";
 import { clueList } from "../solve/describe-runtime.ts";
 import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
-import { newBoard, paramSpaceOf, ruledValues, solveBoard } from "./board.ts";
+import { newBoard, paramSpaceOf, ruledValues } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { applyEdit } from "./edit.ts";
 import { endsOf } from "./exits.ts";
@@ -23,6 +23,7 @@ import { paintEdgeValues } from "./render/layers/edge-values.ts";
 import { loopOrder } from "./render/layers/loop-wave.ts";
 import { fillPalette, fillSlots } from "./render/palette.ts";
 import { EDGE_ERR_SHIFT, HINT_SIDE_SHIFT } from "./render/tile-word.ts";
+import { solveBoard } from "./solving.ts";
 
 const TS = 32;
 const LINE = 1;

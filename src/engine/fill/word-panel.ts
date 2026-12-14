@@ -29,7 +29,6 @@ import {
   type FillModule,
   type LadderedFillModule,
   listOf,
-  marksOf,
   spaceOf,
 } from "./board.ts";
 import type { Edit } from "./edit.ts";
@@ -40,6 +39,7 @@ import {
   recordSquares,
   slotLengths,
 } from "./record-boxes.ts";
+import { marksOf } from "./solving.ts";
 
 /** What the words of a board are read from. */
 interface Spelled<C> {

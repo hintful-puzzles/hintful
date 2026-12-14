@@ -47,11 +47,12 @@ import {
 } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import type { FillMistake } from "./answer.ts";
-import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
+import { type FillBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { fillGame } from "./game.ts";
 import { newFillUi } from "./play.ts";
 import { BOTTOM, LEFT, partsGeometry, RIGHT, TOP } from "./render/parts-geometry.ts";
+import { solveBoard } from "./solving.ts";
 
 const game = fillGame("mapping", mapping);
 type Board = FillBoard<mapping.Dealt>;

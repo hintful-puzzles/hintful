@@ -1,0 +1,230 @@
+/**
+ * A board of pieces the player turns (`play.turns`, upstream Net's): each
+ * square holds wires, turned a quarter at a time, and the answer is which
+ * sides between squares a wire crosses. The player turns and locks squares
+ * and notes sides; the notes are the board's values, and the turning and the
+ * locks are state beside them. The rules read only what the player recorded,
+ * a square turned but not locked saying nothing.
+ *
+ * A square's wires are upstream's `R U L D` mask
+ * (`board/square-edges.ts`), and the squares are a tiling's dots
+ * (`solve/square-tiling.ts`), so the sides join round the grid's edge on a
+ * wrapping board.
+ */
+
+import {
+  anticlockwise,
+  clockwise,
+  D,
+  DIRECTIONS,
+  L,
+  opposite,
+  R,
+  U,
+} from "../board/square-edges.ts";
+import {
+  type ClueList,
+  type GridSpace,
+  tilingSpace,
+} from "../solve/describe-runtime.ts";
+import { type SquareTiling, squareTiling } from "../solve/square-tiling.ts";
+import type { FillBoard, FillModule } from "./board.ts";
+import type { Edit } from "./edit.ts";
+
+/** A side a wire crosses, and one none does, as the answer's values. */
+export const WIRE = 1;
+export const NO_WIRE = 2;
+
+/** The bit of a tile's mask saying the player locked it. */
+export const LOCKED = 0x10;
+
+/** The turning of a board's squares. */
+export interface Turned {
+  /** Per square, its wires as turned, with {@link LOCKED}. */
+  readonly tiles: Uint8Array;
+  /** The one square the last edit turned and by how many quarters (1
+   * anticlockwise, -1 clockwise, 2 half round), which the turn animates;
+   * `null` where it turned none or many. */
+  readonly spun: readonly [number, number] | null;
+}
+
+/** The kind of the clue list holding each square's wires as dealt, which the
+ * game ID writes and no rule reads. */
+export const START = "turnedStart";
+
+/** A board's squares as a tiling, and the space the rules read it as. */
+export interface TurnedGeometry extends SquareTiling {
+  readonly sp: GridSpace;
+  readonly w: number;
+  readonly h: number;
+}
+
+const geometries = new Map<string, TurnedGeometry>();
+
+/** The geometry of a `w × h` board, wrapping or not, built once a shape, so
+ * that its space is one object. */
+export function turnedGeometry(w: number, h: number, wraps: boolean): TurnedGeometry {
+  const key = `${w}x${h}${wraps ? "w" : ""}`;
+  let g = geometries.get(key);
+  if (g === undefined) {
+    const t = squareTiling(w, h, wraps);
+    g = { ...t, sp: tilingSpace(t.tiling), w, h };
+    geometries.set(key, g);
+  }
+  return g;
+}
+
+/** Whether the sides of a board dealt `dealt` meet round its edge. */
+function wrapsOf<C>(module: FillModule<C>, dealt: unknown): boolean {
+  const name = module.play?.turns?.wraps;
+  if (name === undefined) throw new Error("play turns: no board of turned pieces");
+  return (dealt as Readonly<Record<string, number>>)[name] === 1;
+}
+
+export const geometryOfBoard = <C>(
+  module: FillModule<C>,
+  b: { readonly w: number; readonly h: number; readonly dealt: unknown },
+): TurnedGeometry => turnedGeometry(b.w, b.h, wrapsOf(module, b.dealt));
+
+/** The piece a set of wires is, as the description numbers it: 1 a dead end,
+ * 2 a straight, 3 a corner, 4 a T, 5 a cross, and 0 for no wires. */
+export function pieceOf(wires: number): number {
+  let n = 0;
+  for (const d of DIRECTIONS) if (wires & d) n++;
+  if (n === 2) return wires === (L | R) || wires === (U | D) ? 2 : 3;
+  return n === 0 ? 0 : n === 1 ? 1 : n + 1;
+}
+
+/** A square's wires turned `by` quarters: 1 anticlockwise, -1 clockwise, 2
+ * half round. */
+export function turn(wires: number, by: number): number {
+  if (by === 1) return anticlockwise(wires);
+  if (by === -1) return clockwise(wires);
+  if (by === 2) return opposite(wires);
+  throw new Error(`turn: no turn by ${by} quarters`);
+}
+
+/** The one turn taking `from`'s wires to `to`'s, or `null` where they are the
+ * same or no turn does. */
+function turnBetween(from: number, to: number): number | null {
+  if (from === to) return null;
+  return [1, -1, 2].find((by) => turn(from, by) === to) ?? null;
+}
+
+/** A board's pieces as dealt, none turned or locked. */
+export function startTurned(dealt: unknown): Turned {
+  const start = (dealt as Readonly<Record<string, ClueList>>)[START];
+  return { tiles: Uint8Array.from(start.valueAt, (v) => Math.max(v, 0)), spun: null };
+}
+
+/** The turning of a board, which every board of turned pieces holds. */
+export function turnedOf<C>(b: FillBoard<C>): Turned {
+  if (b.turned === null) throw new Error("turning: the board turns no pieces");
+  return b.turned;
+}
+
+/**
+ * What the player has recorded of the sides: each side of a locked square as
+ * it shows, else its value (a note, or a wall's none). Where two locked
+ * squares disagree about a side it reads as a wire, so the rules find the
+ * disagreement where it stands: a wire across a wall, or a locked piece given
+ * a wire it has not.
+ */
+export function recordedValues<C>(module: FillModule<C>, b: FillBoard<C>): Int16Array {
+  const g = geometryOfBoard(module, b);
+  const { tiles } = turnedOf(b);
+  const out = new Int16Array(g.sp.edges.length);
+  for (let i = 0; i < tiles.length; i++) {
+    if (!(tiles[i] & LOCKED)) continue;
+    for (const d of DIRECTIONS) {
+      const e = g.sideEdge[i * 16 + d];
+      if (e < 0) continue;
+      if (tiles[i] & d) out[e] = WIRE;
+      else if (out[e] === 0) out[e] = NO_WIRE;
+    }
+  }
+  for (let e = 0; e < out.length; e++) if (out[e] === 0) out[e] = b.values[e];
+  return out;
+}
+
+/** The answer the squares make as they are turned: a wire across a side both
+ * its squares wire, and none across any other. A wire across a wall is left
+ * for the wall's own meaning to refuse. */
+export function turnedValues<C>(module: FillModule<C>, b: FillBoard<C>): Int16Array {
+  const g = geometryOfBoard(module, b);
+  const { tiles } = turnedOf(b);
+  const out = new Int16Array(g.sp.edges.length);
+  for (let e = 0; e < out.length; e++) {
+    const i = g.edgeSquare[e];
+    const side = g.edgeSide[e];
+    const j =
+      g.sp.edgeEnds[2 * e] === i ? g.sp.edgeEnds[2 * e + 1] : g.sp.edgeEnds[2 * e];
+    out[e] = tiles[i] & side && tiles[j] & opposite(side) ? WIRE : NO_WIRE;
+  }
+  return out;
+}
+
+/** Each square's wires as an answer on the sides has them. */
+function wiresOfValues(g: TurnedGeometry, values: ArrayLike<number>): Uint8Array {
+  const out = new Uint8Array(g.w * g.h);
+  for (let i = 0; i < out.length; i++)
+    for (const d of DIRECTIONS) {
+      const e = g.sideEdge[i * 16 + d];
+      if (e >= 0 && values[e] === WIRE) out[i] |= d;
+    }
+  return out;
+}
+
+/**
+ * The edit turning every square of `b` to the answer `values` and locking it,
+ * or `only` that square. A locked square turned wrong is unlocked, turned and
+ * locked again.
+ */
+export function turnToward<C>(
+  module: FillModule<C>,
+  b: FillBoard<C>,
+  values: ArrayLike<number>,
+  only?: number,
+): Edit {
+  const solution = wiresOfValues(geometryOfBoard(module, b), values);
+  const { tiles } = turnedOf(b);
+  const lock: number[] = [];
+  const turns: number[] = [];
+  for (let i = 0; i < tiles.length; i++) {
+    if (only !== undefined && i !== only) continue;
+    const by = turnBetween(tiles[i] & 0xf, solution[i]);
+    const locked = (tiles[i] & LOCKED) !== 0;
+    if (by !== null) {
+      if (locked) lock.push(i, 0);
+      turns.push(i, by);
+      lock.push(i, 1);
+    } else if (!locked) lock.push(i, 1);
+  }
+  return { turn: turns, lock };
+}
+
+/** The locked squares the answer `values` turns differently. */
+export function wrongLocks<C>(
+  module: FillModule<C>,
+  b: FillBoard<C>,
+  values: ArrayLike<number>,
+): number[] {
+  const solution = wiresOfValues(geometryOfBoard(module, b), values);
+  return [...turnedOf(b).tiles.keys()].filter((i) => {
+    const t = turnedOf(b).tiles[i];
+    return (t & LOCKED) !== 0 && (t & 0xf) !== solution[i];
+  });
+}
+
+/** The square Reveal turns and locks: the first turned wrong and unlocked,
+ * or once none is, the first left unlocked; `null` where all are locked. */
+export function nextToReveal<C>(
+  module: FillModule<C>,
+  b: FillBoard<C>,
+  values: ArrayLike<number>,
+): number | null {
+  const solution = wiresOfValues(geometryOfBoard(module, b), values);
+  const { tiles } = turnedOf(b);
+  const open = [...tiles.keys()].filter((i) => !(tiles[i] & LOCKED));
+  return open.find((i) => (tiles[i] & 0xf) !== solution[i]) ?? open[0] ?? null;
+}

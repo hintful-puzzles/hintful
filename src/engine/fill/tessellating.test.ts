@@ -35,10 +35,11 @@ import { bindingDefects } from "../testing/hint-binding.ts";
 import { type DrawOp, opsOfKind } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { clearMistakes, findMistakes, solve, status } from "./answer.ts";
-import { type FillBoard, marksOf, solveBoard, spaceOf } from "./board.ts";
+import { type FillBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
 import { applyEdit } from "./edit.ts";
 import { fillGame } from "./game.ts";
+import { marksOf, solveBoard } from "./solving.ts";
 import { tilingType, writeTiling } from "./tessellation.ts";
 import { tilingPoint } from "./tiling-geometry.ts";
 import {

@@ -46,6 +46,7 @@ import {
   wallsOf,
   washedOf,
 } from "./tests-of.ts";
+import { checkTurns } from "./turns.ts";
 import { isValueAt, partBound } from "./values.ts";
 import { checkClick, checkWhole, wholeOthersOf } from "./whole.ts";
 
@@ -485,6 +486,7 @@ export function playOf(
   checkCarries(d, p);
   checkFollow(d, p);
   checkWhole(json, whole);
+  checkTurns(json, d, p);
   if (rest.covers !== undefined && values[rest.covers.value] === undefined)
     throw new CompileError(
       `play covers: ${rest.covers.value} is not a value the player places`,

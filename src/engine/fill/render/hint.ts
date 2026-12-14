@@ -18,7 +18,7 @@ import {
 } from "../../render/hint-mark.ts";
 import { topFace } from "../../render/raised.ts";
 import { NOTHING_TO_CLEAR, type RingClear, textBox } from "../../render/ring.ts";
-import { type Clues, type FillBoard, marksSort, spaceOf } from "../board.ts";
+import { type Clues, type FillBoard, spaceOf } from "../board.ts";
 import {
   elementAtPoint,
   pointOfElement,
@@ -37,6 +37,7 @@ import {
   SIDE,
 } from "../marks.ts";
 import type { FillDrawState, FillFrame } from "../render.ts";
+import { marksSort } from "../solving.ts";
 import type { CellLayout } from "./cell-text.ts";
 import { numberText } from "./geometry.ts";
 import { ballsOf, emptyIn } from "./layers/empty.ts";

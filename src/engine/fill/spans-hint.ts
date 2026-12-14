@@ -14,11 +14,12 @@ import {
   describedEdgeHint,
   type Fired,
 } from "../hint/described-edge-hint.ts";
-import { type FillBoard, type FillModule, marksOf } from "./board.ts";
+import type { FillBoard, FillModule } from "./board.ts";
 import type { Edit } from "./edit.ts";
 import { type FillHintModule, tierOfBoard } from "./hint.ts";
 import { ASKED_SPAN } from "./marks.ts";
 import type { FillMove } from "./notes.ts";
+import { marksOf } from "./solving.ts";
 import {
   drawnOn,
   limitOn,

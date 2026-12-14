@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import * as path from "../../generated/games/path/path.compiled.ts";
 import { game as pathGame } from "../../generated/games/path/path.game.ts";
 import * as seismic from "../../generated/games/seismic/seismic.compiled.ts";
-import { marksOf } from "../fill/board.ts";
 import { fillGame } from "../fill/game.ts";
+import { marksOf } from "../fill/solving.ts";
 import { randomNew } from "../random/index.ts";
 import {
   MARK,
