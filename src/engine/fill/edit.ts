@@ -10,6 +10,7 @@ import type { Partition } from "../solve/describe-runtime.ts";
 import { emptyBeside, emptyRuledBeside } from "./alone.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import { checkBoard } from "./check.ts";
+import { firstProbe } from "./first-deal.ts";
 import { opensCells, probe } from "./probe.ts";
 import { setLine } from "./sequence.ts";
 import { spansOf } from "./spans.ts";
@@ -19,6 +20,9 @@ import { LOCKED, type Turned, turn } from "./turning.ts";
 export interface Edit {
   /** Slots whose clue of the probed kind the move reveals (`probe.ts`). */
   readonly probe?: readonly number[];
+  /** With the first probe of a board dealt at it, the cells of the answer
+   * dealt that hold the listed value (`first-deal.ts`). */
+  readonly deal?: readonly number[];
   /** Present, and empty, where the move checks the board (`check.ts`), after
    * the rest of it. */
   readonly check?: readonly number[];
@@ -70,8 +74,8 @@ export function editOf(move: unknown, context: string): Edit {
   return move;
 }
 
-/** The lists of an edit that are of pairs; `probe` names slots alone and
- * `check` nothing. */
+/** The lists of an edit that are of pairs; `probe` names slots alone, `deal`
+ * cells alone, and `check` nothing. */
 const PAIRED: ReadonlySet<string> = new Set([
   "set",
   "aided",
@@ -97,6 +101,7 @@ function isEdit(move: unknown): move is Edit {
         Array.isArray(v) &&
         v.every((x) => typeof x === "number") &&
         (k === "probe" ||
+          k === "deal" ||
           (k === "check" && v.length === 0) ||
           (PAIRED.has(k) && v.length % 2 === 0)),
     )
@@ -193,7 +198,14 @@ export function applyEdit<C>(
   edit: Edit,
 ): FillBoard<C> {
   // First, so the rest of the edit is read on the board it reveals.
-  if (edit.probe !== undefined) board = probe(module, board, edit.probe);
+  if (edit.deal !== undefined) {
+    if (module.deal === undefined || edit.probe === undefined)
+      throw new Error("edit: an answer is dealt at a probe");
+    board = firstProbe(module, module.deal, board, edit.deal, edit.probe);
+  } else if (edit.probe !== undefined) {
+    if (board.undealt !== null) throw new Error("edit: the board is not dealt yet");
+    board = probe(module, board, edit.probe);
+  }
   const n = board.values.length;
   const values = board.values.slice();
   const mark = board.mark.slice();

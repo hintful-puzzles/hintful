@@ -31,7 +31,9 @@ export function loadCheck<C extends Clues<C> & object>(
   // time is not yet checked at all: its hint does not probe.
   const opening = opensCells(module.probed);
   const verdict = (b: FillBoard<C>, cap: number) =>
-    b.held !== null ? "solved" : solveBoard(module, b, cap).verdict;
+    b.held !== null || b.undealt !== null
+      ? "solved"
+      : solveBoard(module, b, cap).verdict;
   if (
     module.tiers.length === 1 &&
     module.deal !== undefined &&

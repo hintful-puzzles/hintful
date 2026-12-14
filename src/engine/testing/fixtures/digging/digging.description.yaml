@@ -1,16 +1,15 @@
 # yaml-language-server: $schema=../../../../describe/description.schema.json
 
 # A fixture, not a game: stakes buried in a field, found by digging squares,
-# each dug one counting the stakes around it. For the fill engine's tests of a
-# probed clue kind at cells, on a description that names no game.
+# each dug one counting the stakes around it, the field laid out at the first
+# square dug. For the fill engine's tests of a probed clue kind at cells and of
+# an answer dealt at the first probe, on a description that names no game.
 game: digging
 produces: shading
 sizes:
   w: { min: 2, max: 9 }
   h: { min: 2, max: 9 }
-  # The fewest and most stakes the field may hold.
-  fewest: { min: 1, max: 80 }
-  most: { min: 1, max: 80 }
+  stakes: { min: 0, max: 72 }
 space:
   grid: { w: "w", h: "h" }
   units: []
@@ -18,9 +17,9 @@ answer:
   # 1 a stake, 2 none.
   value: { sort: cell, domain: "range(1, 2)" }
 define:
-  stakes: "count(c in cells where value(c) = 1)"
+  staked: "count(c in cells where value(c) = 1)"
 rules:
-  count: "stakes >= fewest and stakes <= most"
+  count: "staked = stakes"
 clues:
   # A dug square's count of the stakes around it.
   near:
@@ -48,25 +47,24 @@ play:
 sizeLetters: [w, h]
 settings:
   stakes:
-    kind: range
-    sizes: [fewest, most]
-    letters: [m, M]
-    kw: no-of-stakes
-    name: No. of stakes
-    doc: How many stakes the field holds, as one number or a range `3-5`.
-    min: 1
-    max: 80
+    kind: number
+    gives: size
+    letter: n
+    kw: stakes
+    name: Stakes
+    doc: How many stakes the field holds, leaving nine squares without one.
+    min: 0
+    max: 72
     default: 3
     words: "{n} stake{s}"
-    under: area
 deal:
-  answer: stakes a square at random
+  answer: stakes a square at random, round the first square dug
   tier: the one tier
   sample:
-    pinned: { value: 1, from: fewest, to: most }
+    pinned: { value: 1, from: stakes, to: stakes }
     rest: 2
 id:
-  - { held: places }
+  - { held: bitmap, count: stakes }
 tiers: [Easy]
 names:
   full: "a number with all its stakes"

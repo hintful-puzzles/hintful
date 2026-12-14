@@ -6,13 +6,12 @@
  * registers the game (`describe/sources.ts`, `bornFiles`).
  */
 
-import { type Game, type PresetBoards, UI_UPDATE } from "../contract/game.ts";
+import type { Game, PresetBoards } from "../contract/game.ts";
 import { type MarkRole, SQUARE } from "../contract/hint-words.ts";
 import { HEXAGON, SQUARE_GRID } from "../contract/sections.ts";
 import type { Point } from "../contract/types.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
 import { byIndex, drawnAs, rulesCallouts } from "../hint/callouts.ts";
-import { lossCodec } from "../input/loss-count.ts";
 import { LEFT_BUTTON, newCursor, stripModifiers } from "../input/pointer.ts";
 import {
   describedSpace,
@@ -40,7 +39,6 @@ import { checkStatus } from "./check.ts";
 import { claimSize } from "./claim-drag.ts";
 import { countedOf, countRecords } from "./counts.ts";
 import type { DealtFillModule } from "./deal/context.ts";
-import { dealFill } from "./deal.ts";
 import { discKindsOf, discPlaceOf, discRange } from "./discs.ts";
 import { type FollowInput, followInput } from "./follow-input.ts";
 import { followRender, followText } from "./follow-render.ts";
@@ -82,6 +80,7 @@ import { placeAnimLength } from "./place-anim.ts";
 import { type FillPlay, type FillUi, newFillUi } from "./play.ts";
 import { fillPrefs } from "./prefs.ts";
 import { opensCells } from "./probe.ts";
+import { probePlay } from "./probe-game.ts";
 import { probedHint } from "./probe-hint.ts";
 import { listedOf, listRecords } from "./record-list.ts";
 import { recordPanel } from "./record-panel.ts";
@@ -183,6 +182,8 @@ type Board = Size & TallyPreset;
  * numbered path's, which are placed rather than done with. */
 function countsNumbers<C>(module: BornModule<C>, numbered: readonly string[]): boolean {
   return (
+    // An opened square's number is read all game, and is never done with.
+    !opensCells(module.probed) &&
     module.play?.sequence === undefined &&
     // A turned piece's number says its shape, and is never done with.
     module.play?.turns === undefined &&
@@ -554,25 +555,8 @@ export function fillGame<C extends Clues<C> & object>(
           const v = left ? render.countPressed(b, ds, p) : null;
           return inputs.interpretMove(b, ui, ds, p, v === null ? button : keyOf(b, v));
         };
-  const opening = opensCells(module.probed);
-  /** Whether the board's wrong moves are counted on the `Ui`. */
-  const counting = play.check === true || opening;
-  /** The input, each wrong check or death of the player's counted on the
-   * `Ui`: a board's history takes one back, and the count stays. A dead board
-   * takes no move until it is undone. */
-  const interpretMove: typeof reads = !counting
-    ? reads
-    : (b, ui, ds, p, button) => {
-        if (b.dead !== null) return null;
-        const made = reads(b, ui, ds, p, button);
-        if (made === null || made === UI_UPDATE) return made;
-        const wrong =
-          "check" in made
-            ? applyMove(module, b, made).checked !== "right"
-            : "probe" in made && opening && applyMove(module, b, made).dead !== null;
-        if (wrong) ui.deaths = (ui.deaths ?? 0) + 1;
-        return made;
-      };
+  const probing = probePlay(module, reads);
+  const { counting, opening } = probing;
   const newUi = (b: FillBoard<C>): FillUi => {
     const ui = typed === null ? newFillUi() : typedUi(newFillUi(), play);
     if (play.highlights !== undefined) ui.highlights = play.highlights.map((h) => h.on);
@@ -648,15 +632,12 @@ export function fillGame<C extends Clues<C> & object>(
         : { transposeParams: turnedParams(deal) }),
     paramConfig: params.paramConfig,
 
-    newDesc: (p, rs) => dealFill(module, deal, p, rs),
+    ...probing.hooks,
     newState,
     newUi,
 
     ...inputs,
-    interpretMove,
-    ...(counting ? { uiCodec: lossCodec } : {}),
-    // Nobody is playing a dead board.
-    ...(opening ? { timerHolds: (b: FillBoard<C>) => b.dead !== null } : {}),
+    interpretMove: probing.interpretMove,
     ...(keysActAt === null ? {} : { keysActAt }),
     ...(typed === null || typed.done === null ? {} : { doneClues: typed.done.verbs }),
     executeMove: (b, m) => applyMove(module, b, fillMoveOf(m, `${id}: executeMove`)),

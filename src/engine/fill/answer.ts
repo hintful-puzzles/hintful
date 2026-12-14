@@ -8,7 +8,11 @@
 import type { SolveResult } from "../contract/game.ts";
 import { PUZZLE_NOT_REASONABLE } from "../contract/hint-refusal.ts";
 import type { RulesOf } from "../contract/rules.ts";
-import { MULTIPLE_SOLUTIONS, NO_SOLUTION } from "../contract/solve-failure.ts";
+import {
+  MULTIPLE_SOLUTIONS,
+  NO_SOLUTION,
+  NOT_STARTED,
+} from "../contract/solve-failure.ts";
 import type { GameStatus } from "../contract/types.ts";
 import { entryMistake } from "../hint/entry-mistakes.ts";
 import type { EdgeValuePainter } from "../render/pieces/edge-value.ts";
@@ -172,6 +176,8 @@ export function answerOf<C>(
   board: FillBoard<C>,
 ): Int16Array | null {
   if (board.held !== null) return board.held;
+  // Not dealt yet: there is nothing to compare with.
+  if (board.undealt !== null) return null;
   if (searches(module)) {
     const found = answerSearched(module, board);
     return found.kind === "one" ? found.solution : null;
@@ -231,6 +237,7 @@ export function status<C>(
   // A checked board is won by the check alone.
   if (module.play?.check === true)
     return board.checked === "right" ? "solved" : "ongoing";
+  if (board.undealt !== null) return "ongoing";
   if (reading.blank === null && g.includes(0)) return "ongoing";
   const { held } = board;
   if (held !== null) return g.every((v, c) => v === held[c]) ? "solved" : "ongoing";
@@ -343,11 +350,20 @@ export function solve<C>(
   curr: FillBoard<C>,
   aux?: string,
 ): SolveResult<Edit> {
-  // A count past its budget settles nothing, and the held answer is taken.
-  if (module.probed !== undefined && probedCount(module, orig) === "several")
+  if (curr.undealt !== null) return { ok: false, error: NOT_STARTED };
+  // A count past its budget settles nothing, and the held answer is taken. A
+  // board opened a square at a time has the one answer (`probe-answer.ts`),
+  // and one dealt at its first probe holds it only from then on.
+  if (
+    module.probed !== undefined &&
+    !opensCells(module.probed) &&
+    probedCount(module, orig) === "several"
+  )
     return { ok: false, error: MULTIPLE_SOLUTIONS };
   const given =
-    orig.held ?? (aux === undefined ? null : decodeAnswer(aux, orig.values.length));
+    curr.held ??
+    orig.held ??
+    (aux === undefined ? null : decodeAnswer(aux, orig.values.length));
   if (given !== null) {
     const fill = fillWith(module, curr, given);
     return {

@@ -15,7 +15,7 @@ import {
   type ListClues,
   type Partition,
 } from "../solve/describe-runtime.ts";
-import type { Clues, FillModule } from "./board.ts";
+import type { Clues, FillModule, Undealt } from "./board.ts";
 import { perValuesOf } from "./domain.ts";
 import type { ClueMax, FillDeal } from "./game-id.ts";
 import { boardGlyphs, type ValueGlyphs } from "./glyphs.ts";
@@ -115,9 +115,14 @@ export function encodeDesc<C extends Clues<C>>(
   squares: { readonly w: number; readonly h: number } | null = null,
   /** The answer the desc holds, on a board whose clues do not give it. */
   answer: ArrayLike<number> | null = null,
+  /** Of an answer dealt at the first probe, the cell probed, or before it
+   * what the answer is dealt from. */
+  dealtAt: { readonly first?: number | null; readonly undealt?: Undealt } = {},
 ): string {
   const cx = {
     held: answer,
+    first: dealtAt.first ?? null,
+    undealt: dealtAt.undealt ?? null,
     squares,
     deal,
     sp,
@@ -137,10 +142,21 @@ export function encodeDesc<C extends Clues<C>>(
 export const holdsAnswer = (deal: FillDeal): boolean =>
   deal.id.some((seg) => "held" in seg);
 
+/** Whether the deal's answer is dealt at the first probe (`held: bitmap`),
+ * and not with the board. */
+export const dealsAtProbe = (deal: FillDeal): boolean =>
+  deal.id.some((seg) => "held" in seg && seg.held === "bitmap");
+
 /** What a desc deals: the clues, and the answer where it holds one. */
 export interface DescRead<C> {
   readonly clues: C;
   readonly held: Int16Array | null;
+  /** The cell the held answer was dealt round, where the desc names one. */
+  readonly first: number | null;
+  /** What the answer is dealt from at the first probe, where it is not yet. */
+  readonly undealt: Undealt | null;
+  /** The sizes the desc says, over the params'. */
+  readonly counts: Readonly<Record<string, number>>;
 }
 
 /** What `desc` deals, each number read within its kind's largest value at its
@@ -183,9 +199,19 @@ export function decodeDesc<C extends Clues<C>>(
   return readDesc(desc, (r) => {
     const out: Partial<Record<keyof C, ClueList | ListClues | Partition>> = {};
     let held: Int16Array | null = null;
+    let first: number | null = null;
+    let undealt: Undealt | null = null;
+    const counts: Record<string, number> = {};
     const cx = {
-      hold: (answer: Int16Array) => {
+      hold: (answer: Int16Array, probed?: number | null) => {
         held = answer;
+        first = probed ?? null;
+      },
+      deferred: (from: Undealt) => {
+        undealt = from;
+      },
+      count: (name: string, n: number) => {
+        counts[name] = n;
       },
       r,
       deal,
@@ -206,6 +232,6 @@ export function decodeDesc<C extends Clues<C>>(
       out[k as keyof C] ??= clueList([], [], placeCount(deal, sp, k));
     r.end();
     // The compiler holds `id` to naming every kind once.
-    return { clues: out as C, held };
+    return { clues: out as C, held, first, undealt, counts };
   });
 }

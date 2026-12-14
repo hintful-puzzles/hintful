@@ -1,6 +1,6 @@
 /**
  * A probed clue kind at cells, on the `digging` fixture: stakes found by
- * digging squares.
+ * digging squares, laid out at the first square dug.
  */
 
 import { describe, expect, it } from "vitest";
@@ -14,22 +14,25 @@ import {
   LEFT_DRAG,
   LEFT_RELEASE,
 } from "../input/pointer.ts";
+import { randomNew } from "../random/index.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { fillGame } from "./game.ts";
 import { probedList } from "./probe.ts";
 
 const game = fillGame("digging", digging);
-const P = { w: 4, h: 4, diff: 0, sizes: { fewest: 1, most: 15 } };
+const P = { w: 4, h: 4, diff: 0, sizes: { stakes: 1 } };
 const probed = digging.probed;
 
-/** The desc of a field with stakes at `places`. */
-const desc = (places: readonly (readonly [number, number])[]) => {
-  const bytes = Uint8Array.from([4, 4, ...places.flat()]);
-  obfuscateBitmap(bytes, bytes.length * 8, false);
-  return bin2hex(bytes);
+/** The layout part of a desc of a field with stakes on `cells`, no square of
+ * it dug. */
+const desc = (...cells: readonly number[]) => {
+  const bits = new Uint8Array(2);
+  for (const c of cells) bits[c >> 3] |= 0x80 >> (c & 7);
+  obfuscateBitmap(bits, 16, false);
+  return `m${bin2hex(bits)}`;
 };
 // One stake, in the bottom right corner.
-const fresh = () => game.newState(P, desc([[3, 3]]));
+const fresh = () => game.newState(P, desc(15));
 const dig = (cell: number, board = fresh()) =>
   game.executeMove(board, { probe: [cell] });
 const open = (board: ReturnType<typeof fresh>) =>
@@ -86,7 +89,7 @@ describe("a probed clue kind at cells", () => {
     expect(ui.deaths).toBe(1);
     const dead = dig(15);
     expect(press(CURSOR_SELECT2, dead)).toBeNull();
-    expect(game.statusbarText?.(dead, ui)).toBe("Stakes: 0 / 1-15 · DEAD! · Deaths: 1");
+    expect(game.statusbarText?.(dead, ui)).toBe("Stakes: 0 / 1 · DEAD! · Deaths: 1");
   });
 
   it("opens with the primary button and stakes with the secondary", () => {
@@ -154,7 +157,7 @@ describe("a probed clue kind at cells", () => {
 
   it("shows which squares a chord would open while the button is held", () => {
     const board = game.executeMove(dig(11), { set: [15, 1] });
-    const id = `w4h4m1M15:${desc([[3, 3]])}`;
+    const id = `w4h4n1:${desc(15)}`;
     const size = game.computeSize(P, 32);
     const at = (c: number) => ({
       x: ((c % 4) + 0.5) * (size.w / 4),
@@ -189,7 +192,7 @@ describe("a probed clue kind at cells", () => {
     const drawn = (cell: number) =>
       renderScenario({
         game,
-        id: `w4h4m1M15:${desc([[3, 3]])}`,
+        id: `w4h4n1:${desc(15)}`,
         moves: [{ probe: [cell] }],
       }).recording.ops;
     const texts = drawn(11).flatMap((o) => (o.op === "text" ? [o.text] : []));
@@ -204,5 +207,105 @@ describe("a probed clue kind at cells", () => {
     expect(game.status(board)).toBe("solved");
     expect(board.dead).toBeNull();
     expect(() => game.executeMove(fresh(), { set: [0, 2] })).toThrow("by a probe");
+  });
+});
+
+describe("an answer dealt at the first probe", () => {
+  const THREE = { ...P, sizes: { stakes: 3 } };
+  const dealt = () => game.newDesc(THREE, randomNew("digging")).desc;
+  const undug = () => game.newState(THREE, dealt());
+  /** The move the primary key makes on `board` with the cursor on cell `c`. */
+  const keyed = (board: ReturnType<typeof undug>, c: number) => {
+    const ui = game.newUi(board);
+    Object.assign(ui.cursor, { x: c % 4, y: Math.floor(c / 4), visible: true });
+    const made = game.interpretMove(board, ui, ds, { x: 0, y: 0 }, CURSOR_SELECT);
+    if (made === null || typeof made !== "object" || !("deal" in made))
+      throw new Error("no square was dug");
+    return made;
+  };
+  const stakesOf = (board: ReturnType<typeof undug>) =>
+    Array.from(board.values.keys()).filter((c) => board.held?.[c] === 1);
+  const around = (c: number) =>
+    [c, ...[0, 1, 2, 3].flatMap((y) => [0, 1, 2, 3].map((x) => y * 4 + x))].filter(
+      (d) =>
+        Math.abs((d % 4) - (c % 4)) <= 1 &&
+        Math.abs(Math.floor(d / 4) - Math.floor(c / 4)) <= 1,
+    );
+
+  it("is dealt no answer, and writes what it is dealt from", () => {
+    expect(dealt()).toMatch(/^r3,u,[0-9a-f]+$/);
+    const board = undug();
+    expect(board.held).toBeNull();
+    expect(game.status(board)).toBe("ongoing");
+    expect(game.supersededDesc?.(board)).toBeNull();
+    expect(game.solve(board, board).ok).toBe(false);
+    const flagged = game.executeMove(board, { set: [0, 1] });
+    expect(game.findMistakes?.(flagged)).toEqual([]);
+    expect(game.statusbarText?.(flagged, game.newUi(flagged))).toBe("Stakes: 1 / 3");
+  });
+
+  it("deals round whichever square is dug first, which floods", () => {
+    for (let c = 0; c < 16; c++) {
+      const move = keyed(undug(), c);
+      const board = game.executeMove(undug(), move);
+      expect(board.dead).toBeNull();
+      expect(probedList(probed, board).valueAt[c]).toBe(0);
+      expect(stakesOf(board)).toHaveLength(3);
+      expect(stakesOf(board).filter((p) => around(c).includes(p))).toEqual([]);
+      expect(keyed(undug(), c)).toEqual(move);
+    }
+  });
+
+  it("counts no death on the first dig", () => {
+    const board = undug();
+    const ui = game.newUi(board);
+    Object.assign(ui.cursor, { x: 0, y: 0, visible: true });
+    game.interpretMove(board, ui, ds, { x: 0, y: 0 }, CURSOR_SELECT);
+    expect(ui.deaths).toBe(0);
+  });
+
+  it("is named after by the layout and the square dug, which opens the same board", () => {
+    const board = game.executeMove(undug(), keyed(undug(), 5));
+    const named = game.supersededDesc?.(board);
+    expect(named).toMatch(/^1,1,m[0-9a-f]{4}$/);
+    const loaded = game.newState(THREE, named as string);
+    expect(loaded.held).toEqual(board.held);
+    expect(loaded.values).toEqual(board.values);
+    expect(loaded.fixed).toEqual(board.fixed);
+    expect(game.supersededDesc?.(loaded)).toBe(named);
+  });
+
+  it("replays the answer the move carries, whatever the deal would draw", () => {
+    const board = game.executeMove(undug(), { probe: [0], deal: [15, 14, 13] });
+    expect(stakesOf(board)).toEqual([13, 14, 15]);
+  });
+
+  it("refuses a move that dealt no such answer", () => {
+    const refused = (move: Parameters<typeof game.executeMove>[1]) => () =>
+      game.executeMove(undug(), move);
+    expect(refused({ probe: [0] })).toThrow("not dealt yet");
+    expect(refused({ probe: [0], deal: [1, 14, 15] })).toThrow("that way");
+    expect(refused({ probe: [0], deal: [14, 15] })).toThrow("that way");
+    expect(refused({ probe: [0], deal: [15, 15, 14] })).toThrow("no cell 15");
+    expect(() => game.executeMove(fresh(), { probe: [0], deal: [15] })).toThrow(
+      "dealt already",
+    );
+  });
+
+  it("reads a layout's own count, and one left unmasked", () => {
+    const board = game.newState(THREE, "0,0,u0007");
+    expect(stakesOf(board)).toEqual([13, 14, 15]);
+    expect(game.statusbarText?.(board, game.newUi(board))).toBe("Stakes: 0 / 3");
+    expect(game.newState(THREE, desc(15)).undealt).toBeNull();
+  });
+
+  it("refuses a desc that no board is", () => {
+    const load = (d: string) => () => game.newState(THREE, d);
+    // A stake beside the square the desc says was dug first.
+    expect(load("2,2,u0001")).toThrow();
+    expect(load("0,0,u000")).toThrow();
+    expect(load(dealt().replace("r3", "r8"))).toThrow();
+    expect(load(`${dealt()}0`)).toThrow();
+    expect(load(dealt().replace("r3", "r7"))).not.toThrow();
   });
 });

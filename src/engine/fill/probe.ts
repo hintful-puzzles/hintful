@@ -74,7 +74,7 @@ function answered<C>(module: FillModule<C>, board: FillBoard<C>): ClueList {
 }
 
 /** The squares touching cell `c`, by side or corner. */
-function touching(w: number, h: number, c: number): number[] {
+export function touching(w: number, h: number, c: number): number[] {
   const x = c % w;
   const y = Math.floor(c / w);
   const out: number[] = [];

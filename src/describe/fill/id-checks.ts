@@ -409,6 +409,33 @@ function checkEnds(seg: SegmentOf<"numbers">, d: Description): void {
     throw new CompileError(`id: ends' sign ${sign}, which reads as a number`);
 }
 
+/** An answer dealt at the first probe (`held: bitmap`) is drawn round that
+ * probe by its count alone (`engine/fill/first-deal.ts`). */
+function checkDealtAtProbe(seg: SegmentOf<"held">, json: DescriptionJson): void {
+  const count = seg.held === "bitmap" ? seg.count : undefined;
+  if (seg.held !== "bitmap") {
+    if ("count" in seg)
+      throw new CompileError("id: held places, which lists the cells it holds");
+    return;
+  }
+  const refuse = (why: string): never => {
+    throw new CompileError(`id: held bitmap, ${why}`);
+  };
+  if (count === undefined) refuse("with no count");
+  const floods = Object.values(json.clues ?? {}).some(
+    (c) => c.probed?.floods !== undefined,
+  );
+  if (!floods) refuse("on a board whose first probe floods from no clue");
+  const sample = json.deal?.sample;
+  if (
+    sample === undefined ||
+    !("pinned" in sample) ||
+    sample.pinned.from !== count ||
+    sample.pinned.to !== count
+  )
+    refuse(`and the deal's sample draws no ${count} of them`);
+}
+
 const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
   blocks: partition("blocks", (seg) => seg.blocks),
   walls: partition("walls", (seg) => seg.walls),
@@ -433,8 +460,9 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
   },
   held: {
     names: () => [],
-    check: (_, { id, i, json }) => {
+    check: (seg, { id, i, json }) => {
       if (i !== id.length - 1) throw new CompileError("id: held ends the desc");
+      checkDealtAtProbe(seg, json);
       const { primary, blank } = json.play ?? {};
       if (
         json.answer.value.sort !== "cell" ||

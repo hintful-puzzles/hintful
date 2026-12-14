@@ -16,6 +16,7 @@ import {
 } from "./board.ts";
 import { decodeDesc, glyphsIn } from "./desc.ts";
 import { perValuesOf } from "./domain.ts";
+import { openedRound } from "./first-deal.ts";
 import { settleFollow } from "./follow.ts";
 import type { BornModule } from "./game.ts";
 import { type FillParams, givenOf, sizesOf } from "./game-id.ts";
@@ -41,7 +42,7 @@ export function newStateOf<C extends Clues<C> & object>(
     const sizes = sizesOf(p);
     const grown = module.growBy?.(sp, sizes) ?? null;
     const given = givenOf(deal, p) as C;
-    const { clues, held } = descValue(
+    const { clues, held, first, undealt, counts } = descValue(
       decodeDesc<C>(
         deal,
         sp,
@@ -65,6 +66,7 @@ export function newStateOf<C extends Clues<C> & object>(
         ...clues,
         ...module.spelled?.(sp, clues),
         ...givenOf(deal, p),
+        ...counts,
         // No desc writes a probed kind: the player's probes reveal it.
         ...(module.probed === undefined
           ? {}
@@ -73,12 +75,18 @@ export function newStateOf<C extends Clues<C> & object>(
       variationsOf(p),
       tiled?.grid,
     );
+    if (undealt !== null) return { ...board, undealt };
     if (held !== null) {
       // An answer breaking a rule, or a clue the desc also gives, is no
-      // board's.
-      if (!isAnswerOf(module, board, held))
-        descValue({ ok: false, error: DESC_CONTRADICTORY });
-      return { ...board, held };
+      // board's, and nor is one dealt round a cell that does not open its
+      // neighbors.
+      const holding =
+        first === null
+          ? isAnswerOf(module, board, held)
+            ? { ...board, held }
+            : null
+          : openedRound(module, board, held, first);
+      return holding ?? descValue({ ok: false, error: DESC_CONTRADICTORY });
     }
     if (play.follow !== undefined) return settleFollow(module, board, board);
     // Full notes leave out what the givens rule out from the start.

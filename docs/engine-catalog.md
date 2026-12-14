@@ -1401,7 +1401,11 @@ states `opens` (exemplar fixture `digging`): the primary button opens a square
 neighbors, a square that cannot be opened is a death (`FillBoard.dead`,
 counted on the `Ui`), and no edit sets the opened value but a probe, so Solve
 and reveal probe; with `chords`, a press on an opened square whose clue its
-marks number probes the rest round it. **Where the marks
+marks number probes the rest round it. **An answer may wait for the first
+probe** (`held: bitmap`, exemplar `digging`): the desc before it holds a seed,
+the probe deals the answer round its own cell, so that it floods, and carries it
+in the move, and the board is named from then on by the answer and that cell
+(`first-deal.ts`). **Where the marks
 alone would tell the player what a probe should, `play.check` wins the board
 by a button** (`check.ts`): a wrong check shows one probed clue as evidence,
 and a probed clue is never a live error. Where the ladder stops, the hint probes the first slot whose answer the settled squares do not give, then searches the revealed clues, then asks for the check, in the words of `probed.says` (`probe-hint.ts`). **A held answer the probes must pin

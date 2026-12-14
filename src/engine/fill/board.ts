@@ -7,6 +7,7 @@
  */
 
 import type { Grid } from "../board/grid/index.ts";
+import type { RandomState } from "../random/index.ts";
 import type { CellMarks } from "../solve/cell-marks.ts";
 import { outlineOn, outlineStore } from "../solve/describe-runtime/outline.ts";
 import {
@@ -40,6 +41,11 @@ import {
   startTurned,
   type Turned,
 } from "./turning.ts";
+
+/** What an answer not dealt yet is dealt from. */
+export interface Undealt {
+  readonly dealtFrom: RandomState;
+}
 
 /** A board's clues by kind, a list kind's as lists (Pattern's runs), its
  * dealt partitions by name, the sizes its params give beyond the grid's
@@ -430,6 +436,13 @@ export interface FillBoard<C> {
    * (`segments/held.ts`): what the board is judged by, which no technique,
    * hint or live error reads. `null` where the clues give the answer. */
   readonly held: Int16Array | null;
+  /** On a board whose answer is dealt at the first probe (`first-deal.ts`)
+   * and is not probed yet, what it is dealt from; `null` once it is, and on
+   * every other board. */
+  readonly undealt: Undealt | null;
+  /** The cell the held answer was dealt round, which the board's desc then
+   * names; `null` where it was dealt round none. */
+  readonly first: number | null;
   /** What the last change said of the board, where it was a check
    * (`check.ts`); `null` otherwise. */
   readonly checked: Checked | null;
@@ -614,6 +627,8 @@ export function newBoard<C>(
     dealt,
     variations,
     held: null,
+    undealt: null,
+    first: null,
     checked: null,
     dead: null,
     values,

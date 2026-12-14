@@ -8247,16 +8247,38 @@ export const MODULES = [
     ],
     cases: [
       {
-        within: "held",
+        within: "places",
         why: "a desc holding one stone twice loads as holding it once",
         find: "if (answer[c] === of) r.fail(DESC_REPEATED);",
         replace: "if (answer[c] === of) continue;",
       },
       {
-        within: "held",
+        within: "places",
         why: "a desc of another size is read as this board's",
         find: "if (bytes[0] !== sp.w || bytes[1] !== sp.h) r.fail(DESC_MALFORMED);",
         replace: "if (bytes[0] !== sp.w) r.fail(DESC_MALFORMED);",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/first-deal.ts",
+    testedVia: [
+      "src/engine/fill/edit.ts",
+      "src/engine/fill/new-state.ts",
+      "src/generated/engine/testing/fixtures/digging/digging.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "dealRound",
+        why: "the squares round the first probe are dealt into too",
+        find: "const clear = new Set([c, ...touching(w, h, c)]);",
+        replace: "const clear = new Set([c]);",
+      },
+      {
+        within: "openedRound",
+        why: "an answer is taken whose first probe opens no neighbor",
+        find: "opened.dead === null && probedList(probed, opened).valueAt[c] === probed.floods",
+        replace: "opened.dead === null",
       },
     ],
   },

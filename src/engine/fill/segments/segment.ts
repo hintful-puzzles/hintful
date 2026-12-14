@@ -15,7 +15,7 @@ import {
   perElement,
   perPlace,
 } from "../../solve/describe-runtime.ts";
-import type { Clues, FieldClue } from "../board.ts";
+import type { Clues, FieldClue, Undealt } from "../board.ts";
 import {
   type ClueMax,
   type FillDeal,
@@ -41,6 +41,10 @@ export interface Encoding<C> {
   readonly squares: { readonly w: number; readonly h: number } | null;
   /** The answer the desc holds, on a board whose clues do not give it. */
   readonly held: ArrayLike<number> | null;
+  /** The cell that answer was dealt round, at the first probe of it. */
+  readonly first: number | null;
+  /** What the answer is dealt from, on a board not probed yet. */
+  readonly undealt: Undealt | null;
 }
 
 /** What a segment reads into: `out`, the clues read so far, which a later
@@ -69,8 +73,14 @@ export interface Decoding<C> {
    * parts is divided on, and a board of turned pieces'; `null` on any
    * other board. */
   readonly squares: { readonly w: number; readonly h: number } | null;
-  /** Keeps the answer a desc holds, which is no clue (`held.ts`). */
-  hold(answer: Int16Array): void;
+  /** Keeps the answer a desc holds, which is no clue (`held.ts`), and the
+   * cell it was dealt round where the desc names one. */
+  hold(answer: Int16Array, first?: number | null): void;
+  /** Keeps what a desc deals its answer from at the first probe. */
+  deferred(undealt: Undealt): void;
+  /** Sets the board's size `name`, where the desc says it and not the
+   * params. */
+  count(name: string, n: number): void;
 }
 
 /** The places kind `kind` is written at, in the order a segment writes them

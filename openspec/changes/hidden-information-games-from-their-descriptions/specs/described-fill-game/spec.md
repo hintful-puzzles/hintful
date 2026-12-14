@@ -164,3 +164,30 @@ SHALL be drawn as opened, with no clue.
 - **THEN** nothing is revealed, the unmarked squares that could not be opened
   are each marked, and one death is counted
 
+### Requirement: An answer may be dealt at the first probe
+
+Where a fill description holds its answer as `bitmap`, a new board SHALL hold
+none, only what it is dealt from, and the first probe SHALL deal it round its
+cell, so that the cell opens its neighbors. That probe's move SHALL carry the
+answer dealt, which a replay takes as written.
+
+#### Scenario: The first square opened
+
+- **WHEN** the player opens any square of a new board
+- **THEN** it is no death, and the squares touching it open
+
+#### Scenario: Before the first probe
+
+- **WHEN** no square has been opened, or the opening is undone
+- **THEN** the board is unsolved, has no mistake to find and takes no Solve
+
+### Requirement: A board dealt at its first probe is named by its answer from then on
+
+Once such a board is probed, its game ID SHALL be the cell probed and the
+answer, and before it, how many cells hold the listed value and what they are
+dealt from.
+
+#### Scenario: A shared ID after the first probe
+
+- **WHEN** the board's ID is opened elsewhere
+- **THEN** the same answer is held and the same square stands opened

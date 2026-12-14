@@ -1,6 +1,6 @@
 ## Next
 
-2.2c: the answer dealt at the first probe.
+2.2d: the deal that mends the answer until the ladder finishes it.
 
 ## 1. Design
 
@@ -41,10 +41,11 @@ starts.
         `probed.opens` and `floods`, fixture `digging`.
   - [x] 2.2b The chord and its preview (Mines 3): `probed.chords`, on fixture
         `digging`; `FillBoard.dead` is every square died on.
-  - [ ] 2.2c The answer dealt at the first probe, the desc before it and the
-        superseding desc after (Mines 5, "Desc forms to keep reading").
+  - [x] 2.2c The answer dealt at the first probe, the desc before it and the
+        superseding desc after (Mines 5): `held: bitmap`, `first-deal.ts`, on
+        fixture `digging`.
   - [ ] 2.2d A deal that perturbs the answer until the ladder finishes
-        (Mines 6).
+        (Mines 6), replacing `dealRound`'s single draw.
   - [ ] 2.2e The hint: a ladder's opened value is a probe, flags are no
         premise, a dead board refused (Mines 7, 8). `digging` leaves
         `NO_HINT` here, and `load-check.ts` judges a pasted board of this
@@ -54,7 +55,9 @@ starts.
         chord's preview draws its squares as opened.
   - [ ] 2.2g The flip. Its differences, so far: a flood and a count of none
         are the fill board's drawing, and too many flags breaks the total rule
-        live. A chord acts on the square the button is let go on, so a press
+        live. A bare `m<hex>` ID is the layout it names, where the hand-written
+        game dealt another at the first click; a layout ID's refusals are the
+        engine's words. A chord acts on the square the button is let go on, so a press
         on one number released on another chords the second, and a number of
         none chords too.
 - [ ] 2.3 Guess born, the `code` skeleton retired with it.
