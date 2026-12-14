@@ -104,8 +104,8 @@ export function swatchOf(
   v: number,
 ): number | null {
   const placed = byValue.get(v);
-  if (placed?.painter.swatch !== true || placed.painter.surface === null) return null;
-  return placed.slot[placed.painter.surface];
+  const at = placed?.painter.swatch;
+  return placed === undefined || at === undefined ? null : placed.slot[at];
 }
 
 /**
@@ -210,6 +210,9 @@ export interface FillPalette {
    * number `n` this one plus `n - 1`. */
   readonly COL_BROKEN: number;
   readonly COL_COUNT: number;
+  /** On a board of rows, a score's dark peg and, one past it, its light
+   * one. */
+  readonly COL_SCORE: number;
   readonly COL_ENTRY: number;
   readonly COL_PENCIL: number;
   readonly COL_PENCIL_BODY: number;
@@ -421,6 +424,9 @@ export function fillPalette(
    * square at a time, past the button's color where the board has one. */
   const COL_BROKEN = play.check === true ? COL_CHECK + 1 : COL_CHECK;
   const COL_COUNT = COL_BROKEN + 1;
+  /** A score's two pegs (`play.pegs`), past the numbers' inks where the board
+   * has them. */
+  const COL_SCORE = trap === null ? COL_BROKEN : COL_COUNT + COUNT_INKS.length;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -540,6 +546,11 @@ export function fillPalette(
     if (centered && play.closed === true) out[COL_DARK_FINISHED] = darkRegion(bg);
     if (probed) out[COL_LIT] = highlightWash(bg);
     if (play.check === true) out[COL_CHECK] = GREEN;
+    // Pinned and not ink or paper: the two are told apart by which is dark.
+    if (play.pegs !== undefined) {
+      out[COL_SCORE] = BLACK;
+      out[COL_SCORE + 1] = WHITE;
+    }
     if (trap !== null) {
       out[COL_GIVEN] = givenSurface(bg);
       out[COL_BROKEN] = ERROR_WASH;
@@ -596,6 +607,7 @@ export function fillPalette(
     COL_CHECK,
     COL_BROKEN,
     COL_COUNT,
+    COL_SCORE,
     PENCIL_STYLE,
     colors,
   };

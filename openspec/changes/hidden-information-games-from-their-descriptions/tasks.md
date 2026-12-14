@@ -67,19 +67,20 @@ starts.
   - [x] 2.3c The working row (Guess 4, 6, 8), on `guessing`: `row-input.ts`
         and `render/rows.ts`, plain numerals. `code-rows.ts` moves into the
         fill engine at 2.4. Blank squares are not sent yet (2.3e).
-  - [ ] 2.3d The drawing (Guess 5, 7): scored rows, the answer row's blocks,
-        a painter a value of a count the params set, the keypad, labels, the
-        win flash, the answer shown on a lost board (the status line then
-        says so). The text copy has no rows yet. Read the row's drawing in
-        the app on a temporary born Guess: the fixture's frame was read only
-        as SVG (2026-12-14).
+  - [x] 2.3d The drawing (Guess 5, 7): rows with pegs, pictured pieces,
+        note blocks, the lost board's answer and the text copy.
   - [ ] 2.3e Params, IDs and refusals (Guess 1, 10).
   - [ ] 2.3f The hint (Guess 9; `typed.gesture` points at the grid's
         unshifted squares, so it moves down by the row's band): the deductions from the scores alone, and
         the probe. First teach `describe-check` to sample rows: it derives no
         score record, so it judged the fixture's one technique "sound on 0
         boards" (2026-12-14), and the fixture states none until then.
-  - [ ] 2.3g The flip.
+  - [ ] 2.3g The flip. Guess states `play.erase: D`, `numbers.zero`,
+        `pictures.labeled` and `pegs`. Differences 2.3d found, for design.md
+        § "What each flip changed": the answer row is square cells in place of
+        slots a row and a half tall in a dark well (six colors in two columns
+        of three); the row being written is squares, with no bar beside it; a
+        colors' keypad has a Clear key; the text copy is gained.
 - [ ] 2.4 Wordguess born.
 
 ## 3. Judged

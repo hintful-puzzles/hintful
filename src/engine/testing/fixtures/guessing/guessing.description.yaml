@@ -12,7 +12,7 @@ produces: code
 sizes:
   w: { min: 2, max: 5 }
   h: { min: 1, max: 1 }
-  colors: { min: 2, max: 6 }
+  colors: { min: 2, max: 10 }
   tries: { min: 1, max: 20 }
 space:
   grid: { w: "w", h: "h" }
@@ -46,7 +46,33 @@ clues:
         no duplicates.distinct: no number may repeat
 freedom: { kind: query }
 play:
-  numbers: {}
+  numbers:
+    zero: true
+    pictures:
+      paint:
+        1: peg1
+        2: peg2
+        3: peg3
+        4: peg4
+        5: peg5
+        6: peg6
+        7: peg7
+        8: peg8
+        9: peg9
+        10: peg10
+      names:
+        1: yellow
+        2: violet
+        3: teal
+        4: magenta
+        5: orange
+        6: olive
+        7: pink
+        8: mint
+        9: brown
+        10: gray
+      labeled: true
+  pegs: { exact: black, total: total }
   boards: [4x1c4t6]
   hintMarks:
     ring: the numbers the step acts on.
@@ -60,7 +86,7 @@ settings:
     name: Colors
     doc: How many numbers the hidden row is chosen from.
     min: 2
-    max: 6
+    max: 10
     default: 4
     words: "{n} colors"
   tries:

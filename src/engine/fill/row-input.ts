@@ -8,6 +8,7 @@
  * mode to match, so the mode shows as where the cursor is drawn.
  */
 
+import { fromCoord } from "../board/geometry.ts";
 import { type Game, UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { KeyLabel, Point } from "../contract/types.ts";
 import { parseLeadingInt } from "../game-id/decimal.ts";
@@ -92,21 +93,22 @@ export function rowPlay<C extends Clues<C> & object>(
   };
 
   const interpretMove: Reads<C> = (b, fillUi, ds, p, raw) => {
-    if (rowOutcome(rows, b) !== "ongoing") return null;
     const ui = fillUi as RowUi;
     const button = stripModifiers(raw);
+    if (rowOutcome(rows, b) !== "ongoing") {
+      // A finished board still takes the keys that only change how it looks.
+      const looks = reads(b, ui, ds, p, raw);
+      return looks === UI_UPDATE && !isCursorMove(button) ? looks : null;
+    }
     const w = b.w;
     if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
       const press = render.rowPress(b, ds, p);
       if (press === null) return null;
       if ("submit" in press) return submit(b, ui);
       if ("grid" in press) {
-        const x = Math.floor(
-          (press.grid.x - render.origin(ds.tileSize, b)) / ds.tileSize,
-        );
-        const y = Math.floor(
-          (press.grid.y - render.origin(ds.tileSize, b)) / ds.tileSize,
-        );
+        const origin = render.origin(ds.tileSize, b);
+        const x = fromCoord(press.grid.x, ds.tileSize, origin);
+        const y = fromCoord(press.grid.y, ds.tileSize, origin);
         if (y !== 0 || x < 0 || x >= w) return reads(b, ui, ds, press.grid, raw);
         Object.assign(ui.cursor, { x, y: 0, visible: true });
         ui.cursorFromKeyboard = false;
@@ -222,7 +224,7 @@ export function rowPlay<C extends Clues<C> & object>(
     const outcome = rowOutcome(rows, b);
     if (outcome === "solved")
       return `Solved in ${written} ${written === 1 ? one : many}.`;
-    if (outcome === "lost") return `Out of ${many}.`;
+    if (outcome === "lost") return `Out of ${many}: the answer is revealed.`;
     const ui = fillUi as RowUi;
     const where = `${one[0].toUpperCase()}${one.slice(1)} ${written + 1} of ${rowLimit(rows, b)}`;
     if (ui.ready) return `${where}: ready to submit.`;

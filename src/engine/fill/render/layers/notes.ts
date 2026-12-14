@@ -6,8 +6,10 @@
  * every piece points, each on the side it points to (`pointedSlot`).
  */
 
+import type { Rect } from "../../../contract/types.ts";
 import { drawStrike, glyphFont, strikeClearance } from "../../../render/draw.ts";
 import { JOIN_DOWN, JOIN_LEFT, JOIN_RIGHT, JOIN_UP } from "../../../render/piece.ts";
+import { surfaceOf } from "../../../render/pieces/painter.ts";
 import type { FillBoard } from "../../board.ts";
 import type { FillUi } from "../../play.ts";
 import type { Placed } from "../palette.ts";
@@ -58,6 +60,30 @@ export function paintStrike(
   );
 }
 
+/** Where each of `count` values' notes goes on a board where every value has
+ * a place of its own, whatever else the cell notes: the cell's surface cut
+ * into the columns and lines that leave a note's shorter side longest, wasting
+ * fewest places. Such a note is a block of color, so it need not be square. */
+function placedSlots(tile: Rect, count: number): Rect[] {
+  const area = surfaceOf(tile);
+  let best = { across: 1, side: 0, waste: 0 };
+  for (let across = 1; across <= count; across++) {
+    const down = Math.ceil(count / across);
+    const side = Math.min(area.w / across, area.h / down);
+    const waste = across * down - count;
+    if (side > best.side || (side === best.side && waste < best.waste))
+      best = { across, side, waste };
+  }
+  const { across } = best;
+  const down = Math.ceil(count / across);
+  const xOf = (i: number) => area.x + Math.floor((i * area.w) / across);
+  const yOf = (i: number) => area.y + Math.floor((i * area.h) / down);
+  return Array.from({ length: count }, (_, j) => {
+    const [i, k] = [j % across, Math.floor(j / across)];
+    return { x: xOf(i), y: yOf(k), w: xOf(i + 1) - xOf(i), h: yOf(k + 1) - yOf(k) };
+  });
+}
+
 /** A cell's notes, each its glyph; or where `pieceOf` is given, the board
  * drawn as pictures, each its value's piece. */
 export function paintNotes(
@@ -66,6 +92,10 @@ export function paintNotes(
   glyph: (v: number) => string,
   { dr, ts, at, tile, word, lineWord, noteWord, part, struck, lay }: TileFrame,
   pieceOf: ((v: number) => Placed | null) | null,
+  /** The number of values, where each has a place of its own, else 0. */
+  places: number,
+  /** Whether each piece is numbered. */
+  labeled: boolean,
 ): void {
   if ((word & 0xff) !== 0) return;
   const shown = notesIn(noteWord);
@@ -75,15 +105,20 @@ export function paintNotes(
     // Where every piece points, each note sits on the side it points to,
     // whatever else the cell notes; else they fill the cell in turn.
     const ways = pieces.map((p) => p?.painter.points ?? null);
-    const boxes = ways.every((way): way is readonly [number, number] => way !== null)
-      ? ways.map((way) => lay.pointedSlot(ts, at, walls, way))
-      : lay.pictureSlots(ts, at, walls, shown.length);
+    const all = places === 0 ? [] : placedSlots(tile, places);
+    const boxes =
+      places > 0
+        ? shown.map((v) => all[v - 1])
+        : ways.every((way): way is readonly [number, number] => way !== null)
+          ? ways.map((way) => lay.pointedSlot(ts, at, walls, way))
+          : lay.pictureSlots(ts, at, walls, shown.length);
     boxes.forEach((box, j) => {
       const placed = pieces[j];
       // The piece is drawn in three quarters of its tile: a tile a third
       // larger than the slot fills it.
-      const grown = Math.floor((box.w * 4) / 3);
-      const inset = Math.floor((grown - box.w) / 2);
+      const side = Math.min(box.w, box.h);
+      const grown = Math.floor((side * 4) / 3);
+      const inset = Math.floor((grown - side) / 2);
       const piece = { x: box.x - inset, y: box.y - inset, w: grown, h: grown };
       const middle = { x: box.x + box.w / 2, y: box.y + box.h / 2 };
       if (placed?.painter.note !== undefined) placed.painter.note(dr, box, placed.slot);
@@ -95,8 +130,16 @@ export function paintNotes(
           COL_PENCIL,
           glyph(shown[j]),
         );
+      const ink = placed?.painter.label;
+      if (labeled && placed !== null && ink !== undefined)
+        dr.drawText(
+          middle,
+          glyphFont(Math.floor(side * 0.7)),
+          placed.slot[ink],
+          glyph(shown[j]),
+        );
       if (struck & (1 << shown[j]))
-        drawStrike(dr, middle, Math.floor((box.w * 2) / 3), COL_HINT_STRIKE, tile, {
+        drawStrike(dr, middle, Math.floor((side * 2) / 3), COL_HINT_STRIKE, tile, {
           slant: true,
         });
     });

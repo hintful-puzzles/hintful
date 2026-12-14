@@ -91,8 +91,18 @@ export interface FillPlay {
       readonly paint: Readonly<Record<number, string>>;
       readonly names: Readonly<Record<number, string>>;
       readonly pref?: { readonly kw: string; readonly name: string };
+      /** `L` numbers each piece with its value's numeral, and `L` again takes
+       * the numbers off. */
+      readonly labeled?: true;
     };
+    /** Whether the tenth value is typed by and drawn as `0`, in place of the
+     * letter a keypad's tenth key is. */
+    readonly zero?: true;
   };
+  /** On a board probed by rows, how a row's score is drawn past it: a dark
+   * peg for each of `exact`, and a light one for each of `total` beyond
+   * them. */
+  readonly pegs?: { readonly exact: string; readonly total: string };
   /** Whether a board of numbers keeps the player's candidate notes, a set of
    * values an open cell (`notes.ts`): the description's mark of them. */
   readonly notes?: true;
@@ -594,6 +604,9 @@ export interface FillUi {
   /** On a board whose values are drawn as pictures (`numbers.pictures`), the
    * player's preference: pictures, or the glyphs. */
   pictures?: boolean;
+  /** On a board whose pieces may be numbered (`numbers.pictures.labeled`),
+   * whether they are. */
+  labeled?: boolean;
   /** On a board whose values are features (`numbers.features`), the slot of
    * the cursor's square the cursor is on (`features.ts`). */
   slot?: number;

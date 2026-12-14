@@ -55,6 +55,21 @@ const NUMERALS: ValueGlyphs = {
   noun: "number",
 };
 
+/** Numerals whose tenth is `0` (`play.numbers.zero`), a key that otherwise
+ * clears a square. */
+const ZERO_TENTH: ValueGlyphs = {
+  ...NUMERALS,
+  draw: (v) => (v === 10 ? "0" : numeral(v)),
+  say: (v) => (v === 10 ? "0" : numeral(v)),
+  label: (v) => (v === 10 ? "0" : numeral(v)),
+  keyCode: (v) => digitKeyCode(v === 10 ? 0 : v),
+  typed: (button) => {
+    const d = digitOf(button);
+    return d === 0 ? 10 : d;
+  },
+  top: 10,
+};
+
 const A = "A".charCodeAt(0);
 const a = "a".charCodeAt(0);
 
@@ -276,6 +291,7 @@ function unnamedGlyphsOf(
 ): ValueGlyphs {
   const letters = module.play?.numbers?.letters;
   if (letters !== undefined) return alphabetOf(letters);
+  if (module.play?.numbers?.zero === true) return ZERO_TENTH;
   const by = module.deal === undefined ? null : rulesetLetters(module.deal, sizes);
   if (by === null) return NUMERALS;
   return by === false ? NUMERALS_LETTER_KEYS : by;

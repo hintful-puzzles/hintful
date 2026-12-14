@@ -352,3 +352,21 @@ the board, SHALL not be submitted, and the status line SHALL say which rule.
 
 - **WHEN** the row repeats a value under a rule that forbids it
 - **THEN** the status line says so and the row is not submitted
+
+### Requirement: Every row a probed board takes is drawn
+
+A board probed by rows SHALL draw, above the row being written, every row it
+has written with its scores as pegs, a peg a value scored in its place apart
+from a peg a value scored elsewhere, and below it the rows it still takes.
+Once the board is won or lost the grid SHALL show the answer, and the text copy
+SHALL hold the written rows with their scores.
+
+#### Scenario: A lost board
+
+- **WHEN** the last row the board takes is not the answer
+- **THEN** every written row stands with its pegs and the grid shows the answer
+
+#### Scenario: Numbered pieces
+
+- **WHEN** the description's pictures may be numbered and the player presses L
+- **THEN** every piece shows its value's glyph, on a finished board too

@@ -18,6 +18,7 @@ import {
 } from "./monster.ts";
 import type { Painter } from "./painter.ts";
 import { block, disc } from "./pair.ts";
+import { peg1, peg2, peg3, peg4, peg5, peg6, peg7, peg8, peg9, peg10 } from "./peg.ts";
 import { minus, neutral, plus } from "./pole.ts";
 import { star } from "./star.ts";
 import { clear, cross, domino, open, ring, shade } from "./stock.ts";
@@ -46,6 +47,16 @@ export const PAINTERS = {
   minus,
   neutral,
   open,
+  peg1,
+  peg2,
+  peg3,
+  peg4,
+  peg5,
+  peg6,
+  peg7,
+  peg8,
+  peg9,
+  peg10,
   pink,
   plus,
   rise: risePiece,

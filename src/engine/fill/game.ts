@@ -458,7 +458,7 @@ export function fillGame<C extends Clues<C> & object>(
     );
   // A board probed by rows draws the row being written above its grid.
   const rows = rowsOf(module);
-  const rowDrawn = rows === null ? null : rowRender(module, grid);
+  const rowDrawn = rows === null ? null : rowRender(module, look, rows, grid);
   const render: FillRender<C> = rowDrawn ?? grid;
   // A board of numbers is typed into; one of buttons is clicked and dragged.
   const parts =

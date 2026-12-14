@@ -16,7 +16,7 @@ function four(k: number): Painter {
   return {
     colors: () => colors,
     surface: 0,
-    swatch: true,
+    swatch: 0,
     word: FOUR_NAMES[k],
     // The surface is the whole piece.
     paint() {},

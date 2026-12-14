@@ -191,6 +191,9 @@ function noteTaking(ui: FillUi): NoteTakingUi {
 /** The key that switches a board's pictures and glyphs, of either case. */
 const KEY_A = "A".charCodeAt(0);
 const KEY_a = "a".charCodeAt(0);
+/** The key that numbers a board's pieces, of either case. */
+const KEY_L = "L".charCodeAt(0);
+const KEY_l = "l".charCodeAt(0);
 
 /** A board of numbers' input: `interpretMove`, the keypad, and the taps and
  * keys that make a move, which a hint's gesture shows. */
@@ -283,6 +286,7 @@ export function numberInput<
       : alongInput(module, listed);
   // Pictures the player may switch for the glyphs.
   const switched = module.play?.numbers?.pictures?.pref !== undefined;
+  const labeled = module.play?.numbers?.pictures?.labeled === true;
   const pointing = pointingInput<C, D>(
     module,
     (b, ds, p, ui) => geometry.pointerTarget(b, ds, p, ui),
@@ -437,6 +441,20 @@ export function numberInput<
     }
     return marks.keyed(b, fillUi, raw);
   }
+  /** Whether `button` is a key that changes how the values look, which it
+   * then has: A switches pictures and glyphs, a letter no value of such a
+   * board is typed by (upstream Undead's), and L numbers the pieces. */
+  function lookKey(ui: FillUi, button: number): boolean {
+    if (switched && (button === KEY_A || button === KEY_a)) {
+      ui.pictures = ui.pictures === false;
+      return true;
+    }
+    if (labeled && (button === KEY_L || button === KEY_l)) {
+      ui.labeled = ui.labeled !== true;
+      return true;
+    }
+    return false;
+  }
   /** Value `n`, a value the cell holds or 0 for a clear, typed into the
    * selected cell `c`, as a value or a note as the mode says. */
   function typeInto(
@@ -572,12 +590,7 @@ export function numberInput<
         const toggled = toggleNoteTakingMode(ui, button);
         if (toggled !== null) return toggled;
       }
-      // A switches pictures and glyphs, a letter no value of such a board
-      // is typed by (upstream Undead's).
-      if (switched && (button === KEY_A || button === KEY_a)) {
-        fillUi.pictures = fillUi.pictures === false;
-        return UI_UPDATE;
-      }
+      if (lookKey(fillUi, button)) return UI_UPDATE;
       if (dividers && (button === KEY_BAR || button === KEY_MINUS)) {
         // A hidden cursor is shown first, so the line it divides after is
         // seen.

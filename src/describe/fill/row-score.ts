@@ -9,10 +9,11 @@
 import { compileExpr } from "../compile-expr.ts";
 import { CompileError, type Env, elem, Out, type Val } from "../compile-sorts.ts";
 import { freeNames } from "../compile-terms.ts";
-import type { Description } from "../description.ts";
+import type { Description, DescriptionJson, PlayJson } from "../description.ts";
 import type { Expr } from "../expr.ts";
 import { fieldsAsNames } from "./derive.ts";
 import { answerEnv, param } from "./emit.ts";
+import { probedKinds } from "./probed-kinds.ts";
 
 /** `scoreRow(g, sp, dealt, row)`, the fields kind `kind`'s record of `row`
  * holds beside it, against the whole answer `g`. */
@@ -100,4 +101,23 @@ export function rowScoreOf(
     ...body,
     "}",
   ];
+}
+
+/** Refuses a row's pegs (`play.pegs`) that names no field the board's rows
+ * are scored by, a board of rows that states none, and one on any other. */
+export function checkPegs(json: DescriptionJson, p: PlayJson): void {
+  const probed = probedKinds(json)
+    .map((k) => json.clues?.[k].probed)
+    .find((x) => x?.row !== undefined);
+  if (probed === undefined) {
+    if (p.pegs !== undefined)
+      throw new CompileError("play pegs: the board is probed by no rows");
+    return;
+  }
+  if (p.pegs === undefined)
+    throw new CompileError("play: a board of rows states no pegs");
+  const fields = Object.keys(json.clues?.[probedKinds(json)[0]].fields ?? {});
+  for (const f of Object.values(p.pegs))
+    if (f === probed.row || !fields.includes(f))
+      throw new CompileError(`play pegs: the rows are scored by no field ${f}`);
 }

@@ -2663,7 +2663,7 @@
                 },
                 "pictures": {
                   "type": "object",
-                  "description": "Each value is drawn by the painter named, in place of its glyph: placed, as a piece filling its square; noted, small in a two-by-two grid, or where every piece points (an arrow), on the side of its square it points to; in a row of counts, as its record's piece (upstream Undead's monsters). The player's preference `pref`, pictures by default, draws the glyphs instead, and `A` switches it, so no glyph is typed by A; with none, the board is always pictures (Rome's arrows). Every value the player places has a painter, from 1, and a name in `names`: what a hint calls it and its key's label on the keypad, capitalized. Not raised, and with no empty square.",
+                  "description": "Each value is drawn by the painter named, in place of its glyph: placed, as a piece filling its square; noted, small in a two-by-two grid, or where every piece points (an arrow), on the side of its square it points to; in a row of counts, as its record's piece (upstream Undead's monsters). The player's preference `pref`, pictures by default, draws the glyphs instead, and `A` switches it, so no glyph is typed by A; with none, the board is always pictures (Rome's arrows). Every value the player places has a painter, from 1, and a name in `names`: what a hint calls it and its key's label on the keypad, capitalized. Not raised, and with no empty square. On a board that deals its notes full (beside rows), each value's note is a block in a place of its own.",
                   "required": ["paint", "names"],
                   "additionalProperties": false,
                   "properties": {
@@ -2699,8 +2699,16 @@
                           "type": "string"
                         }
                       }
+                    },
+                    "labeled": {
+                      "const": true,
+                      "description": "`L` numbers each piece with its value's numeral, and `L` again takes the numbers off (upstream guess.c's labels). Each painter has a color to write a numeral over it in."
                     }
                   }
+                },
+                "zero": {
+                  "const": true,
+                  "description": "The tenth value is drawn and typed as `0`, in place of the letter a tenth key otherwise is (upstream guess.c's tenth color). Not with `letters` or `empty`."
                 },
                 "empty": {
                   "type": "object",
@@ -3306,6 +3314,16 @@
             "frames": {
               "type": "string",
               "description": "The clue kind at a cell drawn as a frame round its square's number, each value's frame named by what the kind says it is (`said`), every value of its `range(a, b)` said one: `square`, `tall` (higher than wide) or `wide` (Patches' shapes). The number inside is set smaller to fit, and the frame keeps inside the band a hint's outline draws round the square. A frame names its value nowhere else: the kind is drawn as no number."
+            },
+            "pegs": {
+              "type": "object",
+              "required": ["exact", "total"],
+              "additionalProperties": false,
+              "description": "On a board probed by rows, which must state it, how a row's score is drawn past it: a hole a square of the row, a dark peg for each of the field `exact`, then a light one for each of the field `total` beyond them (Mastermind's black and white pegs).",
+              "properties": {
+                "exact": { "type": "string" },
+                "total": { "type": "string" }
+              }
             },
             "status": {
               "type": "string",

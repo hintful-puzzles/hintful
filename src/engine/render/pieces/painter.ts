@@ -19,9 +19,12 @@ export interface Painter {
   /** The surface a cell holding the piece takes, as an index into
    * {@link colors}, or `null` for the board's surface of an undecided cell. */
   readonly surface: number | null;
-  /** Whether the piece is its {@link surface} alone, a color and nothing
-   * drawn on it, so the key placing it is painted in the color. */
-  readonly swatch?: boolean;
+  /** Where the piece is a color and nothing more, the index into
+   * {@link colors} of that color: the key placing it is painted in it. */
+  readonly swatch?: number;
+  /** The index into {@link colors} of the color a numeral is written over
+   * the piece in, where the player may number the pieces. */
+  readonly label?: number;
   /** What a player calls the color a {@link swatch} is, in each scheme,
    * where a sentence may name it (Map's pink, a maroon on a dark board). */
   readonly word?: ColorWord;

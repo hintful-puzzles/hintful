@@ -5,15 +5,20 @@
 
 import { describe, expect, it } from "vitest";
 import * as guessing from "../../generated/engine/testing/fixtures/guessing/guessing.compiled.ts";
+import { BLACK, FREE, WHITE } from "../color/colors.ts";
 import {
   DESC_CONTRADICTORY,
   DESC_TOO_SHORT,
   validateDesc,
 } from "../contract/desc-error.ts";
+import type { Color } from "../contract/types.ts";
 import { bin2hex, obfuscateBitmap } from "../game-id/obfuscate.ts";
 import { CURSOR_LEFT, CURSOR_SELECT, CURSOR_SELECT2 } from "../input/pointer.ts";
 import { Midend } from "../midend/midend.ts";
 import { randomNew } from "../random/index.ts";
+import { NO_FLASH } from "../render/win-wave.ts";
+import { RecordingDrawing, rgbLabel } from "../testing/recording-drawing.ts";
+import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { fillGame } from "./game.ts";
 
 const game = fillGame("guessing", guessing);
@@ -197,9 +202,13 @@ describe("the row being written", () => {
     /** Each square of the row's pixel, found as a press finds it. */
     const tap = (column: number, button: number, row: "written" | "grid") => {
       const size = game.computeSize(params, 32);
-      // The row's band is the square and a quarter above and below it, and
-      // the grid's one row is below that.
-      const y = row === "written" ? 24 : 48 + Math.floor((size.h - 48) / 2);
+      // The rows' band is a quarter of a square above and below them, a row
+      // a square and a little more, and the grid's one row is below that.
+      const band = 16 + (params.sizes?.tries ?? 0) * 36;
+      const y =
+        row === "grid"
+          ? band + Math.floor((size.h - band) / 2)
+          : 24 + board.dealt.score.n * 36;
       // The button is past the last square, a gap of a quarter between.
       const target = Math.min(column, params.w - 1);
       for (let x = 0; x < size.w; x++) {
@@ -245,7 +254,7 @@ describe("the row being written", () => {
     expect(won.ui.entries).toEqual([0, 0, 0, 0]);
     const lost = play();
     for (let k = 0; k < 3; k++) lost.press("4", "4", "4", "4", SUBMIT);
-    expect(lost.say()).toBe("Out of guesses.");
+    expect(lost.say()).toBe("Out of guesses: the answer is revealed.");
   });
 
   it("carries a held square into the next row, past which Backspace rubs", () => {
@@ -316,5 +325,93 @@ describe("the row being written", () => {
     const keys = game.requestKeys?.(P) ?? [];
     expect(keys.at(-1)).toEqual({ button: SUBMIT, label: "Submit" });
     expect(keys.map((k) => k.label).slice(0, 4)).toEqual(["1", "2", "3", "4"]);
+  });
+});
+
+describe("the rows as drawn", () => {
+  const TS = 32;
+  const drawn = (keys: readonly (string | number)[], params = P) => {
+    let board = game.newState(params, desc([1, 2, 2, 3]));
+    const ui = game.newUi(board);
+    game.changedState?.(ui, null, board);
+    const ds = game.newDrawState(board, TS);
+    for (const k of keys) {
+      const code = typeof k === "number" ? k : k.charCodeAt(0);
+      const made = game.interpretMove(board, ui, ds, { x: 0, y: 0 }, code);
+      if (made !== null && typeof made === "object") {
+        const next = game.executeMove(board, made);
+        game.changedState?.(ui, board, next);
+        board = next;
+      }
+    }
+    const colors = game.colors(DEFAULT_BACKGROUND);
+    const dr = new RecordingDrawing(colors);
+    game.redraw(dr, ds, {
+      state: board,
+      prev: null,
+      dir: 1,
+      ui,
+      animTime: 0,
+      flash: NO_FLASH,
+    });
+    const rgb = (c: Color) => rgbLabel(c);
+    const circles = dr.ops.filter((o) => o.op === "circle");
+    /** The pegs of color `v`, a ring of ink round each. */
+    const pegs = (v: number) =>
+      circles.filter((c) => c.fillRgb === rgb(FREE[v - 1]) && c.r > 8);
+    const scores = (color: Color) =>
+      circles.filter((c) => c.fillRgb === rgb(color) && c.r <= 8);
+    const texts = dr.ops.filter((o) => o.op === "text").map((o) => o.text);
+    return { pegs, scores, texts, board };
+  };
+  const band = (tries: number) => 2 * Math.floor(TS / 4) + tries * (TS + 4);
+
+  it("gives the board a row for each it takes", () => {
+    const three = game.computeSize(P, TS);
+    const five = game.computeSize({ ...P, sizes: { colors: 4, tries: 5 } }, TS);
+    expect(five.h - three.h).toBe(2 * (TS + 4));
+  });
+
+  it("draws a written row's pegs, and a peg of its score for each scored", () => {
+    // Two in place (the first 2 and the 3), one more number out of place.
+    const { pegs, scores } = drawn(["2", "2", "4", "3", SUBMIT]);
+    expect(pegs(2)).toHaveLength(2);
+    expect(pegs(4)).toHaveLength(1);
+    expect(pegs(3)).toHaveLength(1);
+    expect(scores(BLACK)).toHaveLength(2);
+    expect(scores(WHITE)).toHaveLength(1);
+  });
+
+  it("shows the answer in the grid once the rows are used", () => {
+    const lost = drawn(
+      [..."444444444444".split("")].flatMap((k, i) =>
+        i % 4 === 3 ? [k, SUBMIT] : [k],
+      ),
+    );
+    expect(game.status(lost.board)).toBe("lost");
+    const shown = [1, 2, 3].flatMap((v) => lost.pegs(v));
+    expect(shown).toHaveLength(4);
+    for (const peg of shown) expect(peg.cy).toBeGreaterThan(band(3));
+  });
+
+  it("numbers the pegs on L, and takes the numbers off on L again", () => {
+    const row = ["4", "4"];
+    expect(drawn(row).texts).not.toContain("4");
+    expect(drawn([...row, "l"]).texts.filter((t) => t === "4").length).toBeGreaterThan(
+      1,
+    );
+    expect(drawn([...row, "l", "L"]).texts).not.toContain("4");
+  });
+
+  it("types the tenth value by 0", () => {
+    const params = { ...P, sizes: { colors: 10, tries: 3 } };
+    const { pegs } = drawn(["0"], params);
+    expect(pegs(10)).toHaveLength(1);
+    expect((game.requestKeys?.(params) ?? []).map((k) => k.label)).toContain("0");
+  });
+
+  it("writes each row and its score above the grid's text", () => {
+    const board = write([2, 2, 4, 3]);
+    expect(game.textFormat?.(board)?.split("\n")[0]).toBe(" 2  2  4  3  ##+");
   });
 });

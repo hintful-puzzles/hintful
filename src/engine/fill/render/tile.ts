@@ -7,13 +7,25 @@
 import { COL_CURSOR } from "../../color/roles.ts";
 import type { GameDrawing } from "../../contract/game.ts";
 import { HIGHLIGHT_NONE } from "../../mechanics/note-taking-cell.ts";
-import { drawMistake, drawRectCorners } from "../../render/draw.ts";
+import {
+  drawMistake,
+  drawRectCorners,
+  drawThickRectOutline,
+  glyphFont,
+} from "../../render/draw.ts";
 import { drawRuledOutCross, JOINED_OPEN } from "../../render/piece.ts";
 import { wallHalf } from "../../render/region-walls.ts";
 import { type Flash, sweepStep } from "../../render/win-wave.ts";
-import { type Clues, type FillBoard, listOf } from "../board.ts";
+import {
+  type Clues,
+  type FillBoard,
+  listOf,
+  notesDealtFull,
+  spaceOf,
+} from "../board.ts";
 import { partOf, strikesShown } from "../cycles.ts";
 import { dividerSides } from "../dividers.ts";
+import { topValue } from "../domain.ts";
 import { isDone } from "../done.ts";
 import { draggedCells } from "../order.ts";
 import type { FillDrawState, FillFrame } from "../render.ts";
@@ -383,6 +395,8 @@ function drawTile<C extends Clues<C>>(
   empty: number,
   glyph: (v: number) => string,
   lattice: boolean,
+  places: number,
+  labeled: boolean,
 ): void {
   const { pal, typed, play } = cx;
   const { k: word, hk: hintWord, lk: lineWord, nk: noteWord, ek: edgeWord, part } = t;
@@ -440,7 +454,12 @@ function drawTile<C extends Clues<C>>(
   dr.clip(tile);
   // The notes' triangle would be under a disc too: where only corners wash
   // the cursor, it washes the whole square, and the pencil says the mode.
-  const highlight = highlightOf(pal.washesCursor, word, typed ? noteWord : 0);
+  // Where each note is a block in a place of its own, the notes' triangle
+  // would read as one more: the cursor there is a frame.
+  const framed = places > 0 && pictured && (word & CURSOR) !== 0;
+  const highlight = framed
+    ? HIGHLIGHT_NONE
+    : highlightOf(pal.washesCursor, word, typed ? noteWord : 0);
   paintSurface(pal, frame, highlight);
   if (lattice) paintLattice(frame, lay.f.boardW, play.secondary);
   // A site's wash is a strong fill, which the ink on it is paper against;
@@ -453,6 +472,14 @@ function drawTile<C extends Clues<C>>(
   if (play.leadingDiagonal === true && x === y) paintLeadingDiagonal(frame);
   paintPiece(cx, frame, t.anim);
   paintJoints(cx, joints, frame);
+  const ink = frame.piece?.painter.label;
+  if (labeled && frame.piece !== null && ink !== undefined)
+    dr.drawText(
+      { x: tx + (ts >> 1), y: ty + (ts >> 1) },
+      glyphFont(Math.floor(ts / 2)),
+      frame.piece.slot[ink],
+      glyph(v),
+    );
   paintPartClue(pal.COL_DONE, frame);
   const raised = (lineWord & RAISED) !== 0;
   if (cx.features !== null) paintFeatures(cx.features, pal.COL_ENTRY, frame);
@@ -479,6 +506,8 @@ function drawTile<C extends Clues<C>>(
       glyph,
       frame,
       pictured ? pieceOf : null,
+      places,
+      labeled,
     );
   paintBreach(frame);
   if (play.dotted === true) paintDot(pal, frame);
@@ -508,6 +537,8 @@ function drawTile<C extends Clues<C>>(
       COL_CURSOR,
       word & ARMED ? Math.max(3, ts >> 3) : Math.max(2, ts >> 4),
     );
+  if (framed)
+    drawThickRectOutline(dr, tx, ty, ts, ts, Math.max(2, ts >> 4), COL_CURSOR);
   paintEdgeCursor(frame);
   if (t.tk & KEY_CURSOR)
     drawRectCorners(
@@ -539,6 +570,7 @@ export function paintTiles<C extends Clues<C>>(
   tiles: readonly (TileWords | null)[],
   raisedInto: (x: number, y: number) => readonly RaisedAt[],
   lattice: boolean,
+  labeled: boolean,
 ): void {
   const ts = ds.tileSize;
   const { w, h } = b;
@@ -547,6 +579,10 @@ export function paintTiles<C extends Clues<C>>(
   const crossed = cross !== undefined && b.variations.includes(cross);
   const empty = emptyIn(cx, b);
   const glyph = cx.glyphOf(b);
+  // A board that deals its notes full keeps each value's note in one place.
+  const places = notesDealtFull(cx.module)
+    ? topValue(cx.module, spaceOf(cx.module, b), b.dealt)
+    : 0;
   for (let y = 0; y < h; y++)
     for (let x = 0; x < w; x++) {
       const i = y * w + x;
@@ -568,6 +604,8 @@ export function paintTiles<C extends Clues<C>>(
         empty,
         glyph,
         lattice,
+        places,
+        labeled,
       );
     }
 }

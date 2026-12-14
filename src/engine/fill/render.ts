@@ -129,6 +129,8 @@ export interface FillDrawState {
   } | null;
   /** The cells drawn dark for having no letter (`darkOf`). */
   readonly dark: Uint8Array | null;
+  /** Whether the tiles drawn number their pieces (`FillUi.labeled`). */
+  readonly labeled: { shown: boolean };
   /** Per cell, what it shows and the hint's marks on it. */
   readonly tiles: TileCache;
   /** Per cell, the breach labels it shows (`breachKey`), a lane the tiles'
@@ -376,6 +378,12 @@ export function fillRender<C extends Clues<C>>(
       for (const m of mistakes ?? []) if (m.kind === "square") word[m.cell] |= MISTAKE;
     const hint = hintPass(cx, lay, ds, frame, shown);
 
+    // Numbering the pieces changes what a tile draws and none of its words.
+    const labeled = ui.labeled === true;
+    if (ds.labeled.shown !== labeled) {
+      ds.labeled.shown = labeled;
+      ds.tiles.forgetAll();
+    }
     const tiles = tileWordsOf(cx, lay, ds, frame, shown, {
       word,
       lineWord,
@@ -386,7 +394,7 @@ export function fillRender<C extends Clues<C>>(
       aimWord,
     });
     const raisedInto = raisedIntoOf(lay, state, ts, tiles);
-    paintTiles(cx, lay, dr, ds, state, tiles, raisedInto, lattice);
+    paintTiles(cx, lay, dr, ds, state, tiles, raisedInto, lattice, labeled);
     if (cx.raises) repaintMargins(cx, lay, dr, ds, state, tiles, raisedInto);
 
     const f = { dr, ds, cx, lay, state, shown, ui, errors, hint, tiles, raisedInto };
@@ -432,6 +440,7 @@ export function fillRender<C extends Clues<C>>(
         tileSize: metrics.tileOf(tileSize),
         parts: partsOf(cx, b),
         dark: darkOf(cx, b),
+        labeled: { shown: false },
         tiles: new TileCache(b.w * b.h, {
           words: 7,
           overlays: [struck, highlit, tied, joints, chained],

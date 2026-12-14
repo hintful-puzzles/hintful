@@ -8696,4 +8696,32 @@ export const MODULES = [
       },
     ],
   },
+
+  {
+    module: "src/engine/fill/render/rows.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "rowRender",
+        why: "a finished board's grid does not show the answer",
+        find: ": { ...b, values: Int16Array.from(b.held), pencil: null };",
+        replace: ": b;",
+      },
+      {
+        within: "rowRender",
+        why: "every scored value is a light peg",
+        find: "const peg = i < exact ? 0 : i < total ? 1 : null;",
+        replace: "const peg = i < total ? 1 : null;",
+      },
+      {
+        within: "rowRender",
+        why: "the board is no taller for the rows it takes",
+        find: "return { w: inner.w + more.w, h: inner.h + more.h };",
+        replace: "return { w: inner.w + more.w, h: inner.h };",
+      },
+    ],
+  },
 ];

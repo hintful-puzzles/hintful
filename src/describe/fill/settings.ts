@@ -19,8 +19,8 @@ import type {
 } from "../description.ts";
 import { sizesFunction, tierIndex } from "./emit.ts";
 import type { Letters } from "./letters.ts";
+import { checkAlphabet } from "./looks.ts";
 import { blocksOf, fillBlocksOf } from "./partitions.ts";
-import { checkAlphabet } from "./play.ts";
 import { rangeOut, spanOut } from "./size-settings.ts";
 import { sizeSettings } from "./sizes.ts";
 
