@@ -6,7 +6,7 @@
 
 import type { FillBoard, FillModule } from "./board.ts";
 import { spaceOf } from "./board.ts";
-import { probeSlots } from "./probe.ts";
+import { opensCells, probe } from "./probe.ts";
 import { type SearchedFillModule, searchAgainst } from "./search.ts";
 
 /** The positions the count may try. Past it the count settles nothing: a deal
@@ -16,7 +16,7 @@ const PROBED_BUDGET = 20_000;
 
 /** Every clue of the probed kind revealed on `board`, which holds its answer. */
 const allProbed = <C>(module: FillModule<C>, board: FillBoard<C>): FillBoard<C> =>
-  probeSlots(
+  probe(
     module,
     board,
     spaceOf(module, board).slots.map((_, s) => s),
@@ -29,6 +29,9 @@ export function probedAnswer<C>(
 ): "one" | "several" | "out-of-reach" {
   const { held } = board;
   if (held === null) throw new Error("probed answer: the board holds none");
+  // A board opened a square at a time has one answer by construction: opening
+  // every square that can be opened names them all.
+  if (opensCells(module.probed)) return "one";
   // The whole ladder: a probed board has no search tier to stop below.
   const kind = searchAgainst(
     module,

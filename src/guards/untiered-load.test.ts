@@ -54,6 +54,21 @@ const REFUSAL = {
 /** A glob key from this file, as a path from the root. */
 const fromHere = (key: string): string => resolveSpecifier("src/guards/x.ts", key);
 
+/** The born games whose hint probes on where their ladder stops, as their
+ * compiled module says. Such a hint has a step while the board is unsolved,
+ * and a born game's own code is the whole fill family's, which names the
+ * refusal for the games that can meet it. */
+const PROBING = new Set(
+  Object.entries(
+    import.meta.glob<{ probed?: { says?: unknown } }>(
+      "../generated/games/*/*.compiled.ts",
+      { eager: true },
+    ),
+  ).flatMap(([path, module]) =>
+    module.probed?.says === undefined ? [] : [path.split("/").at(-2) as string],
+  ),
+);
+
 /** The untiered games whose own code can end a hint that way. */
 function canRunOutOfDeduction(): string[] {
   const ids = UNTIERED.map(([id]) => id);
@@ -63,7 +78,9 @@ function canRunOutOfDeduction(): string[] {
     Object.entries(RELAYS).map(([module, name]) => ({ module, name })),
     "call",
   );
-  return ids.filter((id) => naming.includes(id) || relaying.includes(id));
+  return ids.filter(
+    (id) => !PROBING.has(id) && (naming.includes(id) || relaying.includes(id)),
+  );
 }
 
 describe("an untiered game's answer to whether deduction finishes a board", () => {

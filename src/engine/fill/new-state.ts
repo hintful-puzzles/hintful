@@ -66,7 +66,9 @@ export function newStateOf<C extends Clues<C> & object>(
         ...module.spelled?.(sp, clues),
         ...givenOf(deal, p),
         // No desc writes a probed kind: the player's probes reveal it.
-        ...(module.probed === undefined ? {} : { [module.probed.kind]: unprobed(sp) }),
+        ...(module.probed === undefined
+          ? {}
+          : { [module.probed.kind]: unprobed(module.probed, sp) }),
       },
       variationsOf(p),
       tiled?.grid,

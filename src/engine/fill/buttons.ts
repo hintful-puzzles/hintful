@@ -296,6 +296,8 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       if (c < 0) return null;
       const v = to(b.values[c]);
       if (b.fixed[c] || v === b.values[c]) return null;
+      // Placing the opened value is opening the square, and only an empty one.
+      if (v === opens) return b.values[c] === 0 ? { probe: [c] } : null;
       if (v === primary && play.lines !== undefined && !lineFits(module, b, c))
         return null;
       // Beside a value held alone, nothing else goes.
@@ -303,18 +305,24 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       return { set: [c, v] };
     };
   const click = clickOf(play);
+  const opens = module.probed?.opens;
   /** A button's verb, as its click goes (`click.ts`), or the other's where
    * the player has swapped them. */
   const clicking = (button: Button): Verb => {
     const other = button === "primary" ? "secondary" : "primary";
-    const own = setting((v) => click.next(button, v));
-    const theirs = setting((v) => click.next(other, v));
+    // The button that opens squares empties no filled one.
+    const clicks = (by: Button) =>
+      setting((v) =>
+        by === "primary" && opens !== undefined ? primary : click.next(by, v),
+      );
+    const own = clicks(button);
+    const theirs = clicks(other);
     const held =
       squares === undefined
         ? ""
         : ` on an edge, or ${button === "primary" ? squares.line : squares.none}`;
     const probes =
-      module.probed === undefined
+      module.probed === undefined || opens !== undefined
         ? ""
         : `, or, on a square round the edge, ${
             button === "primary"
@@ -322,7 +330,10 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
               : "mark the whole row or column it looks into"
           }`;
     return {
-      does: `${click.does(button, held)}${probes}`,
+      does:
+        button === "primary" && opens !== undefined
+          ? play.values[primary].does
+          : `${click.does(button, held)}${probes}`,
       apply: (b, t, ui) => (ui.buttonsSwapped === true ? theirs : own)(b, t),
     };
   };
@@ -466,6 +477,15 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     const link = dragLink(b, ui, drag);
     if (link !== null) return link;
     const { sx, sy, ex, ey } = drag;
+    // A square is opened where the button is let go.
+    if (opens !== undefined && ui.dragButton === LEFT_BUTTON) {
+      const got = buttonVerb(targetVerbs, ui.dragButton)?.apply(
+        b,
+        { x: ex, y: ey },
+        ui,
+      );
+      return got === undefined || got === UI_UPDATE ? null : got;
+    }
     if (axes !== null && (sx !== ex || sy !== ey)) return alongEdit(b, drag, axes);
     // The press is its button's verb where it began, and a drag gives every
     // cell it passes that held what the first held what the first became.
@@ -681,7 +701,8 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     tie,
     previewed(b, ui) {
       const edit = pendingEdit(b, ui);
-      return edit === null ? b : applyEdit(module, b, edit);
+      // A probe under way shows nothing of what it would find.
+      return edit === null || edit.probe !== undefined ? b : applyEdit(module, b, edit);
     },
     interpretMove(b, ui, ds, p, raw) {
       // On the edges the verbs are all of it: a drag is their sweep, and an

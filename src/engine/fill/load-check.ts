@@ -3,8 +3,11 @@
 
 import type { Game } from "../contract/game.ts";
 import { searchTiers } from "../solve/answer-search.ts";
+import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import type { Clues, FillBoard } from "./board.ts";
+import { holdsAnswer } from "./desc.ts";
 import type { FillParams } from "./game-id.ts";
+import { opensCells } from "./probe.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { solveBoard } from "./solving.ts";
 
@@ -23,9 +26,19 @@ export function loadCheck<C extends Clues<C> & object>(
       }),
     };
   // A board holding its answer has one, whatever the ladder can reach before
-  // its clues are revealed.
+  // its clues are revealed, and its hint probes on where the ladder stops, so
+  // there is nothing deduction has to finish. A board opened a square at a
+  // time is not yet checked at all: its hint does not probe.
+  const opening = opensCells(module.probed);
   const verdict = (b: FillBoard<C>, cap: number) =>
     b.held !== null ? "solved" : solveBoard(module, b, cap).verdict;
+  if (
+    module.tiers.length === 1 &&
+    module.deal !== undefined &&
+    holdsAnswer(module.deal) &&
+    !opening
+  )
+    return { finishesByDeduction: nothingToDeduce };
   return module.tiers.length === 1
     ? { finishesByDeduction: (b) => verdict(b, 0) === "solved" }
     : {

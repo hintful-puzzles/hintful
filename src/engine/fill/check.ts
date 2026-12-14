@@ -10,7 +10,7 @@ import type { ClueList } from "../solve/describe-runtime.ts";
 import { rulesOf } from "./answer.ts";
 import { type FillBoard, type FillModule, listOf, spaceOf } from "./board.ts";
 import type { Given } from "./game-id.ts";
-import { probedList, probeSlots } from "./probe.ts";
+import { probe, probedList } from "./probe.ts";
 
 /** What the last change said of the board, where it was a check: that it is
  * the answer, or the slot whose clue says it is not, `revealed` where the
@@ -83,7 +83,7 @@ export function checkBoard<C>(
   if (telling.length > 0) {
     const slot = pick(telling);
     return {
-      ...probeSlots(module, board, [slot]),
+      ...probe(module, board, [slot]),
       checked: { slot, revealed: true },
     };
   }

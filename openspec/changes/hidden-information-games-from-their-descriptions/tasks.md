@@ -1,6 +1,6 @@
 ## Next
 
-2.2: Mines born.
+2.2b: the chord.
 
 ## 1. Design
 
@@ -35,7 +35,25 @@ starts.
         fixture `sounding`. A game of one tier names no difficulty.
   - [x] 2.1g The flip. Its differences are in design.md § "What each flip
         changed for a player".
-- [ ] 2.2 Mines born.
+- [ ] 2.2 Mines born, its subtasks (numbers are design.md § "Mines"):
+  - [x] 2.2a A probe on a cell that floods and wins with every safe square
+        open, and the death it can be, counted (Mines 1, 2, 4 but the flash):
+        `probed.opens` and `floods`, fixture `digging`.
+  - [ ] 2.2b The chord and its preview (Mines 3). The pressed square's look
+        while the button is held is 2.2f's.
+  - [ ] 2.2c The answer dealt at the first probe, the desc before it and the
+        superseding desc after (Mines 5, "Desc forms to keep reading").
+  - [ ] 2.2d A deal that perturbs the answer until the ladder finishes
+        (Mines 6).
+  - [ ] 2.2e The hint: a ladder's opened value is a probe, flags are no
+        premise, a dead board refused (Mines 7, 8). `digging` leaves
+        `NO_HINT` here, and `load-check.ts` judges a pasted board of this
+        kind by that walk (today it takes any).
+  - [ ] 2.2f The status line, the params, the art and the death's flash
+        (Mines 4, 9 to 11). The dead square is framed as a mistake until then.
+  - [ ] 2.2g The flip. Its differences, so far: a flood and a count of none
+        are the fill board's drawing, and too many flags breaks the total rule
+        live.
 - [ ] 2.3 Guess born, the `code` skeleton retired with it.
 - [ ] 2.4 Wordguess born.
 

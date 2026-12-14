@@ -4,6 +4,10 @@
  * answer gives there. The revealed clues are the board's own, so the rules,
  * the ladder and the hint read what the player has found out and no more, and
  * undo takes a probe back with the board it made.
+ *
+ * A kind at a slot is probed round the rim. A kind at a cell (`opens`) is
+ * probed by opening the square, which then holds `opens` for good; opening
+ * any other square is a death, which reveals nothing.
  */
 
 import { type ClueList, clueList, type GridSpace } from "../solve/describe-runtime.ts";
@@ -16,37 +20,128 @@ export interface Probed {
   readonly kind: string;
   /** What a press on a slot does, for the Controls paragraph. */
   readonly does: string;
-  /** What a hint says beyond the ladder's steps (`probe-hint.ts`). */
-  readonly says: ProbedSays;
+  /** What a hint says beyond the ladder's steps (`probe-hint.ts`), of a kind
+   * at a slot. */
+  readonly says?: ProbedSays;
+  /** Of a kind at a cell, the value an opened square takes. */
+  readonly opens?: number;
+  /** Of a kind at a cell, the clue value that opens the squares around it. */
+  readonly floods?: number;
   /** Where the values are slots, one past the last saying none: the letter
    * of a clue naming its own slot, and of one naming none. */
   readonly twins?: { readonly back: string; readonly none: string };
 }
 
+/** Whether the probed kind is at cells, which the player opens. */
+export const opensCells = (probed?: Probed): boolean => probed?.opens !== undefined;
+
+/** The elements a probed kind's clues sit at. */
+const sites = (probed: Probed, sp: GridSpace): number =>
+  opensCells(probed) ? sp.cells.length : sp.slots.length;
+
 /** The clues a fresh board holds of the probed kind: none. */
-export const unprobed = (sp: GridSpace): ClueList => clueList([], [], sp.slots.length);
+export const unprobed = (probed: Probed, sp: GridSpace): ClueList =>
+  clueList([], [], sites(probed, sp));
 
 /** `board`'s clues of the probed kind. */
 export const probedList = <C>(probed: Probed, board: FillBoard<C>): ClueList =>
   listOf(board.dealt, probed.kind as keyof C);
 
-/** The board with the clue at each of `slots` revealed, and at each one's
- * twin, in that order after those already revealed. */
-export function probeSlots<C>(
+/** The board after a probe of each of `at`, cells or slots. */
+export const probe = <C>(
   module: FillModule<C>,
   board: FillBoard<C>,
-  slots: readonly number[],
-): FillBoard<C> {
+  at: readonly number[],
+): FillBoard<C> =>
+  opensCells(module.probed)
+    ? openCells(module, board, at)
+    : probeSlots(module, board, at);
+
+/** Every clue the held answer gives of the probed kind. */
+function answered<C>(module: FillModule<C>, board: FillBoard<C>): ClueList {
   const { probed, deriveClues } = module;
   const { held } = board;
   if (probed === undefined || deriveClues === undefined || held === null)
     throw new Error("edit: the board probes nothing");
-  const sp = spaceOf(module, board);
   // The sizes the params give are among the board's clues.
-  const all = listOf(
-    deriveClues(held, sp, {}, board.dealt as Given),
-    probed.kind as keyof C,
-  );
+  const all = deriveClues(held, spaceOf(module, board), {}, board.dealt as Given);
+  return listOf(all, probed.kind as keyof C);
+}
+
+/** The squares touching cell `c`, by side or corner. */
+function touching(w: number, h: number, c: number): number[] {
+  const x = c % w;
+  const y = Math.floor(c / w);
+  const out: number[] = [];
+  for (let j = Math.max(0, y - 1); j <= Math.min(h - 1, y + 1); j++)
+    for (let i = Math.max(0, x - 1); i <= Math.min(w - 1, x + 1); i++)
+      if (i !== x || j !== y) out.push(j * w + i);
+  return out;
+}
+
+/** The board with each of `cells` opened, and from each clue of `floods`
+ * the squares around it. A square already open is left, and one whose answer
+ * is not `opens` is a death. Once no square is left to open, the rest take the
+ * other value: the player has found them all. */
+function openCells<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  cells: readonly number[],
+): FillBoard<C> {
+  const all = answered(module, board);
+  const probed = module.probed as Probed;
+  const opens = probed.opens as number;
+  const held = board.held as Int16Array;
+  const had = probedList(probed, board);
+  const at = Array.from(had.at);
+  const v = Array.from(had.v);
+  const values = board.values.slice();
+  const fixed = board.fixed.slice();
+  let dead: number | null = null;
+  const todo: number[] = [];
+  for (const c of cells) {
+    if (!Number.isInteger(c) || c < 0 || c >= values.length)
+      throw new Error(`edit: no cell ${c}`);
+    if (held[c] !== opens) dead ??= c;
+    else todo.push(c);
+  }
+  for (let c = todo.shift(); c !== undefined; c = todo.shift()) {
+    if (fixed[c]) continue;
+    const value = all.valueAt[c];
+    values[c] = opens;
+    fixed[c] = 1;
+    at.push(c);
+    v.push(value);
+    // A flood leaves a square the player marked as it is.
+    if (value === probed.floods)
+      todo.push(...touching(board.w, board.h, c).filter((n) => values[n] === 0));
+  }
+  if (held.every((d, c) => d !== opens || fixed[c]))
+    held.forEach((d, c) => {
+      values[c] = d;
+    });
+  return {
+    ...board,
+    dealt: {
+      ...board.dealt,
+      [probed.kind]: clueList(at, v, sites(probed, spaceOf(module, board))),
+    },
+    values,
+    fixed,
+    dead,
+  };
+}
+
+/** The board with the clue at each of `slots` revealed, and at each one's
+ * twin, in that order after those already revealed. */
+function probeSlots<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  slots: readonly number[],
+): FillBoard<C> {
+  const all = answered(module, board);
+  const probed = module.probed as Probed;
+  const sp = spaceOf(module, board);
   const had = probedList(probed, board);
   const at = Array.from(had.at);
   const v = Array.from(had.v);

@@ -367,6 +367,8 @@ export function fillRender<C extends Clues<C>>(
       (ui.stroke ?? null) !== null ? state : null,
     );
     if (!cx.onEdges) addMistakes(word, edgeWord, mistakes ?? []);
+    // The square the player died on, framed as a mistake is.
+    if (state.dead !== null) word[state.dead] |= MISTAKE;
     // On the edges a value's index is an edge's, and a square's mark its own.
     else
       for (const m of mistakes ?? []) if (m.kind === "square") word[m.cell] |= MISTAKE;

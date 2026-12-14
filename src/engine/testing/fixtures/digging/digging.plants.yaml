@@ -1,0 +1,9 @@
+# A defect planted in each of the fixture's techniques, which the soundness checks
+# under research/technique-check must find unsound.
+
+techniques:
+  # A number one stake short read as having them all.
+  full:
+    for: >-
+      k in clues(near), c = at(k) where
+      count(d in adj8(c) where value(d) = 1) + 1 >= clue(near, c)

@@ -10,7 +10,7 @@ import type { Partition } from "../solve/describe-runtime.ts";
 import { emptyBeside, emptyRuledBeside } from "./alone.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
 import { checkBoard } from "./check.ts";
-import { probeSlots } from "./probe.ts";
+import { opensCells, probe } from "./probe.ts";
 import { setLine } from "./sequence.ts";
 import { spansOf } from "./spans.ts";
 import { ALIKE, CORNER_NOTES, OPPOSED, pairEnds, UNPAIRED } from "./tiling-notes.ts";
@@ -193,7 +193,7 @@ export function applyEdit<C>(
   edit: Edit,
 ): FillBoard<C> {
   // First, so the rest of the edit is read on the board it reveals.
-  if (edit.probe !== undefined) board = probeSlots(module, board, edit.probe);
+  if (edit.probe !== undefined) board = probe(module, board, edit.probe);
   const n = board.values.length;
   const values = board.values.slice();
   const mark = board.mark.slice();
@@ -219,6 +219,9 @@ export function applyEdit<C>(
     const c = cellOf(set[i]);
     if (board.fixed[c]) throw new Error(`edit: cell ${c} is fixed`);
     const v = set[i + 1];
+    // An opened square has its clue, which only a probe reveals.
+    if (opensCells(module.probed) && v === module.probed?.opens)
+      throw new Error(`edit: cell ${c} is opened by a probe`);
     if (spanned) for (const e of lineEdges(module, board, c)) put(e, v);
     else put(c, v);
     if (edges !== null && v === alone) emptyBeside(edges, values, c);
@@ -296,8 +299,9 @@ export function applyEdit<C>(
       : turnPieces(board, edit.turn ?? [], edit.lock ?? []);
   const after: FillBoard<C> = {
     ...board,
-    // Any change ends what the last check said.
+    // Any change ends what the last check said, and a death.
     checked: null,
+    dead: edit.probe === undefined ? null : board.dead,
     turned,
     values,
     mark,

@@ -117,3 +117,34 @@ tier in its params, and SHALL read an ID that names its one tier.
 
 - **WHEN** the player opens the Custom dialog
 - **THEN** it has no difficulty field
+
+### Requirement: A probed clue kind at cells is revealed by opening a square
+
+Where a fill description probes a clue kind at cells, the primary button on an
+empty square SHALL open it: reveal its clue and give it the value `opens` for
+good, and, where the clue is `floods`, open the empty squares touching it too.
+No move but a probe SHALL give a square that value. Once every square whose
+held answer is `opens` is open, the others SHALL take the other value and the
+board SHALL be solved.
+
+#### Scenario: A square with a count of none
+
+- **WHEN** the player opens a square whose clue is `floods`
+- **THEN** the squares touching it open, a flagged one excepted
+
+#### Scenario: Flags alone
+
+- **WHEN** the player's marks name the other squares and some square is unopened
+- **THEN** the board is unsolved
+
+### Requirement: Opening a square that cannot be opened is a death that undo takes back
+
+Opening a square whose held answer is not `opens` SHALL reveal nothing and
+leave the board dead: it takes no move until it is undone or solved, its timer
+holds, the square is marked, and the death is counted in a count Undo does not
+take back and a save keeps.
+
+#### Scenario: A death undone
+
+- **WHEN** the player opens such a square and then undoes
+- **THEN** the board is as it was, and the status line still counts the death

@@ -27,19 +27,32 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
   if (json.id?.some((seg) => segmentNames(seg).includes(kind)))
     refuse("and id writes it");
   const clue = d.clueKinds.get(kind);
-  if (clue?.at !== "slot" || clue.per || clue.list)
-    refuse("which only a number at a slot is");
+  if ((clue?.at !== "slot" && clue?.at !== "cell") || clue.per || clue.list)
+    refuse("which only a number at a slot or a cell is");
   if (json.play?.done?.[kind] !== undefined)
     refuse("and marked done, which it cannot be");
   if (json.play?.numbers !== undefined || d.answerSort !== "cell")
     refuse("on a board whose squares are not clicked, which alone takes a probe");
-  const { does, twins, says } =
+  const { does, twins, says, opens, floods } =
     json.clues?.[kind].probed ?? refuse("with nothing stated");
-  if ((says.check !== undefined) !== (json.play?.check === true))
-    refuse("and says.check is for a checked board, which states it");
+  if (clue?.at === "cell") {
+    const { primary, blank, check } = json.play ?? {};
+    if (opens === undefined || opens !== primary)
+      refuse("at a cell, and opens is not play.primary");
+    if (blank === undefined || blank === opens)
+      refuse("at a cell, and play.blank is not the other value");
+    if (says !== undefined || twins !== undefined || check === true)
+      refuse("at a cell, which takes no says, twins or check");
+  } else {
+    if (says === undefined) refuse("at a slot, with no says");
+    if (opens !== undefined || floods !== undefined)
+      refuse("at a slot, which opens nothing");
+    if ((says?.check !== undefined) !== (json.play?.check === true))
+      refuse("and says.check is for a checked board, which states it");
+  }
   return [
     "",
     "/** The clue kind the player uncovers a clue at a time (`fill/probe.ts`). */",
-    `export const probed = ${JSON.stringify({ kind, does, says, ...(twins ? { twins } : {}) })} as const;`,
+    `export const probed = ${JSON.stringify({ kind, does, says, twins, opens, floods })} as const;`,
   ];
 }

@@ -22,3 +22,10 @@ export function statusLine<C>(
     return String(name === "w" ? b.w : name === "h" ? b.h : sizes[name]);
   });
 }
+
+/** The status line's words for a board squares are opened on: that the player
+ * is dead, then how many times they have been. */
+export const deathStatus = <C>(board: FillBoard<C>, deaths: number): string[] => [
+  ...(board.dead === null ? [] : ["DEAD!"]),
+  ...(deaths > 0 ? [`Deaths: ${deaths}`] : []),
+];

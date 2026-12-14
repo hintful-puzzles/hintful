@@ -81,6 +81,7 @@ import { geometryOfParts, partsRender } from "./parts-render.ts";
 import { placeAnimLength } from "./place-anim.ts";
 import { type FillPlay, type FillUi, newFillUi } from "./play.ts";
 import { fillPrefs } from "./prefs.ts";
+import { opensCells } from "./probe.ts";
 import { probedHint } from "./probe-hint.ts";
 import { listedOf, listRecords } from "./record-list.ts";
 import { recordPanel } from "./record-panel.ts";
@@ -99,7 +100,7 @@ import { revealSpan } from "./spans-answer.ts";
 import { spansHint } from "./spans-hint.ts";
 import { type SpansInput, spansInput } from "./spans-input.ts";
 import { spansRender, spansText } from "./spans-render.ts";
-import { statusLine } from "./status-line.ts";
+import { deathStatus, statusLine } from "./status-line.ts";
 import { edgeTextOf, textFormat } from "./text-format.ts";
 import { tilingHint } from "./tiling-hint.ts";
 import { type TilingInput, tilingInput } from "./tiling-input.ts";
@@ -553,22 +554,25 @@ export function fillGame<C extends Clues<C> & object>(
           const v = left ? render.countPressed(b, ds, p) : null;
           return inputs.interpretMove(b, ui, ds, p, v === null ? button : keyOf(b, v));
         };
-  /** The input, each wrong check the player makes counted on the `Ui`: a
-   * board's history takes one back, and the count stays. */
-  const interpretMove: typeof reads =
-    play.check !== true
-      ? reads
-      : (b, ui, ds, p, button) => {
-          const made = reads(b, ui, ds, p, button);
-          if (
-            made !== null &&
-            made !== UI_UPDATE &&
-            "check" in made &&
-            applyMove(module, b, made).checked !== "right"
-          )
-            ui.deaths = (ui.deaths ?? 0) + 1;
-          return made;
-        };
+  const opening = opensCells(module.probed);
+  /** Whether the board's wrong moves are counted on the `Ui`. */
+  const counting = play.check === true || opening;
+  /** The input, each wrong check or death of the player's counted on the
+   * `Ui`: a board's history takes one back, and the count stays. A dead board
+   * takes no move until it is undone. */
+  const interpretMove: typeof reads = !counting
+    ? reads
+    : (b, ui, ds, p, button) => {
+        if (b.dead !== null) return null;
+        const made = reads(b, ui, ds, p, button);
+        if (made === null || made === UI_UPDATE) return made;
+        const wrong =
+          "check" in made
+            ? applyMove(module, b, made).checked !== "right"
+            : "probe" in made && opening && applyMove(module, b, made).dead !== null;
+        if (wrong) ui.deaths = (ui.deaths ?? 0) + 1;
+        return made;
+      };
   const newUi = (b: FillBoard<C>): FillUi => {
     const ui = typed === null ? newFillUi() : typedUi(newFillUi(), play);
     if (play.highlights !== undefined) ui.highlights = play.highlights.map((h) => h.on);
@@ -603,7 +607,7 @@ export function fillGame<C extends Clues<C> & object>(
     }
     sequence?.input.start(ui, b);
     tiling?.start(ui, b);
-    if (play.check === true) ui.deaths = 0;
+    if (counting) ui.deaths = 0;
     if (play.picks !== undefined) ui.picks = [null, null];
     if (play.sets !== undefined || play.dictionary !== undefined) ui.spotItem = null;
     // The app reads a `Ui` with a pencil mode as one that takes notes.
@@ -620,7 +624,8 @@ export function fillGame<C extends Clues<C> & object>(
   const walk = fillHint(module);
   const { rulesOut } = walk;
   // A probed board's walk goes on by probing where the ladder stops.
-  const hint = module.probed === undefined ? walk.hint : probedHint(module, walk.hint);
+  const hint =
+    module.probed?.says === undefined ? walk.hint : probedHint(module, walk.hint);
   const planned =
     play.sequence === undefined ? null : sequenceHint(module, play.sequence);
   // A board that keeps notes is hinted by the candidate walk.
@@ -649,7 +654,9 @@ export function fillGame<C extends Clues<C> & object>(
 
     ...inputs,
     interpretMove,
-    ...(play.check === true ? { uiCodec: lossCodec } : {}),
+    ...(counting ? { uiCodec: lossCodec } : {}),
+    // Nobody is playing a dead board.
+    ...(opening ? { timerHolds: (b: FillBoard<C>) => b.dead !== null } : {}),
     ...(keysActAt === null ? {} : { keysActAt }),
     ...(typed === null || typed.done === null ? {} : { doneClues: typed.done.verbs }),
     executeMove: (b, m) => applyMove(module, b, fillMoveOf(m, `${id}: executeMove`)),
@@ -692,7 +699,7 @@ export function fillGame<C extends Clues<C> & object>(
         ? (b, solved) => revealSpan(module, b, solved)
         : play.turns !== undefined
           ? (b, solved) => revealTurn(module, b, solved)
-          : revealOne,
+          : (b, solved) => revealOne(module, b, solved),
     // A board of turned pieces has no text copy: its wires are no characters.
     ...(turns !== null ? {} : { textFormat: textOf(module, play, reading) }),
     ...(prefs.length === 0 ? {} : { prefs }),
@@ -707,7 +714,7 @@ export function fillGame<C extends Clues<C> & object>(
     ...(!numbersCounted &&
     play.status === undefined &&
     play.claims === undefined &&
-    play.check !== true
+    !counting
       ? {}
       : {
           // The size of the box a claim drag spans while one does, the stated
@@ -720,6 +727,7 @@ export function fillGame<C extends Clues<C> & object>(
               ...(play.status === undefined ? [] : [statusLine(play.status, deal, b)]),
               ...(left > 0 ? [`Clues left: ${left}`] : []),
               ...(play.check === true ? checkStatus(module, b, ui.deaths ?? 0) : []),
+              ...(opening ? deathStatus(b, ui.deaths ?? 0) : []),
             ].join(" · ");
           },
         }),

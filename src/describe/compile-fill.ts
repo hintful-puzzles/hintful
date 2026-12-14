@@ -288,7 +288,11 @@ function dealOf(
     id: id.map((seg) =>
       // A held answer's two values are `play`'s.
       "held" in seg
-        ? { ...seg, of: json.play?.primary, rest: json.play?.blank }
+        ? // A board opened a square at a time lists the squares it cannot
+          // open, the other value.
+          probed.length > 0 && json.clues?.[probed[0]].probed?.opens !== undefined
+          ? { ...seg, of: json.play?.blank, rest: json.play?.primary }
+          : { ...seg, of: json.play?.primary, rest: json.play?.blank }
         : // The size the sides wrap by is `play`'s, and the segment reads it.
           "turned" in seg
           ? { ...seg, wraps: json.play?.turns?.wraps }

@@ -28,7 +28,7 @@ import type { DiscPlace } from "./discs.ts";
 import type { Edit } from "./edit.ts";
 import { wrongFeatures } from "./features.ts";
 import type { FillMove } from "./notes.ts";
-import type { Probed } from "./probe.ts";
+import { opensCells, type Probed } from "./probe.ts";
 import { probedAnswer } from "./probe-answer.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { isAnswerOf, solveBoard } from "./solving.ts";
@@ -293,6 +293,9 @@ function fillWith<C>(
   if (module.play?.turns !== undefined) return turnToward(module, board, answer);
   const set: number[] = [];
   const mark: number[] = [];
+  // Where squares are opened, the answer's open ones are probed.
+  const probes: number[] = [];
+  const opens = opensCells(module.probed) ? module.probed?.opens : undefined;
   // The lines say what a square holds, so a solve keeps no mark on one.
   const square = [...(board.squares ?? [])].flatMap((v, c) => (v === 0 ? [] : [c, 0]));
   const { washed, play } = module;
@@ -303,13 +306,17 @@ function fillWith<C>(
       answer[c] === play?.blank &&
       washed(answer, sp, board.dealt, c);
     const want = shown && board.values[c] !== answer[c] ? 0 : answer[c];
-    if (!board.fixed[c] && board.values[c] !== want) set.push(c, want);
+    if (!board.fixed[c] && board.values[c] !== want) {
+      if (want === opens) probes.push(c);
+      else set.push(c, want);
+    }
     if (board.mark[c] >= 0) mark.push(c, -1);
   }
   // The finished loop says what a note would.
   const corner = [...(board.corners ?? [])].flatMap((m, a) => (m === 0 ? [] : [a, 0]));
   const pair = [...(board.pairs?.keys() ?? [])].flatMap((k) => [k, UNPAIRED]);
   return {
+    ...(probes.length > 0 ? { probe: probes } : {}),
     set,
     mark,
     ...(square.length > 0 ? { square } : {}),
@@ -585,11 +592,17 @@ export function revealTurn<C>(
 }
 
 /** The first cell in reading order whose value is not the solved board's,
- * given the solved board's value. */
-export function revealOne<C>(board: FillBoard<C>, solved: FillBoard<C>): Edit | null {
+ * given the solved board's value, or opened where that is what gives it. */
+export function revealOne<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  solved: FillBoard<C>,
+): Edit | null {
   for (let c = 0; c < board.values.length; c++)
     if (!board.fixed[c] && board.values[c] !== solved.values[c])
-      return { set: [c, solved.values[c]] };
+      return opensCells(module.probed) && solved.values[c] === module.probed?.opens
+        ? { probe: [c] }
+        : { set: [c, solved.values[c]] };
   return null;
 }
 

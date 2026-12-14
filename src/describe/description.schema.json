@@ -1170,26 +1170,36 @@
           },
           "probed": {
             "type": "object",
-            "required": ["does", "says"],
+            "required": ["does"],
             "additionalProperties": false,
-            "description": "A kind the player uncovers a clue at a time, on a fill board whose ID holds the answer (`id`'s `held`, `freedom` `query`), and no ID writes: a press on an element of its sort, a slot, is a move that reveals the clue the answer gives there, which undo takes back. The keyboard's cursor walks the slots round the board. Pressing a revealed one again lights it while held, and the cursor on it lights it. One kind a board.",
+            "description": "A kind the player uncovers a clue at a time, on a fill board whose ID holds the answer (`id`'s `held`, `freedom` `query`), and no ID writes: a press on an element of its sort is a move that reveals the clue the answer gives there, which undo takes back. A kind at a slot: the keyboard's cursor walks the slots round the board, and pressing a revealed one again lights it while held, as the cursor on it does. A kind at a cell states `opens`: the primary button on an empty square reveals its clue and the square takes that value for good, a square whose answer is another value kills the player until the move is undone, and the board is won, the rest marked for the player, once every square whose answer is `opens` is open. One kind a board.",
             "properties": {
               "does": {
                 "type": "string",
                 "minLength": 1,
-                "description": "What the press does, completing the Controls paragraph's sentence `on a square round the edge, ...`: `fire a laser into the box from it`."
+                "description": "What the press does. Of a kind at a slot, it completes the Controls paragraph's sentence `on a square round the edge, ...`: `fire a laser into the box from it`; of a kind at a cell, `play.values`'s `does` of `opens` is the paragraph's word for it."
               },
               "says": {
                 "type": "object",
                 "required": ["probe", "rules", "search"],
                 "additionalProperties": false,
-                "description": "The hint's words beyond the ladder's steps, each a step's clauses, about the board. `probe` asks for a slot to be probed (`{ring: this slot}`, `any` a flag for a clue revealed already); `rules`, where every revealed clue is settled, for one square the rules alone decide (`more`, how many remain); `search`, for the squares found by trying, a run of moves whose first leg says `look` and outlines the rest (`others` a flag for there being any) and whose last says `effect`; `check`, on a checked board, for the button.",
+                "description": "Of a kind at a slot, which must state them: the hint's words beyond the ladder's steps, each a step's clauses, about the board. `probe` asks for a slot to be probed (`{ring: this slot}`, `any` a flag for a clue revealed already); `rules`, where every revealed clue is settled, for one square the rules alone decide (`more`, how many remain); `search`, for the squares found by trying, a run of moves whose first leg says `look` and outlines the rest (`others` a flag for there being any) and whose last says `effect`; `check`, on a checked board, for the button.",
                 "properties": {
                   "probe": { "$ref": "#/$defs/probedStep" },
                   "rules": { "$ref": "#/$defs/probedStep" },
                   "search": { "$ref": "#/$defs/probedStep" },
                   "check": { "$ref": "#/$defs/probedStep" }
                 }
+              },
+              "opens": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Of a kind at a cell: the value a revealed square takes, which `means` must hold of it. It is `play.primary`, and `play.blank` is the other value."
+              },
+              "floods": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "Of a kind at a cell: a revealed clue of this value reveals the squares touching its square, by side or corner, as well."
               },
               "twins": {
                 "type": "object",

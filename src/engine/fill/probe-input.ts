@@ -23,7 +23,7 @@ import type { Clues, FillBoard, FillModule } from "./board.ts";
 import { offersCheck } from "./check.ts";
 import type { Edit } from "./edit.ts";
 import type { FillUi } from "./play.ts";
-import { probedList } from "./probe.ts";
+import { opensCells, probedList } from "./probe.ts";
 import { slotAt, slotPoint } from "./slots.ts";
 
 /** The Controls paragraph's sentence about a board's check. */
@@ -45,7 +45,9 @@ export function probeInput<C extends Clues<C>, D extends { readonly tileSize: nu
   gap: (tileSize: number) => number,
 ): ProbeInput<C, D> | null {
   const { probed } = module;
-  if (probed === undefined) return null;
+  // A board opened a square at a time takes its probes on its squares, which
+  // are the buttons' own (`buttons.ts`).
+  if (probed === undefined || opensCells(probed)) return null;
   const probeAt = (b: FillBoard<C>, s: number): Edit | UiUpdate =>
     probedList(probed, b).byAt[s] >= 0 ? UI_UPDATE : { probe: [s] };
   const isButton = (b: FillBoard<C>, x: number, y: number): boolean =>

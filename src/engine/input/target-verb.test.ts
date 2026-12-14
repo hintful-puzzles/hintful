@@ -437,22 +437,22 @@ describe("a game's declared verbs are what its buttons and keys do", () => {
     b.m.processInput(p.x, p.y, LEFT_RELEASE);
   };
 
-  /** A left-click at the first point where one commits a move, so an emptying
-   * verb has something to empty. The point is found once and replayed. */
-  const primeWithAClick = () => {
+  /** A left-click on the first target where one commits a move, so an emptying
+   * verb has something to empty. A target's, since a press off them (a laser
+   * fired from the rim) leaves nothing on any square the keys act on. The point
+   * is found once and replayed. */
+  const primeWithAClick = (game: AnyGame) => {
     let found: Point | null = null;
     return (b: ProbeBoard) => {
       if (found) return click(b, found);
-      const step = Math.max(2, Math.floor(b.tileSize / 4));
-      for (let x = 1; x < b.size.w; x += step)
-        for (let y = 1; y < b.size.h; y += step) {
-          const before = b.board();
-          click(b, { x, y });
-          if (b.board() !== before) {
-            found = { x, y };
-            return;
-          }
+      for (const p of targetPoints(game, b)) {
+        const before = b.board();
+        click(b, p);
+        if (b.board() !== before) {
+          found = p;
+          return;
         }
+      }
     };
   };
 
@@ -548,7 +548,7 @@ describe("a game's declared verbs are what its buttons and keys do", () => {
       return t === null ? null : geometry.pointAt(s, ds, t, ui);
     };
     const fresh = boardsReached(game, id, () => {}, pairAt);
-    const primed = boardsReached(game, id, primeWithAClick(), pairAt);
+    const primed = boardsReached(game, id, primeWithAClick(game), pairAt);
     const arming = armingClicks(game, id);
     const armed =
       arming.length > 0
@@ -629,7 +629,7 @@ describe("a game's declared verbs are what its buttons and keys do", () => {
     // compared as the player sees them: a half turn and two quarter turns leave
     // one picture, whatever the state records about the last turn.
     if (!verbs.keyOnly?.length) return;
-    const sighted = boardsReached(game, id, primeWithAClick(), pairAt, {
+    const sighted = boardsReached(game, id, primeWithAClick(game), pairAt, {
       bySight: true,
     });
     for (const verb of verbs.keyOnly) {

@@ -8265,8 +8265,27 @@ export const MODULES = [
     testedVia: [
       "src/engine/fill/edit.ts",
       "src/generated/engine/testing/fixtures/sounding/sounding.compiled.ts",
+      "src/generated/engine/testing/fixtures/digging/digging.compiled.ts",
     ],
     cases: [
+      {
+        within: "openCells",
+        why: "a square whose answer is not the opened value opens anyway",
+        find: "if (held[c] !== opens) dead ??= c;",
+        replace: "if (held[c] === -2) dead ??= c;",
+      },
+      {
+        within: "openCells",
+        why: "a clue of none opens its own square alone",
+        find: "if (value === probed.floods)",
+        replace: "if (value === -2)",
+      },
+      {
+        within: "openCells",
+        why: "the squares left are not marked once every safe one is open",
+        find: "values[c] = d;",
+        replace: "void d;",
+      },
       {
         within: "probeSlots",
         why: "a beam is revealed where it went in and not where it came out",

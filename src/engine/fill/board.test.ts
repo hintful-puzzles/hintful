@@ -150,10 +150,10 @@ describe("the fill board", () => {
     // Revealing a cell at a time reaches the answer, each a cell made right.
     const solvedBoard = { ...board, values: answer };
     let at = cleared;
-    for (let reveal = revealOne(at, solvedBoard); reveal !== null; ) {
+    for (let reveal = revealOne(linking, at, solvedBoard); reveal !== null; ) {
       expect(reveal.set?.length).toBe(2);
       at = applyEdit(linking, at, reveal);
-      reveal = revealOne(at, solvedBoard);
+      reveal = revealOne(linking, at, solvedBoard);
     }
     expect(Array.from(at.values)).toEqual(Array.from(answer));
   });

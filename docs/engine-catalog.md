@@ -1395,7 +1395,12 @@ checking and Solve read and no technique, hint or live error may, and its
 deal hides nothing (`deal/held.ts`). **A clue kind the player uncovers says
 `probed`** (exemplar fixture `sounding`): no desc writes it, a press on a slot
 is a move that reveals it off the held answer (`probe.ts`, `probe-input.ts`),
-so the board's clues are what the player has found out. **Where the marks
+so the board's clues are what the player has found out. A kind at a cell
+states `opens` (exemplar fixture `digging`): the primary button opens a square
+(`buttons.ts`), an opened one is fixed, a clue of `floods` opens its
+neighbors, a square that cannot be opened is a death (`FillBoard.dead`,
+counted on the `Ui`), and no edit sets the opened value but a probe, so Solve
+and reveal probe. **Where the marks
 alone would tell the player what a probe should, `play.check` wins the board
 by a button** (`check.ts`): a wrong check shows one probed clue as evidence,
 and a probed clue is never a live error. Where the ladder stops, the hint probes the first slot whose answer the settled squares do not give, then searches the revealed clues, then asks for the check, in the words of `probed.says` (`probe-hint.ts`). **A held answer the probes must pin

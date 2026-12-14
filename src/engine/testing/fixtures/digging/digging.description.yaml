@@ -1,0 +1,83 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: stakes buried in a field, found by digging squares,
+# each dug one counting the stakes around it. For the fill engine's tests of a
+# probed clue kind at cells, on a description that names no game.
+game: digging
+produces: shading
+sizes:
+  w: { min: 2, max: 9 }
+  h: { min: 2, max: 9 }
+  # The fewest and most stakes the field may hold.
+  fewest: { min: 1, max: 80 }
+  most: { min: 1, max: 80 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+answer:
+  # 1 a stake, 2 none.
+  value: { sort: cell, domain: "range(1, 2)" }
+define:
+  stakes: "count(c in cells where value(c) = 1)"
+rules:
+  count: "stakes >= fewest and stakes <= most"
+clues:
+  # A dug square's count of the stakes around it.
+  near:
+    at: cell
+    value: "range(0, 8)"
+    means: "value(at) = 2 and count(d in adj8(at) where value(d) = 1) = v"
+    probed:
+      does: dig it
+      opens: 2
+      floods: 0
+freedom: { kind: query }
+play:
+  values:
+    1: { does: stake it, key: S, glyph: " ! ", paint: shade }
+    2: { does: dig it, key: D, glyph: "   ", paint: clear }
+  primary: 2
+  secondary: 1
+  blank: 1
+  status: "Stakes: {#1} / {stakes}"
+  boards: [4x4]
+  hintMarks:
+    ring: the squares the step decides.
+    outline: the number the step follows.
+sizeLetters: [w, h]
+settings:
+  stakes:
+    kind: range
+    sizes: [fewest, most]
+    letters: [m, M]
+    kw: no-of-stakes
+    name: No. of stakes
+    doc: How many stakes the field holds, as one number or a range `3-5`.
+    min: 1
+    max: 80
+    default: 3
+    words: "{n} stake{s}"
+    under: area
+deal:
+  answer: stakes a square at random
+  tier: the one tier
+  sample:
+    pinned: { value: 1, from: fewest, to: most }
+    rest: 2
+id:
+  - { held: places }
+tiers: [Easy]
+names:
+  full: "a number with all its stakes"
+techniques:
+  - id: full
+    tier: Easy
+    for: >-
+      k in clues(near), c = at(k) where
+      count(d in adj8(c) where value(d) = 1) = clue(near, c)
+    conclude: "forall d in adj8(c) where not known(d): place(d, 2)"
+    says:
+      terms: { value: "clue(near, c)" }
+      marks: { outline: "{c}" }
+      look: "{outline: the {value}} has its stakes"
+      move: "{ring: the squares around it} are clear"

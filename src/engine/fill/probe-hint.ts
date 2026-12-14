@@ -65,6 +65,7 @@ export function probedHint<C extends Clues<C>>(
   if (probed === undefined || waitsAt === undefined)
     throw new Error("probed hint: the module probes nothing");
   const { says } = probed;
+  if (says === undefined) throw new Error("probed hint: the module says nothing");
   const top = module.tiers.length - 1;
 
   const said = (
