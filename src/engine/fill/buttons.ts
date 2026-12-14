@@ -214,9 +214,11 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
   const squares = onEdges ? play.squares : undefined;
   const squared =
     squares === undefined ? null : squaresAndEdges<FillBoard<C>, D>(origin);
+  // A board whose rows are drawn sheared is pointed at and walked as one.
+  const sheared = module.deal?.outline?.shape === "sheared";
   const geometry = onEdges
     ? (squared ?? edgeGeometry<FillBoard<C>, D>(origin))
-    : module.hexagon === undefined
+    : !sheared
       ? squareGrid<FillBoard<C>, D>({
           size: (b) => b,
           border: origin,
@@ -233,8 +235,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
    * direction, which there is a move before it is a digit. */
   const movesCursor = (raw: number): boolean =>
     isCursorMove(stripModifiers(raw)) ||
-    (module.hexagon !== undefined &&
-      numpadDirection(raw & ~(MOD_SHFT | MOD_CTRL)) !== null);
+    (sheared && numpadDirection(raw & ~(MOD_SHFT | MOD_CTRL)) !== null);
 
   /** The square whose mark target `t` is, `-1` where it is not one. */
   const markedAt = (b: FillBoard<C>, t: Point): number =>
@@ -597,7 +598,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     const moved = geometry.moveCursor(
       b,
       ui,
-      module.hexagon === undefined ? stripModifiers(raw) : raw & ~(MOD_SHFT | MOD_CTRL),
+      sheared ? raw & ~(MOD_SHFT | MOD_CTRL) : stripModifiers(raw),
     );
     const c1 = ui.cursor.y * b.w + ui.cursor.x;
     const set: number[] = [];

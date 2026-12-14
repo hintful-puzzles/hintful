@@ -169,6 +169,7 @@ export function decodeDesc<C extends Clues<C>>(
       out,
       grown,
       variations,
+      sizes,
       values,
       off,
       glyphs,

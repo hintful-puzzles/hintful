@@ -14,6 +14,9 @@
     "$ref": "#/$defs/game"
   },
   "$defs": {
+    "outlineShape": {
+      "enum": ["square", "sheared", "hexagonal"]
+    },
     "boardList": {
       "type": "array",
       "minItems": 1,
@@ -818,17 +821,37 @@
             "h": {
               "$ref": "#/$defs/formula"
             },
-            "hexagon": {
+            "outline": {
               "type": "object",
-              "required": ["outside"],
+              "required": ["off", "shape"],
               "additionalProperties": false,
               "properties": {
-                "outside": {
+                "off": {
                   "type": "string",
-                  "description": "The one-valued clue kind at a cell that each cell of the store outside the hexagon holds: dealt there and nowhere else, and never written in the desc."
+                  "description": "The one-valued clue kind at a cell that each cell of the store off the board holds: dealt there and nowhere else, and written in the desc only where `id` names it."
+                },
+                "shape": {
+                  "oneOf": [
+                    { "$ref": "#/$defs/outlineShape" },
+                    {
+                      "type": "object",
+                      "required": ["by"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "by": {
+                          "type": "string",
+                          "description": "A setting that gives a size, each of whose choices states its `outline`."
+                        }
+                      }
+                    }
+                  ]
+                },
+                "rim": {
+                  "type": "string",
+                  "description": "The variation that rings the board, whatever its shape, with cells off it."
                 }
               },
-              "description": "The board is a hexagon `w` cells wide and `h` high, each row half a cell right of the one below, stored as upstream's unreleased bricks.c does: a grid half its height wider, its two corners outside. It is drawn sheared, the pointer and the arrows read it so, and the numpad's 7, 9, 1 and 3 step along its diagonals."
+              "description": "Which cells of the stored grid the board is played on. `w` and `h` of the params give the store: `square` is every cell of `w` by `h`; `sheared` a hexagon `w` cells wide and `h` high, each row half a cell right of the one below, stored as upstream's unreleased bricks.c does in a grid half its height wider, its two corners off the board; `hexagonal` a large hexagon whose middle row is `w` long, stored `w` by `h`, two corners trimmed. A board whose outline is `sheared` whatever its settings is drawn sheared, the pointer and the arrows read it so, and the numpad's 7, 9, 1 and 3 step along its diagonals."
             }
           }
         },
@@ -1464,6 +1487,10 @@
                 "type": "integer",
                 "minimum": 2,
                 "description": "Where the size is a multiple of it alone (Unruly's even sides): a fill game's Custom dialog refuses another."
+              },
+              "of": {
+                "$ref": "#/$defs/formula",
+                "description": "A size read off the board's clues rather than given by the params (the last number of a path round the squares off the board)."
               }
             }
           }
@@ -3776,6 +3803,10 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 1
+                  },
+                  "capitals": {
+                    "type": "string",
+                    "description": "A one-valued kind written as runs of 1 to 26 elements side by side, `A` to `Z`, where a run of letters in lower case is of elements with no clue (upstream ascent.c's walls)."
                   },
                   "before": {
                     "type": "string",
@@ -6614,6 +6645,10 @@
                   },
                   "symmetry": {
                     "$ref": "#/$defs/symmetry"
+                  },
+                  "outline": {
+                    "$ref": "#/$defs/outlineShape",
+                    "description": "The shape `space.grid.outline` gives a board of this choice."
                   },
                   "code": {
                     "type": "string",

@@ -9,6 +9,7 @@
 import type { DifficultyVerdict } from "../contract/difficulty.ts";
 import { CellMarks, WideCellMarks } from "../solve/cell-marks.ts";
 import type { FiringTally } from "../solve/deduction-fixpoint.ts";
+import { outlineOn, outlineStore } from "../solve/describe-runtime/outline.ts";
 import {
   blocks,
   type CalloutMarks,
@@ -16,7 +17,6 @@ import {
   describedSpace,
   type EdgeGeometry,
   type GridSpace,
-  hexStore,
   type ListClues,
   type Partition,
   type StatedCallout,
@@ -214,24 +214,31 @@ export interface FillModule<C> {
   /** The ordered cells each record of the list is read along, which typing
    * goes along (`play.along`, `along.ts`). */
   recordSites?(sp: GridSpace, cl: C): Int32Array[];
-  /** Where the board is a hexagon (`describe-runtime/hexagon.ts`): the clue kind
-   * every cell of the store outside it holds. */
-  readonly hexagon?: { readonly outside: string };
+  /** The sizes the description reads off the board's clues (`sizes`' `of`),
+   * which join what the board is dealt. */
+  readSizes?(sp: GridSpace, cl: C): Readonly<Record<string, number>>;
   /** The deal, whose partition divided by drawn sizes, where it has one,
    * bounds the keypad of a domain that is a part's numbers. */
   readonly deal?: FillDeal;
 }
 
 /** The stored grid of a board of `module`'s that the params `p` ask for:
- * the params' own size, a hexagon's store, or a board of parts' row of
+ * the params' own size, its outline's store, or a board of parts' row of
  * parts. */
 export function boardSizeOf<C>(
   module: FillModule<C>,
-  p: { w: number; h: number; sizes?: Readonly<Record<string, number>> },
+  p: {
+    w: number;
+    h: number;
+    sizes?: Readonly<Record<string, number>>;
+    variations?: readonly string[];
+  },
 ): { w: number; h: number } {
   const parts = module.deal?.parts;
   if (parts !== undefined) return partsStore(parts, p.sizes ?? {});
-  return module.hexagon === undefined ? { w: p.w, h: p.h } : hexStore(p.w, p.h);
+  const outline = module.deal?.outline;
+  if (outline === undefined) return { w: p.w, h: p.h };
+  return outlineStore(outlineOn(outline, p.sizes ?? {}, p.variations ?? []), p.w, p.h);
 }
 
 /** The board's values with each wall of a claim not yet settled read as
@@ -552,6 +559,8 @@ export function newBoard<C>(
   variations: readonly string[] = [],
 ): FillBoard<C> {
   const sp = describedSpace(module.units, w, h, [], module.edgeGeometry);
+  if (module.readSizes !== undefined)
+    dealt = { ...dealt, ...module.readSizes(sp, dealt) };
   const elements = elementsOf(module, sp);
   const values = new Int16Array(elements.length);
   const oneValue = onlyValues(module, sp, dealt);

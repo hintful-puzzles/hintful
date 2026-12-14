@@ -38,7 +38,13 @@ import {
 } from "../game-id/settings/tiers.ts";
 import type { Under } from "../game-id/settings/under.ts";
 import type { Symmetry } from "../generate/symmetry.ts";
-import { type GridSpace, type Partition, perPlace } from "../solve/describe-runtime.ts";
+import type { Outline } from "../solve/describe-runtime/outline.ts";
+import {
+  type ClueList,
+  type GridSpace,
+  type Partition,
+  perPlace,
+} from "../solve/describe-runtime.ts";
 import type { Clues } from "./board.ts";
 import type { IdSegment } from "./desc.ts";
 import { equalSize } from "./divide.ts";
@@ -177,9 +183,10 @@ export interface HiddenKind {
 
 /** What a compiled fill module says of its deal (`deal`). */
 export interface FillDeal extends SettingDeal {
-  /** Where the board is a hexagon (`describe-runtime/hexagon.ts`): the clue kind
-   * every cell outside it holds, which the desc does not write. */
-  readonly hexagon?: { readonly outside: string };
+  /** Which squares of the stored grid the board is played on
+   * (`describe-runtime/outline.ts`); the desc writes the kind the others
+   * hold only where `id` names it. */
+  readonly outline?: Outline;
   /** Where the board's cells are a partition's parts (`parts.ts`): the
    * partition of the params' squares, the size counting its parts, and the
    * relations read off it, the parts sharing a side. */
@@ -362,14 +369,19 @@ export interface FillParams extends BoardParams {
 export const sizesOf = (p: FillParams): Readonly<Record<string, number>> =>
   p.sizes ?? {};
 
+/** What a board is handed as it is dealt, beside its partitions: the sizes
+ * and the tally the params give, and the clues of the squares off its
+ * outline. */
+export type Given = Readonly<
+  Record<
+    string,
+    number | ClueList | Readonly<Record<string, number | readonly number[]>>
+  >
+>;
+
 /** The clues the params give a board of `p`: its sizes beyond the grid's,
  * and its tally. */
-export const givenOf = (
-  deal: FillDeal,
-  p: FillParams,
-): Readonly<
-  Record<string, number | Readonly<Record<string, number | readonly number[]>>>
-> => {
+export const givenOf = (deal: FillDeal, p: FillParams): Given => {
   const t = tallyIn(deal);
   return t === null ? sizesOf(p) : { ...sizesOf(p), [t.id]: tallyClue(t, p) };
 };

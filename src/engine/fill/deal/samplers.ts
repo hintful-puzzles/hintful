@@ -14,7 +14,8 @@ import { rimWalk } from "../../generate/rim-walk.ts";
 import { directionTo, growTrail } from "../../generate/trail.ts";
 import { unlikeAreas } from "../../generate/unlike-areas.ts";
 import { randomUpto } from "../../random/index.ts";
-import { clueList, inHexagon } from "../../solve/describe-runtime.ts";
+import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
+import { clueList } from "../../solve/describe-runtime.ts";
 import type { Clues } from "../board.ts";
 import { dividePartition } from "../divide.ts";
 import { elementsOf, topValue } from "../domain.ts";
@@ -233,9 +234,15 @@ const SAMPLERS: {
   tour(_, cx) {
     const { tourSteps } = cx.module;
     if (tourSteps === undefined) throw new Error("deal sample tour: no tourSteps");
-    const path = growTour(tourSteps(cx.sp, cx.sizes), cx.rs);
+    const off = new Set(offCells(cx));
+    const open = cx.sp.cells.filter((c) => !off.has(c));
+    // What the deal holds before it draws: the sizes and the off squares.
+    const before = cx.given as unknown as Parameters<typeof tourSteps>[1];
+    const path = growTour(tourSteps(cx.sp, before), open, cx.rs);
     if (path === null) return answer(null);
+    // A square off the board holds one past the path's last number.
     const g = new Int16Array(cx.sp.cells.length);
+    for (const c of off) g[c] = open.length + 1;
     path.forEach((c, k) => {
       g[c] = k + 1;
     });
@@ -379,23 +386,29 @@ function firstClues<C extends Clues<C>>(
 }
 
 /**
- * `kept`, with each cell of a hexagon's store outside the hexagon holding the
- * value the scatter leaves a cell: drawn there, a scattered value broke the
- * outside kind's meaning on all but one draw in hundreds (`shearing`, 5 high,
- * 2026-11-24). `kept` as it is on a board that is no hexagon, and for a
- * scatter not drawn a cell at a time, which keeps no cell.
+ * `kept`, with each cell off the board's outline holding the value the scatter
+ * leaves a cell: drawn there, a scattered value broke the off kind's meaning
+ * on all but one draw in hundreds (`shearing`, 5 high, 2026-11-24). `kept` as
+ * it is on a board with no outline, and for a scatter not drawn a cell at a
+ * time, which keeps no cell.
  */
 function outsideKept<C extends Clues<C>>(
   sample: Extract<Sample, { scatter: unknown }>,
   cx: DealContext<C>,
   kept: Int16Array | null,
 ): Int16Array | null {
-  if (cx.module.hexagon === undefined || sample.scatter.each !== true) return kept;
-  const { sp } = cx;
-  const out = kept === null ? new Int16Array(sp.cells.length) : kept.slice();
-  for (const c of sp.cells)
-    if (!inHexagon(sp.w, sp.h, c % sp.w, Math.floor(c / sp.w))) out[c] = sample.rest;
+  const off = offCells(cx);
+  if (off === null || sample.scatter.each !== true) return kept;
+  const out = kept === null ? new Int16Array(cx.sp.cells.length) : kept.slice();
+  for (const c of off) out[c] = sample.rest;
   return out;
+}
+
+/** The cells off the board's outline, or `null` on a board with none. */
+function offCells<C extends Clues<C>>(cx: DealContext<C>): readonly number[] | null {
+  const { outline } = cx.deal;
+  if (outline === undefined) return null;
+  return offOutline(outlineOn(outline, cx.sizes, cx.variations), cx.sp.w, cx.sp.h);
 }
 
 /** A draw of `sample`'s answer by its kind's sampler. */

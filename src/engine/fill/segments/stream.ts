@@ -15,11 +15,11 @@ import {
 import { isDigit } from "../../game-id/decimal.ts";
 import { c2nUpper, n2cUpper } from "../../game-id/desc-alphabet.ts";
 import type { DescReader } from "../../game-id/desc-reader.ts";
+import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
 import {
   type ClueList,
   clueList,
   type GridSpace,
-  inHexagon,
   type Partition,
 } from "../../solve/describe-runtime.ts";
 import type { Clues } from "../board.ts";
@@ -51,6 +51,9 @@ export type StreamSegment = {
   readonly codes?: Readonly<Record<string, string>>;
   /** Between two numbers with no run between them (Range's `_`). */
   readonly apart?: string;
+  /** A one-valued kind written as runs of 1 to 26 elements side by side,
+   * `A` to `Z` (upstream ascent.c's walls). */
+  readonly capitals?: string;
   /** Written before the segment, which is written only where a clue of its
    * kinds is dealt (Towers' givens after `,`), unless `always`. */
   readonly before?: string;
@@ -142,11 +145,12 @@ function codesOf(
   };
 }
 
-/** Every kind a segment writes: its own, its codes', and those whose
- * number may follow a code. */
+/** Every kind a segment writes: its own, its runs of capitals', its codes',
+ * and those whose number may follow a code. */
 const kindsOf = (seg: StreamSegment): string[] => [
   ...new Set([
     ...(seg.digits === undefined ? [] : [seg.digits]),
+    ...(seg.capitals === undefined ? [] : [seg.capitals]),
     ...Object.values(seg.codes ?? {}).flatMap((s) => {
       const { kind, follows } = codeSaid(s);
       return follows === null ? [kind] : [kind, follows];
@@ -162,18 +166,32 @@ function placeOf(deal: FillDeal, seg: StreamSegment): Universe {
       ? "cells"
       : universeOf(deal, seg.digits);
   const [first] = Object.values(seg.codes ?? {});
+  if (seg.capitals !== undefined) return universeOf(deal, seg.capitals);
   if (first === undefined) throw new Error("id: a stream that writes no kind");
   return universeOf(deal, codeSaid(first).kind);
 }
 
-/** Whether element `e` of place `u` is on the board: every one, but a cell
- * outside a hexagon, which is never written. */
-const onBoardOf =
-  (deal: FillDeal, sp: GridSpace, u: Universe) =>
-  (e: number): boolean =>
-    u !== "cells" ||
-    deal.hexagon === undefined ||
-    inHexagon(sp.w, sp.h, e % sp.w, Math.floor(e / sp.w));
+/** The kind the board's outline holds off it, where `id` names it nowhere:
+ * no stream writes or reads its cells. `null` elsewhere. */
+function unwrittenKind(deal: FillDeal): string | null {
+  const off = deal.outline?.off;
+  if (off === undefined) return null;
+  return deal.id.some((s) => "capitals" in s && s.capitals === off) ? null : off;
+}
+
+/** That kind and the cells off the board holding it, on a board of these
+ * sizes and variations. */
+function unwritten(
+  deal: FillDeal,
+  sp: GridSpace,
+  sizes: Readonly<Record<string, number>>,
+  variations: readonly string[],
+): { readonly kind: string; readonly off: ReadonlySet<number> } | null {
+  const kind = unwrittenKind(deal);
+  if (kind === null || deal.outline === undefined) return null;
+  const on = outlineOn(deal.outline, sizes, variations);
+  return { kind, off: new Set(offOutline(on, sp.w, sp.h)) };
+}
 
 /** A clue list at parts as a list at cells, each clue at its part's first
  * cell (Solo's Killer totals); none on a board without the partition. */
@@ -260,19 +278,20 @@ function readStream<C extends Clues<C>>(
   cl: Partial<C>,
   off: ReadonlySet<string>,
   text: NumberText,
+  hidden: ReturnType<typeof unwritten>,
 ): Map<string, ClueList> {
   const u = placeOf(deal, seg);
   const all = sp[u].length;
   if (seg.before !== undefined && !r.accept(seg.before))
     return new Read(kindsOf(seg)).lists(all);
-  const onBoard = onBoardOf(deal, sp, u);
-  const written = elements(sp, u, undefined, seg.sides).filter(onBoard);
-  // A hexagon's outside kind, a one-valued marker, holds every cell the
-  // stream leaves out.
-  const outside = u === "cells" ? (deal.hexagon?.outside ?? null) : null;
-  const read = new Read([...kindsOf(seg), ...(outside === null ? [] : [outside])]);
-  if (outside !== null)
-    for (const c of sp.cells) if (!onBoard(c)) read.push(outside, c, 0);
+  // The unwritten kind, a one-valued marker, holds every cell the stream
+  // leaves out.
+  const left = u === "cells" ? hidden : null;
+  const written = elements(sp, u, undefined, seg.sides).filter(
+    (e) => !left?.off.has(e),
+  );
+  const read = new Read([...kindsOf(seg), ...(left === null ? [] : [left.kind])]);
+  if (left !== null) for (const c of left.off) read.push(left.kind, c, 0);
   const codes = codesOf(seg, off);
   // A kind the board is not dealt is read nowhere.
   const own =
@@ -295,6 +314,7 @@ function readStream<C extends Clues<C>>(
   };
   const topNumberCode = Math.max(-1, ...codes.numbers.keys());
   const isRun = (x: string) => x >= "a" && x <= "z";
+  const isCapital = (x: string) => x >= "A" && x <= "Z";
   // Whether the element before was written, so a number here has no run
   // before it.
   let afterClue = false;
@@ -302,6 +322,13 @@ function readStream<C extends Clues<C>>(
     if (r.peekIs(isRun)) {
       pos += r.char().charCodeAt(0) - 96;
       if (pos > written.length) r.fail(DESC_TOO_LONG);
+      afterClue = false;
+      continue;
+    }
+    if (seg.capitals !== undefined && r.peekIs(isCapital)) {
+      const run = r.char().charCodeAt(0) - 64;
+      if (pos + run > written.length) r.fail(DESC_TOO_LONG);
+      for (let k = 0; k < run; k++) read.push(seg.capitals, written[pos++], 0);
       afterClue = false;
       continue;
     }
@@ -379,6 +406,7 @@ export const stream: SegmentKind<StreamSegment> = {
       follows: c.follows === null ? null : listOf(c.follows),
     }));
     const numbers = [...codes.numbers].map(([n, c]) => [n, listOf(c.kind)] as const);
+    const runs = seg.capitals === undefined ? null : listOf(seg.capitals);
     // Behind its mark, the segment is written only where it holds a clue,
     // unless it is always written.
     if (
@@ -432,15 +460,20 @@ export const stream: SegmentKind<StreamSegment> = {
       if (here.length === 0) return null;
       throw new Error(`id: no code writes ${here[0].kind} ${here[0].list.valueAt[e]}`);
     };
-    const onBoard = onBoardOf(deal, sp, u);
+    // The unwritten kind's clues are the cells off the board.
+    const hidden = u === "cells" ? unwrittenKind(deal) : null;
+    const left = hidden === null ? null : listOf(hidden).valueAt;
     let out = seg.before ?? "";
+    // A run of blanks, and one of the capitals' kind: at most one is open.
     let run = 0;
+    let capitals = 0;
+    const flushed = (n: number, base: number): void => {
+      for (; n > 0; n -= 26) out += String.fromCharCode(base + Math.min(n, 26) - 1);
+    };
     const flush = (): void => {
-      while (run > 0) {
-        const chunk = Math.min(run, 26);
-        out += String.fromCharCode(96 + chunk);
-        run -= chunk;
-      }
+      flushed(run, 97);
+      flushed(capitals, 65);
+      run = capitals = 0;
     };
     // Whether the element before was written, so a number here has no run
     // before it, and `apart` is written there.
@@ -448,10 +481,17 @@ export const stream: SegmentKind<StreamSegment> = {
     for (const e of elements(sp, u, undefined, seg.sides)) {
       // A cell off the board is never written, and ends a run of letters
       // (upstream bricks.c).
-      if (!onBoard(e)) {
+      if (left !== null && left[e] >= 0) {
         flush();
         continue;
       }
+      if (runs !== null && runs.valueAt[e] >= 0) {
+        if (run > 0) flush();
+        capitals++;
+        afterClue = false;
+        continue;
+      }
+      if (capitals > 0) flush();
       const clue = clueAt(e);
       if (clue === null) {
         run++;
@@ -480,6 +520,7 @@ export const stream: SegmentKind<StreamSegment> = {
         out as Partial<C>,
         cx.off,
         text,
+        unwritten(deal, sp, cx.sizes, cx.variations),
       ))
         out[k as keyof C] = list;
       return;
@@ -508,6 +549,7 @@ export const stream: SegmentKind<StreamSegment> = {
       out as Partial<C>,
       cx.off,
       text,
+      null,
     ).get(seg.digits);
     const list = cells === undefined ? null : atParts(cells, parts);
     if (list === null) r.fail(DESC_MALFORMED);

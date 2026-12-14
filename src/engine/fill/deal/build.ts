@@ -10,10 +10,15 @@ import { type RandomState, randomUpto } from "../../random/index.ts";
 import type { GridSpace } from "../../solve/describe-runtime.ts";
 import { ladderTechniques, runLadder } from "../../solve/ladder-runtime.ts";
 import { type Clues, capsOf, marksOf, newBoard } from "../board.ts";
-import { type FillDeal, type FillParams, givenOf, sizesOf } from "../game-id.ts";
+import { type FillDeal, type FillParams, sizesOf } from "../game-id.ts";
 import type { BuiltSample } from "../sample.ts";
 import { withLatin } from "./clue-steps.ts";
-import type { DealContext, DealtFillModule, Grown } from "./context.ts";
+import {
+  type DealContext,
+  type DealtFillModule,
+  type Grown,
+  givenBy,
+} from "./context.ts";
 import { firstLaid } from "./first-laid.ts";
 import { hiddenKinds } from "./hide-settings.ts";
 import { keepingAll } from "./keeping.ts";
@@ -74,7 +79,7 @@ export function buildAnswer<C extends Clues<C>>(
     start,
     sp,
     { ...unmerged(deal, sp), ...divided },
-    givenOf(deal, p),
+    givenBy(module as DealtFillModule<C>, deal, p, sp),
   );
   // A Latin kind is a Latin square's on the cells built round, so the ladder
   // reads numbers none of which repeats (upstream singles.c's new_game_desc).
@@ -82,11 +87,11 @@ export function buildAnswer<C extends Clues<C>>(
   // With nothing laid first, the build reads no clue the answer derives: a
   // blank board's are no answer's (a line's count of a letter is 0 on it,
   // ABCD's). A kind dealt apart from the answer is read: a Latin kind's
-  // numbers (Singles'), and a hexagon's corners (Bricks').
+  // numbers (Singles'), and the squares off the outline (Bricks' corners).
   // Laid first, the build reads the shown kinds the domain reads (Light Up's
   // walls, Undead's mirrors), each other kind derived from the first cells
   // alone being no answer's (Undead's sightlines over a board of mirrors).
-  const apart = [deal.latin?.kind, deal.hexagon?.outside];
+  const apart = [deal.latin?.kind, deal.outline?.off];
   const hidden = first === undefined ? [] : hiddenKinds(deal, p, variationsOf(p));
   const read = (k: string): boolean =>
     first === undefined

@@ -550,6 +550,42 @@ its ID beside the square's number, or alone where the square shows none.
 - **WHEN** a board is written as a game ID
 - **THEN** each square without a given number is one letter, its direction
 
+### Requirement: A born board's outline may be shaped by a setting
+
+`space.grid.outline` SHALL name the one-valued clue kind that every square of
+the stored grid off the board holds, and the board's shape: `square`,
+`sheared`, `hexagonal` (stored as wide as its middle row, two corners
+trimmed), or the one a setting's choice gives. A variation it names as its
+`rim` SHALL ring the store with a square more on every side, off the board.
+
+#### Scenario: A framed board
+
+- **WHEN** the `winding` fixture deals a Framed board
+- **THEN** its store is two wider and two taller, and the ring is off the board
+
+### Requirement: A born board deals and writes the squares off it
+
+A deal SHALL deal the off kind on the squares off the board alone, with no
+other clue on them, and lay a sampled path through the rest. The desc SHALL
+write the off kind only where `id` names it, as runs of 1 to 26 squares,
+`A` to `Z`.
+
+#### Scenario: A hexagonal board's walls in its ID
+
+- **WHEN** the `winding` fixture deals a hexagonal 5x5 board
+- **THEN** its ID writes the trimmed corners as capital letters, and reads
+  back to the same board
+
+### Requirement: A born game may read a size off its clues
+
+A size with an `of` formula SHALL be read from the board's clues as the board
+is built and before it is dealt, and SHALL be no setting's to give.
+
+#### Scenario: The last number of a shaped board
+
+- **WHEN** a board has squares off it
+- **THEN** its path's last number is the count of the squares left
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks
@@ -566,3 +602,18 @@ is not asked, the check costing more than the positions it saves.
   is opened
 - **THEN** it opens as Unreasonable, its one answer proved within the
   search's 2,000 positions
+
+### Requirement: A born game's grid may be a hexagon
+
+A `sheared` `space.grid.outline` SHALL hold a w by h hexagon in a store
+⌈h/2⌉ − 1 wider, each row drawn half a tile right of the one above. Where the
+shape is every board's, its corners SHALL be neither drawn nor targeted, an
+outline SHALL join cells along a row alone, and the board SHALL have no turned
+form. Where `id` names the off kind nowhere, the ID SHALL write no corner,
+and a run of letters SHALL end at one.
+
+#### Scenario: Bricks' 4×4
+
+- **WHEN** `4x4:2b1c0c2_2b1` is opened
+- **THEN** its store is five cells wide, its four corners are holes, and a
+  press a tile left of a row's first cell takes no cell

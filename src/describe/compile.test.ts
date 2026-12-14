@@ -2456,6 +2456,32 @@ describe("what the fill board reads of a description", () => {
     ).toThrow(/play values: 1 is on an edge, and tent is no edge painter/);
   });
 
+  it("refuses an outline, its ID's runs and a size off the clues where they cannot stand", () => {
+    const winding = "src/engine/testing/fixtures/winding/winding.description.yaml";
+    type Winding = {
+      space: { grid: { outline: { off: string; rim: string; shape: unknown } } };
+      settings: { shape: { choices: { outline?: string }[] } };
+      id: { digits: string; capitals: string }[];
+      sizes: { top: { of: string } };
+    };
+    const refused = (edit: (j: Winding) => void, message: RegExp) =>
+      expect(() =>
+        compileEdited(winding, (j: Winding) => {
+          edit(j);
+          return j;
+        }),
+      ).toThrow(message);
+    refused((j) => (j.space.grid.outline.off = "number"), /not a cell's one-valued/);
+    refused((j) => (j.space.grid.outline.rim = "Ringed"), /which is no variation/);
+    refused((j) => delete j.settings.shape.choices[1]?.outline, /every choice gives/);
+    refused((j) => (j.space.grid.outline.shape = "square"), /which no `space.grid/);
+    refused(
+      (j) => (j.id = [{ digits: "wall", capitals: "number" }]),
+      /capitals of number/,
+    );
+    refused((j) => (j.sizes.top.of = "cells"), /is not a number/);
+  });
+
   it("refuses on an answer on the edges each part that assumes a cell, by name", () => {
     const lacing = "src/engine/testing/fixtures/lacing/lacing.description.yaml";
     type Lacing = {
@@ -2474,7 +2500,7 @@ describe("what the fill board reads of a description", () => {
           unknown
         >
       >;
-      space: { grid: { hexagon?: unknown } };
+      space: { grid: { outline?: unknown } };
       marks?: Record<string, unknown>;
       given?: string[];
       rulesOut?: unknown;
@@ -2493,7 +2519,10 @@ describe("what the fill board reads of a description", () => {
       ["play dealt", (j) => (j.play.dealt = "number")],
       ["play shape", (j) => (j.play.shape = "number")],
       ["play gaps", (j) => (j.play.gaps = { number: "bar" })],
-      ["space hexagon", (j) => (j.space.grid.hexagon = { outside: "number" })],
+      [
+        "space outline",
+        (j) => (j.space.grid.outline = { off: "number", shape: "sheared" }),
+      ],
       ["play straight", (j) => (j.play.straight = true)],
       ["play wrap", (j) => (j.play.wrap = true)],
       [

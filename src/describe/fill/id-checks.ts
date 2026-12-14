@@ -11,6 +11,7 @@
 import type { IdSegment, SegmentKey, SegmentOf } from "../../engine/fill/desc.ts";
 import { codeSaid, isNumberCode } from "../../engine/fill/segments/code-said.ts";
 import { c2n } from "../../engine/game-id/desc-alphabet.ts";
+import type { Outline } from "../../engine/solve/describe-runtime/outline.ts";
 import { CompileError, type Env } from "../compile-sorts.ts";
 import { type Description, type DescriptionJson, dividesOf } from "../description.ts";
 import { dealtPartitions } from "./partitions.ts";
@@ -137,11 +138,24 @@ const codesOf = (seg: SegmentOf<"codes">) =>
 const streamNames = (seg: SegmentOf<"codes">): string[] => [
   ...new Set([
     ...(seg.digits === undefined ? [] : [seg.digits]),
+    ...(seg.capitals === undefined ? [] : [seg.capitals]),
     ...codesOf(seg).flatMap((c) =>
       c.follows === null ? [c.kind] : [c.kind, c.follows],
     ),
   ]),
 ];
+
+/** Refuses capitals' runs of a kind that is no cell's marker, or beside a
+ * code that begins with a capital. */
+function checkCapitals(seg: SegmentOf<"codes">, { d }: IdCheck): void {
+  if (seg.capitals === undefined) return;
+  if (!markerKind(d, seg.capitals))
+    throw new CompileError(
+      `id: capitals of ${seg.capitals}, which is not a cell's one-valued marker`,
+    );
+  if (codesOf(seg).some((c) => /^[A-Z]/.test(c.code)))
+    throw new CompileError("id: capitals, and a code that is one");
+}
 
 /** Refuses a stream's codes where they cannot be read back: codes of kinds
  * that sit at different places, at a part or on the board, or apart from
@@ -246,11 +260,13 @@ const STREAM: SegmentRead<SegmentOf<"codes">> = {
       throw new CompileError("id: a stream whose last run is left off comes last");
     if (seg.digits === undefined) {
       checkCodes(seg, cx, null);
+      checkCapitals(seg, cx);
       return;
     }
     const own = numbered(seg.digits, cx);
     const { kind, c, values } = own;
     checkCodes(seg, cx, own);
+    checkCapitals(seg, cx);
     if (seg.sides !== undefined && c.at !== "slot")
       throw new CompileError(`id: sides, on digits of ${kind}, which is not at a slot`);
     if (seg.sides !== undefined) checkSides(seg.sides);
@@ -599,23 +615,50 @@ export function checkSegments(
   }
 }
 
-/** The grid's hexagon, its outside kind held to be a cell's marker. */
-export function hexagonOf(
+/** The grid's outline as the deal holds it, its off kind held to be a cell's
+ * marker, its shapes read off the settings `choices` and its rim a
+ * variation; `null` on a grid with none. */
+export function outlineOf(
   json: DescriptionJson,
   isMarker: (kind: string) => boolean,
-): { outside: string } | null {
-  const hexagon = json.space.grid?.hexagon;
-  if (hexagon === undefined) return null;
-  if (!isMarker(hexagon.outside))
+): Outline | null {
+  const outline = json.space.grid?.outline;
+  const shaping = typeof outline?.shape === "object" ? outline.shape.by : undefined;
+  for (const [id, s] of Object.entries(json.settings ?? {}))
+    if (id !== shaping && s.choices?.some((c) => c.outline !== undefined))
+      throw new CompileError(
+        `settings ${id}: an outline, which no \`space.grid.outline\` reads`,
+      );
+  if (outline === undefined) return null;
+  const { off, shape, rim } = outline;
+  if (!isMarker(off))
     throw new CompileError(
-      `space hexagon: outside ${hexagon.outside}, which is not a cell's one-valued marker`,
+      `space outline: off ${off}, which is not a cell's one-valued marker`,
     );
-  return hexagon;
+  if (rim !== undefined && json.variations?.[rim] === undefined)
+    throw new CompileError(`space outline: rim ${rim}, which is no variation`);
+  return {
+    off,
+    shape: typeof shape === "string" ? shape : shapesBy(json, shape.by),
+    ...(rim === undefined ? {} : { rim }),
+  };
 }
 
-/** Refuses an ID that names a clue kind or partition other than once. A
- * hexagon's corners hold its `outside` kind unwritten, so the ID may name it
- * nowhere. */
+/** The shape the setting `by`'s choices give a board, by its size. */
+function shapesBy(json: DescriptionJson, by: string): Outline["shape"] {
+  const s = json.settings?.[by];
+  const range = json.sizes[by];
+  const shapes = (s?.choices ?? []).flatMap((c) => c.outline ?? []);
+  if (s?.gives !== "size" || range === undefined || shapes.length !== s.choices?.length)
+    throw new CompileError(
+      `space outline: shape by ${by}, no setting of a size whose every choice gives an outline`,
+    );
+  return { by, from: range.min, usual: s.default ?? 0, shapes };
+}
+
+/** Refuses an ID that names a clue kind or partition other than once. The
+ * squares off an outline may hold its `off` kind unwritten, so the ID may name
+ * it nowhere. */
 export function checkNamed(
   id: readonly IdSegment[],
   kinds: readonly string[],

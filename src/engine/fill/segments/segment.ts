@@ -52,6 +52,8 @@ export interface Decoding<C> {
   readonly grown: GrowSizes | null;
   /** The variations the board has on. */
   readonly variations: readonly string[];
+  /** The sizes the params give. */
+  readonly sizes: Readonly<Record<string, number>>;
   /** As {@link Encoding.values}. */
   readonly values: number;
   /** The kinds the board is not dealt, by its ruleset, which a segment

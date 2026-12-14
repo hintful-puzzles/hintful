@@ -75,7 +75,7 @@ describe("one path grown over any neighbors", () => {
   it("takes each once, each a step from the one before", () => {
     let laid = 0;
     for (let seed = 0; seed < 20; seed++) {
-      const line = growTour(steps, randomNew(`tour ${seed}`));
+      const line = growTour(steps, [...open.keys()], randomNew(`tour ${seed}`));
       if (line === null) continue;
       laid++;
       expect([...line].sort((a, b) => a - b)).toEqual([...open.keys()]);
@@ -86,6 +86,19 @@ describe("one path grown over any neighbors", () => {
   });
 
   it("is none where a square has no step to it", () => {
-    expect(growTour([[1], [0], []], randomNew("alone"))).toBeNull();
+    expect(growTour([[1], [0], []], [0, 1, 2], randomNew("alone"))).toBeNull();
+  });
+
+  it("takes the squares it is given alone, past one it is not", () => {
+    // Three squares in a row, each a step from the others, the middle one off.
+    const all = [
+      [1, 2],
+      [0, 2],
+      [0, 1],
+    ];
+    for (let seed = 0; seed < 10; seed++) {
+      const line = growTour(all, [0, 2], randomNew(`off ${seed}`));
+      expect([...(line ?? [])].sort()).toEqual([0, 2]);
+    }
   });
 });

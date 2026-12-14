@@ -394,7 +394,7 @@ export function derivedClues(
    * them after those. */
   const once = new Out(1);
   const besides = new Out(1);
-  const outside = json.space.grid?.hexagon?.outside;
+  const outside = json.space.grid?.outline?.off;
   const latinKind = latinOf(json, d)?.kind;
   const { kinds: neverKinds, values: neverValues } = neverOf(json, d);
   const onceEach = exchangedOf(json, d, "onceEach");
@@ -436,15 +436,10 @@ export function derivedClues(
       dealt.push(`${kind}: sizes.${kind}`);
       continue;
     }
-    // A hexagon's corners hold its outside kind, and no other cell does.
+    // The squares off the board's outline hold its off kind, which the deal
+    // hands in as it does the sizes.
     if (kind === outside) {
-      derive.emit(
-        `const ${kind}_at = sp.cells.filter((c) => !inHexagon(sp.w, sp.h, c % sp.w, Math.floor(c / sp.w)));`,
-      );
-      dealt.push(
-        `${kind}: clueList(${kind}_at, ${kind}_at.map(() => 0), sp.cells.length)`,
-      );
-      env.used.add("inHexagon");
+      dealt.push(`${kind}: sizes.${kind}`);
       continue;
     }
     // A kind only an ID carries, one the sample deals and one the letters
@@ -659,10 +654,10 @@ export function derivedClues(
         // A clue one a value sits at its element and value's place.
         const a = d === null ? el : `perPlace(${el}, ${d})`;
         const v = (sc.get("v") as Val).code;
-        // No clue of another kind sits outside a hexagon.
+        // No clue of another kind sits off the board's outline.
         const within =
           outside !== undefined && universe === "cells"
-            ? `inHexagon(sp.w, sp.h, ${el} % sp.w, Math.floor(${el} / sp.w)) && `
+            ? `sizes.${outside}.valueAt[${el}] < 0 && `
             : "";
         // A value only an ID writes, or a hide turns a clue to, is never
         // derived.
@@ -693,6 +688,11 @@ export function derivedClues(
         `${r}: grown[${JSON.stringify(r)}]${r === env.squares ? " as Squares" : ""}`,
     ),
   );
+  // The off kind is handed in as the tally is.
+  const handedIn = [
+    ...(tally === undefined ? [] : [tally]),
+    ...(outside === undefined ? [] : [outside]),
+  ];
   // The sizes the techniques and the rules read, as `Dealt` holds them.
   const sizes = [...env.sizes.read].sort();
   for (const n of sizes) dealt.push(`${n}: sizes.${n}`);
@@ -757,7 +757,7 @@ export function derivedClues(
       grown.length === 0
         ? "_grown: object = {}"
         : param("grown", "Readonly<Record<string, Partition>>", body),
-      sizes.length === 0 && tally === undefined
+      sizes.length === 0 && handedIn.length === 0
         ? "_sizes: object = {}"
         : `sizes: ${[
             ...(sizes.length === 0
@@ -765,9 +765,7 @@ export function derivedClues(
               : [
                   `Readonly<Record<${sizes.map((n) => JSON.stringify(n)).join(" | ")}, number>>`,
                 ]),
-            ...(tally === undefined
-              ? []
-              : [`{ readonly ${tally}: Dealt["${tally}"] }`]),
+            ...handedIn.map((k) => `{ readonly ${k}: Dealt["${k}"] }`),
           ].join(" & ")}`,
       ...(onceKinds.length === 0 ? [] : ["pick: (n: number) => number = () => 0"]),
     ].join(", ")}): Dealt {`,

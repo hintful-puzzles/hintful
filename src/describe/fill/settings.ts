@@ -50,7 +50,8 @@ function choicesOut(
   cs: readonly ChoiceJson[],
   tiers: readonly string[],
 ) {
-  return cs.map(({ bounds, tiers: taken, ...rest }) => {
+  // A choice's outline is the compiled `deal.outline`'s.
+  return cs.map(({ bounds, tiers: taken, outline: _outline, ...rest }) => {
     const bare = {
       ...rest,
       ...(taken === undefined
@@ -565,6 +566,7 @@ export function settingsOf(
   for (const n of env.sizes.names)
     if (
       !blocks.includes(n) &&
+      json.sizes[n]?.of === undefined &&
       !out.some((s) => s.kind === "span" && s.id === n) &&
       !sizeSettings(out).some((s) => s.id === n)
     )

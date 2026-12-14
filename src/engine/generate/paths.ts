@@ -167,19 +167,22 @@ export function layLine(g: SquareEdges, rng: RandomState): number[] {
 const STALL = 1000;
 
 /**
- * A path through every square of a board whose squares lie beside one
- * another as `steps` says, grown from one square by backbites at either end;
+ * A path through every one of the squares `open` of a board whose squares lie
+ * beside one another as `steps` says, grown from one square by backbites at either end;
  * `null` where this draw stalled short of one. The snake `layLine` starts
  * from needs rows that run through, which a shaped board has none of
  * (upstream ascent.c's `generate_hamiltonian_path`).
  */
 export function growTour(
   steps: readonly (readonly number[])[],
+  open: readonly number[],
   rng: RandomState,
 ): number[] | null {
-  const n = steps.length;
-  const line = [randomUpto(rng, n)];
-  const at = new Int32Array(n).fill(-1);
+  const n = open.length;
+  const on = new Uint8Array(steps.length);
+  for (const c of open) on[c] = 1;
+  const line = [open[randomUpto(rng, n)]];
+  const at = new Int32Array(steps.length).fill(-1);
   at[line[0]] = 0;
   for (let stalled = 0; line.length < n && stalled < STALL; ) {
     const was = line.length;
@@ -188,7 +191,10 @@ export function growTour(
       for (let k = 0; k < line.length; k++) at[line[k]] = k;
     }
     const near = steps[line[0]];
-    if (near.length > 0) bite(line, at, near[randomUpto(rng, near.length)]);
+    if (near.length > 0) {
+      const to = near[randomUpto(rng, near.length)];
+      if (on[to] === 1) bite(line, at, to);
+    }
     stalled = line.length === was ? stalled + 1 : 0;
   }
   return line.length === n ? line : null;

@@ -1,5 +1,5 @@
 /**
- * A board that is a hexagon stored sheared (`space.grid.hexagon`), on the
+ * A board that is a hexagon stored sheared (`space.grid.outline`), on the
  * `shearing` fixture: its store and ID, its deal, its cursor and its
  * drawing. A hexagon 4 by 4 is stored 5 by 4, its rows starting at store
  * columns 1, 1, 0 and 0, so cells 0, 5, 14 and 19 are its corners.
@@ -10,7 +10,7 @@ import * as shearing from "../../generated/engine/testing/fixtures/shearing/shea
 import { CURSOR_LEFT, CURSOR_RIGHT, MOD_NUM_KEYPAD } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
-import { inHexagon } from "../solve/describe-runtime.ts";
+import { clueList, inHexagon } from "../solve/describe-runtime.ts";
 import { type DrawOp, RecordingDrawing } from "../testing/recording-drawing.ts";
 import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
@@ -59,7 +59,13 @@ describe("a hexagon's deal", () => {
     const store = { w: 7, h: 5 };
     const sp = spaceOf(shearing, { ...store, dealt: {}, variations: [] });
     const g = new Uint8Array(store.w * store.h).fill(CLEAR);
-    const { corner, number } = shearing.deriveClues(g, sp);
+    const at = outside(store);
+    const off = clueList(
+      at,
+      at.map(() => 0),
+      sp.cells.length,
+    );
+    const { corner, number } = shearing.deriveClues(g, sp, {}, { corner: off });
     expect([...corner.at]).toEqual(outside(store));
     // Every cell clear, each of the hexagon's numbers a 0.
     expect([...number.at]).toEqual(sp.cells.filter((c) => !outside(store).includes(c)));

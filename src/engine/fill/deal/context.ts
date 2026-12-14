@@ -8,7 +8,9 @@ import { variationsOf } from "../../game-id/settings/flag.ts";
 import { isOn } from "../../game-id/settings/settings.ts";
 import type { layWords } from "../../generate/word-list/lay.ts";
 import type { RandomState } from "../../random/index.ts";
+import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
 import type { GridSpace, Partition } from "../../solve/describe-runtime.ts";
+import { clueList } from "../../solve/describe-runtime.ts";
 import {
   type Clues,
   type FillBoard,
@@ -20,6 +22,7 @@ import {
   type ClueMax,
   type FillDeal,
   type FillParams,
+  type Given,
   givenOf,
   sizesOf,
 } from "../game-id.ts";
@@ -44,7 +47,7 @@ export type DealtFillModule<C> = SearchedFillModule<C> &
       g: ArrayLike<number>,
       sp: GridSpace,
       grown: Grown,
-      given: ReturnType<typeof givenOf>,
+      given: Given,
       /** A random one of `n`, which a kind dealt one in each group is put at
        * (`deal.oneIn`). */
       pick?: (n: number) => number,
@@ -58,7 +61,7 @@ export type DealtFillModule<C> = SearchedFillModule<C> &
     loopSites?: LoopSites;
     /** The squares a sampled tour may go to from each (`sample.tour.step`),
      * read with the sizes. */
-    tourSteps?(sp: GridSpace, sizes: Readonly<Record<string, number>>): number[][];
+    tourSteps?(sp: GridSpace, cl: C): number[][];
     growBy?(sp: GridSpace, sizes: Readonly<Record<string, number>>): GrowSizes;
     /** By kind dealt one in a group (`deal.oneIn`), a clue's group and its
      * value there. */
@@ -108,7 +111,7 @@ export interface DealBase<C extends Clues<C>> {
   readonly rs: RandomState;
   readonly sp: GridSpace;
   readonly variations: readonly string[];
-  readonly given: ReturnType<typeof givenOf>;
+  readonly given: Given;
   board(clues: C): FillBoard<C>;
   /** Whether the ladder up to `cap` finishes the board of `clues`. */
   finishes(clues: C, cap: number | Parameters<typeof solveBoard>[2]): boolean;
@@ -138,6 +141,31 @@ export interface DealContext<C extends Clues<C>> extends DealBase<C> {
   shortOfLowest: number;
 }
 
+/** What the deal holds of a board of `p` before it draws: the sizes and tally
+ * the params give, the clues of the squares off its outline, and the sizes
+ * read off those. */
+export function givenBy<C extends Clues<C>>(
+  module: DealtFillModule<C>,
+  deal: FillDeal,
+  p: FillParams,
+  sp: GridSpace,
+): Given {
+  let given: Record<string, unknown> = { ...givenOf(deal, p) };
+  const { outline } = deal;
+  if (outline !== undefined) {
+    const on = outlineOn(outline, sizesOf(p), variationsOf(p));
+    const off = offOutline(on, sp.w, sp.h);
+    given[outline.off] = clueList(
+      off,
+      off.map(() => 0),
+      sp.cells.length,
+    );
+  }
+  if (module.readSizes !== undefined)
+    given = { ...given, ...module.readSizes(sp, given as unknown as C) };
+  return given as Given;
+}
+
 export function dealBase<C extends Clues<C>>(
   module: DealtFillModule<C>,
   deal: FillDeal,
@@ -155,7 +183,7 @@ export function dealBase<C extends Clues<C>>(
     rs,
     sp,
     variations,
-    given: givenOf(deal, p),
+    given: givenBy(module, deal, p, sp),
     board,
     finishes: (clues, cap) =>
       solveBoard(module, board(clues), cap).verdict === "solved",
@@ -169,9 +197,13 @@ export function dealContext<C extends Clues<C>>(
   rs: RandomState,
 ): DealContext<C> {
   const base = dealBase(module, deal, p, rs);
+  const sizes: Record<string, number> = { ...sizesOf(p) };
+  // The sizes read off the board, which a sampler and `tourSteps` read too.
+  for (const [k, v] of Object.entries(base.given))
+    if (typeof v === "number") sizes[k] = v;
   return {
     ...base,
-    sizes: sizesOf(p),
+    sizes,
     thorough: deal.thorough === undefined || isOn(deal, p, deal.thorough),
     hide: hideSettingsOf<C>(deal, p, base.variations),
     spent: { moves: 0 },

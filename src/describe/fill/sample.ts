@@ -441,15 +441,13 @@ export function tourStepsOf(json: DescriptionJson, env: Env): string[] {
   });
   out.emit("return steps;");
   const body = [...scratch.map((s) => `  ${s}`), ...out.text()];
-  const sizes = [...read].sort().map((n) => JSON.stringify(n));
+  for (const n of read) env.sizes.read.add(n);
   return [
     "",
     "/** The squares a tour may go to from each square. */",
     `export function tourSteps(${[
       param("sp", "GridSpace", body),
-      sizes.length === 0
-        ? "_cl: object"
-        : `cl: Readonly<Record<${sizes.join(" | ")}, number>>`,
+      param("cl", "Dealt", body),
     ].join(", ")}): number[][] {`,
     ...body,
     "}",

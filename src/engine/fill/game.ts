@@ -612,9 +612,9 @@ export function fillGame<C extends Clues<C> & object>(
     if (play.sets !== undefined || play.dictionary !== undefined) ui.spotItem = null;
     // The app reads a `Ui` with a pencil mode as one that takes notes.
     if (play.tie !== undefined) Object.assign(ui, { pencilMode: false, pin: null });
-    // A hexagon's store has no cell at its top left; the cursor starts on
+    // A sheared store has no cell at its top left; the cursor starts on
     // the first that is the board's.
-    if (module.hexagon !== undefined)
+    if (module.deal?.outline?.shape === "sheared")
       ui.cursor.x =
         Array.from({ length: b.w }, (_, x) => x).find((x) =>
           inHexagon(b.w, b.h, x, 0),
@@ -642,7 +642,7 @@ export function fillGame<C extends Clues<C> & object>(
     validateParams: params.validateParams,
     ...(deal.square === true
       ? { notApplicable: { transposeParams: SQUARE_GRID } }
-      : deal.hexagon !== undefined
+      : deal.outline !== undefined && deal.outline.shape !== "square"
         ? { notApplicable: { transposeParams: HEXAGON } }
         : { transposeParams: transposeDimensions() }),
     paramConfig: params.paramConfig,

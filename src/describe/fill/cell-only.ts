@@ -78,9 +78,9 @@ const CELL_ONLY: readonly {
     says: (json) => json.play?.gaps !== undefined,
   },
   {
-    at: "space hexagon",
+    at: "space outline",
     why: "the half grid is the square grid's",
-    says: (json) => json.space.grid?.hexagon !== undefined,
+    says: (json) => json.space.grid?.outline !== undefined,
   },
   {
     at: "play straight",

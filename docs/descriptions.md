@@ -308,6 +308,16 @@ description author acts on:
   six neighbors are `adj8` less the diagonal that runs with the shear, and
   the squares outside the hexagon are a clue whose meaning places a value
   of their own (Bricks' `around` and `hole`).
+- **A board's shape is its outline** (`space.grid.outline`): the squares of
+  the store off the board hold the clue kind `off`, whose meaning gives them
+  a value no other square takes. A rule, a deducing rule or a place
+  technique that says "a value is nowhere else" has to leave those squares
+  out, since they all share that value (the `winding` fixture's `once`; the
+  soundness check finds it). Where the shape is a setting's, the choices say
+  it (`outline:`), and `id:` names the off kind as a stream's `capitals`. A
+  size the board's clues decide, as a path's last number is, is read off
+  them (`sizes`' `of`), and a definition or the tour's `step` reads it as any
+  size.
 - **`stretch(L, c, S)` is the run of the cells `S` along the line `L` that
   holds `c`**, in the line's order, none where `S` does not hold `c`. A
   line's segments are read by binding a cell of each, since no sort is a set

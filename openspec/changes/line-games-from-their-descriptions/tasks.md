@@ -1,7 +1,7 @@
 ## Next
 
-2.8c, Ascent's shapes. The change is not split: design.md § "Decisions" 3
-allows it, nothing needs it.
+2.8c2, Ascent's mode letter. The change is not split: design.md
+§ "Decisions" 3 allows it, nothing needs it.
 
 ## 1. Design
 
@@ -128,10 +128,18 @@ reads its gap entry again against its tree and records how much of its
         compiled `domainHolds` and `domainMost`, `WideCellMarks`, and
         `play.sequence` naming the given numbers, on a `winding` fixture.
   - [x] 2.8b The deal (gap 2): `sample.tour`, numbers as a `stream` apart
-        `_`, a wide `aux`, on `winding`. Walled squares come with 2.8c;
+        `_`, a wide `aux`, on `winding`. Walled squares came with 2.8c;
         Ascent's ladder is timed at 2.8h (the fixture's 9x9: under 40 ms).
-  - [ ] 2.8c Shapes a setting gives: hexagon, honeycomb and a walled rim
-        (gaps 4, 5), and the ID's mode letter with its refusals (gap 6).
+  - [x] 2.8c Shapes a setting gives: `space.grid.outline`, walls as capital
+        runs and a size off the clues, on `winding` (gaps 4, 5's walls). The
+        rim's numbers go with the arrows at 2.8d.
+  - [ ] 2.8c2 The ID's mode letter with its refusals (gap 6): one letter
+        says the ruleset, shape and Edges together.
+        Design 2026-12-14, not built: a setting kind giving each letter's
+        values for the three fields, so the Custom dialog stays as it is.
+        Refusals to match are `validateParams`, `lacksTier` (as the deal's
+        `unreached`), Edges' `only`, and a d-less Edges ID reading as Normal
+        (`ascent/index.ts`).
   - [ ] 2.8d Numbers moved out to rim arrows by a matching (gap 3).
   - [ ] 2.8e Drawing: numbers, the path and its arrows, the end candidates,
         hexagons drawn and picked (gaps 7, 8). `play.sequence` likely becomes

@@ -1110,10 +1110,12 @@ grid shapes in one game. The draw side is [`rendering.md`](./rendering.md).
 A game may store an odd-shaped board in a padded rectangle and shear it on
 draw: the backing array is wider than the user's size, the unused corners
 hold an out-of-bounds sentinel, and each row is drawn offset by half a tile
-a row. A fill game declares it as `space.grid.hexagon` (Bricks): the store,
-the mask and the shift are
+a row. A fill game declares it as `space.grid.outline` (Bricks, `shape:
+sheared`): the shapes are
+[`describe-runtime/outline.ts`](../src/engine/solve/describe-runtime/outline.ts),
+the sheared store and shift
 [`describe-runtime/hexagon.ts`](../src/engine/solve/describe-runtime/hexagon.ts),
-the corners a clue kind that forces them clear.
+and the squares off the board a clue kind of their own.
 
 - **The mask and the neighbor table are logic, not display.** They decide
   how many playable cells the desc encodes and drive validity, so a bug

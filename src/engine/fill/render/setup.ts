@@ -128,7 +128,7 @@ export function fillSetup<C extends Clues<C>>(
   const centered = centerKinds.length > 0;
   const gapKinds = gapKindsOf<C>(play);
   const gapped = gapKinds.length > 0;
-  const hexagon = module.hexagon !== undefined;
+  const hexagon = module.deal?.outline?.shape === "sheared";
   /** On a board of numbers (`play.numbers`), each value is drawn as its
    * glyph. */
   const typed = play.numbers !== undefined;

@@ -52,7 +52,7 @@ sizes:
 space:
   # The hexagon is held sheared, a parallelogram half its height wider than
   # it, the two corners outside it holes.
-  grid: { w: "w", h: "h", hexagon: { outside: hole } }
+  grid: { w: "w", h: "h", outline: { off: hole, shape: sheared } }
   units: []
 answer:
   # 1 is a shaded brick, 2 a clear square.

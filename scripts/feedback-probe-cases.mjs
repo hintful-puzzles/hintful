@@ -4221,6 +4221,43 @@ export const MODULES = [
     ],
   },
   // A wide domain: the values past what a mask holds.
+  // An outline a setting shapes, its walls in the ID, and a size read off them.
+  {
+    module: "src/engine/solve/describe-runtime/outline.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "onOutline",
+        why: "a hexagon keeps the far corner it trims",
+        find: "&& w - 1 - i + (h - 1 - j) >= corner",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/segments/stream.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "readStream",
+        why: "a run of capitals is read one square short",
+        find: "r.char().charCodeAt(0) - 64",
+        replace: "r.char().charCodeAt(0) - 65",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/board.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "newBoard",
+        why: "a board holds no size read off its clues",
+        find: "if (module.readSizes !== undefined)",
+        replace: "if (module.readSizes === null)",
+      },
+    ],
+  },
   // A wide domain's answer and a dealt tour.
   {
     module: "src/engine/fill/answer.ts",

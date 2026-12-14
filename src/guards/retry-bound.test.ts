@@ -119,6 +119,9 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/position/path-deal.ts › grow": [
     "a path takes an empty cell each pass, or it stops",
   ],
+  "engine/generate/paths.ts › growTour": [
+    "backbites that lengthen nothing count to STALL",
+  ],
   "engine/generate/rim-walk.ts › spreadOnes": [
     "each bend leaves one line fewer with a clue of 1, or it stops",
   ],

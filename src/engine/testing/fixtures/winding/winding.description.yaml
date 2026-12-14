@@ -1,45 +1,84 @@
 # yaml-language-server: $schema=../../../../describe/description.schema.json
 
-# A fixture, not a game: the squares numbered along one path, each step to a
-# square beside, corners included, some numbers given. For the fill engine's
-# tests of a dealt tour and of a domain past what a mask holds (`wide: true`), on a description
-# that names no game.
+# A fixture, not a game: the squares of a board numbered along one path, each
+# step to a square beside, corners included, some numbers given. For the fill
+# engine's tests of a dealt tour, of a domain past what a mask holds
+# (`wide: true`), of a board whose outline a setting shapes and a variation
+# rims, and of a size read off the clues, on a description that names no game.
 game: winding
 produces: numbers
 sizes:
   w: { min: 2, max: 9 }
   h: { min: 2, max: 9 }
+  # Which outline the board has: 0 the rectangle, 1 sheared, 2 hexagonal.
+  shape: { min: 0, max: 2 }
+  # The last number of the path, as many as the squares on the board.
+  top: { min: 1, of: "count(c in cells where clue(wall, c) = none)" }
 space:
-  grid: { w: "w", h: "h" }
+  grid: { w: "w", h: "h", outline: { off: wall, shape: { by: shape }, rim: Framed } }
   units: []
 answer:
+  # A square off the board holds top + 1.
   value:
     sort: cell
     wide: true
-    domain: "range(1, |cells|)"
+    domain: "{d in range(1, top + 1) where (d <= top and clue(wall, c) = none) or (d = top + 1 and clue(wall, c) != none)}"
 define:
+  # The squares beside c, corners included: a sheared board's and a
+  # hexagonal one's two diagonals that run with the shear are no neighbors.
+  nbr(c): "{p in adj8(c) where shape = 0 or x(p) - x(c) != y(p) - y(c)}"
+
   # Whether some square holds number n.
   held(n): "count(x in cells where value(x) = n) > 0"
 shape:
-  - "forall c in cells where value(c) < |cells|, p in cells where value(p) = value(c) + 1: p in adj8(c)"
-  - "forall c in cells: count(x in cells where value(x) = value(c)) = 1"
+  - "forall c in cells where value(c) < top, p in cells where value(p) = value(c) + 1: p in nbr(c)"
+  - "forall c in cells where value(c) <= top: count(x in cells where value(x) = value(c)) = 1"
 rules:
-  dealt: "forall c in cells: clue(number, c) = none or clue(number, c) <= w * h"
+  dealt: "top = count(c in cells where clue(wall, c) = none)"
 clues:
   number:
     at: cell
     value: "range(1, w * h)"
     means: "value(at) = v"
+  # A square off the board.
+  wall:
+    at: cell
+    value: "range(0, 0)"
+    means: "value(at) = top + 1"
+variations:
+  # A ring of squares off the board round it.
+  Framed:
+    add: {}
+settings:
+  shape:
+    kind: choice
+    gives: size
+    kw: board-shape
+    name: Board shape
+    doc: The outline of the board.
+    letter: m
+    choices:
+      - { name: Rectangle, outline: square }
+      - { name: Honeycomb, outline: sheared }
+      - { name: Hexagon, outline: hexagonal }
+  Framed:
+    kind: flag
+    gives: variation
+    letter: F
+    kw: framed
+    name: Framed
+    words: framed
+    rule: a ring of squares round the grid is left out.
 freedom: { kind: fill }
 deal:
   answer: a path through every square, each number beside the next
   number: as many hidden as the board stays at its tier
   tier: one of the tiers
   sample:
-    tour: { step: "p in adj8(c)" }
+    tour: { step: "p in nbr(c)" }
   hide: number
 id:
-  - { digits: number, apart: "_" }
+  - { digits: number, apart: "_", capitals: wall }
 tierLetters: en
 play:
   sequence: number
@@ -57,20 +96,20 @@ techniques:
     as: once
     tier: Easy
     with:
-      peer: "p in cells where p != c and not known(p)"
+      peer: "p in cells where clue(wall, c) = none and p != c and not known(p)"
   - kind: one.place
     as: onlySquare
     tier: Easy
     with:
-      group: "n in range(1, |cells|) where not held(n)"
+      group: "n in range(1, top) where not held(n)"
       set: cells
       value: n
   - id: nextTo
     tier: Easy
     for: >-
-      c in cells where known(c),
-      m in {value(c) - 1, value(c) + 1} where m >= 1 and m <= |cells| and not held(m)
-    conclude: "forall p in cells where m in cand(p) and p not in adj8(c): strike(p, m)"
+      c in cells where known(c) and clue(wall, c) = none,
+      m in {value(c) - 1, value(c) + 1} where m >= 1 and m <= top and not held(m)
+    conclude: "forall p in cells where m in cand(p) and p not in nbr(c): strike(p, m)"
   - kind: one.cell
     as: onlyNumber
     tier: Normal

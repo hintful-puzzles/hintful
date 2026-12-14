@@ -42,7 +42,7 @@ import { hideFormulasOf, hideOf, symmetricOf } from "./fill/hide.ts";
 import {
   checkNamed,
   checkSegments,
-  hexagonOf,
+  outlineOf,
   segmentNames,
 } from "./fill/id-checks.ts";
 import { Letters } from "./fill/letters.ts";
@@ -131,12 +131,12 @@ function dealOf(
   const id =
     json.id ?? kinds.map((k, i) => ({ numbers: k, ...(i > 0 ? { before: "," } : {}) }));
   const isMarker = (kind: string): boolean => markerKind(d, kind);
-  const hexagon = hexagonOf(json, isMarker);
+  const outline = outlineOf(json, isMarker);
   // The tally is the params', which the ID does not write.
   // Nor a spelled kind, which is read off the letters.
   const spelled = spelledKindsOf(json);
   const written = kinds.filter((k) => k !== tallyKindOf(json) && !(k in spelled));
-  checkNamed(id, [...written, ...partitions], hexagon?.outside ?? null);
+  checkNamed(id, [...written, ...partitions], outline?.off ?? null);
   checkSegments(id, d, env, json);
   const hide = hideOf(json, d, settings);
   const hides = hide !== null;
@@ -230,7 +230,7 @@ function dealOf(
   const deal = {
     ...(grid !== undefined && grid.w === grid.h ? { square: true } : {}),
     ...present("parts", partsSpaceOf(json)),
-    ...(hexagon === null ? {} : { hexagon }),
+    ...present("outline", outline),
     settings,
     sample: withBuildReads(dealtSample(json, d, sample, settings), d),
     ...present("hide", hide),

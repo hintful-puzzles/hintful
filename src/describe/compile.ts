@@ -64,6 +64,7 @@ import {
 } from "./description.ts";
 import { type Binder, type Expr, parse } from "./expr.ts";
 import { refuseCellOnly } from "./fill/cell-only.ts";
+import { readSizesOf } from "./fill/derived-sizes.ts";
 import { blocksOf, boxesDealtBy } from "./fill/partitions.ts";
 
 // --- modules ----------------------------------------------------------------
@@ -469,6 +470,7 @@ export function compileGame(
   const broken = Out.own("violations", () => violationsOf(json, d, env));
   const measured = grid === null ? (e: Expr) => e : measuredBy(grid);
   const fill = Out.own("", () => fillOf(json, d, env, measured));
+  const readSizes = Out.own("readSizes", () => readSizesOf(json, env));
   const pointed = calloutsBlock(
     json,
     { ...env, answer: { repeats: d.repeat !== null } },
@@ -570,13 +572,6 @@ export function compileGame(
             `export const boxes = ${JSON.stringify({ name: boxes, blocks: boxBlocks, ...(dealtBy === null ? {} : { dealtBy }) })} as const;`,
             "",
           ]),
-    ...(space.grid?.hexagon === undefined
-      ? []
-      : [
-          "/** The board is a hexagon, its store's corners holding this kind. */",
-          `export const hexagon = ${JSON.stringify(space.grid.hexagon)} as const;`,
-          "",
-        ]),
     ...(space.edges === "king"
       ? [
           "/** A diagonal neighbor is across an edge too: the engine builds the",
@@ -805,6 +800,7 @@ export function compileGame(
     "",
     ...broken,
     ...fill,
+    ...readSizes,
     "",
     ...pointed,
     "/** The statements a violation names, so a game that draws one its own",
