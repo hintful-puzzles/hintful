@@ -40,7 +40,7 @@ import type { FillHint, FiringFillHint, fillHint } from "./hint.ts";
 import { applyMove, type FillMove } from "./notes.ts";
 import { type FillUi, isLineValue } from "./play.ts";
 import { aidedPress } from "./tiling-aid.ts";
-import { tilingBorder, tilingPoint } from "./tiling-geometry.ts";
+import { tilingGridPoint, tilingPoint } from "./tiling-geometry.ts";
 
 interface Tiled {
   readonly tileSize: number;
@@ -50,11 +50,7 @@ const gridOf = <C>(b: FillBoard<C>): Grid => b.tiling as Grid;
 
 /** The edge nearest pixel `p`, or `null` off the grid. */
 function edgeAt(g: Grid, ts: number, p: Point): number | null {
-  const border = tilingBorder(ts);
-  // Truncated as upstream's integer division: grid coordinates are negative
-  // on several tilings, and in the margin, where rounding down would differ.
-  const x = Math.trunc(((p.x - border) * g.tileSize) / ts) + g.lowestX;
-  const y = Math.trunc(((p.y - border) * g.tileSize) / ts) + g.lowestY;
+  const { x, y } = tilingGridPoint(g, ts, p);
   return gridNearestEdge(g, x, y)?.index ?? null;
 }
 

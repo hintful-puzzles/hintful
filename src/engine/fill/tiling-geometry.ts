@@ -32,3 +32,14 @@ export function tilingPoint(g: Grid, ts: number, x: number, y: number): Point {
     y: Math.round(((y - g.lowestY) * ts) / g.tileSize) + border,
   };
 }
+
+/** The grid point under pixel `p`, the other way from {@link tilingPoint}. */
+export function tilingGridPoint(g: Grid, ts: number, p: Point): Point {
+  const border = tilingBorder(ts);
+  // Truncated as upstream's integer division: grid coordinates are negative
+  // on several tilings, and in the margin, where rounding down would differ.
+  return {
+    x: Math.trunc(((p.x - border) * g.tileSize) / ts) + g.lowestX,
+    y: Math.trunc(((p.y - border) * g.tileSize) / ts) + g.lowestY,
+  };
+}
