@@ -1,19 +1,16 @@
 ## Next
 
-2.10e onwards, the change's last game, then 3.1 and 3.2. For 2.10e: the
-drawing reads `SQUARE` ring, outline and stripes marks, `ASKED_WIRE` and
-`WIRE_SIDE`; the gesture takes an edit of one turn, one lock or one side.
-For 2.10f: the
-flip's description takes the `turning` fixture's `deal:` and `barriers`
-setting. IDs to keep: `{w}x{h}[w][b{p}]d{e|u}`, no `d` Easy, `a` unused.
-The size refusals (`state.ts` `validateParams`, `unreasonableRefusal`) and
-the barriers' "N% barriers" label are still the flip's. Deals matched the
-hand-written game's ID for ID on 55 of 56 seeds (2026-12-14, one walled
-Unreasonable board apart); time 9x11 wrapping Unreasonable at the flip, its
-uniqueness check running the whole ladder.
-`born-game-cases.test.ts` ran at 117 of its 120 s file budget on
-2026-12-14: with Net's cases, spread it (`docs/testing.md` § "A sweep too
-long for one worker"), minding its one snapshot file.
+**CI is red until 2.10e, so do it first** (2026-12-14): `play-out`,
+`warm-repaint` and `mark-collisions` fail on the `turning` fixture for want of
+a hint, and the push hook skips them (`npx vitest run src/guards src/puzzle -t
+turning`). Its drawing reads `SQUARE` ring, outline and stripes marks,
+`ASKED_WIRE` and `WIRE_SIDE`; the gesture takes an edit of one turn, one lock
+or one side. Then 2.10f, 3.1 and 3.2. For 2.10f: take the `turning` fixture's
+`deal:`, `barriers` and `boardTiers`. IDs to keep: `{w}x{h}[w][b{p}]d{e|u}`,
+no `d` Easy, `a` unused. Net's size refusals (`state.ts`) and "N% barriers"
+label are still the flip's. Time 9x11 wrapping Unreasonable, and spread
+`born-game-cases.test.ts` (118 of 120 s, one snapshot file; `docs/testing.md`
+§ "A sweep too long for one worker").
 
 ## 1. Design
 

@@ -181,6 +181,13 @@ deal:
     turned:
       walls: barriers
       quick: [fitLock, fitNote, loopLock, loopNote]
+  # A strip's network is the strip, the ladder settles every network and set
+  # of walls on the smallest boards, and a bordered 4x4 is too rare to deal.
+  unreached:
+    - tiers: [Unreasonable]
+      when: "w = 1 or h = 1 or w <= 3 and h <= 3"
+    - tiers: [Unreasonable]
+      when: "wrap = 0 and (w <= 4 and h <= 4 or w = 2 and h <= 6 or h = 2 and w <= 6)"
 play:
   turns:
     piece: piece
@@ -192,7 +199,8 @@ play:
     2: { does: note that none crosses it, key: X, paint: cross }
   primary: 1
   secondary: 2
-  boards: [3x3]
+  boards: [3x3, 5x5]
+  boardTiers: { 3x3: [Easy, Easy] }
   hintMarks:
     ring: what the step decides.
     outline: what the step reasons from.

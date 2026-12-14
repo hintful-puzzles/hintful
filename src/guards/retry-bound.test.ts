@@ -141,13 +141,16 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "games/mines/solver.ts › ladderSolve": [
     "each pass deduces a square or perturbs, and a perturbation settles the set it was asked about or gives up",
   ],
+  "engine/fill/deal/turned.ts › network": [
+    "a pass that does not reduce the ambiguous sections regenerates, under `attempt`",
+  ],
   "games/net/generator.ts › network": [
     "a pass that does not reduce the ambiguous sections regenerates, under `attempt`",
   ],
-  "games/net/generator.ts › perturb": [
+  "engine/generate/wire-network.ts › perturb": [
     "two wall-followers round a finite loop, ending when either closes",
   ],
-  "games/net/generator.ts › shuffle": [
+  "engine/generate/wire-network.ts › scrambleTurns": [
     "stalled rounds count to MAX_STALLED_ROUNDS, and a worse round reshuffles under `attempt`",
   ],
   "engine/generate/rectangles.ts › rectangleDivision": ["covers a square each pass"],
