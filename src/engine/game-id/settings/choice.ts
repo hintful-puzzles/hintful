@@ -1,9 +1,10 @@
 /** A setting that is one of its choices: a size the rules read, each value
  * a ruleset, or a setting of the deal. */
 
-import { DIFFICULTY_KW, noSuchTier } from "../../contract/difficulty.ts";
+import { noSuchTier } from "../../contract/difficulty.ts";
 import type { ParamConfigItem } from "../../contract/game.ts";
 import type { Symmetry } from "../../generate/symmetry.ts";
+import { type OnlyOf, onlyWith } from "../only.ts";
 import { num, type ParamsSegment } from "../params-codec.ts";
 import { rulesetItem } from "../ruleset.ts";
 import { beyond, type SizeBounds } from "./bounds.ts";
@@ -45,6 +46,8 @@ export interface Choice {
   /** The tiers it takes, by index, where not every one: its `only`
    * (`game-id/only.ts`). */
   readonly tiers?: readonly number[];
+  /** What else it leaves of the other fields, by their `kw` (`only.ts`). */
+  readonly only?: OnlyOf;
   /** The symmetry it keeps, where the setting is a symmetry. */
   readonly symmetry?: Symmetry;
   /** Where it is a ruleset: its rule, and the narrowest board it has an
@@ -73,6 +76,8 @@ export interface ChoiceSetting extends SettingBase, Partial<SettingField> {
   readonly gives?: "size" | "ruleset";
   readonly from: number;
   readonly default: number;
+  /** Written by a setting that writes several as one letter, not by itself. */
+  readonly coded?: true;
   readonly choices: readonly Choice[];
 }
 
@@ -190,8 +195,7 @@ export const choice: SettingKind<ChoiceSetting> = {
   items(s, cx) {
     const get = (p: BoardParams) => choiceOf(s, p);
     const set = (p: BoardParams, v: number) => setChoice(s, p, v);
-    const onlyOf = (c: Choice) =>
-      c.tiers === undefined ? null : { [DIFFICULTY_KW]: c.tiers };
+    const onlyOf = (c: Choice) => onlyWith(c);
     if (isRuleset(s))
       return [
         rulesetItem<BoardParams>(
@@ -237,6 +241,7 @@ export const choice: SettingKind<ChoiceSetting> = {
     return [item];
   },
   segments(s, config) {
+    if (s.coded === true) return { here: [] };
     if (s.letter === undefined) return { here: [codesSegment(s)] };
     const access = {
       get: (p: BoardParams) => s.from + choiceOf(s, p),

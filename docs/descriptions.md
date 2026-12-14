@@ -255,6 +255,12 @@ description cannot: the rules for writing one, and why.
   A born game's compiled `<id>.game.ts` is `fillGame` of its module, or
   `positionGame` of a planning game's
   (§ "A planning game's position and moves").
+- **A setting that restricts another says so in the description** (a choice's
+  or a variation's `tiers` and `only`), and the dialog, the refusal and the
+  help follow (`engine/game-id/only.ts`). A field that restricts others may
+  itself be restricted by the ruleset alone, which that file refuses at run
+  time, not the compiler. Upstream's one letter for several settings is a
+  `code` setting, not a setting that keeps the combined value.
 
 ## The formula syntax
 

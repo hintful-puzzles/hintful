@@ -4,8 +4,9 @@
  * `desc.ts`'s.
  */
 
-import { difficultyItem, noSuchTier } from "../contract/difficulty.ts";
+import { DIFFICULTY_KW, difficultyItem, noSuchTier } from "../contract/difficulty.ts";
 import type { ParamConfigItem } from "../contract/game.ts";
+import { offeredChoices } from "../game-id/only.ts";
 import { dimensionParamConfig, parseConfigInt } from "../game-id/params.ts";
 import {
   choice,
@@ -38,7 +39,11 @@ import {
 } from "../game-id/settings/tiers.ts";
 import type { Under } from "../game-id/settings/under.ts";
 import type { Symmetry } from "../generate/symmetry.ts";
-import type { Outline } from "../solve/describe-runtime/outline.ts";
+import {
+  type Outline,
+  outlineOn,
+  outlineRefusal,
+} from "../solve/describe-runtime/outline.ts";
 import {
   type ClueList,
   type GridSpace,
@@ -405,6 +410,9 @@ export function startSettings(
   return out;
 }
 
+/** The tier of params being read, until a segment names one. */
+const UNNAMED = -1;
+
 /**
  * The params' custom form and codec: the grid's size, or its blocks; the
  * settings written after it; the tier by its letter, which only a full ID
@@ -494,35 +502,50 @@ export function fillParams(
     segmentsOf
       .filter(({ s }) => !sizesGrid(s) && (s.after === "tier") === (after === "tier"))
       .flatMap((x) => x.here);
-  const { unnamedTier } = deal;
   // What a params string is read over, its segments setting what it names.
-  const unread =
-    unnamedTier === undefined
-      ? defaults
-      : (): FillParams => ({ ...defaults(), diff: unnamedTier });
+  const unread = (): FillParams => ({ ...defaults(), diff: UNNAMED });
+  // The tier a string naming none reads as: the deal's, or the default
+  // board's, and where the settings it names do not take that one, the next
+  // they do.
+  const unnamed = (p: FillParams): number => {
+    const wanted = deal.unnamedTier ?? defaults().diff;
+    const offered = offeredChoices(paramConfig, DIFFICULTY_KW, (i) => i.get(p));
+    if (offered === null || offered.includes(wanted)) return wanted;
+    return offered.find((t) => t > wanted) ?? offered.at(-1) ?? wanted;
+  };
+  const codec = paramsCodec(unread, [
+    ...(grid !== null
+      ? segmentsOf.filter(({ s }) => s === grid).flatMap((x) => x.here)
+      : [deal.square === true ? size(paramConfig, "grid-size") : dims(paramConfig)]),
+    ...here("size"),
+    // After the settings written with the size: upstream's Rectangles
+    // writes its `a` after its `e`.
+    ...unused("size"),
+    ...(deal.tierFlag === undefined ? [] : [tierFlagSegment(deal.tierFlag)]),
+    ...(deal.tierAliases === undefined ? [] : [tierAliasSegment(deal.tierAliases)]),
+    choice(paramConfig, "d", "difficulty", deal.tierLetters, { full: true }),
+    ...unused("tier"),
+    ...here("tier"),
+    ...segmentsOf.flatMap((x) => (x.last === undefined ? [] : [x.last])),
+  ]);
   return {
     paramConfig,
-    ...paramsCodec(unread, [
-      ...(grid !== null
-        ? segmentsOf.filter(({ s }) => s === grid).flatMap((x) => x.here)
-        : [deal.square === true ? size(paramConfig, "grid-size") : dims(paramConfig)]),
-      ...here("size"),
-      // After the settings written with the size: upstream's Rectangles
-      // writes its `a` after its `e`.
-      ...unused("size"),
-      ...(deal.tierFlag === undefined ? [] : [tierFlagSegment(deal.tierFlag)]),
-      ...(deal.tierAliases === undefined ? [] : [tierAliasSegment(deal.tierAliases)]),
-      choice(paramConfig, "d", "difficulty", deal.tierLetters, { full: true }),
-      ...unused("tier"),
-      ...here("tier"),
-      ...segmentsOf.flatMap((x) => (x.last === undefined ? [] : [x.last])),
-    ]),
+    encodeParams: codec.encodeParams,
+    decodeParams(s) {
+      const p = codec.decodeParams(s);
+      if (p.diff === UNNAMED) p.diff = unnamed(p);
+      return p;
+    },
     validateParams(p, full) {
       // Returned as the call, so the refusal scan reads its sentences; the
       // second call is made only on a refusal.
       for (const s of deal.settings)
         if (fillSettingRefusal(s, p, full, cx) !== null)
           return fillSettingRefusal(s, p, full, cx);
+      if (deal.outline !== undefined) {
+        const on = outlineOn(deal.outline, sizesOf(p), variationsOf(p));
+        if (outlineRefusal(on, p.w, p.h) !== null) return outlineRefusal(on, p.w, p.h);
+      }
       // The pieces fit where they can be laid on the board, taken upright.
       const { sample } = deal;
       if (

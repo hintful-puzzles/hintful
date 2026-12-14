@@ -4,6 +4,7 @@
 import { noSuchTier } from "../../contract/difficulty.ts";
 import type { ParamConfigItem } from "../../contract/game.ts";
 import { modifierItem } from "../modifier.ts";
+import { type OnlyOf, onlyWith } from "../only.ts";
 import { flag as flagSegment, num } from "../params-codec.ts";
 import { beyond, type SizeBounds } from "./bounds.ts";
 import {
@@ -33,6 +34,12 @@ export interface FlagSetting extends SettingBase, SettingField {
   readonly written?: "off" | "offAlone";
   readonly onBelow?: number;
   readonly gives?: "variation";
+  /** Written by a setting that writes several as one letter, not by itself. */
+  readonly coded?: true;
+  /** Of a variation, the tiers it takes and what it leaves of the other
+   * fields while on, by their `kw` (`only.ts`). */
+  readonly tiers?: readonly number[];
+  readonly only?: OnlyOf;
   /** A variation's rule and what else its help entry says. */
   readonly rule?: string;
   readonly note?: string;
@@ -128,6 +135,7 @@ export const flag: SettingKind<FlagSetting> = {
       .map((x) => x.id);
     if (s.rule === undefined || typeof s.words !== "string")
       throw new Error(`settings: ${s.id} gives a variation, and has no rule or words`);
+    const only = onlyWith(s);
     const item: ParamConfigItem<BoardParams> = modifierItem<BoardParams>({
       kw: s.kw,
       name: s.name,
@@ -137,6 +145,7 @@ export const flag: SettingKind<FlagSetting> = {
       slot: "tail",
       rule: s.rule,
       ...(s.note === undefined ? {} : { note: s.note }),
+      ...(only === null ? {} : { only }),
       get: (p) => variationsOf(p).includes(s.id),
       // In the settings' order, whichever is set first, after any the
       // sizes put on (dealt blocks), and absent where none is on.
@@ -152,6 +161,7 @@ export const flag: SettingKind<FlagSetting> = {
     return [item];
   },
   segments(s, config) {
+    if (s.coded === true) return { here: [] };
     if (s.written === "offAlone")
       return {
         here: [flagSegment(config, s.letter, s.kw, { full: true, means: false })],

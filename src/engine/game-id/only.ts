@@ -9,6 +9,7 @@
  * entry ({@link onlySentences}).
  */
 
+import { DIFFICULTY_KW } from "../contract/difficulty.ts";
 import type { ParamConfigItem } from "../contract/game.ts";
 import type { ConfigNarrowing } from "../contract/types.ts";
 import { RULESET_KW } from "./ruleset.ts";
@@ -22,6 +23,38 @@ export type OnlyOf = Readonly<Record<string, Only>>;
 
 type ChoicesItem<P> = Extract<ParamConfigItem<P>, { type: "choices" }>;
 type BooleanItem<P> = Extract<ParamConfigItem<P>, { type: "boolean" }>;
+
+/** `only` with what `tiers`, a list of the tiers taken, leaves of the
+ * difficulty, or `null` where it leaves every field whole. */
+export const onlyWith = ({
+  only,
+  tiers,
+}: {
+  readonly only?: OnlyOf;
+  readonly tiers?: readonly number[];
+}): OnlyOf | null =>
+  only === undefined && tiers === undefined
+    ? null
+    : { ...only, ...(tiers === undefined ? {} : { [DIFFICULTY_KW]: tiers }) };
+
+/** The choices the other fields' values leave of the choices field `kw`, or
+ * `null` where none narrows it. */
+export function offeredChoices<P>(
+  config: readonly ParamConfigItem<P>[],
+  kw: string,
+  read: (item: ParamConfigItem<P>) => number | boolean | string,
+): readonly number[] | null {
+  let out: readonly number[] | null = null;
+  for (const { d, narrowed } of narrowings(config)) {
+    if (Number(read(d.by)) !== d.index) continue;
+    for (const n of narrowed) {
+      if (n.item.kw !== kw || typeof n.only === "boolean") continue;
+      const only: readonly number[] = n.only;
+      out = out === null ? only : out.filter((i) => only.includes(i));
+    }
+  }
+  return out;
+}
 
 /** One value of a deciding field, and what the fields are left at it. */
 interface Deciding<P> {

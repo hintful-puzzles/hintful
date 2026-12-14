@@ -4,12 +4,15 @@
 # step to a square beside, corners included, some numbers given. For the fill
 # engine's tests of a dealt tour, of a domain past what a mask holds
 # (`wide: true`), of a board whose outline a setting shapes and a variation
-# rims, and of a size read off the clues, on a description that names no game.
+# rims, of a size read off the clues, and of settings that narrow each other
+# and are written as one letter, on a description that names no game.
 game: winding
 produces: numbers
 sizes:
   w: { min: 2, max: 9 }
   h: { min: 2, max: 9 }
+  # Which squares are neighbors: 0 the four beside, 1 corners included.
+  moves: { min: 0, max: 1 }
   # Which outline the board has: 0 the rectangle, 1 sheared, 2 hexagonal.
   shape: { min: 0, max: 2 }
   # The last number of the path, as many as the squares on the board.
@@ -24,9 +27,11 @@ answer:
     wide: true
     domain: "{d in range(1, top + 1) where (d <= top and clue(wall, c) = none) or (d = top + 1 and clue(wall, c) != none)}"
 define:
-  # The squares beside c, corners included: a sheared board's and a
+  # The squares beside c. Corners included, a sheared board's and a
   # hexagonal one's two diagonals that run with the shear are no neighbors.
-  nbr(c): "{p in adj8(c) where shape = 0 or x(p) - x(c) != y(p) - y(c)}"
+  nbr(c): >-
+    {p in adj8(c) where (moves = 0 and p in adj4(c))
+    or (moves = 1 and (shape = 0 or x(p) - x(c) != y(p) - y(c)))}
 
   # Whether some square holds number n.
   held(n): "count(x in cells where value(x) = n) > 0"
@@ -50,13 +55,35 @@ variations:
   Framed:
     add: {}
 settings:
+  mode:
+    kind: code
+    letter: m
+    # Not the default board's, so the two are told apart.
+    absent: S
+    codes:
+      S: { moves: Sides, shape: Rectangle, Framed: false }
+      C: { moves: Corners, shape: Rectangle, Framed: false }
+      H: { moves: Corners, shape: Honeycomb, Framed: false }
+      X: { moves: Corners, shape: Hexagon, Framed: false }
+      F: { moves: Corners, shape: Rectangle, Framed: true }
+      # A code read and never written.
+      old: { moves: Corners, shape: Rectangle, Framed: false }
+  moves:
+    kind: choice
+    gives: size
+    default: 1
+    choices:
+      - name: Sides
+        rule: each number is beside the next.
+        only: { shape: [Rectangle], Framed: false }
+      - name: Corners
+        rule: each number is beside the next, corners included.
   shape:
     kind: choice
     gives: size
     kw: board-shape
     name: Board shape
     doc: The outline of the board.
-    letter: m
     choices:
       - { name: Rectangle, outline: square }
       - { name: Honeycomb, outline: sheared }
@@ -64,11 +91,11 @@ settings:
   Framed:
     kind: flag
     gives: variation
-    letter: F
     kw: framed
     name: Framed
     words: framed
     rule: a ring of squares round the grid is left out.
+    tiers: [Normal]
 freedom: { kind: fill }
 deal:
   answer: a path through every square, each number beside the next

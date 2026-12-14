@@ -1,12 +1,56 @@
-ok  winding    once                           3  sound    (want sound   )     9 queries    0.3s
-ok  winding    once (planted)                 3  unsound  (want unsound )     1 queries    0.1s   at cell 0
-ok  src/engine/testing/fixtures/winding/winding.description.yaml#once: recorded sound, proved whole on all 1 boards
-ok  winding    onlySquare                     3  sound    (want sound   )     9 queries    2.2s
-ok  winding    onlySquare (planted)           3  unsound  (want unsound )     1 queries    0.1s   at 1
-ok  src/engine/testing/fixtures/winding/winding.description.yaml#onlySquare: recorded sound, proved whole on all 1 boards
-ok  winding    nextTo                         3  sound    (want sound   )     9 queries    0.6s
-ok  winding    nextTo (planted)               3  unsound  (want unsound )     1 queries    0.1s   at cell 0
-ok  src/engine/testing/fixtures/winding/winding.description.yaml#nextTo: recorded sound, proved whole on all 1 boards
-ok  winding    onlyNumber                     3  sound    (want sound   )     9 queries    0.5s
-ok  winding    onlyNumber (planted)           3  unsound  (want unsound )     1 queries    0.1s   at cell 0
-ok  src/engine/testing/fixtures/winding/winding.description.yaml#onlyNumber: recorded sound, proved whole on all 1 boards
+ok  winding moves=0 shape=0 once                           3  sound    (want sound   )     9 queries    0.4s
+ok  winding moves=0 shape=0 once (planted)                 3  unsound  (want unsound )     1 queries    0.0s   at cell 0
+ok  winding moves=0 shape=1 once                           3  sound    (want sound   )     9 queries    0.5s
+ok  winding moves=0 shape=2 once                           3  sound    (want sound   )     9 queries    0.4s
+ok  winding moves=1 shape=0 once                           3  sound    (want sound   )     9 queries    0.5s
+ok  winding moves=1 shape=1 once                           3  sound    (want sound   )     9 queries    0.4s
+ok  winding moves=1 shape=2 once                           3  sound    (want sound   )     9 queries    0.5s
+ok  winding +Framed moves=0 shape=0 once                           3  sound    (want sound   )     9 queries    0.4s
+ok  winding +Framed moves=0 shape=1 once                           3  sound    (want sound   )     9 queries    0.5s
+ok  winding +Framed moves=0 shape=2 once                           3  sound    (want sound   )     9 queries    0.5s
+ok  winding +Framed moves=1 shape=0 once                           3  sound    (want sound   )     9 queries    0.4s
+ok  winding +Framed moves=1 shape=1 once                           3  sound    (want sound   )     9 queries    0.4s
+ok  winding +Framed moves=1 shape=2 once                           3  sound    (want sound   )     9 queries    0.4s
+ok  src/engine/testing/fixtures/winding/winding.description.yaml#once: recorded sound, proved whole on all 12 boards
+ok  winding moves=0 shape=0 onlySquare                     3  sound    (want sound   )     3 queries    0.3s
+ok  winding moves=0 shape=0 onlySquare (planted)           3  unsound  (want unsound )     1 queries    0.1s   at 1
+ok  winding moves=0 shape=1 onlySquare                     3  sound    (want sound   )     3 queries    0.2s
+ok  winding moves=0 shape=2 onlySquare                     3  sound    (want sound   )     3 queries    0.2s
+ok  winding moves=1 shape=0 onlySquare                     3  sound    (want sound   )     3 queries    0.3s
+ok  winding moves=1 shape=1 onlySquare                     3  sound    (want sound   )     3 queries    0.2s
+ok  winding moves=1 shape=2 onlySquare                     3  sound    (want sound   )     3 queries    0.2s
+ok  winding +Framed moves=0 shape=0 onlySquare                     3  sound    (want sound   )     3 queries    0.2s
+ok  winding +Framed moves=0 shape=1 onlySquare                     3  sound    (want sound   )     3 queries    0.2s
+ok  winding +Framed moves=0 shape=2 onlySquare                     3  sound    (want sound   )     3 queries    0.3s
+ok  winding +Framed moves=1 shape=0 onlySquare                     3  sound    (want sound   )     3 queries    0.2s
+ok  winding +Framed moves=1 shape=1 onlySquare                     3  sound    (want sound   )     3 queries    0.2s
+ok  winding +Framed moves=1 shape=2 onlySquare                     3  sound    (want sound   )     3 queries    0.2s
+ok  src/engine/testing/fixtures/winding/winding.description.yaml#onlySquare: recorded sound, proved whole on all 12 boards
+ok  winding moves=0 shape=0 nextTo                         3  sound    (want sound   )     9 queries    0.3s
+ok  winding moves=0 shape=0 nextTo (planted)               3  unsound  (want unsound )     1 queries    0.1s   at cell 0
+ok  winding moves=0 shape=1 nextTo                         3  sound    (want sound   )     9 queries    0.3s
+ok  winding moves=0 shape=2 nextTo                         3  sound    (want sound   )     9 queries    0.3s
+ok  winding moves=1 shape=0 nextTo                         3  sound    (want sound   )     9 queries    0.2s
+ok  winding moves=1 shape=1 nextTo                         3  sound    (want sound   )     9 queries    0.2s
+ok  winding moves=1 shape=2 nextTo                         3  sound    (want sound   )     9 queries    0.3s
+ok  winding +Framed moves=0 shape=0 nextTo                         3  sound    (want sound   )     9 queries    0.3s
+ok  winding +Framed moves=0 shape=1 nextTo                         3  sound    (want sound   )     9 queries    0.3s
+ok  winding +Framed moves=0 shape=2 nextTo                         3  sound    (want sound   )     9 queries    0.3s
+ok  winding +Framed moves=1 shape=0 nextTo                         3  sound    (want sound   )     9 queries    0.2s
+ok  winding +Framed moves=1 shape=1 nextTo                         3  sound    (want sound   )     9 queries    0.3s
+ok  winding +Framed moves=1 shape=2 nextTo                         3  sound    (want sound   )     9 queries    0.2s
+ok  src/engine/testing/fixtures/winding/winding.description.yaml#nextTo: recorded sound, proved whole on all 12 boards
+ok  winding moves=0 shape=0 onlyNumber                     3  sound    (want sound   )     9 queries    0.1s
+ok  winding moves=0 shape=0 onlyNumber (planted)           3  unsound  (want unsound )     1 queries    0.0s   at cell 0
+ok  winding moves=0 shape=1 onlyNumber                     3  sound    (want sound   )     9 queries    0.1s
+ok  winding moves=0 shape=2 onlyNumber                     3  sound    (want sound   )     9 queries    0.2s
+ok  winding moves=1 shape=0 onlyNumber                     3  sound    (want sound   )     9 queries    0.2s
+ok  winding moves=1 shape=1 onlyNumber                     3  sound    (want sound   )     9 queries    0.2s
+ok  winding moves=1 shape=2 onlyNumber                     3  sound    (want sound   )     9 queries    0.2s
+ok  winding +Framed moves=0 shape=0 onlyNumber                     3  sound    (want sound   )     9 queries    0.2s
+ok  winding +Framed moves=0 shape=1 onlyNumber                     3  sound    (want sound   )     9 queries    0.1s
+ok  winding +Framed moves=0 shape=2 onlyNumber                     3  sound    (want sound   )     9 queries    0.1s
+ok  winding +Framed moves=1 shape=0 onlyNumber                     3  sound    (want sound   )     9 queries    0.2s
+ok  winding +Framed moves=1 shape=1 onlyNumber                     3  sound    (want sound   )     9 queries    0.1s
+ok  winding +Framed moves=1 shape=2 onlyNumber                     3  sound    (want sound   )     9 queries    0.1s
+ok  src/engine/testing/fixtures/winding/winding.description.yaml#onlyNumber: recorded sound, proved whole on all 12 boards

@@ -586,6 +586,41 @@ is built and before it is dealt, and SHALL be no setting's to give.
 - **WHEN** a board has squares off it
 - **THEN** its path's last number is the count of the squares left
 
+### Requirement: A born game may write several settings as one code
+
+A description SHALL be able to state a setting written as a letter and a code,
+each code naming a value of each of the same settings, which then take no
+letter of their own, and the code an ID without the letter is read as. Each
+setting it names SHALL give a size or a variation, so a brief ID writes it,
+and SHALL keep its own Custom field.
+
+#### Scenario: A shape, a ruleset and a variation in one letter
+
+- **WHEN** the `winding` fixture's `5x5mF` is read
+- **THEN** it is a rectangle with corners for neighbors and a rim
+
+### Requirement: A born game's settings may leave only some of each other
+
+A choice, and a variation's flag, SHALL be able to state the tiers it takes
+and what it leaves of other settings, which the Custom dialog, the refusal of
+a full ID and the help read. Params naming no tier SHALL be read as the usual
+tier, or where their settings do not take it, the next they do.
+
+#### Scenario: A variation with no Easy
+
+- **WHEN** params put on a variation that takes no Easy, and name no tier
+- **THEN** they are read as Normal
+
+### Requirement: A born game refuses a size its outline has not
+
+A board of a `hexagonal` outline SHALL be refused where its height is even, or
+its width not more than half of it.
+
+#### Scenario: An even height
+
+- **WHEN** params name a large hexagon four squares high
+- **THEN** they are refused: "Height must be an odd number."
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

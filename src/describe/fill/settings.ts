@@ -6,6 +6,7 @@
  */
 
 import type { FillSetting } from "../../engine/fill/params/settings.ts";
+import { RULESET_KW } from "../../engine/game-id/ruleset.ts";
 import { SQUARE_ONLY } from "../../engine/generate/symmetry.ts";
 import { CompileError, type Env } from "../compile-sorts.ts";
 import type {
@@ -41,6 +42,97 @@ function letterOf(id: string, s: SettingJson, letters: Letters): string {
   return s.letter;
 }
 
+/** The Custom field of setting `id`, by its keyword: the ruleset field's,
+ * or the one it states. */
+function keywordOf(json: SettingsJson, at: string, id: string): string {
+  const s = json.settings?.[id];
+  if (s?.kind === "choice" && s.gives !== undefined && s.kw === undefined)
+    return RULESET_KW;
+  if ((s?.kind !== "choice" && s?.kind !== "flag") || s.kw === undefined)
+    throw new CompileError(`${at}: ${id} is no choice or flag with a field`);
+  return s.kw;
+}
+
+/** What `value` names of setting `id`: a choice's index, or a flag's value. */
+function valueNamed(
+  json: SettingsJson,
+  at: string,
+  id: string,
+  value: string | boolean,
+): number | boolean {
+  const s = json.settings?.[id];
+  if (s?.kind === "flag" && typeof value === "boolean") return value;
+  const i = (s?.choices ?? []).findIndex((c) => c.name === value);
+  if (i < 0) throw new CompileError(`${at}: ${id} has no ${value}`);
+  return i;
+}
+
+/** `only` as a field declares it (`game-id/only.ts`), by keyword. */
+function onlyOut(
+  json: SettingsJson,
+  at: string,
+  only: Readonly<Record<string, boolean | readonly string[]>>,
+) {
+  return Object.fromEntries(
+    Object.entries(only).map(([id, left]) => [
+      keywordOf(json, at, id),
+      typeof left === "boolean"
+        ? left
+        : left.map((v) => Number(valueNamed(json, at, id, v))),
+    ]),
+  );
+}
+
+/** The ids of the settings a `code` setting writes. */
+const codedBy = (json: SettingsJson): ReadonlySet<string> =>
+  new Set(
+    Object.values(json.settings ?? {}).flatMap((s) =>
+      s.kind === "code" ? Object.values(s.codes).flatMap((c) => Object.keys(c)) : [],
+    ),
+  );
+
+/** A setting writing others as one letter and a code: every code names the
+ * same settings, each giving a size or a variation, so a board's name of
+ * them is in a brief ID. */
+function codeOut(
+  json: SettingsJson,
+  id: string,
+  s: Extract<SettingJson, { kind: "code" }>,
+  letters: Letters,
+): SettingOut {
+  letters.claim(s.letter, `settings ${id}`);
+  const at = `settings ${id}`;
+  const entries = Object.entries(s.codes);
+  const named = Object.keys(entries[0]?.[1] ?? {});
+  for (const n of named)
+    if (json.settings?.[n]?.gives === undefined)
+      throw new CompileError(`${at}: ${n} gives no size or variation`);
+  const codes = entries.map(([code, set]) => {
+    const ids = Object.keys(set);
+    if (ids.length !== named.length || !named.every((n) => ids.includes(n)))
+      throw new CompileError(`${at}: ${code} names other settings than the first`);
+    return {
+      code,
+      values: Object.fromEntries(
+        Object.entries(set).map(([n, v]) => [
+          keywordOf(json, at, n),
+          valueNamed(json, at, n, v),
+        ]),
+      ),
+    };
+  });
+  const absent = codes.findIndex((c) => c.code === s.absent);
+  if (absent < 0) throw new CompileError(`${at}: absent is no code`);
+  return {
+    kind: "code",
+    id,
+    ...(s.after === undefined ? {} : { after: s.after }),
+    letter: s.letter,
+    codes,
+    absent,
+  };
+}
+
 /** `s`'s choices as the engine holds them: the tiers each takes, and its
  * bounds, a tier's by its index, the sizes a tier's are kept on each a
  * number setting's that gives a size. */
@@ -51,9 +143,10 @@ function choicesOut(
   tiers: readonly string[],
 ) {
   // A choice's outline is the compiled `deal.outline`'s.
-  return cs.map(({ bounds, tiers: taken, outline: _outline, ...rest }) => {
+  return cs.map(({ bounds, tiers: taken, outline: _outline, only, ...rest }) => {
     const bare = {
       ...rest,
+      ...(only === undefined ? {} : { only: onlyOut(json, `settings ${id}`, only) }),
       ...(taken === undefined
         ? {}
         : { tiers: taken.map((t) => tierIndex(tiers, t, `settings ${id}`)) }),
@@ -134,7 +227,11 @@ export function choiceOut(
   const byDefault = s.default ?? 0;
   if (byDefault < 0 || byDefault >= choices.length)
     throw new CompileError(`settings ${id}: the default is no choice`);
-  if (s.letter === undefined) {
+  const coded = codedBy(json).has(id);
+  if (coded) {
+    if (s.letter !== undefined || codes.some((c) => c !== undefined))
+      throw new CompileError(`settings ${id}: coded, and written by itself`);
+  } else if (s.letter === undefined) {
     if (codes.some((c) => c === undefined))
       throw new CompileError(`settings ${id}: no letter, and not a code a choice`);
     if (new Set(codes).size !== codes.length)
@@ -204,6 +301,7 @@ export function choiceOut(
     ...(s.gives === undefined || field ? fieldOf(id, s) : {}),
     from: size ? (range?.min ?? 0) : 0,
     default: byDefault,
+    ...(coded ? { coded: true as const } : {}),
     choices: choicesOut(json, id, choices, tiers),
   };
 }
@@ -216,7 +314,10 @@ export function flagOut(
   tiers: readonly string[],
   letters: Letters,
 ): SettingOut {
-  const letter = letterOf(id, s, letters);
+  const coded = codedBy(json).has(id);
+  if (coded && s.letter !== undefined)
+    throw new CompileError(`settings ${id}: coded, and written by itself`);
+  const letter = coded ? "" : letterOf(id, s, letters);
   // The sizes with no board are the module's `noBoard`, not the deal's data.
   const {
     kind: _kind,
@@ -225,8 +326,16 @@ export function flagOut(
     after,
     offBounds,
     noBoard: _noBoard,
+    tiers: taken,
+    only,
     ...rest
   } = s;
+  // A number's `tiers` is a table, which the schema holds apart from this.
+  const takes = Array.isArray(taken) ? (taken as readonly string[]) : undefined;
+  if ((taken !== undefined || only !== undefined) && gives !== "variation")
+    throw new CompileError(
+      `settings ${id}: tiers and only, of a variation's rule alone`,
+    );
   if (offBounds !== undefined && gives === "variation")
     throw new CompileError(
       `settings ${id}: a variation's bounds hold where it is on, in \`bounds\``,
@@ -252,6 +361,11 @@ export function flagOut(
     id,
     letter,
     ...(gives === "variation" ? { gives } : {}),
+    ...(coded ? { coded: true as const } : {}),
+    ...(takes === undefined
+      ? {}
+      : { tiers: takes.map((t) => tierIndex(tiers, t, `settings ${id}`)) }),
+    ...(only === undefined ? {} : { only: onlyOut(json, `settings ${id}`, only) }),
     ...(after === undefined ? {} : { after }),
     ...rest,
     ...(offBounds === undefined
@@ -521,6 +635,8 @@ function settingOut(
     }
     case "span":
       return spanOut(json, id, s, letters);
+    case "code":
+      return codeOut(json, id, s, letters);
   }
 }
 
@@ -573,7 +689,9 @@ export function settingsOf(
       throw new CompileError(`settings: ${n} is a size the params must give`);
   // The Custom dialog has one ruleset field.
   const rulesets = out.filter(
-    (s) => s.kind === "blocks" || (s.kind === "choice" && s.gives !== undefined),
+    (s) =>
+      s.kind === "blocks" ||
+      (s.kind === "choice" && s.gives !== undefined && !("kw" in s)),
   );
   if (rulesets.length > 1)
     throw new CompileError("settings: a game has one field of rulesets");

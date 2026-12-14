@@ -4234,6 +4234,38 @@ export const MODULES = [
       },
     ],
   },
+  // Settings written as one letter and a code, and what they leave of the
+  // others.
+  {
+    module: "src/engine/fill/params/code.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "segments",
+        why: "params without the letter keep the default board's settings",
+        find: ": s.codes[s.absent];",
+        replace: ': { code: "", values: {} };',
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/game-id.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "fillParams",
+        why: "params naming no tier take one their settings refuse",
+        find: "if (offered === null || offered.includes(wanted)) return wanted;",
+        replace: "return wanted;",
+      },
+      {
+        within: "fillParams",
+        why: "a hexagonal board of an even height is dealt",
+        find: "if (outlineRefusal(on, p.w, p.h) !== null)",
+        replace: "if (outlineRefusal(on, p.w, p.h) === null)",
+      },
+    ],
+  },
   {
     module: "src/engine/fill/segments/stream.ts",
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
@@ -5308,18 +5340,18 @@ export const MODULES = [
       {
         within: "fillParams",
         why: "an unused letter after the size is read before the settings written with it",
-        find: `      ...here("size"),
-      // After the settings written with the size: upstream's Rectangles
-      // writes its \`a\` after its \`e\`.
-      ...unused("size"),`,
-        replace: `      ...unused("size"),
-      ...here("size"),`,
+        find: `    ...here("size"),
+    // After the settings written with the size: upstream's Rectangles
+    // writes its \`a\` after its \`e\`.
+    ...unused("size"),`,
+        replace: `    ...unused("size"),
+    ...here("size"),`,
       },
       {
         within: "fillParams",
         why: "a params string naming no tier takes the default board's",
-        find: ": (): FillParams => ({ ...defaults(), diff: unnamedTier });",
-        replace: ": (): FillParams => ({ ...defaults() });",
+        find: "const wanted = deal.unnamedTier ?? defaults().diff;",
+        replace: "const wanted = defaults().diff;",
       },
     ],
   },

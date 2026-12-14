@@ -8,16 +8,18 @@
 import { describe, expect, it } from "vitest";
 import * as stepping from "../../generated/engine/testing/fixtures/winding/winding.compiled.ts";
 import { descValue } from "../contract/desc-error.ts";
+import { paramsError } from "../game-id/params.ts";
 import { randomNew } from "../random/index.ts";
 import { clueList } from "../solve/describe-runtime.ts";
 import { solve } from "./answer.ts";
 import { asDealt, isAnswerOf, newBoard, paramSpaceOf, solveBoard } from "./board.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, encodeDesc } from "./desc.ts";
+import { fillParams, startSettings } from "./game-id.ts";
 
 const W = 7;
 const CELLS = W * W;
-const PLAIN = { shape: 0 };
+const PLAIN = { moves: 1, shape: 0 };
 
 /** The path along each row in turn, left to right and back. */
 const SNAKE = Array.from({ length: CELLS }, (_, c) => {
@@ -94,7 +96,7 @@ interface Shaped {
   w: number;
   h: number;
   diff: number;
-  sizes: { shape: number };
+  sizes: { moves: number; shape: number };
   variations?: readonly string[];
 }
 
@@ -148,7 +150,7 @@ describe.each(OUTLINES)("a board of shape $shape", ({ shape, rows }) => {
       w: 5,
       h: 5,
       diff: stepping.TIER.normal,
-      sizes: { shape },
+      sizes: { moves: 1, shape },
       ...(rimmed ? { variations: ["Framed"] } : {}),
     };
 
@@ -172,7 +174,7 @@ describe.each(OUTLINES)("a board of shape $shape", ({ shape, rows }) => {
 });
 
 describe("walls written as runs of capitals", () => {
-  const p: Shaped = { w: 7, h: 7, diff: 0, sizes: { shape: 0 } };
+  const p: Shaped = { w: 7, h: 7, diff: 0, sizes: PLAIN };
 
   it("skips as many squares as the letter says, numbers or blanks either side", () => {
     // 1, then 27 walls, a blank, and the numbers on: 22 squares, so a wall
@@ -182,5 +184,73 @@ describe("walls written as runs of capitals", () => {
     expect([...board.values.slice(0, 3)]).toEqual([1, 23, 23]);
     expect(board.values[28]).toBe(0);
     expect(board.values[29]).toBe(2);
+  });
+});
+
+const defaults = () =>
+  startSettings(stepping.deal, { w: 5, h: 5, diff: stepping.TIER.easy }, {});
+const game = fillParams(stepping.deal, stepping.tiers, defaults);
+
+/** Why the board `params` names is refused as a full ID's, or `null`. */
+const refusal = (params: string): string | null =>
+  paramsError(game, game.decodeParams(params), true);
+
+describe("settings written as one letter and a code", () => {
+  it("reads each code as its settings, and writes them as that code", () => {
+    for (const [params, sizes, variations] of [
+      ["5x5mSdn", { moves: 0, shape: 0 }, undefined],
+      ["5x5mCdn", { moves: 1, shape: 0 }, undefined],
+      ["5x5mHdn", { moves: 1, shape: 1 }, undefined],
+      ["5x5mXdn", { moves: 1, shape: 2 }, undefined],
+      ["5x5mFdn", { moves: 1, shape: 0 }, ["Framed"]],
+    ] as const) {
+      const p = game.decodeParams(params);
+      expect([p.sizes, p.variations]).toEqual([sizes, variations]);
+      expect(game.encodeParams(p, true)).toBe(params);
+    }
+    // A brief ID writes them too, being the board's shape.
+    expect(game.encodeParams(game.decodeParams("5x5mXdn"), false)).toBe("5x5mX");
+  });
+
+  it("reads params without the letter as the absent code, not the default", () => {
+    expect(defaults().sizes).toEqual({ moves: 1, shape: 0 });
+    expect(game.encodeParams(game.decodeParams("5x5de"), true)).toBe("5x5mSde");
+  });
+
+  it("reads a second code of the same values, and writes the first", () => {
+    expect(game.encodeParams(game.decodeParams("5x5moldde"), true)).toBe("5x5mCde");
+  });
+
+  it("refuses a code it does not have", () => {
+    expect(() => game.decodeParams("5x5mQde")).toThrow();
+  });
+});
+
+describe("what a setting leaves of the others", () => {
+  it("reads params naming no tier as the next one their settings take", () => {
+    expect(game.decodeParams("5x5mC").diff).toBe(stepping.TIER.easy);
+    expect(game.decodeParams("5x5mF").diff).toBe(stepping.TIER.normal);
+    expect(refusal("5x5mF")).toBeNull();
+  });
+
+  it("refuses a tier a variation does not take", () => {
+    expect(refusal("5x5mFde")).toBe("Difficulty must be Normal while Framed is on.");
+  });
+
+  it("refuses a value a ruleset leaves out", () => {
+    const p = game.decodeParams("5x5mSdn");
+    p.sizes = { ...p.sizes, moves: 0, shape: 1 };
+    expect(paramsError(game, p, true)).toContain("Board shape");
+  });
+});
+
+describe("a hexagonal outline", () => {
+  it("has an odd height, and a width past half of it", () => {
+    expect(refusal("5x5mX")).toBeNull();
+    expect(refusal("5x4mX")).toBe("Height must be an odd number.");
+    expect(refusal("2x5mX")).toBe(
+      "Width must be more than half the height for a hexagon grid.",
+    );
+    expect(refusal("5x4mC")).toBeNull();
   });
 });

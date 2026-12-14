@@ -1,6 +1,6 @@
 ## Next
 
-2.8c2, Ascent's mode letter. The change is not split: design.md
+2.8d, numbers moved out to rim arrows. The change is not split: design.md
 § "Decisions" 3 allows it, nothing needs it.
 
 ## 1. Design
@@ -133,13 +133,8 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.8c Shapes a setting gives: `space.grid.outline`, walls as capital
         runs and a size off the clues, on `winding` (gaps 4, 5's walls). The
         rim's numbers go with the arrows at 2.8d.
-  - [ ] 2.8c2 The ID's mode letter with its refusals (gap 6): one letter
-        says the ruleset, shape and Edges together.
-        Design 2026-12-14, not built: a setting kind giving each letter's
-        values for the three fields, so the Custom dialog stays as it is.
-        Refusals to match are `validateParams`, `lacksTier` (as the deal's
-        `unreached`), Edges' `only`, and a d-less Edges ID reading as Normal
-        (`ascent/index.ts`).
+  - [x] 2.8c2 The ID's mode letter (gap 6), on `winding`. Ascent's flip states
+        its codes (`mundefined` read as `R`), `lacksTier` and Edges' least size.
   - [ ] 2.8d Numbers moved out to rim arrows by a matching (gap 3).
   - [ ] 2.8e Drawing: numbers, the path and its arrows, the end candidates,
         hexagons drawn and picked (gaps 7, 8). `play.sequence` likely becomes

@@ -73,6 +73,17 @@ function onOutline(
   return i + j >= corner && w - 1 - i + (h - 1 - j) >= corner;
 }
 
+/** Why no board `w` by `h` has the shape of `on`, or `null`. A hexagonal
+ * one is stored as wide as its middle row, half its height trimmed from two
+ * corners. */
+export function outlineRefusal(on: OutlineOn, w: number, h: number): string | null {
+  if (on.shape !== "hexagonal") return null;
+  if (h % 2 === 0) return "Height must be an odd number.";
+  if (w <= Math.floor(h / 2))
+    return "Width must be more than half the height for a hexagon grid.";
+  return null;
+}
+
 /** The squares of the store off the board, in reading order. */
 export function offOutline(on: OutlineOn, sw: number, sh: number): number[] {
   const out: number[] = [];

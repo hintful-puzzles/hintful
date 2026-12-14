@@ -6314,17 +6314,37 @@
         }
       ]
     },
+    "settingOnly": {
+      "type": "object",
+      "description": "By another setting's name, the choices it is left, by name, or the one value a flag has (`engine/game-id/only.ts`): the Custom dialog offers no others, a full ID asking one is refused, and the help says so.",
+      "additionalProperties": {
+        "oneOf": [
+          { "type": "boolean" },
+          { "type": "array", "minItems": 1, "items": { "type": "string" } }
+        ]
+      }
+    },
     "setting": {
       "type": "object",
       "description": "A setting the params give (`engine/game-id/settings/`, and `engine/fill/params/` for a `set`, `tally` or `blocks`), by its `kind`. It `gives` a variation of its name (a flag) or a size of its name (a number, or a choice, each choice a ruleset), written in a brief ID; without, or where a choice gives a `ruleset`, only the deal reads it, by its name, and only a full ID writes it. A planning game's gives one of these, and is written after the size and read in any order, one given again as its last. Its Custom field is `kw`, `name` and `doc`, and `words` what a board's name says of it where it is not the usual.",
       "required": ["kind"],
       "oneOf": [
         {
-          "required": ["letter", "kw", "name"],
+          "required": ["kw", "name"],
           "additionalProperties": false,
           "properties": {
             "kind": {
               "const": "flag"
+            },
+            "tiers": {
+              "type": "array",
+              "minItems": 1,
+              "items": { "type": "string" },
+              "description": "With `gives: variation`, the tiers a board with it on takes, where not every one, as a choice's `tiers`."
+            },
+            "only": {
+              "$ref": "#/$defs/settingOnly",
+              "description": "With `gives: variation`, what a board with it on leaves of other settings."
             },
             "gives": {
               "const": "variation"
@@ -6741,6 +6761,10 @@
                     },
                     "description": "The tiers the choice takes, where not every one, at any size: the Custom dialog offers it only these, a full ID asking another is refused, and the help says so (`engine/game-id/only.ts`; Group's identity hidden, never Easy, where no Latin deduction tells its two blank lines apart). A tier refused at some sizes alone is `bounds.tiers`'."
                   },
+                  "only": {
+                    "$ref": "#/$defs/settingOnly",
+                    "description": "What the choice leaves of other settings, as `tiers` says it of the difficulty."
+                  },
                   "least": {
                     "type": "integer",
                     "minimum": 1,
@@ -6748,6 +6772,40 @@
                   }
                 }
               }
+            }
+          }
+        },
+        {
+          "required": ["letter", "codes", "absent"],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "code"
+            },
+            "after": {
+              "const": "tier",
+              "description": "Written after the tier, where not after the size."
+            },
+            "letter": {
+              "type": "string",
+              "pattern": "^[a-zA-Z]$"
+            },
+            "codes": {
+              "type": "object",
+              "description": "Several settings written in every ID as the `letter` and one code, in place of a letter or code of their own: by each code, the value of each, a choice's name or a flag's true or false (upstream ascent.c's mode). Each gives a size or a variation. Of two codes of the same values the first is written, and the other read alone.",
+              "minProperties": 2,
+              "propertyNames": { "pattern": "^[A-Za-z]+$" },
+              "additionalProperties": {
+                "type": "object",
+                "minProperties": 1,
+                "additionalProperties": {
+                  "oneOf": [{ "type": "string" }, { "type": "boolean" }]
+                }
+              }
+            },
+            "absent": {
+              "type": "string",
+              "description": "The code that an ID without the letter is read as."
             }
           }
         },
