@@ -69,6 +69,22 @@ export const AIM: MarkKind<FillAim> = {
  * span's number. */
 export const ASKED_SPAN: MarkKind<number> = { name: "span", key: String };
 
+/** A side of a board of turned pieces (`play.turns`) a step asks a note of,
+ * by its edge's number, with the value it asks, which its ring draws inside
+ * it. A wrapping board's sides have no half-grid point. */
+export interface AskedWire {
+  readonly edge: number;
+  readonly value: number;
+}
+
+export const ASKED_WIRE: MarkKind<AskedWire> = {
+  name: "wire",
+  key: (w) => String(w.edge),
+};
+
+/** A side of such a board a step reasons from, by its edge's number. */
+export const WIRE_SIDE: MarkKind<number> = { name: "wire-side", key: String };
+
 /** The arrow in a square: the end a link a step asks for leaves by. */
 export const ASKED_ARROW: MarkKind<Point> = {
   name: "arrow",

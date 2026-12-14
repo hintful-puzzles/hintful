@@ -39,6 +39,29 @@ export const NO_WIRE = 2;
 /** The bit of a tile's mask saying the player locked it. */
 export const LOCKED = 0x10;
 
+/** What a board of turned pieces is looked at through, which is the player's
+ * and no part of the board. */
+export interface TurnedView {
+  /** The square drawn at the top left of a wrapping board, `(0, 0)` else. */
+  readonly origin: { readonly x: number; readonly y: number };
+  /** The square the wires are lit from. */
+  readonly source: number;
+  /** Whether a loop through squares not yet locked shows as an error. */
+  readonly loops: boolean;
+}
+
+/** A board first looked at: unscrolled, lit from its middle square. */
+export const startView = (w: number, h: number): TurnedView => ({
+  origin: { x: 0, y: 0 },
+  source: Math.floor(h / 2) * w + Math.floor(w / 2),
+  loops: true,
+});
+
+export function turnedView(ui: { readonly turns?: TurnedView }): TurnedView {
+  if (ui.turns === undefined) throw new Error("turning: no view of the board");
+  return ui.turns;
+}
+
 /** The turning of a board's squares. */
 export interface Turned {
   /** Per square, its wires as turned, with {@link LOCKED}. */

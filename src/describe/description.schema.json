@@ -2887,14 +2887,24 @@
             },
             "turns": {
               "type": "object",
-              "required": ["piece", "wall", "wraps"],
+              "required": ["piece", "wall", "wraps", "loops"],
               "additionalProperties": false,
               "properties": {
                 "piece": { "type": "string" },
                 "wall": { "type": "string" },
-                "wraps": { "type": "string" }
+                "wraps": { "type": "string" },
+                "loops": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["rule", "kw", "name"],
+                  "properties": {
+                    "rule": { "type": "string" },
+                    "kw": { "type": "string" },
+                    "name": { "type": "string" }
+                  }
+                }
               },
-              "description": "On an answer on the sides of a grid of squares (`space.tiling: square`), 1 a wire crosses a side and 2 none does, a board of pieces the player turns (`engine/fill/turning*.ts`, upstream Net's): each square holds wires, turned a quarter at a time and locked, which the game ID writes (`id: { turned }`), and the player's side notes are the answer's values. `piece` is the clue kind at a cell saying which piece a square holds (1 a dead end, 2 a straight, 3 a corner, 4 a T, 5 a cross), `wall` the clue kind at edges saying no wire crosses a side, and `wraps` the size of 0 and 1 a ruleset gives: at 1 the sides meet round the edge of the grid. The rules read what the player recorded, locks first, then notes, then walls."
+              "description": "On an answer on the sides of a grid of squares (`space.tiling: square`), 1 a wire crosses a side and 2 none does, a board of pieces the player turns (`engine/fill/turning*.ts`, upstream Net's): each square holds wires, turned a quarter at a time and locked, which the game ID writes (`id: { turned }`), and the player's side notes are the answer's values. `piece` is the clue kind at a cell saying which piece a square holds (1 a dead end, 2 a straight, 3 a corner, 4 a T, 5 a cross), `wall` the clue kind at edges saying no wire crosses a side, and `wraps` the size of 0 and 1 a ruleset gives: at 1 the sides meet round the edge of the grid. The rules read what the player recorded, locks first, then notes, then walls. `loops` names a rule also read on the squares as turned, before they are locked, its breaking sides drawn in error, and the preference that switches that off."
             },
             "hubs": {
               "type": "object",

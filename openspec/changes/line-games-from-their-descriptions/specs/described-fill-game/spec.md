@@ -944,6 +944,30 @@ one answer, and SHALL keep only a board the whole ladder stops short of.
 - **WHEN** an Unreasonable board is dealt
 - **THEN** the ladder does not finish it and a search finds one answer
 
+### Requirement: A born board of turned pieces draws its wires as turned
+
+A born board with `play.turns` SHALL draw each square's wires as it is turned,
+lit where they are joined to the source, with the dead ends, the source, the
+locked squares, the side notes and the walls, and SHALL spin a square as it is
+turned.
+
+#### Scenario: A solved board
+
+- **WHEN** the last turn solves the board
+- **THEN** every wire is lit and a flash spreads from the source along them
+
+### Requirement: A born board of turned pieces shows what breaks a rule
+
+A wire of a born board with `play.turns` SHALL show in the error color where a
+broken rule is at its side, and where it is part of a loop `play.turns.loops`
+names, the player able to switch off a loop through squares not yet locked.
+
+#### Scenario: A loop through squares not locked
+
+- **WHEN** squares turned but not locked close a loop round a wrapping grid
+- **THEN** its wires show in the error color, and switching the preference
+  off leaves them as they were
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

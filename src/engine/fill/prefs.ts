@@ -15,6 +15,7 @@ import {
 import { COUNT_STYLES, countStyleOf } from "./counts.ts";
 import type { FillPlay, FillUi } from "./play.ts";
 import { sequenceUiOf } from "./sequence-selection.ts";
+import { turnedView } from "./turning.ts";
 
 /** A boolean preference on the Ui, by its field. */
 const flag = (
@@ -72,6 +73,20 @@ export function fillPrefs(
             get: (ui: FillUi) => sequenceUiOf(ui).skipRuns,
             set: (ui: FillUi, v: boolean) => {
               sequenceUiOf(ui).skipRuns = v;
+            },
+          } satisfies GamePref<FillUi>,
+        ]),
+    // Whether a loop through squares not yet locked shows.
+    ...(play.turns === undefined
+      ? []
+      : [
+          {
+            kw: play.turns.loops.kw,
+            name: play.turns.loops.name,
+            type: "boolean",
+            get: (ui: FillUi) => turnedView(ui).loops,
+            set: (ui: FillUi, v: boolean) => {
+              ui.turns = { ...turnedView(ui), loops: v };
             },
           } satisfies GamePref<FillUi>,
         ]),

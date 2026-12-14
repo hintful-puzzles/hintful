@@ -31,6 +31,7 @@ import type { SequenceUi } from "./sequence-selection.ts";
 import type { SquarePress } from "./square-drag.ts";
 import type { NoteDrag } from "./tiling-notes.ts";
 import type { TilingReasoning } from "./tiling-reasons.ts";
+import type { TurnedView } from "./turning.ts";
 
 /** A value the player places: what its verb does, as the Controls paragraph
  * completes "Click a square to …", the key or keys that place it, a letter
@@ -260,6 +261,13 @@ export interface FillPlay {
     readonly piece: string;
     readonly wall: string;
     readonly wraps: string;
+    /** A rule read on the squares as turned too, and the preference
+     * switching that off. */
+    readonly loops: {
+      readonly rule: string;
+      readonly kw: string;
+      readonly name: string;
+    };
   };
   /** The clue the letters spell (`deal.spelled`) whose lengths are boxes
    * beneath the board, which the drawn lines fill (`record-boxes.ts`). */
@@ -449,6 +457,8 @@ export interface FillUi {
   /** On a board of linked chains, the drag from a square
    * (`follow-input.ts`). */
   followDrag?: FollowDrag | null;
+  /** On a board of turned pieces, the player's view of it (`turning.ts`). */
+  turns?: TurnedView;
   /** On a board numbered along one path, what is held, offered and half typed
    * (`sequence-input.ts`). */
   sequence?: SequenceUi;

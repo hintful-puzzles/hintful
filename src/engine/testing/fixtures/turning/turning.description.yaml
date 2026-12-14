@@ -182,7 +182,11 @@ deal:
       walls: barriers
       quick: [fitLock, fitNote, loopLock, loopNote]
 play:
-  turns: { piece: piece, wall: wall, wraps: wrap }
+  turns:
+    piece: piece
+    wall: wall
+    wraps: wrap
+    loops: { rule: noLoop, kw: unlocked-loops, name: Highlight loops involving unlocked squares }
   values:
     1: { does: note a wire across a side, key: W, paint: line }
     2: { does: note that none crosses it, key: X, paint: cross }

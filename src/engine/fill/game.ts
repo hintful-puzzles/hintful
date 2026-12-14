@@ -103,6 +103,8 @@ import { tilingHint } from "./tiling-hint.ts";
 import { type TilingInput, tilingInput } from "./tiling-input.ts";
 import { tilingRender, tilingText } from "./tiling-render.ts";
 import { type TraceInput, traceInput } from "./trace-input.ts";
+import { startView } from "./turning.ts";
+import { turnAnimLength, turningRender } from "./turning-render.ts";
 import { marginSidesOf } from "./value-margin.ts";
 import { walledParts } from "./walled.ts";
 import { wordPanel } from "./word-panel.ts";
@@ -450,6 +452,7 @@ export function fillGame<C extends Clues<C> & object>(
   const spans: SpansInput<C, FillDrawState> | null = spanned
     ? spansInput(module, play, (b, edit) => applyMove(module, b, edit))
     : null;
+  const turning = play.turns !== undefined;
   const following: FollowInput<C, FillDrawState> | null =
     play.follow === undefined ? null : followInput(module);
   const sequence =
@@ -466,6 +469,7 @@ export function fillGame<C extends Clues<C> & object>(
     if (following !== null) return followRender(module, following);
     if (sequence !== null) return sequence.render;
     if (spans !== null) return spansRender(module, play, spans.previewed);
+    if (turning) return turningRender(module);
     if (tiled) return tilingRender(module, play);
     return partsOf === null ? null : partsRender(module, look, partsOf);
   };
@@ -609,6 +613,11 @@ export function fillGame<C extends Clues<C> & object>(
       ui.followDrag = null;
       delete ui.drag;
     }
+    if (play.turns !== undefined) {
+      ui.turns = startView(b.w, b.h);
+      const { source } = ui.turns;
+      ui.cursor = newCursor(source % b.w, Math.floor(source / b.w));
+    }
     sequence?.input.start(ui, b);
     tiling?.start(ui, b);
     if (play.picks !== undefined) ui.picks = [null, null];
@@ -704,7 +713,8 @@ export function fillGame<C extends Clues<C> & object>(
         : play.turns !== undefined
           ? (b, solved) => revealTurn(module, b, solved)
           : revealOne,
-    textFormat: textOf(module, play, reading),
+    // A board of turned pieces has no text copy: its wires are no characters.
+    ...(turning ? {} : { textFormat: textOf(module, play, reading) }),
     ...(prefs.length === 0 ? {} : { prefs }),
     ...(along === null || play.along?.panel === undefined || play.list === undefined
       ? {}
@@ -771,6 +781,6 @@ export function fillGame<C extends Clues<C> & object>(
     computeSize: render.computeSize,
     newDrawState: render.newDrawState,
     redraw: render.redraw,
-    animLength: placeAnimLength(play),
+    animLength: turning ? turnAnimLength : placeAnimLength(play),
   };
 }

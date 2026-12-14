@@ -19,6 +19,8 @@ export function checkTurns(json: DescriptionJson, d: Description, p: PlayJson): 
     throw new CompileError(`play turns: ${turns.wall} is no clue kind at an edge`);
   if (json.sizes[turns.wraps] === undefined)
     throw new CompileError(`play turns: ${turns.wraps} is no size`);
+  if (json.rules?.[turns.loops.rule] === undefined)
+    throw new CompileError(`play turns: ${turns.loops.rule} is no rule`);
   const beside = (["lines", "trace", "squares", "spans", "hubs"] as const).filter(
     (k) => p[k] !== undefined,
   );

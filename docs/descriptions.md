@@ -657,7 +657,9 @@ description author acts on:
   that may wrap, the answer is a wire or none a side, and the turning and
   locks are state beside it. The rules read what is recorded (locks, notes,
   walls), while the board counts as solved by the way its squares are turned.
-  A wall is a domain formula fixing its side at none. Its deal is
+  A wall is a domain formula fixing its side at none. `loops` names the rule
+  also read on the squares as turned, and the preference for it
+  (`fill/turning-render.ts`). Its deal is
   `sample.turned` (`fill/deal/turned.ts`), which names the number setting of
   its walls and the `quick` techniques a search tier rewires by. A size the
   board's geometry reads and no rule names, the wrap here, is not among the

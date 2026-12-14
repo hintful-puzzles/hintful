@@ -7477,6 +7477,30 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/fill/turning-render.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
+    cases: [
+      {
+        within: "wallsOf",
+        why: "a grid that does not wrap has no edge wall",
+        find: "if (e < 0 || walled.has(e)) out[i] |= d;",
+        replace: "if (walled.has(e)) out[i] |= d;",
+      },
+      {
+        within: "wiresInError",
+        why: "the preference leaves loops through unlocked squares showing",
+        find: "if (loops)",
+        replace: "if (true)",
+      },
+      {
+        within: "turnAnimLength",
+        why: "undoing a turn does not spin it back",
+        find: "turnedOf(dir === -1 ? a : b)",
+        replace: "turnedOf(b)",
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/turning.ts",
     testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
     cases: [
