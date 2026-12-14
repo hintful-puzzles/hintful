@@ -739,6 +739,22 @@ then keeping theirs too.
 - **THEN** 1 and the last number are given, and the givens turned half round are
   the givens
 
+### Requirement: A born game's board may be a tiling its params choose
+
+Where `space.tiling` names a size choice, a board SHALL be the grid of the
+tiling its choice names, at the params' width and height in that tiling's
+repeating units, with its clues read at faces or dots and its answer on the
+grid's own edges. Its game ID SHALL write the grid's description before the
+clues, `<grid>_<clues>`, and the clues alone for a tiling with none; a
+description the tiling does not take, or one whose patch has no face, SHALL be
+refused.
+
+#### Scenario: A patch of an aperiodic tiling
+
+- **WHEN** an ID of the `tessellating` fixture's Penrose boards is opened
+- **THEN** the same patch is built from its description, and the clues are read
+  on its faces
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

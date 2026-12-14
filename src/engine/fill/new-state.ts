@@ -1,0 +1,70 @@
+/**
+ * The board a game ID loads: its clues are the desc's, beside the params'
+ * sizes beyond the grid's, on the grid the desc describes where the board is
+ * a tiling.
+ */
+
+import { descValue } from "../contract/desc-error.ts";
+import { variationsOf } from "../game-id/settings/flag.ts";
+import { tilingSpace } from "../solve/describe-runtime.ts";
+import {
+  boardSizeOf,
+  type Clues,
+  type FillBoard,
+  newBoard,
+  paramSpaceOf,
+} from "./board.ts";
+import { decodeDesc, glyphsIn } from "./desc.ts";
+import { perValuesOf } from "./domain.ts";
+import { settleFollow } from "./follow.ts";
+import type { BornModule } from "./game.ts";
+import { type FillParams, givenOf, sizesOf } from "./game-id.ts";
+import { settleFullNotes } from "./notes.ts";
+import { readTiling, tilingType } from "./tessellation.ts";
+
+export function newStateOf<C extends Clues<C> & object>(
+  module: BornModule<C>,
+): (p: FillParams, desc: string) => FillBoard<C> {
+  const { play, deal } = module;
+  // The board's clues are the desc's, beside the params' sizes beyond the
+  // grid's.
+  return (p: FillParams, desc: string): FillBoard<C> => {
+    const size = boardSizeOf(module, p);
+    // A tiling's desc says its grid first, which the clues are read on.
+    const tiled =
+      deal.tiling === undefined
+        ? null
+        : descValue(readTiling(tilingType(deal, p), p.w, p.h, desc));
+    const sp = tiled === null ? paramSpaceOf(module, p) : tilingSpace(tiled.grid);
+    const sizes = sizesOf(p);
+    const grown = module.growBy?.(sp, sizes) ?? null;
+    const given = givenOf(deal, p) as C;
+    const clues = descValue(
+      decodeDesc<C>(
+        deal,
+        sp,
+        module.clueMax,
+        tiled?.clues ?? desc,
+        grown,
+        variationsOf(p),
+        perValuesOf(module, sp, given),
+        sizes,
+        glyphsIn(module, sp, given),
+        deal.parts === undefined ? null : { w: p.w, h: p.h },
+      ),
+    );
+    const board = newBoard<C>(
+      module,
+      size.w,
+      size.h,
+      { ...clues, ...module.spelled?.(sp, clues), ...givenOf(deal, p) },
+      variationsOf(p),
+      tiled?.grid,
+    );
+    if (play.follow !== undefined) return settleFollow(module, board, board);
+    // Full notes leave out what the givens rule out from the start.
+    return module.play?.fullNotes === true
+      ? settleFullNotes(module, board, board)
+      : board;
+  };
+}

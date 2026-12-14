@@ -126,6 +126,12 @@ export function descValue<T>(parse: DescParse<T>): T {
   return parse.value;
 }
 
+/** A tiling's patch, described by the ID, with no face in it: an aperiodic
+ * patch is trimmed, and a hand-written description can trim it all away. */
+export const DESC_EMPTY_PATCH = descError(
+  "This game ID describes a patch of tiling with no faces left in it.",
+);
+
 /** Balls in tubes where a color has other than one tube's worth of them. */
 export const DESC_UNBALANCED_TUBES = descError(
   "This game ID does not have one tube's worth of balls of every color.",

@@ -1,7 +1,7 @@
 ## Next
 
-2.9, Loopy born. The change is not split: design.md § "Decisions" 3 allows
-it, nothing needs it.
+2.9b, the deal on a tiling. The change is not split: design.md
+§ "Decisions" 3 allows it, nothing needs it.
 
 ## 1. Design
 
@@ -147,7 +147,28 @@ reads its gap entry again against its tree and records how much of its
         flip copies Ascent's `steps` unchanged.
   - [x] 2.8h The flip (design.md § "What each flip changed for a player"),
         `keep` holding both shown ends.
-- [ ] 2.9 Loopy born.
+- [ ] 2.9 Loopy born. Read against the tree 2026-12-14: the ladder, rules,
+      callouts and hint words run from the description over `tilingSpace`; the
+      board, deal, ID, drawing, input, notes and hint do not. A board on a
+      tiling is a board beside the square ones, as spans and hubs are: it
+      holds its `Grid`, `spaceOf` gives `tilingSpace` of it, and what draws
+      and aims it is in modules of its own.
+  - [x] 2.9a The board on a tiling (gaps 1, 4, 5): its `Grid`, the grid
+        type as a size choice, the desc `<grid>_<clues>`, answer check,
+        Solve and mistakes, on the `tessellating` fixture.
+  - [ ] 2.9b The deal (gap 6): `grid-build.ts`'s patch draws as an engine
+        module, a loop grown over the faces (`sample.loop`), clues hidden at
+        faces. It drops the fixture test's stubbed `deriveClues`. Loopy's
+        choices state its minima (the longer side too, Floret's and Cairo's),
+        so compare the size refusals' words at the flip.
+  - [ ] 2.9c Drawing and text (gaps 1, 11): faces, edges, dots, clues at the
+        incenter, faint crosses as a preference, the win wave.
+  - [ ] 2.9d Input (gaps 2, 3, 9, 10): the nearest edge, the cursor walking
+        dots, follow and rule-out preferences, hover lighting a run.
+  - [ ] 2.9e Candidate notes on angles and edge pairs (gap 7).
+  - [ ] 2.9f The hint (gaps 7, 8): the walk that places notes, count
+        witnesses, keep-track and gesture.
+  - [ ] 2.9g The menu with its "More..." group (gap 4), and the flip.
 - [ ] 2.10 Net born.
 
 ## 3. Judged

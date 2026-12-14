@@ -80,6 +80,7 @@ import {
   ruledKinds,
   type SettingOut,
   settingsOf,
+  tiledBy,
   unreachedData,
   unreachedOf,
 } from "./fill/settings.ts";
@@ -237,6 +238,7 @@ function dealOf(
     ...(grid !== undefined && grid.w === grid.h ? { square: true } : {}),
     ...present("parts", partsSpaceOf(json)),
     ...present("outline", outline),
+    ...present("tiling", tiledBy(json) === null ? null : { by: tiledBy(json) }),
     settings,
     sample: withBuildReads(dealtSample(json, d, sample, settings), d),
     ...present("hide", hide),

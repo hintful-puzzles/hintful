@@ -184,6 +184,12 @@ export type SettingsJson = Pick<PlanningJson, "sizes" | "space" | "settings"> & 
   readonly play?: Pick<PlayJson, "numbers">;
 };
 
+/** The setting the board's tiling is chosen by, where one is. */
+export const tiledBy = (json: SettingsJson): string | null => {
+  const tiling = json.space.tiling;
+  return typeof tiling === "object" ? tiling.by : null;
+};
+
 /** A choice: of a size, each a ruleset from the size's least, or with a
  * Custom field of its own (`kw`) a value of the size and no ruleset; or of
  * the deal, each a ruleset where it gives one; written by its letter, or by
@@ -198,6 +204,15 @@ export function choiceOut(
 ): SettingOut {
   const choices = s.choices ?? [];
   if (choices.length === 0) throw new CompileError(`settings ${id}: no choices`);
+  const tiled = tiledBy(json) === id;
+  if (tiled && (s.gives !== "size" || choices.some((c) => c.tiling === undefined)))
+    throw new CompileError(
+      `settings ${id}: the board's tiling, so a size, each choice its \`tiling\``,
+    );
+  if (!tiled && choices.some((c) => c.tiling !== undefined || c.turns !== undefined))
+    throw new CompileError(
+      `settings ${id}: a tiling, which \`space.tiling\` reads none of`,
+    );
   const codes = choices.map((c) => c.code);
   const size = s.gives === "size";
   const range = json.sizes[id];

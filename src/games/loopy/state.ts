@@ -20,11 +20,11 @@ import {
   gridValidateDesc,
 } from "../../engine/board/grid/index.ts";
 import {
+  DESC_EMPTY_PATCH,
   DESC_TOO_LONG,
   type DescParse,
   descBadCharacter,
   descValue,
-  puzzleDescError,
 } from "../../engine/contract/desc-error.ts";
 import { c2nUpper, n2cUpper } from "../../engine/game-id/desc-alphabet.ts";
 import { type DescReader, readDesc } from "../../engine/game-id/desc-reader.ts";
@@ -184,10 +184,6 @@ function faceCountFor(
   return count;
 }
 
-const TRIMMED_AWAY = puzzleDescError(
-  "This game ID describes a patch of tiling with no faces left in it.",
-);
-
 /**
  * Read a full game description, `[<gridDesc>_]<clueDesc>`. As upstream's
  * `extract_grid_desc`, the grid description runs to the **first** underscore,
@@ -208,7 +204,7 @@ export function parseDesc(
     const gridErr = gridValidateDesc(type, p.w, p.h, gridDesc);
     if (gridErr) r.fail(gridErr);
     const numFaces = faceCountFor(type, p.w, p.h, gridDesc);
-    if (numFaces === null) r.fail(TRIMMED_AWAY);
+    if (numFaces === null) r.fail(DESC_EMPTY_PATCH);
     const clues = readClues(r, numFaces);
     r.end();
     return { gridDesc, clues };

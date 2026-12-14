@@ -6,13 +6,11 @@
  * registers the game (`describe/sources.ts`, `bornFiles`).
  */
 
-import { descValue } from "../contract/desc-error.ts";
 import type { Game, PresetBoards } from "../contract/game.ts";
 import { type MarkRole, SQUARE } from "../contract/hint-words.ts";
 import { HEXAGON, SQUARE_GRID } from "../contract/sections.ts";
 import type { Point } from "../contract/types.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
-import { variationsOf } from "../game-id/settings/flag.ts";
 import { byIndex, drawnAs, rulesCallouts } from "../hint/callouts.ts";
 import { numberKeys } from "../input/key-labels.ts";
 import { LEFT_BUTTON, newCursor, stripModifiers } from "../input/pointer.ts";
@@ -33,16 +31,7 @@ import {
   status,
 } from "./answer.ts";
 import { bandKey, pressBadge, pressBand } from "./band.ts";
-import {
-  boardSizeOf,
-  type Clues,
-  type FillBoard,
-  newBoard,
-  paramSpaceOf,
-  solveBoard,
-  spaceOf,
-  walledParts,
-} from "./board.ts";
+import { type Clues, type FillBoard, solveBoard, spaceOf } from "./board.ts";
 import { buttonGesture } from "./button-gesture.ts";
 import { type FillInput, fillInput } from "./buttons.ts";
 import { type CandidateFillModule, candidateFill } from "./candidates.ts";
@@ -51,10 +40,7 @@ import { claimSize } from "./claim-drag.ts";
 import { countedOf, countRecords } from "./counts.ts";
 import type { DealtFillModule } from "./deal/context.ts";
 import { dealFill } from "./deal.ts";
-import { decodeDesc, glyphsIn } from "./desc.ts";
 import { discKindsOf, discPlaceOf, discRange } from "./discs.ts";
-import { perValuesOf } from "./domain.ts";
-import { settleFollow } from "./follow.ts";
 import { type FollowInput, followInput } from "./follow-input.ts";
 import { followRender, followText } from "./follow-render.ts";
 import {
@@ -63,7 +49,6 @@ import {
   type FillDeal,
   type FillParams,
   fillParams,
-  givenOf,
   kindsAt,
   partitionOfKind,
   partKindsOf,
@@ -82,13 +67,8 @@ import {
 } from "./hint.ts";
 import { type HubsInput, hubsInput } from "./hubs-input.ts";
 import { hubsRender, hubsText } from "./hubs-render.ts";
-import {
-  applyMove,
-  type FillMove,
-  fillMoveOf,
-  markAll,
-  settleFullNotes,
-} from "./notes.ts";
+import { newStateOf } from "./new-state.ts";
+import { applyMove, type FillMove, fillMoveOf, markAll } from "./notes.ts";
 import { type NumberInput, numberInput, typedUi } from "./numbers.ts";
 import { interpretOnView, orderOf, toView, viewOf } from "./order.ts";
 import { offKinds } from "./params/settings.ts";
@@ -119,6 +99,7 @@ import { spansRender, spansText } from "./spans-render.ts";
 import { edgeTextOf, textFormat } from "./text-format.ts";
 import { type TraceInput, traceInput } from "./trace-input.ts";
 import { marginSidesOf } from "./value-margin.ts";
+import { walledParts } from "./walled.ts";
 import { wordPanel } from "./word-panel.ts";
 
 /** What a game born from its description's compiled module holds. */
@@ -402,41 +383,7 @@ export function fillGame<C extends Clues<C> & object>(
           },
         }),
   };
-  // The board's clues are the desc's, beside the params' sizes beyond the
-  // grid's.
-  const newState = (p: FillParams, desc: string): FillBoard<C> => {
-    const size = boardSizeOf(module, p);
-    const sp = paramSpaceOf(module, p);
-    const sizes = sizesOf(p);
-    const grown = module.growBy?.(sp, sizes) ?? null;
-    const given = givenOf(deal, p) as C;
-    const clues = descValue(
-      decodeDesc<C>(
-        deal,
-        sp,
-        module.clueMax,
-        desc,
-        grown,
-        variationsOf(p),
-        perValuesOf(module, sp, given),
-        sizes,
-        glyphsIn(module, sp, given),
-        deal.parts === undefined ? null : { w: p.w, h: p.h },
-      ),
-    );
-    const board = newBoard<C>(
-      module,
-      size.w,
-      size.h,
-      { ...clues, ...module.spelled?.(sp, clues), ...givenOf(deal, p) },
-      variationsOf(p),
-    );
-    if (play.follow !== undefined) return settleFollow(module, board, board);
-    // Full notes leave out what the givens rule out from the start.
-    return module.play?.fullNotes === true
-      ? settleFullNotes(module, board, board)
-      : board;
-  };
+  const newState = newStateOf(module);
   // The renderer previews the input's drag, and the input reads the board
   // where the renderer puts it: each is read only once both are built.
   const look: FillLook<C> = {

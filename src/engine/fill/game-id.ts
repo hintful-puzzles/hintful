@@ -67,6 +67,7 @@ import {
 import { piecesOf, type TallyPreset, tallyClue, tallyIn } from "./params/tally.ts";
 import type { PartsSpace } from "./parts.ts";
 import { type Sample, samplePieces } from "./sample.ts";
+import { tilingChoice } from "./tessellation.ts";
 
 /** The elements of the space a clue kind sits at. */
 export type Universe =
@@ -76,7 +77,8 @@ export type Universe =
   | "slots"
   | "corners"
   | "points"
-  | "centers";
+  | "centers"
+  | "faces";
 
 /** The elements a clue kind sits at: the space's, the parts of the deal's
  * one partition, or a clue at the board's records. */
@@ -196,6 +198,9 @@ export interface FillDeal extends SettingDeal {
    * (`describe-runtime/outline.ts`); the desc writes the kind the others
    * hold only where `id` names it. */
   readonly outline?: Outline;
+  /** Where the board is a tiling (`tessellation.ts`): the size choice saying
+   * which. */
+  readonly tiling?: { readonly by: string };
   /** Where the board's cells are a partition's parts (`parts.ts`): the
    * partition of the params' squares, the size counting its parts, and the
    * relations read off it, the parts sharing a side. */
@@ -648,6 +653,8 @@ export function fillParams(
  * its side being another grid. */
 export function turnedParams(deal: FillDeal): (p: FillParams) => FillParams | null {
   const turn = transposeDimensions<FillParams>();
+  if (deal.tiling !== undefined)
+    return (p) => (tilingChoice(deal, p).turns === true ? turn(p) : null);
   const { outline } = deal;
   if (outline === undefined) return turn;
   return (p) =>

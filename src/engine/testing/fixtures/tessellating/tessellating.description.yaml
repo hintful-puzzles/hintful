@@ -1,0 +1,164 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: one loop along the edges of a tiling the params
+# choose, each number counting the lines round its face, for the fill engine's
+# tests of a board on a tiling (`space.tiling` by a setting): its grid, its
+# game ID, the answer check, Solve and the mistake check, on a description
+# that names no game.
+game: tessellating
+produces: lines
+sizes:
+  w: { min: 3, max: 9 }
+  h: { min: 3, max: 9 }
+  type: { min: 0, max: 2 }
+space:
+  tiling: { by: type }
+  units: []
+answer:
+  # Each edge: 1 a line of the loop, 2 none.
+  value:
+    sort: edge
+    domain: "range(1, 2)"
+define:
+  # The lines at a dot, and its edges still open.
+  dotLines(c): "count(e in edges(c) where value(e) = 1)"
+  dotOpen(c): "count(e in edges(c) where not known(e))"
+  # The edges of S still open.
+  open(S): "{e in S where not known(e)}"
+shape:
+  # A dot takes two lines, or none.
+  - "forall c in cells: dotLines(c) = 0 or dotLines(c) = 2"
+rules:
+  # The lines are one loop: every dot with a line reaches every other
+  # along them, and there is a line.
+  loop: >-
+    (exists e in edges: value(e) = 1)
+    and (forall L = {e in edges where value(e) = 1},
+    a in cells where dotLines(a) > 0, b in cells where dotLines(b) > 0:
+    b in through(a, L))
+clues:
+  # A face's number: how many of its edges are lines.
+  number:
+    at: face
+    value: "range(0, 30)"
+    means: "count(e in edges(at) where value(e) = 1) = clue(number, at)"
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: draw a line, key: L, paint: line }
+    2: { does: cross it out, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  lines: { takes: "2", one: true }
+  boards: [4x4]
+  hintMarks:
+    ring: the edges the step decides.
+    outline: the face or dot the step reasons from.
+settings:
+  type:
+    kind: choice
+    gives: size
+    letter: t
+    kw: grid-type
+    name: Grid type
+    doc: The tiling the loop is drawn on.
+    choices:
+      - name: Squares
+        tiling: square
+        turns: true
+        bounds: { shorter: { min: 3 } }
+      - name: Honeycomb
+        tiling: honeycomb
+        bounds: { shorter: { min: 3 } }
+      - name: Penrose (rhombs)
+        tiling: penrose_p3_thick
+        turns: true
+        bounds: { shorter: { min: 3 } }
+deal:
+  answer: a loop grown over the faces at random
+  number: each face's lines in the answer
+  tier: the one tier
+id:
+  - digits: number
+    alphabet: true
+tiers: [Easy]
+kindWords:
+  # A number counts the lines round its face.
+  group: "f in faces where clue(number, f) != none"
+  set: "edges(f)"
+  need: "clue(number, f) - count(e in edges(f) where value(e) = 1)"
+  rest: 2
+  fill: 1
+  zero: "clue(number, f) = 0"
+  unit: "this {clue}"
+  mark: outline face
+  marks: { outline: { face: "{f}" } }
+  has: "{clue: its line | all {clue} of its lines}"
+  items: "{n: line | lines}"
+  slots: "open {n: edge | edges}"
+  restWord: "can't be a line"
+  fillWord: must be a line
+names:
+  deadEnd: "a line that would dead-end"
+  lineContinues: "a line with one way to go on"
+  dotFull: "a dot with its two lines"
+  clueFull: "a clue with all its lines"
+  clueStarved: "a clue needing every open edge"
+  closed: "the loop already closed"
+techniques:
+  # A dot with no line and one edge open: a line there would end there.
+  - id: deadEnd
+    tier: Easy
+    for: "c in cells where dotLines(c) = 0 and dotOpen(c) = 1"
+    conclude: "forall e in edges(c) where not known(e): place(e, 2)"
+    says:
+      terms: { c: c }
+      marks: { outline: { cell: "{c}" } }
+      look: "{outline cell: The outlined dot} has no line and no other open edge"
+      follows: "a line on {ring} would dead-end"
+      move: "it can't be a line"
+  # A dot with one line and one edge open: the line goes on along it.
+  - id: lineContinues
+    tier: Easy
+    for: "c in cells, o = dotOpen(c) where dotLines(c) = 1 and o <= 1"
+    conclude: "o = 1 and (forall e in edges(c) where not known(e): place(e, 1))"
+    says:
+      terms: { c: c }
+      marks: { outline: { cell: "{c}" } }
+      look: "The line at {outline cell: the outlined dot} has no other way to go on"
+      move: "{ring} must be a line"
+  # A dot with two lines: its other edges are empty.
+  - kind: count.met
+    as: dotFull
+    tier: Easy
+    with:
+      group: "c in cells"
+      set: "edges(c)"
+      need: "2 - dotLines(c)"
+      zero: "false"
+      unit: the outlined dot
+      mark: outline cell
+      marks: { outline: { cell: "{c}" } }
+      has: its two lines
+      terms: { c: c }
+  # A clue with all its lines: its other edges are empty.
+  - kind: count.met
+    as: clueFull
+    tier: Easy
+    with:
+      terms: { f: f, clue: "clue(number, f)" }
+  # A clue with only as many edges open as it still needs: each is a line.
+  - kind: count.exact
+    as: clueStarved
+    tier: Easy
+    with:
+      terms: { f: f, clue: "clue(number, f)", placed: "n < clue(number, f)" }
+  # The lines are closed, so they are the loop and every other edge is empty.
+  - kind: loop.closed
+    as: closed
+    tier: Easy
+    with: { lines: dotLines }
+    says:
+      terms: {}
+      marks: {}

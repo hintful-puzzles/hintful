@@ -1,0 +1,18 @@
+ok  tessellating square 2x2 deadEnd                        3  sound    (want sound   )     9 queries    0.1s
+ok  tessellating square 2x2 deadEnd (planted)              3  unsound  (want unsound )     1 queries    0.0s   at cell 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#deadEnd: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 lineContinues                  3  sound    (want sound   )     9 queries    0.2s
+ok  tessellating square 2x2 lineContinues (planted)        3  unsound  (want unsound )     2 queries    0.0s   at cell 1
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#lineContinues: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 dotFull                        3  sound    (want sound   )     9 queries    0.1s
+ok  tessellating square 2x2 dotFull (planted)              3  unsound  (want unsound )     1 queries    0.0s   at cell 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#dotFull: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 clueFull                       3  sound    (want sound   )     4 queries    0.1s
+ok  tessellating square 2x2 clueFull (planted)             3  unsound  (want unsound )     1 queries    0.0s   at face 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#clueFull: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 clueStarved                    3  sound    (want sound   )     4 queries    0.1s
+ok  tessellating square 2x2 clueStarved (planted)          3  unsound  (want unsound )     1 queries    0.0s   at face 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#clueStarved: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 closed                         3  sound    (want sound   )     1 queries    0.1s
+ok  tessellating square 2x2 closed (planted)               3  unsound  (want unsound )     1 queries    0.1s   at eset
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#closed: recorded sound, proved whole on all 1 boards

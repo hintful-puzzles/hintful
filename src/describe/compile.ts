@@ -372,13 +372,14 @@ export function compileGame(
       names: new Set(
         Object.keys(d.json.sizes).filter((n) => {
           const measured = grid ?? space.parts ?? null;
+          // A tiling's `w` and `h` count its repeating units.
+          if (measured === null) return !(tiling && (n === "w" || n === "h"));
           return (
-            measured === null ||
-            (n !== "order" &&
-              n !== "w" &&
-              n !== "h" &&
-              n !== measured.w &&
-              n !== measured.h)
+            n !== "order" &&
+            n !== "w" &&
+            n !== "h" &&
+            n !== measured.w &&
+            n !== measured.h
           );
         }),
       ),

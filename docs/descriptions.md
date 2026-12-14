@@ -699,6 +699,12 @@ description author acts on:
   unsound on a triangle the game never deals. An edge mark may sit on the angles
   (`marks.<name>.sort: angle`, Loopy's corners: how many of the two are
   lines), read and struck as Slant's edge mark is.
+- **A board may be a tiling the params choose** (`space.tiling: { by: … }`,
+  the `tessellating` fixture): a size choice whose every choice names a grid
+  `tiling`, so `w` and `h` count the tiling's repeating units and no formula
+  reads them. The board holds its `Grid`, which `spaceOf` reads it on, and
+  the ID writes the grid's own description before the clues
+  (`engine/fill/tessellation.ts`). A clue may sit at a face.
 - **A board's cells may be the parts of a partition of squares**
   (`space.parts`, Map's regions): the rules read the parts, which have no
   geometry, and the squares are where the deal divides, the ID writes and

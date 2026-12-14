@@ -9,13 +9,7 @@ import type { Partition } from "../../solve/describe-runtime.ts";
 import { aimRules } from "../aim-drag.ts";
 import { rulesOf } from "../answer.ts";
 import { type BandGrid, bandText, bandValues } from "../band.ts";
-import {
-  type Clues,
-  type FillBoard,
-  listOf,
-  spaceOf,
-  walledPlayedWhole,
-} from "../board.ts";
+import { type Clues, type FillBoard, listOf, spaceOf } from "../board.ts";
 import { countedOf } from "../counts.ts";
 import { discKindsOf, discPlaceOf } from "../discs.ts";
 import { endsOf } from "../exits.ts";
@@ -28,6 +22,7 @@ import { LIST_HEIGHT, listedOf, listPixels, listRows } from "../record-list.ts";
 import type { FillLook } from "../render.ts";
 import type { SearchedFillModule } from "../search.ts";
 import { type MarginSides, marginSidesOf } from "../value-margin.ts";
+import { walledPlayedWhole } from "../walled.ts";
 import {
   type Beneath,
   boxesBeneath,

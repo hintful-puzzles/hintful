@@ -7740,4 +7740,18 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/fill/tessellation.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "writeTiling",
+        why: "an ID leaves out the patch its clues are on",
+        find: "gridDesc === null ? clues :",
+        replace: "true ? clues :",
+      },
+    ],
+  },
 ];

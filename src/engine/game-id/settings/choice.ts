@@ -1,6 +1,7 @@
 /** A setting that is one of its choices: a size the rules read, each value
  * a ruleset, or a setting of the deal. */
 
+import type { GridType } from "../../board/grid/index.ts";
 import { noSuchTier } from "../../contract/difficulty.ts";
 import type { ParamConfigItem } from "../../contract/game.ts";
 import type { Symmetry } from "../../generate/symmetry.ts";
@@ -48,6 +49,10 @@ export interface Choice {
   readonly tiers?: readonly number[];
   /** What else it leaves of the other fields, by their `kw` (`only.ts`). */
   readonly only?: OnlyOf;
+  /** The tiling a board of it is on, where the setting chooses one, and
+   * whether such a board may be turned on its side. */
+  readonly tiling?: GridType;
+  readonly turns?: true;
   /** The symmetry it keeps, where the setting is a symmetry. */
   readonly symmetry?: Symmetry;
   /** Where it is a ruleset: its rule, and the narrowest board it has an

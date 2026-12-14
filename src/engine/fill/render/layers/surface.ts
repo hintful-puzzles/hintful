@@ -23,16 +23,10 @@ import {
 } from "../../../render/region-walls.ts";
 import { type WinTone, winSlot } from "../../../render/win-wave.ts";
 import type { Partition } from "../../../solve/describe-runtime.ts";
-import {
-  type Clues,
-  type FillBoard,
-  listOf,
-  spaceOf,
-  walledParts,
-  walledPlayedWhole,
-} from "../../board.ts";
+import { type Clues, type FillBoard, listOf, spaceOf } from "../../board.ts";
 import { dividerSides } from "../../dividers.ts";
 import type { FillDrawState } from "../../render.ts";
+import { walledParts, walledPlayedWhole } from "../../walled.ts";
 import { COL_CELL, COL_GRID, type FillPalette, REGION_SURFACES } from "../palette.ts";
 import type { FillSetup } from "../setup.ts";
 import {

@@ -1,0 +1,126 @@
+/**
+ * A board on a tiling (`space.tiling` by a setting) on the `tessellating`
+ * fixture: the grid type as a setting, the game ID's `<grid>_<clues>`, the
+ * board read on the grid's own space, and the answer check, Solve and the
+ * mistake check over its edges.
+ */
+
+import { describe, expect, it } from "vitest";
+import * as tessellating from "../../generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts";
+import { gridNew, gridNewDesc } from "../board/grid/index.ts";
+import { loadVerdict } from "../contract/desc-error.ts";
+import { generateLoop } from "../generate/loopgen.ts";
+import { randomNew } from "../random/index.ts";
+import { clueList, tilingSpace } from "../solve/describe-runtime.ts";
+import { findMistakes, solve, status } from "./answer.ts";
+import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
+import { encodeDesc } from "./desc.ts";
+import { applyEdit } from "./edit.ts";
+import { fillGame } from "./game.ts";
+import { tilingType, writeTiling } from "./tessellation.ts";
+
+// The fixture states no sample yet, so nothing here deals a board.
+const game = fillGame<tessellating.Dealt>("tessellating", {
+  ...tessellating,
+  deriveClues: () => {
+    throw new Error("tessellating: no deal");
+  },
+});
+const reading = { blank: 2 } as Parameters<typeof status>[1];
+
+/** A loop grown on the tiling the params `params` name, every face's count
+ * its clue, and the game ID they make. */
+function dealt(params: string, seed: string) {
+  const p = game.decodeParams(params);
+  const type = tilingType(tessellating.deal, p);
+  const rs = randomNew(`${params}${seed}`);
+  const gridDesc = gridNewDesc(type, p.w, p.h, rs);
+  const grid = gridNew(type, p.w, p.h, gridDesc);
+  const inside = new Int8Array(grid.numFaces);
+  generateLoop(grid, inside, rs);
+  const color = (f: { index: number } | null) => (f === null ? 2 : inside[f.index]);
+  const answer = grid.edges.map((e) => (color(e.face1) === color(e.face2) ? 2 : 1));
+  const counts = grid.faces.map(
+    (f) => f.edges.filter((e) => e !== null && answer[e.index] === 1).length,
+  );
+  const sp = tilingSpace(grid);
+  const clues = encodeDesc(tessellating, tessellating.deal, sp, {
+    number: clueList([...sp.faces], counts, sp.faces.length),
+  });
+  return { p, gridDesc, grid, answer, counts, desc: writeTiling(gridDesc, clues) };
+}
+
+type Board = FillBoard<tessellating.Dealt>;
+
+/** `board` with each edge `values` names drawn or crossed. */
+const draw = (board: Board, values: readonly number[]): Board =>
+  applyEdit(tessellating, board, {
+    set: values.flatMap((v, e) => (v === 0 ? [] : [e, v])),
+  });
+
+/** A board of each tiling whose counts the ladder finishes. */
+function solvable(params: string) {
+  for (let i = 0; i < 50; i++) {
+    const deal = dealt(params, `seed${i}`);
+    const board = game.newState(deal.p, deal.desc);
+    if (solveBoard(tessellating, board, 0).verdict === "solved")
+      return { ...deal, board };
+  }
+  throw new Error(`no board of ${params} the ladder finishes`);
+}
+
+const TILINGS = ["4x4t0", "4x4t1", "5x5t2"];
+
+describe("a fill board on a tiling", () => {
+  it.each(TILINGS)("reads %s's grid and clues back from its ID", (params) => {
+    const { p, gridDesc, grid, counts, desc } = dealt(params, "read");
+    const board = game.newState(p, desc);
+    expect(game.encodeParams(p, true)).toContain(params);
+    expect(board.tiling?.numFaces).toBe(grid.numFaces);
+    expect(board.values.length).toBe(grid.numEdges);
+    expect(spaceOf(tessellating, board).cells.length).toBe(grid.numDots);
+    expect([...board.dealt.number.v]).toEqual(counts);
+    // Only an aperiodic patch has a description of its own to carry.
+    expect(desc.includes("_")).toBe(gridDesc !== null);
+    // A second load is the same board on the same grid.
+    expect(game.newState(p, desc).tiling).toBe(board.tiling);
+  });
+
+  it("refuses an ID short a face, or with a grid its tiling cannot have", () => {
+    const square = dealt("4x4t0", "refuse");
+    expect(loadVerdict(game, square.p, square.desc.slice(0, -1))).not.toBeNull();
+    expect(loadVerdict(game, square.p, `01_${square.desc}`)).not.toBeNull();
+    // An ID that loads must be one deduction solves, so take a board that is.
+    const penrose = solvable("5x5t2");
+    const clues = penrose.desc.slice(penrose.desc.indexOf("_") + 1);
+    expect(loadVerdict(game, penrose.p, clues)).not.toBeNull();
+    expect(loadVerdict(game, penrose.p, penrose.desc)).toBeNull();
+  });
+
+  it.each(TILINGS)("is solved by %s's loop, its other edges left open", (params) => {
+    const { p, desc, answer } = dealt(params, "answer");
+    const board = game.newState(p, desc);
+    const loop = answer.map((v) => (v === 1 ? 1 : 0));
+    expect(status(tessellating, reading, draw(board, loop))).toBe("solved");
+    const short = [...loop];
+    short[loop.indexOf(1)] = 0;
+    expect(status(tessellating, reading, draw(board, short))).toBe("ongoing");
+  });
+
+  it.each(TILINGS)("solves %s and judges an edge against the answer", (params) => {
+    const { board, answer } = solvable(params);
+    const solved = solve(tessellating, board, board, undefined);
+    if (!solved.ok) throw new Error(solved.error);
+    const finished = game.executeMove(board, solved.move);
+    expect(status(tessellating, reading, finished)).toBe("solved");
+    expect([...finished.values].map((v) => (v === 1 ? 1 : 2))).toEqual(answer);
+
+    const off = answer.indexOf(2);
+    const on = answer.indexOf(1);
+    const wrong = draw(
+      board,
+      answer.map((_, e) => (e === off ? 1 : e === on ? 1 : 0)),
+    );
+    expect(findMistakes(tessellating, wrong)).toEqual([{ cell: off, kind: "value" }]);
+  });
+});

@@ -30,6 +30,7 @@ export const UNIVERSE: Readonly<Partial<Record<string, string>>> = {
   corner: "corners",
   point: "points",
   center: "centers",
+  face: "faces",
 };
 
 /** The elements each kind the deal deals sits at, by kind: a clue a fill

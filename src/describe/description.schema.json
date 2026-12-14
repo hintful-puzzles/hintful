@@ -917,7 +917,20 @@
           "description": "The board's cells are the parts of a partition the board deals of a grid `w` squares wide and `h` high (Map's regions): the rules, the notes and the hint read the parts, numbered in reading order of their first squares, and the board is drawn and pressed on the squares. In place of `grid`: the parts have no geometry, so `x`, `y`, the rows and the neighbors by direction are refused."
         },
         "tiling": {
-          "enum": [true, "square"],
+          "oneOf": [
+            { "enum": [true, "square"] },
+            {
+              "type": "object",
+              "required": ["by"],
+              "additionalProperties": false,
+              "properties": {
+                "by": {
+                  "type": "string",
+                  "description": "A choice setting that gives a size, each of whose choices states its grid `tiling`: the params say which, and the game ID carries the grid's own description before the clues."
+                }
+              }
+            }
+          ],
           "description": "A board that is a tiling the deal decides (Loopy's), in place of `grid`: its cells are the dots, `edges` join them (`edges(c)` a dot's, in its turn), and two sorts of element more, `faces` (`cells(f)` and `edges(f)` round a face, `faces(e)` either side of an edge) and `angles`, two edges side by side round a dot (`angles(c)` a dot's in its turn, `angles(f)` a face's, `edges(a)`, `apex(a)` its dot). Rows, columns, neighbors by direction and coordinates are refused on it. `square` where the tiling is always the grid of squares, the dots its squares (Pearl's): the techniques are checked on square tilings alone."
         },
         "cells": {
@@ -6727,6 +6740,33 @@
                   "outline": {
                     "$ref": "#/$defs/outlineShape",
                     "description": "The shape `space.grid.outline` gives a board of this choice."
+                  },
+                  "tiling": {
+                    "enum": [
+                      "square",
+                      "honeycomb",
+                      "triangular",
+                      "snubsquare",
+                      "cairo",
+                      "greathexagonal",
+                      "kagome",
+                      "octagonal",
+                      "kites",
+                      "floret",
+                      "dodecagonal",
+                      "greatdodecagonal",
+                      "greatgreatdodecagonal",
+                      "compassdodecagonal",
+                      "penrose_p2_kite",
+                      "penrose_p3_thick",
+                      "hats",
+                      "spectres"
+                    ],
+                    "description": "The tiling a board of this choice is on, where `space.tiling` is by this setting."
+                  },
+                  "turns": {
+                    "const": true,
+                    "description": "A board of this tiling may be dealt either way round: turned on its side it is the same tiling."
                   },
                   "code": {
                     "type": "string",

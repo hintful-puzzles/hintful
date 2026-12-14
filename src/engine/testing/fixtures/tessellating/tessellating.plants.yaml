@@ -1,0 +1,12 @@
+# A defect planted in each of the techniques the description states, keyed by
+# its id: the statement with a condition loosened, which the soundness checks
+# under research/technique-check must find unsound.
+
+techniques:
+  # A dot with two edges open read as a dead end.
+  deadEnd:
+    for: c in cells where dotLines(c) = 0 and dotOpen(c) = 2
+  # A line with two ways on read as going on along both.
+  lineContinues:
+    for: c in cells, o = dotOpen(c) where dotLines(c) = 1 and o <= 2
+    conclude: "forall e in edges(c) where not known(e): place(e, 1)"

@@ -6,6 +6,7 @@
  * description's (`openspec/changes/a-game-from-its-description-alone`).
  */
 
+import type { Grid } from "../board/grid/index.ts";
 import type { DifficultyVerdict } from "../contract/difficulty.ts";
 import { CellMarks, WideCellMarks } from "../solve/cell-marks.ts";
 import type { FiringTally } from "../solve/deduction-fixpoint.ts";
@@ -20,6 +21,7 @@ import {
   type ListClues,
   type Partition,
   type StatedCallout,
+  tilingSpace,
   type Violation,
 } from "../solve/describe-runtime.ts";
 import { linesHeld, regionsHeld } from "../solve/described-rules.ts";
@@ -452,6 +454,9 @@ export interface FillBoard<C> {
   /** On a board numbered along one path (`play.sequence`), the lines the
    * player drew between squares (`sequence.ts`); `null` on any other. */
   readonly joins: ReadonlySet<number> | null;
+  /** On a board on a tiling (`tessellation.ts`), its grid, which every state
+   * of one game shares; absent on a board of squares. */
+  readonly tiling?: Grid;
 }
 
 /** What a board's space is built from: its stored size, its clues, among
@@ -461,6 +466,7 @@ export interface SpaceOf {
   readonly h: number;
   readonly dealt: unknown;
   readonly variations: readonly string[];
+  readonly tiling?: Grid;
 }
 
 /** Each module's units by the variations on, kept, since a space is found
@@ -470,6 +476,8 @@ const unitsKept = new WeakMap<object, Map<string, readonly string[]>>();
 /** The space a board of `module`'s is read on: the units its variations
  * have, its boxes cut as its sizes say. */
 export function spaceOf<C>(module: FillModule<C>, b: SpaceOf): GridSpace {
+  // A tiling's space is its grid's alone: it has no lines or partitions.
+  if (b.tiling !== undefined) return tilingSpace(b.tiling);
   const by = module.unitVariations;
   let units = module.units;
   if (by !== undefined) {
@@ -509,35 +517,6 @@ export function spaceOf<C>(module: FillModule<C>, b: SpaceOf): GridSpace {
   return describedSpace(units, b.w, b.h, blocks(bw, bh));
 }
 
-/** The partition a board draws as walls and fills, by name: its boxes,
- * else the first it deals. */
-const walledName = <C>(module: FillModule<C>): string | null =>
-  module.boxes?.name ?? module.deal?.partitions?.[0] ?? null;
-
-/** Whether the walled partition is the part played whole (Magnets' tile): a
- * piece its value paints across, which a fill would read as one placed, so
- * its walls alone tell it apart, on the cell surface. */
-export const walledPlayedWhole = <C>(module: FillModule<C>): boolean =>
-  module.play?.whole !== undefined && module.play.whole.part === walledName(module);
-
-/** Each cell's part of the partition a board is walled by: the one among
- * its units where it has one (a Sudoku's blocks, cut or dealt), else the
- * first it deals; null where it has neither, or the partition is one a
- * variation deals and the board is without it. */
-export function walledParts<C>(
-  module: FillModule<C>,
-  b: SpaceOf,
-): ArrayLike<number> | null {
-  const dealt = b.dealt as Readonly<Record<string, unknown>>;
-  const name = walledName(module);
-  if (name === null) return null;
-  const parts = dealt[name] as Partition | undefined;
-  if (parts !== undefined) return parts.of;
-  if (module.boxes === undefined) return null;
-  const sp = spaceOf(module, b);
-  return Int32Array.from(sp.cells, (c) => sp.boxes.indexOf(sp.boxOf[c]));
-}
-
 /** The space a board of the params `p` is read on, before it is dealt. */
 export const paramSpaceOf = <C>(
   module: FillModule<C>,
@@ -563,8 +542,12 @@ export function newBoard<C>(
   h: number,
   dealt: C,
   variations: readonly string[] = [],
+  tiling?: Grid,
 ): FillBoard<C> {
-  const sp = describedSpace(module.units, w, h, [], module.edgeGeometry);
+  const sp =
+    tiling === undefined
+      ? describedSpace(module.units, w, h, [], module.edgeGeometry)
+      : tilingSpace(tiling);
   if (module.readSizes !== undefined)
     dealt = { ...dealt, ...module.readSizes(sp, dealt) };
   const elements = elementsOf(module, sp);
@@ -596,7 +579,8 @@ export function newBoard<C>(
     variations,
     values,
     fixed,
-    mark: new Int32Array(w * h).fill(-1),
+    mark: new Int32Array(sp.cells.length).fill(-1),
+    ...(tiling === undefined ? {} : { tiling }),
     pencil:
       module.play?.notes !== true
         ? null
