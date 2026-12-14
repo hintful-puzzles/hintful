@@ -301,8 +301,7 @@ erase and repaint undo it.
   with it, so the mark may be drawn from `drawTile`. `OverlaySidecar.pack`
   puts the outline sides in the diff key, so a cell whose outline changed
   while it stayed evidence repaints with nothing to wire. A game with no
-  notes passes `pack` no `markBits`, and its struck notes are not asked for
-  ([`mines/render.ts`](../src/games/mines/render.ts)).
+  notes passes `pack` no `markBits`, and its struck notes are not asked for.
   A game that paints the marks inside its own tile, because content goes
   over the outline or the tile animates, paints them with the same two
   calls: `drawMarkSides(dr, band, sidecar.outlineSides(i), …)` and
@@ -993,7 +992,7 @@ notation a decision and names its size.
 - **Where the recorded facts still fall short, the generator can close the
   gap**: it keeps only boards the hint's own engine finishes
   ([`solver-and-generator.md`](./solver-and-generator.md) § "Guess-free
-  generation"). Exemplar: `mines/index.ts`.
+  generation"). Exemplar: `engine/fill/deal/mend-held.ts`.
 - **A hint that has to patch the solver's reading has found a solver
   defect.** Fix the solver, since it is grading boards wrongly, and delete
   the patch.
@@ -1197,8 +1196,9 @@ generator's certifier over a sample of boards, widen it rung by rung until it
 never stalls where the certifier finishes, and record the sample in the
 change's design.
 
-Exemplar: [`mines/hint.ts`](../src/games/mines/hint.ts), "never cites a flag
-it has not proved" in `mines-hint.test.ts`, and requirement "Mines ships an
+Exemplar: the hint of a board opened a square at a time
+([`dig-hint.ts`](../src/engine/fill/dig-hint.ts)), which reads the opened
+numbers and none of the player's flags, and requirement "Mines ships an
 explained deductive hint from proved facts" in its spec.
 
 ### A solver's silent bookkeeping is the player's work

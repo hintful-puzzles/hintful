@@ -168,6 +168,9 @@ function sweep(id: string, game: AnyGame): Swept {
   };
   /** Ask the hint to finish from a position with nothing wrong on it. */
   const finishFrom = (position: unknown, entry: string): void => {
+    // A board the clock is held on is one only Undo leaves (a mine trodden
+    // on): there is nothing to finish from it.
+    if (game.timerHolds?.(position)) return;
     result.rightEntries++;
     let ran: string | null = null;
     try {

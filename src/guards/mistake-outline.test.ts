@@ -19,7 +19,7 @@ import { describe, expect, it } from "vitest";
 import { COL_ERROR } from "../engine/color/roles.ts";
 import type { FillModule } from "../engine/fill/board.ts";
 import { turnedValues } from "../engine/fill/turning.ts";
-import { BORN_GAMES } from "../engine/testing/born-games.ts";
+import { BORN_GAMES, opened, openingMoves } from "../engine/testing/born-games.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import { dealtBoards } from "../engine/testing/presets.ts";
 import { renderScenario } from "../engine/testing/render-scenario.ts";
@@ -51,7 +51,10 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
       expect(game.findMistakes, `${id} has no mistake check`).toBeDefined();
       const { params } = dealtBoards(game, { scalarEnds: false })[0];
       const board = `${game.encodeParams(params, true)}:${dealt(game, params).desc}`;
-      const fresh = game.newState(params, dealt(game, params).desc) as FillBoard;
+      const start = game.newState(params, dealt(game, params).desc);
+      // A probed board is judged once opened, and a frame replays the opening.
+      const opening = openingMoves(id, game, start);
+      const fresh = opened(id, game, start) as FillBoard;
       const solved = game.solve(fresh, fresh);
       if (!solved.ok) throw new Error(`${board}: no answer (${solved.error})`);
       const done = game.executeMove(fresh, solved.move) as FillBoard;
@@ -79,7 +82,12 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
           } catch {
             continue;
           }
-          if (errorOps(renderScenario({ game, id: board, moves })) > 0) continue;
+          if (
+            errorOps(
+              renderScenario({ game, id: board, moves: [...opening, ...moves] }),
+            ) > 0
+          )
+            continue;
           // A square played whole with its part writes the part's others too,
           // and a line its every edge, which is one mistake.
           const after = (game.executeMove(fresh, moves[0]) as FillBoard).values;
@@ -88,7 +96,12 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
           ).length;
           const wrong = spanned ? Math.min(written, 1) : written;
           expect(wrong, `${board}: ${v} at ${c}, written wrong`).toBeGreaterThan(0);
-          const shown = renderScenario({ game, id: board, moves, showMistakes: true });
+          const shown = renderScenario({
+            game,
+            id: board,
+            moves: [...opening, ...moves],
+            showMistakes: true,
+          });
           expect(shown.mistakeCount, `${board}: ${v} at ${c}`).toBe(wrong);
           expect(errorOps(shown), `${board}: ${v} at ${c}, drawn`).toBeGreaterThan(0);
           return;

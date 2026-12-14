@@ -4,10 +4,10 @@
  *
  * `HintRefusal`'s type already keeps a game from returning a sentence it
  * typed: the only ways to make one are `hint-refusal.ts`'s kinds and the
- * dead-end escapes, `puzzleDeadEnd` and `markedDeadEnd`. What the type cannot
- * see is a sentence passed through an escape that another game also passes, or
- * that spells out a kind, so this reads every escape call in the tree and holds
- * each one to what the escape is for:
+ * dead-end escape, `markedDeadEnd`. What the type cannot see is a sentence
+ * passed through it that another game also passes, or that spells out a kind,
+ * so this reads every call of it in the tree and holds each one to what it is
+ * for:
  *
  *  - **used by one game only.** Two games refusing for the same reason is a
  *    situation the collection has, which is what a kind is. No roster says
@@ -16,11 +16,10 @@
  *  - **a dead end's words**: it tells the player to undo, as every kind
  *    `isDeadEnd` calls one does, and no other kind does.
  *
- * ON THE INSTRUMENT: keyed on a call of either escape, bound through its
- * import, wherever it appears, including the engine's hint builders. A
- * template's words are read with each substitution as a hole, a
- * `markedDeadEnd`'s through its `phrase` template,
- * and a call whose argument is none of these fails, since its sentence could
+ * ON THE INSTRUMENT: keyed on a call of the escape, bound through its
+ * import, wherever it appears, including the engine's hint builders. Its
+ * words are read through their `phrase` template, each substitution as a hole,
+ * and a call whose argument is no such template fails, since its sentence could
  * not be read. A call whose argument is words `undoWords` makes relays a
  * description's: its sentences are each description's `hint.undo`, read as
  * the engine says them, each the description's game's.
@@ -95,13 +94,9 @@ const SAYS_UNDO = /(?:^|[.:!] )Undo\b/;
  * parts so it reads as the text it is, not as a template missing its backticks. */
 const HOLE = `$${"{…}"}`;
 
-const ESCAPES = new Set(["puzzleDeadEnd", "markedDeadEnd"]);
-
 interface Call {
   /** The sentence, or `null` when the argument cannot be read. */
   sentence: string | null;
-  /** The escape called. */
-  via: string;
   owner: string;
   where: string;
 }
@@ -112,6 +107,7 @@ function ownerOf(path: string): string {
 }
 
 const REFUSAL = "src/engine/contract/hint-refusal.ts";
+const ESCAPE = { module: REFUSAL, name: "markedDeadEnd" };
 const UNDO_WORDS = { module: "src/engine/hint/callouts.ts", name: "undoWords" };
 const PHRASE = { module: "src/engine/contract/hint-words.ts", name: "phrase" };
 
@@ -120,18 +116,12 @@ function templateText(t: ts.TemplateLiteral): string {
   return t.head.text + t.templateSpans.map((s) => HOLE + s.literal.text).join("");
 }
 
-function sentenceOf(via: string, arg?: ts.Expression): string | null {
-  if (!arg) return null;
-  if (via === "markedDeadEnd") {
-    const tagged =
-      ts.isTaggedTemplateExpression(arg) &&
-      usesOf(arg.getSourceFile(), PHRASE).some(({ node }) => node === arg.tag);
-    return tagged ? templateText(arg.template) : null;
-  }
-  if (ts.isStringLiteral(arg)) return arg.text;
-  if (ts.isNoSubstitutionTemplateLiteral(arg) || ts.isTemplateExpression(arg))
-    return templateText(arg);
-  return null;
+function sentenceOf(arg?: ts.Expression): string | null {
+  if (!arg || !ts.isTaggedTemplateExpression(arg)) return null;
+  const tagged = usesOf(arg.getSourceFile(), PHRASE).some(
+    ({ node }) => node === arg.tag,
+  );
+  return tagged ? templateText(arg.template) : null;
 }
 
 /** The names `sf` binds to words `undoWords` makes. */
@@ -157,27 +147,21 @@ for (const [key, text] of Object.entries(sources)) {
   // Bound through the import, so a renamed import is read and a local
   // function of the same name is not.
   const sayers = undoSayers(sf);
-  for (const via of ESCAPES)
-    for (const { node, kind } of usesOf(sf, { module: REFUSAL, name: via })) {
-      if (kind !== "call") continue;
-      const call = node.parent as ts.CallExpression;
-      const [arg] = call.arguments;
-      if (
-        arg !== undefined &&
-        ts.isCallExpression(arg) &&
-        ts.isIdentifier(arg.expression) &&
-        sayers.has(arg.expression.text)
-      ) {
-        relays++;
-        continue;
-      }
-      calls.push({
-        sentence: sentenceOf(via, call.arguments[0]),
-        via,
-        owner: ownerOf(path),
-        where: where(call),
-      });
+  for (const { node, kind } of usesOf(sf, ESCAPE)) {
+    if (kind !== "call") continue;
+    const call = node.parent as ts.CallExpression;
+    const [arg] = call.arguments;
+    if (
+      arg !== undefined &&
+      ts.isCallExpression(arg) &&
+      ts.isIdentifier(arg.expression) &&
+      sayers.has(arg.expression.text)
+    ) {
+      relays++;
+      continue;
     }
+    calls.push({ sentence: sentenceOf(arg), owner: ownerOf(path), where: where(call) });
+  }
 }
 
 // A description's dead-end words, as the engine says them: each reference
@@ -199,7 +183,6 @@ for (const [key, undo] of Object.entries(undos)) {
       .join("");
     calls.push({
       sentence: `${words.charAt(0).toUpperCase()}${words.slice(1)}. Undo.`,
-      via: "markedDeadEnd",
       owner: ownerOf(path),
       where: `${path}: hint undo ${id}`,
     });
@@ -207,13 +190,11 @@ for (const [key, undo] of Object.entries(undos)) {
 }
 
 describe("a game's own hint refusal", () => {
-  it("is not vacuous — the tree was read and the escapes' calls were found", () => {
+  it("is not vacuous — the tree was read and the escape's calls were found", () => {
     // An unmatched glob yields `{}`, and every assertion below would then pass
-    // over nothing. The games that still write a refusal by hand (Mines) and
-    // the descriptions' words are the known positives, some of them marked.
+    // over nothing. The descriptions' words are the known positives.
     expect(filesScanned).toBeGreaterThan(300);
     expect(calls.length).toBeGreaterThanOrEqual(2);
-    expect(calls.some((c) => c.via === "markedDeadEnd")).toBe(true);
     expect(calls.some((c) => c.where.endsWith("hint undo lost"))).toBe(true);
     // A template's substitution is read as a hole, which no call in the tree
     // has for now.
@@ -229,9 +210,9 @@ describe("a game's own hint refusal", () => {
       !ts.isCallExpression(statement.expression)
     )
       throw new Error("no call");
-    expect(sentenceOf("puzzleDeadEnd", statement.expression.arguments[0])).toBe(
-      `a ${HOLE} b`,
-    );
+    const [template] = statement.expression.arguments;
+    if (!ts.isTemplateExpression(template)) throw new Error("no template");
+    expect(templateText(template)).toBe(`a ${HOLE} b`);
     // The engine relays the descriptions' words, and they were read.
     expect(relays).toBeGreaterThan(0);
     expect(
@@ -241,10 +222,7 @@ describe("a game's own hint refusal", () => {
 
   it("is a sentence the scan can read", () => {
     const unread = calls.filter((c) => c.sentence === null).map((c) => c.where);
-    expect(
-      unread,
-      "pass puzzleDeadEnd a string literal or template, and markedDeadEnd a phrase template",
-    ).toEqual([]);
+    expect(unread, "pass markedDeadEnd a phrase template").toEqual([]);
   });
 
   it("belongs to one game: a reason two games give is a kind", () => {

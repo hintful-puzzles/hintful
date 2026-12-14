@@ -476,8 +476,8 @@ cursor-slot field of the tile's word).
 **Make a transient press preview distinct from a committed state, or
 suppress it on the gesture that usually will not commit.** A preview drawn
 like the committed state reads as a glitch when the release does not commit.
-Exemplar: [`mines/render.ts`](../src/games/mines/render.ts), whose pressed
-preview shows only where the release will chord.
+Exemplar: the chord's preview (`previewed` in [`fill/buttons.ts`](../src/engine/fill/buttons.ts)),
+which shows only where the release will act.
 
 ## When two games share a mechanic, they share its look too
 

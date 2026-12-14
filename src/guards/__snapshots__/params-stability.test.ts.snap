@@ -412,9 +412,8 @@ preset:16x30, 99 mines  full=16x30n99  brief=16x30
 preset:16x30, 170 mines  full=16x30n170  brief=16x30
 bump:w  full=10x9n10  brief=10x9
 bump:h  full=9x10n10  brief=9x10
-bump:n  full=9x9n11  brief=9x9
-bump:firstClickX  full=9x9n10X0  brief=9x9
-bump:firstClickY  full=9x9n10Y0  brief=9x9"
+bump:diff  full=9x9n10  brief=9x9
+bump:sizes.mines  full=9x9n11  brief=9x9"
 `;
 
 exports[`encoded params are byte-stable > mosaic 1`] = `

@@ -608,7 +608,7 @@ at birth. Exemplars: Ascent's and Sokoban's `steps`.
   § "A firing's reason is built from its binding"; Crossing's `noteStrike`,
   Undead's `sightline`).
 - **A refusal is not hint text.** It is a `HintRefusal`, and a game's own dead
-  end goes through `puzzleDeadEnd` or `markedDeadEnd`, whose test reads the
+  end goes through `markedDeadEnd`, whose test reads the
   call.
 - **A move between places is checked by a dump.** Take
   `research/hint-walk-dump/` before and after, read the diff, and list every
@@ -987,9 +987,7 @@ record. What the ladder gives is the walk and a certified rung list:
   so it finishes the work in front of the player before it starts elsewhere.
   `ladder-continuity.test.ts` holds every game that walks so.
   Exemplars: `hintWalk` in
-  [`skeleton/grid/solver.ts`](../src/skeleton/grid/solver.ts), and
-  `minesWalk` in [`mines/solver.ts`](../src/games/mines/solver.ts), which
-  drives `singleFirings` itself.
+  [`skeleton/grid/solver.ts`](../src/skeleton/grid/solver.ts).
 - **Say what each firing reads, and what it writes where that is more than
   its facts' cells.**
   - **Key `reads` and `writes` on what the player follows**: a cell, a
@@ -1149,15 +1147,13 @@ reach settles nothing, so the check saves and says so.
   (`SEARCH_REACH_GAMES` in `testing/hint-games.ts`), each with a reason in
   the test's own ledger: a deductive game emitting it fails, and so does a
   searching game emitting anything else.
-- **`puzzleDeadEnd(sentence)` for a dead end only this puzzle has**, in its
-  own words (Inertia's dead ball). `hint-refusal.test.ts` reads every call and
-  fails a sentence two games pass, one that spells out a shared kind, and one
-  that does not tell the player to undo. Never refuse by telling the player
-  to do what the hint exists to do.
-- **`markedDeadEnd(phrase…)` for a dead end whose cause the game can point
-  at.** Its words name the elements and the board marks them, held by
+- **`markedDeadEnd(phrase…)` for a dead end only this puzzle has**, in its
+  own words, which name its cause: the board marks what they name, held by
   `deadEndBindingDefects`. The renderer reads `redraw`'s `deadEnd` beside
-  `hint` (`stepMarks(hint ?? deadEnd)`). Exemplar: Pegs' cut-off pegs.
+  `hint` (`stepMarks(hint ?? deadEnd)`). `hint-refusal.test.ts` reads every
+  call and fails a sentence two games pass, one that spells out a shared kind,
+  and one that does not tell the player to undo. Never refuse by telling the
+  player to do what the hint exists to do. Exemplar: Pegs' cut-off pegs.
 - **A cheap proof that nothing finishes from the position belongs to
   `hasNoSolution`**, not `hint`, in a game with no mistake check. Its
   `markedDeadEnd` is what `loadDesc` refuses a board for, and the midend asks

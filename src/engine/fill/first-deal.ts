@@ -69,7 +69,9 @@ export function dealRound<C>(
     rest,
     rs: randomCopy(undealt.dealtFrom),
     open,
-    opened: (g) => openedRound(module, board, g, c),
+    // The player's marks are no premise of the ladder that judges the deal.
+    opened: (g) =>
+      openedRound(module, { ...board, values: board.values.map(() => 0) }, g, c),
   });
   return open.filter((p) => answer[p] === of);
 }

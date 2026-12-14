@@ -196,6 +196,9 @@ export function valueVerbs<S, T, M>(
   play: ButtonPlay,
   click: Click,
   setting: (to: (v: number) => number) => (s: S, t: T) => M | null,
+  /** The value a press opens a square to, on a board opened a square at a
+   * time: one click makes it, with nothing to go round. */
+  opens?: number,
 ): KeyOnlyVerb<S, FillUi, T, M>[] {
   const keyOf = (k: string): VerbKey =>
     isDigit(k) ? digitKey(Number(k)) : /[A-Z]/.test(k) ? letterKey(k) : symbolKey(k);
@@ -206,7 +209,10 @@ export function valueVerbs<S, T, M>(
         does: pv.does,
         keys: (typeof pv.key === "string" ? [pv.key] : pv.key).map(keyOf),
         apply: setting(() => value),
-        pointer: { kind: "cycle" as const, button: click.buttonOf(value) },
+        pointer:
+          value === opens
+            ? { kind: "repeat" as const, button: "primary" as const, times: 1 }
+            : { kind: "cycle" as const, button: click.buttonOf(value) },
       };
     }),
     {
@@ -214,7 +220,11 @@ export function valueVerbs<S, T, M>(
       keys:
         play.erase === undefined ? ERASE_KEYS : [letterKey(play.erase), ...ERASE_KEYS],
       apply: setting(() => 0),
-      pointer: { kind: "cycle" as const, button: "primary" as const },
+      // The button that opens squares empties none.
+      pointer: {
+        kind: "cycle" as const,
+        button: opens === undefined ? ("primary" as const) : ("secondary" as const),
+      },
     },
   ];
 }
@@ -342,7 +352,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       apply: (b, t, ui) => (ui.buttonsSwapped === true ? theirs : own)(b, t),
     };
   };
-  const keyOnly = valueVerbs<FillBoard<C>, Point, Edit>(play, click, setting);
+  const keyOnly = valueVerbs<FillBoard<C>, Point, Edit>(play, click, setting, opens);
   const targetVerbs: TargetVerbs<FillBoard<C>, FillUi, D, Point, Edit> = {
     geometry,
     primary: clicking("primary"),

@@ -132,10 +132,6 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "games/guess/state.ts › newDesc": [
     "rejection sampling over colors, and validateParams keeps the pegs no more than the colors",
   ],
-  "games/mines/generator.ts › minegen": ["counts down the mines to lay"],
-  "games/mines/solver.ts › ladderSolve": [
-    "each pass deduces a square or perturbs, and a perturbation settles the set it was asked about or gives up",
-  ],
   "engine/fill/deal/turned.ts › network": [
     "a pass that does not reduce the ambiguous sections regenerates, under `attempt`",
   ],

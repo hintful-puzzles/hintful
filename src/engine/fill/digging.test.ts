@@ -418,6 +418,16 @@ describe("an answer dealt at the first probe", () => {
     }
   });
 
+  it("deals the same board however the squares were flagged before", () => {
+    for (let c = 0; c < 16; c++) {
+      // Every other square flagged, which no answer of three stakes is.
+      let flagged = undug();
+      for (let p = 0; p < 16; p++)
+        if (p !== c) flagged = game.executeMove(flagged, { set: [p, 1] });
+      expect(keyed(flagged, c)).toEqual(keyed(undug(), c));
+    }
+  });
+
   it("counts no death on the first dig", () => {
     const board = undug();
     const ui = game.newUi(board);

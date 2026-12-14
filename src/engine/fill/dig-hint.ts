@@ -46,8 +46,12 @@ export function digHint<C>(
   const asked = (step: Step): readonly number[] | null =>
     "probe" in step.move ? (step.move.probe ?? null) : null;
 
+  // A probe's squares open by their answer and not by the walk, which judges
+  // a placement, so no move is judged.
+  const { judgeMove: _judged, ...walked } = ladder;
+
   return {
-    ...ladder,
+    ...walked,
     rungs: [...ladder.rungs, FIRST],
     plan(board) {
       if (board.dead !== null)
@@ -104,8 +108,5 @@ export function digHint<C>(
       if (step.rung !== FIRST) return ladder.refreshStep(step, board);
       return board.undealt === null ? null : step;
     },
-    // A probe's squares open by their answer and not by the walk, which
-    // judges a placement.
-    judgeMove: () => null,
   };
 }

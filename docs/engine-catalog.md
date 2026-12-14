@@ -377,8 +377,8 @@ wording".
 
 Return one of its constants from a refusing `hint`: `HintResult`'s error is
 `HintRefusal`, the union of their literal types, so one situation says one
-thing in every game. `puzzleDeadEnd(sentence)` and `markedDeadEnd(phrase…)`
-make a dead end only one puzzle has, and `isDeadEnd` reads whether a
+thing in every game. `markedDeadEnd(phrase…)`
+makes a dead end only one puzzle has, and `isDeadEnd` reads whether a
 refusal is one. Which refusal a game says, and when the midend says one
 first: [`hints.md`](./hints.md) § "Refusal wording comes from one module".
 
@@ -653,7 +653,7 @@ Read this part when you write a desc, a params string or the Custom dialog.
 
 Reach for it when a desc carries the answer: a reversible masking, with
 `bin2hex` and `hex2bin`, so a shared game ID does not spell the answer out.
-Exemplar: `mines/state.ts`.
+Exemplar: `engine/fill/segments/held.ts`.
 
 ### `fixed-field.ts` — a params field that allows one value
 
@@ -1912,8 +1912,7 @@ Reach for it when your hint records its ladder's firings through
 `group` ties the records of one firing together, so one firing becomes one
 hint step. A candidate game records nothing: it runs its techniques on the
 notes ([`hints-candidates.md`](./hints-candidates.md) § "Deduce from the
-notes when the mistake check vouches for them"). Exemplar:
-`mines/solver.ts`.
+notes when the mistake check vouches for them").
 
 ### `wing.ts` — the XY- and XYZ-wing
 
@@ -2061,7 +2060,7 @@ Reach for it when a sentence names two clues of one value.
 `apartByPosition(things, at, name)` names each thing a sentence points at
 when two would get the same words ("the upper 3", "the lower 3"). Build it
 over every such thing the one sentence names. Exemplar:
-`mines/hint.ts`. See [`hints.md`](./hints.md) § "Name a square by its
+`engine/hint/stated.ts`. See [`hints.md`](./hints.md) § "Name a square by its
 value".
 
 ### `rival-judging.ts` — what a searched move's rivals let it say

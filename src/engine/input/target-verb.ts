@@ -947,8 +947,11 @@ export function routeGesture<S, U, D, T, M>(
 function routeWords(route: PointerRoute): string {
   const click = route.button === "primary" ? "click" : "right-click";
   switch (route.kind) {
-    case "repeat":
-      return `, or ${click} it ${route.times === 2 ? "twice" : `${route.times} times`}`;
+    case "repeat": {
+      const times =
+        route.times === 1 ? "" : route.times === 2 ? " twice" : ` ${route.times} times`;
+      return `, or ${click} it${times}`;
+    }
     case "cycle":
       return `; ${click}ing it round gets there too`;
     case "notes":

@@ -466,21 +466,21 @@ function verify(): void {
   const owed = (paths: string[]) => pushLines(changed(paths), NO_GRAPH);
   const born = bornGames();
 
-  const game = push(["src/games/mines/hint.ts"]);
+  const game = push(["src/games/wordguess/hint.ts"]);
   expect(
-    game.scope.join() === "mines" && game.whole.length === 0,
-    "a Mines-only push narrows every file to Mines",
+    game.scope.join() === "wordguess" && game.whole.length === 0,
+    "a Wordguess-only push narrows every file to Wordguess",
   );
   // The registry and the app's catalog both load the games' directories by
   // glob, and a walk that took a glob of modules as "everything" ran each.
   expect(
     game.narrow.includes("src/engine/contract/sections.test.ts") &&
       !game.narrow.includes("src/components/puzzle-switcher.test.ts"),
-    "a Mines-only push selects the registry's readers and not the catalog's",
+    "a Wordguess-only push selects the registry's readers and not the catalog's",
   );
   expect(
     game.narrow.includes("src/guards/hint-resume.test.ts"),
-    "a Mines-only push selects hint-resume through the registry",
+    "a Wordguess-only push selects hint-resume through the registry",
   );
   // A born game's directory holds no code: its verdict reached the registry
   // only through the compiled module, and walked 19 files without it.
@@ -509,8 +509,8 @@ function verify(): void {
     "engine-source.ts's glob puts hint-em-dash in whole for an engine module",
   );
   expect(
-    engine.scope.includes("salad") && !engine.scope.includes("mines"),
-    "latin-hint.ts reaches Salad and not Mines",
+    engine.scope.includes("salad") && !engine.scope.includes("wordguess"),
+    "latin-hint.ts reaches Salad and not Wordguess",
   );
   // The other direction: the saving itself. A broad glob added to a helper
   // every hint guard imports (`hint-games.ts`, `enrollment.ts`) would make
@@ -536,9 +536,9 @@ function verify(): void {
     "a changed snapshot selects its own test",
   );
 
-  const help = push(["src/games/mines/mines.description.yaml"]);
+  const help = push(["src/games/wordguess/wordguess.description.yaml"]);
   expect(
-    help.scope.join() === "mines" &&
+    help.scope.join() === "wordguess" &&
       help.lines.includes("narrow src/guards/help-coverage.test.ts"),
     "a description selects help-coverage through its glob, narrowed to its game",
   );
@@ -582,7 +582,7 @@ function verify(): void {
   expect(
     ownMidend.scope.every((id) => born.includes(id)) &&
       ownMidend.narrow.includes("src/guards/hint-resume.test.ts") &&
-      !ownMidend.lines.some((l) => l.includes(" src/games/mines/")),
+      !ownMidend.lines.some((l) => l.includes(" src/games/wordguess/")),
     "a commit to the midend runs hint-resume with no hand-written game's cases, and no such game's own tests",
   );
   expect(
@@ -591,25 +591,25 @@ function verify(): void {
     ),
     "the push that carries a midend commit runs hint-resume whole",
   );
-  const both = commit(["src/engine/midend/midend.ts", "src/games/mines/hint.ts"]);
-  // Another game's tests run where they reach Mines's path through the
-  // registry, as for Mines alone; the midend adds a born game's, and no other.
-  const netAlone = commit(["src/games/mines/hint.ts"]);
+  const both = commit(["src/engine/midend/midend.ts", "src/games/wordguess/hint.ts"]);
+  // Another game's tests run where they reach Wordguess's path through the
+  // registry, as for Wordguess alone; the midend adds a born game's, and no other.
+  const netAlone = commit(["src/games/wordguess/hint.ts"]);
   const stray = [...both.whole, ...both.narrow].filter((f) => {
     const id = gameOf(f);
     return (
       id !== null &&
-      id !== "mines" &&
+      id !== "wordguess" &&
       !born.includes(id) &&
       ![...netAlone.whole, ...netAlone.narrow].includes(f)
     );
   });
   expect(
-    both.scope.every((id) => id === "mines" || born.includes(id)) &&
-      both.scope.includes("mines") &&
-      both.lines.some((l) => l.includes(" src/games/mines/")) &&
+    both.scope.every((id) => id === "wordguess" || born.includes(id)) &&
+      both.scope.includes("wordguess") &&
+      both.lines.some((l) => l.includes(" src/games/wordguess/")) &&
       stray.length === 0,
-    "a commit to the midend and to Mines runs Mines's tests, and no other hand-written game's but what Mines alone runs",
+    "a commit to the midend and to Wordguess runs Wordguess's tests, and no other hand-written game's but what Wordguess alone runs",
   );
   const snapshots = facts(snapshotGuards(owed(["src/engine/midend/midend.ts"])));
   const snapshotFiles = [...snapshots.whole, ...snapshots.narrow];
@@ -617,7 +617,7 @@ function verify(): void {
     snapshotFiles.includes("src/guards/params-stability.test.ts") &&
       snapshotFiles.includes("src/guards/capability-surface.test.ts") &&
       !snapshotFiles.includes("src/guards/hint-resume.test.ts") &&
-      (snapshots.narrow.length === 0 || snapshots.scope.includes("mines")),
+      (snapshots.narrow.length === 0 || snapshots.scope.includes("wordguess")),
     "a push of a midend commit runs the snapshot guards over every game it reaches, and no sweep",
   );
   // A born game is the engine's code and the compiler's output, so a commit to
@@ -647,7 +647,7 @@ function verify(): void {
     expect(
       ids.length > 0 &&
         born.every((id) => plan.scope.includes(id) === ids.includes(id)) &&
-        !plan.scope.includes("mines") &&
+        !plan.scope.includes("wordguess") &&
         plan.narrow.includes("src/guards/capability-surface.test.ts"),
       `a commit to ${file} runs the cases of every born game it builds, and no other game's`,
     );
@@ -662,7 +662,7 @@ function verify(): void {
   expect(
     config.scope.length === 0 &&
       config.narrow.includes("src/engine/midend/midend.test.ts") &&
-      !config.lines.some((l) => l.includes(" src/games/mines/")),
+      !config.lines.some((l) => l.includes(" src/games/wordguess/")),
     "a commit to a path with an unknown blast radius runs every file outside the games",
   );
   expect(
@@ -670,8 +670,8 @@ function verify(): void {
     "the push that carries such a commit runs everything",
   );
   for (const paths of [
-    ["src/games/mines/hint.ts"],
-    ["src/games/mines/mines.description.yaml"],
+    ["src/games/wordguess/hint.ts"],
+    ["src/games/wordguess/wordguess.description.yaml"],
   ]) {
     expect(
       owed(paths).join() === "NOTHING",
@@ -681,16 +681,16 @@ function verify(): void {
 
   // One game's verdict: its own tests, the guards that reach it through the
   // registry or read its help page and icons, and no other game's tests.
-  const verdict = gameTestFiles("mines");
+  const verdict = gameTestFiles("wordguess");
   expect(
     [
-      "src/games/mines/mines.test.ts",
+      "src/games/wordguess/wordguess.test.ts",
       "src/guards/hint-resume.test.ts",
       "src/guards/help-coverage.test.ts",
       "src/asset-integrity.test.ts",
     ].every((f) => verdict.includes(f)) &&
-      !verdict.some((f) => (gameOf(f) ?? "mines") !== "mines"),
-    "Mines's verdict runs its tests, the registry's guards and its help page's, and no other game's",
+      !verdict.some((f) => (gameOf(f) ?? "wordguess") !== "wordguess"),
+    "Wordguess's verdict runs its tests, the registry's guards and its help page's, and no other game's",
   );
 
   // Comments alone: the parser's tokens, and the readers of the text.

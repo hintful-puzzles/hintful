@@ -124,8 +124,18 @@ export interface FillHintModule<C> extends LadderedFillModule<C> {
 /** A fill game's `Game.hint`, but for its legend of marks, its gesture, and
  * what a placement rules out where the description says. */
 export interface FillHintHooks<C>
-  extends FiringHintParts<FillBoard<C>, FillMove, FiringFillHint, string> {
+  extends Omit<
+    FiringHintParts<FillBoard<C>, FillMove, FiringFillHint, string>,
+    "judgeMove"
+  > {
   readonly rungs: readonly string[];
+  /** Absent where a move is opened by its answer, and so none is judged. */
+  judgeMove?: FiringHintParts<
+    FillBoard<C>,
+    FillMove,
+    FiringFillHint,
+    string
+  >["judgeMove"];
 }
 
 /** A square as a step names it, from what its clues say (`said`), each a

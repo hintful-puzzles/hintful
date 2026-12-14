@@ -835,8 +835,9 @@ runs while the board is undecided").
 - **Add `timerHolds(state)` only for a board nobody can play on that
   `status` still calls `ongoing`**, because the player is meant to undo out
   of it. It states a fact about the board, never a clock policy; a
-  different clock behavior is the engine's rule to change. Exemplar:
-  [`mines/index.ts`](../src/games/mines/index.ts).
+  different clock behavior is the engine's rule to change. Exemplar: a board
+  opened a square at a time, dead
+  ([`fill/probe-game.ts`](../src/engine/fill/probe-game.ts)).
 - **Verify the tick, the hold and the resume in a browser.** The frame loop
   and the page-visibility pause run in no unit tier.
 
@@ -864,8 +865,8 @@ generator has since become. **Do not keep the settled board in a holder
 shared across states**: it outlives the undo of the move that filled it,
 and the player then acts on a layout made for another move.
 
-Exemplars: [`mines/index.ts`](../src/games/mines/index.ts) and the `begin`
-arm of `MinesMove` in [`mines/state.ts`](../src/games/mines/state.ts);
+Exemplars: a fill board's answer dealt at the first probe, whose `probe` move
+carries it ([`fill/first-deal.ts`](../src/engine/fill/first-deal.ts));
 [`desc-supersede.test.ts`](../src/engine/midend/desc-supersede.test.ts) is the
 shape in miniature.
 
@@ -1136,8 +1137,7 @@ would do. Exemplar: `listPixels`
   in the input path.** Two copies agree until one gains a reason to change,
   and then a click lands on a cell other than the one highlighted, with the
   suite green because nothing drives paint and input against each other.
-  One function needs no test. Exemplars: `borderFor` in
-  [`mines/render.ts`](../src/games/mines/render.ts) and `hexShift` in
+  One function needs no test. Exemplar: `hexShift` in
   [`describe-runtime/hexagon.ts`](../src/engine/solve/describe-runtime/hexagon.ts).
 - **Read the game for the two tells; no scan finds them**
   ([`method.md`](./method.md) § "A scan that keys on a name"): an input

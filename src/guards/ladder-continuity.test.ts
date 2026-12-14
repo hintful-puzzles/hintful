@@ -45,16 +45,11 @@ const MAX_SEEDS = 40;
 
 /**
  * The games whose hint builds a continuing driver, found by running each hint
- * that drives the ladder at all (its code calls `singleFirings(`, or
- * `ladderWalk(`, which builds one) on its first board and seeing a continuing
+ * that drives the ladder at all (its code calls `ladderWalk(`, which builds
+ * one) on its first board and seeing a continuing
  * driver built, never by reading for the option.
  */
-const DRIVING = [
-  ...new Set([
-    ...using("src/engine/solve/deduction-fixpoint.ts", "singleFirings", "call"),
-    ...using("src/engine/solve/ladder-walk.ts", "ladderWalk", "call"),
-  ]),
-];
+const DRIVING = using("src/engine/solve/ladder-walk.ts", "ladderWalk", "call");
 const CONTINUING: readonly string[] = DRIVING.filter((id) => {
   const [{ game, state }] = corpus(id);
   return ladderContinuity(game, state).continuing > 0;

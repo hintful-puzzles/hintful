@@ -283,7 +283,7 @@ solver stops on, and the hint is what the player meets. The engine gives
 `hintFinishes` ([`engine/solve/hint-finishes.ts`](../src/engine/solve/hint-finishes.ts));
 a game may walk its own hint engine instead. The walk reads the hint's
 refusals, so a hint that meets a board it cannot finish returns a refusal and
-does not throw. Exemplar: `mines/index.ts`.
+does not throw.
 
 - **Close the gap in the engine first**: one deduction engine, so the hint
   knows what the solver does (§ "One engine, two projections"). A board with
@@ -1368,8 +1368,7 @@ the boards a seed deals move").
   definition says what it does.** Tidying it moves the boards, which is
   allowed for a player-visible reason and is no refactor. Such a quirk may be a deliberate skip, verbatim dead code, the
   release build's semantics where a diagnostics `#ifdef` had early-outs, or a
-  contradiction the shipped build does not report. Exemplar: the header of
-  [`mines/generator.ts`](../src/games/mines/generator.ts).
+  contradiction the shipped build does not report.
 - **The truthiness trap.** Grep a solver-gated generator for `if (solve(`
   and `if (!solve(`. A solver with a multi-valued verdict makes bare
   truthiness a bug: where a code for "ambiguous" is truthy, a strip runs

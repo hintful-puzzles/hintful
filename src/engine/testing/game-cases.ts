@@ -992,7 +992,12 @@ export function writtenBack(
     module,
     game.decodeParams(params) as { w: number; h: number },
   );
-  const written = encodeDesc(module, deal, sp, b.dealt, size, b.held);
+  // A board dealt at its first probe is named by that cell once probed, and
+  // by what it is dealt from before.
+  const written = encodeDesc(module, deal, sp, b.dealt, size, b.held, {
+    first: b.first,
+    ...(b.undealt === null ? {} : { undealt: b.undealt }),
+  });
   if (deal.tiling === undefined) return written;
   // A tiling's own description comes before the clues and is read, not kept.
   const cut = desc.indexOf("_");

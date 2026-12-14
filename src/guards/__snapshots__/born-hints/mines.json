@@ -1,0 +1,15 @@
+{
+  "alone.met": "The outlined 1 already touches its mine (outlined), so this square must be safe.",
+  "alone.exact": "The outlined 1 has exactly 1 unopened square around it, so this square must be a mine.",
+  "pair.more": "The outlined 2 needs 2 mines, but at most 1 fits in the outlined 1's squares, so this square must be a mine.",
+  "pair.same": "The left 1's squares all touch the right 1 too, and both need 1 mine, so this square must be safe.",
+  "pair.split": "The outlined 2 needs 2 mines; the outlined 3 allows at most 1 in the striped squares, so this square must be a mine.",
+  "region.more": "The upper 3's unopened squares all touch the outlined 2, whose others (striped) hold exactly 1 mine, while the lower 3 needs 3 mines, but at most 1 fits in the striped squares, so each ringed one must be a mine.",
+  "region.same": "The outlined 3's unopened squares all touch the outlined 4, whose others (striped) hold exactly 1 mine; the outlined 1's unopened squares are all among them, and need 1 too, so this square must be safe.",
+  "region.split": "The outlined 1's unopened squares all touch the outlined 3, whose others (striped) hold exactly 2 mines, and the outlined 2 allows at most 1 in the shared squares, so this square must be a mine.",
+  "regions.more": "The outlined 1's unopened squares all touch the 2 third from the top, whose others (striped) hold exactly 1 mine; the 2 first from the top's unopened squares all touch the 2 second from the top, whose others hold no mine, and those all lie in the striped squares, so this square must be a mine.",
+  "regions.same": "The outlined 1's unopened squares all touch the 2 third from the left, whose others (striped) hold exactly 1 mine; the 2 first from the left's unopened squares all touch the 2 second from the left, whose others hold exactly 1 mine, which take in the striped square, so the ringed squares must be safe.",
+  "regions.split": "The lower 2's unopened squares all touch the outlined 3, whose others (striped) hold exactly 2 mines; the outlined 4's unopened squares all touch the upper 2, whose others hold exactly 1 mine, which can give the striped squares at most 1, so this square must be a mine.",
+  "count": "3 mines are left, and the outlined numbers need all 3 in the striped squares, which none of them share, so the ringed squares must be safe.",
+  "first": "No mine is ever laid in the first square you open or beside it, so this square can't hold one: open it to begin."
+}

@@ -8338,9 +8338,9 @@ export const MODULES = [
     cases: [
       {
         within: "dealRound",
-        why: "the squares round the first probe are dealt into too",
-        find: "const clear = new Set([c, ...touching(w, h, c)]);",
-        replace: "const clear = new Set([c]);",
+        why: "the ladder that judges a deal reads the player's marks",
+        find: "openedRound(module, { ...board, values: board.values.map(() => 0) }, g, c),",
+        replace: "openedRound(module, board, g, c),",
       },
       {
         within: "openedRound",

@@ -42,6 +42,7 @@ import {
   newCursor,
   PENCIL_MODE_BUTTON,
   RIGHT_BUTTON,
+  RIGHT_RELEASE,
 } from "./pointer.ts";
 import {
   controlsMarkdown,
@@ -213,6 +214,9 @@ describe("the model", () => {
     );
     expect(say({ kind: "repeat", button: "secondary", times: 3 })).toMatch(
       /Press Delete to clear it, or right-click it 3 times\.$/,
+    );
+    expect(say({ kind: "repeat", button: "primary", times: 1 })).toMatch(
+      /Press Delete to clear it, or click it\.$/,
     );
   });
 
@@ -437,17 +441,29 @@ describe("a game's declared verbs are what its buttons and keys do", () => {
     b.m.processInput(p.x, p.y, LEFT_RELEASE);
   };
 
-  /** A left-click on the first target where one commits a move, so an emptying
-   * verb has something to empty. A target's, since a press off them (a laser
+  /** A click, the left one unless `press` and `release` are another's, on the
+   * first target where one commits a move, so an emptying verb has something to
+   * empty. A target's, since a press off them (a laser
    * fired from the rim) leaves nothing on any square the keys act on. The point
    * is found once and replayed. */
-  const primeWithAClick = (game: AnyGame) => {
+  const primeWithAClick = (game: AnyGame, button = LEFT_BUTTON) => {
     let found: Point | null = null;
+    const at = (b: ProbeBoard, p: Point): void => {
+      if (button === LEFT_BUTTON) {
+        click(b, p);
+        return;
+      }
+      b.m.processInput(p.x, p.y, RIGHT_BUTTON);
+      b.m.processInput(p.x, p.y, RIGHT_RELEASE);
+    };
     return (b: ProbeBoard) => {
-      if (found) return click(b, found);
+      if (found) {
+        at(b, found);
+        return;
+      }
       for (const p of targetPoints(game, b)) {
         const before = b.board();
-        click(b, p);
+        at(b, p);
         if (b.board() !== before) {
           found = p;
           return;
@@ -629,24 +645,29 @@ describe("a game's declared verbs are what its buttons and keys do", () => {
     // compared as the player sees them: a half turn and two quarter turns leave
     // one picture, whatever the state records about the last turn.
     if (!verbs.keyOnly?.length) return;
-    const sighted = boardsReached(game, id, primeWithAClick(game), pairAt, {
-      bySight: true,
-    });
+    // And one primed with the right button, where the left one places nothing
+    // to empty: on a board opened a square at a time it opens a square.
+    const sighted = [LEFT_BUTTON, ...(verbs.secondary ? [RIGHT_BUTTON] : [])].map((b) =>
+      boardsReached(game, id, primeWithAClick(game, b), pairAt, { bySight: true }),
+    );
     for (const verb of verbs.keyOnly) {
       const route = verb.pointer;
       const button = route.button === "primary" ? LEFT_BUTTON : RIGHT_BUTTON;
-      const byPointer =
+      const byPointer = sighted.map((r) =>
         route.kind === "repeat"
-          ? sighted.pressed(Array(route.times).fill(button))
+          ? r.pressed(Array(route.times).fill(button))
           : route.kind === "cycle"
-            ? sighted.pressed(Array(CYCLE_PRESSES).fill(button), { every: true })
-            : sighted.pressed([button], { before: [PENCIL_MODE_BUTTON] });
+            ? r.pressed(Array(CYCLE_PRESSES).fill(button), { every: true })
+            : r.pressed([button], { before: [PENCIL_MODE_BUTTON] }),
+      );
       // Each code on its own: a dead key, or a dead case of a letter, would
       // hide beside a live one.
       for (const k of verb.keys)
         for (const code of k.codes)
           expect(
-            disagree([{ r: sighted, byKey: sighted.key(code), byPress: byPointer }]),
+            disagree(
+              sighted.map((r, i) => ({ r, byKey: r.key(code), byPress: byPointer[i] })),
+            ),
             `${verb.does}: ${k.name} (code ${code}) against its ${route.kind} route at its target`,
           ).toEqual([]);
     }

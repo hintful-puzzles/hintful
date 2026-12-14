@@ -1,0 +1,346 @@
+# Mines' cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards as they
+# are played.
+
+values:
+  mine: 1
+  safe: 2
+
+hint:
+  params:
+    - {w: 9, h: 9, diff: 0, sizes: {mines: 10}}
+    - {w: 9, h: 9, diff: 0, sizes: {mines: 35}}
+    - {w: 16, h: 16, diff: 0, sizes: {mines: 40}}
+    # The two rarest kinds are found on the large, dense boards alone.
+    - {w: 30, h: 16, diff: 0, sizes: {mines: 99}}
+    - {w: 16, h: 16, diff: 0, sizes: {mines: 99}}
+  seeds: 40
+  pins:
+    # Held on 18954 of 19200 positions walked.
+    alone.met:
+      id: "9x9n10:r10,u,b5985f51ca0b0d130793b461c08d151bc905c2a2c3557702ac6e69f4a8be9a3fa9e10ca1eb20535440bf0cdd18db91fff447b724ed9a7c0ddbbf56ee00"
+      moves:
+        - {probe: [40], deal: [7, 8, 13, 16, 17, 36, 44, 45, 67, 76]}
+        - {set: [13, 1]}
+    # Held on 18688 of 19200 positions walked.
+    alone.exact:
+      id: "9x9n10:r10,u,b5985f51ca0b0d130793b461c08d151bc905c2a2c3557702ac6e69f4a8be9a3fa9e10ca1eb20535440bf0cdd18db91fff447b724ed9a7c0ddbbf56ee00"
+      moves:
+        - {probe: [40], deal: [7, 8, 13, 16, 17, 36, 44, 45, 67, 76]}
+    # Held on 5472 of 19200 positions walked.
+    pair.more:
+      id: "9x9n10:r10,u,a0dba5e4ea00f0ab2d03b97355b4d34d6029eea9369f6d2f2b9a27d1bb251d2f93ab9d8bef2299dfd7cb11725e11f8be919d1d1b2af9c8422ce571b400"
+      moves:
+        - {probe: [40], deal: [11, 16, 22, 23, 27, 34, 45, 65, 72, 78]}
+        - {set: [22, 1]}
+        - {set: [23, 1]}
+        - {probe: [24]}
+        - {set: [34, 1]}
+        - {probe: [25]}
+        - {probe: [35]}
+        - {probe: [26]}
+        - {set: [65, 1]}
+        - {probe: [64]}
+        - {probe: [74]}
+        - {probe: [73]}
+        - {set: [78, 1]}
+        - {set: [45, 1]}
+        - {probe: [18]}
+    # Held on 11775 of 19200 positions walked.
+    pair.same:
+      id: "9x9n10:r10,u,e70ac5aadaff657233fb743fc6c85c07696b3375df31af8305433865062632f6212ba34e0b4031a463588aa0019f46e49e9fe727b2ffe6392b7ebfe700"
+      moves:
+        - {probe: [40], deal: [34, 53, 57, 58, 64, 66, 67, 70, 72, 78]}
+        - {set: [58, 1, 57, 1]}
+        - {set: [34, 1]}
+        - {probe: [35]}
+        - {probe: [44]}
+        - {set: [53, 1]}
+        - {probe: [62]}
+    # Held on 10266 of 19200 positions walked.
+    pair.split:
+      id: "9x9n35:r35,u,33c21e9a927d75aecf9e760f2d2c50656c6416164cb8fb65f1693562b902dedd1a9b0a5147240437f3fd8e3dfcb7f38d77ed22bf940754d980af7b1600"
+      moves:
+        - {probe: [40], deal: [0, 1, 2, 6, 9, 10, 12, 14, 18, 19, 20, 24, 26, 27, 28, 29, 33, 38, 42, 43, 44, 45, 47, 51, 53, 54, 57, 59, 62, 63, 67, 68, 75, 76, 77]}
+        - {set: [38, 1, 29, 1, 20, 1]}
+        - {set: [47, 1]}
+        - {set: [24, 1, 33, 1, 42, 1]}
+        - {set: [51, 1]}
+    # Held on 1605 of 19200 positions walked.
+    region.more:
+      id: "16x16n40:r40,u,33c21e9a927d75aecf9e760f2d2c50656c6416164cb8fb65f1693562b902dedd1a9b0a5147240437f3fd8e3dfcb7f38d77ed22bf940754d980af7b1600"
+      moves:
+        - {probe: [136], deal: [5, 25, 28, 42, 45, 63, 69, 86, 91, 98, 106, 116, 122, 124, 130, 139, 142, 144, 145, 146, 154, 160, 161, 166, 169, 170, 173, 174, 178, 182, 187, 188, 191, 192, 211, 219, 221, 235, 242, 249]}
+        - {set: [86, 1]}
+        - {probe: [85]}
+        - {set: [69, 1]}
+        - {probe: [100, 99]}
+        - {set: [116, 1]}
+        - {probe: [132]}
+        - {probe: [148]}
+        - {probe: [115]}
+        - {set: [106, 1, 122, 1]}
+        - {probe: [138]}
+        - {set: [154, 1]}
+        - {set: [166, 1]}
+        - {probe: [168, 167]}
+        - {set: [170, 1, 169, 1]}
+        - {probe: [185, 184, 183]}
+        - {probe: [186, 202, 201, 200]}
+        - {set: [182, 1]}
+        - {set: [42, 1]}
+        - {probe: [43, 59, 75]}
+        - {probe: [44, 60, 76]}
+        - {set: [91, 1]}
+        - {probe: [107]}
+        - {probe: [92]}
+        - {probe: [61, 77, 93]}
+        - {set: [25, 1]}
+        - {probe: [26]}
+        - {probe: [9]}
+        - {probe: [10, 11, 27]}
+        - {set: [28, 1]}
+        - {probe: [12]}
+        - {probe: [13, 29]}
+        - {set: [45, 1]}
+        - {probe: [46]}
+        - {probe: [14, 30]}
+        - {set: [63, 1]}
+        - {set: [5, 1]}
+        - {set: [98, 1]}
+        - {probe: [114]}
+        - {set: [130, 1]}
+        - {set: [146, 1, 145, 1, 144, 1]}
+        - {probe: [162]}
+        - {set: [178, 1]}
+        - {probe: [194]}
+        - {set: [211, 1]}
+        - {probe: [210]}
+        - {probe: [209, 193, 177]}
+        - {probe: [226, 225]}
+        - {set: [242, 1]}
+        - {probe: [241]}
+        - {probe: [240, 224, 208]}
+        - {set: [161, 1]}
+        - {set: [249, 1]}
+        - {probe: [250]}
+        - {set: [124, 1]}
+        - {probe: [123]}
+        - {set: [192, 1]}
+        - {probe: [176]}
+        - {set: [160, 1]}
+        - {set: [219, 1]}
+        - {probe: [171]}
+        - {probe: [141]}
+        - {probe: [158, 157, 156]}
+    # Held on 2581 of 19200 positions walked.
+    region.same:
+      id: "16x16n40:r40,u,8c06a4442cfba80767c91c69ae55f206aa83611323495683336b351958dfd19388a2a63b6821a917dc303edce6f7b78d4289a412dcb2fa0ff747e70e00"
+      moves:
+        - {probe: [136], deal: [6, 15, 17, 22, 23, 25, 28, 49, 57, 66, 67, 72, 80, 84, 85, 90, 100, 103, 106, 107, 109, 112, 113, 122, 140, 141, 160, 165, 181, 210, 220, 221, 227, 229, 233, 241, 243, 249, 251, 253]}
+    # Held on 1377 of 19200 positions walked.
+    region.split:
+      id: "16x16n40:r40,u,11f713e9e35c709e70acb206f1def9b779da6138b740b73e373cb735aef7c1e334065ff74d21a7826bc66387cd07a2988f863a265afba9e41f00448900"
+      moves:
+        - {probe: [136], deal: [4, 25, 28, 29, 31, 35, 40, 41, 58, 67, 68, 73, 78, 79, 86, 93, 94, 99, 101, 107, 113, 122, 123, 130, 132, 144, 157, 163, 170, 171, 174, 183, 199, 210, 216, 241, 242, 246, 248, 253]}
+    # Held on 51 of 19200 positions walked.
+    regions.more:
+      id: "16x16n40:r40,u,d5584accf52226874f9d9824db5ce8160b87cef7eae9158926cfcdccc8708278c7a147e58a2b220d2fccfef3bc8cd68db179d25eb10435975c6cda9600"
+      moves:
+        - {probe: [136], deal: [0, 1, 12, 14, 29, 37, 50, 52, 79, 88, 90, 98, 103, 108, 109, 111, 112, 129, 142, 148, 155, 157, 159, 164, 170, 172, 191, 193, 211, 220, 221, 231, 232, 233, 236, 241, 245, 250, 251, 253]}
+    # Held on 174 of 19200 positions walked.
+    regions.same:
+      id: "16x16n40:r40,u,b5985f51ca0b0d130793b461c08d151bc905c2a2c3557702ac6e69f4a8be9a3fa9e10ca1eb20535440bf0cdd18db91fff447b724ed9a7c0ddbbf56ee00"
+      moves:
+        - {probe: [136], deal: [5, 16, 23, 24, 29, 33, 43, 52, 59, 65, 66, 72, 75, 76, 79, 92, 113, 118, 130, 142, 143, 146, 149, 158, 165, 173, 179, 183, 186, 194, 200, 201, 202, 212, 213, 227, 239, 242, 247, 249]}
+        - {set: [118, 1]}
+        - {probe: [102]}
+        - {probe: [86]}
+        - {set: [149, 1]}
+        - {set: [165, 1]}
+        - {probe: [148, 147]}
+        - {probe: [164, 163]}
+        - {set: [72, 1]}
+        - {probe: [73]}
+        - {probe: [74]}
+        - {probe: [56]}
+        - {probe: [40]}
+        - {probe: [57, 58]}
+        - {probe: [41]}
+        - {probe: [42]}
+        - {set: [75, 1]}
+        - {set: [76, 1, 92, 1]}
+        - {probe: [93]}
+        - {probe: [94, 110, 126]}
+        - {probe: [77, 78]}
+        - {probe: [61, 62, 60]}
+        - {probe: [45, 46, 44]}
+        - {set: [59, 1, 43, 1]}
+        - {probe: [26, 27, 25]}
+        - {probe: [10, 11, 9]}
+        - {set: [29, 1]}
+        - {probe: [30]}
+        - {probe: [31, 47, 63]}
+        - {probe: [13]}
+        - {set: [173, 1]}
+        - {probe: [189, 188, 187]}
+        - {set: [186, 1]}
+        - {probe: [185, 184]}
+        - {set: [183, 1]}
+        - {probe: [182, 181]}
+        - {probe: [199, 198, 197]}
+        - {set: [201, 1, 200, 1]}
+        - {set: [202, 1]}
+        - {probe: [204, 203]}
+        - {probe: [233, 217]}
+        - {probe: [232, 216]}
+        - {probe: [215, 214]}
+    # Held on 22 of 19200 positions walked.
+    regions.split:
+      id: "9x9n35:r35,u,6918f8f808807d5853cd07fc46ef74c93ff93087dbeb797f67c15dac1bd2bcff5b97d67e6502eafe8998883bf687c4602414c31c06b7395a6c6fe49b00"
+      moves:
+        - {probe: [40], deal: [0, 1, 2, 3, 5, 9, 10, 14, 18, 19, 22, 23, 24, 27, 28, 29, 38, 42, 47, 53, 58, 62, 63, 65, 66, 67, 68, 69, 70, 72, 73, 74, 75, 76, 77]}
+        - {set: [47, 1, 38, 1, 29, 1]}
+        - {set: [23, 1]}
+        - {probe: [20]}
+        - {set: [24, 1, 22, 1]}
+        - {probe: [51]}
+        - {probe: [21]}
+        - {probe: [12, 13, 11]}
+        - {set: [28, 1, 19, 1, 10, 1]}
+        - {set: [2, 1, 3, 1, 1, 1]}
+        - {probe: [4]}
+        - {set: [5, 1, 14, 1]}
+        - {set: [58, 1]}
+        - {probe: [43, 52, 61]}
+        - {probe: [57, 56]}
+        - {probe: [59]}
+        - {set: [67, 1, 66, 1, 65, 1]}
+        - {probe: [64, 55, 46]}
+        - {probe: [37, 54, 45, 36]}
+        - {set: [27, 1]}
+        - {set: [74, 1, 73, 1, 72, 1, 63, 1]}
+    # Held on 1988 of 19200 positions walked.
+    count:
+      id: "9x9n10:r10,u,e70ac5aadaff657233fb743fc6c85c07696b3375df31af8305433865062632f6212ba34e0b4031a463588aa0019f46e49e9fe727b2ffe6392b7ebfe700"
+      moves:
+        - {probe: [40], deal: [34, 53, 57, 58, 64, 66, 67, 70, 72, 78]}
+        - {set: [58, 1, 57, 1]}
+        - {set: [34, 1]}
+        - {probe: [35]}
+        - {probe: [44]}
+        - {set: [53, 1]}
+        - {probe: [62]}
+        - {probe: [65]}
+        - {set: [66, 1, 64, 1]}
+        - {probe: [63]}
+        - {probe: [75, 74, 73]}
+        - {set: [72, 1]}
+        - {probe: [69]}
+    # Held on 200 of 19200 positions walked.
+    first: "9x9n10:r10,u,b5985f51ca0b0d130793b461c08d151bc905c2a2c3557702ac6e69f4a8be9a3fa9e10ca1eb20535440bf0cdd18db91fff447b724ed9a7c0ddbbf56ee00"
+
+ids:
+  # Before the first square is opened an ID holds how many mines there are and
+  # what they are dealt from; upstream's `a` asks for a board that may need a
+  # guess, and is dealt as any other.
+  - {id: "9x9n10:r10,u,f9063c359f30d308e94e90657d6242a1241e805e5421c1c4f3d692598b983706a634fd7b3ec98fb0d2f698a445cfd3beecf1a6820889af4dbc71b33800", opens: "9x9n10", writesBack: true}
+  - {id: "9x9n10:r10,a,f9063c359f30d308e94e90657d6242a1241e805e5421c1c4f3d692598b983706a634fd7b3ec98fb0d2f698a445cfd3beecf1a6820889af4dbc71b33800", opens: "9x9n10"}
+  - {id: "9x9n10:r10,x,f9063c359f30d308e94e90657d6242a1241e805e5421c1c4f3d692598b983706a634fd7b3ec98fb0d2f698a445cfd3beecf1a6820889af4dbc71b33800", refused: "/\"x\"/"}
+  # Afterwards it holds the square opened first and the layout, masked; a
+  # layout alone, as upstream also writes it, waits for its first open.
+  - {id: "9x9n10:4,4,m5ad634a5e5a2a51078750", opens: "9x9n10", writesBack: true}
+  - {id: "3x4n1:1,2,u800", opens: "3x4n1"}
+  - {id: "3x4n1:u800", opens: "3x4n1"}
+  - {id: "3x4n1:m800", opens: "3x4n1"}
+  - {id: "9x9n10:4,4,mtooshort", refused: "/\"t\"/"}
+  - {id: "9x9n10:4,4,m00000000000000000000", refused: DESC_TOO_SHORT}
+  - {id: "9x9n10:4,4,m0000000000000000000000", refused: DESC_TOO_LONG}
+  # A first square that is a mine or has one beside it is no board.
+  - {id: "9x9n10:0,0,u800000000000000000000", refused: DESC_CONTRADICTORY}
+  - {id: "9x9n10:1,0,u800000000000000000000", refused: DESC_CONTRADICTORY}
+  # A board that deduction does not finish from its first square.
+  - {id: "8x8n10:4,4,u02800402a20040a0", refused: DESC_NOT_DEDUCIBLE}
+
+params:
+  - {read: "9x9n10", full: "9x9n10", brief: "9x9"}
+  - {read: "9x9", full: "9x9n8"}
+  # Upstream's letters for a board that may need a guess and for its first
+  # square, read and dropped.
+  - {read: "30x16n99aX12Y7", full: "30x16n99", brief: "30x16"}
+  - {read: "5x5n0", full: "5x5n0"}
+  - {read: "3x3n5", refused: "There must be at least 9 more squares than mines."}
+  - {read: "2x9n3", refused: "Width must be at least 3."}
+
+positions:
+  # Opened at the middle: a square of none opens the squares round it.
+  - id: "9x9n10:4,4,m5ad634a5e5a2a51078750"
+    text: |
+      +---+---+---+---+---+---+---+---+---+
+      | . | . | . | . | . | . | . | 2 | 0 |
+      +---+---+---+---+---+---+---+---+---+
+      | . | . | . | . | . | . | . | 2 | 0 |
+      +---+---+---+---+---+---+---+---+---+
+      | . | . | . | 2 | 1 | 1 | 1 | 1 | 0 |
+      +---+---+---+---+---+---+---+---+---+
+      | . | . | . | 2 | 0 | 0 | 0 | 0 | 0 |
+      +---+---+---+---+---+---+---+---+---+
+      | . | . | . | 1 | 0 | 0 | 0 | 0 | 0 |
+      +---+---+---+---+---+---+---+---+---+
+      | . | . | . | 3 | 1 | 0 | 0 | 0 | 0 |
+      +---+---+---+---+---+---+---+---+---+
+      | . | . | . | . | 1 | 0 | 0 | 0 | 0 |
+      +---+---+---+---+---+---+---+---+---+
+      | . | 3 | 2 | 2 | 1 | 0 | 0 | 1 | 1 |
+      +---+---+---+---+---+---+---+---+---+
+      | . | 2 | 0 | 0 | 0 | 0 | 0 | 1 | . |
+      +---+---+---+---+---+---+---+---+---+
+    status: ongoing
+    statusbar: "Marked: 0 / 10"
+    mistakes: 0
+    recorded: true
+  # A flag on a safe square is a mistake, and on a mine is none.
+  - id: "9x9n10:4,4,m5ad634a5e5a2a51078750"
+    moves:
+      - {set: [0, 1, 12, 1]}
+    mistakes: 1
+    statusbar: "Marked: 2 / 10"
+    recorded: true
+  # A dead board takes no move but Undo, and no flag on it is judged.
+  - id: "9x9n10:4,4,m5ad634a5e5a2a51078750"
+    moves:
+      - {set: [0, 1]}
+      - {probe: [38]}
+    status: ongoing
+    mistakes: 0
+    statusbar: "Marked: 1 / 10 · DEAD!"
+    recorded: true
+  - id: "9x9n10:4,4,m5ad634a5e5a2a51078750"
+    solve: true
+    status: solved
+    statusbar: "Marked: 10 / 10"
+    recorded: true
+
+input:
+  # A number with as many flags round it opens the rest round it.
+  - id: "9x9n10:4,4,m5ad634a5e5a2a51078750"
+    moves:
+      - {set: [12, 1, 20, 1]}
+    cursor: [3, 2]
+    events:
+      - {key: select, returns: move, holds: {values.11: safe, values.13: safe, values.29: safe, dead: null}}
+  # A wrong flag among them is a death, which is counted.
+  - id: "9x9n10:4,4,m5ad634a5e5a2a51078750"
+    moves:
+      - {set: [11, 1, 20, 1]}
+    cursor: [3, 2]
+    events:
+      - {key: select, returns: move, holds: {dead: [12]}}
+  # A number short of its flags is not chorded.
+  - id: "9x9n10:4,4,m5ad634a5e5a2a51078750"
+    moves:
+      - {set: [12, 1]}
+    cursor: [3, 2]
+    events:
+      - {key: select, returns: none}

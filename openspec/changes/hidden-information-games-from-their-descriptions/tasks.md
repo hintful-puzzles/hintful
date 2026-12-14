@@ -1,6 +1,6 @@
 ## Next
 
-2.2g: the Mines flip.
+2.3: Guess born.
 
 ## 1. Design
 
@@ -35,7 +35,7 @@ starts.
         fixture `sounding`. A game of one tier names no difficulty.
   - [x] 2.1g The flip. Its differences are in design.md § "What each flip
         changed for a player".
-- [ ] 2.2 Mines born, its subtasks (numbers are design.md § "Mines"):
+- [x] 2.2 Mines born, its subtasks (numbers are design.md § "Mines"):
   - [x] 2.2a A probe on a cell that floods and wins with every safe square
         open, and the death it can be, counted (Mines 1, 2, 4 but the flash):
         `probed.opens` and `floods`, fixture `digging`.
@@ -54,29 +54,8 @@ starts.
         `hint.ts` still say the hand-written hint until 2.2g.
   - [x] 2.2f The status line, params, art and death flash (Mines 4, 9 to
         11), on fixture `digging`, read on a temporary born Mines (2026-12-14).
-  - [ ] 2.2g The flip. Its differences, so far: a flood and a count of none
-        are the fill board's drawing, and too many flags breaks the total rule
-        live. A bare `m<hex>` ID is the layout it names, where the hand-written
-        game dealt another at the first click; a layout ID's refusals are the
-        engine's words. A chord acts on the square the button is let go on, so a press
-        on one number released on another chords the second, and a number of
-        none chords too. The hint's later leg reads "…and this square must be
-        safe, for the 3's mine is in the striped square", a region's sentence
-        no longer repeats its count, and "all 0 of the 1's mines" is "none".
-        The flip drops `steps:` but `firstClick` (moved to `probed.dug`), and
-        the phrases only they say. From 2.2f: the status line reads
-        "Marked: N / M · … · DEAD! · Deaths: N", the count marked staying when
-        dead or won; the loss blink replaces the three-step flash; the cursor
-        is the fill board's; numbers do not gray when done; a typed brief ID
-        holds a width and height of 3 or more.
-        Its `mines.description.yaml` gains `catalog:`, `sizes.mines.max`, on `probed` `does`, `opens: 2`,
-        `floods: 0`, `trap: mine`, `chords` and `dug`; `play:` with values
-        1 `flag` and 2 `open`, primary 2, secondary and blank 1; the `mines`
-        setting (`gives: size`, letter `n`, `onePer: 10`, `default: 10`,
-        `spare: 9`, `percent: area`, `fraction: true`, `unsaid: never`);
-        `id: [{held: bitmap, count: mines}]`; `unusedLetters: {a: tier, "X#":
-        size, "Y#": size}`; boards 9x9n10, 9x9n35, 16x16n40, 16x16n99,
-        16x30n99, 16x30n170, a board's width first.
+  - [x] 2.2g The flip; differences in design.md § "What each flip changed".
+        `select-tests.ts` checks itself on `wordguess` until 2.4.
 - [ ] 2.3 Guess born, the `code` skeleton retired with it.
 - [ ] 2.4 Wordguess born.
 
@@ -92,3 +71,14 @@ starts.
       100 ms against 8, the slowest 676 ms against 440; every other menu
       board deals in a few ms. Profile the count's search and fix it in the
       engine.
+- [ ] 3.3 Before 3.1 judges cost: Mines' hint walk of a `16x30n99` board takes
+      407 ms against the hand-written game's 58, and a press up to 300 ms
+      (`compare-cost --quick --times 12`, 2026-12-14), though it is about
+      two thirds fewer instructions on the small boards. The engine's planner
+      (`continuingFiring`) asks every rung of the tier where no firing
+      continues, and `regions` is a third of the walk. `asked: last` on it
+      halves the walk at the same steps on eight boards, but then its `more`
+      and `same` forms turned up on none of 260 large boards, so it changes
+      what the hint teaches. Cheapen the read in the compiler first; what is
+      left after `regions` is `region`, `premiseOf`, the collector and
+      `meetMarked`.

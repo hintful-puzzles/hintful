@@ -245,6 +245,28 @@ From the flip (2.1g):
 - Gained: Check the last move's words, a text copy of the board, callouts on
   a solved board that outline the lasers.
 
+Mines:
+
+- The squares, flag, mine, cursor and hint marks are the fill board's (2.2f):
+  a number is not grayed for having more flags beside it than it counts, and a
+  death blinks as every dug board's does, in place of the three-step flash.
+- A chord acts on the square the button is let go on, so a press on one number
+  released on another chords the second, and a number of none chords too. A
+  press under way shows the chord's squares only where it will chord.
+- The status line reads "Marked: N / M · … · DEAD! · Deaths: N", the count
+  marked staying when dead or won.
+- A flood and a count of none are the fill board's drawing, and too many flags
+  breaks the total rule live.
+- A bare `m<hex>` or `u<hex>` ID is the layout it names, nothing opened, where
+  the hand-written game dealt another at the first click. A game ID's
+  refusals are the engine's words.
+- A typed brief ID holds a width and height of 3 or more.
+- The hint's later leg reads "…and this square must be safe, for the 3's mine
+  is in the striped square", a region's sentence no longer repeats its count,
+  and "all 0 of the 1's mines" is "none". A forced step says "this square",
+  not "the ringed square".
+- The help page's Controls are the engine's: it names F and O, and the drag.
+
 ## Risks / Trade-offs
 
 - [The fill board is the wrong carrier for a row of scored guesses: a

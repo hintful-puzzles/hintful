@@ -120,7 +120,7 @@ describe("a fill game's hint", () => {
   it("names the technique that makes a move Check & save judges", () => {
     const board = dealt();
     const [step] = plan(board);
-    const verdict = hint.judgeMove(board, applyMove(playing, board, step.move));
+    const verdict = hint.judgeMove?.(board, applyMove(playing, board, step.move));
     expect(verdict).not.toBeNull();
   });
 });
