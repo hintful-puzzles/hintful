@@ -59,6 +59,15 @@ describe("a probed clue kind at the board", () => {
     expect(Array.from(board.values)).toEqual([0, 0, 0, 0]);
   });
 
+  it("scores a row longer than a mask's 32 bits", () => {
+    const long = { ...P, w: 40 };
+    const answer = Array.from({ length: 40 }, (_, c) => (c < 36 ? 1 : 2));
+    const row = Array.from({ length: 40 }, (_, c) => (c < 34 ? 1 : 3));
+    const board = game.executeMove(game.newState(long, desc(answer)), { row });
+    // 34 ones in place; the answer has no three.
+    expect(score(board)).toEqual([[row, 34, 34]]);
+  });
+
   it("writes its fields by their letters, and reads them in any order", () => {
     const full = { ...P, variations: ["blanks"] };
     expect(game.encodeParams(full, true)).toBe("c4p4t3bm");

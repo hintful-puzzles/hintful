@@ -517,9 +517,11 @@ function setLiteralElements(elems: readonly Expr[], scope: Scope, env: Env): boo
     shared: undefined,
   };
   const sorts = elems.map((x) => compileExpr(x, scope, probe, new Out(0)).sort);
-  // Numbers too where the domain is wide, as no mask holds them.
+  // Numbers too where a mask may not hold them: where the domain is wide, or a
+  // member is worked out, as a count over a long board is.
+  const small = elems.every((x) => x.k === "num" && x.v >= 0 && x.v <= 31);
   const looped = (s: Sort): boolean =>
-    s.k === "elem" || (env.wide === true && s.k === "num");
+    s.k === "elem" || (s.k === "num" && (env.wide === true || !small));
   return sorts.every((s) => looped(s) && sameSort(s, sorts[0]));
 }
 
