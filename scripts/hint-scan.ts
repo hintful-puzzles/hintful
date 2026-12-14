@@ -58,7 +58,7 @@ import {
 } from "../src/engine/testing/hint-scan-report.ts";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const DECLARERS = new Set(["describeHintPins", "describeHintKindPins"]);
+const DECLARERS = new Set(["describeHintPins"]);
 
 function fail(message: string): never {
   console.error(`hint-scan: ${message}`);

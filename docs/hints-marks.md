@@ -472,11 +472,10 @@ player can check it in, and measure that the unit carries the claim.**
   step places (`hints.md` § "Name elements by what the player can see").
 - **Name a run by its placed ends**; its members follow from them.
 
-Exemplar: [`ascent/hint.ts`](../src/games/ascent/hint.ts) and the steps of
-its description, with requirement "Ascent's hint names only numbers the player
-can see" in its spec; `ascent-hint.test.ts` holds a named rival to being the
-only close one and scans every sentence for a number that is neither on the
-board nor placed by the step.
+Exemplar: [`sequence-hint.ts`](../src/engine/fill/sequence-hint.ts) and the
+steps of
+[`ascent.description.yaml`](../src/games/ascent/ascent.description.yaml), with
+requirement "Ascent's hint names only numbers the player can see" in its spec.
 
 ### A mode that changes what is visible is narrated in its own unit
 
@@ -489,8 +488,8 @@ When adding techniques to one mode, hold the others to their old plans by
 construction, the techniques being absent from their ladder, and check plan
 for plan against the previous commit: proving the ladder unchanged is cheaper
 than a census of its output. Exemplar:
-[`ascent/hint-edges.ts`](../src/games/ascent/hint-edges.ts) and
-[`ascent/premises.ts`](../src/games/ascent/premises.ts).
+the `lines` and `pointers` techniques of
+[`sequence-premises.ts`](../src/engine/fill/sequence-premises.ts).
 
 ### Off-board evidence
 
@@ -853,7 +852,7 @@ is a count too: the step may fire when exactly one arrangement leaves the
 neighboring sequence at least one.
 
 Exemplar: `runRoutes` and `leavesRoom` in
-[`ascent/hint.ts`](../src/games/ascent/hint.ts), with requirements "Ascent's
+[`sequence-runs.ts`](../src/engine/fill/sequence-runs.ts), with requirements "Ascent's
 hint follows a run" and "Ascent's hint places a run with one route in one
 step" in its spec.
 
@@ -863,7 +862,7 @@ step" in its spec.
 What the side effect wrote is the player's to vouch for, so the next hint
 reads the result after the mistake check has seen it. Exemplar: a number
 landing at the end of a drawn line in
-[`ascent/hint.ts`](../src/games/ascent/hint.ts).
+[`sequence-hint.ts`](../src/engine/fill/sequence-hint.ts).
 
 **Marks a declared rule-out brings end the plan without the game's help.**
 With the `auto-cross` preference on, the midend cuts a plan after its first
@@ -1037,7 +1036,7 @@ square's ways through are a filling of its edges, read whenever a technique
 asks ([`pearl.description.yaml`](../src/games/pearl/pearl.description.yaml)).
 
 Exemplars: `reading` in
-[`ascent/hint.ts`](../src/games/ascent/hint.ts) with `techniqueTier`;
+[`sequence-hint.ts`](../src/engine/fill/sequence-hint.ts);
 `glanceWalk` in [`engine/hint/glance.ts`](../src/engine/hint/glance.ts),
 which Tents' `play.glance` declares.
 

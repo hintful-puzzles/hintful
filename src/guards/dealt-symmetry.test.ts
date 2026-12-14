@@ -20,7 +20,7 @@ import { partners } from "../engine/testing/symmetry-partners.ts";
 interface DealShape {
   /** A symmetric hide's one kind. */
   readonly hide?: readonly [{ readonly kind: string }];
-  readonly symmetric?: "halfTurn";
+  readonly symmetric?: "halfTurn" | { readonly option: string };
   readonly sample?: {
     readonly first?: {
       readonly value: number;
@@ -29,7 +29,11 @@ interface DealShape {
       readonly opened?: { readonly symmetry?: Symmetry; readonly when?: string };
     };
   };
-  readonly settings?: readonly { readonly id: string; readonly default?: number }[];
+  readonly settings?: readonly {
+    readonly id: string;
+    readonly kind?: string;
+    readonly default?: number;
+  }[];
 }
 
 type Params = { w: number; h: number; settings?: Readonly<Record<string, number>> };
@@ -53,7 +57,20 @@ describe("a deal is as symmetric as its description says", () => {
 
   for (const { born, deal, first } of symmetric) {
     const { game } = born;
-    const presets = leafPresets(game).map((e) => e.params as Params);
+    // A symmetry a flag turns on is held to boards with it on.
+    const flag = deal.settings?.find(
+      (s) =>
+        s.kind === "flag" &&
+        typeof deal.symmetric === "object" &&
+        s.id === deal.symmetric.option,
+    );
+    const offered = leafPresets(game).map((e) => e.params as Params);
+    const presets =
+      flag === undefined
+        ? offered
+        : offered
+            .map((p) => ({ ...p, settings: { ...p.settings, [flag.id]: 1 } }))
+            .filter((p) => paramsError(game, p, true) === null);
     const boards: Params[] = [...presets];
     // The setting a deal's symmetry is chosen by, and its values to deal at.
     const by =
@@ -86,6 +103,9 @@ describe("a deal is as symmetric as its description says", () => {
       for (const p of boards) {
         const { desc } = dealt(game, p);
         const state = game.newState(p, desc) as {
+          // The stored grid, wider than the params' where an outline pads it.
+          w: number;
+          h: number;
           values: ArrayLike<number>;
           dealt: Record<string, { at: ArrayLike<number> }>;
         };
@@ -94,7 +114,9 @@ describe("a deal is as symmetric as its description says", () => {
           const { kind } = deal.hide[0];
           const at = new Set(Array.from(state.dealt[kind].at));
           for (const c of at)
-            expect(at.has(p.w * p.h - 1 - c), `${id}: ${kind} at ${c}`).toBe(true);
+            expect(at.has(state.w * state.h - 1 - c), `${id}: ${kind} at ${c}`).toBe(
+              true,
+            );
         }
         if (first !== null) {
           const symm = symmOf(p);

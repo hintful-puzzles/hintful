@@ -556,7 +556,9 @@ its ID beside the square's number, or alone where the square shows none.
 the stored grid off the board holds, and the board's shape: `square`,
 `sheared`, `hexagonal` (stored as wide as its middle row, two corners
 trimmed), or the one a setting's choice gives. A variation it names as its
-`rim` SHALL ring the store with a square more on every side, off the board.
+`rim` SHALL ring the store with a square more on every side, off the board. A
+board SHALL turn on its side where its outline is a `square`, and have no
+turned form where it is not.
 
 #### Scenario: A framed board
 
@@ -592,7 +594,7 @@ A description SHALL be able to state a setting written as a letter and a code,
 each code naming a value of each of the same settings, which then take no
 letter of their own, and the code an ID without the letter is read as. Each
 setting it names SHALL give a size or a variation, so a brief ID writes it,
-and SHALL keep its own Custom field.
+and SHALL keep its own Custom field. A menu board MAY end in the code.
 
 #### Scenario: A shape, a ruleset and a variation in one letter
 
@@ -651,6 +653,15 @@ along its line, red where its number is placed off it.
 
 - **WHEN** the 4x4 `winding` board `1o` has a 2 placed two squares from its 1
 - **THEN** both are struck and no arrow joins them
+
+### Requirement: A born path's grid lines lie on the board
+
+Every square's grid line SHALL lie on the board at any tile size.
+
+#### Scenario: An odd tile
+
+- **WHEN** a numbered board is drawn at an odd tile size
+- **THEN** its squares' outlines reach the board's edges and no farther
 
 ### Requirement: A born game numbered along one path is played from its description
 
@@ -714,6 +725,19 @@ and SHALL be refused where one is unworded.
 - **WHEN** a step shows a run's one route and the player places one of its
   numbers
 - **THEN** the step stays, asking for the rest
+
+### Requirement: A born game's flags may set what a deal keeps and mirrors
+
+A hide's formulas SHALL read the deal's flags by id, on as 1. A flag MAY give a
+symmetry, which its deals hold while it is on, a kept clue's mirror squares
+then keeping theirs too.
+
+#### Scenario: The ends kept under a symmetry
+
+- **WHEN** the `winding` fixture deals a board with its ends kept and its clues
+  symmetrical
+- **THEN** 1 and the last number are given, and the givens turned half round are
+  the givens
 
 ## MODIFIED Requirements
 

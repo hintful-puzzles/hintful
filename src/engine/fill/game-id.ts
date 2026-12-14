@@ -7,7 +7,11 @@
 import { DIFFICULTY_KW, difficultyItem, noSuchTier } from "../contract/difficulty.ts";
 import type { ParamConfigItem } from "../contract/game.ts";
 import { offeredChoices } from "../game-id/only.ts";
-import { dimensionParamConfig, parseConfigInt } from "../game-id/params.ts";
+import {
+  dimensionParamConfig,
+  parseConfigInt,
+  transposeDimensions,
+} from "../game-id/params.ts";
 import {
   choice,
   dims,
@@ -20,7 +24,7 @@ import {
   beyond,
   type SizeBounds,
 } from "../game-id/settings/bounds.ts";
-import { leastWords } from "../game-id/settings/choice.ts";
+import { choiceOf, leastWords } from "../game-id/settings/choice.ts";
 import { dealOn, isFlag, noBoardWith, variationsOf } from "../game-id/settings/flag.ts";
 import { isNumber, noBoardAt, numberOf } from "../game-id/settings/number.ts";
 import {
@@ -224,7 +228,9 @@ export interface FillDeal extends SettingDeal {
     readonly tiers: readonly number[];
     readonly with?: string;
     readonly without?: string;
-    readonly of: string;
+    /** What the refusal says has no board; unsaid, the board's size and
+     * ruleset. */
+    readonly of?: string;
   }[];
   /** A bare letter older IDs write for a tier, by its index: read, never
    * written. */
@@ -467,6 +473,15 @@ export function fillParams(
       ? {}
       : { bounds: { min: w.min, ...(w.max === undefined ? {} : { max: w.max }) } };
   const least = leastWords(rulesetChoices(deal));
+  /** A board as a refusal names it, its size and ruleset. */
+  const boardWords = (p: FillParams): string =>
+    puzzleWords(
+      cx,
+      p,
+      rulesetChoices(deal)
+        .map((s) => s.choices[choiceOf(s, p)]?.name ?? "")
+        .join(" "),
+    );
   const itemsOf = (after: "size" | "tier") =>
     placed(after).flatMap((s) => kindOf(s).items(s, cx));
   const paramConfig: ParamConfigItem<FillParams>[] = [
@@ -617,7 +632,7 @@ export function fillParams(
             (u.without === undefined || !on.includes(u.without)) &&
             holds.unreached?.(p, values, i)
           )
-            return noSuchTier(u.of, tiers[p.diff]);
+            return noSuchTier(u.of ?? boardWords(p), tiers[p.diff]);
       }
       if (step !== undefined && (p.w % step !== 0 || p.h % step !== 0))
         return step === 2
@@ -626,4 +641,15 @@ export function fillParams(
       return null;
     },
   };
+}
+
+/** `transposeParams` of a board that turns: its width and height exchanged,
+ * but not where a setting gives it an outline that is no square, a hexagon on
+ * its side being another grid. */
+export function turnedParams(deal: FillDeal): (p: FillParams) => FillParams | null {
+  const turn = transposeDimensions<FillParams>();
+  const { outline } = deal;
+  if (outline === undefined) return turn;
+  return (p) =>
+    outlineOn(outline, sizesOf(p), variationsOf(p)).shape === "square" ? turn(p) : null;
 }

@@ -3,6 +3,7 @@
 
 import { noSuchTier } from "../../contract/difficulty.ts";
 import type { ParamConfigItem } from "../../contract/game.ts";
+import type { Symmetry } from "../../generate/symmetry.ts";
 import { modifierItem } from "../modifier.ts";
 import { type OnlyOf, onlyWith } from "../only.ts";
 import { flag as flagSegment, num } from "../params-codec.ts";
@@ -34,6 +35,9 @@ export interface FlagSetting extends SettingBase, SettingField {
   readonly written?: "off" | "offAlone";
   readonly onBelow?: number;
   readonly gives?: "variation";
+  /** Of a flag the deal reads, the symmetry its clues left keep while it is
+   * on (`deal.symmetric`). */
+  readonly symmetry?: Symmetry;
   /** Written by a setting that writes several as one letter, not by itself. */
   readonly coded?: true;
   /** Of a variation, the tiers it takes and what it leaves of the other

@@ -1,0 +1,153 @@
+# Ascent's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards as they
+# are played.
+#
+# A square's value is its number on the path; a square off the board or an
+# arrow's holds one past the last.
+
+hint:
+  params:
+    - {w: 5, h: 5, diff: 1, sizes: {moves: 2}}
+    - {w: 6, h: 7, diff: 3, sizes: {moves: 2}}
+    - {w: 5, h: 5, diff: 1, sizes: {moves: 2}, settings: {ends: 0}, variations: [Edges]}
+    - {w: 5, h: 5, diff: 3, sizes: {moves: 2}, settings: {ends: 0}, variations: [Edges]}
+    - {w: 6, h: 6, diff: 2, settings: {ends: 0}}
+    - {w: 6, h: 6, diff: 3, settings: {ends: 0}}
+  pins:
+    # Held on 718 of 864 positions walked.
+    touch: "5x5mRdn:c10a21_22_25_12b19_15_13_7c4b1c"
+    # Held on 105 of 864 positions walked.
+    reach: "5x5mRdn:10a1_2_3a9_7d22b15_13_20_18e25"
+    # Held on 36 of 864 positions walked.
+    deadEnd:
+      id: "6x6mOEdh:m28g7i3_2_15b"
+      moves:
+        - {set: [26, 1]}
+        - {set: [25, 4, 19, 5, 20, 6]}
+    # Held on 121 of 864 positions walked.
+    onlyBeside:
+      id: "6x7mRdh:a36_1i21_33a42d18c24b15_7b26_30a10_8_27c12a"
+      moves:
+        - {set: [37, 28, 38, 29]}
+    # Held on 83 of 864 positions walked.
+    only: "6x6mOEdh:c12e7e2d24a34e29g"
+    # Held on 35 of 864 positions walked.
+    route:
+      id: "6x6mOEdh:f11b32a34_10f16_19b24l"
+      moves:
+        - {set: [10, 33]}
+    # Held on 58 of 864 positions walked.
+    routeBeside:
+      id: "6x7mRdh:5a8d3a14_10_12a1e18d20a29_30a34a22_25_38_36f42"
+      moves:
+        - {set: [3, 9]}
+        - {set: [5, 11]}
+        - {set: [22, 31, 17, 32, 23, 33]}
+    # Held on 12 of 864 positions walked.
+    routeOnly:
+      id: "6x7mRdh:28b7c29a31_1_4e2b24_11a42b23_12c37_38d19a39b"
+      moves:
+        - {set: [16, 3]}
+        - {set: [5, 5, 4, 6]}
+        - {set: [13, 25, 6, 26, 1, 27]}
+    # Held on 146 of 864 positions walked.
+    lines: "5x5mEEdn:13_4_3_10_1_14_18_5e2_9e16_15e7_20_25d23_22e12_24_6_8_21_19_17_11"
+    # Held on 77 of 864 positions walked.
+    pointers: "5x5mEEdh:18_22_15_16_3_1_9_14e10_11e13_2e12_19e6_5a24c25_8_23_21_20_7_4_17"
+    # Held on 779 of 864 positions walked.
+    wholeRun: "5x5mRdn:25c6a1_3_8_7_22_16a11e12b18_14a"
+
+tiers:
+  # The smallest boards, by grid: O the rectangle without diagonals, R with
+  # them, C the honeycomb and H the hexagon.
+  absent:
+    - 2x2mOdn
+    - 2x2mOdt
+    - 2x2mOdh
+    - 2x3mOdn
+    - 2x3mOdt
+    - 2x3mOdh
+    - 3x2mOdn
+    - 3x2mOdt
+    - 3x2mOdh
+    - 2x2mRdn
+    - 2x2mRdt
+    - 2x2mRdh
+    - 2x2mCdn
+    - 2x2mCdt
+    - 2x2mCdh
+    - 2x3mHdn
+    - 2x3mHdt
+    - 2x3mHdh
+    - 2x4mOdh
+    - 5x2mOdh
+    - 2x3mRdn
+    - 3x3mRdn
+    - 2x3mRdh
+    - 2x7mRdh
+    - 10x2mRdh
+    - 2x3mCdn
+    - 2x3mCdh
+    - 3x2mCdt
+    - 3x2mCdh
+    - 4x2mCdh
+    - 3x3mHdn
+  # The tiers those sizes do have, and the sizes beside them.
+  dealt:
+    - 2x4mOdn
+    - 2x6mOdh
+    - 3x3mOdn
+    - 2x3mRdt
+    - 3x3mRdt
+    - 3x3mRdh
+    - 2x4mRdn
+    - 3x4mRdn
+    - 2x3mCdt
+    - 3x2mCdn
+    - 2x4mCdh
+    - 5x2mCdh
+    - 3x3mHdt
+    - 3x3mHdh
+    - 4x3mHdn
+    - 2x3mEEdn
+    - 2x5mEEdh
+
+ids:
+  - {id: "3x3mOdn:c4_9c1", writesBack: true}
+  # A clue of 0 would read as an empty square the player cannot fill.
+  - {id: "3x3mO:0_2eA9", refused: DESC_OUT_OF_RANGE}
+  - {id: "3x3mO:1_2eA10", refused: DESC_OUT_OF_RANGE}
+  - {id: "3x3mO:1_2eC", refused: DESC_TOO_LONG}
+  - {id: "3x3mO:1_2eA", refused: DESC_TOO_SHORT}
+
+params:
+  # A string that names no mode or tier is the Classic Easy board upstream's
+  # default was, whatever this game's default is.
+  - {read: "6x7", full: "6x7mRde"}
+  - {read: "6x7mO", full: "6x7mOde", label: "Orthogonal: 6x7 Easy"}
+  - {read: "6x7mRdn", full: "6x7mRdn", brief: "6x7mR", label: "Classic: 6x7 Normal"}
+  - {read: "6x7mCdn", full: "6x7mCdn", label: "Hex: 6x7 Normal, Honeycomb"}
+  - {read: "7x7mHdn", full: "7x7mHdn", label: "Hex: 7x7 Normal, Hexagon"}
+  - {read: "6x7mEEdn", full: "6x7mEEdn", label: "Classic: 6x7 Normal, Edges, hidden ends"}
+  # An Edges string that names no tier is Normal, Edges having no Easy.
+  - {read: "5x5mE", full: "5x5mEdn"}
+  - {read: "5x5mRdnS", full: "5x5mRdnS"}
+  # A save from before an unknown mode letter was refused.
+  - {read: "6x7mundefinedde", full: "6x7mRde"}
+  - {read: "5x5mEEde", refused: "Difficulty must be Normal, Tricky or Hard while Edge clues is on."}
+  - {read: "5x5mEEdnS", refused: "Symmetrical clues must be off while Edge clues is on."}
+  - {read: "3x3mRdn", refused: "No 3x3 Classic puzzle is Normal."}
+  - {read: "2x9mRdh", refused: "No 2x9 Classic puzzle is Hard."}
+  - {read: "2x4mOdh", refused: "No 2x4 Orthogonal puzzle is Hard."}
+  - {read: "3x3mHdn", refused: "/No 3x3 .*puzzle is Normal/"}
+  - {read: "3x3mOdn"}
+  - {read: "7x6mHdn", refused: "Height must be an odd number."}
+  - {read: "3x7mHdn", refused: "Width must be more than half the height for a hexagon grid."}
+  - {read: "2x2mEEdn", refused: "/No .*puzzle is Normal/"}
+  - {read: "40x40mOde", refused: "/999/"}
+
+positions:
+  - id: "3x3mOdn:c4_9c1"
+    solve: true
+    status: solved

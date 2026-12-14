@@ -71,9 +71,12 @@ export function settingOf(deal: SettingDeal, p: BoardParams, id: string): number
 export const isOn = (deal: SettingDeal, p: BoardParams, id: string): boolean =>
   settingOf(deal, p, id) === 1;
 
-/** The symmetry the choice `id` chooses on a board of `p`. */
+/** The symmetry the choice `id` chooses on a board of `p`, or that the flag
+ * `id` turns on. */
 export function symmetryOf(deal: SettingDeal, p: BoardParams, id: string): Symmetry {
   const s = settingNamed(deal, id);
+  if (isFlag(s) && s.symmetry !== undefined)
+    return settingOf(deal, p, id) === 1 ? s.symmetry : "none";
   const sym = isChoice(s) ? s.choices[choiceOf(s, p)]?.symmetry : undefined;
   if (sym === undefined) throw new Error(`deal: setting ${id} chooses no symmetry`);
   return sym;

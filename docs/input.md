@@ -567,8 +567,7 @@ skipping, lock modes), build on `cursorDelta`, `isCursorMove` and
   cursor.** `cursorFromKeyboard` is the collection's name and polarity: `true`
   when the keyboard revealed or moved the cursor, `false` when a pointer took
   it over. For the other reading, name a predicate and add no field.
-  Exemplar: `keyboardCursor` and `mouseCursor` in
-  [`ascent/ui.ts`](../src/games/ascent/ui.ts). A field that says what the
+  A field that says what the
   cursor is armed for never says whether it is shown.
 - **A zoomed board follows the keys, and most games write nothing for it.**
   `Game.keysActAt` says which do.
@@ -790,7 +789,7 @@ press point, and a release that never traveled is the click. Exemplar:
 - **A second tap that cycles acts on the release too**, where a press on the
   selected thing also begins a drag from it. The press leaves the cycle's
   state alone, or the release could not tell which state it was in. Exemplar:
-  [`ascent/index.ts`](../src/games/ascent/index.ts).
+  `tapCycle` in [`sequence-input.ts`](../src/engine/fill/sequence-input.ts).
 - **Where a drag was only ever "a click at its start", resolve by where it
   ends.** Take the drag only when its two ends make the gesture's pair, and
   let one function answer "is this the gesture?" for the preview, the release

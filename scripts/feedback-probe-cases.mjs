@@ -7679,4 +7679,65 @@ export const MODULES = [
       },
     ],
   },
+  // A flag of the deal's in the hide, and a board of an outline a setting gives.
+  {
+    module: "src/engine/fill/deal/context.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "dealContext",
+        why: "a flag of the deal's reads as off in the hide's formulas",
+        find: "sizes[s.id] = dealOn(s, p) ? 1 : 0;",
+        replace: "sizes[s.id] = 0;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/deal/hide.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "hideOf",
+        why: "a kept clue's orbit is hidden while it stays",
+        find: "for (const j of orbitClues(list, i) ?? []) out.add(j);",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/game-id/settings/settings.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "symmetryOf",
+        why: "a flag's symmetry holds while it is off",
+        find: 'return settingOf(deal, p, id) === 1 ? s.symmetry : "none";',
+        replace: "return s.symmetry;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/game-id.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "turnedParams",
+        why: "a hexagon is turned on its side",
+        find: 'outlineOn(outline, sizesOf(p), variationsOf(p)).shape === "square"',
+        replace: "outlineOn(outline, sizesOf(p), variationsOf(p)).rim !== null",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/game-id.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "fillParams",
+        why: "a refusal by measure does not name the ruleset",
+        find: '.map((s) => s.choices[choiceOf(s, p)]?.name ?? "")',
+        replace: '.map(() => "")',
+      },
+    ],
+  },
 ];

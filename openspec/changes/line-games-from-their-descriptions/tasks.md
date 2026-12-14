@@ -1,7 +1,7 @@
 ## Next
 
-2.8h, Ascent's flip. The change is not split: design.md
-§ "Decisions" 3 allows it, nothing needs it.
+2.9, Loopy born. The change is not split: design.md § "Decisions" 3 allows
+it, nothing needs it.
 
 ## 1. Design
 
@@ -121,7 +121,7 @@ reads its gap entry again against its tree and records how much of its
         the arrow marked apart from the square, keep-track, gesture (11).
   - [x] 2.7e The flip, cases from its tests and a look in the app; what it
         found and changed is design.md § "What each flip changed for a player".
-- [ ] 2.8 Ascent born. Read against the tree 2026-12-13: the ladder, rules,
+- [x] 2.8 Ascent born. Read against the tree 2026-12-13: the ladder, rules,
       callouts and hint words run from the description; the board, deal, ID,
       drawing, input and hint planner (design.md § "Decisions" 6) do not.
   - [x] 2.8a A wide domain on the fill board (gap 1): values `Int16Array`,
@@ -145,10 +145,8 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.8g The hint planner, `fill/sequence-hint.ts`, on `winding`. It
         matched Ascent's hand-written one step for step (2026-12-14), so the
         flip copies Ascent's `steps` unchanged.
-  - [ ] 2.8h The flip. Edges: `deal.move`'s `onto` is `online` on the ring,
-        the arrow a kind of its own over the wall; 100 matchings an answer
-        where upstream tried 1,000; with ends shown, `keep` holds both ends
-        inside, where upstream held the first alone.
+  - [x] 2.8h The flip (design.md § "What each flip changed for a player"),
+        `keep` holding both shown ends.
 - [ ] 2.9 Loopy born.
 - [ ] 2.10 Net born.
 

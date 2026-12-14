@@ -129,11 +129,6 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/generate/unlike-areas.ts › drawn": [
     "each pass that goes round again merges two regions",
   ],
-  "games/ascent/generator.ts › ascentAddEdges": ["counts `attempts` to MAX_ATTEMPTS"],
-  "games/ascent/generator.ts › generateHamiltonianPath": [
-    "rejection sampling over cells, and no mode walls every cell",
-    "stalled steps count `attempts` to MAX_ATTEMPTS",
-  ],
   "games/blackbox/answer.ts › buildDesc": ["places a ball each pass or returns null"],
   "games/blackbox/state.ts › scatterDesc": [
     "places a ball each pass",

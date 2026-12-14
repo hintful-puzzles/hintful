@@ -6,7 +6,9 @@
 # a domain past what a mask holds
 # (`wide: true`), of a board whose outline a setting shapes and a variation
 # rims, of a size read off the clues, and of settings that narrow each other
-# and are written as one letter, on a description that names no game.
+# and are written as one letter, on a menu that names a board by that letter;
+# and of flags of the deal's that keep the path's ends and turn a symmetry
+# on, on a description that names no game.
 game: winding
 produces: numbers
 sizes:
@@ -113,6 +115,22 @@ settings:
       F: { moves: Corners, shape: Rectangle, Framed: true }
       # A code read and never written.
       old: { moves: Corners, shape: Rectangle, Framed: false }
+  ends:
+    kind: flag
+    letter: E
+    kw: keep-ends
+    name: Keep the ends
+    words: kept ends
+    doc: Always give the first and last numbers.
+  symmetrical:
+    kind: flag
+    letter: S
+    after: tier
+    kw: symmetrical-clues
+    name: Symmetrical clues
+    words: symmetric
+    symmetry: halfTurn
+    doc: The given numbers form a symmetric pattern.
   moves:
     kind: choice
     gives: size
@@ -149,8 +167,15 @@ deal:
   sample:
     tour: { step: "p in nbr(c)" }
   hide:
-    # The path's first number stays on its square.
-    number: { keep: "clue(number, at) = 1" }
+    # The path's first number stays on its square, and its last with it
+    # where both ends are kept.
+    number:
+      keep: "clue(number, at) = 1 or (ends = 1 and clue(number, at) = top)"
+  symmetric: symmetrical
+  # Measured by no one: a board this small stands for a size with no tier.
+  unreached:
+    - tiers: [Hard]
+      when: "w = 2 and h = 2"
   # On a framed board no number is hidden: each moves out to an arrow.
   move:
     from: number
@@ -174,7 +199,7 @@ play:
       beside: onlyNumberNear
       only: onlyNumber
   plain: [number]
-  boards: [6x6]
+  boards: [6x6, 5x5mX]
   hintMarks:
     ring: the square a step fills, or a whole run's route.
     outline: a placed number or an arrow a step reasons from.

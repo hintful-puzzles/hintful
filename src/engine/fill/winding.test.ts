@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import * as stepping from "../../generated/engine/testing/fixtures/winding/winding.compiled.ts";
 import { COL_ERROR, COL_FLASH } from "../color/roles.ts";
 import { descValue } from "../contract/desc-error.ts";
+import { presetMenu } from "../game-id/param-label.ts";
 import { paramsError } from "../game-id/params.ts";
 import { newCursor } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
@@ -20,6 +21,7 @@ import { solve } from "./answer.ts";
 import { asDealt, isAnswerOf, newBoard, paramSpaceOf, solveBoard } from "./board.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, encodeDesc } from "./desc.ts";
+import { fillGame } from "./game.ts";
 import { fillParams, startSettings } from "./game-id.ts";
 import { applyMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
@@ -341,6 +343,60 @@ describe("what a setting leaves of the others", () => {
   });
 });
 
+describe("a flag of the deal's in the hide", () => {
+  const winding = fillGame("winding", stepping);
+  /** The numbers given by one deal of `params`, each square's or 0. */
+  const givens = (params: string, seed: string): number[] => {
+    const p = winding.decodeParams(params);
+    const { desc } = winding.newDesc(p, randomNew(seed));
+    return Array.from(winding.newState(p, desc).values);
+  };
+
+  it("keeps the last number given where it says so, and hides it where not", () => {
+    const seeds = ["a", "b", "c", "d", "e", "f"];
+    for (const seed of seeds) {
+      const kept = givens("5x5mCEdn", seed);
+      expect(kept).toContain(1);
+      expect(kept).toContain(25);
+    }
+    expect(seeds.map((s) => givens("5x5mCdn", s)).some((g) => !g.includes(25))).toBe(
+      true,
+    );
+  });
+
+  it("leaves the givens turned a half onto themselves, a kept one's too", () => {
+    for (const seed of ["a", "b", "c", "d"]) {
+      const g = givens("5x5mCEdnS", seed);
+      expect(g.map((v) => v > 0)).toEqual(g.map((v) => v > 0).reverse());
+    }
+  });
+});
+
+describe("a board of an outline a setting gives", () => {
+  const winding = fillGame("winding", stepping);
+  const turned = (params: string): string | null => {
+    const t = winding.transposeParams?.(winding.decodeParams(params)) ?? null;
+    return t === null ? null : winding.encodeParams(t, true);
+  };
+
+  it("turns on its side where it is a rectangle, and not where a hexagon", () => {
+    expect(turned("4x6mCdn")).toBe("6x4mCdn");
+    expect(turned("4x6mFdn")).toBe("6x4mFdn");
+    expect(turned("5x5mH")).toBeNull();
+    expect(turned("5x5mX")).toBeNull();
+  });
+
+  it("is named on the menu by the code its settings are written as", () => {
+    const menu = JSON.stringify(presetMenu(winding));
+    expect(menu).toContain('"shape":2');
+  });
+
+  it("is refused a tier by the measure, in its own words", () => {
+    const p = winding.decodeParams("2x2mCdh");
+    expect(paramsError(winding, p, true)).toBe("No 2x2 Corners puzzle is Hard.");
+  });
+});
+
 describe("a hexagonal outline", () => {
   it("has an odd height, and a width past half of it", () => {
     expect(refusal("5x5mX")).toBeNull();
@@ -392,6 +448,30 @@ function frameOf(params: string, desc: string, set: number[] = [], flash = NO_FL
 const BARE = ["4x4mCde", "1o"] as const;
 
 describe("a numbered path drawn", () => {
+  it("keeps every grid line on the board at an odd tile size", () => {
+    const b = boardOf(game.decodeParams(BARE[0]) as Shaped, BARE[1]);
+    const ts = 41;
+    const dr = new RecordingDrawing(render.colors(DEFAULT_BACKGROUND));
+    const ui = {
+      cursor: newCursor(),
+      cursorFromKeyboard: false,
+      sequence: newSequenceUi(),
+    } as FillUi;
+    render.redraw(dr, render.newDrawState(b, ts), {
+      prev: null,
+      state: b,
+      dir: 1,
+      ui,
+      animTime: 0,
+      flash: NO_FLASH,
+    });
+    const points = opsOfKind(dr.ops, "polygon").flatMap((p) => p.points);
+    const size = render.computeSize({ w: 4, h: 4, diff: 0 }, ts);
+    expect(Math.min(...points.map((p) => p[0]))).toBe(0);
+    expect(Math.max(...points.map((p) => p[0]))).toBe(size.w - 1);
+    expect(Math.max(...points.map(([, y]) => y))).toBe(size.h - 1);
+  });
+
   it("draws an arrow from a number to the next beside it", () => {
     const one = frameOf(...BARE);
     expect(one.lines(SEQUENCE_PATH)).toEqual([]);

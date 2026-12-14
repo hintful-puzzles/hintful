@@ -8,13 +8,12 @@
 
 import { descValue } from "../contract/desc-error.ts";
 import type { Game, PresetBoards } from "../contract/game.ts";
-import type { MarkRole } from "../contract/hint-words.ts";
+import { type MarkRole, SQUARE } from "../contract/hint-words.ts";
 import { HEXAGON, SQUARE_GRID } from "../contract/sections.ts";
 import type { Point } from "../contract/types.ts";
-import { transposeDimensions } from "../game-id/params.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
-import { drawnAs, rulesCallouts } from "../hint/callouts.ts";
+import { byIndex, drawnAs, rulesCallouts } from "../hint/callouts.ts";
 import { numberKeys } from "../input/key-labels.ts";
 import { LEFT_BUTTON, newCursor, stripModifiers } from "../input/pointer.ts";
 import { searchTiers } from "../solve/answer-search.ts";
@@ -70,6 +69,7 @@ import {
   partKindsOf,
   sizesOf,
   startSettings,
+  turnedParams,
 } from "./game-id.ts";
 import { gapClueAt, gapKindsOf } from "./gaps.ts";
 import { boardGlyphs, clueDrawn } from "./glyphs.ts";
@@ -180,6 +180,15 @@ type Size = { readonly w: number; readonly h: number };
  * size, its counts the size's default. */
 type Board = Size & TallyPreset;
 
+/** Whether the status line counts the numbers not yet done with: not a
+ * numbered path's, which are placed rather than done with. */
+function countsNumbers<C>(module: BornModule<C>, numbered: readonly string[]): boolean {
+  return (
+    module.play?.sequence === undefined &&
+    numbered.some((k) => module.clueCells?.[k] !== undefined)
+  );
+}
+
 /** The status line `template` states on board `b`: each `{name}` the
  * board's size of that name, its width or height or one its params give. */
 function statusOf<C>(template: string, b: FillBoard<C>): string {
@@ -281,7 +290,7 @@ export function fillGame<C extends Clues<C> & object>(
   const notes = play.notes === true;
   const prefs = fillPrefs(module, play);
   const numbered = module.numbers ?? [];
-  const numbersCounted = numbered.some((k) => module.clueCells?.[k] !== undefined);
+  const numbersCounted = countsNumbers(module, numbered);
   const gapKinds = gapKindsOf<C>(play);
   const partKinds = partKindsOf(deal) as (keyof C & string)[];
   const discKinds = discKindsOf(deal) as (keyof C & string)[];
@@ -651,9 +660,9 @@ export function fillGame<C extends Clues<C> & object>(
     validateParams: params.validateParams,
     ...(deal.square === true
       ? { notApplicable: { transposeParams: SQUARE_GRID } }
-      : deal.outline !== undefined && deal.outline.shape !== "square"
+      : typeof deal.outline?.shape === "string" && deal.outline.shape !== "square"
         ? { notApplicable: { transposeParams: HEXAGON } }
-        : { transposeParams: transposeDimensions() }),
+        : { transposeParams: turnedParams(deal) }),
     paramConfig: params.paramConfig,
 
     newDesc: (p, rs) => dealFill(module, deal, p, rs),
@@ -683,14 +692,18 @@ export function fillGame<C extends Clues<C> & object>(
     rules,
     // A callout marks what a step does, drawn the hint's way: a dot outlined
     // where it sits, not on the square its index names.
+    // A board numbered along one path marks a square by its index, as its
+    // hint does.
     callouts: rulesCallouts(
       rules,
-      Object.fromEntries(
-        Object.entries(markedSorts(module)).map(([sort, { at, kind }]) => [
-          sort,
-          drawnAs(kind, (i: number, b: FillBoard<C>) => at(b, i)),
-        ]),
-      ),
+      play.sequence === undefined
+        ? Object.fromEntries(
+            Object.entries(markedSorts(module)).map(([sort, { at, kind }]) => [
+              sort,
+              drawnAs(kind, (i: number, b: FillBoard<C>) => at(b, i)),
+            ]),
+          )
+        : { cell: byIndex(SQUARE) },
     ),
     difficulty: searches(module)
       ? searchTiers(module.tiers).contract({

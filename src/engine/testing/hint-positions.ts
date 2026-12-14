@@ -435,8 +435,7 @@ function declarePins<P, S, M, U, D, H, R extends string>(
  * fire goes in
  * `unreached` with the reason, which is a shortfall on show: empty is the goal
  * (`describeLadderCensus`'s `unreached` is the same ledger). One call a game;
- * a test file that wants positions of its own besides takes
- * {@link describeHintKindPins}.
+ * a test file's own positions, a frame a render test reads, are its `kinds`.
  */
 export function describeHintPins<
   P,
@@ -471,27 +470,4 @@ export function describeHintPins<
   const kinds: Record<string, HintKind<S, M, H, R>> = { ...further };
   for (const rung of rungs) if (!unreached.includes(rung)) kinds[rung] = rung;
   return declarePins({ ...spec, kinds, unreached });
-}
-
-/**
- * Pin positions for kinds of a test file's own, beside the game's
- * {@link describeHintPins}: a frame a render test reads, a board shape. A kind
- * is a rung id, a predicate or a `leg` ({@link HintKind}).
- */
-export function describeHintKindPins<
-  P,
-  S,
-  M,
-  U,
-  D,
-  H,
-  R extends string,
-  K extends string,
->(
-  spec: HintPositionScan<P, S, M, U, D, H, R> & {
-    kinds: Record<K, HintKind<S, M, H, R>>;
-    pins: Partial<Record<NoInfer<K>, HintPin<M>>>;
-  },
-): (kind: K) => PinnedPosition<S, M, H, R> {
-  return declarePins({ ...spec, unreached: [] });
 }

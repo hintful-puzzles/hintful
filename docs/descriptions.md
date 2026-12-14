@@ -328,6 +328,16 @@ description author acts on:
   that a square is on the ring, since the ID writes none elsewhere off the
   board. The kind they become is one whose meaning holds of the off squares
   alone, or the deal derives it on every square it happens to hold of.
+- **A board turns on its side where this board's outline is a `square`**,
+  so one game whose shape is a setting's turns its rectangles and not its
+  hexagons. A setting written as a letter and a code takes no letter of its
+  own, and a menu board may end in the code (`6x8mC`).
+- **A flag of the deal's can set what it keeps and mirrors.** `hide`'s
+  formulas read a flag by its id, on as 1, so "both ends stay where the ends
+  are shown" is one `keep`. A flag with a `symmetry` holds it while on, and a
+  kept clue keeps its mirror squares (`deal.symmetric` names the flag).
+  `deal.unreached` names the sizes no deal finds at a tier; left without
+  words of its own, the refusal names the size and the ruleset.
 - **`stretch(L, c, S)` is the run of the cells `S` along the line `L` that
   holds `c`**, in the line's order, none where `S` does not hold `c`. A
   line's segments are read by binding a cell of each, since no sort is a set
@@ -1310,7 +1320,7 @@ the search above the ladder is the fill engine's, not the marks'.
   cannot mark, and whose steps only place, does not walk the strikes as
   steps: it reads the board afresh through the striking techniques, weakest
   reading first, and takes a placing technique's firing on it, keeping its
-  own plan (`readingOf` in [`ascent/solver.ts`](../src/games/ascent/solver.ts)).
+  own plan (`reading` in [`sequence-hint.ts`](../src/engine/fill/sequence-hint.ts)).
 - **Seeding runs the techniques run on placing**, so what they decide
   about the player's own marks is never a step. Where the player should see
   it (Boats' water at a segment's corners), the game seeds before it sets

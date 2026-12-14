@@ -3114,7 +3114,7 @@
               "type": "object",
               "description": "The first and last tier a board of `boards` is offered at, by its `WxH`, where it is not every tier.",
               "propertyNames": {
-                "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
+                "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([A-Za-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
               },
               "additionalProperties": {
                 "type": "array",
@@ -3129,7 +3129,7 @@
               "type": "object",
               "description": "The tiers between a board's first and last that the menu leaves out, by the board's name in `boards`: a tier whose deal takes seconds at that size where the tiers around it do not (Group's 8x8 at Hard).",
               "propertyNames": {
-                "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
+                "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([A-Za-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
               },
               "additionalProperties": {
                 "type": "array",
@@ -3224,7 +3224,7 @@
                 "properties": {
                   "board": {
                     "type": "string",
-                    "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
+                    "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([A-Za-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
                   },
                   "with": {
                     "type": "array",
@@ -4886,7 +4886,7 @@
               "description": "The boards a fill game's deal has none of at a tier, by measure and not by rule, so a full ID asking one is refused at once as having no such tier (Bridges' three islands above Easy). Each entry holds of the sizes and the settings' numbers.",
               "items": {
                 "type": "object",
-                "required": ["tiers", "when", "of"],
+                "required": ["tiers", "when"],
                 "additionalProperties": false,
                 "properties": {
                   "tiers": {
@@ -4908,7 +4908,7 @@
                   },
                   "of": {
                     "type": "string",
-                    "description": "What the refusal says has no board of the tier: `puzzle of 3 islands` reads \"No puzzle of 3 islands is Normal.\""
+                    "description": "What the refusal says has no board of the tier: `puzzle of 3 islands` reads \"No puzzle of 3 islands is Normal.\" Left out, the board's size and ruleset say it (\"No 2x3 Orthogonal puzzle is Hard.\")."
                   }
                 }
               }
@@ -6444,6 +6444,10 @@
             "written": {
               "enum": ["off", "offAlone"],
               "description": "Written where it is off, absent read as on: `off` as its letter and 0 (Mosaic's `h0`); `offAlone` as its letter alone, the flag on by default (Tracks' `o`)."
+            },
+            "symmetry": {
+              "$ref": "#/$defs/symmetry",
+              "description": "Of a flag only the deal reads, the symmetry the clues left keep while it is on (`deal.symmetric`)."
             },
             "onBelow": {
               "type": "integer",

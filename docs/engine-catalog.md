@@ -1723,7 +1723,7 @@ the reason a hint narrates, and `describedLadder` takes it as the library
 `latinGenerateRect` for a random Latin square or rectangle
 (`fill/deal/latin-numbers.ts`). Its bipartite `matching` is usable outside
 the family: pass `rs` for a random matching in generation (`fill/sample.ts`,
-`ascent/generator.ts`) and leave it out for a deterministic existence
+`fill/deal/move-out.ts`) and leave it out for a deterministic existence
 check.
 `describe-runtime.ts` is what compiled code reads, and the modules under
 `describe-runtime/` hold it: the marks' interface, the numbered grid
@@ -1737,7 +1737,7 @@ which the compiler reads to check a binding again before it fires.
 Reach for `CellMarks` when a game's techniques are stated in a description:
 a value a cell and the values each may still hold, and the edges' and
 cells' marks where the description keeps them. `WideCellMarks` holds a
-domain whose values run past 31 (`ascent/solver.ts`). A game's solver
+domain whose values run past 31 (`fill/board.ts` picks it). A game's solver
 extends `CellMarks` only to keep a Search no description states. Exemplar:
 `engine/solve/ladder-walk.ts`; the guide is
 [`descriptions.md`](./descriptions.md) § "The runtime a ladder runs on".
@@ -1896,7 +1896,7 @@ once, the one that continues from what the plan's latest steps wrote, with
 the ladder order as the tiebreak. `runCandidatePlan` drives it for a grid
 game, keyed by `gridKey(w, h)`. A game whose steps act on something other
 than grid cells keys it on that and drives it from its own plan
-(`ascent/hint.ts`). See [`hints-candidates.md`](./hints-candidates.md) §
+(`fill/sequence-hint.ts`). See [`hints-candidates.md`](./hints-candidates.md) §
 "Continue from the last step".
 
 A deduction ladder's hint takes it through `singleFirings`' `continuing`,
@@ -2356,8 +2356,7 @@ test or a cross-game guard reaches for:
   ([`testing.md`](./testing.md) § "A cross-game guard the hooks can
   narrow").
 - **`hint-positions.ts`.** `describeHintPins` pins the position each hint
-  rung is tested on, and `describeHintKindPins` a test file's further
-  positions ([`testing.md`](./testing.md) § "Pinning a hint's positions").
+  rung is tested on, and a test file's further positions ([`testing.md`](./testing.md) § "Pinning a hint's positions").
   `hint-scan-report.ts` is the report a scan fails with.
 - **`ladder-census.ts`, `hint-binding.ts`.** The census that certifies a
   ladder, and the check that a rendered frame matches a step's words.

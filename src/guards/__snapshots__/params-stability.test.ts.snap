@@ -36,22 +36,24 @@ exports[`encoded params are byte-stable > ascent 1`] = `
 preset:Orthogonal/Orthogonal: 6x7 Normal  full=6x7mOdn  brief=6x7mO
 preset:Orthogonal/Orthogonal: 6x7 Tricky  full=6x7mOdt  brief=6x7mO
 preset:Orthogonal/Orthogonal: 6x7 Hard  full=6x7mOdh  brief=6x7mO
-preset:Hex/Hex: 6x8 Honeycomb Easy  full=6x8mCde  brief=6x8mC
-preset:Hex/Hex: 6x8 Honeycomb Normal  full=6x8mCdn  brief=6x8mC
-preset:Hex/Hex: 6x8 Honeycomb Tricky  full=6x8mCdt  brief=6x8mC
-preset:Hex/Hex: 6x8 Honeycomb Hard  full=6x8mCdh  brief=6x8mC
-preset:Hex/Hex: Size 7 Hexagon Normal  full=7x7mHdn  brief=7x7mH
-preset:Hex/Hex: Size 7 Hexagon Tricky  full=7x7mHdt  brief=7x7mH
-preset:Hex/Hex: Size 7 Hexagon Hard  full=7x7mHdh  brief=7x7mH
+preset:Hex/Hex: 6x8 Easy, Honeycomb  full=6x8mCde  brief=6x8mC
+preset:Hex/Hex: 6x8 Normal, Honeycomb  full=6x8mCdn  brief=6x8mC
+preset:Hex/Hex: 6x8 Tricky, Honeycomb  full=6x8mCdt  brief=6x8mC
+preset:Hex/Hex: 6x8 Hard, Honeycomb  full=6x8mCdh  brief=6x8mC
+preset:Hex/Hex: 7x7 Normal, Hexagon  full=7x7mHdn  brief=7x7mH
+preset:Hex/Hex: 7x7 Tricky, Hexagon  full=7x7mHdt  brief=7x7mH
+preset:Hex/Hex: 7x7 Hard, Hexagon  full=7x7mHdh  brief=7x7mH
 preset:Classic/Classic: 6x7 Easy  full=6x7mRde  brief=6x7mR
 preset:Classic/Classic: 6x7 Normal  full=6x7mRdn  brief=6x7mR
 preset:Classic/Classic: 6x7 Tricky  full=6x7mRdt  brief=6x7mR
 preset:Classic/Classic: 6x7 Hard  full=6x7mRdh  brief=6x7mR
-preset:Classic/Classic: 5x5 Edges Normal  full=5x5mEEdn  brief=5x5mE
+preset:Classic/Classic: 5x5 Normal, Edges, hidden ends  full=5x5mEEdn  brief=5x5mE
 bump:w  full=7x7mOde  brief=7x7mO
 bump:h  full=6x8mOde  brief=6x8mO
-flip:removeends  full=6x7mOEde  brief=6x7mO
-flip:symmetrical  full=6x7mOdeS  brief=6x7mO"
+bump:sizes.moves  full=6x7mOde  brief=6x7mO
+bump:sizes.shape  full=6x7mOde  brief=6x7mO
+bump:settings.ends  full=6x7mOEde  brief=6x7mO
+bump:settings.symmetrical  full=6x7mOdeS  brief=6x7mO"
 `;
 
 exports[`encoded params are byte-stable > ballsort 1`] = `

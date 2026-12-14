@@ -50,6 +50,12 @@ export interface HiddenKindOut {
 type HideJson = NonNullable<NonNullable<DescriptionJson["deal"]>["hide"]>;
 type HideProps = NonNullable<Exclude<HideJson, string | string[]>[string]>;
 
+/** The settings that are flags only the deal reads. */
+const dealFlags = (json: DescriptionJson): string[] =>
+  Object.entries(json.settings ?? {}).flatMap(([id, s]) =>
+    s.kind === "flag" && s.gives === undefined ? [id] : [],
+  );
+
 /** `deal.hide`'s entries, in its order, each with its properties: one kind,
  * a list of them, or by kind its properties (`null` for none). */
 function hideEntries(json: DescriptionJson): [string, HideProps][] {
@@ -289,7 +295,8 @@ function hideFormulaOf(
   const read = new Set<string>();
   const henv = {
     ...answerEnv(env, { yes: false }, scratch),
-    sizes: { names: env.sizes.names, read },
+    // The deal's flags are read as the sizes are: 1 on, 0 off.
+    sizes: { names: new Set([...env.sizes.names, ...dealFlags(json)]), read },
   };
   const lines: string[] = [];
   let tiered = false;
@@ -438,7 +445,10 @@ export function symmetricOf(
   if ((SYMMETRIES as readonly unknown[]).includes(symmetric))
     return symmetric as Symmetry;
   const s = settings.find((x) => x.id === symmetric);
-  if (s?.kind === "choice" && s.choices.every((c) => c.symmetry !== undefined))
+  if (
+    (s?.kind === "choice" && s.choices.every((c) => c.symmetry !== undefined)) ||
+    (s?.kind === "flag" && s.symmetry !== undefined)
+  )
     return { option: s.id };
   throw new CompileError(
     `deal symmetric: ${String(symmetric)} is no symmetry (${SYMMETRIES.join(", ")}) nor a setting of them`,

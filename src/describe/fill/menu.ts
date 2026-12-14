@@ -146,6 +146,40 @@ function tiledBoard(
   };
 }
 
+/** A board named with the letter and code of a setting writing several as one
+ * (`6x8mC`): the board its sides give, at the sizes the code names. `null`
+ * where no such setting's code ends the name. */
+function codedBoard(
+  json: SettingsJson,
+  b: string,
+  read: (bare: string) => MenuBoard,
+): MenuBoard | null {
+  for (const s of Object.values(json.settings ?? {})) {
+    if (s.kind !== "code") continue;
+    const found = Object.entries(s.codes).find(([c]) => b.endsWith(s.letter + c));
+    if (found === undefined) continue;
+    const [code, values] = found;
+    const board = read(b.slice(0, -s.letter.length - code.length));
+    const sizes: Record<string, number> = { ...board.sizes };
+    const variations = [...(board.variations ?? [])];
+    for (const [id, value] of Object.entries(values)) {
+      const coded = json.settings?.[id];
+      if (coded?.gives === "variation") {
+        if (value === true) variations.push(id);
+      } else if (coded?.kind === "choice") {
+        const index = coded.choices.findIndex((c) => c.name === value);
+        sizes[id] = (json.sizes[id]?.min ?? 0) + index;
+      }
+    }
+    return {
+      ...board,
+      sizes,
+      ...(variations.length === 0 ? {} : { variations }),
+    };
+  }
+  return null;
+}
+
 /** A board's `WxH` as its size, and each setting it names after it by its
  * letter and number (`8x8s2`, two stars), by a choice's code (`6x6T`) or,
  * where the menu `switches` variations, by a flag's letter; a size it does
@@ -167,6 +201,8 @@ export const sizeOf =
     )
       return sumBoard(json, b, wide, high);
     const named = Object.entries(json.settings ?? {});
+    const read = codedBoard(json, b, (bare) => sizeOf(json, switches)(bare));
+    if (read !== null) return read;
     const spanned = named.find(([, s]) => s.kind === "span");
     if (spanned !== undefined && grid !== undefined)
       return spanBoard(spanned[0], spanned[1], grid, b);
@@ -194,7 +230,7 @@ export const sizeOf =
           : [],
       ),
     )[0];
-    const m = /^(\d+)x(\d+)((?:[a-z]\d+|[A-Za-z](?!\d))*)$/.exec(
+    const m = /^(\d+)x(\d+)((?:[A-Za-z]\d+|[A-Za-z](?!\d))*)$/.exec(
       word === undefined ? written : written.slice(0, -word.code.length),
     );
     if (m === null) throw new CompileError(`play boards: ${b} is not WxH`);

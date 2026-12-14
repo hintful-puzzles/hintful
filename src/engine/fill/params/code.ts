@@ -36,11 +36,15 @@ export const code: SettingKind<CodeSetting> = {
       here: [
         {
           encode: (p) => {
-            const found = s.codes.find(({ values }) =>
-              Object.entries(values).every(([kw, v]) => field(kw).get(p) === v),
+            // Values no code holds are ones `only` refuses, and the params
+            // still read back as what they are written as: the code holding
+            // the most of them.
+            const held = s.codes.map(
+              ({ values }) =>
+                Object.entries(values).filter(([kw, v]) => field(kw).get(p) === v)
+                  .length,
             );
-            // Values no code holds are ones `only` refuses.
-            return `${s.letter}${found?.code ?? "?"}`;
+            return `${s.letter}${s.codes[held.indexOf(Math.max(...held))]?.code}`;
           },
           decode: (str, i, p) => {
             const written = str[i] === s.letter;

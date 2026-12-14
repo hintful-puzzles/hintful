@@ -4,7 +4,7 @@
  * share. `deal.ts` builds one a deal and hands it to each step.
  */
 
-import { variationsOf } from "../../game-id/settings/flag.ts";
+import { dealOn, isFlag, variationsOf } from "../../game-id/settings/flag.ts";
 import { isOn } from "../../game-id/settings/settings.ts";
 import type { layWords } from "../../generate/word-list/lay.ts";
 import type { RandomState } from "../../random/index.ts";
@@ -198,6 +198,9 @@ export function dealContext<C extends Clues<C>>(
 ): DealContext<C> {
   const base = dealBase(module, deal, p, rs);
   const sizes: Record<string, number> = { ...sizesOf(p) };
+  // A flag of the deal's alone, which `deal.hide`'s formulas read.
+  for (const s of deal.settings)
+    if (isFlag(s) && s.gives === undefined) sizes[s.id] = dealOn(s, p) ? 1 : 0;
   // The sizes read off the board, which a sampler and `tourSteps` read too.
   for (const [k, v] of Object.entries(base.given))
     if (typeof v === "number") sizes[k] = v;

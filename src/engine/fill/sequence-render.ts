@@ -522,9 +522,12 @@ export function sequenceRender<C extends Clues<C>>(
     const paint = (c: number, color: number, v: number): void => {
       const { offered, mark } = walls.has(c) || arrows.has(c) ? NOTHING : shown(c);
       const center = middle(c);
+      // From the layout's own middle: from the rounded one, every square of
+      // an odd tile would sit a pixel off, its last grid line past the board.
+      const exact = layout.center(c);
       const corner = {
-        x: Math.round(center.x - ts / 2),
-        y: Math.round(center.y - ts / 2),
+        x: Math.round(exact.x - ts / 2),
+        y: Math.round(exact.y - ts / 2),
       };
       const arrow = arrows.get(c);
       const number = { origin: center, options: glyphFont(Math.trunc(ts / 2)) };

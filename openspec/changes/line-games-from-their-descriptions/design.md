@@ -584,6 +584,34 @@ The exhaustive walk over every chain of the small shapes went with the game's
 tests; the absent-tier cells of its cases hold the claim by the generator's
 tries, as for every game whose deal hides clues.
 
+### Ascent (2026-12-14)
+
+Found built: the wide domain, the path deal, the rim's arrows, the shapes a
+setting gives, the mode letter, the drawing, input and hint planner, all by
+2.8a to 2.8g. The flip added: a board turns where this board's outline is a
+square; a menu board may end in a setting's code; a flag may give a symmetry,
+`hide` reads the deal's flags and a kept clue keeps its mirror; a refusal by
+measure needs no words of its own; a rules card marks a path's squares (they
+marked nothing); and a square's grid line stays on the board at an odd tile
+size (the right and bottom lines were drawn off it).
+
+- Labels read "Hex: 6x8 Easy, Honeycomb" and "Hex: 7x7 Normal, Hexagon", and
+  an Edges board with its ends shown says nothing of them.
+- With the ends shown, 1 and the last number both stand in squares, and a
+  symmetrical board keeps the mirror of each.
+- An Edges deal tries 100 matchings an answer, where it tried 1,000.
+- While an arrow's number is dragged, the squares of its line offer it as a
+  number.
+- The Custom dialog asks for the size first.
+- Refusals are the engine's: the area one reads "The number of squares must
+  be at most 999.", an absent tier names the ruleset, and a desc is refused as
+  any game's.
+- A seed deals another board.
+- A saved game from before does not load; IDs and links do.
+
+A hint walk costs 8% more instructions and a deal 16% fewer (one quick round,
+16 menu boards); no menu board's slowest deal of 12 passes 30 ms.
+
 ## Risks / Trade-offs
 
 - [The group too large for one change] → § "Decisions" 3.

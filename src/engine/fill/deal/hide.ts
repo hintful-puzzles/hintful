@@ -133,7 +133,12 @@ export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
       if (whole.includes(k)) continue;
       const list = clues[k as keyof C] as ClueList;
       for (const [i, at] of list.at.entries())
-        if (hideKeep(sp, read, k, at)) out.add(offsets[n] + i);
+        if (hideKeep(sp, read, k, at)) {
+          out.add(offsets[n] + i);
+          // Where the clues left are symmetric, its orbit is kept with it.
+          if (symmetry !== "none")
+            for (const j of orbitClues(list, i) ?? []) out.add(j);
+        }
     }
     return out;
   };

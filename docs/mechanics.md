@@ -301,9 +301,9 @@ preset menu gives each ruleset a section"). Exemplars:
 - **A field that changes which squares are neighbors is a ruleset.** A field
   that changes only the board's shape or look (a tiling, a solid) is a
   `kind`. Only a ruleset puts a word in front of a title.
-- **A ruleset need not be a params field of its own.** Ascent keeps one
-  `mode`, which its ruleset item and its board-shape item both read and
-  write.
+- **A ruleset need not be a params field of its own.** Ascent writes one
+  mode letter, which its ruleset, its board's shape and Edges are all read
+  from.
 - **A ruleset that does not take every value of another setting says so with
   `only`**: the field's `kw`, with the choice indices it offers or the one
   value of a checkbox (`engine-params`, "A ruleset declares what it offers
@@ -619,7 +619,7 @@ from the state it returns.
 - **Where an edit can force further placements, run the follow-up to a
   fixpoint**, then the completion check. A single pass misses what its own
   placements force. Exemplar:
-  [`ascent/moves.ts`](../src/games/ascent/moves.ts).
+  `settleLines` in [`sequence.ts`](../src/engine/fill/sequence.ts).
 
 ## Moves are discriminated unions
 
@@ -756,9 +756,8 @@ replay of the move log rebuild it on load.
 **However many gestures a game has, they emit one of a few move arms**, from
 one small `Ui`. A C `switch` fallthrough becomes an extracted arm called
 from the end of the case before it, since a literal fallthrough trips
-`noFallthroughCasesInSwitch`. Exemplars:
-[`ascent/ui.ts`](../src/games/ascent/ui.ts) and
-[`ascent/moves.ts`](../src/games/ascent/moves.ts).
+`noFallthroughCasesInSwitch`. Exemplar:
+[`sequence-input.ts`](../src/engine/fill/sequence-input.ts).
 
 ## changedState
 
@@ -1153,13 +1152,11 @@ would do. Exemplar: `listPixels`
 
 ### Grid modes are a movement table
 
-Write a game with several grid shapes as one substrate and a movement table
-for each mode, not as one geometry a mode. Adjacency, the solver, the codec
-and the completion check read the table (`{dircount, dirs}`) and know no
-geometry. A hexagonal mode is a square grid with wall padding at the border,
-and its half-tile offset is the renderer's alone. Exemplars:
-[`ascent/state.ts`](../src/games/ascent/state.ts) and
-[`ascent/solver.ts`](../src/games/ascent/solver.ts).
+Write a game with several grid shapes as one substrate and one definition of
+a square's neighbors a ruleset, not as one geometry a mode. The solver, the
+codec and the completion check read the neighbors and know no geometry. A
+hexagonal mode is a square grid with wall padding at the border, and its
+half-tile offset is the renderer's alone.
 
 - **A description states the table as a size of the board**, not a
   variation, since the shapes and the rulesets cross: a definition of a
@@ -1168,5 +1165,3 @@ and its half-tile offset is the renderer's alone. Exemplars:
   [`ascent.description.yaml`](../src/games/ascent/ascent.description.yaml)).
 - **Keep the physical grid size (state) and the user-facing size (params)
   explicit and separate.** The physical size is frozen into ids.
-- **Port the table's order as it is where the solver relies on it.**
-  Ascent's `dirs[n]` is the inverse of `dirs[dircount−1−n]`.
