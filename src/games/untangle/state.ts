@@ -385,31 +385,3 @@ export function parseDesc(p: UntangleParams, desc: string): DescParse<Edge[]> {
     return edges;
   });
 }
-
-/** Parse the generator's `aux` solved layout (`S` then `P<i>:x,y/d`
- * per vertex, `;`-separated) into rational points, or `null` if it is
- * absent or malformed. */
-export function parseAux(aux: string | null, n: number): RationalPoint[] | null {
-  if (!aux || aux[0] !== "S") return null;
-  const parts = aux
-    .slice(1)
-    .split(";")
-    .filter((p) => p.length > 0);
-  if (parts.length !== n) return null;
-  const pts: RationalPoint[] = [];
-  for (let i = 0; i < n; i++) {
-    const m = /^P(\d+):(-?\d+),(-?\d+)\/(\d+)$/.exec(parts[i]);
-    if (!m || Number(m[1]) !== i) return null;
-    pts.push({ x: Number(m[2]), y: Number(m[3]), d: Number(m[4]) });
-  }
-  return pts;
-}
-
-/** The 8 dihedral (rotate/reflect) transforms of the square, as the
- * 2×2 matrix `[m0 m1; m2 m3]` (upstream `solve`'s `matrix`). */
-export function dihedralMatrix(i: number): [number, number, number, number] {
-  const mat: [number, number, number, number] = [0, 0, 0, 0];
-  mat[i & 1] = i & 2 ? 1 : -1;
-  mat[3 - (i & 1)] = i & 4 ? 1 : -1;
-  return mat;
-}

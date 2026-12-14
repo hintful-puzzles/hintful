@@ -1825,6 +1825,17 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/position/points-layout.ts",
+    cases: [
+      {
+        within: "solvedLayout",
+        why: "Solve lands on the drawing the deal kept",
+        find: "(aux ? fromAux(aux, n, lines, w) : null) ??",
+        replace: "",
+      },
+    ],
+  },
+  {
     module: "src/engine/position/points-input.ts",
     cases: [
       {

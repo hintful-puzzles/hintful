@@ -38,6 +38,7 @@ import { type Backward, backwardStart } from "./backward-deal.ts";
 import { blockKind, type TurningBlocks } from "./block-draw.ts";
 import { blockInput } from "./block-input.ts";
 import {
+  type PlayedMove,
   type PositionBoard,
   type PositionModule,
   type PositionMove,
@@ -96,9 +97,10 @@ import {
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
 import { pickInput } from "./pick-input.ts";
-import { extentOf, POINT, POINTS_TILE } from "./points.ts";
+import { extentOf, linesOf, POINT, POINTS_TILE, pointsOf } from "./points.ts";
 import type { PointsDraw } from "./points-draw.ts";
 import { pointsInput } from "./points-input.ts";
+import { closestOrientation, solvedLayout, writeLayout } from "./points-layout.ts";
 import { reacher } from "./reaches.ts";
 import {
   borderOf,
@@ -533,6 +535,36 @@ export function positionParts<
               : { ok: true, move: { line } };
           },
         };
+  /** On a board of points, whether its lines can be drawn with none crossing,
+   * by the planarity test, which is a proof. Solve places every point on such
+   * a drawing, turned the way round that is nearest the board. */
+  const drawn: {
+    hasNoSolution?(s: State): boolean;
+    solve?(start: State, s: State, aux?: string): SolveResult<PositionMove<M>>;
+  } = {};
+  if ("puts" in gesture && "points" in play.draw) {
+    const draw = play.draw.points;
+    const [bx, by, bd] = gesture.at;
+    const layoutOf = (s: State, aux?: string) => {
+      const n = s.board.w;
+      const extent = extentOf(n, draw.density);
+      const joined = (s.board.dealt as Record<string, number[][]>)[draw.lines];
+      return solvedLayout(n, extent, linesOf(joined), aux);
+    };
+    drawn.hasNoSolution = (s) => layoutOf(s) === null;
+    drawn.solve = (_start, s, aux) => {
+      const layout = layoutOf(s, aux);
+      if (layout === null) return { ok: false, error: NO_SOLUTION };
+      const extent = extentOf(s.board.w, draw.density);
+      const at = pointsOf(s.position, draw.at);
+      const line = closestOrientation(layout, at, extent).map(
+        ({ x, y, d }, i) =>
+          ({ move: gesture.puts, [gesture.point]: i, [bx]: x, [by]: y, [bd]: d }) as M &
+            PlayedMove<M>,
+      );
+      return { ok: true, move: { line } };
+    };
+  }
   const { places } = play;
   /** The Solve that places the board, checked as the move it makes is. */
   const placing: {
@@ -668,6 +700,7 @@ export function positionParts<
     status,
     ...leaving,
     ...placing,
+    ...drawn,
     ...checked,
     callouts: positionCallouts(
       rulesOf,
@@ -838,7 +871,7 @@ export function positionDeal<
       // The ID lays the start, so it writes the lines alone.
       const own = { ...dealt, [start.graph]: joined } as object;
       const board = { position: {}, dealt: own, par: null, variations };
-      const aux = solved.flatMap(({ x, y, d }) => [x, y, d]).join();
+      const aux = writeLayout(solved);
       return { desc: encodePosition(play.id, w, board), aux };
     }
     const rules = module.rules(sp, dealt, variations);

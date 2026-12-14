@@ -1,7 +1,7 @@
 /**
- * A crossing-free straight-line layout of a graph from its edges alone, so
- * Untangle can solve (and hint) a board whose generator's solution it does
- * not have: a shared game ID, or a resumed save.
+ * A crossing-free straight-line layout of a graph from its lines alone, so a
+ * board of points can be solved (and hinted) without the answer its deal kept:
+ * a shared game ID, or a resumed save.
  *
  * Three stages, each a textbook algorithm:
  *
@@ -24,14 +24,14 @@
  */
 
 import { retryLimit } from "../../engine/contract/retry-limit.ts";
-import type { Edge } from "./state.ts";
+import type { Line } from "./points.ts";
 
 /** Every walk below closes on a consistent rotation system; a bug that
  * corrupts one would otherwise spin the worker for ever. A walk visits at most
  * every half-edge (under `6n` once triangulated), and triangulating a face can
  * revisit each of them once per edge it adds. */
 const walkBound = (n: number): (() => void) =>
-  retryLimit("untangle planar layout: a walk that must close", (6 * n + 6) ** 2);
+  retryLimit("position planar layout: a walk that must close", (6 * n + 6) ** 2);
 
 /** A rotation system under construction. Half-edge `v→w` is keyed `v*n+w`. */
 class Embedding {
@@ -131,11 +131,11 @@ const emptyInterval = (): Interval => ({ low: NONE, high: NONE });
 const isEmpty = (i: Interval): boolean => i.low === NONE && i.high === NONE;
 
 /** The rotation system of a planar graph, or `null` when it is not planar. */
-function lrEmbedding(n: number, edges: readonly Edge[]): Embedding | null {
-  if (n > 2 && edges.length > 3 * n - 6) return null;
+function lrEmbedding(n: number, lines: readonly Line[]): Embedding | null {
+  if (n > 2 && lines.length > 3 * n - 6) return null;
 
   const adj: number[][] = Array.from({ length: n }, () => []);
-  for (const e of edges) {
+  for (const e of lines) {
     adj[e.a].push(e.b);
     adj[e.b].push(e.a);
   }
@@ -147,7 +147,7 @@ function lrEmbedding(n: number, edges: readonly Edge[]): Embedding | null {
   const oriented = (v: number, w: number): number => edgeId.get(v * n + w) ?? NONE;
 
   const height = new Array<number>(n).fill(NONE);
-  const parentEdge = new Array<number>(n).fill(NONE);
+  const parentLine = new Array<number>(n).fill(NONE);
   const lowpt: number[] = [];
   const lowpt2: number[] = [];
   const nesting: number[] = [];
@@ -155,7 +155,7 @@ function lrEmbedding(n: number, edges: readonly Edge[]): Embedding | null {
   const roots: number[] = [];
 
   const orient = (v: number): void => {
-    const e = parentEdge[v];
+    const e = parentLine[v];
     for (const w of adj[v]) {
       if (oriented(v, w) !== NONE || oriented(w, v) !== NONE) continue;
       const vw = src.length;
@@ -166,7 +166,7 @@ function lrEmbedding(n: number, edges: readonly Edge[]): Embedding | null {
       lowpt[vw] = height[v];
       lowpt2[vw] = height[v];
       if (height[w] === NONE) {
-        parentEdge[w] = vw;
+        parentLine[w] = vw;
         height[w] = height[v] + 1;
         orient(w);
       } else {
@@ -195,7 +195,7 @@ function lrEmbedding(n: number, edges: readonly Edge[]): Embedding | null {
   const m = src.length;
   const ref = new Array<number>(m).fill(NONE);
   const side = new Array<number>(m).fill(1);
-  const lowptEdge = new Array<number>(m).fill(NONE);
+  const lowptLine = new Array<number>(m).fill(NONE);
   const stackBottom: (ConflictPair | null)[] = new Array(m).fill(null);
   const S: ConflictPair[] = [];
   const top = (): ConflictPair | null => (S.length > 0 ? S[S.length - 1] : null);
@@ -227,7 +227,7 @@ function lrEmbedding(n: number, edges: readonly Edge[]): Embedding | null {
         else ref[P.right.low] = Q.right.high;
         P.right.low = Q.right.low;
       } else {
-        ref[Q.right.low] = lowptEdge[e];
+        ref[Q.right.low] = lowptLine[e];
       }
     } while (top() !== stackBottom[ei]);
     for (;;) {
@@ -246,7 +246,7 @@ function lrEmbedding(n: number, edges: readonly Edge[]): Embedding | null {
     return true;
   };
 
-  const removeBackEdges = (e: number): void => {
+  const removeBackLines = (e: number): void => {
     const u = src[e];
     while (S.length > 0 && lowest(top() as ConflictPair) === height[u]) {
       const P = S.pop() as ConflictPair;
@@ -280,22 +280,22 @@ function lrEmbedding(n: number, edges: readonly Edge[]): Embedding | null {
   };
 
   const test = (v: number): boolean => {
-    const e = parentEdge[v];
+    const e = parentLine[v];
     for (const ei of ordered[v]) {
       const w = dst[ei];
       stackBottom[ei] = top();
-      if (ei === parentEdge[w]) {
+      if (ei === parentLine[w]) {
         if (!test(w)) return false;
       } else {
-        lowptEdge[ei] = ei;
+        lowptLine[ei] = ei;
         S.push({ left: emptyInterval(), right: { low: ei, high: ei } });
       }
       if (lowpt[ei] < height[v]) {
-        if (ei === ordered[v][0]) lowptEdge[e] = lowptEdge[ei];
+        if (ei === ordered[v][0]) lowptLine[e] = lowptLine[ei];
         else if (!addConstraints(ei, e)) return false;
       }
     }
-    if (e !== NONE) removeBackEdges(e);
+    if (e !== NONE) removeBackLines(e);
     return true;
   };
   for (const r of roots) if (!test(r)) return null;
@@ -332,7 +332,7 @@ function lrEmbedding(n: number, edges: readonly Edge[]): Embedding | null {
   const place = (v: number): void => {
     for (const ei of ordered[v]) {
       const w = dst[ei];
-      if (ei === parentEdge[w]) {
+      if (ei === parentLine[w]) {
         emb.addFirst(w, v);
         leftRef[v] = w;
         rightRef[v] = w;
@@ -605,15 +605,15 @@ function shiftDrawing(
 }
 
 /**
- * Integer grid coordinates at which no two of `edges` cross, or `null` if the
+ * Integer grid coordinates at which no two of `lines` cross, or `null` if the
  * graph is not planar. Every vertex gets a distinct point, and no vertex lies
  * on an edge it is not an end of.
  */
 export function planarLayout(
   n: number,
-  edges: readonly Edge[],
+  lines: readonly Line[],
 ): { x: number; y: number }[] | null {
-  const emb = lrEmbedding(n, edges);
+  const emb = lrEmbedding(n, lines);
   if (emb === null) return null;
   if (n < 4)
     return [

@@ -68,10 +68,18 @@ export function circleOf(n: number, extent: number): Rational[] {
   });
 }
 
+const lined = new WeakMap<readonly (readonly number[])[], readonly Line[]>();
+
 /** The lines of a symmetric relation on the points, in order of their first
- * point and then their second. */
-export const linesOf = (joined: readonly (readonly number[])[]): Line[] =>
-  joined.flatMap((set, a) => set.filter((b) => b > a).map((b) => ({ a, b })));
+ * point and then their second: one array for one relation. */
+export function linesOf(joined: readonly (readonly number[])[]): readonly Line[] {
+  let lines = lined.get(joined);
+  if (lines === undefined) {
+    lines = joined.flatMap((set, a) => set.filter((b) => b > a).map((b) => ({ a, b })));
+    lined.set(joined, lines);
+  }
+  return lines;
+}
 
 /**
  * Whether the segments a1-a2 and b1-b2 meet, an end on the other segment

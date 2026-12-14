@@ -1,7 +1,9 @@
 ## Next
 
-2.4: layouts and Solve. The deal `graph` gives its scattered places as `aux`,
-each point's `x`, `y`, `d` in turn, comma separated.
+2.5: the planner `untangles`. A board of points has Solve and `hasNoSolution`
+from the engine already (`game.ts`), so the planner gives neither. The layout
+modules are in `engine/position/points-*.ts`, which the hand-written game
+imports until the flip.
 
 ## 1. The gap list
 
@@ -18,7 +20,7 @@ its schema text and its guide (design.md § "Decisions" 4).
       Spot and crossing marks are drawn there, unmarked by a step until 2.5.
 - [x] 2.2 The planar graph dealt: `deal.graph`, its `aux` the scattered
       layout. Verify: planar by construction, never dealt finished.
-- [ ] 2.4 Layouts and Solve: `planar.ts` and `solution.ts` moved, Solve a
+- [x] 2.4 Layouts and Solve: `planar.ts` and `solution.ts` moved, Solve a
       `line` of `place`, `hasNoSolution`.
 - [ ] 2.5 The planner `untangles` (search, endgame, landing moved), its facts
       and `say` (clause terms, `relation: planned`), the snap preference

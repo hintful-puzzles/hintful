@@ -43,6 +43,10 @@ import {
   stripModifiers,
 } from "../../engine/input/pointer.ts";
 import { registerGame } from "../../engine/midend/registry.ts";
+import {
+  closestOrientation,
+  solvedLayout,
+} from "../../engine/position/points-layout.ts";
 import { WIN_NONE, type WinTone } from "../../engine/render/win-wave.ts";
 import { nothingToDeduce } from "../../engine/solve/hint-finishes.ts";
 import { newUntangleDesc } from "./generator.ts";
@@ -54,7 +58,6 @@ import {
 } from "./hint.ts";
 import { VERTEX } from "./hint-marks.ts";
 import { COL_PLAY_AREA, colors, redrawUntangle } from "./render.ts";
-import { closestOrientation, solvedLayout } from "./solution.ts";
 import {
   buildEdges,
   coordLimit,

@@ -1,16 +1,17 @@
 /**
- * The board's untangled layout — what Solve lands on and what the hint falls
- * back to when no single move helps.
+ * A board of points' layout with no lines crossing: what Solve lands on, and
+ * what a hint aims at when no single move helps.
  *
- * It comes from the generator's `aux` when the session has one, and otherwise
- * from the edges alone (`planar.ts`), so a shared game ID or a resumed save can
- * be solved and hinted exactly like a freshly generated board. Either way the
- * result is **exact** (integer rationals) and **checked crossing-free with the
- * game's own `cross()`** before it is returned: a layout that failed the check
- * would hand the player a "solution" the board does not accept.
+ * It comes from the answer its deal kept (`aux`) when the session has one, and
+ * otherwise from the lines alone (`points-planar.ts`), so a shared game ID or a
+ * resumed save can be solved just like a freshly dealt board. Either way the
+ * result is **exact** and **checked with the board's own crossing pass** before
+ * it is returned: a layout that failed the check would hand the player a
+ * "solution" the board does not accept.
  */
 
-import type { Point } from "../../engine/contract/types.ts";
+import type { Point } from "../contract/types.ts";
+import { crossingPairs, type Line, type Rational } from "./points.ts";
 import {
   EDGE_GAP,
   pointSpacing,
@@ -19,15 +20,24 @@ import {
   segDist2,
   toRational,
   units,
-} from "./geometry.ts";
-import { planarLayout } from "./planar.ts";
-import {
-  dihedralMatrix,
-  type Edge,
-  findCrossings,
-  parseAux,
-  type RationalPoint,
-} from "./state.ts";
+} from "./points-geometry.ts";
+import { planarLayout } from "./points-planar.ts";
+
+/** A layout as `aux` holds it: each point's `x`, `y` and `d` in turn. */
+export const writeLayout = (pts: readonly Rational[]): string =>
+  pts.flatMap(({ x, y, d }) => [x, y, d]).join();
+
+/** The `n` points `aux` holds, or `null` where it holds no such thing. */
+export function readLayout(aux: string, n: number): Rational[] | null {
+  const at = aux.split(",").map(Number);
+  if (at.length !== 3 * n || !at.every(Number.isSafeInteger)) return null;
+  const pts = Array.from({ length: n }, (_, i) => ({
+    x: at[3 * i],
+    y: at[3 * i + 1],
+    d: at[3 * i + 2],
+  }));
+  return pts.every((p) => p.d > 0) ? pts : null;
+}
 
 /** The margin the layout keeps inside the play box — the hint's frame margin,
  * so a point placed by the hint's fallback sits as far in as any other. */
@@ -40,12 +50,12 @@ const CLEARANCE = 0.4;
 const RELAX_ITERATIONS = 120;
 
 /** Distinct points, and no two lines crossing or touching. */
-function isUntangled(pts: readonly RationalPoint[], edges: readonly Edge[]): boolean {
+function isUntangled(pts: readonly Rational[], lines: readonly Line[]): boolean {
   const keys = new Set(
     pts.map((p) => `${(p.x / p.d).toFixed(9)},${(p.y / p.d).toFixed(9)}`),
   );
   if (keys.size !== pts.length) return false;
-  return findCrossings(pts, edges).completed;
+  return crossingPairs(pts, lines).length === 0;
 }
 
 /** Scale `pts` (any units) to fill the box `m..w-m`, independently on each
@@ -78,11 +88,11 @@ function fillBox(pts: readonly Point[], w: number, stretch: boolean): Point[] {
  * drawing it starts from crowds its points along one edge of a triangle; this
  * is what makes the result read as a layout rather than a proof.
  */
-function relax(start: readonly Point[], edges: readonly Edge[], w: number): Point[] {
+function relax(start: readonly Point[], lines: readonly Line[], w: number): Point[] {
   const n = start.length;
   const pos = start.map((p) => ({ ...p }));
   const adj: number[][] = Array.from({ length: n }, () => []);
-  for (const e of edges) {
+  for (const e of lines) {
     adj[e.a].push(e.b);
     adj[e.b].push(e.a);
   }
@@ -100,7 +110,7 @@ function relax(start: readonly Point[], edges: readonly Edge[], w: number): Poin
       if (u === v) continue;
       c2 = Math.min(c2, (p.x - pos[u].x) ** 2 + (p.y - pos[u].y) ** 2);
     }
-    for (const e of edges) {
+    for (const e of lines) {
       if (e.a === v || e.b === v) continue;
       c2 = Math.min(c2, segDist2(p, pos[e.a], pos[e.b]));
       for (const u of adj[v]) {
@@ -158,26 +168,26 @@ function relax(start: readonly Point[], edges: readonly Edge[], w: number): Poin
   return pos;
 }
 
-/** The generator's layout, scaled up to fill the box. */
-function fromAux(aux: string, n: number, edges: readonly Edge[], w: number) {
-  const raw = parseAux(aux, n);
-  if (raw === null || !isUntangled(raw, edges)) return null;
+/** The deal's answer, scaled up to fill the box. */
+function fromAux(aux: string, n: number, lines: readonly Line[], w: number) {
+  const raw = readLayout(aux, n);
+  if (raw === null || !isUntangled(raw, lines)) return null;
   const filled = fillBox(raw.map(units), w, false).map(toRational);
   // Rounding a scaled layout could in principle close a near-collinear gap;
   // the unscaled one is exact.
-  return isUntangled(filled, edges) ? filled : raw;
+  return isUntangled(filled, lines) ? filled : raw;
 }
 
-/** A layout computed from the edges alone, or `null` for a non-planar graph
+/** A layout computed from the lines alone, or `null` for a non-planar graph
  * (which only a hand-typed description can be). */
-function fromEdges(n: number, edges: readonly Edge[], w: number) {
-  const grid = planarLayout(n, edges);
+function fromLines(n: number, lines: readonly Line[], w: number) {
+  const grid = planarLayout(n, lines);
   if (grid === null) return null;
   const stretched = fillBox(grid, w, true);
-  const relaxed = relax(stretched, edges, w).map(toRational);
-  if (isUntangled(relaxed, edges)) return relaxed;
+  const relaxed = relax(stretched, lines, w).map(toRational);
+  if (isUntangled(relaxed, lines)) return relaxed;
   const plain = stretched.map(toRational);
-  if (isUntangled(plain, edges)) return plain;
+  if (isUntangled(plain, lines)) return plain;
   // The shift drawing itself, exactly: integer grid points need no rounding.
   const sx = Math.max(1, ...grid.map((p) => p.x));
   const sy = Math.max(1, ...grid.map((p) => p.y));
@@ -189,33 +199,33 @@ function fromEdges(n: number, edges: readonly Edge[], w: number) {
   }));
   // `null` is the planarity test's proof alone, so a drawing of a planar
   // graph that crosses is a fault in the drawing and no answer at all.
-  if (!isUntangled(shift, edges)) {
-    throw new Error("untangle: the planar drawing crosses itself");
+  if (!isUntangled(shift, lines)) {
+    throw new Error("position: a planar drawing crosses itself");
   }
   return shift;
 }
 
-/** Layouts per board and per aux. Keyed on the frozen `edges` array, which
- * every state of one game shares by reference. */
-const cache = new WeakMap<readonly Edge[], Map<string, RationalPoint[] | null>>();
+/** Layouts per board and per aux, keyed on the lines, one array through a
+ * game. */
+const cache = new WeakMap<readonly Line[], Map<string, Rational[] | null>>();
 
 /** The board's untangled layout, in a fixed orientation, or `null` if the
  * graph has none. */
 export function solvedLayout(
   n: number,
   w: number,
-  edges: readonly Edge[],
+  lines: readonly Line[],
   aux?: string,
-): RationalPoint[] | null {
-  let perBoard = cache.get(edges);
+): Rational[] | null {
+  let perBoard = cache.get(lines);
   if (perBoard === undefined) {
     perBoard = new Map();
-    cache.set(edges, perBoard);
+    cache.set(lines, perBoard);
   }
   const key = aux ?? "";
   const hit = perBoard.get(key);
   if (hit !== undefined) return hit;
-  const layout = (aux ? fromAux(aux, n, edges, w) : null) ?? fromEdges(n, edges, w);
+  const layout = (aux ? fromAux(aux, n, lines, w) : null) ?? fromLines(n, lines, w);
   perBoard.set(key, layout);
   return layout;
 }
@@ -227,11 +237,11 @@ export function solvedLayout(
  * recomputed mid-plan pick up the orientation it was building.
  */
 export function closestOrientation(
-  layout: readonly RationalPoint[],
-  pts: readonly RationalPoint[],
+  layout: readonly Rational[],
+  pts: readonly Rational[],
   w: number,
-): RationalPoint[] {
-  let best: RationalPoint[] = [];
+): Rational[] {
+  let best: Rational[] = [];
   let bestPlaced = -1;
   let bestDist = Infinity;
   for (const t of orientations(layout, w)) {
@@ -252,21 +262,23 @@ export function closestOrientation(
   return best;
 }
 
+/** The eight rotations and reflections of the square, as the 2x2 matrix
+ * `[m0 m1; m2 m3]` (upstream untangle.c's `solve`). */
+function dihedralMatrix(i: number): [number, number, number, number] {
+  const mat: [number, number, number, number] = [0, 0, 0, 0];
+  mat[i & 1] = i & 2 ? 1 : -1;
+  mat[3 - (i & 1)] = i & 4 ? 1 : -1;
+  return mat;
+}
+
 /** `layout` under each of the eight symmetries of the `w`-square. */
-export function orientations(
-  layout: readonly RationalPoint[],
-  w: number,
-): RationalPoint[][] {
+export function orientations(layout: readonly Rational[], w: number): Rational[][] {
   return Array.from({ length: 8 }, (_, k) => orientLayout(layout, w, k));
 }
 
 /** `layout` under dihedral symmetry `k` of the `w`-square — exact, since each
  * symmetry only negates and swaps coordinates about the center. */
-function orientLayout(
-  layout: readonly RationalPoint[],
-  w: number,
-  k: number,
-): RationalPoint[] {
+function orientLayout(layout: readonly Rational[], w: number, k: number): Rational[] {
   const [m0, m1, m2, m3] = dihedralMatrix(k);
   return layout.map((p) => {
     const px = 2 * p.x - w * p.d;

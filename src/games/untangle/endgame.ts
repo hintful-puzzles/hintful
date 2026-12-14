@@ -37,7 +37,7 @@ import {
   segDist2,
   toRational,
   units,
-} from "./geometry.ts";
+} from "../../engine/position/points-geometry.ts";
 import { cross, type Edge, type RationalPoint } from "./state.ts";
 
 /** The endgame is tried only with at most this many crossings left. */

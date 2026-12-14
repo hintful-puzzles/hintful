@@ -2833,6 +2833,11 @@ moves never listed).
   start round a circle from the size (`circle`), so no coordinate is in it.
   `deal.graph` deals the relation as a planar graph, whose scattered places
   are the deal's `aux`: each point's `x`, `y` and `d` in turn.
+  Solve places every point, as a `line` of moves, on a drawing with no lines
+  crossing: the deal's, or one made from the lines alone
+  ([`points-layout.ts`](../src/engine/position/points-layout.ts),
+  [`points-planar.ts`](../src/engine/position/points-planar.ts)), turned the
+  way round nearest the board. A graph with no such drawing has no solution.
   The lines that cross are the engine's own pass, not a view of the rules: the
   compiled one costs about ten times as much a frame. A description's finish
   that means "no lines cross" must agree with that pass, which the fixture's

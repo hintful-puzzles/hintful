@@ -27,6 +27,7 @@ import {
 } from "../../engine/input/pointer.ts";
 import { Midend } from "../../engine/midend/midend.ts";
 import { decodeSave } from "../../engine/midend/save.ts";
+import { readLayout } from "../../engine/position/points-layout.ts";
 import { randomNew, randomUpto } from "../../engine/random/index.ts";
 import { driveMidend } from "../../engine/testing/drive-midend.ts";
 import { untangleGame } from "./index.ts";
@@ -36,7 +37,6 @@ import {
   type Edge,
   findCrossings,
   isUntangled,
-  parseAux,
   parseDesc,
   type RationalPoint,
   type UntangleMove,
@@ -185,7 +185,7 @@ describe("generation invariants", () => {
         expect(Math.max(...degree)).toBeLessThanOrEqual(4);
 
         // The solved (aux) layout is crossing-free — i.e. planar.
-        const solved = parseAux(aux ?? null, n);
+        const solved = readLayout(aux ?? "", n);
         expect(solved).not.toBeNull();
         expect(findCrossings(solved ?? [], edges).completed).toBe(true);
 

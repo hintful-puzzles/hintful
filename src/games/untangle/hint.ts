@@ -42,8 +42,6 @@ import type {
 import { NO_MOVE_WORTH_MAKING } from "../../engine/contract/hint-refusal.ts";
 import type { MarkKind, Sentence } from "../../engine/contract/hint-words.ts";
 import type { Point } from "../../engine/contract/types.ts";
-import * as untangle from "../../generated/games/untangle/untangle.compiled.ts";
-import { ENDGAME_CROSSINGS, type Endgame, planEndgame } from "./endgame.ts";
 import {
   EDGE_GAP,
   intersection,
@@ -52,7 +50,10 @@ import {
   segDist2,
   toRational,
   units,
-} from "./geometry.ts";
+} from "../../engine/position/points-geometry.ts";
+import { orientations, solvedLayout } from "../../engine/position/points-layout.ts";
+import * as untangle from "../../generated/games/untangle/untangle.compiled.ts";
+import { ENDGAME_CROSSINGS, type Endgame, planEndgame } from "./endgame.ts";
 import {
   CROSSING,
   type Crossing,
@@ -68,7 +69,6 @@ import {
   snapDenominator,
   withinReach,
 } from "./landing.ts";
-import { orientations, solvedLayout } from "./solution.ts";
 import {
   cross,
   type Edge,

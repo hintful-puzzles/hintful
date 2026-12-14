@@ -22,6 +22,7 @@
 
 import { shuffle } from "../../engine/board/shuffle.ts";
 import { retryLimit } from "../../engine/contract/retry-limit.ts";
+import { writeLayout } from "../../engine/position/points-layout.ts";
 import type { RandomState } from "../../engine/random/index.ts";
 import {
   coordLimit,
@@ -165,7 +166,7 @@ export function newUntangleDesc(
   pts.forEach((p, i) => {
     solved[perm[i]] = { x: 2 * p.x + 1, y: 2 * p.y + 1, d: 2 };
   });
-  const aux = `S${solved.map((p, i) => `;P${i}:${p.x},${p.y}/${p.d}`).join("")}`;
+  const aux = writeLayout(solved);
 
   return { desc, aux };
 }
