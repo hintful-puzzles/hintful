@@ -41,7 +41,11 @@ export function joinsOf<C extends Clues<C>>(
   const whole =
     part === undefined ? null : (b.dealt[part as keyof C] as unknown as Partition);
   const alike = (c: number) => sp.adj4[c].filter((d) => b.values[d] === b.values[c]);
-  const answer = keys.some(runs) && b.fixed.some((f) => f) ? answerOf(module, b) : null;
+  // An answer the desc holds is the player's to find, and drawn from never.
+  const answer =
+    keys.some(runs) && b.held === null && b.fixed.some((f) => f)
+      ? answerOf(module, b)
+      : null;
   // Once the tally's pieces are all placed, an open square holds none.
   const full =
     tallied !== null &&

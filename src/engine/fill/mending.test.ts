@@ -49,7 +49,7 @@ describe("a division mended where the ladder stops", () => {
         mending,
         9,
         9,
-        descValue(decodeDesc(mending.deal, sp, mending.clueMax, desc)),
+        descValue(decodeDesc(mending.deal, sp, mending.clueMax, desc)).clues,
       );
       const got = solveBoard(mending, board, mending.TIER.easy);
       expect(got.verdict).toBe("solved");

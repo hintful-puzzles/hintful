@@ -63,7 +63,7 @@ const read = (w: number, h: number, desc: string) =>
       linking.clueMax,
       desc,
     ),
-  );
+  ).clues;
 
 describe("a fill game's deal", () => {
   it("samples pieces none touching, each with a partner of its own beside it", () => {
@@ -147,7 +147,7 @@ describe("an answer laid a line at a time", () => {
       const sp = paramSpaceOf(sizing, { w: 5, h: 5 });
       const clues = descValue(
         decodeDesc<sizing.Dealt>(sizing.deal, sp, sizing.clueMax, desc),
-      );
+      ).clues;
       const board = newBoard(sizing, 5, 5, { ...clues, n: 2 });
       const solved = solveBoard(sizing, board, diff);
       expect(solved.verdict).toBe("solved");
@@ -216,7 +216,7 @@ describe("an answer laid a piece at a time", () => {
         tallying.clueMax,
         "1,0,1,0,Vc",
       ),
-    );
+    ).clues;
     expect(Array.from(read.seg.v)).toEqual([3]);
   });
 
@@ -233,7 +233,7 @@ describe("an answer laid a piece at a time", () => {
       const { desc, aux } = dealFill(tallying, tallying.deal, p, randomNew(seed));
       const clues = descValue(
         decodeDesc<tallying.Dealt>(tallying.deal, sp, tallying.clueMax, desc),
-      );
+      ).clues;
       const board = newBoard(tallying, 5, 5, {
         ...clues,
         ...givenOf(tallying.deal, p),
@@ -259,7 +259,7 @@ describe("walls laid first, at the share and the symmetry the settings give", ()
     const { desc, aux } = dealFill(walling, walling.deal, p, randomNew(seed));
     const clues = descValue(
       decodeDesc<walling.Dealt>(walling.deal, sp, walling.clueMax, desc),
-    );
+    ).clues;
     const solved = solveBoard(walling, newBoard(walling, W, W, clues), 0);
     expect(solved.verdict).toBe("solved");
     expect(Array.from(solved.values, (v) => v.toString(36)).join("")).toBe(aux);
@@ -304,7 +304,7 @@ describe("a hide that keeps its clues symmetric, and may go less far", () => {
     const { desc, aux } = dealFill(mirroring, mirroring.deal, p, randomNew(seed));
     const clues = descValue(
       decodeDesc<mirroring.Dealt>(mirroring.deal, sp, mirroring.clueMax, desc),
-    );
+    ).clues;
     const solved = solveBoard(mirroring, newBoard(mirroring, w, w, clues), 0);
     expect(solved.verdict).toBe("solved");
     expect(Array.from(solved.values, (v) => v.toString(36)).join("")).toBe(aux);
@@ -357,7 +357,7 @@ describe("a hide that keeps its clues symmetric, and may go less far", () => {
     const desc = encodeDesc(mirroring, mirroring.deal, sp, { number, given });
     const read = descValue(
       decodeDesc<mirroring.Dealt>(mirroring.deal, sp, mirroring.clueMax, desc),
-    );
+    ).clues;
     expect(Array.from(read.given.at)).toEqual([4]);
     expect(Array.from(read.given.v)).toEqual([2]);
   });
@@ -398,7 +398,7 @@ describe("draws mended and climbing toward the tier, alike dots unpaired", () =>
       );
       const { dot } = descValue(
         decodeDesc<climbing.Dealt>(climbing.deal, sp, climbing.clueMax, desc),
-      );
+      ).clues;
       const solved = solveBoard(climbing, newBoard(climbing, w, w, { dot }), 0);
       expect(Array.from(solved.values, (v) => v.toString(36)).join("")).toBe(aux);
       for (const [i, c] of dot.at.entries())
@@ -446,7 +446,7 @@ describe("a partition grown round dominoes, some closed as regions of their own"
     );
     const clues = descValue(
       decodeDesc<growing.Dealt>(growing.deal, sp, growing.clueMax, desc),
-    );
+    ).clues;
     const board = newBoard(growing, W, W, clues);
     const solved = solveBoard(growing, board, diff);
     expect(solved.verdict).toBe("solved");
@@ -502,7 +502,7 @@ describe("a partition grown round dominoes, some closed as regions of their own"
     const desc = encodeDesc(growing, growing.deal, small, { region: parts });
     const read = descValue(
       decodeDesc<growing.Dealt>(growing.deal, small, growing.clueMax, desc),
-    );
+    ).clues;
     expect(read.region.cells).toEqual([
       [0, 1, 4, 5],
       [2, 3, 6, 7],
@@ -639,7 +639,7 @@ describe("numbers dealt as a Latin square's, a shaded square's repeating one", (
       );
       const { number } = descValue(
         decodeDesc<numbering.Dealt>(numbering.deal, sp, numbering.clueMax, desc),
-      );
+      ).clues;
       const g = Array.from(aux, (ch) => Number.parseInt(ch, 36));
       const n = (c: number) => number.v[number.byAt[c]];
       for (const line of linesOf(w, w)) {

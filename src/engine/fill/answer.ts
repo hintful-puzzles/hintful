@@ -159,13 +159,14 @@ export interface AnswerReading<C> {
   };
 }
 
-/** The board's one answer: where the game searches, the search's; in any
- * other, the one the clues alone reach at the top tier. `null` where there
- * is none to compare with. */
+/** The board's one answer: the one its desc holds; else, where the game
+ * searches, the search's, and in any other the one the clues alone reach at
+ * the top tier. `null` where there is none to compare with. */
 export function answerOf<C>(
   module: SearchedFillModule<C>,
   board: FillBoard<C>,
 ): Int16Array | null {
+  if (board.held !== null) return board.held;
   if (searches(module)) {
     const found = answerSearched(module, board);
     return found.kind === "one" ? found.solution : null;
@@ -223,6 +224,8 @@ export function status<C>(
       ? checked(reading, board)
       : turnedValues(module, board);
   if (reading.blank === null && g.includes(0)) return "ongoing";
+  const { held } = board;
+  if (held !== null) return g.every((v, c) => v === held[c]) ? "solved" : "ongoing";
   if (!isAnswerOf(module, board, g)) return "ongoing";
   return squaresHold(module, board, g, board.squares) ? "solved" : "ongoing";
 }
@@ -313,7 +316,8 @@ export function solve<C>(
   curr: FillBoard<C>,
   aux?: string,
 ): SolveResult<Edit> {
-  const given = aux === undefined ? null : decodeAnswer(aux, orig.values.length);
+  const given =
+    orig.held ?? (aux === undefined ? null : decodeAnswer(aux, orig.values.length));
   if (given !== null) return { ok: true, move: fillWith(module, curr, given) };
   if (searches(module))
     return solveFromAnswer(answerSearched(module, orig), (a) =>

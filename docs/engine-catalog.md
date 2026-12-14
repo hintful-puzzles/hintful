@@ -1388,7 +1388,11 @@ and mended by its own module (`once-each.ts`, a value once in each part;
 by `swapped.ts`. `desc.ts` is
 its desc, from the description's `id:`: a segment kind is a module of
 `segments/` in `desc.ts`'s registry, under each key that names it (the
-run-letter stream under `digits` and `codes`). `game-id.ts` is its params (a board sized by its blocks or by one number,
+run-letter stream under `digits` and `codes`). **A board whose clues do not
+give its answer holds it in the desc**, masked, by the `held` segment
+(exemplar fixture `seeking`): it is `FillBoard.held`, which `status`, mistake
+checking and Solve read and no technique, hint or live error may, and its
+deal hides nothing (`deal/held.ts`). `game-id.ts` is its params (a board sized by its blocks or by one number,
 `params/blocks.ts` and `span.ts`, in place of its width and height),
 each setting a module of `params/` that `fillParams` places in the params'
 grammar. What a game's module holds for these is the compiler's

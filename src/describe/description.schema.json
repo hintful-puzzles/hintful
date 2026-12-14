@@ -3908,6 +3908,16 @@
               },
               {
                 "type": "object",
+                "required": ["held"],
+                "additionalProperties": false,
+                "description": "The board's one answer, held in the desc and masked, where its clues do not give it; status, mistake checking and Solve are judged against it, and no technique reads it. `places` is upstream Black Box's: a byte each, the grid's width and height, then the column and row of each cell holding `play.primary`, every other holding `play.blank`, written as hex. It ends the desc, after `before` where given. The board's deal draws the answer and hides nothing.",
+                "properties": {
+                  "held": { "const": "places" },
+                  "before": { "type": "string", "minLength": 1, "maxLength": 1 }
+                }
+              },
+              {
+                "type": "object",
                 "required": ["turned", "wall"],
                 "additionalProperties": false,
                 "description": "A board of turned pieces (`play.turns`) as upstream `net.c` writes it: a lowercase hex digit a square in reading order, the wires it is dealt turned to, then `v` where a wall stands on its right and `h` where one stands below it. Neither is written on the edge of a grid that does not wrap. `turned` names the piece's clue kind and `wall` the walls'.",

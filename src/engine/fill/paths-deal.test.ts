@@ -41,7 +41,7 @@ function deal(ruleset: number, diff: number, seed: number) {
       0,
       p.sizes,
     ),
-  );
+  ).clues;
   const clues = { ...read, ruleset };
   const board = newBoard(chaining, SIDE, SIDE, clues, []);
   const answer = Uint8Array.from(aux, (ch) => Number.parseInt(ch, 36));

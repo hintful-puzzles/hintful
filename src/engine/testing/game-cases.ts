@@ -992,7 +992,7 @@ export function writtenBack(
     module,
     game.decodeParams(params) as { w: number; h: number },
   );
-  const written = encodeDesc(module, deal, sp, b.dealt, size);
+  const written = encodeDesc(module, deal, sp, b.dealt, size, b.held);
   if (deal.tiling === undefined) return written;
   // A tiling's own description comes before the clues and is read, not kept.
   const cut = desc.indexOf("_");

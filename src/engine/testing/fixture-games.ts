@@ -27,10 +27,12 @@ const compiledModules = import.meta.glob<Readonly<Record<string, unknown>>>(
 
 type Build = (id: string, compiled: Readonly<Record<string, unknown>>) => AnyGame;
 
-/** Fixtures that are played and cannot yet be hinted, with why: the guards
- * over born games ask every game a hint. `fixture-games.test.ts` fails an
- * entry that hints. */
-export const NO_HINT: Readonly<Record<string, string>> = {};
+/** Fixtures that are played and cannot yet be hinted to the end, with why:
+ * the guards over born games play every game out by its hint.
+ * `fixture-games.test.ts` fails an entry whose hint finishes. */
+export const NO_HINT: Readonly<Record<string, string>> = {
+  seeking: "its answer is held in the desc, and no probe reveals a clue yet",
+};
 
 function build(text: string): [string, AnyGame] | null {
   const data = parse(text, { version: "1.2", schema: "core" }) as Record<

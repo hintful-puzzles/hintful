@@ -1,6 +1,8 @@
 ## Next
 
-2.1a: the answer held in the desc, on a fixture.
+2.1b: a probe move that reveals clues, on the `seeking` fixture. It needs a
+kind the desc does not write, which `id:` must name every other than today
+(`describe/fill/id-checks.ts`, `checkNamed`).
 
 ## 1. Design
 
@@ -19,7 +21,7 @@ reads its gap entry again against its tree. Subtasks are added as each game
 starts.
 
 - [ ] 2.1 Blackbox born.
-  - [ ] 2.1a An answer held in the desc, which `status`, mistakes and Solve
+  - [x] 2.1a An answer held in the desc, which `status`, mistakes and Solve
         read (S1, S2).
   - [ ] 2.1b A probe move that reveals clues, undone by undo (S3), at a rim
         slot (Blackbox 1).

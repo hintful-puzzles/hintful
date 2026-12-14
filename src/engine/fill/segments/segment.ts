@@ -39,6 +39,8 @@ export interface Encoding<C> {
   readonly glyphs: ValueGlyphs | null;
   /** As {@link Decoding.squares}. */
   readonly squares: { readonly w: number; readonly h: number } | null;
+  /** The answer the desc holds, on a board whose clues do not give it. */
+  readonly held: ArrayLike<number> | null;
 }
 
 /** What a segment reads into: `out`, the clues read so far, which a later
@@ -67,6 +69,8 @@ export interface Decoding<C> {
    * parts is divided on, and a board of turned pieces'; `null` on any
    * other board. */
   readonly squares: { readonly w: number; readonly h: number } | null;
+  /** Keeps the answer a desc holds, which is no clue (`held.ts`). */
+  hold(answer: Int16Array): void;
 }
 
 /** The places kind `kind` is written at, in the order a segment writes them

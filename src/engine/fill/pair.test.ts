@@ -72,7 +72,7 @@ const read = (desc: string) =>
       pairing.clueMax,
       desc,
     ),
-  );
+  ).clues;
 
 describe("a fill game of two alike pieces", () => {
   it("cycles a cell round empty and both pieces, the right button the other way", () => {

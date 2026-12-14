@@ -412,6 +412,10 @@ export interface FillBoard<C> {
    * element of the answer's sort (`elementsOf`), numbered as the space
    * numbers it. */
   readonly values: Int16Array;
+  /** The answer the desc holds, on a board whose clues do not give it
+   * (`segments/held.ts`): what the board is judged by, which no technique,
+   * hint or live error reads. `null` where the clues give the answer. */
+  readonly held: Int16Array | null;
   /** 1 where the element's domain leaves it one value, placed as the board
    * is dealt: no edit changes it. */
   readonly fixed: Uint8Array;
@@ -589,6 +593,7 @@ export function newBoard<C>(
     h,
     dealt,
     variations,
+    held: null,
     values,
     fixed,
     mark: new Int32Array(sp.cells.length).fill(-1),

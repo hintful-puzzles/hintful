@@ -431,6 +431,27 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
         );
     },
   },
+  held: {
+    names: () => [],
+    check: (_, { id, i, json }) => {
+      if (i !== id.length - 1) throw new CompileError("id: held ends the desc");
+      const { primary, blank } = json.play ?? {};
+      if (
+        json.answer.value.sort !== "cell" ||
+        primary === undefined ||
+        blank === undefined ||
+        primary === blank
+      )
+        throw new CompileError(
+          "id: held is an answer of a board's cells, of `play.primary` or `play.blank`",
+        );
+      for (const side of ["w", "h"]) {
+        const most = json.sizes[side]?.max;
+        if (most === undefined || most > 255)
+          throw new CompileError(`id: held writes ${side} in a byte, so bound it`);
+      }
+    },
+  },
   turned: {
     names: (seg) => [seg.turned, seg.wall],
     check(seg, { json }) {

@@ -19,7 +19,7 @@ describe("a stream whose last run is left off", () => {
   it("reads a desc that stops short as the rest open", () => {
     const got = read("a1b2");
     if (!got.ok) throw new Error(got.error);
-    expect([...got.value.number.at]).toEqual([1, 4]);
+    expect([...got.value.clues.number.at]).toEqual([1, 4]);
   });
 
   it("refuses a stray character as itself, wherever it stands", () => {

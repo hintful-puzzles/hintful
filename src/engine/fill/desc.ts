@@ -26,6 +26,7 @@ import { borders } from "./segments/borders.ts";
 import { cells } from "./segments/cells.ts";
 import { dots } from "./segments/dots.ts";
 import { each } from "./segments/each.ts";
+import { held } from "./segments/held.ts";
 import { lists } from "./segments/lists.ts";
 import { numbers } from "./segments/numbers.ts";
 import { pairs } from "./segments/pairs.ts";
@@ -50,6 +51,7 @@ const SEGMENT_KINDS = {
   cells,
   dots,
   each,
+  held,
   letterRuns,
   lists,
   numbers,
@@ -111,8 +113,11 @@ export function encodeDesc<C extends Clues<C>>(
   dealt: C,
   /** As `decodeDesc`'s. */
   squares: { readonly w: number; readonly h: number } | null = null,
+  /** The answer the desc holds, on a board whose clues do not give it. */
+  answer: ArrayLike<number> | null = null,
 ): string {
   const cx = {
+    held: answer,
     squares,
     deal,
     sp,
@@ -127,8 +132,19 @@ export function encodeDesc<C extends Clues<C>>(
     .join("");
 }
 
-/** The clues `desc` deals, each number read within its kind's largest value
- * at its element. */
+/** Whether the deal's `id` holds the board's answer, which its clues do not
+ * give. */
+export const holdsAnswer = (deal: FillDeal): boolean =>
+  deal.id.some((seg) => "held" in seg);
+
+/** What a desc deals: the clues, and the answer where it holds one. */
+export interface DescRead<C> {
+  readonly clues: C;
+  readonly held: Int16Array | null;
+}
+
+/** What `desc` deals, each number read within its kind's largest value at its
+ * element. */
 export function decodeDesc<C extends Clues<C>>(
   deal: FillDeal,
   sp: GridSpace,
@@ -150,7 +166,7 @@ export function decodeDesc<C extends Clues<C>>(
   glyphs: ValueGlyphs | null = null,
   /** The grid of squares a board of parts is divided on (`parts.ts`). */
   squares: { readonly w: number; readonly h: number } | null = null,
-): DescParse<C> {
+): DescParse<DescRead<C>> {
   const off = offKinds(deal, sizes);
   // A kind's most reads the board's sizes beside the clues read before it
   // (Salad's letters, to `n`).
@@ -166,7 +182,11 @@ export function decodeDesc<C extends Clues<C>>(
   ) as ClueMax<C>;
   return readDesc(desc, (r) => {
     const out: Partial<Record<keyof C, ClueList | ListClues | Partition>> = {};
+    let held: Int16Array | null = null;
     const cx = {
+      hold: (answer: Int16Array) => {
+        held = answer;
+      },
       r,
       deal,
       sp,
@@ -186,6 +206,6 @@ export function decodeDesc<C extends Clues<C>>(
       out[k as keyof C] ??= clueList([], [], placeCount(deal, sp, k));
     r.end();
     // The compiler holds `id` to naming every kind once.
-    return out as C;
+    return { clues: out as C, held };
   });
 }

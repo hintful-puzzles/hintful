@@ -65,9 +65,12 @@ New:
 - **S5. A count kept on the `Ui` and saved** (Mines' deaths, Blackbox's
   errors): `play.losses` does it for position games alone.
 
+S1 and S2 are built (2.1a): the `held` id segment, `FillBoard.held`, and a
+load-time solve that takes a held board as solved at any cap. Its one layout
+is Black Box's (`places`); Mines, Guess and Wordguess each add theirs.
+
 To settle at the first flip: how a born game with one tier writes it in an
-ID (existing IDs name none: `unnamedTier`), and what the load-time solve
-makes of a desc whose clues give no answer.
+ID (existing IDs name none: `unnamedTier`).
 
 ### Blackbox (2,134)
 

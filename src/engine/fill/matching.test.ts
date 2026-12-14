@@ -53,7 +53,7 @@ function dealt(n: number, diff: number, seed: string) {
   const p = { w: n + 2, h: n + 1, sizes: { n }, diff };
   const { desc, aux } = dealFill(matching, matching.deal, p, randomNew(seed));
   const sp = paramSpaceOf(matching, p);
-  const clues = descValue(decodeDesc(matching.deal, sp, matching.clueMax, desc));
+  const clues = descValue(decodeDesc(matching.deal, sp, matching.clueMax, desc)).clues;
   const board = newBoard(matching, p.w, p.h, { ...clues, n } as matching.Dealt);
   return { board, aux, sp };
 }
@@ -149,7 +149,9 @@ describe("a set of numbers on each domino, every set once", () => {
           setExchanges(cx, sample as WallsSample, g),
         ),
       );
-      const clues = descValue(decodeDesc(matching.deal, cx.sp, matching.clueMax, desc));
+      const clues = descValue(
+        decodeDesc(matching.deal, cx.sp, matching.clueMax, desc),
+      ).clues;
       const found = searchBoard(
         matching,
         newBoard(matching, p.w, p.h, { ...clues, n: 6 } as matching.Dealt),
@@ -169,7 +171,7 @@ describe("a value an edge holds alone, a domino", () => {
   const numbers = [0, 0, 0, 1, 1, 1, 0, 2, 1, 2, 2, 2];
   const clues = descValue(
     decodeDesc(matching.deal, sp, matching.clueMax, numbers.join("")),
-  );
+  ).clues;
   const fresh = newBoard(matching, 4, 3, { ...clues, n: 2 } as matching.Dealt);
   const e = (a: number, b: number) => sp.edgeOf(a, b);
   const at = (edit: Edit, b = fresh) => applyEdit(matching, b, edit);

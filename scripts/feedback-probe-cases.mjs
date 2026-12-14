@@ -4948,6 +4948,18 @@ export const MODULES = [
     module: "src/engine/fill/answer.ts",
     cases: [
       {
+        within: "answerOf",
+        why: "a board holding its answer is judged by the one its clues reach",
+        find: "if (board.held !== null) return board.held;",
+        replace: "",
+      },
+      {
+        within: "status",
+        why: "another board that meets every clue is won",
+        find: 'if (held !== null) return g.every((v, c) => v === held[c]) ? "solved" : "ongoing";',
+        replace: "",
+      },
+      {
         within: "clearMistakes",
         why: "a wall a cleared claim leaves standing wrong is left on the board",
         find: "wrong = findMistakes(module, { ...board, values });",
@@ -8201,6 +8213,27 @@ export const MODULES = [
         why: "the rarer boards are left off the menu",
         find: "...(more.length === 0 ? {} : { more: atTier(more) }),",
         replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/segments/held.ts",
+    testedVia: [
+      "src/engine/fill/desc.ts",
+      "src/generated/engine/testing/fixtures/seeking/seeking.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "held",
+        why: "a desc holding one stone twice loads as holding it once",
+        find: "if (answer[c] === of) r.fail(DESC_REPEATED);",
+        replace: "if (answer[c] === of) continue;",
+      },
+      {
+        within: "held",
+        why: "a desc of another size is read as this board's",
+        find: "if (bytes[0] !== sp.w || bytes[1] !== sp.h) r.fail(DESC_MALFORMED);",
+        replace: "if (bytes[0] !== sp.w) r.fail(DESC_MALFORMED);",
       },
     ],
   },

@@ -151,6 +151,8 @@
   "src/engine/testing/fixtures/running/running.description.yaml#narrow": "0c9f790647f4bd0a",
   "src/engine/testing/fixtures/running/running.description.yaml#onlyRun": "cb72a2660d2f5182",
   "src/engine/testing/fixtures/running/running.description.yaml#single": "9343e121f0dd7389",
+  "src/engine/testing/fixtures/seeking/seeking.description.yaml#lineFull": "eef0de4393b98431",
+  "src/engine/testing/fixtures/seeking/seeking.description.yaml#lineMet": "7b07413792549305",
   "src/engine/testing/fixtures/shearing/shearing.description.yaml#met": "1e1be0914f7097e1",
   "src/engine/testing/fixtures/shearing/shearing.description.yaml#short": "bfc56e754396bdf1",
   "src/engine/testing/fixtures/shunting/shunting.description.yaml#deadEnd:parity": "558c2a8788a551a7",

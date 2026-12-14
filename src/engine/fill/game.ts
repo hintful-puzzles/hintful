@@ -676,8 +676,14 @@ export function fillGame<C extends Clues<C> & object>(
           answerOf: (b) => answerSearched(module, b),
         })
       : {
-          solveAtCap: (p, desc, cap) =>
-            solveBoard(module, newState(p, desc), cap).verdict,
+          // A board holding its answer has one, whatever the ladder can
+          // reach before its clues are revealed.
+          solveAtCap: (p, desc, cap) => {
+            const board = newState(p, desc);
+            return board.held !== null
+              ? "solved"
+              : solveBoard(module, board, cap).verdict;
+          },
         },
     findMistakes: (b) => findMistakes(module, b),
     clearMistakes: (b, mistakes) => clearMistakes(module, b, mistakes),

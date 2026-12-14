@@ -30,7 +30,7 @@ function dealt(w: number, h: number, k: number, diff: number, seed: string) {
   const p = { w, h, sizes: { k }, diff };
   const { desc, aux } = dealFill(parting, parting.deal, p, randomNew(seed));
   const sp = paramSpaceOf(parting, p);
-  const clues = descValue(decodeDesc(parting.deal, sp, parting.clueMax, desc));
+  const clues = descValue(decodeDesc(parting.deal, sp, parting.clueMax, desc)).clues;
   return { board: newBoard(parting, w, h, { ...clues, k } as parting.Dealt), aux, sp };
 }
 
@@ -151,7 +151,7 @@ describe("a clue whose values are letters", () => {
   it("is written in the ID as a capital a square, 0 A, and read back", () => {
     const clues = descValue(
       decodeDesc<parting.Dealt>(parting.deal, sp, parting.clueMax, desc),
-    );
+    ).clues;
     expect([...clues.letter.v]).toEqual([
       0, 1, 0, 0, 3, 1, 1, 3, 2, 0, 3, 2, 2, 3, 2, 1,
     ]);

@@ -42,8 +42,13 @@ const loaded = (w: number, h: number, desc: string) =>
     w,
     h,
     descValue(
-      decodeDesc(linking.deal, paramSpaceOf(linking, { w, h }), linking.clueMax, desc),
-    ),
+      decodeDesc<linking.Dealt>(
+        linking.deal,
+        paramSpaceOf(linking, { w, h }),
+        linking.clueMax,
+        desc,
+      ),
+    ).clues,
   );
 
 function dealt(seed: string) {

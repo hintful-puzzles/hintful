@@ -4,7 +4,7 @@
  * a tiling.
  */
 
-import { descValue } from "../contract/desc-error.ts";
+import { DESC_CONTRADICTORY, descValue } from "../contract/desc-error.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
 import { tilingSpace } from "../solve/describe-runtime.ts";
 import {
@@ -20,6 +20,7 @@ import { settleFollow } from "./follow.ts";
 import type { BornModule } from "./game.ts";
 import { type FillParams, givenOf, sizesOf } from "./game-id.ts";
 import { settleFullNotes } from "./notes.ts";
+import { isAnswerOf } from "./solving.ts";
 import { readTiling, tilingType } from "./tessellation.ts";
 
 export function newStateOf<C extends Clues<C> & object>(
@@ -39,7 +40,7 @@ export function newStateOf<C extends Clues<C> & object>(
     const sizes = sizesOf(p);
     const grown = module.growBy?.(sp, sizes) ?? null;
     const given = givenOf(deal, p) as C;
-    const clues = descValue(
+    const { clues, held } = descValue(
       decodeDesc<C>(
         deal,
         sp,
@@ -63,6 +64,13 @@ export function newStateOf<C extends Clues<C> & object>(
       variationsOf(p),
       tiled?.grid,
     );
+    if (held !== null) {
+      // An answer breaking a rule, or a clue the desc also gives, is no
+      // board's.
+      if (!isAnswerOf(module, board, held))
+        descValue({ ok: false, error: DESC_CONTRADICTORY });
+      return { ...board, held };
+    }
     if (play.follow !== undefined) return settleFollow(module, board, board);
     // Full notes leave out what the givens rule out from the start.
     return module.play?.fullNotes === true

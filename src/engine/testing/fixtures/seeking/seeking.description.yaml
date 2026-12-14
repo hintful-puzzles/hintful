@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: stones hidden in a box, each line saying how many it
+# holds, which does not say where they are. For the fill engine's tests of an
+# answer the desc holds (`id`'s `held`), on a description that names no game.
+game: seeking
+produces: shading
+sizes:
+  w: { min: 2, max: 9 }
+  h: { min: 2, max: 9 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+answer:
+  # 1 a stone, 2 none.
+  value: { sort: cell, domain: "range(1, 2)" }
+define:
+  stones(L): "count(c in cells(L) where value(c) = 1)"
+  open(L): "{c in cells(L) where not known(c)}"
+  need(L): "clue(count, L) - stones(L)"
+clues:
+  count:
+    at: line
+    value: "range(0, |cells(at)|)"
+    complete: true
+    means: "stones(at) = v"
+freedom: { kind: fill }
+play:
+  values:
+    1: { does: put a stone, key: S, glyph: "###", paint: shade }
+    2: { does: cross it out, key: X, glyph: " x ", paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  boards: [4x4]
+  hintMarks:
+    ring: the squares the step decides.
+    stripes: the line the step is about.
+deal:
+  answer: a third of the squares hold a stone, at random
+  count: every row's and column's count
+  tier: the one tier
+  sample:
+    scatter: { value: 1, share: 0.35 }
+    rest: 2
+id:
+  - numbers: count
+  - { held: places, before: "," }
+tiers: [Easy]
+names:
+  lineMet: "a line already at its number"
+  lineFull: "a line needing every open square"
+techniques:
+  - id: lineMet
+    tier: Easy
+    for: "L in lines, O = open(L) where |O| > 0 and need(L) = 0"
+    conclude: "forall c in O: place(c, 2)"
+    says:
+      marks: { stripes: "cells(L)", reads: "cells(L)" }
+      look: "{stripes: this {unit}}'s stones already make its number"
+      move: "{ring: its open square | its open squares} must be empty"
+  - id: lineFull
+    tier: Easy
+    for: "L in lines, O = open(L) where |O| > 0 and need(L) = |O|"
+    conclude: "forall c in O: place(c, 1)"
+    says:
+      marks: { stripes: "cells(L)", reads: "cells(L)" }
+      look: "{stripes: this {unit}} still needs every open square"
+      move: "{ring: its open square | its open squares} must hold one"

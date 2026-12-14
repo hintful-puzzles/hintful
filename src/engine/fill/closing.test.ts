@@ -49,7 +49,7 @@ function board(
 ): FillBoard<fencing.Dealt> {
   const dealt = descValue(
     decodeDesc<fencing.Dealt>(fencing.deal, sp, fencing.clueMax, desc),
-  );
+  ).clues;
   const b = newBoard(fencing, 3, 4, dealt);
   const values = b.values.slice();
   for (const [a, c] of walls) values[sp.edgeOf(a, c)] = WALL;

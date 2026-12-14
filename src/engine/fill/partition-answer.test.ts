@@ -46,7 +46,7 @@ function dealt(seed: string, w: number, h: number) {
     fencing,
     w,
     h,
-    descValue(decodeDesc(fencing.deal, sp, fencing.clueMax, desc)),
+    descValue(decodeDesc<fencing.Dealt>(fencing.deal, sp, fencing.clueMax, desc)).clues,
   );
   return { id: `${w}x${h}:${desc}`, aux, sp, board };
 }

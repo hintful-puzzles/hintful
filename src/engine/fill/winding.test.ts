@@ -109,7 +109,7 @@ function boardOf(p: Shaped, desc: string) {
       0,
       p.sizes,
     ),
-  );
+  ).clues;
   return newBoard(stepping, sp.w, sp.h, { ...read, ...p.sizes }, variations);
 }
 

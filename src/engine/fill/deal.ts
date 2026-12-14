@@ -26,6 +26,7 @@ import { climbFill } from "./deal/climb.ts";
 import { CLUE_STEPS } from "./deal/clue-steps.ts";
 import { type DealtFillModule, dealContext, type Grown } from "./deal/context.ts";
 import { setExchanges } from "./deal/every-set.ts";
+import { dealHeld } from "./deal/held.ts";
 import { hideOf } from "./deal/hide.ts";
 import { keepingOf, shownOf } from "./deal/keeping.ts";
 import { movedOut, movesOut } from "./deal/move-out.ts";
@@ -39,7 +40,7 @@ import { drawSample } from "./deal/samplers.ts";
 import { type Draw, dealEveryClue, dealStripped } from "./deal/search-tier.ts";
 import { dealSwapped } from "./deal/swapped.ts";
 import { dealThinned } from "./deal/thinned.ts";
-import { encodeDesc } from "./desc.ts";
+import { encodeDesc, holdsAnswer } from "./desc.ts";
 import { elementCount, type FillDeal, type FillParams } from "./game-id.ts";
 import { searches } from "./search.ts";
 import { tilingType } from "./tessellation.ts";
@@ -163,6 +164,7 @@ function dealBoard<C extends Clues<C>>(
   const { cx, hide, draw, sample: sampled } = fillDraws(module, deal, p, rs, tiling);
   const { sp } = cx;
   const { kind } = cx.hide;
+  if (holdsAnswer(deal)) return dealHeld(cx, draw);
   if ("thinned" in sampled) return dealThinned(cx, sampled, draw);
   if (searches(module) && p.diff === module.tiers.length - 1) {
     const { onceEach, everySet } = deal;

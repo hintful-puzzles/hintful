@@ -122,7 +122,7 @@ describe("an answer on the edges", () => {
         lacing,
         4,
         4,
-        descValue(decodeDesc(lacing.deal, sp, lacing.clueMax, desc)),
+        descValue(decodeDesc(lacing.deal, sp, lacing.clueMax, desc)).clues,
       );
       expect(aux.length).toBe(sp.edges.length);
       const got = solveBoard(lacing, board, lacing.TIER.easy);
