@@ -6,9 +6,9 @@
 import { describe, expect, it } from "vitest";
 import * as webbing from "../../generated/engine/testing/fixtures/webbing/webbing.compiled.ts";
 import { NO_SOLUTION } from "../contract/solve-failure.ts";
+import { positionDeal, positionParts } from "../position/game.ts";
 import { randomNew } from "../random/index.ts";
-import { positionDeal, positionParts } from "./game.ts";
-import { readLayout, writeLayout } from "./points-layout.ts";
+import { readLayout, writeLayout } from "./layout.ts";
 
 const game = positionParts("webbing", webbing);
 const deal = positionDeal(webbing);

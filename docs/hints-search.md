@@ -473,8 +473,8 @@ may stand in for it is [`solver-and-generator.md`](./solver-and-generator.md)
 shared game ID, the games a player comes back to stuck. Verify every
 derived answer with the game's own exact test before a player sees it.
 Exemplars:
-[`points-layout.ts`](../src/engine/position/points-layout.ts) over
-[`points-planar.ts`](../src/engine/position/points-planar.ts), and
+[`points/layout.ts`](../src/engine/points/layout.ts) over
+[`points/planar.ts`](../src/engine/points/planar.ts), and
 [`position/finished.ts`](../src/engine/position/finished.ts), which keeps to
 boards the moves reach.
 

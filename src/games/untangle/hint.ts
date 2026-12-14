@@ -50,8 +50,8 @@ import {
   segDist2,
   toRational,
   units,
-} from "../../engine/position/points-geometry.ts";
-import { orientations, solvedLayout } from "../../engine/position/points-layout.ts";
+} from "../../engine/points/geometry.ts";
+import { orientations, solvedLayout } from "../../engine/points/layout.ts";
 import * as untangle from "../../generated/games/untangle/untangle.compiled.ts";
 import { ENDGAME_CROSSINGS, type Endgame, planEndgame } from "./endgame.ts";
 import {

@@ -27,7 +27,7 @@ import {
 } from "../../engine/input/pointer.ts";
 import { Midend } from "../../engine/midend/midend.ts";
 import { decodeSave } from "../../engine/midend/save.ts";
-import { readLayout } from "../../engine/position/points-layout.ts";
+import { readLayout } from "../../engine/points/layout.ts";
 import { randomNew, randomUpto } from "../../engine/random/index.ts";
 import { driveMidend } from "../../engine/testing/drive-midend.ts";
 import { untangleGame } from "./index.ts";

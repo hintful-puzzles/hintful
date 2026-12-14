@@ -15,10 +15,10 @@ import { encodeBitmap, readBitmap } from "../game-id/bitmap.ts";
 import { digitValue, isDigit } from "../game-id/decimal.ts";
 import { type DescReader, readDesc } from "../game-id/desc-reader.ts";
 import type { BoardParams } from "../game-id/settings/setting.ts";
+import { type Coordinates, circleOf, extentOf, linesOf } from "../points/points.ts";
 import type { Layers } from "../solve/position-runtime.ts";
 import { type Across, type Network, readNetwork, writeNetwork } from "./network.ts";
 import { type PathLayers, readPaths, writePaths } from "./paths.ts";
-import { type Coordinates, circleOf, extentOf, linesOf } from "./points.ts";
 
 /** A segment of the desc, after `before`. */
 export type PositionSegment =
@@ -66,7 +66,7 @@ interface JoinsSegment {
 }
 
 /** The layers `circle` of points' coordinates, which the desc does not write:
- * the points start evenly round a circle (`points.ts`). `density` is the
+ * the points start evenly round a circle (`engine/points/`). `density` is the
  * square's, as the board is drawn. */
 interface CircleSegment {
   readonly circle: Coordinates;

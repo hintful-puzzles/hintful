@@ -22,7 +22,7 @@
 
 import { shuffle } from "../../engine/board/shuffle.ts";
 import { retryLimit } from "../../engine/contract/retry-limit.ts";
-import { writeLayout } from "../../engine/position/points-layout.ts";
+import { writeLayout } from "../../engine/points/layout.ts";
 import type { RandomState } from "../../engine/random/index.ts";
 import {
   coordLimit,

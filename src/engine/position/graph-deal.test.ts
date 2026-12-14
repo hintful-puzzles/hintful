@@ -5,10 +5,16 @@
 
 import { describe, expect, it } from "vitest";
 import * as webbing from "../../generated/engine/testing/fixtures/webbing/webbing.compiled.ts";
+import {
+  circleOf,
+  crossingPairs,
+  extentOf,
+  linesOf,
+  segmentsMeet,
+} from "../points/points.ts";
 import { randomNew } from "../random/index.ts";
 import { positionDeal, positionParts } from "./game.ts";
 import { dealtGraph } from "./graph-deal.ts";
-import { circleOf, crossingPairs, extentOf, linesOf, segmentsMeet } from "./points.ts";
 
 const GRAPH = { graph: "joined", degree: 4, density: 3 };
 

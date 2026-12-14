@@ -3,7 +3,7 @@
  * what a hint aims at when no single move helps.
  *
  * It comes from the answer its deal kept (`aux`) when the session has one, and
- * otherwise from the lines alone (`points-planar.ts`), so a shared game ID or a
+ * otherwise from the lines alone (`planar.ts`), so a shared game ID or a
  * resumed save can be solved just like a freshly dealt board. Either way the
  * result is **exact** and **checked with the board's own crossing pass** before
  * it is returned: a layout that failed the check would hand the player a
@@ -11,7 +11,6 @@
  */
 
 import type { Point } from "../contract/types.ts";
-import { crossingPairs, type Line, type Rational } from "./points.ts";
 import {
   EDGE_GAP,
   pointSpacing,
@@ -20,8 +19,9 @@ import {
   segDist2,
   toRational,
   units,
-} from "./points-geometry.ts";
-import { planarLayout } from "./points-planar.ts";
+} from "./geometry.ts";
+import { planarLayout } from "./planar.ts";
+import { crossingPairs, type Line, type Rational } from "./points.ts";
 
 /** A layout as `aux` holds it: each point's `x`, `y` and `d` in turn. */
 export const writeLayout = (pts: readonly Rational[]): string =>

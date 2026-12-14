@@ -4,7 +4,7 @@
  * re-checked with the exact `segmentsMeet` before a player sees it.
  */
 
-import type { Point } from "../../engine/contract/types.ts";
+import type { Point } from "../contract/types.ts";
 import type { Rational } from "./points.ts";
 
 /** Denominator for a computed position: pixel-level at the preferred tile

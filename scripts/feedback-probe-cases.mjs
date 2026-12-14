@@ -1803,7 +1803,7 @@ export const MODULES = [
   },
 
   {
-    module: "src/engine/position/points.ts",
+    module: "src/engine/points/points.ts",
     cases: [
       {
         within: "crossingPairs",
@@ -1825,7 +1825,7 @@ export const MODULES = [
     ],
   },
   {
-    module: "src/engine/position/points-layout.ts",
+    module: "src/engine/points/layout.ts",
     cases: [
       {
         within: "solvedLayout",

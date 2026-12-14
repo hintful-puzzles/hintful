@@ -18,12 +18,6 @@ import {
   LEFT_RELEASE,
   MOD_SHFT,
 } from "../input/pointer.ts";
-import { NO_FLASH } from "../render/win-wave.ts";
-import { opsOfKind, RecordingDrawing } from "../testing/recording-drawing.ts";
-import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
-import { encodePosition } from "./desc.ts";
-import { positionParts } from "./game.ts";
-import type { PositionUi } from "./input.ts";
 import {
   circleOf,
   crossingPairs,
@@ -31,7 +25,13 @@ import {
   linesOf,
   POINT_MARGIN,
   pointsOf,
-} from "./points.ts";
+} from "../points/points.ts";
+import { NO_FLASH } from "../render/win-wave.ts";
+import { opsOfKind, RecordingDrawing } from "../testing/recording-drawing.ts";
+import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
+import { encodePosition } from "./desc.ts";
+import { positionParts } from "./game.ts";
+import type { PositionUi } from "./input.ts";
 import { droppedAt, snappedAt } from "./points-input.ts";
 
 const game = positionParts("webbing", webbing);

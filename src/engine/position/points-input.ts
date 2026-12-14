@@ -22,16 +22,16 @@ import {
   MOD_SHFT,
   stripModifiers,
 } from "../input/pointer.ts";
-import type { Layers } from "../solve/position-runtime.ts";
-import type { PositionMove, PositionState } from "./board.ts";
-import type { PositionUi } from "./input.ts";
 import {
   extentOf,
   GRAB_RADIUS,
   POINT_MARGIN,
   pointsOf,
   type Rational,
-} from "./points.ts";
+} from "../points/points.ts";
+import type { Layers } from "../solve/position-runtime.ts";
+import type { PositionMove, PositionState } from "./board.ts";
+import type { PositionUi } from "./input.ts";
 import { type PointsDraw, type PointsDrawState, pixelOf } from "./points-draw.ts";
 
 /** The move `puts`, which takes the point on its binder `point` to the place

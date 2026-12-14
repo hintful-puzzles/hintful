@@ -12,7 +12,6 @@
 
 import { shuffle } from "../board/shuffle.ts";
 import { retryLimit } from "../contract/retry-limit.ts";
-import type { RandomState } from "../random/index.ts";
 import {
   circleOf,
   crossingPairs,
@@ -20,7 +19,8 @@ import {
   type Line,
   type Rational,
   segmentsMeet,
-} from "./points.ts";
+} from "../points/points.ts";
+import type { RandomState } from "../random/index.ts";
 
 /** The start a deal makes of relation `graph`: no point of it on more than
  * `degree` lines, on the square `density` says, as the board is drawn. */

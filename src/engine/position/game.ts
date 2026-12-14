@@ -28,6 +28,8 @@ import { settingOf } from "../game-id/settings/settings.ts";
 import { byIndex, drawnAs, positionCallouts } from "../hint/callouts.ts";
 import { lossCodec } from "../input/loss-count.ts";
 import { playedByTargetVerbs } from "../input/target-verb.ts";
+import { closestOrientation, solvedLayout, writeLayout } from "../points/layout.ts";
+import { extentOf, linesOf, POINT, POINTS_TILE, pointsOf } from "../points/points.ts";
 import type { RandomState } from "../random/index.ts";
 import { LOSS_BLINK_S } from "../render/win-wave.ts";
 import { describedSpace, type GridSpace } from "../solve/describe-runtime.ts";
@@ -97,10 +99,8 @@ import {
 import { type Lay, laidStart } from "./path-deal.ts";
 import { leavingLine, pathsLeft } from "./paths.ts";
 import { pickInput } from "./pick-input.ts";
-import { extentOf, linesOf, POINT, POINTS_TILE, pointsOf } from "./points.ts";
 import type { PointsDraw } from "./points-draw.ts";
 import { pointsInput } from "./points-input.ts";
-import { closestOrientation, solvedLayout, writeLayout } from "./points-layout.ts";
 import { reacher } from "./reaches.ts";
 import {
   borderOf,

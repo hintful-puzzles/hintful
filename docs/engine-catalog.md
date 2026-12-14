@@ -180,9 +180,10 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `same-value.ts` — whether two values hold the same thing |
 | – `completion-status.ts` — the status bar's completion words |
 | – `rules-out.ts` — the key and help words of `Game.rulesOut`'s preference |
-| Libraries: `color/` and `random/` |
+| Libraries: `color/`, `random/` and `points/` |
 | – `color/` — the palette |
 | – `random/` — the seeded RNG |
+| – `points/` — points at exact coordinates, and lines between them |
 | Testing harness |
 
 ## Sharing a helper
@@ -1437,9 +1438,7 @@ paths, and their leaving, each in an art of `path-art.ts`), `line-draw.ts`
 draws a sliding line on its way and the arrows, whatever is on the squares,
 `tubes-draw.ts` balls in tubes standing in rows, a run lifted out and a pour in flight,
 `points-draw.ts` points at coordinates joined by the lines of a relation, the
-crossed ones found by its own pass (`points.ts`), moved by `points-input.ts`,
-`points-layout.ts` draws such a graph apart for Solve (`points-planar.ts`, a
-planarity test and a grid drawing; `points-geometry.ts`, its plane geometry),
+crossed ones found by its own pass (`points/`), moved by `points-input.ts`,
 `cells-draw.ts` kinds of square by painter with a token on them,
 `tours.ts` plans a token that slides until stopped: its tour, and its hint's leg to the nearest cell it can gather,
 `pushes.ts` plans a token that walks and pushes pieces onto goals: a search over pushes from both ends, and its hint's push or run with what it settled of the piece's other pushes,
@@ -2300,10 +2299,10 @@ Read it when a placement rules squares out at a glance. It holds the
 the help sentence `{{rules-out}}` writes from the game's words for it. The
 behavior is the midend's (`docs/mechanics.md` § "Preferences").
 
-## Libraries: `color/` and `random/`
+## Libraries: `color/`, `random/` and `points/`
 
-Read this part when you choose a color or draw random numbers. Each is one
-helper made of parts, cataloged by its directory.
+Read this part when you choose a color, draw random numbers, or put points on
+a plane. Each is one helper made of parts, cataloged by its directory.
 
 ### `color/` — the palette
 
@@ -2325,6 +2324,15 @@ never seeds, so changing which board a seed deals breaks no save and no
 shared ID ([`doctrine.md`](./doctrine.md) § "Upstream"). A change to the
 stream moves every seeded deal, so the hint walks re-record
 ([`testing.md`](./testing.md) § "When the boards a seed deals move").
+
+### `points/` — points at exact coordinates, and lines between them
+
+`points.ts` holds a point as an exact fraction, the circle a board lays them
+on, and the pass that finds which lines cross; `layout.ts` draws such a graph
+with none crossing, from an answer a deal kept or from the lines alone
+(`planar.ts`, a planarity test and a grid drawing; `geometry.ts`, the plane
+geometry). The board that puts points anywhere is the position board's
+([`descriptions.md`](./descriptions.md)).
 
 ## Testing harness
 

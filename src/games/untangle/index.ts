@@ -43,10 +43,7 @@ import {
   stripModifiers,
 } from "../../engine/input/pointer.ts";
 import { registerGame } from "../../engine/midend/registry.ts";
-import {
-  closestOrientation,
-  solvedLayout,
-} from "../../engine/position/points-layout.ts";
+import { closestOrientation, solvedLayout } from "../../engine/points/layout.ts";
 import { WIN_NONE, type WinTone } from "../../engine/render/win-wave.ts";
 import { nothingToDeduce } from "../../engine/solve/hint-finishes.ts";
 import { newUntangleDesc } from "./generator.ts";

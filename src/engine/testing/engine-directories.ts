@@ -36,6 +36,7 @@ export const ENGINE_DIRECTORIES: readonly {
   { dir: "mechanics", kind: "concern" },
   { dir: "generate", kind: "concern" },
   { dir: "solve", kind: "concern" },
+  { dir: "points", kind: "library" },
   { dir: "hint", kind: "concern" },
   { dir: "fill", kind: "family" },
   { dir: "position", kind: "family" },

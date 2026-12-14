@@ -25,13 +25,6 @@ import {
 import type { Frame, GameDrawing, HintStep } from "../contract/game.ts";
 import { stepMarks } from "../contract/hint-words.ts";
 import type { Color, DrawTextOptions, Point, Rect } from "../contract/types.ts";
-import { drawRectOutline, glyphFont } from "../render/draw.ts";
-import { textBox } from "../render/ring.ts";
-import { TileCache } from "../render/tile-cache.ts";
-import { sweepRanks, WIN_NONE, type WinTone, winSlot } from "../render/win-wave.ts";
-import type { Layers } from "../solve/position-runtime.ts";
-import type { PositionState } from "./board.ts";
-import type { PositionUi } from "./input.ts";
 import {
   type Coordinates,
   CROSSING,
@@ -45,7 +38,14 @@ import {
   pointsOf,
   type Rational,
   SPOT,
-} from "./points.ts";
+} from "../points/points.ts";
+import { drawRectOutline, glyphFont } from "../render/draw.ts";
+import { textBox } from "../render/ring.ts";
+import { TileCache } from "../render/tile-cache.ts";
+import { sweepRanks, WIN_NONE, type WinTone, winSlot } from "../render/win-wave.ts";
+import type { Layers } from "../solve/position-runtime.ts";
+import type { PositionState } from "./board.ts";
+import type { PositionUi } from "./input.ts";
 import type { PositionDrawState } from "./render.ts";
 
 /** A preference a planning game declares, by the key the app keeps it under

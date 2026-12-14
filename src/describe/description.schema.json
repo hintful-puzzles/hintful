@@ -3831,7 +3831,7 @@
                 "type": "object",
                 "required": ["circle"],
                 "additionalProperties": false,
-                "description": "The three layers of a board of `points`' coordinates, which the desc does not write: the points start evenly round a circle, placed by their number alone (`engine/position/points.ts`).",
+                "description": "The three layers of a board of `points`' coordinates, which the desc does not write: the points start evenly round a circle, placed by their number alone (`engine/points/points.ts`).",
                 "properties": {
                   "circle": {
                     "type": "array",

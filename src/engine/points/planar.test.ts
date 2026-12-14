@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { dealtGraph } from "../position/graph-deal.ts";
 import { randomNew, randomUpto } from "../random/index.ts";
-import { dealtGraph } from "./graph-deal.ts";
+import { planarLayout } from "./planar.ts";
 import { crossingPairs, type Line, linesOf } from "./points.ts";
-import { planarLayout } from "./points-planar.ts";
 
 function crossingFree(n: number, lines: readonly Line[]): void {
   const pos = planarLayout(n, lines);

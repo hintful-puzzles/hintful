@@ -2835,8 +2835,8 @@ moves never listed).
   are the deal's `aux`: each point's `x`, `y` and `d` in turn.
   Solve places every point, as a `line` of moves, on a drawing with no lines
   crossing: the deal's, or one made from the lines alone
-  ([`points-layout.ts`](../src/engine/position/points-layout.ts),
-  [`points-planar.ts`](../src/engine/position/points-planar.ts)), turned the
+  ([`points/layout.ts`](../src/engine/points/layout.ts),
+  [`points/planar.ts`](../src/engine/points/planar.ts)), turned the
   way round nearest the board. A graph with no such drawing has no solution.
   The lines that cross are the engine's own pass, not a view of the rules: the
   compiled one costs about ten times as much a frame. A description's finish

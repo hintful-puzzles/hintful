@@ -23,7 +23,7 @@
  * the maps the same way.
  */
 
-import { retryLimit } from "../../engine/contract/retry-limit.ts";
+import { retryLimit } from "../contract/retry-limit.ts";
 import type { Line } from "./points.ts";
 
 /** Every walk below closes on a consistent rotation system; a bug that

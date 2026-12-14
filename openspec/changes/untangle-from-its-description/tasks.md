@@ -2,8 +2,9 @@
 
 2.5: the planner `untangles`. A board of points has Solve and `hasNoSolution`
 from the engine already (`game.ts`), so the planner gives neither. The layout
-modules are in `engine/position/points-*.ts`, which the hand-written game
-imports until the flip.
+modules are the library `engine/points/`. A hand-written game that imports
+from `engine/position/` is read as playing on that board (`enrollment.ts`)
+and fails the sweeps, so what it still imports of 2.5 stays out of there.
 
 ## 1. The gap list
 
