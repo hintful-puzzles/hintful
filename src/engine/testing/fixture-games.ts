@@ -42,6 +42,9 @@ function build(text: string): [string, AnyGame] | null {
   // A fill board's deal that samples no answer deals none: it states the
   // game ID alone, and its own test writes the boards.
   if (deal.sample === undefined && !("position" in data)) return null;
+  // A planning game is built only with its planner, which a fixture of the
+  // board alone does not have.
+  if ("position" in data && !("hint" in data)) return null;
   const id = String(data["game"]);
   if (id in NO_HINT) return null;
   return [id, gameOf(id, "position" in data)];

@@ -1814,6 +1814,17 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/position/graph-deal.ts",
+    cases: [
+      {
+        within: "dealtGraph",
+        why: "a board whose lines cross nowhere on the circle is dealt again",
+        find: "} while (crossingPairs(circle, numbered()).length === 0);",
+        replace: "} while (false);",
+      },
+    ],
+  },
+  {
     module: "src/engine/position/points-input.ts",
     cases: [
       {

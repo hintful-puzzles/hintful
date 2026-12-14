@@ -1,6 +1,7 @@
 ## Next
 
-2.2: the planar graph dealt, on a fixture.
+2.4: layouts and Solve. The deal `graph` gives its scattered places as `aux`,
+each point's `x`, `y`, `d` in turn, comma separated.
 
 ## 1. The gap list
 
@@ -15,7 +16,7 @@ its schema text and its guide (design.md § "Decisions" 4).
 - [x] 2.1 The points board, played: `draw: points`, gesture `point` with its
       preferences, `id` segments `joins` and `circle`; fixture `webbing`.
       Spot and crossing marks are drawn there, unmarked by a step until 2.5.
-- [ ] 2.2 The planar graph dealt: `deal.graph`, its `aux` the scattered
+- [x] 2.2 The planar graph dealt: `deal.graph`, its `aux` the scattered
       layout. Verify: planar by construction, never dealt finished.
 - [ ] 2.4 Layouts and Solve: `planar.ts` and `solution.ts` moved, Solve a
       `line` of `place`, `hasNoSolution`.

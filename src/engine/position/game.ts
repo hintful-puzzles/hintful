@@ -72,6 +72,7 @@ import {
 } from "./desc.ts";
 import { grownFinish, statedFinish } from "./finished.ts";
 import { folder } from "./folds.ts";
+import { dealtGraph, type Graph } from "./graph-deal.ts";
 import { type PlannedModule, positionHint } from "./hint.ts";
 import { holdInput } from "./hold.ts";
 import {
@@ -229,6 +230,7 @@ type DealtStart<P extends Layers, M, B> =
   | Sprinkle<P, B>
   | Unplay
   | Cards
+  | Graph
   | RulesetStarts;
 
 /** How the deal makes the start under each value of the size `by`, the
@@ -830,6 +832,14 @@ export function positionDeal<
       const own = dealtOf(across) as object;
       const board = { position, dealt: own, par: null, variations };
       return { desc: encodePosition(play.id, w, board), aux: wires.join() };
+    }
+    if ("graph" in start) {
+      const { joined, solved } = dealtGraph(start, w * h, rng);
+      // The ID lays the start, so it writes the lines alone.
+      const own = { ...dealt, [start.graph]: joined } as object;
+      const board = { position: {}, dealt: own, par: null, variations };
+      const aux = solved.flatMap(({ x, y, d }) => [x, y, d]).join();
+      return { desc: encodePosition(play.id, w, board), aux };
     }
     const rules = module.rules(sp, dealt, variations);
     const startOf = (): {

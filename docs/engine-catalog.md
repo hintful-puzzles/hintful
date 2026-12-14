@@ -1445,7 +1445,8 @@ crossed ones found by its own pass (`points.ts`), moved by `points-input.ts`,
 `unplay.ts` deals a board for `pushes` by playing its pushes backward through rock,
 `text.ts` writes it, `params.ts` makes its params of its size and settings,
 `deal.ts` deals its relations, and its start by a scramble or a shuffle of the
-finished board or a random arrangement, `network.ts` reads and writes wires
+finished board or a random arrangement, `graph-deal.ts` deals a planar graph
+of points, their scattered places its answer, `network.ts` reads and writes wires
 and their barriers and grows the tree a shuffle starts from,
 `network-finish.ts` finds such a tree from the pieces alone, `finished.ts` is
 the one source of the finished board, which Solve and the planner read,

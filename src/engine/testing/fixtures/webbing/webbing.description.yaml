@@ -1,8 +1,8 @@
 # yaml-language-server: $schema=../../../../describe/description.schema.json
 
 # A fixture, not a game: points at coordinates joined by lines, for the tests
-# of the look `points`, the gesture `point` and the ID segments `pairs` and
-# `circle`. Its rules are Untangle's, so its crossing pass is held to the
+# of the look `points`, the gesture `point`, the deal `graph` and the ID
+# segments `joins` and `circle`. Its rules are Untangle's, so its crossing pass is held to the
 # compiled finish.
 game: webbing
 help:
@@ -88,6 +88,8 @@ settings:
     max: 2000
     default: 10
     words: "{n} points"
+deal:
+  graph: { relation: joined, degree: 4 }
 id:
   - { joins: joined }
   - { circle: [xnum, ynum, denom] }

@@ -1459,7 +1459,8 @@
                     "unplay",
                     "carve",
                     "lay",
-                    "starts"
+                    "starts",
+                    "graph"
                   ]
                 }
               }
@@ -4321,7 +4322,7 @@
           "additionalProperties": {
             "type": "string"
           },
-          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations`, and its `scramble`, its `shuffle` (of a `network`, where it grows one), its `arrange`, its `carve`, its `lay`, its `starts` or its `random`, with a `limit` beside it.",
+          "description": "What the generator chooses, in words; `sample` where the deal samples an answer and derives the clues from each kind's `means`, and `hide` where it then hides a kind's clues. A planning game's (`engine/position/deal.ts`) is its `relations`, and its `scramble`, its `shuffle` (of a `network`, where it grows one), its `arrange`, its `carve`, its `lay`, its `starts`, its `graph` or its `random`, with a `limit` beside it.",
           "properties": {
             "relations": {
               "type": "object",
@@ -4594,6 +4595,21 @@
                       }
                     }
                   }
+                }
+              }
+            },
+            "graph": {
+              "type": "object",
+              "description": "A planning game's start of points and lines (`engine/position/graph-deal.ts`), on a list board drawn as `points`: the dealt relation `relation`, a planar graph of the points scattered on their square, each joined to at most `degree` others (upstream untangle.c's `new_game_desc`). The points are numbered at random round the circle the `id` lays them on until two lines cross, so no board is dealt finished, and the scattered places are the deal's answer. The `id` writes the relation as `joins` and lays every layer as a `circle`.",
+              "required": ["relation", "degree"],
+              "additionalProperties": false,
+              "properties": {
+                "relation": {
+                  "type": "string"
+                },
+                "degree": {
+                  "type": "integer",
+                  "minimum": 2
                 }
               }
             },

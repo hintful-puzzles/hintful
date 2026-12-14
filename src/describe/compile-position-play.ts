@@ -1800,7 +1800,7 @@ function segmentsOf(
 
 /** The square's units of area to a point, which the points are drawn and
  * laid on. */
-function densityOf({ play }: PlanningJson): number {
+export function densityOf({ play }: PlanningJson): number {
   const [drawn] = (play?.draw ?? []).flatMap((d) => ("points" in d ? [d] : []));
   if (drawn === undefined)
     throw new CompileError("id: a circle is laid on a board of points");

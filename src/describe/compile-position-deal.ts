@@ -12,6 +12,7 @@ import { bindingLoops, compileExpr } from "./compile-expr.ts";
 import { bareOf, body, bound, ofGrid, param, parsed } from "./compile-position-code.ts";
 import { journeysMove } from "./compile-position-hint.ts";
 import {
+  densityOf,
   everyCellFrom,
   freeValues,
   gestureOf,
@@ -800,6 +801,31 @@ function shapesBlock(
   ];
 }
 
+/** `start` of a planar graph. Refused unless the board is a list of points,
+ * the ID writes the graph's relation as `joins` and lays every layer on a
+ * circle, and the board draws points, whose square the graph is scattered on. */
+function graphBlock(
+  { json }: PlanningApplied,
+  { relation, degree }: NonNullable<DealJson["graph"]>,
+): string[] {
+  const where = "deal graph";
+  if (json.space.cells === undefined)
+    throw new CompileError(`${where}: and no list board`);
+  const id = json.id ?? [];
+  if (!id.some((s) => "joins" in s && s.joins === relation))
+    throw new CompileError(`${where}: ${relation}, no joins the id writes`);
+  const laid = id.flatMap((s) => ("circle" in s ? s.circle : []));
+  for (const layer of Object.keys(json.position))
+    if (!laid.includes(layer))
+      throw new CompileError(`${where}: ${layer}, which the id lays on no circle`);
+  const start = { graph: relation, degree, density: densityOf(json) };
+  return [
+    "/** The start the engine deals: a planar graph, laid round a circle. */",
+    `export const start = ${JSON.stringify(start)};`,
+    "",
+  ];
+}
+
 /**
  * `start` and `relations`, or nothing where the description deals no start.
  * Refused where the deal leaves anything the board holds unmade: a layer, a
@@ -828,11 +854,12 @@ export function positionDealBlock(
     deal?.tubes,
     deal?.shapes,
     deal?.cards,
+    deal?.graph,
   ];
   const stated = starts.filter((s) => s !== undefined).length;
   if (stated > 1)
     throw new CompileError(
-      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped or dealt as cards, one of them",
+      "deal: a start is one a ruleset, or scrambled, shuffled, arranged, sprinkled, unplayed, carved, laid, random, built backward, shaped, dealt as cards or as a graph, one of them",
     );
   if (deal?.limit !== undefined && deal.random === undefined)
     throw new CompileError("deal limit: and no start dealt at random");
@@ -853,8 +880,13 @@ export function positionDealBlock(
     )
       throw new CompileError(`deal: nothing makes the table ${table}`);
   const dealt = Object.keys(space.relations ?? {});
+  const graph = deal.graph?.relation;
+  if (graph !== undefined && (!dealt.includes(graph) || Object.hasOwn(made, graph)))
+    throw new CompileError(
+      `deal graph: ${graph}, no dealt relation that nothing else makes`,
+    );
   for (const name of dealt)
-    if (!Object.hasOwn(made, name))
+    if (name !== graph && !Object.hasOwn(made, name))
       throw new CompileError(`deal relations: nothing makes ${name}`);
   for (const name of Object.keys(made))
     if (!dealt.includes(name))
@@ -896,6 +928,7 @@ export function positionDealBlock(
     if (deal.backward !== undefined) return backwardBlock(applied, deal.backward);
     if (deal.tubes !== undefined) return tubesBlock(applied, deal.tubes);
     if (deal.cards !== undefined) return cardsBlock(applied, deal.cards, settings);
+    if (deal.graph !== undefined) return graphBlock(applied, deal.graph);
     if (deal.shapes !== undefined)
       return shapesBlock(applied, deal.shapes, moves, settings, cellsOfGrid);
     return piecesBlock(applied, deal, settings, cellsOfGrid);

@@ -80,7 +80,12 @@ export const linesOf = (joined: readonly (readonly number[])[]): Line[] =>
  * the later line of a pair first (`crossingPairs`). The dot products pass
  * 2^53, hence `BigInt`.
  */
-function segmentsMeet(a1: Rational, a2: Rational, b1: Rational, b2: Rational): boolean {
+export function segmentsMeet(
+  a1: Rational,
+  a2: Rational,
+  b1: Rational,
+  b2: Rational,
+): boolean {
   const dot = (a: number, b: number, p: number, q: number): bigint =>
     BigInt(a) * BigInt(b) + BigInt(p) * BigInt(q);
 
