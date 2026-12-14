@@ -112,3 +112,15 @@ export function partBound(value: Expr | null, json: DescriptionJson): number | n
     ? Math.max(...divide.sizes.flat())
     : null;
 }
+
+/** Whether `e` is `value(at) = v`. */
+export const isValueAt = (e: Expr): boolean =>
+  e.k === "bin" &&
+  e.op === "=" &&
+  e.a.k === "call" &&
+  e.a.fn === "value" &&
+  e.a.args.length === 1 &&
+  e.a.args[0].k === "name" &&
+  e.a.args[0].name === "at" &&
+  e.b.k === "name" &&
+  e.b.name === "v";

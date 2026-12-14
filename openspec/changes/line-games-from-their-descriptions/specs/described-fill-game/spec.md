@@ -699,6 +699,22 @@ leads to a number SHALL show the two numbers it can take.
   the 1
 - **THEN** they are numbered 2, 3 and 4, and the lines are gone
 
+### Requirement: A born game numbered along one path has a hint planner
+
+A board that states `play.sequence` SHALL hint it with a planner over the
+techniques `readings` and `places` name, each step placing one number, or a
+whole run along its only route, from the numbers, walls and arrows on the
+board alone. A technique of the planner's SHALL be of no lower tier than its
+reading's or its placer's, and a plan SHALL take no technique above the first
+its order offers. The description SHALL word every step the planner speaks,
+and SHALL be refused where one is unworded.
+
+#### Scenario: A whole run placed by hand
+
+- **WHEN** a step shows a run's one route and the player places one of its
+  numbers
+- **THEN** the step stays, asking for the rest
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

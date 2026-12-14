@@ -2877,8 +2877,34 @@
               "description": "On an answer on the edges of a king's space (`edges: king`) with `lines.takes`, a board of hubs (`engine/fill/hubs-render.ts`, `hubs-input.ts`, upstream Spokes'): each square with a number of the clue kind `clue` (at cells, a 0 or none being a square without one) a disc with a dot toward each square it may join, the lines drawn between squares, corner to corner too. A press on a hub aims at the dot it points toward and a drag from it toward the square it goes to; the left button draws the line and the right marks the edge unused, either clearing what is there. No line is drawn across a line, nor past a hub's number. `satisfied` is the preference, on by default, that lifts a hub whose lines are all drawn."
             },
             "sequence": {
-              "type": "string",
-              "description": "On an answer on the cells numbered along one path, the clue kind at a cell that gives a square's number: a clue meaning `value(at) = v`, whose square is dealt holding it."
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["number", "readings", "places"],
+              "properties": {
+                "number": { "type": "string" },
+                "readings": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["touch", "reach", "route"],
+                  "properties": {
+                    "touch": { "type": "array", "items": { "type": "string" } },
+                    "reach": { "type": "array", "items": { "type": "string" } },
+                    "route": { "type": "array", "items": { "type": "string" } }
+                  }
+                },
+                "places": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["onlySquare", "deadEnd", "beside", "only"],
+                  "properties": {
+                    "onlySquare": { "type": "string" },
+                    "deadEnd": { "type": "string" },
+                    "beside": { "type": "string" },
+                    "only": { "type": "string" }
+                  }
+                }
+              },
+              "description": "On an answer on the cells numbered along one path (`engine/fill/sequence.ts`): `number` is the clue kind at a cell that gives a square's number, a clue meaning `value(at) = v`, whose square is dealt holding it. `readings` and `places` name the ladder's techniques as the hint planner asks them (`sequence-hint.ts`): each reading the striking techniques it runs, `touch` then `reach` then `route`, and each of `places` the placing technique asked of a reading, a number's only square, the square a path ends in, the only number left beside its neighbor and the only number left. The steps the planner speaks are the description's `steps`."
             },
             "follow": {
               "type": "object",

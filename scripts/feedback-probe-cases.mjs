@@ -7637,4 +7637,46 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/fill/sequence-hint.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "sequenceHint",
+        why: "a run the plan began is not carried on",
+        find: "if (!run || run.lo === run.hi) return [];",
+        replace: "return [];",
+      },
+      {
+        within: "sequenceHint",
+        why: "a run placed a number at a time is taken as off the plan",
+        find: 'return "onTrack";',
+        replace: 'return "off";',
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/sequence-runs.ts",
+    testedVia: "src/engine/fill/sequence-hint.ts",
+    cases: [
+      {
+        within: "runRoutes",
+        why: "a route need not reach the run's far end",
+        find: "if (far && stepDistance(f, c, far.cell) > len - k) continue;",
+        replace: "",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/sequence-hint-marks.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "sequenceHintMarks",
+        why: "a whole run's route is not ringed",
+        find: "for (const c of route) if (values[c] === 0) hinted[c] |= HINT_RING;",
+        replace: "",
+      },
+    ],
+  },
 ];

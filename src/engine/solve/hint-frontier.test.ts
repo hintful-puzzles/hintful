@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import type { Point } from "../contract/types.ts";
 import type { CandidateReading } from "../hint/candidate-hint.ts";
-import { bornWithoutNotes } from "../testing/born-games.ts";
+import { BORN_GAMES, bornWithoutNotes } from "../testing/born-games.ts";
 import { dealt } from "../testing/dealt.ts";
 import { enrolledIn, gamesImporting, gamesUsing } from "../testing/enrollment.ts";
 import { HINT_GAMES } from "../testing/hint-games.ts";
@@ -298,11 +298,19 @@ if (FIRST_SHARE)
 
     it("accounts for every game that takes the frontier directly", () => {
       const ids = HINT_GAMES.map(([id]) => id);
+      // A born game's planners are the fill engine's, whose files every born
+      // game shares: the one that takes the frontier itself is a numbered
+      // path's, which only a description stating `play.sequence` runs.
+      const unnumbered = new Set(
+        BORN_GAMES.filter(
+          (g) => !(g.description["play"] as { sequence?: unknown })?.sequence,
+        ).map((g) => g.id),
+      );
       const direct = gamesUsing(
         ids,
         { module: "src/engine/solve/hint-frontier.ts", name: "HintFrontier" },
         "new",
-      ).filter((id) => !FRONTIER_GAMES.includes(id));
+      ).filter((id) => !FRONTIER_GAMES.includes(id) && !unnumbered.has(id));
       expectLedger(direct, OWN_FRONTIER, {
         table: "OWN_FRONTIER",
         file: "src/engine/solve/hint-frontier.test.ts",

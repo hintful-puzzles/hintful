@@ -25,6 +25,7 @@ import type { ClickCycles } from "./click.ts";
 import type { FollowDrag } from "./follow-input.ts";
 import type { ReorderDrag } from "./order.ts";
 import type { SelectShape } from "./select.ts";
+import type { SequencePlay } from "./sequence-hint.ts";
 import type { SequenceUi } from "./sequence-selection.ts";
 import type { SquarePress } from "./square-drag.ts";
 
@@ -172,8 +173,9 @@ export interface FillPlay {
   /** The clue kind at a cell that the cell is dealt holding, fixed. */
   readonly dealt?: string;
   /** On a board numbered along one path, the clue kind giving a square's
-   * number, which the square is dealt holding. */
-  readonly sequence?: string;
+   * number, and the ladder's techniques as its hint planner asks them
+   * (`sequence-hint.ts`). */
+  readonly sequence?: SequencePlay;
   /** On an answer on the edges, the clue kind at a cell whose squares are
    * drawn lifted as givens: the domain reads it and fixes their sides. */
   readonly lifted?: string;

@@ -664,7 +664,16 @@ description author acts on:
   numbers, drags a rim arrow's onto its line, and draws lines through empty
   squares, which the board keeps apart from the answer (`fill/sequence.ts`,
   an edit's `join` and `part`); the engine gives it its preferences and
-  keypad.
+  keypad. Its hint places one number a step, or a whole run along its
+  only route, from the numbers, walls and arrows on the board
+  (`fill/sequence-hint.ts`). `play.sequence.readings` names the striking
+  techniques it reads the board by (`touch`, `reach`, `route`) and `places`
+  the placing techniques it asks of a reading; a technique of its own is the
+  higher of the two's tiers, so there is no tier to state. The reasoning no
+  formula states (runs, routes, what a number must be near) is the engine's
+  (`sequence-runs.ts`, `sequence-premises.ts`, `sequence-arrows.ts`), and the
+  words are the description's `steps`, every id of `sequence-step-ids.ts`,
+  which the compiler requires.
 - **A board may be any tiling** (`space: { tiling: true }`, Loopy's): the
   cells are its dots, the answer sits on its edges, and `faces` and
   `angles` are sorts, so a clue sits on a face. An angle is two edges side

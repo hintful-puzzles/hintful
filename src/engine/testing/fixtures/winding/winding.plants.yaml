@@ -9,3 +9,30 @@ techniques:
   # An arrow's number read as off its line.
   onLine:
     conclude: "forall p in cells where n in cand(p) and online(a, p): strike(p, n)"
+  # A missing number read as a step nearer a placed one than it must be.
+  reach:
+    conclude: >-
+      forall p in cells where m in cand(p) and not near(p, c, abs(m - n) - 1):
+      strike(p, m)
+  # A square with two neighbors open to the path read as a dead end.
+  deadEnd:
+    for: >-
+      c in cells where not known(c) and clue(wall, c) = none and count(p in nbr(c) where
+      clue(wall, p) = none and (not known(p) or (value(p) > 1 and not held(value(p) - 1)) or
+      (value(p) < top and not held(value(p) + 1)))) <= 2, n in {1, top} where
+      not held(n) and n in cand(c) and not (exists e in {1, top} where e != n
+      and not held(e): e in cand(c))
+  # A missing number read as needing the one two before it beside it.
+  overlap:
+    conclude: >-
+      forall c in cells where n in cand(c) and n > 2 and not (exists p in
+      nbr(c): n - 2 in cand(p)): strike(c, n)
+  # A square with two numbers left read as holding its first.
+  onlyNumberNear:
+    for: >-
+      c in cells where not known(c) and clue(wall, c) = none and |cand(c)| = 2, n =
+      first(cand(c)) where (n > 1 and held(n - 1)) or (n < top and held(n + 1))
+  overlapEdges:
+    conclude: >-
+      forall c in cells where n in cand(c) and n > 2 and not (exists p in
+      nbr(c): n - 2 in cand(p)): strike(c, n)

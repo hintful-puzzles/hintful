@@ -5,7 +5,7 @@
  * hatches it.
  */
 
-import { CELL, type MarkKind } from "../contract/hint-words.ts";
+import { CELL, type MarkKind, SQUARE } from "../contract/hint-words.ts";
 import type { Point } from "../contract/types.ts";
 
 /** An edge a step decides, at its half-grid point (`edge-target.ts`), with
@@ -63,4 +63,12 @@ export const ASKED_SPAN: MarkKind<number> = { name: "span", key: String };
 export const ASKED_ARROW: MarkKind<Point> = {
   name: "arrow",
   key: (p) => `${p.x},${p.y}`,
+};
+
+/** A square of a whole run's route on a numbered path: each square it fills is
+ * ringed, with the path's line through it inside the ring. */
+export const ROUTE_PATH: MarkKind<number> = {
+  name: "path",
+  key: String,
+  within: (i) => ({ kind: SQUARE.name, key: String(i) }),
 };

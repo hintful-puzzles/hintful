@@ -329,7 +329,9 @@ describe("what a setting leaves of the others", () => {
   });
 
   it("refuses a tier a variation does not take", () => {
-    expect(refusal("5x5mFde")).toBe("Difficulty must be Normal while Framed is on.");
+    expect(refusal("5x5mFde")).toBe(
+      "Difficulty must be Normal or Tricky while Framed is on.",
+    );
   });
 
   it("refuses a value a ruleset leaves out", () => {

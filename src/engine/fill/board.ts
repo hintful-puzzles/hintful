@@ -581,7 +581,7 @@ export function newBoard<C>(
     values[c] = only;
     fixed[c] = 1;
   }
-  const kind = module.play?.dealt ?? module.play?.sequence;
+  const kind = module.play?.dealt ?? module.play?.sequence?.number;
   if (kind !== undefined) {
     const given = dealt[kind as keyof C] as ClueList;
     given.at.forEach((c, k) => {

@@ -41,7 +41,6 @@ import {
   rolePalette,
 } from "../color/roles.ts";
 import type { GameDrawing } from "../contract/game.ts";
-import { SQUARE, stepMarks } from "../contract/hint-words.ts";
 import type { Color, DrawTextOptions, Point, Rect, Size } from "../contract/types.ts";
 import { drawRectCorners, glyphFont, strokeScaledPolygon } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
@@ -71,6 +70,12 @@ import {
   type SequenceFacts,
   sequenceFacts,
 } from "./sequence.ts";
+import {
+  HINT_HATCH,
+  HINT_OUTLINE,
+  HINT_RING,
+  sequenceHintMarks,
+} from "./sequence-hint-marks.ts";
 import { sequenceUiOf, shownOn, targetSquares } from "./sequence-selection.ts";
 
 const PREFERRED_TILE_SIZE = 48;
@@ -372,10 +377,6 @@ interface Link {
 /** What a wall or an arrow shows of a number: none. */
 const NOTHING = { n: 0, offered: false, mark: null } as const;
 
-const HINT_RING = 1;
-const HINT_OUTLINE = 2;
-const HINT_HATCH = 4;
-
 interface SequenceDrawState extends FillDrawState {
   readonly sequence: Sequence;
   /** Each square as last drawn. */
@@ -481,11 +482,7 @@ export function sequenceRender<C extends Clues<C>>(
         );
       }
 
-    const marks = stepMarks(hint);
-    const hinted = new Uint8Array(w * h);
-    for (const c of marks.of("ring", SQUARE)) hinted[c] |= HINT_RING;
-    for (const c of marks.of("outline", SQUARE)) hinted[c] |= HINT_OUTLINE;
-    for (const c of marks.of("stripes", SQUARE)) hinted[c] |= HINT_HATCH;
+    const { hinted, routed } = sequenceHintMarks(values, w * h, hint);
 
     const wrong = new Set(mistakes?.map((m) => m.cell));
     const offLine = new Set(
@@ -574,7 +571,27 @@ export function sequenceRender<C extends Clues<C>>(
             avoid: [],
           },
           ringFrame(center, ts, hex).thickness,
-          { centered: true, room: ringFrame(center, ts, hex).room },
+          {
+            centered: true,
+            room: ringFrame(center, ts, hex).room,
+            // A route's line runs to the midpoint toward each neighbor on it,
+            // so it stays inside the square and the neighbor draws the other
+            // half.
+            inside:
+              routed[c].length === 0
+                ? undefined
+                : (ink) => {
+                    for (const p of routed[c]) {
+                      const to = middle(p);
+                      dr.drawLine(
+                        center,
+                        { x: (center.x + to.x) / 2, y: (center.y + to.y) / 2 },
+                        ink,
+                        thickness,
+                      );
+                    }
+                  },
+          },
         );
 
       if (arrow === undefined)
@@ -735,6 +752,7 @@ export function sequenceRender<C extends Clues<C>>(
         square.mark,
         offer === undefined ? "" : [offer.prev, offer.next],
         hinted[c],
+        routed[c],
         cursor === c,
         wrong.has(c),
         apart.has(c),

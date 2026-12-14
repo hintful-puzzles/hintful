@@ -1,6 +1,6 @@
 ## Next
 
-2.8g, the hint planner. The change is not split: design.md
+2.8h, Ascent's flip. The change is not split: design.md
 § "Decisions" 3 allows it, nothing needs it.
 
 ## 1. Design
@@ -142,9 +142,9 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.8f Input (`fill/sequence-input.ts`, gaps 9, 10, 12; no `Ui` codec,
         the saved positions being read off the board). The flip lists that a
         number dragged from an arrow is written on its line, no arrow drawn.
-  - [ ] 2.8g The hint planner over the description's readings (gap 11). Take
-        `winding` out of `NO_HINT` (`testing/fixture-games.ts`), which puts it
-        under the born-game guards.
+  - [x] 2.8g The hint planner, `fill/sequence-hint.ts`, on `winding`. It
+        matched Ascent's hand-written one step for step (2026-12-14), so the
+        flip copies Ascent's `steps` unchanged.
   - [ ] 2.8h The flip. Edges: `deal.move`'s `onto` is `online` on the ring,
         the arrow a kind of its own over the wall; 100 matchings an answer
         where upstream tried 1,000; with ends shown, `keep` holds both ends

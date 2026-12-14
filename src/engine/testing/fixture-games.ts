@@ -30,9 +30,7 @@ type Build = (id: string, compiled: Readonly<Record<string, unknown>>) => AnyGam
 /** Fixtures that are played and cannot yet be hinted, with why: the guards
  * over born games ask every game a hint. `fixture-games.test.ts` fails an
  * entry that hints. */
-export const NO_HINT: Readonly<Record<string, string>> = {
-  winding: "a numbered path's hint planner is not built",
-};
+export const NO_HINT: Readonly<Record<string, string>> = {};
 
 function build(text: string): [string, AnyGame] | null {
   const data = parse(text, { version: "1.2", schema: "core" }) as Record<

@@ -35,6 +35,7 @@ import { checkGaps, checkSigns, marginsOf } from "./locations.ts";
 import { boundsOf, menuOf, sizeOf } from "./menu.ts";
 import { checkWalkSteps, notesOf } from "./notes.ts";
 import { recordSitesOf } from "./records.ts";
+import { checkSequence } from "./sequence.ts";
 import {
   finishedCellsOf,
   highlightedOf,
@@ -43,7 +44,7 @@ import {
   wallsOf,
   washedOf,
 } from "./tests-of.ts";
-import { partBound } from "./values.ts";
+import { isValueAt, partBound } from "./values.ts";
 import { checkClick, checkWhole, wholeOthersOf } from "./whole.ts";
 
 /** Refuses pictures (`numbers.pictures`) a board cannot draw: a painter no
@@ -200,18 +201,6 @@ function checkSets(json: DescriptionJson, p: PlayJson): void {
       `play sets: ${p.sets.of} is not the kind \`deal.everySet\` deals on a board with \`alone\``,
     );
 }
-
-/** Whether `e` is `value(at) = v`. */
-const isValueAt = (e: Expr): boolean =>
-  e.k === "bin" &&
-  e.op === "=" &&
-  e.a.k === "call" &&
-  e.a.fn === "value" &&
-  e.a.args.length === 1 &&
-  e.a.args[0].k === "name" &&
-  e.a.args[0].name === "at" &&
-  e.b.k === "name" &&
-  e.b.name === "v";
 
 /** Whether `e` is `value(at) = v`, alone or as the first of a conjunction. */
 const fixesItsValue = (e: Expr): boolean =>
@@ -454,13 +443,7 @@ export function playOf(
       );
     dotted = !isValueAt(means);
   }
-  if (p.sequence !== undefined) {
-    const kind = json.clues?.[p.sequence];
-    if (kind?.at !== "cell" || !isValueAt(parse(kind.means)))
-      throw new CompileError(
-        `play sequence: ${p.sequence} is not a clue at a cell meaning \`value(at) = v\``,
-      );
-  }
+  if (p.sequence !== undefined) checkSequence(json, d, p.sequence);
   const {
     links: _links,
     mirrored: _mirrored,

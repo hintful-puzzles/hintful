@@ -108,6 +108,7 @@ import {
   fillRender,
 } from "./render.ts";
 import { answerSearched, searches } from "./search.ts";
+import { sequenceHint } from "./sequence-hint.ts";
 import { sequenceBoard } from "./sequence-input.ts";
 import { setPanel } from "./set-panel.ts";
 import { spansOf } from "./spans.ts";
@@ -637,6 +638,8 @@ export function fillGame<C extends Clues<C> & object>(
     return ui;
   };
   const { hint, rulesOut } = fillHint(module);
+  const planned =
+    play.sequence === undefined ? null : sequenceHint(module, play.sequence);
   // A board that keeps notes is hinted by the candidate walk.
   const walked = notes ? candidateFill(module, tierOfBoard(module), newUi) : null;
   return {
@@ -741,7 +744,7 @@ export function fillGame<C extends Clues<C> & object>(
     hint: {
       ...(spanned
         ? spansHint(module, (b, edit) => applyMove(module, b, edit))
-        : (walked ?? hint)),
+        : (planned ?? walked ?? hint)),
       marks: { roles: module.hintMarks },
       gesture: (b, ui, ds, move, step) => {
         if (typed !== null) {

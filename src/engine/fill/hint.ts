@@ -72,6 +72,7 @@ import {
 import { applyMove, type FillMove } from "./notes.ts";
 import { lineContinuity } from "./numbered.ts";
 import type { FillPlay } from "./play.ts";
+import type { SequenceHighlights } from "./sequence-hint.ts";
 import type { SpansHighlights } from "./spans-hint.ts";
 
 /** A square a step decides, and the value it asks; or, as a `mark`, the
@@ -89,7 +90,11 @@ export type FiringFillHint = FiringHint<FillTarget>;
 
 /** A step's marks: the fill walk's, or on a board that keeps notes the
  * candidate walk's (`candidates.ts`). */
-export type FillHint = FiringFillHint | CandidateFillHint | SpansHighlights;
+export type FillHint =
+  | FiringFillHint
+  | CandidateFillHint
+  | SpansHighlights
+  | SequenceHighlights;
 
 /** What the hint reads of a fill game's compiled module beside its ladder. */
 export interface FillHintModule<C> extends LadderedFillModule<C> {
