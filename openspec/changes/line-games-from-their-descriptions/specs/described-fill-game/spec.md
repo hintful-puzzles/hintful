@@ -920,6 +920,30 @@ and a note it does not bear out.
 - **WHEN** a square is locked with no wire toward a side noted as wired
 - **THEN** the rules read that side as holding no wire
 
+### Requirement: A born board of turned pieces is dealt from a rewired tree
+
+A born board whose `deal.sample` is `turned` SHALL grow a tree of wire
+through every square and rewire it where the ladder stalls, until the ladder
+settles every side with no walls to go by; then turn each piece at random,
+leaving no loop, and wall a share of the sides left unwired.
+
+#### Scenario: An Easy board finished from its walls
+
+- **WHEN** an Easy board is dealt, with any share of walls
+- **THEN** the ladder finishes it from its walls and pieces alone, and the
+  board as dealt is not yet solved
+
+### Requirement: A born board of turned pieces has a searched tier
+
+At a search tier the deal of `turned` SHALL stop rewiring at a network the
+sample's `quick` techniques do not settle and a search over them proves has
+one answer, and SHALL keep only a board the whole ladder stops short of.
+
+#### Scenario: An Unreasonable board
+
+- **WHEN** an Unreasonable board is dealt
+- **THEN** the ladder does not finish it and a search finds one answer
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

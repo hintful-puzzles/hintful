@@ -657,7 +657,11 @@ description author acts on:
   that may wrap, the answer is a wire or none a side, and the turning and
   locks are state beside it. The rules read what is recorded (locks, notes,
   walls), while the board counts as solved by the way its squares are turned.
-  A wall is a domain formula fixing its side at none.
+  A wall is a domain formula fixing its side at none. Its deal is
+  `sample.turned` (`fill/deal/turned.ts`), which names the number setting of
+  its walls and the `quick` techniques a search tier rewires by. A size the
+  board's geometry reads and no rule names, the wrap here, is not among the
+  clues a deal derives, so the sample hands it over with its own.
 - **A board whose links make one sequence says `play.follow`** (Signpost,
   the `stringing` fixture): each square's value is how far along its arrow
   the next square lies, 1 for none, exported as `to`. The board derives each

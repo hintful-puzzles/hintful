@@ -8,7 +8,7 @@ import { drawRejected } from "../../contract/deal-census.ts";
 import { retryLimit } from "../../contract/retry-limit.ts";
 import { dealUnreasonable } from "../../solve/answer-search.ts";
 import { encodeAnswer } from "../answer.ts";
-import type { Clues } from "../board.ts";
+import { boardSizeOf, type Clues } from "../board.ts";
 import { encodeDesc } from "../desc.ts";
 import { searchAgainst } from "../search.ts";
 import type { DealContext } from "./context.ts";
@@ -55,7 +55,7 @@ export function dealEveryClue<C extends Clues<C>>(
     answer: (b, budget) => searchAgainst(module, board(b.clues), b.g, budget),
   });
   return {
-    desc: encodeDesc(module, cx.deal, cx.sp, got.clues),
+    desc: encodeDesc(module, cx.deal, cx.sp, got.clues, boardSizeOf(module, p)),
     aux: encodeAnswer(got.g),
   };
 }

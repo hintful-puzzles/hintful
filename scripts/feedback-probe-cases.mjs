@@ -7453,6 +7453,30 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/fill/deal/turned.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
+    cases: [
+      {
+        within: "network",
+        why: "a tree the ladder cannot settle is dealt as it is grown",
+        find: "all: all && isAnswerOf(module, board, marks.grid)",
+        replace: "all: possible",
+      },
+      {
+        within: "drawTurned",
+        why: "the pieces are dealt as the answer turns them",
+        find: "scrambleTurns(tiles, w, h, rs);",
+        replace: "",
+      },
+      {
+        within: "drawTurned",
+        why: "no wall is drawn, whatever share is asked",
+        find: "placeBarriers(barriers, candidates, w, h, rate, rs);",
+        replace: "",
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/turning.ts",
     testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
     cases: [

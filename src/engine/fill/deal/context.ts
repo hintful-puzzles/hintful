@@ -12,7 +12,13 @@ import type { RandomState } from "../../random/index.ts";
 import { offOutline, outlineOn } from "../../solve/describe-runtime/outline.ts";
 import type { GridSpace, Partition } from "../../solve/describe-runtime.ts";
 import { clueList, tilingSpace } from "../../solve/describe-runtime.ts";
-import { type Clues, type FillBoard, newBoard, paramSpaceOf } from "../board.ts";
+import {
+  boardSizeOf,
+  type Clues,
+  type FillBoard,
+  newBoard,
+  paramSpaceOf,
+} from "../board.ts";
 import {
   type ClueMax,
   type FillDeal,
@@ -174,8 +180,8 @@ export function dealBase<C extends Clues<C>>(
 ): DealBase<C> {
   const sp = tiling === undefined ? paramSpaceOf(module, p) : tilingSpace(tiling);
   const variations = variationsOf(p);
-  // A tiling's board is stored by the params' size, its space by the grid's.
-  const size = tiling === undefined ? sp : p;
+  // A tiling's space counts no rows, so its board's size is the params'.
+  const size = boardSizeOf(module, p);
   const board = (clues: C): FillBoard<C> =>
     newBoard(module, size.w, size.h, clues, variations, tiling);
   return {

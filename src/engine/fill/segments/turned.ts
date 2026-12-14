@@ -3,10 +3,8 @@
  * (`engine/mechanics/wires.ts`). The pieces and the walled sides are clues;
  * the way each piece is turned is the board's start. */
 
-import { D, R } from "../../board/square-edges.ts";
 import { encodeWireDesc, readWires } from "../../mechanics/wires.ts";
-import { clueList } from "../../solve/describe-runtime.ts";
-import { pieceOf, START, turnedGeometry } from "../turning.ts";
+import { START, turnedClues, turnedGeometry } from "../turning.ts";
 import type { SegmentKind } from "./segment.ts";
 
 export type TurnedSegment = {
@@ -39,30 +37,9 @@ export const turned: SegmentKind<TurnedSegment> = {
     const wraps = sizes[wrapsBy(seg)] === 1;
     const g = turnedGeometry(w, h, wraps);
     const { tiles, barriers } = readWires(r, w, h, wraps);
-    const all = [...tiles.keys()];
-    const walled: number[] = [];
-    for (const i of all)
-      for (const d of [R, D]) {
-        const e = g.sideEdge[i * 16 + d];
-        if (e >= 0 && barriers[i] & d) walled.push(e);
-      }
-    walled.sort((a, b) => a - b);
-    const set = (kind: string, at: number[], v: number[], n: number) => {
-      out[kind as keyof typeof out] = clueList(at, v, n);
-    };
-    const pieced = all.filter((i) => tiles[i] !== 0);
-    set(
-      seg.turned,
-      pieced,
-      pieced.map((i) => pieceOf(tiles[i])),
-      w * h,
+    Object.assign(
+      out,
+      turnedClues({ piece: seg.turned, wall: seg.wall }, g, tiles, barriers),
     );
-    set(
-      seg.wall,
-      walled,
-      walled.map(() => 1),
-      g.sp.edges.length,
-    );
-    set(START, all, Array.from(tiles), w * h);
   },
 };

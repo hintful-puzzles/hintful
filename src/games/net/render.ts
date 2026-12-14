@@ -46,6 +46,7 @@ import {
 import type { Frame, GameDrawing } from "../../engine/contract/game.ts";
 import { CELL, stepMarks } from "../../engine/contract/hint-words.ts";
 import type { Color, Point, Rect, Size } from "../../engine/contract/types.ts";
+import { ERR_SHIFT } from "../../engine/mechanics/wire-loops.ts";
 import { offset, wireDistance } from "../../engine/mechanics/wires.ts";
 import { hatchPeriod } from "../../engine/render/hatch.ts";
 import {
@@ -61,7 +62,6 @@ import { TileCache } from "../../engine/render/tile-cache.ts";
 import { WIN_LEAD } from "../../engine/render/win-wave.ts";
 import type { NetHint } from "./hint.ts";
 import { SIDE } from "./hint-marks.ts";
-import { ERR_SHIFT } from "./loops.ts";
 import type { NetMistake } from "./mistakes.ts";
 import { errorWires } from "./solver.ts";
 import {

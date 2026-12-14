@@ -165,6 +165,22 @@ settings:
       - name: Wrapping
         code: w
         rule: The network may run off one edge of the grid and come back on the opposite one.
+  barriers:
+    kind: number
+    kw: barrier-probability
+    name: Barrier probability
+    letter: b
+    decimal: true
+    min: 0
+    max: 1
+    default: 0
+    omitted: true
+    doc: The share of the places where the finished network has no wire that get a wall drawn across them.
+deal:
+  sample:
+    turned:
+      walls: barriers
+      quick: [fitLock, fitNote, loopLock, loopNote]
 play:
   turns: { piece: piece, wall: wall, wraps: wrap }
   values:

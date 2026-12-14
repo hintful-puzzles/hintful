@@ -1,14 +1,13 @@
 ## Next
 
-2.10b onwards, the change's last game, then 3.1 and 3.2. For 2.10b: the
-fixture has no `deal:` yet, so the test casts it to `BornModule`; a deal
-makes that cast go. The hand-written deal is `games/net/generator.ts` (a
-`sample` kind, `turned`); its barrier rate is a decimal setting, which
-`describe/fill/settings.ts` refuses on a fill deal that does not stretch by
-it (`stretchesBy`); its search branches on the square with the fewest open
-sides and its quick ladder is the fit and loop techniques (`solver.ts`).
-`encodeDesc` takes the board's `w` and `h` beside the space for a turned
-board. IDs to keep: `{w}x{h}[w][b{p}]d{e|u}`, no `d` Easy, `a` unused.
+2.10c onwards, the change's last game, then 3.1 and 3.2. For 2.10f: the
+flip's description takes the `turning` fixture's `deal:` and `barriers`
+setting. IDs to keep: `{w}x{h}[w][b{p}]d{e|u}`, no `d` Easy, `a` unused.
+The size refusals (`state.ts` `validateParams`, `unreasonableRefusal`) and
+the barriers' "N% barriers" label are still the flip's. Deals matched the
+hand-written game's ID for ID on 55 of 56 seeds (2026-12-14, one walled
+Unreasonable board apart); time 9x11 wrapping Unreasonable at the flip, its
+uniqueness check running the whole ladder.
 `born-game-cases.test.ts` ran at 117 of its 120 s file budget on
 2026-12-14: with Net's cases, spread it (`docs/testing.md` § "A sweep too
 long for one worker"), minding its one snapshot file.
@@ -186,8 +185,9 @@ reads its gap entry again against its tree and records how much of its
       game's, said over the description's names.
   - [x] 2.10a The board (gaps 1-3, 5, 6): `play.turns`, `fill/turning.ts`,
         the `turning` fixture. The barrier rate goes with the deal.
-  - [ ] 2.10b The deal and search (7, 8): a grown tree rewired where the
-        lower techniques stall, walls at the rate, the start turned.
+  - [x] 2.10b The deal and search (7, 8): `sample.turned`
+        (`fill/deal/turned.ts`), on `turning`; the rewiring and scrambling
+        moved to the engine, where the hand-written generator takes them.
   - [ ] 2.10c The drawing (9), wrapped and scrolled.
   - [ ] 2.10d The input (10): turn, lock, jumble, source, scroll, notes mode,
         keyboard, preference, saved view, status line, gesture.

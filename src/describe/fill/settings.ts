@@ -598,11 +598,13 @@ export function numberOut(
   };
 }
 
-/** Whether a division the deal draws is stretched by the setting `id`, the
- * one reader a fill deal has of a decimal. */
-function stretchesBy(json: DescriptionJson, id: string): boolean {
+/** Whether a fill deal reads the setting `id` as a decimal: a division it
+ * draws is stretched by it, or turned pieces are walled at its rate. */
+function readsDecimal(json: DescriptionJson, id: string): boolean {
   const deal = json.deal;
   const sample = deal?.sample;
+  if (sample !== undefined && "turned" in sample && sample.turned.walls === id)
+    return true;
   const divisions = [
     ...(sample !== undefined && "walls" in sample ? [sample.walls] : []),
     ...[deal?.divide ?? []].flat(),
@@ -634,7 +636,7 @@ function settingOut(
     case "number":
       if (s.gives === "size" && s.max === undefined)
         throw new CompileError(`settings ${id}: a fill game's size has a max`);
-      if (s.decimal === true && !stretchesBy(json, id))
+      if (s.decimal === true && !readsDecimal(json, id))
         throw new CompileError(`settings ${id}: a decimal, which no fill deal reads`);
       return numberOut(json, env, id, s, tiers, letters);
     case "choice":

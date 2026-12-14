@@ -18,7 +18,7 @@ import { retryLimit } from "../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../random/index.ts";
 import type { ClueList } from "../solve/describe-runtime.ts";
 import { encodeAnswer } from "./answer.ts";
-import { type Clues, spaceOf } from "./board.ts";
+import { boardSizeOf, type Clues, spaceOf } from "./board.ts";
 import { refusalOf } from "./deal/accept.ts";
 import { addUpTo } from "./deal/add.ts";
 import { climbBuild } from "./deal/build.ts";
@@ -87,8 +87,9 @@ export function fillDraws<C extends Clues<C>>(
     own?: object,
   ): { g: Int16Array; clues: C } | null => {
     // The board's units, where it deals the partition among them.
+    // Nor has a tiling's or a turned board's any units to deal.
     const on =
-      cx.tiling === undefined
+      cx.tiling === undefined && module.play?.turns === undefined
         ? spaceOf(module, {
             w: sp.w,
             h: sp.h,
@@ -229,7 +230,7 @@ function dealBoard<C extends Clues<C>>(
       continue;
     }
     return {
-      desc: encodeDesc(module, deal, sp, clues),
+      desc: encodeDesc(module, deal, sp, clues, boardSizeOf(module, p)),
       aux: encodeAnswer(drawn.g),
     };
   }

@@ -24,6 +24,7 @@ import {
 } from "../board/square-edges.ts";
 import {
   type ClueList,
+  clueList,
   type GridSpace,
   tilingSpace,
 } from "../solve/describe-runtime.ts";
@@ -88,7 +89,7 @@ export const geometryOfBoard = <C>(
 
 /** The piece a set of wires is, as the description numbers it: 1 a dead end,
  * 2 a straight, 3 a corner, 4 a T, 5 a cross, and 0 for no wires. */
-export function pieceOf(wires: number): number {
+function pieceOf(wires: number): number {
   let n = 0;
   for (const d of DIRECTIONS) if (wires & d) n++;
   if (n === 2) return wires === (L | R) || wires === (U | D) ? 2 : 3;
@@ -109,6 +110,47 @@ export function turn(wires: number, by: number): number {
 function turnBetween(from: number, to: number): number | null {
   if (from === to) return null;
   return [1, -1, 2].find((by) => turn(from, by) === to) ?? null;
+}
+
+/** The answer on the sides that wires `tiles` make: a wire across each side a
+ * square wires, which in a network both its squares do. */
+export function valuesOfWires(g: TurnedGeometry, tiles: ArrayLike<number>): Int16Array {
+  return Int16Array.from(g.edgeSquare, (i, e) =>
+    tiles[i] & g.edgeSide[e] ? WIRE : NO_WIRE,
+  );
+}
+
+/** The clues of the pieces `tiles`, each square's wires as dealt, walled
+ * where `barriers` has a side, by the kinds `play.turns` names, and the
+ * start. */
+export function turnedClues(
+  turns: { readonly piece: string; readonly wall: string },
+  g: TurnedGeometry,
+  tiles: Uint8Array,
+  barriers: Uint8Array,
+): Readonly<Record<string, ClueList>> {
+  const all = [...tiles.keys()];
+  const pieced = all.filter((i) => (tiles[i] & 0xf) !== 0);
+  const walled: number[] = [];
+  for (let e = 0; e < g.sp.edges.length; e++)
+    if (barriers[g.edgeSquare[e]] & g.edgeSide[e]) walled.push(e);
+  return {
+    [turns.piece]: clueList(
+      pieced,
+      pieced.map((i) => pieceOf(tiles[i] & 0xf)),
+      tiles.length,
+    ),
+    [turns.wall]: clueList(
+      walled,
+      walled.map(() => 1),
+      g.sp.edges.length,
+    ),
+    [START]: clueList(
+      all,
+      all.map((i) => tiles[i] & 0xf),
+      tiles.length,
+    ),
+  };
 }
 
 /** A board's pieces as dealt, none turned or locked. */

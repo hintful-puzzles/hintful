@@ -1,12 +1,15 @@
 /**
  * A board of turned pieces (`play.turns`) on the `turning` fixture: the ID of
  * wires and walls, the sides a lock, a note and a wall record and the rules
- * read, the board judged as its squares are turned, and Solve, Reveal and the
- * mistake check over turns and locks.
+ * read, the board judged as its squares are turned, Solve, Reveal and the
+ * mistake check over turns and locks, and the deal of each tier.
  */
 
 import { describe, expect, it } from "vitest";
 import * as turning from "../../generated/engine/testing/fixtures/turning/turning.compiled.ts";
+import { setDealValue } from "../game-id/settings/setting.ts";
+import { computeLoops } from "../mechanics/wire-loops.ts";
+import { randomNew } from "../random/index.ts";
 import { liveErrors } from "../render/live-errors.ts";
 import {
   clearMistakes,
@@ -17,15 +20,16 @@ import {
   status,
 } from "./answer.ts";
 import { type FillBoard, spaceOf } from "./board.ts";
+import { dealFill } from "./deal.ts";
 import { encodeDesc } from "./desc.ts";
 import { applyEdit, type Edit } from "./edit.ts";
-import type { BornModule } from "./game.ts";
 import type { FillParams } from "./game-id.ts";
 import { newStateOf } from "./new-state.ts";
+import { searchBoard } from "./search.ts";
+import { solveBoard } from "./solving.ts";
 import { LOCKED, NO_WIRE, turnedOf, WIRE } from "./turning.ts";
 
-// The fixture deals no board yet, so it is no whole born module.
-const load = newStateOf(turning as unknown as BornModule<turning.Dealt>);
+const load = newStateOf(turning);
 const params = (wrap: number): FillParams => ({
   w: 3,
   h: 3,
@@ -151,5 +155,52 @@ describe("a board of turned pieces", () => {
     ).toHaveLength(1);
     const next = revealTurn(turning, once, solved);
     expect(next?.lock).toEqual([1, 1]);
+  });
+});
+
+/** Deals the board of `seed`, `wall` of the unwired sides walled. */
+function deal(w: number, wrap: number, diff: number, wall: number, seed: string) {
+  const p: FillParams = { w, h: w, diff, sizes: { wrap } };
+  setDealValue(p, "barriers", wall);
+  const { desc, aux } = dealFill(turning, turning.deal, p, randomNew(seed));
+  return { b: load(p, desc), aux };
+}
+
+/** The sides of `b`'s edges, and how many a wall crosses. */
+function walls(b: Board) {
+  return { sides: spaceOf(turning, b).edges.length, walled: b.dealt.wall.at.length };
+}
+
+describe("the deal of turned pieces", () => {
+  const SEEDS = ["a", "b", "c", "d"];
+
+  it("deals an Easy board the ladder finishes, turned, with no loop", () => {
+    for (const wrap of [0, 1])
+      for (const seed of SEEDS) {
+        const { b, aux } = deal(5, wrap, 0, 0, seed);
+        expect(solveBoard(turning, b, 0).verdict).toBe("solved");
+        expect(judged(b)).toBe("ongoing");
+        const { tiles } = turnedOf(b);
+        expect(computeLoops(5, 5, tiles, null).every((v) => v === 0)).toBe(true);
+        // The answer beside it turns the board it deals into one network.
+        const solved = solve(turning, b, b, aux);
+        if (!solved.ok) throw new Error(solved.error);
+        expect(judged(edit(b, solved.move))).toBe("solved");
+      }
+  });
+
+  it("walls the asked share of the sides the network leaves unwired", () => {
+    // A tree on 25 squares wires 24 sides.
+    expect(walls(deal(5, 0, 0, 0, "a").b)).toEqual({ sides: 40, walled: 0 });
+    expect(walls(deal(5, 0, 0, 1, "a").b)).toEqual({ sides: 40, walled: 16 });
+    expect(walls(deal(5, 1, 0, 0.5, "a").b)).toEqual({ sides: 50, walled: 13 });
+  });
+
+  it("deals an Unreasonable board of one answer the ladder stops short of", () => {
+    for (const seed of SEEDS) {
+      const { b } = deal(5, 0, 1, 0, seed);
+      expect(solveBoard(turning, b, 0).verdict).toBe("unsolved");
+      expect(searchBoard(turning, b).kind).toBe("one");
+    }
   });
 });

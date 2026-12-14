@@ -40,6 +40,7 @@ export function sampledValue(sample: SampleJson | null): number {
     "search" in sample ||
     "tour" in sample ||
     "trail" in sample ||
+    "turned" in sample ||
     "uniform" in sample ||
     "walls" in sample
   )
@@ -277,6 +278,18 @@ export function checkSample(
       !settings.some((s) => s.id === corners && s.kind === "flag")
     )
       throw new CompileError(`deal sample trail: ${corners} is no flag`);
+  }
+  if (sample !== null && "turned" in sample) {
+    if (json.play?.turns === undefined)
+      throw new CompileError("deal sample turned: a board of turned pieces");
+    const { walls, quick } = sample.turned;
+    if (!settings.some((s) => s.id === walls && s.kind === "number"))
+      throw new CompileError(`deal sample turned: ${walls} is no number setting`);
+    const stated = new Set(d.techniques.map((t) => t.id));
+    for (const id of quick)
+      if (!stated.has(id))
+        throw new CompileError(`deal sample turned: ${id} is no technique`);
+    if (hides) throw new CompileError("deal sample turned: the deal hides nothing");
   }
   if (sample !== null && "walk" in sample) {
     if (json.answer.value.sort !== "edge" || json.space.grid === undefined)

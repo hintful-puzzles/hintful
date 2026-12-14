@@ -44,13 +44,8 @@ import { REFUSED_IN_A_ROW } from "./deal/rules-held.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, encodeDesc } from "./desc.ts";
 import { givenOf } from "./game-id.ts";
-import {
-  sampleAnswer,
-  sampleDominoes,
-  sampleLines,
-  samplePicture,
-  samplePieces,
-} from "./sample.ts";
+import { sampleAnswer, sampleDominoes, sampleLines, samplePicture } from "./sample.ts";
+import { samplePieces } from "./sample-pieces.ts";
 import { partitionOf } from "./segments/segment.ts";
 import { solveBoard } from "./solving.ts";
 

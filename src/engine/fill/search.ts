@@ -70,6 +70,9 @@ function groupsOf<C>(
     for (const c of (board.dealt[kind as keyof C] as ClueList).at)
       out.push(cellsOf(sp, c));
   }
+  // A turned piece's sides, so the search fills the squares nearest settled.
+  if (module.play?.turns !== undefined)
+    for (const c of sp.cells) out.push(sp.cellEdges[c]);
   // A partition a variation deals is absent from a board it is off on.
   for (const kind of module.deal?.partitions ?? [])
     out.push(...((board.dealt[kind as keyof C] as Partition | undefined)?.cells ?? []));
@@ -100,6 +103,8 @@ interface SearchFrom {
   /** The ladder's cap; the whole ladder below a search tier where absent. */
   readonly cap?: number;
   readonly budget?: number;
+  /** The techniques the ladder keeps, by id; all of them where absent. */
+  readonly techniques?: ReadonlySet<string>;
   /** The value cell `c` is assumed to hold last, so another answer is met
    * before one that has it; the domain's order where absent. */
   readonly last?: (c: number) => number;
@@ -137,6 +142,11 @@ export function searchedPositions<C>(
     from.start === undefined ? dealt : { ...dealt, values: from.start },
   );
   const { placing, striking } = root.marks;
+  const { techniques } = from;
+  const entries =
+    techniques === undefined
+      ? root.entries
+      : root.entries.filter((e) => techniques.has(e.id as string));
   const fork = (m: CellMarks): CellMarks => {
     const next = m.fork();
     next.placing = placing;
@@ -158,7 +168,7 @@ export function searchedPositions<C>(
       start: root.ok ? root.marks : null,
       deduce(m) {
         if (m === null) return "contradiction";
-        if (runLadder(m, ladderTechniques(m, root.entries, capsOf(module, cap), {})))
+        if (runLadder(m, ladderTechniques(m, entries, capsOf(module, cap), {})))
           return "contradiction";
         const decided = decidedValues(module, board, m.grid);
         // A rule the open position already breaks is broken on every
@@ -247,8 +257,18 @@ export function searchAgainst<C>(
   board: FillBoard<C>,
   answer: ArrayLike<number>,
   budget: number = SEARCH_BUDGET,
+  techniques?: ReadonlySet<string>,
 ): Answer<Int16Array> {
-  const found = searchedPositions(module, board, { budget, last: (c) => answer[c] }, 1);
+  const found = searchedPositions(
+    module,
+    board,
+    {
+      budget,
+      last: (c) => answer[c],
+      ...(techniques === undefined ? {} : { techniques }),
+    },
+    1,
+  );
   if (found === null) return { kind: "out-of-reach" };
   if (found.length === 0) return { kind: "none" };
   const [first] = found;

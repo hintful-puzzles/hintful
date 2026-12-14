@@ -126,6 +126,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `paths.ts` — random paths through a grid |
 | – `rim-walk.ts` — a path from one side of a board to another |
 | – `loopgen.ts` — random loop generation |
+| – `wire-network.ts` — rewiring and scrambling wire tiles |
 | – `patch.ts` — which patch of a tiling a deal is given |
 | – `word-list/` — English words to deal and to accept |
 | – `region-fill.ts` — a fill for each region of a division |
@@ -515,7 +516,7 @@ why** at its `textFormat`, as Bricks and Dominosa do.
 Reach for it to highlight loop errors as the player plays: it finds a
 graph's bridges, and an edge that is not a bridge is on a loop. A neighbor
 reported twice is two edges, which are a loop of two. Exemplar:
-`net/loops.ts`.
+`mechanics/wire-loops.ts`.
 
 ### `n-times-root-k.ts` — exact `round(n · √k)`
 
@@ -1305,7 +1306,8 @@ wire desc codec with its barriers, the spanning-tree grower, barrier placement
 and the `computeActive` power flood. `wireDistance`, a tile's distance from
 the source along the wires, is the position to hand the win flash. **Only
 the bits `0x0F` are wires; each game owns the high bits**, and the header's
-"0x10 trap" says how they collide. Exemplar: `net/state.ts`.
+"0x10 trap" says how they collide. `wire-loops.ts` finds the loops the
+tiles make as turned. Exemplar: `net/state.ts`.
 
 ### `fill/` — the board of a fill game, laid out from its description
 
@@ -1624,6 +1626,13 @@ Its order deals the boards; its header records the draw order. A `bias`
 callback's only observable effect is its return value, so one that
 recomputes from scratch on each call deals what an incremental one would,
 and is far simpler. Exemplar: `fill/loop-sample.ts`.
+
+### `wire-network.ts` — rewiring and scrambling wire tiles
+
+For a deal of a wired grid (`mechanics/wires.ts`): `rewireStalled` perturbs a
+grown network where a solver stalled, and `scrambleTurns` turns its tiles at
+random until they make no loop. Both draw in upstream Net's order. Exemplar:
+`fill/deal/turned.ts`.
 
 ### `patch.ts` — which patch of a tiling a deal is given
 

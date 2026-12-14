@@ -25,12 +25,12 @@ import {
   MOD_CTRL,
   MOD_SHFT,
 } from "../../engine/input/pointer.ts";
+import { computeLoops } from "../../engine/mechanics/wire-loops.ts";
 import { randomNew } from "../../engine/random/index.ts";
 import { DIFF_EASY } from "../../engine/solve/answer-search.ts";
 import { preferredDrawState } from "../../engine/testing/preferred-draw-state.ts";
 import { newDesc } from "./generator.ts";
 import { netGame } from "./index.ts";
-import { computeLoops } from "./loops.ts";
 import { boardMargin, lineThick } from "./render.ts";
 import { finishes } from "./solver.ts";
 import {
@@ -231,7 +231,7 @@ describe("generator", () => {
     for (let seed = 0; seed < 4; seed++) {
       const { state } = generate(p, `start-${seed}`);
       expect(isComplete(state)).toBe(false);
-      const loops = computeLoops(p.w, p.h, state.tiles, state.barriers, true);
+      const loops = computeLoops(p.w, p.h, state.tiles, state.barriers);
       expect(loops.every((f) => f === 0)).toBe(true);
     }
   });

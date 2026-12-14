@@ -5449,6 +5449,23 @@
                 },
                 {
                   "type": "object",
+                  "description": "The answer of a board of turned pieces (`play.turns`, upstream net.c's): a tree of wire grown from the middle square, rewired where the ladder stalls until it settles every side, then each piece turned at random and walls drawn across a share of the sides the tree leaves unwired, the decimal number setting `walls`. A search tier's deal rewires and searches by the `quick` techniques, ids of the description's, until they stall on a network with one answer.",
+                  "required": ["turned"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "turned": {
+                      "type": "object",
+                      "required": ["walls", "quick"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "walls": { "type": "string" },
+                        "quick": { "type": "array", "items": { "type": "string" } }
+                      }
+                    }
+                  }
+                },
+                {
+                  "type": "object",
                   "description": "The answer as one path from the left edge of a grid with no holes to its bottom edge, through every row and column, on its edges: `value` on the path's and `rest` on every other (`engine/generate/rim-walk.ts`, upstream tracks.c's walk). The clue kind `ends`, at a cell, takes the two cells where it leaves the board, its value the side as `step` numbers it (3 the left, 2 the bottom). `spread` names a flag: with it on, the walk is bent until no line it crosses once is first or last among the lines' numbers, columns then rows, or beside another such line.",
                   "required": ["walk", "rest"],
                   "additionalProperties": false,
@@ -6665,7 +6682,7 @@
             },
             "decimal": {
               "const": true,
-              "description": "Any number in its range, not a whole one alone, written as C's `%g` writes it and read as its `atof` does. Of a planning game's share of barriers (`deal.network`) alone."
+              "description": "Any number in its range, not a whole one alone, written as C's `%g` writes it and read as its `atof` does. Of a share of barriers alone: a planning game's (`deal.network`), or turned pieces' (`deal.sample.turned`)."
             },
             "omitted": {
               "const": true,

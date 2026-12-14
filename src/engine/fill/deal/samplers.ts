@@ -34,11 +34,11 @@ import {
   sampleLines,
   sampleOnce,
   samplePicture,
-  samplePieces,
   sampleUniform,
   type UniformSample,
   wallsOf,
 } from "../sample.ts";
+import { samplePieces } from "../sample-pieces.ts";
 import { searchedPositions } from "../search.ts";
 import { buildAnswer, climbBuild, DEAD_END } from "./build.ts";
 import type { DealContext, Grown } from "./context.ts";
@@ -48,6 +48,7 @@ import { mendedWalls } from "./mend-walls.ts";
 import { divided } from "./partition.ts";
 import { layDraw } from "./paths.ts";
 import { fullAnswer } from "./thinned.ts";
+import { drawTurned } from "./turned.ts";
 
 /** The positions the search for an answer under a divided partition may try
  * (`sample: { search: true }`) before the draw is thrown away and the
@@ -89,6 +90,7 @@ type SampleKey =
   | "thinned"
   | "tour"
   | "trail"
+  | "turned"
   | "scatter"
   | "spans"
   | "uniform"
@@ -236,6 +238,7 @@ const SAMPLERS: {
     const at = [path[0], path[path.length - 1]];
     return { g, grown: null, own: { [ends]: clueList(at, [3, 2], sp.cells.length) } };
   },
+  turned: (sample, cx) => drawTurned(sample, cx),
   tour(_, cx) {
     const { tourSteps } = cx.module;
     if (tourSteps === undefined) throw new Error("deal sample tour: no tourSteps");

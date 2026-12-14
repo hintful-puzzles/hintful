@@ -57,7 +57,13 @@ function emptyOf(
   // A trail lays its arrows and the numbers along it.
   const trailed =
     sample !== null && "trail" in sample ? Object.values(json.play?.follow ?? {}) : [];
+  // Turned pieces lay their pieces and walls.
+  const turns =
+    sample !== null && "turned" in sample
+      ? [json.play?.turns?.piece, json.play?.turns?.wall]
+      : [];
   const laid =
+    turns.includes(kind) ||
     kind === words?.letters ||
     kind === words?.lengths ||
     kind === spanned ||
