@@ -652,6 +652,12 @@ description author acts on:
   the board's construction and no search looks for one. Its hint is its own
   too (`spans-hint.ts`): a firing learns a line's fewest or most lines, so a
   step draws or limits, and is made a drag at a time.
+- **A board of pieces the player turns says `play.turns`** (the `turning`
+  fixture, `fill/turning.ts`, segment `turned`): the squares are a tiling
+  that may wrap, the answer is a wire or none a side, and the turning and
+  locks are state beside it. The rules read what is recorded (locks, notes,
+  walls), while the board counts as solved by the way its squares are turned.
+  A wall is a domain formula fixing its side at none.
 - **A board whose links make one sequence says `play.follow`** (Signpost,
   the `stringing` fixture): each square's value is how far along its arrow
   the next square lies, 1 for none, exported as `to`. The board derives each

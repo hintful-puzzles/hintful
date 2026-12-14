@@ -1,7 +1,14 @@
 ## Next
 
-2.10, Net born, the change's last game, then 3.1 and 3.2. Read Net's gap
-entry against the tree first.
+2.10b onwards, the change's last game, then 3.1 and 3.2. For 2.10b: the
+fixture has no `deal:` yet, so the test casts it to `BornModule`; a deal
+makes that cast go. The hand-written deal is `games/net/generator.ts` (a
+`sample` kind, `turned`); its barrier rate is a decimal setting, which
+`describe/fill/settings.ts` refuses on a fill deal that does not stretch by
+it (`stretchesBy`); its search branches on the square with the fewest open
+sides and its quick ladder is the fit and loop techniques (`solver.ts`).
+`encodeDesc` takes the board's `w` and `h` beside the space for a turned
+board. IDs to keep: `{w}x{h}[w][b{p}]d{e|u}`, no `d` Easy, `a` unused.
 `born-game-cases.test.ts` ran at 117 of its 120 s file budget on
 2026-12-14: with Net's cases, spread it (`docs/testing.md` § "A sweep too
 long for one worker"), minding its one snapshot file.
@@ -177,9 +184,8 @@ reads its gap entry again against its tree and records how much of its
       `recordedMarks`). The board is modules of its own (`fill/turning-*.ts`)
       on a `turning` fixture, under `play.turns`, its code the hand-written
       game's, said over the description's names.
-  - [ ] 2.10a The board (gaps 1-3, 5, 6): the squares as a tiling that wraps,
-        wires and walls in the desc, barrier rate in the params, turns and
-        locks as edits, the reading, status, Solve and mistakes.
+  - [x] 2.10a The board (gaps 1-3, 5, 6): `play.turns`, `fill/turning.ts`,
+        the `turning` fixture. The barrier rate goes with the deal.
   - [ ] 2.10b The deal and search (7, 8): a grown tree rewired where the
         lower techniques stall, walls at the rate, the start turned.
   - [ ] 2.10c The drawing (9), wrapped and scrolled.
