@@ -66,6 +66,10 @@ export interface TileFrame {
   /** On a board of lines through numbers, what the square's lines show
    * (`chains.ts`'s word), and 0 on any other. */
   readonly chain: number;
+  /** On a board opened a square at a time, what the square is: still
+   * covered, opened, or opened where it could not be. `null` on any other
+   * board. */
+  readonly ground: "covered" | "open" | "trapped" | null;
   /** Whether the square is drawn as a dot of a lattice (`lattice.ts`), with
    * no grid line round it. */
   readonly lattice: boolean;

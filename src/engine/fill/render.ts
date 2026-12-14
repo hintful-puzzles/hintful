@@ -17,6 +17,7 @@ import { HintMarks } from "../render/hint-mark.ts";
 import { liveErrors } from "../render/live-errors.ts";
 import { OverlaySidecar } from "../render/overlay-sidecar.ts";
 import { TileCache } from "../render/tile-cache.ts";
+import { lossBlink } from "../render/win-wave.ts";
 import { perPlace } from "../solve/describe-runtime.ts";
 import type { FillMistake } from "./answer.ts";
 import type { BandGrid } from "./band.ts";
@@ -316,6 +317,8 @@ export function fillRender<C extends Clues<C>>(
 
   function redraw(dr: GameDrawing, ds: FillDrawState, stored: FillFrame<C>): void {
     const { ui } = stored;
+    // A death's flash of the game's own is the collection's blink of a loss.
+    const flash = lossBlink(stored.flash);
     // The live errors, on the board as the drag would leave it: read on the
     // board as it is stored, where its rules hold.
     // A drag under way, the sweep's, a claim's or an arrow's, is drawn as it
@@ -329,7 +332,8 @@ export function fillRender<C extends Clues<C>>(
     const live = liveErrors(cx.rules, previewedStored);
     // A board in an order is drawn as its view, each cell at its place.
     const lines = cx.ordered ? orderOf(stored.state, ui) : null;
-    const frame = lines === null ? stored : viewedFrame(stored, lines);
+    const viewed0 = lines === null ? stored : viewedFrame(stored, lines);
+    const frame = { ...viewed0, flash };
     const { state, mistakes } = frame;
     const ts = ds.tileSize;
     const lay = layoutFor(
@@ -370,8 +374,6 @@ export function fillRender<C extends Clues<C>>(
     if (!cx.onEdges) addMistakes(word, edgeWord, mistakes ?? []);
     else
       for (const m of mistakes ?? []) if (m.kind === "square") word[m.cell] |= MISTAKE;
-    // The squares the player died on, framed as a mistake is.
-    for (const c of state.dead ?? []) word[c] |= MISTAKE;
     const hint = hintPass(cx, lay, ds, frame, shown);
 
     const tiles = tileWordsOf(cx, lay, ds, frame, shown, {

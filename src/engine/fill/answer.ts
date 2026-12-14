@@ -390,14 +390,15 @@ export function solve<C>(
  * where the module checks marks, each mark that no answer keeps with
  * the marks before it that passed: judged one at a time, two marks that
  * exclude each other would both pass. None on a board the ladder cannot
- * finish, which has no answer to compare with.
+ * finish, which has no answer to compare with, nor on a dead one, which
+ * takes no move to fix a mark by until Undo revives it.
  */
 export function findMistakes<C>(
   module: SearchedFillModule<C>,
   board: FillBoard<C>,
 ): readonly FillMistake[] {
   const answer = answerOf(module, board);
-  if (answer === null) return [];
+  if (answer === null || board.dead !== null) return [];
   if (module.play?.spans !== undefined) return spanMistakes(module, board, answer);
   // A wall of a claim that may still grow is no mistake: it says whose its
   // squares are, which an open edge inside it the answer walls says wrong.

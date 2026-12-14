@@ -2933,14 +2933,20 @@ export const MODULES = [
       {
         within: "number",
         why: "a brief ID leaves out a limit it should write, so a shared link names another",
-        find: 's.gives === "size" || s.brief === true',
-        replace: 's.gives === "size"',
+        find: '(s.gives === "size" && s.counted !== true) || s.brief === true',
+        replace: 's.gives === "size" && s.counted !== true',
       },
       {
         within: "number",
         why: "the Custom dialog refuses the negative number that means none",
         find: "...(s.none === undefined ? { bounds: { min: s.min, max: s.max } } : {}),",
         replace: "bounds: { min: s.min, max: s.max },",
+      },
+      {
+        within: "numberRefusal",
+        why: "a count leaves no square spare",
+        find: "v > area - s.spare",
+        replace: "v > area",
       },
     ],
   },
@@ -3241,6 +3247,10 @@ export const MODULES = [
 
   {
     module: "src/engine/game-id/params-codec.ts",
+    testedVia: [
+      "src/engine/fill/game-id.ts",
+      "src/generated/engine/testing/fixtures/digging/digging.compiled.ts",
+    ],
     cases: [
       {
         within: "num",
@@ -3259,6 +3269,12 @@ export const MODULES = [
         why: "a setting left out keeps the default board's",
         find: 'for (const seg of anyOrder) seg.decode("", 0, p);',
         replace: "",
+      },
+      {
+        within: "unusedLetter",
+        why: "a letter's number is left to be read as the next setting",
+        find: 'const numbered = letter.endsWith("#");',
+        replace: "const numbered = false;",
       },
     ],
   },
@@ -4946,6 +4962,7 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/answer.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/digging/digging.compiled.ts"],
     cases: [
       {
         within: "answerOf",
@@ -4982,6 +4999,12 @@ export const MODULES = [
         why: "a tie the answer bears out is the one found wrong",
         find: "module.tieHolds?.(answer, sp, board.dealt, e) === false",
         replace: "module.tieHolds?.(answer, sp, board.dealt, e) === true",
+      },
+      {
+        within: "findMistakes",
+        why: "a dead board's marks are called mistakes, which it takes no move to fix",
+        find: "if (answer === null || board.dead !== null) return [];",
+        replace: "if (answer === null) return [];",
       },
     ],
   },
@@ -5094,13 +5117,22 @@ export const MODULES = [
 
   {
     module: "src/engine/fill/render/hint.ts",
-    testedVia: "src/engine/fill/render.ts",
+    testedVia: [
+      "src/engine/fill/render.ts",
+      "src/generated/engine/testing/fixtures/digging/digging.compiled.ts",
+    ],
     cases: [
       {
         within: "decidedRectangles",
         why: "a step deciding a rectangle whole is ringed edge by edge",
         find: "      edges.length >= 2 &&",
         replace: "      edges.length >= 2000 &&",
+      },
+      {
+        within: "hintPass",
+        why: "a dead board's refusal marks nothing",
+        find: "stepMarks(hint ?? deadEnd)",
+        replace: "stepMarks(hint)",
       },
     ],
   },
@@ -5186,6 +5218,7 @@ export const MODULES = [
       "src/engine/fill/render.ts",
       "src/generated/engine/testing/fixtures/orbiting/orbiting.compiled.ts",
       "src/generated/engine/testing/fixtures/spelling/spelling.compiled.ts",
+      "src/generated/engine/testing/fixtures/digging/digging.compiled.ts",
     ],
     cases: [
       {
@@ -5205,6 +5238,12 @@ export const MODULES = [
         why: "a colored clue's fill is painted nowhere",
         find: "(frame.tint & TINT_FILL) > 0",
         replace: "(frame.tint & TINT_FILL) > 9",
+      },
+      {
+        within: "paintSurface",
+        why: "an opened square takes a covered square's ground",
+        find: ': frame.ground === "open"\n            ? COL_CELL',
+        replace: ': frame.ground === "covered"\n            ? COL_CELL',
       },
     ],
   },
@@ -5767,6 +5806,7 @@ export const MODULES = [
     testedVia: [
       "src/engine/fill/game.ts",
       "src/generated/engine/testing/fixtures/sounding/sounding.compiled.ts",
+      "src/generated/engine/testing/fixtures/digging/digging.compiled.ts",
     ],
     cases: [
       {
@@ -5781,6 +5821,12 @@ export const MODULES = [
         why: "the count of a value counts every other cell",
         find: "b.values.filter((v) => v === Number(name)).length",
         replace: "b.values.filter((v) => v !== Number(name)).length",
+      },
+      {
+        within: "openingStatus",
+        why: "a dead board's status does not say so",
+        find: '...(board.dead === null ? [] : ["DEAD!"]),',
+        replace: "",
       },
     ],
   },

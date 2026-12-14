@@ -23,9 +23,28 @@ export function statusLine<C>(
   });
 }
 
-/** The status line's words for a board squares are opened on: that the player
- * is dead, then how many times they have been. */
-export const deathStatus = <C>(board: FillBoard<C>, deaths: number): string[] => [
+/** The most squares left to open that the status line counts, where the
+ * end is near enough to look for them. */
+const FEW_LEFT = 9;
+
+/** How many squares of `board` are still to be opened, those holding
+ * `opens`, said while they are few and the player lives. */
+function leftStatus<C>(board: FillBoard<C>, opens: number): string[] {
+  const { held, dead, fixed } = board;
+  if (held === null || dead !== null) return [];
+  const left = held.reduce((n, v, c) => (v === opens && !fixed[c] ? n + 1 : n), 0);
+  if (left === 0 || left > FEW_LEFT) return [];
+  return [left === 1 ? "1 safe square remains" : `${left} safe squares remain`];
+}
+
+/** The status line's words for a board squares are opened on: the few left
+ * to open, that the player is dead, and how many times they have been. */
+export const openingStatus = <C>(
+  board: FillBoard<C>,
+  opens: number,
+  deaths: number,
+): string[] => [
+  ...leftStatus(board, opens),
   ...(board.dead === null ? [] : ["DEAD!"]),
   ...(deaths > 0 ? [`Deaths: ${deaths}`] : []),
 ];

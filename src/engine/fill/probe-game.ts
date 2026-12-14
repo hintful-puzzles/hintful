@@ -2,13 +2,14 @@
  * What a board that is probed, or checked, adds to the fill game beyond its
  * input and its drawing: the deal that waits for the first probe and the desc
  * that probe gives the board (`first-deal.ts`), the count of wrong checks and
- * deaths, and the clock held on a dead board.
+ * deaths, and on a dead board the clock held and the blink of the death.
  */
 
 import { type Game, UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import { lossCodec } from "../input/loss-count.ts";
 import type { RandomState } from "../random/index.ts";
+import { LOSS_BLINK_S } from "../render/win-wave.ts";
 import { type Clues, type FillBoard, spaceOf } from "./board.ts";
 import { dealFill } from "./deal.ts";
 import { dealsAtProbe, encodeDesc } from "./desc.ts";
@@ -65,7 +66,7 @@ export function probePlay<C extends Clues<C> & object>(
       };
   const hooks: Pick<
     Game<FillParams, FillBoard<C>, FillMove, FillUi>,
-    "newDesc" | "supersededDesc" | "uiCodec" | "timerHolds"
+    "newDesc" | "supersededDesc" | "uiCodec" | "timerHolds" | "flashLength"
   > = {
     // An answer dealt at the first probe is not drawn yet.
     newDesc: deferred
@@ -90,8 +91,15 @@ export function probePlay<C extends Clues<C> & object>(
         }
       : {}),
     ...(counting ? { uiCodec: lossCodec } : {}),
-    // Nobody is playing a dead board.
-    ...(opening ? { timerHolds: (b: FillBoard<C>) => b.dead !== null } : {}),
+    // Nobody is playing a dead board, and the move that kills one blinks it: a
+    // death is no status, so the engine cannot see it.
+    ...(opening
+      ? {
+          timerHolds: (b: FillBoard<C>) => b.dead !== null,
+          flashLength: (a: FillBoard<C>, b: FillBoard<C>, dir: number) =>
+            dir > 0 && a.dead === null && b.dead !== null ? LOSS_BLINK_S : 0,
+        }
+      : {}),
   };
   return { interpretMove, hooks, counting, opening };
 }

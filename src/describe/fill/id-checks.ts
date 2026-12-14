@@ -475,7 +475,7 @@ const SEGMENTS: { readonly [K in SegmentKey]: SegmentRead<SegmentOf<K>> } = {
         throw new CompileError(
           "id: held is an answer of a board's cells, of `play.primary` or `play.blank`",
         );
-      for (const side of ["w", "h"]) {
+      for (const side of seg.held === "places" ? ["w", "h"] : []) {
         const most = json.sizes[side]?.max;
         if (most === undefined || most > 255)
           throw new CompileError(`id: held writes ${side} in a byte, so bound it`);

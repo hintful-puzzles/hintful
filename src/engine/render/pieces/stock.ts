@@ -39,6 +39,14 @@ export const domino: Painter = {
   },
 };
 
+/** A square opened, which shows nothing but what is written on it: a clue, or
+ * the empty surface. */
+export const open: Painter = {
+  colors: () => [],
+  surface: null,
+  paint() {},
+};
+
 /** A cell said clear on a board colored half and half: the clear square, a
  * surface of its own (`CLEAR`) with the cross faint in its middle
  * (`CLEAR_MARK`), none where a number takes the middle. */

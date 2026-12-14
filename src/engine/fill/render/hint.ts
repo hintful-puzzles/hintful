@@ -259,14 +259,15 @@ export function hintPass<C extends Clues<C>>(
   cx: FillSetup<C>,
   lay: CellLayout,
   ds: FillDrawState,
-  { state, hint, ui }: FillFrame<C>,
+  { state, hint, deadEnd, ui }: FillFrame<C>,
   shown: FillBoard<C>,
 ): HintPass {
   const pictured = cx.pictured(ui);
   const { clueCells, linkClues } = cx;
   const ts = ds.tileSize;
   const { w, h } = state;
-  const marks = stepMarks(hint);
+  // A refusal over a dead end marks its cause as a step marks its premise.
+  const marks = stepMarks(hint ?? deadEnd);
   // The notes the step strikes, where the board keeps notes.
   if (cx.notes)
     ds.struck.pack(

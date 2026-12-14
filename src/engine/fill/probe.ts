@@ -29,6 +29,9 @@ export interface Probed {
   readonly dug?: DugSays;
   /** Of a kind at a cell, the value an opened square takes. */
   readonly opens?: number;
+  /** Of a kind at a cell, the painter of a square opened that could not
+   * be. */
+  readonly trap?: string;
   /** Of a kind at a cell, the clue value that opens the squares around it. */
   readonly floods?: number;
   /** Of a kind at a cell, what a chord does, for the Controls paragraph;

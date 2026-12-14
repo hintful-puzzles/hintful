@@ -100,7 +100,7 @@ import { revealSpan } from "./spans-answer.ts";
 import { spansHint } from "./spans-hint.ts";
 import { type SpansInput, spansInput } from "./spans-input.ts";
 import { spansRender, spansText } from "./spans-render.ts";
-import { deathStatus, statusLine } from "./status-line.ts";
+import { openingStatus, statusLine } from "./status-line.ts";
 import { edgeTextOf, textFormat } from "./text-format.ts";
 import { tilingHint } from "./tiling-hint.ts";
 import { type TilingInput, tilingInput } from "./tiling-input.ts";
@@ -714,7 +714,9 @@ export function fillGame<C extends Clues<C> & object>(
               ...(play.status === undefined ? [] : [statusLine(play.status, deal, b)]),
               ...(left > 0 ? [`Clues left: ${left}`] : []),
               ...(play.check === true ? checkStatus(module, b, ui.deaths ?? 0) : []),
-              ...(opening ? deathStatus(b, ui.deaths ?? 0) : []),
+              ...(opening
+                ? openingStatus(b, module.probed?.opens as number, ui.deaths ?? 0)
+                : []),
             ].join(" · ");
           },
         }),

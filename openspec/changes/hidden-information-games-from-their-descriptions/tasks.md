@@ -1,6 +1,6 @@
 ## Next
 
-2.2f: Mines' status line, params, art and death flash.
+2.2g: the Mines flip.
 
 ## 1. Design
 
@@ -52,9 +52,8 @@ starts.
   - [x] 2.2e2 Mines' words (Mines 8): `says:` on all five techniques, read on
         60 16x16 boards of a temporary born copy (2026-12-14); `steps:` and
         `hint.ts` still say the hand-written hint until 2.2g.
-  - [ ] 2.2f The status line, the params, the art and the death's flash
-        (Mines 4, 9 to 11). The dead square is framed as a mistake until then, and a
-        chord's preview draws its squares as opened.
+  - [x] 2.2f The status line, params, art and death flash (Mines 4, 9 to
+        11), on fixture `digging`, read on a temporary born Mines (2026-12-14).
   - [ ] 2.2g The flip. Its differences, so far: a flood and a count of none
         are the fill board's drawing, and too many flags breaks the total rule
         live. A bare `m<hex>` ID is the layout it names, where the hand-written
@@ -65,7 +64,19 @@ starts.
         safe, for the 3's mine is in the striped square", a region's sentence
         no longer repeats its count, and "all 0 of the 1's mines" is "none".
         The flip drops `steps:` but `firstClick` (moved to `probed.dug`), and
-        the phrases only they say.
+        the phrases only they say. From 2.2f: the status line reads
+        "Marked: N / M · … · DEAD! · Deaths: N", the count marked staying when
+        dead or won; the loss blink replaces the three-step flash; the cursor
+        is the fill board's; numbers do not gray when done; a typed brief ID
+        holds a width and height of 3 or more.
+        Its `mines.description.yaml` gains `catalog:`, `sizes.mines.max`, on `probed` `does`, `opens: 2`,
+        `floods: 0`, `trap: mine`, `chords` and `dug`; `play:` with values
+        1 `flag` and 2 `open`, primary 2, secondary and blank 1; the `mines`
+        setting (`gives: size`, letter `n`, `onePer: 10`, `default: 10`,
+        `spare: 9`, `percent: area`, `fraction: true`, `unsaid: never`);
+        `id: [{held: bitmap, count: mines}]`; `unusedLetters: {a: tier, "X#":
+        size, "Y#": size}`; boards 9x9n10, 9x9n35, 16x16n40, 16x16n99,
+        16x30n99, 16x30n170, a board's width first.
 - [ ] 2.3 Guess born, the `code` skeleton retired with it.
 - [ ] 2.4 Wordguess born.
 

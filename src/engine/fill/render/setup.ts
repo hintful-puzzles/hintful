@@ -18,6 +18,7 @@ import { gapKindsOf } from "../gaps.ts";
 import { boardGlyphs, clueDrawn } from "../glyphs.ts";
 import { tallyIn } from "../params/tally.ts";
 import type { FillPlay, FillUi } from "../play.ts";
+import { opensCells } from "../probe.ts";
 import { LIST_HEIGHT, listedOf, listPixels, listRows } from "../record-list.ts";
 import type { FillLook } from "../render.ts";
 import type { SearchedFillModule } from "../search.ts";
@@ -187,6 +188,17 @@ export function fillSetup<C extends Clues<C>>(
   const spelledLetters =
     (Object.values(module.deal?.spelled ?? {})[0] as { letters: string } | undefined)
       ?.letters ?? null;
+  /** On a board opened a square at a time, the value an opened square
+   * holds, the clue value left unwritten, and the set-off square's painter;
+   * `null` on any other. */
+  const opening =
+    module.probed === undefined || !opensCells(module.probed)
+      ? null
+      : {
+          opens: module.probed.opens as number,
+          floods: module.probed.floods ?? null,
+          trap: module.probed.trap as string,
+        };
   const pal: FillPalette = fillPalette(
     play,
     numbers.length > 0,
@@ -197,6 +209,7 @@ export function fillSetup<C extends Clues<C>>(
     disced && discPlace === "points",
     spelledLetters !== null,
     module.probed !== undefined,
+    opening?.trap ?? null,
   );
   /** Whether the answer sits on the edges: each tile then draws its four
    * sides' values (`tile-word.ts`'s edge word), and holds none of its own. */
@@ -363,6 +376,7 @@ export function fillSetup<C extends Clues<C>>(
     partKinds.length > 0 && labelParts(b) !== null;
 
   return {
+    opening,
     module,
     play,
     previewed,

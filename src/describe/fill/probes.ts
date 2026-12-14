@@ -33,7 +33,7 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
     refuse("and marked done, which it cannot be");
   if (json.play?.numbers !== undefined || d.answerSort !== "cell")
     refuse("on a board whose squares are not clicked, which alone takes a probe");
-  const { does, twins, says, dug, opens, floods, chords } =
+  const { does, twins, says, dug, opens, floods, chords, trap } =
     json.clues?.[kind].probed ?? refuse("with nothing stated");
   if (clue?.at === "cell") {
     const { primary, blank, check } = json.play ?? {};
@@ -46,13 +46,15 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
     if (says !== undefined || twins !== undefined || check === true)
       refuse("at a cell, which takes no says, twins or check");
     if (dug === undefined) refuse("at a cell, with no dug");
+    if (trap === undefined) refuse("at a cell, with no trap");
   } else {
     if (says === undefined) refuse("at a slot, with no says");
     if (
       opens !== undefined ||
       floods !== undefined ||
       chords !== undefined ||
-      dug !== undefined
+      dug !== undefined ||
+      trap !== undefined
     )
       refuse("at a slot, which opens nothing");
     if ((says?.check !== undefined) !== (json.play?.check === true))
@@ -61,6 +63,6 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
   return [
     "",
     "/** The clue kind the player uncovers a clue at a time (`fill/probe.ts`). */",
-    `export const probed = ${JSON.stringify({ kind, does, says, dug, twins, opens, floods, chords })} as const;`,
+    `export const probed = ${JSON.stringify({ kind, does, says, dug, twins, opens, floods, chords, trap })} as const;`,
   ];
 }

@@ -34,6 +34,7 @@ import { drawMoveArrow, drawRectOutline, glyphFont } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { drawMarkSides, MARK_ALL } from "../render/hint-mark.ts";
 import { drawPiece } from "../render/piece.ts";
+import { drawMine } from "../render/pieces/mine.ts";
 import { NOTHING_TO_CLEAR, textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { sweepStep, type WinTone, winSlot } from "../render/win-wave.ts";
@@ -330,26 +331,11 @@ function drawPaint(
         String.fromCharCode(64 + letter),
       );
   } else if (painter === "mine" && !lost) {
-    const r = half - 3;
-    const spike = Math.floor(r / 6);
-    // The mine's shape in the outline's ink a pixel proud of it, then the
-    // mine: a rim, so a black mine stands off the dark scheme's floor.
-    for (const [grow, color] of [
-      [1, COL_OUTLINE],
-      [0, COL_MINE],
-    ]) {
-      const s = spike + grow;
-      const reach = r + grow;
-      dr.drawCircle({ x: cx, y: cy }, Math.floor((5 * r) / 6) + grow, color, color);
-      dr.drawRect({ x: cx - s, y: cy - reach, w: 2 * s + 1, h: 2 * reach + 1 }, color);
-      dr.drawRect({ x: cx - reach, y: cy - s, w: 2 * reach + 1, h: 2 * s + 1 }, color);
-    }
-    // A glint, so it reads as a shiny sphere.
-    const third = Math.floor(r / 3);
-    dr.drawRect(
-      { x: cx - third, y: cy - third, w: third, h: Math.floor(r / 4) },
-      COL_GLINT,
-    );
+    drawMine(dr, { x: cx, y: cy }, ts, {
+      body: COL_MINE,
+      glint: COL_GLINT,
+      outline: COL_OUTLINE,
+    });
   } else if (painter === "stop") {
     // A ring: an outlined circle with its horizontal and vertical bands erased.
     const band = Math.floor((ts * 3) / 7);

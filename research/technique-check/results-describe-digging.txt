@@ -1,9 +1,9 @@
-ok  digging    full                           3  sound    (want sound   )     9 queries    0.1s
+ok  digging    full                           3  sound    (want sound   )     9 queries    0.2s
 ok  digging    full (planted)                 3  unsound  (want unsound )     1 queries    0.0s   at clue near 0
 ok  src/engine/testing/fixtures/digging/digging.description.yaml#full: recorded sound, proved whole on all 1 boards
-ok  digging    rest                           3  sound    (want sound   )     9 queries    0.1s
+ok  digging    rest                           3  sound    (want sound   )     9 queries    0.2s
 ok  digging    rest (planted)                 3  unsound  (want unsound )     1 queries    0.0s   at clue near 0
 ok  src/engine/testing/fixtures/digging/digging.description.yaml#rest: recorded sound, proved whole on all 1 boards
-ok  digging    beyond                         3  sound    (want sound   )     9 queries    0.7s
+ok  digging    beyond                         3  sound    (want sound   )     9 queries    1.0s
 ok  digging    beyond (planted)               3  unsound  (want unsound )     1 queries    0.0s   at clue near 0
 ok  src/engine/testing/fixtures/digging/digging.description.yaml#beyond: recorded sound, proved whole on all 1 boards

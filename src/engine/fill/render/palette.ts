@@ -6,16 +6,20 @@
 
 import {
   BLACK,
+  BLUE,
   BLUE_BOLD,
   FREE,
   FREE_TEXT,
+  GRAY,
   GRAY_WASH,
   GREEN,
   GREEN_WASH,
   ORANGE_BOLD,
   RED,
+  RED_BOLD,
   REGION_FILLS,
   REGION_LINES,
+  TEAL,
   WHITE,
   YELLOW_WASH,
 } from "../../color/colors.ts";
@@ -55,10 +59,25 @@ import type { EdgeValuePainter } from "../../render/pieces/edge-value.ts";
 import { PAINTERS, type Painter, type PainterName } from "../../render/pieces/index.ts";
 import type { FillPlay } from "../play.ts";
 import { edgePaintOf, edgeTextOf } from "../text-format.ts";
+import { TRAPPED } from "./tile-word.ts";
 
 /** The fills a dealt partition's parts take: the region palette's first four,
  * as Star Battle's. */
 export const REGION_SURFACES = REGION_FILLS.slice(0, 4);
+
+/** The inks of the numbers on a board opened a square at a time, from 1:
+ * upstream mines.c's, and by now what a player expects each number to look
+ * like. */
+const COUNT_INKS: readonly Color[] = [
+  BLUE,
+  GREEN,
+  RED,
+  BLUE_BOLD,
+  RED_BOLD,
+  TEAL,
+  INK,
+  GRAY,
+];
 
 // The board's own slots; each painter's follow.
 export const COL_GRID = FIRST_GAME_SLOT;
@@ -102,6 +121,9 @@ export function swatchOf(
 export function fillSlots(
   play: FillPlay,
   onEdges = false,
+  /** The painter of a set-off square, on a board opened a square at a
+   * time. */
+  trap: string | null = null,
 ): {
   painted: ReadonlyMap<string, Placed<Painter | EdgeValuePainter>>;
   byValue: ReadonlyMap<number, Placed>;
@@ -155,6 +177,10 @@ export function fillSlots(
       if (!(paint in PAINTERS)) throw new Error(`play: no painter ${paint}`);
       byValue.set(Number(v), place(paint, PAINTERS[paint as PainterName]));
     }
+  if (trap !== null) {
+    if (!(trap in PAINTERS)) throw new Error(`probed: no painter ${trap}`);
+    byValue.set(TRAPPED, place(trap, PAINTERS[trap as PainterName]));
+  }
   return { painted, byValue, edgeByValue, COL_GIVEN: next, COL_NUMBER_LIGHT: next + 1 };
 }
 
@@ -179,6 +205,11 @@ export interface FillPalette {
   readonly COL_LIT: number;
   /** The check's button, where the board is checked. */
   readonly COL_CHECK: number;
+  /** On a board opened a square at a time, the surface of a square that
+   * breaks a rule, and the first of the numbers' inks ({@link COUNT_INKS}),
+   * number `n` this one plus `n - 1`. */
+  readonly COL_BROKEN: number;
+  readonly COL_COUNT: number;
   readonly COL_ENTRY: number;
   readonly COL_PENCIL: number;
   readonly COL_PENCIL_BODY: number;
@@ -244,10 +275,14 @@ export function fillPalette(
   darkSquares = false,
   /** A board with a probed clue kind, whose lit slots are washed. */
   probed = false,
+  /** The painter of a set-off square, on a board opened a square at a
+   * time; `null` on any other. */
+  trap: string | null = null,
 ): FillPalette {
   const { painted, byValue, edgeByValue, COL_GIVEN, COL_NUMBER_LIGHT } = fillSlots(
     play,
     onEdges,
+    trap,
   );
   const COL_NUMBER_LIGHT_DONE = COL_GIVEN + 2;
   const COL_NUMBER_DONE = COL_GIVEN + 3;
@@ -382,6 +417,10 @@ export function fillPalette(
   const COL_LIT = darkSquares ? COL_DARK + 1 : COL_DARK;
   /** The check's button, past the lit slots' wash: a checked board probes. */
   const COL_CHECK = COL_LIT + 1;
+  /** A broken square's surface and the numbers' inks, on a board opened a
+   * square at a time, past the button's color where the board has one. */
+  const COL_BROKEN = play.check === true ? COL_CHECK + 1 : COL_CHECK;
+  const COL_COUNT = COL_BROKEN + 1;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -501,6 +540,13 @@ export function fillPalette(
     if (centered && play.closed === true) out[COL_DARK_FINISHED] = darkRegion(bg);
     if (probed) out[COL_LIT] = highlightWash(bg);
     if (play.check === true) out[COL_CHECK] = GREEN;
+    if (trap !== null) {
+      out[COL_GIVEN] = givenSurface(bg);
+      out[COL_BROKEN] = ERROR_WASH;
+      COUNT_INKS.forEach((ink, k) => {
+        out[COL_COUNT + k] = ink;
+      });
+    }
     for (const { painter, slot } of painted.values())
       painter.colors(bg).forEach((c, i) => {
         out[slot[i]] = c;
@@ -548,6 +594,8 @@ export function fillPalette(
     COL_DARK,
     COL_LIT,
     COL_CHECK,
+    COL_BROKEN,
+    COL_COUNT,
     PENCIL_STYLE,
     colors,
   };

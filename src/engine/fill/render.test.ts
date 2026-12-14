@@ -7,6 +7,7 @@
  */
 
 import { describe, expect, it } from "vitest";
+import * as digging from "../../generated/engine/testing/fixtures/digging/digging.compiled.ts";
 import * as joining from "../../generated/engine/testing/fixtures/joining/joining.compiled.ts";
 import * as leaning from "../../generated/engine/testing/fixtures/leaning/leaning.compiled.ts";
 import * as linking from "../../generated/engine/testing/fixtures/linking/linking.compiled.ts";
@@ -233,14 +234,18 @@ describe("each painter a description may name", () => {
     given: true,
   }));
 
-  it("names every painter, with joining's, leaning's and poling's, each once", () => {
+  it("names every painter, with the fixtures' below, each once", () => {
     // A piece that joins is drawn by a fixture whose pieces join: alike
-    // neighbors (`joining`), or a part played whole (`poling`).
+    // neighbors (`joining`), or a part played whole (`poling`); a mark on a
+    // covered square, the opened one and what a square opened to its loss
+    // shows are a dug board's (`digging`).
     const named = [
       ...[...placed, ...givens].map((p) => p.paint),
       ...Object.values(joining.play.values).map((p) => p.paint),
       ...Object.values(leaning.play.values).map((p) => p.paint),
       ...Object.values(poling.play.numbers.pictures.paint),
+      ...Object.values(digging.play.values).map((p) => p.paint),
+      digging.probed.trap,
     ];
     expect(named.sort()).toEqual(Object.keys(PAINTERS).sort());
   });

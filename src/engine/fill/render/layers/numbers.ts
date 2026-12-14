@@ -167,6 +167,8 @@ export function shownClue<C extends Clues<C>>(
     return null;
   if (at === null) return { n: -1, text: "", frame };
   const n = listOf(state.dealt, at.kind).v[at.k];
+  // An opened square whose value opened the ones round it says nothing.
+  if (n === cx.opening?.floods) return null;
   if (at.kind === cx.stones)
     return { n, text: "", frame, stone: cx.stoneAt(at.kind, n) };
   const text = cx.numberText(at.kind, n);
@@ -264,6 +266,7 @@ export function paintNumber(
     part,
     piece,
     lay,
+    ground,
   }: TileFrame,
   island: boolean,
   numbered: boolean,
@@ -311,7 +314,10 @@ export function paintNumber(
   const dark = piece?.painter.dark === true || onEdge;
   let color = dark ? pal.COL_NUMBER_LIGHT : COL_INK;
   const pick = (tint >>> PICK_SHIFT) & PICK_BITS;
-  if (lineWord & NUMBER_BROKEN) {
+  // On an opened square a number is read by its own ink all game, and a
+  // broken one by the wash under it.
+  if (ground === "open") color = pal.COL_COUNT + ((clue.n - 1) % 8);
+  else if (lineWord & NUMBER_BROKEN) {
     if (covered) dr.drawCircle(shown.origin, ts * 0.32, COL_ERROR, COL_ERROR);
     color = covered ? COL_ERRTEXT : COL_ERROR;
   } else if (pick !== 0) {

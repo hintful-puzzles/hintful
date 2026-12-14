@@ -543,9 +543,19 @@ export function fillParams(
     Object.entries(deal.unusedLetters ?? {})
       .filter(([, at]) => at === after)
       .map(([letter]) => unusedLetter<FillParams>(letter));
+  // A size the desc counts is a brief ID's to leave out.
+  const counted = new Set(
+    deal.id.flatMap((seg) =>
+      "held" in seg && seg.held === "bitmap" ? [seg.count] : [],
+    ),
+  );
   const segmentsOf = deal.settings.map((s) => ({
     s,
-    ...kindOf(s).segments(s, paramConfig, cx),
+    ...kindOf(s).segments(
+      isNumber(s) && counted.has(s.id) ? { ...s, counted: true } : s,
+      paramConfig,
+      cx,
+    ),
   }));
   const here = (after: "size" | "tier") =>
     segmentsOf

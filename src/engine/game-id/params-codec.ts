@@ -60,7 +60,7 @@
  */
 
 import type { ParamConfigItem } from "../contract/game.ts";
-import { parseLeadingInt } from "./decimal.ts";
+import { isDigit, parseLeadingInt } from "./decimal.ts";
 import { endParams, paramsLetter, parseDimensions } from "./params.ts";
 
 /** One piece of an encoded params string. Built by the factories below. */
@@ -321,9 +321,16 @@ export function flag<P>(
  * upstream wrote still opens, and it changes nothing and is never written.
  */
 export function unusedLetter<P>(letter: string): ParamsSegment<P> {
+  const numbered = letter.endsWith("#");
+  const bare = numbered ? letter.slice(0, -1) : letter;
   return {
     encode: () => "",
-    decode: (s, i) => (s.startsWith(letter, i) ? i + letter.length : i),
+    decode: (s, i) => {
+      if (!s.startsWith(bare, i)) return i;
+      let next = i + bare.length;
+      while (numbered && isDigit(s[next] ?? "")) next++;
+      return next;
+    },
   };
 }
 

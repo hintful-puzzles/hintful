@@ -92,6 +92,7 @@ import {
   THREE_D,
   type TileWords,
   TONE_SHIFT,
+  TRAPPED,
   WASH_HIDES,
 } from "./tile-word.ts";
 
@@ -188,7 +189,9 @@ export function tileWordsOf<C extends Clues<C>>(
   const halfGrid = cx.onEdges && cx.play.trace === undefined;
   // On an answer on the edges a cell holds no value: its sides' are in its
   // edge word.
-  const valueAt = (i: number): number => (cx.onEdges ? 0 : shown.values[i]);
+  const trapped = new Set(state.dead);
+  const valueAt = (i: number): number =>
+    cx.onEdges ? 0 : trapped.has(i) ? TRAPPED : shown.values[i];
   // A cell whose value just changed, while the engine drives timed redraws.
   const before = animTime > 0 && prev !== null && !cx.onEdges ? prev.values : null;
   const frac = Math.min(1, animTime / PLACE_ANIM_TIME);
@@ -424,6 +427,14 @@ function drawTile<C extends Clues<C>>(
     litLines: cx.lineWave,
     chain,
     lattice,
+    ground:
+      cx.opening === null
+        ? null
+        : v === TRAPPED
+          ? "trapped"
+          : v === cx.opening.opens
+            ? "open"
+            : "covered",
   };
 
   dr.clip(tile);

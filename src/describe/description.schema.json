@@ -1209,6 +1209,10 @@
                   }
                 }
               },
+              "trap": {
+                "type": "string",
+                "description": "Of a kind at a cell, which must name one: the painter (`paint:`) of a square opened that could not be, drawn on the error's fill (Mines' `mine`)."
+              },
               "opens": {
                 "type": "integer",
                 "minimum": 1,
@@ -4399,9 +4403,9 @@
         },
         "unusedLetters": {
           "type": "object",
-          "description": "Bare letters older game IDs write for a setting this game has no field for, each after the size and the settings written with it, or after the tier (Adjacent's `a` after the size, from when upstream dealt it as a mode of Unequal; Rectangles' after its `e`): read, changing nothing, and never written.",
+          "description": "Bare letters older game IDs write for a setting this game has no field for, each after the size and the settings written with it, or after the tier (Adjacent's `a` after the size, from when upstream dealt it as a mode of Unequal; Rectangles' after its `e`): read, changing nothing, and never written. A letter followed by `#` was written with a number after it, which is read and dropped with it (Mines' `X#` and `Y#`, the first square).",
           "propertyNames": {
-            "pattern": "^[a-z]$"
+            "pattern": "^[a-zA-Z]#?$"
           },
           "additionalProperties": {
             "enum": ["size", "tier"]
@@ -7099,6 +7103,15 @@
               "type": "integer",
               "minimum": 1,
               "description": "Where an ID leaves it out, one for every this many squares, rounded down, in place of `default` (upstream map.c's regions, one in 8)."
+            },
+            "spare": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "The squares a board always has beyond it: more than the board's squares less this many is refused (Mines' mines, nine squares clear of them for a safe first opening)."
+            },
+            "percent": {
+              "const": "area",
+              "description": "Typed in Custom as `N%`, it is that share of the board's squares, rounded down."
             },
             "fraction": {
               "const": true,

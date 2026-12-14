@@ -3039,7 +3039,12 @@ moves never listed).
   says its choice's `words` where it is not the default (Same Game's
   scoring, `alt. scoring`). A ruleset is another puzzle on the same board;
   a setting that only changes the score or the look is not one. Old IDs'
-  letters that set nothing are `unusedLetters`, after the size.
+  letters that set nothing are `unusedLetters`, after the size; one spelled
+  `X#` is read with the number after it and dropped.
+- **A count of the pieces on a board says how many squares it must `spare`**,
+  and reads a share of them typed in the Custom dialog where it says
+  `percent: area` (the `digging` fixture's stakes). A size that a `held:
+  bitmap` segment counts is left out of a brief ID, since the desc gives it.
 - **A game of paths that is done when they are gone states `left`**, what
   the status bar calls them. It counts them in place of the moves, where
   the number of moves is the same however the board is played.

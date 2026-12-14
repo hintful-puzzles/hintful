@@ -4,9 +4,11 @@ import { arrowDown, arrowLeft, arrowRight, arrowUp, goal } from "./arrow.ts";
 import { across, down } from "./bar.ts";
 import { ground, tent, tree } from "./camp.ts";
 import { falling, rising } from "./diagonal.ts";
+import { flag } from "./flag.ts";
 import { hull, sea } from "./fleet.ts";
 import { pink, teal, violet, yellow } from "./four.ts";
 import { bulb, wall } from "./lamp.ts";
+import { mine } from "./mine.ts";
 import {
   fallPiece,
   ghostPiece,
@@ -18,7 +20,7 @@ import type { Painter } from "./painter.ts";
 import { block, disc } from "./pair.ts";
 import { minus, neutral, plus } from "./pole.ts";
 import { star } from "./star.ts";
-import { clear, cross, domino, ring, shade } from "./stock.ts";
+import { clear, cross, domino, open, ring, shade } from "./stock.ts";
 
 export const PAINTERS = {
   across,
@@ -35,12 +37,15 @@ export const PAINTERS = {
   down,
   falling,
   fall: fallPiece,
+  flag,
   ghost: ghostPiece,
   goal,
   ground,
   hull,
+  mine,
   minus,
   neutral,
+  open,
   pink,
   plus,
   rise: risePiece,

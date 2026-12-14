@@ -238,3 +238,49 @@ square, do not open every square that is to be opened.
 
 - **WHEN** an ID's board leaves squares no technique tells apart
 - **THEN** it is not loaded as one deduction finishes
+
+### Requirement: A board that opens is drawn and reported as a dug one
+
+Where a fill description says a probed kind at cells opens, a covered square
+and an opened one SHALL be drawn on different grounds, an opened square SHALL
+show its count in that count's own color, or nothing where the count is one
+that floods, and the square a death opened SHALL be drawn with the painter the
+description names for it.
+
+#### Scenario: An opened square
+
+- **WHEN** a square is opened
+- **THEN** its ground is not a covered square's
+
+### Requirement: A dug board reports its deaths and what is left
+
+On a board that opens, the board SHALL blink at a death, a dead board SHALL
+have no mistake to find, and the status line SHALL say the safe squares left
+once fewer than ten are, then that the board is dead, then how many deaths
+there have been.
+
+#### Scenario: A death
+
+- **WHEN** the player opens a square that cannot be opened
+- **THEN** the board blinks, the square shows what the description names, and
+  the status line says the death and the count
+
+#### Scenario: A wrong mark on a dead board
+
+- **WHEN** the board is dead and holds a wrong mark
+- **THEN** no mistake is reported, and the hint refuses with the death's words
+
+### Requirement: A count of pieces says what it leaves clear
+
+Where a fill description's setting that sizes a board says a number of squares
+it spares, params leaving fewer SHALL be refused; where it says it reads a
+share of the area, a percentage typed in the Custom dialog SHALL give that
+share of the squares, rounded down. A size the desc's own answer counts SHALL
+be left out of a brief game ID. An old ID's unused letter written with a
+number SHALL be read with its number and dropped.
+
+#### Scenario: A share typed
+
+- **WHEN** the player types `20%` in the field on a 9x9 board
+- **THEN** the board's size is 16
+

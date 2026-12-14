@@ -80,6 +80,14 @@ export interface NumberSetting extends SettingBase, SettingField {
   /** Read with a `.` and digits after it, which are dropped (upstream
    * map.c's old IDs, which wrote the regions as a decimal). */
   readonly fraction?: boolean;
+  /** The squares a board always has beyond it: more than the board's squares
+   * less this many is refused (the mines round a safe first opening). */
+  readonly spare?: number;
+  /** Typed as `N%`, it is that share of the board's squares, rounded down. */
+  readonly percent?: "area";
+  /** Written in a full ID alone though it gives a size: the desc says it too,
+   * and a brief ID's is read off that. */
+  readonly counted?: true;
   /** By a tier, by its index, the least it may be on a board of that tier,
    * and whether it is fewer than the board's squares there; a board past
    * them has no such tier (Map's few regions above Easy). */
@@ -137,6 +145,8 @@ export function numberRefusal(
     return cx.deal.square === true
       ? `${s.name} must be less than the grid size.`
       : `${s.name} must be less than the ${s.under === "w" ? "width" : "height"}.`;
+  if (s.spare !== undefined && v > area - s.spare)
+    return `There must be at least ${s.spare} more squares than ${s.name.toLowerCase()}.`;
   if (s.atMost === "area" && v > area)
     return `${s.name} must be at most the number of squares, ${area}.`;
   const side = Math.min(p.w, p.h);
@@ -249,6 +259,8 @@ export const number: SettingKind<NumberSetting> = {
           if (s.decimal === true) setNumber(s, p, atof(v));
           else if (s.none !== undefined && v.trim().startsWith("-"))
             setNumber(s, p, NONE);
+          else if (s.percent === "area" && v.includes("%"))
+            setNumber(s, p, Math.floor((parseConfigInt(v) * p.w * p.h) / 100));
           else setNumber(s, p, parseConfigInt(v));
         },
       },
@@ -269,7 +281,7 @@ export const number: SettingKind<NumberSetting> = {
         : {}),
     };
     const numbered =
-      s.gives === "size" || s.brief === true
+      (s.gives === "size" && s.counted !== true) || s.brief === true
         ? num(config, s.letter, access, read)
         : num(config, s.letter, access, { full: true, ...read });
     const { none } = s;

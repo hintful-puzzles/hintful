@@ -30,6 +30,7 @@ clues:
       does: dig it
       opens: 2
       floods: 0
+      trap: mine
       chords: on a number with that many stakes round it, dig the rest round it
       dug:
         first:
@@ -39,8 +40,8 @@ clues:
 freedom: { kind: query }
 play:
   values:
-    1: { does: stake it, key: S, glyph: " ! ", paint: shade }
-    2: { does: dig it, key: D, glyph: "   ", paint: clear }
+    1: { does: stake it, key: S, glyph: " ! ", paint: flag }
+    2: { does: dig it, key: D, glyph: "   ", paint: open }
   primary: 2
   secondary: 1
   blank: 1
@@ -60,6 +61,8 @@ settings:
     doc: How many stakes the field holds, leaving nine squares without one.
     min: 0
     max: 72
+    spare: 9
+    percent: area
     default: 3
     words: "{n} stake{s}"
 deal:
@@ -70,6 +73,7 @@ deal:
     rest: 2
 id:
   - { held: bitmap, count: stakes }
+unusedLetters: { "X#": size, "Y#": size }
 tiers: [Easy]
 names:
   full: "a number with all its stakes"

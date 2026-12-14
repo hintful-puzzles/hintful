@@ -6,6 +6,7 @@
  * wash and a striped line's hatch, and the diagonals the board has as units.
  */
 
+import { COL_ERROR } from "../../../color/roles.ts";
 import type { Rect } from "../../../contract/types.ts";
 import { regionFills } from "../../../generate/region-fill.ts";
 import {
@@ -35,10 +36,12 @@ import {
   CURSOR,
   DIVIDER_SHIFT,
   DIVIDER_SIDES,
+  ERR_AT,
   FINISHED,
   FIXED,
   HINT_LINE,
   NOTES_MODE,
+  NUMBER_BROKEN,
   READ_WALL_BITS,
   READ_WALLS_SHIFT,
   SQUARE_HELD,
@@ -177,29 +180,43 @@ export function paintSurface(
           ? pal.COL_ALONG_COLUMN
           : null;
   // A mark covering the square takes the flash, on the ground it had.
+  // A covered square is lifted off the opened ones, and either is washed
+  // where it breaks a rule.
+  const opened =
+    frame.ground === null
+      ? null
+      : frame.ground === "trapped"
+        ? COL_ERROR
+        : (frame.ground === "open" ? lineWord & NUMBER_BROKEN : word & ERR_AT)
+          ? pal.COL_BROKEN
+          : frame.ground === "open"
+            ? COL_CELL
+            : pal.COL_GIVEN;
   const ground = frame.dark
     ? pal.COL_DARK
     : tone && !frame.litLines && coveredSide(pal, frame.edgeWord) < 0
       ? winSlot(tone)
-      : (frame.tint & TINT_FILL) === TINT_DARK
-        ? pal.COL_DARK_FINISHED
-        : (frame.tint & TINT_FILL) > 0
-          ? pal.COL_TINT + (frame.tint & TINT_FILL) - 1
-          : word & FINISHED
-            ? pal.COL_FINISHED
-            : along !== null
-              ? along
-              : piece !== null && piece.painter.surface !== null
-                ? piece.slot[piece.painter.surface]
-                : frame.highlight >= 0 && !frame.faded
-                  ? pal.COL_HIGHLIGHT_PAINT + frame.highlight
-                  : word & FIXED
-                    ? pal.COL_GIVEN
-                    : frame.tint & SQUARE_HELD
-                      ? pal.COL_SQUARE
-                      : lineWord & WASHED
-                        ? pal.COL_WASH
-                        : (part?.fill ?? COL_CELL);
+      : opened !== null
+        ? opened
+        : (frame.tint & TINT_FILL) === TINT_DARK
+          ? pal.COL_DARK_FINISHED
+          : (frame.tint & TINT_FILL) > 0
+            ? pal.COL_TINT + (frame.tint & TINT_FILL) - 1
+            : word & FINISHED
+              ? pal.COL_FINISHED
+              : along !== null
+                ? along
+                : piece !== null && piece.painter.surface !== null
+                  ? piece.slot[piece.painter.surface]
+                  : frame.highlight >= 0 && !frame.faded
+                    ? pal.COL_HIGHLIGHT_PAINT + frame.highlight
+                    : word & FIXED
+                      ? pal.COL_GIVEN
+                      : frame.tint & SQUARE_HELD
+                        ? pal.COL_SQUARE
+                        : lineWord & WASHED
+                          ? pal.COL_WASH
+                          : (part?.fill ?? COL_CELL);
   // Under the content, so the piece stays whole.
   const lay = (surface: Rect) => {
     drawCellBackground(dr, surface, highlight, pal.COL_HIGHLIGHT, ground);

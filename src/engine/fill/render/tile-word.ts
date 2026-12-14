@@ -31,6 +31,10 @@ export const BAD_LINK_SHIFT = 27;
  * finished region's. */
 export const FINISHED = 1 << 31;
 
+/** The value byte of a square opened that could not be
+ * (`FillBoard.dead`), which the board's `trap` painter is placed at. */
+export const TRAPPED = 0xff;
+
 // --- the note word: a cell's notes, bit `v` a value's ----------------------
 /** The selection on the cell takes notes: bit 0, which no value's note is. */
 export const NOTES_MODE = 1;

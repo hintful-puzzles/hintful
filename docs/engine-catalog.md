@@ -1401,7 +1401,13 @@ states `opens` (exemplar fixture `digging`): the primary button opens a square
 neighbors, a square that cannot be opened is a death (`FillBoard.dead`,
 counted on the `Ui`), and no edit sets the opened value but a probe, so Solve
 and reveal probe; with `chords`, a press on an opened square whose clue its
-marks number probes the rest round it. **An answer may wait for the first
+marks number probes the rest round it. **A board that opens is drawn and
+reported as one**: a covered square takes a given's ground and an opened one
+the open ground, an opened square says its count in the count's own color and
+a `floods` count says nothing, `trap` names the painter of the square a death
+opened, the board blinks at a death, a dead one marks no mistake, and the
+status bar says the safe squares left once fewer than ten are, then the death
+and how many there have been (`status-line.ts`). **An answer may wait for the first
 probe** (`held: bitmap`, exemplar `digging`): the desc before it holds a seed,
 the probe deals the answer round its own cell, so that it floods, and carries it
 in the move, and the board is named from then on by the answer and that cell

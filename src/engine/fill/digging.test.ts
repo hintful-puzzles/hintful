@@ -15,6 +15,7 @@ import {
   LEFT_RELEASE,
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
+import { RecordingDrawing } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { dig as digOf } from "./dig.ts";
 import { fillGame } from "./game.ts";
@@ -77,6 +78,14 @@ describe("a probed clue kind at cells", () => {
     expect(open(board)).toEqual([]);
     expect(game.status(board)).toBe("ongoing");
     expect(game.timerHolds?.(board)).toBe(true);
+  });
+
+  it("asks for no flag to be taken off a dead board, which takes no move", () => {
+    const staked = game.executeMove(dig(11), { set: [14, 1] });
+    expect(game.findMistakes?.(staked)).toHaveLength(1);
+    expect(game.findMistakes?.(dig(15, staked))).toEqual([]);
+    const plan = game.hint?.plan(dig(15, staked));
+    expect(plan).toMatchObject({ ok: false });
   });
 
   it("counts each death, and takes no move while dead", () => {
@@ -190,16 +199,87 @@ describe("a probed clue kind at cells", () => {
     expect(send(11, LEFT_RELEASE)).not.toHaveProperty("probe");
   });
 
-  it("draws each opened square's count, and frames the square died on", () => {
-    const drawn = (cell: number) =>
-      renderScenario({
-        game,
-        id: `w4h4n1:${desc(15)}`,
-        moves: [{ probe: [cell] }],
-      }).recording.ops;
-    const texts = drawn(11).flatMap((o) => (o.op === "text" ? [o.text] : []));
-    expect(texts).toContain("1");
-    expect(drawn(15).length).toBeGreaterThan(drawn(11).length);
+  /** The frame after `moves`, and the colors of the fills covering each
+   * square's middle, the last on top. */
+  const drawn = (...moves: Parameters<typeof game.executeMove>[1][]) => {
+    const { recording, palette, size } = renderScenario({
+      game,
+      id: `w4h4n1:${desc(15)}`,
+      moves,
+      settle: true,
+    });
+    const rgb = (c: number) => palette[c];
+    const surface = (cell: number) => {
+      const x = ((cell % 4) + 0.5) * (size.w / 4);
+      const y = (Math.floor(cell / 4) + 0.5) * (size.h / 4);
+      const under = recording.ops.flatMap((o) =>
+        o.op === "rect" && x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h
+          ? [rgb(o.color)]
+          : [],
+      );
+      return under.at(-1);
+    };
+    const texts = recording.ops.flatMap((o) =>
+      o.op === "text" ? [{ text: o.text, color: rgb(o.color) }] : [],
+    );
+    return { ops: recording.ops, surface, texts };
+  };
+
+  it("lifts a covered square off an opened one, which shows its count", () => {
+    const { surface, texts } = drawn({ probe: [11] });
+    expect(surface(11)).not.toEqual(surface(0));
+    expect(texts.map((t) => t.text)).toEqual(["1"]);
+    // A square opened with no stake round it says nothing.
+    const flooded = drawn({ probe: [0] });
+    expect(flooded.texts.map((t) => t.text)).toEqual(["1", "1", "1"]);
+    expect(flooded.surface(0)).toEqual(surface(11));
+  });
+
+  it("draws a number in its value's ink, washed where too many flags surround it", () => {
+    const one = drawn({ probe: [11] });
+    const over = drawn({ probe: [11] }, { set: [15, 1] }, { set: [14, 1] });
+    expect(over.texts.find((t) => t.text === "1")?.color).toEqual(one.texts[0].color);
+    expect(over.surface(11)).not.toEqual(one.surface(11));
+  });
+
+  it("outlines the square died on when a hint is asked for", () => {
+    const { midend, palette, recording } = renderScenario({
+      game,
+      id: `w4h4n1:${desc(15)}`,
+      moves: [{ probe: [15] }],
+      settle: true,
+    });
+    expect(midend.hint()).toContain("You dug into a stake.");
+    const asked = new RecordingDrawing(palette);
+    midend.forceRedraw(asked);
+    expect(asked.ops).not.toEqual(recording.ops);
+  });
+
+  it("shows what was set off on the square died on", () => {
+    const dead = drawn({ probe: [15] });
+    const alive = drawn({ probe: [11] });
+    expect(dead.surface(0)).toEqual(alive.surface(0));
+    const rects = (f: typeof dead) => f.ops.filter((o) => o.op === "rect").length;
+    expect(rects(dead)).toBeGreaterThan(rects(drawn()));
+  });
+
+  it("blinks the move that dies, and no other", () => {
+    const ui = game.newUi(fresh());
+    const flash = (cell: number, dir: number) =>
+      game.flashLength?.(fresh(), dig(cell), dir, ui);
+    expect(flash(15, 1)).toBeGreaterThan(0);
+    expect(flash(15, -1)).toBe(0);
+    expect(flash(11, 1)).toBe(0);
+  });
+
+  it("counts the squares left to open once they are few", () => {
+    const board = game.executeMove(game.executeMove(fresh(), { set: [5, 1] }), {
+      set: [6, 1],
+    });
+    const said = (b: typeof board) => game.statusbarText?.(b, game.newUi(b));
+    expect(said(board)).toBe("Stakes: 2 / 1");
+    expect(said(dig(0, board))).toBe("Stakes: 2 / 1 · 2 safe squares remain");
+    expect(said(dig(11))).toBe("Stakes: 0 / 1");
   });
 
   it("is solved by opening what is safe", () => {
@@ -377,7 +457,9 @@ describe("an answer dealt at the first probe", () => {
   it("reads a layout's own count, and one left unmasked", () => {
     const board = game.newState(THREE, "0,0,u0007");
     expect(stakesOf(board)).toEqual([13, 14, 15]);
-    expect(game.statusbarText?.(board, game.newUi(board))).toBe("Stakes: 0 / 3");
+    expect(game.statusbarText?.(board, game.newUi(board))).toBe(
+      "Stakes: 0 / 3 · 1 safe square remains",
+    );
     expect(game.newState(THREE, desc(15)).undealt).toBeNull();
   });
 
@@ -389,6 +471,31 @@ describe("an answer dealt at the first probe", () => {
     expect(load(dealt().replace("r3", "r8"))).toThrow();
     expect(load(`${dealt()}0`)).toThrow();
     expect(load(dealt().replace("r3", "r7"))).not.toThrow();
+  });
+});
+
+describe("the params of a board that is dug", () => {
+  const SEVEN = { w: 4, h: 4, diff: 0, sizes: { stakes: 7 } };
+
+  it("leaves the count out of a brief ID, whose desc says it", () => {
+    expect(game.encodeParams(SEVEN, false)).toBe("w4h4");
+    expect(game.encodeParams(SEVEN, true)).toBe("w4h4n7");
+    expect(game.decodeParams("w4h4n7")).toEqual(game.decodeParams("w4h4n7X3Y12"));
+  });
+
+  it("reads a share of the squares typed for the count", () => {
+    const item = game.paramConfig?.find((i) => i.kw === "stakes");
+    if (item?.type !== "string") throw new Error("no field");
+    const p = { ...SEVEN };
+    item.set(p, "40%");
+    expect(p.sizes).toEqual({ stakes: 6 });
+  });
+
+  it("keeps nine squares clear of the count", () => {
+    expect(game.validateParams?.(SEVEN, true)).toBeNull();
+    expect(game.validateParams?.({ ...SEVEN, sizes: { stakes: 8 } }, true)).toBe(
+      "There must be at least 9 more squares than stakes.",
+    );
   });
 });
 
