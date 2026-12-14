@@ -190,10 +190,19 @@ function dealBoard<C extends Clues<C>>(
   const refusal = refusalOf(cx);
   const moved = movesOut(cx);
   const attempt = retryLimit("fill: deal", boards);
+  // A patch's boards are the draws whose every clue the tier finishes, which
+  // is what a patch that cannot carry the tier runs out of; the draws between
+  // two of them have a bound of their own (`deal/patches.ts`).
+  const unfinished = () =>
+    boards === undefined ? null : retryLimit("fill: deal, every clue", boards);
+  let short = unfinished();
   for (;;) {
-    attempt();
+    if (short === null) attempt();
     const drawn = draw(p.diff);
-    if (drawn === null) continue;
+    if (drawn === null) {
+      short?.();
+      continue;
+    }
     const clues = moved
       ? movedOut(cx, hide, drawn.clues, p.diff)
       : cx.hide.added
@@ -207,7 +216,12 @@ function dealBoard<C extends Clues<C>>(
             ? "fill: no clues added leave a board of the tier"
             : "fill: the lowest tier stops short of every clue",
       );
+      short?.();
       continue;
+    }
+    if (short !== null) {
+      attempt();
+      short = unfinished();
     }
     const refused = refusal(clues, drawn.g);
     if (refused !== null) {

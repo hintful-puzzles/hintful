@@ -18,7 +18,7 @@
  *
  * WHAT DOES NOT LIVE HERE is any game's grammar: what a letter means, how runs
  * chunk, which characters a value may be. Those are the puzzle's and its frozen
- * bytes' (`run-length.ts`'s header says why a shared letter alphabet fails).
+ * bytes'.
  * The cursor only reads what the caller asks for and says why it could not.
  *
  * Failures unwind by throwing a private value that {@link readDesc} catches,

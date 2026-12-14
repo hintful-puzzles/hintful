@@ -100,12 +100,6 @@ const OWN_CONVERSIONS: Record<string, Record<string, typeof FOLDS | typeof SCALE
   "blackbox/index.ts": {
     "return Math.trunc((px - borderFor(ts)) / ts);": FOLDS,
   },
-  "loopy/index.ts": {
-    "const gx = Math.trunc(((p.x - border(tileSize)) * g.tileSize) / tileSize) + g.lowestX;":
-      SCALE,
-    "const gy = Math.trunc(((p.y - border(tileSize)) * g.tileSize) / tileSize) + g.lowestY;":
-      SCALE,
-  },
   "src/engine/fill/tiling-geometry.ts": {
     "x: Math.trunc(((p.x - border) * g.tileSize) / ts) + g.lowestX,": SCALE,
     "y: Math.trunc(((p.y - border) * g.tileSize) / ts) + g.lowestY,": SCALE,
@@ -113,10 +107,6 @@ const OWN_CONVERSIONS: Record<string, Record<string, typeof FOLDS | typeof SCALE
   "src/engine/fill/tiling-render.ts": {
     "w: Math.floor((extent.xExtent * ts) / extent.tileSize) + 2 * border + 1,": SCALE,
     "h: Math.floor((extent.yExtent * ts) / extent.tileSize) + 2 * border + 1,": SCALE,
-  },
-  "loopy/render.ts": {
-    "w: Math.floor((g.xExtent * tileSize) / g.tileSize) + 2 * b + 1,": SCALE,
-    "h: Math.floor((g.yExtent * tileSize) / g.tileSize) + 2 * b + 1,": SCALE,
   },
 };
 

@@ -501,11 +501,16 @@ describe("a stated clause names only what its technique states", () => {
 
   describe("a step the planner emits", () => {
     const loopy = sources.get("src/games/loopy/loopy.description.yaml");
+    // Without the planner, which would ask every one of its steps to be worded.
+    const unplanned =
+      loopy === undefined || !isFormal(loopy)
+        ? undefined
+        : { ...loopy, play: { ...loopy.play, reasoning: undefined } };
     const compileStep = (step: Record<string, unknown>): string => {
       if (loopy === undefined || !isFormal(loopy)) throw new Error("no Loopy");
       const libraries = [...sources.values()].filter(isLibrary);
       return compileGame(
-        { ...loopy, steps: { probe: step } } as never,
+        { ...unplanned, steps: { probe: step } } as never,
         libraries,
         "src/games/loopy/loopy.description.yaml",
         "../../engine/describe-runtime.ts",
@@ -652,7 +657,7 @@ describe("a stated clause names only what its technique states", () => {
         if (loopy === undefined || !isFormal(loopy)) throw new Error("no Loopy");
         return compileGame(
           {
-            ...loopy,
+            ...unplanned,
             steps: {
               reason,
               probe: step({
@@ -679,7 +684,7 @@ describe("a stated clause names only what its technique states", () => {
         if (loopy === undefined || !isFormal(loopy)) throw new Error("no Loopy");
         const code = compileGame(
           {
-            ...loopy,
+            ...unplanned,
             steps: {
               reason: { ring: "edge", move: "no other way fits" },
               probe: step({

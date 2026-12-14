@@ -48,6 +48,8 @@ export function sizesFunction(
   const out = new Out(1);
   const genv = {
     ...answerEnv(env, { yes: false }, scratch),
+    // Asked of the params, where `w` and `h` are numbers on a tiling too.
+    tiling: false,
     sizes: { names: env.sizes.names, read },
   };
   const term = (v?: number | string): string => {

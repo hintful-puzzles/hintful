@@ -7947,4 +7947,74 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/game-id/settings/bounds.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "beyond",
+        why: "a one-sided bound reads the sides swapped",
+        find: "const n = m.of(p.w, p.h);",
+        replace: "const n = m.of(p.h, p.w);",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/game-id.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "fillParams",
+        why: "a tiling's refusal leaves out which tiling",
+        find: "deal.tiling === undefined ? [] : [tilingChoice(deal, p).name]",
+        replace: "[]",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/deal.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "dealBoard",
+        why: "a patch counts a draw its tier cannot finish against its boards",
+        find: "if (short === null) attempt();",
+        replace: "attempt();",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/deal/hide.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "hideOf",
+        why: "a tiling is hidden from at the lowest tier first",
+        find: "let from = cx.tiling === undefined ? lowest : tier;",
+        replace: "let from = lowest;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/game.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "fillGame",
+        why: "the rarer boards are left off the menu",
+        find: "...(more.length === 0 ? {} : { more: atTier(more) }),",
+        replace: "",
+      },
+    ],
+  },
 ];

@@ -1,6 +1,14 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: loopy
+catalog:
+  name: Loopy
+  aliases: [Slitherlink]
+  description: Loop-drawing puzzle
+  objective: Draw a single closed loop, given clues about number of adjacent edges.
+  collection: original
+  family: lines
+  similar: Slitherlink
 help:
   rules: |-
     Form a single closed loop out of the grid edges, in such a way that
@@ -119,12 +127,13 @@ help:
       says: "{outline number: a number} counts {outline lines: the lines of the loop} around it"
 produces: lines
 sizes:
-  w: { min: 3, max: 100 }
-  h: { min: 3, max: 100 }
+  w: { min: 1 }
+  h: { min: 1 }
+  type: { min: 0, max: 17 }
 space:
   # The tiling the type and size give: its dots are the cells, joined by
   # its edges, round its faces.
-  tiling: true
+  tiling: { by: type }
   units: []
 answer:
   # Each edge: 1 a line of the loop, 2 none.
@@ -184,8 +193,152 @@ clues:
   number:
     at: face
     value: "range(0, 30)"
-    means: "count(e in edges(at) where value(e) = 1) = clue(number, at)"
+    means: "count(e in edges(at) where value(e) = 1) = v"
 freedom: { kind: fill }
+play:
+  values:
+    1:
+      does: mark it as part of the loop (black)
+      key: L
+      paint: line
+    2:
+      does: mark it as definitely not part of the loop (faint gray)
+      key: X
+      paint: cross
+  primary: 1
+  secondary: 2
+  blank: 2
+  lines: { takes: "2", one: true }
+  noted: [corner, pair]
+  # The technique that reasons in each role a plan of notes is made of.
+  reasoning:
+    bound: clueBound
+    settles: [cornerOther, cornerBoth]
+    exit: cornerExit
+    matching: matchingPair
+    faceParity: parityClue
+    dotParity: parityDot
+    related: related
+    cornerCount: cornerFromClue
+    cornerAtDot: cornerAtDot
+    cornerAcross: cornerAcross
+    cornerOpposite: cornerOppositeExit
+    cornerFromPair: cornerFromPair
+    pairAtFace: pairAtClue
+    pairAtDot: pairAtDot
+    pairFromCorner: pairFromCorner
+    linkFace: linkClue
+    linkDot: linkDot
+    ahead: [clueFull, clueStarved, clueBlockedPair, clueOneShort]
+  ruledOut: { kw: draw-faint-lines, name: Draw excluded grid lines faintly }
+  autoFollow:
+    kw: auto-follow
+    name: Auto-follow unique paths of edges
+    choices: ["No", Based on grid only, Based on grid and game state]
+  autoRuleOut:
+    kw: auto-rule-out
+    name: Rule out edges that counting has already settled
+    counts: number
+  boards: [7x7, 10x10]
+  default: 10x10
+  # One board of each of four other tilings, which fills a section; then one
+  # of each further family. A tiling that cannot turn has sizes of its own
+  # that draw taller than wide.
+  variants:
+    - { board: 9x14t1, tier: Hard }
+    - { board: 7x7t3, tier: Hard }
+    - { board: 9x9t4, tier: Hard }
+    - { board: 4x6t7, tier: Hard }
+  more:
+    - { board: 10x10t11, tier: Hard }
+    - { board: 10x10t2, tier: Hard }
+    - { board: 7x7t6, tier: Hard }
+    - { board: 5x5t8, tier: Hard }
+    - { board: 3x6t9, tier: Hard }
+    - { board: 9x11t16, tier: Hard }
+  hintMarks:
+    ring: "what the step decides: a band along an edge it sets, solid when it must be a line and broken when it can't be one, or a note it places, called “this corner” or “these two edges”."
+    outline: >-
+      what the step reasons from: the clue it counts (“this 3”) outlined, the
+      dot it reasons about (“the outlined dot”) ringed, a band under the edges
+      it cites, such as the loop an edge would close (“the marked lines”), the
+      line or ruled-out edge a pair ties to (“the marked line”, “the marked
+      ruled-out edge”) or the edge two pairs share (“the marked edge”), and the
+      notes it cites (“the marked corner”, “each marked corner”, “the marked
+      pair”, “the marked pairs”), highlighted.
+settings:
+  type:
+    kind: choice
+    gives: size
+    letter: t
+    kw: type
+    name: Grid type
+    doc: "The tiling the loop is drawn on. Squares, Triangular and Honeycomb (hexagons) are the familiar ones; Cairo is made of pentagons and Kites of kite shapes; Snub-Square, Great-Hexagonal, Octagonal, Floret, Dodecagonal, Great-Dodecagonal, Great-Great-Dodecagonal, Kagome and Compass-Dodecagonal each mix faces of more than one shape, or of an unusual one. Penrose (kite/dart), Penrose (rhombs), Hats and Spectres are aperiodic: their pattern never repeats. The size counts the tiling's own repeating units rather than faces, and each tiling has a smallest it allows: at least 3 by 3 for most (with one side at least 4 for Cairo), 2 by 2 for the four dodecagonal ones, 1 by 2 for Floret, 6 by 6 for Hats and Spectres, and a width of at least 4 for Penrose (kite/dart). The four smallest Penrose (rhombs) boards (3 by 3, 3 by 4, 3 by 5 and 4 by 3) are always the same three rhombs, which have no Normal puzzle."
+    # The index is what a game ID writes after `t`: a tiling is only ever
+    # added at the end.
+    choices:
+      - name: Squares
+        tiling: square
+        turns: true
+        bounds: { shorter: { min: 3 } }
+      - name: Triangular
+        tiling: triangular
+        bounds: { shorter: { min: 3 } }
+      - name: Honeycomb
+        tiling: honeycomb
+        bounds: { shorter: { min: 3 } }
+      - name: Snub-Square
+        tiling: snubsquare
+        turns: true
+        bounds: { shorter: { min: 3 } }
+      - name: Cairo
+        tiling: cairo
+        turns: true
+        bounds: { shorter: { min: 3 }, longer: { min: 4 } }
+      - name: Great-Hexagonal
+        tiling: greathexagonal
+        bounds: { shorter: { min: 3 } }
+      - name: Octagonal
+        tiling: octagonal
+        turns: true
+        bounds: { shorter: { min: 3 } }
+      - name: Kites
+        tiling: kites
+        bounds: { shorter: { min: 3 } }
+      - name: Floret
+        tiling: floret
+        bounds: { shorter: { min: 1 }, longer: { min: 2 } }
+      - name: Dodecagonal
+        tiling: dodecagonal
+        bounds: { shorter: { min: 2 } }
+      - name: Great-Dodecagonal
+        tiling: greatdodecagonal
+        bounds: { shorter: { min: 2 } }
+      - name: Penrose (kite/dart)
+        tiling: penrose_p2_kite
+        turns: true
+        bounds: { shorter: { min: 3 }, width: { min: 4 } }
+      - name: Penrose (rhombs)
+        tiling: penrose_p3_thick
+        turns: true
+        bounds: { shorter: { min: 3 } }
+      - name: Great-Great-Dodecagonal
+        tiling: greatgreatdodecagonal
+        bounds: { shorter: { min: 2 } }
+      - name: Kagome
+        tiling: kagome
+        bounds: { shorter: { min: 3 } }
+      - name: Compass-Dodecagonal
+        tiling: compassdodecagonal
+        turns: true
+        bounds: { shorter: { min: 2 } }
+      - name: Hats
+        tiling: hats
+        bounds: { shorter: { min: 6 } }
+      - name: Spectres
+        tiling: spectres
+        turns: true
+        bounds: { shorter: { min: 6 } }
 deal:
   tiling: the tiling of the type, at the size
   answer: a loop grown over the faces at random
@@ -194,6 +347,20 @@ deal:
     the ladder still finishes the board at the tier; dealt where it does not
     finish it at the tier below
   tier: one of the tiers
+  sample:
+    loop: { value: 1 }
+    rest: 2
+  hide:
+    number: {}
+  # The smallest Penrose (rhombs) boards are the same three rhombs around a
+  # point in every patch: none of four million boards on it was Normal. Not a
+  # rule on width and height, since 3x5 is such a board and 5x3 is not.
+  unreached:
+    - tiers: [Normal]
+      when: "type = 12 and ((w = 3 and h <= 5) or (w = 4 and h = 3))"
+id:
+  - digits: number
+    alphabet: true
 tiers: [Easy, Normal, Tricky, Hard]
 # A clue's count: the group a count kind reads, which a dot's overrides.
 kindWords:

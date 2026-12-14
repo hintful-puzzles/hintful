@@ -931,8 +931,9 @@ Search"). Try the notation first, and say what made it unmanageable.
 
 The order of work is the order of the sections below: check, measure, then
 either make the hint forgetful or design a mark and place it. Exemplar of a
-full notation: [`games/loopy/`](../src/games/loopy/), with requirement "A
-fact a hinted line rests on is first placed as a note" in its spec.
+full notation: [`fill/tiling-notes.ts`](../src/engine/fill/tiling-notes.ts),
+and the `loopy` spec's requirement "A
+fact a hinted line rests on is first placed as a note".
 
 ### Check a game for facts the player cannot mark
 
@@ -1059,8 +1060,8 @@ mark exactly that reach.**
 - **Read what the mark must express off the chains, not the links.** Links
   may all join neighbors while a step rests on their composition, which joins
   distant elements. Place a chain one link at a time so no step cites more
-  than two. Exemplar: `chainPair` in
-  [`loopy/hint.ts`](../src/games/loopy/hint.ts).
+  than two. Exemplar: the `pairChain` steps of
+  [`fill/tiling-planner.ts`](../src/engine/fill/tiling-planner.ts).
 - **A fact inside a premise need not be a mark if every link of it is on the
   board.**
 - **Narrate the pattern the facts make, not the facts one by one.** Take a
@@ -1073,7 +1074,7 @@ mark exactly that reach.**
   cited chain is a shortest path through the recorded merges, cited by the
   firing (`ladderWalk`'s `roles.citing`) and placed by `placeNotes`, which
   puts a note (one fact) before the first step resting on it. Exemplars:
-  `hintWalk` in [`loopy/solver.ts`](../src/games/loopy/solver.ts) (a firing
+  `citing` in [`fill/tiling-walk.ts`](../src/engine/fill/tiling-walk.ts) (a firing
   cites the corner bits it counts, `Reads.edgeValues`, and the chain of pairs
   it narrates).
 - **Let the notation's gesture carry the placement it explains**, where the
@@ -1082,8 +1083,8 @@ mark exactly that reach.**
   hint's gesture in `engine/fill/game.ts`.
 - **Geometry the mark depends on is checked on every tiling.** A dot's edge
   order is not a direction; choose a corner's angle by the face it belongs
-  to. Exemplar: [`loopy/notes.ts`](../src/games/loopy/notes.ts) and
-  `loopy-notes.test.ts`.
+  to. Exemplar: `cornerArc` in
+  [`fill/tiling-notes.ts`](../src/engine/fill/tiling-notes.ts) and `tiling.test.ts`.
 - **The mistake check vouches for the notation**: `findMistakes` compares
   every note with the unique solution, so the plan may take notes as facts
   (`hints-candidates.md` § "Deduce from the notes when the mistake check
@@ -1123,8 +1124,8 @@ derivations".
 - **Measure a chain shortener before keeping it.** A rung that already
   returns the shallowest move it can leaves the long tail unchanged.
 
-Exemplars: `planSteps`, `sentenceExpires` and `sentenceHolds` in
-[`loopy/hint.ts`](../src/games/loopy/hint.ts), whose player's notes are the
+Exemplars: `planSteps` and `sentenceExpires` in
+[`fill/tiling-hint.ts`](../src/engine/fill/tiling-hint.ts), whose player's notes are the
 walk's roots; and the fill engine's full notes
 ([`fill/notes.ts`](../src/engine/fill/notes.ts)), where one set of notes
 answers the aid, the hint's premises and "is this already on the board".

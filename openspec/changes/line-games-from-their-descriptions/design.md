@@ -314,8 +314,9 @@ New:
 10. **Hover lighting a joined run** (`index.ts:233`).
 11. A closed loop read, and a win wave along it (Pearl 2 and 6).
 
-To check: Solve returns a partial answer on a board the ladder cannot
-finish (`index.ts:795`); see what the fill Solve does there.
+Checked at the flip (2026-12-14): Solve's partial answer on a board the
+ladder cannot finish was unreachable, since the engine refuses such an ID at
+load (`loadDesc`), for the hand-written game as for the born one.
 
 ### Net (4,201)
 
@@ -423,6 +424,32 @@ squares, honeycomb and Penrose rhombs, their replans and Check & Save
 verdicts), but for a walk verdict's "starting from …" clause, where the
 engine names the rule a chain starts from and Loopy says "from the board".
 So the flip copies Loopy's `steps` unchanged.
+
+### Loopy (2026-12-14)
+
+Found built: the loop deal, the readings and the win wave, as the table of
+§ "Decisions" expected, and the tiling board with its notes from 2.9a–f. New
+at the flip: the "More..." group (`play.more`), a bound on the width alone,
+and two changes to the deal on a tiling (below). The keyboard's and the
+corners' proofs over every tiling are the engine's now
+(`fill/tiling-geometry.test.ts`).
+
+- A "Clues left: N" line.
+- A pair note's sign moves off a corner note's band it lay on, and where no
+  ring fits round the pair a hint places, the other signs make room for it.
+- The size refusals are the engine's: "Squares: width and height must both be
+  at least 3.", "Cairo: width or height must be at least 4.", "Penrose
+  (kite/dart): width must be at least 4.", and "Width must be at least 1." for
+  `0x0`. The menu is as before.
+- A seed deals another board. A tiling's clues are hidden at the asked tier,
+  and a patch is given up on by the boards its tier can finish, not by every
+  draw: the smallest aperiodic boards are few, and the engine's deal found
+  none of some without both.
+- Deal times are level: on 100 seeds 7x7 Snub-Square Hard 67 ms median
+  (hand-written 92) and 3x6 Dodecagonal Hard 85 (98), and on 12 no menu
+  board's median is over 310 ms. The slowest of twelve 9x11 Hats deals was
+  1.0 s (0.6 s).
+- A saved game from before does not load; IDs and links do.
 
 ### Pearl (2026-12-13)
 

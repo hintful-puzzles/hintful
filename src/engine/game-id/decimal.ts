@@ -11,8 +11,7 @@
  * What stays with the game is everything about the puzzle: the **bound** a
  * value must respect (Slant's clues stop at `4`, Bricks' at `7`) and what an
  * out-of-range value *means* (an error message, a sentinel, a clear). The
- * helpers say what a character is worth and never what is legal, exactly as
- * `run-length.ts` leaves each game its own value characters.
+ * helpers say what a character is worth and never what is legal.
  *
  * `decimal.test.ts` guards the collection the way `emittable-keys.test.ts`
  * guards the button codes: no game source may spell a digit's character code

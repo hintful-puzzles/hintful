@@ -249,6 +249,38 @@ exports[`lightup: pinned hint positions > says, at each pin 1`] = `
 }
 `;
 
+exports[`loopy: pinned hint positions > says, at each pin 1`] = `
+{
+  "clueBlockedPair": "Both outlined dots have a line, so joining them leaves this 2 short: that edge can't be one and the other edges must be lines.",
+  "clueBound": "This 1 already has its line, counting the marked corner as one, so this edge can't be a line.",
+  "clueFull": "This 0 takes no lines, so each ringed edge can't be a line.",
+  "clueOneShort": "This 3 can spare one edge and must spare it at the outlined dot, which has a line, so each ringed edge must be a line.",
+  "clueStarved": "This 3 needs 3 lines and has only 3 open edges, so each ringed edge must be a line.",
+  "cornerAcross": "The marked corner across the outlined dot needs a line, so this corner can take one line at most.",
+  "cornerAtDot": "The line at the outlined dot can only go on through this corner, so it needs a line.",
+  "cornerBoth": "The marked corner needs a line; the outlined dot takes both or neither, so both ringed edges must be lines.",
+  "cornerExit": "The marked corner takes exactly one line; the outlined dot has no line yet, so this edge must be its second.",
+  "cornerFromClue": "This 3's other edges can give it 2 at most, so this corner needs a line.",
+  "cornerFromPair": "The marked pair makes this corner's edges opposites, so it must take exactly one line.",
+  "cornerOppositeExit": "The marked corner takes exactly one of the outlined dot's two lines, so this corner needs the other.",
+  "cornerOther": "The marked corner can take one line at most; one edge there is already a line, so this edge can't be one.",
+  "deadEnd": "The outlined dot has no line and no other open edge, so a line on this edge would dead-end: it can't be a line.",
+  "dotFull": "The outlined dot already has its two lines, so each ringed edge can't be a line.",
+  "earlyLoop": "This edge would close the outlined line into a loop that leaves other lines out, so it can't be a line.",
+  "lineContinues": "The line at the outlined dot has no other way to go on, so this edge must be a line.",
+  "matchingPair": "The marked pair makes these two edges match, and this 1 has room for one more line, so neither can be one.",
+  "pairAcrossClue": "This 2 needs 2 more from four open edges, and the marked pair gives 0 or 2, so these two edges must match.",
+  "pairAcrossDot": "The outlined dot has no line and four open edges; the marked pair gives 0 or 2, so these two edges must match.",
+  "pairAtClue": "Only these two edges of this 1 are still open, and it needs 1 more, so they must be opposites.",
+  "pairAtCorner": "The marked corner takes exactly one line, so these two edges must be opposites.",
+  "pairAtDot": "Only these two edges at the outlined dot are still open, and it has no line, so they must match.",
+  "pairChain": "One of these edges matches the marked edge the marked pairs share and the other its opposite, so they must be opposites.",
+  "parityClue": "This 1 needs 1 more; the marked pair makes two of its open edges give exactly 1, so this edge can't be a line.",
+  "parityDot": "The outlined dot has no line; the marked pair makes two of its open edges give 0 or 2, so this edge can't be a line.",
+  "related": "The marked pair makes this edge the opposite of the marked ruled-out edge, so it must be a line.",
+}
+`;
+
 exports[`magnets: pinned hint positions > says, at each pin 1`] = `
 {
   "clean": "Now clear the easy ones: cross out any pole already beside it, and what its tile's other end rules out.",

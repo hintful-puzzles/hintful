@@ -352,7 +352,7 @@ preset:More.../3x6 Dodecagonal Hard  full=3x6t9dh  brief=3x6t9
 preset:More.../9x11 Hats Hard  full=9x11t16dh  brief=9x11t16
 bump:w  full=11x10t0de  brief=11x10t0
 bump:h  full=10x11t0de  brief=10x11t0
-bump:type  full=10x10t1de  brief=10x10t1"
+bump:sizes.type  full=10x10t1de  brief=10x10t1"
 `;
 
 exports[`encoded params are byte-stable > magnets 1`] = `

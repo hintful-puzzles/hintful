@@ -111,6 +111,8 @@ play:
     name: Rule out edges that counting has already settled
     counts: number
   boards: [4x4]
+  more:
+    - { board: 5x5t1, tier: Normal }
   hintMarks:
     ring: the edges the step decides.
     outline: the face or dot the step reasons from.
@@ -129,7 +131,7 @@ settings:
         bounds: { shorter: { min: 3 } }
       - name: Honeycomb
         tiling: honeycomb
-        bounds: { shorter: { min: 3 } }
+        bounds: { shorter: { min: 3 }, width: { min: 4 } }
       - name: Penrose (rhombs)
         tiling: penrose_p3_thick
         turns: true
@@ -145,6 +147,10 @@ deal:
     rest: 2
   hide:
     number: {}
+  # No patch of this size carries a Normal board.
+  unreached:
+    - tiers: [Normal]
+      when: "type = 2 and w = 3 and h = 3"
 id:
   - digits: number
     alphabet: true

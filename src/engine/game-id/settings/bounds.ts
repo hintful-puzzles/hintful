@@ -11,6 +11,9 @@ export interface SizeBounds {
   readonly area?: Bound;
   readonly shorter?: Bound;
   readonly longer?: Bound;
+  /** One side alone, of a board whose two are not alike (a Penrose kite
+   * patch of width 3 comes out empty at every height). */
+  readonly width?: Bound;
   /** Sizes, `WxH`, with no board, either way round. */
   readonly none?: readonly string[];
 }
@@ -30,6 +33,11 @@ const MEASURES: Readonly<
     { of(w: number, h: number): number; below: string; above: string }
   >
 > = {
+  width: {
+    of: (w) => w,
+    below: "Width must be at least",
+    above: "Width must be at most",
+  },
   sum: {
     of: (w, h) => w + h,
     below: "Width plus height must be at least",

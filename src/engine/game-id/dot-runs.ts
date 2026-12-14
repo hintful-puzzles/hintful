@@ -11,10 +11,8 @@
  * from upstream. Upstream Galaxies' is its open form (`closed: false`): nothing
  * follows the last dot, a chunk is always `z`, and a dot's letter runs `a` to
  * `y` (or `A` to `Y`), so a `z` cannot end a desc that holds a dot after it.
- * It is not `run-length.ts`'s: here a letter is a run *and* a
- * value, `z` carries 25 rather than 26, and the case is meaning — the
- * disagreements that header records about letter alphabets are why this is its
- * own module rather than a knob on that one.
+ * Here a letter is a run *and* a value, `z` carries 25 rather than 26, and the
+ * case is meaning.
  */
 import { DESC_TOO_LONG, descBadCharacter } from "../contract/desc-error.ts";
 import type { DescReader } from "./desc-reader.ts";

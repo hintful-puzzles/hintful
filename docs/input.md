@@ -205,7 +205,8 @@ Backspace, Delete and Clear, never upstream's `'\b'` (8).
   `index.ts`.
 - **An arm of the game's own calls `isEraseKey` where it decides what the
   key means**, and passes the decision on, never the button. Exemplar:
-  `interpretMove` in [`loopy/index.ts`](../src/games/loopy/index.ts).
+  `notesInput` in
+  [`fill/tiling-notes.ts`](../src/engine/fill/tiling-notes.ts).
 - **Do not `switch` on a button that may be an erase key.** A `case` cannot
   call a predicate, so a gate that calls `isEraseKey` in front of a `switch`
   with `case 8:` alone is dead at the last step. Where a `switch` is kept, it
@@ -618,7 +619,7 @@ cursor on a dot and reach an edge as (dot, direction).** Every dot has a ring
 of incident edges in clockwise order (`GridDot.edges`); a face or an edge
 gives an arrow nothing well defined to step along. Exemplar:
 [`dot-cursor.ts`](../src/engine/input/dot-cursor.ts) and
-[`loopy-keyboard.test.ts`](../src/games/loopy/loopy-keyboard.test.ts); the
+[`fill/tiling.test.ts`](../src/engine/fill/tiling.test.ts); the
 `loopy` spec states the design in full, from "Loopy is playable from the
 keyboard alone" on.
 
@@ -895,8 +896,8 @@ a load all pass, so a bypass fails loudly. Exemplar: `placeDraggedPoint` in
 **An aid that does forced work for the player is folded into the ops of the
 move it extends, in the one function that builds the move.** One Undo then
 takes the whole thing back, and replay is unchanged, provided the ops are
-absolute sets and not toggles. Exemplar: `setEdge` in
-[`loopy/index.ts`](../src/games/loopy/index.ts), with its `autofollow` and
+absolute sets and not toggles. Exemplar: `aidedPress` in
+[`fill/tiling-aid.ts`](../src/engine/fill/tiling-aid.ts), with its `autoFollow` and
 `autoRuleOut`.
 
 - **Read the counts through the pending ops, not off the board.** One click

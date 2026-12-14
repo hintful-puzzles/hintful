@@ -17,17 +17,15 @@
  * **A game's sentinel does not live here.** Magnets writes `.` for "no clue"
  * and Singles has no such concept; a shared codec that knows one game's
  * sentinel has taken on that game's meaning. Magnets handles its own `.` (a
- * `-1` in its clue array) before delegating, exactly as `run-length.ts` leaves
- * each game its own value characters.
+ * `-1` in its clue array) before delegating.
  *
  * **A run-length desc has a second alphabet, and it is here too.** Such a desc
- * has spent `a`–`z` on blank runs (`run-length.ts`), so a value above nine has
+ * has spent `a`–`z` on blank runs, so a value above nine has
  * nowhere to go but the capitals: `0`–`9` then `A`–`Z`, thirty-six values,
  * {@link n2cUpper}/{@link c2nUpper}. Loopy's `CLUE2CHAR`, Bridges' `A`–`G`,
  * Tracks' nibble, Flood's `A`–`Z`-as-out-of-range and Pearl's aux were five
  * copies of it. Which of the two alphabets a desc uses is decided by whether
- * its grammar has run letters, which is why the pair sits beside the other one
- * rather than in `run-length.ts`: the contrast is the documentation.
+ * its grammar has run letters.
  *
  * The four names are reserved: `emittable-keys.test.ts` fails a game that
  * declares any of them, so a game's own codec (Unequal's

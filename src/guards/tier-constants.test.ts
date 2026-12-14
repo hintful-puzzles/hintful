@@ -31,12 +31,10 @@ interface Finding {
   why: string;
 }
 
-function findings(): { scanned: number; declared: number; out: Finding[] } {
+function findings(read: Record<string, string>): Finding[] {
   const out: Finding[] = [];
-  let declared = 0;
-  for (const [file, text] of Object.entries(sources)) {
+  for (const [file, text] of Object.entries(read)) {
     for (const [, constant, raw] of text.matchAll(DECLARED)) {
-      declared++;
       const rhs = raw.trim();
       const suffix = constant.slice("DIFF_".length);
       const tier = FROM_TIER.exec(rhs)?.[1];
@@ -54,17 +52,29 @@ function findings(): { scanned: number; declared: number; out: Finding[] } {
         out.push({ file, constant, rhs, why: `holds ${scaled} under another name` });
     }
   }
-  return { scanned: Object.keys(sources).length, declared, out };
+  return out;
 }
 
 describe("tier constants", () => {
   it("each names the tier it holds, read from the description", () => {
-    const { scanned, declared, out } = findings();
-    // Vacuity: an unmatched glob, or a pattern that stopped matching, would
-    // pass with nothing read. Not a count of the tree, which shrinks as games
-    // are born.
-    expect(scanned).toBeGreaterThan(0);
-    expect(declared).toBeGreaterThan(0);
-    expect(out).toEqual([]);
+    // Vacuity: an unmatched glob yields `{}`.
+    expect(Object.keys(sources).length).toBeGreaterThan(0);
+    expect(findings(sources)).toEqual([]);
+  });
+
+  it("would see each way of getting one wrong", () => {
+    // A game that is its description declares none, so the tree may hold no
+    // constant for the pattern to prove itself on.
+    const planted = [
+      "const DIFF_HARD = 2;",
+      "export const DIFF_TRICKY = TIER.normal;",
+      "const DIFF_SET_EASY: number = SCALE.set.hard;",
+      "const DIFF_EASY = TIER.easy;",
+    ].join("\n");
+    expect(findings({ planted }).map((f) => f.constant)).toEqual([
+      "DIFF_HARD",
+      "DIFF_TRICKY",
+      "DIFF_SET_EASY",
+    ]);
   });
 });

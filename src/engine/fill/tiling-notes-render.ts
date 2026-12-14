@@ -185,11 +185,20 @@ const meet = (r: Rect, q: Rect): boolean =>
  * (`texts`) or a sign already placed. Then it goes to the nearest spot along
  * the connector, on either side, that clears them all or, on a spot crowded
  * past that, the one that crosses fewest.
+ *
+ * A sign keeps off a corner note's band too (`bands`, {@link cornerBox}), where
+ * it can without crossing more.
+ *
+ * `first`, a pair's key, is placed before the rest, which then keep out of the
+ * ring round it: what a frame does where no ring fits round the pair a hint
+ * places ({@link pairRingFits}).
  */
 export function placePairs(
   at: Drawn,
   pairs: ReadonlyMap<number, number>,
   texts: readonly Rect[],
+  bands: readonly Rect[],
+  first: number | null = null,
 ): PairDrawn[] {
   const { g, ts } = at;
   const edges = g.edges.map((e) => [
@@ -201,8 +210,8 @@ export function placePairs(
   // the edge reaches, where it can, so the ring has room.
   const ringClear = Math.max(lineClear, Math.round(0.12 * ts) + MARK_EDGE_PX);
   const taken: Rect[] = [...texts];
-  /** A line, a number or a sign crossed counts a hundred, a sign in a ring's
-   * reach one. */
+  /** A line, a number or a sign crossed counts a hundred, a band covered ten,
+   * a sign in a ring's reach one. */
   const conflicts = (box: Rect): number => {
     let n = 0;
     for (const [p, q] of edges) {
@@ -221,40 +230,50 @@ export function placePairs(
       else if (segmentRectDistance(quarter(0.25), quarter(0.75), box) < ringClear) n++;
     }
     for (const t of taken) if (meet(box, t)) n += 100;
+    for (const t of bands) if (meet(box, t)) n += 10;
     return n;
   };
   const options = signOptions(ts);
   const size = options.size;
-  return [...pairs]
-    .sort(([a], [b]) => a - b)
-    .map(([key, relation]) => {
-      const [first, second] = pairEnds(g.numEdges, key);
-      const a = edgeMidpoint(at, first);
-      const b = edgeMidpoint(at, second);
-      const sign = pairSign(relation);
-      const length = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
-      const nx = -(b.y - a.y) / length;
-      const ny = (b.x - a.x) / length;
-      let best: { at: Point; box: Rect; n: number } | null = null;
-      search: for (const off of [0.7, 1]) {
-        for (const t of [0.35, 0.5, 0.25, 0.65, 0.15, 0.75]) {
-          for (const side of [1, -1]) {
-            const spot = {
-              x: Math.round(a.x + (b.x - a.x) * t + nx * side * off * size),
-              y: Math.round(a.y + (b.y - a.y) * t + ny * side * off * size),
-            };
-            const box = textBox(spot, options, sign);
-            const n = conflicts(box);
-            if (best === null || n < best.n) best = { at: spot, box, n };
-            if (n === 0) break search;
-          }
+  const sorted = [...pairs].sort(([a], [b]) => a - b);
+  const laid = new Map<number, PairDrawn>();
+  for (const [key, relation] of sorted.toSorted(
+    ([a], [b]) => Number(b === first) - Number(a === first),
+  )) {
+    const [one, other] = pairEnds(g.numEdges, key);
+    const a = edgeMidpoint(at, one);
+    const b = edgeMidpoint(at, other);
+    const sign = pairSign(relation);
+    const length = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
+    const nx = -(b.y - a.y) / length;
+    const ny = (b.x - a.x) / length;
+    let best: { at: Point; box: Rect; n: number } | null = null;
+    search: for (const off of [0.7, 1]) {
+      for (const t of [0.35, 0.5, 0.25, 0.65, 0.15, 0.75]) {
+        for (const side of [1, -1]) {
+          const spot = {
+            x: Math.round(a.x + (b.x - a.x) * t + nx * side * off * size),
+            y: Math.round(a.y + (b.y - a.y) * t + ny * side * off * size),
+          };
+          const box = textBox(spot, options, sign);
+          const n = conflicts(box);
+          if (best === null || n < best.n) best = { at: spot, box, n };
+          if (n === 0) break search;
         }
       }
-      const placed = best as { at: Point; box: Rect };
-      taken.push(placed.box);
-      return { a, b, sign, at: placed.at };
-    });
+    }
+    const placed = best as { at: Point; box: Rect };
+    taken.push(placed.box);
+    if (key === first)
+      taken.push(boxAround([a, b], lineThickness(ts) + MARK_EDGE_PX + size / 2));
+    laid.set(key, { a, b, sign, at: placed.at });
+  }
+  return sorted.map(([key]) => laid.get(key) as PairDrawn);
 }
+
+/** The box round a corner note's band. */
+export const cornerBox = (at: Drawn, angle: number): Rect =>
+  boxAround(cornerBand(at, angle).band, 0);
 
 /** A pair's connector, its sign drawn apart, over the edges. */
 export function drawConnector(
@@ -336,16 +355,15 @@ export function drawCornerRing(
 const fits = (box: Rect, clear: RingClear, thickness: number, room: Rect): boolean =>
   ringFits(box, clear, thickness, room) !== null;
 
-/** The ring round the pair a step notes, its connector and sign drawn inside.
- * `texts` is every other text the frame shows. */
-export function drawPairRing(
-  dr: GameDrawing,
+/** The rings round the pair a step notes, or `null` where none fits clear of
+ * `texts`, every other text the frame shows. */
+function pairRings(
   at: Drawn,
   pair: PairDrawn,
   thickness: number,
   texts: readonly Rect[],
   room: Rect,
-): void {
+): { rings: { box: Rect; clear: RingClear }[]; fit: boolean } {
   const { a, b, sign } = pair;
   const options = signOptions(at.ts);
   const signed = textBox(pair.at, options, sign);
@@ -379,10 +397,34 @@ export function drawPairRing(
     [{ box: signBox, clear: clearOf(signBox, texts, [signed]) }],
     ends.map((box) => ({ box, clear: clearOf(box, [...texts, signed]) })),
   ];
-  const rings =
-    shapes.find((shape) =>
-      shape.every(({ box, clear }) => fits(box, clear, thickness, room)),
-    ) ?? shapes[0];
+  const found = shapes.find((shape) =>
+    shape.every(({ box, clear }) => fits(box, clear, thickness, room)),
+  );
+  return { rings: found ?? shapes[0], fit: found !== undefined };
+}
+
+/** Whether a ring can be drawn round `pair`. */
+export const pairRingFits = (
+  at: Drawn,
+  pair: PairDrawn,
+  thickness: number,
+  texts: readonly Rect[],
+  room: Rect,
+): boolean => pairRings(at, pair, thickness, texts, room).fit;
+
+/** The ring round the pair a step notes, its connector and sign drawn inside.
+ * `texts` is every other text the frame shows. */
+export function drawPairRing(
+  dr: GameDrawing,
+  at: Drawn,
+  pair: PairDrawn,
+  thickness: number,
+  texts: readonly Rect[],
+  room: Rect,
+): void {
+  const { sign } = pair;
+  const options = signOptions(at.ts);
+  const { rings } = pairRings(at, pair, thickness, texts, room);
   for (const { box, clear } of rings)
     dr.drawRing(box, clear, thickness, {
       room,

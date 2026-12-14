@@ -244,8 +244,8 @@ screen is turned.
 - A plain grid declares `transposeParams: transposeDimensions()`, or passes
   its field pair (`transposeDimensions<UnrulyParams>({ w: "w2", h: "h2" })`).
 - Swap anything else laid out on the grid too (a forced first click).
-- Return `null` for a mode that must not turn (Loopy's
-  `LOOPY_GRIDS[].turns`).
+- Return `null` for a mode that must not turn (a choice's `turns: false`,
+  Loopy's grid types).
 - A game whose size is not two fields takes a flag of its own (a described
   `span` setting's letter, Dominosa's `6t`).
 - A bound on width or height alone needs nothing: the midend never turns to
@@ -517,11 +517,6 @@ state 0. Exemplars: the skeleton's
 - **Accept what your encoder writes and refuse what the grammar has no place
   for.** A parser that skips a character it does not recognize is a second
   spelling of every board, and a player's typo loads.
-- **For the shared run-length grammar** (a value character, or a letter for
-  a run of blanks) use [`engine/game-id/run-length.ts`](../src/engine/game-id/run-length.ts)
-  inside the one parse; when it is that grammar, and what
-  `keepTrailingBlanks` decides, is [`engine-catalog.md`](./engine-catalog.md)
-  § "`run-length.ts` — the letter-run desc grammar".
 
 [`desc-error-games.test.ts`](../src/guards/desc-error-games.test.ts) checks
 from outside: every desc the generator writes loads, every one-edit near
@@ -704,8 +699,8 @@ read [`hints.md`](./hints.md), and for `reference` "The reference aid".
   not add a hook.** `textFormat` returns `string | null`, and the midend and
   the share dialog treat `null` as no text panel for this board. For a
   refinement one game needs, prefer the narrowest change the existing
-  consumers already tolerate. Exemplar: `textFormat` in
-  [`loopy/state.ts`](../src/games/loopy/state.ts).
+  consumers already tolerate. Exemplar: `textOf` in
+  [`fill/game.ts`](../src/engine/fill/game.ts), which has one for squares alone.
 - **A game declares only what the midend needs synchronously and cannot read
   off a method**: `ignoresSecondaryButton`, where the secondary button has
   no action of its own. A touch hold then stays a left press, and a right
@@ -890,9 +885,9 @@ facts the player cannot record teaches nothing the player can reuse
   UX"), whatever the marks look like.
 
 Exemplar: Loopy's corner and pair notes, which are state and moves beside
-the lines (`LoopyState.corners` and `pairs`), entered through
+the lines (a board's `corners` and `pairs`), entered through
 `ui.pencilMode` by tap, drag and keyboard
-([`loopy/notes.ts`](../src/games/loopy/notes.ts)); its hint places them
+([`fill/tiling-notes.ts`](../src/engine/fill/tiling-notes.ts)); its hint places them
 before it cites them.
 
 ## Mistake checking is part of done

@@ -357,7 +357,7 @@ cache it adds no sidecar and erases nothing: `redraw` reads the displayed
 step and draws its marks every frame. It owes the z-order: a mark goes under
 the content it points at, so the content stays legible, and labels go last,
 so nothing covers them. Exemplar:
-[`loopy/render.ts`](../src/games/loopy/render.ts).
+[`fill/tiling-render.ts`](../src/engine/fill/tiling-render.ts).
 
 ### A mark band with `outer: 0` lies inside the tile's clip
 
@@ -1182,7 +1182,7 @@ token's authored dark value first, calculation otherwise, and the game's
 **When a derived dark value is wrong, author the dark value on the role
 with `token(light, dark)`**; do not patch the game. Exemplar: `ruledEdgeColor`
 in [`palette-games.ts`](../src/engine/color/palette-games.ts), used by
-[`loopy/render.ts`](../src/games/loopy/render.ts).
+[`fill/tiling-render.ts`](../src/engine/fill/tiling-render.ts).
 
 ### When a palette guard names your game
 

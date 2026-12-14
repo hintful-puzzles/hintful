@@ -45,6 +45,9 @@ export interface AnySetting extends SettingBase {
 export interface SettingDeal {
   /** Whether the grid is as high as it is wide, so one size gives both. */
   readonly square?: true;
+  /** Where the board is a tiling, the size choice saying which: the kind of
+   * board, which every board's name says. */
+  readonly tiling?: { readonly by: string };
   /** The settings the params give, in their order. */
   readonly settings: readonly AnySetting[];
 }

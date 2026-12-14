@@ -78,7 +78,7 @@ techniques are stated does in TypeScript:
    that the grid is not measured in (Salad's `nums`, Seismic's `mode`).
    A kind given on the squares where the board's array says so is
    `cluesWhere(array, given, value?)`;
-   [`loopy/solver.ts`](../src/games/loopy/solver.ts) deals clues so. The
+   Loopy's numbers are dealt so. The
    board goes on
    the space the module's `units` declare, `describedSpace(units, w, h,
    parts)` (`latinSpace(o)` is a Latin square's), asked for where it is
@@ -684,7 +684,8 @@ description author acts on:
   (`sequence-runs.ts`, `sequence-premises.ts`, `sequence-arrows.ts`), and the
   words are the description's `steps`, every id of `sequence-step-ids.ts`,
   which the compiler requires.
-- **A board may be any tiling** (`space: { tiling: true }`, Loopy's): the
+- **A board may be any tiling** (`space: { tiling: true }`, or
+  `{ by: <setting> }` where a setting's choices name the grid, Loopy's): the
   cells are its dots, the answer sits on its edges, and `faces` and
   `angles` are sorts, so a clue sits on a face. An angle is two edges side
   by side round a dot: `edges(a)`, `apex(a)`, and `angles(c)` or
@@ -706,7 +707,10 @@ description author acts on:
   the ID writes the grid's own description before the clues
   (`engine/fill/tessellation.ts`). A clue may sit at a face. Its deal draws
   a patch and deals on it, and draws an aperiodic patch again where its
-  boards run out (`engine/fill/deal/patches.ts`); `sample.loop` grows its
+  boards run out (`engine/fill/deal/patches.ts`), a board counting against the
+  patch only once the tier finishes it with every clue. Its clues are hidden at
+  the asked tier alone, not the lowest tier first, which finds nothing on some
+  small tilings (`engine/fill/deal/hide.ts`); `sample.loop` grows its
   loop round the grid's faces. Such a board is drawn and printed by
   `engine/fill/tiling-render.ts`, `play.ruledOut` naming the preference that
   shows its ruled-out edges, and played by `engine/fill/tiling-input.ts`:
@@ -761,7 +765,7 @@ description author acts on:
   alike, `{2}` opposite and `{1, 2}` unrelated, `related(e)` the edges
   related to `e`, and `relate(e, f, d)` concludes one. The marks keep the
   relation closed (`EdgeRelation`), so a chain of pairs reads as one, and a
-  hint that cites one names its links (`Relations.path` in `loopy/solver.ts`,
+  hint that cites one names its links (`Relations.path`, called from `engine/fill/tiling-walk.ts`,
   whose chain's keys the firing reports in `Reads.relations`).
 - **A rectangle on the grid is a sort** (Rect's): `rects(c, n)` is the
   rectangles holding cell `c` of `n` cells, or of any size where `n` is 0,
@@ -1754,7 +1758,7 @@ bare role (or a term, to draw that term's elements alone; a sort of the same
 name wins), and a wording's `when` reads each set by the role and the sort
 (`|outlineFace| = 0`). A game whose steps mark several kinds states
 every role this way, so its hint reads each kind by its sort and never by which
-technique fired (Loopy's `outlineOf`, `solver.ts`). **A role of a sort between
+technique fired (a tiling's `outlineOf`, `engine/fill/tiling-walk.ts`). **A role of a sort between
 squares (an edge, a corner, a center) is keyed even alone**
 (`outline: { center: "{at(q)}" }`), and the compiler refuses it bare: a fill
 game draws a bare role on squares, and a dot's outline drawn so would land on

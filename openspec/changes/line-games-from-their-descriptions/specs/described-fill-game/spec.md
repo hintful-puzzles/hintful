@@ -862,6 +862,39 @@ planner step the description leaves unworded.
 - **WHEN** a description names a chain role and words no step for a chain
 - **THEN** it does not compile
 
+### Requirement: A born game's menu may end in a More... group
+
+`play.more` SHALL list boards, each stated as a `variants` board is, that the
+preset menu offers in a "More..." submenu after the rest.
+
+#### Scenario: A rarer tiling
+
+- **WHEN** the `tessellating` fixture's preset menu is read
+- **THEN** its last entry is "More...", holding the board `play.more` names
+
+### Requirement: A born size choice may bound its width alone
+
+A size choice's `bounds` naming `width` SHALL hold the width apart from the
+height, for a tiling whose two sides are not alike.
+
+#### Scenario: A narrow board
+
+- **WHEN** params narrower than their choice's `width` bound are validated
+- **THEN** they are refused by name of the choice, and the same sides swapped
+  are accepted
+
+### Requirement: A born deal on a tiling hides clues at the tier asked for
+
+A deal on a tiling SHALL hide clues from a board at the asked tier alone. On a
+patch with a bound of boards, a draw the tier does not finish with every clue
+SHALL NOT count against that bound, its own run of such draws being bounded.
+
+#### Scenario: A small aperiodic patch
+
+- **WHEN** the `tessellating` fixture deals a small Penrose board at Hard or
+  at Normal
+- **THEN** a board of that tier is dealt, where one is dealt at all
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

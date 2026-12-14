@@ -1,7 +1,7 @@
 ## Next
 
-2.9g, the menu and Loopy's flip. The change is not split:
-design.md § "Decisions" 3 allows it, nothing needs it.
+2.10, Net born, the change's last game, then 3.1 and 3.2. Read Net's gap
+entry against the tree first.
 
 ## 1. Design
 
@@ -147,12 +147,9 @@ reads its gap entry again against its tree and records how much of its
         flip copies Ascent's `steps` unchanged.
   - [x] 2.8h The flip (design.md § "What each flip changed for a player"),
         `keep` holding both shown ends.
-- [ ] 2.9 Loopy born. Read against the tree 2026-12-14: the ladder, rules,
-      callouts and hint words run from the description over `tilingSpace`; the
-      board, deal, ID, drawing, input, notes and hint do not. A board on a
-      tiling is a board beside the square ones, as spans and hubs are: it
-      holds its `Grid`, `spaceOf` gives `tilingSpace` of it, and what draws
-      and aims it is in modules of its own.
+- [x] 2.9 Loopy born. A board on a tiling is a board beside the square ones,
+      as spans and hubs are: it holds its `Grid`, `spaceOf` gives
+      `tilingSpace` of it, and modules of its own draw and aim it.
   - [x] 2.9a The board on a tiling (gaps 1, 4, 5): its `Grid`, the grid
         type as a size choice, the desc `<grid>_<clues>`, answer check,
         Solve and mistakes, on the `tessellating` fixture.
@@ -169,16 +166,8 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.9f The hint (gaps 7, 8): `play.reasoning`, `fill/tiling-walk.ts`
         and `tiling-hint.ts`, notes' gestures, rings and cited notes
         (design.md § "Decisions" 7). The fixture carries Loopy's ladder.
-  - [ ] 2.9g The menu with its "More..." group (gap 4), and the flip. From
-        2.9b: Loopy's `means` compares with `clue(number, at)`, which a derive
-        refuses, so it says `= v`. Its choices state its minima (the longer
-        side too, Floret's and Cairo's), so compare the size refusals' words.
-        `patches.ts`'s 500 boards a patch count every draw, a loop whose full
-        clues are not unique among them, where the hand-written count did not:
-        deal the aperiodic menu boards and the smallest Penrose sizes at each
-        tier before trusting the figure. From 2.9f: Loopy's description takes
-        the fixture's `play.reasoning`, and the frames (notes, rings, the
-        cited color) have been seen as SVG only, so look at them in the app.
+  - [x] 2.9g The menu's "More..." group (gap 4) and the flip (design.md
+        § "What each flip changed for a player").
 - [ ] 2.10 Net born.
 
 ## 3. Judged

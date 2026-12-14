@@ -936,7 +936,8 @@ builds its plan with [`deduceHintPlan`](../src/engine/hint/hint-plan.ts),
 not a loop of its own. Give it the working board (cloned by the caller), a
 `status` and `incomplete` pair, a `next(board)` firing finder, an optional
 `apply`, and the two bounds. Rung order, reason types and sentences stay in
-the game. Exemplar: [`loopy/hint.ts`](../src/games/loopy/hint.ts).
+the game. Exemplar:
+[`fill/sequence-hint.ts`](../src/engine/fill/sequence-hint.ts).
 
 - **`planCap` and a `StepBudget` are separate bounds**: one stops a plan
   running on, the other catches a rule that is not advancing.

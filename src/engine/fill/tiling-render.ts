@@ -65,6 +65,7 @@ import {
 import { lineRun } from "./tiling-input.ts";
 import { cursorCorner } from "./tiling-notes.ts";
 import {
+  cornerBox,
   type Drawn,
   dotRingRadius,
   drawConnector,
@@ -72,6 +73,8 @@ import {
   drawCornerRing,
   drawPairDrag,
   drawPairRing,
+  type PairDrawn,
+  pairRingFits,
   placePairs,
   signOptions,
 } from "./tiling-notes-render.ts";
@@ -411,7 +414,24 @@ export function tilingRender<C extends Clues<C>>(
       if (ringedPair !== undefined && placing?.pair !== undefined)
         shownPairs.set(ringedPair, placing.pair[1]);
       const keys = [...shownPairs.keys()].sort((x, y) => x - y);
-      const laid = placePairs(on, shownPairs, texts);
+      const ringed = keys.indexOf(ringedPair ?? -1);
+      /** Every text but the sign of the pair ringed. */
+      const besides = (signs: readonly PairDrawn[]): Rect[] => [
+        ...texts,
+        ...signs.flatMap((p, k) =>
+          k === ringed ? [] : [textBox(p.at, signOptions(ts), p.sign)],
+        ),
+      ];
+      const bands = [...(b.corners ?? [])].flatMap((mask, angle) =>
+        mask === 0 ? [] : [cornerBox(on, angle)],
+      );
+      let laid = placePairs(on, shownPairs, texts, bands);
+      if (
+        ringed >= 0 &&
+        !pairRingFits(on, laid[ringed], ringThickness(ts), besides(laid), canvas)
+      )
+        laid = placePairs(on, shownPairs, texts, bands, keys[ringed]);
+      const clearOfPair = besides(laid);
       const pairColor = (k: number): number =>
         noteColor(wrongPairs.has(keys[k]), citedPairs.has(keys[k]));
       laid.forEach((p, k) => {
@@ -468,14 +488,8 @@ export function tilingRender<C extends Clues<C>>(
         if (mask !== undefined)
           drawCornerRing(dr, on, angle, mask, ringThickness(ts), texts, canvas);
       }
-      const ringed = keys.indexOf(ringedPair ?? -1);
-      if (ringed >= 0) {
-        const own = textBox(laid[ringed].at, signOptions(ts), laid[ringed].sign);
-        const others = texts.filter(
-          (t) => t.x !== own.x || t.y !== own.y || t.w !== own.w,
-        );
-        drawPairRing(dr, on, laid[ringed], ringThickness(ts), others, canvas);
-      }
+      if (ringed >= 0)
+        drawPairRing(dr, on, laid[ringed], ringThickness(ts), clearOfPair, canvas);
 
       // Over every edge and ring, so a sign is never crossed out.
       laid.forEach((p, k) => {

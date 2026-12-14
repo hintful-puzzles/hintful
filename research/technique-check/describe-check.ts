@@ -3266,11 +3266,11 @@ export async function impossibleKinds(
  */
 export function sizings(d: Description, order: number): Map<string, number>[] {
   // A tiling's boards are the order's tilings, one a board, and only the
-  // square ones where the description's tiling is always the grid of squares.
+  // square ones where the description's tiling is the grid of squares.
   const { tiling } = d.json.space;
   if (tiling !== undefined)
     return (TILINGS[order] ?? []).flatMap(([type], i) =>
-      tiling === true || type === "square" ? [new Map([[TILING_SIZE, i]])] : [],
+      tiling === "square" && type !== "square" ? [] : [new Map([[TILING_SIZE, i]])],
     );
   // A board in blocks no allowed sizes tile (a 3x3 in blocks(2, 2)), or
   // dealt blocks no two sides of 2 or more stand in for, is no board.

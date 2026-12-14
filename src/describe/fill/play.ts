@@ -461,6 +461,7 @@ export function playOf(
     boardTiers,
     boardSkips,
     variants,
+    more,
     bounds,
     plain: _plain,
     wash,
@@ -676,6 +677,7 @@ export function playOf(
       boardTiers,
       boardSkips,
       variants,
+      more,
     }),
     ...boundsOf(json, bounds),
     ...(hintMarks === undefined

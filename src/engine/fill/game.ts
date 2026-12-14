@@ -138,6 +138,11 @@ export interface BornModule<C>
       readonly variations: readonly string[];
       readonly diff: number;
     })[];
+    /** The boards of the "More..." section. */
+    readonly more?: readonly (Board & {
+      readonly variations: readonly string[];
+      readonly diff: number;
+    })[];
   };
   /** What the sizes alone cannot say of a board (`play.bounds`). */
   readonly bounds?: BoardBounds;
@@ -289,6 +294,9 @@ export function fillGame<C extends Clues<C> & object>(
   const boardTiers = module.menu?.tiers ?? [];
   const variants = module.menu?.variants ?? [];
   const skips = module.menu?.skips ?? [];
+  const more = module.menu?.more ?? [];
+  const atTier = (list: typeof variants): FillParams[] =>
+    list.map(({ variations, diff, ...board }) => sized(board, diff, variations));
   const menu: PresetBoards<FillParams> = {
     boards: boards.map((b) => sized(b)),
     ...(boardTiers.length === 0
@@ -302,13 +310,8 @@ export function fillGame<C extends Clues<C> & object>(
     ...(skips.length === 0
       ? {}
       : { skips: (p: FillParams) => skips.find((b) => isBoard(p, b))?.tiers ?? [] }),
-    ...(variants.length === 0
-      ? {}
-      : {
-          variants: variants.map(({ variations, diff, ...board }) =>
-            sized(board, diff, variations),
-          ),
-        }),
+    ...(variants.length === 0 ? {} : { variants: atTier(variants) }),
+    ...(more.length === 0 ? {} : { more: atTier(more) }),
   };
   const notes = play.notes === true;
   const prefs = fillPrefs(module, play);

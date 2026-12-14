@@ -78,6 +78,7 @@ import { type Clues, type FillBoard, type FillModule, spaceOf } from "../fill/bo
 import { encodeDesc } from "../fill/desc.ts";
 import type { FillDeal } from "../fill/game-id.ts";
 import { type FillHintModule, pairPieces } from "../fill/hint.ts";
+import { writeTiling } from "../fill/tessellation.ts";
 import { describeParams } from "../game-id/param-label.ts";
 import { paramsError, UnreadableParams } from "../game-id/params.ts";
 import { statedSentence } from "../hint/stated.ts";
@@ -981,7 +982,11 @@ export function writtenBack(
   const b = read.value as FillBoard<Clues<object>>;
   const module = compiled as unknown as FillModule<Clues<object>>;
   const sp = spaceOf(module, b);
-  return encodeDesc(module, deal, sp, b.dealt);
+  const written = encodeDesc(module, deal, sp, b.dealt);
+  if (deal.tiling === undefined) return written;
+  // A tiling's own description comes before the clues and is read, not kept.
+  const cut = desc.indexOf("_");
+  return writeTiling(cut < 0 ? null : desc.slice(0, cut), written);
 }
 
 /** What of an ID case the game does not do: empty when it holds. What the

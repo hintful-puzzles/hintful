@@ -26,7 +26,7 @@
  *
  * So this asserts the general rule rather than re-listing victims: a game may
  * not declare a name one of the engine's **fact modules** exports —
- * `pointer.ts`, `decimal.ts`, `desc-alphabet.ts` and `run-length.ts`, the
+ * `pointer.ts`, `decimal.ts` and `desc-alphabet.ts`, the
  * modules holding facts no game may restate. The names are
  * derived from each module's actual export list, so a helper added there is
  * guarded the day it lands — nobody has to remember this test exists. The list
@@ -47,7 +47,6 @@ import { describe, expect, it } from "vitest";
 import { PuzzleButton } from "../engine/contract/types.ts";
 import * as decimal from "../engine/game-id/decimal.ts";
 import * as descAlphabet from "../engine/game-id/desc-alphabet.ts";
-import * as runLength from "../engine/game-id/run-length.ts";
 import { puzzleKeyMap } from "../engine/input/key-map.ts";
 import * as pointer from "../engine/input/pointer.ts";
 import { BACKSPACE, DELETE, ESCAPE } from "../engine/input/pointer.ts";
@@ -84,7 +83,6 @@ const FACT_MODULES: readonly Record<string, unknown>[] = [
   pointer,
   decimal,
   descAlphabet,
-  runLength,
 ];
 
 /** The names a game's button goes by where it is compared against a code:
@@ -457,7 +455,6 @@ describe("no game privately restates what an engine fact module owns", () => {
       "isDigit",
       "parseLeadingInt",
       "n2c",
-      "encodeRunLength",
     ])
       expect(exported).toContain(name);
   });

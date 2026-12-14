@@ -318,6 +318,26 @@
         "mirrorEightWays"
       ]
     },
+    "menuBoard": {
+      "type": "object",
+      "required": ["board", "tier"],
+      "additionalProperties": false,
+      "properties": {
+        "board": {
+          "type": "string",
+          "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([A-Za-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
+        },
+        "with": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tier": {
+          "type": "string"
+        }
+      }
+    },
     "sizeBound": {
       "type": "object",
       "minProperties": 1,
@@ -3302,24 +3322,14 @@
               "type": "array",
               "description": "The boards after the menu's grid, one for each modifier: a size, as `boards` writes one, `with` the variations on or a deal setting turned on, each by its name (Keen's multiplication-only), and its tier.",
               "items": {
-                "type": "object",
-                "required": ["board", "with", "tier"],
-                "additionalProperties": false,
-                "properties": {
-                  "board": {
-                    "type": "string",
-                    "pattern": "^[1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?([A-Za-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
-                  },
-                  "with": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
-                  "tier": {
-                    "type": "string"
-                  }
-                }
+                "$ref": "#/$defs/menuBoard"
+              }
+            },
+            "more": {
+              "type": "array",
+              "description": "The boards of a \"More...\" section after the rest, each as `variants` states one (Loopy's rarer tilings).",
+              "items": {
+                "$ref": "#/$defs/menuBoard"
               }
             },
             "links": {
@@ -6877,6 +6887,10 @@
                       },
                       "longer": {
                         "$ref": "#/$defs/sizeBound"
+                      },
+                      "width": {
+                        "$ref": "#/$defs/sizeBound",
+                        "description": "The width alone, of a tiling whose two sides are not alike (Loopy's Penrose kites)."
                       },
                       "tiers": {
                         "type": "object",

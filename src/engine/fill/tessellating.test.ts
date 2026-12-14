@@ -11,6 +11,7 @@ import * as tessellating from "../../generated/engine/testing/fixtures/tessellat
 import { gridNew, gridNewDesc } from "../board/grid/index.ts";
 import { loadVerdict } from "../contract/desc-error.ts";
 import { type HintStep, UI_UPDATE } from "../contract/game.ts";
+import { presetMenu } from "../game-id/param-label.ts";
 import { generateLoop } from "../generate/loopgen.ts";
 import {
   CURSOR_DOWN,
@@ -128,6 +129,38 @@ describe("a fill board on a tiling", () => {
       "solved",
     );
     expect(deal().desc).toBe(desc);
+  });
+
+  it("names the tiling on the menu, with the rarer boards under More...", () => {
+    const menu = presetMenu(game).submenu ?? [];
+    expect(menu[0]?.title).toBe("4x4 Squares Easy");
+    expect(menu.at(-1)?.title).toBe("More...");
+    expect(menu.at(-1)?.submenu?.map((m) => m.title)).toEqual(["5x5 Honeycomb Normal"]);
+  });
+
+  it("bounds a tiling's width apart from its height, and names it in a refusal", () => {
+    const refusal = (params: string) =>
+      game.validateParams?.(game.decodeParams(params), true);
+    expect(refusal("3x5t1de")).toBe("Honeycomb: width must be at least 4.");
+    expect(refusal("5x3t1de")).toBeNull();
+    expect(refusal("3x3t2dn")).toBe("No 3x3 Penrose (rhombs) puzzle is Normal.");
+  });
+
+  // A patch of three faces round a point holds a handful of loops: its clues
+  // are hidden at the asked tier, which pins the board a seed deals.
+  it("deals a small patch hidden from at the tier asked for", () => {
+    const p = game.decodeParams("4x3t2dh");
+    expect(game.newDesc(p, randomNew("x4x3t2dh")).desc).toMatchInlineSnapshot(
+      `"50DDYYCCXY_22a"`,
+    );
+  });
+
+  // Most draws on this patch stop short with every clue, and are not counted
+  // against it: counted, the deal runs out of patches.
+  it("deals a patch whose boards are few among its draws", () => {
+    const p = game.decodeParams("5x3t2dn");
+    const { desc } = game.newDesc(p, randomNew("x5x3t2dn"));
+    expect(loadVerdict(game, p, desc)).toBeNull();
   });
 
   it("refuses an ID short a face, or with a grid its tiling cannot have", () => {

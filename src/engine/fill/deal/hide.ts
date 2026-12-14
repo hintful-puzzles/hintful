@@ -45,7 +45,9 @@ export interface Hide<C> {
    * hidden `last` shows a clue of every value it deals. */
   holds(clues: C, shown: readonly number[]): boolean;
   /** The clues with each of the hidden kinds' that may go hidden; `null`
-   * where the lowest tier does not finish the board with every clue. */
+   * where the lowest tier does not finish the board with every clue. On a
+   * tiling it is hidden from at `tier` alone, and `null` where that does not
+   * finish it. */
   hideUpTo(clues: C, tier: number, forSearch?: boolean): C | null;
 }
 
@@ -299,8 +301,14 @@ export function hideOf<C extends Clues<C>>(cx: DealContext<C>): Hide<C> {
     // the lowest's solve is the cheaper; the deal holds the board to the
     // asked tier once its clues are hidden. Asking the asked tier first cost
     // Mosaic's 8x10 Normal deal a third more (2026-11-23).
-    let from = lowest;
+    // A small patch holds a handful of loops (three faces round a point,
+    // seven), most of them finished by no lower tier: thrown away until
+    // {@link SHORT_OF_LOWEST_RUN} in a row, a 3x3 Penrose (rhombs) Hard deal
+    // drew 30,000 boards and a 4x3 kite/dart Normal one found none
+    // (2026-12-14).
+    let from = cx.tiling === undefined ? lowest : tier;
     if (finishes(clues, from)) cx.shortOfLowest = 0;
+    else if (cx.tiling !== undefined) return null;
     else {
       if (++cx.shortOfLowest < SHORT_OF_LOWEST_RUN) return null;
       from = lowest + 1;

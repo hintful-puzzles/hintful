@@ -1130,6 +1130,15 @@ the note holds what the step places.
   brings that corner to exactly one line
 - **THEN** the step is completed, since the note holds what the step places
 
+### Requirement: Status bar: Loopy counts the clues left
+
+The status line SHALL count the clues the drawn lines do not yet meet.
+
+#### Scenario: A clue met
+
+- **WHEN** a face's edges are all settled and its number holds
+- **THEN** it is no longer counted
+
 ### Requirement: Look: Loopy's cursor is drawn from grid geometry
 
 The cursor SHALL be drawn from grid geometry rather than from a lattice, since

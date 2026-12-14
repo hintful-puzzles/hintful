@@ -291,8 +291,7 @@ const IDIOMS: Record<string, (step: NarratedStep) => boolean> = {
   // met — and the conclusion is then stated in Loopy's own board word, where an
   // edge that is *out* is one ruled out (the same word its other sentences use:
   // "aren't ruled out", "already out"). Endorsed because the sentence is: the
-  // owner settled its words on 2026-09-19, and `loopy/hint-text.ts` records what
-  // each clause is doing and why it says it that way; the "so … :" join is the
+  // owner settled its words on 2026-09-19; the "so … :" join is the
   // engine's form for a look, what follows from it, and the move. Reached only
   // at Hard, so only a walk over the presets menu, not the first preset, hears
   // it.

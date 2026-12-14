@@ -27,7 +27,7 @@ import { loadDescriptionFile } from "./load.ts";
 
 /** Loopy's preference label, which names a setting and not a hint step; a
  * label is the player's to be asked about, so it is left as it is. */
-const SETTING_LABEL = /^name: "Rule out edges that counting has already settled",?$/;
+const SETTING_LABEL = '"Rule out edges that counting has already settled"';
 
 const descriptions = import.meta.glob<string>("../games/*/*.description.yaml", {
   eager: true,
@@ -59,7 +59,7 @@ describe("no hint says a retired phrase", () => {
     const hits = codeLinesMatching(
       HINT_GAMES.map(([id]) => id),
       RETIRED,
-    ).filter((h) => !SETTING_LABEL.test(h.line));
+    ).filter((h) => RETIRED.test(h.line.replaceAll(SETTING_LABEL, "")));
     expect(hits.map((h) => `${h.id}: ${h.line}`)).toEqual([]);
   });
 

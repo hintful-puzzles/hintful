@@ -65,7 +65,6 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `key-labels.ts` — on-screen keypad builders |
 | `game-id/` — descs and params |
 | – `obfuscate.ts` — solution masking in descs |
-| – `run-length.ts` — the letter-run desc grammar |
 | – `fixed-field.ts` — a params field that allows one value |
 | – `wall-runs.ts` — a region layout as a run-length wall list |
 | – `block-structure.ts` — a partition as upstream Keen's block structure |
@@ -466,7 +465,7 @@ save format change.
 Reach for it when the board is a tiling, not a square grid: `Grid`,
 `GridFace`, `GridEdge` and `GridDot` with full incidence, every tiling under
 `tilings/`, and the sizing, params, geometry, trim and desc helpers. **Import the
-barrel, not the parts.** Exemplar: `loopy/state.ts`.
+barrel, not the parts.** Exemplar: `fill/tessellation.ts`.
 
 `gridNewDesc` is the only function that consumes randomness; `gridNew` is a
 pure function of `(type, width, height, desc)`. A new tiling follows four
@@ -547,7 +546,7 @@ the methods' comments name the upstream calls they replace. Exemplar:
 
 `shuffle` for a random order in a generator. Its order deals the boards
 wherever the shuffled order feeds a desc.
-Exemplar: `loopy/generator.ts`.
+Exemplar: `fill/deal/every-set.ts`.
 
 ### `candidate-bits.ts` — one candidate encoding, range-checked
 
@@ -654,28 +653,6 @@ Reach for it when a desc carries the answer: a reversible masking, with
 `bin2hex` and `hex2bin`, so a shared game ID does not spell the answer out.
 Exemplar: `mines/state.ts`.
 
-### `run-length.ts` — the letter-run desc grammar
-
-Reach for it when everything in the desc that is not a run of blanks is a
-single value character. `encodeRunLength(count, emit)` writes it (`a` is one
-blank, `z` is 26, longer runs as repeated `z`s); the game reads it in its
-parse, where which values are legal and the refusal are its own. Exemplar:
-`loopy/state.ts`.
-
-- **`keepTrailingBlanks` is not a style option.** A game whose parse
-  rejects a desc that does not fill the grid exactly must keep the last
-  run, or it refuses its own board. `desc-error-games.test.ts` loads every
-  desc a game's generator writes and catches a disagreement.
-- **Do not extract the letter alphabet on its own.** Games that spell runs
-  by hand disagree about what a letter is worth, where a chunk ends and
-  what `z` means, and those descs are frozen bytes. The header has the
-  measurement.
-- **A richer desc does not use this**: multi-digit numbers, `_` separators,
-  sections whose boundary the caller controls, or decimals that are a
-  second kind of run. Use `desc-reader.ts`.
-- **A desc is a player promise.** `run-length.test.ts` pins the bytes at
-  every run boundary.
-
 ### `fixed-field.ts` — a params field that allows one value
 
 Reach for it to ask whether a `paramConfig` field offers a choice.
@@ -707,9 +684,8 @@ Exemplar: the `blocks` id segment (`engine/fill/segments/blocks.ts`).
 Reach for it when your desc is sparse marks of two kinds.
 `writeDotRuns(s, kindAt)` and `readDotRuns(r, s, place)`: one letter per
 dot, its offset the blanks before it and its case the dot's kind. The
-reader takes the `DescReader`, so it sits inside a game's one parse. **It
-is not `run-length.ts`'s grammar**: a letter is a run and a value, and a
-chunk is 25. A grammar that writes every chunk in lowercase, or ends at the
+reader takes the `DescReader`, so it sits inside a game's one parse. Here
+a letter is a run and a value, and a chunk is 25. A grammar that writes every chunk in lowercase, or ends at the
 last dot with no closing letter, is a different one again (Galaxies').
 Exemplar: the `dots` id segment (`engine/fill/segments/dots.ts`).
 
@@ -1647,7 +1623,7 @@ toward the cells a named clue holds at.
 Its order deals the boards; its header records the draw order. A `bias`
 callback's only observable effect is its return value, so one that
 recomputes from scratch on each call deals what an incremental one would,
-and is far simpler. Exemplar: `loopy/generator.ts`.
+and is far simpler. Exemplar: `fill/loop-sample.ts`.
 
 ### `patch.ts` — which patch of a tiling a deal is given
 
@@ -1769,7 +1745,7 @@ Exemplar: `engine/fill/board.ts`; the guide is
 
 `ladderWalk` is a hint's walk over a ladder's firings for a game with no
 notes, one firing a call, the next chosen through `hint-frontier.ts`.
-`Taken` is a firing it took. Exemplar: `loopy/solver.ts`; see
+`Taken` is a firing it took. Exemplar: `fill/tiling-walk.ts`; see
 [`hints.md`](./hints.md) § "Recording the deduction".
 
 ### `position-runtime.ts` — what a planning game's compiled rules give
@@ -1948,7 +1924,7 @@ a time; a described game's plan loop is the engine's.
 firing, apply it, record it". The rung order, the reason type and the
 sentences stay the game's. It takes a `planCap`, which bounds what the
 player is shown, and a `StepBudget`, which bounds non-termination.
-Exemplar: `src/games/loopy/hint.ts`.
+Exemplar: `engine/fill/sequence-hint.ts`.
 
 `showable(board, firing)` hides a firing, and the result's `hidden` counts
 them ([`hints.md`](./hints.md) § "Show only what the board does not

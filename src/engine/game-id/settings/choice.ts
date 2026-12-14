@@ -231,11 +231,13 @@ export const choice: SettingKind<ChoiceSetting> = {
       choices: s.choices.map((c) => c.name),
       ...(Object.keys(only).length === 0 ? {} : { only }),
       doc: s.doc,
+      // A board's tiling is what kind of board it is, said beside the size
+      // of every one; any other choice is said where it is not the usual.
       label: {
-        slot: "tail",
+        slot: cx.deal.tiling?.by === s.id ? "kind" : "tail",
         words: (p) => {
           const v = get(p);
-          if (v === cx.usual(p, s.id)) return null;
+          if (cx.deal.tiling?.by !== s.id && v === cx.usual(p, s.id)) return null;
           const c = s.choices[v];
           return c === undefined ? null : (c.words ?? c.name);
         },

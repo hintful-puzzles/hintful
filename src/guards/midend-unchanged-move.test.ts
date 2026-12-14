@@ -270,11 +270,10 @@ describe("an input answered as nothing happened", () => {
 });
 
 describe("a save that holds a move that changed nothing", () => {
-  /** Written by the build before the midend kept such a move out
-   * (2026-10-10): Loopy, Right, Backspace, Enter. The first move sets an
-   * undecided edge to undecided. */
+  /** As written by a build before the midend kept such a move out: Loopy, two
+   * edits of edge 0, the first setting an undecided edge to undecided. */
   const SAVE =
-    '{"v":3,"puzzleId":"loopy","params":"10x10t0de","desc":"3c1b21b312b11e2a3a32a3b212d22d3a222a32b02a230a2b0a3b2b10b1h31123a22e","moves":[{"kind":"set","ops":[{"edge":0,"state":1}]},{"kind":"set","ops":[{"edge":0,"state":0}]}],"pos":2,"timerElapsed":0,"cheated":false}';
+    '{"v":3,"puzzleId":"loopy","params":"10x10t0de","desc":"3c1b21b312b11e2a3a32a3b212d22d3a222a32b02a230a2b0a3b2b10b1h31123a22e","moves":[{"set":[0,0]},{"set":[0,1]}],"pos":2,"timerElapsed":0,"cheated":false}';
 
   it("loads to the same board, with each move where the save has it", () => {
     const loopy = getTsGame("loopy");

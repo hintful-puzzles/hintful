@@ -908,8 +908,8 @@ at all.
   stage's result can carry the tier, and how many tries such a result needs.
   Key the count on the drawn thing's shape and not its size, read which
   shapes fail, and refuse only the sizes whose every draw is a failing
-  shape. Exemplar: `PATCH_BOARDS` in
-  [`loopy/generator.ts`](../src/games/loopy/generator.ts).
+  shape. Exemplar: `PATCH_BOARDS`
+  in [`fill/deal/patches.ts`](../src/engine/fill/deal/patches.ts).
 - **Grade the board as it will be dealt.** Where a generator's working state
   is not what `newState` builds, the gate measures a neighbor of the board,
   which is safe only if the solver's verdict does not depend on the

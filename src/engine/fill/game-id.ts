@@ -483,9 +483,10 @@ export function fillParams(
     puzzleWords(
       cx,
       p,
-      rulesetChoices(deal)
-        .map((s) => s.choices[choiceOf(s, p)]?.name ?? "")
-        .join(" "),
+      [
+        ...(deal.tiling === undefined ? [] : [tilingChoice(deal, p).name]),
+        ...rulesetChoices(deal).map((s) => s.choices[choiceOf(s, p)]?.name ?? ""),
+      ].join(" "),
     );
   const itemsOf = (after: "size" | "tier") =>
     placed(after).flatMap((s) => kindOf(s).items(s, cx));

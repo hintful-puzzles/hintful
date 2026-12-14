@@ -1,0 +1,867 @@
+# Loopy's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards as they
+# are played.
+#
+# A value is an edge's: 1 a line of the loop, 2 none.
+
+values:
+  line: 1
+  cross: 2
+
+hint:
+  params:
+    - {w: 7, h: 7, diff: 3}
+  pins:
+    # Held on 1146 of 1545 positions walked.
+    deadEnd:
+      id: "7x7t0dh:32221f2a3a22b2d31a2a12a0a13a2a2b3b3a2a"
+      moves:
+        - {set: [62, 2, 74, 2, 76, 2, 77, 2]}
+        - {corner: [1, 6]}
+        - {set: [0, 1, 3, 1]}
+        - {corner: [121, 6]}
+        - {set: [59, 1, 60, 1]}
+        - {set: [47, 2, 61, 2]}
+    # Held on 1535 of 1545 positions walked.
+    lineContinues:
+      id: "7x7t0dh:b2b112a2a123b221a1a1a32a11b21a2b1c121a33b"
+      moves:
+        - {corner: [41, 3]}
+        - {set: [19, 2, 20, 2]}
+        - {corner: [35, 3]}
+        - {set: [16, 2, 17, 2]}
+        - {set: [21, 1]}
+    # Held on 1487 of 1545 positions walked.
+    dotFull:
+      id: "7x7t0dh:c3b33a22a3a11b1a2a221a3a3a32b12g3a332a"
+      moves:
+        - {corner: [41, 6]}
+        - {set: [19, 1, 20, 1]}
+        - {corner: [34, 6]}
+        - {corner: [67, 3]}
+        - {set: [34, 1]}
+        - {set: [31, 1]}
+    # Held on 1489 of 1545 positions walked.
+    clueFull: "7x7t0dh:a1b33b21a2b2b23a3c0c2a3a213c2d2a12a2"
+    # Held on 1471 of 1545 positions walked.
+    clueStarved:
+      id: "7x7t0dh:d2b32a22a2a1c1b322011a0f32a1f12a"
+      moves:
+        - {set: [47, 2, 59, 2, 61, 2, 62, 2]}
+        - {set: [56, 2, 67, 2, 70, 2, 71, 2]}
+    # Held on 613 of 1545 positions walked.
+    clueBlockedPair:
+      id: "7x7t0dh:21a21d1a3a32a2a1a3c122e22a2a23a2a2a1a22a"
+      moves:
+        - {corner: [96, 6]}
+        - {corner: [127, 3]}
+        - {corner: [122, 6]}
+        - {corner: [153, 3]}
+        - {corner: [148, 6]}
+        - {corner: [179, 3]}
+        - {set: [90, 1]}
+        - {set: [87, 1]}
+        - {set: [88, 2, 102, 2]}
+        - {corner: [200, 3]}
+        - {corner: [200, 2]}
+        - {corner: [179, 2]}
+        - {corner: [148, 2]}
+        - {corner: [153, 2]}
+        - {corner: [122, 2]}
+        - {corner: [127, 2]}
+        - {corner: [96, 2]}
+        - {set: [36, 1]}
+        - {set: [50, 1]}
+        - {set: [35, 2]}
+        - {set: [21, 1, 33, 1]}
+        - {set: [20, 1]}
+        - {set: [19, 1]}
+        - {set: [17, 2, 18, 2]}
+        - {set: [16, 1]}
+        - {set: [34, 2, 48, 2]}
+        - {set: [51, 1]}
+        - {set: [65, 2]}
+        - {corner: [29, 6]}
+        - {set: [15, 2]}
+        - {set: [29, 1, 31, 1, 32, 1]}
+        - {set: [44, 2, 46, 2, 47, 2]}
+        - {set: [14, 1]}
+        - {set: [11, 2, 13, 2]}
+        - {set: [10, 2]}
+        - {set: [8, 1, 12, 1]}
+        - {set: [7, 1]}
+        - {set: [9, 2, 27, 2]}
+        - {set: [30, 2]}
+        - {corner: [11, 6]}
+        - {set: [6, 2]}
+        - {set: [1, 2]}
+        - {corner: [1, 6]}
+        - {set: [0, 1, 3, 1]}
+        - {set: [2, 2]}
+        - {set: [22, 2]}
+        - {set: [4, 1]}
+        - {set: [5, 2]}
+        - {set: [25, 2]}
+        - {set: [28, 1]}
+        - {set: [24, 1]}
+        - {set: [42, 1]}
+        - {set: [40, 2, 43, 2]}
+        - {set: [26, 1]}
+        - {corner: [90, 6]}
+        - {set: [59, 2]}
+        - {set: [61, 1, 62, 1]}
+        - {set: [45, 2]}
+        - {set: [57, 1]}
+        - {set: [60, 2]}
+        - {set: [49, 1]}
+        - {set: [63, 2, 64, 2]}
+        - {set: [74, 1]}
+        - {set: [76, 2, 77, 2]}
+        - {set: [78, 1, 79, 1]}
+        - {set: [66, 1]}
+        - {set: [80, 1]}
+        - {set: [91, 1]}
+        - {set: [93, 2, 94, 2]}
+        - {set: [81, 2]}
+        - {set: [95, 1]}
+        - {corner: [213, 2]}
+        - {corner: [208, 3]}
+        - {corner: [208, 2]}
+        - {corner: [75, 2]}
+        - {corner: [79, 3]}
+        - {corner: [79, 2]}
+        - {set: [54, 1]}
+        - {set: [101, 1]}
+        - {corner: [197, 2]}
+        - {corner: [166, 3]}
+        - {corner: [166, 2]}
+        - {set: [84, 1]}
+        - {set: [105, 1]}
+        - {set: [103, 1]}
+        - {set: [100, 2]}
+        - {corner: [221, 2]}
+        - {pair: [10862, 2]}
+        - {pair: [10860, 1]}
+        - {pair: [12431, 1]}
+        - {pair: [10863, 2]}
+        - {pair: [12207, 2]}
+        - {set: [109, 1]}
+        - {corner: [215, 3]}
+        - {corner: [184, 6]}
+        - {corner: [181, 3]}
+        - {set: [75, 1]}
+        - {set: [89, 2]}
+        - {set: [72, 2, 73, 2]}
+        - {set: [85, 1]}
+        - {set: [58, 1]}
+        - {set: [86, 1]}
+        - {corner: [195, 3]}
+        - {corner: [199, 6]}
+        - {set: [98, 1, 99, 1]}
+        - {set: [83, 2, 97, 2]}
+        - {set: [82, 1]}
+        - {set: [68, 2]}
+        - {set: [69, 1]}
+        - {set: [53, 2]}
+        - {set: [71, 2]}
+        - {set: [67, 1]}
+        - {set: [70, 1]}
+        - {set: [55, 2, 56, 2]}
+        - {set: [41, 2]}
+        - {set: [52, 1]}
+        - {set: [37, 2]}
+    # Held on 1049 of 1545 positions walked.
+    clueOneShort:
+      id: "7x7t0dh:a32a1a3b121a2a3a22g0b2b32b222d33b11"
+      moves:
+        - {set: [49, 2, 61, 2, 63, 2, 64, 2]}
+        - {corner: [41, 6]}
+        - {set: [19, 1, 20, 1]}
+        - {corner: [153, 6]}
+        - {set: [62, 1, 76, 1]}
+        - {corner: [148, 6]}
+        - {corner: [179, 3]}
+        - {corner: [174, 6]}
+        - {corner: [205, 3]}
+        - {set: [103, 1]}
+    # Held on 1465 of 1545 positions walked.
+    earlyLoop:
+      id: "7x7t0dh:d2b32a22a2a1c1b322011a0f32a1f12a"
+      moves:
+        - {set: [47, 2, 59, 2, 61, 2, 62, 2]}
+        - {set: [56, 2, 67, 2, 70, 2, 71, 2]}
+        - {set: [41, 1, 52, 1, 55, 1]}
+        - {set: [26, 2, 37, 2, 40, 2]}
+        - {set: [82, 1, 85, 1, 86, 1]}
+        - {set: [53, 1]}
+        - {set: [58, 1]}
+        - {set: [43, 2, 57, 2]}
+        - {set: [45, 1, 60, 1]}
+        - {set: [42, 1]}
+        - {set: [44, 1]}
+        - {set: [74, 1]}
+        - {set: [68, 1]}
+        - {set: [73, 1]}
+        - {set: [87, 2, 88, 2]}
+        - {set: [38, 2]}
+        - {set: [72, 2]}
+        - {set: [75, 1]}
+        - {set: [77, 2, 89, 2]}
+        - {set: [83, 2, 97, 2]}
+        - {set: [100, 2]}
+    # Held on 676 of 1545 positions walked.
+    clueBound:
+      id: "7x7t0dh:a332a132111b22d1a2c2a2321311f1a3b2a3a"
+      moves:
+        - {corner: [41, 6]}
+        - {set: [19, 1, 20, 1]}
+        - {corner: [35, 6]}
+    # Held on 473 of 1545 positions walked.
+    cornerOther:
+      id: "7x7t0dh:a32a1a3b121a2a3a22g0b2b32b222d33b11"
+      moves:
+        - {set: [49, 2, 61, 2, 63, 2, 64, 2]}
+        - {corner: [41, 6]}
+        - {set: [19, 1, 20, 1]}
+        - {corner: [153, 6]}
+        - {set: [62, 1, 76, 1]}
+        - {corner: [148, 6]}
+        - {corner: [179, 3]}
+        - {corner: [174, 6]}
+        - {corner: [205, 3]}
+        - {set: [103, 1]}
+        - {set: [86, 1, 97, 1]}
+        - {set: [102, 1]}
+        - {set: [82, 2, 83, 2]}
+        - {set: [105, 2]}
+    # Held on 535 of 1545 positions walked.
+    cornerBoth:
+      id: "7x7t0dh:c3b33a22a3a11b1a2a221a3a3a32b12g3a332a"
+      moves:
+        - {corner: [41, 6]}
+    # Held on 995 of 1545 positions walked.
+    cornerExit:
+      id: "7x7t0dh:a332a132111b22d1a2c2a2321311f1a3b2a3a"
+      moves:
+        - {corner: [41, 6]}
+        - {set: [19, 1, 20, 1]}
+        - {corner: [35, 6]}
+        - {set: [18, 2]}
+        - {set: [14, 2]}
+        - {corner: [34, 3]}
+        - {corner: [34, 2]}
+    # Held on 132 of 1545 positions walked.
+    matchingPair:
+      id: "7x7t0dh:a332a132111b22d1a2c2a2321311f1a3b2a3a"
+      moves:
+        - {corner: [41, 6]}
+        - {set: [19, 1, 20, 1]}
+        - {corner: [35, 6]}
+        - {set: [18, 2]}
+        - {set: [14, 2]}
+        - {corner: [34, 3]}
+        - {corner: [34, 2]}
+        - {set: [33, 1]}
+        - {corner: [71, 6]}
+        - {set: [36, 2]}
+        - {corner: [97, 6]}
+        - {set: [49, 2]}
+        - {set: [46, 2]}
+        - {corner: [199, 6]}
+        - {set: [98, 1, 99, 1]}
+        - {corner: [149, 6]}
+        - {corner: [118, 3]}
+        - {corner: [123, 6]}
+        - {set: [47, 1, 61, 1]}
+        - {set: [59, 2, 62, 2]}
+        - {corner: [128, 6]}
+        - {set: [78, 2]}
+        - {set: [79, 2]}
+        - {set: [60, 1, 74, 1]}
+        - {set: [76, 2, 77, 2]}
+        - {set: [64, 1]}
+        - {set: [91, 2]}
+        - {corner: [126, 2]}
+        - {corner: [131, 3]}
+        - {corner: [131, 2]}
+        - {set: [50, 1]}
+        - {set: [35, 1]}
+        - {set: [21, 2]}
+        - {set: [17, 1]}
+        - {set: [16, 2]}
+        - {set: [13, 2]}
+        - {pair: [1131, 1]}
+        - {pair: [908, 1]}
+        - {pair: [1035, 1]}
+    # Held on 1010 of 1545 positions walked.
+    pairChain:
+      id: "7x7t0dh:a32a1a3b121a2a3a22g0b2b32b222d33b11"
+      moves:
+        - {set: [49, 2, 61, 2, 63, 2, 64, 2]}
+        - {corner: [41, 6]}
+        - {set: [19, 1, 20, 1]}
+        - {corner: [153, 6]}
+        - {set: [62, 1, 76, 1]}
+        - {corner: [148, 6]}
+        - {corner: [179, 3]}
+        - {corner: [174, 6]}
+        - {corner: [205, 3]}
+        - {set: [103, 1]}
+        - {set: [86, 1, 97, 1]}
+        - {set: [102, 1]}
+        - {set: [82, 2, 83, 2]}
+        - {set: [105, 2]}
+        - {set: [88, 2]}
+        - {set: [100, 1]}
+        - {set: [101, 2]}
+        - {set: [98, 1]}
+        - {set: [99, 1]}
+        - {set: [84, 1]}
+        - {set: [85, 2]}
+        - {set: [71, 1]}
+        - {set: [73, 1, 87, 1]}
+        - {set: [70, 2]}
+        - {set: [72, 2, 75, 2]}
+        - {set: [90, 2]}
+        - {set: [89, 1]}
+        - {set: [68, 2]}
+        - {set: [67, 1]}
+        - {set: [56, 2]}
+        - {set: [69, 1]}
+        - {set: [53, 2]}
+        - {set: [52, 1]}
+        - {set: [26, 1, 40, 1]}
+        - {set: [54, 1]}
+        - {set: [25, 2, 28, 2]}
+        - {set: [38, 2]}
+        - {set: [39, 1]}
+        - {corner: [223, 3]}
+        - {set: [110, 2, 111, 2]}
+        - {corner: [219, 3]}
+        - {set: [108, 2, 109, 2]}
+        - {set: [96, 1]}
+        - {set: [95, 1]}
+        - {pair: [1035, 2]}
+        - {corner: [55, 6]}
+        - {corner: [55, 2]}
+        - {corner: [16, 6]}
+        - {corner: [16, 2]}
+        - {pair: [908, 2]}
+        - {pair: [5199, 1]}
+        - {pair: [3628, 1]}
+        - {pair: [3278, 1]}
+        - {pair: [1371, 1]}
+    # Held on 87 of 1545 positions walked.
+    parityClue:
+      id: "7x7t0dh:2d2b23a3112b01a1a21a132a121b2a2c1f2a"
+      moves:
+        - {set: [30, 2, 42, 2, 44, 2, 45, 2]}
+        - {corner: [57, 6]}
+        - {set: [27, 1, 28, 1]}
+        - {corner: [53, 3]}
+        - {corner: [12, 6]}
+        - {corner: [58, 6]}
+        - {set: [29, 1, 32, 1]}
+        - {set: [46, 2, 47, 2]}
+        - {set: [59, 2]}
+        - {corner: [62, 6]}
+        - {set: [18, 2]}
+        - {set: [33, 2]}
+        - {corner: [63, 3]}
+        - {corner: [63, 2]}
+        - {set: [14, 1]}
+        - {corner: [35, 3]}
+        - {corner: [35, 2]}
+        - {corner: [98, 6]}
+        - {set: [49, 1, 61, 1]}
+        - {set: [62, 2]}
+        - {corner: [129, 6]}
+        - {corner: [129, 2]}
+        - {corner: [115, 3]}
+        - {set: [43, 2, 57, 2]}
+        - {corner: [110, 6]}
+        - {corner: [110, 2]}
+        - {corner: [141, 6]}
+        - {set: [71, 2]}
+        - {set: [67, 2]}
+        - {corner: [149, 3]}
+        - {set: [60, 2, 74, 2]}
+        - {corner: [5, 3]}
+        - {corner: [1, 6]}
+        - {set: [0, 1, 3, 1]}
+        - {set: [1, 2, 2, 2]}
+        - {set: [4, 1]}
+        - {set: [24, 1]}
+        - {set: [6, 1, 22, 1]}
+        - {set: [25, 2, 26, 2]}
+        - {set: [9, 1]}
+        - {set: [40, 1]}
+        - {set: [5, 2]}
+        - {set: [7, 1]}
+        - {set: [8, 2, 12, 2]}
+        - {set: [10, 1]}
+        - {corner: [75, 2]}
+        - {corner: [79, 3]}
+        - {corner: [79, 2]}
+        - {corner: [111, 2]}
+        - {corner: [104, 3]}
+        - {corner: [104, 2]}
+        - {set: [53, 1]}
+        - {set: [54, 1]}
+        - {set: [69, 2]}
+        - {corner: [132, 3]}
+        - {set: [19, 1]}
+        - {set: [20, 1]}
+        - {corner: [71, 6]}
+        - {set: [36, 2]}
+        - {corner: [163, 6]}
+        - {corner: [132, 2]}
+        - {corner: [163, 2]}
+        - {set: [95, 1]}
+        - {pair: [6218, 2]}
+        - {corner: [27, 2]}
+        - {corner: [22, 2]}
+        - {corner: [26, 2]}
+        - {pair: [1809, 2]}
+        - {pair: [1711, 2]}
+        - {pair: [3506, 2]}
+        - {pair: [2387, 2]}
+        - {pair: [1247, 2]}
+        - {pair: [1472, 2]}
+        - {pair: [1245, 2]}
+        - {pair: [1925, 1]}
+        - {pair: [3856, 1]}
+        - {pair: [3970, 1]}
+        - {pair: [2402, 2]}
+        - {pair: [1954, 2]}
+        - {pair: [1842, 1]}
+        - {pair: [1506, 2]}
+        - {pair: [1282, 1]}
+        - {pair: [1730, 2]}
+        - {pair: [3522, 1]}
+        - {pair: [3858, 2]}
+        - {pair: [5426, 2]}
+    # Held on 529 of 1545 positions walked.
+    parityDot:
+      id: "7x7t0dh:a3a1b1b2c1b22a3e02b2c32a2a21c223223"
+      moves:
+        - {set: [47, 2, 59, 2, 61, 2, 62, 2]}
+        - {corner: [13, 6]}
+        - {corner: [41, 3]}
+        - {set: [19, 2, 20, 2]}
+        - {corner: [71, 3]}
+        - {set: [21, 2, 35, 2]}
+        - {set: [17, 1]}
+        - {set: [16, 1]}
+        - {corner: [92, 6]}
+        - {set: [46, 1, 49, 1]}
+        - {corner: [128, 6]}
+        - {set: [64, 1, 76, 1]}
+        - {set: [63, 2]}
+        - {corner: [132, 2]}
+        - {corner: [163, 3]}
+        - {corner: [163, 2]}
+        - {corner: [223, 6]}
+        - {set: [110, 1, 111, 1]}
+        - {corner: [18, 3]}
+        - {corner: [57, 6]}
+        - {corner: [60, 3]}
+        - {corner: [91, 6]}
+        - {set: [44, 1, 45, 1]}
+        - {set: [30, 2, 42, 2]}
+        - {set: [27, 1, 28, 1]}
+        - {set: [9, 2, 25, 2]}
+        - {corner: [16, 6]}
+        - {set: [10, 2]}
+        - {set: [11, 2]}
+        - {set: [13, 2]}
+        - {set: [14, 1]}
+        - {set: [18, 2]}
+        - {set: [33, 1]}
+        - {set: [36, 2]}
+        - {set: [50, 2]}
+        - {set: [5, 1, 6, 1]}
+        - {corner: [9, 3]}
+        - {corner: [9, 2]}
+        - {set: [0, 1]}
+        - {set: [3, 1]}
+        - {set: [95, 1]}
+        - {set: [96, 2]}
+        - {set: [108, 1]}
+        - {set: [109, 2]}
+        - {corner: [188, 6]}
+        - {corner: [188, 2]}
+        - {corner: [185, 6]}
+        - {set: [77, 2]}
+        - {set: [89, 2]}
+        - {pair: [11979, 1]}
+        - {pair: [10408, 1]}
+    # Held on 633 of 1545 positions walked.
+    related: "7x7t0dh:a1b33b21a2b2b23a3c0c2a3a213c2d2a12a2"
+    # Held on 1156 of 1545 positions walked.
+    cornerFromClue: "7x7t0dh:c3b33a22a3a11b1a2a221a3a3a32b12g3a332a"
+    # Held on 1182 of 1545 positions walked.
+    cornerAtDot:
+      id: "7x7t0dh:a332a132111b22d1a2c2a2321311f1a3b2a3a"
+      moves:
+        - {corner: [41, 6]}
+        - {set: [19, 1, 20, 1]}
+    # Held on 1039 of 1545 positions walked.
+    cornerAcross:
+      id: "7x7t0dh:21a21d1a3a32a2a1a3c122e22a2a23a2a2a1a22a"
+      moves:
+        - {corner: [96, 6]}
+    # Held on 876 of 1545 positions walked.
+    cornerOppositeExit:
+      id: "7x7t0dh:a1b33b21a2b2b23a3c0c2a3a213c2d2a12a2"
+      moves:
+        - {set: [45, 2, 57, 2, 59, 2, 60, 2]}
+        - {corner: [88, 6]}
+        - {set: [44, 1, 47, 1]}
+        - {corner: [60, 6]}
+        - {corner: [60, 2]}
+        - {corner: [28, 6]}
+    # Held on 734 of 1545 positions walked.
+    cornerFromPair:
+      id: "7x7t0dh:a1b33b21a2b2b23a3c0c2a3a213c2d2a12a2"
+      moves:
+        - {set: [45, 2, 57, 2, 59, 2, 60, 2]}
+        - {corner: [88, 6]}
+        - {set: [44, 1, 47, 1]}
+        - {corner: [60, 6]}
+        - {corner: [60, 2]}
+        - {corner: [28, 6]}
+        - {corner: [57, 6]}
+        - {set: [9, 2]}
+        - {set: [25, 2]}
+        - {corner: [13, 3]}
+        - {set: [5, 2, 6, 2]}
+        - {set: [22, 1, 26, 1]}
+        - {set: [23, 2, 37, 2]}
+        - {set: [38, 1, 39, 1]}
+        - {set: [24, 1]}
+        - {set: [54, 2]}
+        - {corner: [9, 3]}
+        - {corner: [9, 2]}
+        - {corner: [145, 6]}
+        - {set: [58, 1, 72, 1]}
+        - {corner: [63, 3]}
+        - {corner: [58, 3]}
+        - {corner: [63, 2]}
+        - {corner: [28, 2]}
+        - {set: [16, 1]}
+        - {set: [11, 1, 15, 1]}
+        - {set: [17, 1]}
+        - {set: [12, 2, 29, 2]}
+        - {set: [19, 2]}
+        - {set: [20, 2]}
+        - {set: [31, 2]}
+        - {set: [32, 1]}
+        - {set: [46, 2]}
+        - {set: [34, 1]}
+        - {set: [50, 1, 51, 1]}
+        - {set: [30, 2]}
+        - {set: [42, 1]}
+        - {set: [43, 1]}
+        - {set: [65, 2]}
+        - {corner: [72, 6]}
+        - {corner: [161, 6]}
+        - {set: [66, 1, 80, 1]}
+        - {corner: [69, 3]}
+        - {set: [33, 2]}
+        - {set: [0, 1]}
+        - {set: [3, 1]}
+        - {set: [2, 2]}
+        - {set: [1, 1]}
+        - {set: [4, 2]}
+        - {set: [7, 2]}
+        - {corner: [156, 6]}
+        - {corner: [156, 2]}
+        - {corner: [187, 6]}
+        - {corner: [187, 2]}
+        - {pair: [8941, 2]}
+        - {pair: [7018, 1]}
+        - {pair: [8589, 1]}
+        - {pair: [12431, 1]}
+        - {pair: [10860, 1]}
+        - {pair: [8939, 1]}
+        - {pair: [10510, 1]}
+        - {pair: [10285, 2]}
+        - {pair: [10286, 2]}
+    # Held on 528 of 1545 positions walked.
+    pairAtClue:
+      id: "7x7t0dh:a32a1a3b121a2a3a22g0b2b32b222d33b11"
+      moves:
+        - {set: [49, 2, 61, 2, 63, 2, 64, 2]}
+        - {corner: [41, 6]}
+        - {set: [19, 1, 20, 1]}
+        - {corner: [153, 6]}
+        - {set: [62, 1, 76, 1]}
+        - {corner: [148, 6]}
+        - {corner: [179, 3]}
+        - {corner: [174, 6]}
+        - {corner: [205, 3]}
+        - {set: [103, 1]}
+        - {set: [86, 1, 97, 1]}
+        - {set: [102, 1]}
+        - {set: [82, 2, 83, 2]}
+        - {set: [105, 2]}
+        - {set: [88, 2]}
+        - {set: [100, 1]}
+        - {set: [101, 2]}
+        - {set: [98, 1]}
+        - {set: [99, 1]}
+        - {set: [84, 1]}
+        - {set: [85, 2]}
+        - {set: [71, 1]}
+        - {set: [73, 1, 87, 1]}
+        - {set: [70, 2]}
+        - {set: [72, 2, 75, 2]}
+        - {set: [90, 2]}
+        - {set: [89, 1]}
+        - {set: [68, 2]}
+        - {set: [67, 1]}
+        - {set: [56, 2]}
+        - {set: [69, 1]}
+        - {set: [53, 2]}
+        - {set: [52, 1]}
+        - {set: [26, 1, 40, 1]}
+        - {set: [54, 1]}
+        - {set: [25, 2, 28, 2]}
+        - {set: [38, 2]}
+        - {set: [39, 1]}
+        - {corner: [223, 3]}
+        - {set: [110, 2, 111, 2]}
+        - {corner: [219, 3]}
+        - {set: [108, 2, 109, 2]}
+        - {set: [96, 1]}
+        - {set: [95, 1]}
+    # Held on 898 of 1545 positions walked.
+    pairAtDot:
+      id: "7x7t0dh:a332a132111b22d1a2c2a2321311f1a3b2a3a"
+      moves:
+        - {corner: [41, 6]}
+        - {set: [19, 1, 20, 1]}
+        - {corner: [35, 6]}
+        - {set: [18, 2]}
+        - {set: [14, 2]}
+        - {corner: [34, 3]}
+        - {corner: [34, 2]}
+        - {set: [33, 1]}
+        - {corner: [71, 6]}
+        - {set: [36, 2]}
+        - {corner: [97, 6]}
+        - {set: [49, 2]}
+        - {set: [46, 2]}
+        - {corner: [199, 6]}
+        - {set: [98, 1, 99, 1]}
+        - {corner: [149, 6]}
+        - {corner: [118, 3]}
+        - {corner: [123, 6]}
+        - {set: [47, 1, 61, 1]}
+        - {set: [59, 2, 62, 2]}
+        - {corner: [128, 6]}
+        - {set: [78, 2]}
+        - {set: [79, 2]}
+        - {set: [60, 1, 74, 1]}
+        - {set: [76, 2, 77, 2]}
+        - {set: [64, 1]}
+        - {set: [91, 2]}
+        - {corner: [126, 2]}
+        - {corner: [131, 3]}
+        - {corner: [131, 2]}
+        - {set: [50, 1]}
+        - {set: [35, 1]}
+        - {set: [21, 2]}
+        - {set: [17, 1]}
+        - {set: [16, 2]}
+        - {set: [13, 2]}
+    # Held on 1021 of 1545 positions walked.
+    pairAtCorner:
+      id: "7x7t0dh:a32a1a3b121a2a3a22g0b2b32b222d33b11"
+      moves:
+        - {set: [49, 2, 61, 2, 63, 2, 64, 2]}
+        - {corner: [41, 6]}
+        - {set: [19, 1, 20, 1]}
+        - {corner: [153, 6]}
+        - {set: [62, 1, 76, 1]}
+        - {corner: [148, 6]}
+        - {corner: [179, 3]}
+        - {corner: [174, 6]}
+        - {corner: [205, 3]}
+        - {set: [103, 1]}
+        - {set: [86, 1, 97, 1]}
+        - {set: [102, 1]}
+        - {set: [82, 2, 83, 2]}
+        - {set: [105, 2]}
+        - {set: [88, 2]}
+        - {set: [100, 1]}
+        - {set: [101, 2]}
+        - {set: [98, 1]}
+        - {set: [99, 1]}
+        - {set: [84, 1]}
+        - {set: [85, 2]}
+        - {set: [71, 1]}
+        - {set: [73, 1, 87, 1]}
+        - {set: [70, 2]}
+        - {set: [72, 2, 75, 2]}
+        - {set: [90, 2]}
+        - {set: [89, 1]}
+        - {set: [68, 2]}
+        - {set: [67, 1]}
+        - {set: [56, 2]}
+        - {set: [69, 1]}
+        - {set: [53, 2]}
+        - {set: [52, 1]}
+        - {set: [26, 1, 40, 1]}
+        - {set: [54, 1]}
+        - {set: [25, 2, 28, 2]}
+        - {set: [38, 2]}
+        - {set: [39, 1]}
+        - {corner: [223, 3]}
+        - {set: [110, 2, 111, 2]}
+        - {corner: [219, 3]}
+        - {set: [108, 2, 109, 2]}
+        - {set: [96, 1]}
+        - {set: [95, 1]}
+        - {pair: [1035, 2]}
+        - {corner: [55, 6]}
+        - {corner: [55, 2]}
+        - {corner: [16, 6]}
+        - {corner: [16, 2]}
+    # Held on 615 of 1545 positions walked.
+    pairAcrossClue:
+      id: "7x7t0dh:a332a132111b22d1a2c2a2321311f1a3b2a3a"
+      moves:
+        - {corner: [41, 6]}
+        - {set: [19, 1, 20, 1]}
+        - {corner: [35, 6]}
+        - {set: [18, 2]}
+        - {set: [14, 2]}
+        - {corner: [34, 3]}
+        - {corner: [34, 2]}
+        - {set: [33, 1]}
+        - {corner: [71, 6]}
+        - {set: [36, 2]}
+        - {corner: [97, 6]}
+        - {set: [49, 2]}
+        - {set: [46, 2]}
+        - {corner: [199, 6]}
+        - {set: [98, 1, 99, 1]}
+        - {corner: [149, 6]}
+        - {corner: [118, 3]}
+        - {corner: [123, 6]}
+        - {set: [47, 1, 61, 1]}
+        - {set: [59, 2, 62, 2]}
+        - {corner: [128, 6]}
+        - {set: [78, 2]}
+        - {set: [79, 2]}
+        - {set: [60, 1, 74, 1]}
+        - {set: [76, 2, 77, 2]}
+        - {set: [64, 1]}
+        - {set: [91, 2]}
+        - {corner: [126, 2]}
+        - {corner: [131, 3]}
+        - {corner: [131, 2]}
+        - {set: [50, 1]}
+        - {set: [35, 1]}
+        - {set: [21, 2]}
+        - {set: [17, 1]}
+        - {set: [16, 2]}
+        - {set: [13, 2]}
+        - {pair: [1131, 1]}
+    # Held on 338 of 1545 positions walked.
+    pairAcrossDot:
+      id: "7x7t0dh:a332a132111b22d1a2c2a2321311f1a3b2a3a"
+      moves:
+        - {corner: [41, 6]}
+        - {set: [19, 1, 20, 1]}
+        - {corner: [35, 6]}
+        - {set: [18, 2]}
+        - {set: [14, 2]}
+        - {corner: [34, 3]}
+        - {corner: [34, 2]}
+        - {set: [33, 1]}
+        - {corner: [71, 6]}
+        - {set: [36, 2]}
+        - {corner: [97, 6]}
+        - {set: [49, 2]}
+        - {set: [46, 2]}
+        - {corner: [199, 6]}
+        - {set: [98, 1, 99, 1]}
+        - {corner: [149, 6]}
+        - {corner: [118, 3]}
+        - {corner: [123, 6]}
+        - {set: [47, 1, 61, 1]}
+        - {set: [59, 2, 62, 2]}
+        - {corner: [128, 6]}
+        - {set: [78, 2]}
+        - {set: [79, 2]}
+        - {set: [60, 1, 74, 1]}
+        - {set: [76, 2, 77, 2]}
+        - {set: [64, 1]}
+        - {set: [91, 2]}
+        - {corner: [126, 2]}
+        - {corner: [131, 3]}
+        - {corner: [131, 2]}
+        - {set: [50, 1]}
+        - {set: [35, 1]}
+        - {set: [21, 2]}
+        - {set: [17, 1]}
+        - {set: [16, 2]}
+        - {set: [13, 2]}
+        - {pair: [1131, 1]}
+        - {pair: [908, 1]}
+
+tiers:
+  # The smallest Penrose (rhombs) boards are the same three rhombs around a
+  # point, which has no Normal puzzle.
+  absent:
+    - 3x3t12dn
+    - 3x4t12dn
+    - 3x5t12dn
+    - 4x3t12dn
+  dealt:
+    - 3x3t12dt
+    - 3x3t12dh
+    - 5x3t12dn
+    - 4x3t11dh
+
+ids:
+  # Upstream's: a number a face, a letter a run of faces with none, and on an
+  # aperiodic tiling the patch before them.
+  - {id: "7x7t0dh:b20a223b1b2a1b3a3a21e1b0b3a2b2b232a1a", writesBack: true}
+  - {id: "3x3t12dh:62XYYXYXDY_2a2", writesBack: true}
+  - {id: "6x6t16dh:5,0,6,1,1,H_0a37a7a8bBaBa5b", writesBack: true}
+  - {id: "3x3t2dh:555d5a", writesBack: true}
+  - {id: "2x3t10dh:bAa6c32bB224a32", writesBack: true}
+  - {id: "7x7t0dh:a", refused: DESC_TOO_SHORT}
+  - {id: "7x7t0dh:zzz", refused: DESC_TOO_LONG}
+
+params:
+  # A string with no type is the square grid, one with no difficulty Easy, and
+  # one with no height square.
+  - {read: "7", full: "7x7t0de", brief: "7x7t0"}
+  - {read: "7x9t4", full: "7x9t4de", label: "7x9 Cairo Easy"}
+  - {read: "10x10t0dh", full: "10x10t0dh", label: "10x10 Squares Hard"}
+  # The index after `t` is what a game ID carries: a tiling is only added at
+  # the end.
+  - {read: "10x10t11de", label: "10x10 Penrose (kite/dart) Easy"}
+  - {read: "9x11t16dh", label: "9x11 Hats Hard"}
+  - {read: "2x2t0", refused: "/at least 3/"}
+  - {read: "3x3t4de", refused: "/Cairo: width or height must be at least 4/"}
+  - {read: "1x2t8de"}
+  - {read: "1x1t8de", refused: "/at least 2/"}
+  - {read: "5x5t16de", refused: "/at least 6/"}
+  # A Penrose kite/dart patch of width 3 comes out empty at every height.
+  - {read: "3x4t11de", refused: "Penrose (kite/dart): width must be at least 4."}
+  - {read: "4x3t11de"}
+  - {read: "3x3t12dn", refused: "No 3x3 Penrose (rhombs) puzzle is Normal."}
+  - {read: "5x3t12dn"}
+
+positions:
+  - id: "7x7t0dh:b20a223b1b2a1b3a3a21e1b0b3a2b2b232a1a"
+    solve: true
+    status: solved
+    mistakes: 0

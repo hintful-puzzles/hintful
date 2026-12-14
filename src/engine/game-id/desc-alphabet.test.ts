@@ -93,7 +93,7 @@ describe("the run-length value alphabet", () => {
   });
 
   it("gives a lowercase letter no value, because there it is a blank run", () => {
-    // The whole reason the second alphabet exists: `run-length.ts` has spent
+    // The whole reason the second alphabet exists: a run-length desc has spent
     // `a`–`z`, so a value above nine must be a capital and a lowercase letter
     // reaching this codec is a bug in the caller, not a value.
     let accepted = 0;
