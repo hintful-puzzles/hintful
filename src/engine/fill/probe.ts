@@ -15,7 +15,7 @@
 import { type ClueList, clueList, type GridSpace } from "../solve/describe-runtime.ts";
 import { type FillBoard, type FillModule, listOf, spaceOf } from "./board.ts";
 import type { Given } from "./game-id.ts";
-import type { ProbedSays } from "./probe-hint.ts";
+import type { DugSays, ProbedSays } from "./probe-hint.ts";
 
 /** What a compiled module says of its probed kind. */
 export interface Probed {
@@ -25,6 +25,8 @@ export interface Probed {
   /** What a hint says beyond the ladder's steps (`probe-hint.ts`), of a kind
    * at a slot. */
   readonly says?: ProbedSays;
+  /** The same of a kind at a cell (`dig-hint.ts`). */
+  readonly dug?: DugSays;
   /** Of a kind at a cell, the value an opened square takes. */
   readonly opens?: number;
   /** Of a kind at a cell, the clue value that opens the squares around it. */

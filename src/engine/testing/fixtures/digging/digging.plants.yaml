@@ -12,3 +12,13 @@ techniques:
     for: >-
       k in clues(near), c = at(k) where
       count(d in adj8(c) where value(d) != 2) <= clue(near, c) + 1
+  # Two numbers one short of differing by that much read as doing so.
+  beyond:
+    for: >-
+      k in clues(near), a = at(k),
+      b in within(a, 2) where b != a and clue(near, b) != none,
+      A = {d in adj8(a) where not known(d)}, B = {d in adj8(b) where not known(d)},
+      need = clue(near, a) - count(d in adj8(a) where value(d) = 1),
+      other = clue(near, b) - count(d in adj8(b) where value(d) = 1),
+      X = A - B, Y = B - A
+      where |X| + |Y| > 0 and need - other + 1 = |X|

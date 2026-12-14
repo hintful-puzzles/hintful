@@ -20,6 +20,7 @@
       "additionalProperties": false,
       "properties": {
         "look": { "$ref": "#/$defs/clause" },
+        "follows": { "$ref": "#/$defs/clause" },
         "move": { "$ref": "#/$defs/clause" },
         "effect": { "$ref": "#/$defs/clause" }
       }
@@ -1189,6 +1190,23 @@
                   "rules": { "$ref": "#/$defs/probedStep" },
                   "search": { "$ref": "#/$defs/probedStep" },
                   "check": { "$ref": "#/$defs/probedStep" }
+                }
+              },
+              "dug": {
+                "type": "object",
+                "required": ["first", "dead"],
+                "additionalProperties": false,
+                "description": "Of a kind at a cell, which must state them: the hint's words beyond the ladder's steps, about the board. A square the ladder proves safe is asked for as an opening, and a firing that both marks and opens is a step each, said by one technique's clauses: `{has 1: {ring 1: these} hold one}` says a clause of the step that makes that value.",
+                "properties": {
+                  "first": {
+                    "$ref": "#/$defs/probedStep",
+                    "description": "The step on a board with no answer yet (`held: bitmap`), ringing the square to open first."
+                  },
+                  "dead": {
+                    "type": "string",
+                    "minLength": 1,
+                    "description": "Why there is no hint on a board that opened a square it could not, as `hint.lost` words a lost board: no capital and no closing period, the engine adding \"Undo.\". A reference (`{outline mine: the mine}`) outlines the squares died on."
+                  }
                 }
               },
               "opens": {

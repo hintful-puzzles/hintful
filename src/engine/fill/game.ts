@@ -39,6 +39,7 @@ import { checkStatus } from "./check.ts";
 import { claimSize } from "./claim-drag.ts";
 import { countedOf, countRecords } from "./counts.ts";
 import type { DealtFillModule } from "./deal/context.ts";
+import { digHint } from "./dig-hint.ts";
 import { discKindsOf, discPlaceOf, discRange } from "./discs.ts";
 import { type FollowInput, followInput } from "./follow-input.ts";
 import { followRender, followText } from "./follow-render.ts";
@@ -607,9 +608,14 @@ export function fillGame<C extends Clues<C> & object>(
   };
   const walk = fillHint(module);
   const { rulesOut } = walk;
-  // A probed board's walk goes on by probing where the ladder stops.
+  // A board probed at its slots goes on by probing where the ladder stops, and
+  // one opened a square at a time asks for what the ladder proves safe.
   const hint =
-    module.probed?.says === undefined ? walk.hint : probedHint(module, walk.hint);
+    module.probed === undefined
+      ? walk.hint
+      : opensCells(module.probed)
+        ? digHint(module, deal, walk.hint)
+        : probedHint(module, walk.hint);
   const planned =
     play.sequence === undefined ? null : sequenceHint(module, play.sequence);
   // A board that keeps notes is hinted by the candidate walk.

@@ -171,6 +171,11 @@ interface FiringShape<
     reads?(taken: Taken): readonly number[];
     name?(technique: string): string;
   } | null;
+  /** Where a firing that decides several things is several steps, the groups
+   * of its targets, in the order made: each later one continues the first and
+   * is said as a later leg. A board opened a square at a time marks and opens
+   * in moves of their own. */
+  split?(targets: readonly Target[], state: State): Target[][];
   /** Whether the marks already are the answer: a plan ends there, though the
    * ladder may still have a mark to make (a link Tents' answer does not
    * need). */
@@ -571,12 +576,17 @@ export function describedFiringHint<
     decided: Target[],
     followed: readonly Target[],
     each: boolean,
+    state: State,
   ): Target[][] =>
     each
       ? decided.map((t) => [t])
       : decided.length + followed.length === 0
         ? []
-        : [decided];
+        : (spec.split?.(decided, state) ?? [decided]);
+
+  /** Whether a firing's steps after its first continue it. */
+  const continues = (technique: string): boolean =>
+    spec.legs?.includes(technique) === true || spec.split !== undefined;
 
   /** The steps of the firings the ladder makes from `state` at tier `cap`.
    * Judging a move, the walk is aimed at its facts and runs until `judging`
@@ -697,8 +707,8 @@ export function describedFiringHint<
       // the only square the evidence is taken less.
       const each = spec.each?.includes(technique) === true;
       // A judged move quotes one step alone, so every leg is said as a first.
-      const continued = !judging && spec.legs?.includes(technique) === true;
-      for (const [leg, group] of stepGroups(decided, followed, each).entries()) {
+      const continued = !judging && continues(technique);
+      for (const [leg, group] of stepGroups(decided, followed, each, state).entries()) {
         const targets = [...group, ...followed];
         // The squares it decides, and apart from them the marks it sets.
         const cells = group.filter((t) => !isMark(t) && !isTie(t));

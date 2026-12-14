@@ -1,6 +1,6 @@
 ## Next
 
-2.2e: the hint of a board that is dug.
+2.2e2: Mines' hint words from its techniques.
 
 ## 1. Design
 
@@ -47,10 +47,14 @@ starts.
   - [x] 2.2d A deal that mends the answer until the ladder finishes it
         (Mines 6): `deal/mend-held.ts`, on fixture `digging`. On Mines' own
         techniques it costs what `minegen` does on every preset (2026-12-14).
-  - [ ] 2.2e The hint: a ladder's opened value is a probe, flags are no
-        premise, a dead board refused (Mines 7, 8). `digging` leaves
-        `NO_HINT` here, and `load-check.ts` judges a pasted board of this
-        kind by that walk (today it takes any).
+  - [x] 2.2e The hint of a dug board (Mines 7) and its load check:
+        `dig-hint.ts`, `probed.dug`, on fixture `digging`.
+  - [ ] 2.2e2 Mines' words (Mines 8): state its techniques' `says:` and give
+        the engine what they lack. Known: a term naming one of two equal
+        numbers by where it sits ("the lower 3", today `apart-by-position.ts`
+        from `hint.ts`), and region and number clauses chosen per side
+        (today `steps:` supplied by `hint.ts`). Words for a firing that marks
+        and opens are `{has 1: …}{has 2: …}`.
   - [ ] 2.2f The status line, the params, the art and the death's flash
         (Mines 4, 9 to 11). The dead square is framed as a mistake until then, and a
         chord's preview draws its squares as opened.

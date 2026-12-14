@@ -5232,8 +5232,8 @@ export const MODULES = [
       {
         within: "fillHint",
         why: "a probed board's forced step claims no rival was refuted",
-        find: "...(module.probed === undefined ? {} : { searching: true as const }),",
-        replace: "",
+        find: ": { searching: true as const }),",
+        replace: ": {}),",
       },
       {
         within: "fillHint",
@@ -8487,6 +8487,44 @@ export const MODULES = [
         why: "an open square is read as empty, so a beam not yet settled is judged",
         find: "g[d] > 0 ? g[d] === DEFLECTS : null",
         replace: "g[d] === DEFLECTS",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/dig-hint.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/digging/digging.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "plan",
+        why: "a dead board is hinted on",
+        find: "if (board.dead !== null)\n",
+        replace: "if (board.dead === undefined)\n",
+      },
+      {
+        within: "keepTrack",
+        why: "a probe step is completed by its first square",
+        find: 'if (left.length === 0) return "completed";',
+        replace: 'if (left.length < squares.length) return "completed";',
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/dig.ts",
+    testedVia: [
+      "src/engine/fill/deal/mend-held.ts",
+      "src/engine/fill/hint.ts",
+      "src/generated/engine/testing/fixtures/digging/digging.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "open",
+        why: "a square a flood opened is not read as safe",
+        find: "if (board.fixed[c] && !marks.known(c)) marks.placeAt(c, opens);",
+        replace:
+          "if (board.fixed[c] && !marks.known(c) && safe.includes(c)) marks.placeAt(c, opens);",
       },
     ],
   },

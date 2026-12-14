@@ -16,8 +16,10 @@ import {
 } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
+import { dig as digOf } from "./dig.ts";
 import { fillGame } from "./game.ts";
 import { probedList } from "./probe.ts";
+import { marksOf } from "./solving.ts";
 
 const game = fillGame("digging", digging);
 const P = { w: 4, h: 4, diff: 0, sizes: { stakes: 1 } };
@@ -256,7 +258,7 @@ describe("an answer dealt at the first probe", () => {
     }
   });
 
-  // The fixture's two techniques, written over again: the squares a player
+  // The fixture's techniques, written over again: the squares a player
   // opens from `board` by them.
   const dugOut = (board: ReturnType<typeof undug>, side: number) => {
     const near = (c: number) =>
@@ -268,6 +270,27 @@ describe("an answer dealt at the first probe", () => {
       );
     let now = board;
     const staked = new Set<number>();
+    const unknownRound = (c: number) =>
+      near(c).filter((d) => !now.fixed[d] && !staked.has(d));
+    const needed = (c: number) =>
+      probedList(probed, now).valueAt[c] - near(c).filter((d) => staked.has(d)).length;
+    /** Two numbers that differ by all the first's own squares. */
+    const beyond = (a: number) => {
+      for (const b of now.values.keys()) {
+        if (b === a || !now.fixed[a] || !now.fixed[b]) continue;
+        const [A, B] = [unknownRound(a), unknownRound(b)];
+        const own = A.filter((d) => !B.includes(d));
+        const other = B.filter((d) => !A.includes(d));
+        if (own.length + other.length === 0) continue;
+        if (Math.abs((a % side) - (b % side)) > 2) continue;
+        if (Math.abs(Math.floor(a / side) - Math.floor(b / side)) > 2) continue;
+        if (needed(a) - needed(b) !== own.length) continue;
+        for (const d of own) staked.add(d);
+        if (other.length > 0) now = game.executeMove(now, { probe: other });
+        return true;
+      }
+      return false;
+    };
     for (let again = true; again; ) {
       again = false;
       for (const c of now.values.keys()) {
@@ -284,6 +307,7 @@ describe("an answer dealt at the first probe", () => {
           again = true;
         }
       }
+      for (const c of now.values.keys()) again = beyond(c) || again;
     }
     return now;
   };
@@ -365,5 +389,131 @@ describe("an answer dealt at the first probe", () => {
     expect(load(dealt().replace("r3", "r8"))).toThrow();
     expect(load(`${dealt()}0`)).toThrow();
     expect(load(dealt().replace("r3", "r7"))).not.toThrow();
+  });
+});
+
+describe("the hint of a board that is dug", () => {
+  const BIG = { w: 6, h: 6, diff: 0, sizes: { stakes: 9 } };
+  const hint = () => {
+    if (game.hint === undefined) throw new Error("no hint");
+    const { plan, keepTrack, refreshStep } = game.hint;
+    if (refreshStep === undefined) throw new Error("no refresh");
+    return { plan, keepTrack, refreshStep };
+  };
+  /** The squares a step rings. */
+  const ringed = (step: ReturnType<typeof planned>[number]) => {
+    const marks = step.highlights;
+    if (marks === undefined || !("targets" in marks)) throw new Error("no ring");
+    return marks.targets.flatMap((t) => ("y" in t ? [t] : []));
+  };
+  const planned = (board: ReturnType<typeof fresh>) => {
+    const plan = hint().plan(board);
+    if (!plan.ok) throw new Error("no hint");
+    return plan.steps;
+  };
+
+  it("opens the middle square of a board with no answer yet", () => {
+    const board = game.newState(BIG, game.newDesc(BIG, randomNew("first")).desc);
+    const [step] = planned(board);
+    expect(step.explanation).toContain("dig this square to begin");
+    expect(ringed(step)).toEqual([{ x: 3, y: 3, value: 2 }]);
+    const after = game.executeMove(board, step.move);
+    expect(game.status(after)).toBe("ongoing");
+    expect(hint().keepTrack(step.move, step, board)).toBe("completed");
+    expect(hint().refreshStep(step, after)).toBeNull();
+  });
+
+  it("digs out every board it deals, following itself", () => {
+    let both = 0;
+    for (let seed = 0; seed < 6; seed++) {
+      let board = game.newState(BIG, game.newDesc(BIG, randomNew(`dig ${seed}`)).desc);
+      for (let plans = 0; game.status(board) !== "solved"; plans++) {
+        expect(plans).toBeLessThan(40);
+        const steps = planned(board);
+        for (const step of steps) {
+          if (game.status(board) === "solved") break;
+          // No step asks for a square an earlier one's flood opened.
+          const now = hint().refreshStep(step, board);
+          if (now === null || now === undefined) throw new Error("nothing to do");
+          if (now.continuesPrevious) both++;
+          expect(hint().keepTrack(now.move, { ...now }, board)).toBe("completed");
+          board = game.executeMove(board, now.move);
+          expect(board.dead).toBeNull();
+        }
+      }
+    }
+    // Some firing marked and opened, a step each.
+    expect(both).toBeGreaterThan(0);
+  });
+
+  /** A dealt board with its first square open. */
+  const begun = (seed: string) => {
+    const board = game.newState(BIG, game.newDesc(BIG, randomNew(seed)).desc);
+    return game.executeMove(board, planned(board)[0].move);
+  };
+  const asked = (board: ReturnType<typeof fresh>, key: "set" | "probe") =>
+    planned(board).flatMap((s) =>
+      key in s.move ? ringed(s).map((t) => t.y * 6 + t.x) : [],
+    );
+
+  it("takes no mark for a premise, and asks for none twice", () => {
+    const board = begun("marks");
+    let marked = board;
+    for (const c of board.values.keys())
+      if (board.held?.[c] === 1) marked = game.executeMove(marked, { set: [c, 1] });
+    expect(asked(board, "set").length).toBeGreaterThan(0);
+    // Every stake marked: the numbers prove what they did, and no mark is asked.
+    expect(asked(marked, "set")).toEqual([]);
+    expect(asked(marked, "probe")[0]).toBe(asked(board, "probe")[0]);
+  });
+
+  it("follows a probe step square by square", () => {
+    let found = false;
+    for (let seed = 0; seed < 10 && !found; seed++) {
+      let board = begun(`follow ${seed}`);
+      const steps = planned(board);
+      const k = steps.findIndex(
+        (s) => "probe" in s.move && (s.move.probe?.length ?? 0) > 1,
+      );
+      if (k < 0) continue;
+      for (const s of steps.slice(0, k)) board = game.executeMove(board, s.move);
+      const step = hint().refreshStep(steps[k], board);
+      if (step === null || step === undefined || !("probe" in step.move)) continue;
+      const squares = step.move.probe ?? [];
+      const after = game.executeMove(board, { probe: [squares[0]] });
+      if (squares.every((c) => after.values[c] === 2)) continue;
+      found = true;
+      const followed = { ...step };
+      expect(hint().keepTrack({ probe: [squares[0]] }, followed, board)).toBe(
+        "onTrack",
+      );
+      expect(followed.move).not.toEqual(step.move);
+      expect(hint().keepTrack({ set: [squares[1], 1] }, followed, after)).toBe("off");
+    }
+    expect(found).toBe(true);
+  });
+
+  it("tells the ladder every square a flood opened", () => {
+    const dug = digOf(digging, fresh());
+    const { marks } = marksOf(digging, dug.board);
+    marks.place(0, 2);
+    expect(dug.open(marks)).toBe(true);
+    for (const c of ALL_BUT_CORNER) expect(marks.value(c)).toBe(2);
+    expect(dug.done()).toBe(true);
+  });
+
+  it("refuses on a dead board, pointing at the square", () => {
+    const plan = hint().plan(dig(15));
+    if (plan.ok) throw new Error("hinted a dead board");
+    expect(String(plan.error)).toContain("You dug into a stake. Undo.");
+  });
+
+  it("refuses a game ID its techniques cannot dig out", () => {
+    // Stakes on squares 2 and 8, square 0 opened first.
+    const p = { w: 4, h: 4, diff: 0, sizes: { stakes: 2 } };
+    const stuck = game.newState(p, "0,0,m08a9");
+    expect(game.finishesByDeduction?.(stuck)).toBe(false);
+    const finished = game.newState({ ...P }, `0,0,${desc(15)}`);
+    expect(game.finishesByDeduction?.(finished)).toBe(true);
   });
 });

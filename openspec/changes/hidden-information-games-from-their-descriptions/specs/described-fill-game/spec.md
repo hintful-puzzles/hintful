@@ -197,3 +197,33 @@ dealt from.
 
 - **WHEN** the board's ID is opened elsewhere
 - **THEN** the same answer is held and the same square stands opened
+
+### Requirement: A dug board's hint asks for what its techniques prove safe
+
+On a board whose probed clue kind is at cells, the hint SHALL reason from the
+opened squares and their clues alone, never from the player's marks, SHALL ask
+for a square proved safe by opening it and read what that opens in the steps
+after it, and SHALL give a firing that both marks and opens a step for each.
+Before an answer is dealt it SHALL ask for a first square, and on a dead board
+it SHALL refuse with the description's words.
+
+#### Scenario: A lucky mark
+
+- **WHEN** the player has marked a square the numbers do not yet prove
+- **THEN** no step's reasoning counts it
+
+#### Scenario: A dead board
+
+- **WHEN** the player asks for a hint after a death
+- **THEN** the hint refuses and advises undoing
+
+### Requirement: A dug board's game ID is one its techniques dig out
+
+A game ID of such a board that names the square opened first SHALL be refused
+where the description's techniques, opening what they prove safe from that
+square, do not open every square that is to be opened.
+
+#### Scenario: A board that needs a guess
+
+- **WHEN** an ID's board leaves squares no technique tells apart
+- **THEN** it is not loaded as one deduction finishes

@@ -13,7 +13,8 @@ import { retryLimit } from "../../contract/retry-limit.ts";
 import { type RandomState, randomUpto } from "../../random/index.ts";
 import { ladderTechniques, runLadder } from "../../solve/ladder-runtime.ts";
 import type { FillBoard, LadderedFillModule } from "../board.ts";
-import { type Probed, probe, probedList, touching } from "../probe.ts";
+import { dig } from "../dig.ts";
+import { probe, touching } from "../probe.ts";
 import { capsOf, marksOf } from "../solving.ts";
 
 /** The perturbations in a row that leave no more cells opened than before,
@@ -64,14 +65,8 @@ function stall<C>(
   module: LadderedFillModule<C>,
   start: FillBoard<C>,
 ): (Stopped & { readonly count: number }) | null {
-  const probed = module.probed as Probed;
-  const opens = probed.opens as number;
-  const kind = probed.kind;
-  const held = start.held as Int16Array;
-  // The ladder reads its clues off this object, which each probe writes to.
-  const dealt = { ...start.dealt } as Record<string, unknown>;
-  let board: FillBoard<C> = { ...start, dealt: dealt as C };
-  const { marks, ok, entries } = marksOf(module, board);
+  const dug = dig(module, start);
+  const { marks, ok, entries } = marksOf(module, dug.board);
   if (!ok) throw new Error("deal: the board's own clues contradict it");
   const techniques = ladderTechniques(
     marks,
@@ -79,28 +74,25 @@ function stall<C>(
     capsOf(module, module.tiers.length - 1),
     {},
   );
-  for (;;) {
-    if (held.every((v, c) => v !== opens || board.fixed[c])) return null;
+  do {
+    if (dug.done()) return null;
     if (runLadder(marks, techniques))
       throw new Error("deal: the ladder found its own answer inconsistent");
-    const safe: number[] = [];
-    for (let c = 0; c < held.length; c++)
-      if (!board.fixed[c] && marks.known(c) && marks.value(c) === opens) safe.push(c);
-    if (safe.length === 0) break;
-    const next = probe(module, board, safe);
-    if (next.dead !== null) throw new Error("deal: the ladder opened a listed cell");
-    dealt[kind] = probedList(probed, next);
-    board = { ...next, dealt: dealt as C };
-    for (let c = 0; c < held.length; c++)
-      if (board.fixed[c] && !marks.known(c)) marks.placeAt(c, opens);
-  }
-  const opened = Uint8Array.from(board.fixed);
+  } while (dug.open(marks));
+  const opened = Uint8Array.from(dug.board.fixed);
   return {
     values: marks.grid,
     opened,
     count: opened.reduce((sum, f) => sum + f, 0),
   };
 }
+
+/** Whether the ladder, opening what it proves safe, opens every cell of
+ * `board`, just probed, that opens. */
+export const digsOut = <C>(
+  module: LadderedFillModule<C>,
+  board: FillBoard<C>,
+): boolean => stall(module, board) === null;
 
 /** `board`, just opened, with what `had` of an earlier answer still holds of
  * this one: its opened cells opened again, showing their clues of this answer,

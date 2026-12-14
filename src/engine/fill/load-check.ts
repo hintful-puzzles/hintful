@@ -5,6 +5,7 @@ import type { Game } from "../contract/game.ts";
 import { searchTiers } from "../solve/answer-search.ts";
 import { nothingToDeduce } from "../solve/hint-finishes.ts";
 import type { Clues, FillBoard } from "./board.ts";
+import { digsOut } from "./deal/mend-held.ts";
 import { holdsAnswer } from "./desc.ts";
 import type { FillParams } from "./game-id.ts";
 import { opensCells } from "./probe.ts";
@@ -26,14 +27,18 @@ export function loadCheck<C extends Clues<C> & object>(
       }),
     };
   // A board holding its answer has one, whatever the ladder can reach before
-  // its clues are revealed, and its hint probes on where the ladder stops, so
-  // there is nothing deduction has to finish. A board opened a square at a
-  // time is not yet checked at all: its hint does not probe.
+  // its clues are revealed, and a hint at a slot probes on where the ladder
+  // stops, so there is nothing deduction has to finish. A board opened a
+  // square at a time is never probed for the player, so the ladder has to dig
+  // it out from the square its desc says was opened first. One whose desc says
+  // none, or has no answer yet, has nothing to dig from.
   const opening = opensCells(module.probed);
-  const verdict = (b: FillBoard<C>, cap: number) =>
-    b.held !== null || b.undealt !== null
+  const verdict = (b: FillBoard<C>, cap: number) => {
+    if (opening && b.first !== null) return digsOut(module, b) ? "solved" : "unsolved";
+    return b.held !== null || b.undealt !== null
       ? "solved"
       : solveBoard(module, b, cap).verdict;
+  };
   if (
     module.tiers.length === 1 &&
     module.deal !== undefined &&

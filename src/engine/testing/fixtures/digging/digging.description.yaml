@@ -31,6 +31,11 @@ clues:
       opens: 2
       floods: 0
       chords: on a number with that many stakes round it, dig the rest round it
+      dug:
+        first:
+          look: "no stake is laid on the first square you dig or beside it"
+          move: "dig {ring: this square} to begin"
+        dead: "you dug into {outline stake: a stake}"
 freedom: { kind: query }
 play:
   values:
@@ -69,6 +74,7 @@ tiers: [Easy]
 names:
   full: "a number with all its stakes"
   rest: "a number with no more squares than it needs"
+  beyond: "two numbers compared"
 techniques:
   - id: full
     tier: Easy
@@ -92,3 +98,25 @@ techniques:
       marks: { outline: "{c}" }
       look: "{outline: the {value}} has no squares to spare"
       move: "{ring: the squares around it} are staked"
+  # Two numbers that differ by as many as the squares only the first touches
+  # have to make up, none included.
+  - id: beyond
+    tier: Easy
+    for: >-
+      k in clues(near), a = at(k),
+      b in within(a, 2) where b != a and clue(near, b) != none,
+      A = {d in adj8(a) where not known(d)}, B = {d in adj8(b) where not known(d)},
+      need = clue(near, a) - count(d in adj8(a) where value(d) = 1),
+      other = clue(near, b) - count(d in adj8(b) where value(d) = 1),
+      X = A - B, Y = B - A
+      where |X| + |Y| > 0 and need - other = |X|
+    conclude: >-
+      (forall d in X: place(d, 1)) and (forall d in Y: place(d, 2))
+    says:
+      terms: { first: "clue(near, a)", second: "clue(near, b)" }
+      marks: { outline: "{a, b}" }
+      look: "{outline: the outlined numbers} differ by all the {first} has to itself"
+      move: >-
+        {has 1: {ring 1: its own squares} are staked}
+        {has 2: {ring 2: the other's own squares} are clear}
+      again: "the two numbers differ by all that"

@@ -1783,9 +1783,12 @@ alone** (`outline: { center: "{at(q)}" }`), and the compiler refuses it bare: a
 fill game draws a bare role on squares, and a dot's outline drawn so would land
 on the square its index names, not on the dot.
 
-**On a probed board a technique's forced step says its rivals are lost**, with
+**On a board probed at its slots a technique's forced step says its rivals are lost**, with
 nothing for the description to write: the hint there also searches, so "so it
-must be empty" is a claim that every other value was refuted.
+must be empty" is a claim that every other value was refuted. On a board opened
+a square at a time nothing is searched, and a firing that both marks and opens
+is a step each, so one technique's `move` says both: `{has 1: {ring 1: these}
+hold one}{has 2: {ring 2: these} are clear}`.
 
 **A technique whose squares are each their own argument says `shown: each`**:
 `describedFiringHint` then makes a step for every square the firing decides,

@@ -45,6 +45,14 @@ export interface ProbedSays {
   readonly check?: Clauses;
 }
 
+/** What a probed kind at cells says beyond its ladder's steps (`dig-hint.ts`). */
+export interface DugSays {
+  /** Open a first square, on a board with no answer yet. */
+  readonly first: Clauses;
+  /** Why a dead board is to be undone, as `hint.lost` words it. */
+  readonly dead: string;
+}
+
 /** The rungs of the steps this adds to the ladder's. */
 const PROBED_RUNGS = ["probe", "rules", "search", "check"] as const;
 

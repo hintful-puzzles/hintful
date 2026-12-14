@@ -41,6 +41,7 @@ import {
   spaceOf,
 } from "./board.ts";
 import type { CandidateFillHint } from "./candidates.ts";
+import { dig } from "./dig.ts";
 import { discPoint } from "./discs.ts";
 import {
   elementAtPoint,
@@ -265,6 +266,8 @@ export function fillHint<C extends object>(
     b.tiling === undefined ? elementAtPoint(spaceOf(module, b), p) : p.x;
   const pieces = pairPieces(module.play);
   const tierOf = tierOfBoard(module);
+  // A board opened a square at a time is walked from what it has opened.
+  const opens = module.probed?.opens;
 
   const described = describedFiringHint<
     FillBoard<C>,
@@ -274,11 +277,32 @@ export function fillHint<C extends object>(
     string
   >({
     name: "fill hint",
-    ...(module.probed === undefined ? {} : { searching: true as const }),
+    ...(module.probed === undefined || opens !== undefined
+      ? {}
+      : { searching: true as const }),
     caps: (cap) => capsOf(module, cap),
     walk(board, cap) {
-      const { marks, ok, entries } = marksOf(module, board);
+      // The player's marks are no premise, and each square the walk proves
+      // safe is opened for the firings after it to read.
+      const dug =
+        opens === undefined
+          ? null
+          : dig(module, {
+              ...board,
+              values: board.values.map((v, c) => (board.fixed[c] ? v : 0)),
+            });
+      const { marks, ok, entries } = marksOf(module, dug?.board ?? board);
       if (!ok) return null;
+      if (dug !== null)
+        return {
+          marks,
+          entries,
+          // `false` ends the plan: there is nothing left to open.
+          settle: (m) => {
+            dug.open(m);
+            return !dug.done();
+          },
+        };
       if (module.play?.follow !== undefined) {
         const chains = chainsOf(module, board);
         /** Both ends of each link a firing makes. */
@@ -480,7 +504,8 @@ export function fillHint<C extends object>(
     // board of lines shows what they settle, so no step asks a cross for it.
     ...((module.oneRegion === undefined || module.play?.claims === undefined) &&
     module.play?.alone === undefined &&
-    module.play?.lines === undefined
+    module.play?.lines === undefined &&
+    opens === undefined
       ? {}
       : {
           unseen: (
@@ -490,6 +515,8 @@ export function fillHint<C extends object>(
             after: CellMarks["grid"],
           ) => {
             if (f.kind !== PLACE) return false;
+            // A square the player marked already is not asked for again.
+            if (opens !== undefined) return b.values[f.at] === f.value;
             const alone = module.play?.alone;
             if (alone !== undefined)
               return (
@@ -540,6 +567,16 @@ export function fillHint<C extends object>(
               (v, i, set) => i % 2 === 0 && v === e && set[i + 1] !== 0,
             ),
         }),
+    // A board opened a square at a time marks first, then opens.
+    ...(opens === undefined
+      ? {}
+      : {
+          split: (targets: readonly FillTarget[]) =>
+            [
+              targets.filter((t) => t.value !== opens),
+              targets.filter((t) => t.value === opens),
+            ].filter((group) => group.length > 0),
+        }),
     // Every move may be part of a step: one that sets no value the step asks
     // for, a note's, is judged off by what it changed.
     foreign: () => false,
@@ -589,6 +626,9 @@ export function fillHint<C extends object>(
         }),
     move: (targets, b) => {
       const cell = (t: FillTarget) => [t.y * b.w + t.x, t.value];
+      // A step's targets are all to be opened or none are (`split`).
+      if (opens !== undefined && targets.every((t) => t.value === opens))
+        return { probe: targets.map((t) => t.y * b.w + t.x) };
       const element = (t: FillTarget) =>
         module.answerSort === "edge" ? [edgeOf(b, t), t.value] : cell(t);
       const squareOf = (t: FillTarget): number =>

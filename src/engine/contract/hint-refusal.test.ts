@@ -68,6 +68,12 @@ const losts = import.meta.glob<string>("../../generated/games/*/*.compiled.ts", 
   eager: true,
 });
 
+/** Each dug board's `probed.dug.dead`, said as `hint.lost` is. */
+const probeds = import.meta.glob<{ readonly dug?: { readonly dead: string } }>(
+  "../../generated/games/*/*.compiled.ts",
+  { import: "probed", eager: true },
+);
+
 /** Every kind a game's `hint` can return. */
 const REFUSAL_KINDS: readonly HintRefusal[] = [
   CONTRADICTION_UNLOCALIZED,
@@ -181,7 +187,12 @@ for (const [key, undo] of Object.entries(undos)) {
   const game = /\/games\/([^/]+)\//.exec(key)?.[1] ?? key;
   const path = `src/games/${game}/${game}.description.yaml`;
   const lost = losts[key];
-  const said = { ...undo, ...(lost === undefined ? {} : { lost }) };
+  const dead = probeds[key]?.dug?.dead;
+  const said = {
+    ...undo,
+    ...(lost === undefined ? {} : { lost }),
+    ...(dead === undefined ? {} : { dead }),
+  };
   for (const [id, says] of Object.entries(said)) {
     const words = calloutPieces(says, true)
       .map((p) => p.text)

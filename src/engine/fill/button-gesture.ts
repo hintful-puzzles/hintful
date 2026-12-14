@@ -22,6 +22,7 @@ import {
 } from "./hint.ts";
 import { applyMove, type FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
+import { opensCells } from "./probe.ts";
 import type { FillDrawState } from "./render.ts";
 import { slotPoint } from "./slots.ts";
 
@@ -42,12 +43,26 @@ export function buttonGesture<C extends Clues<C>>(
   const { geometry } = input.targetVerbs;
   const at = (c: number) =>
     geometry.pointAt(b, ds, { x: c % b.w, y: Math.floor(c / b.w) }, ui);
-  // A probe is a press on its slot, and the check on the button in the rim's
-  // corner.
-  if (move.probe !== undefined)
-    return move.probe.map((s) =>
-      click(geometry.pointAt(b, ds, slotPoint(b.w, b.h, s), ui)),
-    );
+  // A probe is a press on its slot, or on its square, and the check on the
+  // button in the rim's corner.
+  if (move.probe !== undefined) {
+    if (!opensCells(module.probed))
+      return move.probe.map((s) =>
+        click(geometry.pointAt(b, ds, slotPoint(b.w, b.h, s), ui)),
+      );
+    // A square an earlier press's flood opened takes none: a press there
+    // would chord.
+    const presses: PointerAction[] = [];
+    let now = b;
+    for (const c of move.probe) {
+      if (now.values[c] === module.probed?.opens) continue;
+      presses.push(click(at(c)));
+      // The first press of a board with no answer yet deals it.
+      if (now.undealt !== null) break;
+      now = applyMove(module, now, { probe: [c] });
+    }
+    return presses;
+  }
   if (move.check !== undefined)
     return [click(geometry.pointAt(b, ds, { x: -1, y: -1 }, ui))];
   const marks = move.mark ?? [];
