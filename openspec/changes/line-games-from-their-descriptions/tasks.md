@@ -1,6 +1,9 @@
 ## Next
 
-2.10e onwards, the change's last game, then 3.1 and 3.2. For 2.10f: the
+2.10e onwards, the change's last game, then 3.1 and 3.2. For 2.10e: the
+drawing reads `SQUARE` ring, outline and stripes marks, `ASKED_WIRE` and
+`WIRE_SIDE`; the gesture takes an edit of one turn, one lock or one side.
+For 2.10f: the
 flip's description takes the `turning` fixture's `deal:` and `barriers`
 setting. IDs to keep: `{w}x{h}[w][b{p}]d{e|u}`, no `d` Easy, `a` unused.
 The size refusals (`state.ts` `validateParams`, `unreasonableRefusal`) and
