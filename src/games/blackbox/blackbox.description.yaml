@@ -1,6 +1,12 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: blackbox
+catalog:
+  name: Black Box
+  description: Ball-finding puzzle
+  objective: Find the hidden balls in the box by bouncing laser beams off them.
+  collection: original
+  family: hidden
 help:
   rules: |-
     Balls are hidden in the box. Fire lasers in from its edge, and find the
@@ -15,26 +21,17 @@ help:
   controls: |-
     {{controls}}
 
-    A beam's result is 'H' (the beam hit a ball dead-on and stopped), 'R'
-    (the beam was either reflected back the way it came or there was a ball
-    just to one side of its entry point) or a number appearing in two
-    squares (indicating that the beam entered one of those squares and
-    emerged from the other). Clicking a beam you have already fired lights
-    its result up, at both of its squares when it is a number, so you can
-    find where it came out. Its path through the box is never drawn.
-
-    When you have placed enough balls, a green button will appear in the
-    top left; click that to indicate that you think you have the answer.
-    The keyboard's cursor moves around the edge of the box as well as
-    inside it, and onto the button once it shows.
-
-    A square marked as known takes no ball until you right-click it again.
+    A laser's result is **H** (it hit a ball head-on and stopped), **R** (it
+    came back out where it went in) or a number written at two squares: it went
+    in at one and came out at the other. Holding a fired laser's square, or
+    resting the keyboard's cursor on it, lights both. Its path through the box
+    is never drawn.
 
     Every board has exactly one answer: once every laser is fired, only one
     set of balls sends them all where they go. So **Check & save** can check
     your marks against it, as it does in every other puzzle, and highlights a
-    ball on a square that holds none and a square marked as known that holds
-    a ball. A game ID whose lasers allow more than one answer won't open.
+    ball on a square that holds none and a crossed square that holds a ball. A
+    game ID whose lasers allow more than one answer won't open.
   hints: |-
     **Hint** reads only what your lasers have shown, never the hidden balls,
     so it tells you nothing you could not work out yourself.
@@ -49,13 +46,14 @@ help:
     hold a ball. A laser that came out at a numbered square can be followed
     from either of its two numbers, since a path runs the same both ways.
 
-    The hint marks an empty square as known and puts a ball on a square that
+    The hint crosses out an empty square and puts a ball on a square that
     must hold one, so each later step can build on what is on the board.
-    When nothing more can be settled, it asks you to fire a laser whose path
-    still runs through squares nothing has settled.
+    When nothing more can be settled, it asks you to fire a laser that the
+    squares settled so far do not decide.
 
-    Once every laser is fired, it can happen that no single laser settles
-    any more squares, though all of them together do. The hint then finds
+    Once no laser left to fire would tell more, it can happen that no single
+    laser settles another square, though all of them together do. The hint
+    then finds
     balls that send every laser where it went by trying, and offers them as
     one run of moves. A square no laser ever reaches is settled by the count
     alone: when the box must hold more balls than the lasers account for,
@@ -74,6 +72,7 @@ help:
       marks: { outline: { ends: "{at(k), at(j)}" } }
       says: "{outline ends: two equal numbers} are where one beam went in and came out"
 produces: shading
+sizeLetters: [w, h]
 sizes:
   w: { min: 2, max: 255 }
   h: { min: 2, max: 255 }
@@ -102,14 +101,81 @@ clues:
     at: slot
     value: "range(0, hit)"
     means: "beam(at) = v"
+    probed:
+      does: fire a laser into the box from it
+      twins: { back: R, none: H }
+      says:
+        probe:
+          look: "{if any: the lasers fired so far settle no other square | no laser is fired yet}"
+          move: "fire {ring: this laser}"
+          effect: "nothing settled yet decides where it goes"
+        rules:
+          look: >-
+            every laser's way is settled, and {more: 1 more ball hides |
+            {more} more balls hide} on squares no laser reaches
+          move: "put a ball on {ring: this square}"
+        search:
+          look: >-
+            no laser settles a square alone, but {if others: with balls on
+            {ring: this square} and {outline: the outlined ones} | with a ball
+            on {ring: this square}} every laser goes where it went
+          move: "put a ball on {ring: this square}"
+          effect: "then every laser is explained"
+        check:
+          move: "press {ring: the ringed button}"
+          effect: "the balls you have send every laser where it went"
 freedom: { kind: query }
+play:
+  values:
+    1: { does: put a ball on it, key: O, glyph: " O ", paint: disc }
+    2: { does: cross it out, key: X, glyph: " x ", paint: cross }
+  primary: 1
+  secondary: 2
+  # The answer is the balls alone: an open square holds none.
+  blank: 2
+  check: true
+  status: "Balls marked: {#1} / {balls}"
+  boards: [5x5m3M3, 6x8m3M6, 8x8m5M5, 8x10m4M10, 10x10m5M5]
+  default: 8x8m5M5
+  hintMarks:
+    ring: >-
+      what the step decides: the square to cross out or to put a ball on, the
+      laser to fire, or the button that checks your answer.
+    outline: what the step reasons from, such as the ends of a fired laser.
+settings:
+  balls:
+    kind: range
+    sizes: [minballs, maxballs]
+    letters: [m, M]
+    kw: no-of-balls
+    name: No. of balls
+    doc: >-
+      How many balls are hidden. Give a single number, or a range such as
+      <code>3-6</code> for a number picked at random from that range, which
+      you then have to find out as you play. There must be at least one ball,
+      and fewer balls than squares.
+    min: 1
+    max: 65024
+    default: 5
+    words: "{n} ball{s}"
+    under: area
 deal:
   answer: >-
     balls a square at random, each on a square that keeps the board one
     answer once every laser is fired
+  tier: the one tier
+  sample:
+    pinned: { value: 1, from: minballs, to: maxballs }
+    rest: 2
+id:
+  - { held: places }
 tiers: [Normal]
 names:
   ray: "a laser's path"
+# The supposition the laser refutes: the square holding what it does not. Once
+# it has said "this square", "it" refers back to it.
+phrases:
+  supposing: "{if ball: with {ring: this square} empty | with a ball on {ring: this square}}"
 techniques:
   # Follow a laser through the squares settled to the first, u, that would
   # change where it goes: where d in u would send it elsewhere, u holds the
@@ -120,75 +186,28 @@ techniques:
       k in clues(laser), s = at(k), u = ahead(s) where u != none,
       d in {1, 2}, r = beam(s, u, d) where r != none and r != clue(laser, s)
     conclude: "place(u, 3 - d)"
-# A ray step is one fired laser followed to the first square nothing has
-# settled: one of the two things that square could hold would send the laser
-# somewhere it did not go, so it holds the other. Its words name the laser by
-# the marks on its ends, say where it went, and what the refuted content would
-# make it do (`would`, which `hint.ts` reads off the box). The hint searches for
-# a layout when no single laser settles a square, so a deduction's "so" says
-# its rival was judged and lost, passed as the relation.
-phrases:
-  # The supposition the laser refutes: the square holding what it does not.
-  supposing: "{if ball: with {ring: this square} empty | with a ball on {ring: this square}}"
-steps:
-  # `ball` where the square holds a ball. A pair's two ends are one ray's,
-  # whichever end it is followed from, so the words speak of a ray between
-  # them rather than of the one fired; `n` is the number both ends show.
-  # Once the supposition has said "this square", "it" refers back to it.
-  ray:
-    ring: cell
-    terms:
-      ball: flag
-      pair: flag
-      hit: flag
-      n: number
-      would: [stop dead, come straight back, come out elsewhere, leave the box]
-    marks: { outline: [ends] }
-    move: "{if ball: it must hold a ball | it must be empty}"
-    wordings:
-      - when: pair
-        look: "{outline ends: the two {n}s} are one ray's ends, but {supposing} no ray could join them"
-      - look: >-
-          {outline ends: the ray marked {if hit: H | R}} {if hit: hit a ball | came straight back},
-          but {supposing} it would {would}
-  # Nothing settles another square: fire a laser whose way through the box
-  # still depends on squares nothing has settled.
-  fire:
-    ring: laser
-    terms: { firedAny: flag }
-    look: "{if firedAny: the lasers fired so far settle no other square | no laser is fired yet}"
-    move: "fire {ring: this laser}"
-    effect: "nothing settled yet decides where it goes"
-  # One ball of a layout that sends every fired laser where it went, found by
-  # trying once no single laser settles a square: the first leg names every
-  # square the layout puts a ball on (`all`), and each leg puts one; the
-  # planner passes where in the run the leg stands.
-  layoutOnly:
-    ring: cell
-    look: "every laser is fired, and none settles a square alone"
-    move: "put a ball on {ring: this square}"
-    effect: "then every laser goes where it went"
-  layout:
-    ring: [square, all]
-    move: "put a ball on {ring square: this square}"
-    wordings:
-      - when: "|ringAll| > 0"
-        look: >-
-          every laser is fired, and {ring all: the ringed square | the ringed squares}
-          can be set so each goes where it went
-      - move: "put a ball on {ring square: this square}"
-  # Every laser's way is settled by the balls found, but the board must hold
-  # `more`: they sit on squares no laser reaches, and the count fills every
-  # one of them.
-  hidden:
-    ring: cell
-    terms: { more: number }
-    look: >-
-      every laser's way is settled, and {more: 1 more ball hides | {more} more balls hide}
-      on squares no laser reaches
-    move: "put a ball on {ring: this square}"
-  # The balls on the board send every laser where it went.
-  done:
-    ring: button
-    move: "press {ring: the ringed button}"
-    effect: "the balls you have send every laser where it went"
+    # The laser is named by the marks on its ends, by where it went and by
+    # what the refuted content would make it do.
+    says:
+      terms:
+        ball: "d != 1"
+        pair: "v(k) != hit and v(k) != index(at(k), slots)"
+        hit: "v(k) = hit"
+        back: "r = index(s, slots)"
+        stops: "r = hit"
+      marks:
+        outline:
+          slot: >-
+            set(at(j) over j in clues(laser) where j = k or v(k) = index(at(j),
+            slots))
+      move: "{if ball: it must hold a ball | it must be empty}"
+      wordings:
+        - when: pair
+          look: "{outline slot: these two ends} are one laser's, but {supposing} no laser could join them"
+        - when: hit
+          look: >-
+            {outline slot: the laser marked H} hit a ball, but {supposing} it would
+            {if back: come straight back | leave the box}
+        - look: >-
+            {outline slot: the laser marked R} came straight back, but {supposing} it
+            would {if stops: stop dead | come out elsewhere}

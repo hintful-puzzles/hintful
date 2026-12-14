@@ -103,6 +103,6 @@ techniques:
       d in {1, 2}, r = beam(s, u, d) where r != none and r != clue(beamed, s)
     conclude: "place(u, 3 - d)"
     says:
-      marks: { outline: "{at(k)}" }
-      look: "{outline: this beam} rules out one thing {ring: this square} could hold"
+      marks: { outline: { slot: "{at(k)}" } }
+      look: "{outline slot: this beam} rules out one thing {ring: this square} could hold"
       move: "it must hold the other"

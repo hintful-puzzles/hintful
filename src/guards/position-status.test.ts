@@ -68,7 +68,6 @@ const UNBREAKABLE: Record<string, string> = {
   // A solved board whose rules take no move that could break it.
   ballsort:
     "a sorted board pours only a whole tube into an empty one, which leaves it sorted",
-  blackbox: "a revealed arena takes no move",
   cube: "a solid with every face painted rolls freely, and moves no paint",
   flood: "a flooded board accepts no fill",
   inertia: "a collected gem stays collected, and the gems are all that solved counts",

@@ -176,8 +176,9 @@ const BOUNDED_SEARCH_HINTS = SEARCH_REACH_GAMES;
  */
 const SEARCH_REACH: Record<string, string> = {
   blackbox:
-    "Once every laser is fired and none settles a square on its own, searches " +
-    "for balls that send every laser where it went, within a budget. Measured " +
+    "Once no laser settles a square on its own and none left to fire would " +
+    "tell more, searches for balls that send every laser where it went, within " +
+    "a budget. Measured " +
     "over every preset, the search is needed on some boards and does not come " +
     "near the budget, and no walk has refused. " +
     "Largest board on every commit: this walk.",

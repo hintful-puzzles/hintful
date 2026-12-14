@@ -14,6 +14,7 @@
 import { describe, expect, it } from "vitest";
 import { sectionState } from "../engine/contract/sections.ts";
 import { verdictOf } from "../engine/hint/move-judge.ts";
+import { opened } from "../engine/testing/born-games.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import {
   type AnyGame,
@@ -43,8 +44,6 @@ const judgesNothing = (game: AnyGame): boolean =>
  * proposal, "Which games"). */
 const UNJUDGED: Readonly<Record<string, string>> = {
   ascent: OWN_SOLVER,
-  blackbox:
-    "a ray is a probe of the hidden arena, fired where the player chooses, so none is forced",
   mines: OWN_SOLVER,
   thrums:
     "a thread that can come out still can later, and a mark is a note, so none is forced",
@@ -108,7 +107,7 @@ describe("judgeMove", () => {
     it(`${id}: a hint's own first moves followed, said directly`, () => {
       const params = game.defaultParams();
       const { desc, aux } = dealt(game, params);
-      let state = game.newState(params, desc);
+      let state = opened(id, game, game.newState(params, desc));
       const res = game.hint.plan(state, aux, game.newUi(state));
       if (!res?.ok) throw new Error(`${id}: no hint on a fresh board`);
       let judged = 0;
@@ -137,7 +136,7 @@ describe("judgeMove", () => {
       it(`${id}: the whole answer, as one move, followed`, () => {
         const params = game.defaultParams();
         const { desc, aux } = dealt(game, params);
-        const state = game.newState(params, desc);
+        const state = opened(id, game, game.newState(params, desc));
         const solved = game.solve(state, state, aux);
         if (!solved?.ok) throw new Error(`${id}: no solve of its own board`);
         const after = game.executeMove(state, solved.move);

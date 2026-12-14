@@ -88,18 +88,11 @@ function flooredDivisions(sf: ts.SourceFile): ts.Node[] {
 }
 
 /**
- * A game's own conversion, by the text of its line. `FOLDS` is the one
- * override of the cell index: a press in the top or left margin lands on the
- * first row or column the game draws there, where `fromCoord` answers one
- * further out. `SCALE` is not a cell index at all: a length changed between
- * pixels and a tiling's own units.
+ * A conversion written out, by the text of its line. `SCALE` is not a cell
+ * index at all: a length changed between pixels and a tiling's own units.
  */
-const FOLDS = "folds a margin press onto the first row or column";
 const SCALE = "a change of scale to or from a tiling's units";
-const OWN_CONVERSIONS: Record<string, Record<string, typeof FOLDS | typeof SCALE>> = {
-  "blackbox/index.ts": {
-    "return Math.trunc((px - borderFor(ts)) / ts);": FOLDS,
-  },
+const OWN_CONVERSIONS: Record<string, Record<string, typeof SCALE>> = {
   "src/engine/fill/tiling-geometry.ts": {
     "x: Math.trunc(((p.x - border) * g.tileSize) / ts) + g.lowestX,": SCALE,
     "y: Math.trunc(((p.y - border) * g.tileSize) / ts) + g.lowestY,": SCALE,
@@ -183,18 +176,5 @@ describe("a game does not re-derive the pixel-to-cell conversion", () => {
         .map((text) => `${file}: ${text}`),
     );
     expect(stale).toEqual([]);
-  });
-
-  it("finds the helper named beside every conversion that declines it", () => {
-    // What the ledger says here, the site says to its reader: the comment
-    // over a fold names `fromCoord` as what it declines. The game's own
-    // function may be called `fromCoord` too, which is not that.
-    const folds = all.filter((c) => OWN_CONVERSIONS[c.file]?.[c.text] === FOLDS);
-    expect(folds.length).toBeGreaterThan(0);
-    const silent = folds.filter((c) => {
-      const above = c.lines.slice(Math.max(0, c.line - 16), c.line).join("\n");
-      return !/\bfromCoord\b/.test(above.replace(/function fromCoord\w*\(/g, ""));
-    });
-    expect(silent.map((c) => `${c.file}:${c.line}  ${c.text}`)).toEqual([]);
   });
 });

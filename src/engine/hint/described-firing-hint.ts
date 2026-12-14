@@ -51,8 +51,12 @@ import { carrier } from "./carried.ts";
 import { DEFAULT_PLAN, premiseOf, spokenOf, techniqueOf } from "./described-hint.ts";
 import { type DescribedRulesOut, describedRulesOut } from "./described-rules-out.ts";
 import { type Judging, judgeWalked, type MovedFact } from "./move-judge.ts";
+import { claimRelation, judgeRivals } from "./rival-judging.ts";
 import { type Clauses, statedSentence } from "./stated.ts";
 import { type Ties, tieWalk } from "./tie-steps.ts";
+
+/** A forced step's relation in a searching hint: its one rival, lost. */
+const forced = claimRelation(judgeRivals([null], 0, () => "lost").claim);
 
 /** What a step's highlights hold: the squares it decides, each with the value
  * it asks, and the squares drawn apart from the outline. */
@@ -197,6 +201,10 @@ interface FiringShape<
    * made with it. `false` where they are what the board already shows: a bulb
    * lights its lines, and a player does not cross each. Default `true`. */
   consequences?: boolean;
+  /** Set where the hint also searches (a probed board's): a forced step then
+   * says its rivals are lost, as the firing's conclusion is what refuting
+   * every other value leaves. */
+  searching?: true;
   /** What the rules carry on from the lines a firing draws (`carried.ts`):
    * the value that is a line, and by each carrying technique's id what a step
    * that carries its lines adds to its move, in the order said. */
@@ -744,53 +752,60 @@ export function describedFiringHint<
         );
         const words =
           clauses !== null
-            ? statedSentence(clauses, {
-                kind: CELL,
-                ...(elements === undefined
-                  ? {}
-                  : {
-                      ringKind: elements.ringKind as MarkKind<Point>,
-                      ringNoun: elements.ringNoun(state, cells.map(ringed)),
-                    }),
-                later: continued && leg > 0,
-                ...(spec.termKinds === undefined ? {} : { termKinds: spec.termKinds }),
-                at: pointOf,
-                ring: cells.map(ringed),
-                placing: (n: number) =>
-                  cells.filter((t) => spec.want(t) === n).map(ringed),
-                consequences: followed.map(ringed),
-                carried: Object.entries(spec.carries?.clauses ?? {}).flatMap(
-                  ([id, clause]) => {
-                    const lines = carried.get(id);
-                    return lines === undefined
-                      ? []
-                      : [{ clause, ring: lines.map((e) => ringed(followedAt(e))) }];
-                  },
-                ),
-                ...markingOf(setMarks, state),
-                marks: {
-                  // What a step reasons from is not what its placing
-                  // techniques drag along.
-                  outline: roleOf(
-                    "outline",
-                    outline.filter((c) => !followedCells.has(c)).map(pointOf),
+            ? statedSentence(
+                clauses,
+                {
+                  kind: CELL,
+                  ...(elements === undefined
+                    ? {}
+                    : {
+                        ringKind: elements.ringKind as MarkKind<Point>,
+                        ringNoun: elements.ringNoun(state, cells.map(ringed)),
+                      }),
+                  later: continued && leg > 0,
+                  ...(spec.termKinds === undefined
+                    ? {}
+                    : { termKinds: spec.termKinds }),
+                  at: pointOf,
+                  ring: cells.map(ringed),
+                  placing: (n: number) =>
+                    cells.filter((t) => spec.want(t) === n).map(ringed),
+                  consequences: followed.map(ringed),
+                  carried: Object.entries(spec.carries?.clauses ?? {}).flatMap(
+                    ([id, clause]) => {
+                      const lines = carried.get(id);
+                      return lines === undefined
+                        ? []
+                        : [{ clause, ring: lines.map((e) => ringed(followedAt(e))) }];
+                    },
                   ),
-                  stripes: roleOf("stripes", stripes.map(pointOf)),
-                  strand: roleOf("strand", strand.map(pointOf)),
-                  ...ringRole(cells, state),
+                  ...markingOf(setMarks, state),
+                  marks: {
+                    // What a step reasons from is not what its placing
+                    // techniques drag along.
+                    outline: roleOf(
+                      "outline",
+                      outline.filter((c) => !followedCells.has(c)).map(pointOf),
+                    ),
+                    stripes: roleOf("stripes", stripes.map(pointOf)),
+                    strand: roleOf("strand", strand.map(pointOf)),
+                    ...ringRole(cells, state),
+                  },
+                  ...sortKinds,
+                  terms: {
+                    ...(says.terms as Record<string, unknown>),
+                    ...(ownFact?.terms as Record<string, unknown> | undefined),
+                  },
+                  value: (n) => spec.value?.(n, state) ?? String(n),
+                  ...(spec.piece === undefined ? {} : { piece: spec.piece }),
+                  ...(shows === undefined
+                    ? {}
+                    : { shows: (p: Point) => shows(state, p) }),
+                  unit: lineName,
                 },
-                ...sortKinds,
-                terms: {
-                  ...(says.terms as Record<string, unknown>),
-                  ...(ownFact?.terms as Record<string, unknown> | undefined),
-                },
-                value: (n) => spec.value?.(n, state) ?? String(n),
-                ...(spec.piece === undefined ? {} : { piece: spec.piece }),
-                ...(shows === undefined
-                  ? {}
-                  : { shows: (p: Point) => shows(state, p) }),
-                unit: lineName,
-              })
+                null,
+                spec.searching === true ? forced : null,
+              )
             : (override as NonNullable<typeof override>)(
                 {
                   terms: says.terms,

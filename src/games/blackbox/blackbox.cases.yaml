@@ -1,0 +1,242 @@
+# Black Box's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards as they
+# are played.
+
+values:
+  ball: 1
+  none: 2
+
+hint:
+  params:
+    - {w: 5, h: 5, diff: 0, sizes: {minballs: 3, maxballs: 3}}
+    - {w: 8, h: 8, diff: 0, sizes: {minballs: 5, maxballs: 5}}
+    - {w: 6, h: 8, diff: 0, sizes: {minballs: 3, maxballs: 6}}
+  pins:
+    # Held on 1531 of 2181 positions walked.
+    ray:
+      id: "w5h5m3M3:228430bbc5af1c9e"
+      moves:
+        - {probe: [0]}
+    # Held on 580 of 2181 positions walked.
+    probe: "w5h5m3M3:228430bbc5af1c9e"
+    # Held on 34 of 2181 positions walked.
+    search:
+      id: "w5h5m3M3:3ea4abf86e3177b0"
+      moves:
+        - {probe: [0]}
+        - {set: [0, 2]}
+        - {set: [1, 2]}
+        - {set: [5, 2]}
+        - {probe: [1]}
+        - {set: [2, 2]}
+        - {probe: [2]}
+        - {set: [3, 2]}
+        - {probe: [3]}
+        - {probe: [4]}
+        - {probe: [5]}
+        - {set: [20, 2]}
+        - {set: [21, 2]}
+        - {set: [15, 2]}
+        - {set: [16, 2]}
+        - {set: [10, 2]}
+        - {set: [11, 2]}
+        - {set: [6, 1]}
+        - {probe: [6]}
+        - {probe: [7]}
+        - {probe: [8]}
+        - {set: [23, 2]}
+        - {probe: [9]}
+        - {probe: [13]}
+        - {probe: [14]}
+        - {probe: [15]}
+        - {probe: [16]}
+        - {set: [9, 2]}
+        - {probe: [17]}
+        - {probe: [18]}
+        - {probe: [19]}
+    # Held on 36 of 2181 positions walked.
+    check:
+      id: "w5h5m3M3:365f59111e13118f"
+      moves:
+        - {probe: [0]}
+        - {set: [0, 2]}
+        - {set: [1, 2]}
+        - {set: [5, 2]}
+        - {set: [6, 2]}
+        - {set: [10, 2]}
+        - {set: [11, 2]}
+        - {set: [15, 2]}
+        - {set: [16, 2]}
+        - {set: [20, 2]}
+        - {set: [21, 2]}
+        - {probe: [1]}
+        - {set: [2, 2]}
+        - {set: [7, 2]}
+        - {set: [12, 2]}
+        - {set: [17, 2]}
+        - {set: [22, 2]}
+        - {probe: [2]}
+        - {set: [3, 2]}
+        - {probe: [3]}
+        - {set: [4, 2]}
+        - {probe: [4]}
+        - {probe: [7]}
+        - {set: [23, 2]}
+        - {set: [18, 2]}
+        - {set: [13, 2]}
+        - {set: [8, 1]}
+        - {set: [9, 1]}
+        - {probe: [8]}
+        - {set: [24, 2]}
+        - {set: [19, 2]}
+        - {set: [14, 1]}
+    # A ball on the one square no laser reaches, which the count of five
+    # fills: a scan walks past this case, so the board was found by hand.
+    rules:
+      id: "w8h8m5M5:4fa6ab5019c09e710317f3c0"
+      moves:
+        - {probe: [0]}
+        - {set: [0, 2]}
+        - {set: [1, 2]}
+        - {set: [8, 2]}
+        - {set: [9, 2]}
+        - {set: [16, 2]}
+        - {set: [17, 2]}
+        - {set: [24, 2]}
+        - {set: [25, 2]}
+        - {set: [32, 2]}
+        - {probe: [1]}
+        - {set: [2, 2]}
+        - {set: [10, 2]}
+        - {probe: [2]}
+        - {set: [3, 2]}
+        - {set: [11, 2]}
+        - {probe: [3]}
+        - {set: [4, 2]}
+        - {set: [12, 2]}
+        - {set: [19, 2]}
+        - {set: [15, 2]}
+        - {set: [23, 2]}
+        - {set: [7, 2]}
+        - {set: [14, 2]}
+        - {probe: [4]}
+        - {set: [5, 2]}
+        - {set: [13, 2]}
+        - {set: [20, 2]}
+        - {set: [31, 2]}
+        - {set: [22, 2]}
+        - {probe: [5]}
+        - {set: [6, 2]}
+        - {set: [21, 2]}
+        - {set: [18, 1]}
+        - {set: [28, 2]}
+        - {set: [30, 2]}
+        - {set: [29, 2]}
+        - {set: [27, 1]}
+        - {probe: [6]}
+        - {set: [38, 2]}
+        - {set: [39, 2]}
+        - {probe: [7]}
+        - {set: [47, 2]}
+        - {set: [46, 2]}
+        - {set: [55, 2]}
+        - {set: [54, 2]}
+        - {set: [63, 2]}
+        - {set: [62, 2]}
+        - {probe: [8]}
+        - {set: [56, 2]}
+        - {set: [57, 2]}
+        - {set: [48, 2]}
+        - {set: [49, 2]}
+        - {set: [40, 2]}
+        - {set: [41, 2]}
+        - {set: [33, 1]}
+        - {probe: [9]}
+        - {set: [58, 2]}
+        - {set: [50, 2]}
+        - {set: [42, 2]}
+        - {probe: [10]}
+        - {set: [59, 2]}
+        - {set: [51, 2]}
+        - {set: [43, 2]}
+        - {set: [34, 2]}
+        - {set: [35, 2]}
+        - {set: [44, 2]}
+        - {set: [60, 2]}
+        - {set: [61, 2]}
+        - {set: [52, 2]}
+        - {set: [36, 2]}
+        - {set: [37, 1]}
+        - {set: [45, 2]}
+        - {set: [53, 2]}
+
+ids:
+  # An ID holds the box's size and then each ball's column and row, masked, as
+  # upstream writes it, in the order it placed them. Written back, they are in
+  # the order of their squares.
+  - {id: "w5h5m3M3:f405979593d13fc0", opens: "w5h5m3M3"}
+  - {id: "w8h8m5M5:4fa6ab5019c09e710317f3c0", opens: "w8h8m5M5"}
+  - {id: "w5h5m3M3:3d820d8181bf0f9d", opens: "w5h5m3M3", writesBack: true}
+  - {id: "w5h5m3M3:6864315797ead054", refused: DESC_REPEATED}
+  - {id: "w5h5m3M3:f40592957223fd55", refused: DESC_OUT_OF_RANGE}
+  - {id: "w5h5m3M3:abc", refused: DESC_TOO_SHORT}
+  - {id: "w5h5m3M3:F405979593D13FC0", refused: "/\"F\"/"}
+  - {id: "w6h5m3M3:f405979593d13fc0", refused: DESC_MALFORMED}
+  # Four balls and two, in a box that holds three.
+  - {id: "w5h5m3M3:bff89a3f33f8896aba14", refused: DESC_CONTRADICTORY}
+  - {id: "w5h5m3M3:4c78f3a0a3f2", refused: DESC_CONTRADICTORY}
+  # Balls on the four corners send every laser alike with the middle empty or
+  # full, so a box that may hold five has two answers, and one that holds four
+  # has one.
+  - {id: "w3h3m4M5:ca140831155fea8e4def", refused: DESC_NOT_UNIQUE}
+  - {id: "w3h3m4M4:ca140831155fea8e4def", opens: "w3h3m4M4"}
+
+params:
+  # Upstream's params, a fewest and a most balls.
+  - {read: "w8h8m5M5", full: "w8h8m5M5", label: "8x8, 5 balls"}
+  - {read: "w8h8m3M6", full: "w8h8m3M6", label: "8x8, 3-6 balls"}
+  - {read: "w5h5", full: "w5h5m5M5"}
+  - {read: "w8h8m0M5", refused: "No. of balls must be at least 1."}
+  - {read: "w8h8m6M4", refused: "No. of balls may not have a minimum greater than its maximum."}
+  - {read: "w3h3m9M9", refused: "No. of balls must be less than the number of squares, 9."}
+  # A board is dealt only where the most balls fit, and an ID's loads where
+  # the fewest do.
+  - {read: "w3h3m8M9", refused: "No. of balls must be less than the number of squares, 9.", loads: true}
+  - {read: "w1h5m1M1", refused: "Width must be at least 2."}
+
+positions:
+  # Every laser fired: H a hit, R a beam reflected back, and a number at each
+  # end of a beam that came out elsewhere.
+  - id: "w5h5m3M3:f405979593d13fc0"
+    moves:
+      - {probe: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]}
+    text: "    H   H   1   H   2\n  +---+---+---+---+---+\n1 | . | . | . | . | . | 2\n  +---+---+---+---+---+\nR | . | . | . | . | . | H\n  +---+---+---+---+---+\nH | . | . | . | . | . | R\n  +---+---+---+---+---+\nR | . | . | . | . | . | H\n  +---+---+---+---+---+\n3 | . | . | . | . | . | 4\n  +---+---+---+---+---+\n    H   H   3   H   4\n"
+    statusbar: "Balls marked: 0 / 3"
+    recorded: true
+  # One laser fired from the top of the third column, which comes out
+  # elsewhere and is written at both its ends.
+  - id: "w5h5m3M3:f405979593d13fc0"
+    moves:
+      - {probe: [2]}
+    text: "            1\n  +---+---+---+---+---+\n1 | . | . | . | . | . |\n  +---+---+---+---+---+\n  | . | . | . | . | . |\n  +---+---+---+---+---+\n  | . | . | . | . | . |\n  +---+---+---+---+---+\n  | . | . | . | . | . |\n  +---+---+---+---+---+\n  | . | . | . | . | . |\n  +---+---+---+---+---+\n\n"
+    recorded: true
+  - id: "w5h5m3M3:f405979593d13fc0"
+    solve: true
+    status: solved
+    statusbar: "Balls marked: 3 / 3"
+    recorded: true
+  # A ball marked on an empty square and a cross on a ball are both mistakes,
+  # and a wrong check is counted.
+  - id: "w5h5m3M3:f405979593d13fc0"
+    moves:
+      - {set: [0, 1, 10, 2]}
+    mistakes: 2
+    status: ongoing
+  - id: "w5h5m3M3:f405979593d13fc0"
+    moves:
+      - {set: [0, 1, 1, 1, 2, 1]}
+      - {check: []}
+    status: ongoing
+    statusbar: "Balls marked: 3 / 3 · Wrong! Guess again."
+    recorded: true

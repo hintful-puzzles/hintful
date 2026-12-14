@@ -5,6 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import * as sounding from "../../generated/engine/testing/fixtures/sounding/sounding.compiled.ts";
+import { CELL, type Sentence, stepMarks } from "../contract/hint-words.ts";
 import { bin2hex, obfuscateBitmap } from "../game-id/obfuscate.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { fillGame } from "./game.ts";
@@ -60,6 +61,29 @@ describe("a probed board's hint", () => {
     expect(rungs[0]).toBe("probe");
     expect(rungs).toContain("ray");
     expect(rungs.at(-1)).toBe("check");
+  });
+
+  // A slot's index is a square's too, so an outline drawn by index would sit
+  // inside the box.
+  it("outlines a beam's slots past the edge, and says the other value is lost", () => {
+    let board = game.newState(params(4, 4), desc(4, 4, [[1, 2]]));
+    let plan = game.hint?.plan(board);
+    for (let turns = 0; plan?.ok && plan.steps[0].rung === "probe"; turns++) {
+      if (turns > 16) throw new Error("no beam settles a square");
+      board = game.executeMove(board, plan.steps[0].move);
+      plan = game.hint?.plan(board);
+    }
+    if (!plan?.ok) throw new Error("no hint");
+    const [step] = plan.steps;
+    expect(step.rung).toBe("ray");
+    const outlined = stepMarks({ words: step.words }).of("outline", CELL);
+    expect(outlined.length).toBeGreaterThan(0);
+    for (const { x, y } of outlined)
+      expect(x === -1 || x === 4 || y === -1 || y === 4).toBe(true);
+    expect((step.words as Sentence).form).toEqual({
+      relation: "forced",
+      rivals: "lost",
+    });
   });
 
   it("puts the stones no beam settles alone as one run", () => {

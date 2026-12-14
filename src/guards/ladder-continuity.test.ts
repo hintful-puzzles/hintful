@@ -5,6 +5,7 @@
  * `hint-frontier.test.ts`).
  */
 import { describe, expect, it } from "vitest";
+import { opened } from "../engine/testing/born-games.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import { gamesUsing } from "../engine/testing/enrollment.ts";
 import { gatePresets, HINT_GAMES } from "../engine/testing/hint-games.ts";
@@ -26,7 +27,7 @@ function corpus(
   if (!game) throw new Error(`${id} is not a hint game`);
   return gatePresets(game).map((p) => ({
     game,
-    state: game.newState(p.params, dealt(game, p.params, s).desc),
+    state: opened(id, game, game.newState(p.params, dealt(game, p.params, s).desc)),
   }));
 }
 

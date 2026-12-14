@@ -52,8 +52,8 @@ export const spokenOf = <Y>(taken: Taken): Said<unknown, Y> =>
 export const techniqueOf = (taken: Taken): string =>
   spokenOf<unknown>(taken).technique ?? taken.entry.id;
 
-/** The squares an element of each sort a role may mark lies on or between,
- * for a walk that keys on squares. */
+/** The squares an element of each sort a role may mark lies on, between or
+ * beside, for a walk that keys on squares. */
 const SQUARES_OF: Readonly<
   Record<string, (sp: CellMarks["sp"], e: number) => readonly number[]>
 > = {
@@ -62,6 +62,8 @@ const SQUARES_OF: Readonly<
   point: (sp, e) => sp.pointCells[e],
   center: (sp, e) => sp.centerCells[e],
   face: (sp, e) => sp.faceCells[e],
+  // The square the slot lies beside.
+  slot: (sp, e) => [sp.sight[e][0]],
 };
 
 /** What a firing's premise reads, as squares: those it outlines, those it

@@ -129,11 +129,6 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/generate/unlike-areas.ts › drawn": [
     "each pass that goes round again merges two regions",
   ],
-  "games/blackbox/answer.ts › buildDesc": ["places a ball each pass or returns null"],
-  "games/blackbox/state.ts › scatterDesc": [
-    "places a ball each pass",
-    "rejection sampling over squares, and validateParams keeps the balls fewer than the squares",
-  ],
   "games/guess/state.ts › newDesc": [
     "rejection sampling over colors, and validateParams keeps the pegs no more than the colors",
   ],

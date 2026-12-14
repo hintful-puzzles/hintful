@@ -323,7 +323,7 @@ describe("a role a step marks several sorts in holds a set of each", () => {
     );
   });
 
-  it("and refuses a bare set of a sort between squares, which squares would draw", () => {
+  it("and refuses a bare set of a sort off the squares, which squares would draw", () => {
     const bare = (outline: string) => () =>
       compileLibrary(
         {
@@ -342,6 +342,10 @@ describe("a role a step marks several sorts in holds a set of each", () => {
       );
     expect(bare("{e in edges where known(c)}")).toThrow(
       /says marks outline is a set of edges: name its sort/,
+    );
+    // A slot lies past the board's edge, so its index is no square's either.
+    expect(bare("{s in slots where ahead(s) = c}")).toThrow(
+      /says marks outline is a set of slots: name its sort/,
     );
     expect(bare("{c}")).not.toThrow();
   });

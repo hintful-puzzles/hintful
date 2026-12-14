@@ -1,12 +1,6 @@
 ## Next
 
-2.1g: the flip.
-
-The probed rim (2.1b), the check (2.1c) and the hint's rings on a slot and
-on the button (2.1e) have been seen only as rendered fixture frames: the flip
-looks at them in the app, in both schemes, held and by keyboard. The flip
-writes Black Box's `probed.says` and its `ray`'s `says:` from today's `steps:`
-words.
+2.2: Mines born.
 
 ## 1. Design
 
@@ -24,7 +18,7 @@ cases, spec deltas, `npm run flip`, `play-smoke`,
 reads its gap entry again against its tree. Subtasks are added as each game
 starts.
 
-- [ ] 2.1 Blackbox born.
+- [x] 2.1 Blackbox born, its subtasks:
   - [x] 2.1a An answer held in the desc, which `status`, mistakes and Solve
         read (S1, S2).
   - [x] 2.1b A probe move that reveals clues, undone by undo (S3), at a rim
@@ -39,7 +33,8 @@ starts.
   - [x] 2.1f The status line, the range setting, the params (Blackbox 7, 8):
         `params/range.ts`, `sizeLetters` and `{#v}` in `play.status`, on
         fixture `sounding`. A game of one tier names no difficulty.
-  - [ ] 2.1g The flip.
+  - [x] 2.1g The flip. Its differences are in design.md § "What each flip
+        changed for a player".
 - [ ] 2.2 Mines born.
 - [ ] 2.3 Guess born, the `code` skeleton retired with it.
 - [ ] 2.4 Wordguess born.
@@ -49,3 +44,10 @@ starts.
 - [ ] 3.1 The family judged (design.md § "The figures (3.1)"), against a
       worktree of the baseline; `test:hint-sweeps` and the gate pass; the
       route's task 1.7 taken up.
+- [ ] 3.2 Before 3.1 judges cost: Black Box's deal is about 60% more
+      instructions than the hand-written one's for about the same tries
+      (`compare-cost --quick`, 2026-12-14, 40072 to 41105), so each try of
+      the probed count is dearer. On `w8h10m4M10`, 18 of 100 deals pass
+      100 ms against 8, the slowest 676 ms against 440; every other menu
+      board deals in a few ms. Profile the count's search and fix it in the
+      engine.

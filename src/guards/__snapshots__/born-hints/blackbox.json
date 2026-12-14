@@ -1,0 +1,7 @@
+{
+  "ray": "The laser marked R came straight back, but with a ball on this square it would stop dead, so it must be empty.",
+  "probe": "No laser is fired yet. Fire this laser: nothing settled yet decides where it goes.",
+  "rules": "Every laser's way is settled, and 1 more ball hides on squares no laser reaches, so put a ball on this square.",
+  "search": "No laser settles a square alone, but with balls on this square and the outlined ones every laser goes where it went. First, put a ball on this square.",
+  "check": "Press the ringed button: the balls you have send every laser where it went."
+}

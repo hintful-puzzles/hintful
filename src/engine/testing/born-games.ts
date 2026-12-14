@@ -123,3 +123,18 @@ export function bornUnprobed(id: string): boolean {
   const born = BORN_GAMES.find((b) => b.id === id);
   return born !== undefined && !born.planning && born.compiled["probed"] === undefined;
 }
+
+/**
+ * `state` with every clue a probe could reveal revealed, where game `id`'s
+ * board is a probed one (its compiled `probed`, at slots); else `state`. A
+ * probed board is dealt no clues, so a guard asking what the deductions reach
+ * from a board opens it first.
+ */
+export function opened(id: string, game: AnyGame, state: unknown): unknown {
+  const born = BORN_GAMES.find((b) => b.id === id);
+  if (born === undefined || born.compiled["probed"] === undefined) return state;
+  const { w, h } = state as { readonly w: number; readonly h: number };
+  return game.executeMove(state, {
+    probe: Array.from({ length: 2 * (w + h) }, (_, s) => s),
+  });
+}

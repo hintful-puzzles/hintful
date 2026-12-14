@@ -80,8 +80,9 @@ preset:8x10, 4-10 balls  full=w8h10m4M10
 preset:10x10, 5 balls  full=w10h10m5M5
 bump:w  full=w9h8m5M5
 bump:h  full=w8h9m5M5
-bump:minballs  full=w8h8m6M5
-bump:maxballs  full=w8h8m5M6"
+bump:diff  full=w8h8m5M5
+bump:sizes.minballs  full=w8h8m6M5
+bump:sizes.maxballs  full=w8h8m5M6"
 `;
 
 exports[`encoded params are byte-stable > boats 1`] = `

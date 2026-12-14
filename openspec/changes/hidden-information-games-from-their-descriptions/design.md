@@ -229,6 +229,22 @@ Blackbox:
   its crosses off where none is open, in place of locking or unlocking every
   square by which most are (2.1c).
 
+From the flip (2.1g):
+
+- The "known" lock is the cross: a press on a crossed square empties it, and
+  either button on a ball empties it, where a locked square took no press and
+  the right button locked a ball in place.
+- A fired laser's slot is a small box until it is fired and its result after,
+  with no lifted square. A ball's key is O and a cross's X.
+- The hint no longer says a pair's number; it outlines the two ends.
+- A solved board can be edited, as every fill game's can.
+- A game ID of too few or too many balls is refused as contradicting itself,
+  in place of as too short or too long.
+- The check's result, the dialog's refusals and the help page's Controls
+  paragraph are worded by the engine.
+- Gained: Check the last move's words, a text copy of the board, callouts on
+  a solved board that outline the lasers.
+
 ## Risks / Trade-offs
 
 - [The fill board is the wrong carrier for a row of scored guesses: a

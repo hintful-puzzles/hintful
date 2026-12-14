@@ -523,12 +523,13 @@ standard of proof. Exemplar: [`guess/hint.ts`](../src/games/guess/hint.ts).
 ## A hidden answer: one tracer, and a test that the hint cannot peek
 
 A hint over hidden information reads only what the player has revealed, and a
-test proves it. Exemplar: [`blackbox/hint.ts`](../src/games/blackbox/hint.ts).
+test proves it. A probed board's hint is the engine's
+([`engine/fill/probe-hint.ts`](../src/engine/fill/probe-hint.ts), Black Box).
 
 - **Use one tracer for the truth and for partial knowledge.** The physics
   takes a function saying what a square holds, which may answer "not known",
   and a trace that consults an unknown square stops there and names it
-  (`traceLaser`, the game's and the hint's).
+  (`beam` and `ahead`, `engine/solve/describe-runtime/beams.ts`).
 - **A deduction is then a Check, one sentence long**: set the unknown square
   each way and trace again, and if one way contradicts what was observed, the
   square is the other. Only the first unknown on a path can be settled this
@@ -539,7 +540,8 @@ test proves it. Exemplar: [`blackbox/hint.ts`](../src/games/blackbox/hint.ts).
   observation stays the same and require the same plan, at every position
   along the hint's own path, with a floor on how many of those positions
   exercised each kind of step. Comparing at one fixed position passes a
-  planted peek (`blackbox-hint.test.ts`).
+  planted peek. A probed board needs no such test: it is dealt none of its
+  clues, so the ladder and the hint have only what the probes revealed.
 - **A layout found by trying is not a deduction and is not narrated as one.**
   It offers what fits every observation and names the squares it sets; past
   its budget the hint refuses with `SEARCH_OUT_OF_REACH`.

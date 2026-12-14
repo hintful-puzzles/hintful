@@ -69,6 +69,7 @@ import { applyMove, type FillMove } from "./notes.ts";
 import { lineContinuity } from "./numbered.ts";
 import type { FillPlay } from "./play.ts";
 import type { SequenceHighlights } from "./sequence-hint.ts";
+import { slotPoint } from "./slots.ts";
 import { capsOf, isAnswerOf, marksOf, marksSort, solveBoard } from "./solving.ts";
 import type { SpansHighlights } from "./spans-hint.ts";
 import { tiledPoint } from "./tessellation.ts";
@@ -195,6 +196,15 @@ export function markedSorts<C>(
             kind: CENTER,
           },
         }),
+    // A clue at a slot is marked past the edge of the board its line meets.
+    ...(!marksSort(module, "slot")
+      ? {}
+      : {
+          slot: {
+            at: (b: FillBoard<C>, s: number) => slotPoint(b.w, b.h, s),
+            kind: CELL,
+          },
+        }),
     ...(!marksSort(module, "point")
       ? {}
       : {
@@ -264,6 +274,7 @@ export function fillHint<C extends object>(
     string
   >({
     name: "fill hint",
+    ...(module.probed === undefined ? {} : { searching: true as const }),
     caps: (cap) => capsOf(module, cap),
     walk(board, cap) {
       const { marks, ok, entries } = marksOf(module, board);

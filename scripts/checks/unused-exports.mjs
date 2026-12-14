@@ -111,6 +111,9 @@ const KEPT_UNUSED = {
     "called by compiled code for known(x) read in a rule's violation check",
   "src/engine/solve/describe-runtime.ts::rectWithin":
     "called by compiled code for every cell of one rectangle in another",
+  // Traces a beam over what a supposition holds, for the soundness checker.
+  "src/engine/solve/describe-runtime.ts::traceBeam":
+    "read by research/technique-check/describe-check.ts",
   // Read by the soundness checker under research/, which this scan does not
   // read, so that it checks at the orders the fingerprint names.
   "src/describe/soundness.ts::CHECKED_ORDERS":

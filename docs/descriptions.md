@@ -1777,11 +1777,15 @@ bare role (or a term, to draw that term's elements alone; a sort of the same
 name wins), and a wording's `when` reads each set by the role and the sort
 (`|outlineFace| = 0`). A game whose steps mark several kinds states
 every role this way, so its hint reads each kind by its sort and never by which
-technique fired (a tiling's `outlineOf`, `engine/fill/tiling-walk.ts`). **A role of a sort between
-squares (an edge, a corner, a center) is keyed even alone**
-(`outline: { center: "{at(q)}" }`), and the compiler refuses it bare: a fill
-game draws a bare role on squares, and a dot's outline drawn so would land on
-the square its index names, not on the dot.
+technique fired (a tiling's `outlineOf`, `engine/fill/tiling-walk.ts`). **A role
+of a sort off the squares (an edge, a corner, a center, a slot) is keyed even
+alone** (`outline: { center: "{at(q)}" }`), and the compiler refuses it bare: a
+fill game draws a bare role on squares, and a dot's outline drawn so would land
+on the square its index names, not on the dot.
+
+**On a probed board a technique's forced step says its rivals are lost**, with
+nothing for the description to write: the hint there also searches, so "so it
+must be empty" is a claim that every other value was refuted.
 
 **A technique whose squares are each their own argument says `shown: each`**:
 `describedFiringHint` then makes a step for every square the firing decides,

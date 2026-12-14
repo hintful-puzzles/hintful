@@ -134,7 +134,7 @@ arrow drawn again inside it is two marks for one thing (the owner,
 `hintControl`, and the stray-ink guard reads that flag, not a list of games.
 An arrow drawn in a cell to give the move's direction (Inertia's ball,
 Twiddle's rotation) is the move's shape, not a control, and stays inside its
-cell's ring. A button with a body of its own (Blackbox's reveal button,
+cell's ring. A button with a body of its own (Black Box's check button,
 Numgame's operators) is ringed like any element: its ring doubles nothing,
 and its own color still says what it does.
 

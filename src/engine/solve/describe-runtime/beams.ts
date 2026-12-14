@@ -8,7 +8,7 @@ import { stopAt } from "./violations.ts";
 
 /** A cell's content as a beam reads it: `true` where it holds what deflects
  * one, `false` where it is empty, `null` where nothing says. */
-export type Deflects = (c: number) => boolean | null;
+type Deflects = (c: number) => boolean | null;
 
 /** The steps a beam takes, clockwise from up, as `(dx, dy)`. */
 const STEPS = [0, -1, 1, 0, 0, 1, -1, 0];

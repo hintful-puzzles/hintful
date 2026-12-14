@@ -5231,6 +5231,12 @@ export const MODULES = [
     cases: [
       {
         within: "fillHint",
+        why: "a probed board's forced step claims no rival was refuted",
+        find: "...(module.probed === undefined ? {} : { searching: true as const }),",
+        replace: "",
+      },
+      {
+        within: "fillHint",
         why: "a square a line runs to is asked for its mark",
         find: "lineAt(module.play ?? {}, spaceOf(module, b), grid, c)",
         replace: "false",

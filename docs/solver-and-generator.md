@@ -1620,8 +1620,8 @@ hidden checks marks against it as any game checks a digit.
 - **The generator makes the hidden answer the only one the visible clues
   allow.** Build the board a piece at a time, keeping each piece only where
   the board still has one answer; that beats scattering and redealing, which
-  finds few boards and skews a ranged count. Exemplar:
-  [`blackbox/answer.ts`](../src/games/blackbox/answer.ts).
+  finds few boards and skews a ranged count. The fill engine's
+  `sample.pinned` does it for a probed board (Black Box).
 
 ### Marks are checked like entries
 
