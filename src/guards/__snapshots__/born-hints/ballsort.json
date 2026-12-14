@@ -1,0 +1,11 @@
+{
+  "last": "Pour these balls into the ringed tube: that sorts the board.",
+  "fills": "Pour these balls into the ringed tube: that fills it.",
+  "either": "The only other pour, the striped one, leads to a dead end, so pour this ball into the ringed tube.",
+  "frees": "Pour this ball into the ringed tube: that frees the violet ball beneath.",
+  "empties": "Pour this ball into the ringed tube: that empties the tube it leaves.",
+  "roomiest": "Pour this ball into the ringed tube: that leaves you more pours than any other.",
+  "joins": "Pour this ball into the ringed tube, onto its own color.",
+  "starts": "Pour this ball into the ringed tube: that starts a tube of magenta.",
+  "plain": "Pour this ball into the ringed tube."
+}

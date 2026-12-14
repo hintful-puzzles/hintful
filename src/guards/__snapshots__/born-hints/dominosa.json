@@ -1,0 +1,11 @@
+{
+  "onlySpot": "The 0–0 domino has only one spot left where it fits, so it must go on the ringed spot.",
+  "squareOnly": "The outlined square has only one neighbor left to pair with, so the 1–6 domino must go on the ringed spot.",
+  "squareSingleDomino": "The outlined square can only be part of the 5–5 domino, so 5–5 can't sit on the ringed spot instead.",
+  "mustOverlap": "Every remaining spot for the outlined domino overlaps this pair, so no other domino can go on it.",
+  "localDuplicate": "A 1–2 domino on the ringed spot would force another at the outlined square, but each domino is used once, so it can't.",
+  "localDuplicate2": "A domino on the ringed spot would leave both outlined squares needing the same domino, a duplicate, so it can't.",
+  "parity": "A domino on the ringed spot would split the empty squares into odd-sized regions dominoes can't fill, so it can't.",
+  "set": "The outlined squares can only hold one set of dominoes, which uses the 3–4, so 3–4 can't sit on the ringed spot as well.",
+  "setDoubles": "The outlined squares can only hold one set of dominoes, which uses the 6–6, so 6–6 can't sit on the ringed spot as well."
+}

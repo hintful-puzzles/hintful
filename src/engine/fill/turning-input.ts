@@ -417,6 +417,14 @@ export function turningInput<C, Draw extends FillDrawState>(
     return { turn: turns };
   }
 
+  /** Whether the view scrolls: the sides meet round the grid's edge, and some
+   * side there is open, without which the board plays as a bounded one. */
+  function scrolls(b: FillBoard<C>): boolean {
+    if (!wrapsOf(module, b.dealt)) return false;
+    const walls = wallsOf(module, b);
+    return walls.some((w, i) => (i < b.w && !(w & U)) || (i % b.w === 0 && !(w & L)));
+  }
+
   function interpretMove(
     b: FillBoard<C>,
     ui: FillUi,
@@ -425,7 +433,7 @@ export function turningInput<C, Draw extends FillDrawState>(
     rawButton: number,
   ): Edit | UiUpdate | null {
     const button = stripModifiers(rawButton);
-    const wraps = wrapsOf(module, b.dealt);
+    const wraps = scrolls(b);
     const selecting = button === CURSOR_SELECT || button === CURSOR_SELECT2;
 
     if (button === PENCIL_MODE_BUTTON) {

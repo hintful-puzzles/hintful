@@ -1,0 +1,11 @@
+{
+  "clean": "Now clear the easy ones: cross out any number already standing in its cell's row or column.",
+  "note": "No number is standing in this cell's row or column yet, so every one must be penciled in.",
+  "dup": "The 3 just placed can't repeat in its row and column, so the 3s must go from the other cells.",
+  "regionsFull": "This cell's row and column already hold every other number, so it can only be 2.",
+  "single": "Every other number has been ruled out in this cell, so it can only be 1.",
+  "hiddenSingle": "No other cell in this row can be 1, so this cell must be 1.",
+  "set": "The outlined cells already account for 3 between them, so this cell can only be 2 or 5.",
+  "wing": "Whatever goes in the middle cell, another outlined cell in line with this cell must have 1, so this cell must be 4.",
+  "sign": "The larger side of this greater-than sign can't hold the smallest number, so the 1 must go."
+}

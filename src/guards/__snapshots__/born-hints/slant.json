@@ -1,0 +1,9 @@
+{
+  "clue": "This 4 must be met from all four squares, so these squares must slant toward it.",
+  "loop": "The outlined lines already join two corners of this square, so it must slant the other way to avoid a loop.",
+  "pair": "This 3 takes one line from the tied pair and needs 2 more, so these squares must slant toward it.",
+  "share": "This 1 needs one line, from just these two squares, so they must slant alike.",
+  "deadEnd": "The outlined squares leave two corners of this square one way out each, so it must slant the other way, or seal a loop.",
+  "same": "The outlined ties link this square to the outlined square, so it must be a forward slash too.",
+  "line": "These two squares can't both slant away from either 3, so they must slant alike."
+}

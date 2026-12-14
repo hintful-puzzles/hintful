@@ -52,6 +52,7 @@ function passFiles(): { include: string[]; exclude: string[] } {
  * every mode of every game (110 s here, 2026-11-20).
  */
 const SPREAD = [
+  "src/guards/born-game-cases.test.ts",
   "src/guards/hint-resume.test.ts",
   "src/guards/hint-quality.test.ts",
   "src/guards/warm-repaint.test.ts",

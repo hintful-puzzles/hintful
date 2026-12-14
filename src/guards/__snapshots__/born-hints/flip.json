@@ -1,0 +1,5 @@
+{
+  "lastPress": "Press this square: that lights the outlined squares and finishes the board.",
+  "lastChance": "Row by row, only this square can still light the outlined square, so it must be pressed. It flips the striped ones too.",
+  "fromTheAnswer": "There is only one way to light the whole board, and it takes 7 presses. One of them: press this square."
+}

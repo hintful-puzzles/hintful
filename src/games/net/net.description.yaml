@@ -1,6 +1,14 @@
 # yaml-language-server: $schema=../../describe/description.schema.json
 
 game: net
+catalog:
+  name: Net
+  aliases: [NetWalk]
+  description: Network jigsaw puzzle
+  objective: Rotate each tile to reassemble the network.
+  collection: original
+  family: rearranging
+  similar: FreeNet, NetWalk
 help:
   rules: |-
     Rotate the grid squares so that they all join up into a single
@@ -97,18 +105,20 @@ produces: regions
 sizes:
   w: { min: 1, max: 1000 }
   h: { min: 1, max: 1000 }
+  # 1 where the sides meet round the grid's edge.
+  wrap: { min: 0, max: 1 }
 space:
   # The squares are the dots of a tiling, joined by the sides between them,
   # its edges, and across the grid's edge where the board wraps round. A
   # face is where four squares meet, so two sides of a square meet at a
   # corner where they bound one face.
-  tiling: true
+  tiling: square
   units: []
 answer:
   # Each side between two squares: 1 a wire crosses it, 2 none does.
   value:
     sort: edge
-    domain: "range(1, 2)"
+    domain: "{d in range(1, 2) where d = 2 or clue(wall, c) = none}"
 define:
   # The wires of the piece on square c: one for a dead end, two for a
   # straight or a corner, three for a T, four for a cross.
@@ -241,12 +251,75 @@ clues:
   # A wall between two squares, which no wire crosses.
   wall: { at: edge, value: "range(1, 1)", means: "value(at) = 2" }
 freedom: { kind: fill }
+settings:
+  wrap:
+    kind: choice
+    gives: size
+    choices:
+      - { name: Bordered, code: "", rule: The network stays inside the grid. }
+      - name: Wrapping
+        code: w
+        rule: >-
+          The network may run off one edge of the grid and come back on the
+          opposite one. No such grid is 2 squares wide or high.
+  barriers:
+    kind: number
+    kw: barrier-probability
+    name: Barrier probability
+    letter: b
+    decimal: true
+    min: 0
+    max: 1
+    default: 0
+    omitted: true
+    words: "{percent}% barriers"
+    doc: The share of the places where the finished network has no wire that get a barrier, a wall, drawn across them. At 0 there are no walls inside the grid; at 1 every such place has one, which gives away a lot about the solution.
 deal:
-  tiling: the squares at the size, wrapping round where the board does
-  answer: a network grown from the middle at random, rewired where the ladder stops short until it finishes
-  piece: each square's wires in the answer
-  wall: across some of the sides the answer leaves without a wire, at the barrier rate
-  tier: one of the tiers
+  sample:
+    turned:
+      walls: barriers
+      quick: [fitLock, fitNote, loopLock, loopNote]
+  # A wrapping grid two squares across never has one answer (net.c carries the
+  # proof). A strip's network is the strip, the ladder settles every network
+  # and set of walls on the smallest boards, and a bordered 4x4 is too rare to
+  # deal.
+  unreached:
+    - tiers: [Easy, Unreasonable]
+      when: "wrap = 1 and (w = 2 or h = 2)"
+    - tiers: [Unreasonable]
+      when: "w = 1 or h = 1 or w <= 3 and h <= 3"
+    - tiers: [Unreasonable]
+      when: "wrap = 0 and (w <= 4 and h <= 4 or w = 2 and h <= 6 or h = 2 and w <= 6)"
+play:
+  turns:
+    piece: piece
+    wall: wall
+    wraps: wrap
+    loops: { rule: noLoop, kw: unlocked-loops, name: Highlight loops involving unlocked squares }
+    reasons:
+      fit: [fitLock, fitNote]
+      loop: [loopLock, loopNote]
+      seal: [sealLock, sealNote]
+      strand: [strandLock, strandNote]
+  values:
+    1: { does: note a wire across a side, key: W, paint: line }
+    2: { does: note that none crosses it, key: X, paint: cross }
+  primary: 1
+  secondary: 2
+  # Upstream's five sizes, its 9x9 made an upright 9x11, and three wrapping.
+  boards: [5x5, 7x7, 9x11, 11x11, 11x13, 5x5w, 7x9w, 9x11w]
+  # The hint finishes nearly every 5x5 board the solver stops on, so an
+  # Unreasonable one takes seconds to find, too long for the menu.
+  boardTiers: { 5x5: [Easy, Easy], 5x5w: [Easy, Easy] }
+  bounds: { longer: { min: 2 } }
+  hintMarks:
+    ring: "what the step decides: the square to turn and lock, or the side to note, with the note the step places drawn inside its ring."
+    outline: "what the step reasons from: the notes and locks a way of turning would contradict, the square whose every way of turning agrees about the ringed side, or a square beside it that a way of turning would leave with no way to turn."
+    stripes: the squares a way of turning would close a loop through, or seal off from the rest.
+id:
+  - { turned: piece, wall: wall }
+# Upstream's `a` asked for a board with no promised single answer.
+unusedLetters: { a: size }
 tiers: [Easy, Unreasonable]
 names:
   fitLock: "the only way a square fits"
@@ -398,6 +471,19 @@ steps:
     follows: *tileFollows
     move: *tileMove
     long: *long
+  # A cross wires every side however it is turned, which no dealt board holds
+  # and a typed one may.
+  crossLock:
+    ring: cell
+    look: "{ring: this cross} is the same however it turns"
+    follows: "it wires every side"
+    move: "lock it"
+  crossNote:
+    ring: side
+    marks: { outline: [tile] }
+    look: "{outline tile: the outlined cross} wires every side"
+    follows: "each of its sides carries a wire"
+    move: "note a wire across {ring: this side}"
   # The lock after the turn, for the turn's reason.
   thenLock:
     ring: cell

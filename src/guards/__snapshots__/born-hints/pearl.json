@@ -1,0 +1,9 @@
+{
+  "square": "This white pearl sits on the board's edge, so its line must run along it, and so must the next ringed edge through a white pearl.",
+  "blackPearl": "This black pearl backs onto the board's edge, so this edge must be a line, as must the next ringed edge straight on.",
+  "blackCannotRunOn": "The outlined square has its far edge ruled out, so this black pearl's line can't run straight through it.",
+  "whiteCannotTurn": "Neither outlined square can turn into this white pearl, so it runs up and down.",
+  "whiteTurnsOpposite": "The white pearl runs straight through the outlined square, so it turns on its other side: this edge must be a line.",
+  "earlyLoop": "This edge would close the outlined line into a loop that misses a pearl, so it can't be a line.",
+  "earlyThrough": "Any line through this square would close the outlined line into a loop that misses a pearl, so it must stay empty."
+}

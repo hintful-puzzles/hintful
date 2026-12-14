@@ -17,6 +17,8 @@
  */
 import { describe, expect, it } from "vitest";
 import { COL_ERROR } from "../engine/color/roles.ts";
+import type { FillModule } from "../engine/fill/board.ts";
+import { turnedValues } from "../engine/fill/turning.ts";
 import { BORN_GAMES } from "../engine/testing/born-games.ts";
 import { dealt } from "../engine/testing/dealt.ts";
 import { dealtBoards } from "../engine/testing/presets.ts";
@@ -52,7 +54,13 @@ describe("Check & Save outlines a wrong entry that breaks no rule", () => {
       const fresh = game.newState(params, dealt(game, params).desc) as FillBoard;
       const solved = game.solve(fresh, fresh);
       if (!solved.ok) throw new Error(`${board}: no answer (${solved.error})`);
-      const answer = (game.executeMove(fresh, solved.move) as FillBoard).values;
+      const done = game.executeMove(fresh, solved.move) as FillBoard;
+      // A board of turned pieces holds the answer in how its squares lie, and
+      // its values are the player's notes.
+      const answer =
+        "turns" in (compiled["play"] as object)
+          ? turnedValues(compiled as unknown as FillModule<unknown>, done as never)
+          : done.values;
       // The values the player enters: those the answer holds on open cells.
       const entered = [
         ...new Set(Array.from(answer).filter((v, c) => !fresh.fixed[c] && v !== 0)),

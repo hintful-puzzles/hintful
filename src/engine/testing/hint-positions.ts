@@ -122,6 +122,10 @@ export interface HintPositionScan<
   /** The file `npm run hint-scan` writes the pins into, where it is not the
    * test file declaring them: a game's cases file. */
   source?: string;
+  /** A file of its own for what the pins say, from the test file's directory,
+   * where the file declaring them cannot share one snapshot among them: a
+   * spread file's shares would write over one another's. */
+  saidIn?: string;
 }
 
 /** A scan with the kinds it finds positions for, by name. */
@@ -387,12 +391,17 @@ function declarePins<P, S, M, U, D, H, R extends string>(
 
     // Which rung a pin fires is keyed on its id, so this is where a rung's
     // wording is held: rewording a sentence shows as this snapshot's diff.
-    it.skipIf(SCANNING)("says, at each pin", () => {
+    it.skipIf(SCANNING)("says, at each pin", async () => {
       const said = Object.keys(spec.kinds).map((kind) => [
         kind,
         at(kind).step.explanation,
       ]);
-      expect(Object.fromEntries(said)).toMatchSnapshot();
+      const all = Object.fromEntries(said);
+      if (spec.saidIn === undefined) expect(all).toMatchSnapshot();
+      else
+        await expect(`${JSON.stringify(all, null, 2)}\n`).toMatchFileSnapshot(
+          spec.saidIn,
+        );
     });
 
     it.runIf(SCANNING)("scan (HINT_SCAN): the report is the failure", () => {

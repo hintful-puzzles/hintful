@@ -655,11 +655,11 @@ export function fillGame<C extends Clues<C> & object>(
     rules,
     // A callout marks what a step does, drawn the hint's way: a dot outlined
     // where it sits, not on the square its index names.
-    // A board numbered along one path marks a square by its index, as its
-    // hint does.
+    // A board numbered along one path, and one of turned pieces, mark a square
+    // by its index, as its hint does.
     callouts: rulesCallouts(
       rules,
-      play.sequence === undefined
+      play.sequence === undefined && turns === null
         ? Object.fromEntries(
             Object.entries(markedSorts(module)).map(([sort, { at, kind }]) => [
               sort,

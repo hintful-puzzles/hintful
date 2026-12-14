@@ -630,7 +630,7 @@ Three treatments for an expensive test, in order of how little they lose:
 1. **Run a deterministic search once.** A loop that scans seeds until a board
    shows a technique finds the same board every time, so write the board
    down. For a hint's rung that is `describeHintPins`, as in
-   [`net-hint.test.ts`](../src/games/net/net-hint.test.ts); a born
+   [`mines-hint.test.ts`](../src/games/mines/mines-hint.test.ts); a born
    game's `hint.pins` are the same, written by `npm run hint-scan`.
 2. **Turn a seed count down** with `seedBudget(gate, full)`
    ([`slow.ts`](../src/engine/testing/slow.ts)), only for a property whose
@@ -1092,6 +1092,9 @@ bound.
   with no case: register the block only where the share holds a member, and
   hold the population's size in the first share (`hint-resume.test.ts`'s
   `LATIN`).
+- **Snapshot into a file per case** (`toMatchFileSnapshot`): the shares of one
+  file would write over one another's `.snap`
+  (`born-game-cases.test.ts`'s pins).
 - **Hold a census to the share's own games**, with every walk of a game in one
   share. A vacuity floor at `shareFloor` of the whole one fits only a count
   the share deals evenly, such as its cases; a count that varies by game

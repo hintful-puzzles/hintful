@@ -452,7 +452,7 @@ preset:Wrapping/Wrapping: 9x11 Unreasonable  full=9x11wdu  brief=9x11w
 tier:1  full=5x5du  brief=5x5
 bump:w  full=6x5de  brief=6x5
 bump:h  full=5x6de  brief=5x6
-bump:barrierProbability  full=5x5b1de  brief=5x5"
+bump:settings.barriers  full=5x5b1de  brief=5x5"
 `;
 
 exports[`encoded params are byte-stable > netslide 1`] = `

@@ -652,6 +652,41 @@ size (the right and bottom lines were drawn off it).
 A hint walk costs 8% more instructions and a deal 16% fewer (one quick round,
 16 menu boards); no menu board's slowest deal of 12 passes 30 ms.
 
+### Net (2026-12-14)
+
+Found built: the wire desc, the tree growth, the lit drawing and decimal
+settings, as the gap list expected; all its other items are `fill/turning*.ts`,
+`deal/turned.ts` and `segments/turned.ts`, built on a fixture by 2.10a–e. The
+tiling of item 1 is not used: the board keeps its own square geometry. The
+flip added: walls written back at the board's size by the case checks, a rules
+card marking a turned board's squares, and a wrapping board walled along its
+whole seam no longer scrolling, as before.
+
+- The hint takes two more kinds of step, a note or a lock forced by a cross.
+  The hand-written one threw on a cross that lay unlocked.
+- Unreasonable is also refused at once on a 3x3 wrapping board, which has
+  none: every network and set of walls was tried (2026-12-14).
+- The size refusals are the engine's: "Width or height must be at least 2.",
+  "No 2x5 Wrapping puzzle is Easy.", "No 2x6 Bordered puzzle is
+  Unreasonable.", and a side is at most 1000 squares.
+- The Custom dialog's barrier field's help calls a barrier a wall, as the hint does.
+- A seed deals another board.
+- A saved game from before does not load; IDs and links do (140 dealt by the
+  hand-written generator opened at their own tier).
+
+Two tests went with `net-tier.test.ts` and `net.test.ts`: the walk over every
+board of a refused shape, and a count of a board's answers with no search in
+it. The ladder is unchanged (on the same positions `hint-scan` counted what
+the hand-written game did), and the search is the engine's.
+
+Cost, against the commit before (2026-12-14, one quick round): a walk level,
+a deal 27% more instructions for 2% fewer technique tries. On 100 seeds,
+hand-written then born, median ms: 7x7 Unreasonable 32, 38; 9x11 Unreasonable
+74, 80; 11x11 93, 101; 11x13 90, 102; wrapping 7x9 Unreasonable 85, 115; the
+Easy boards under 15. Each Unreasonable board passed 100 ms on some seeds
+before the flip too (18 to 45 of 100, now 24 to 53). 3.1 says where the
+instructions go.
+
 ## Risks / Trade-offs
 
 - [The group too large for one change] → § "Decisions" 3.

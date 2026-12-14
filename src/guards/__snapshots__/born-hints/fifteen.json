@@ -1,0 +1,7 @@
+{
+  "goalHome": "Working on tile 1: slide it into place.",
+  "goalCloser": "Working on tile 1: slide it closer.",
+  "goalReposition": "Working on tile 3: slide it back a step, leaving the hole between it and its home.",
+  "tileHome": "Working on tile 3: slide tile 4 into place.",
+  "outOfWay": "Working on tile 1: slide tile 12 out of the way."
+}

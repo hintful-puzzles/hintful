@@ -1,0 +1,9 @@
+{
+  "note": "Nothing rules out a digit in this square yet, so pencil in every one.",
+  "single": "Every other digit has been ruled out in this square, so it can only be 9.",
+  "onlyNumber": "This run is 3 squares long, and only one number in the list has 3 digits, so that number must fill the ringed squares.",
+  "onlyRun": "This number still fits only this run, the outlined squares ruling out the rest, so it must go in the ringed squares.",
+  "sharedDigit": "Every outlined number still fitting this run has a 5 in this square, so it must be 5.",
+  "crossRuns": "The across and down numbers still fitting its runs have only 7 in common in this square, so it must be 7.",
+  "narrow": "No outlined number still fitting this run puts 1, 5, 8 or 9 in this square, so this square can only be 2, 3, 4, 6 or 7."
+}

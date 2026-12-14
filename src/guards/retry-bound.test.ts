@@ -144,9 +144,6 @@ const BOUNDED_OTHERWISE: Record<string, readonly string[]> = {
   "engine/fill/deal/turned.ts › network": [
     "a pass that does not reduce the ambiguous sections regenerates, under `attempt`",
   ],
-  "games/net/generator.ts › network": [
-    "a pass that does not reduce the ambiguous sections regenerates, under `attempt`",
-  ],
   "engine/generate/wire-network.ts › perturb": [
     "two wall-followers round a finite loop, ending when either closes",
   ],

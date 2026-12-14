@@ -857,7 +857,7 @@ removes or bounds a rule and combines with others: the value at which the
 rule applies, the words a title says then, the rule, and with `only` what
 it leaves of the other fields. It writes the field's help entry and label
 words. `modifiersOf(game)` and `modifiersMarkdown` are what a page's
-`{{modifiers}}` becomes. Exemplar: `net/index.ts`.
+`{{modifiers}}` becomes. Exemplar: `engine/game-id/settings/flag.ts`.
 
 ### `param-help.ts` — the generated Parameters section
 
@@ -1307,7 +1307,7 @@ and the `computeActive` power flood. `wireDistance`, a tile's distance from
 the source along the wires, is the position to hand the win flash. **Only
 the bits `0x0F` are wires; each game owns the high bits**, and the header's
 "0x10 trap" says how they collide. `wire-loops.ts` finds the loops the
-tiles make as turned. Exemplar: `net/state.ts`.
+tiles make as turned. Exemplar: `engine/fill/turning.ts`.
 
 ### `fill/` — the board of a fill game, laid out from its description
 
@@ -1702,13 +1702,13 @@ Read this part when you write a solver, a tier or a board's verdict.
 ### `square-tiling.ts` — a square grid as a tiling
 
 Reach for it when a description reads a square grid as a tiling
-(`space: { tiling: true }`): squares are the dots, the sides between them
+(`space: { tiling: square }`): squares are the dots, the sides between them
 the edges, and a face where four squares meet, so two sides of a square
 meet at a corner exactly where they bound a face. A wrapping board is a
 torus. `sideEdge` maps a square's side to its edge, -1 where it joins no
 square. **A dimension of 2 wraps to two edges between the same pair of
 squares**, one each way round, so key on the edge, never on the pair.
-Exemplar: `net/solver.ts`.
+Exemplar: `engine/fill/turning.ts`.
 
 ### `latin.ts` — the Latin library *and* the Latin-square generator
 

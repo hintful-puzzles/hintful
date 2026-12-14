@@ -984,7 +984,8 @@ keyboard SHALL reach each of these.
 
 A born board with `play.turns` SHALL let the player move where its wires are
 lit from and turn every unlocked square at random, and SHALL scroll a board
-that wraps. The view SHALL be kept in a save.
+that wraps with some side open where its edges meet. The view SHALL be kept in a
+  save.
 
 #### Scenario: A drag in the margin
 

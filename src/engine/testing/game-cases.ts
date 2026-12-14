@@ -74,7 +74,13 @@ import { loadDesc, readBoard } from "../contract/desc-error.ts";
 import type { HintStep } from "../contract/game.ts";
 import { CELL, stepMarks } from "../contract/hint-words.ts";
 import type { Color, ConfigValues, Point } from "../contract/types.ts";
-import { type Clues, type FillBoard, type FillModule, spaceOf } from "../fill/board.ts";
+import {
+  boardSizeOf,
+  type Clues,
+  type FillBoard,
+  type FillModule,
+  spaceOf,
+} from "../fill/board.ts";
 import { encodeDesc } from "../fill/desc.ts";
 import type { FillDeal } from "../fill/game-id.ts";
 import { type FillHintModule, pairPieces } from "../fill/hint.ts";
@@ -982,7 +988,11 @@ export function writtenBack(
   const b = read.value as FillBoard<Clues<object>>;
   const module = compiled as unknown as FillModule<Clues<object>>;
   const sp = spaceOf(module, b);
-  const written = encodeDesc(module, deal, sp, b.dealt);
+  const size = boardSizeOf(
+    module,
+    game.decodeParams(params) as { w: number; h: number },
+  );
+  const written = encodeDesc(module, deal, sp, b.dealt, size);
   if (deal.tiling === undefined) return written;
   // A tiling's own description comes before the clues and is read, not kept.
   const cut = desc.indexOf("_");
@@ -1249,6 +1259,7 @@ export function describeGameCases(
       unreached: hint.unreached,
       pins: hint.pins,
       source: cases.path,
+      saidIn: `__snapshots__/born-hints/${game.id}.json`,
     });
   const { absent } = cases.tiers;
   if (absent.length > 0)

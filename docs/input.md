@@ -408,7 +408,7 @@ paragraph says the route, and `target-verb.test.ts` holds it to what the key
 does at the same target, comparing boards as the player sees them
 (`boardsReached` with `bySight`). The route is pressed at the target's
 `pointAt`, so a `notes` route's `where` is that point. Exemplars:
-[`net/index.ts`](../src/games/net/index.ts) (`repeat` and `notes`); the
+[`fill/turning-input.ts`](../src/engine/fill/turning-input.ts) (`repeat` and `notes`); the
 skeleton's `index.ts` (`cycle`).
 
 ### Arrows that make the move
@@ -438,7 +438,7 @@ do nothing there, and the guard walks through it without pressing.
 
 Exemplars: `borderGridGeometry` in
 [`engine/mechanics/border-grid.ts`](../src/engine/mechanics/border-grid.ts) (an edge between two
-cells); `net/index.ts` (a scrolled origin);
+cells); `engine/fill/turning-input.ts` (a scrolled origin);
 [`cards-layout.ts`](../src/engine/position/cards-layout.ts) (a board that is
 no grid, its cards and a row of buttons).
 
@@ -527,9 +527,9 @@ lands on it and what it holds, and drives the drag with `beginSweep`,
   page's sentence from it and
   [`drag-marks.test.ts`](../src/guards/drag-marks.test.ts) plays it, both
   finding it on the `Game`.
-- **Any other such mark is exported and named in that test**, since no `Game`
-  member carries it and no guard finds it otherwise. A `holds` that reads the
-  wrong array typechecks and drags nothing.
+- **Any other such mark is played by a test of the module that makes it**,
+  since no `Game` member carries it and no guard finds it. A `holds` that
+  reads the wrong array typechecks and drags nothing.
 
 Exemplars: the fill engine's done marks
 ([`engine/fill/done.ts`](../src/engine/fill/done.ts)); `crossDrag` in [`engine/mechanics/line-drawing.ts`](../src/engine/mechanics/line-drawing.ts).
@@ -674,9 +674,9 @@ The rules go in `moves.ts`, since `render.ts` previews the drag with
 `dragPreview` from them. `lineDrawing(rules, { layout, move })` in `index.ts`
 builds `interpretMove` and `crossDrag`. `move` turns the edges a release
 changes into the game's own saved move. Export
-`crossDrag` and add it to `drag-marks.test.ts`
-(§ "A mark outside the verbs that drags"). Exemplars:
-[`path/`](../src/games/path/). A game whose lines run one way also refuses
+`crossDrag` and play it in the game's test
+(§ "A mark outside the verbs that drags"). Exemplar:
+[`skeleton/edges/`](../src/skeleton/edges/). A game whose lines run one way also refuses
 a saved move holding a line with no direction.
 
 **A game born from its description says `play.trace` instead**, its answer
@@ -1055,4 +1055,4 @@ Exemplar: [`fill/parts-render.ts`](../src/engine/fill/parts-render.ts)'s
 side of the square it lands nearest. From the keyboard a select picks a
 square, a select on a neighbor marks the side between them, and Escape lets
 go. Do not give the board a second, half-cell cursor for it. Exemplars:
-[`fill/tie.ts`](../src/engine/fill/tie.ts), `net/index.ts`.
+[`fill/tie.ts`](../src/engine/fill/tie.ts), [`fill/turning-input.ts`](../src/engine/fill/turning-input.ts).

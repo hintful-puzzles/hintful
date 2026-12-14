@@ -1,0 +1,4 @@
+{
+  "waits": "The ringed thread must wait for the outlined thread on its way out, so add the outlined mark.",
+  "comesOut": "With nothing on its way out, the ringed thread cannot snag, so pull it."
+}

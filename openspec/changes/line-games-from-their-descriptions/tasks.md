@@ -1,12 +1,7 @@
 ## Next
 
-2.10f, then 3.1 and 3.2. For 2.10f: take the `turning` fixture's `deal:`,
-`barriers`, `boardTiers`, `play.turns.reasons` and `steps` (the cross's two
-among them). IDs to keep: `{w}x{h}[w][b{p}]d{e|u}`, no `d` Easy, `a` unused.
-Net's size refusals (`state.ts`) and "N% barriers" label are still the flip's.
-Time 9x11 wrapping Unreasonable, and spread `born-game-cases.test.ts` (118 of
-120 s, one snapshot file; `docs/testing.md` § "A sweep too long for one
-worker").
+3.1 and 3.2. Every game is flipped. 3.1's baseline is `de326444b`, in a
+worktree inside the scratchpad.
 
 ## 1. Design
 
@@ -173,27 +168,11 @@ reads its gap entry again against its tree and records how much of its
         (design.md § "Decisions" 7). The fixture carries Loopy's ladder.
   - [x] 2.9g The menu's "More..." group (gap 4) and the flip (design.md
         § "What each flip changed for a player").
-- [ ] 2.10 Net born. Read against the tree 2026-12-14: the answer is on the
-      sides, so a side note is the fill board's `set`; the pieces' turning and
-      locks are state beside it, read with the notes and walls (`solver.ts`
-      `recordedMarks`). The board is modules of its own (`fill/turning-*.ts`)
-      on a `turning` fixture, under `play.turns`, its code the hand-written
-      game's, said over the description's names.
-  - [x] 2.10a The board (gaps 1-3, 5, 6): `play.turns`, `fill/turning.ts`,
-        the `turning` fixture. The barrier rate goes with the deal.
-  - [x] 2.10b The deal and search (7, 8): `sample.turned`
-        (`fill/deal/turned.ts`), on `turning`; the rewiring and scrambling
-        moved to the engine, where the hand-written generator takes them.
-  - [x] 2.10c The drawing (9): `fill/turning-render.ts`, the view in
-        `ui.turns`, marks `ASKED_WIRE` and `WIRE_SIDE`, no text copy.
-        Its frames are looked at in the app at 2.10f.
-  - [x] 2.10d The input (10): `fill/turning-input.ts`. The flip drops
-        Net's `noteVerbs` case from `drag-marks.test.ts`, the fixture's test
-        holding the sweep.
-  - [x] 2.10e The hint (11): `fill/turning-hint.ts`, `play.turns.reasons`.
-        It matched Net's step for step, so the flip copies Net's `steps`; its
-        `crossLock` and `crossNote` are new (list at 2.10f).
-  - [ ] 2.10f The flip.
+- [x] 2.10 Net born: the answer on the sides, turning and locks as state
+      beside it, in `fill/turning-*.ts` under `play.turns`.
+  - [x] 2.10a-e The board (gaps 1-3, 5, 6), deal and search (7, 8), drawing
+        (9), input (10) and hint (11), on the `turning` fixture.
+  - [x] 2.10f The flip (design.md § "What each flip changed for a player").
 
 ## 3. Judged
 

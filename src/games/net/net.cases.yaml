@@ -1,0 +1,193 @@
+# Net's cases, which the engine's tests read
+# (src/engine/testing/game-cases.ts): a position for every kind of step its
+# hint takes, IDs read and its params with their bounds, and boards as they
+# are played.
+#
+# A value is a side's: 1 a wire crosses it, 2 none does. A square turns by
+# quarters, 1 anticlockwise, -1 clockwise and 2 half round.
+
+values:
+  wire: 1
+  none: 2
+
+hint:
+  params:
+    - {w: 5, h: 5, diff: 0, sizes: {wrap: 0}}
+    - {w: 5, h: 5, diff: 0, sizes: {wrap: 1}}
+  seeds: 40
+  unreached:
+    strandNote: >-
+      a neighbor left no way to turn rules out a whole turning of the square, so on the boards walked its every side was settled at once and the lock fired first, and the seal settles most squares before it
+  pins:
+    # Held on 3507 of 3507 positions walked.
+    fitLock: "5x5de:2a5e482a79d77eb51aa568818"
+    # Held on 747 of 3507 positions walked.
+    fitNote:
+      id: "5x5wde:9c41844d3d5c7ad48ea46eda2"
+      moves:
+        - {lock: [10, 1]}
+    # Held on 476 of 3507 positions walked.
+    loopLock:
+      id: "5x5wde:473d4acd331eb98138cc37198"
+      moves:
+        - {turn: [5, 1]}
+        - {lock: [5, 1]}
+        - {set: [12, 2]}
+        - {turn: [7, 1]}
+        - {lock: [7, 1]}
+        - {set: [45, 2]}
+        - {set: [16, 2]}
+        - {set: [47, 1]}
+        - {set: [37, 2]}
+        - {set: [27, 1]}
+        - {set: [17, 2]}
+        - {turn: [8, 1]}
+        - {lock: [8, 1]}
+    # Held on 103 of 3507 positions walked.
+    loopNote:
+      id: "5x5wde:473d4acd331eb98138cc37198"
+      moves:
+        - {turn: [5, 1]}
+        - {lock: [5, 1]}
+        - {set: [12, 2]}
+        - {turn: [7, 1]}
+        - {lock: [7, 1]}
+        - {set: [45, 2]}
+        - {set: [16, 2]}
+    # Held on 359 of 3507 positions walked.
+    sealLock: "5x5wde:3325223c386e7a755e354585a"
+    # Held on 56 of 3507 positions walked.
+    sealNote:
+      id: "5x5wde:84ebb19a428edd1d9e68aac18"
+      moves:
+        - {lock: [5, 1]}
+        - {set: [12, 2]}
+        - {lock: [7, 1]}
+        - {turn: [6, -1]}
+        - {lock: [6, 1]}
+        - {lock: [9, 1]}
+        - {turn: [14, 2]}
+        - {lock: [14, 1]}
+    # By hand: no board the scan deals needs the idea, the seal settling
+    # first. A T read through the straight beside it, which one way of turning
+    # the T leaves no way to turn.
+    strandLock:
+      id: "5x5de:81924a3be3be5731bb848cca2"
+      moves:
+        - {lock: [5, 1]}
+        - {lock: [0, 1]}
+        - {lock: [10, 1]}
+        - {turn: [15, 1]}
+        - {lock: [15, 1]}
+        - {lock: [16, 1]}
+        - {turn: [20, 1]}
+        - {lock: [20, 1]}
+        - {turn: [21, -1]}
+        - {lock: [21, 1]}
+        - {turn: [22, 2]}
+        - {lock: [22, 1]}
+        - {turn: [23, 1]}
+        - {lock: [23, 1]}
+        - {turn: [24, 1]}
+        - {lock: [24, 1]}
+        - {set: [24, 1]}
+        - {set: [15, 1]}
+        - {set: [5, 1]}
+        - {set: [11, 1]}
+        - {turn: [4, 1]}
+        - {lock: [4, 1]}
+        - {turn: [9, 1]}
+        - {lock: [9, 1]}
+        - {turn: [14, 2]}
+        - {lock: [14, 1]}
+        - {turn: [19, -1]}
+        - {lock: [19, 1]}
+
+tiers:
+  absent:
+    # A strip's network is the strip.
+    - 1x7du
+    - 1x5wdu
+    # The ladder settles every network and set of walls on these.
+    - 2x2du
+    - 4x3du
+    - 3x3du
+    - 3x3wdu
+  dealt:
+    - 3x4wdu
+    - 4x4wdu
+    - 5x6du
+    - 6x6du
+    - 5x5wb0.2du
+    # Two squares across, where two squares can be joined twice.
+    - 2x5de
+    - 5x2de
+    - 2x9de
+
+ids:
+  # Upstream's: a square's wires in hex, `v` a wall right of it and `h` one
+  # below.
+  - {id: "3x3:8d41f4174", writesBack: true}
+  - {id: "3x4w:1e4vh4c93hd5253", writesBack: true}
+  # A wrapping board upstream dealt, whose one answer is what loading asks.
+  - {id: "5x5wde:19d7aaae8449d5636cad43c44", writesBack: true}
+  # One answer the ladder stops short of opens as Unreasonable, whatever its
+  # ID says.
+  - {id: "3x4wde:8cec738e1432", opens: "3x4wdu", writesBack: true}
+  - {id: "3x4w:1771e84628b5", opens: "3x4wde"}
+  # Built as upstream builds a board with "Ensure unique solution" off.
+  - {id: "5x5:142c49b8aa4de5acd7b749286", refused: DESC_NOT_UNIQUE}
+  - {id: "3x4w:e21e81374dc1", refused: DESC_NOT_UNIQUE}
+  - {id: "3x4w:8cec738e1436", refused: DESC_CONTRADICTORY}
+
+params:
+  - {read: "7x9wb0.25du", full: "7x9wb0.25du", brief: "7x9w"}
+  # A string with no tier letter is Easy, the only kind upstream deals with
+  # its checks on, and one with no height square.
+  - {read: "5", full: "5x5de", brief: "5x5"}
+  # Upstream's `a`, which asked for a board with no promised answer.
+  - {read: "7x9wb0.25a", full: "7x9wb0.25de"}
+  - {read: "7x9wadu", full: "7x9wdu"}
+  - {read: "7x9wb0.25", label: "Wrapping: 7x9 Easy, 25% barriers"}
+  - {read: "11x13du", label: "Bordered: 11x13 Unreasonable"}
+  - {read: "0x5de", refused: "Width must be at least 1."}
+  - {read: "1x1de", refused: "/at least 2/"}
+  - {read: "1x5de"}
+  - {read: "2x5wde", refused: "/2x5/"}
+  - {read: "2x5w", loads: true}
+  - {read: "2x6de"}
+  - {read: "2x6du", refused: "/2x6/"}
+  - {read: "4x3du", refused: "/4x3/"}
+  - {read: "1x9du", refused: "/1x9/"}
+  - {read: "3x3wdu", refused: "/3x3/"}
+  - {read: "3x5du"}
+  - {read: "2x7du"}
+  - {read: "4x4wdu"}
+  - {read: "3x4wdu"}
+  - {read: "100x100du"}
+
+positions:
+  # A comb: a spine down the middle column and a dead end each side of it,
+  # the top left dead end dealt turned down.
+  - id: "3x3:8d41f4174"
+    status: ongoing
+    statusbar: "Active: 8/9"
+    text: null
+  - id: "3x3:8d41f4174"
+    moves: [{turn: [0, 1]}]
+    status: solved
+    statusbar: ""
+    mistakes: 0
+  - id: "3x3:8d41f4174"
+    solve: true
+    status: solved
+    mistakes: 0
+  # The top left square locked as dealt, pointing down, and a wire noted
+  # below it: the lock is wrong and the note right.
+  - id: "3x3:8d41f4174"
+    moves: [{lock: [0, 1]}]
+    mistakes: 1
+  # A dead end noted with a wire on both its sides.
+  - id: "3x3:8d41f4174"
+    moves: [{set: [0, wire, 1, wire]}]
+    draws: {polygon error: "> 0"}

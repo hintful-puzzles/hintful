@@ -1,0 +1,4 @@
+{
+  "onlyNext": "This arrow points only at the ringed square, so it must come next.",
+  "onlyBefore": "Only this arrow points at the ringed square, so the square must follow it."
+}

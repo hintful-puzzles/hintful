@@ -13,7 +13,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const CEILING = 16_857;
+const CEILING = 12_989;
 
 const games = fileURLToPath(new URL("../../src/games", import.meta.url));
 let lines = 0;

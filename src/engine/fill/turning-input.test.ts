@@ -171,6 +171,12 @@ describe("a board of turned pieces, played", () => {
     expect(press(b, ui, LEFT_BUTTON)).toEqual({ turn: [1, 1] });
     const bounded = game.newUi(fresh());
     expect(press(fresh(), bounded, MOD_SHFT | CURSOR_RIGHT)).toBeNull();
+    // Nor a wrapping one walled all along the edge its sides meet at.
+    const sealed = game.newState(
+      { w: 3, h: 3, diff: 0, sizes: { wrap: 1 } },
+      "8d4v1f4v1h7h4vh",
+    );
+    expect(press(sealed, game.newUi(sealed), MOD_SHFT | CURSOR_RIGHT)).toBeNull();
   });
 
   it("counts the lit squares, and keeps the view in a save", () => {

@@ -1,25 +1,15 @@
 /**
- * The marks that drag in games whose input is not target-verb, each declared
- * with `dragMarkVerbs` and held to what the declaration says by the same check
- * as every `targetVerbs.sweep` (`testing/sweep-probe.ts`): a drag between two
- * like targets marks both, and one Undo takes it back.
- *
- * A clue's "done" mark is found on every game declaring `Game.doneClues`. The
- * others are named here and not derived, because these verbs are a game's own
- * and no `Game` member carries them. Another such mark joins by a line below;
- * one that never joins has no check, which is why a game that can declare
- * `targetVerbs.sweep` does that and is found by `target-verb-sweep.test.ts`.
+ * A clue's "done" mark, which drags in games whose input is not target-verb:
+ * every game declaring `Game.doneClues` is held to what its `dragMarkVerbs`
+ * declaration says by the same check as every `targetVerbs.sweep`
+ * (`testing/sweep-probe.ts`): a drag between two like targets marks both, and
+ * one Undo takes it back. A mark no `Game` member carries is held by the test
+ * of the engine module that makes it.
  */
 
 import { describe, expect, it } from "vitest";
-import { PENCIL_MODE_BUTTON } from "../engine/input/pointer.ts";
-import { getTsGame } from "../engine/midend/registry.ts";
 import { REGISTERED_GAMES } from "../engine/testing/enrollment.ts";
-import type { AnyGame } from "../engine/testing/input-probe.ts";
 import { expectDragRepeatsThePress } from "../engine/testing/sweep-probe.ts";
-import { noteVerbs } from "../games/net/index.ts";
-
-const game = (id: string) => getTsGame(id) as unknown as AnyGame;
 
 describe("a clue's done mark is what its drag does", () => {
   const declaring = () => REGISTERED_GAMES.filter(([, g]) => g.doneClues !== undefined);
@@ -31,11 +21,5 @@ describe("a clue's done mark is what its drag does", () => {
     const declared = g.doneClues;
     if (!declared) throw new Error(`${id} declares no doneClues`);
     expectDragRepeatsThePress(g, id, declared);
-  });
-});
-
-describe("a mark declared with dragMarkVerbs is what its drag does", () => {
-  it("Net, in notes mode: a side's note with either button, and a lock", () => {
-    expectDragRepeatsThePress(game("net"), "net", noteVerbs, [PENCIL_MODE_BUTTON]);
   });
 });

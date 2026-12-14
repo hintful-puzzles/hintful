@@ -431,7 +431,7 @@ export interface LineInput<S, D, M> {
 export interface LineDrawing<S, U, D, M> {
   interpretMove(state: S, ui: U, ds: D, p: Point, button: number): M | null | UiUpdate;
   /** The right button's drag, which crosses every edge it passes. Not a
-   * `Game` member, so the game exports it for `drag-marks.test.ts`. */
+   * `Game` member, so the game exports it for its test to play. */
   crossDrag: TargetVerbs<S, U, D, number, M>;
   /** The clicks that make `changes`, a hint step's edges: the left button
    * on each line, the right on each cross. */

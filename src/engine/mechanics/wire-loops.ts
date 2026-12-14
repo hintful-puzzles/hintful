@@ -13,7 +13,7 @@ import { DIRECTIONS, opposite } from "../board/square-edges.ts";
 import { offset } from "./wires.ts";
 
 /** Upstream `ERR(dir) = dir << 6`. The error/loop flag for a direction. */
-export const ERR_SHIFT = 6;
+const ERR_SHIFT = 6;
 
 /**
  * Per-tile loop-edge flags. `between` restricts the analysis to edges between
