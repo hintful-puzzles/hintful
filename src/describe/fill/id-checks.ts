@@ -139,6 +139,7 @@ const streamNames = (seg: SegmentOf<"codes">): string[] => [
   ...new Set([
     ...(seg.digits === undefined ? [] : [seg.digits]),
     ...(seg.capitals === undefined ? [] : [seg.capitals]),
+    ...(seg.rim === undefined ? [] : [seg.rim]),
     ...codesOf(seg).flatMap((c) =>
       c.follows === null ? [c.kind] : [c.kind, c.follows],
     ),
@@ -155,6 +156,22 @@ function checkCapitals(seg: SegmentOf<"codes">, { d }: IdCheck): void {
     );
   if (codesOf(seg).some((c) => /^[A-Z]/.test(c.code)))
     throw new CompileError("id: capitals, and a code that is one");
+}
+
+/** Refuses a rim's numbers on a board with no rim to write them on, or where
+ * the stream writes no walls round it or no number of its own. */
+function checkRim(seg: SegmentOf<"codes">, { d, json }: IdCheck): void {
+  if (seg.rim === undefined) return;
+  const outline = json.space.grid?.outline;
+  if (outline?.rim === undefined || seg.capitals !== outline.off)
+    throw new CompileError(
+      `id: rim ${seg.rim}, on a board whose outline has no rim written as capitals`,
+    );
+  const c = d.clueKinds.get(seg.rim);
+  if (seg.digits === undefined || seg.apart === undefined || c?.at !== "cell")
+    throw new CompileError(
+      `id: rim ${seg.rim}, which is not a cell's number beside whole numbers`,
+    );
 }
 
 /** Refuses a stream's codes where they cannot be read back: codes of kinds
@@ -261,12 +278,14 @@ const STREAM: SegmentRead<SegmentOf<"codes">> = {
     if (seg.digits === undefined) {
       checkCodes(seg, cx, null);
       checkCapitals(seg, cx);
+      checkRim(seg, cx);
       return;
     }
     const own = numbered(seg.digits, cx);
     const { kind, c, values } = own;
     checkCodes(seg, cx, own);
     checkCapitals(seg, cx);
+    checkRim(seg, cx);
     if (seg.sides !== undefined && c.at !== "slot")
       throw new CompileError(`id: sides, on digits of ${kind}, which is not at a slot`);
     if (seg.sides !== undefined) checkSides(seg.sides);

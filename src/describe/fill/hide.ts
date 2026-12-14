@@ -340,16 +340,7 @@ function hideFormulaOf(
     ...f.doc,
     `export function ${f.name}(${[
       param("sp", "GridSpace", body),
-      param(
-        "cl",
-        read.size === 0
-          ? "Dealt"
-          : `Dealt & Readonly<Record<${[...read]
-              .sort()
-              .map((n) => JSON.stringify(n))
-              .join(" | ")}, number>>`,
-        body,
-      ),
+      param("cl", clueType(read), body),
       param("kind", "string", body),
       param("at", "number", body),
       ...(tiered ? [param("tier", "number", body)] : []),
@@ -358,6 +349,84 @@ function hideFormulaOf(
     "}",
   ];
 }
+
+/** `deal.move` as the deal reads it, `onto` compiled into `moveOnto`;
+ * `null` where nothing is moved. */
+export function moveOf(
+  json: DescriptionJson,
+  d: Description,
+  settings: readonly SettingOut[],
+  hidden: readonly HiddenKindOut[] | null,
+): { from: string; to: string; under: Under } | null {
+  const move = json.deal?.move;
+  if (move === undefined) return null;
+  const { from, to, when } = move;
+  for (const kind of [from, to])
+    if (d.clueKinds.get(kind)?.at !== "cell")
+      throw new CompileError(`deal move: ${kind} is no clue kind at a cell`);
+  if (from === to)
+    throw new CompileError(`deal move: ${from} moved as itself, not another kind`);
+  if (hidden?.some((h) => h.kind === from) !== true)
+    throw new CompileError(
+      `deal move: ${from} is not hidden on the boards it is not moved on`,
+    );
+  if (json.tiers?.includes("Unreasonable") === true)
+    throw new CompileError("deal move: a search tier");
+  return { from, to, under: underOf(json, settings, when, "deal move: when") };
+}
+
+/** `moveOnto(sp, cl, at)`, the squares a clue at `at` may be moved onto
+ * (`deal.move.onto`); nothing where nothing is moved. */
+export function moveOntoOf(
+  json: DescriptionJson,
+  env: Env,
+  measured: (e: Expr) => Expr,
+): string[] {
+  const move = json.deal?.move;
+  if (move === undefined) return [];
+  const scratch: string[] = [];
+  const read = new Set<string>();
+  const menv = {
+    ...answerEnv(env, { yes: false }, scratch),
+    sizes: { names: env.sizes.names, read },
+  };
+  const out = new Out(1);
+  const e = compileExpr(
+    measured(parse(move.onto)),
+    new Map<string, Val>([
+      ["at", { code: "at", sort: (env.clues.get(move.from) as ClueKind).at }],
+    ]),
+    menv,
+    out,
+  );
+  if (!isSetOf(e.sort, "cell"))
+    throw new CompileError("deal move: onto is not a set of squares");
+  const body = [
+    ...scratch.map((s) => `  ${s}`),
+    ...out.text(),
+    `  return Array.from(${e.code});`,
+  ];
+  return [
+    "",
+    "/** The squares the clue at `at` may be moved onto (`deal.move`). */",
+    `export function moveOnto(${[
+      param("sp", "GridSpace", body),
+      param("cl", clueType(read), body),
+      param("at", "number", body),
+    ].join(", ")}): readonly number[] {`,
+    ...body,
+    "}",
+  ];
+}
+
+/** The clues a formula of the deal reads, beside the sizes `read` it reads. */
+const clueType = (read: ReadonlySet<string>): string =>
+  read.size === 0
+    ? "Dealt"
+    : `Dealt & Readonly<Record<${[...read]
+        .sort()
+        .map((n) => JSON.stringify(n))
+        .join(" | ")}, number>>`;
 
 /** `deal.symmetric` as the deal reads it: a symmetry by its name, or the
  * setting whose choices name them; `null` where the deal keeps none. */

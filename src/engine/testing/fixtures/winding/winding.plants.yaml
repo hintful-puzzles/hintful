@@ -6,3 +6,6 @@ techniques:
   # The numbers next to a placed one read as not beside it.
   nextTo:
     conclude: "forall p in cells where m in cand(p): strike(p, m)"
+  # An arrow's number read as off its line.
+  onLine:
+    conclude: "forall p in cells where n in cand(p) and online(a, p): strike(p, n)"

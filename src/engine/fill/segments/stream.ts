@@ -54,6 +54,10 @@ export type StreamSegment = {
   /** A one-valued kind written as runs of 1 to 26 elements side by side,
    * `A` to `Z` (upstream ascent.c's walls). */
   readonly capitals?: string;
+  /** The kind a number written on a square of the outline's rim is, while the
+   * board has one, that square holding the off kind too (upstream ascent.c's
+   * arrows round the board). */
+  readonly rim?: string;
   /** Written before the segment, which is written only where a clue of its
    * kinds is dealt (Towers' givens after `,`), unless `always`. */
   readonly before?: string;
@@ -151,6 +155,7 @@ const kindsOf = (seg: StreamSegment): string[] => [
   ...new Set([
     ...(seg.digits === undefined ? [] : [seg.digits]),
     ...(seg.capitals === undefined ? [] : [seg.capitals]),
+    ...(seg.rim === undefined ? [] : [seg.rim]),
     ...Object.values(seg.codes ?? {}).flatMap((s) => {
       const { kind, follows } = codeSaid(s);
       return follows === null ? [kind] : [kind, follows];
@@ -191,6 +196,24 @@ function unwritten(
   if (kind === null || deal.outline === undefined) return null;
   const on = outlineOn(deal.outline, sizes, variations);
   return { kind, off: new Set(offOutline(on, sp.w, sp.h)) };
+}
+
+/** The squares whose number is `seg.rim`'s: the ring round a board whose
+ * outline has its rim on; none otherwise. */
+function rimSquares(
+  seg: StreamSegment,
+  deal: FillDeal,
+  sp: GridSpace,
+  sizes: Readonly<Record<string, number>>,
+  variations: readonly string[],
+): ReadonlySet<number> {
+  const { outline } = deal;
+  if (seg.rim === undefined || outline === undefined) return new Set();
+  if (!outlineOn(outline, sizes, variations).rim) return new Set();
+  const { w, h } = sp;
+  return new Set(
+    sp.cells.filter((c) => c % w === 0 || c % w === w - 1 || c < w || c >= w * (h - 1)),
+  );
 }
 
 /** A clue list at parts as a list at cells, each clue at its part's first
@@ -279,6 +302,7 @@ function readStream<C extends Clues<C>>(
   off: ReadonlySet<string>,
   text: NumberText,
   hidden: ReturnType<typeof unwritten>,
+  rim: ReadonlySet<number>,
 ): Map<string, ClueList> {
   const u = placeOf(deal, seg);
   const all = sp[u].length;
@@ -366,6 +390,15 @@ function readStream<C extends Clues<C>>(
     }
     if (afterClue && seg.apart !== undefined) r.expect(seg.apart);
     const ownMax = maxOf(clueMax, own, sp, e, cl);
+    if (rim.has(e)) {
+      // The off kind's clue beside it, the one its capitals would have been.
+      const kind = seg.rim as string;
+      read.push(kind, e, number(kind, e));
+      read.push(seg.capitals as string, e, 0);
+      pos++;
+      afterClue = true;
+      continue;
+    }
     const v = number(String(own), e, Math.max(ownMax, topNumberCode), shiftOf(seg));
     pos++;
     afterClue = true;
@@ -407,6 +440,11 @@ export const stream: SegmentKind<StreamSegment> = {
     }));
     const numbers = [...codes.numbers].map(([n, c]) => [n, listOf(c.kind)] as const);
     const runs = seg.capitals === undefined ? null : listOf(seg.capitals);
+    // A rim kind's clues are on the rim's squares, and a board with no rim
+    // has none.
+    const rimmed = seg.rim === undefined ? null : listOf(seg.rim);
+    /** The rim's number at square `e`, or -1. */
+    const onRim = (e: number): number => rimmed?.valueAt[e] ?? -1;
     // Behind its mark, the segment is written only where it holds a clue,
     // unless it is always written.
     if (
@@ -485,14 +523,15 @@ export const stream: SegmentKind<StreamSegment> = {
         flush();
         continue;
       }
-      if (runs !== null && runs.valueAt[e] >= 0) {
+      if (runs !== null && runs.valueAt[e] >= 0 && onRim(e) < 0) {
         if (run > 0) flush();
         capitals++;
         afterClue = false;
         continue;
       }
       if (capitals > 0) flush();
-      const clue = clueAt(e);
+      const arrow = onRim(e);
+      const clue = arrow >= 0 ? { s: text.write(arrow), number: true } : clueAt(e);
       if (clue === null) {
         run++;
         afterClue = false;
@@ -521,6 +560,7 @@ export const stream: SegmentKind<StreamSegment> = {
         cx.off,
         text,
         unwritten(deal, sp, cx.sizes, cx.variations),
+        rimSquares(seg, deal, sp, cx.sizes, cx.variations),
       ))
         out[k as keyof C] = list;
       return;
@@ -550,6 +590,7 @@ export const stream: SegmentKind<StreamSegment> = {
       cx.off,
       text,
       null,
+      new Set(),
     ).get(seg.digits);
     const list = cells === undefined ? null : atParts(cells, parts);
     if (list === null) r.fail(DESC_MALFORMED);

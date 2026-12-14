@@ -1,8 +1,8 @@
 /**
  * The `winding` fixture: a wide domain (`wide: true`), whose values pass what a
  * mask of candidates holds, with the board's values and the marks its ladder
- * reads them on; the tour its deal lays; and its outline, which a setting
- * shapes and a variation rims. A plain 7x7 board numbers 49 squares.
+ * reads them on; the tour its deal lays; its outline, which a setting shapes
+ * and a variation rims; and the numbers that variation moves out to arrows. A plain 7x7 board numbers 49 squares.
  */
 
 import { describe, expect, it } from "vitest";
@@ -35,8 +35,9 @@ function dealt(shown: (n: number, c: number) => boolean) {
     at.map((c) => SNAKE[c]),
     CELLS,
   );
-  const wall = clueList([], [], CELLS);
-  return newBoard(stepping, W, W, { number, wall, ...PLAIN, top: CELLS });
+  const none = clueList([], [], CELLS);
+  const clues = { number, wall: none, arrow: none, ...PLAIN, top: CELLS };
+  return newBoard(stepping, W, W, clues);
 }
 
 describe("a domain past what a mask holds", () => {
@@ -125,15 +126,18 @@ describe("a dealt tour", () => {
   });
 });
 
-/** The store of a board 5 wide and 5 high by its shape, and the squares off
- * it, the store drawn a row a string, `#` off. */
+/** The store of a board by its shape, and the squares off it, the store drawn
+ * a row a string, `#` off. The rectangle is 4x4 and the others 5x5: a framed
+ * 5x5 rectangle has about as many rim squares as numbers, so every number but
+ * one moves out, and the fixture's ladder seldom finishes that. */
 const OUTLINES = [
-  { shape: 0, rows: [".....", ".....", ".....", ".....", "....."] },
+  { shape: 0, size: 4, rows: ["....", "....", "....", "...."] },
   {
     shape: 1,
+    size: 5,
     rows: ["##.....", "##.....", "#.....#", "#.....#", ".....##"],
   },
-  { shape: 2, rows: ["##...", "#....", ".....", "....#", "...##"] },
+  { shape: 2, size: 5, rows: ["##...", "#....", ".....", "....#", "...##"] },
 ];
 
 /** The same store with a ring of squares off the board round it. */
@@ -142,13 +146,13 @@ const framed = (rows: readonly string[]): string[] => {
   return [ring, ...rows.map((r) => `#${r}#`), ring];
 };
 
-describe.each(OUTLINES)("a board of shape $shape", ({ shape, rows }) => {
+describe.each(OUTLINES)("a board of shape $shape", ({ shape, size, rows }) => {
   describe.each([false, true])("framed: %s", (rimmed) => {
     const drawn = rimmed ? framed(rows) : rows;
     const off = [...drawn.join("")].flatMap((ch, c) => (ch === "#" ? [c] : []));
     const p: Shaped = {
-      w: 5,
-      h: 5,
+      w: size,
+      h: size,
       diff: stepping.TIER.normal,
       sizes: { moves: 1, shape },
       ...(rimmed ? { variations: ["Framed"] } : {}),
@@ -170,6 +174,80 @@ describe.each(OUTLINES)("a board of shape $shape", ({ shape, rows }) => {
       );
       expect(encodeDesc(stepping, stepping.deal, sp, board.dealt)).toBe(desc);
     });
+  });
+});
+
+describe("numbers moved out to a rim's arrows", () => {
+  const p: Shaped = { w: 4, h: 4, diff: stepping.TIER.normal, sizes: PLAIN };
+  const framedP: Shaped = { ...p, variations: ["Framed"] };
+  /** The store's side, the rim included. */
+  const S = 6;
+  const rim = (c: number): boolean =>
+    c < S || c >= S * (S - 1) || c % S === 0 || c % S === S - 1;
+  const online = (a: number, c: number): boolean => {
+    const [ax, ay, x, y] = [a % S, Math.floor(a / S), c % S, Math.floor(c / S)];
+    if (ay > 0 && ay < S - 1) return y === ay;
+    if (ax > 0 && ax < S - 1) return x === ax;
+    return Math.abs(x - ax) === Math.abs(y - ay);
+  };
+  const deals = ["a", "b", "c", "d"].map((seed) => {
+    const { desc } = dealFill(stepping, stepping.deal, framedP, randomNew(seed));
+    const board = boardOf(framedP, desc);
+    const { values } = solveBoard(stepping, board, framedP.diff);
+    return { desc, board, values };
+  });
+
+  it("gives every number once, on its square or on an arrow along its line", () => {
+    for (const { board, values } of deals) {
+      const { number, arrow } = board.dealt;
+      expect(arrow.at.length).toBeGreaterThan(10);
+      expect([...number.v, ...arrow.v].sort((a, b) => a - b)).toEqual(
+        Array.from({ length: 16 }, (_, i) => i + 1),
+      );
+      arrow.at.forEach((a, k) => {
+        expect(rim(a)).toBe(true);
+        expect(online(a, values.indexOf(arrow.v[k]))).toBe(true);
+      });
+    }
+  });
+
+  it("keeps a kept number on its square, and moves every other it can", () => {
+    for (const { board } of deals) {
+      const { number, arrow, wall } = board.dealt;
+      const free = [...wall.at].filter((a) => arrow.valueAt[a] < 0);
+      expect(number.v).toContain(1);
+      number.at.forEach((c, k) => {
+        if (number.v[k] === 1) return;
+        expect(free.filter((a) => online(a, c))).toEqual([]);
+      });
+    }
+  });
+
+  it("deals a board its tier finishes and the tier below does not", () => {
+    for (const { board, values } of deals) {
+      expect(isAnswerOf(stepping, board, values)).toBe(true);
+      expect(solveBoard(stepping, board, framedP.diff - 1).verdict).toBe("unsolved");
+    }
+  });
+
+  it("writes an arrow as its number on its rim square, and reads it back", () => {
+    for (const { desc, board } of deals) {
+      const sp = paramSpaceOf(stepping, framedP);
+      expect(encodeDesc(stepping, stepping.deal, sp, board.dealt)).toBe(desc);
+    }
+    // The corner arrow 16, the rest of the ring as walls, and the number 1 in
+    // the first square inside it.
+    const board = boardOf(framedP, "16F1cBdBdBdG");
+    expect([...board.dealt.arrow.at]).toEqual([0]);
+    expect([...board.dealt.arrow.v]).toEqual([16]);
+    expect(board.values[0]).toBe(17);
+    expect(board.values[S + 1]).toBe(1);
+  });
+
+  it("takes no number on a rim the board has not got", () => {
+    const board = boardOf(p, "9o");
+    expect(board.dealt.arrow.at).toHaveLength(0);
+    expect([...board.dealt.number.at]).toEqual([0]);
   });
 });
 

@@ -621,6 +621,23 @@ its width not more than half of it.
 - **WHEN** params name a large hexagon four squares high
 - **THEN** they are refused: "Height must be an odd number."
 
+### Requirement: A born game's clues may be moved onto other squares
+
+Under `deal.move`'s variation or ruleset, the deal SHALL move each clue of
+kind `from` that the hide does not keep onto a square `onto` names, as a clue
+of kind `to`, no two to one square and as many as can go, matched at random,
+and SHALL hide none. A board no matching tried finishes at its tier SHALL be
+dealt again from another answer. A stream's `rim` kind SHALL be written as a
+number on its square of the outline's rim, and a number read there SHALL be
+that kind's.
+
+#### Scenario: A framed board of the `winding` fixture
+
+- **WHEN** a framed 4x4 board is dealt
+- **THEN** every number is on its square or on an arrow of the rim along a
+  line through its square, and the ID writes an arrow's number where the
+  rim's wall was
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

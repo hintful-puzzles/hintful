@@ -27,6 +27,7 @@ import { type DealtFillModule, dealContext, type Grown } from "./deal/context.ts
 import { setExchanges } from "./deal/every-set.ts";
 import { hideOf } from "./deal/hide.ts";
 import { keepingOf, shownOf } from "./deal/keeping.ts";
+import { movedOut, movesOut } from "./deal/move-out.ts";
 import { insideExchanges } from "./deal/once-each.ts";
 import { oneInMended } from "./deal/one-in.ts";
 import { grownRound } from "./deal/partition.ts";
@@ -164,19 +165,24 @@ export function dealFill<C extends Clues<C>>(
   }
 
   const refusal = refusalOf(cx);
+  const moved = movesOut(cx);
   const attempt = retryLimit("fill: deal");
   for (;;) {
     attempt();
     const drawn = draw(p.diff);
     if (drawn === null) continue;
-    const clues = cx.hide.added
-      ? addUpTo(cx, hide, drawn.clues, drawn.g, p.diff)
-      : hide.hideUpTo(drawn.clues, p.diff);
+    const clues = moved
+      ? movedOut(cx, hide, drawn.clues, p.diff)
+      : cx.hide.added
+        ? addUpTo(cx, hide, drawn.clues, drawn.g, p.diff)
+        : hide.hideUpTo(drawn.clues, p.diff);
     if (clues === null) {
       drawRejected(
-        cx.hide.added
-          ? "fill: no clues added leave a board of the tier"
-          : "fill: the lowest tier stops short of every clue",
+        moved
+          ? "fill: no clues moved out leave a board the tier finishes"
+          : cx.hide.added
+            ? "fill: no clues added leave a board of the tier"
+            : "fill: the lowest tier stops short of every clue",
       );
       continue;
     }

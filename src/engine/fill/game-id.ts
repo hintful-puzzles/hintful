@@ -202,6 +202,14 @@ export interface FillDeal extends SettingDeal {
   /** The kinds the deal hides while the board still finishes, in one random
    * order, each as `HiddenKind` says. */
   readonly hide?: readonly HiddenKind[];
+  /** Under a ruleset or a variation, the clues of one kind are moved off
+   * their squares onto the squares a formula names, as a kind of their own
+   * (`deal/move-out.ts`), and that board's deal hides none (`deal.move`). */
+  readonly move?: {
+    readonly from: string;
+    readonly to: string;
+    readonly under: Under;
+  };
   /** The techniques, by id, that may not alone place every square of the
    * answer holding the module's `refusePlaces`: a board they finish so is
    * drawn again. */

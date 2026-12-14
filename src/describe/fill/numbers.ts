@@ -104,7 +104,7 @@ export function numbersOf(
       `    return ${v.code};`,
     ];
     cells.push(
-      `  ${kind}(${param("sp", "GridSpace", body)}, at: number): readonly number[] {`,
+      `  ${kind}(${param("sp", "GridSpace", body)}, ${param("at", "number", body)}): readonly number[] {`,
       ...body,
       "  },",
     );

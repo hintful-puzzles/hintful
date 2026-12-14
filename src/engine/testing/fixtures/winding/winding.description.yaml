@@ -2,7 +2,8 @@
 
 # A fixture, not a game: the squares of a board numbered along one path, each
 # step to a square beside, corners included, some numbers given. For the fill
-# engine's tests of a dealt tour, of a domain past what a mask holds
+# engine's tests of a dealt tour, of numbers moved out to arrows on a rim, of
+# a domain past what a mask holds
 # (`wide: true`), of a board whose outline a setting shapes and a variation
 # rims, of a size read off the clues, and of settings that narrow each other
 # and are written as one letter, on a description that names no game.
@@ -35,6 +36,14 @@ define:
 
   # Whether some square holds number n.
   held(n): "count(x in cells where value(x) = n) > 0"
+  # Whether square a of the rim, an arrow, points along a line that passes
+  # square p: its row from the left or right side, its column from the top or
+  # bottom, or a diagonal from a corner.
+  online(a, p): >-
+    (y(a) > 0 and y(a) < h - 1 and y(p) = y(a))
+    or ((y(a) = 0 or y(a) = h - 1) and x(a) > 0 and x(a) < w - 1 and x(p) = x(a))
+    or ((y(a) = 0 or y(a) = h - 1) and (x(a) = 0 or x(a) = w - 1)
+    and abs(x(p) - x(a)) = abs(y(p) - y(a)))
 shape:
   - "forall c in cells where value(c) < top, p in cells where value(p) = value(c) + 1: p in nbr(c)"
   - "forall c in cells where value(c) <= top: count(x in cells where value(x) = value(c)) = 1"
@@ -51,9 +60,22 @@ clues:
     value: "range(0, 0)"
     means: "value(at) = top + 1"
 variations:
-  # A ring of squares off the board round it.
+  # A ring of squares off the board round it, some of them arrows, each
+  # pointing along a row, column or diagonal that holds its number.
   Framed:
-    add: {}
+    add:
+      clues:
+        arrow:
+          at: cell
+          value: "range(1, w * h)"
+          means: >-
+            value(at) = top + 1
+            and (forall p in cells where value(p) = v: online(at, p))
+      techniques:
+        - id: onLine
+          tier: Easy
+          for: "a in cells, n = clue(arrow, a) where n != none"
+          conclude: "forall p in cells where n in cand(p) and not online(a, p): strike(p, n)"
 settings:
   mode:
     kind: code
@@ -103,9 +125,18 @@ deal:
   tier: one of the tiers
   sample:
     tour: { step: "p in nbr(c)" }
-  hide: number
+  hide:
+    # The path's first number stays on its square.
+    number: { keep: "clue(number, at) = 1" }
+  # On a framed board no number is hidden: each moves out to an arrow.
+  move:
+    from: number
+    to: arrow
+    # An arrow is on the ring: the ID writes none elsewhere off the board.
+    onto: "{a in cells where (x(a) = 0 or x(a) = w - 1 or y(a) = 0 or y(a) = h - 1) and online(a, at)}"
+    when: Framed
 id:
-  - { digits: number, apart: "_", capitals: wall }
+  - { digits: number, apart: "_", capitals: wall, rim: arrow }
 tierLetters: en
 play:
   sequence: number
@@ -118,6 +149,7 @@ names:
   onlySquare: "the only square left for a number"
   nextTo: "a placed number's neighbors on the path"
   onlyNumber: "the only number left in a square"
+  onLine: "a number on its arrow's line"
 techniques:
   - kind: peer.placed
     as: once

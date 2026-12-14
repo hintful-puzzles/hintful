@@ -3808,6 +3808,10 @@
                     "type": "string",
                     "description": "A one-valued kind written as runs of 1 to 26 elements side by side, `A` to `Z`, where a run of letters in lower case is of elements with no clue (upstream ascent.c's walls)."
                   },
+                  "rim": {
+                    "type": "string",
+                    "description": "The clue kind a number is where it is written on a square of the outline's rim, on a board that has one; that square holds `capitals`' kind, the outline's off one, too (upstream ascent.c's arrows round the board). With `digits`, `apart` and `capitals`."
+                  },
                   "before": {
                     "type": "string",
                     "minLength": 1,
@@ -4541,6 +4545,30 @@
             "unpair": {
               "type": "string",
               "description": "A clue kind at a cell of which two side by side with the same value are both taken off, in reading order: the board's answer is then the one the ladder finds, not the sample. With no `hide`."
+            },
+            "move": {
+              "type": "object",
+              "description": "Under a variation or a ruleset, the clues of one hidden kind are moved off their squares onto others, as a kind of their own, by a matching random among those that move the most (`engine/fill/deal/move-out.ts`), and that board's deal hides none: it is kept where its tier finishes it, else matched again. A clue the kind's `keep` keeps, and one with nowhere to go, stays. A square moved onto keeps its off clue (upstream ascent.c's numbers moved out to arrows).",
+              "required": ["from", "to", "onto", "when"],
+              "additionalProperties": false,
+              "properties": {
+                "from": {
+                  "type": "string",
+                  "description": "The clue kind at a cell that is moved, one `hide` names."
+                },
+                "to": {
+                  "type": "string",
+                  "description": "The clue kind at a cell it becomes, keeping its value."
+                },
+                "onto": {
+                  "type": "string",
+                  "description": "The set of squares the clue at `at` may be moved onto."
+                },
+                "when": {
+                  "type": "string",
+                  "description": "The variation or ruleset under which clues are moved."
+                }
+              }
             },
             "hide": {
               "oneOf": [

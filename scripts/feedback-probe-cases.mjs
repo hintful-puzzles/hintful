@@ -4290,6 +4290,43 @@ export const MODULES = [
       },
     ],
   },
+  // Numbers moved out to a rim's arrows.
+  {
+    module: "src/engine/fill/deal/move-out.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "movedOut",
+        why: "a number moved to an arrow is given on its square as well",
+        find: "taken.set(at, -1);",
+        replace: "",
+      },
+      {
+        within: "movedOut",
+        why: "a kept number is moved out like any other",
+        find: "!kept.has(offsets[k] + i)",
+        replace: "kept.has(offsets[k] + i) !== null",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/segments/stream.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "readStream",
+        why: "a number on the rim is read as the square's own number",
+        find: "if (rim.has(e)) {",
+        replace: "if (rim.has(-1)) {",
+      },
+      {
+        within: "stream",
+        why: "a rim square holding an arrow is written as a wall",
+        find: "&& onRim(e) < 0",
+        replace: "",
+      },
+    ],
+  },
   // A wide domain's answer and a dealt tour.
   {
     module: "src/engine/fill/answer.ts",

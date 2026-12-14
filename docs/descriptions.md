@@ -323,7 +323,11 @@ description author acts on:
   it (`outline:`), and `id:` names the off kind as a stream's `capitals`. A
   size the board's clues decide, as a path's last number is, is read off
   them (`sizes`' `of`), and a definition or the tour's `step` reads it as any
-  size.
+  size. **Clues moved onto the rim** (`deal.move`) keep the off kind beneath
+  them, so the domain and the sizes read the board as before; say in `onto`
+  that a square is on the ring, since the ID writes none elsewhere off the
+  board. The kind they become is one whose meaning holds of the off squares
+  alone, or the deal derives it on every square it happens to hold of.
 - **`stretch(L, c, S)` is the run of the cells `S` along the line `L` that
   holds `c`**, in the line's order, none where `S` does not hold `c`. A
   line's segments are read by binding a cell of each, since no sort is a set

@@ -1,6 +1,6 @@
 ## Next
 
-2.8d, numbers moved out to rim arrows. The change is not split: design.md
+2.8e, the drawing. The change is not split: design.md
 § "Decisions" 3 allows it, nothing needs it.
 
 ## 1. Design
@@ -135,14 +135,18 @@ reads its gap entry again against its tree and records how much of its
         rim's numbers go with the arrows at 2.8d.
   - [x] 2.8c2 The ID's mode letter (gap 6), on `winding`. Ascent's flip states
         its codes (`mundefined` read as `R`), `lacksTier` and Edges' least size.
-  - [ ] 2.8d Numbers moved out to rim arrows by a matching (gap 3).
+  - [x] 2.8d Numbers moved out to rim arrows by a matching (gap 3):
+        `deal.move` and a stream's `rim` kind, on `winding`.
   - [ ] 2.8e Drawing: numbers, the path and its arrows, the end candidates,
         hexagons drawn and picked (gaps 7, 8). `play.sequence` likely becomes
         an object here.
   - [ ] 2.8f Input: select and place, typed numbers, a drag from a rim arrow,
         lines through empty squares, preferences and keypad (gaps 9, 10, 12).
   - [ ] 2.8g The hint planner over the description's readings (gap 11).
-  - [ ] 2.8h The flip.
+  - [ ] 2.8h The flip. Edges: `deal.move`'s `onto` is `online` on the ring,
+        the arrow a kind of its own over the wall; 100 matchings an answer
+        where upstream tried 1,000; with ends shown, `keep` holds both ends
+        inside, where upstream held the first alone.
 - [ ] 2.9 Loopy born.
 - [ ] 2.10 Net born.
 

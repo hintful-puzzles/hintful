@@ -38,7 +38,13 @@ import {
 import { derivedClues } from "./fill/derive.ts";
 import { edgeMarkValuesOf, tieHoldsOf } from "./fill/edge-marks.ts";
 import { answerEnv, param, present, tierIndex } from "./fill/emit.ts";
-import { hideFormulasOf, hideOf, symmetricOf } from "./fill/hide.ts";
+import {
+  hideFormulasOf,
+  hideOf,
+  moveOf,
+  moveOntoOf,
+  symmetricOf,
+} from "./fill/hide.ts";
 import {
   checkNamed,
   checkSegments,
@@ -234,6 +240,7 @@ function dealOf(
     settings,
     sample: withBuildReads(dealtSample(json, d, sample, settings), d),
     ...present("hide", hide),
+    ...present("move", moveOf(json, d, settings, hide)),
     ...present("refuse", refuseOf(json, d)),
     ...(stripFrom === undefined ? {} : { stripFrom }),
     ...present("unreached", json.deal?.unreached && unreachedData(json, tiers)),
@@ -305,6 +312,7 @@ function dealOf(
     ...tourStepsOf(json, env),
     ...(oneKind === null ? [] : suitsOf(oneKind.json, env, measured, tiers)),
     ...hideFormulasOf(json, env, measured),
+    ...moveOntoOf(json, env, measured),
     ...spelledOf(json, d),
     ...dictionaryOf(json, env, measured),
     ...(sample !== null && "words" in sample

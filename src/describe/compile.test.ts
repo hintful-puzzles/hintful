@@ -2459,10 +2459,11 @@ describe("what the fill board reads of a description", () => {
   it("refuses an outline, its ID's runs and a size off the clues where they cannot stand", () => {
     const winding = "src/engine/testing/fixtures/winding/winding.description.yaml";
     type Winding = {
-      space: { grid: { outline: { off: string; rim: string; shape: unknown } } };
+      space: { grid: { outline: { off: string; rim?: string; shape: unknown } } };
       settings: { shape: { choices: { outline?: string }[] } };
-      id: { digits: string; capitals: string }[];
+      id: { digits: string; capitals: string; rim?: string }[];
       sizes: { top: { of: string } };
+      deal: { move: { from: string; onto: string; when: string } };
     };
     const refused = (edit: (j: Winding) => void, message: RegExp) =>
       expect(() =>
@@ -2476,9 +2477,16 @@ describe("what the fill board reads of a description", () => {
     refused((j) => delete j.settings.shape.choices[1]?.outline, /every choice gives/);
     refused((j) => (j.space.grid.outline.shape = "square"), /which no `space.grid/);
     refused(
-      (j) => (j.id = [{ digits: "wall", capitals: "number" }]),
+      (j) => (j.id = [{ digits: "wall", capitals: "number", rim: "arrow" }]),
       /capitals of number/,
     );
+    // A rim kind is written on the rim of an outline that has one.
+    refused((j) => delete j.space.grid.outline.rim, /rim arrow/);
+    // What is moved is hidden elsewhere, goes to another kind, and onto squares.
+    refused((j) => (j.deal.move.from = "arrow"), /moved as itself/);
+    refused((j) => (j.deal.move.from = "wall"), /wall is not hidden/);
+    refused((j) => (j.deal.move.onto = "count(a in cells)"), /onto is not a set/);
+    refused((j) => (j.deal.move.when = "Ringed"), /no variation or ruleset/);
     refused((j) => (j.sizes.top.of = "cells"), /is not a number/);
   });
 
