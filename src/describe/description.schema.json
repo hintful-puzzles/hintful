@@ -1183,6 +1183,18 @@
                 "type": "string",
                 "description": "Of a kind at the board, which must state it: the size that says how many rows the board takes. It is lost once they are used and none is the answer."
               },
+              "called": {
+                "type": "array",
+                "prefixItems": [{ "type": "string" }, { "type": "string" }],
+                "items": false,
+                "minItems": 2,
+                "description": "Of a kind at the board, which must state it: what one row is called, and several (`[guess, guesses]`), as the status line counts them."
+              },
+              "refused": {
+                "type": "object",
+                "additionalProperties": { "type": "string", "minLength": 1 },
+                "description": "Of a kind at the board: by each rule a row may break (`<variation>.<rule>` for a variation's), why the row cannot be submitted, as the status line says it after the row's number."
+              },
               "does": {
                 "type": "string",
                 "minLength": 1,

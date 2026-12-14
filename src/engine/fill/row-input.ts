@@ -1,0 +1,252 @@
+/**
+ * The input of a board probed by rows (`row-probe.ts`): the row being written,
+ * which is the `Ui`'s until it is submitted, beside the squares' own notes.
+ *
+ * One cursor spans both, a column a square: outside notes it is on the row,
+ * where a value typed is written, and in notes it is on the square below,
+ * where the value is noted by the board's own typing. A tap on either sets the
+ * mode to match, so the mode shows as where the cursor is drawn.
+ */
+
+import { type Game, UI_UPDATE, type UiUpdate } from "../contract/game.ts";
+import type { KeyLabel, Point } from "../contract/types.ts";
+import { parseLeadingInt } from "../game-id/decimal.ts";
+import {
+  CURSOR_SELECT,
+  CURSOR_SELECT2,
+  isCursorMove,
+  isEraseKey,
+  LEFT_BUTTON,
+  moveCursor,
+  PENCIL_MODE_BUTTON,
+  RIGHT_BUTTON,
+  stripModifiers,
+} from "../input/pointer.ts";
+import {
+  enterValue,
+  restCursor,
+  rubOut,
+  type WorkingRow,
+} from "../mechanics/code-rows.ts";
+import { rulesOf } from "./answer.ts";
+import { type Clues, type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import { elementsOf } from "./domain.ts";
+import type { FillParams } from "./game-id.ts";
+import { glyphsOf } from "./glyphs.ts";
+import type { FillMove } from "./notes.ts";
+import type { FillUi } from "./play.ts";
+import type { RowRender } from "./render/rows.ts";
+import type { FillDrawState } from "./render.ts";
+import {
+  mayHold,
+  type RowProbe,
+  rowLimit,
+  rowOutcome,
+  writtenRows,
+} from "./row-probe.ts";
+
+/** The Submit key's code, which this frontend sends for no physical key. */
+const SUBMIT_BUTTON = 13;
+
+type RowUi = FillUi & WorkingRow & { entries: number[]; holds: boolean[] };
+
+type Reads<C> = (
+  b: FillBoard<C>,
+  ui: FillUi,
+  ds: FillDrawState,
+  p: Point,
+  button: number,
+) => FillMove | null | UiUpdate;
+
+export function rowPlay<C extends Clues<C> & object>(
+  module: FillModule<C>,
+  rows: RowProbe,
+  render: RowRender<C>,
+  /** The input of the board's squares, before anything here. */
+  reads: Reads<C>,
+) {
+  const rules = rulesOf(module);
+
+  /** The rule the row breaks, its statements about rows written aside: a row
+   * need not fit what earlier ones scored. */
+  const broken = (b: FillBoard<C>, entries: readonly number[]): string | null =>
+    rules
+      .violations(b, Int16Array.from(entries))
+      .find((v) => !v.rule.startsWith("clue."))?.rule ?? null;
+  const readyOn =
+    (b: FillBoard<C>) =>
+    (entries: readonly number[]): boolean =>
+      entries.every((v) => v !== 0) && broken(b, entries) === null;
+
+  const submit = (b: FillBoard<C>, ui: RowUi): FillMove | null =>
+    ui.ready && rowOutcome(rows, b) === "ongoing"
+      ? {
+          row: ui.entries.slice(),
+          kept: ui.holds.flatMap((h, c) => (h ? [c] : [])),
+        }
+      : null;
+
+  const hold = (ui: RowUi, c: number): UiUpdate => {
+    ui.holds[c] = !ui.holds[c];
+    return UI_UPDATE;
+  };
+
+  const interpretMove: Reads<C> = (b, fillUi, ds, p, raw) => {
+    if (rowOutcome(rows, b) !== "ongoing") return null;
+    const ui = fillUi as RowUi;
+    const button = stripModifiers(raw);
+    const w = b.w;
+    if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
+      const press = render.rowPress(b, ds, p);
+      if (press === null) return null;
+      if ("submit" in press) return submit(b, ui);
+      if ("grid" in press) {
+        const x = Math.floor(
+          (press.grid.x - render.origin(ds.tileSize, b)) / ds.tileSize,
+        );
+        const y = Math.floor(
+          (press.grid.y - render.origin(ds.tileSize, b)) / ds.tileSize,
+        );
+        if (y !== 0 || x < 0 || x >= w) return reads(b, ui, ds, press.grid, raw);
+        Object.assign(ui.cursor, { x, y: 0, visible: true });
+        ui.cursorFromKeyboard = false;
+        ui.pencilMode = true;
+        return UI_UPDATE;
+      }
+      ui.pencilMode = false;
+      if (button === RIGHT_BUTTON) return hold(ui, press.slot);
+      Object.assign(ui.cursor, { x: press.slot, y: 0, visible: true });
+      return UI_UPDATE;
+    }
+    if (button === PENCIL_MODE_BUTTON) {
+      ui.pencilMode = !ui.pencilMode;
+      // Notes go in a square, and the submit button is not one.
+      if (ui.pencilMode && ui.cursor.x >= w) ui.cursor.x = w - 1;
+      return UI_UPDATE;
+    }
+    if (isCursorMove(button)) {
+      ui.cursorFromKeyboard = true;
+      const max = w + (ui.ready && !ui.pencilMode ? 1 : 0);
+      return moveCursor(ui.cursor, button, max, 1) ? UI_UPDATE : null;
+    }
+    if (button === SUBMIT_BUTTON) return submit(b, ui);
+    if (button === CURSOR_SELECT) {
+      // On the button Enter submits; on a square it switches notes.
+      if (!ui.cursor.visible) return null;
+      if (ui.cursor.x >= w) return submit(b, ui);
+      ui.pencilMode = !ui.pencilMode;
+      return UI_UPDATE;
+    }
+    if (button === CURSOR_SELECT2) {
+      if (ui.cursor.x >= w) return null;
+      ui.cursor.visible = true;
+      return hold(ui, ui.cursor.x);
+    }
+    if (ui.pencilMode) return reads(b, ui, ds, p, raw);
+    if (isEraseKey(button)) {
+      // A held value was carried over rather than typed, so Backspace walks
+      // past it.
+      return rubOut(ui, readyOn(b), (c) => !ui.holds[c]) ? UI_UPDATE : null;
+    }
+    const v = glyphsOf(module, b.dealt as Readonly<Record<string, unknown>>).typed(
+      button,
+    );
+    if (v === null) return reads(b, ui, ds, p, raw);
+    const sp = spaceOf(module, b);
+    const c =
+      ui.cursor.visible && ui.cursor.x < w ? ui.cursor.x : ui.entries.indexOf(0);
+    if (c < 0 || !mayHold(module, b, sp, elementsOf(module, sp)[c], v)) return null;
+    return enterValue(ui, v, readyOn(b)) ? UI_UPDATE : null;
+  };
+
+  const newUi = (b: FillBoard<C>, ui: FillUi): FillUi =>
+    Object.assign(ui, {
+      entries: new Array<number>(b.w).fill(0),
+      holds: new Array<boolean>(b.w).fill(false),
+      ready: false,
+    });
+
+  /** The row rebuilt from the values held over, whenever the rows written
+   * change: a submit, or an undo or redo of one. Only then, so that noting a
+   * value leaves the half-written row alone. */
+  const changedState = (
+    fillUi: FillUi,
+    old: FillBoard<C> | null,
+    b: FillBoard<C>,
+  ): void => {
+    const written = writtenRows(rows, b);
+    if (old !== null && writtenRows(rows, old).length === written.length) return;
+    const ui = fillUi as RowUi;
+    const over = rowOutcome(rows, b) !== "ongoing";
+    const last = written.at(-1);
+    for (let c = 0; c < b.w; c++) {
+      ui.holds[c] = !over && b.kept.includes(c);
+      ui.entries[c] = ui.holds[c] && last !== undefined ? last[c] : 0;
+    }
+    ui.ready = readyOn(b)(ui.entries);
+    if (over) ui.cursor.visible = false;
+    restCursor(ui);
+  };
+
+  /** The row and its holds, a value a square and `_` on a held one
+   * (`3_,0,2`): neither is in the move log until the row is submitted. */
+  const uiCodec: NonNullable<
+    Game<FillParams, FillBoard<C>, FillMove, FillUi>["uiCodec"]
+  > = {
+    encode: (ui) =>
+      (ui as RowUi).entries
+        .map((v, c) => `${v}${(ui as RowUi).holds[c] ? "_" : ""}`)
+        .join(","),
+    decode(fillUi, encoded, b) {
+      const ui = fillUi as RowUi;
+      const sp = spaceOf(module, b);
+      const fields = encoded.split(",");
+      const cells = elementsOf(module, sp);
+      for (let c = 0; c < b.w; c++) {
+        const field = fields[c] ?? "";
+        const { value } = parseLeadingInt(field, 0);
+        // A save is not a trusted input.
+        ui.entries[c] = mayHold(module, b, sp, cells[c], value) ? value : 0;
+        ui.holds[c] = field.endsWith("_");
+      }
+      ui.ready = readyOn(b)(ui.entries);
+      restCursor(ui);
+    },
+  };
+
+  /** Where the row stands: how the board ended, or which row is being
+   * written and why it cannot be submitted. */
+  const status = (b: FillBoard<C>, fillUi: FillUi): string => {
+    const [one, many] = rows.called;
+    const written = writtenRows(rows, b).length;
+    const outcome = rowOutcome(rows, b);
+    if (outcome === "solved")
+      return `Solved in ${written} ${written === 1 ? one : many}.`;
+    if (outcome === "lost") return `Out of ${many}.`;
+    const ui = fillUi as RowUi;
+    const where = `${one[0].toUpperCase()}${one.slice(1)} ${written + 1} of ${rowLimit(rows, b)}`;
+    if (ui.ready) return `${where}: ready to submit.`;
+    const rule = broken(b, ui.entries);
+    const why = rule === null ? undefined : rows.refused?.[rule];
+    return why === undefined ? where : `${where}: ${why}`;
+  };
+
+  /** The hooks of the game such a board changes, over the typed board's own
+   * keypad and `changedState`. */
+  const hooks = (
+    keypad: (p: FillParams, b?: FillBoard<C>) => KeyLabel[],
+    changed: typeof changedState | null,
+  ) => ({
+    uiCodec,
+    requestKeys: (p: FillParams, b?: FillBoard<C>): KeyLabel[] => [
+      ...keypad(p, b),
+      { button: SUBMIT_BUTTON, label: "Submit" },
+    ],
+    changedState: (ui: FillUi, old: FillBoard<C> | null, b: FillBoard<C>): void => {
+      changed?.(ui, old, b);
+      changedState(ui, old, b);
+    },
+  });
+
+  return { interpretMove, newUi, status, hooks };
+}

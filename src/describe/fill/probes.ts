@@ -43,9 +43,25 @@ export function probedOf(json: DescriptionJson, d: Description): string[] {
     if ([says, dug, twins, opens, floods, chords, trap].some((x) => x !== undefined))
       refuse("at the board, which takes rows and no more");
     const fields = [...clue.fields.keys()].filter((f) => f !== row);
-    return probedLines({ kind, does, row, limit, fields });
+    const { called, refused } = stated;
+    if (called === undefined) refuse("at the board, with no called");
+    // What a row may break, and so what the status line must say of it.
+    // A variation's rule is named under it, as a violation names it.
+    const rules = [
+      ...Object.keys(json.rules ?? {}),
+      ...Object.entries(json.variations ?? {}).flatMap(([name, v]) =>
+        Object.keys(v.add?.rules ?? {}).map((r) => `${name}.${r}`),
+      ),
+    ];
+    const units = json.space?.units ?? [];
+    if (units.length > 0) refuse("by rows, on a board with units");
+    const unsaid = rules.filter((r) => refused?.[r] === undefined);
+    if (unsaid.length > 0) refuse(`with no words in refused for ${unsaid[0]}`);
+    const unstated = Object.keys(refused ?? {}).filter((r) => !rules.includes(r));
+    if (unstated.length > 0) refuse(`refused says ${unstated[0]}, which is no rule`);
+    return probedLines({ kind, does, row, limit, fields, called, refused });
   }
-  if (stated.row !== undefined || stated.limit !== undefined)
+  if ([stated.row, stated.limit, stated.called, stated.refused].some((x) => x))
     refuse("by rows, which only a kind at the board is");
   if ((clue?.at !== "slot" && clue?.at !== "cell") || clue.per || clue.list)
     refuse("which only a number at a slot or a cell is, or a clue at the board");

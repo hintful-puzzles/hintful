@@ -43,6 +43,10 @@ export interface Probed {
   readonly row?: string;
   readonly limit?: string;
   readonly fields?: readonly string[];
+  /** By rows, what one is called and several, and by rule why a row
+   * breaking it cannot be submitted. */
+  readonly called?: readonly [string, string];
+  readonly refused?: Readonly<Record<string, string>>;
   /** Where the values are slots, one past the last saying none: the letter
    * of a clue naming its own slot, and of one naming none. */
   readonly twins?: { readonly back: string; readonly none: string };

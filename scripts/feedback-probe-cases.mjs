@@ -8607,8 +8607,8 @@ export const MODULES = [
       {
         within: "rowOutcome",
         why: "the board takes a row past its limit before it is lost",
-        find: 'return written.length >= limit ? "lost" : "ongoing";',
-        replace: 'return written.length > limit ? "lost" : "ongoing";',
+        find: 'return written.length >= rowLimit(rows, board) ? "lost" : "ongoing";',
+        replace: 'return written.length > rowLimit(rows, board) ? "lost" : "ongoing";',
       },
       {
         within: "writeRow",
@@ -8663,6 +8663,36 @@ export const MODULES = [
         why: "a value typed beside rows is placed, which the board refuses",
         find: "writesRows(module) &&\n      !pencil &&",
         replace: "writesRows(module) &&\n      pencil &&",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/row-input.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts"],
+    cases: [
+      {
+        within: "rowPlay",
+        why: "a held square comes back empty in the next row",
+        find: "ui.holds[c] = !over && b.kept.includes(c);",
+        replace: "ui.holds[c] = false;",
+      },
+      {
+        within: "rowPlay",
+        why: "a row that breaks a rule is sent",
+        find: '.find((v) => !v.rule.startsWith("clue."))',
+        replace: ".find(() => false)",
+      },
+      {
+        within: "rowPlay",
+        why: "the row move forgets which squares are held",
+        find: "kept: ui.holds.flatMap((h, c) => (h ? [c] : [])),",
+        replace: "kept: [],",
+      },
+      {
+        within: "rowPlay",
+        why: "a tap on a square below leaves typing on the row",
+        find: "ui.pencilMode = true;\n        return UI_UPDATE;",
+        replace: "ui.pencilMode = false;\n        return UI_UPDATE;",
       },
     ],
   },

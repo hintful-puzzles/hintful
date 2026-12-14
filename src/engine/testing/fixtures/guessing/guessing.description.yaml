@@ -41,6 +41,9 @@ clues:
       does: guess a row
       row: peg
       limit: tries
+      called: [guess, guesses]
+      refused:
+        no duplicates.distinct: no number may repeat
 freedom: { kind: query }
 play:
   numbers: {}
@@ -77,6 +80,11 @@ deal:
   sample: { uniform: true }
 id:
   - { held: bytes }
+variations:
+  no duplicates:
+    add:
+      rules:
+        distinct: "distinct(value(s) over s in cells)"
 tiers: [Easy]
 names: {}
 techniques: []

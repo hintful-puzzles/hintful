@@ -323,3 +323,32 @@ the square back its whole domain.
 
 - **WHEN** every value is ruled out of a square and the player checks
 - **THEN** the square is reported
+
+### Requirement: The row being written is edited above the grid
+
+A board probed by rows SHALL draw the row being written above its grid, with a
+button that submits it. Outside notes a value SHALL be written into the chosen
+square, else the first empty one, and in notes it SHALL be noted in the square
+below; a tap on either row SHALL set the mode to match. Backspace SHALL rub
+out the chosen value or the last one written, passing held squares.
+
+#### Scenario: A row sent
+
+- **WHEN** every square holds a value and the player presses Enter on the button
+- **THEN** the row is scored and an empty row is offered
+
+### Requirement: A row is held over and refused
+
+A held square SHALL carry its value into the next row, and undo SHALL give back
+the holds that row had. A row with an empty square, or one breaking a rule of
+the board, SHALL not be submitted, and the status line SHALL say which rule.
+
+#### Scenario: A held square
+
+- **WHEN** the player holds a square and submits
+- **THEN** the next row already has that square's value
+
+#### Scenario: A repeated value where none may repeat
+
+- **WHEN** the row repeats a value under a rule that forbids it
+- **THEN** the status line says so and the row is not submitted

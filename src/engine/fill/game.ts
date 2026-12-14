@@ -48,7 +48,7 @@ import type { DealtFillModule } from "./deal/context.ts";
 import { digHint } from "./dig-hint.ts";
 import { discKindsOf, discPlaceOf, discRange } from "./discs.ts";
 import { type FollowInput, followInput } from "./follow-input.ts";
-import { followRender, followText } from "./follow-render.ts";
+import { followRender } from "./follow-render.ts";
 import {
   aimedKind,
   type ClueMax,
@@ -73,7 +73,7 @@ import {
   tierOfBoard,
 } from "./hint.ts";
 import { type HubsInput, hubsInput } from "./hubs-input.ts";
-import { hubsRender, hubsText } from "./hubs-render.ts";
+import { hubsRender } from "./hubs-render.ts";
 import { loadCheck } from "./load-check.ts";
 import { newStateOf } from "./new-state.ts";
 import { applyMove, type FillMove, fillMoveOf, markAll } from "./notes.ts";
@@ -91,6 +91,7 @@ import { probePlay } from "./probe-game.ts";
 import { probedHint } from "./probe-hint.ts";
 import { listedOf, listRecords } from "./record-list.ts";
 import { recordPanel } from "./record-panel.ts";
+import { rowRender } from "./render/rows.ts";
 import {
   type FillDrawState,
   type FillLabels,
@@ -98,6 +99,8 @@ import {
   type FillRender,
   fillRender,
 } from "./render.ts";
+import { rowPlay } from "./row-input.ts";
+import { rowsOf } from "./row-probe.ts";
 import { sequenceHint } from "./sequence-hint.ts";
 import { sequenceBoard } from "./sequence-input.ts";
 import { setPanel } from "./set-panel.ts";
@@ -105,12 +108,13 @@ import { spansOf } from "./spans.ts";
 import { revealSpan } from "./spans-answer.ts";
 import { spansHint } from "./spans-hint.ts";
 import { type SpansInput, spansInput } from "./spans-input.ts";
-import { spansRender, spansText } from "./spans-render.ts";
+import { spansRender } from "./spans-render.ts";
 import { openingStatus, statusLine } from "./status-line.ts";
-import { edgeTextOf, textFormat } from "./text-format.ts";
+import { textOf } from "./text-copy.ts";
+import { edgeTextOf } from "./text-format.ts";
 import { tilingHint } from "./tiling-hint.ts";
 import { type TilingInput, tilingInput } from "./tiling-input.ts";
-import { tilingRender, tilingText } from "./tiling-render.ts";
+import { tilingRender } from "./tiling-render.ts";
 import { type TraceInput, traceInput } from "./trace-input.ts";
 import { startView } from "./turning.ts";
 import { turningHint } from "./turning-hint.ts";
@@ -217,19 +221,6 @@ export type FillGame<C> = Game<
   FillHint,
   string
 >;
-
-/** The board's text copy, by the kind of board it is. */
-function textOf<C extends Clues<C> & object>(
-  module: BornModule<C>,
-  play: FillPlay,
-  reading: AnswerReading<C>,
-): (b: FillBoard<C>) => string | null {
-  if (play.hubs !== undefined) return (b) => hubsText(module, b);
-  if (play.follow !== undefined) return (b) => followText(module, b);
-  if (play.spans !== undefined) return (b) => spansText(module, b);
-  if (module.deal.tiling !== undefined) return (b) => tilingText(module, play, b);
-  return (b) => textFormat(reading, b);
-}
 
 export function fillGame<C extends Clues<C> & object>(
   id: string,
@@ -458,13 +449,17 @@ export function fillGame<C extends Clues<C> & object>(
     if (tiled) return tilingRender(module, play);
     return partsOf === null ? null : partsRender(module, look, partsOf);
   };
-  const render: FillRender<C> =
+  const grid: FillRender<C> =
     shaped() ??
     fillRender(
       module,
       look,
       (b, ui) => (trace ?? buttons ?? typed)?.previewed(b, ui) ?? b,
     );
+  // A board probed by rows draws the row being written above its grid.
+  const rows = rowsOf(module);
+  const rowDrawn = rows === null ? null : rowRender(module, grid);
+  const render: FillRender<C> = rowDrawn ?? grid;
   // A board of numbers is typed into; one of buttons is clicked and dragged.
   const parts =
     partsOf === null ? null : partsAim<C, FillDrawState>(partsOf, render.origin);
@@ -562,7 +557,9 @@ export function fillGame<C extends Clues<C> & object>(
           const v = left ? render.countPressed(b, ds, p) : null;
           return inputs.interpretMove(b, ui, ds, p, v === null ? button : keyOf(b, v));
         };
-  const probing = probePlay(module, reads);
+  const rowed =
+    rows === null || rowDrawn === null ? null : rowPlay(module, rows, rowDrawn, reads);
+  const probing = probePlay(module, rowed?.interpretMove ?? reads);
   const { counting, opening } = probing;
   const newUi = (b: FillBoard<C>): FillUi => {
     const ui = typed === null ? newFillUi() : typedUi(newFillUi(), play);
@@ -610,8 +607,13 @@ export function fillGame<C extends Clues<C> & object>(
         Array.from({ length: b.w }, (_, x) => x).find((x) =>
           inHexagon(b.w, b.h, x, 0),
         ) ?? 0;
-    return ui;
+    return rowed?.newUi(b, ui) ?? ui;
   };
+  const keypad = "requestKeys" in inputs ? inputs.requestKeys : undefined;
+  const changed =
+    sequence === null
+      ? fillChanged(module, play, reading)
+      : { changedState: sequence.input.changedState };
   const walk = fillHint(module);
   const { rulesOut } = walk;
   // A board probed at its slots goes on by probing where the ladder stops, and
@@ -667,9 +669,10 @@ export function fillGame<C extends Clues<C> & object>(
     ...(!notes && module.play?.select === "any"
       ? { ignoresSecondaryButton: true }
       : {}),
-    ...(sequence === null
-      ? fillChanged(module, play, reading)
-      : { changedState: sequence.input.changedState }),
+    ...changed,
+    ...(rowed === null || keypad === undefined
+      ? {}
+      : rowed.hooks(keypad, changed.changedState ?? null)),
     status: (b) => status(module, reading, b),
 
     solve: (orig, curr, aux) => solve(module, orig, curr, aux),
@@ -719,7 +722,8 @@ export function fillGame<C extends Clues<C> & object>(
     ...(!numbersCounted &&
     play.status === undefined &&
     play.claims === undefined &&
-    !counting
+    !counting &&
+    rowed === null
       ? {}
       : {
           // The size of the box a claim drag spans while one does, the stated
@@ -735,6 +739,7 @@ export function fillGame<C extends Clues<C> & object>(
               ...(opening
                 ? openingStatus(b, module.probed?.opens as number, ui.deaths ?? 0)
                 : []),
+              ...(rowed === null ? [] : [rowed.status(b, ui)]),
             ].join(" · ");
           },
         }),

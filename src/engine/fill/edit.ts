@@ -23,6 +23,8 @@ export interface Edit {
   readonly probe?: readonly number[];
   /** A row written and scored, a value a cell (`row-probe.ts`). */
   readonly row?: readonly number[];
+  /** With a row, the squares whose values are held over into the next. */
+  readonly kept?: readonly number[];
   /** With the first probe of a board dealt at it, the cells of the answer
    * dealt that hold the listed value (`first-deal.ts`). */
   readonly deal?: readonly number[];
@@ -78,7 +80,7 @@ export function editOf(move: unknown, context: string): Edit {
 }
 
 /** The lists of an edit that are of pairs; `probe` names slots alone, `deal`
- * cells alone, `row` values alone, and `check` nothing. */
+ * cells alone, `row` values alone, `kept` squares alone, and `check` nothing. */
 const PAIRED: ReadonlySet<string> = new Set([
   "set",
   "aided",
@@ -105,6 +107,7 @@ function isEdit(move: unknown): move is Edit {
         v.every((x) => typeof x === "number") &&
         (k === "probe" ||
           k === "row" ||
+          k === "kept" ||
           k === "deal" ||
           (k === "check" && v.length === 0) ||
           (PAIRED.has(k) && v.length % 2 === 0)),
@@ -210,7 +213,9 @@ export function applyEdit<C>(
     if (board.undealt !== null) throw new Error("edit: the board is not dealt yet");
     board = probe(module, board, edit.probe);
   }
-  if (edit.row !== undefined) board = writeRow(module, board, edit.row);
+  if (edit.row !== undefined)
+    board = writeRow(module, board, edit.row, edit.kept ?? []);
+  else if (edit.kept !== undefined) throw new Error("edit: squares held with no row");
   const n = board.values.length;
   const values = board.values.slice();
   const mark = board.mark.slice();

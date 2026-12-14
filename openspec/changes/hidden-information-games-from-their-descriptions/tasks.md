@@ -1,6 +1,6 @@
 ## Next
 
-2.3c.
+2.3d.
 
 ## 1. Design
 
@@ -64,13 +64,18 @@ starts.
   - [x] 2.3b The answer row (`writesRows`, on fixture `guessing`): no reveal,
         Mark-all or walk-of-notes hint, and no typing outside notes until
         2.3c. 2.3f reads `walk-steps.ts` again for a walk on full notes.
-  - [ ] 2.3c The working row (Guess 4, 6, 8): `code-rows.ts` into the fill
-        engine, its cursor, holds, note mode by tap, submit and status line.
+  - [x] 2.3c The working row (Guess 4, 6, 8), on `guessing`: `row-input.ts`
+        and `render/rows.ts`, plain numerals. `code-rows.ts` moves into the
+        fill engine at 2.4. Blank squares are not sent yet (2.3e).
   - [ ] 2.3d The drawing (Guess 5, 7): scored rows, the answer row's blocks,
         a painter a value of a count the params set, the keypad, labels, the
-        win flash.
+        win flash, the answer shown on a lost board (the status line then
+        says so). The text copy has no rows yet. Read the row's drawing in
+        the app on a temporary born Guess: the fixture's frame was read only
+        as SVG (2026-12-14).
   - [ ] 2.3e Params, IDs and refusals (Guess 1, 10).
-  - [ ] 2.3f The hint (Guess 9): the deductions from the scores alone, and
+  - [ ] 2.3f The hint (Guess 9; `typed.gesture` points at the grid's
+        unshifted squares, so it moves down by the row's band): the deductions from the scores alone, and
         the probe. First teach `describe-check` to sample rows: it derives no
         score record, so it judged the fixture's one technique "sound on 0
         boards" (2026-12-14), and the fixture states none until then.

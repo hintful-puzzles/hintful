@@ -17,16 +17,21 @@ export interface RowProbe {
   readonly row: string;
   readonly limit: string;
   readonly fields: readonly string[];
+  /** What one row is called, and several (`guess`, `guesses`). */
+  readonly called: readonly [string, string];
+  /** By the rule a row breaks, why it cannot be submitted, as the status
+   * line says it. */
+  readonly refused?: Readonly<Record<string, string>>;
 }
 
 /** `module`'s probe by rows, or `null` where it probes none. */
 export function rowsOf<C>(module: FillModule<C>): RowProbe | null {
   const { probed } = module;
   if (probed?.row === undefined) return null;
-  const { kind, row, limit, fields } = probed;
-  if (limit === undefined || fields === undefined)
-    throw new Error("probed row: no limit or fields");
-  return { kind, row, limit, fields };
+  const { kind, row, limit, fields, called, refused } = probed;
+  if (limit === undefined || fields === undefined || called === undefined)
+    throw new Error("probed row: no limit, fields or name");
+  return { kind, row, limit, fields, called, ...(refused ? { refused } : {}) };
 }
 
 /** A board's records of no row yet. */
@@ -40,7 +45,7 @@ const recordsOf = <C>(rows: RowProbe, board: FillBoard<C>): FieldClue =>
   (board.dealt as Readonly<Record<string, unknown>>)[rows.kind] as FieldClue;
 
 /** The rows written so far, in the order they were written. */
-const writtenRows = <C>(
+export const writtenRows = <C>(
   rows: RowProbe,
   board: FillBoard<C>,
 ): readonly (readonly number[])[] =>
@@ -52,12 +57,15 @@ export function rowOutcome<C>(rows: RowProbe, board: FillBoard<C>): GameStatus {
   if (held === null) throw new Error("probed row: the board holds no answer");
   const written = writtenRows(rows, board);
   if (written.some((r) => r.every((v, c) => v === held[c]))) return "solved";
-  const limit = (board.dealt as Readonly<Record<string, number>>)[rows.limit];
-  return written.length >= limit ? "lost" : "ongoing";
+  return written.length >= rowLimit(rows, board) ? "lost" : "ongoing";
 }
 
+/** How many rows the board takes. */
+export const rowLimit = <C>(rows: RowProbe, board: FillBoard<C>): number =>
+  (board.dealt as Readonly<Record<string, number>>)[rows.limit];
+
 /** Whether element `c` may hold `v`. */
-function mayHold<C>(
+export function mayHold<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
   sp: GridSpace,
@@ -68,11 +76,13 @@ function mayHold<C>(
   return v > 0 && v < 32 && (module.domainOf(sp, board.dealt, c) & (1 << v)) !== 0;
 }
 
-/** The board with `row` written and scored. */
+/** The board with `row` written and scored, `kept` the squares whose values
+ * the player holds over into the next. */
 export function writeRow<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
   row: readonly number[],
+  kept: readonly number[],
 ): FillBoard<C> {
   const rows = rowsOf(module);
   const { scoreRow } = module;
@@ -86,6 +96,8 @@ export function writeRow<C>(
     !cells.every((c) => mayHold(module, board, sp, c, row[c]))
   )
     throw new Error(`edit: no row ${row}`);
+  if (!kept.every((c) => cells.includes(c)))
+    throw new Error(`edit: no squares ${kept} to hold`);
   const records = recordsOf(rows, board);
   const scored = scoreRow(board.held as Int16Array, sp, board.dealt, row);
   const appended = Object.fromEntries([
@@ -93,5 +105,5 @@ export function writeRow<C>(
     [rows.row, [...writtenRows(rows, board), [...row]]],
     ...rows.fields.map((f) => [f, [...(records[f] as readonly number[]), scored[f]]]),
   ]) as unknown as FieldClue;
-  return { ...board, dealt: { ...board.dealt, [rows.kind]: appended } };
+  return { ...board, kept, dealt: { ...board.dealt, [rows.kind]: appended } };
 }

@@ -96,6 +96,7 @@ the `engine-helpers` spec and the engine specs an entry names.
 | – `tile-cache.ts` — the tile cache and its miss test |
 | – `overlay-sidecar.ts` — the overlay diff-key rule as a type |
 | – `draw.ts` — shared drawing primitives |
+| – `shifted.ts` — a drawing moved down the canvas |
 | – `drawing-rules.ts` — what a drawing accepts |
 | – `call-log.ts` — what two frames draw differently |
 | – `win-wave.ts` — the win flash |
@@ -1136,6 +1137,11 @@ in a game's frames that no call to these helpers drew.
 Extracting a shape: [`rendering.md`](./rendering.md) § "A shape another
 game also draws".
 
+### `shifted.ts` — a drawing moved down the canvas
+
+`shiftedDrawing(dr, dy)` draws everything `dy` pixels lower, so a renderer can
+put its own band above a board another renderer draws unchanged.
+
 ### `drawing-rules.ts` — what a drawing accepts
 
 The canvas drawing and the test recorder both call it, so a test fails on a
@@ -1423,7 +1429,14 @@ won by the row that is the held answer (`held: bytes`) and lost at the limit,
 and a scored row is never a live error. Such a board's candidate notes are the
 player's answer row: dealt full, never placed (`writesRows`), a square left
 none as wrong as one that left its answer out, and emptying one puts them all
-back. No deal samples a row, so the
+back. The row being written is the `Ui`'s, drawn above the grid
+(`row-input.ts`, `render/rows.ts`, editing it by `mechanics/code-rows.ts`):
+outside notes a value is written into it, in notes the square below notes it,
+and a tap on either sets the mode. A row that breaks a rule of the description
+is not sent, and the status line says the rule's words in `probed.refused`.
+The submit carries the held squares, so undo gives back that row's holds.
+No deal samples a row, so
+the
 soundness check judges a technique that reads one on no board. **Where the marks
 alone would tell the player what a probe should, `play.check` wins the board
 by a button** (`check.ts`): a wrong check shows one probed clue as evidence,

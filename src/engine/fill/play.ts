@@ -524,6 +524,12 @@ export interface FillUi {
   /** On a board with a probed clue kind (`probe.ts`), the slot the pointer
    * holds, whose clue is lit until its release. */
   lit?: number;
+  /** On a board probed by rows, the row being written, a value a square and
+   * 0 for none, the squares it holds over, and whether it may be submitted
+   * (`row-input.ts`). */
+  entries?: number[];
+  holds?: boolean[];
+  ready?: boolean;
   /** On a board with a check, how many have been wrong, which Undo does not
    * take back (`input/loss-count.ts`). */
   deaths?: number;

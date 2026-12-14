@@ -291,6 +291,29 @@ describe("a notes game states only steps its walk of notes can take", () => {
   });
 });
 
+describe("a board probed by rows says why a row cannot be sent", () => {
+  const source = "src/engine/testing/fixtures/guessing/guessing.description.yaml";
+  const rewritten = (from: string, to: string) => () => {
+    const text = texts[`../${source.slice("src/".length)}`];
+    expect(text.split(from).length).toBe(2);
+    const changed = loadDescriptionFile(text.replace(from, to), source);
+    return compileSource(source, new Map([...sources, [source, changed]]));
+  };
+  const words = "        no duplicates.distinct: no number may repeat\n";
+
+  it("so a rule with no words is refused", () => {
+    expect(rewritten(words, "        other: x\n")).toThrow(
+      /no words in refused for no duplicates\.distinct/,
+    );
+  });
+
+  it("and words for no rule", () => {
+    expect(rewritten(words, `${words}        other: x\n`)).toThrow(
+      /refused says other, which is no rule/,
+    );
+  });
+});
+
 describe("a role a step marks several sorts in holds a set of each", () => {
   const marked = (outline: Record<string, string>): string =>
     compileLibrary(

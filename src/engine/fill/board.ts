@@ -457,6 +457,9 @@ export interface FillBoard<C> {
   /** The squares the last probe died on (`probe.ts`), until the board next
    * changes; `null` otherwise. */
   readonly dead: readonly number[] | null;
+  /** On a board probed by rows, the squares the last row held over into the
+   * next; none on every other board. */
+  readonly kept: readonly number[];
   /** 1 where the element's domain leaves it one value, placed as the board
    * is dealt: no edit changes it. */
   readonly fixed: Uint8Array;
@@ -639,6 +642,7 @@ export function newBoard<C>(
     first: null,
     checked: null,
     dead: null,
+    kept: [],
     values,
     fixed,
     mark: new Int32Array(sp.cells.length).fill(-1),

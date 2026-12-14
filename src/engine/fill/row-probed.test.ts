@@ -11,11 +11,13 @@ import {
   validateDesc,
 } from "../contract/desc-error.ts";
 import { bin2hex, obfuscateBitmap } from "../game-id/obfuscate.ts";
+import { CURSOR_LEFT, CURSOR_SELECT, CURSOR_SELECT2 } from "../input/pointer.ts";
 import { Midend } from "../midend/midend.ts";
 import { randomNew } from "../random/index.ts";
 import { fillGame } from "./game.ts";
 
 const game = fillGame("guessing", guessing);
+const SUBMIT = 13;
 const P = { w: 4, h: 1, diff: 0, sizes: { colors: 4, tries: 3 } };
 
 /** The desc of a board hiding `answer`. */
@@ -166,5 +168,153 @@ describe("a probed clue kind at the board", () => {
   it("refuses a desc cut short, or holding a value no square takes", () => {
     expect(validateDesc(game, P, desc([1, 2, 3]))).toBe(DESC_TOO_SHORT);
     expect(validateDesc(game, P, desc([1, 2, 3, 5]))).toBe(DESC_CONTRADICTORY);
+  });
+});
+
+describe("the row being written", () => {
+  const BACKSPACE = "\b";
+  /** A board with its `Ui` and draw state, and the gestures on them, the
+   * `Ui` told of each move as the midend tells it. */
+  const play = (params = P, answer = [1, 2, 2, 3]) => {
+    let board = game.newState(params, desc(answer));
+    const ui = game.newUi(board);
+    game.changedState?.(ui, null, board);
+    const ds = game.newDrawState(board, 32);
+    const moved = (next: typeof board) => {
+      game.changedState?.(ui, board, next);
+      board = next;
+    };
+    const input = (p: { x: number; y: number }, button: number) => {
+      const made = game.interpretMove(board, ui, ds, p, button);
+      if (made !== null && typeof made === "object")
+        moved(game.executeMove(board, made));
+      return made;
+    };
+    const press = (...keys: (string | number)[]) => {
+      for (const k of keys)
+        input({ x: 0, y: 0 }, typeof k === "number" ? k : k.charCodeAt(0));
+    };
+    /** Each square of the row's pixel, found as a press finds it. */
+    const tap = (column: number, button: number, row: "written" | "grid") => {
+      const size = game.computeSize(params, 32);
+      // The row's band is the square and a quarter above and below it, and
+      // the grid's one row is below that.
+      const y = row === "written" ? 24 : 48 + Math.floor((size.h - 48) / 2);
+      // The button is past the last square, a gap of a quarter between.
+      const target = Math.min(column, params.w - 1);
+      for (let x = 0; x < size.w; x++) {
+        const probe = game.newUi(board);
+        game.changedState?.(probe, null, board);
+        const made = game.interpretMove(board, probe, ds, { x, y }, button);
+        if (made === null) continue;
+        if (!probe.cursor.visible || probe.cursor.x !== target) continue;
+        return input({ x: x + 16 + (column - target) * 40, y }, button);
+      }
+      return null;
+    };
+    return {
+      ui,
+      press,
+      tap,
+      moved,
+      board: () => board,
+      say: () => game.statusbarText?.(board, ui),
+    };
+  };
+  const LEFT = 0x200;
+
+  it("takes a value in each square in turn, and Enter on the button sends it", () => {
+    const { ui, press, board, say } = play();
+    expect(say()).toBe("Guess 1 of 3");
+    press("4", "4", "4");
+    expect(ui.entries).toEqual([4, 4, 4, 0]);
+    press("4");
+    expect(say()).toBe("Guess 1 of 3: ready to submit.");
+    expect(score(board())).toEqual([]);
+    press(CURSOR_SELECT);
+    expect(score(board())).toEqual([[[4, 4, 4, 4], 0, 0]]);
+    expect(ui.entries).toEqual([0, 0, 0, 0]);
+    expect(say()).toBe("Guess 2 of 3");
+  });
+
+  it("says how the board ended, and takes no row after", () => {
+    const won = play();
+    won.press("1", "2", "2", "3", SUBMIT);
+    expect(won.say()).toBe("Solved in 1 guess.");
+    won.press("1");
+    expect(won.ui.entries).toEqual([0, 0, 0, 0]);
+    const lost = play();
+    for (let k = 0; k < 3; k++) lost.press("4", "4", "4", "4", SUBMIT);
+    expect(lost.say()).toBe("Out of guesses.");
+  });
+
+  it("carries a held square into the next row, past which Backspace rubs", () => {
+    const { ui, press, board, moved } = play();
+    press("4", "1", "1", "1", CURSOR_LEFT, CURSOR_LEFT, CURSOR_LEFT, CURSOR_LEFT);
+    press(CURSOR_SELECT2);
+    expect(ui.holds).toEqual([true, false, false, false]);
+    const before = board();
+    press(SUBMIT);
+    expect(ui.entries).toEqual([4, 0, 0, 0]);
+    press("2", BACKSPACE, BACKSPACE);
+    expect(ui.entries).toEqual([4, 0, 0, 0]);
+    // Undone, the row is the holds that board had: none.
+    moved(before);
+    expect(ui.holds).toEqual([false, false, false, false]);
+    expect(ui.entries).toEqual([0, 0, 0, 0]);
+  });
+
+  it("keeps the row in a save, held squares marked", () => {
+    const { ui, press, board } = play();
+    press("3", "1", CURSOR_LEFT, CURSOR_LEFT, CURSOR_SELECT2);
+    const saved = game.uiCodec?.encode(ui) as string;
+    expect(saved).toBe("3_,1,0,0");
+    const fresh = game.newUi(board());
+    game.uiCodec?.decode(fresh, saved, board());
+    expect(fresh.entries).toEqual([3, 1, 0, 0]);
+    expect(fresh.holds).toEqual([true, false, false, false]);
+    game.uiCodec?.decode(fresh, "9,1", board());
+    expect(fresh.entries).toEqual([0, 1, 0, 0]);
+  });
+
+  it("leaves the row alone while a value is noted below it", () => {
+    const { ui, press, tap, board } = play();
+    press("3");
+    tap(1, LEFT, "grid");
+    expect(ui.pencilMode).toBe(true);
+    press("2");
+    expect(board().pencil?.[1]).toBe(30 & ~(1 << 2));
+    expect(ui.entries).toEqual([3, 0, 0, 0]);
+    // A tap on the row writes into it again.
+    tap(2, LEFT, "written");
+    expect(ui.pencilMode).toBe(false);
+    press("4");
+    expect(ui.entries).toEqual([3, 0, 4, 0]);
+  });
+
+  it("sends the row by a tap on the button past it, once it can go", () => {
+    const { press, tap, board } = play();
+    press("4", "4", "4");
+    tap(4, LEFT, "written");
+    expect(score(board())).toEqual([]);
+    press("4");
+    tap(4, LEFT, "written");
+    expect(score(board())).toHaveLength(1);
+  });
+
+  it("will not send a row that breaks a rule, and says which", () => {
+    const distinct = { ...P, variations: ["no duplicates"] };
+    const { press, ui, board, say } = play(distinct, [1, 2, 3, 4]);
+    press("1", "1");
+    expect(say()).toBe("Guess 1 of 3: no number may repeat");
+    press("2", "3", CURSOR_SELECT, SUBMIT);
+    expect(ui.ready).toBe(false);
+    expect(score(board())).toEqual([]);
+  });
+
+  it("offers a Submit key beside the values", () => {
+    const keys = game.requestKeys?.(P) ?? [];
+    expect(keys.at(-1)).toEqual({ button: SUBMIT, label: "Submit" });
+    expect(keys.map((k) => k.label).slice(0, 4)).toEqual(["1", "2", "3", "4"]);
   });
 });
