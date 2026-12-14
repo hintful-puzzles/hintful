@@ -44,6 +44,7 @@ import {
   SHADED_NAME,
   UNSHADED_NAME,
 } from "../render/piece.ts";
+import { apartByPosition } from "./apart-by-position.ts";
 import {
   DEFAULT_FORMS,
   DRAWN,
@@ -175,6 +176,9 @@ export interface StatedContext<E, R = E> {
   /** Which form every `{fit: …}` of the sentence takes (`statedSentence`
    * tries them in turn); the first where unset. */
   readonly fit?: number;
+  /** What the sentence calls each element it names by what it shows
+   * (`{shown …}`), by the element: set by the parts' renderer. */
+  readonly names?: (e: E) => string;
 }
 
 const nounOf = (noun: Noun, many: boolean): string =>
@@ -193,10 +197,10 @@ function expand<E>(pieces: readonly Piece[], cx: StatedContext<E>): Piece[] {
       return expand((p.words as readonly (readonly Piece[])[])[n === 1 ? 0 : 1], cx);
     }
     // Words that are said only where the squares they name are there.
-    if (p.role === "has")
-      return squaresNamed(p.name, cx).length === 0
-        ? []
-        : expand((p.words as readonly (readonly Piece[])[])[0], cx);
+    if (p.role === "has") {
+      const [yes, no = []] = p.words as readonly (readonly Piece[])[];
+      return expand(squaresNamed(p.name, cx).length === 0 ? no : yes, cx);
+    }
     if (p.role === "or") {
       const bits = cx.terms[p.name];
       if (typeof bits !== "number")
@@ -240,7 +244,7 @@ function render<E>(src: string, cx: StatedContext<E>): Narration {
     else if (p.role === "a") say(article(p.name, cx));
     else if (p.role === "piece") lits[lits.length - 1] += pieceOf(p.name, cx);
     else if (p.role === "spelled") lits[lits.length - 1] += spelled(p.name, cx);
-    else if (p.role === "shown") lits[lits.length - 1] += shownOf(p.name, cx);
+    else if (p.role === "shown") lits[lits.length - 1] += shownOf(p, cx);
     else {
       vals.push(reference(p, cx));
       lits.push("");
@@ -285,8 +289,8 @@ function numeral<E>(term: string, cx: StatedContext<E>): string {
   return String(n);
 }
 
-/** The elements a term holds as the board draws each, marking none. */
-function shownOf<E>(term: string, cx: StatedContext<E>): string {
+/** The elements a term holds, for a `shown` of it. */
+function shownElements<E>(term: string, cx: StatedContext<E>): readonly E[] {
   const t = cx.terms[term];
   const at = cx.termAt?.[term] ?? cx.at;
   const els =
@@ -299,7 +303,49 @@ function shownOf<E>(term: string, cx: StatedContext<E>): string {
     throw new Error(
       `stated clause: {shown ${term}} needs a term of elements and what each shows`,
     );
-  return joinWith(els.map((e) => String((cx.shows as (e: E) => number | string)(e))));
+  return els;
+}
+
+/** A `shown` slot's words: each element of its term as the board draws it,
+ * marking none, told from another of its name by where it sits; the slot's
+ * own word goes before one no other shares its name. */
+function shownOf<E>(
+  p: Extract<Piece, { role: string | null }>,
+  cx: StatedContext<E>,
+): string {
+  const [lone] = p.words ?? [];
+  const word = lone?.map((q) => ("text" in q ? q.text : "")).join("");
+  return joinWith(
+    shownElements(p.name, cx).map((e) => {
+      const plain = String((cx.shows as (e: E) => number | string)(e));
+      const name = cx.names?.(e) ?? plain;
+      return word !== undefined && name === plain ? `${word} ${name}` : name;
+    }),
+  );
+}
+
+/** The names of the elements the parts `srcs` say by what they show, two of
+ * one name told apart by where they sit. */
+function shownNames<E>(
+  srcs: readonly string[],
+  cx: StatedContext<E>,
+): ((e: E) => string) | null {
+  const named: E[] = [];
+  const collect = (pieces: readonly Piece[]): void => {
+    for (const p of pieces) {
+      if (!("name" in p)) continue;
+      if (p.role === "shown") named.push(...shownElements(p.name, cx));
+      else for (const form of p.words ?? []) collect(form);
+    }
+  };
+  for (const src of srcs) collect(expand(parseClause(src), cx));
+  if (named.length === 0) return null;
+  // An element a `shown` names is a square, which has a place.
+  return apartByPosition(
+    named,
+    (e) => e as unknown as Point,
+    (e) => String((cx.shows as (e: E) => number | string)(e)),
+  );
 }
 
 function spelled<E>(term: string, cx: StatedContext<E>): string {
@@ -512,11 +558,13 @@ function reference<E>(
             ? pieceOf(q.name, said)
             : q.role === "spelled"
               ? spelled(q.name, said)
-              : q.role === "numeral"
-                ? numeral(q.name, said)
-                : q.role === "a"
-                  ? article(q.name, said)
-                  : word(q.name, said, live),
+              : q.role === "shown"
+                ? shownOf(q, said)
+                : q.role === "numeral"
+                  ? numeral(q.name, said)
+                  : q.role === "a"
+                    ? article(q.name, said)
+                    : word(q.name, said, live),
       ),
     );
   };
@@ -541,7 +589,17 @@ export function statedParts<E, R = E>(
 } {
   // The ring's elements are of the kind `ringKind` names, which only a ring
   // reference reads.
-  const cx = context as unknown as StatedContext<E>;
+  const given = context as unknown as StatedContext<E>;
+  // What this leg says, so two elements are told apart only where both are.
+  const said =
+    given.later === true && c.again !== undefined
+      ? [c.again, c.later ?? c.move]
+      : [c.aim, c.look, c.follows, c.move, c.effect];
+  const names = shownNames(
+    said.filter((s): s is string => s !== undefined),
+    given,
+  );
+  const cx = names === null ? given : { ...given, names };
   // A look opens the sentence unless an aim goes before it.
   const look = (src: string): Narration =>
     c.aim === undefined && lookOpens ? render(src, cx).capitalized() : render(src, cx);

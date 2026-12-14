@@ -1,6 +1,6 @@
 ## Next
 
-2.2e2: Mines' hint words from its techniques.
+2.2f: Mines' status line, params, art and death flash.
 
 ## 1. Design
 
@@ -49,12 +49,9 @@ starts.
         techniques it costs what `minegen` does on every preset (2026-12-14).
   - [x] 2.2e The hint of a dug board (Mines 7) and its load check:
         `dig-hint.ts`, `probed.dug`, on fixture `digging`.
-  - [ ] 2.2e2 Mines' words (Mines 8): state its techniques' `says:` and give
-        the engine what they lack. Known: a term naming one of two equal
-        numbers by where it sits ("the lower 3", today `apart-by-position.ts`
-        from `hint.ts`), and region and number clauses chosen per side
-        (today `steps:` supplied by `hint.ts`). Words for a firing that marks
-        and opens are `{has 1: …}{has 2: …}`.
+  - [x] 2.2e2 Mines' words (Mines 8): `says:` on all five techniques, read on
+        60 16x16 boards of a temporary born copy (2026-12-14); `steps:` and
+        `hint.ts` still say the hand-written hint until 2.2g.
   - [ ] 2.2f The status line, the params, the art and the death's flash
         (Mines 4, 9 to 11). The dead square is framed as a mistake until then, and a
         chord's preview draws its squares as opened.
@@ -64,7 +61,11 @@ starts.
         game dealt another at the first click; a layout ID's refusals are the
         engine's words. A chord acts on the square the button is let go on, so a press
         on one number released on another chords the second, and a number of
-        none chords too.
+        none chords too. The hint's later leg reads "…and this square must be
+        safe, for the 3's mine is in the striped square", a region's sentence
+        no longer repeats its count, and "all 0 of the 1's mines" is "none".
+        The flip drops `steps:` but `firstClick` (moved to `probed.dug`), and
+        the phrases only they say.
 - [ ] 2.3 Guess born, the `code` skeleton retired with it.
 - [ ] 2.4 Wordguess born.
 

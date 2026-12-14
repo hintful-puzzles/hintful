@@ -8491,6 +8491,23 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/hint/stated.ts",
+    cases: [
+      {
+        within: "shownOf",
+        why: "two elements that show the same are not told apart",
+        find: "const name = cx.names?.(e) ?? plain;",
+        replace: "const name = plain;",
+      },
+      {
+        within: "expand",
+        why: "a has whose squares are not there says nothing",
+        find: "squaresNamed(p.name, cx).length === 0 ? no : yes",
+        replace: "squaresNamed(p.name, cx).length === 0 ? [] : yes",
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/dig-hint.ts",
     testedVia: [
       "src/engine/fill/game.ts",

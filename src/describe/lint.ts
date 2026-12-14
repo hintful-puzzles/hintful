@@ -167,13 +167,21 @@ function pieceForms(p: Piece, turn: number, prints: Prints): Item[][] {
     case "a":
     case "piece":
     case "either":
-    case "shown":
       return [text(prints.roles[p.role])];
+    // With a word, one element named by it or by where it sits; without, a
+    // list.
+    case "shown":
+      return words.length === 0
+        ? [text(prints.roles["shown"])]
+        : [text(`${said(forms(words[0], turn, prints)[0])} ${prints.number}`)];
     case "count":
     case "if":
       return words.flatMap((f) => forms(f, turn, prints));
     case "has":
-      return [[], ...forms(words[0], turn, prints)];
+      return [
+        ...(words[1] === undefined ? [[]] : forms(words[1], turn, prints)),
+        ...forms(words[0], turn, prints),
+      ];
     case "or": {
       // Each alternative alone, and every one at once.
       const alts = words.map((f) => f.map((q) => ("text" in q ? q.text : "")).join(""));

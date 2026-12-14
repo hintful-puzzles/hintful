@@ -98,8 +98,8 @@ names:
   count: "the mines left on the board"
 techniques:
   # One number with no mines left to find has its unopened squares safe;
-  # one needing as many as it has unopened, mines. Its words are the
-  # `satisfied` and `full` steps'.
+  # one needing as many as it has unopened, mines. The kind's own sentences
+  # name a set by one reference, and these name the number and its mines.
   - kind: count.both
     as: alone
     tier: Normal
@@ -109,11 +109,39 @@ techniques:
       need: need(c)
       rest: 2
       fill: 1
-    says: false
+      marks: { outline: "{c} + {d in adj8(c) where value(d) = 1}", reads: "{c} + adj8(c)" }
+    says:
+      terms:
+        c: c
+        v: "clue(count, c)"
+        more: "count(d in adj8(c) where value(d) = 1) > 0"
+        found: "{d in adj8(c) where value(d) = 1}"
+      arms:
+        met:
+          when: "n = 0"
+          move: "{safe}"
+          wordings:
+            - when: "v = 0"
+              look: "{outline c: the {shown c: outlined}} has no mine around it"
+            - when: "v = 1"
+              look: "{outline c: the {shown c: outlined}} already touches {outline found: its mine (outlined)}"
+            - when: "v = 2"
+              look: "{outline c: the {shown c: outlined}} already touches {outline found: both its mines (outlined)}"
+            - look: "{outline c: the {shown c: outlined}} already touches {outline found: all {numeral v} of its mines (outlined)}"
+        exact:
+          when: "n > 0"
+          move: "{mines}"
+          wordings:
+            - when: more
+              look: >-
+                {outline c: the {shown c: outlined}} still needs {numeral n} {n: mine | mines}
+                and has just {numeral n} unopened {n: square | squares} left
+            - look: >-
+                {outline c: the {shown c: outlined}} has exactly {numeral n} unopened
+                {n: square | squares} around it
   # Two numbers whose undecided squares meet, compared: the first's own
   # squares are mines where it needs as many more as it has, and the second's
-  # own squares are then safe. Its words are the pair steps' (`split`,
-  # `same`, `more`).
+  # own squares are then safe. The striped squares are those the two share.
   - kind: count.compare
     as: pair
     tier: Normal
@@ -127,6 +155,42 @@ techniques:
       most: need(b)
       fill: 1
       rest: 2
+    says:
+      terms:
+        a: a
+        b: b
+        ra: "need(a)"
+        nb: "need(b)"
+        moreA: "count(d in adj8(a) where value(d) = 1) > 0"
+        moreB: "count(d in adj8(b) where value(d) = 1) > 0"
+        oneB: "need(b) = 1"
+        noneB: "need(b) = 0"
+        one: "|unopened(a) - RA| = 1"
+      marks: { outline: "{a, b}", stripes: "unopened(a) - RA" }
+      again: >-
+        {if noneB: {bAllows} none | {bMines} {if oneB: is | are}} in {pairShared}
+      arms:
+        # A's own squares are mines, and B has none of its own.
+        more:
+          when: "|RA| > 0 and |unopened(b) - unopened(a)| = 0"
+          look: >-
+            {aNeeds}, but {if noneB: none | at most {numeral nb}} fits in
+            {outline b: the {shown b: outlined}'s} {stripes: {if one: square | squares}}
+          move: "{mineMove}"
+        same:
+          look: >-
+            {outline a: the {shown a: outlined}'s} {stripes: squares} all touch
+            {outline b: the {shown b: outlined}} too, and both need {numeral nb} {nb: mine | mines}
+          move: "{safeMove}"
+        split:
+          when: "|RA| > 0"
+          look: >-
+            {has 1: {aNeeds}; {bAllows} {if noneB: none | at most {numeral nb}} in {pairShared}
+            | {aNeeds}, which leaves {bMines} in {pairShared}}
+          move: "{has 1: {mineMove}}{has 2: {safeMove}}"
+          long: &bothSides >-
+            the step compares two sets of squares, and names each by the number
+            it is read from and what that number needs
   # A number, i, whose undecided squares all touch another, o: o's squares
   # beyond i's, R, hold exactly the difference, r, and read as a number of
   # their own beside a third, b, as two numbers are paired. Either may need
@@ -146,6 +210,56 @@ techniques:
         and (forall d in B - R: place(d, 2))))
       and (heavy or (nb - r = |B - R| and (forall d in B - R: place(d, 1))
         and (forall d in R - B: place(d, 2))))
+    says:
+      terms:
+        o: o
+        i: i
+        b: b
+        r: r
+        nb: nb
+        heavy: heavy
+        moreB: "count(d in adj8(b) where value(d) = 1) > 0"
+        oneB: "nb = 1"
+        oneR: "r = 1"
+        noneB: "nb = 0"
+        noneR: "r = 0"
+        one: "|R| = 1"
+      marks: { outline: "{o, i, b}", stripes: R }
+      again: >-
+        {if heavy:
+        {if noneB: {bAllows} none | {bMines} {if oneB: is | are}}
+        | {if noneR: {rAllows} none | {rMines} {if oneR: is | are}}}
+        in the shared squares
+      arms:
+        more:
+          when: "(heavy and |B - R| = 0) or (not heavy and |R - B| = 0)"
+          look: >-
+            {before}{if heavy:
+            , but {if noneB: none | at most {numeral nb}} fits in {outline b: the {shown b: outlined}'s} unopened squares
+            | , while {bNeeds}, but {if noneR: none | at most {numeral r}} fits in {rName}}
+          move: "{mineMove}"
+          long: *bothSides
+        same:
+          when: "(heavy and |R - B| = 0) or (not heavy and |B - R| = 0)"
+          look: >-
+            {before}{if heavy:
+            , and {if one: that square touches | those squares all touch} {outline b: the {shown b: outlined}},
+            which needs {numeral nb} too
+            | ; {outline b: the {shown b: outlined}'s} unopened squares are all among them,
+            and need {numeral r} too}
+          move: "{safeMove}"
+          long: *bothSides
+        split:
+          when: "|R - B| > 0 or |B - R| > 0"
+          look: >-
+            {before}{has 1:
+            {if heavy: , and {bAllows} {if noneB: none | at most {numeral nb}} in the shared squares
+            | , while {bNeeds}; {rAllows} {if noneR: none | at most {numeral r}} in the shared squares}
+            |
+            {if heavy: , which leaves {bMines} in the shared squares
+            | , while {bNeeds}, which leaves {rMines} in the shared squares}}
+          move: "{has 1: {mineMove}}{has 2: {safeMove}}"
+          long: *bothSides
   # Two such regions read against each other as two numbers are: R, o's
   # squares beyond i's, holding r, and S, p's beyond q's, holding s. Where R
   # needs at least as many more as it has squares beyond S, those are mines
@@ -170,6 +284,37 @@ techniques:
       most: need(p) - need(q)
       fill: 1
       rest: 2
+    says:
+      terms:
+        o: o
+        i: i
+        p: p
+        q: q
+        r: r
+        s: "need(p) - need(q)"
+        noneR: "r = 0"
+        noneS: "need(p) - need(q) = 0"
+        one: "|R| = 1"
+      marks: { outline: "{o, i, p, q}", stripes: R }
+      again: >-
+        {if noneS: none of those are | {s: that mine is | all {numeral s} of those are}} in {rName}
+      arms:
+        more:
+          when: "|RA| > 0 and |S - R| = 0"
+          look: "{before}; {beforeOther}, and those all lie in {rName}"
+          move: "{mineMove}"
+          long: *bothSides
+        same:
+          look: "{before}; {beforeOther}, which take in {rName}"
+          move: "{safeMove}"
+          long: *bothSides
+        split:
+          when: "|RA| > 0"
+          look: >-
+            {before}; {beforeOther}{has 1: , which can give {rName} {if noneS: none | at most {numeral s}}
+            | , which puts {s: its mine | all {numeral s} of them} in the shared squares}
+          move: "{has 1: {mineMove}}{has 2: {safeMove}}"
+          long: *bothSides
   # Counting the mines left: numbers whose undecided squares, X, do not
   # meet hold n mines between them, of the L the board still hides. Where n
   # is all of them, the undecided squares outside X are safe; where those
@@ -194,6 +339,41 @@ techniques:
       (n = left implies (forall d in outside(X): place(d, 2)))
       and ((n != left and left - n = |outside(X)|)
         implies (forall d in outside(X): place(d, 1)))
+    says:
+      terms: { hidden: L, need: n, total: mines, one: "|X| = 1" }
+      marks: { outline: "set(at(x) over x in T)", stripes: X }
+      wordings:
+        - when: "|T| = 0 and n = L"
+          look: "all {numeral total} mines are found"
+          move: "{safe}"
+        - when: "|T| = 0"
+          look: >-
+            {numeral hidden} {hidden: mine is | mines are} left and just {numeral hidden}
+            unopened {hidden: square | squares}
+          move: "{mines}"
+        - when: "n = L and |T| = 1"
+          look: >-
+            {numeral hidden} {hidden: mine is | mines are} left, and {outline: the outlined number}
+            needs {hidden: it | all {numeral hidden}} in {countedAll}
+          move: "{safe}"
+        - when: "n = L"
+          look: >-
+            {numeral hidden} {hidden: mine is | mines are} left, and {outline: the outlined numbers}
+            need {hidden: it | all {numeral hidden}} in {countedAll}, which none of them share
+          move: "{safe}"
+          long: &needsAll >-
+            the numbers' needs add up to the mines left only because none of
+            their squares are shared, which the premise has to say
+        - when: "|T| = 1"
+          look: >-
+            {numeral hidden} {hidden: mine is | mines are} left, and {outline: the outlined number}
+            needs just {numeral need} in {countedAll}
+          move: "{mines}"
+        - look: >-
+            {numeral hidden} {hidden: mine is | mines are} left, and {outline: the outlined numbers}
+            need just {numeral need} in {countedAll}, which none of them share
+          move: "{mines}"
+          long: *needsAll
 # A number is named by its value, and two of one value in a sentence by where
 # they sit ("the upper 1"), so "the outlined 1" always means one square: a
 # number term `c`, `o` or `i` is the number's square, which the hint's voice
@@ -218,6 +398,39 @@ phrases:
     {outline outer: the {o}'s} other squares'}
   # The squares the counted numbers' mines lie in.
   counted: "{stripes counted: {if one: the striped square | the striped squares}}"
+  countedAll: "{stripes: {if one: the striped square | the striped squares}}"
+  pairShared: "{stripes: {if one: the striped square | the striped squares}}"
+  # A firing that both marks and opens is a step each, `{has 1: …}{has 2: …}`.
+  mineMove: "{ring 1: this square | each ringed one} must be a mine"
+  safeMove: "{ring 2: this square | the ringed squares} must be safe"
+  # The number `a`, needing `ra`, or that many more where it touches mines.
+  aNeeds: >-
+    {outline a: the {shown a: outlined}} needs
+    {if moreA: {numeral ra} more | {numeral ra} {ra: mine | mines}}
+  # The number `b`, needing `nb`.
+  bNeeds: >-
+    {outline b: the {shown b: outlined}} needs
+    {if moreB: {numeral nb} more | {numeral nb} {nb: mine | mines}}
+  bAllows: "{outline b: the {shown b: outlined}} allows"
+  bMines: >-
+    {if oneB: {outline b: the {shown b: outlined}'s} mine |
+    all {numeral nb} of {outline b: the {shown b: outlined}'s} mines}
+  # A region, the squares of number `o` beyond those of number `i`, holding
+  # exactly `r`: striped, `one` where it is one square.
+  before: >-
+    {outline i: the {shown i: outlined}'s} unopened squares all touch
+    {outline o: the {shown o: outlined}}, whose {stripes: others (striped)}
+    {if noneR: hold no mine | hold exactly {numeral r} {r: mine | mines}}
+  # A second region, of `p` beyond `q`, holding `s`: named, not striped.
+  beforeOther: >-
+    {outline q: the {shown q: outlined}'s} unopened squares all touch
+    {outline p: the {shown p: outlined}}, whose others
+    {if noneS: hold no mine | hold exactly {numeral s} {s: mine | mines}}
+  rName: "{stripes: {if one: the striped square | the striped squares}}"
+  rAllows: "{rName} {if one: allows | allow}"
+  rMines: >-
+    {if oneR: {stripes: {if one: the striped square's | the striped squares'}} mine |
+    all {numeral r} of {stripes: {if one: the striped square's | the striped squares'}} mines}
 steps:
   # No board yet: the mines are laid out round the first square opened.
   firstClick:

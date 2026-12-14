@@ -1012,7 +1012,12 @@ export function expandKind(
       }
   };
   readIn([formula, kind.plant]);
-  const missing = kind.params.filter((p) => !(p in args) && (!silent || read.has(p)));
+  // A game that words the step itself, or places it unworded, owes only what
+  // the statement and plant read; a `$name` its words still hold is refused
+  // below.
+  const missing = kind.params.filter(
+    (p) => !(p in args) && (placed["says"] === undefined || read.has(p)),
+  );
   const extra = Object.keys(args).filter((p) => !takes.includes(p));
   const refuse = (missing: readonly string[]): KindError =>
     new KindError(
@@ -1050,6 +1055,14 @@ export function expandKind(
       : kind.saysBeneath === undefined || gameSays === undefined
         ? undefined
         : fill(kind.saysBeneath, args);
+  // A `long:` explains the move it was written beside, so it goes with it.
+  const arms = (v: unknown): [string, Record<string, unknown>][] =>
+    isRecord(v) && isRecord(v["arms"])
+      ? (Object.entries(v["arms"]) as [string, Record<string, unknown>][])
+      : [];
+  const reworded = new Map(arms(gameSays));
+  for (const [name, arm] of arms(beneath))
+    if (reworded.get(name)?.["move"] !== undefined) delete arm["long"];
   const says = beneath === undefined ? gameSays : laidOver(beneath, gameSays ?? {});
   // A wording whose condition a game's parameters left `false` is never said,
   // and may name marks or words that game does not have (Star Battle's

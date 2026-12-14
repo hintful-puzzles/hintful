@@ -493,6 +493,26 @@ describe("the hint of a board that is dug", () => {
     expect(found).toBe(true);
   });
 
+  it("names each number by what it shows, the plan's own openings included", () => {
+    let later = 0;
+    let apart = 0;
+    for (let seed = 0; seed < 20; seed++) {
+      const board = begun(`name ${seed}`);
+      let now = board;
+      for (const step of planned(board)) {
+        // A number the board had not opened when the plan was made.
+        const named = step.words?.refs.filter((r) => r.role === "outline") ?? [];
+        for (const e of named.flatMap((r) => r.elements as { x: number; y: number }[]))
+          if (board.values[e.y * 6 + e.x] !== 2) later++;
+        if (/\b(upper|lower|left|right) \d/.test(step.explanation)) apart++;
+        expect(step.explanation).not.toMatch(/the (outlined )?-1/);
+        now = game.executeMove(now, step.move);
+      }
+    }
+    expect(later).toBeGreaterThan(0);
+    expect(apart).toBeGreaterThan(0);
+  });
+
   it("tells the ladder every square a flood opened", () => {
     const dug = digOf(digging, fresh());
     const { marks } = marksOf(digging, dug.board);

@@ -297,6 +297,8 @@ export function fillHint<C extends object>(
         return {
           marks,
           entries,
+          // A later step names numbers the earlier ones open.
+          shown: () => dug.board,
           // `false` ends the plan: there is nothing left to open.
           settle: (m) => {
             dug.open(m);

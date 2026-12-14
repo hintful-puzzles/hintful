@@ -417,6 +417,42 @@ describe("a stated clause", () => {
     expect(marks.of("outline", CELL).map((p) => p.y * W + p.x)).toEqual([2, 3]);
   });
 
+  it("tells two elements that show the same apart by where they sit", () => {
+    const say = (terms: Record<string, number>): string =>
+      statedParts(
+        {
+          look: "{outline a: the {shown a: outlined}} and {outline b: the {shown b: outlined}'s}",
+        },
+        cx({ terms, shows: () => 3 }),
+      ).look?.text ?? "";
+    expect(say({ a: 1, b: 9 })).toBe("The upper 3 and the lower 3's");
+    // One element named twice is no second of its name.
+    expect(say({ a: 1, b: 1 })).toBe("The outlined 3 and the outlined 3's");
+  });
+
+  it("tells apart only the elements this leg names", () => {
+    const clauses = {
+      look: "{outline a: the {shown a}} meets {outline b: the {shown b}}",
+      move: "go {outline a: the {shown a}}",
+      again: "as before",
+    };
+    const over = { terms: { a: 1, b: 9 }, shows: () => 3 };
+    expect(statedParts(clauses, cx(over)).move?.text).toBe("go the upper 3");
+    expect(statedParts(clauses, cx({ ...over, later: true })).move?.text).toBe(
+      "go the 3",
+    );
+  });
+
+  it("says a has's second form where its squares are not there", () => {
+    const say = (placing: number[]): string =>
+      statedSentence(
+        { look: "{has 1: a mine | no mine} is left", move: "go" },
+        cx({ placing: () => placing.map(at) }),
+      ).text;
+    expect(say([5])).toBe("A mine is left, so go.");
+    expect(say([])).toBe("No mine is left, so go.");
+  });
+
   it("references a term's elements in a role, and draws a strand as an outline", () => {
     const { look } = statedParts(
       {

@@ -1686,9 +1686,13 @@ a game that places one is found by `git grep -l "kind: <kind>" src/games`.
 - **A game's `says:` beside a placement is laid over the kind's own**, and a
   kind with no words of its own takes it whole. A kind that carries its own
   sentence is placed without it by `says: false`, for a game whose hint
-  narrates the firing itself (Mines'). A wording the game's parameters leave
-  `when: "false"` is dropped as the kind expands, so it may name marks the
-  game lacks. The expanded placement is checked against the schema again.
+  narrates the firing itself. A placement that states `says` owes only the
+  parameters its statement and plant read: the kind's words that read one left
+  out are dropped, so **the game's `says` is then every part of every arm**.
+  The kind's `long:` goes with the `move` it explained. A wording the game's
+  parameters leave `when: "false"` is dropped as the kind expands, so it may
+  name marks the game lacks. The expanded placement is checked against the
+  schema again.
 - **A kind counts a group's open squares and never gathers them**: a set
   bound in `for` is made for every group on every pass, and only the
   conclusion that decides them walks them.
@@ -1788,7 +1792,9 @@ nothing for the description to write: the hint there also searches, so "so it
 must be empty" is a claim that every other value was refuted. On a board opened
 a square at a time nothing is searched, and a firing that both marks and opens
 is a step each, so one technique's `move` says both: `{has 1: {ring 1: these}
-hold one}{has 2: {ring 2: these} are clear}`.
+hold one}{has 2: {ring 2: these} are clear}`. A `look` that would differ where
+the player has marked already, so that the step is the safe squares alone,
+says both forms: `{has 1: marked and allowed | allowed}`.
 
 **A technique whose squares are each their own argument says `shown: each`**:
 `describedFiringHint` then makes a step for every square the firing decides,
@@ -2041,7 +2047,13 @@ square: `{shown term}` says the term's elements as the hint's `shows` prints
 each ("the 6", "the tall 4", "the ? clue") and marks none, and `{each}` does
 the same inside a reference's words. Write it where the sentence names a clue
 that a number term cannot, one drawn with a shape or a `?` (Rect's `{shown
-Q}`, the clue inside the rectangle the step rings). On a fill board `shows`
+Q}`, the clue inside the rectangle the step rings). **Two squares a sentence
+names that show the same are told apart by where they sit** ("upper 3"), and
+`{shown term: outlined}` puts that word before one no other shares its name
+("outlined 3"), inside a reference's words
+(`{outline a: the {shown a: outlined}}`): write a clue that is one reference
+among several so, never by its value term. On a board dug a square at a time
+a square is read as the plan has it by then. On a fill board `shows`
 is the engine's: a square's clues of the kinds written as numbers, each a
 clue kind's `said` word or sign for its value where it states one, else its
 numeral (`squareName`, the `framing` fixture). On a fill board `{unit}`

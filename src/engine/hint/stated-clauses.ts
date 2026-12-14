@@ -20,7 +20,8 @@
  *   the marks the step sets (Tents' link), drawn on the hint's mark kind.
  *   {@link ringNames}
  * - `{has 2+then: , with {ring 2+then: its water}}`: words, references among
- *   them, said only where those squares are there.
+ *   them, said only where those squares are there; with a second form, `yes |
+ *   no`, that one is said where they are not.
  * - `{piece term}`: the word for the piece of the two-state pair the number
  *   term names, by its shape ("block", "disc"; `PAIR_NAMES`, `piece.ts`).
  * - `{spelled term}`: the number term in words, "zero" to "ten" (a count that
@@ -31,7 +32,11 @@
  *   article ("an A", "a D").
  * - `{shown term}`: the elements a term holds as the board draws each, listed
  *   with "and" ("the 6", "the tall 4 and ? clue"), marking none of them: a
- *   clue the sentence is about, inside the region its ring draws.
+ *   clue the sentence is about, inside the region its ring draws. Two elements
+ *   the sentence names that show the same are told apart by where they sit
+ *   ("upper 3", `apart-by-position.ts`). `{shown term: outlined}` says the word
+ *   before one no other shares its name ("outlined 3"). It may stand inside a
+ *   reference's words.
  * - `{either term}`: a values term as alternatives, "pink, teal or yellow",
  *   where `{term}` lists them with "and".
  * - `{count: one | several}`: the first form where the number term `count` is 1,
@@ -206,11 +211,18 @@ function slot(body: string, src: string): Piece {
       head[0] === "spelled" ||
       head[0] === "numeral" ||
       head[0] === "a" ||
-      head[0] === "either" ||
-      head[0] === "shown") &&
+      head[0] === "either") &&
     (head.length !== 2 || words !== null)
   )
     throw new Error(`"{${body}}" is no word of a term, in "${src}"`);
+  if (
+    head[0] === "shown" &&
+    (head.length !== 2 ||
+      (words !== null && (words.length !== 1 || words[0].some((q) => "name" in q))))
+  )
+    throw new Error(
+      `"{${body}}" is no shown term, with a word or without, in "${src}"`,
+    );
   if (head[0] === "or") {
     if (
       head.length !== 2 ||
@@ -233,13 +245,8 @@ function slot(body: string, src: string): Piece {
   if (head.length === 1 && Object.hasOwn(DRAWN, head[0]))
     return { name: "", role: head[0], words };
   if (head[0] === "has") {
-    if (
-      head.length !== 2 ||
-      ringNames(head[1]) === null ||
-      words === null ||
-      words.length !== 1
-    )
-      throw new Error(`"{${body}}" is no has of squares and one form, in "${src}"`);
+    if (head.length !== 2 || ringNames(head[1]) === null || words === null)
+      throw new Error(`"{${body}}" is no has of squares and a form, in "${src}"`);
     return { name: head[1], role: "has", words };
   }
   if (head[0] === "if") {
@@ -329,6 +336,9 @@ export interface Slot {
   /** The terms it says as numbers (`numeral`, `spelled`, `a`, `piece`, `or`,
    * a count), which a word may not stand for. */
   readonly numbers?: readonly string[];
+  /** The terms a `shown` inside a reference's words names, which hold
+   * elements. */
+  readonly shown?: readonly string[];
 }
 
 /** The roles that say their term as a number. */
@@ -347,7 +357,7 @@ const NUMBER_ROLES: ReadonlySet<string> = new Set([
 export function slotsOf(src: string): Slot[] {
   const within = (
     forms: readonly (readonly Piece[])[] | null,
-    into: { inner: string[]; flags: string[]; numbers: string[] },
+    into: { inner: string[]; flags: string[]; numbers: string[]; shown: string[] },
   ): void => {
     for (const p of (forms ?? []).flat()) {
       if (!("name" in p)) continue;
@@ -359,6 +369,7 @@ export function slotsOf(src: string): Slot[] {
         into.numbers.push(p.name);
         within(p.words, into);
       } else if (p.role === null) into.inner.push(p.name);
+      else if (p.role === "shown") into.shown.push(p.name);
       else if (NUMBER_ROLES.has(p.role)) {
         into.inner.push(p.name);
         into.numbers.push(p.name);
@@ -372,7 +383,7 @@ export function slotsOf(src: string): Slot[] {
       if (p.role === "has")
         return [
           { name: p.name, role: "has", inner: [], flags: [] },
-          ...walk((p.words as readonly (readonly Piece[])[])[0]),
+          ...(p.words as readonly (readonly Piece[])[]).flatMap(walk),
         ];
       // What an `if` holds is the clause's own, references and all.
       if (p.role === "if")
@@ -384,7 +395,9 @@ export function slotsOf(src: string): Slot[] {
         inner: [] as string[],
         flags: [] as string[],
         numbers: [] as string[],
+        shown: [] as string[],
       };
+      // A `shown`'s own word is literal.
       within(p.words, into);
       // A `fit`'s forms are said plainly.
       if (p.role === "fit")
@@ -421,6 +434,7 @@ export function slotsOf(src: string): Slot[] {
           inner: into.inner,
           flags: into.flags,
           numbers: into.numbers,
+          shown: into.shown,
         },
       ];
     });

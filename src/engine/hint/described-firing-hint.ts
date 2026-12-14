@@ -170,6 +170,10 @@ interface FiringShape<
     writes?(taken: Taken): readonly number[];
     reads?(taken: Taken): readonly number[];
     name?(technique: string): string;
+    /** The board as the walk has it, where its firings read squares the
+     * player's has yet to show (a square the plan has opened): what a step's
+     * words say a square shows is read of it. */
+    shown?(): State;
   } | null;
   /** Where a firing that decides several things is several steps, the groups
    * of its targets, in the order made: each later one continues the first and
@@ -810,7 +814,7 @@ export function describedFiringHint<
                   ...(spec.piece === undefined ? {} : { piece: spec.piece }),
                   ...(shows === undefined
                     ? {}
-                    : { shows: (p: Point) => shows(state, p) }),
+                    : { shows: (p: Point) => shows(walked.shown?.() ?? state, p) }),
                   unit: lineName,
                 },
                 null,

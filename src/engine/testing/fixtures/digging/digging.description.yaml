@@ -83,9 +83,9 @@ techniques:
       count(d in adj8(c) where value(d) = 1) = clue(near, c)
     conclude: "forall d in adj8(c) where not known(d): place(d, 2)"
     says:
-      terms: { value: "clue(near, c)" }
+      terms: { c: c }
       marks: { outline: "{c}" }
-      look: "{outline: the {value}} has its stakes"
+      look: "{outline c: the {shown c: outlined}} has its stakes"
       move: "{ring: the squares around it} are clear"
   - id: rest
     tier: Easy
@@ -94,9 +94,9 @@ techniques:
       count(d in adj8(c) where value(d) != 2) = clue(near, c)
     conclude: "forall d in adj8(c) where not known(d): place(d, 1)"
     says:
-      terms: { value: "clue(near, c)" }
+      terms: { c: c }
       marks: { outline: "{c}" }
-      look: "{outline: the {value}} has no squares to spare"
+      look: "{outline c: the {shown c: outlined}} has no squares to spare"
       move: "{ring: the squares around it} are staked"
   # Two numbers that differ by as many as the squares only the first touches
   # have to make up, none included.
@@ -113,9 +113,11 @@ techniques:
     conclude: >-
       (forall d in X: place(d, 1)) and (forall d in Y: place(d, 2))
     says:
-      terms: { first: "clue(near, a)", second: "clue(near, b)" }
+      terms: { a: a, b: b }
       marks: { outline: "{a, b}" }
-      look: "{outline: the outlined numbers} differ by all the {first} has to itself"
+      look: >-
+        {outline a: the {shown a: outlined}} and {outline b: the {shown b: outlined}}
+        {has 1: differ by all the first has to itself | share every square}
       move: >-
         {has 1: {ring 1: its own squares} are staked}
         {has 2: {ring 2: the other's own squares} are clear}

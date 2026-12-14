@@ -131,6 +131,11 @@ export function checkStated(
             throw new CompileError(
               `${id}: says ${where}${part} says {${n}} as a number, which is a unit term`,
             );
+        for (const t of s.shown ?? [])
+          if (!isElems(sorts.get(t)))
+            throw new CompileError(
+              `${id}: says ${where}${part} says {shown ${t}}, and ${t} is no term of elements`,
+            );
         for (const flag of s.flags)
           if (sorts.get(flag)?.k !== "bool")
             throw new CompileError(

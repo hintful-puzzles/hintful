@@ -217,6 +217,17 @@ it SHALL refuse with the description's words.
 - **WHEN** the player asks for a hint after a death
 - **THEN** the hint refuses and advises undoing
 
+### Requirement: Two clues a sentence names alike are told apart
+
+Where one sentence of a born game's hint names two squares that show the same,
+it SHALL name each by where it sits among them.
+
+#### Scenario: Two numbers of one value
+
+- **WHEN** a step reasons from two numbers that both show 3
+- **THEN** its sentence names them "the upper 3" and "the lower 3", or by their
+  sides
+
 ### Requirement: A dug board's game ID is one its techniques dig out
 
 A game ID of such a board that names the square opened first SHALL be refused

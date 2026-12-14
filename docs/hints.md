@@ -425,7 +425,9 @@ The deduction knows its targets, so read the digit off the state in `narrate`.
   `apartByPosition`
   ([`engine/hint/apart-by-position.ts`](../src/engine/hint/apart-by-position.ts)) gives
   "the upper 7" and "the lower 7", built over every number the one sentence
-  names. Its users: `npm run refs -- src/engine/hint/apart-by-position.ts
+  names. A stated sentence gets it from `{shown term}`
+  ([`descriptions.md`](./descriptions.md) § "A firing's reason is built
+  from its binding"); its other users: `npm run refs -- src/engine/hint/apart-by-position.ts
   apartByPosition`.
 
 Exemplar: every wording of
