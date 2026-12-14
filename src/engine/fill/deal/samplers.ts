@@ -14,8 +14,9 @@ import { directionTo, growTrail } from "../../generate/trail.ts";
 import { unlikeAreas } from "../../generate/unlike-areas.ts";
 import { randomUpto } from "../../random/index.ts";
 import { clueList, inHexagon } from "../../solve/describe-runtime.ts";
-import { type Clues, elementsOf, topValue } from "../board.ts";
+import type { Clues } from "../board.ts";
 import { dividePartition } from "../divide.ts";
+import { elementsOf, topValue } from "../domain.ts";
 import { sampleGroup } from "../group-table.ts";
 import { sampleLoop } from "../loop-sample.ts";
 import { piecesOf } from "../params/tally.ts";
@@ -63,7 +64,7 @@ const ANSWER_SEARCH_CAP = 0;
  * left to be dealt round it. `blank` is the cells dealt no clue of a kind
  * the deal hides, where the sample leaves any. */
 export interface Drawn {
-  readonly g: Uint8Array;
+  readonly g: Int16Array;
   /** The clue kinds the sample laid itself, over those the answer derives. */
   readonly own?: object;
   readonly grown: Grown | null;
@@ -95,7 +96,7 @@ type SampleKey =
 type Sampler<S> = <C extends Clues<C>>(sample: S, cx: DealContext<C>) => Drawn | null;
 
 /** An answer alone, or the draw refused where there is none. */
-const answer = (g: Uint8Array | null): Drawn | null =>
+const answer = (g: Int16Array | null): Drawn | null =>
   g === null ? drawRejected("fill: the sample drew no answer") : { g, grown: null };
 
 const SAMPLERS: {
@@ -105,7 +106,7 @@ const SAMPLERS: {
     if (cx.sp.cells.length !== cx.sp.w * cx.sp.h)
       throw new Error("deal sample areas: a board with holes");
     const top = topValue(cx.module, cx.sp, cx.sizes as unknown as C);
-    return answer(Uint8Array.from(unlikeAreas(cx.sp, top, cx.rs)));
+    return answer(Int16Array.from(unlikeAreas(cx.sp, top, cx.rs)));
   },
   search(_, cx) {
     const grown = divided(cx);
@@ -197,7 +198,7 @@ const SAMPLERS: {
       cx.rs,
     );
     if (grown === null) return drawRejected("fill: the islands grown miss an edge");
-    const g = new Uint8Array(sp.edges.length).fill(sample.rest);
+    const g = new Int16Array(sp.edges.length).fill(sample.rest);
     const count = new Map<number, number>(grown.islands.map((c) => [c, 0]));
     for (const { a, b, n } of grown.joins) {
       const step = Math.floor(a / sp.w) === Math.floor(b / sp.w) ? 1 : sp.w;
@@ -221,7 +222,7 @@ const SAMPLERS: {
       throw new Error("deal sample walk: a board with holes");
     const bent = spread !== undefined && isOn(cx.deal, cx.p, spread);
     const { path } = rimWalk(sp.w, sp.h, cx.rs, bent);
-    const g = new Uint8Array(sp.edges.length).fill(sample.rest);
+    const g = new Int16Array(sp.edges.length).fill(sample.rest);
     for (let k = 1; k < path.length; k++) g[sp.edgeOf(path[k - 1], path[k])] = value;
     // In by the left side (3), out by the bottom (2).
     const at = [path[0], path[path.length - 1]];
@@ -243,7 +244,7 @@ const SAMPLERS: {
     const trail = growTrail(sp.w, sp.h, cx.rs, head, tail);
     if (trail === null) return answer(null);
     // The last square links to none, its value 1, and its arrow points up.
-    const g = new Uint8Array(n).fill(1);
+    const g = new Int16Array(n).fill(1);
     const arrows = new Array<number>(n).fill(1);
     const numbers = new Array<number>(n);
     trail.forEach((c, k) => {
@@ -290,7 +291,7 @@ const SAMPLERS: {
       cx.rs,
     );
     if (typeof laid === "string") return drawRejected(`fill: ${laid}`);
-    const g = new Uint8Array(sp.edges.length).fill(sample.rest);
+    const g = new Int16Array(sp.edges.length).fill(sample.rest);
     const long = new Map<number, number>();
     for (const trail of laid.trails) {
       long.set(trail.length, (long.get(trail.length) ?? 0) + 1);
@@ -352,7 +353,7 @@ const SAMPLERS: {
 function firstClues<C extends Clues<C>>(
   cx: DealContext<C>,
   reads: readonly string[],
-  first: Uint8Array,
+  first: Int16Array,
 ): C {
   const laid = keepingAll(
     cx.module.deriveClues(first, cx.sp, {}, cx.given),
@@ -374,11 +375,11 @@ function firstClues<C extends Clues<C>>(
 function outsideKept<C extends Clues<C>>(
   sample: Extract<Sample, { scatter: unknown }>,
   cx: DealContext<C>,
-  kept: Uint8Array | null,
-): Uint8Array | null {
+  kept: Int16Array | null,
+): Int16Array | null {
   if (cx.module.hexagon === undefined || sample.scatter.each !== true) return kept;
   const { sp } = cx;
-  const out = kept === null ? new Uint8Array(sp.cells.length) : kept.slice();
+  const out = kept === null ? new Int16Array(sp.cells.length) : kept.slice();
   for (const c of sp.cells)
     if (!inHexagon(sp.w, sp.h, c % sp.w, Math.floor(c / sp.w))) out[c] = sample.rest;
   return out;

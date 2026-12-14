@@ -59,7 +59,7 @@ function dealt(n: number, diff: number, seed: string) {
 
 /** The set of numbers on each part of the answer `g`, written. */
 function setsHeld(
-  g: Uint8Array,
+  g: Int16Array,
   sp: ReturnType<typeof paramSpaceOf>,
   numbers: ArrayLike<number>,
 ): string[] {

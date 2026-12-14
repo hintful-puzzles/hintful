@@ -117,7 +117,7 @@ describe("a clue at a point drawn", () => {
     // Two lines meet the corner point of the top left square alone when its
     // diagonal and its neighbors' do: the middle point's 2, over-full.
     const b = board(2, 2, "1c2d");
-    const values = Uint8Array.from([1, 2, 2, 1]);
+    const values = Int16Array.from([1, 2, 2, 1]);
     const over = { ...b, values };
     const rims = discs(draw(over), originOf(2)).map((d) => d.rim);
     expect(rims[1]).toBe(COL_ERROR);
@@ -196,7 +196,7 @@ describe("a line from corner to corner", () => {
   it("fades the lines joined to the edge, where the player asks", () => {
     // A 4x4 board: a line from the rim, and one inside that meets none.
     const b = board(4, 4, "y");
-    const values = new Uint8Array(16);
+    const values = new Int16Array(16);
     values[0] = 1;
     values[6] = 1;
     const lines = (faded: boolean) => {
@@ -231,7 +231,7 @@ describe("a line from corner to corner", () => {
     const b = board(2, 2, TWO);
     const ui = game.newUi(b);
     const ds = game.newDrawState(b, TS);
-    const frame = (values: Uint8Array) => {
+    const frame = (values: Int16Array) => {
       const dr = new RecordingDrawing(colors);
       game.redraw(dr, ds, {
         state: { ...b, values },
@@ -247,8 +247,8 @@ describe("a line from corner to corner", () => {
       ops.filter((op) => op.op === "polygon" && op.points.length === 3);
     // Rising lines in the top right and bottom left squares meet at the
     // middle point, a corner of the other two.
-    expect(stubs(frame(Uint8Array.from([0, 2, 2, 0])))).toHaveLength(2);
-    const gone = frame(Uint8Array.from([0, 0, 0, 0]));
+    expect(stubs(frame(Int16Array.from([0, 2, 2, 0])))).toHaveLength(2);
+    const gone = frame(Int16Array.from([0, 0, 0, 0]));
     expect(stubs(gone)).toEqual([]);
     expect(gone.filter((op) => op.op === "clip").length).toBeGreaterThanOrEqual(4);
   });
@@ -276,7 +276,7 @@ describe("a line from corner to corner", () => {
   it("reddens a loop's lines and no other", () => {
     // The four diagonals round the middle point of a 3x3 board's top left.
     const b = board(3, 3, "p");
-    const values = Uint8Array.from([2, 1, 0, 1, 2, 0, 0, 0, 0]);
+    const values = Int16Array.from([2, 1, 0, 1, 2, 0, 0, 0, 0]);
     const red = draw({ ...b, values }).flatMap((op) =>
       op.op === "polygon" && op.points.length === 6 && op.fill === COL_ERROR
         ? [op]

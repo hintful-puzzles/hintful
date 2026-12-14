@@ -157,11 +157,11 @@ function spanMarks<C>(
 export function spanReading<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
-): { values: Uint8Array; cands: Int32Array } {
+): { values: Int16Array; cands: Int32Array } {
   const play = module.play as FillPlay;
   const spans = spansOf(module, board);
   const most = spanMost(module, board);
-  const values = new Uint8Array(board.values.length).fill(1);
+  const values = new Int16Array(board.values.length).fill(1);
   const cands = new Int32Array(board.values.length).fill(1 << 1);
   const need = Int32Array.from(spans.number);
   for (const span of spans.list) {
@@ -194,9 +194,9 @@ export function spanFinish<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
   cands: ArrayLike<number>,
-): Uint8Array | null {
+): Int16Array | null {
   const spans = spansOf(module, board);
-  const values = new Uint8Array(board.values.length).fill(1);
+  const values = new Int16Array(board.values.length).fill(1);
   const need = Int32Array.from(spans.number);
   for (const span of spans.list) {
     const c = cands[span.edges[0]];
@@ -215,7 +215,7 @@ export function spanFinish<C>(
 export function holdSpans<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
-  values: Uint8Array,
+  values: Int16Array,
 ): (cands: Int32Array) => void {
   const { list } = spansOf(module, board);
   const most = spanMost(module, board);

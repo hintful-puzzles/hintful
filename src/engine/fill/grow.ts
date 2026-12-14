@@ -55,7 +55,7 @@ export function growPartition(
   sp: GridSpace,
   g: ArrayLike<number>,
   tier: number,
-  judge: (parts: Int32Array) => MendJudge<Uint8Array>,
+  judge: (parts: Int32Array) => MendJudge<Int16Array>,
   rs: RandomState,
   spent: { moves: number },
 ): Int32Array | null {

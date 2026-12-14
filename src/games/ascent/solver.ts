@@ -140,7 +140,7 @@ function marksOver(
   const sp = describedSpace(ascent.units, w, h);
   const values = describedValues(puzzle, dl.top);
   const m = new WideCellMarks(sp, dl.top + 1, values, (c, d) =>
-    ascent.domainOf(sp, dl, c, d),
+    ascent.domainHolds(sp, dl, c, d),
   );
   const ladder = ascentLadder(dl, mode);
   m.placing = ladder.placing;

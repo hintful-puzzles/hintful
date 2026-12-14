@@ -1742,6 +1742,22 @@
               }
             },
             {
+              "required": ["sequence"],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": ["values"]
+                  },
+                  {
+                    "required": ["numbers"]
+                  },
+                  {
+                    "required": ["dealt"]
+                  }
+                ]
+              }
+            },
+            {
               "required": ["follow"],
               "not": {
                 "anyOf": [
@@ -2832,6 +2848,10 @@
                 }
               },
               "description": "On an answer on the edges of a king's space (`edges: king`) with `lines.takes`, a board of hubs (`engine/fill/hubs-render.ts`, `hubs-input.ts`, upstream Spokes'): each square with a number of the clue kind `clue` (at cells, a 0 or none being a square without one) a disc with a dot toward each square it may join, the lines drawn between squares, corner to corner too. A press on a hub aims at the dot it points toward and a drag from it toward the square it goes to; the left button draws the line and the right marks the edge unused, either clearing what is there. No line is drawn across a line, nor past a hub's number. `satisfied` is the preference, on by default, that lifts a hub whose lines are all drawn."
+            },
+            "sequence": {
+              "type": "string",
+              "description": "On an answer on the cells numbered along one path, the clue kind at a cell that gives a square's number: a clue meaning `value(at) = v`, whose square is dealt holding it."
             },
             "follow": {
               "type": "object",

@@ -55,7 +55,7 @@ function exchangeOf(a: number[], b: number[], rs: DealContext<never>["rs"]): Exc
 export function setExchanges<C extends Clues<C>>(
   cx: DealContext<C>,
   sample: WallsSample,
-  g: Uint8Array,
+  g: Int16Array,
 ): Exchange[] {
   const parts = partsOf(sample, cx.sp, g);
   const out = parts.map((a) =>
@@ -73,7 +73,7 @@ export function setExchanges<C extends Clues<C>>(
 export function everySetDealt<C extends Clues<C>>(
   cx: DealContext<C>,
   sample: WallsSample,
-  g: Uint8Array,
+  g: Int16Array,
   clues: C,
   kind: string,
   tier: number,
@@ -97,7 +97,7 @@ export function everySetDealt<C extends Clues<C>>(
     );
   shuffle(sets, rs);
   const partOf = new Int32Array(n);
-  const v = new Uint8Array(n);
+  const v = new Int16Array(n);
   for (const [i, cells] of parts.entries()) {
     shuffle(sets[i], rs);
     cells.forEach((c, j) => {

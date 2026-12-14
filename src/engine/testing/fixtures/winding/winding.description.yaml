@@ -1,0 +1,68 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: the squares numbered along one path, each step to a
+# square beside, corners included, some numbers given. For the fill engine's
+# tests of a domain past what a mask holds (`wide: true`), on a description
+# that names no game.
+game: winding
+produces: numbers
+sizes:
+  w: { min: 2, max: 9 }
+  h: { min: 2, max: 9 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+answer:
+  value:
+    sort: cell
+    wide: true
+    domain: "range(1, |cells|)"
+define:
+  # Whether some square holds number n.
+  held(n): "count(x in cells where value(x) = n) > 0"
+shape:
+  - "forall c in cells where value(c) < |cells|, p in cells where value(p) = value(c) + 1: p in adj8(c)"
+  - "forall c in cells: count(x in cells where value(x) = value(c)) = 1"
+rules:
+  dealt: "forall c in cells: clue(number, c) = none or clue(number, c) <= w * h"
+clues:
+  number:
+    at: cell
+    value: "range(1, w * h)"
+    means: "value(at) = v"
+freedom: { kind: fill }
+play:
+  sequence: number
+  plain: [number]
+  boards: [6x6]
+  hintMarks:
+    ring: the square the step decides.
+tiers: [Easy, Normal]
+names:
+  onlySquare: "the only square left for a number"
+  nextTo: "a placed number's neighbors on the path"
+  onlyNumber: "the only number left in a square"
+techniques:
+  - kind: peer.placed
+    as: once
+    tier: Easy
+    with:
+      peer: "p in cells where p != c and not known(p)"
+  - kind: one.place
+    as: onlySquare
+    tier: Easy
+    with:
+      group: "n in range(1, |cells|) where not held(n)"
+      set: cells
+      value: n
+  - id: nextTo
+    tier: Easy
+    for: >-
+      c in cells where known(c),
+      m in {value(c) - 1, value(c) + 1} where m >= 1 and m <= |cells| and not held(m)
+    conclude: "forall p in cells where m in cand(p) and p not in adj8(c): strike(p, m)"
+  - kind: one.cell
+    as: onlyNumber
+    tier: Normal
+    with:
+      square: "not known(c)"

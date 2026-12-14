@@ -29,7 +29,7 @@ const WALL = 1;
 const OPEN = 2;
 
 /** Each cell's region, the squares the open edges join. */
-function regionsOf(sp: GridSpace, values: Uint8Array): Dsf {
+function regionsOf(sp: GridSpace, values: Int16Array): Dsf {
   const dsf = new Dsf(sp.cells.length);
   for (const e of sp.edges)
     if (values[e] === OPEN) dsf.merge(sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]);

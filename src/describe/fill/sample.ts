@@ -214,7 +214,7 @@ function groupSampleOf(
 }
 
 /** What makes table `t` of `n` elements no group's, or `null`. */
-function notAGroup(t: Uint8Array, n: number): string | null {
+function notAGroup(t: Int16Array, n: number): string | null {
   const at = (a: number, b: number) => t[(a - 1) * n + (b - 1)];
   for (let i = 0; i < n; i++) {
     const row = new Set<number>();

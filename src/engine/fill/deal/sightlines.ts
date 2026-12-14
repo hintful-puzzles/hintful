@@ -28,12 +28,12 @@ interface Sightline {
 export function sightlinesLaid<C extends Clues<C>>(
   module: DealtFillModule<C>,
   kinds: { readonly through: string; readonly ends: string },
-  start: Uint8Array,
+  start: Int16Array,
   sp: GridSpace,
   clues: C,
   p: FillParams,
   rs: RandomState,
-): Uint8Array {
+): Int16Array {
   const { sightClue, sightlinesOpen } = module;
   if (sightClue === undefined || sightlinesOpen === undefined)
     throw new Error("deal: sightlines, and no clue they derive or cells they leave");

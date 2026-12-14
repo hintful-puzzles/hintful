@@ -31,7 +31,7 @@ const answer = (() => {
 /** `s` with its values and notes as `edit` leaves them. */
 function with_(
   s: Board,
-  edit: (values: Uint8Array, pencil: Int32Array) => void,
+  edit: (values: Int16Array, pencil: Int32Array) => void,
 ): Board {
   const values = s.values.slice();
   const pencil = (s.pencil ?? new Int32Array(values.length)).slice();

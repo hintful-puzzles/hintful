@@ -41,7 +41,7 @@ export interface RulesModule<Deals extends readonly unknown[]> {
 /** How a game's state reads as its description's board. */
 export interface RulesReading<State, Deals extends readonly unknown[]> {
   /** The values, 0 where undecided ({@link RulesOf.grid}). */
-  grid(state: State): Uint8Array | Uint16Array;
+  grid(state: State): Uint8Array | Uint16Array | Int16Array;
   /** The units the board has, where a variation adds one (Solo's
    * diagonals); the module's `units` when absent. */
   units?(state: State): readonly string[];
@@ -71,15 +71,15 @@ export type RulesSpace<State> =
  * leaves short shows. Where lines leave the board (`leaves`), only a piece
  * that does so is complete: a loop is no answer there, so it finishes nothing.
  */
-export function linesHeld(
-  values: Uint8Array,
+export function linesHeld<G extends Uint8Array | Int16Array>(
+  values: G,
   sp: GridSpace,
   line: number | ((v: number) => boolean),
   none: number,
   takes: (c: number) => number = () => 2,
   one = true,
   leaves?: (c: number) => boolean,
-): Uint8Array {
+): G {
   const n = sp.cells.length;
   const parent = Int32Array.from({ length: n }, (_, i) => i);
   const root = (c: number): number => {
@@ -165,13 +165,13 @@ export function wallGroups(
  * whatever its open edges hold (Palisade's: it holds no more squares than a
  * region). So a wall inside such a group already stands inside a region.
  */
-export function regionsHeld(
-  values: Uint8Array,
+export function regionsHeld<G extends Uint8Array | Int16Array>(
+  values: G,
   sp: GridSpace,
   one: (group: readonly number[]) => boolean,
   wall: number,
   none: number,
-): Uint8Array {
+): G {
   const { of, cells } = wallGroups(values, sp, wall);
   const held = new Map<number, boolean>();
   const isOne = (r: number): boolean => {

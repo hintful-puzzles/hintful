@@ -277,7 +277,7 @@ export function fillHint<C extends object>(
           // The board links consecutive numbers itself after every move, so
           // the walk's marks do, and no step asks for such a link.
           settle: (m) => {
-            const held = { ...board, values: Uint8Array.from(m.grid) };
+            const held = { ...board, values: Int16Array.from(m.grid) };
             const settled = settleFollow(module, board, held).values;
             for (let c = 0; c < settled.length; c++)
               if (m.grid[c] === 0 && settled[c] !== 0) m.place(c, settled[c]);

@@ -40,7 +40,6 @@ import {
   type FillBoard,
   newBoard,
   paramSpaceOf,
-  perValuesOf,
   solveBoard,
   spaceOf,
   walledParts,
@@ -55,6 +54,7 @@ import type { DealtFillModule } from "./deal/context.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, glyphsIn } from "./desc.ts";
 import { discKindsOf, discPlaceOf, discRange } from "./discs.ts";
+import { perValuesOf } from "./domain.ts";
 import { settleFollow } from "./follow.ts";
 import { type FollowInput, followInput } from "./follow-input.ts";
 import { followRender, followText } from "./follow-render.ts";

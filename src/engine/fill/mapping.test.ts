@@ -218,7 +218,7 @@ describe("a board of parts drawn over its squares", () => {
   it("paints each square its region's color, and the bottom of a split square its own", () => {
     const b = board();
     const { of } = b.dealt.map;
-    const values = Uint8Array.from(b.values);
+    const values = Int16Array.from(b.values);
     // Region 0 yellow and region 3 open.
     values[0] = 2;
     const squares = draw({ ...b, values });
@@ -272,7 +272,7 @@ describe("a board of parts drawn over its squares", () => {
   it("rings a wrong region red on every square, and diamonds each clashing border", () => {
     const b = board();
     const { of } = b.dealt.map;
-    const values = Uint8Array.from(b.values);
+    const values = Int16Array.from(b.values);
     // Regions 0 and 3 yellow beside region 5, yellow too: two clashes.
     values[0] = 2;
     values[3] = 2;
@@ -756,7 +756,7 @@ describe("a board of parts drawn over its squares", () => {
   };
   /** Board `b` with region `r` colored `v`. */
   const colored = (b: Board, r: number, v: number): Board => {
-    const values = Uint8Array.from(b.values);
+    const values = Int16Array.from(b.values);
     values[r] = v;
     return { ...b, values };
   };

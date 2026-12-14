@@ -1,0 +1,8 @@
+# A defect planted in each of the techniques the description states, keyed by
+# its id: the statement with a condition loosened, which the soundness checks
+# under research/technique-check must find unsound.
+
+techniques:
+  # The numbers next to a placed one read as not beside it.
+  nextTo:
+    conclude: "forall p in cells where m in cand(p): strike(p, m)"

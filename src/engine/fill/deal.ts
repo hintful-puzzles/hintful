@@ -75,12 +75,12 @@ export function fillDraws<C extends Clues<C>>(
    * of a kind hidden whole and a hidden kind's at the cells `blank`; `null`
    * where they are no board. */
   const dealt = (
-    g: Uint8Array,
+    g: Int16Array,
     grown: Grown,
     tier: number,
     blank: readonly number[],
     own?: object,
-  ): { g: Uint8Array; clues: C } | null => {
+  ): { g: Int16Array; clues: C } | null => {
     // The board's units, where it deals the partition among them.
     const on = spaceOf(module, {
       w: sp.w,

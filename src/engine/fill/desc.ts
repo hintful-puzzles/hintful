@@ -15,7 +15,8 @@ import {
   type ListClues,
   type Partition,
 } from "../solve/describe-runtime.ts";
-import { type Clues, type FillModule, perValuesOf } from "./board.ts";
+import type { Clues, FillModule } from "./board.ts";
+import { perValuesOf } from "./domain.ts";
 import type { ClueMax, FillDeal } from "./game-id.ts";
 import { boardGlyphs, type ValueGlyphs } from "./glyphs.ts";
 import type { GrowSizes } from "./grow.ts";

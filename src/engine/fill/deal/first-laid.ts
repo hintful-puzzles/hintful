@@ -25,14 +25,16 @@ export function firstLaid(
   p: FillParams,
   rs: RandomState,
   draw: number,
-): Uint8Array {
+): Int16Array {
   const values = typeof first.value === "number" ? [first.value] : first.value;
   const pick = (): number =>
     values.length === 1 ? values[0] : values[randomUpto(rs, values.length)];
   if (first.opened !== undefined) {
     const { symmetry, when } = first.opened;
     const kept = when === undefined || isOn(deal, p, when) ? symmetry : undefined;
-    return opening(p.w, p.h, kept ?? "none", rs).map((on) => (on ? pick() : 0));
+    return Int16Array.from(opening(p.w, p.h, kept ?? "none", rs), (on) =>
+      on ? pick() : 0,
+    );
   }
   return first.chance === undefined
     ? setBlacks(first, deal, p, rs, draw, pick)
@@ -49,9 +51,9 @@ function byChance(
   p: FillParams,
   rs: RandomState,
   pick: () => number,
-): Uint8Array {
+): Int16Array {
   const n = p.w * p.h;
-  const start = new Uint8Array(n);
+  const start = new Int16Array(n);
   const attempt = retryLimit(`deal: first cells (${p.w}x${p.h})`);
   for (;;) {
     attempt();
@@ -78,11 +80,11 @@ function setBlacks(
   rs: RandomState,
   draw: number,
   pick: () => number,
-): Uint8Array {
+): Int16Array {
   const { share, symmetry: option } = first;
   if (share === undefined || option === undefined)
     throw new Error("deal: first cells laid by no share and symmetry");
-  const start = new Uint8Array(p.w * p.h);
+  const start = new Int16Array(p.w * p.h);
   const symmetry = symmetryOf(deal, p, option);
   const symm = SET_BLACKS_SYMM[symmetry];
   if (symm === undefined) throw new Error(`deal: first cells keep no ${symmetry}`);

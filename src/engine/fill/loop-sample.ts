@@ -14,7 +14,7 @@ import type { LoopSample } from "./sample.ts";
 
 /** How many sites the answer `g` holds at cell `at` (a compiled module's
  * `loopSites`). */
-export type LoopSites = (g: Uint8Array, sp: GridSpace, at: number) => number;
+export type LoopSites = (g: Int16Array, sp: GridSpace, at: number) => number;
 
 /**
  * The loop generator's bias: the sites on the boundary of the white faces and
@@ -56,7 +56,7 @@ export function loopBias(
   });
   const sides = [FACE_WHITE, FACE_BLACK].map((color) => ({
     color,
-    values: new Uint8Array(sp.edges.length).fill(rest),
+    values: new Int16Array(sp.edges.length).fill(rest),
     count: new Int32Array(sp.cells.length),
   }));
   // The cells to count again, each once.
@@ -102,7 +102,7 @@ export function sampleLoop(
   sp: GridSpace,
   rs: RandomState,
   sites?: LoopSites,
-): Uint8Array {
+): Int16Array {
   if (sp.w < 2 || sp.h < 2 || sp.cells.length !== sp.w * sp.h)
     throw new Error("deal sample loop: a grid of at least 2 by 2, with no holes");
   const g = gridNewSquare(sp.w - 1, sp.h - 1);
@@ -114,7 +114,7 @@ export function sampleLoop(
   generateLoop(g, board, rs, bias);
   const color = (f: { index: number } | null) =>
     f === null ? FACE_BLACK : board[f.index];
-  const values = new Uint8Array(sp.edges.length);
+  const values = new Int16Array(sp.edges.length);
   const cellOf = (d: { x: number; y: number }) =>
     (d.y / g.tileSize) * sp.w + d.x / g.tileSize;
   for (const e of g.edges)

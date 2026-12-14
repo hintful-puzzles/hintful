@@ -172,7 +172,7 @@ describe("the deal and the ID", () => {
     expect(validateDesc(game, PARAMS, desc)).toBeNull();
     const board = game.newState(PARAMS, desc);
     expect(Array.from(board.dealt.given.valueAt)).toEqual([-1, 3, 1, 4]);
-    expect(solveBoard(holding, board, 0).values).toEqual(Uint8Array.from(ANSWER));
+    expect(solveBoard(holding, board, 0).values).toEqual(Int16Array.from(ANSWER));
   });
 
   it("refuses a horseshoe off the board, one open at both ends, and a set past the last", () => {

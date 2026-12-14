@@ -68,7 +68,6 @@ import {
   type LadderedFillModule,
   paramSpaceOf,
   spaceOf,
-  topValue,
 } from "./board.ts";
 import { carryInput } from "./carry.ts";
 import { cycleDrag } from "./cycle-drag.ts";
@@ -80,6 +79,7 @@ import {
   KEY_BAR,
   KEY_MINUS,
 } from "./dividers.ts";
+import { topValue } from "./domain.ts";
 import { type ClueSites, type DoneInput, type DoneMove, doneInput } from "./done.ts";
 import type { Edit } from "./edit.ts";
 import { type FeatureInput, type FeatureSites, featureInput } from "./features.ts";

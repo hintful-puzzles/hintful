@@ -1,7 +1,6 @@
 ## Next
 
-2.8, Ascent born. Read its hint planner against the tree first (design.md
-§ "Risks / Trade-offs"). The change is not split: design.md § "Decisions" 3
+2.8b, Ascent's deal. The change is not split: design.md § "Decisions" 3
 allows it, nothing needs it.
 
 ## 1. Design
@@ -122,7 +121,27 @@ reads its gap entry again against its tree and records how much of its
         the arrow marked apart from the square, keep-track, gesture (11).
   - [x] 2.7e The flip, cases from its tests and a look in the app; what it
         found and changed is design.md § "What each flip changed for a player".
-- [ ] 2.8 Ascent born.
+- [ ] 2.8 Ascent born. Read against the tree 2026-12-13: the ladder, rules,
+      callouts and hint words run from the description; the board, deal, ID,
+      drawing, input and hint planner (design.md § "Decisions" 6) do not.
+  - [x] 2.8a A wide domain on the fill board (gap 1): values `Int16Array`,
+        compiled `domainHolds` and `domainMost`, `WideCellMarks`, and
+        `play.sequence` naming the given numbers, on a `winding` fixture.
+  - [ ] 2.8b The deal (gap 2): a path through a board's squares by its
+        neighbors (`generate/paths.ts` walks square edges only), numbers
+        hidden while the tier solves, and the desc's numbers. A deal's `aux`
+        is a base-36 digit a square (`fill/answer.ts`), which a wide board
+        outgrows.
+  - [ ] 2.8c Shapes a setting gives: hexagon, honeycomb and a walled rim
+        (gaps 4, 5), and the ID's mode letter with its refusals (gap 6).
+  - [ ] 2.8d Numbers moved out to rim arrows by a matching (gap 3).
+  - [ ] 2.8e Drawing: numbers, the path and its arrows, the end candidates,
+        hexagons drawn and picked (gaps 7, 8). `play.sequence` likely becomes
+        an object here.
+  - [ ] 2.8f Input: select and place, typed numbers, a drag from a rim arrow,
+        lines through empty squares, preferences and keypad (gaps 9, 10, 12).
+  - [ ] 2.8g The hint planner over the description's readings (gap 11).
+  - [ ] 2.8h The flip.
 - [ ] 2.9 Loopy born.
 - [ ] 2.10 Net born.
 

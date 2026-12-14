@@ -21,11 +21,11 @@ const sites = threading.loopSites;
 const sp = paramSpaceOf(threading, { w: 6, h: 5 });
 
 /** Each cell's lines on the answer `g`. */
-const degrees = (s: GridSpace, g: Uint8Array): number[] =>
+const degrees = (s: GridSpace, g: Int16Array): number[] =>
   s.cells.map((c) => s.adj4Edges[c].filter((e) => g[e] === 1).length);
 
 /** The cells of `g`'s lines reached from the first of them. */
-function reached(s: GridSpace, g: Uint8Array): number {
+function reached(s: GridSpace, g: Int16Array): number {
   const start = degrees(s, g).findIndex((n) => n > 0);
   const seen = new Set([start]);
   for (const c of seen)
@@ -68,7 +68,7 @@ describe("a loop sampled as a deal", () => {
   it("keeps its score, a face at a time, as a whole read would count it", () => {
     // Sites that read a cell's neighbors, as Pearl's black pearl does: the
     // fixture's own read their cell alone.
-    const sites = (g: Uint8Array, s: GridSpace, at: number) => {
+    const sites = (g: Int16Array, s: GridSpace, at: number) => {
       const d = degrees(s, g);
       return s.adj4[at].filter((n) => d[n] === 2).length;
     };

@@ -926,7 +926,7 @@ function answerCheck(json: DescriptionJson, d: Description, env: Env): string[] 
     readsClues.yes = true;
     out.emit(
       env.wide
-        ? "if (!(held > 0 && domainOf(sp, cl, cell, held))) return false;"
+        ? "if (!(held > 0 && domainHolds(sp, cl, cell, held))) return false;"
         : "if (!(held > 0 && (domainOf(sp, cl, cell) >> held) & 1)) return false;",
     );
     out.close();
@@ -1260,6 +1260,18 @@ function wideDomain(domain: Expr, env: Env): string[] {
       "a wide domain is `range(a, b)` or `{d in range(a, b) where P}`",
     );
   env.cellDomain = true;
+  // The range's top alone, which bounds the values the marks have room for.
+  const top = new Out(1);
+  const most = compileExpr(
+    range.args[1],
+    new Map<string, Val>([["c", { code: "v_c", sort: elem(env.answerSort) }]]),
+    env,
+    top,
+  );
+  expect(most, "num", "range");
+  const topCl = env.readsClues.yes ? "cl: Dealt, " : "_cl: Dealt, ";
+  env.readsClues.yes = false;
+  const topBody = [...top.text(), `  return ${most.code};`];
   const out = new Out(1);
   const scope = new Map<string, Val>([
     ["c", { code: "v_c", sort: elem(env.answerSort) }],
@@ -1276,12 +1288,26 @@ function wideDomain(domain: Expr, env: Env): string[] {
   const cl = env.readsClues.yes ? "cl: Dealt, " : "_cl: Dealt, ";
   env.readsClues.yes = false;
   const body = [...out.text(), `  return ${p === null ? "true" : p.code};`];
-  const sp = body.some((l) => /\bsp\b/.test(l)) ? "sp" : "_sp";
+  const spOf = (lines: readonly string[]) =>
+    lines.some((l) => /\bsp\b/.test(l)) ? "sp" : "_sp";
   return [
     "",
-    "/** Whether cell `v_c` may hold `v_d`: its domain, wider than a mask. */",
-    `export function domainOf(${sp}: GridSpace, ${cl}v_c: number, v_d: number): boolean {`,
+    "/** The domain passes what a mask holds. */",
+    "export const wideDomain = true;",
+    "",
+    "/** Whether cell `v_c` may hold `v_d`: its domain. */",
+    `export function domainHolds(${spOf(body)}: GridSpace, ${cl}${body.some((l) => /\bv_c\b/.test(l)) ? "v_c" : "_c"}: number, v_d: number): boolean {`,
     ...body,
+    "}",
+    "",
+    "/** The most cell `v_c` may hold. */",
+    `export function domainMost(${spOf(topBody)}: GridSpace, ${topCl}${topBody.some((l) => /\bv_c\b/.test(l)) ? "v_c" : "_c"}: number): number {`,
+    ...topBody,
+    "}",
+    "",
+    "/** A wide domain is no mask: `domainHolds` answers for it. */",
+    "export function domainOf(_sp: GridSpace, _cl: Dealt, _c: number): number {",
+    '  throw new Error("a wide domain is no mask");',
     "}",
   ];
 }

@@ -62,7 +62,7 @@ export function unmerged(deal: FillDeal, sp: GridSpace): Grown {
  * `merging` fixture, Rome's rules, merges in 8 ms, a quarter of its deal,
  * and a 6x6 in 1.2 (2026-11-28).
  */
-function merged<C extends Clues<C>>(cx: DealContext<C>, g: Uint8Array): Grown {
+function merged<C extends Clues<C>>(cx: DealContext<C>, g: Int16Array): Grown {
   const { module, deal, sp, given, sizes, variations } = cx;
   const name = (deal.merge as { partition: string }).partition;
   const part = Int32Array.from(sp.cells.keys());
@@ -116,7 +116,7 @@ function compacted(part: Int32Array): Int32Array {
  * none. */
 export function grownRound<C extends Clues<C>>(
   cx: DealContext<C>,
-  g: Uint8Array,
+  g: Int16Array,
   tier: number,
 ): Grown | null {
   const { module, deal, sp, given, board, finishes } = cx;

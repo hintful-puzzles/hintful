@@ -84,7 +84,7 @@ describe("a board in blocks", () => {
     for (const x of [false, true]) {
       const b0 = game.newState(params(x), game.newDesc(params(x), randomNew("m")).desc);
       // Every square open, so the placement is the one thing ruling out.
-      const open = { ...b0, values: new Uint8Array(16), fixed: new Uint8Array(16) };
+      const open = { ...b0, values: new Int16Array(16), fixed: new Uint8Array(16) };
       const all = game.markAll?.(open);
       if (all === null || all === undefined) throw new Error("no mark-all");
       const b1 = game.executeMove(open, all);

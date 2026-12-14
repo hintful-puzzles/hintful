@@ -13,10 +13,11 @@ import {
   lowestSolvingCap,
   tierOf,
 } from "../contract/difficulty.ts";
-import { type Clues, spaceOf, topValue } from "../fill/board.ts";
+import { type Clues, spaceOf } from "../fill/board.ts";
 import type { DealtFillModule } from "../fill/deal/context.ts";
 import { hiddenKinds } from "../fill/deal/hide-settings.ts";
 import { encodeDesc } from "../fill/desc.ts";
+import { topValue } from "../fill/domain.ts";
 import { type FillDeal, type FillParams, givenOf } from "../fill/game-id.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
 import type { AnyGame } from "./enrollment.ts";

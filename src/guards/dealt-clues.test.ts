@@ -16,9 +16,9 @@ import {
   type Clues,
   type FillBoard,
   type FillModule,
-  perValuesOf,
   spaceOf,
 } from "../engine/fill/board.ts";
+import { perValuesOf } from "../engine/fill/domain.ts";
 import { paramsError } from "../engine/game-id/params.ts";
 import { BORN_GAMES } from "../engine/testing/born-games.ts";
 import { dealt } from "../engine/testing/dealt.ts";

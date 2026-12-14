@@ -23,14 +23,14 @@ const OPEN = 2;
 const sample = { walls: { division: { equal: 3 }, value: 1, rest: OPEN } } as const;
 
 /** Whether the ladder finishes answer `g`'s board with every clue shown. */
-function finished(g: Uint8Array, w: number, h: number): boolean {
+function finished(g: Int16Array, w: number, h: number): boolean {
   const sp = paramSpaceOf(mending, { w, h });
   const board = newBoard(mending, w, h, mending.deriveClues(g, sp));
   return solveBoard(mending, board, mending.TIER.easy).verdict === "solved";
 }
 
 /** The size of each region of answer `g`, by its first square. */
-function regionSizes(g: Uint8Array, w: number, h: number): number[] {
+function regionSizes(g: Int16Array, w: number, h: number): number[] {
   const sp = paramSpaceOf(mending, { w, h });
   const dsf = new Dsf(sp.cells.length);
   for (const e of sp.edges)

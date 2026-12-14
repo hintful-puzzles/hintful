@@ -12,7 +12,6 @@ import { describe, expect, it } from "vitest";
 import type { PresetMenu } from "../engine/contract/game.ts";
 import { RetryLimitExceeded } from "../engine/contract/retry-limit.ts";
 import {
-  elementsOf,
   type FillBoard,
   heldValues,
   isAnswerOf,
@@ -22,6 +21,7 @@ import {
 import type { DealtFillModule } from "../engine/fill/deal/context.ts";
 import { keepingOf, shownOf } from "../engine/fill/deal/keeping.ts";
 import { dealFill, fillDraws } from "../engine/fill/deal.ts";
+import { elementsOf } from "../engine/fill/domain.ts";
 import { aimedKind, elementCount, type FillParams } from "../engine/fill/game-id.ts";
 import { searchAgainst, searches } from "../engine/fill/search.ts";
 import { presetMenu } from "../engine/game-id/param-label.ts";
@@ -75,7 +75,7 @@ function otherAnswer(
 ): boolean | null {
   const sp = spaceOf(module, board);
   const open = elementsOf(module, sp).filter((c) => !board.fixed[c]);
-  const g = Uint8Array.from(board.values);
+  const g = Int16Array.from(board.values);
   let left = COUNT_BUDGET;
   const from = (i: number): boolean | null => {
     if (left-- === 0) return null;
@@ -154,7 +154,7 @@ function countSubject(subject: Subject): Tally {
   for (const sizes of sizesFor(subject, climbs)) {
     const rs = randomNew(`count ${subject.id}`);
     const before = tally.several;
-    const check = (board: FillBoard<Clues>, g: Uint8Array) => {
+    const check = (board: FillBoard<Clues>, g: Int16Array) => {
       // A clue taken off may leave the dealt answer none of the board's
       // (one dot a region).
       if (!isAnswerOf(module, board, g)) return;
@@ -176,7 +176,7 @@ function countSubject(subject: Subject): Tally {
     const thinned = (
       { cx }: ReturnType<typeof fillDraws<Clues>>,
       clues: Clues,
-      g: Uint8Array,
+      g: Int16Array,
     ) => {
       check(cx.board(clues), g);
       for (const part of [0, 0.5, 0.75]) {
@@ -226,7 +226,7 @@ function countSubject(subject: Subject): Tally {
       thinned(
         draws,
         board.dealt,
-        Uint8Array.from(dealt.aux, (ch) => Number.parseInt(ch, 36)),
+        Int16Array.from(dealt.aux, (ch) => Number.parseInt(ch, 36)),
       );
       break;
     }

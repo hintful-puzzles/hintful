@@ -89,7 +89,7 @@ export function oneInMended<C extends Clues<C>>(
   cx: DealContext<C>,
   oneIn: Readonly<Record<string, OneInKind<C>>>,
   beside: Readonly<Record<string, BesideKind<C>>>,
-  g: Uint8Array,
+  g: Int16Array,
   dealt: C,
 ): C | null {
   const { module, sp, rs } = cx;

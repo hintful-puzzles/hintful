@@ -28,10 +28,10 @@ import type { TileFrame } from "./layer.ts";
 export function joinsOf<C extends Clues<C>>(
   cx: FillSetup<C>,
   b: FillBoard<C>,
-): Uint8Array {
+): Int16Array {
   const { module, tallied } = cx;
   const { byValue } = cx.pal;
-  const out = new Uint8Array(b.values.length);
+  const out = new Int16Array(b.values.length);
   const joins = (v: number) => byValue.get(v)?.painter.joins === true;
   const runs = (v: number) => byValue.get(v)?.painter.runs === true;
   const keys = [...byValue.keys()];
@@ -80,7 +80,7 @@ export function joinsOf<C extends Clues<C>>(
  */
 function runJoins<C>(
   b: FillBoard<C>,
-  answer: Uint8Array | null,
+  answer: Int16Array | null,
   c: number,
   openShut: boolean,
 ): number {

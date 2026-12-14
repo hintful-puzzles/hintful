@@ -204,7 +204,7 @@ describe("the empty square", () => {
     const row = [0, 1, 2, 3, 4];
     const blank: FillBoard<emptying.Dealt> = {
       ...board,
-      values: new Uint8Array(25),
+      values: new Int16Array(25),
       fixed: new Uint8Array(25),
       pencil: new Int32Array(25).fill(0b11110),
     };

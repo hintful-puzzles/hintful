@@ -235,7 +235,7 @@ describe("a deal of mirrors first, sightlines filled, and boards kept", () => {
     const key = (g: ArrayLike<number>) =>
       `${sighting.sightClue(g, sp, open.dealt, first)},${sighting.sightClue(g, sp, open.dealt, exit)}`;
     for (const seed of ["l1", "l2", "l3", "l4", "l5", "l6"]) {
-      const start = new Uint8Array(16);
+      const start = new Int16Array(16);
       const laid = sightlinesLaid(
         sighting,
         kinds,

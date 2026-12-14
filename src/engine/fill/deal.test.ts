@@ -88,7 +88,7 @@ describe("a fill game's deal", () => {
     // On 4x4 a fifth is three pieces, and their partners leave a line bare
     // often.
     const sp = paramSpaceOf(linking, { w: 4, h: 4 });
-    const bare = (g: Uint8Array) =>
+    const bare = (g: Int16Array) =>
       sp.lines.some((L) => sp.lineCells[L].every((c) => g[c] === EMPTY));
     const { noBareLine: _, ...loose } = linking.deal.sample;
     let looseBare = 0;
@@ -163,7 +163,7 @@ describe("an answer laid a line at a time", () => {
 
 describe("an answer laid a piece at a time", () => {
   /** Each piece of `g` on a `w`-wide board by its first cell, and its length. */
-  const pieces = (g: Uint8Array, w: number): number[] => {
+  const pieces = (g: Int16Array, w: number): number[] => {
     const at = (c: number, dx: number, dy: number) => {
       const x = (c % w) + dx;
       const y = Math.floor(c / w) + dy;
@@ -355,7 +355,7 @@ describe("a hide that keeps its clues symmetric, and may go less far", () => {
     for (const seed of seeds)
       expect(dealt(5, true, seed).clues.given.at).toHaveLength(0);
     const sp = paramSpaceOf(mirroring, { w: 3, h: 3 });
-    const { number } = mirroring.deriveClues(new Uint8Array(9).fill(2), sp);
+    const { number } = mirroring.deriveClues(new Int16Array(9).fill(2), sp);
     const given = clueList([4], [2], 9);
     const desc = encodeDesc(mirroring, mirroring.deal, sp, { number, given });
     const read = descValue(
@@ -459,7 +459,7 @@ describe("a partition grown round dominoes, some closed as regions of their own"
     return { regions: clues.region.cells, answer: solved.values };
   };
   /** The regions that are a domino of the answer and nothing else. */
-  const closed = (regions: readonly (readonly number[])[], answer: Uint8Array) =>
+  const closed = (regions: readonly (readonly number[])[], answer: Int16Array) =>
     regions.filter((r) => r.length === 2 && r.every((c) => answer[c] === SHADED))
       .length;
 
@@ -510,7 +510,7 @@ describe("a partition grown round dominoes, some closed as regions of their own"
       [0, 1, 4, 5],
       [2, 3, 6, 7],
     ]);
-    const g = (s: string) => Uint8Array.from(s, Number);
+    const g = (s: string) => Int16Array.from(s, Number);
     expect(growing.isAnswer(g("11211212"), small, read)).toBe(false);
     expect(growing.isAnswer(g("12212121"), small, read)).toBe(false);
     expect(growing.isAnswer(g("12121212"), small, read)).toBe(true);
@@ -522,7 +522,7 @@ describe("an answer sampled as a picture", () => {
    * many draws came to none. */
   const drawn = (w: number, h: number) => {
     const sp = paramSpaceOf(picturing, { w, h });
-    const out: Uint8Array[] = [];
+    const out: Int16Array[] = [];
     let none = 0;
     for (let i = 0; i < 200; i++) {
       const g = samplePicture(picturing.deal.sample, sp, randomNew(`pic-${i}`));
@@ -563,7 +563,7 @@ describe("an answer sampled as a picture", () => {
   it("draws none where a row or column over two squares is all one value", () => {
     const { sp, pictures, none } = drawn(7, 5);
     expect(none).toBeGreaterThan(0);
-    const mixed = (cells: readonly number[], g: Uint8Array) =>
+    const mixed = (cells: readonly number[], g: Int16Array) =>
       cells.some((c) => g[c] !== g[cells[0]]);
     for (const g of pictures) {
       for (let y = 0; y < sp.h; y++)
@@ -614,7 +614,7 @@ describe("numbers dealt as a Latin square's, a shaded square's repeating one", (
     ]) {
       const sp = paramSpaceOf(numbering, { w, h });
       const nums = latinNumbers(
-        new Uint8Array(w * h).fill(2),
+        new Int16Array(w * h).fill(2),
         sp,
         1,
         randomNew(`latin-${w}x${h}`),

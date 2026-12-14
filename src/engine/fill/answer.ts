@@ -152,12 +152,12 @@ export interface AnswerReading<C> {
 export function answerOf<C>(
   module: SearchedFillModule<C>,
   board: FillBoard<C>,
-): Uint8Array | null {
+): Int16Array | null {
   if (searches(module)) {
     const found = answerSearched(module, board);
     return found.kind === "one" ? found.solution : null;
   }
-  const found = reached(board.dealt as object, (): Answer<Uint8Array> => {
+  const found = reached(board.dealt as object, (): Answer<Int16Array> => {
     const got = solveBoard(module, asDealt(board), module.tiers.length - 1);
     return got.verdict === "solved"
       ? { kind: "one", solution: got.values }
@@ -168,24 +168,24 @@ export function answerOf<C>(
 
 /** The answer the ladder reaches, keyed on a board's clues, which every state
  * of one game shares: the mistake check asks after every move. */
-const reached = answerCache<object, Uint8Array>();
+const reached = answerCache<object, Int16Array>();
 
 /** The answer a deal's `aux` holds: a base-36 digit a cell. */
 export const encodeAnswer = (values: ArrayLike<number>): string =>
   Array.from(values, (v) => v.toString(36)).join("");
 
-function decodeAnswer(aux: string, n: number): Uint8Array | null {
+function decodeAnswer(aux: string, n: number): Int16Array | null {
   if (aux.length !== n || !/^[0-9a-z]*$/.test(aux)) return null;
-  return Uint8Array.from(aux, (ch) => Number.parseInt(ch, 36));
+  return Int16Array.from(aux, (ch) => Number.parseInt(ch, 36));
 }
 
 /** The values the answer check reads: an open cell as `blank`, where the
  * reading has one. */
-function checked<C>(reading: AnswerReading<C>, board: FillBoard<C>): Uint8Array {
+function checked<C>(reading: AnswerReading<C>, board: FillBoard<C>): Int16Array {
   const { blank } = reading;
   return blank === null
     ? board.values
-    : Uint8Array.from(board.values, (v) => (v === 0 ? blank : v));
+    : Int16Array.from(board.values, (v) => (v === 0 ? blank : v));
 }
 
 export function status<C>(
@@ -204,7 +204,7 @@ export function status<C>(
 function squaresHold<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
-  g: Uint8Array,
+  g: Int16Array,
   placed: ArrayLike<number> | null,
 ): boolean {
   if (placed === null) return true;
@@ -226,7 +226,7 @@ function squareMasks<C>(module: FillModule<C>, placed: ArrayLike<number>): Uint8
 function squareMistakes<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
-  answer: Uint8Array,
+  answer: Int16Array,
 ): FillMistake[] {
   const { squares } = board;
   if (squares === null) return [];
@@ -247,7 +247,7 @@ function squareMistakes<C>(
 function fillWith<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
-  answer: Uint8Array,
+  answer: Int16Array,
 ): Edit {
   if (module.play?.spans !== undefined) return fillSpans(board, answer);
   const set: number[] = [];
@@ -344,7 +344,7 @@ export function findMistakes<C>(
 function tieMistakes<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
-  answer: Uint8Array,
+  answer: Int16Array,
 ): FillMistake[] {
   const { tie } = board;
   if (tie === null) return [];
@@ -362,7 +362,7 @@ function tieMistakes<C>(
 function slotted<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
-  answer: Uint8Array,
+  answer: Int16Array,
   m: FillMistake,
 ): FillMistake {
   const names = module.play?.numbers?.features?.names;
@@ -377,7 +377,7 @@ function slotted<C>(
 function noteMistakes<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
-  answer: Uint8Array,
+  answer: Int16Array,
 ): FillMistake[] {
   const notes = board.pencil;
   if (notes === null) return [];

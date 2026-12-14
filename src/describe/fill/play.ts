@@ -454,6 +454,13 @@ export function playOf(
       );
     dotted = !isValueAt(means);
   }
+  if (p.sequence !== undefined) {
+    const kind = json.clues?.[p.sequence];
+    if (kind?.at !== "cell" || !isValueAt(parse(kind.means)))
+      throw new CompileError(
+        `play sequence: ${p.sequence} is not a clue at a cell meaning \`value(at) = v\``,
+      );
+  }
   const {
     links: _links,
     mirrored: _mirrored,

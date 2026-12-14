@@ -26,12 +26,12 @@ type Board = FillBoard<grouping.Dealt>;
 const game = fillGame("grouping", grouping);
 const TS = 48;
 
-function dealt(id: string, seed: string): { b: Board; answer: Uint8Array } {
+function dealt(id: string, seed: string): { b: Board; answer: Int16Array } {
   const p = game.decodeParams(id);
   const { desc, aux } = game.newDesc(p, randomNew(`grouping-${id}-${seed}`));
   return {
     b: game.newState(p, desc),
-    answer: Uint8Array.from(aux ?? "", (ch) => Number.parseInt(ch, 36)),
+    answer: Int16Array.from(aux ?? "", (ch) => Number.parseInt(ch, 36)),
   };
 }
 
@@ -84,7 +84,7 @@ describe("an answer drawn as a group's table", () => {
     for (const gens of [["CFEBAD", "BADCFE"], ["DCFEBA"]]) {
       const t = groupTable(6, gens);
       expect(t).not.toBeNull();
-      expect(isGroup(t as Uint8Array, 6), gens.join()).toBe(true);
+      expect(isGroup(t as Int16Array, 6), gens.join()).toBe(true);
     }
     // One transposition reaches two rows of three.
     expect(groupTable(3, ["BAC"])).toBeNull();

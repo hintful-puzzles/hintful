@@ -20,15 +20,9 @@ import { TileCache } from "../render/tile-cache.ts";
 import { perPlace } from "../solve/describe-runtime.ts";
 import type { FillMistake } from "./answer.ts";
 import type { BandGrid } from "./band.ts";
-import {
-  type Clues,
-  type FillBoard,
-  paramSpaceOf,
-  perValuesOf,
-  spaceOf,
-  topValue,
-} from "./board.ts";
+import { type Clues, type FillBoard, paramSpaceOf, spaceOf } from "./board.ts";
 import { countPressed, countRecords, countsAcross, countsLayout } from "./counts.ts";
+import { perValuesOf, topValue } from "./domain.ts";
 import { type FillParams, givenOf } from "./game-id.ts";
 import type { FillMove } from "./notes.ts";
 import { orderOf, viewedErrors, viewedMistakes, viewedStep, viewOf } from "./order.ts";

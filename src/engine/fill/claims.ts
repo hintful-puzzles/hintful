@@ -57,7 +57,7 @@ export interface Claims {
   /** The board's values with each wall of a claim not yet settled read as
    * none, where the square across is in no other claim and no finished
    * region. */
-  readonly values: Uint8Array;
+  readonly values: Int16Array;
 }
 
 /** Each board's claims, a board being immutable. */
@@ -104,7 +104,7 @@ function readClaims<C>(
   // A group walled off edge by edge is judged as the finished shade judges
   // it, its undecided edges inside read as none.
   const held = regionsHeld(
-    Uint8Array.from(g),
+    Int16Array.from(g),
     sp,
     (G) => oneRegion(G, sp, b.dealt),
     wall,
@@ -128,7 +128,7 @@ function readClaims<C>(
   }
   const standing = Uint8Array.from(of, (r) => stands[r]);
   if (!open) return { owner, settled, standing, values: g };
-  const values = Uint8Array.from(g);
+  const values = Int16Array.from(g);
   /** Whether the walls of square `c`'s group may be read as none from the
    * square `d` across: `c`'s is a claim not settled, and `d`'s is neither a
    * claim nor a region whose walls stand. */
@@ -150,7 +150,7 @@ export function claimedValues<C>(
   module: FillModule<C>,
   b: FillBoard<C>,
   space: () => GridSpace,
-): Uint8Array {
+): Int16Array {
   if (module.play?.claims === undefined) return b.values;
   return claimsOf(module, b, space())?.values ?? b.values;
 }

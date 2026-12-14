@@ -74,9 +74,9 @@ export function wallsOf(
   sample: WallsSample,
   sp: GridSpace,
   parts: Int32Array,
-): Uint8Array {
+): Int16Array {
   const { value, rest } = sample.walls;
-  const g = new Uint8Array(sp.edges.length);
+  const g = new Int16Array(sp.edges.length);
   for (const e of sp.edges)
     g[e] = parts[sp.edgeEnds[2 * e]] === parts[sp.edgeEnds[2 * e + 1]] ? rest : value;
   return g;
@@ -197,9 +197,9 @@ export interface SearchSample {
  * `latin_generate` draws one, folded to a domain whose top is `top`: each
  * value past it reads as `top`, so a line holds `1` to `top - 1` once and
  * `top` on the rest of its cells (upstream salad.c's, its empty squares). */
-export function sampleLatin(sp: GridSpace, rs: RandomState, top: number): Uint8Array {
+export function sampleLatin(sp: GridSpace, rs: RandomState, top: number): Int16Array {
   if (sp.w !== sp.h) throw new Error("sample latin: the board is not square");
-  return Uint8Array.from(latinGenerate(sp.w, rs), (v) => Math.min(v, top));
+  return Int16Array.from(latinGenerate(sp.w, rs), (v) => Math.min(v, top));
 }
 
 /** The tally's pieces (`FillTally`), each a straight run of `value` as long
@@ -223,9 +223,9 @@ export function samplePieces(
   h: number,
   counts: readonly number[],
   rs: RandomState | null,
-): Uint8Array | null {
+): Int16Array | null {
   const { value, rest } = sample.pieces;
-  const g = new Uint8Array(w * h);
+  const g = new Int16Array(w * h);
   const lay = (x: number, y: number, v: number) => {
     if (x >= 0 && y >= 0 && x < w && y < h && g[y * w + x] === 0) g[y * w + x] = v;
   };
@@ -311,7 +311,7 @@ export function samplePicture(
   sample: PictureSample,
   sp: GridSpace,
   rs: RandomState,
-): Uint8Array | null {
+): Int16Array | null {
   const { w, h } = sp;
   const n = w * h;
   const noise = new Float64Array(n);
@@ -335,7 +335,7 @@ export function samplePicture(
   if (w & h & 1) index += randomUpto(rs, 2);
   const threshold = index < n ? sorted[index] : f(sorted[n - 1] + 1);
   const { value, rest } = sample.picture;
-  const g = Uint8Array.from(smooth, (s) => (s >= threshold ? value : rest));
+  const g = Int16Array.from(smooth, (s) => (s >= threshold ? value : rest));
   const mixed = (len: number, at: (i: number) => number): boolean => {
     for (let i = 1; i < len; i++) if (g[at(i)] !== g[at(0)]) return true;
     return false;
@@ -392,16 +392,16 @@ export function sampleUniform(
   sample: UniformSample,
   n: number,
   top: number,
-  first: Uint8Array | null,
+  first: Int16Array | null,
   rs: RandomState,
-): Uint8Array {
+): Int16Array {
   const kept = new Set(sample.first === undefined ? [] : firstValues(sample.first));
   const values = Array.from({ length: top }, (_, i) => i + 1).filter(
     (v) => !kept.has(v),
   );
   if (values.length === 0)
     throw new Error("deal: a uniform sample with no value to lay");
-  const g = new Uint8Array(n);
+  const g = new Int16Array(n);
   for (let c = 0; c < n; c++)
     g[c] = first?.[c] ? first[c] : values[randomUpto(rs, values.length)];
   return g;
@@ -414,12 +414,12 @@ export interface OnceSample {
 }
 
 /** Every value from 1 to `top` once on `n` cells, in a random order. */
-export function sampleOnce(n: number, top: number, rs: RandomState): Uint8Array {
+export function sampleOnce(n: number, top: number, rs: RandomState): Int16Array {
   if (n !== top)
     throw new Error(`deal: every value once, ${top} of them, on ${n} cells`);
   const values = Array.from({ length: top }, (_, i) => i + 1);
   shuffle(values, rs);
-  return Uint8Array.from(values);
+  return Int16Array.from(values);
 }
 
 /** An answer the ladder builds: any value of a cell's domain, or `value`
@@ -538,9 +538,9 @@ export function sampleAnswer(
   sample: ScatterSample,
   sp: GridSpace,
   rs: RandomState,
-  kept: Uint8Array | null = null,
+  kept: Int16Array | null = null,
   elements: readonly number[] = sp.cells,
-): Uint8Array | null {
+): Int16Array | null {
   const n = elements.length;
   const { scatter, partner } = sample;
   if (
@@ -551,7 +551,7 @@ export function sampleAnswer(
       sample.noBareLine === true)
   )
     throw new Error("sample: only a cell keeps a distance, a partner or a line");
-  const g = new Uint8Array(n);
+  const g = new Int16Array(n);
   if (scatter.each === true) {
     if (scatter.apart !== undefined || partner !== undefined)
       throw new Error("sample: a value at each cell's chance keeps no distance");
@@ -634,7 +634,7 @@ export function sampleAnswer(
  * by side. */
 function restJoined(
   sp: GridSpace,
-  g: Uint8Array,
+  g: Int16Array,
   value: number,
   count: number,
 ): boolean {
@@ -676,7 +676,7 @@ export function sampleLines(
   sp: GridSpace,
   sizes: Readonly<Record<string, number>>,
   rs: RandomState,
-): Uint8Array | null {
+): Int16Array | null {
   const { w, h } = sp;
   const { value, apart } = sample.lines;
   const count = countOf(sample.lines.count, sizes);
@@ -718,7 +718,7 @@ export function sampleLines(
     return false;
   };
   if (!fill(0)) return null;
-  const g = new Uint8Array(w * h).fill(sample.rest);
+  const g = new Int16Array(w * h).fill(sample.rest);
   placed.forEach((row, y) => {
     for (const x of row) g[y * w + x] = value;
   });
@@ -748,7 +748,7 @@ export function sampleDominoes(
   sample: DominoSample,
   sp: GridSpace,
   rs: RandomState,
-): Uint8Array | null {
+): Int16Array | null {
   const beside = sp.adj4;
   const held = new Uint8Array(sp.cells.length);
   // A cell is free while neither it nor a cell beside it is held.
@@ -783,5 +783,5 @@ export function sampleDominoes(
     else held.set(was);
   }
   if (count === 0) return null;
-  return Uint8Array.from(held, (x) => (x === 1 ? sample.dominoes.value : sample.rest));
+  return Int16Array.from(held, (x) => (x === 1 ? sample.dominoes.value : sample.rest));
 }

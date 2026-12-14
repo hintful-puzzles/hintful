@@ -555,13 +555,14 @@ function domainBound(d: Description): string | null {
 
 /** The number the answer's domain ends at where it is `range(a, k)` of a
  * number (Map's four colors), of sizes the board fixes (Bridges' `maxb +
- * 1`), or of a region's size (Seismic's `|cells(area(c))|`, up to the
+ * 1`), of the board's squares (`|cells|`, `boardCells`), or of a region's size (Seismic's `|cells(area(c))|`, up to the
  * `regionCells` the board deals), which a board's values reach whatever its
  * order; `0` elsewhere. */
 function domainEnd(
   d: Description,
   fixed: ReadonlyMap<string, number> = new Map(),
   regionCells = 0,
+  boardCells = 0,
 ): number {
   // A domain stated as the values of a range that pass a test (Rome's goal,
   // a value no arrow is) ends where the range does.
@@ -573,6 +574,7 @@ function domainEnd(
   const value = (x: Expr): number | null => {
     if (x.k === "num") return x.v;
     if (x.k === "name") return fixed.get(x.name) ?? null;
+    if (x.k === "size" && x.of.k === "name" && x.of.name === "cells") return boardCells;
     // A region's size is at most the most cells a dealt region holds.
     if (x.k === "size" && x.of.k === "call" && x.of.fn === "cells") return regionCells;
     if (x.k !== "bin" || !["+", "-", "*"].includes(x.op)) return null;
@@ -599,7 +601,7 @@ function makeBoard(
   // its domain's, and its marks' are counted apart (`MARK_TOP`).
   const top = sp.tiling
     ? Math.max(2, d === undefined ? 0 : domainEnd(d))
-    : Math.max(order, d === undefined ? 0 : domainEnd(d, fixed, cells));
+    : Math.max(order, d === undefined ? 0 : domainEnd(d, fixed, cells, n));
   // A count wider than the board (Mines' mines) is one unknown, which is
   // every value it can take at once: its worlds' union.
   const sizes = new Map<string, Nx>(fixed);

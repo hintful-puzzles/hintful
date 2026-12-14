@@ -20,7 +20,8 @@ import {
   isEraseKey,
   isMouseDown,
 } from "../input/pointer.ts";
-import { domainMask, type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import { domainMask } from "./domain.ts";
 import type { FillMove } from "./notes.ts";
 import type { FillUi } from "./play.ts";
 

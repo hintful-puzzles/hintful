@@ -28,8 +28,8 @@ export interface GroupSample {
  * row reached to the row of the element it maps the row's first to. `null`
  * where the rows reached do not fill the table.
  */
-export function groupTable(order: number, gens: readonly string[]): Uint8Array | null {
-  const t = new Uint8Array(order * order);
+export function groupTable(order: number, gens: readonly string[]): Int16Array | null {
+  const t = new Int16Array(order * order);
   for (let i = 0; i < order; i++) t[i] = i + 1;
   const queue = [1];
   for (let qh = 0; qh < queue.length; qh++) {
@@ -59,7 +59,7 @@ export function sampleGroup(
   sp: GridSpace,
   rs: RandomState,
   hidden: boolean,
-): { g: Uint8Array; blank: readonly number[] } {
+): { g: Int16Array; blank: readonly number[] } {
   const n = sp.w;
   const groups = sample.group.tables[String(n)];
   if (sp.h !== n || groups === undefined)
@@ -71,7 +71,7 @@ export function sampleGroup(
   const rest = perm.slice(start);
   shuffle(rest, rs);
   perm.splice(start, rest.length, ...rest);
-  const g = new Uint8Array(n * n);
+  const g = new Int16Array(n * n);
   for (let i = 0; i < n; i++)
     for (let j = 0; j < n; j++)
       g[perm[i] * n + perm[j]] = perm[table[i * n + j] - 1] + 1;

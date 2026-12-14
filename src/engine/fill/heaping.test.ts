@@ -130,7 +130,7 @@ describe("a selection the player gathers", () => {
   /** A 4x4 board, empty but for a given 2 at square 1. */
   const board = (): Board => {
     const b = dealt("4x4de", "select").b;
-    const values = new Uint8Array(16);
+    const values = new Int16Array(16);
     const fixed = new Uint8Array(16);
     values[1] = 2;
     fixed[1] = 1;
@@ -223,7 +223,7 @@ describe("walls and a finished shade read off the values", () => {
   /** A 4x2 board holding `values`, by row. */
   const holding = (values: readonly number[]): Board => ({
     ...dealt("4x2de", "walls").b,
-    values: Uint8Array.from(values),
+    values: Int16Array.from(values),
   });
   // prettier-ignore
   const b = holding([2, 2, 3, 0, 1, 0, 0, 0]);

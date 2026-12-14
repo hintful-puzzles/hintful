@@ -7,7 +7,7 @@
  */
 
 import type { DifficultyVerdict } from "../contract/difficulty.ts";
-import { CellMarks } from "../solve/cell-marks.ts";
+import { CellMarks, WideCellMarks } from "../solve/cell-marks.ts";
 import type { FiringTally } from "../solve/deduction-fixpoint.ts";
 import {
   blocks,
@@ -36,6 +36,7 @@ import {
 import { LATIN_LIBRARY } from "../solve/latin.ts";
 import { readBeside } from "./alone.ts";
 import { claimedValues } from "./claims.ts";
+import { domainMask, elementsOf, onlyValues, wideMost, wideOf } from "./domain.ts";
 import { aimedKind, type FillDeal } from "./game-id.ts";
 import { partsStore } from "./parts.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
@@ -112,6 +113,12 @@ export interface FillModule<C> {
   /** The values element `c` of the answer's sort may hold, as a bitmask
    * (bit `d`). */
   domainOf(sp: GridSpace, cl: C, c: number): number;
+  /** Where the answer's values pass what a mask holds (`wide: true`):
+   * `domainOf` answers for none, `holds` says whether element `c` may hold
+   * `d`, and `mostAt` the most it may. */
+  readonly wideDomain?: boolean;
+  domainHolds?(sp: GridSpace, cl: C, c: number, d: number): boolean;
+  domainMost?(sp: GridSpace, cl: C, c: number): number;
   /** Where the answer has a value a unit may hold more than once (Salad's
    * empty square): it, and how many times each unit holds it. */
   repeatOf?(sp: GridSpace, cl: C): { readonly value: number; readonly times: number };
@@ -234,13 +241,13 @@ export function boardSizeOf<C>(
 export function washedValues<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
-): Uint8Array {
+): Int16Array {
   const { washed } = module;
   const secondary = module.play?.secondary;
   const values = claimedValues(module, board, () => spaceOf(module, board));
   if (washed === undefined || secondary === undefined) return values;
   const sp = spaceOf(module, board);
-  return Uint8Array.from(values, (v, c) =>
+  return Int16Array.from(values, (v, c) =>
     v === 0 && washed(values, sp, board.dealt, c) ? secondary : v,
   );
 }
@@ -249,7 +256,7 @@ export function washedValues<C>(
  * of a claim not yet settled as none (`claims.ts`), each open washed cell as
  * the secondary value, and each open edge inside a closed group as none
  * ({@link heldValues}). */
-export function ruledValues<C>(module: FillModule<C>, board: FillBoard<C>): Uint8Array {
+export function ruledValues<C>(module: FillModule<C>, board: FillBoard<C>): Int16Array {
   if (module.play?.spans !== undefined) return spanReading(module, board).values;
   return heldValues(module, board, washedValues(module, board));
 }
@@ -289,7 +296,7 @@ export function heldValues<C, G extends Uint8Array | Int8Array | Int16Array>(
   module: FillModule<C>,
   board: FillBoard<C>,
   g: G,
-): G | Uint8Array {
+): G | Int16Array {
   const { oneRegion } = module;
   const wall = module.play?.primary;
   const none = module.play?.secondary;
@@ -302,7 +309,7 @@ export function heldValues<C, G extends Uint8Array | Int8Array | Int16Array>(
     const sp = spaceOf(module, board);
     const { exitsOf } = module;
     return linesHeld(
-      Uint8Array.from(g),
+      Int16Array.from(g),
       sp,
       (v) => isLineValue(module.play ?? {}, v),
       none,
@@ -317,7 +324,7 @@ export function heldValues<C, G extends Uint8Array | Int8Array | Int16Array>(
   if (!g.includes(0)) return g;
   const sp = spaceOf(module, board);
   return regionsHeld(
-    Uint8Array.from(g),
+    Int16Array.from(g),
     sp,
     (G) => oneRegion(G, sp, board.dealt),
     wall,
@@ -333,7 +340,7 @@ export function decidedValues<C, G extends Uint8Array | Int8Array | Int16Array>(
   module: FillModule<C>,
   board: FillBoard<C>,
   g: G,
-): G | Uint8Array | null {
+): G | Int16Array | null {
   const held = heldValues(module, board, g);
   return held.includes(0) ? null : held;
 }
@@ -394,7 +401,7 @@ export interface FillBoard<C> {
   /** Each element's value, the description's, 0 where it has none: an
    * element of the answer's sort (`elementsOf`), numbered as the space
    * numbers it. */
-  readonly values: Uint8Array;
+  readonly values: Int16Array;
   /** 1 where the element's domain leaves it one value, placed as the board
    * is dealt: no edit changes it. */
   readonly fixed: Uint8Array;
@@ -441,28 +448,6 @@ export interface SpaceOf {
   readonly h: number;
   readonly dealt: unknown;
   readonly variations: readonly string[];
-}
-
-/** The largest value a board on the space `sp` dealt `dealt` holds: the
- * top of its domain over every cell. */
-export function topValue<C>(module: FillModule<C>, sp: GridSpace, dealt: C): number {
-  let mask = 0;
-  for (const c of sp.cells) mask |= module.domainOf(sp, dealt, c);
-  return 31 - Math.clz32(mask);
-}
-
-/** The values a clue one a value is dealt for at each element on a board
- * dealt `dealt` (the desc's `values`), 0 where no kind is one a value: the
- * largest a kind lists (`per: [1, 3]`), where each lists its own, which the
- * params alone give where the domain reads the dealt partition (Magnets'
- * lone square); else the domain's top, a size's, so the sizes alone give
- * it. */
-export function perValuesOf<C>(module: FillModule<C>, sp: GridSpace, dealt: C): number {
-  const kinds = module.deal?.perValue;
-  if (kinds === undefined) return 0;
-  const lists = kinds.map((k) => module.deal?.perOf?.[k]);
-  if (lists.every((l) => l !== undefined)) return Math.max(...lists.flat());
-  return topValue(module, sp, dealt);
 }
 
 /** Each module's units by the variations on, kept, since a space is found
@@ -556,17 +541,6 @@ export const paramSpaceOf = <C>(
     variations: p.variations ?? [],
   });
 
-/** The elements of `sp` the answer's values sit on, by the module's sort. */
-export const elementsOf = (
-  module: { readonly answerSort: "cell" | "edge" },
-  sp: GridSpace,
-): readonly number[] => (module.answerSort === "edge" ? sp.edges : sp.cells);
-
-/** The bits `mask` holds one of, as that value, or 0 where it holds more or
- * none. */
-const onlyValue = (mask: number): number =>
-  mask !== 0 && (mask & (mask - 1)) === 0 ? 31 - Math.clz32(mask) : 0;
-
 /** A fresh `w` by `h` board on the clues `dealt` with `variations` on, each
  * element its domain leaves one value, and each cell the `play.dealt` kind
  * sits at, holding it. */
@@ -579,10 +553,11 @@ export function newBoard<C>(
 ): FillBoard<C> {
   const sp = describedSpace(module.units, w, h, [], module.edgeGeometry);
   const elements = elementsOf(module, sp);
-  const values = new Uint8Array(elements.length);
+  const values = new Int16Array(elements.length);
+  const oneValue = onlyValues(module, sp, dealt);
   const fixed = new Uint8Array(elements.length);
   for (const c of elements) {
-    const only = onlyValue(module.domainOf(sp, dealt, c));
+    const only = oneValue(c);
     if (only === 0) continue;
     // A square with one square to link to is the player's to link; only one
     // that links nowhere is held from the start.
@@ -591,7 +566,7 @@ export function newBoard<C>(
     values[c] = only;
     fixed[c] = 1;
   }
-  const kind = module.play?.dealt;
+  const kind = module.play?.dealt ?? module.play?.sequence;
   if (kind !== undefined) {
     const given = dealt[kind as keyof C] as ClueList;
     given.at.forEach((c, k) => {
@@ -636,7 +611,7 @@ export function newBoard<C>(
 export function asDealt<C>(board: FillBoard<C>): FillBoard<C> {
   return {
     ...board,
-    values: Uint8Array.from(board.values, (v, c) => (board.fixed[c] ? v : 0)),
+    values: Int16Array.from(board.values, (v, c) => (board.fixed[c] ? v : 0)),
     mark: new Int32Array(board.mark.length).fill(-1),
     pencil: board.pencil === null ? null : new Int32Array(board.pencil.length),
     limits: board.limits === null ? null : new Uint8Array(board.limits.length),
@@ -653,13 +628,6 @@ export function asDealt<C>(board: FillBoard<C>): FillBoard<C> {
   };
 }
 
-/** Every value any element of the board may hold, as a bitmask. */
-export function domainMask<C>(module: FillModule<C>, sp: GridSpace, dealt: C): number {
-  let mask = 0;
-  for (const c of elementsOf(module, sp)) mask |= module.domainOf(sp, dealt, c);
-  return mask;
-}
-
 /** The ladder's marks on the board's values and marks, copied, whether they
  * hold of the board's clues, and the ladder's rungs. A value on the board
  * runs the techniques that run on placing, unrecorded, as one the ladder
@@ -674,14 +642,19 @@ export function marksOf<C>(
   const values = claimedValues(module, board, () => sp).slice();
   const narrow =
     module.play?.spans === undefined ? null : holdSpans(module, board, values);
-  const marks = new CellMarks(
-    sp,
-    domainMask(module, sp, board.dealt),
-    values,
-    module.repeatOf?.(sp, board.dealt) ?? null,
-    module.answerSort,
-    module.edgeMarkOn === "cell" ? "cell" : undefined,
-  );
+  const marks =
+    module.wideDomain === true
+      ? new WideCellMarks(sp, wideMost(module, sp, board.dealt), values, (c, d) =>
+          wideOf(module).holds(sp, board.dealt, c, d),
+        )
+      : new CellMarks(
+          sp,
+          domainMask(module, sp, board.dealt),
+          values,
+          module.repeatOf?.(sp, board.dealt) ?? null,
+          module.answerSort,
+          module.edgeMarkOn === "cell" ? "cell" : undefined,
+        );
   const { entries, placing, striking } = ladderOf(module, board);
   marks.placing = placing;
   marks.striking = striking;
@@ -696,7 +669,11 @@ export function marksOf<C>(
     board.tie?.forEach((tied, e) => {
       if (tied === 1) marks.edgeCands[e] &= 1 << tie.value;
     });
-  const ok = marks.seed(values, (c) => module.domainOf(sp, board.dealt, c));
+  // A wide domain's marks are seeded by what they were made with.
+  const ok = marks.seed(
+    values,
+    module.wideDomain === true ? undefined : (c) => module.domainOf(sp, board.dealt, c),
+  );
   marks.marked.set(board.mark);
   narrow?.(marks.cands);
   // A square an arrow's clue sits in the middle of has nothing to aim at, so
@@ -714,7 +691,7 @@ export function marksOf<C>(
  * it reached. */
 export interface Solved {
   readonly verdict: DifficultyVerdict;
-  readonly values: Uint8Array;
+  readonly values: Int16Array;
   readonly mark: Int32Array;
 }
 
@@ -732,7 +709,7 @@ export function solveBoard<C>(
   const { marks, ok, entries } = marksOf(module, board);
   const out = (verdict: DifficultyVerdict, values = marks.grid): Solved => ({
     verdict,
-    values: Uint8Array.from(values),
+    values: Int16Array.from(values),
     mark: marks.marked.slice(),
   });
   if (!ok) return out("impossible");

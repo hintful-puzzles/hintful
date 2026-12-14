@@ -154,7 +154,7 @@ export function violationCheck(
     const has =
       domain.mask === "domainOf"
         ? env.wide
-          ? "domainOf(sp, cl, x, held)"
+          ? "domainHolds(sp, cl, x, held)"
           : "(domainAt(x) >> held) & 1"
         : `(${domain.mask} >> held) & 1`;
     out.emit(

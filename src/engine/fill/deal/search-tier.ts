@@ -15,7 +15,7 @@ import type { DealContext } from "./context.ts";
 import type { Hide } from "./hide.ts";
 
 /** A draw for tier `tier`: its answer and every clue it shows. */
-export type Draw<C> = (tier: number) => { g: Uint8Array; clues: C } | null;
+export type Draw<C> = (tier: number) => { g: Int16Array; clues: C } | null;
 
 /**
  * Which try of a search tier's deal starts from every clue and not from a
@@ -48,7 +48,7 @@ export function dealEveryClue<C extends Clues<C>>(
 ): { desc: string; aux: string } {
   const { module, p, finishes, board } = cx;
   const top = p.diff - 1;
-  const got = dealUnreasonable<{ g: Uint8Array; clues: C }>({
+  const got = dealUnreasonable<{ g: Int16Array; clues: C }>({
     label: `fill: ${module.tiers[p.diff]} deal (${p.w}x${p.h})`,
     draw: () => draw(p.diff),
     deduced: (b) => finishes(b.clues, top),
@@ -72,7 +72,7 @@ export function dealStripped<C extends Clues<C>>(
   if (cx.hide.kind === null) throw new Error("deal: a search tier hides no clue");
   const top = p.diff - 1;
   let draws = 0;
-  let answer: Uint8Array = new Uint8Array(0);
+  let answer: Int16Array = new Int16Array(0);
   type Held = { all: C; shown: number[] };
   const held = (b: Held): C => keeping(b.all, b.shown);
   const got = dealUnreasonable<Held>({

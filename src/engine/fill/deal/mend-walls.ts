@@ -44,14 +44,14 @@ export function mendedWalls<C extends Clues<C>>(
   sample: WallsSample,
   cx: DealContext<C>,
   drawn: Int32Array,
-): Uint8Array {
+): Int16Array {
   const { module, sp, given, board, rs } = cx;
   if (sp.cells.length !== sp.w * sp.h)
     throw new Error("deal: a mend divides again on a board with holes");
   const tier = cx.hide.lowest;
   /** The edges the ladder leaves undecided on answer `g`'s board, every
    * clue shown, but those inside a region it has closed. */
-  const undecided = (g: Uint8Array): number[] => {
+  const undecided = (g: Int16Array): number[] => {
     const b = board(module.deriveClues(g, sp, {}, given));
     const got = solveBoard(module, b, tier);
     if (got.verdict === "solved") return [];

@@ -25,9 +25,9 @@ export function fullAnswer(
   sample: ThinnedSample,
   sp: GridSpace,
   rs: RandomState,
-): Uint8Array {
+): Int16Array {
   const { w, h } = sp;
-  const g = new Uint8Array(sp.edges.length).fill(sample.rest);
+  const g = new Int16Array(sp.edges.length).fill(sample.rest);
   const draw = (a: number, b: number): void => {
     g[sp.edgeOf(a, b)] = sample.thinned.value;
   };
@@ -50,7 +50,7 @@ function thin(
   { value }: ThinnedSample["thinned"],
   rest: number,
   sp: GridSpace,
-  g: Uint8Array,
+  g: Int16Array,
   rs: RandomState,
   keeps: () => boolean,
 ): void {
@@ -74,20 +74,20 @@ export function dealThinned<C extends Clues<C>>(
   draw: Draw<C>,
 ): { desc: string; aux: string } {
   const { module, deal, p, sp, rs, finishes, board } = cx;
-  const derive = (g: Uint8Array): C => module.deriveClues(g, sp, {}, cx.given);
-  const dealtAs = (g: Uint8Array) => ({
+  const derive = (g: Int16Array): C => module.deriveClues(g, sp, {}, cx.given);
+  const dealtAs = (g: Int16Array) => ({
     desc: encodeDesc(module, deal, sp, derive(g)),
     aux: encodeAnswer(g),
   });
-  const strip = (g: Uint8Array, keeps: () => boolean): void =>
+  const strip = (g: Int16Array, keeps: () => boolean): void =>
     thin(sample.thinned, sample.rest, sp, g, rs, keeps);
 
   if (searches(module) && p.diff === module.tiers.length - 1) {
-    const answer = (g: Uint8Array) =>
+    const answer = (g: Int16Array) =>
       searchAgainst(module, board(derive(g)), g, DEALING_BUDGET);
     // Thinned as it is drawn: the full answer's board may have several
     // answers where the board thinned from it has one.
-    const got = dealUnreasonable<Uint8Array>({
+    const got = dealUnreasonable<Int16Array>({
       label: `fill: ${module.tiers[p.diff]} deal (${p.w}x${p.h})`,
       draw: () => {
         const g = draw(p.diff)?.g ?? null;

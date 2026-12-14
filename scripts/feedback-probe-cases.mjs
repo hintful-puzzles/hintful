@@ -4220,6 +4220,31 @@ export const MODULES = [
       },
     ],
   },
+  // A wide domain: the values past what a mask holds.
+  {
+    module: "src/engine/fill/domain.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "onlyValues",
+        why: "a square with several values left is dealt holding one",
+        find: "if (only !== 0) return 0;",
+        replace: "if (only !== 0) return only;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/board.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "marksOf",
+        why: "a square's marks hold no value past what a mask holds",
+        find: "wideOf(module).holds(sp, board.dealt, c, d),",
+        replace: "d < 32 && wideOf(module).holds(sp, board.dealt, c, d),",
+      },
+    ],
+  },
   {
     module: "src/engine/fill/line-room.ts",
     testedVia: [

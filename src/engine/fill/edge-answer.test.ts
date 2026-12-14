@@ -27,7 +27,6 @@ import type { DrawOp } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { type AnswerReading, encodeAnswer } from "./answer.ts";
 import {
-  elementsOf,
   type FillBoard,
   marksOf,
   newBoard,
@@ -37,6 +36,7 @@ import {
 import { fillInput } from "./buttons.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc } from "./desc.ts";
+import { elementsOf } from "./domain.ts";
 import { elementAtPoint, pointOfElement } from "./edge-target.ts";
 import { applyEdit, type Edit } from "./edit.ts";
 import { fillGame } from "./game.ts";
@@ -49,15 +49,15 @@ const LINE = 1;
 const NONE = 2;
 
 /** A 3 by 3 board whose numbers are those `answer` deals. */
-function dealtOn(answer: (sp: ReturnType<typeof paramSpaceOf>) => Uint8Array) {
+function dealtOn(answer: (sp: ReturnType<typeof paramSpaceOf>) => Int16Array) {
   const sp = paramSpaceOf(lacing, { w: 3, h: 3 });
   const g = answer(sp);
   return { g, board: newBoard(lacing, 3, 3, lacing.deriveClues(g, sp)) };
 }
 
 /** The lines round the rim of the board, and none inside. */
-const ring = (sp: ReturnType<typeof paramSpaceOf>): Uint8Array =>
-  Uint8Array.from(sp.edges, (e) => {
+const ring = (sp: ReturnType<typeof paramSpaceOf>): Int16Array =>
+  Int16Array.from(sp.edges, (e) => {
     const [a, b] = [sp.edgeEnds[2 * e], sp.edgeEnds[2 * e + 1]];
     return a === 4 || b === 4 ? NONE : LINE;
   });
@@ -100,7 +100,7 @@ describe("an answer on the edges", () => {
         space: (b) => paramSpaceOf(lacing, b),
       },
     };
-    const text = (values: Uint8Array) =>
+    const text = (values: Int16Array) =>
       textFormat(reading, { ...board, values }).split("\n");
     expect(text(g)).toEqual([
       "+---+---+---+",

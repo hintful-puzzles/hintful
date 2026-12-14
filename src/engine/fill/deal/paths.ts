@@ -43,7 +43,7 @@ import { rulesHeld } from "./rules-held.ts";
 /** Paths as laid on a board, and the edits a deal makes to them. */
 export interface Laid<C> {
   /** The answer they make, a value an edge. */
-  answer(): Uint8Array;
+  answer(): Int16Array;
   /** The clue kinds the sample lays itself. */
   own(): Partial<C>;
   /** Cut or number where the lowest tier stops short until it finishes the
@@ -70,7 +70,7 @@ function laidClues<C extends Clues<C>>(cx: DealContext<C>, laid: Laid<C>): C {
 function leftOpen<C extends Clues<C>>(
   cx: DealContext<C>,
   laid: Laid<C>,
-): Uint8Array | null {
+): Int16Array | null {
   const { verdict, values } = solveBoard(cx.module, cx.board(laidClues(cx, laid)), 0);
   return verdict === "solved" ? null : values;
 }
@@ -85,7 +85,7 @@ interface On<C extends Clues<C>> {
 }
 
 /** The numbers `at` holds, one a cell, as the sample's kind of clue. */
-function numberList<C extends Clues<C>>({ cx, sample }: On<C>, at: Uint8Array) {
+function numberList<C extends Clues<C>>({ cx, sample }: On<C>, at: Int16Array) {
   const cells = cx.sp.cells.filter((c) => at[c] !== 0);
   const most = cells.reduce((m, c) => Math.max(m, at[c]), 0);
   const limit = cx.module.clueMax[sample.paths.number as keyof C];
@@ -106,7 +106,7 @@ function joinedPaths<C extends Clues<C>>(on: On<C>, start: readonly Path[]): Lai
   let paths = [...start];
   const laid: Laid<C> = {
     answer() {
-      const values = new Uint8Array(cx.sp.edges.length).fill(sample.rest);
+      const values = new Int16Array(cx.sp.edges.length).fill(sample.rest);
       for (const path of paths)
         for (let k = 1; k < path.length; k++)
           values[edge(path[k - 1], path[k])] = sample.paths.value;
@@ -117,7 +117,7 @@ function joinedPaths<C extends Clues<C>>(on: On<C>, start: readonly Path[]): Lai
       const ends = paths
         .map((p) => [p[0], p[p.length - 1]] as const)
         .sort((x, y) => Math.min(...x) - Math.min(...y));
-      const at = new Uint8Array(cx.sp.cells.length);
+      const at = new Int16Array(cx.sp.cells.length);
       ends.forEach(([s, t], k) => {
         at[s] = at[t] = k + 1;
       });
@@ -200,12 +200,12 @@ function singlePath<C extends Clues<C>>(on: On<C>, line: readonly number[]): Lai
   const up = new Set(walls);
   const laid: Laid<C> = {
     answer() {
-      const values = new Uint8Array(cx.sp.edges.length).fill(sample.rest);
+      const values = new Int16Array(cx.sp.edges.length).fill(sample.rest);
       for (const e of taken) values[e] = sample.paths.value;
       return values;
     },
     own() {
-      const at = new Uint8Array(cx.sp.cells.length);
+      const at = new Int16Array(cx.sp.cells.length);
       let n = 0;
       line.forEach((c, k) => {
         if (marks.has(k)) at[c] = ++n;

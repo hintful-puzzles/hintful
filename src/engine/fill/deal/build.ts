@@ -64,11 +64,11 @@ export function buildAnswer<C extends Clues<C>>(
   draw: number,
   tier: number,
   divided: Grown,
-): Uint8Array | typeof DEAD_END | null {
+): Int16Array | typeof DEAD_END | null {
   const { first } = sample;
   const start =
     first === undefined
-      ? new Uint8Array(sp.cells.length)
+      ? new Int16Array(sp.cells.length)
       : firstLaid(first, deal, p, rs, draw);
   const derived = module.deriveClues(
     start,
@@ -188,7 +188,7 @@ export function buildAnswer<C extends Clues<C>>(
     open.filter((c) => marks.grid[c] === build?.value).length < least * open.length
   )
     return null;
-  return Uint8Array.from(marks.grid);
+  return Int16Array.from(marks.grid);
 }
 
 /** The most cells a build on these params gives its fallback value. */

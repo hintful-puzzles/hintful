@@ -21,7 +21,7 @@ import { oneKindEach } from "./one-kind.ts";
 /** The draw a step works on: its answer, the board's units with the
  * partitions dealt, and the tier it is dealt for. */
 interface DrawAt {
-  readonly g: Uint8Array;
+  readonly g: Int16Array;
   readonly on: GridSpace;
   readonly tier: number;
 }
@@ -46,7 +46,7 @@ export function withLatin<C extends Clues<C>>(
   clues: C,
   deal: FillDeal,
   sp: GridSpace,
-  g: Uint8Array,
+  g: Int16Array,
   rs: RandomState,
 ): C {
   const { latin } = deal;

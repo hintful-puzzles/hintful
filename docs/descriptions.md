@@ -633,6 +633,11 @@ description author acts on:
   `{ring square: …}`. Its deal grows one path through the board
   (`sample: { trail }`), and the ID's `each` segment writes every square's
   arrow with its number where it has one.
+- **A board numbered along one path says `play.sequence`** (the `winding`
+  fixture), naming the clue kind of the numbers given, each dealt fixed on its
+  square. The fill board holds values past a mask's on a `wide: true` domain,
+  so a path may number every square of any size. Nothing draws or plays one
+  yet.
 - **A board may be any tiling** (`space: { tiling: true }`, Loopy's): the
   cells are its dots, the answer sits on its edges, and `faces` and
   `angles` are sorts, so a clue sits on a face. An angle is two edges side
@@ -1234,9 +1239,10 @@ the search above the ladder is the fill engine's, not the marks'.
 - **A domain may be a cell's.** Where the answer's domain reads `c`
   (Seismic's `range(1, |cells(area(c))|)`), the module exports `domainOf`,
   `CellMarks.seed` starts each cell from it, and `domain` alone is refused
-  in a technique. A wide domain's `domainOf` says whether a cell may hold a
-  value, and the game keeps its marks in `WideCellMarks`, which seeds each
-  cell by asking it of every value and keeps its candidates in words.
+  in a technique. A wide domain's module exports `domainHolds`, whether a
+  cell may hold a value, and `domainMost`, and its marks are
+  `WideCellMarks`, which seed each cell by asking it of every value and keep
+  its candidates in words. Its `domainOf` throws.
   An edge's domain may read `c` too, and its clues: Galaxies keeps the wall
   off an edge between two squares under one dot (`end1(c) in cells(at(q))`).
   An element whose domain holds one value is dealt fixed, as a given is,

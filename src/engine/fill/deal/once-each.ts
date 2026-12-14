@@ -38,7 +38,7 @@ const WORSE_BY = 2;
 
 /** Each cell's part of the answer `g`, the walls `sample` paints: the cells
  * its `rest` edges join. */
-export function partsOf(sample: WallsSample, sp: GridSpace, g: Uint8Array): number[][] {
+export function partsOf(sample: WallsSample, sp: GridSpace, g: Int16Array): number[][] {
   const dsf = new Dsf(sp.cells.length);
   for (const e of sp.edges)
     if (g[e] === sample.walls.rest)
@@ -69,7 +69,7 @@ export function partsOf(sample: WallsSample, sp: GridSpace, g: Uint8Array): numb
 export function onceEachDealt<C extends Clues<C>>(
   cx: DealContext<C>,
   sample: WallsSample,
-  g: Uint8Array,
+  g: Int16Array,
   clues: C,
   kind: string,
 ): C | null {
@@ -78,7 +78,7 @@ export function onceEachDealt<C extends Clues<C>>(
   const least = cx.deal.least?.[kind] ?? 0;
   const parts = partsOf(sample, sp, g);
   const partOf = new Int32Array(n);
-  const v = new Uint8Array(n);
+  const v = new Int16Array(n);
   for (const [i, cells] of parts.entries()) {
     const order = cells.map((_, j) => least + j);
     shuffle(order, rs);
@@ -94,7 +94,7 @@ export function onceEachDealt<C extends Clues<C>>(
    * from nothing: the values it reached,
    * the edges between two parts it left undecided, and the cells whose clue
    * a firing read. */
-  const run = (from: Uint8Array | null) => {
+  const run = (from: Int16Array | null) => {
     const b = cx.board(dealt());
     const got = readingRun(module, from === null ? b : { ...b, values: from }, tier, [
       kind,
@@ -278,7 +278,7 @@ export function onceEachDealt<C extends Clues<C>>(
 export function insideExchanges<C extends Clues<C>>(
   cx: DealContext<C>,
   sample: WallsSample,
-  g: Uint8Array,
+  g: Int16Array,
 ): Exchange[] {
   const out: Exchange[] = [];
   for (const cells of partsOf(sample, cx.sp, g))

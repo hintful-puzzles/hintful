@@ -23,9 +23,9 @@ import {
   type FillBoard,
   type FillModule,
   listOf,
-  perValuesOf,
   spaceOf,
 } from "./board.ts";
+import { perValuesOf } from "./domain.ts";
 
 /** Which values' clues a margin draws before each line's start, the
  * furthest out first, and which past its end, the nearest first: a value

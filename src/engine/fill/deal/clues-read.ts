@@ -37,7 +37,7 @@ export function readingRun<C extends Clues<C>>(
   board: FillBoard<C>,
   cap: number,
   kinds: readonly string[],
-): { read: ReadonlySet<number>; values: Uint8Array; impossible: boolean } {
+): { read: ReadonlySet<number>; values: Int16Array; impossible: boolean } {
   const offsets = offsetsOf(board.dealt, kinds);
   const lists = kinds.map((k) => board.dealt[k as keyof C] as ClueList);
   const reads = module.techniques as unknown as Readonly<
@@ -82,5 +82,5 @@ export function readingRun<C extends Clues<C>>(
       return 0;
     }),
   );
-  return { read, values: Uint8Array.from(marks.grid), impossible };
+  return { read, values: Int16Array.from(marks.grid), impossible };
 }

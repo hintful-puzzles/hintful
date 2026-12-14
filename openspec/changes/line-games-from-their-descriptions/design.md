@@ -389,6 +389,26 @@ born board brings the engine's own behavior (a "Clues left" line, Solve
 and Hint writing crosses, a boxed text copy), which is consistency and is
 listed at the flip.
 
+### 6. Ascent's planner is an engine module over the description's readings
+
+Read 2026-12-13 (`ascent/hint.ts`, `hint-edges.ts`, `premises.ts`). Every
+step places a number from the numbers on the board alone, and its sentences
+are already the description's `steps`. Three parts:
+
+- **Readings**: a few of the ladder's striking techniques run on the board,
+  then one placing technique asked of the result. Which techniques make each
+  reading, and which place, is all the planner names of the description, so
+  `play.sequence` states them.
+- **Sequence reasoning no formula states**: runs of missing numbers, their
+  routes (the whole-run step), the squares no other run reaches, the premises
+  a number must be near. These read only a numbered path, a set of neighbors
+  and an arrow's line, so they are the engine's, for any sequence board.
+- **Its own order**: the frontier that continues from the latest numbers,
+  capped at the tier the board needs, and following a run it began.
+
+So the flip moves some 1,500 lines from the game to `engine/fill/`, a third
+of the game's code, without restating them.
+
 ## What each flip changed for a player
 
 ### Pearl (2026-12-13)
@@ -570,5 +590,5 @@ tries, as for every game whose deal hides clues.
 - [The tiling board is a second renderer and target model] → it is measured
   at Loopy's flip; `parts-render.ts` is the precedent for a board beside
   the square one.
-- [Ascent's hint planner does not compile to formulas] → read again at its
-  flip, after the chain games have built their readings.
+- [Ascent's hint planner does not compile to formulas] → read 2026-12-13,
+  § "Decisions" 6: it moves to the engine, not into formulas.

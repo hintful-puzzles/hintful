@@ -82,7 +82,7 @@ function numberStatesOf<C extends Clues<C>>(
       ? null
       : liveErrors(rules, {
           ...b,
-          values: Uint8Array.from(b.values, (v) => v || secondary),
+          values: Int16Array.from(b.values, (v) => v || secondary),
         }).clues;
   for (const kind of numbers) {
     const list = listOf(b.dealt, kind);

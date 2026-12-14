@@ -98,7 +98,7 @@ function fewestLeft(m: CellMarks): number {
  * tries a cell's values. */
 interface SearchFrom {
   /** The values to start from; the board as dealt where absent. */
-  readonly start?: Uint8Array;
+  readonly start?: Int16Array;
   /** The ladder's cap; the whole ladder below a search tier where absent. */
   readonly cap?: number;
   readonly budget?: number;
@@ -129,7 +129,7 @@ export function searchedPositions<C>(
   board: FillBoard<C>,
   from: SearchFrom,
   limit: number,
-): Uint8Array[] | null {
+): Int16Array[] | null {
   const cap = from.cap ?? module.tiers.length - 2;
   const dealt = asDealt(board);
   const sp = spaceOf(module, board);
@@ -151,9 +151,9 @@ export function searchedPositions<C>(
     ...(from.random === undefined ? {} : { random: from.random }),
   });
   /** A solved position's values, each open edge inside a region none. */
-  const valuesOf = (m: CellMarks | null): Uint8Array =>
-    Uint8Array.from(m === null ? [] : (decidedValues(module, board, m.grid) ?? m.grid));
-  const found = solvedPositions<CellMarks | null, Uint8Array>(
+  const valuesOf = (m: CellMarks | null): Int16Array =>
+    Int16Array.from(m === null ? [] : (decidedValues(module, board, m.grid) ?? m.grid));
+  const found = solvedPositions<CellMarks | null, Int16Array>(
     {
       // Marks the dealt values already contradict are a position with no
       // answer.
@@ -227,7 +227,7 @@ export function searchBoard<C>(
   module: SearchedFillModule<C>,
   board: FillBoard<C>,
   budget: number = SEARCH_BUDGET,
-): Answer<Uint8Array> {
+): Answer<Int16Array> {
   const found = searchedPositions(module, board, { budget }, 2);
   if (found === null) return { kind: "out-of-reach" };
   if (found.length === 0) return { kind: "none" };
@@ -249,7 +249,7 @@ export function searchAgainst<C>(
   board: FillBoard<C>,
   answer: ArrayLike<number>,
   budget: number = SEARCH_BUDGET,
-): Answer<Uint8Array> {
+): Answer<Int16Array> {
   const found = searchedPositions(module, board, { budget, last: (c) => answer[c] }, 1);
   if (found === null) return { kind: "out-of-reach" };
   if (found.length === 0) return { kind: "none" };
@@ -260,13 +260,13 @@ export function searchAgainst<C>(
 }
 
 /** Keyed on a board's clues, which every state of one game shares. */
-const answers = answerCache<object, Uint8Array>();
+const answers = answerCache<object, Int16Array>();
 
 /** What the search established of the board's answers, searched once a
  * deal. The player's values are not read. */
 export function answerSearched<C>(
   module: SearchedFillModule<C>,
   board: FillBoard<C>,
-): Answer<Uint8Array> {
+): Answer<Int16Array> {
   return answers(board.dealt as object, () => searchBoard(module, board));
 }

@@ -170,6 +170,9 @@ export interface FillPlay {
   readonly whole?: { readonly part: string };
   /** The clue kind at a cell that the cell is dealt holding, fixed. */
   readonly dealt?: string;
+  /** On a board numbered along one path, the clue kind giving a square's
+   * number, which the square is dealt holding. */
+  readonly sequence?: string;
   /** On an answer on the edges, the clue kind at a cell whose squares are
    * drawn lifted as givens: the domain reads it and fixes their sides. */
   readonly lifted?: string;

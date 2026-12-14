@@ -30,10 +30,10 @@ export function dealSwapped<C extends Clues<C>>(
   draw: Draw<C>,
   from: number,
   kind: string,
-  exchanges: (g: Uint8Array) => readonly Exchange[],
+  exchanges: (g: Int16Array) => readonly Exchange[],
 ): { desc: string; aux: string } {
   const { module, p, finishes, board, sp } = cx;
-  type Held = { g: Uint8Array; clues: C };
+  type Held = { g: Int16Array; clues: C };
   const got = dealUnreasonable<Held>({
     label: `fill: ${module.tiers[p.diff]} deal (${p.w}x${p.h})`,
     draw: () => draw(from),

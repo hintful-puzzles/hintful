@@ -45,7 +45,7 @@ const at = (c: number) => ({
  * fixed. */
 function boardWith(...given: number[]): Board {
   const b = game.newState(P, game.newDesc(P, randomNew("selecting")).desc);
-  const values = new Uint8Array(16);
+  const values = new Int16Array(16);
   const fixed = new Uint8Array(16);
   for (let i = 0; i < given.length; i += 2) {
     values[given[i]] = given[i + 1];

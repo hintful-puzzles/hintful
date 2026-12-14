@@ -49,13 +49,13 @@ export function climbFill<C extends Clues<C>>(
   const other = (v: number): number => (v === value ? sample.rest : value);
   const holds = rulesHeld(module, "fill: climb");
   /** What the ladder decided on the last draw, 0 on a cell it left open. */
-  const position = new Uint8Array(sp.cells.length);
+  const position = new Int16Array(sp.cells.length);
   let draws = 0;
   /** A board's clues as the next draw deals them, or `null` where it dealt
    * none. */
   const drawn = (): C | null => {
     const whole = ++draws % RESTART_EVERY === 0;
-    const g = sampleAnswer(sample, sp, rs, whole ? null : position) as Uint8Array;
+    const g = sampleAnswer(sample, sp, rs, whole ? null : position) as Int16Array;
     const derived =
       sample.mend === true
         ? mended(module, g, sp, given, variations, other)
@@ -86,7 +86,7 @@ export function climbFill<C extends Clues<C>>(
 
   if (searches(module) && p.diff === module.tiers.length - 1) {
     const top = p.diff - 1;
-    let answer: Uint8Array = new Uint8Array(0);
+    let answer: Int16Array = new Int16Array(0);
     const clues = dealUnreasonable<C>({
       label: `fill: ${module.tiers[p.diff]} climb (${p.w}x${p.h})`,
       draw() {
@@ -131,7 +131,7 @@ export function climbFill<C extends Clues<C>>(
  */
 function mended<C>(
   module: DealtFillModule<C>,
-  g: Uint8Array,
+  g: Int16Array,
   sp: GridSpace,
   given: ReturnType<typeof givenOf>,
   variations: readonly string[],

@@ -196,7 +196,7 @@ function viewedClue(clue: unknown, seen: Seen): unknown {
  * permuted again. */
 export function viewOf<C>(board: FillBoard<C>, lines: Int32Array): Viewed<C> {
   const seen = new Seen(lines, board.w);
-  const permute = <A extends Uint8Array | Int32Array>(a: A): A =>
+  const permute = <A extends Uint8Array | Int16Array | Int32Array>(a: A): A =>
     a.map((_, c) => a[seen.boardCell(c)]) as A;
   const dealt = Object.fromEntries(
     Object.entries(board.dealt as Readonly<Record<string, unknown>>).map(([k, v]) => [

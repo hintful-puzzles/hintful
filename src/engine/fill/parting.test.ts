@@ -34,7 +34,7 @@ function dealt(w: number, h: number, k: number, diff: number, seed: string) {
 }
 
 /** Each square's region in the answer `g`, numbered. */
-function regionsOf(g: Uint8Array, sp: ReturnType<typeof paramSpaceOf>): Int32Array {
+function regionsOf(g: Int16Array, sp: ReturnType<typeof paramSpaceOf>): Int32Array {
   const sample = parting.deal.sample as WallsSample;
   const out = new Int32Array(sp.cells.length);
   for (const [i, cells] of partsOf(sample, sp, g).entries())

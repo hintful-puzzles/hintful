@@ -30,7 +30,7 @@ function shortDone<C>(module: FillModule<C>, board: FillBoard<C>): FillMistake[]
 export function spanMistakes<C>(
   module: FillModule<C>,
   board: FillBoard<C>,
-  answer: Uint8Array,
+  answer: Int16Array,
 ): FillMistake[] {
   const most = spanMost(module, board);
   const out: FillMistake[] = [];
@@ -78,7 +78,7 @@ export function clearSpans<C>(
 }
 
 /** The edit that draws the answer's lines and lifts the player's limits. */
-export function fillSpans<C>(board: FillBoard<C>, answer: Uint8Array): Edit {
+export function fillSpans<C>(board: FillBoard<C>, answer: Int16Array): Edit {
   const set: number[] = [];
   const limit: number[] = [];
   answer.forEach((v, e) => {

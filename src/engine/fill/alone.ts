@@ -56,13 +56,13 @@ export function readBeside<G extends Uint8Array | Int8Array | Int16Array>(
   values: G,
   alone: number,
   blank: number,
-): G | Uint8Array {
+): G | Int16Array {
   if (!values.includes(0)) return values;
   const taken = held(sp, values, alone);
-  let out: Uint8Array | null = null;
+  let out: Int16Array | null = null;
   for (const e of sp.edges)
     if (values[e] === 0 && touches(sp, taken, e)) {
-      out ??= Uint8Array.from(values);
+      out ??= Int16Array.from(values);
       out[e] = blank;
     }
   return out ?? values;
@@ -70,7 +70,7 @@ export function readBeside<G extends Uint8Array | Int8Array | Int16Array>(
 
 /** Empties, in `values`, every other edge at the squares of edge `e`, which
  * `alone` was just placed on. */
-export function emptyBeside(sp: GridSpace, values: Uint8Array, e: number): void {
+export function emptyBeside(sp: GridSpace, values: Int16Array, e: number): void {
   for (const f of edgesBeside(sp, e)) values[f] = 0;
 }
 
@@ -78,7 +78,7 @@ export function emptyBeside(sp: GridSpace, values: Uint8Array, e: number): void 
  * `alone`: what an edit that writes a whole answer leaves beside one. */
 export function emptyRuledBeside(
   sp: GridSpace,
-  values: Uint8Array,
+  values: Int16Array,
   alone: number,
 ): void {
   const taken = held(sp, values, alone);

@@ -310,7 +310,7 @@ describe("a Framed board: a shape beside each number, sizes hidden to ?", () => 
           const found = searchBoard(framing, board);
           expect(found.kind, `${w}x${h} ${seed}`).toBe("one");
         }
-        const g = Uint8Array.from(aux, (c) => Number(c));
+        const g = Int16Array.from(aux, (c) => Number(c));
         for (const cells of partsOf(framing.deal.sample as WallsSample, sp, g)) {
           // Every rectangle keeps its clue: a size, or a `?`.
           const held = cells.filter((c) => number.valueAt[c] >= 0);
