@@ -48,7 +48,7 @@ import { rulesOf } from "./answer.ts";
 import { type Clues, type FillBoard, listOf, spaceOf } from "./board.ts";
 import { type FillDeal, type FillParams, kindsAt } from "./game-id.ts";
 import { clueDrawn } from "./glyphs.ts";
-import { ASKED_EDGE, FACE, SIDE } from "./marks.ts";
+import { ASKED_EDGE, CORNER, FACE, PAIR, SIDE } from "./marks.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
 import { bareDrawState, NO_MARGINS } from "./render/bare.ts";
 import type { FillRenderModule } from "./render/setup.ts";
@@ -69,7 +69,9 @@ import {
   dotRingRadius,
   drawConnector,
   drawCorner,
+  drawCornerRing,
   drawPairDrag,
+  drawPairRing,
   placePairs,
   signOptions,
 } from "./tiling-notes-render.ts";
@@ -272,7 +274,10 @@ function drawEdgeRing(
 function drawOutlines(dr: GameDrawing, g: Grid, ts: number, marks: StepMarks): void {
   const dot = (d: GridDot): Point => tilingPoint(g, ts, d.x, d.y);
   const band = Math.max(2, Math.round(2 * lineThickness(ts)));
-  for (const { x: e } of marks.of("outline", SIDE))
+  for (const { x: e } of [
+    ...marks.of("outline", SIDE),
+    ...marks.of("outline", ASKED_EDGE),
+  ])
     dr.drawLine(dot(g.edges[e].dot1), dot(g.edges[e].dot2), COL_HINT_OUTLINE, band);
   for (const { x } of marks.of("outline", FACE)) {
     const f = g.faces[x];
@@ -382,6 +387,11 @@ export function tilingRender<C extends Clues<C>>(
       const texts: Rect[] = numbers.map((c) => textBox(c.at, options, c.text));
 
       const on: Drawn = { g, sp: spaceOf(module, b), ts };
+      // A note the step reasons from is redrawn in the evidence color.
+      const citedCorners = new Set(marks.of("outline", CORNER).map((p) => p.x));
+      const citedPairs = new Set(marks.of("outline", PAIR).map((p) => p.x));
+      const noteColor = (wrongNote: boolean, cited: boolean): number =>
+        wrongNote ? COL_ERROR : cited ? COL_HINT_OUTLINE : COL_PENCIL;
       b.corners?.forEach((mask, angle) => {
         if (mask !== 0)
           drawCorner(
@@ -389,16 +399,24 @@ export function tilingRender<C extends Clues<C>>(
             on,
             angle,
             mask,
-            wrongCorners.has(angle) ? COL_ERROR : COL_PENCIL,
+            noteColor(wrongCorners.has(angle), citedCorners.has(angle)),
           );
       });
-      const notedPairs = placePairs(on, b.pairs ?? new Map(), texts);
-      const keys = [...(b.pairs?.keys() ?? [])].sort((x, y) => x - y);
+      // The note a step places is drawn in its ring, off its move, where the
+      // words ring it; a pair's sign is placed along with the player's.
+      const move = frame.hint?.move;
+      const placing = move !== undefined && !("type" in move) ? move : null;
+      const shownPairs = new Map(b.pairs ?? []);
+      const ringedPair = marks.of("ring", PAIR)[0]?.x;
+      if (ringedPair !== undefined && placing?.pair !== undefined)
+        shownPairs.set(ringedPair, placing.pair[1]);
+      const keys = [...shownPairs.keys()].sort((x, y) => x - y);
+      const laid = placePairs(on, shownPairs, texts);
       const pairColor = (k: number): number =>
-        wrongPairs.has(keys[k]) ? COL_ERROR : COL_PENCIL;
-      notedPairs.forEach((p, k) => {
-        drawConnector(dr, on, p, pairColor(k));
+        noteColor(wrongPairs.has(keys[k]), citedPairs.has(keys[k]));
+      laid.forEach((p, k) => {
         texts.push(textBox(p.at, signOptions(ts), p.sign));
+        if (keys[k] !== ringedPair) drawConnector(dr, on, p, pairColor(k));
       });
       // Notes mode's previews: the corner Enter would note, and the pair a
       // drag is drawing out.
@@ -444,9 +462,25 @@ export function tilingRender<C extends Clues<C>>(
         drawEdgeRing(dr, ...ends(e), line, ts, texts, canvas);
       }
 
+      // The rings of a note the step places.
+      for (const { x: angle } of marks.of("ring", CORNER)) {
+        const mask = placing?.corner?.[1];
+        if (mask !== undefined)
+          drawCornerRing(dr, on, angle, mask, ringThickness(ts), texts, canvas);
+      }
+      const ringed = keys.indexOf(ringedPair ?? -1);
+      if (ringed >= 0) {
+        const own = textBox(laid[ringed].at, signOptions(ts), laid[ringed].sign);
+        const others = texts.filter(
+          (t) => t.x !== own.x || t.y !== own.y || t.w !== own.w,
+        );
+        drawPairRing(dr, on, laid[ringed], ringThickness(ts), others, canvas);
+      }
+
       // Over every edge and ring, so a sign is never crossed out.
-      notedPairs.forEach((p, k) => {
-        dr.drawText(p.at, signOptions(ts), pairColor(k), p.sign);
+      laid.forEach((p, k) => {
+        if (keys[k] !== ringedPair)
+          dr.drawText(p.at, signOptions(ts), pairColor(k), p.sign);
       });
 
       // Under the dots, and larger than one.

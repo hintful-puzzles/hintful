@@ -411,6 +411,19 @@ of the game's code, without restating them.
 
 ## What each flip changed for a player
 
+### 7. Loopy's planner is the same, its roles named by the description (2.9f)
+
+`fill/tiling-walk.ts` and `fill/tiling-hint.ts` plan a board on a tiling:
+which corner notes and relations a line firing rests on, placed before it.
+No formula states what a count leans on, so the planner reads each technique
+in a role the description names (`play.reasoning`), and computes witnesses
+from the board and the facts, not from a technique's bindings. On the same
+boards it matched Loopy's hand-written planner (2026-12-14: 48 boards of
+squares, honeycomb and Penrose rhombs, their replans and Check & Save
+verdicts), but for a walk verdict's "starting from …" clause, where the
+engine names the rule a chain starts from and Loopy says "from the board".
+So the flip copies Loopy's `steps` unchanged.
+
 ### Pearl (2026-12-13)
 
 Found built: the edge answer, as § "Decisions" 2 expected.

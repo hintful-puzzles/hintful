@@ -1,0 +1,54 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a board on a tiling, hinted > counts a clue's corners as its sentences quote them 1`] = `
+[
+  "This 1 already has its line, counting the marked corner as one, so this edge can't be a line.",
+  "This 1 already has its line, counting the marked corner as one, so this edge can't be a line.",
+  "This 1 takes one line, so this corner can take one at most.",
+  "This 4's other edges can give it 3 at most, counting the marked corner as one, so this corner needs a line.",
+  "This 4's other edges can give it 3 at most, counting the marked corner as one, so this corner needs a line.",
+]
+`;
+
+exports[`a board on a tiling, hinted > says one board's plan as it did 1`] = `
+[
+  "This 0 takes no lines, so each ringed edge can't be a line.",
+  "The outlined dot has no line and no other open edge, so a line on this edge would dead-end: it can't be a line.",
+  "The outlined dot has no line and no other open edge, so a line on this edge would dead-end: it can't be a line.",
+  "This 1 needs 1 line and has only 1 open edge, so the ringed edge must be a line.",
+  "The line at the outlined dot has no other way to go on, so this edge must be a line.",
+  "The line at the outlined dot has no other way to go on, so this edge must be a line.",
+  "This edge would close the outlined line into a loop that leaves the outlined clues unmet, so it can't be a line.",
+  "The line at the outlined dot has no other way to go on, so this edge must be a line.",
+  "This 0 takes no lines, so each ringed edge can't be a line.",
+  "The outlined dot has no line and no other open edge, so a line on this edge would dead-end: it can't be a line.",
+  "The outlined dot has no line and no other open edge, so a line on this edge would dead-end: it can't be a line.",
+  "The line at the outlined dot can only go on through this corner, so it needs a line.",
+  "+ This 1 already has its line, counting the marked corner as one, so this edge can't be a line.",
+  "This 1 already has its line, counting the marked corner as one, so this edge can't be a line.",
+  "This 1 takes one line, so this corner can take one at most.",
+  "+ The marked corner can take one line at most; the outlined dot takes both or neither, so neither ringed edge can be one.",
+  "This 1 needs 1 line and has only 1 open edge, so the ringed edge must be a line.",
+  "The line at the outlined dot has no other way to go on, so this edge must be a line.",
+  "The line at the outlined dot has no other way to go on, so this edge must be a line.",
+  "This edge would close the outlined line into a loop that leaves other lines out, so it can't be a line.",
+  "The line at the outlined dot has no other way to go on, so this edge must be a line.",
+  "The line at the outlined dot has no other way to go on, so this edge must be a line.",
+  "The outlined dot has no line and no other open edge, so a line on this edge would dead-end: it can't be a line.",
+  "The outlined dot has no line and no other open edge, so a line on this edge would dead-end: it can't be a line.",
+  "The line at the outlined dot can only go on through this corner, so it must take exactly one line.",
+  "+ The marked corner takes exactly one line, so these two edges must be opposites.",
+  "+ Only these two edges at the outlined dot are still open, and it has no line, so they must match.",
+  "+ Only these two edges at the outlined dot are still open, and it has no line, so they must match.",
+  "+ One of these edges matches the marked edge the marked pairs share and the other its opposite, so they must be opposites.",
+  "+ One of these edges matches the marked edge the marked pairs share and the other its opposite, so they must be opposites.",
+  "+ The marked pair makes this corner's edges opposites, so it must take exactly one line.",
+  "+ The marked corner takes exactly one line; the outlined dot has no line yet, so this edge must be its second.",
+  "The outlined dot has no line and no other open edge, so a line on this edge would dead-end: it can't be a line.",
+  "The line at the outlined dot has no other way to go on, so this edge must be a line.",
+  "The line at the outlined dot has no other way to go on, so this edge must be a line.",
+  "The outlined dot has no line and no other open edge, so a line on this edge would dead-end: it can't be a line.",
+  "The line at the outlined dot has no other way to go on, so this edge must be a line.",
+  "The line at the outlined dot has no other way to go on, so this edge must be a line.",
+]
+`;

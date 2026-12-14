@@ -3,8 +3,9 @@
 # A fixture, not a game: one loop along the edges of a tiling the params
 # choose, each number counting the lines round its face, for the fill engine's
 # tests of a board on a tiling (`space.tiling` by a setting): its grid, its
-# game ID, the answer check, Solve and the mistake check, on a description
-# that names no game.
+# game ID, the answer check, Solve and the mistake check, and its notes and the
+# hint that places them (`play.reasoning`), on a description that names no
+# game. The ladder and its step words are Loopy's.
 game: tessellating
 produces: lines
 sizes:
@@ -23,8 +24,25 @@ define:
   # The lines at a dot, and its edges still open.
   dotLines(c): "count(e in edges(c) where value(e) = 1)"
   dotOpen(c): "count(e in edges(c) where not known(e))"
+  # The lines round a face, its edges still open, and how many more lines
+  # its clue needs.
+  faceLines(f): "count(e in edges(f) where value(e) = 1)"
+  faceOpen(f): "count(e in edges(f) where not known(e))"
+  need(f): "clue(number, f) - faceLines(f)"
   # The edges of S still open.
   open(S): "{e in S where not known(e)}"
+  # Whether both of a corner's edges are open.
+  bare(a): "forall e in edges(a): not known(e)"
+  # Whether the edges S, a face's f, can hold k lines, given what is known
+  # of them and the corners of f between two of them. A line is 1 and an
+  # empty edge 2, so two edges hold 4 - g(x) - g(y) lines: read off the pair
+  # alone, it is checked as each edge is filled.
+  holds(f, S, k): >-
+    exists fill g of S from cand
+    where sum(x in S of g(x)) = 2 * |S| - k
+    and (forall x in S, y in before(x, S):
+    forall a in angles(f) where x in edges(a) and y in edges(a):
+    4 - g(x) - g(y) in corner(a)): true
 shape:
   # A dot takes two lines, or none.
   - "forall c in cells: dotLines(c) = 0 or dotLines(c) = 2"
@@ -36,6 +54,10 @@ rules:
     and (forall L = {e in edges where value(e) = 1},
     a in cells where dotLines(a) > 0, b in cells where dotLines(b) > 0:
     b in through(a, L))
+implied:
+  # A line meets one other at each of its dots: the dot's shape, said of the
+  # line, so a line that dead-ends or meets two others is where it breaks.
+  meets: "forall c in cells, e in edges(c) where value(e) = 1: dotLines(c) = 2"
 marks:
   # A corner: how many lines its two edges hold.
   corner:
@@ -60,6 +82,25 @@ play:
   blank: 2
   lines: { takes: "2", one: true }
   noted: [corner, pair]
+  reasoning:
+    bound: clueBound
+    settles: [cornerOther, cornerBoth]
+    exit: cornerExit
+    matching: matchingPair
+    faceParity: parityClue
+    dotParity: parityDot
+    related: related
+    cornerCount: cornerFromClue
+    cornerAtDot: cornerAtDot
+    cornerAcross: cornerAcross
+    cornerOpposite: cornerOppositeExit
+    cornerFromPair: cornerFromPair
+    pairAtFace: pairAtClue
+    pairAtDot: pairAtDot
+    pairFromCorner: pairFromCorner
+    linkFace: linkClue
+    linkDot: linkDot
+    ahead: [clueFull, clueStarved, clueBlockedPair, clueOneShort]
   ruledOut: { kw: draw-faint-lines, name: Draw excluded grid lines faintly }
   autoFollow:
     kw: auto-follow
@@ -98,7 +139,7 @@ deal:
   number: >-
     each face's lines in the answer, then removed in a random order while the
     ladder still finishes the board
-  tier: the one tier
+  tier: the lowest tier whose ladder finishes the board
   sample:
     loop: { value: 1 }
     rest: 2
@@ -107,12 +148,12 @@ deal:
 id:
   - digits: number
     alphabet: true
-tiers: [Easy]
+tiers: [Easy, Normal, Tricky, Hard]
+# A clue's count: the group a count kind reads, which a dot's overrides.
 kindWords:
-  # A number counts the lines round its face.
   group: "f in faces where clue(number, f) != none"
   set: "edges(f)"
-  need: "clue(number, f) - count(e in edges(f) where value(e) = 1)"
+  need: "need(f)"
   rest: 2
   fill: 1
   zero: "clue(number, f) = 0"
@@ -130,10 +171,33 @@ names:
   dotFull: "a dot with its two lines"
   clueFull: "a clue with all its lines"
   clueStarved: "a clue needing every open edge"
+  clueBlockedPair: "an edge joining two dots with lines"
+  clueOneShort: "the one edge a clue can spare"
+  earlyLoop: "a loop closing too early"
   closed: "the loop already closed"
   related: "an edge paired with a settled one"
+  cornerAtDot: "a corner at a dot with a line"
   cornerOther: "a corner's other edge"
+  cornerBoth: "a dot's last two open edges"
+  clueBound: "a clue counted with its corners"
+  cornerFromClue: "a corner read from a clue"
+  cornerAcross: "corners across a dot"
+  cornerExit: "the loop's way out of a dot"
+  cornerOppositeExit: "the opposite corner at a dot"
+  matchingPair: "a matching pair at a clue"
+  pairAtClue: "a pair read from a clue"
+  parityClue: "a clue's third edge from a pair"
+  linkClue: "pairs linked around a clue"
+  pairFromCorner: "a pair read from a corner"
+  cornerFromPair: "a corner read from a pair"
+  pairAtDot: "a pair read from a dot"
+  parityDot: "a dot's third edge from a pair"
+  linkDot: "pairs linked at a dot"
 techniques:
+  # The dots' techniques come first: they cost a scan of the dots, and a
+  # firing runs the ladder again from its top, so a line forced along a
+  # chain of dots is drawn before the clues are counted again.
+  #
   # A dot with no line and one edge open: a line there would end there.
   - id: deadEnd
     tier: Easy
@@ -145,7 +209,8 @@ techniques:
       look: "{outline cell: The outlined dot} has no line and no other open edge"
       follows: "a line on {ring} would dead-end"
       move: "it can't be a line"
-  # A dot with one line and one edge open: the line goes on along it.
+  # A dot with one line and one edge open: the line goes on along it. One
+  # with no edge open is inconsistent.
   - id: lineContinues
     tier: Easy
     for: "c in cells, o = dotOpen(c) where dotLines(c) = 1 and o <= 1"
@@ -155,7 +220,8 @@ techniques:
       marks: { outline: { cell: "{c}" } }
       look: "The line at {outline cell: the outlined dot} has no other way to go on"
       move: "{ring} must be a line"
-  # A dot with two lines: its other edges are empty.
+  # A dot with two lines: its other edges are empty. One with more is
+  # inconsistent.
   - kind: count.met
     as: dotFull
     tier: Easy
@@ -169,41 +235,108 @@ techniques:
       marks: { outline: { cell: "{c}" } }
       has: its two lines
       terms: { c: c }
-  # A clue with all its lines: its other edges are empty.
+  # A clue with all its lines: its other edges are empty. One with more is
+  # inconsistent.
   - kind: count.met
     as: clueFull
     tier: Easy
     with:
       terms: { f: f, clue: "clue(number, f)" }
-  # A clue with only as many edges open as it still needs: each is a line.
+  # A clue with only as many edges open as it still needs: each is a
+  # line. One with fewer is inconsistent.
   - kind: count.exact
     as: clueStarved
     tier: Easy
     with:
       terms: { f: f, clue: "clue(number, f)", placed: "n < clue(number, f)" }
-  # The lines are closed, so they are the loop and every other edge is empty.
+  # A clue that needs all but one of its open edges, and an open edge
+  # whose dots both have a line from outside the face with the face's other
+  # edges there open: a line on it would fill both dots, leave the edges
+  # either side empty, and the clue short. It is empty, and the rest are
+  # lines.
+  - id: clueBlockedPair
+    tier: Easy
+    for: >-
+      f in faces where clue(number, f) != none and need(f) = faceOpen(f) - 1
+      and faceOpen(f) > 2,
+      e in edges(f) where not known(e)
+      and (forall c in ends(e): dotLines(c) > 0
+      and (forall g in edges(f) where g != e and c in ends(g): not known(g)))
+    conclude: >-
+      place(e, 2) and (forall g in edges(f) where g != e and not known(g): place(g, 1))
+    says:
+      long: >-
+        It says both halves of the conclusion, because settling the whole face
+        is the point (the owner, 2026-09-19), and the rest of the face is named
+        "the other edges", as a bare "the rest" names nothing.
+      terms:
+        f: f
+        n: "clue(number, f)"
+        between: e
+        rest: "{g in edges(f) where g != e and not known(g)}"
+      # Both dots: the words say "both outlined dots", and with one the
+      # reader cannot tell which edge joins them.
+      marks: { outline: { face: "{f}", cell: "ends(e)" } }
+      look: "{outline cell: Both outlined dots} have a line"
+      follows: "joining them leaves {outline face: this {n}} short"
+      # The dots' existing lines are why joining them leaves the clue short:
+      # each would then be full and rule out the clue's edge on its far side.
+      # The edge is named by what it joins, never by direction, as most
+      # tilings have no top; "already have a line", not "incoming", as the
+      # player sees lines and not a direction of travel; and both halves of
+      # the conclusion are said, as settling the whole face is the point.
+      # Each half is its own reference (owner, 2026-09-19): the edge the dots
+      # join, and the rest.
+      move: "{ring between: that edge} can't be one and {ring rest: the other edges} must be lines"
+  # A clue that needs all but one of its open edges, two of which meet at
+  # a dot with a line: they cannot both be lines, so every other open edge
+  # is.
+  - id: clueOneShort
+    tier: Easy
+    for: >-
+      f in faces where clue(number, f) != none and need(f) = faceOpen(f) - 1
+      and faceOpen(f) > 2,
+      a in angles(f) where bare(a) and dotLines(apex(a)) > 0
+    conclude: >-
+      forall g in edges(f) where not known(g) and g not in edges(a): place(g, 1)
+    says:
+      terms: { f: f, n: "clue(number, f)" }
+      marks: { outline: { face: "{f}", cell: "{apex(a)}" } }
+      look: "{outline face: this {n}} can spare one edge and must spare it at {outline cell: the outlined dot}, which has a line"
+      move: "{ring: the ringed edge | each ringed edge} must be a line"
+  # An open edge whose dots the lines already join: a line on it would
+  # close a loop, which leaves a line out of it, or a clue unmet.
+  - kind: loop.early
+    as: earlyLoop
+    tier: Easy
+    with:
+      elsewhere: >-
+        (exists g in L: end1(g) not in G)
+        or (exists f in faces where clue(number, f) != none:
+        need(f) != count(x in edges(f) where x = e))
+      # The lines the edge would close into a loop, and where no line would
+      # be left out of it, the clues it would leave unmet: so the clues are
+      # none exactly where a line left out is the reason.
+      marks:
+        outline:
+          edge: "{g in L where end1(g) in G}"
+          face: >-
+            {f in faces where not (exists g in L: end1(g) not in G)
+            and clue(number, f) != none
+            and need(f) != count(x in edges(f) where x = e)}
+      line: outline edge
+      off: "|outlineFace| > 0"
+      offWords: "leaves {outline face: the outlined clue | the outlined clues} unmet"
+  # The lines are closed: they are the loop, and every other edge is empty.
+  # Lines closed into more than one loop are inconsistent.
   - kind: loop.closed
     as: closed
     tier: Easy
     with: { lines: dotLines }
-    says:
-      terms: {}
-      marks: {}
-  # A corner with at most one line and one edge a line, or at least one and
-  # one edge empty: the other edge is the other way.
-  - id: cornerOther
-    tier: Easy
-    for: >-
-      a in angles where corner(a) != {0, 1, 2}, e in edges(a), g in edges(a)
-      where g != e and known(e) and not known(g)
-      and ((value(e) = 1 and 2 not in corner(a)) or (value(e) = 2 and 0 not in corner(a)))
-    conclude: "place(g, 3 - value(e))"
-    says:
-      terms: { a: a, c: "apex(a)" }
-      marks: { outline: { angle: "{a}" } }
-      look: "{outline angle: The marked corner} settles its other edge"
-      move: "{ring} is decided"
-  # An open edge related to a settled one: it is the same, or the other way.
+  # An open edge related to a settled one: it is the same, or the other
+  # way. Easy, as reading a pair note is: only Hard techniques relate two
+  # edges, so it changes no board's tier, and a hint uses a pair the player
+  # noted before anything harder.
   - id: related
     tier: Easy
     for: >-
@@ -214,5 +347,406 @@ techniques:
     says:
       terms: { e: e, from: g }
       marks: { outline: { edge: "{g}" } }
-      look: "{outline edge: The marked edge} is paired with {ring}"
-      move: "it is decided"
+  # A dot with one line, and a corner there whose edges are open: at most
+  # one of them is a line, or the dot would have three. Where they are the
+  # dot's only open edges, at least one is, or the line would end there.
+  - id: cornerAtDot
+    tier: Normal
+    for: "c in cells where dotLines(c) = 1, a in angles(c) where bare(a)"
+    conclude: "strike(a, 2) and (dotOpen(c) = 2 implies strike(a, 0))"
+    says:
+      terms: { c: c, a: a }
+      marks: { outline: { cell: "{c}" } }
+  # A corner with at most one line and one edge a line, or at least one
+  # and one edge empty: the other edge is the other way.
+  - id: cornerOther
+    tier: Normal
+    for: >-
+      a in angles where corner(a) != {0, 1, 2}, e in edges(a), g in edges(a)
+      where g != e and known(e) and not known(g)
+      and ((value(e) = 1 and 2 not in corner(a)) or (value(e) = 2 and 0 not in corner(a)))
+    conclude: "place(g, 3 - value(e))"
+    says:
+      terms: { a: a, c: "apex(a)" }
+      marks: { outline: { angle: "{a}" } }
+  # A corner whose two edges are its dot's only open ones, at a dot with
+  # no line: they are both lines or both empty, which at most one line
+  # settles as empty, and at least one as lines. Exactly one is
+  # inconsistent.
+  - id: cornerBoth
+    tier: Normal
+    for: >-
+      a in angles where corner(a) != {0, 1, 2} and bare(a), c = apex(a)
+      where dotLines(c) = 0 and dotOpen(c) = 2
+    conclude: >-
+      (0 in corner(a) or 2 in corner(a))
+      and (2 not in corner(a) implies (forall e in edges(a): place(e, 2)))
+      and (0 not in corner(a) implies (forall e in edges(a): place(e, 1)))
+    # The dot too: the words say it takes both or neither.
+    says:
+      terms: { a: a, c: c }
+      marks: { outline: { angle: "{a}", cell: "{c}" } }
+  # A clue's other edges, counted with what its corners say, cannot hold
+  # the lines it needs without this edge, or can hold no fewer: the edge
+  # is a line, or empty. A clue none of whose corners says anything is
+  # plain counting, which the rungs above decide; so is one whose marked
+  # corners each have an edge settled, since such a corner either says no
+  # more or settles its other edge (`cornerOther`, at this tier).
+  - id: clueBound
+    tier: Normal
+    for: >-
+      f in faces where clue(number, f) != none
+      and (exists a in angles(f): bare(a) and corner(a) != {0, 1, 2}),
+      n = clue(number, f), e in edges(f) where not known(e), S = edges(f) - {e},
+      P = holds(f, S, n), Q = holds(f, S, n - 1)
+      where not P or not Q
+    conclude: >-
+      (P or Q) and (not P implies place(e, 1)) and (not Q implies place(e, 2))
+    # The corners the count leans on are the solver's (`boundOf`): a
+    # player's greedy pairing along the face, which no formula states.
+    says:
+      terms: { f: f, n: n }
+      marks: { outline: { face: "{f}" } }
+  # A clue's other edges cannot hold all but two of its lines, or cannot
+  # hold all of them: the corner of the face between its two open edges has
+  # at most one line, or at least one. With no corner of the face marked,
+  # the other edges hold any count from its lines to its lines and open
+  # edges, so a corner is decided only where the clue needs at most one
+  # more line or all but one of its open edges: the guard says so before
+  # any count is filled.
+  - id: cornerFromClue
+    tier: Tricky
+    for: >-
+      f in faces where clue(number, f) != none, n = clue(number, f),
+      k = need(f), o = faceOpen(f)
+      where k <= 1 or k >= o - 1
+      or (exists b in angles(f): corner(b) != {0, 1, 2}),
+      a in angles(f) where bare(a), S = edges(f) - edges(a),
+      P = holds(f, S, n - 2), Q = holds(f, S, n)
+      where (not P and 2 in corner(a)) or (not Q and 0 in corner(a))
+    conclude: "(not P implies strike(a, 2)) and (not Q implies strike(a, 0))"
+    # The corners the count leans on are the solver's, as `clueBound`'s.
+    says:
+      terms: { f: f, n: n, a: a }
+      marks: { outline: { face: "{f}" } }
+  # A corner with at least one line: a dot takes two at most, so every
+  # corner there sharing no edge with it has at most one.
+  - id: cornerAcross
+    tier: Tricky
+    for: >-
+      a in angles where 0 not in corner(a) and bare(a),
+      b in angles(apex(a)) where 2 in corner(b)
+      and (forall e in edges(b): e not in edges(a))
+    conclude: "strike(b, 2)"
+    says:
+      terms: { a: a, b: b }
+      marks: { outline: { angle: "{a}", cell: "{apex(a)}" } }
+  # A corner with exactly one line, at a dot with no line and three edges
+  # open: the loop leaves the dot along the third.
+  - id: cornerExit
+    tier: Tricky
+    for: >-
+      a in angles where corner(a) = {1} and bare(a), c = apex(a)
+      where dotLines(c) = 0 and dotOpen(c) = 3
+    conclude: "forall e in edges(c) where not known(e) and e not in edges(a): place(e, 1)"
+    says:
+      terms: { a: a, c: c }
+      marks: { outline: { angle: "{a}", cell: "{c}" } }
+  # A corner with exactly one line, at a dot with no line and four edges
+  # open: the corner of its other two holds the dot's other line, so
+  # exactly one too.
+  - id: cornerOppositeExit
+    tier: Tricky
+    for: >-
+      a in angles where corner(a) = {1} and bare(a), c = apex(a)
+      where dotLines(c) = 0 and dotOpen(c) = 4,
+      b in angles(c) where bare(b) and corner(b) != {1}
+      and (forall e in edges(b): e not in edges(a))
+    conclude: "strike(b, 0) and strike(b, 2)"
+    says:
+      terms: { a: a, b: b, c: c }
+      marks: { outline: { angle: "{a}", cell: "{c}" } }
+  # Two open edges of a clue that match, where it needs one more line, are
+  # both empty; where it needs all but one of its open edges, both lines.
+  - id: matchingPair
+    tier: Hard
+    for: >-
+      f in faces where clue(number, f) != none, n = need(f), o = faceOpen(f)
+      where n = 1 or o - n = 1,
+      e in edges(f) where not known(e),
+      g in edges(f) where not known(g) and index(g, edges(f)) > index(e, edges(f))
+      and pair(e, g) = {1}
+    conclude: >-
+      (n = 1 implies place(e, 2) and place(g, 2))
+      and (n != 1 implies place(e, 1) and place(g, 1))
+    # Here and below, the chain of pairs relating two edges is the walk's,
+    # which keeps what each relation was found through.
+    says:
+      terms: { f: f, n: "clue(number, f)", e: e, g: g }
+      marks: { outline: { face: "{f}" } }
+  # A clue with two edges open: they match where it needs none or both,
+  # and are opposites where it needs one.
+  - id: pairAtClue
+    tier: Hard
+    for: >-
+      f in faces where clue(number, f) != none and need(f) >= 0,
+      O = {e in edges(f) where not known(e)} where |O| = 2,
+      e = nth(O, 0), g = nth(O, 1) where pair(e, g) = {1, 2}
+    conclude: "relate(e, g, 1 + need(f) mod 2)"
+    says:
+      terms: { f: f, n: "clue(number, f)", e: e, g: g }
+      marks: { outline: { face: "{f}" } }
+  # A clue with three edges open, two of them related: what they hold
+  # together decides the third.
+  - id: parityClue
+    tier: Hard
+    for: >-
+      f in faces where clue(number, f) != none and need(f) >= 0,
+      O = {e in edges(f) where not known(e)} where |O| = 3,
+      e in O, g in O where index(g, O) > index(e, O) and |pair(e, g)| = 1,
+      k = first(O - {e, g})
+    conclude: "place(k, 2 - (need(f) + first(pair(e, g)) - 1) mod 2)"
+    says:
+      terms: { f: f, n: "clue(number, f)", e: e, g: g }
+      marks: { outline: { face: "{f}" } }
+  # A clue with four edges open, two of them related: the other two are
+  # related too.
+  - id: linkClue
+    tier: Hard
+    for: >-
+      f in faces where clue(number, f) != none and need(f) >= 0,
+      O = {e in edges(f) where not known(e)} where |O| = 4,
+      e in O, g in O where index(g, O) > index(e, O) and |pair(e, g)| = 1,
+      R = O - {e, g}, h = nth(R, 0), k = nth(R, 1) where pair(h, k) = {1, 2}
+    conclude: "relate(h, k, 1 + (need(f) + first(pair(e, g)) - 1) mod 2)"
+    says:
+      terms: { f: f, n: "clue(number, f)", e: e, g: g }
+      marks: { outline: { face: "{f}" } }
+  # A corner with exactly one line: its edges are opposites.
+  - id: pairFromCorner
+    tier: Hard
+    for: >-
+      a in angles where corner(a) = {1} and bare(a),
+      e = nth(edges(a), 0), g = nth(edges(a), 1) where pair(e, g) = {1, 2}
+    conclude: "relate(e, g, 2)"
+    says:
+      terms: { a: a }
+      marks: { outline: { angle: "{a}" } }
+  # A corner whose edges are opposites has exactly one line.
+  - id: cornerFromPair
+    tier: Hard
+    for: >-
+      a in angles where corner(a) != {1} and bare(a),
+      e = nth(edges(a), 0), g = nth(edges(a), 1) where pair(e, g) = {2}
+    conclude: "strike(a, 0) and strike(a, 2)"
+    says:
+      terms: { a: a, e: e, g: g }
+  # A dot with two edges open: they match where it has no line, and are
+  # opposites where it has one.
+  - id: pairAtDot
+    tier: Hard
+    for: >-
+      c in cells, O = {e in edges(c) where not known(e)} where |O| = 2,
+      e = nth(O, 0), g = nth(O, 1) where pair(e, g) = {1, 2}
+    conclude: "relate(e, g, 1 + dotLines(c) mod 2)"
+    says:
+      terms: { c: c, e: e, g: g }
+      marks: { outline: { cell: "{c}" } }
+  # A dot with three edges open, two of them related: what they hold
+  # together decides the third.
+  - id: parityDot
+    tier: Hard
+    for: >-
+      c in cells, O = {e in edges(c) where not known(e)} where |O| = 3,
+      e in O, g in O where index(g, O) > index(e, O) and |pair(e, g)| = 1,
+      k = first(O - {e, g})
+    conclude: "place(k, 2 - (dotLines(c) + first(pair(e, g)) - 1) mod 2)"
+    says:
+      terms: { c: c, e: e, g: g }
+      marks: { outline: { cell: "{c}" } }
+  # A dot with four edges open, two of them related: the other two are
+  # related too.
+  - id: linkDot
+    tier: Hard
+    for: >-
+      c in cells, O = {e in edges(c) where not known(e)} where |O| = 4,
+      e in O, g in O where index(g, O) > index(e, O) and |pair(e, g)| = 1,
+      R = O - {e, g}, h = nth(R, 0), k = nth(R, 1) where pair(h, k) = {1, 2}
+    conclude: "relate(h, k, 1 + (dotLines(c) + first(pair(e, g)) - 1) mod 2)"
+    says:
+      terms: { c: c, e: e, g: g }
+      marks: { outline: { cell: "{c}" } }
+# What the planner says that no one firing does, or that rests on what it reads
+# and no formula states: the corners a clue's count leans on and the pairs it
+# reads through, and each note a plan places before the line that cites it. Every term and mark is supplied by the plan, by sort.
+steps:
+  # --- steps that set lines, which a technique's firing makes
+  # A clue's other edges can give it one line fewer than it needs.
+  boundLine:
+    ring: edge
+    terms: { n: number, fewer: number }
+    marks: { outline: [face, angle] }
+    move: "{ring} must be a line"
+    wordings:
+      - when: "|outlineAngle| = 0"
+        look: "{outline face: this {n}'s} other edges can give it only {fewer}"
+      - look: "{outline face: this {n}'s} other edges can give it only {fewer}, counting {outline angle: the marked corner | each marked corner} as one"
+  # A clue's other edges already give it every line it needs.
+  boundEmpty:
+    ring: edge
+    terms: { n: number, single: flag }
+    marks: { outline: [face, angle] }
+    move: "{ring} can't be a line"
+    wordings:
+      - when: "|outlineAngle| = 0"
+        look: "{outline face: this {n}} already has {if single: its line | all {n}}"
+      - look: "{outline face: this {n}} already has {if single: its line | all {n}}, counting {outline angle: the marked corner | each marked corner} as one"
+  # A corner with a bound, and what its dot's other edges then settle.
+  cornerOtherLine:
+    ring: edge
+    marks: { outline: [angle] }
+    look: "{outline angle: The marked corner} needs a line; one edge there is ruled out"
+    move: "{ring: the ringed edge} must be a line"
+  cornerBothLines:
+    ring: edge
+    marks: { outline: [angle, cell] }
+    look: "{outline angle: The marked corner} needs a line; {outline cell: the outlined dot} takes both or neither"
+    move: "{ring: both ringed edges} must be lines"
+  cornerOtherEmpty:
+    ring: edge
+    marks: { outline: [angle] }
+    look: "{outline angle: The marked corner} can take one line at most; one edge there is already a line"
+    move: "{ring} can't be one"
+  cornerNeither:
+    ring: edge
+    marks: { outline: [angle, cell] }
+    look: "{outline angle: The marked corner} can take one line at most; {outline cell: the outlined dot} takes both or neither"
+    move: "{ring: neither ringed edge} can be one"
+  cornerExit:
+    ring: edge
+    marks: { outline: [angle, cell] }
+    look: "{outline angle: The marked corner} takes exactly one line; {outline cell: the outlined dot} has no line yet"
+    move: "{ring} must be its second"
+  # Two edges of a clue that match, with room for one more line (neither can be
+  # one) or one more empty edge (both must be lines).
+  matchingPair:
+    ring: edge
+    terms: { n: number, line: flag }
+    marks: { outline: [face, pair] }
+    look: "{outline pair: The marked pair} makes {ring: these two edges} match, and {outline face: this {n}} {if line: can spare one more edge | has room for one more line}"
+    move: "{if line: both must be lines | neither can be one}"
+  # A clue or a dot with three open edges, two of which a pair relates.
+  parityFace:
+    ring: edge
+    terms: { n: number, needed: number, opposite: flag, line: flag }
+    marks: { outline: [face, pair] }
+    look: "{outline face: this {n}} needs {needed} more; {outline pair: the marked pair} makes two of its open edges give {if opposite: exactly 1 | 0 or 2}"
+    move: "{ring} {if line: must be a line | can't be a line}"
+  parityDot:
+    ring: edge
+    terms: { hasLine: flag, opposite: flag, line: flag }
+    marks: { outline: [cell, pair] }
+    look: "{outline cell: The outlined dot} has {if hasLine: one line | no line}; {outline pair: the marked pair} makes two of its open edges give {if opposite: exactly 1 | 0 or 2}"
+    move: "{ring} {if line: must be a line | can't be a line}"
+  # An edge related to a settled one.
+  related:
+    ring: edge
+    terms: { opposite: flag, fromLine: flag, line: flag }
+    marks: { outline: [pair, edge] }
+    look: "{outline pair: The marked pair} makes {ring} {if opposite: the opposite of | match} {outline edge: the marked {if fromLine: line | ruled-out edge}}"
+    move: "it {if line: must be a line | can't be a line}"
+  # --- steps that place a corner note (the ring is the corner)
+  cornerAtDot:
+    ring: angle
+    terms: { atMost: flag, exactly: flag }
+    marks: { outline: [cell] }
+    wordings:
+      - when: atMost
+        look: "{outline cell: The outlined dot} already has a line"
+        move: "{ring} can take one line at most"
+      - look: "The line at {outline cell: the outlined dot} can only go on through {ring}"
+        move: "it {if exactly: must take exactly one line | needs a line}"
+  # A corner read off a clue's count of its other edges, a 1's alone.
+  cornerFromClue:
+    ring: angle
+    terms: { n: number, total: number, atLeast: flag }
+    marks: { outline: [face, angle] }
+    wordings:
+      - when: "atLeast and total = 0 and |outlineAngle| = 0"
+        look: "{outline face: this {n}'s} other edges are ruled out"
+        move: "{ring} needs a line"
+      - when: "atLeast and |outlineAngle| = 0"
+        look: "{outline face: this {n}'s} other edges can give it {total} at most"
+        move: "{ring} needs a line"
+      - when: atLeast
+        look: "{outline face: this {n}'s} other edges can give it {total} at most, counting {outline angle: the marked corner | each marked corner} as one"
+        move: "{ring} needs a line"
+      # Any corner of a 1 takes one line at most, whatever its other edges hold.
+      - when: "n = 1 and |outlineAngle| = 0"
+        look: "{outline face: this {n}} takes one line"
+        move: "{ring} can take one at most"
+      - when: "|outlineAngle| = 0"
+        look: "{outline face: this {n}'s} other edges already give it {total}"
+        move: "{ring} can take one line at most"
+      - look: "{outline face: this {n}'s} other edges already give it {total}, counting {outline angle: the marked corner | each marked corner} as one"
+        move: "{ring} can take one line at most"
+  cornerAcross:
+    ring: angle
+    marks: { outline: [angle, cell] }
+    look: "{outline angle: The marked corner} across {outline cell: the outlined dot} needs a line"
+    move: "{ring} can take one line at most"
+  cornerOppositeExit:
+    ring: angle
+    marks: { outline: [angle, cell] }
+    look: "{outline angle: The marked corner} takes exactly one of {outline cell: the outlined dot's} two lines"
+    move: "{ring} needs the other"
+  cornerFromPair:
+    ring: angle
+    terms: { exactly: flag, atMost: flag }
+    marks: { outline: [pair] }
+    look: "{outline pair: The marked pair} makes {ring: this corner's} edges opposites"
+    move: "it {if exactly: must take exactly one line | {if atMost: can take one line at most | needs a line}}"
+  # --- steps that place a pair note (the ring is the pair)
+  pairAtClue:
+    ring: pair
+    terms: { n: number, needed: number, opposite: flag }
+    marks: { outline: [face] }
+    look: "Only {ring: these two edges} of {outline face: this {n}} are still open, and it needs {needed} more"
+    move: "they {if opposite: must be opposites | must match}"
+  pairAtDot:
+    ring: pair
+    terms: { hasLine: flag, opposite: flag }
+    marks: { outline: [cell] }
+    look: "Only {ring: these two edges} at {outline cell: the outlined dot} are still open, and it has {if hasLine: one line | no line}"
+    move: "they {if opposite: must be opposites | must match}"
+  pairAtCorner:
+    ring: pair
+    marks: { outline: [angle] }
+    look: "{outline angle: The marked corner} takes exactly one line"
+    move: "{ring: these two edges} must be opposites"
+  pairAcrossClue:
+    ring: pair
+    terms: { n: number, needed: number, pairOpposite: flag, opposite: flag }
+    marks: { outline: [face, pair] }
+    look: "{outline face: this {n}} needs {needed} more from four open edges, and {outline pair: the marked pair} gives {if pairOpposite: exactly 1 | 0 or 2}"
+    move: "{ring: these two edges} {if opposite: must be opposites | must match}"
+  pairAcrossDot:
+    ring: pair
+    terms: { hasLine: flag, pairOpposite: flag, opposite: flag }
+    marks: { outline: [cell, pair] }
+    look: "{outline cell: The outlined dot} has {if hasLine: one line | no line} and four open edges; {outline pair: the marked pair} gives {if pairOpposite: exactly 1 | 0 or 2}"
+    move: "{ring: these two edges} {if opposite: must be opposites | must match}"
+  # Two pairs sharing an edge relate their other two edges.
+  pairChain:
+    ring: pair
+    terms: { mixed: flag, opposite: flag }
+    marks: { outline: [edge, pair] }
+    wordings:
+      - when: mixed
+        look: "One of {ring: these edges} matches {outline edge: the marked edge} {outline pair: the marked pairs} share and the other its opposite"
+        move: "they must be opposites"
+      - when: opposite
+        look: "{ring: These two edges} are each the opposite of {outline edge: the marked edge} {outline pair: the marked pairs} share"
+        move: "they must match"
+      - look: "{ring: These two edges} each match {outline edge: the marked edge} {outline pair: the marked pairs} share"
+        move: "they must match"

@@ -2,14 +2,15 @@
  * A board on a tiling (`space.tiling` by a setting) on the `tessellating`
  * fixture: the grid type as a setting, the game ID's `<grid>_<clues>`, the
  * board read on the grid's own space, the deal on a patch, the answer check,
- * Solve and the mistake check over its edges, and the drawing and text copy.
+ * Solve and the mistake check over its edges, the drawing and text copy, the
+ * notes, and the hint walked through its own gestures.
  */
 
 import { describe, expect, it } from "vitest";
 import * as tessellating from "../../generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts";
 import { gridNew, gridNewDesc } from "../board/grid/index.ts";
 import { loadVerdict } from "../contract/desc-error.ts";
-import { UI_UPDATE } from "../contract/game.ts";
+import { type HintStep, UI_UPDATE } from "../contract/game.ts";
 import { generateLoop } from "../generate/loopgen.ts";
 import {
   CURSOR_DOWN,
@@ -28,6 +29,7 @@ import {
 import { randomNew } from "../random/index.ts";
 import { clueList, tilingSpace } from "../solve/describe-runtime.ts";
 import { driveMidend } from "../testing/drive-midend.ts";
+import { bindingDefects } from "../testing/hint-binding.ts";
 import { type DrawOp, opsOfKind } from "../testing/recording-drawing.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { clearMistakes, findMistakes, solve, status } from "./answer.ts";
@@ -355,19 +357,33 @@ describe("a board on a tiling, played", () => {
     const shown = game.newState(p, desc);
     const ui = game.newUi(shown);
     const ds = game.newDrawState(shown, TS);
+    ui.autoFollow = 2;
+    // The board the midend's presses leave, followed here.
+    let state = shown;
     let pressed = 0;
     for (let i = 0; i < 100 && midend.hint() === null; i++) {
       const move = midend.activeHintStep()?.move;
-      if (move === undefined || !("set" in move)) break;
-      const asked = move.set ?? [];
+      if (move === undefined || "type" in move) break;
+      // A note is taken by its gesture, in the tests of hints below.
+      if (move.set === undefined) {
+        state = game.executeMove(state, move);
+        expect(midend.executeHint()).toBeNull();
+        midend.timer(10);
+        continue;
+      }
+      const asked = move.set;
       // The step shrinks as it is taken, so its first edge is the next one.
       const [e, v] = asked;
       const at = game.targetVerbs?.geometry.pointAt(shown, ds, e, ui);
       if (at === undefined) throw new Error("no point");
       const button = v === 1 ? LEFT_BUTTON : RIGHT_BUTTON;
+      const made = game.interpretMove(state, ui, ds, at, button);
+      if (made === null || made === UI_UPDATE) throw new Error("no move");
+      state = game.executeMove(state, made);
       midend.processInput(at.x, at.y, button);
       pressed++;
-      if (asked.length > 2)
+      // A step with some of it left is still shown; the aids may finish one.
+      if (asked.some((x, k) => k % 2 === 0 && state.values[x] !== asked[k + 1]))
         expect(midend.activeHintStep(), `step ${i} dropped`).not.toBeNull();
       midend.timer(10);
     }
@@ -376,8 +392,142 @@ describe("a board on a tiling, played", () => {
   });
 });
 
+describe("a board on a tiling, hinted", () => {
+  /** Walk a board's hints to the end through their gestures, each step's frame
+   * bound to its words. */
+  function walk(params: string, noting = false) {
+    const p = game.decodeParams(`${params}dh`);
+    const { desc } = game.newDesc(p, randomNew(`hinted${params}`));
+    const { midend, last } = driveMidend(game);
+    expect(midend.newGameFromId(`${params}dh:${desc}`)).toBeNull();
+    midend.size(game.computeSize(p, 32));
+    if (noting) midend.processInput(0, 0, PENCIL_MODE_BUTTON);
+    let state = game.newState(p, desc);
+    const ui = game.newUi(state);
+    const steps: HintStep<Move>[] = [];
+    const defects: string[] = [];
+    while (steps.length < 400 && midend.hint() === null) {
+      const step = midend.activeHintStep() as HintStep<Move>;
+      steps.push(step);
+      defects.push(...bindingDefects(game as never, state, ui, step));
+      state = game.executeMove(state, step.move);
+      expect(midend.executeHint(), step.rung).toBeNull();
+      midend.timer(60);
+    }
+    expect(defects.slice(0, 3)).toEqual([]);
+    expect(last("game-state-change")?.status).toBe("solved");
+    return { steps, state, midend };
+  }
+  type Move = Parameters<typeof game.executeMove>[1];
+
+  it("walks each tiling to its answer, placing the notes its steps cite", () => {
+    const steps = TILINGS.flatMap((t) => walk(t).steps);
+    const moves = steps.map((s) => s.move as { corner?: unknown; pair?: unknown });
+    expect(moves.some((m) => m.corner !== undefined)).toBe(true);
+    expect(moves.some((m) => m.pair !== undefined)).toBe(true);
+    // A note a step places, a later step outlines.
+    for (const kind of ["corner", "pair"])
+      expect(
+        steps.some((s) =>
+          s.words?.refs.some((r) => r.role === "outline" && r.kind.name === kind),
+        ),
+        kind,
+      ).toBe(true);
+  });
+
+  // The count a clue's sentence quotes, the notes each step leads to and the
+  // order they come in are the walk's own, so one board's plan is kept whole.
+  it("says one board's plan as it did", () => {
+    const { steps } = walk("4x4t0");
+    expect(
+      steps.map((s) => `${s.continuesPrevious ? "+ " : ""}${s.explanation}`),
+    ).toMatchSnapshot();
+  });
+
+  // The walk stops once its loop closes, so most of these crosses no firing
+  // makes: the closed loop is what decides them.
+  it.each(TILINGS)("holds every cross of %s one line short", (t) => {
+    const { board, answer } = solvable(t);
+    for (const miss of answer.flatMap((v, e) => (v === 1 ? [e] : [])).slice(0, 4)) {
+      const before = draw(
+        board,
+        answer.map((v, e) => (v === 1 && e !== miss ? 1 : 0)),
+      );
+      answer.forEach((v, e) => {
+        if (v !== 2) return;
+        const after = game.executeMove(before, { set: [e, 2] });
+        const verdict = game.hint?.judgeMove?.(before, after);
+        expect(verdict?.followed, `edge ${e} without ${miss}`).toBe(true);
+      });
+    }
+  });
+
+  it("counts a clue's corners as its sentences quote them", () => {
+    const quoted = TILINGS.flatMap((t) =>
+      walk(t)
+        .steps.filter((s) => ["cornerFromClue", "clueBound"].includes(s.rung))
+        .map((s) => s.explanation),
+    );
+    expect(quoted).toMatchSnapshot();
+  });
+
+  it("rings what is left of a step half taken", () => {
+    const { board } = solvable("4x4t0");
+    const plan = game.hint?.plan(board);
+    if (!plan?.ok) throw new Error("no plan");
+    const set = (s: HintStep<Move>) => (s.move as { set?: number[] }).set ?? [];
+    const at = plan.steps.findIndex((s) => set(s).length > 2);
+    let state = board;
+    for (const s of plan.steps.slice(0, at)) state = game.executeMove(state, s.move);
+    const [e, v] = set(plan.steps[at]);
+    const after = game.executeMove(state, { set: [e, v] });
+    const left = game.hint?.refreshStep?.(plan.steps[at], after);
+    if (!left) throw new Error("the step is gone");
+    const rung = left.words?.refs.flatMap((r) => (r.role === "ring" ? r.elements : []));
+    expect(rung).toHaveLength(set(left).length / 2);
+    expect(set(left).length).toBe(set(plan.steps[at]).length - 2);
+  });
+
+  it("plays a step from notes mode as from outside it", () => {
+    const { steps } = walk("4x4t0", true);
+    expect(steps.length).toBeGreaterThan(0);
+  });
+
+  it("keeps a note step while the note is turned round to it", () => {
+    const p = game.decodeParams("4x4t0dh");
+    const { desc } = game.newDesc(p, randomNew("hinted4x4t0"));
+    let state = game.newState(p, desc);
+    const plan = game.hint?.plan(state);
+    if (!plan?.ok) throw new Error("no plan");
+    const at = plan.steps.findIndex((s) => "corner" in s.move);
+    for (const s of plan.steps.slice(0, at)) state = game.executeMove(state, s.move);
+    const step = plan.steps[at];
+    const [angle, mask] = (step.move as { corner: number[] }).corner;
+    const keeps = (m: number) =>
+      game.hint?.keepTrack({ corner: [angle, m] }, step, state);
+    expect(keeps(mask)).toBe("completed");
+    const other = [AT_LEAST_ONE, AT_MOST_ONE, EXACTLY_ONE].find((m) => m !== mask);
+    expect(keeps(other as number)).toBe("onTrack");
+    const next = (angle + 1) % (state.corners?.length ?? 1);
+    expect(game.hint?.keepTrack({ corner: [next, mask] }, step, state)).toBe("off");
+  });
+
+  it("says of a right move it never showed that it follows", () => {
+    const { board, answer } = solvable("4x4t0");
+    const plan = game.hint?.plan(board);
+    if (!plan?.ok) throw new Error("no plan");
+    const asked = (plan.steps[0].move as { set: number[] }).set;
+    // An edge the first step does not ask for.
+    const e = answer.findIndex((_, i) => !asked.includes(i));
+    const after = game.executeMove(board, { set: [e, answer[e]] });
+    expect(game.hint?.judgeMove?.(board, after)?.followed).toBeDefined();
+  });
+});
+
 describe("the notes of a board on a tiling", () => {
   const TS = 32;
+  /** The tier whose ladder reads every note. */
+  const TOP = 3;
   /** A 4x4 square board with no numbers, so nothing is decided but what a
    * note or a line says. */
   function bare() {
@@ -402,9 +552,9 @@ describe("the notes of a board on a tiling", () => {
     const [a, b] = edges;
     const empty = draw(board, Object.assign([], { [a]: 2 }));
     // With no note, one empty edge says nothing of the other.
-    expect(solveBoard(tessellating, empty, 0).values[b]).toBe(0);
+    expect(solveBoard(tessellating, empty, TOP).values[b]).toBe(0);
     const noted = game.executeMove(empty, { corner: [angle, AT_LEAST_ONE] });
-    expect(solveBoard(tessellating, noted, 0).values[b]).toBe(1);
+    expect(solveBoard(tessellating, noted, TOP).values[b]).toBe(1);
   });
 
   it("reads a pair note as the relation it names", () => {
@@ -417,7 +567,7 @@ describe("the notes of a board on a tiling", () => {
       [OPPOSED, 2],
     ]) {
       const noted = game.executeMove(lined, { pair: [key, relation] });
-      expect(solveBoard(tessellating, noted, 0).values[b]).toBe(other);
+      expect(solveBoard(tessellating, noted, TOP).values[b]).toBe(other);
     }
     expect(marksOf(tessellating, board).marks.pairs.related(a)).toEqual([a]);
   });

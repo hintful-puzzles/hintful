@@ -1,6 +1,6 @@
 ## Next
 
-2.9f, the hint. The change is not split:
+2.9g, the menu and Loopy's flip. The change is not split:
 design.md § "Decisions" 3 allows it, nothing needs it.
 
 ## 1. Design
@@ -166,9 +166,9 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.9e Candidate notes on angles and edge pairs (gap 7): `play.noted`,
         `fill/tiling-notes.ts` and `tiling-notes-render.ts`. Their frames are
         looked at in the app at 2.9g.
-  - [ ] 2.9f The hint (gaps 7, 8): the walk that places notes and count
-        witnesses; keep-track and gesture again once steps write notes, and
-        the rings and outlines on a note (`tiling-notes-render.ts`).
+  - [x] 2.9f The hint (gaps 7, 8): `play.reasoning`, `fill/tiling-walk.ts`
+        and `tiling-hint.ts`, notes' gestures, rings and cited notes
+        (design.md § "Decisions" 7). The fixture carries Loopy's ladder.
   - [ ] 2.9g The menu with its "More..." group (gap 4), and the flip. From
         2.9b: Loopy's `means` compares with `clue(number, at)`, which a derive
         refuses, so it says `= v`. Its choices state its minima (the longer
@@ -176,7 +176,9 @@ reads its gap entry again against its tree and records how much of its
         `patches.ts`'s 500 boards a patch count every draw, a loop whose full
         clues are not unique among them, where the hand-written count did not:
         deal the aperiodic menu boards and the smallest Penrose sizes at each
-        tier before trusting the figure.
+        tier before trusting the figure. From 2.9f: Loopy's description takes
+        the fixture's `play.reasoning`, and the frames (notes, rings, the
+        cited color) have been seen as SVG only, so look at them in the app.
 - [ ] 2.10 Net born.
 
 ## 3. Judged

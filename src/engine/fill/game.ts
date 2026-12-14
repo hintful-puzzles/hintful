@@ -97,6 +97,7 @@ import { spansHint } from "./spans-hint.ts";
 import { type SpansInput, spansInput } from "./spans-input.ts";
 import { spansRender, spansText } from "./spans-render.ts";
 import { edgeTextOf, textFormat } from "./text-format.ts";
+import { tilingHint } from "./tiling-hint.ts";
 import { type TilingInput, tilingInput } from "./tiling-input.ts";
 import { tilingRender, tilingText } from "./tiling-render.ts";
 import { type TraceInput, traceInput } from "./trace-input.ts";
@@ -623,6 +624,8 @@ export function fillGame<C extends Clues<C> & object>(
     play.sequence === undefined ? null : sequenceHint(module, play.sequence);
   // A board that keeps notes is hinted by the candidate walk.
   const walked = notes ? candidateFill(module, tierOfBoard(module), newUi) : null;
+  // A tiling's corners and pairs are notes of its own.
+  const reasoned = play.reasoning === undefined ? null : tilingHint(module);
   return {
     id,
     defaultParams,
@@ -723,7 +726,7 @@ export function fillGame<C extends Clues<C> & object>(
     hint: {
       ...(spanned
         ? spansHint(module, (b, edit) => applyMove(module, b, edit))
-        : (planned ?? walked ?? hint)),
+        : (reasoned ?? planned ?? walked ?? hint)),
       marks: { roles: module.hintMarks },
       gesture: (b, ui, ds, move, step) => {
         if (typed !== null) {
@@ -738,7 +741,7 @@ export function fillGame<C extends Clues<C> & object>(
           throw new Error(`${id}: no gesture for ${JSON.stringify(move)}`);
         if (sequence !== null) return sequence.input.gesture(b, ui, ds, move);
         if (tiling !== null)
-          return tiling.gesture(b, ui, ds, move, step, hint.keepTrack);
+          return tiling.gesture(b, ui, ds, move, step, (reasoned ?? hint).keepTrack);
         if (trace !== null) return trace.gesture(b, ds, move);
         if (following !== null) return following.gesture(b, ds, move);
         if (spans !== null) return spans.gesture(b, ds, move);

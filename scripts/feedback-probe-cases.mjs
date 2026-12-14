@@ -7822,6 +7822,58 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/fill/tiling-walk.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "boundOf",
+        why: "two edges beside each other are never counted as one",
+        find: "i += 2;",
+        replace: "i++;",
+      },
+      {
+        within: "tilingWalk",
+        why: "a corner's count cites no corner it was taken over",
+        find: "for (const a of witness.corners) bits.push([a, bound]);",
+        replace: "",
+      },
+      {
+        within: "tilingWalk",
+        why: "a cross the closed loop decides is not one the walk holds",
+        find: "return closed;",
+        replace: "return false;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/tiling-hint.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "tilingHint",
+        why: "a step half taken still rings the edge already set",
+        find: 'role !== "ring" || kind !== ASKED_EDGE.name || kept.has(key),',
+        replace: "true,",
+      },
+      {
+        within: "tilingHint",
+        why: "a press turning the step's note leaves the hint",
+        find: 'return got[1] !== 0 && (got[1] & ~mask) === 0 ? "completed" : "onTrack";',
+        replace: 'return got[1] !== 0 && (got[1] & ~mask) === 0 ? "completed" : "off";',
+      },
+      {
+        within: "planSteps",
+        why: "a step's notes are not a journey leading to it",
+        find: "pl.steps[k].continuesPrevious = true;",
+        replace: "pl.steps[k].continuesPrevious = false;",
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/tiling-notes.ts",
     testedVia: [
       "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",

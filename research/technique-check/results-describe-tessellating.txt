@@ -1,12 +1,71 @@
-ok  tessellating deadEnd                        current: recorded src/engine/testing/fixtures/tessellating/tessellating.description.yaml#deadEnd 12b0640ef6aa5318
-ok  tessellating lineContinues                  current: recorded src/engine/testing/fixtures/tessellating/tessellating.description.yaml#lineContinues cba8daf240b67812
-ok  tessellating dotFull                        current: recorded src/engine/testing/fixtures/tessellating/tessellating.description.yaml#dotFull b304bcce371585ca
-ok  tessellating clueFull                       current: recorded src/engine/testing/fixtures/tessellating/tessellating.description.yaml#clueFull fbb33c5dcdda523d
-ok  tessellating clueStarved                    current: recorded src/engine/testing/fixtures/tessellating/tessellating.description.yaml#clueStarved 3f5c2fe928c2e399
-ok  tessellating closed                         current: recorded src/engine/testing/fixtures/tessellating/tessellating.description.yaml#closed 253d437ca8761316
-ok  tessellating square 2x2 cornerOther                    3  sound    (want sound   )    24 queries    0.4s
-ok  tessellating square 2x2 cornerOther (planted)          3  unsound  (want unsound )     1 queries    0.1s   at angle 0
-ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#cornerOther: recorded sound, proved whole on all 1 boards
+ok  tessellating deadEnd                        current: recorded src/engine/testing/fixtures/tessellating/tessellating.description.yaml#deadEnd e9f5f2e3e3ad43d7
+ok  tessellating lineContinues                  current: recorded src/engine/testing/fixtures/tessellating/tessellating.description.yaml#lineContinues 203779c32984b675
+ok  tessellating dotFull                        current: recorded src/engine/testing/fixtures/tessellating/tessellating.description.yaml#dotFull 895ef973e5e9dedd
+ok  tessellating clueFull                       current: recorded src/engine/testing/fixtures/tessellating/tessellating.description.yaml#clueFull 897ffa945347dd48
+ok  tessellating clueStarved                    current: recorded src/engine/testing/fixtures/tessellating/tessellating.description.yaml#clueStarved e4a262783caa89bc
+ok  tessellating square 2x2 clueBlockedPair                3  sound    (want sound   )     4 queries    0.2s
+ok  tessellating square 2x2 clueBlockedPair (planted)      3  unsound  (want unsound )     1 queries    0.1s   at face 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#clueBlockedPair: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 clueOneShort                   3  sound    (want sound   )     4 queries    0.2s
+ok  tessellating square 2x2 clueOneShort (planted)         3  unsound  (want unsound )     1 queries    0.1s   at face 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#clueOneShort: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 earlyLoop                      3  sound    (want sound   )     1 queries    0.2s
+ok  tessellating square 2x2 earlyLoop (planted)            3  unsound  (want unsound )     1 queries    0.1s   at eset
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#earlyLoop: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 closed                         3  sound    (want sound   )     1 queries    0.1s
+ok  tessellating square 2x2 closed (planted)               3  unsound  (want unsound )     1 queries    0.1s   at eset
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#closed: recorded sound, proved whole on all 1 boards
 ok  tessellating square 2x2 related                        3  sound    (want sound   )    12 queries    0.4s
 ok  tessellating square 2x2 related (planted)              3  unsound  (want unsound )     1 queries    0.1s   at edge 0
 ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#related: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 cornerAtDot                    3  sound    (want sound   )     9 queries    0.3s
+ok  tessellating square 2x2 cornerAtDot (planted)          3  unsound  (want unsound )     3 queries    0.1s   at cell 2
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#cornerAtDot: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 cornerOther                    3  sound    (want sound   )    24 queries    0.5s
+ok  tessellating square 2x2 cornerOther (planted)          3  unsound  (want unsound )     1 queries    0.1s   at angle 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#cornerOther: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 cornerBoth                     3  sound    (want sound   )    24 queries    0.5s
+ok  tessellating square 2x2 cornerBoth (planted)           3  unsound  (want unsound )     1 queries    0.1s   at angle 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#cornerBoth: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 clueBound                      3  sound    (want sound   )     4 queries    0.2s
+ok  tessellating square 2x2 clueBound (planted)            3  unsound  (want unsound )     1 queries    0.1s   at face 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#clueBound: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 cornerFromClue                 3  sound    (want sound   )     4 queries    0.2s
+ok  tessellating square 2x2 cornerFromClue (planted)       3  unsound  (want unsound )     1 queries    0.1s   at face 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#cornerFromClue: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 cornerAcross                   3  sound    (want sound   )     4 queries    0.1s
+ok  tessellating square 2x2 cornerAcross (planted)         3  unsound  (want unsound )     1 queries    0.1s   at angle 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#cornerAcross: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 cornerExit                     3  sound    (want sound   )    16 queries    0.3s
+ok  tessellating square 2x2 cornerExit (planted)           3  unsound  (want unsound )     2 queries    0.1s   at angle 2
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#cornerExit: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 cornerOppositeExit             3  sound    (want sound   )     4 queries    0.1s
+ok  tessellating square 2x2 cornerOppositeExit (planted)   3  unsound  (want unsound )     3 queries    0.1s   at angle 2
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#cornerOppositeExit: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 matchingPair                   3  sound    (want sound   )     4 queries    0.2s
+ok  tessellating square 2x2 matchingPair (planted)         3  unsound  (want unsound )     1 queries    0.1s   at face 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#matchingPair: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 pairAtClue                     3  sound    (want sound   )     4 queries    0.5s
+ok  tessellating square 2x2 pairAtClue (planted)           3  unsound  (want unsound )     1 queries    0.1s   at face 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#pairAtClue: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 parityClue                     3  sound    (want sound   )     4 queries    2.4s
+ok  tessellating square 2x2 parityClue (planted)           3  unsound  (want unsound )     1 queries    0.1s   at face 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#parityClue: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 linkClue                       3  sound    (want sound   )     4 queries    0.8s
+ok  tessellating square 2x2 linkClue (planted)             3  unsound  (want unsound )     1 queries    0.1s   at face 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#linkClue: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 pairFromCorner                 3  sound    (want sound   )    24 queries    0.4s
+ok  tessellating square 2x2 pairFromCorner (planted)       3  unsound  (want unsound )     1 queries    0.1s   at angle 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#pairFromCorner: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 cornerFromPair                 3  sound    (want sound   )    24 queries    0.4s
+ok  tessellating square 2x2 cornerFromPair (planted)       3  unsound  (want unsound )     1 queries    0.1s   at angle 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#cornerFromPair: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 pairAtDot                      3  sound    (want sound   )     9 queries    0.4s
+ok  tessellating square 2x2 pairAtDot (planted)            3  unsound  (want unsound )     1 queries    0.1s   at cell 0
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#pairAtDot: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 parityDot                      3  sound    (want sound   )     9 queries    0.9s
+ok  tessellating square 2x2 parityDot (planted)            3  unsound  (want unsound )     2 queries    0.1s   at cell 1
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#parityDot: recorded sound, proved whole on all 1 boards
+ok  tessellating square 2x2 linkDot                        3  sound    (want sound   )     5 queries    0.2s
+ok  tessellating square 2x2 linkDot (planted)              3  unsound  (want unsound )     2 queries    0.1s   at cell 2
+ok  src/engine/testing/fixtures/tessellating/tessellating.description.yaml#linkDot: recorded sound, proved whole on all 1 boards

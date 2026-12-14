@@ -16,12 +16,13 @@ import {
   nextEdgeFor,
   walkEdge,
 } from "../input/dot-cursor.ts";
-import type { PointerAction } from "../input/hint-gesture.ts";
+import { drag, key, type PointerAction, click as tap } from "../input/hint-gesture.ts";
 import {
   isCancelKey,
   isCursorMove,
   isEraseKey,
   MOD_SHFT,
+  PENCIL_MODE_BUTTON,
   stripModifiers,
 } from "../input/pointer.ts";
 import {
@@ -32,6 +33,7 @@ import {
   type TargetVerbs,
   verbClicks,
 } from "../input/target-verb.ts";
+import type { GridSpace } from "../solve/describe-runtime.ts";
 import { type Clues, type FillBoard, spaceOf } from "./board.ts";
 import { type ButtonPlay, buttonsOf, valueVerbs } from "./buttons.ts";
 import { type Button, clickOf } from "./click.ts";
@@ -42,13 +44,48 @@ import { applyMove, type FillMove } from "./notes.ts";
 import { type FillUi, isLineValue } from "./play.ts";
 import { aidedPress } from "./tiling-aid.ts";
 import { tilingGridPoint, tilingPoint } from "./tiling-geometry.ts";
-import { notesInput } from "./tiling-notes.ts";
+import {
+  CORNER_NOTES,
+  cornerArc,
+  notesInput,
+  PAIR_NOTES,
+  pairEnds,
+} from "./tiling-notes.ts";
 
 interface Tiled {
   readonly tileSize: number;
 }
 
 const gridOf = <C>(b: FillBoard<C>): Grid => b.tiling as Grid;
+
+/** How a note going round `cycle` gets from `was` to `want`, the shorter way:
+ * the left button goes forward and the right back. */
+function turns(
+  cycle: readonly number[],
+  was: number,
+  want: number,
+): { button: "primary" | "secondary"; times: number } {
+  const forward =
+    (cycle.indexOf(want) - cycle.indexOf(was) + cycle.length) % cycle.length;
+  return forward <= cycle.length / 2
+    ? { button: "primary", times: forward }
+    : { button: "secondary", times: cycle.length - forward };
+}
+
+/** A pixel inside the corner `angle`, near enough its dot to be read as it. */
+function cornerPoint(g: Grid, sp: GridSpace, ts: number, angle: number): Point {
+  const { dot, from, sweep } = cornerArc(g, sp, angle);
+  const shortest = Math.min(
+    ...dot.edges.map((e) => Math.hypot(e.dot1.x - e.dot2.x, e.dot1.y - e.dot2.y)),
+  );
+  const r = 0.3 * Math.min(g.tileSize, shortest);
+  return tilingPoint(
+    g,
+    ts,
+    dot.x + r * Math.cos(from + sweep / 2),
+    dot.y + r * Math.sin(from + sweep / 2),
+  );
+}
 
 /** The edge nearest pixel `p`, or `null` off the grid. */
 function edgeAt(g: Grid, ts: number, p: Point): number | null {
@@ -170,6 +207,26 @@ export function tilingInput<C extends Clues<C> & object, D extends Tiled>(
       },
     },
   };
+  /** The presses that turn the note `move` places round to what it says. */
+  const noteGesture = (b: FillBoard<C>, ds: D, move: Edit): PointerAction[] => {
+    if (move.corner !== undefined) {
+      const [angle, mask] = move.corner;
+      const at = cornerPoint(gridOf(b), spaceOf(module, b), ds.tileSize, angle);
+      const { button, times } = turns(CORNER_NOTES, b.corners?.[angle] ?? 0, mask);
+      return Array.from({ length: times }, () => tap(at, button));
+    }
+    const [key, relation] = move.pair as readonly number[];
+    const [from, to] = pairEnds(b.values.length, key).map((e) =>
+      geometry.pointAt(b as FillBoard<unknown>, ds, e, {} as FillUi),
+    );
+    const { button, times } = turns(PAIR_NOTES, b.pairs?.get(key) ?? 0, relation);
+    // Out past a square and back, so that two edges close together still
+    // read as a drag and not as a tap.
+    const out = { x: from.x + ds.tileSize, y: from.y };
+    return Array.from({ length: times }, () =>
+      drag(from, to, { button, through: [out] }),
+    );
+  };
   return {
     targetVerbs,
     interpretMove(b, ui, ds, p, raw) {
@@ -204,10 +261,18 @@ export function tilingInput<C extends Clues<C> & object, D extends Tiled>(
       return UI_UPDATE;
     },
     gesture(b, ui, ds, move, step, keepTrack) {
+      // A step on a note is played in notes mode, and one on lines out of it,
+      // the mode put back as it was.
+      const moded = (noting: boolean, made: PointerAction[]): PointerAction[] =>
+        (ui.pencilMode === true) === noting
+          ? made
+          : [key(PENCIL_MODE_BUTTON), ...made, key(PENCIL_MODE_BUTTON)];
+      if (notes !== null && (move.corner !== undefined || move.pair !== undefined))
+        return moded(true, noteGesture(b, ds, move));
       const wanted = new Map<number, number>();
       const set = move.set ?? [];
       for (let i = 0; i < set.length; i += 2) wanted.set(set[i], set[i + 1]);
-      return verbClicks(
+      const pressed = verbClicks(
         targetVerbs,
         {
           executeMove: (s, m) => applyMove(module, s, m),
@@ -221,6 +286,7 @@ export function tilingInput<C extends Clues<C> & object, D extends Tiled>(
         step as HintStep<FillMove, FiringFillHint, string>,
         [...wanted.keys()].filter((e) => b.values[e] !== wanted.get(e)),
       );
+      return notes === null ? pressed : moded(false, pressed);
     },
     start(ui, b) {
       ui.dotCursor = newDotCursor(gridOf(b));

@@ -2980,6 +2980,31 @@
               },
               "description": "On a board with `trace`, the player's preference for how the board looks, by its key and name, `choices` the words for it as squares inside a grid, the default, and as their middles, dots joined by the lines a loop may take."
             },
+            "reasoning": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "bound": { "type": "string" },
+                "settles": { "type": "array", "items": { "type": "string" } },
+                "exit": { "type": "string" },
+                "matching": { "type": "string" },
+                "faceParity": { "type": "string" },
+                "dotParity": { "type": "string" },
+                "related": { "type": "string" },
+                "cornerCount": { "type": "string" },
+                "cornerAtDot": { "type": "string" },
+                "cornerAcross": { "type": "string" },
+                "cornerOpposite": { "type": "string" },
+                "cornerFromPair": { "type": "string" },
+                "pairAtFace": { "type": "string" },
+                "pairAtDot": { "type": "string" },
+                "pairFromCorner": { "type": "string" },
+                "linkFace": { "type": "string" },
+                "linkDot": { "type": "string" },
+                "ahead": { "type": "array", "items": { "type": "string" } }
+              },
+              "description": "On a board on a tiling with `noted` and `autoRuleOut`, whose `counts` kind the planner quotes, how the hint's planner reads the ladder (`engine/fill/tiling-hint.ts`): the technique that reasons in each way the planner words or notes, each saying the terms its role asks (`engine/fill/tiling-reasons.ts`) and the description's `steps` wording it; and `ahead`, the techniques a hint tries before the ladder's first. A technique in no role is said by its own `says`."
+            },
             "noted": {
               "type": "array",
               "minItems": 1,

@@ -35,6 +35,7 @@ import { linksOf } from "./links.ts";
 import { checkGaps, checkSigns, marginsOf } from "./locations.ts";
 import { boundsOf, menuOf, sizeOf } from "./menu.ts";
 import { checkWalkSteps, notesOf } from "./notes.ts";
+import { checkReasoning } from "./reasoning.ts";
 import { recordSitesOf } from "./records.ts";
 import { checkSequence } from "./sequence.ts";
 import {
@@ -445,6 +446,7 @@ export function playOf(
     dotted = !isValueAt(means);
   }
   if (p.sequence !== undefined) checkSequence(json, d, p.sequence);
+  if (p.reasoning !== undefined) checkReasoning(json, d, p.reasoning);
   const {
     links: _links,
     mirrored: _mirrored,

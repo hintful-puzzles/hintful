@@ -842,6 +842,26 @@ note the answer does not bear out, and Solve SHALL remove them all.
   edges is ruled out
 - **THEN** the ladder draws the other
 
+### Requirement: A born board on a tiling hints by placing the notes a line rests on
+
+Where `play.reasoning` names the technique that reasons in each way, a hint on
+a tiling SHALL place each corner or pair note a line's deduction rests on
+before the step that draws the line, and SHALL outline what a step cites. Each
+step SHALL be playable by the pointer and the keypad's notes mode, and the
+compiler SHALL refuse a role whose technique says none of its terms, or a
+planner step the description leaves unworded.
+
+#### Scenario: A note leads to the line that cites it
+
+- **WHEN** a line follows from a corner's count the player has not noted
+- **THEN** a step places the corner's note, and the line's step, continuing
+  it, outlines that note
+
+#### Scenario: A role with no words
+
+- **WHEN** a description names a chain role and words no step for a chain
+- **THEN** it does not compile
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

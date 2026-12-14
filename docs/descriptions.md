@@ -716,6 +716,12 @@ description author acts on:
   the marks the player may write in notes mode (`tiling-notes.ts`): the one
   on the angles and the relation over the edges. A note narrows what the
   ladder reads of its mark, so a walk from the player's board starts from it.
+  `play.reasoning` then makes the hint the planner of notes
+  (`tiling-walk.ts`, `tiling-hint.ts`): it names the technique that reasons in
+  each role (`tiling-reasons.ts` lists the roles, the terms each must say and
+  the `steps` that word it). The planner reads a role's terms and the facts
+  the firing made, never a technique's binding names, and computes what a
+  count leans on from the board, so a technique may be written any way.
 - **A board's cells may be the parts of a partition of squares**
   (`space.parts`, Map's regions): the rules read the parts, which have no
   geometry, and the squares are where the deal divides, the ID writes and

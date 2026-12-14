@@ -59,6 +59,9 @@ export const UNPAIRED = 0;
 export const ALIKE = 1;
 export const OPPOSED = 2;
 
+/** A pair note's states, in the order the left button goes round them. */
+export const PAIR_NOTES: readonly number[] = [UNPAIRED, ALIKE, OPPOSED];
+
 /** A pair of edges as one number, the lower first, on a board of `n` edges. */
 export const pairKey = (n: number, a: number, b: number): number =>
   Math.min(a, b) * n + Math.max(a, b);
@@ -82,7 +85,7 @@ const nextCorner = (was: number, button: number): number | null =>
   stepped(CORNER_NOTES, was, button);
 
 const nextPair = (was: number, button: number): number | null =>
-  stepped([UNPAIRED, ALIKE, OPPOSED], was, button);
+  stepped(PAIR_NOTES, was, button);
 
 const TAU = 2 * Math.PI;
 

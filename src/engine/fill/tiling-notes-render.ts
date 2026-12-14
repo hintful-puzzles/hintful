@@ -9,7 +9,13 @@
 import type { Grid } from "../board/grid/index.ts";
 import type { GameDrawing } from "../contract/game.ts";
 import type { DrawTextOptions, Point, Rect } from "../contract/types.ts";
-import { MARK_EDGE_PX, textBox } from "../render/ring.ts";
+import {
+  MARK_EDGE_PX,
+  type RingClear,
+  ringFits,
+  ringReach,
+  textBox,
+} from "../render/ring.ts";
 import type { GridSpace } from "../solve/describe-runtime.ts";
 import { clamp, dotRadius, lineThickness, tilingPoint } from "./tiling-geometry.ts";
 import {
@@ -17,6 +23,7 @@ import {
   AT_LEAST_ONE,
   AT_MOST_ONE,
   cornerArc,
+  EXACTLY_ONE,
   pairEnds,
 } from "./tiling-notes.ts";
 
@@ -47,6 +54,7 @@ function edgeMidpoint({ g, ts }: Drawn, e: number): Point {
 function cornerBand(
   at: Drawn,
   angle: number,
+  radii?: { readonly inner: number; readonly outer: number },
 ): {
   band: Point[];
   arcAt: (radius: number) => Point[];
@@ -63,11 +71,10 @@ function cornerBand(
       return Math.hypot(q.x - p.x, q.y - p.y);
     }),
   );
-  const inner = Math.min(dotRingRadius(ts) + 1, 0.25 * length);
-  const outer = Math.min(
-    Math.max(inner + 8, 0.3 * Math.min(length, ts)),
-    0.45 * length,
-  );
+  const inner = radii?.inner ?? Math.min(dotRingRadius(ts) + 1, 0.25 * length);
+  const outer =
+    radii?.outer ??
+    Math.min(Math.max(inner + 8, 0.3 * Math.min(length, ts)), 0.45 * length);
   const arcAt = (radius: number): Point[] =>
     Array.from({ length: 7 }, (_, k) => {
       const a = from + sweep * (0.12 + (0.76 * k) / 6);
@@ -89,8 +96,9 @@ export function drawCorner(
   angle: number,
   mask: number,
   color: number,
+  radii?: { readonly inner: number; readonly outer: number },
 ): void {
-  const { band, arcAt, outer, stroke } = cornerBand(at, angle);
+  const { band, arcAt, outer, stroke } = cornerBand(at, angle, radii);
   const polyline = (shape: readonly Point[]): void => {
     for (let k = 0; k + 1 < shape.length; k++)
       dr.drawLine(shape[k], shape[k + 1], color, stroke);
@@ -269,4 +277,118 @@ export function drawPairDrag(
   color: number,
 ): void {
   dr.drawLine(edgeMidpoint(at, from), to, color, connectorThickness(at.ts));
+}
+
+/** The text a ring at `box` might reach, `avoid`ed, and the text it holds,
+ * `enclose`d. Text past the ring's reach is left out. */
+function clearOf(
+  box: Rect,
+  texts: readonly Rect[],
+  enclose: readonly Rect[] = [],
+): RingClear {
+  const reach = ringReach(box) + 1;
+  const near = (r: Rect): boolean =>
+    r.x < box.x + box.w + reach &&
+    r.x + r.w > box.x - reach &&
+    r.y < box.y + box.h + reach &&
+    r.y + r.h > box.y - reach;
+  return { enclose, avoid: texts.filter(near) };
+}
+
+function boxAround(points: readonly Point[], pad: number): Rect {
+  const xs = points.map((p) => p.x);
+  const ys = points.map((p) => p.y);
+  const x = Math.min(...xs) - pad;
+  const y = Math.min(...ys) - pad;
+  return { x, y, w: Math.max(...xs) + pad - x, h: Math.max(...ys) + pad - y };
+}
+
+/** The ring round a corner a step notes, with the note drawn inside as it
+ * must become. */
+export function drawCornerRing(
+  dr: GameDrawing,
+  at: Drawn,
+  angle: number,
+  mask: number,
+  thickness: number,
+  texts: readonly Rect[],
+  room: Rect,
+): void {
+  const { g, sp, ts } = at;
+  const { dot } = cornerArc(g, sp, angle);
+  const p = tilingPoint(g, ts, dot.x, dot.y);
+  const shortest = Math.min(
+    ...dot.edges.map((e) => Math.hypot(e.dot1.x - e.dot2.x, e.dot1.y - e.dot2.y)),
+  );
+  const half = Math.round(0.4 * Math.min((shortest * ts) / g.tileSize, ts));
+  const box = { x: p.x - half, y: p.y - half, w: 2 * half, h: 2 * half };
+  // Room for the second arc of a corner of exactly one line.
+  const { stroke } = cornerBand(at, angle);
+  const second = mask === EXACTLY_ONE ? stroke + 2 : 0;
+  const radii = { inner: dotRadius(ts) + 2, outer: half - thickness - 1 - second };
+  dr.drawRing(box, clearOf(box, texts), thickness, {
+    room,
+    inside: (ink) => drawCorner(dr, at, angle, mask, ink, radii),
+  });
+}
+
+/** Whether a ring at `box` can be drawn clear of its text. */
+const fits = (box: Rect, clear: RingClear, thickness: number, room: Rect): boolean =>
+  ringFits(box, clear, thickness, room) !== null;
+
+/** The ring round the pair a step notes, its connector and sign drawn inside.
+ * `texts` is every other text the frame shows. */
+export function drawPairRing(
+  dr: GameDrawing,
+  at: Drawn,
+  pair: PairDrawn,
+  thickness: number,
+  texts: readonly Rect[],
+  room: Rect,
+): void {
+  const { a, b, sign } = pair;
+  const options = signOptions(at.ts);
+  const signed = textBox(pair.at, options, sign);
+  const line = connectorThickness(at.ts);
+  // Padded as far on every side as the sign sticks out on one, so the ring
+  // centers on the connector and a number it runs through sits in its middle.
+  const bare = boxAround([a, b], 0);
+  const out = Math.max(
+    0,
+    bare.x - signed.x,
+    signed.x + signed.w - (bare.x + bare.w),
+    bare.y - signed.y,
+    signed.y + signed.h - (bare.y + bare.h),
+  );
+  const whole = boxAround([a, b], out + line + 1);
+  // Where other pairs' signs crowd the connector, no ring round it clears
+  // them all; then the ring goes round the sign alone, with the stretch of
+  // connector beside it, and where another sign all but touches this one, a
+  // ring goes round each end of the connector instead, and the sentence says
+  // which relation it is.
+  const signBox = boxAround(
+    [
+      { x: signed.x, y: signed.y },
+      { x: signed.x + signed.w, y: signed.y + signed.h },
+    ],
+    line + 1,
+  );
+  const ends = [a, b].map((p) => boxAround([p], 2 * line + thickness));
+  const shapes: { box: Rect; clear: RingClear }[][] = [
+    [{ box: whole, clear: clearOf(whole, texts, [signed]) }],
+    [{ box: signBox, clear: clearOf(signBox, texts, [signed]) }],
+    ends.map((box) => ({ box, clear: clearOf(box, [...texts, signed]) })),
+  ];
+  const rings =
+    shapes.find((shape) =>
+      shape.every(({ box, clear }) => fits(box, clear, thickness, room)),
+    ) ?? shapes[0];
+  for (const { box, clear } of rings)
+    dr.drawRing(box, clear, thickness, {
+      room,
+      inside: (ink) => {
+        drawConnector(dr, at, pair, ink);
+        dr.drawText(pair.at, options, ink, sign);
+      },
+    });
 }

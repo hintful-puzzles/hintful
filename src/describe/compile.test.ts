@@ -3038,3 +3038,67 @@ describe("a clue at a dealt partition's part", () => {
     ).toThrow(/settings productsOnly: the letter d is taken/);
   });
 });
+
+describe("a board on a tiling whose hint reasons over notes", () => {
+  const source =
+    "src/engine/testing/fixtures/tessellating/tessellating.description.yaml";
+  type Json = {
+    steps: Record<string, unknown>;
+    play: {
+      noted?: unknown;
+      autoRuleOut?: unknown;
+      reasoning: { bound: string; exit: string; ahead: string[] };
+    };
+  };
+  const compiling = (edit: (j: Json) => void) => () => {
+    const file = sources.get(source);
+    if (file === undefined || !isFormal(file)) throw new Error("no tessellating");
+    const j = structuredClone(file) as unknown as Json;
+    edit(j);
+    return compileGame(
+      j as never,
+      [...sources.values()].filter(isLibrary),
+      source,
+      "../../engine/describe-runtime.ts",
+      "./step-voice.ts",
+    );
+  };
+
+  it("compiles as the fixture writes it", () => {
+    expect(compiling(() => {})()).toContain("reasoning");
+  });
+
+  it("refuses a reasoning the board or the ladder cannot carry", () => {
+    expect(
+      compiling((j) => {
+        delete j.play.noted;
+      }),
+    ).toThrow(/the board takes no notes/);
+    expect(
+      compiling((j) => {
+        delete j.play.autoRuleOut;
+      }),
+    ).toThrow(/names no clue kind of counts/);
+    expect(
+      compiling((j) => {
+        j.play.reasoning.bound = "noSuch";
+      }),
+    ).toThrow(/noSuch is no technique of the ladder/);
+    expect(
+      compiling((j) => {
+        j.play.reasoning.ahead = ["noSuch"];
+      }),
+    ).toThrow(/noSuch is no technique of the ladder/);
+    // A technique that says none of the terms its role asks.
+    expect(
+      compiling((j) => {
+        j.play.reasoning.exit = "clueFull";
+      }),
+    ).toThrow(/clueFull says no `\w+`, which exit asks/);
+    expect(
+      compiling((j) => {
+        delete j.steps["pairChain"];
+      }),
+    ).toThrow(/no step words pairChain/);
+  });
+});

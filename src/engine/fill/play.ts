@@ -30,6 +30,7 @@ import type { SequencePlay } from "./sequence-hint.ts";
 import type { SequenceUi } from "./sequence-selection.ts";
 import type { SquarePress } from "./square-drag.ts";
 import type { NoteDrag } from "./tiling-notes.ts";
+import type { TilingReasoning } from "./tiling-reasons.ts";
 
 /** A value the player places: what its verb does, as the Controls paragraph
  * completes "Click a square to …", the key or keys that place it, a letter
@@ -345,6 +346,9 @@ export interface FillPlay {
   /** On a board on a tiling, the notes the player may make (`tiling-notes.ts`):
    * of a corner, the angle two edges make at a dot, and of a pair of edges. */
   readonly noted?: { readonly corners?: true; readonly pairs?: true };
+  /** On a board on a tiling that takes notes, how the hint's planner reads
+   * the ladder (`tiling-hint.ts`). */
+  readonly reasoning?: TilingReasoning;
   /** On a board on a tiling, the preference that draws the edges ruled out,
    * on by default. */
   readonly ruledOut?: { readonly kw: string; readonly name: string };

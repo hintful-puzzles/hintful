@@ -35,6 +35,12 @@ export const SIDE: MarkKind<Point> = { name: "side", key: CELL.key };
  * by its element's number, as a point `{ x: number, y: 0 }`. */
 export const FACE: MarkKind<Point> = { name: "face", key: CELL.key };
 
+/** A corner of a tiling, the angle two edges make at a dot, and a pair of its
+ * edges by `pairKey`: notes a step places or reasons from (`tiling-hint.ts`).
+ */
+export const CORNER: MarkKind<Point> = { name: "corner", key: CELL.key };
+export const PAIR: MarkKind<Point> = { name: "pair", key: CELL.key };
+
 /** A link from cell `cell` to the clue's cell `to`, its orthogonal
  * neighbor. */
 export interface FillLink {
