@@ -42,6 +42,7 @@ const UNTIERED = REGISTERED_GAMES.filter(([, game]) => game.difficulty === undef
  */
 const RELAYS: Record<string, string> = {
   "src/engine/fill/sequence-hint.ts": "sequenceHint",
+  "src/engine/fill/turning-hint.ts": "turningHint",
   "src/engine/hint/candidate-hint.ts": "candidateHint",
   "src/engine/hint/described-edge-hint.ts": "describedEdgeHint",
   "src/engine/hint/described-firing-hint.ts": "describedFiringHint",
