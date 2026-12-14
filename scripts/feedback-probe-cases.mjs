@@ -8260,14 +8260,43 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/fill/check.ts",
+    testedVia: [
+      "src/engine/fill/edit.ts",
+      "src/engine/fill/game.ts",
+      "src/engine/fill/probe-input.ts",
+      "src/generated/engine/testing/fixtures/sounding/sounding.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "checkBoard",
+        why: "a claim a revealed beam refutes is shown one the player had not seen",
+        find: "if (theirs.valueAt[s] !== at) contradicted.push(s);",
+        replace: "if (theirs.valueAt[s] === at) contradicted.push(s);",
+      },
+      {
+        within: "checkBoard",
+        why: "a claim no revealed beam refutes is taken for the answer",
+        find: "} else if (answers.valueAt[s] !== theirs.valueAt[s]) telling.push(s);",
+        replace: "} else if (answers.valueAt[s] === -2) telling.push(s);",
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/probe-input.ts",
     testedVia: ["src/engine/fill/buttons.ts", "src/engine/fill/game.ts"],
     cases: [
       {
         within: "probeInput",
+        why: "a line with open squares has its crosses taken off",
+        find: "open.length > 0",
+        replace: "open.length === 0",
+      },
+      {
+        within: "probeInput",
         why: "the cursor walks into the rim's corner",
-        find: "if (onGrid || slotAt(b.w, b.h, to.x, to.y) >= 0) Object.assign(ui.cursor, to);",
-        replace: "Object.assign(ui.cursor, to);",
+        find: "if (onGrid || slotAt(b.w, b.h, to.x, to.y) >= 0 || isButton(b, to.x, to.y))",
+        replace: "if (true)",
       },
     ],
   },

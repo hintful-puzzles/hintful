@@ -6,12 +6,7 @@
 import { describe, expect, it } from "vitest";
 import * as sounding from "../../generated/engine/testing/fixtures/sounding/sounding.compiled.ts";
 import { bin2hex, obfuscateBitmap } from "../game-id/obfuscate.ts";
-import {
-  CURSOR_DOWN,
-  CURSOR_LEFT,
-  CURSOR_SELECT,
-  CURSOR_UP,
-} from "../input/pointer.ts";
+import { CURSOR_DOWN, CURSOR_SELECT, CURSOR_UP } from "../input/pointer.ts";
 import { renderScenario } from "../testing/render-scenario.ts";
 import { fillGame } from "./game.ts";
 import { probedList, probedText } from "./probe.ts";
@@ -82,8 +77,8 @@ describe("a probed clue kind", () => {
       game.interpretMove(board, ui, ds, { x: 0, y: 0 }, button);
     key(CURSOR_UP);
     expect(ui.cursor).toMatchObject({ x: 0, y: -1, visible: true });
-    // The corner is no slot.
-    key(CURSOR_LEFT);
+    // Past the rim the cursor stays.
+    key(CURSOR_UP);
     expect(ui.cursor).toMatchObject({ x: 0, y: -1 });
     expect(key(CURSOR_SELECT)).toEqual({ probe: [TOP] });
     key(CURSOR_DOWN);

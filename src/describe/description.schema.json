@@ -3274,6 +3274,10 @@
               "const": true,
               "description": "On a square board whose rows and columns stand for the same things, the leading diagonal, where a row meets the same column, drawn as a stroke under each square on it, in the order the player gives the lines (upstream Group's): a guide no rule reads."
             },
+            "check": {
+              "const": true,
+              "description": "On a board with a probed clue kind, the board is won by checking it (`engine/fill/check.ts`) and never by the marks alone: a button in the top left corner of the rim, offered while the marks, open squares read as `blank`, break no rule and no clue but a probed one. A wrong check shows one probed clue the marks would give otherwise, revealing it where the player had not, and the status line counts the wrong ones; a probed clue is then never a live error."
+            },
             "covers": {
               "type": "object",
               "description": "A value whose piece covers the number on its cell, and a preference, off by default, that shows the number there smaller; a press off the grid flips it (upstream's Singles).",

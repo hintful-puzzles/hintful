@@ -15,7 +15,11 @@ export const probedKinds = (json: DescriptionJson): readonly string[] =>
  * description states none. */
 export function probedOf(json: DescriptionJson, d: Description): string[] {
   const [kind, ...more] = probedKinds(json);
-  if (kind === undefined) return [];
+  if (kind === undefined) {
+    if (json.play?.check === true)
+      throw new CompileError("play check: no clue is probed to show a wrong one");
+    return [];
+  }
   const refuse = (why: string): never => {
     throw new CompileError(`clue ${kind}: probed, ${why}`);
   };

@@ -64,6 +64,7 @@ import { badged, badgeOf, badges } from "./render/sites/badges.ts";
 import { band } from "./render/sites/band.ts";
 import { boxes } from "./render/sites/boxes.ts";
 import { centers } from "./render/sites/centers.ts";
+import { checkButton } from "./render/sites/check-button.ts";
 import { counts } from "./render/sites/counts.ts";
 import { discs } from "./render/sites/discs.ts";
 import { edgeRings } from "./render/sites/edge-rings.ts";
@@ -162,6 +163,8 @@ export interface FillDrawState {
   /** Per slot, its clue's error, done mark, hatch and outline, where the
    * board has clues at slots. */
   readonly slots: TileCache;
+  /** The check's button, where the board has one. */
+  readonly check: TileCache;
   /** Per disc, its clue and its error, where the board has clues on them. */
   readonly discs: TileCache;
   /** Per center, its clue and its error, where the board has clues at
@@ -271,6 +274,7 @@ const SITES: readonly FillSite[] = [
   gaps,
   badges,
   slots,
+  checkButton,
   hintRings,
   aimRings,
   discs,
@@ -440,6 +444,7 @@ export function fillRender<C extends Clues<C>>(
         margins: new TileCache(cx.margined ? perPlace(b.w + b.h, 0) : 0),
         gaps: new TileCache(cx.gapped ? spaceOf(module, b).edges.length : 0),
         slots: new TileCache(cx.slotted ? spaceOf(module, b).slots.length : 0),
+        check: new TileCache(cx.play.check === true ? 1 : 0),
         discs: new TileCache(cx.disced ? spaceOf(module, b)[cx.discPlace].length : 0),
         centers: new TileCache(cx.centered ? spaceOf(module, b).centers.length : 0),
         marks: new HintMarks(),

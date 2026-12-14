@@ -76,7 +76,7 @@ import { aimedKind } from "./game-id.ts";
 import { holdsLine, lineFits } from "./line-room.ts";
 import { pickArm } from "./picks.ts";
 import { type FillPlay, type FillUi, newFillUi, putOutSpot } from "./play.ts";
-import { probeInput } from "./probe-input.ts";
+import { CHECK_SAYS, probeInput } from "./probe-input.ts";
 import { SQUARE_DRAG_SAYS, type SquareDragInput, squareDrag } from "./square-drag.ts";
 import { type TieInput, tieInput } from "./tie.ts";
 
@@ -314,9 +314,13 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
         ? ""
         : ` on an edge, or ${button === "primary" ? squares.line : squares.none}`;
     const probes =
-      button === "primary" && module.probed !== undefined
-        ? `, or, on a square round the edge, ${module.probed.does}`
-        : "";
+      module.probed === undefined
+        ? ""
+        : `, or, on a square round the edge, ${
+            button === "primary"
+              ? module.probed.does
+              : "mark the whole row or column it looks into"
+          }`;
     return {
       does: `${click.does(button, held)}${probes}`,
       apply: (b, t, ui) => (ui.buttonsSwapped === true ? theirs : own)(b, t),
@@ -374,7 +378,12 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
             },
             ...(aimed === null ? {} : { drags: aimDragSays(aimed, mirrored) }),
           }
-        : { drags: dragWords(play, geometry.noun, axes !== null) }),
+        : {
+            drags: [
+              dragWords(play, geometry.noun, axes !== null),
+              ...(play.check === true ? [CHECK_SAYS] : []),
+            ].join(" "),
+          }),
   };
 
   const claim =

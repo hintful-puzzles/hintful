@@ -1,7 +1,9 @@
 /**
  * The input of a probed clue kind (`probe.ts`): a press on a slot probes it,
- * or lights it while held where it is already revealed, and the keyboard's
- * cursor walks the slots round the grid, a square beyond each line's end.
+ * or lights it while held where it is already revealed, the right button marks
+ * the slot's whole line, and the keyboard's cursor walks the slots round the
+ * grid, a square beyond each line's end. Where the board is checked, the
+ * rim's top left corner is its button while the check is offered.
  */
 
 import { fromCoord } from "../board/geometry.ts";
@@ -9,17 +11,25 @@ import { UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { Point } from "../contract/types.ts";
 import {
   CURSOR_SELECT,
+  CURSOR_SELECT2,
   cursorDelta,
   isMouseDrag,
   isMouseRelease,
   LEFT_BUTTON,
+  RIGHT_BUTTON,
   stripModifiers,
 } from "../input/pointer.ts";
 import type { Clues, FillBoard, FillModule } from "./board.ts";
+import { offersCheck } from "./check.ts";
 import type { Edit } from "./edit.ts";
 import type { FillUi } from "./play.ts";
 import { probedList } from "./probe.ts";
-import { slotAt } from "./slots.ts";
+import { slotAt, slotPoint } from "./slots.ts";
+
+/** The Controls paragraph's sentence about a board's check. */
+export const CHECK_SAYS =
+  "Once your marks break no rule, a button shows in the top left corner: " +
+  "press it to check your answer.";
 
 export type ProbeInput<C, D> = (
   b: FillBoard<C>,
@@ -38,6 +48,26 @@ export function probeInput<C extends Clues<C>, D extends { readonly tileSize: nu
   if (probed === undefined) return null;
   const probeAt = (b: FillBoard<C>, s: number): Edit | UiUpdate =>
     probedList(probed, b).byAt[s] >= 0 ? UI_UPDATE : { probe: [s] };
+  const isButton = (b: FillBoard<C>, x: number, y: number): boolean =>
+    x === -1 && y === -1 && offersCheck(module, b);
+  /** The right button's value on every open square of slot `s`'s line, or
+   * where none is open, off every square holding it. */
+  const markLine = (b: FillBoard<C>, s: number): Edit | null => {
+    const v = module.play?.secondary;
+    if (v === undefined) return null;
+    const { x, y } = slotPoint(b.w, b.h, s);
+    const line =
+      y < 0 || y >= b.h
+        ? Array.from({ length: b.h }, (_, row) => row * b.w + x)
+        : Array.from({ length: b.w }, (_, column) => y * b.w + column);
+    const cells = line.filter((c) => !b.fixed[c]);
+    const open = cells.filter((c) => b.values[c] === 0);
+    const set =
+      open.length > 0
+        ? open.flatMap((c) => [c, v])
+        : cells.filter((c) => b.values[c] === v).flatMap((c) => [c, 0]);
+    return set.length > 0 ? { set } : null;
+  };
   return (b, ui, ds, p, raw) => {
     const button = stripModifiers(raw);
     // The slot the pointer holds is let go by its release.
@@ -46,33 +76,43 @@ export function probeInput<C extends Clues<C>, D extends { readonly tileSize: nu
       delete ui.lit;
       return UI_UPDATE;
     }
-    if (button === LEFT_BUTTON) {
+    if (button === LEFT_BUTTON || button === RIGHT_BUTTON) {
       const ts = ds.tileSize;
       const pitch = ts + gap(ts);
       const border = origin(ts, b);
-      const s = slotAt(
-        b.w,
-        b.h,
-        fromCoord(p.x, pitch, border),
-        fromCoord(p.y, pitch, border),
-      );
+      const x = fromCoord(p.x, pitch, border);
+      const y = fromCoord(p.y, pitch, border);
+      if (button === LEFT_BUTTON && isButton(b, x, y)) {
+        ui.cursor.visible = false;
+        return { check: [] };
+      }
+      const s = slotAt(b.w, b.h, x, y);
       if (s < 0) return "pass";
+      if (button === RIGHT_BUTTON) {
+        ui.cursor.visible = false;
+        return markLine(b, s);
+      }
       ui.lit = s;
       ui.cursor.visible = false;
       return probeAt(b, s);
     }
     const { x, y } = ui.cursor;
     const at = slotAt(b.w, b.h, x, y);
-    if (button === CURSOR_SELECT)
-      return at >= 0 && ui.cursor.visible ? probeAt(b, at) : "pass";
+    if (button === CURSOR_SELECT || button === CURSOR_SELECT2) {
+      if (!ui.cursor.visible) return "pass";
+      if (button === CURSOR_SELECT && isButton(b, x, y)) return { check: [] };
+      if (at < 0) return "pass";
+      return button === CURSOR_SELECT ? probeAt(b, at) : markLine(b, at);
+    }
     const delta = cursorDelta(button);
     if (delta === null) return "pass";
     const to = { x: x + delta.dx, y: y + delta.dy };
     const onGrid = to.x >= 0 && to.x < b.w && to.y >= 0 && to.y < b.h;
     // A step within the grid is the board's own, strokes and all.
     if (onGrid && at < 0) return "pass";
-    // Past the rim, and at its corners, the cursor stays.
-    if (onGrid || slotAt(b.w, b.h, to.x, to.y) >= 0) Object.assign(ui.cursor, to);
+    // Past the rim, and at its corners but the button's, the cursor stays.
+    if (onGrid || slotAt(b.w, b.h, to.x, to.y) >= 0 || isButton(b, to.x, to.y))
+      Object.assign(ui.cursor, to);
     ui.cursor.visible = true;
     return UI_UPDATE;
   };

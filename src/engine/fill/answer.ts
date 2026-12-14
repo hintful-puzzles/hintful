@@ -227,6 +227,9 @@ export function status<C>(
     module.play?.turns === undefined
       ? checked(reading, board)
       : turnedValues(module, board);
+  // A checked board is won by the check alone.
+  if (module.play?.check === true)
+    return board.checked === "right" ? "solved" : "ongoing";
   if (reading.blank === null && g.includes(0)) return "ongoing";
   const { held } = board;
   if (held !== null) return g.every((v, c) => v === held[c]) ? "solved" : "ongoing";
@@ -322,7 +325,13 @@ export function solve<C>(
 ): SolveResult<Edit> {
   const given =
     orig.held ?? (aux === undefined ? null : decodeAnswer(aux, orig.values.length));
-  if (given !== null) return { ok: true, move: fillWith(module, curr, given) };
+  if (given !== null) {
+    const fill = fillWith(module, curr, given);
+    return {
+      ok: true,
+      move: module.play?.check === true ? { ...fill, check: [] } : fill,
+    };
+  }
   if (searches(module))
     return solveFromAnswer(answerSearched(module, orig), (a) =>
       fillWith(module, curr, a),
@@ -575,7 +584,15 @@ export function rulesOf<C>(module: FillModule<C>): RulesOf<FillBoard<C>> {
   // answer (`findMistakes`), never live. A washed cell holds the secondary
   // value, which a piece there would break, and so does an open edge inside
   // a group the walls close off that is one region.
-  const { units, violations, isAnswer, CALLOUTS, callouts } = module;
+  const { units, isAnswer, CALLOUTS, callouts, probed } = module;
+  // Where the board is checked, a probed clue the marks break is the check's
+  // to show, so it is no live error.
+  const hidden =
+    module.play?.check === true && probed !== undefined ? `clue.${probed.kind}` : null;
+  const violations: typeof module.violations =
+    hidden === null
+      ? module.violations
+      : (...args) => module.violations(...args).filter((v) => v.rule !== hidden);
   return describedRules(
     { units, violations, isAnswer, CALLOUTS, callouts },
     {

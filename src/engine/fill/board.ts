@@ -25,6 +25,7 @@ import {
 import { linesHeld, regionsHeld } from "../solve/described-rules.ts";
 import type { CompiledLadder } from "../solve/ladder-runtime.ts";
 import { readBeside } from "./alone.ts";
+import type { Checked } from "./check.ts";
 import { claimedValues } from "./claims.ts";
 import type { Grown } from "./deal/context.ts";
 import { elementsOf, onlyValues } from "./domain.ts";
@@ -429,6 +430,9 @@ export interface FillBoard<C> {
    * (`segments/held.ts`): what the board is judged by, which no technique,
    * hint or live error reads. `null` where the clues give the answer. */
   readonly held: Int16Array | null;
+  /** What the last change said of the board, where it was a check
+   * (`check.ts`); `null` otherwise. */
+  readonly checked: Checked | null;
   /** 1 where the element's domain leaves it one value, placed as the board
    * is dealt: no edit changes it. */
   readonly fixed: Uint8Array;
@@ -607,6 +611,7 @@ export function newBoard<C>(
     dealt,
     variations,
     held: null,
+    checked: null,
     values,
     fixed,
     mark: new Int32Array(sp.cells.length).fill(-1),

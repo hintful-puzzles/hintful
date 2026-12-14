@@ -177,6 +177,8 @@ export interface FillPalette {
   readonly COL_HIGHLIGHT: number;
   /** A lit slot's wash, where the board probes. */
   readonly COL_LIT: number;
+  /** The check's button, where the board is checked. */
+  readonly COL_CHECK: number;
   readonly COL_ENTRY: number;
   readonly COL_PENCIL: number;
   readonly COL_PENCIL_BODY: number;
@@ -378,6 +380,8 @@ export function fillPalette(
   const COL_DARK = play.squares !== undefined ? COL_SQUARE + 2 : COL_SQUARE;
   /** The wash of a lit slot (`probe.ts`), past the dark squares' fill. */
   const COL_LIT = darkSquares ? COL_DARK + 1 : COL_DARK;
+  /** The check's button, past the lit slots' wash: a checked board probes. */
+  const COL_CHECK = COL_LIT + 1;
   const PENCIL_STYLE: PencilIndicatorStyle = {
     background: COL_BACKGROUND,
     body: COL_PENCIL_BODY,
@@ -496,6 +500,7 @@ export function fillPalette(
     if (aiming) out[COL_DRAG] = DRAG_ADD;
     if (centered && play.closed === true) out[COL_DARK_FINISHED] = darkRegion(bg);
     if (probed) out[COL_LIT] = highlightWash(bg);
+    if (play.check === true) out[COL_CHECK] = GREEN;
     for (const { painter, slot } of painted.values())
       painter.colors(bg).forEach((c, i) => {
         out[slot[i]] = c;
@@ -542,6 +547,7 @@ export function fillPalette(
     COL_SQUARE,
     COL_DARK,
     COL_LIT,
+    COL_CHECK,
     PENCIL_STYLE,
     colors,
   };

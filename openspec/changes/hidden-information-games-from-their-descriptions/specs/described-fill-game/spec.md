@@ -26,3 +26,38 @@ answer gives there, and where that names another slot, that slot's too.
 - **WHEN** the player probes a slot whose clue names another slot
 - **THEN** both slots are written with one number, counted in the order the
   pairs were revealed, and one undo takes both back
+
+### Requirement: A checked board is won by its check alone
+
+Where a fill description says its board is checked, the board SHALL be solved
+only by a check, and Solve. The check SHALL be offered in the rim's top left
+corner, to pointer and keyboard, while the marks break no rule and no clue but
+a probed one. A probed clue SHALL NOT be a live error on such a board.
+
+#### Scenario: Marks alone do not win
+
+- **WHEN** the player's marks are the answer and nothing is checked
+- **THEN** the board is unsolved
+
+### Requirement: A wrong check shows its evidence and is counted
+
+A wrong check SHALL show one probed clue the marks would give otherwise,
+revealing it where it was not, until the board next changes, and SHALL be
+counted in a count Undo does not take back and a save keeps.
+
+#### Scenario: A wrong claim
+
+- **WHEN** the player checks marks that send a revealed beam elsewhere
+- **THEN** that beam is ringed, the board is unsolved and the error count rises
+
+### Requirement: A slot's line is marked from its slot
+
+On a board with a probed clue kind, the right button on a slot SHALL give
+every open square of its line the right button's value, and where none is
+open, SHALL take that value off the line.
+
+#### Scenario: Crossing a column
+
+- **WHEN** the player right-clicks the slot above a column with open squares
+- **THEN** each open square of the column is crossed out, and marked ones keep
+  their marks

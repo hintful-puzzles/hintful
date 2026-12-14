@@ -1,12 +1,11 @@
 ## Next
 
-2.1c: Blackbox's explicit check (Blackbox 2-4, S5). Read with it: a revealed
-clue the marks break is red today (the live errors), which would tell a player
-of a wrong ball before they check; Black Box shows nothing until then
-(`breaches`).
+2.1d: the deal and the ID's refusals (Blackbox 5).
 
-The probed rim (2.1b) has been seen only as a rendered fixture frame: the
-flip looks at it in the app, in both schemes, held and by keyboard.
+The probed rim (2.1b) and the check (2.1c) have been seen only as rendered
+fixture frames: the flip looks at them in the app, in both schemes, held and
+by keyboard. The hint (2.1e) ends a walk with the check's move,
+`{ check: [] }`, and rings the button.
 
 ## 1. Design
 
@@ -29,8 +28,8 @@ starts.
         read (S1, S2).
   - [x] 2.1b A probe move that reveals clues, undone by undo (S3), at a rim
         slot (Blackbox 1): `clues.<kind>.probed`, fixture `sounding`.
-  - [ ] 2.1c The explicit check, its evidence and count, row and column
-        marks (Blackbox 2-4, S5).
+  - [x] 2.1c The explicit check, its evidence and count, row and column
+        marks (Blackbox 2-4, S5): `play.check`, on fixture `sounding`.
   - [ ] 2.1d The deal and the ID's refusals (Blackbox 5).
   - [ ] 2.1e The hint: a probe and the search fallbacks (S4, Blackbox 6).
   - [ ] 2.1f The status line, the range setting, the params (Blackbox 7, 8),

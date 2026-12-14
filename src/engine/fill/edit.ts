@@ -9,6 +9,7 @@ import { rejectMove } from "../contract/assert-never.ts";
 import type { Partition } from "../solve/describe-runtime.ts";
 import { emptyBeside, emptyRuledBeside } from "./alone.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import { checkBoard } from "./check.ts";
 import { probeSlots } from "./probe.ts";
 import { setLine } from "./sequence.ts";
 import { spansOf } from "./spans.ts";
@@ -18,6 +19,9 @@ import { LOCKED, type Turned, turn } from "./turning.ts";
 export interface Edit {
   /** Slots whose clue of the probed kind the move reveals (`probe.ts`). */
   readonly probe?: readonly number[];
+  /** Present, and empty, where the move checks the board (`check.ts`), after
+   * the rest of it. */
+  readonly check?: readonly number[];
   /** Cell, value, cell, value, ...: 0 empties the cell. */
   readonly set?: readonly number[];
   /** As `set`, the values the board's own aids set beside the player's
@@ -66,7 +70,8 @@ export function editOf(move: unknown, context: string): Edit {
   return move;
 }
 
-/** The lists of an edit that are of pairs; `probe` names slots alone. */
+/** The lists of an edit that are of pairs; `probe` names slots alone and
+ * `check` nothing. */
 const PAIRED: ReadonlySet<string> = new Set([
   "set",
   "aided",
@@ -91,7 +96,9 @@ function isEdit(move: unknown): move is Edit {
       ([k, v]) =>
         Array.isArray(v) &&
         v.every((x) => typeof x === "number") &&
-        (k === "probe" || (PAIRED.has(k) && v.length % 2 === 0)),
+        (k === "probe" ||
+          (k === "check" && v.length === 0) ||
+          (PAIRED.has(k) && v.length % 2 === 0)),
     )
   );
 }
@@ -287,8 +294,10 @@ export function applyEdit<C>(
       ? // Any other edit ends a turn's animation.
         board.turned && { ...board.turned, spun: null }
       : turnPieces(board, edit.turn ?? [], edit.lock ?? []);
-  return {
+  const after: FillBoard<C> = {
     ...board,
+    // Any change ends what the last check said.
+    checked: null,
     turned,
     values,
     mark,
@@ -300,4 +309,5 @@ export function applyEdit<C>(
     squares,
     joins,
   };
+  return edit.check === undefined ? after : checkBoard(module, after);
 }

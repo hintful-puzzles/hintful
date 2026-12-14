@@ -5,7 +5,8 @@
  * values of the top row and right column reach in over it. Where the slots
  * are probed (`probe.ts`), one with nothing revealed wears a small frame to
  * press, the one the pointer holds or the cursor is on is lit with its twin,
- * and the cursor's wears the cursor's frame.
+ * the cursor's wears the cursor's frame, and a wrong check's evidence is drawn
+ * in the error color.
  */
 
 import {
@@ -44,6 +45,14 @@ export const slots: FillSite = {
     const lit = new Set(
       probed === undefined || held < 0 ? [] : litWith(probed, b, held),
     );
+    // A wrong check's evidence: the clue the marks would give otherwise.
+    const { checked } = b;
+    const evidence = new Set(
+      probed === undefined || checked === null || checked === "right"
+        ? []
+        : litWith(probed, b, checked.slot),
+    );
+    const revealed = checked !== null && checked !== "right" && checked.revealed;
     for (const s of sp.slots) {
       const clue = slotClueAt(cx.slotClues, b, s);
       const p = slotPoint(w, h, s);
@@ -66,7 +75,8 @@ export const slots: FillSite = {
         (done ? 4 : 0) |
         (outlined.has(s) ? 8 : 0) |
         (lit.has(s) ? 16 : 0) |
-        (cursor === s ? 32 : 0);
+        (cursor === s ? 32 : 0) |
+        (evidence.has(s) ? (revealed ? 64 : 128) : 0);
       // A probe writes a slot, and its number goes by the order of probes.
       const chars = Array.from(written ?? "").reduce(
         (n, c) => n * 128 + c.charCodeAt(0),
@@ -88,11 +98,20 @@ export const slots: FillSite = {
       const frame = ds.parts === null ? COL_GRID : cx.pal.COL_WALL;
       if (p.x === w) dr.drawRect({ x: box.x, y: box.y, w: 1, h: ts }, frame);
       if (p.y === h) dr.drawRect({ x: box.x, y: box.y, w: ts, h: 1 }, frame);
+      // A clue the check revealed is written in the error color; one the
+      // player had already seen is ringed in it.
+      const center = { x: box.x + (ts >> 1), y: box.y + (ts >> 1) };
+      if (key & 128) {
+        const r = (ts >> 1) - inset;
+        dr.drawCircle(center, r, COL_ERROR, COL_ERROR);
+        const within = lit.has(s) ? cx.pal.COL_LIT : COL_BACKGROUND;
+        dr.drawCircle(center, r - thick, within, COL_ERROR);
+      }
       if (written !== null)
         dr.drawText(
-          { x: box.x + Math.floor(ts / 2), y: box.y + Math.floor(ts / 2) },
+          center,
           glyphFont(Math.floor(ts / 2)),
-          err ? COL_ERROR : done ? cx.pal.COL_DONE : COL_INK,
+          err || key & 64 ? COL_ERROR : done ? cx.pal.COL_DONE : COL_INK,
           written,
         );
       else if (probed !== undefined)

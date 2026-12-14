@@ -32,6 +32,7 @@ export function bareDrawState(tileSize: number, tiles: TileCache): FillDrawState
     margins: none,
     gaps: none,
     slots: none,
+    check: none,
     discs: none,
     centers: none,
     marks: new HintMarks(),

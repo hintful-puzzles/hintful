@@ -221,6 +221,13 @@ Blackbox:
 - A fired laser's two ends, or itself, are lit while the pointer holds it or
   the cursor is on it, in place of a flash held by a click or timed for a
   key (2.1b): one rule for both, with no timer.
+- The status line's words for the check are the engine's: "Wrong! Guess
+  again.", "Press the button to check." and "Errors: N" after a " · ", in
+  place of "(N errors)" (2.1c). The count rule broken is a live error, which
+  reddens the balls when there are too many (2.1c).
+- The right button on a rim slot crosses the line's open squares, or takes
+  its crosses off where none is open, in place of locking or unlocking every
+  square by which most are (2.1c).
 
 ## Risks / Trade-offs
 

@@ -6,12 +6,13 @@
  * registers the game (`describe/sources.ts`, `bornFiles`).
  */
 
-import type { Game, PresetBoards } from "../contract/game.ts";
+import { type Game, type PresetBoards, UI_UPDATE } from "../contract/game.ts";
 import { type MarkRole, SQUARE } from "../contract/hint-words.ts";
 import { HEXAGON, SQUARE_GRID } from "../contract/sections.ts";
 import type { Point } from "../contract/types.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
 import { byIndex, drawnAs, rulesCallouts } from "../hint/callouts.ts";
+import { lossCodec } from "../input/loss-count.ts";
 import { LEFT_BUTTON, newCursor, stripModifiers } from "../input/pointer.ts";
 import { searchTiers } from "../solve/answer-search.ts";
 import {
@@ -36,6 +37,7 @@ import { buttonGesture } from "./button-gesture.ts";
 import { type FillInput, fillInput } from "./buttons.ts";
 import { type CandidateFillModule, candidateFill } from "./candidates.ts";
 import { fillChanged } from "./changed.ts";
+import { checkStatus } from "./check.ts";
 import { claimSize } from "./claim-drag.ts";
 import { countedOf, countRecords } from "./counts.ts";
 import type { DealtFillModule } from "./deal/context.ts";
@@ -542,7 +544,7 @@ export function fillGame<C extends Clues<C> & object>(
    * the band takes while the keyboard is in it; a right one is the right
    * button's anywhere, which under the sticky preference switches notes on
    * and off. */
-  const interpretMove =
+  const reads =
     counted === null && takeRecord === null && play.band !== true
       ? inputs.interpretMove
       : (b: FillBoard<C>, ui: FillUi, ds: FillDrawState, p: Point, button: number) => {
@@ -559,6 +561,22 @@ export function fillGame<C extends Clues<C> & object>(
           if (k !== null && takeRecord !== null) return takeRecord(b, ui, k);
           const v = left ? render.countPressed(b, ds, p) : null;
           return inputs.interpretMove(b, ui, ds, p, v === null ? button : keyOf(b, v));
+        };
+  /** The input, each wrong check the player makes counted on the `Ui`: a
+   * board's history takes one back, and the count stays. */
+  const interpretMove: typeof reads =
+    play.check !== true
+      ? reads
+      : (b, ui, ds, p, button) => {
+          const made = reads(b, ui, ds, p, button);
+          if (
+            made !== null &&
+            made !== UI_UPDATE &&
+            "check" in made &&
+            applyMove(module, b, made).checked !== "right"
+          )
+            ui.deaths = (ui.deaths ?? 0) + 1;
+          return made;
         };
   const newUi = (b: FillBoard<C>): FillUi => {
     const ui = typed === null ? newFillUi() : typedUi(newFillUi(), play);
@@ -594,6 +612,7 @@ export function fillGame<C extends Clues<C> & object>(
     }
     sequence?.input.start(ui, b);
     tiling?.start(ui, b);
+    if (play.check === true) ui.deaths = 0;
     if (play.picks !== undefined) ui.picks = [null, null];
     if (play.sets !== undefined || play.dictionary !== undefined) ui.spotItem = null;
     // The app reads a `Ui` with a pencil mode as one that takes notes.
@@ -636,6 +655,7 @@ export function fillGame<C extends Clues<C> & object>(
 
     ...inputs,
     interpretMove,
+    ...(play.check === true ? { uiCodec: lossCodec } : {}),
     ...(keysActAt === null ? {} : { keysActAt }),
     ...(typed === null || typed.done === null ? {} : { doneClues: typed.done.verbs }),
     executeMove: (b, m) => applyMove(module, b, fillMoveOf(m, `${id}: executeMove`)),
@@ -706,7 +726,10 @@ export function fillGame<C extends Clues<C> & object>(
       : { reference: setPanel(module, play.sets, play.alone) }),
     ...(play.dictionary === undefined ? {} : { reference: wordPanel(module, play) }),
     // A plain number has no cells to be done with, so is never counted.
-    ...(!numbersCounted && play.status === undefined && play.claims === undefined
+    ...(!numbersCounted &&
+    play.status === undefined &&
+    play.claims === undefined &&
+    play.check !== true
       ? {}
       : {
           // The size of the box a claim drag spans while one does, the stated
@@ -718,6 +741,7 @@ export function fillGame<C extends Clues<C> & object>(
               ...(size === null ? [] : [size]),
               ...(play.status === undefined ? [] : [statusOf(play.status, b)]),
               ...(left > 0 ? [`Clues left: ${left}`] : []),
+              ...(play.check === true ? checkStatus(module, b, ui.deaths ?? 0) : []),
             ].join(" · ");
           },
         }),

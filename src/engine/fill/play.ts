@@ -195,6 +195,9 @@ export interface FillPlay {
   /** The value an open cell reads as for the answer check, where the answer is
    * the other values alone; absent where every cell must be filled. */
   readonly blank?: number;
+  /** Whether the board is won by checking it (`check.ts`), a button in the
+   * corner of its rim. */
+  readonly check?: true;
   /** A letter that empties a cell, beside Backspace and Delete. */
   readonly erase?: string;
   /** The note the player may make across a side two squares share
@@ -521,6 +524,9 @@ export interface FillUi {
   /** On a board with a probed clue kind (`probe.ts`), the slot the pointer
    * holds, whose clue is lit until its release. */
   lit?: number;
+  /** On a board with a check, how many have been wrong, which Undo does not
+   * take back (`input/loss-count.ts`). */
+  deaths?: number;
   /** The drag: where it began, and where the pointer is. A board of numbers
    * keeps none: its one drag is the done marks' sweep, which the engine's
    * target verbs hold (`numbers.ts`); nor does an answer on the edges,
