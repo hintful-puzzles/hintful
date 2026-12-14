@@ -4279,6 +4279,24 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/fill/sequence-render.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "sequenceRender",
+        why: "an arrow joins two consecutive numbers placed apart",
+        find: "if (!steps[from].includes(to)) {",
+        replace: "if (!steps[from].includes(to) && to < 0) {",
+      },
+      {
+        within: "sequenceRender",
+        why: "a number's arrow off its line reads as placed on it",
+        find: "offLine.has(arrow)\n            ? COL_ERROR",
+        replace: "offLine.has(-1)\n            ? COL_ERROR",
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/board.ts",
     testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
     cases: [

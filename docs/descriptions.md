@@ -656,8 +656,10 @@ description author acts on:
 - **A board numbered along one path says `play.sequence`** (the `winding`
   fixture), naming the clue kind of the numbers given, each dealt fixed on its
   square. The fill board holds values past a mask's on a `wide: true` domain,
-  so a path may number every square of any size. Nothing draws or plays one
-  yet.
+  so a path may number every square of any size. It is drawn by
+  `engine/fill/sequence-render.ts`, which reads the neighbors off the deal's
+  `tour.step`, the arrows off `deal.move.to` and the shape off the outline,
+  hexagons where that is sheared or hexagonal. Nothing plays one yet.
 - **A board may be any tiling** (`space: { tiling: true }`, Loopy's): the
   cells are its dots, the answer sits on its edges, and `faces` and
   `angles` are sorts, so a clue sits on a face. An angle is two edges side

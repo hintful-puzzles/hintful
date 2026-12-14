@@ -220,6 +220,9 @@ export interface FillModule<C> {
   /** The deal, whose partition divided by drawn sizes, where it has one,
    * bounds the keypad of a domain that is a part's numbers. */
   readonly deal?: FillDeal;
+  /** The squares a sampled tour may go to from each (`sample.tour.step`), read
+   * with the sizes: a path's neighbors on a board numbered along one. */
+  tourSteps?(sp: GridSpace, cl: C): number[][];
 }
 
 /** The stored grid of a board of `module`'s that the params `p` ask for:

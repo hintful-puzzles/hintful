@@ -669,3 +669,18 @@ and a run of letters SHALL end at one.
 - **WHEN** `4x4:2b1c0c2_2b1` is opened
 - **THEN** its store is five cells wide, its four corners are holes, and a
   press a tile left of a row's first cell takes no cell
+
+### Requirement: A born game numbered along one path is drawn from its description
+
+A board that states `play.sequence` SHALL draw an arrow from each number to the
+next where the deal's tour may step there, strike both where it may not, and
+write a number held on two squares in red. A square off the outline SHALL be
+left undrawn, a sheared or hexagonal outline's squares SHALL be drawn as
+hexagons, and a number `deal.move` put on the rim SHALL be an arrow pointing
+along its line, red where its number is placed off it.
+
+#### Scenario: Two consecutive numbers placed apart
+
+- **WHEN** the 4x4 `winding` board `1o` has a 2 placed two squares from its 1
+- **THEN** both are struck and no arrow joins them
+

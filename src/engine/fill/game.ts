@@ -108,6 +108,7 @@ import {
   fillRender,
 } from "./render.ts";
 import { answerSearched, searches } from "./search.ts";
+import { sequenceRender } from "./sequence-render.ts";
 import { setPanel } from "./set-panel.ts";
 import { spansOf } from "./spans.ts";
 import { revealSpan } from "./spans-answer.ts";
@@ -446,19 +447,21 @@ export function fillGame<C extends Clues<C> & object>(
     : null;
   const following: FollowInput<C, FillDrawState> | null =
     play.follow === undefined ? null : followInput(module);
-  const render: FillRender<C> = hubbed
-    ? hubsRender(module, play)
-    : following !== null
-      ? followRender(module, following)
-      : spans !== null
-        ? spansRender(module, play, spans.previewed)
-        : partsOf === null
-          ? fillRender(
-              module,
-              look,
-              (b, ui) => (trace ?? buttons ?? typed)?.previewed(b, ui) ?? b,
-            )
-          : partsRender(module, look, partsOf);
+  // A board of a shape of its own is drawn by its own module.
+  const shaped = (): FillRender<C> | null => {
+    if (hubbed) return hubsRender(module, play);
+    if (following !== null) return followRender(module, following);
+    if (play.sequence !== undefined) return sequenceRender(module);
+    if (spans !== null) return spansRender(module, play, spans.previewed);
+    return partsOf === null ? null : partsRender(module, look, partsOf);
+  };
+  const render: FillRender<C> =
+    shaped() ??
+    fillRender(
+      module,
+      look,
+      (b, ui) => (trace ?? buttons ?? typed)?.previewed(b, ui) ?? b,
+    );
   // A board of numbers is typed into; one of buttons is clicked and dragged.
   const parts =
     partsOf === null ? null : partsAim<C, FillDrawState>(partsOf, render.origin);

@@ -7,15 +7,31 @@
 
 import { describe, expect, it } from "vitest";
 import * as stepping from "../../generated/engine/testing/fixtures/winding/winding.compiled.ts";
+import { COL_ERROR, COL_FLASH } from "../color/roles.ts";
 import { descValue } from "../contract/desc-error.ts";
 import { paramsError } from "../game-id/params.ts";
+import { newCursor } from "../input/pointer.ts";
 import { randomNew } from "../random/index.ts";
+import { NO_FLASH } from "../render/win-wave.ts";
 import { clueList } from "../solve/describe-runtime.ts";
+import { opsOfKind, RecordingDrawing } from "../testing/recording-drawing.ts";
+import { DEFAULT_BACKGROUND } from "../testing/render-scenario.ts";
 import { solve } from "./answer.ts";
 import { asDealt, isAnswerOf, newBoard, paramSpaceOf, solveBoard } from "./board.ts";
 import { dealFill } from "./deal.ts";
 import { decodeDesc, encodeDesc } from "./desc.ts";
 import { fillParams, startSettings } from "./game-id.ts";
+import { applyMove } from "./notes.ts";
+import type { FillUi } from "./play.ts";
+import {
+  SEQUENCE_ARROW,
+  SEQUENCE_DONE,
+  SEQUENCE_ENTRY,
+  SEQUENCE_GIVEN,
+  SEQUENCE_INK,
+  SEQUENCE_PATH,
+  sequenceRender,
+} from "./sequence-render.ts";
 
 const W = 7;
 const CELLS = W * W;
@@ -330,5 +346,128 @@ describe("a hexagonal outline", () => {
       "Width must be more than half the height for a hexagon grid.",
     );
     expect(refusal("5x4mC")).toBeNull();
+  });
+});
+
+const render = sequenceRender(stepping);
+const TS = 40;
+
+type Board = ReturnType<typeof boardOf>;
+
+/** What a redraw of `board` into `ds` draws. */
+function redrawn(board: Board, ds = render.newDrawState(board, TS), flash = NO_FLASH) {
+  const dr = new RecordingDrawing(render.colors(DEFAULT_BACKGROUND));
+  const ui = { cursor: newCursor(), cursorFromKeyboard: false } as FillUi;
+  render.redraw(dr, ds, { prev: null, state: board, dir: 1, ui, animTime: 0, flash });
+  return dr.ops;
+}
+
+/** The board `desc` deals for `params`, with `set` placed, one square and its
+ * number after another, and the frame it draws from nothing. */
+function frameOf(params: string, desc: string, set: number[] = [], flash = NO_FLASH) {
+  const dealtBoard = boardOf(game.decodeParams(params) as Shaped, desc);
+  const board =
+    set.length === 0 ? dealtBoard : applyMove(stepping, dealtBoard, { set });
+  const ds = render.newDrawState(board, TS);
+  const ops = redrawn(board, ds, flash);
+  const texts = opsOfKind(ops, "text");
+  return {
+    board,
+    ds,
+    ops,
+    /** The color the number `text` is written in. */
+    inks: (text: string) => texts.filter((t) => t.text === text).map((t) => t.color),
+    lines: (color: number) => opsOfKind(ops, "line").filter((l) => l.color === color),
+  };
+}
+
+// 4x4, corners included, 1 given on the first square.
+const BARE = ["4x4mCde", "1o"] as const;
+
+describe("a numbered path drawn", () => {
+  it("draws an arrow from a number to the next beside it", () => {
+    const one = frameOf(...BARE);
+    expect(one.lines(SEQUENCE_PATH)).toEqual([]);
+    expect(one.inks("1")).toEqual([SEQUENCE_INK]);
+    const two = frameOf(...BARE, [1, 2]);
+    expect(two.inks("2")).toEqual([SEQUENCE_ENTRY]);
+    // Both squares draw the whole arrow, each keeping its part.
+    expect(two.lines(SEQUENCE_PATH)).toHaveLength(2);
+    expect(two.lines(COL_ERROR)).toEqual([]);
+    const surfaces = opsOfKind(two.ops, "rect").filter((r) => r.w === TS - 1);
+    expect(surfaces.filter((r) => r.color === SEQUENCE_GIVEN)).toHaveLength(1);
+  });
+
+  it("strikes two consecutive numbers placed apart, and joins neither", () => {
+    const got = frameOf(...BARE, [3, 2]);
+    expect(got.lines(SEQUENCE_PATH)).toEqual([]);
+    expect(got.lines(COL_ERROR)).toHaveLength(2);
+  });
+
+  it("writes a number placed twice in red", () => {
+    const got = frameOf(...BARE, [1, 7, 2, 7]);
+    expect(got.inks("7")).toEqual([COL_ERROR, COL_ERROR]);
+  });
+
+  it("runs the win flash along the path", () => {
+    const flash = { time: 0, winning: true, win: (n: number) => (n === 1 ? 1 : 0) };
+    const got = frameOf(...BARE, [1, 2], flash as typeof NO_FLASH);
+    const lit = opsOfKind(got.ops, "rect").filter((r) => r.color === COL_FLASH);
+    expect(lit).toHaveLength(1);
+  });
+
+  it("repaints the squares an arrow leaves, and no others", () => {
+    const { board, ds } = frameOf(...BARE, [1, 2]);
+    const ops = redrawn(applyMove(stepping, board, { set: [1, 0] }), ds);
+    expect(opsOfKind(ops, "line")).toEqual([]);
+    const surfaces = opsOfKind(ops, "rect").filter((r) => r.w === TS - 1);
+    expect(surfaces).toHaveLength(2);
+  });
+
+  it("draws each number moved to the rim as an arrow, red off its line", () => {
+    // 16 on the corner arrow, pointing along the diagonal, the 1 on it.
+    const desc = "16F1cBdBdBdG";
+    const at = frameOf("4x4mFdn", desc);
+    const arrows = (got: typeof at) =>
+      opsOfKind(got.ops, "polygon").filter((o) => o.fill === SEQUENCE_ARROW);
+    expect(arrows(at)).toHaveLength(1);
+    expect(at.inks("16")).toEqual([SEQUENCE_INK]);
+    // Square (2, 2) of the store is on the corner's diagonal, (2, 1) is not.
+    expect(frameOf("4x4mFdn", desc, [14, 16]).inks("16")).toEqual([
+      SEQUENCE_DONE,
+      SEQUENCE_ENTRY,
+    ]);
+    expect(frameOf("4x4mFdn", desc, [8, 16]).inks("16")).toEqual([
+      COL_ERROR,
+      SEQUENCE_ENTRY,
+    ]);
+  });
+});
+
+describe.each(OUTLINES)("the squares of shape $shape", ({ shape, size, rows }) => {
+  it("are each found where they are drawn, and no square off the board", () => {
+    const p = game.decodeParams(`${size}x${size}m${"CHX"[shape]}de`) as Shaped;
+    const { desc } = dealFill(stepping, stepping.deal, p, randomNew(`draw${shape}`));
+    const board = boardOf(p, desc);
+    const lay = render.layout(board, TS);
+    const off = new Set([...rows.join("")].flatMap((ch, c) => (ch === "#" ? [c] : [])));
+    const on = (c: number): boolean => !off.has(c);
+    const canvas = render.computeSize(p, TS);
+    for (let c = 0; c < board.values.length; c++) {
+      const m = lay.center(c);
+      if (!on(c)) {
+        expect(lay.cellAt(m, on)).not.toBe(c);
+        continue;
+      }
+      expect(lay.cellAt(m, on)).toBe(c);
+      expect(m.x - TS / 2).toBeGreaterThanOrEqual(0);
+      expect(m.x + TS / 2).toBeLessThanOrEqual(canvas.w);
+      expect(m.y + TS / 2).toBeLessThanOrEqual(canvas.h);
+    }
+    // Six sides to a sheared or hexagonal square.
+    const sides = new Set(
+      opsOfKind(redrawn(board), "polygon").map((o) => o.points.length),
+    );
+    expect(sides.has(6)).toBe(shape !== 0);
   });
 });
