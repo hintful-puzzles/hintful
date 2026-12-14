@@ -6,7 +6,6 @@
  * board's next change takes the showing away.
  */
 
-import { type RandomState, randomNew, randomUpto } from "../random/index.ts";
 import type { ClueList } from "../solve/describe-runtime.ts";
 import { rulesOf } from "./answer.ts";
 import { type FillBoard, type FillModule, listOf, spaceOf } from "./board.ts";
@@ -74,9 +73,11 @@ export function checkBoard<C>(
       if (theirs.valueAt[s] !== at) contradicted.push(s);
     } else if (answers.valueAt[s] !== theirs.valueAt[s]) telling.push(s);
   }
-  // The same claim is shown the same clue, however often it is made.
-  const rng: RandomState = randomNew(Uint8Array.from(values));
-  const pick = (slots: readonly number[]) => slots[randomUpto(rng, slots.length)];
+  // The same claim is shown the same clue, however often it is made, and a
+  // saved one replays to it: a hash of the claim picks it, not the generator's
+  // randomness, which a move has none of.
+  const hash = values.reduce((h, v) => (Math.imul(h, 31) + v) >>> 0, 1);
+  const pick = (slots: readonly number[]) => slots[hash % slots.length];
   if (contradicted.length > 0)
     return { ...board, checked: { slot: pick(contradicted), revealed: false } };
   if (telling.length > 0) {
