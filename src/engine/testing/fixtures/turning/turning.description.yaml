@@ -194,6 +194,11 @@ play:
     wall: wall
     wraps: wrap
     loops: { rule: noLoop, kw: unlocked-loops, name: Highlight loops involving unlocked squares }
+    reasons:
+      fit: [fitLock, fitNote]
+      loop: [loopLock, loopNote]
+      seal: [sealLock, sealNote]
+      strand: [strandLock, strandNote]
   values:
     1: { does: note a wire across a side, key: W, paint: line }
     2: { does: note that none crosses it, key: X, paint: cross }
@@ -358,6 +363,19 @@ steps:
     follows: *tileFollows
     move: *tileMove
     long: *long
+  # A cross wires every side however it is turned, which no dealt board holds
+  # and a typed one may.
+  crossLock:
+    ring: cell
+    look: "{ring: this cross} is the same however it turns"
+    follows: "it wires every side"
+    move: "lock it"
+  crossNote:
+    ring: side
+    marks: { outline: [tile] }
+    look: "{outline tile: the outlined cross} wires every side"
+    follows: "each of its sides carries a wire"
+    move: "note a wire across {ring: this side}"
   # The lock after the turn, for the turn's reason.
   thenLock:
     ring: cell

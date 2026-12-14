@@ -3107,3 +3107,48 @@ describe("a board on a tiling whose hint reasons over notes", () => {
     ).toThrow(/no step words pairChain/);
   });
 });
+
+describe("a board of turned pieces", () => {
+  const source = "src/engine/testing/fixtures/turning/turning.description.yaml";
+  type Json = {
+    steps: Record<string, unknown>;
+    play: { turns: { reasons: { fit: string[]; strand: string[] } } };
+  };
+  const compiling = (edit: (j: Json) => void) => () => {
+    const file = sources.get(source);
+    if (file === undefined || !isFormal(file)) throw new Error("no turning");
+    const j = structuredClone(file) as unknown as Json;
+    edit(j);
+    return compileGame(
+      j as never,
+      [...sources.values()].filter(isLibrary),
+      source,
+      "../../engine/describe-runtime.ts",
+      "./step-voice.ts",
+    );
+  };
+
+  it("refuses a technique with no reason or two, and a step left unworded", () => {
+    expect(compiling(() => {})()).toContain("reasons");
+    expect(
+      compiling((j) => {
+        j.play.turns.reasons.strand = ["strandLock"];
+      }),
+    ).toThrow(/names strandNote other than once/);
+    expect(
+      compiling((j) => {
+        j.play.turns.reasons.fit.push("loopLock");
+      }),
+    ).toThrow(/names loopLock other than once/);
+    expect(
+      compiling((j) => {
+        j.play.turns.reasons.fit.push("noSuch");
+      }),
+    ).toThrow(/noSuch is no technique of the ladder/);
+    expect(
+      compiling((j) => {
+        delete j.steps["trapJoin"];
+      }),
+    ).toThrow(/no step words trapJoin/);
+  });
+});

@@ -7481,12 +7481,6 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
     cases: [
       {
-        within: "wallsOf",
-        why: "a grid that does not wrap has no edge wall",
-        find: "if (e < 0 || walled.has(e)) out[i] |= d;",
-        replace: "if (walled.has(e)) out[i] |= d;",
-      },
-      {
         within: "wiresInError",
         why: "the preference leaves loops through unlocked squares showing",
         find: "if (loops)",
@@ -7535,6 +7529,12 @@ export const MODULES = [
     testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
     cases: [
       {
+        within: "wallsOf",
+        why: "a grid that does not wrap has no edge wall",
+        find: "if (e < 0 || walled.has(e)) out[i] |= d;",
+        replace: "if (walled.has(e)) out[i] |= d;",
+      },
+      {
         within: "recordedValues",
         why: "a note outranks a lock",
         find: "if (out[e] === 0) out[e] = b.values[e];",
@@ -7545,6 +7545,24 @@ export const MODULES = [
         why: "a square turned right is revealed before one turned wrong",
         find: "open.find((i) => (tiles[i] & 0xf) !== solution[i]) ?? open[0]",
         replace: "open[0]",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/turning-hint.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
+    cases: [
+      {
+        within: "turningHint",
+        why: "the turn's lock is no leg of its journey",
+        find: "turned,\n        );",
+        replace: "false,\n        );",
+      },
+      {
+        within: "turningHint",
+        why: "a turn made another way drops the plan",
+        find: 'return "onTrack";',
+        replace: 'return "off";',
       },
     ],
   },

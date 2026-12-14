@@ -991,6 +991,18 @@ that wraps. The view SHALL be kept in a save.
 - **WHEN** a drag begins in the margin of a wrapping grid
 - **THEN** the grid scrolls by whole squares, following the pointer
 
+### Requirement: A born board of turned pieces hints why a square turns
+
+The hint of a born board with `play.turns` SHALL walk the description's ladder
+from the player's locks, notes and walls, a step placing a side note or
+turning a square and locking it, its words saying why every other way is ruled
+out by the idea `play.turns.reasons` gives the technique.
+
+#### Scenario: A square that has to turn
+
+- **WHEN** the one way a square can lie is not the way it is turned
+- **THEN** one step turns it and the next, of the same journey, locks it
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

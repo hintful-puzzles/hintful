@@ -1,16 +1,12 @@
 ## Next
 
-**CI is red until 2.10e, so do it first** (2026-12-14): `play-out`,
-`warm-repaint` and `mark-collisions` fail on the `turning` fixture for want of
-a hint, and the push hook skips them (`npx vitest run src/guards src/puzzle -t
-turning`). Its drawing reads `SQUARE` ring, outline and stripes marks,
-`ASKED_WIRE` and `WIRE_SIDE`; the gesture takes an edit of one turn, one lock
-or one side. Then 2.10f, 3.1 and 3.2. For 2.10f: take the `turning` fixture's
-`deal:`, `barriers` and `boardTiers`. IDs to keep: `{w}x{h}[w][b{p}]d{e|u}`,
-no `d` Easy, `a` unused. Net's size refusals (`state.ts`) and "N% barriers"
-label are still the flip's. Time 9x11 wrapping Unreasonable, and spread
-`born-game-cases.test.ts` (118 of 120 s, one snapshot file; `docs/testing.md`
-§ "A sweep too long for one worker").
+2.10f, then 3.1 and 3.2. For 2.10f: take the `turning` fixture's `deal:`,
+`barriers`, `boardTiers`, `play.turns.reasons` and `steps` (the cross's two
+among them). IDs to keep: `{w}x{h}[w][b{p}]d{e|u}`, no `d` Easy, `a` unused.
+Net's size refusals (`state.ts`) and "N% barriers" label are still the flip's.
+Time 9x11 wrapping Unreasonable, and spread `born-game-cases.test.ts` (118 of
+120 s, one snapshot file; `docs/testing.md` § "A sweep too long for one
+worker").
 
 ## 1. Design
 
@@ -194,8 +190,9 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.10d The input (10): `fill/turning-input.ts`. The flip drops
         Net's `noteVerbs` case from `drag-marks.test.ts`, the fixture's test
         holding the sweep.
-  - [ ] 2.10e The hint (11): `explain.ts` and `hint.ts` as engine modules, the
-        description naming which techniques give which reason.
+  - [x] 2.10e The hint (11): `fill/turning-hint.ts`, `play.turns.reasons`.
+        It matched Net's step for step, so the flip copies Net's `steps`; its
+        `crossLock` and `crossNote` are new (list at 2.10f).
   - [ ] 2.10f The flip.
 
 ## 3. Judged

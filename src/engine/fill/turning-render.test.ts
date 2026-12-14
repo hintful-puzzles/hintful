@@ -18,7 +18,7 @@ import { expectWinFlashTravels, winFlashRun } from "../testing/win-flash.ts";
 import { spaceOf } from "./board.ts";
 import { fillGame } from "./game.ts";
 import type { FillMove } from "./notes.ts";
-import { turnedView, WIRE } from "./turning.ts";
+import { turnedView, WIRE, wallsOf } from "./turning.ts";
 import {
   boardMargin,
   COL_LOCKED,
@@ -26,7 +26,6 @@ import {
   COL_POWERED,
   COL_WALL,
   TURN_TIME,
-  wallsOf,
 } from "./turning-render.ts";
 
 const game = fillGame("turning", turning);

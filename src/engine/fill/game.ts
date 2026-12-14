@@ -104,6 +104,7 @@ import { type TilingInput, tilingInput } from "./tiling-input.ts";
 import { tilingRender, tilingText } from "./tiling-render.ts";
 import { type TraceInput, traceInput } from "./trace-input.ts";
 import { startView } from "./turning.ts";
+import { turningHint } from "./turning-hint.ts";
 import { type TurningInput, turningInput } from "./turning-input.ts";
 import { turnAnimLength, turningRender } from "./turning-render.ts";
 import { marginSidesOf } from "./value-margin.ts";
@@ -609,6 +610,8 @@ export function fillGame<C extends Clues<C> & object>(
     play.sequence === undefined ? null : sequenceHint(module, play.sequence);
   // A board that keeps notes is hinted by the candidate walk.
   const walked = notes ? candidateFill(module, tierOfBoard(module), newUi) : null;
+  // A board of turned pieces is hinted by its own walk.
+  const turned = turns === null ? null : turningHint(module);
   // A tiling's corners and pairs are notes of its own.
   const reasoned = play.reasoning === undefined ? null : tilingHint(module);
   return {
@@ -714,7 +717,7 @@ export function fillGame<C extends Clues<C> & object>(
     hint: {
       ...(spanned
         ? spansHint(module, (b, edit) => applyMove(module, b, edit))
-        : (reasoned ?? planned ?? walked ?? hint)),
+        : (turned ?? reasoned ?? planned ?? walked ?? hint)),
       marks: { roles: module.hintMarks },
       gesture: (b, ui, ds, move, step) => {
         if (typed !== null) {

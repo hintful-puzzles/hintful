@@ -77,6 +77,7 @@ import {
   turnedValues,
   turnedView,
   WIRE,
+  wallsOf,
 } from "./turning.ts";
 
 const PREFERRED_TILE_SIZE = 32;
@@ -490,22 +491,6 @@ function drawTile(
  * it back; anything else is instant. */
 export function turnAnimLength<C>(a: FillBoard<C>, b: FillBoard<C>, dir = 1): number {
   return turnedOf(dir === -1 ? a : b).spun === null ? 0 : TURN_TIME;
-}
-
-/** Each square's walled sides: the dealt walls, and the edge of a grid whose
- * sides do not meet round it. */
-export function wallsOf<C>(module: FillModule<C>, b: FillBoard<C>): Uint8Array {
-  const g = geometryOfBoard(module, b);
-  const kind = module.play?.turns?.wall as string;
-  const dealt = b.dealt as Readonly<Record<string, { readonly at: ArrayLike<number> }>>;
-  const out = new Uint8Array(b.w * b.h);
-  const walled = new Set(Array.from(dealt[kind].at));
-  for (let i = 0; i < out.length; i++)
-    for (const d of DIRECTIONS) {
-      const e = g.sideEdge[i * 16 + d];
-      if (e < 0 || walled.has(e)) out[i] |= d;
-    }
-  return out;
 }
 
 /**

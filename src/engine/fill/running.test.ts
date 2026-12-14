@@ -347,13 +347,14 @@ describe("a number written whole by a hint (`shown: whole`)", () => {
     pencil: false,
   });
 
+  const targetsOf = (step: ReturnType<typeof firstOnlyRun>) =>
+    (step.highlights as { targets: unknown[] } | undefined)?.targets;
+
   it("is one step, its move the number placed along the run, every square ringed", () => {
     const step = firstOnlyRun();
     expect(step.move).toEqual({ set: [0, 2, 5, 5, 10, 9, 15, 1] });
     expect(step.explanation).toBe("This number fits only this run.");
-    expect(step.highlights?.targets).toEqual(
-      [0, 5, 10, 15].map((c) => ({ x: 0, y: c / W })),
-    );
+    expect(targetsOf(step)).toEqual([0, 5, 10, 15].map((c) => ({ x: 0, y: c / W })));
     expect(step.continuesPrevious).toBeUndefined();
   });
 
@@ -362,7 +363,7 @@ describe("a number written whole by a hint (`shown: whole`)", () => {
     const { keepTrack } = game.hint;
     expect(keepTrack(placing(0, 2), step, empty)).toBe("onTrack");
     expect(step.move).toEqual({ set: [5, 5, 10, 9, 15, 1] });
-    expect(step.highlights?.targets).toHaveLength(3);
+    expect(targetsOf(step)).toHaveLength(3);
     expect(keepTrack(placing(5, 5), step, holding(0, 2))).toBe("onTrack");
     expect(keepTrack(placing(10, 9), step, holding(0, 2, 5, 5))).toBe("onTrack");
     expect(keepTrack(placing(15, 1), step, holding(0, 2, 5, 5, 10, 9))).toBe(

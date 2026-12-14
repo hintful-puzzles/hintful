@@ -72,6 +72,7 @@ import type { SequenceHighlights } from "./sequence-hint.ts";
 import { capsOf, isAnswerOf, marksOf, marksSort, solveBoard } from "./solving.ts";
 import type { SpansHighlights } from "./spans-hint.ts";
 import { tiledPoint } from "./tessellation.ts";
+import type { TurnedHighlights } from "./turning-hint.ts";
 
 /** A square a step decides, and the value it asks; or, as a `mark`, the
  * element it asks the square's mark to name. On an answer on the edges, the
@@ -92,7 +93,8 @@ export type FillHint =
   | FiringFillHint
   | CandidateFillHint
   | SpansHighlights
-  | SequenceHighlights;
+  | SequenceHighlights
+  | TurnedHighlights;
 
 /** What the hint reads of a fill game's compiled module beside its ladder. */
 export interface FillHintModule<C> extends LadderedFillModule<C> {

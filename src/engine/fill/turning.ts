@@ -188,6 +188,22 @@ export function turnedOf<C>(b: FillBoard<C>): Turned {
   return b.turned;
 }
 
+/** Each square's walled sides: the dealt walls, and the edge of a grid whose
+ * sides do not meet round it. */
+export function wallsOf<C>(module: FillModule<C>, b: FillBoard<C>): Uint8Array {
+  const g = geometryOfBoard(module, b);
+  const kind = module.play?.turns?.wall as string;
+  const dealt = b.dealt as Readonly<Record<string, { readonly at: ArrayLike<number> }>>;
+  const out = new Uint8Array(b.w * b.h);
+  const walled = new Set(Array.from(dealt[kind].at));
+  for (let i = 0; i < out.length; i++)
+    for (const d of DIRECTIONS) {
+      const e = g.sideEdge[i * 16 + d];
+      if (e < 0 || walled.has(e)) out[i] |= d;
+    }
+  return out;
+}
+
 /**
  * What the player has recorded of the sides: each side of a locked square as
  * it shows, else its value (a note, or a wall's none). Where two locked

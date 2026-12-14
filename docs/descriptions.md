@@ -663,7 +663,11 @@ description author acts on:
   `sample.turned` (`fill/deal/turned.ts`), which names the number setting of
   its walls and the `quick` techniques a search tier rewires by. A size the
   board's geometry reads and no rule names, the wrap here, is not among the
-  clues a deal derives, so the sample hands it over with its own.
+  clues a deal derives, so the sample hands it over with its own. Its hint
+  is its own too (`turning-hint.ts`, `turning-reasons.ts`): a firing names a
+  way a square turns or a side, and why each other way is out is found by the
+  idea `play.turns.reasons` gives the technique, which the reasons module
+  mirrors and checks the firing against.
 - **A board whose links make one sequence says `play.follow`** (Signpost,
   the `stringing` fixture): each square's value is how far along its arrow
   the next square lies, 1 for none, exported as `to`. The board derives each

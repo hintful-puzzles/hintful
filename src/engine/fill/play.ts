@@ -268,6 +268,11 @@ export interface FillPlay {
       readonly kw: string;
       readonly name: string;
     };
+    /** The ladder's techniques by the idea each rules a turning out with, for
+     * the hint's words (`turning-reasons.ts`). */
+    readonly reasons: Readonly<
+      Record<"fit" | "loop" | "seal" | "strand", readonly string[]>
+    >;
   };
   /** The clue the letters spell (`deal.spelled`) whose lengths are boxes
    * beneath the board, which the drawn lines fill (`record-boxes.ts`). */
