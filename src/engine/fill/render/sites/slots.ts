@@ -2,15 +2,24 @@
  * Each slot's clue, in the margin beyond its line's end: red where the rules
  * break it, gray where the player marks it done, hatched where a step
  * stripes its line, and outlined where a step reasons from it. The raised
- * values of the top row and right column reach in over it.
+ * values of the top row and right column reach in over it. Where the slots
+ * are probed (`probe.ts`), one with nothing revealed wears a small frame to
+ * press, the one the pointer holds or the cursor is on is lit with its twin,
+ * and the cursor's wears the cursor's frame.
  */
 
-import { COL_BACKGROUND, COL_ERROR, COL_HINT_OUTLINE } from "../../../color/roles.ts";
+import {
+  COL_BACKGROUND,
+  COL_CURSOR,
+  COL_ERROR,
+  COL_HINT_OUTLINE,
+} from "../../../color/roles.ts";
 import { CELL } from "../../../contract/hint-words.ts";
 import { drawThickRectOutline, glyphFont } from "../../../render/draw.ts";
 import { hatchPeriod } from "../../../render/hatch.ts";
 import { spaceOf } from "../../board.ts";
 import { isDone } from "../../done.ts";
+import { litWith, probedText } from "../../probe.ts";
 import { slotAt, slotClueAt, slotPoint } from "../../slots.ts";
 import { COL_GRID, COL_INK } from "../palette.ts";
 import { paintRaised } from "../three-d.ts";
@@ -18,7 +27,7 @@ import type { FillSite } from "./site.ts";
 
 export const slots: FillSite = {
   on: (cx) => cx.slotted,
-  paint({ dr, ds, cx, lay, state: b, errors, hint, raisedInto }) {
+  paint({ dr, ds, cx, lay, state: b, ui, errors, hint, raisedInto }) {
     const { slotErrors } = errors;
     const { stripedLine, marks } = hint;
     const { coord } = lay;
@@ -29,6 +38,12 @@ export const slots: FillSite = {
     const outlined = new Set(
       marks.of("outline", CELL).map((c) => slotAt(w, h, c.x, c.y)),
     );
+    const { probed } = cx.module;
+    const cursor = ui.cursor.visible ? slotAt(w, h, ui.cursor.x, ui.cursor.y) : -1;
+    const held = ui.lit ?? cursor;
+    const lit = new Set(
+      probed === undefined || held < 0 ? [] : litWith(probed, b, held),
+    );
     for (const s of sp.slots) {
       const clue = slotClueAt(cx.slotClues, b, s);
       const p = slotPoint(w, h, s);
@@ -37,29 +52,62 @@ export const slots: FillSite = {
       const line = p.y >= 0 && p.y < h ? p.y : h + p.x;
       const err = slotErrors.has(s);
       const done = clue !== null && isDone(b, clue.kind, clue.k);
+      const written =
+        clue === null
+          ? null
+          : probed?.kind === clue.kind
+            ? probedText(probed, b, s)
+            : cx.glyphClues.includes(clue.kind)
+              ? cx.glyphOf(b)(clue.v)
+              : String(clue.v);
       const key =
         (err ? 1 : 0) |
         (stripedLine === line ? 2 : 0) |
         (done ? 4 : 0) |
-        (outlined.has(s) ? 8 : 0);
-      if (!ds.slots.changed(s, key)) continue;
+        (outlined.has(s) ? 8 : 0) |
+        (lit.has(s) ? 16 : 0) |
+        (cursor === s ? 32 : 0);
+      // A probe writes a slot, and its number goes by the order of probes.
+      const chars = Array.from(written ?? "").reduce(
+        (n, c) => n * 128 + c.charCodeAt(0),
+        0,
+      );
+      if (!ds.slots.changed(s, key, chars)) continue;
       const box = { x: coord(p.x, ts), y: coord(p.y, ts), w: ts, h: ts };
       dr.drawRect(box, COL_BACKGROUND);
+      const thick = Math.max(2, Math.floor(ts / 16));
+      const inset = Math.floor(ts / 8);
+      if (lit.has(s))
+        dr.drawRect(
+          { x: box.x + inset, y: box.y + inset, w: ts - 2 * inset, h: ts - 2 * inset },
+          cx.pal.COL_HIGHLIGHT,
+        );
       if (key & 2) dr.drawHatch(box, hatchPeriod(ts));
       // The grid's frame runs down the first column of a slot right of the
       // board and along the first row of one below it.
       const frame = ds.parts === null ? COL_GRID : cx.pal.COL_WALL;
       if (p.x === w) dr.drawRect({ x: box.x, y: box.y, w: 1, h: ts }, frame);
       if (p.y === h) dr.drawRect({ x: box.x, y: box.y, w: ts, h: 1 }, frame);
-      if (clue !== null)
+      if (written !== null)
         dr.drawText(
           { x: box.x + Math.floor(ts / 2), y: box.y + Math.floor(ts / 2) },
           glyphFont(Math.floor(ts / 2)),
           err ? COL_ERROR : done ? cx.pal.COL_DONE : COL_INK,
-          cx.glyphClues.includes(clue.kind) ? cx.glyphOf(b)(clue.v) : String(clue.v),
+          written,
         );
+      else if (probed !== undefined)
+        drawThickRectOutline(
+          dr,
+          box.x + 3 * inset,
+          box.y + 3 * inset,
+          ts - 6 * inset,
+          ts - 6 * inset,
+          1,
+          COL_GRID,
+        );
+      if (cursor === s)
+        drawThickRectOutline(dr, box.x, box.y, ts, ts, thick, COL_CURSOR);
       if (key & 8) {
-        const thick = Math.max(2, Math.floor(ts / 16));
         drawThickRectOutline(dr, box.x, box.y, ts, ts, thick, COL_HINT_OUTLINE);
       }
       const raised = raisedInto(p.x, p.y);

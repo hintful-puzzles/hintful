@@ -9,12 +9,15 @@ import { rejectMove } from "../contract/assert-never.ts";
 import type { Partition } from "../solve/describe-runtime.ts";
 import { emptyBeside, emptyRuledBeside } from "./alone.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import { probeSlots } from "./probe.ts";
 import { setLine } from "./sequence.ts";
 import { spansOf } from "./spans.ts";
 import { ALIKE, CORNER_NOTES, OPPOSED, pairEnds, UNPAIRED } from "./tiling-notes.ts";
 import { LOCKED, type Turned, turn } from "./turning.ts";
 
 export interface Edit {
+  /** Slots whose clue of the probed kind the move reveals (`probe.ts`). */
+  readonly probe?: readonly number[];
   /** Cell, value, cell, value, ...: 0 empties the cell. */
   readonly set?: readonly number[];
   /** As `set`, the values the board's own aids set beside the player's
@@ -63,28 +66,32 @@ export function editOf(move: unknown, context: string): Edit {
   return move;
 }
 
+/** The lists of an edit that are of pairs; `probe` names slots alone. */
+const PAIRED: ReadonlySet<string> = new Set([
+  "set",
+  "aided",
+  "mark",
+  "notes",
+  "limit",
+  "corner",
+  "pair",
+  "tie",
+  "square",
+  "join",
+  "part",
+  "turn",
+  "lock",
+]);
+
 function isEdit(move: unknown): move is Edit {
   return (
     typeof move === "object" &&
     move !== null &&
     Object.entries(move).every(
       ([k, v]) =>
-        (k === "set" ||
-          k === "aided" ||
-          k === "mark" ||
-          k === "notes" ||
-          k === "limit" ||
-          k === "corner" ||
-          k === "pair" ||
-          k === "tie" ||
-          k === "square" ||
-          k === "join" ||
-          k === "part" ||
-          k === "turn" ||
-          k === "lock") &&
         Array.isArray(v) &&
-        v.length % 2 === 0 &&
-        v.every((x) => typeof x === "number"),
+        v.every((x) => typeof x === "number") &&
+        (k === "probe" || (PAIRED.has(k) && v.length % 2 === 0)),
     )
   );
 }
@@ -178,6 +185,8 @@ export function applyEdit<C>(
   board: FillBoard<C>,
   edit: Edit,
 ): FillBoard<C> {
+  // First, so the rest of the edit is read on the board it reveals.
+  if (edit.probe !== undefined) board = probeSlots(module, board, edit.probe);
   const n = board.values.length;
   const values = board.values.slice();
   const mark = board.mark.slice();

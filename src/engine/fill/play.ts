@@ -518,6 +518,9 @@ export interface FillUi {
    * `FillPlay.dictionary`), the item picked, by its key in the panel; `null`
    * where none is. */
   spotItem?: string | null;
+  /** On a board with a probed clue kind (`probe.ts`), the slot the pointer
+   * holds, whose clue is lit until its release. */
+  lit?: number;
   /** The drag: where it began, and where the pointer is. A board of numbers
    * keeps none: its one drag is the done marks' sweep, which the engine's
    * target verbs hold (`numbers.ts`); nor does an answer on the edges,

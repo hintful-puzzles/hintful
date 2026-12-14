@@ -20,13 +20,27 @@ describe("the fixtures that are games", () => {
     expect(FIXTURE_GAMES.length).toBeGreaterThan(50);
   });
 
+  // Some of a fixture's boards may be given by their clues, so the hint need
+  // only fail on one; the seeds are fixed, so a run never turns on chance.
   it.each(Object.keys(NO_HINT))("%s: still cannot be hinted to the end", (id) => {
-    const midend = new Midend(gameOf(id));
-    expect(midend.newGame()).toBeNull();
-    // Far more steps than a fixture's board takes.
-    expect(() => {
-      for (let step = 0; step < 500; step++) midend.executeHint();
-    }).toThrow("ran out of deduction");
+    const game = gameOf(id);
+    const params = game.defaultParams();
+    const stuck = Array.from({ length: 20 }, (_, seed) => {
+      const midend = new Midend(game);
+      const { desc } = game.newDesc(params, randomNew(`${id} ${seed}`));
+      expect(
+        midend.newGameFromId(`${game.encodeParams(params, false)}:${desc}`),
+      ).toBeNull();
+      try {
+        // Far more steps than a fixture's board takes.
+        for (let step = 0; step < 500; step++) midend.executeHint();
+      } catch (e) {
+        if (String(e).includes("ran out of deduction")) return true;
+        throw e;
+      }
+      return false;
+    });
+    expect(stuck).toContain(true);
   });
 
   it.each(Object.keys(UNDEALABLE))("%s: still deals no board", (id) => {

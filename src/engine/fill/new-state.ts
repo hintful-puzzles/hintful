@@ -20,6 +20,7 @@ import { settleFollow } from "./follow.ts";
 import type { BornModule } from "./game.ts";
 import { type FillParams, givenOf, sizesOf } from "./game-id.ts";
 import { settleFullNotes } from "./notes.ts";
+import { unprobed } from "./probe.ts";
 import { isAnswerOf } from "./solving.ts";
 import { readTiling, tilingType } from "./tessellation.ts";
 
@@ -60,7 +61,13 @@ export function newStateOf<C extends Clues<C> & object>(
       module,
       size.w,
       size.h,
-      { ...clues, ...module.spelled?.(sp, clues), ...givenOf(deal, p) },
+      {
+        ...clues,
+        ...module.spelled?.(sp, clues),
+        ...givenOf(deal, p),
+        // No desc writes a probed kind: the player's probes reveal it.
+        ...(module.probed === undefined ? {} : { [module.probed.kind]: unprobed(sp) }),
+      },
       variationsOf(p),
       tiled?.grid,
     );

@@ -1,8 +1,9 @@
 ## Next
 
-2.1b: a probe move that reveals clues, on the `seeking` fixture. It needs a
-kind the desc does not write, which `id:` must name every other than today
-(`describe/fill/id-checks.ts`, `checkNamed`).
+2.1c: Blackbox's explicit check (Blackbox 2-4, S5). Read with it: a revealed
+clue the marks break is red today (the live errors), which would tell a player
+of a wrong ball before they check; Black Box shows nothing until then
+(`breaches`).
 
 ## 1. Design
 
@@ -23,8 +24,8 @@ starts.
 - [ ] 2.1 Blackbox born.
   - [x] 2.1a An answer held in the desc, which `status`, mistakes and Solve
         read (S1, S2).
-  - [ ] 2.1b A probe move that reveals clues, undone by undo (S3), at a rim
-        slot (Blackbox 1).
+  - [x] 2.1b A probe move that reveals clues, undone by undo (S3), at a rim
+        slot (Blackbox 1): `clues.<kind>.probed`, fixture `sounding`.
   - [ ] 2.1c The explicit check, its evidence and count, row and column
         marks (Blackbox 2-4, S5).
   - [ ] 2.1d The deal and the ID's refusals (Blackbox 5).

@@ -117,6 +117,7 @@ export interface BornModule<C>
     CandidateFillModule<C>,
     DealtFillModule<C> {
   readonly play: FillPlay;
+  readonly deriveClues: DealtFillModule<C>["deriveClues"];
   readonly lineClues: readonly (keyof C)[];
   readonly lineLists?: readonly (keyof C)[];
   readonly slotClues?: readonly (keyof C)[];
@@ -357,6 +358,7 @@ export function fillGame<C extends Clues<C> & object>(
     lineClues: module.lineClues,
     ...(module.lineLists === undefined ? {} : { lineLists: module.lineLists }),
     ...(module.slotClues === undefined ? {} : { slotClues: module.slotClues }),
+    ...(module.probed === undefined ? {} : { probed: module.probed }),
     ...(counted === null ? {} : { counts: (b) => countRecords(b, counted) }),
     ...(listed === null ? {} : { list: (b) => listRecords(b, listed) }),
     off: (b) => offKinds(deal, b.dealt as Readonly<Record<string, number>>),

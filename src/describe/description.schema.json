@@ -1157,6 +1157,29 @@
             "propertyNames": { "pattern": "^[0-9]+$" },
             "additionalProperties": { "type": "string", "minLength": 1 },
             "description": "By value, what a hint calls a clue of it where not its numeral: a word (Patches' shapes, `square`, `tall`, `wide`) or a sign (its `?`, size 0). A sign is also what the board draws and prints in place of the numeral; a word is drawn only as a frame, so a kind said in words is play's `frames`. A step names a square, by `{shown}` or `{each}`, by its clues of the kinds written as a number on their cell: the words, then the numerals; a sign beside a word is left out, and a name ending in a word or a sign is followed by `clue` (`tall 4`, `tall clue`, `? clue`). A number on its cell."
+          },
+          "probed": {
+            "type": "object",
+            "required": ["does"],
+            "additionalProperties": false,
+            "description": "A kind the player uncovers a clue at a time, on a fill board whose ID holds the answer (`id`'s `held`, `freedom` `query`), and no ID writes: a press on an element of its sort, a slot, is a move that reveals the clue the answer gives there, which undo takes back. The keyboard's cursor walks the slots round the board. Pressing a revealed one again lights it while held, and the cursor on it lights it. One kind a board.",
+            "properties": {
+              "does": {
+                "type": "string",
+                "minLength": 1,
+                "description": "What the press does, completing the Controls paragraph's sentence `on a square round the edge, ...`: `fire a laser into the box from it`."
+              },
+              "twins": {
+                "type": "object",
+                "required": ["back", "none"],
+                "additionalProperties": false,
+                "description": "The values are slots, one more than the slots' count saying none (`beam`): revealing one that names another slot reveals that slot's clue too, both drawn with one number, counted in the order they were revealed. `back` is the letter of a clue naming its own slot and `none` of one naming none.",
+                "properties": {
+                  "back": { "type": "string", "minLength": 1, "maxLength": 1 },
+                  "none": { "type": "string", "minLength": 1, "maxLength": 1 }
+                }
+              }
+            }
           }
         }
       }

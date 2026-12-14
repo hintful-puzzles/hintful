@@ -31,7 +31,8 @@ type Build = (id: string, compiled: Readonly<Record<string, unknown>>) => AnyGam
  * the guards over born games play every game out by its hint.
  * `fixture-games.test.ts` fails an entry whose hint finishes. */
 export const NO_HINT: Readonly<Record<string, string>> = {
-  seeking: "its answer is held in the desc, and no probe reveals a clue yet",
+  seeking: "its answer is held in the desc, and its counts do not give it",
+  sounding: "its answer is found by probes, and no step of its hint probes yet",
 };
 
 function build(text: string): [string, AnyGame] | null {

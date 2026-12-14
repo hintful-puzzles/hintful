@@ -8237,4 +8237,38 @@ export const MODULES = [
       },
     ],
   },
+  {
+    module: "src/engine/fill/probe.ts",
+    testedVia: [
+      "src/engine/fill/edit.ts",
+      "src/generated/engine/testing/fixtures/sounding/sounding.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "probeSlots",
+        why: "a beam is revealed where it went in and not where it came out",
+        find: "if (probed.twins !== undefined && value < sp.slots.length) reveal(value);",
+        replace:
+          "if (probed.twins === undefined && value < sp.slots.length) reveal(value);",
+      },
+      {
+        within: "probedText",
+        why: "each end of a beam is counted as a pair of its own",
+        find: "if (b === a || b >= list.byAt.length || list.byAt[b] < k) continue;",
+        replace: "if (b === a || b >= list.byAt.length) continue;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/probe-input.ts",
+    testedVia: ["src/engine/fill/buttons.ts", "src/engine/fill/game.ts"],
+    cases: [
+      {
+        within: "probeInput",
+        why: "the cursor walks into the rim's corner",
+        find: "if (onGrid || slotAt(b.w, b.h, to.x, to.y) >= 0) Object.assign(ui.cursor, to);",
+        replace: "Object.assign(ui.cursor, to);",
+      },
+    ],
+  },
 ];

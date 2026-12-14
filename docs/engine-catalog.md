@@ -1392,7 +1392,10 @@ run-letter stream under `digits` and `codes`). **A board whose clues do not
 give its answer holds it in the desc**, masked, by the `held` segment
 (exemplar fixture `seeking`): it is `FillBoard.held`, which `status`, mistake
 checking and Solve read and no technique, hint or live error may, and its
-deal hides nothing (`deal/held.ts`). `game-id.ts` is its params (a board sized by its blocks or by one number,
+deal hides nothing (`deal/held.ts`). **A clue kind the player uncovers says
+`probed`** (exemplar fixture `sounding`): no desc writes it, a press on a slot
+is a move that reveals it off the held answer (`probe.ts`, `probe-input.ts`),
+so the board's clues are what the player has found out. `game-id.ts` is its params (a board sized by its blocks or by one number,
 `params/blocks.ts` and `span.ts`, in place of its width and height),
 each setting a module of `params/` that `fillParams` places in the params'
 grammar. What a game's module holds for these is the compiler's

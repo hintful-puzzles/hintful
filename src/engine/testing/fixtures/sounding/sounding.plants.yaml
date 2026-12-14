@@ -1,0 +1,9 @@
+# A defect planted in each of the fixture's techniques, which the soundness checks
+# under research/technique-check must find unsound.
+
+techniques:
+  # A beam read as ruling out what would send it where it went.
+  ray:
+    for: >-
+      k in clues(beamed), s = at(k), u = ahead(s) where u != none,
+      d in {1, 2}, r = beam(s, u, d) where r != none

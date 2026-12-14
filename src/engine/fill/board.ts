@@ -26,10 +26,12 @@ import { linesHeld, regionsHeld } from "../solve/described-rules.ts";
 import type { CompiledLadder } from "../solve/ladder-runtime.ts";
 import { readBeside } from "./alone.ts";
 import { claimedValues } from "./claims.ts";
+import type { Grown } from "./deal/context.ts";
 import { elementsOf, onlyValues } from "./domain.ts";
-import type { FillDeal } from "./game-id.ts";
+import type { FillDeal, Given } from "./game-id.ts";
 import { partsStore } from "./parts.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
+import type { Probed } from "./probe.ts";
 import { spanReading } from "./spans.ts";
 import {
   geometryOfBoard,
@@ -71,6 +73,17 @@ export interface FillModule<C> {
   /** The square `c`'s value `d` links it to, -1 for none, on a board of
    * linked chains (`play.follow`). */
   toOf?(sp: GridSpace, dealt: C, c: number, d: number): number;
+  /** The clue kind the player uncovers a clue at a time (`probe.ts`). */
+  readonly probed?: Probed;
+  /** The clues a whole board of values `g` deals, which a probe reads the
+   * answer's by. */
+  deriveClues?(
+    g: ArrayLike<number>,
+    sp: GridSpace,
+    grown: Grown,
+    given: Given,
+    pick?: (n: number) => number,
+  ): C;
   /** The clues read off the dealt ones as a board loads (`deal.spelled`). */
   readonly spelled?: (sp: GridSpace, dealt: C) => Partial<C>;
   /** The words a dictionary lists of `n` letters, and the records the marks

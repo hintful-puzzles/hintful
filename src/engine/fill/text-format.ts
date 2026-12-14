@@ -21,6 +21,7 @@ import { type Clues, type FillBoard, listOf } from "./board.ts";
 import { discClueAt, signedText } from "./discs.ts";
 import { BALL_GLYPH } from "./glyphs.ts";
 import { type FillPlay, isLineValue } from "./play.ts";
+import { probedText } from "./probe.ts";
 import { slotClueAt } from "./slots.ts";
 import { marginClueAt } from "./value-margin.ts";
 
@@ -212,6 +213,8 @@ function withSlotClues<C extends Clues<C>>(
   const clue = (s: number): string => {
     const at = slotClueAt(kinds, board, s);
     if (at === null) return " ";
+    if (reading.probed?.kind === at.kind)
+      return probedText(reading.probed, board, s) ?? " ";
     return reading.glyphClues?.includes(at.kind) === true
       ? (glyphs[at.v] ?? String(at.v)).trim()
       : String(at.v);

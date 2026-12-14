@@ -63,6 +63,7 @@ import {
   partsSpaceOf,
 } from "./fill/partitions.ts";
 import { markHoldsOf, markWhileOf, playOf } from "./fill/play.ts";
+import { probedKinds, probedOf } from "./fill/probes.ts";
 import { keepsOf, refuseOf, refusePlacesOf } from "./fill/refuse.ts";
 import {
   buildCountOf,
@@ -113,6 +114,7 @@ export function fillOf(
     ...cornerCountOf(json, env, measured),
     ...derivedClues(json, d, env, measured),
     ...playOf(json, d, env, measured),
+    ...probedOf(json, d),
     ...dealOf(json, d, env, measured, letters, settings),
     ...numbersOf(json, d, env, measured),
   ];
@@ -143,7 +145,10 @@ function dealOf(
   // The tally is the params', which the ID does not write.
   // Nor a spelled kind, which is read off the letters.
   const spelled = spelledKindsOf(json);
-  const written = kinds.filter((k) => k !== tallyKindOf(json) && !(k in spelled));
+  const probed = probedKinds(json);
+  const written = kinds.filter(
+    (k) => k !== tallyKindOf(json) && !(k in spelled) && !probed.includes(k),
+  );
   checkNamed(id, [...written, ...partitions], outline?.off ?? null);
   checkSegments(id, d, env, json);
   const hide = hideOf(json, d, settings);

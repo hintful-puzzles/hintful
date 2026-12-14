@@ -76,6 +76,7 @@ import { aimedKind } from "./game-id.ts";
 import { holdsLine, lineFits } from "./line-room.ts";
 import { pickArm } from "./picks.ts";
 import { type FillPlay, type FillUi, newFillUi, putOutSpot } from "./play.ts";
+import { probeInput } from "./probe-input.ts";
 import { SQUARE_DRAG_SAYS, type SquareDragInput, squareDrag } from "./square-drag.ts";
 import { type TieInput, tieInput } from "./tie.ts";
 
@@ -312,8 +313,12 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       squares === undefined
         ? ""
         : ` on an edge, or ${button === "primary" ? squares.line : squares.none}`;
+    const probes =
+      button === "primary" && module.probed !== undefined
+        ? `, or, on a square round the edge, ${module.probed.does}`
+        : "";
     return {
-      does: click.does(button, held),
+      does: `${click.does(button, held)}${probes}`,
       apply: (b, t, ui) => (ui.buttonsSwapped === true ? theirs : own)(b, t),
     };
   };
@@ -387,6 +392,7 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
           origin,
         );
 
+  const probing = probeInput<C, D>(module, origin, gap);
   const tie = play.tie === undefined ? null : tieInput<C, D>(module, origin);
   const marking: SquareDragInput<C, D> | null =
     squared === null
@@ -683,6 +689,8 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       const tied = tie === null ? "pass" : tie.interpret(b, ui, ds, p, raw);
       if (tied !== "pass") return tied;
       const button = stripModifiers(raw);
+      const probed = probing?.(b, ui, ds, p, raw) ?? "pass";
+      if (probed !== "pass") return probed;
       if (isMouseDown(button) || ui.dragButton >= 0) {
         ui.drag ??= newDrag();
         const got = dragArm(b, ui, ui.drag, ds, p, button);

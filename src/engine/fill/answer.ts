@@ -28,6 +28,7 @@ import type { DiscPlace } from "./discs.ts";
 import type { Edit } from "./edit.ts";
 import { wrongFeatures } from "./features.ts";
 import type { FillMove } from "./notes.ts";
+import type { Probed } from "./probe.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { isAnswerOf, solveBoard } from "./solving.ts";
 import { spanReading } from "./spans.ts";
@@ -79,6 +80,9 @@ export interface AnswerReading<C> {
   readonly lineLists?: readonly (keyof C)[];
   /** The clue kinds at slots, printed in a rim round the grid. */
   readonly slotClues?: readonly (keyof C)[];
+  /** The probed kind among those at slots, whose clues are written their own
+   * way (`probedText`). */
+  readonly probed?: Probed;
   /** The records of the clue at the board drawn as counts (`play.counts`),
    * printed beneath the grid as the board draws them, each its value's
    * glyph and its count. */

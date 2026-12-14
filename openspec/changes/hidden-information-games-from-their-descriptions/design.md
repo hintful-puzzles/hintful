@@ -214,6 +214,14 @@ New, beside Guess's 1 to 5 and S1 to S4:
    moves into the fill engine: a new game of the kind is born, and
    `docs/new-game.md`'s routes point at Guess.
 
+## What each flip changed for a player
+
+Blackbox:
+
+- A fired laser's two ends, or itself, are lit while the pointer holds it or
+  the cursor is on it, in place of a flash held by a click or timed for a
+  key (2.1b): one rule for both, with no timer.
+
 ## Risks / Trade-offs
 
 - [The fill board is the wrong carrier for a row of scored guesses: a

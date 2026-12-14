@@ -1,0 +1,64 @@
+# yaml-language-server: $schema=../../../../describe/description.schema.json
+
+# A fixture, not a game: stones hidden in a box, found by beams sent in from
+# its rim. For the fill engine's tests of a probed clue kind, on a description
+# that names no game.
+game: sounding
+produces: shading
+sizes:
+  w: { min: 2, max: 9 }
+  h: { min: 2, max: 9 }
+space:
+  grid: { w: "w", h: "h" }
+  units: []
+answer:
+  # 1 a stone, 2 none.
+  value: { sort: cell, domain: "range(1, 2)" }
+define:
+  # A beam's result where a stone absorbs it.
+  hit: "|slots|"
+clues:
+  # A beam sent in from a slot: the slot it came out at, or hit.
+  beamed:
+    at: slot
+    value: "range(0, hit)"
+    means: "beam(at) = v"
+    probed:
+      does: send a beam into the box from it
+      twins: { back: R, none: H }
+freedom: { kind: query }
+play:
+  values:
+    1: { does: put a stone, key: S, glyph: "###", paint: shade }
+    2: { does: cross it out, key: X, glyph: " x ", paint: cross }
+  primary: 1
+  secondary: 2
+  blank: 2
+  boards: [4x4]
+  hintMarks:
+    ring: the squares the step decides.
+    outline: the beam the step follows.
+deal:
+  answer: a third of the squares hold a stone, at random
+  tier: the one tier
+  sample:
+    scatter: { value: 1, share: 0.35 }
+    rest: 2
+id:
+  - { held: places }
+tiers: [Easy]
+names:
+  ray: "a beam's path"
+techniques:
+  # Follow a revealed beam through the squares settled to the first that
+  # would change where it goes.
+  - id: ray
+    tier: Easy
+    for: >-
+      k in clues(beamed), s = at(k), u = ahead(s) where u != none,
+      d in {1, 2}, r = beam(s, u, d) where r != none and r != clue(beamed, s)
+    conclude: "place(u, 3 - d)"
+    says:
+      marks: { outline: "{at(k)}" }
+      look: "{outline: this beam} rules out one thing {ring: this square} could hold"
+      move: "it must hold the other"
