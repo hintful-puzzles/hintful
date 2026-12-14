@@ -23,6 +23,7 @@ import {
 } from "../description.ts";
 import { divisionDeal } from "./division.ts";
 import { answerEnv, param, sizesFunction } from "./emit.ts";
+import { probedKinds } from "./probed-kinds.ts";
 import type { SettingOut } from "./settings.ts";
 import { sizeSettings } from "./sizes.ts";
 import { underOf } from "./under.ts";
@@ -50,6 +51,7 @@ export function sampledValue(sample: SampleJson | null): number {
   if ("loop" in sample) return sample.loop.value;
   if ("paths" in sample) return sample.paths.value;
   if ("picture" in sample) return sample.picture.value;
+  if ("pinned" in sample) return sample.pinned.value;
   if ("spans" in sample) return 0;
   if ("thinned" in sample) return sample.thinned.value;
   if ("pieces" in sample) return sample.pieces.value;
@@ -237,6 +239,19 @@ function notAGroup(t: Int16Array, n: number): string | null {
   return null;
 }
 
+/** A pinned sample's `from` and `to` are sizes, on a board that probes. */
+function checkPinned(
+  json: DescriptionJson,
+  sample: Extract<SampleJson, { pinned: unknown }>,
+  settings: readonly SettingOut[],
+): void {
+  for (const size of [sample.pinned.from, sample.pinned.to])
+    if (!sizeSettings(settings).some((s) => s.id === size))
+      throw new CompileError(`deal sample: ${size} is no size the params give`);
+  if (probedKinds(json).length === 0)
+    throw new CompileError("deal sample pinned: no clue is probed");
+}
+
 /** Refuses a sample of lines counted by no size the params give, an unpair
  * of a board not graded by a climb, and a scatter's mend, climb or first
  * cells where it does not redraw a cell at a time. */
@@ -255,6 +270,7 @@ export function checkSample(
     )
       throw new CompileError(`deal sample: ${count} is no size the params give`);
   }
+  if (sample !== null && "pinned" in sample) checkPinned(json, sample, settings);
   if (sample !== null && "loop" in sample) {
     const tiled = json.space.tiling !== undefined;
     if (json.answer.value.sort !== "edge" || (!tiled && json.space.grid === undefined))

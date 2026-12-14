@@ -5725,6 +5725,35 @@
                 },
                 {
                   "type": "object",
+                  "description": "The answer as `value` put down a cell at a time, `from` to `to` of them, sizes the params give, each on a random cell where the board so far keeps one answer with every probe made, and `rest` on every other cell. Beside a probed clue kind and an `id` that holds the answer: what probes can pin down.",
+                  "required": ["pinned", "rest"],
+                  "additionalProperties": false,
+                  "properties": {
+                    "pinned": {
+                      "type": "object",
+                      "required": ["value", "from", "to"],
+                      "additionalProperties": false,
+                      "properties": {
+                        "value": {
+                          "type": "integer",
+                          "minimum": 1
+                        },
+                        "from": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "rest": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                },
+                {
+                  "type": "object",
                   "description": "The answer as `count` cells of `value` in every row and column, none within `apart` of another, at random; `rest` on every other cell. `count` is a number or a size the params give.",
                   "required": ["lines", "rest"],
                   "additionalProperties": false,

@@ -43,7 +43,7 @@ import {
 } from "./compile-stated.ts";
 import { capitalized, compileTechnique, concludes } from "./compile-technique.ts";
 import { freeNames, kindsRead, reads } from "./compile-terms.ts";
-import { type MarkRead, violationCheck } from "./compile-violations.ts";
+import { type MarkRead, violationCheck, waitsCheck } from "./compile-violations.ts";
 import {
   cellMarkOf,
   type ClueKind as DescribedClueKind,
@@ -66,6 +66,7 @@ import { type Binder, type Expr, parse } from "./expr.ts";
 import { refuseCellOnly } from "./fill/cell-only.ts";
 import { readSizesOf } from "./fill/derived-sizes.ts";
 import { blocksOf, boxesDealtBy } from "./fill/partitions.ts";
+import { probedKinds } from "./fill/probed-kinds.ts";
 
 // --- modules ----------------------------------------------------------------
 
@@ -1096,7 +1097,11 @@ function violationsOf(json: DescriptionJson, d: Description, env: Env): string[]
   for (const name of Object.keys(json.breaches ?? {}))
     if (!statements.some((s) => s.name === name))
       throw new CompileError(`breaches: ${name} names no rule or implied statement`);
-  return violationCheck(
+  const probed = probedKinds(json);
+  const waits = clueMeanings
+    .filter((m) => probed.includes(m.kind))
+    .flatMap((m) => waitsCheck(m.kind, m.means, m.sorts, { ...env, answer: null }));
+  const check = violationCheck(
     statements.map((r) => ({
       name: r.name,
       expr: parse(r.src),
@@ -1116,6 +1121,7 @@ function violationsOf(json: DescriptionJson, d: Description, env: Env): string[]
     markRead(json, env),
     narrowsAnswer(json),
   );
+  return [...check, ...waits];
 }
 
 /**

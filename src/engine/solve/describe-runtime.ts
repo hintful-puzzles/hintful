@@ -21,6 +21,7 @@
 export {
   ahead,
   beam,
+  beamIn,
   beamOf,
   type SightAt,
   sightAhead,
@@ -187,7 +188,6 @@ export {
   type BreachLabel,
   cycleDiagonals,
   cycleEdges,
-  decidedAll,
   decidedIf,
   heldIn,
   knownIn,

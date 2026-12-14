@@ -20,7 +20,7 @@ import { fillGame } from "./game.ts";
 import { probedList } from "./probe.ts";
 
 const game = fillGame("sounding", sounding);
-const P = { w: 4, h: 4, diff: 0 };
+const P = { w: 4, h: 4, diff: 0, sizes: { fewest: 1, most: 16 } };
 const probed = sounding.probed;
 
 const desc = (places: readonly (readonly [number, number])[]) => {
@@ -70,7 +70,8 @@ describe("an explicit check", () => {
   });
 
   it("is offered only where no rule is broken, and not of what it judged", () => {
-    expect(offersCheck(sounding, fresh())).toBe(true);
+    expect(offersCheck(sounding, fresh())).toBe(false);
+    expect(offersCheck(sounding, stone(9))).toBe(true);
     expect(offersCheck(sounding, check(stone(0)))).toBe(false);
     expect(() => check(check(stone(9)))).not.toThrow();
   });
@@ -106,7 +107,9 @@ describe("an explicit check", () => {
       renderScenario({ game, id: `4x4:${ID}`, moves }).recording.ops.filter(
         (o) => o.op === "circle",
       ).length;
-    expect(circles([])).toBe(1);
+    // None while the marks hold fewer stones than the box may.
+    expect(circles([])).toBe(0);
+    expect(circles([{ set: [9, 1] }])).toBe(1);
     // A wrong one is no button, and the beam it rings takes two circles.
     expect(circles([{ probe: [1] }, { set: [0, 1] }, { check: [] }])).toBe(2);
   });

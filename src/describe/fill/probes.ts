@@ -6,10 +6,7 @@
 import { CompileError } from "../compile-sorts.ts";
 import type { Description, DescriptionJson } from "../description.ts";
 import { segmentNames } from "./id-checks.ts";
-
-/** The names of the description's probed clue kinds. */
-export const probedKinds = (json: DescriptionJson): readonly string[] =>
-  Object.entries(json.clues ?? {}).flatMap(([k, c]) => (c.probed ? [k] : []));
+import { probedKinds } from "./probed-kinds.ts";
 
 /** `probed`, the probed kind as the engine plays it; nothing where the
  * description states none. */

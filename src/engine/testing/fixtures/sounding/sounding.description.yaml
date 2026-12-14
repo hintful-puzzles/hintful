@@ -8,6 +8,9 @@ produces: shading
 sizes:
   w: { min: 2, max: 9 }
   h: { min: 2, max: 9 }
+  # The fewest and most stones the box may hold.
+  fewest: { min: 1, max: 80 }
+  most: { min: 1, max: 80 }
 space:
   grid: { w: "w", h: "h" }
   units: []
@@ -17,6 +20,9 @@ answer:
 define:
   # A beam's result where a stone absorbs it.
   hit: "|slots|"
+  stones: "count(c in cells where value(c) = 1)"
+rules:
+  count: "stones >= fewest and stones <= most"
 clues:
   # A beam sent in from a slot: the slot it came out at, or hit.
   beamed:
@@ -39,11 +45,36 @@ play:
   hintMarks:
     ring: the squares the step decides.
     outline: the beam the step follows.
+settings:
+  fewest:
+    kind: number
+    gives: size
+    letter: m
+    kw: fewest-stones
+    name: Fewest stones
+    doc: The fewest stones the box may hold.
+    min: 1
+    max: 80
+    default: 1
+    words: "{n}"
+  most:
+    kind: number
+    gives: size
+    letter: M
+    kw: most-stones
+    name: Most stones
+    doc: The most stones the box may hold.
+    min: 1
+    max: 80
+    default: 4
+    words: "{n}"
 deal:
-  answer: a third of the squares hold a stone, at random
+  answer: >-
+    stones a square at random, each on a square that keeps the board one
+    answer once every beam is sent
   tier: the one tier
   sample:
-    scatter: { value: 1, share: 0.35 }
+    pinned: { value: 1, from: fewest, to: most }
     rest: 2
 id:
   - { held: places }

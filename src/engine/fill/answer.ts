@@ -8,7 +8,7 @@
 import type { SolveResult } from "../contract/game.ts";
 import { PUZZLE_NOT_REASONABLE } from "../contract/hint-refusal.ts";
 import type { RulesOf } from "../contract/rules.ts";
-import { NO_SOLUTION } from "../contract/solve-failure.ts";
+import { MULTIPLE_SOLUTIONS, NO_SOLUTION } from "../contract/solve-failure.ts";
 import type { GameStatus } from "../contract/types.ts";
 import { entryMistake } from "../hint/entry-mistakes.ts";
 import type { EdgeValuePainter } from "../render/pieces/edge-value.ts";
@@ -29,6 +29,7 @@ import type { Edit } from "./edit.ts";
 import { wrongFeatures } from "./features.ts";
 import type { FillMove } from "./notes.ts";
 import type { Probed } from "./probe.ts";
+import { probedAnswer } from "./probe-answer.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { isAnswerOf, solveBoard } from "./solving.ts";
 import { spanReading } from "./spans.ts";
@@ -317,12 +318,27 @@ function fillWith<C>(
   };
 }
 
+/** Keyed on a board's held answer, which every state of one game shares:
+ * Solve is asked of a probed board at every load. */
+const probedCounts = new WeakMap<Int16Array, ReturnType<typeof probedAnswer>>();
+
+function probedCount<C>(module: SearchedFillModule<C>, board: FillBoard<C>) {
+  const { held } = board;
+  if (held === null) throw new Error("probed count: the board holds no answer");
+  const known = probedCounts.get(held) ?? probedAnswer(module, board);
+  probedCounts.set(held, known);
+  return known;
+}
+
 export function solve<C>(
   module: SearchedFillModule<C>,
   orig: FillBoard<C>,
   curr: FillBoard<C>,
   aux?: string,
 ): SolveResult<Edit> {
+  // A count past its budget settles nothing, and the held answer is taken.
+  if (module.probed !== undefined && probedCount(module, orig) === "several")
+    return { ok: false, error: MULTIPLE_SOLUTIONS };
   const given =
     orig.held ?? (aux === undefined ? null : decodeAnswer(aux, orig.values.length));
   if (given !== null) {

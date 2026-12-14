@@ -61,3 +61,15 @@ open, SHALL take that value off the line.
 - **WHEN** the player right-clicks the slot above a column with open squares
 - **THEN** each open square of the column is crossed out, and marked ones keep
   their marks
+
+### Requirement: A probed board has one answer with every probe made
+
+A fill game whose description probes a clue kind SHALL NOT deal or load a
+board on which a second set of marks keeps the rules and every clue its probes
+can reveal. A count of answers that passes its budget settles nothing: a deal
+places elsewhere, and a loaded board loads.
+
+#### Scenario: A game ID two layouts answer
+
+- **WHEN** a game ID's held answer and another layout send every probe alike
+- **THEN** the ID is refused as not having one answer

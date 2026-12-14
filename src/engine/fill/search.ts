@@ -29,7 +29,12 @@ import { capsOf, isAnswerOf, marksOf } from "./solving.ts";
 /** A fill module as the search reads it: its ladder, where clues are
  * numbers on their cells the cells each reads, and its deal's partitions. */
 export type SearchedFillModule<C> = LadderedFillModule<C> &
-  NumberedModule & { readonly deal?: FillDeal };
+  NumberedModule & {
+    readonly deal?: FillDeal;
+    /** Of a probed clue kind: the first open element the meaning of one of
+     * its clues stops at, or -1. */
+    waitsAt?(g: ArrayLike<number>, sp: GridSpace, cl: C): number;
+  };
 
 /** The clue kinds written as numbers on their cells, and the cells each
  * number's meaning reads (`clueCells_<kind>`): its block, which a plain
@@ -194,8 +199,8 @@ export function searchedPositions<C>(
         const aimed = aims?.(m) ?? null;
         if (aimed !== null) return aimed;
         const values = m.grid;
-        let at = -1;
-        let fewest = Number.POSITIVE_INFINITY;
+        let at = module.waitsAt?.(values, sp, board.dealt) ?? -1;
+        let fewest = at < 0 ? Number.POSITIVE_INFINITY : 0;
         for (const group of groups) {
           let open = 0;
           for (const d of group) if (values[d] === 0) open++;
@@ -251,6 +256,7 @@ export function searchBoard<C>(
  * takes the whole search either way, but one with several stops at the first
  * other, where asking for two would go on to find `answer` as well (Light
  * Up's 12x16 Unreasonable deal asks some 74 such a deal, 2026-11-23).
+ * `cap` is the ladder's, the tiers below the search's where absent.
  */
 export function searchAgainst<C>(
   module: SearchedFillModule<C>,
@@ -258,12 +264,14 @@ export function searchAgainst<C>(
   answer: ArrayLike<number>,
   budget: number = SEARCH_BUDGET,
   techniques?: ReadonlySet<string>,
+  cap?: number,
 ): Answer<Int16Array> {
   const found = searchedPositions(
     module,
     board,
     {
       budget,
+      ...(cap === undefined ? {} : { cap }),
       last: (c) => answer[c],
       ...(techniques === undefined ? {} : { techniques }),
     },

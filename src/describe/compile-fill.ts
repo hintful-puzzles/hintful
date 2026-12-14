@@ -63,7 +63,8 @@ import {
   partsSpaceOf,
 } from "./fill/partitions.ts";
 import { markHoldsOf, markWhileOf, playOf } from "./fill/play.ts";
-import { probedKinds, probedOf } from "./fill/probes.ts";
+import { probedKinds } from "./fill/probed-kinds.ts";
+import { probedOf } from "./fill/probes.ts";
 import { keepsOf, refuseOf, refusePlacesOf } from "./fill/refuse.ts";
 import {
   buildCountOf,

@@ -22,10 +22,12 @@ import { elementsOf, topValue } from "../domain.ts";
 import { sampleGroup } from "../group-table.ts";
 import { sampleLoop, sampleTiledLoop } from "../loop-sample.ts";
 import { piecesOf } from "../params/tally.ts";
+import { probedAnswer } from "../probe-answer.ts";
 import {
   type AreasSample,
   type LatinSample,
   type OnceSample,
+  type PinnedSample,
   type Sample,
   type SpansSample,
   sampleAnswer,
@@ -84,6 +86,7 @@ type SampleKey =
   | "loop"
   | "picture"
   | "pieces"
+  | "pinned"
   | "latin"
   | "once"
   | "paths"
@@ -103,6 +106,42 @@ type Sampler<S> = <C extends Clues<C>>(sample: S, cx: DealContext<C>) => Drawn |
 /** An answer alone, or the draw refused where there is none. */
 const answer = (g: Int16Array | null): Drawn | null =>
   g === null ? drawRejected("fill: the sample drew no answer") : { g, grown: null };
+
+/** The squares a `pinned` sample tries for each value before it gives the
+ * draw up. */
+const PINNED_TRIES = 30;
+
+/** An answer as `sample` puts it down, or `null` where no square tried kept
+ * the board one answer. A board partly laid is judged at the count it has,
+ * the last against the sizes' whole range. */
+function pinnedAnswer<C extends Clues<C>>(
+  sample: PinnedSample,
+  cx: DealContext<C>,
+): Int16Array | null {
+  const { value, from, to } = sample.pinned;
+  const { sp, sizes, given, rs } = cx;
+  const least = sizes[from];
+  const most = sizes[to];
+  const n = most > least ? least + randomUpto(rs, most - least + 1) : least;
+  const g = new Int16Array(sp.cells.length).fill(sample.rest);
+  const keepsOne = (count: number): boolean => {
+    const on = count === n ? sizes : { ...sizes, [from]: count, [to]: count };
+    const clues = { ...cx.module.deriveClues(g, sp, {}, given), ...on };
+    return probedAnswer(cx.module, { ...cx.board(clues), held: g }) === "one";
+  };
+  for (let count = 1; count <= n; count++) {
+    let placed = false;
+    for (let t = 0; t < PINNED_TRIES && !placed; t++) {
+      const free = sp.cells.filter((c) => g[c] === sample.rest);
+      const c = free[randomUpto(rs, free.length)];
+      g[c] = value;
+      placed = keepsOne(count);
+      if (!placed) g[c] = sample.rest;
+    }
+    if (!placed) return null;
+  }
+  return g;
+}
 
 const SAMPLERS: {
   readonly [K in SampleKey]: Sampler<Extract<Sample, Readonly<Record<K, unknown>>>>;
@@ -358,6 +397,9 @@ const SAMPLERS: {
       return drawRejected("fill: the first cells' keep refuses them");
     const top = topValue(cx.module, cx.sp, laid);
     return answer(sampleUniform(sample, cx.sp.cells.length, top, first, cx.rs));
+  },
+  pinned<C extends Clues<C>>(sample: PinnedSample, cx: DealContext<C>) {
+    return answer(pinnedAnswer(sample, cx));
   },
   scatter: (sample, cx) => {
     const first =

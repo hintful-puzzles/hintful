@@ -340,6 +340,72 @@ export function violationCheck(
   ];
 }
 
+/**
+ * `waitsAt(g, sp, cl)`, of a probed clue kind: the first open element the
+ * meaning of one of its clues stops at, which a search assumes at
+ * (`engine/fill/search.ts`). Guessing anywhere else learns nothing of that
+ * clue: Black Box's search in reading order took 150 s where this takes under
+ * one (8x8, 16 balls, 2026-12-14).
+ */
+export function waitsCheck(
+  kind: string,
+  means: Expr,
+  sorts: ClueKind,
+  env: Env,
+): string[] {
+  const scratch: string[] = [];
+  const wenv: Env = {
+    ...env,
+    answer: { repeats: env.answer?.repeats ?? false, partial: true },
+    readsClues: { yes: false },
+    scratch,
+    memo: false,
+    hoist: null,
+    boardRoot: null,
+    epoch: null,
+    concluding: false,
+  };
+  wenv.used.add("undecided");
+  wenv.used.add("stoppedAt");
+  const out = new Out(2);
+  const at = Out.fresh("_at");
+  const v = Out.fresh("_v");
+  const term = compileExpr(
+    means,
+    new Map([
+      ["at", { code: at, sort: sorts.at }],
+      ["v", { code: v, sort: sorts.v }],
+    ]),
+    wenv,
+    out,
+  );
+  expect(term, "bool", "a clue's meaning");
+  const k = Out.fresh("_k");
+  const lines = out.text();
+  // Kept only where the term records what it read.
+  const records = [...lines, term.code].some((l) => l.includes(READ));
+  return [
+    "",
+    `/** The first open element a ${kind} clue's meaning stops at, or -1. */`,
+    "export function waitsAt(g: ArrayLike<number>, sp: GridSpace, cl: Dealt): number {",
+    ...(records ? [`  const ${READ}: number[] = [];`] : []),
+    ...scratch.map((s) => `  ${s}`),
+    `  for (let ${k} = 0; ${k} < cl.${kind}.at.length; ${k}++) {`,
+    `    const ${at} = cl.${kind}.at[${k}];`,
+    `    const ${v} = cl.${kind}.v[${k}];`,
+    "    try {",
+    ...lines.map((l) => `  ${l}`),
+    `      ${term.code};`,
+    "    } catch (e) {",
+    "      undecided(e);",
+    "      if (stoppedAt() >= 0) return stoppedAt();",
+    "    }",
+    "  }",
+    "  return -1;",
+    "}",
+  ];
+}
+
 /** `marksHold`'s reading of the marks off the answer's elements: each mark's
  * term read on the whole board, and the mark holding that value. */
 function marksHold(mark: MarkRead, env: Env, readsClues: { yes: boolean }): string[] {

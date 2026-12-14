@@ -12,7 +12,7 @@ import { fillGame } from "./game.ts";
 import { probedList, probedText } from "./probe.ts";
 
 const game = fillGame("sounding", sounding);
-const P = { w: 4, h: 4, diff: 0 };
+const P = { w: 4, h: 4, diff: 0, sizes: { fewest: 1, most: 16 } };
 const probed = sounding.probed;
 
 /** The desc of a board with stones at `places`. */

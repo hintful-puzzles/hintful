@@ -1,6 +1,6 @@
 ## Next
 
-2.1d: the deal and the ID's refusals (Blackbox 5).
+2.1e: the hint (S4, Blackbox 6).
 
 The probed rim (2.1b) and the check (2.1c) have been seen only as rendered
 fixture frames: the flip looks at them in the app, in both schemes, held and
@@ -30,10 +30,13 @@ starts.
         slot (Blackbox 1): `clues.<kind>.probed`, fixture `sounding`.
   - [x] 2.1c The explicit check, its evidence and count, row and column
         marks (Blackbox 2-4, S5): `play.check`, on fixture `sounding`.
-  - [ ] 2.1d The deal and the ID's refusals (Blackbox 5).
+  - [x] 2.1d The deal and the ID's refusals (Blackbox 5): `sample.pinned`
+        and `probe-answer.ts`, on fixture `sounding`. Densest custom boards
+        count about 3x slower than by hand: 2.1f's `compare-cost` judges it.
   - [ ] 2.1e The hint: a probe and the search fallbacks (S4, Blackbox 6).
   - [ ] 2.1f The status line, the range setting, the params (Blackbox 7, 8),
-        then the flip.
+        then the flip. The params' refusals keep the fewest and most balls
+        in order and under the squares: the deal assumes both.
 - [ ] 2.2 Mines born.
 - [ ] 2.3 Guess born, the `code` skeleton retired with it.
 - [ ] 2.4 Wordguess born.

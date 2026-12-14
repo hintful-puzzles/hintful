@@ -122,14 +122,11 @@ export function knownIn(g: ArrayLike<number>, x: number, rd: number[]): boolean 
   throw UNDECIDED;
 }
 
-/** Stop the term unless every element of `els` is decided: for a runtime
- * call that reads the grid itself (`beamOf`). */
-export function decidedAll(g: ArrayLike<number>, els: readonly number[]): void {
-  for (const x of els)
-    if (!(g[x] > 0)) {
-      stop = -1;
-      throw UNDECIDED;
-    }
+/** Stop the term at the undecided element `x`: for a runtime call that reads
+ * the grid itself (`beamIn`). */
+export function stopAt(x: number): never {
+  stop = x;
+  throw UNDECIDED;
 }
 
 /**

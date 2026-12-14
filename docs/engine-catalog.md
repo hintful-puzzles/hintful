@@ -1398,7 +1398,9 @@ is a move that reveals it off the held answer (`probe.ts`, `probe-input.ts`),
 so the board's clues are what the player has found out. **Where the marks
 alone would tell the player what a probe should, `play.check` wins the board
 by a button** (`check.ts`): a wrong check shows one probed clue as evidence,
-and a probed clue is never a live error. `game-id.ts` is its params (a board sized by its blocks or by one number,
+and a probed clue is never a live error. **A held answer the probes must pin
+down is dealt by `sample.pinned` and counted by `probe-answer.ts`**, every
+probe made: a board of several answers is neither dealt nor loaded. `game-id.ts` is its params (a board sized by its blocks or by one number,
 `params/blocks.ts` and `span.ts`, in place of its width and height),
 each setting a module of `params/` that `fillParams` places in the params'
 grammar. What a game's module holds for these is the compiler's

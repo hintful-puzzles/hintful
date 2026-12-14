@@ -4,6 +4,7 @@
 import type { ClueList } from "./clues.ts";
 import type { Marks } from "./marks.ts";
 import type { GridSpace } from "./space.ts";
+import { stopAt } from "./violations.ts";
 
 /** A cell's content as a beam reads it: `true` where it holds what deflects
  * one, `false` where it is empty, `null` where nothing says. */
@@ -221,6 +222,14 @@ export function beam(sp: GridSpace, b: Marks, s: number, c = -1, v = 0): number 
 export function ahead(sp: GridSpace, b: Marks, s: number): number {
   const r = traceBeam(sp, s, (d) => (b.known(d) ? b.value(d) === DEFLECTS : null));
   return r < 0 ? ~r : -1;
+}
+
+/** `beam(s)` on a board being filled: an open cell that decides where the
+ * beam goes stops the term, which is then tried at each of that cell's values,
+ * so a beam already gone wrong is seen with the rest of the board open. */
+export function beamIn(sp: GridSpace, g: ArrayLike<number>, s: number): number {
+  const r = traceBeam(sp, s, (d) => (g[d] > 0 ? g[d] === DEFLECTS : null));
+  return r < 0 ? stopAt(~r) : r;
 }
 
 /** `beam(s)` in an answer `g`. */

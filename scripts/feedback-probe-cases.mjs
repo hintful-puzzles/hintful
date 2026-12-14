@@ -8300,4 +8300,54 @@ export const MODULES = [
       },
     ],
   },
+  // A board its probes pin to one answer.
+  {
+    module: "src/engine/fill/probe-answer.ts",
+    testedVia: [
+      "src/engine/fill/answer.ts",
+      "src/engine/fill/deal/samplers.ts",
+      "src/generated/engine/testing/fixtures/sounding/sounding.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "allProbed",
+        why: "a board is counted on one slot's clue, not every one probes can show",
+        find: ".slots.map((_, s) => s),",
+        replace: ".slots.slice(0, 1).map((_, s) => s),",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/deal/samplers.ts",
+    testedVia: [
+      "src/engine/fill/deal.ts",
+      "src/generated/engine/testing/fixtures/sounding/sounding.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "pinnedAnswer",
+        why: "a stone is kept where the board has several answers",
+        find: 'held: g }) === "one";',
+        replace: 'held: g }) !== "out-of-reach";',
+      },
+      {
+        within: "pinnedAnswer",
+        why: "every board is dealt its fewest",
+        find: "most > least ? least + randomUpto(rs, most - least + 1) : least",
+        replace: "least",
+      },
+    ],
+  },
+  {
+    module: "src/engine/solve/describe-runtime/beams.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/sounding/sounding.compiled.ts"],
+    cases: [
+      {
+        within: "beamIn",
+        why: "an open square is read as empty, so a beam not yet settled is judged",
+        find: "g[d] > 0 ? g[d] === DEFLECTS : null",
+        replace: "g[d] === DEFLECTS",
+      },
+    ],
+  },
 ];

@@ -34,6 +34,7 @@ export type Sample =
   | AreasSample
   | LinesSample
   | LoopSample
+  | PinnedSample
   | PictureSample
   | PiecesSample
   | LatinSample
@@ -420,6 +421,22 @@ export interface LinesSample {
  * side, packed densely; `rest` on every other cell. */
 export interface DominoSample {
   readonly dominoes: { readonly value: number };
+  readonly rest: number;
+}
+
+/** `value` put down a cell at a time, `from` to `to` of them, sizes the
+ * params give, each on a random cell where the board so far keeps one answer
+ * with every probe made (`probe-answer.ts`), and `rest` on every other cell:
+ * an answer probes can pin down (Black Box's balls). Scattering them at once
+ * and keeping a board only where it came out with one answer skews a range
+ * toward its fewest, since more hide more cells, and past about twelve on 8x8
+ * it found none. */
+export interface PinnedSample {
+  readonly pinned: {
+    readonly value: number;
+    readonly from: string;
+    readonly to: string;
+  };
   readonly rest: number;
 }
 
