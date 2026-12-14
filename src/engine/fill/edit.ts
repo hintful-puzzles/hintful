@@ -9,6 +9,7 @@ import { rejectMove } from "../contract/assert-never.ts";
 import type { Partition } from "../solve/describe-runtime.ts";
 import { emptyBeside, emptyRuledBeside } from "./alone.ts";
 import { type FillBoard, type FillModule, spaceOf } from "./board.ts";
+import { setLine } from "./sequence.ts";
 import { spansOf } from "./spans.ts";
 
 export interface Edit {
@@ -28,6 +29,11 @@ export interface Edit {
   /** Square, value, ...: the player's mark on a square beside an answer on
    * the edges (`play.squares`), 0 to clear it. */
   readonly square?: readonly number[];
+  /** Square, square, ...: a line drawn between the two, on a board numbered
+   * along one path (`sequence.ts`). */
+  readonly join?: readonly number[];
+  /** Square, square, ...: the line between the two taken away. */
+  readonly part?: readonly number[];
 }
 
 /**
@@ -51,7 +57,9 @@ function isEdit(move: unknown): move is Edit {
           k === "notes" ||
           k === "limit" ||
           k === "tie" ||
-          k === "square") &&
+          k === "square" ||
+          k === "join" ||
+          k === "part") &&
         Array.isArray(v) &&
         v.length % 2 === 0 &&
         v.every((x) => typeof x === "number"),
@@ -176,11 +184,20 @@ export function applyEdit<C>(
     if (squares === null) throw new Error("edit: the board marks no squares");
     squares[indexOf(placed[i], squares.length)] = placed[i + 1];
   }
+  const joins = board.joins === null ? null : new Set(board.joins);
+  for (const [pairs, on] of [
+    [edit.part ?? [], false],
+    [edit.join ?? [], true],
+  ] as const)
+    for (let i = 0; i < pairs.length; i += 2) {
+      if (joins === null) throw new Error("edit: the board keeps no lines");
+      setLine(joins, n, cellOf(pairs[i]), cellOf(pairs[i + 1]), on);
+    }
   const { markWhile } = module;
   if (markWhile !== undefined) {
     const sp = spaceOf(module, board);
     for (let c = 0; c < mark.length; c++)
       if (mark[c] >= 0 && !markWhile(values, sp, board.dealt, c)) mark[c] = -1;
   }
-  return { ...board, values, mark, pencil, limits, tie, squares };
+  return { ...board, values, mark, pencil, limits, tie, squares, joins };
 }

@@ -28,7 +28,7 @@ import { type BornPosition, positionGame } from "../engine/position/game.ts";
 import type { Layers } from "../engine/solve/position-runtime.ts";
 import { dealsPromptly, dealt } from "../engine/testing/dealt.ts";
 import type { AnyGame } from "../engine/testing/enrollment.ts";
-import { NO_INPUT } from "../engine/testing/fixture-games.ts";
+import { NO_HINT } from "../engine/testing/fixture-games.ts";
 import { leafPresets } from "../engine/testing/presets.ts";
 import { renderScenario } from "../engine/testing/render-scenario.ts";
 import "../games/index.ts";
@@ -70,8 +70,8 @@ const varied = Object.entries(texts).flatMap(([path, text]) => {
   const d = loadDescriptionFile(text, path);
   if (isLibrary(d) || !(isFormal(d) || isPlanning(d)) || d.variations === undefined)
     return [];
-  // A fixture that takes no input yet is no game to play.
-  if (d.game in NO_INPUT) return [];
+  // A fixture that cannot yet be hinted is no whole game.
+  if (d.game in NO_HINT) return [];
   // A planning fixture with no planner is no whole game, and its own tests
   // play it.
   if (isPlanning(d) && d.hint === undefined && getTsGame(d.game) === null) return [];

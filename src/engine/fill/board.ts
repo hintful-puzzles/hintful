@@ -449,6 +449,9 @@ export interface FillBoard<C> {
    * number, derived from its links and the numbers it showed before; `null`
    * on any other board. */
   readonly chain: Int32Array | null;
+  /** On a board numbered along one path (`play.sequence`), the lines the
+   * player drew between squares (`sequence.ts`); `null` on any other. */
+  readonly joins: ReadonlySet<number> | null;
 }
 
 /** What a board's space is built from: its stored size, its clues, among
@@ -613,6 +616,7 @@ export function newBoard<C>(
     ),
     dividers: module.play?.dividers === true ? new Int32Array(w).fill(-1) : null,
     chain: module.play?.follow === undefined ? null : new Int32Array(w * h),
+    joins: module.play?.sequence === undefined ? null : new Set(),
     order:
       module.play?.order === true ? Int32Array.from({ length: w }, (_, i) => i) : null,
   };
@@ -637,6 +641,7 @@ export function asDealt<C>(board: FillBoard<C>): FillBoard<C> {
     ),
     dividers: board.dividers === null ? null : board.dividers.slice().fill(-1),
     order: board.order === null ? null : board.order.map((_, i) => i),
+    joins: board.joins === null ? null : new Set(),
   };
 }
 

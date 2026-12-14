@@ -4285,13 +4285,13 @@ export const MODULES = [
       {
         within: "sequenceRender",
         why: "an arrow joins two consecutive numbers placed apart",
-        find: "if (!steps[from].includes(to)) {",
-        replace: "if (!steps[from].includes(to) && to < 0) {",
+        find: "if (steps[from].includes(to)) carry({ from, to });",
+        replace: "if (to >= 0) carry({ from, to });",
       },
       {
         within: "sequenceRender",
         why: "a number's arrow off its line reads as placed on it",
-        find: "offLine.has(arrow)\n            ? COL_ERROR",
+        find: "offLine.has(arrow.k)\n            ? COL_ERROR",
         replace: "offLine.has(-1)\n            ? COL_ERROR",
       },
     ],
@@ -7573,6 +7573,67 @@ export const MODULES = [
         why: "a right drag off the board takes one square's links alone",
         find: "before ? [from] : setMates(board, from)",
         replace: "[from]",
+      },
+    ],
+  },
+  // The lines drawn on a board numbered along one path, and its input.
+  {
+    module: "src/engine/fill/sequence.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "cleanLines",
+        why: "a line stays between two numbers",
+        find: "if (numberAt(values, f, p) !== 0) setLine(joins, size, c, p, false);",
+        replace: "if (p < 0) setLine(joins, size, c, p, false);",
+      },
+      {
+        within: "numberAlongLines",
+        why: "a line out of a number forces nothing",
+        find: "values[p] = other;\n        placed = true;",
+        replace: "placed = false;",
+      },
+      {
+        within: "lineOffers",
+        why: "a line's end offers only what counts on",
+        find: "prev: n - length >= 1 ? n - length : PAST_END,",
+        replace: "prev: PAST_END,",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/sequence-selection.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "seek",
+        why: "a number with neither neighbor offers none",
+        find: "s.dir = hasNext && hasPrev ? 0 : hasNext ? -1 : 1;",
+        replace: "s.dir = hasNext || hasPrev ? 0 : 1;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/sequence-input.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/winding/winding.compiled.ts"],
+    cases: [
+      {
+        within: "sequenceInput",
+        why: "a press on a square tapped again goes no further round",
+        find: "if (cycle?.cell === i && values[cycle.anchor] === cycle.n) {",
+        replace: "if (cycle?.cell === -2) {",
+      },
+      {
+        within: "sequenceInput",
+        why: "a typed number is dropped by what comes next",
+        find: "move = { set: [c, typed] };",
+        replace: "move = null;",
+      },
+      {
+        within: "alongArrow",
+        why: "a drag off an arrow's line drops nothing",
+        find: "return t > 0 &&",
+        replace: "return t > 99 &&",
       },
     ],
   },

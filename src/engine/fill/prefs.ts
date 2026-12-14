@@ -14,6 +14,7 @@ import {
 } from "../hint/pencil-prefs.ts";
 import { COUNT_STYLES, countStyleOf } from "./counts.ts";
 import type { FillPlay, FillUi } from "./play.ts";
+import { sequenceUiOf } from "./sequence-selection.ts";
 
 /** A boolean preference on the Ui, by its field. */
 const flag = (
@@ -46,9 +47,34 @@ export function fillPrefs(
 ): GamePref<FillUi>[] {
   const notes = play.notes === true;
   const lattice = play.lattice;
+  const sequence = play.sequence !== undefined;
   const satisfied = play.hubs?.satisfied ?? play.spans?.satisfied;
   const possible = play.spans?.possible;
   return [
+    // Upstream ascent.c's, by its keys, on any board numbered along one path.
+    ...(!sequence
+      ? []
+      : [
+          {
+            kw: "numpad",
+            name: "Numpad inputs",
+            type: "choices",
+            choices: ["Enter numbers", "Move cursor"],
+            get: (ui: FillUi) => (sequenceUiOf(ui).padMoves ? 1 : 0),
+            set: (ui: FillUi, v: number) => {
+              sequenceUiOf(ui).padMoves = v === 1;
+            },
+          } satisfies GamePref<FillUi>,
+          {
+            kw: "auto-advance-runs",
+            name: "Skip past already-placed numbers when advancing",
+            type: "boolean",
+            get: (ui: FillUi) => sequenceUiOf(ui).skipRuns,
+            set: (ui: FillUi, v: boolean) => {
+              sequenceUiOf(ui).skipRuns = v;
+            },
+          } satisfies GamePref<FillUi>,
+        ]),
     ...(satisfied === undefined
       ? []
       : [

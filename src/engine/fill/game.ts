@@ -15,8 +15,8 @@ import { transposeDimensions } from "../game-id/params.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
 import { variationsOf } from "../game-id/settings/flag.ts";
 import { drawnAs, rulesCallouts } from "../hint/callouts.ts";
+import { numberKeys } from "../input/key-labels.ts";
 import { LEFT_BUTTON, newCursor, stripModifiers } from "../input/pointer.ts";
-import { PAINTERS, type PainterName } from "../render/pieces/index.ts";
 import { searchTiers } from "../solve/answer-search.ts";
 import {
   describedSpace,
@@ -95,11 +95,11 @@ import { offKinds } from "./params/settings.ts";
 import type { TallyPreset } from "./params/tally.ts";
 import { partsAim } from "./parts-aim.ts";
 import { geometryOfParts, partsRender } from "./parts-render.ts";
+import { placeAnimLength } from "./place-anim.ts";
 import { type FillPlay, type FillUi, newFillUi } from "./play.ts";
 import { fillPrefs } from "./prefs.ts";
 import { listedOf, listRecords } from "./record-list.ts";
 import { recordPanel } from "./record-panel.ts";
-import { PLACE_ANIM_TIME } from "./render/tile.ts";
 import {
   type FillDrawState,
   type FillLabels,
@@ -108,7 +108,7 @@ import {
   fillRender,
 } from "./render.ts";
 import { answerSearched, searches } from "./search.ts";
-import { sequenceRender } from "./sequence-render.ts";
+import { sequenceBoard } from "./sequence-input.ts";
 import { setPanel } from "./set-panel.ts";
 import { spansOf } from "./spans.ts";
 import { revealSpan } from "./spans-answer.ts";
@@ -447,11 +447,19 @@ export function fillGame<C extends Clues<C> & object>(
     : null;
   const following: FollowInput<C, FillDrawState> | null =
     play.follow === undefined ? null : followInput(module);
+  const sequence =
+    play.sequence === undefined
+      ? null
+      : sequenceBoard<C, FillDrawState>(
+          module,
+          (b, edit) => applyMove(module, b, edit),
+          (b) => status(module, reading, b) === "solved",
+        );
   // A board of a shape of its own is drawn by its own module.
   const shaped = (): FillRender<C> | null => {
     if (hubbed) return hubsRender(module, play);
     if (following !== null) return followRender(module, following);
-    if (play.sequence !== undefined) return sequenceRender(module);
+    if (sequence !== null) return sequence.render;
     if (spans !== null) return spansRender(module, play, spans.previewed);
     return partsOf === null ? null : partsRender(module, look, partsOf);
   };
@@ -501,54 +509,57 @@ export function fillGame<C extends Clues<C> & object>(
     trace === null &&
     hubs === null &&
     spans === null &&
-    following === null
+    following === null &&
+    sequence === null
       ? fillInput(module, play, render.origin, render.gap)
       : null;
   const inputs =
-    following !== null
-      ? { interpretMove: following.interpretMove }
-      : hubs !== null
-        ? { targetVerbs: hubs.targetVerbs, interpretMove: hubs.interpretMove }
-        : spans !== null
-          ? { interpretMove: spans.interpretMove }
-          : trace !== null
-            ? { interpretMove: trace.interpretMove }
-            : buttons !== null
-              ? {
-                  targetVerbs: buttons.targetVerbs,
-                  interpretMove: buttons.interpretMove,
-                }
-              : {
-                  ...(typed === null || typed.targetVerbs === null
-                    ? {}
-                    : { targetVerbs: typed.targetVerbs }),
-                  interpretMove: (
-                    b: FillBoard<C>,
-                    ui: FillUi,
-                    ds: FillDrawState,
-                    p: Point,
-                    button: number,
-                  ) =>
-                    interpretOnView(b, ui, (v) =>
-                      (typed as NumberInput<C, FillDrawState>).interpretMove(
-                        v,
-                        ui,
-                        ds,
-                        p,
-                        button,
+    sequence !== null
+      ? { interpretMove: sequence.input.interpretMove, requestKeys: () => numberKeys() }
+      : following !== null
+        ? { interpretMove: following.interpretMove }
+        : hubs !== null
+          ? { targetVerbs: hubs.targetVerbs, interpretMove: hubs.interpretMove }
+          : spans !== null
+            ? { interpretMove: spans.interpretMove }
+            : trace !== null
+              ? { interpretMove: trace.interpretMove }
+              : buttons !== null
+                ? {
+                    targetVerbs: buttons.targetVerbs,
+                    interpretMove: buttons.interpretMove,
+                  }
+                : {
+                    ...(typed === null || typed.targetVerbs === null
+                      ? {}
+                      : { targetVerbs: typed.targetVerbs }),
+                    interpretMove: (
+                      b: FillBoard<C>,
+                      ui: FillUi,
+                      ds: FillDrawState,
+                      p: Point,
+                      button: number,
+                    ) =>
+                      interpretOnView(b, ui, (v) =>
+                        (typed as NumberInput<C, FillDrawState>).interpretMove(
+                          v,
+                          ui,
+                          ds,
+                          p,
+                          button,
+                        ),
                       ),
-                    ),
-                  // A board of features types nothing: its notes are its slots'.
-                  ...(play.numbers?.features === undefined
-                    ? {
-                        requestKeys: (p: FillParams, board?: FillBoard<C>) =>
-                          (typed as NumberInput<C, FillDrawState>).requestKeys(
-                            p,
-                            board,
-                          ),
-                      }
-                    : { notesWithoutMode: true as const }),
-                };
+                    // A board of features types nothing: its notes are its slots'.
+                    ...(play.numbers?.features === undefined
+                      ? {
+                          requestKeys: (p: FillParams, board?: FillBoard<C>) =>
+                            (typed as NumberInput<C, FillDrawState>).requestKeys(
+                              p,
+                              board,
+                            ),
+                        }
+                      : { notesWithoutMode: true as const }),
+                  };
   /** The key that places value `v` on board `b`: a button board's own key
    * for it, a typed board's glyph's. */
   const keyOf = (b: FillBoard<C>, v: number): number => {
@@ -611,6 +622,7 @@ export function fillGame<C extends Clues<C> & object>(
       ui.followDrag = null;
       delete ui.drag;
     }
+    sequence?.input.start(ui, b);
     if (play.picks !== undefined) ui.picks = [null, null];
     if (play.sets !== undefined || play.dictionary !== undefined) ui.spotItem = null;
     // The app reads a `Ui` with a pencil mode as one that takes notes.
@@ -627,15 +639,6 @@ export function fillGame<C extends Clues<C> & object>(
   const { hint, rulesOut } = fillHint(module);
   // A board that keeps notes is hinted by the candidate walk.
   const walked = notes ? candidateFill(module, tierOfBoard(module), newUi) : null;
-  // The values whose piece grows when placed.
-  const growing = new Set(
-    Object.entries(play.values ?? {})
-      .filter(
-        ([, { paint }]) => paint in PAINTERS && PAINTERS[paint as PainterName].grows,
-      )
-      .map(([v]) => Number(v)),
-  );
-
   return {
     id,
     defaultParams,
@@ -668,7 +671,9 @@ export function fillGame<C extends Clues<C> & object>(
     ...(!notes && module.play?.select === "any"
       ? { ignoresSecondaryButton: true }
       : {}),
-    ...fillChanged(module, play, reading),
+    ...(sequence === null
+      ? fillChanged(module, play, reading)
+      : { changedState: sequence.input.changedState }),
     status: (b) => status(module, reading, b),
 
     solve: (orig, curr, aux) => solve(module, orig, curr, aux),
@@ -749,6 +754,7 @@ export function fillGame<C extends Clues<C> & object>(
         // A board of buttons makes edits alone.
         if ("type" in move)
           throw new Error(`${id}: no gesture for ${JSON.stringify(move)}`);
+        if (sequence !== null) return sequence.input.gesture(b, ui, ds, move);
         if (trace !== null) return trace.gesture(b, ds, move);
         if (following !== null) return following.gesture(b, ds, move);
         if (spans !== null) return spans.gesture(b, ds, move);
@@ -771,19 +777,6 @@ export function fillGame<C extends Clues<C> & object>(
     computeSize: render.computeSize,
     newDrawState: render.newDrawState,
     redraw: render.redraw,
-    // A piece placed or taken away on one cell grows or shrinks; a move that
-    // changes more, a solve or a stroke, is instant, and so is one whose
-    // pieces are drawn whole.
-    animLength: (a, b) => {
-      let at = -1;
-      for (let c = 0; c < a.values.length; c++)
-        if (a.values[c] !== b.values[c]) {
-          if (at >= 0) return 0;
-          at = c;
-        }
-      return at >= 0 && (growing.has(a.values[at]) || growing.has(b.values[at]))
-        ? PLACE_ANIM_TIME
-        : 0;
-    },
+    animLength: placeAnimLength(play),
   };
 }

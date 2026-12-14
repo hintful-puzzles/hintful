@@ -12,15 +12,23 @@
  *
  * A square whose path may step corner to corner has its corners cut, so the
  * step has somewhere to cross.
+ *
+ * Over the board goes what the input holds (`sequence-input.ts`): the square
+ * held, the ends of the gaps round it, the numbers offered and half typed,
+ * the lines the player drew, and at the open end of one the two numbers it
+ * can take.
  */
 
 import { mkhighlight } from "../color/color-mkhighlight.ts";
 import { YELLOW_WASH } from "../color/colors.ts";
 import {
   cellSurface,
+  GOAL_WASH,
   GRID_DARK,
   givenSurface,
+  highlightWash,
   INK,
+  pencilColor,
   playerEntryColor,
   surfaceGrid,
 } from "../color/palette.ts";
@@ -34,12 +42,12 @@ import {
 } from "../color/roles.ts";
 import type { GameDrawing } from "../contract/game.ts";
 import { SQUARE, stepMarks } from "../contract/hint-words.ts";
-import type { Color, Point, Rect, Size } from "../contract/types.ts";
+import type { Color, DrawTextOptions, Point, Rect, Size } from "../contract/types.ts";
 import { drawRectCorners, glyphFont, strokeScaledPolygon } from "../render/draw.ts";
 import { hatchPeriod } from "../render/hatch.ts";
 import { liveErrors } from "../render/live-errors.ts";
 import { drawPathArrow, drawPathStart } from "../render/path-arrow.ts";
-import { textBox } from "../render/ring.ts";
+import { ringContentBox, textBox } from "../render/ring.ts";
 import { TileCache } from "../render/tile-cache.ts";
 import { WIN_NONE, winSlot } from "../render/win-wave.ts";
 import {
@@ -50,10 +58,20 @@ import {
 } from "../solve/describe-runtime/outline.ts";
 import { hexShift } from "../solve/describe-runtime.ts";
 import { rulesOf } from "./answer.ts";
-import { type Clues, type FillBoard, listOf, spaceOf } from "./board.ts";
+import type { Clues, FillBoard } from "./board.ts";
 import { bareDrawState, NO_MARGINS } from "./render/bare.ts";
 import type { FillRenderModule } from "./render/setup.ts";
 import type { FillDrawState, FillFrame, FillRender } from "./render.ts";
+import {
+  lineEnds,
+  lineOffers,
+  numberAt,
+  PAST_END,
+  positionsOf,
+  type SequenceFacts,
+  sequenceFacts,
+} from "./sequence.ts";
+import { sequenceUiOf, shownOn, targetSquares } from "./sequence-selection.ts";
 
 const PREFERRED_TILE_SIZE = 48;
 
@@ -77,6 +95,13 @@ export const SEQUENCE_ARROW = FIRST_GAME_SLOT + 6;
 export const SEQUENCE_DONE = FIRST_GAME_SLOT + 7;
 /** The disc in the ring round the first number. */
 const COL_START = FIRST_GAME_SLOT + 8;
+/** The square held: a fill under its number, so the wash. */
+export const SEQUENCE_HELD = FIRST_GAME_SLOT + 9;
+/** A square the number held leads to, and the lane a number is dragged
+ * along. */
+export const SEQUENCE_TARGET = FIRST_GAME_SLOT + 10;
+/** A number offered and not placed. */
+export const SEQUENCE_OFFERED = FIRST_GAME_SLOT + 11;
 
 function colors(defaultBackground: Color): Color[] {
   const { background, highlight, lowlight } = mkhighlight(defaultBackground);
@@ -90,6 +115,9 @@ function colors(defaultBackground: Color): Color[] {
   out[SEQUENCE_ARROW] = YELLOW_WASH;
   out[SEQUENCE_DONE] = lowlight;
   out[COL_START] = highlight;
+  out[SEQUENCE_HELD] = highlightWash(background);
+  out[SEQUENCE_TARGET] = GOAL_WASH;
+  out[SEQUENCE_OFFERED] = pencilColor(background);
   return out;
 }
 
@@ -272,27 +300,77 @@ const centeredSquare = (c: Point, size: number): Rect => ({
 
 /** What a board numbered along one path is drawn from, beside its values. */
 interface Sequence {
+  readonly facts: SequenceFacts;
   readonly layout: SequenceLayout;
-  readonly walls: ReadonlySet<number>;
-  /** The rim's arrows, each square to its clue's index. */
-  readonly arrows: ReadonlyMap<number, number>;
-  /** The squares drawn: those of the outline, and the arrows. */
-  readonly drawn: (c: number) => boolean;
-  /** The last number of the path. */
-  readonly last: number;
-  /** The squares the path may go to from each. */
-  readonly steps: readonly (readonly number[])[];
   /** Whether some step goes corner to corner of square tiles. */
   readonly diagonal: boolean;
 }
 
+// --- the corners of a path end ------------------------------------------
+
+/** The box a hint's ring on the square centered at `center` goes round, the
+ * room it may grow into, and its thickness. */
+function ringFrame(center: Point, ts: number, hex: boolean) {
+  return {
+    box: centeredSquare(center, ts * HINT_MARK_SCALE),
+    room: centeredSquare(center, hex ? ts * HEX_RING_ROOM : ts - 2),
+    thickness: Math.max(2, Math.round(ts / 14)),
+  };
+}
+
+/** The two numbers a line's open end can take, in the corners of the box a
+ * ring on its square goes round: what comes before it up-left, and after it
+ * down-right. */
+function offerTexts(
+  center: Point,
+  ts: number,
+  hex: boolean,
+  offer: { readonly prev: number; readonly next: number } | null,
+): { origin: Point; options: DrawTextOptions; text: string }[] {
+  if (offer === null) return [];
+  const { box, room, thickness } = ringFrame(center, ts, hex);
+  const area = ringContentBox(box, thickness, room);
+  // A third of the tile, or as large as the longer number fits across the
+  // area with the two of them one above the other.
+  const unit = textBox(
+    { x: 0, y: 0 },
+    glyphFont(1),
+    String(Math.max(offer.prev, offer.next)),
+  );
+  const options = glyphFont(
+    Math.floor(Math.min(ts / 3, area.w / unit.w, area.h / (2 * unit.h))),
+  );
+  const at = (n: number, end: 0 | 1) => {
+    const text = String(n);
+    const ink = textBox({ x: 0, y: 0 }, options, text);
+    // Where the origin goes for the ink's corner to sit on the area's.
+    return {
+      origin: {
+        x: area.x + end * area.w - ink.x - end * ink.w,
+        y: area.y + end * area.h - ink.y - end * ink.h,
+      },
+      options,
+      text,
+    };
+  };
+  return [
+    ...(offer.prev === PAST_END ? [] : [at(offer.prev, 0)]),
+    ...(offer.next === PAST_END ? [] : [at(offer.next, 1)]),
+  ];
+}
+
 // --- the frame ----------------------------------------------------------
 
-/** A link of the path, from a number's square to the next's. */
+/** A link between two squares: the path's, from a number's square to the
+ * next's, or a line the player drew, which runs neither way. */
 interface Link {
   readonly from: number;
   readonly to: number;
+  readonly drawn?: true;
 }
+
+/** What a wall or an arrow shows of a number: none. */
+const NOTHING = { n: 0, offered: false, mark: null } as const;
 
 const HINT_RING = 1;
 const HINT_OUTLINE = 2;
@@ -325,30 +403,15 @@ export function sequenceRender<C extends Clues<C>>(
     new Set(on === null ? [] : offOutline(on, w, h));
 
   const facts = (b: FillBoard<C>, ts: number): Sequence => {
-    const sp = spaceOf(module, b);
+    const f = sequenceFacts(module, b);
     const on = outlineFor(b.dealt as unknown as Record<string, number>, b.variations);
-    const off = offFor(on, b.w, b.h);
-    const wallKind = deal?.outline?.off as keyof C | undefined;
-    // A description with no outline states its walls in the number kind's
-    // complement alone, so every square is drawn.
-    const walls = new Set(wallKind === undefined ? [] : listOf(b.dealt, wallKind).at);
-    const arrowList = arrowKind === undefined ? undefined : listOf(b.dealt, arrowKind);
-    const arrows = new Map(Array.from(arrowList?.at ?? [], (c, k) => [c, k]));
-    if (module.tourSteps === undefined)
-      throw new Error("play sequence: the deal samples no tour");
-    const steps = module.tourSteps(sp, b.dealt);
-    const layout = layoutOf(on, off, b.w, b.h, ts);
+    const layout = layoutOf(on, f.off, b.w, b.h, ts);
     return {
+      facts: f,
       layout,
-      walls,
-      arrows,
-      drawn: (c) => !off.has(c) || arrows.has(c),
-      last: sp.cells.filter((c) => !walls.has(c) && !arrows.has(c) && !off.has(c))
-        .length,
-      steps,
       diagonal:
         !layout.hex &&
-        steps.some((to, c) =>
+        f.steps.some((to, c) =>
           to.some(
             (p) => p % b.w !== c % b.w && Math.floor(p / b.w) !== Math.floor(c / b.w),
           ),
@@ -359,36 +422,28 @@ export function sequenceRender<C extends Clues<C>>(
   const redraw = (dr: GameDrawing, base: FillDrawState, frame: FillFrame<C>): void => {
     const ds = base as SequenceDrawState;
     const { state: board, ui, flash, hint, mistakes } = frame;
-    const { layout, walls, arrows, drawn, last, steps, diagonal } = ds.sequence;
+    const { layout, diagonal } = ds.sequence;
+    const { walls, arrows, drawn, last, steps } = ds.sequence.facts;
     const { hex } = layout;
     const { w, h, values } = board;
     const ts = ds.tileSize;
     const cut = diagonal ? cornerCut(ts) : 0;
 
-    // Where each number is: its square, or -1 where it is on two.
-    const at = new Map<number, number>();
-    values.forEach((v, c) => {
-      if (v === 0 || v > last || walls.has(c) || !drawn(c)) return;
-      at.set(v, at.has(v) ? -1 : c);
-    });
-    const single = (v: number): number | null => {
-      const c = at.get(v);
-      return c === undefined || c < 0 ? null : c;
-    };
+    const f = ds.sequence.facts;
+    const at = positionsOf(values, f);
+    const single = (v: number): number | null => (at[v] >= 0 ? at[v] : null);
+    const joins = board.joins ?? new Set<number>();
+    const offers = lineOffers(values, joins, f);
+    const input = sequenceUiOf(ui);
+    const shown = shownOn(module, board, ui);
+    const targets = targetSquares(module, board, ui);
 
     // Each square's part of the path: the links that reach into it, its own
     // and those crossing one of its corners.
     const through: Link[][] = Array.from({ length: w * h }, () => []);
     const apart = new Set<number>();
-    for (let n = 1; n < last; n++) {
-      const from = single(n);
-      const to = single(n + 1);
-      if (from === null || to === null) continue;
-      if (!steps[from].includes(to)) {
-        apart.add(from).add(to);
-        continue;
-      }
-      const link = { from, to };
+    const carry = (link: Link): void => {
+      const { from, to } = link;
       through[from].push(link);
       through[to].push(link);
       const [x1, y1, x2, y2] = [
@@ -401,7 +456,30 @@ export function sequenceRender<C extends Clues<C>>(
         through[y1 * w + x2].push(link);
         through[y2 * w + x1].push(link);
       }
+    };
+    for (const key of joins) {
+      const [from, to] = lineEnds(w * h, key);
+      carry({ from, to, drawn: true });
     }
+    for (let n = 1; n < last; n++) {
+      const from = single(n);
+      const to = single(n + 1);
+      if (from === null || to === null) continue;
+      if (steps[from].includes(to)) carry({ from, to });
+      else apart.add(from).add(to);
+    }
+    // A number half typed shows the arrows it would make, before it is placed.
+    const typed = input.typingNumber;
+    if (input.typingCell >= 0 && typed >= 1 && typed <= last && at[typed] === -1)
+      for (const n of [typed - 1, typed + 1]) {
+        const c = n >= 1 && n <= last ? single(n) : null;
+        if (c === null || !steps[input.typingCell].includes(c)) continue;
+        carry(
+          n < typed
+            ? { from: c, to: input.typingCell }
+            : { from: input.typingCell, to: c },
+        );
+      }
 
     const marks = stepMarks(hint);
     const hinted = new Uint8Array(w * h);
@@ -435,16 +513,17 @@ export function sequenceRender<C extends Clues<C>>(
         [c, across],
         [c + sx, c + sy * w],
       ];
-      return corners.some(([p, q]) =>
-        through[p].some(
+      const crossing = corners.flatMap(([p, q]) =>
+        through[p].filter(
           (l) => (l.from === p && l.to === q) || (l.from === q && l.to === p),
         ),
-      )
-        ? SEQUENCE_PATH
-        : COL_BACKGROUND;
+      );
+      if (crossing.length === 0) return COL_BACKGROUND;
+      return crossing.some((l) => l.drawn) ? SEQUENCE_ENTRY : SEQUENCE_PATH;
     };
 
     const paint = (c: number, color: number, v: number): void => {
+      const { offered, mark } = walls.has(c) || arrows.has(c) ? NOTHING : shown(c);
       const center = middle(c);
       const corner = {
         x: Math.round(center.x - ts / 2),
@@ -452,6 +531,11 @@ export function sequenceRender<C extends Clues<C>>(
       };
       const arrow = arrows.get(c);
       const number = { origin: center, options: glyphFont(Math.trunc(ts / 2)) };
+      // A square takes its two offers where it shows no number.
+      const corners =
+        v === 0 && arrow === undefined
+          ? offerTexts(center, ts, hex, offers.get(c) ?? null)
+          : [];
 
       const clip = hex
         ? {
@@ -483,14 +567,14 @@ export function sequenceRender<C extends Clues<C>>(
         dr.drawRing(
           centeredSquare(center, ts * HINT_MARK_SCALE),
           {
-            enclose: v > 0 ? [textBox(number.origin, number.options, String(v))] : [],
+            enclose: [
+              ...(v > 0 ? [textBox(number.origin, number.options, String(v))] : []),
+              ...corners.map((t) => textBox(t.origin, t.options, t.text)),
+            ],
             avoid: [],
           },
-          Math.max(2, Math.round(ts / 14)),
-          {
-            centered: true,
-            room: centeredSquare(center, hex ? ts * HEX_RING_ROOM : ts - 2),
-          },
+          ringFrame(center, ts, hex).thickness,
+          { centered: true, room: ringFrame(center, ts, hex).room },
         );
 
       if (arrow === undefined)
@@ -509,17 +593,54 @@ export function sequenceRender<C extends Clues<C>>(
         });
 
       // Over the grid line, which would cut an arrow in two.
-      for (const { from, to } of through[c])
-        drawPathArrow(dr, ts, middle(from), middle(to), SEQUENCE_PATH, numberDisc(ts));
+      for (const { from, to, drawn: byPlayer } of through[c]) {
+        const [a, b] = [middle(from), middle(to)];
+        if (!byPlayer) drawPathArrow(dr, ts, a, b, SEQUENCE_PATH, numberDisc(ts));
+        else if (!hex) dr.drawLine(a, b, SEQUENCE_ENTRY, thickness);
+        // Each hexagon draws its own half, to stay inside itself.
+        else
+          dr.drawLine(
+            middle(c),
+            { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+            SEQUENCE_ENTRY,
+            thickness,
+          );
+      }
 
       const onPath = through[c].some((l) => l.from === c || l.to === c);
+      // A number offered for an empty square: an end of the path rings it.
+      if (offered && values[c] === 0 && (v === 1 || v === last))
+        dr.drawCircle(center, Math.trunc(ts / 3), color, SEQUENCE_DONE);
+      else if (v > 1 && v < last && onPath)
+        dr.drawCircle(center, numberDisc(ts), color, color);
+      else if (v === 0 && onPath && through[c].some((l) => l.drawn))
+        dr.drawCircle(center, Math.ceil(thickness / 2), SEQUENCE_ENTRY, SEQUENCE_ENTRY);
+      if (mark === "line")
+        dr.drawCircle(
+          center,
+          Math.round(ts * (v > 0 ? 0.28 : 0.22)),
+          SEQUENCE_DONE,
+          SEQUENCE_DONE,
+        );
+      else if (mark === "unline") {
+        const m = ts / 4;
+        for (const dx of [1, -1])
+          dr.drawLine(
+            { x: center.x - dx * m, y: center.y - m },
+            { x: center.x + dx * m, y: center.y + m },
+            SEQUENCE_DONE,
+            thickness,
+          );
+      }
+      for (const t of corners) dr.drawText(t.origin, t.options, SEQUENCE_INK, t.text);
+
       if (arrow !== undefined) {
-        const held = listOf(board.dealt, arrowKind as keyof C).v[arrow];
+        const held = arrow.n;
         dr.drawPolygon(rimArrow(c, w, h, center, ts), SEQUENCE_ARROW, SEQUENCE_INK);
         dr.drawText(
           number.origin,
           number.options,
-          offLine.has(arrow)
+          offLine.has(arrow.k)
             ? COL_ERROR
             : single(held) !== null
               ? SEQUENCE_DONE
@@ -527,13 +648,22 @@ export function sequenceRender<C extends Clues<C>>(
           String(held),
         );
       } else if (v > 0) {
-        if (v === 1 && at.get(v) === c)
+        if (v === 1 && at[v] === c)
           drawPathStart(dr, ts, center, numberDisc(ts), SEQUENCE_PATH, COL_START);
-        else if (onPath) dr.drawCircle(center, numberDisc(ts), color, color);
         dr.drawText(
           number.origin,
           number.options,
-          board.fixed[c] ? SEQUENCE_INK : at.get(v) === -1 ? COL_ERROR : SEQUENCE_ENTRY,
+          board.fixed[c]
+            ? SEQUENCE_INK
+            : offered
+              ? // On the lit lane it is where the drop lands, and a note's
+                // color sinks into the wash.
+                color === SEQUENCE_TARGET
+                ? SEQUENCE_INK
+                : SEQUENCE_OFFERED
+              : at[v] === -2
+                ? COL_ERROR
+                : SEQUENCE_ENTRY,
           String(v),
         );
         if (apart.has(c)) {
@@ -571,37 +701,46 @@ export function sequenceRender<C extends Clues<C>>(
       dr.unclip();
     };
 
+    const keyboard = ui.cursor.visible && ui.cursorFromKeyboard === true;
+    const hovered = ui.cursor.visible && !keyboard ? ui.cursor.y * w + ui.cursor.x : -1;
     for (let c = 0; c < w * h; c++) {
       if (!drawn(c)) continue;
       const wall = walls.has(c) && !arrows.has(c);
-      const v = wall || arrows.has(c) ? 0 : values[c];
+      const square = wall || arrows.has(c) ? NOTHING : shown(c);
+      const v = square.n;
       // The win flash runs the path: a square's position is its number.
-      const tone = v > 0 ? flash.win(v) : WIN_NONE;
+      const own = numberAt(values, f, c);
+      const tone = own > 0 ? flash.win(own) : WIN_NONE;
       const color = arrows.has(c)
         ? COL_BACKGROUND
         : wall
           ? SEQUENCE_INK
           : tone !== WIN_NONE
             ? winSlot(tone)
-            : board.fixed[c]
-              ? SEQUENCE_GIVEN
-              : SEQUENCE_CELL;
+            : input.guide.column === c % w || input.guide.row === Math.floor(c / w)
+              ? SEQUENCE_TARGET
+              : input.held === c || input.typingCell === c || hovered === c
+                ? SEQUENCE_HELD
+                : targets.has(c)
+                  ? SEQUENCE_TARGET
+                  : board.fixed[c]
+                    ? SEQUENCE_GIVEN
+                    : SEQUENCE_CELL;
       const arrow = arrows.get(c);
+      const offer = offers.get(c);
       const key = [
         color,
         v,
+        square.offered,
+        square.mark,
+        offer === undefined ? "" : [offer.prev, offer.next],
         hinted[c],
         cursor === c,
         wrong.has(c),
         apart.has(c),
-        at.get(v),
-        arrow === undefined
-          ? ""
-          : [
-              offLine.has(arrow),
-              single(listOf(board.dealt, arrowKind as keyof C).v[arrow]) !== null,
-            ],
-        through[c].map((l) => `${l.from}>${l.to}`),
+        at[own],
+        arrow === undefined ? "" : [offLine.has(arrow.k), single(arrow.n) !== null],
+        through[c].map((l) => `${l.from}>${l.to}${l.drawn ? "d" : ""}`),
         cut > 0
           ? [-1, 1].flatMap((sx) => [cornerInk(c, sx, -1), cornerInk(c, sx, 1)])
           : "",

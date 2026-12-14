@@ -31,6 +31,7 @@ import { applyDone, type DoneMove, isDoneShaped } from "./done.ts";
 import { applyEdit, type Edit, editOf } from "./edit.ts";
 import { settleFollow } from "./follow.ts";
 import { applyReorder, isReorderShaped, type ReorderMove } from "./order.ts";
+import { settleLines } from "./sequence.ts";
 
 /** A value typed into several cells of a selection at once (`select.ts`),
  * each of them open: `autoElim` as a typed cell's. */
@@ -159,6 +160,7 @@ export function applyMove<C>(
 ): FillBoard<C> {
   const after = applyAnyMove(module, board, move);
   if (module.play?.follow !== undefined) return settleFollow(module, board, after);
+  if (module.play?.sequence !== undefined) return settleLines(module, after);
   return module.play?.fullNotes === true
     ? settleFullNotes(module, board, after)
     : after;

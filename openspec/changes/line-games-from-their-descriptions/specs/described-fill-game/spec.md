@@ -638,6 +638,67 @@ that kind's.
   line through its square, and the ID writes an arrow's number where the
   rim's wall was
 
+### Requirement: A born game numbered along one path is drawn from its description
+
+A board that states `play.sequence` SHALL draw an arrow from each number to the
+next where the deal's tour may step there, strike both where it may not, and
+write a number held on two squares in red. A square off the outline SHALL be
+left undrawn, a sheared or hexagonal outline's squares SHALL be drawn as
+hexagons, and a number `deal.move` put on the rim SHALL be an arrow pointing
+along its line, red where its number is placed off it.
+
+#### Scenario: Two consecutive numbers placed apart
+
+- **WHEN** the 4x4 `winding` board `1o` has a 2 placed two squares from its 1
+- **THEN** both are struck and no arrow joins them
+
+### Requirement: A born game numbered along one path is played from its description
+
+On a board that states `play.sequence`, a press on a placed number SHALL
+select it, and a press on an empty square beside it SHALL then place the next
+number, the one before where only that side is open. A number SHALL also be
+typed into the cursor's square, a digit at a time, and a rim arrow's number
+SHALL be dragged onto a square of its line.
+
+#### Scenario: A number placed beside the one selected
+
+- **WHEN** on the 4x4 `winding` board `1o` the 1 is pressed and then a square
+  beside it
+- **THEN** that square holds 2, and 3 is offered
+
+#### Scenario: A rim arrow dragged
+
+- **WHEN** an arrow is pressed and the pointer let go level with a square
+  along its line, on or off the line
+- **THEN** that square holds the arrow's number
+
+### Requirement: A born game numbered along one path has the secondary button and two preferences
+
+The secondary button SHALL go round the two numbers a square can take where it
+has two, and clear it otherwise. The preferences `numpad` and
+`auto-advance-runs` SHALL move the cursor by the number pad and carry the
+selection past a run already placed.
+
+#### Scenario: A square with two numbers
+
+- **WHEN** the secondary button is pressed three times on an empty square
+  beside a number that has neither neighbor placed
+- **THEN** it holds the lower, then the higher, then nothing
+
+### Requirement: A born game numbered along one path keeps the player's lines
+
+A drag between empty squares the path may step between SHALL draw a line, and
+the same drag again SHALL take it away. No line SHALL join two numbered
+squares or give a square a third side of the path, a line out of a numbered
+square SHALL number the squares it forces, and the open end of a line that
+leads to a number SHALL show the two numbers it can take.
+
+#### Scenario: A line out of a number
+
+- **WHEN** lines run through three empty squares and one of them is joined to
+  the 1
+- **THEN** they are numbered 2, 3 and 4, and the lines are gone
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks
@@ -669,18 +730,3 @@ and a run of letters SHALL end at one.
 - **WHEN** `4x4:2b1c0c2_2b1` is opened
 - **THEN** its store is five cells wide, its four corners are holes, and a
   press a tile left of a row's first cell takes no cell
-
-### Requirement: A born game numbered along one path is drawn from its description
-
-A board that states `play.sequence` SHALL draw an arrow from each number to the
-next where the deal's tour may step there, strike both where it may not, and
-write a number held on two squares in red. A square off the outline SHALL be
-left undrawn, a sheared or hexagonal outline's squares SHALL be drawn as
-hexagons, and a number `deal.move` put on the rim SHALL be an arrow pointing
-along its line, red where its number is placed off it.
-
-#### Scenario: Two consecutive numbers placed apart
-
-- **WHEN** the 4x4 `winding` board `1o` has a 2 placed two squares from its 1
-- **THEN** both are struck and no arrow joins them
-

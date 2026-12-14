@@ -659,7 +659,12 @@ description author acts on:
   so a path may number every square of any size. It is drawn by
   `engine/fill/sequence-render.ts`, which reads the neighbors off the deal's
   `tour.step`, the arrows off `deal.move.to` and the shape off the outline,
-  hexagons where that is sheared or hexagonal. Nothing plays one yet.
+  hexagons where that is sheared or hexagonal. Its input
+  (`fill/sequence-input.ts`) places the number after the one selected, types
+  numbers, drags a rim arrow's onto its line, and draws lines through empty
+  squares, which the board keeps apart from the answer (`fill/sequence.ts`,
+  an edit's `join` and `part`); the engine gives it its preferences and
+  keypad.
 - **A board may be any tiling** (`space: { tiling: true }`, Loopy's): the
   cells are its dots, the answer sits on its edges, and `faces` and
   `angles` are sorts, so a clue sits on a face. An angle is two edges side

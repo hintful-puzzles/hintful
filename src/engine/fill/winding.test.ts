@@ -32,6 +32,7 @@ import {
   SEQUENCE_PATH,
   sequenceRender,
 } from "./sequence-render.ts";
+import { newSequenceUi } from "./sequence-selection.ts";
 
 const W = 7;
 const CELLS = W * W;
@@ -357,7 +358,11 @@ type Board = ReturnType<typeof boardOf>;
 /** What a redraw of `board` into `ds` draws. */
 function redrawn(board: Board, ds = render.newDrawState(board, TS), flash = NO_FLASH) {
   const dr = new RecordingDrawing(render.colors(DEFAULT_BACKGROUND));
-  const ui = { cursor: newCursor(), cursorFromKeyboard: false } as FillUi;
+  const ui = {
+    cursor: newCursor(),
+    cursorFromKeyboard: false,
+    sequence: newSequenceUi(),
+  } as FillUi;
   render.redraw(dr, ds, { prev: null, state: board, dir: 1, ui, animTime: 0, flash });
   return dr.ops;
 }

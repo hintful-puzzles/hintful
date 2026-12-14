@@ -1,6 +1,6 @@
 ## Next
 
-2.8f, the input. The change is not split: design.md
+2.8g, the hint planner. The change is not split: design.md
 § "Decisions" 3 allows it, nothing needs it.
 
 ## 1. Design
@@ -139,11 +139,12 @@ reads its gap entry again against its tree and records how much of its
         `deal.move` and a stream's `rim` kind, on `winding`.
   - [x] 2.8e Drawing (gaps 7, 8): `fill/sequence-render.ts`, on `winding`.
         What input holds (candidates, typed numbers, drawn lines) is 2.8f's.
-  - [ ] 2.8f Input: select and place, typed numbers, a drag from a rim arrow,
-        lines through empty squares, preferences and keypad (gaps 9, 10, 12),
-        each drawn here, the end candidates too. `winding` builds no game
-        until it has an input; the flip looks at the frames.
-  - [ ] 2.8g The hint planner over the description's readings (gap 11).
+  - [x] 2.8f Input (`fill/sequence-input.ts`, gaps 9, 10, 12; no `Ui` codec,
+        the saved positions being read off the board). The flip lists that a
+        number dragged from an arrow is written on its line, no arrow drawn.
+  - [ ] 2.8g The hint planner over the description's readings (gap 11). Take
+        `winding` out of `NO_HINT` (`testing/fixture-games.ts`), which puts it
+        under the born-game guards.
   - [ ] 2.8h The flip. Edges: `deal.move`'s `onto` is `online` on the ring,
         the arrow a kind of its own over the wall; 100 matchings an answer
         where upstream tried 1,000; with ends shown, `keep` holds both ends

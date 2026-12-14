@@ -25,6 +25,7 @@ import type { ClickCycles } from "./click.ts";
 import type { FollowDrag } from "./follow-input.ts";
 import type { ReorderDrag } from "./order.ts";
 import type { SelectShape } from "./select.ts";
+import type { SequenceUi } from "./sequence-selection.ts";
 import type { SquarePress } from "./square-drag.ts";
 
 /** A value the player places: what its verb does, as the Controls paragraph
@@ -409,6 +410,9 @@ export interface FillUi {
   /** On a board of linked chains, the drag from a square
    * (`follow-input.ts`). */
   followDrag?: FollowDrag | null;
+  /** On a board numbered along one path, what is held, offered and half typed
+   * (`sequence-input.ts`). */
+  sequence?: SequenceUi;
   /** On a board of spans, the drag from an island (`spans-input.ts`). */
   spanDrag?: SpanDrag | null;
   /** On such a board, whether where a line could go is shown. */
