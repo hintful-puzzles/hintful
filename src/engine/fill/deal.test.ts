@@ -735,7 +735,7 @@ describe("a hide from the asked tier (`deal.hideFrom`)", () => {
     ...leaning,
     ladder: leaning.ladder.map((r) => ({ ...r, tier: 1 })),
   };
-  const thrown = (deal: typeof leaning.deal) =>
+  const thrown = (deal: Omit<typeof leaning.deal, "hideFrom">) =>
     Array.from({ length: 4 }, (_, i) => {
       const census = newDealCensus();
       takingCensus(census, () =>
@@ -747,9 +747,9 @@ describe("a hide from the asked tier (`deal.hideFrom`)", () => {
     });
 
   it("keeps the first draw its tier finishes, not the first past the run", () => {
-    const asked = { ...leaning.deal, hideFrom: "askedTier" as const };
-    expect(thrown(asked)).toEqual([0, 0, 0, 0]);
-    expect(Math.min(...thrown(leaning.deal))).toBeGreaterThan(0);
+    expect(thrown(leaning.deal)).toEqual([0, 0, 0, 0]);
+    const { hideFrom: _, ...lowest } = leaning.deal;
+    expect(Math.min(...thrown(lowest))).toBeGreaterThan(0);
   });
 });
 

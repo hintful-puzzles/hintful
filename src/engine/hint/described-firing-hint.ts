@@ -653,8 +653,6 @@ export function describedFiringHint<
       const kind = (
         says.arm === undefined ? technique : `${technique}.${says.arm}`
       ) as Kind;
-      const carried = carry?.() ?? new Map<string, readonly number[]>();
-      const carriedLines = new Set([...carried.values()].flat());
       const unseen = unseenOn(state, before, m.grid);
       const { decided, seen, own } = decidedBy(
         f.facts,
@@ -670,6 +668,11 @@ export function describedFiringHint<
       );
       const tied = tieSteps?.tied(f.facts) ?? null;
       if (tied !== null) askTie(decided, state, tied, kind);
+      // A firing that asks for nothing the board shows carries nothing: its
+      // step would ring none of its own, and the lines stay the ladder's.
+      const carried =
+        (decided.length > 0 ? carry?.() : null) ?? new Map<string, readonly number[]>();
+      const carriedLines = new Set([...carried.values()].flat());
       // The squares its placing techniques went on to decide.
       const followed: Target[] = placedSince(before, m.grid)
         .filter(

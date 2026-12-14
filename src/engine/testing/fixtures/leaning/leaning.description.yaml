@@ -143,6 +143,8 @@ deal:
   n: at every point, then as many hidden as the board stays at its tier, the readiest first above Easy
   tier: one of the tiers
   sample: { build: true }
+  # The first full board the asked tier finishes is kept, not one Easy does.
+  hideFrom: askedTier
   # A number that says where every line round its point goes, a 0 or one as
   # high as the squares there, is taken off before the rest above Easy.
   hide:
