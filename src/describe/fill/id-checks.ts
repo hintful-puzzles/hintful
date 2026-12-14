@@ -422,6 +422,8 @@ function checkDealtAtProbe(seg: SegmentOf<"held">, json: DescriptionJson): void 
     throw new CompileError(`id: held bitmap, ${why}`);
   };
   if (count === undefined) refuse("with no count");
+  // The answer is mended until the whole ladder finishes it.
+  if ((json.tiers?.length ?? 0) > 1) refuse("on a board of more than one tier");
   const floods = Object.values(json.clues ?? {}).some(
     (c) => c.probed?.floods !== undefined,
   );

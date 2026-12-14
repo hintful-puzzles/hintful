@@ -7,14 +7,16 @@
  * cell is probed then.
  */
 
-import { type RandomState, randomCopy, randomUpto } from "../random/index.ts";
+import { type RandomState, randomCopy } from "../random/index.ts";
 import {
   boardSizeOf,
   type Clues,
   type FillBoard,
   type FillModule,
+  type LadderedFillModule,
   paramSpaceOf,
 } from "./board.ts";
+import { mendedAnswer } from "./deal/mend-held.ts";
 import { encodeDesc } from "./desc.ts";
 import { type FillDeal, type FillParams, givenOf } from "./game-id.ts";
 import { probe, probedList, touching } from "./probe.ts";
@@ -42,26 +44,34 @@ export function seedDesc<C extends Clues<C>>(
 }
 
 /** The cells of `board`'s answer that hold the listed value, dealt round a
- * first probe of cell `c`: the same ones each time it is asked. */
+ * first probe of cell `c` and mended until the ladder finishes the board from
+ * it (`deal/mend-held.ts`): the same ones each time it is asked. */
 export function dealRound<C>(
+  module: LadderedFillModule<C>,
   deal: FillDeal,
   board: FillBoard<C>,
   c: number,
 ): readonly number[] {
   const { undealt, w, h } = board;
   if (undealt === null) throw new Error("first deal: the board is dealt already");
-  const rs = randomCopy(undealt.dealtFrom);
-  const n = (board.dealt as Readonly<Record<string, number>>)[segmentOf(deal).count];
+  const { count, of, rest } = segmentOf(deal);
+  if (of === undefined || rest === undefined)
+    throw new Error("first deal: the deal names no values to deal");
+  const n = (board.dealt as Readonly<Record<string, number>>)[count];
   const clear = new Set([c, ...touching(w, h, c)]);
   const open = Array.from(board.values.keys()).filter((p) => !clear.has(p));
   if (n > open.length) throw new Error(`first deal: no room for ${n} round ${c}`);
-  const listed: number[] = [];
-  for (let taken = 0; taken < n; taken++) {
-    const i = randomUpto(rs, open.length - taken);
-    listed.push(open[i]);
-    open[i] = open[open.length - taken - 1];
-  }
-  return listed;
+  const answer = mendedAnswer({
+    module,
+    cells: board.values.length,
+    n,
+    of,
+    rest,
+    rs: randomCopy(undealt.dealtFrom),
+    open,
+    opened: (g) => openedRound(module, board, g, c),
+  });
+  return open.filter((p) => answer[p] === of);
 }
 
 /** `board` holding `answer`, dealt round cell `c` and `c` probed, or `null`

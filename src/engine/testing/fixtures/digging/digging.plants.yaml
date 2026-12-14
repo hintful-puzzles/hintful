@@ -7,3 +7,8 @@ techniques:
     for: >-
       k in clues(near), c = at(k) where
       count(d in adj8(c) where value(d) = 1) + 1 >= clue(near, c)
+  # A number with a square to spare read as having none.
+  rest:
+    for: >-
+      k in clues(near), c = at(k) where
+      count(d in adj8(c) where value(d) != 2) <= clue(near, c) + 1

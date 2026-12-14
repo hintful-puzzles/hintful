@@ -256,6 +256,64 @@ describe("an answer dealt at the first probe", () => {
     }
   });
 
+  // The fixture's two techniques, written over again: the squares a player
+  // opens from `board` by them.
+  const dugOut = (board: ReturnType<typeof undug>, side: number) => {
+    const near = (c: number) =>
+      Array.from(board.values.keys()).filter(
+        (d) =>
+          d !== c &&
+          Math.abs((d % side) - (c % side)) <= 1 &&
+          Math.abs(Math.floor(d / side) - Math.floor(c / side)) <= 1,
+      );
+    let now = board;
+    const staked = new Set<number>();
+    for (let again = true; again; ) {
+      again = false;
+      for (const c of now.values.keys()) {
+        if (!now.fixed[c]) continue;
+        const clue = probedList(probed, now).valueAt[c];
+        const closed = near(c).filter((d) => !now.fixed[d]);
+        const unknown = closed.filter((d) => !staked.has(d));
+        if (unknown.length === 0) continue;
+        if (closed.length === clue) {
+          for (const d of unknown) staked.add(d);
+          again = true;
+        } else if (closed.length - unknown.length === clue) {
+          now = game.executeMove(now, { probe: unknown });
+          again = true;
+        }
+      }
+    }
+    return now;
+  };
+
+  it("deals only boards its techniques dig out from the first square", () => {
+    const params = { w: 6, h: 6, diff: 0, sizes: { stakes: 9 } };
+    for (let seed = 0; seed < 4; seed++) {
+      const fresh = game.newState(
+        params,
+        game.newDesc(params, randomNew(`mend ${seed}`)).desc,
+      );
+      for (let c = 0; c < 36; c++) {
+        const ui = game.newUi(fresh);
+        Object.assign(ui.cursor, { x: c % 6, y: Math.floor(c / 6), visible: true });
+        const move = game.interpretMove(
+          fresh,
+          ui,
+          ds,
+          { x: 0, y: 0 },
+          CURSOR_SELECT,
+        ) as Parameters<typeof game.executeMove>[1];
+        const board = game.executeMove(fresh, move);
+        expect(board.held?.filter((v) => v === 1)).toHaveLength(9);
+        expect(game.status(dugOut(board, 6)), `seed ${seed} square ${c}`).toBe(
+          "solved",
+        );
+      }
+    }
+  });
+
   it("counts no death on the first dig", () => {
     const board = undug();
     const ui = game.newUi(board);

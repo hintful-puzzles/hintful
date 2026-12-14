@@ -68,6 +68,7 @@ id:
 tiers: [Easy]
 names:
   full: "a number with all its stakes"
+  rest: "a number with no more squares than it needs"
 techniques:
   - id: full
     tier: Easy
@@ -80,3 +81,14 @@ techniques:
       marks: { outline: "{c}" }
       look: "{outline: the {value}} has its stakes"
       move: "{ring: the squares around it} are clear"
+  - id: rest
+    tier: Easy
+    for: >-
+      k in clues(near), c = at(k) where
+      count(d in adj8(c) where value(d) != 2) = clue(near, c)
+    conclude: "forall d in adj8(c) where not known(d): place(d, 1)"
+    says:
+      terms: { value: "clue(near, c)" }
+      marks: { outline: "{c}" }
+      look: "{outline: the {value}} has no squares to spare"
+      move: "{ring: the squares around it} are staked"

@@ -169,12 +169,18 @@ SHALL be drawn as opened, with no clue.
 Where a fill description holds its answer as `bitmap`, a new board SHALL hold
 none, only what it is dealt from, and the first probe SHALL deal it round its
 cell, so that the cell opens its neighbors. That probe's move SHALL carry the
-answer dealt, which a replay takes as written.
+answer dealt, which a replay takes as written. The answer dealt SHALL be one
+whose board the description's techniques finish from that probe.
 
 #### Scenario: The first square opened
 
 - **WHEN** the player opens any square of a new board
 - **THEN** it is no death, and the squares touching it open
+
+#### Scenario: No guessing after it
+
+- **WHEN** the player opens only what the techniques prove, from that square on
+- **THEN** every square that is to be opened gets opened
 
 #### Scenario: Before the first probe
 

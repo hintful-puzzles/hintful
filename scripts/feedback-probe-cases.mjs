@@ -8261,6 +8261,28 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/fill/deal/mend-held.ts",
+    testedVia: [
+      "src/engine/fill/first-deal.ts",
+      "src/generated/engine/testing/fixtures/digging/digging.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "mendedAnswer",
+        why: "the answer is kept as drawn, unmended",
+        find: "if (stopped === null) {",
+        replace:
+          "if (stopped === null || draws > 0) {\n        if (stopped !== null) return answer;",
+      },
+      {
+        within: "mendedAnswer",
+        why: "an answer finished only with what an earlier one opened is kept",
+        find: "if (had === null) return answer;",
+        replace: "return answer;",
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/first-deal.ts",
     testedVia: [
       "src/engine/fill/edit.ts",

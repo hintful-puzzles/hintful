@@ -43,7 +43,7 @@ export function probePlay<C extends Clues<C> & object>(
         const made = reads(b, ui, ds, p, button);
         if (b.undealt === null || made === null || made === UI_UPDATE) return made;
         if (!("probe" in made) || made.probe === undefined) return made;
-        return { ...made, deal: dealRound(deal, b, made.probe[0]) };
+        return { ...made, deal: dealRound(module, deal, b, made.probe[0]) };
       };
   /** Whether the board's wrong moves are counted on the `Ui`. */
   const counting = play.check === true || opening;

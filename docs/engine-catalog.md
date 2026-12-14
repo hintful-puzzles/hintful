@@ -1405,7 +1405,8 @@ marks number probes the rest round it. **An answer may wait for the first
 probe** (`held: bitmap`, exemplar `digging`): the desc before it holds a seed,
 the probe deals the answer round its own cell, so that it floods, and carries it
 in the move, and the board is named from then on by the answer and that cell
-(`first-deal.ts`). **Where the marks
+(`first-deal.ts`). The answer is mended until the ladder finishes its board
+from that probe (`deal/mend-held.ts`), so such a board has one tier. **Where the marks
 alone would tell the player what a probe should, `play.check` wins the board
 by a button** (`check.ts`): a wrong check shows one probed clue as evidence,
 and a probed clue is never a live error. Where the ladder stops, the hint probes the first slot whose answer the settled squares do not give, then searches the revealed clues, then asks for the check, in the words of `probed.says` (`probe-hint.ts`). **A held answer the probes must pin

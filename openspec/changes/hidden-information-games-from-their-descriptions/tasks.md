@@ -1,6 +1,6 @@
 ## Next
 
-2.2d: the deal that mends the answer until the ladder finishes it.
+2.2e: the hint of a board that is dug.
 
 ## 1. Design
 
@@ -44,8 +44,9 @@ starts.
   - [x] 2.2c The answer dealt at the first probe, the desc before it and the
         superseding desc after (Mines 5): `held: bitmap`, `first-deal.ts`, on
         fixture `digging`.
-  - [ ] 2.2d A deal that perturbs the answer until the ladder finishes
-        (Mines 6), replacing `dealRound`'s single draw.
+  - [x] 2.2d A deal that mends the answer until the ladder finishes it
+        (Mines 6): `deal/mend-held.ts`, on fixture `digging`. On Mines' own
+        techniques it costs what `minegen` does on every preset (2026-12-14).
   - [ ] 2.2e The hint: a ladder's opened value is a probe, flags are no
         premise, a dead board refused (Mines 7, 8). `digging` leaves
         `NO_HINT` here, and `load-check.ts` judges a pasted board of this
