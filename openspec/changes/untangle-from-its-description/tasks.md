@@ -1,23 +1,34 @@
 ## Next
 
-1.1, which reads first how far the board for tilings that are not a square
-grid (`describe-the-whole-catalog` task 1.4, archived 2026-12-14) fits points
-joined by edges.
+2.1: the points look and its ID segments, on a fixture.
 
 ## 1. The gap list
 
-- [ ] 1.1 Read the list of `free-form-games-from-their-descriptions`'
-      design.md § "Untangle" again against the engine as it then is (the list
-      board built), mark each need met or new, order the capabilities, and
-      draft `id`, `play`, `deal` and `hint` through the schema. Verify: every
-      gap is marked, each draft parses.
+- [x] 1.1 The gap list, the order and the drafts, which parse (design.md
+      § "The gap list (1.1, 2026-12-14)" to § "The drafts").
 
 ## 2. The capabilities and the flip
 
-Tasks are added from 1.1, each capability on a fixture of its own with a
-plant for `npm run probe`, its schema text and its guide; the last is the
-flip (delete its TypeScript, `npm run flip -- untangle`,
-`npm run play-smoke -- untangle`, every difference listed).
+Each capability is on a fixture of its own with a plant for `npm run probe`,
+its schema text and its guide (design.md § "Decisions" 4).
+
+- [ ] 2.1 The points look and ID: `draw: points` (density, lines, crossed
+      pass, frame, numbers, roles, tween, win sweep, mark kinds `spot` and
+      `crossing`), `id` segments `pairs` and `circle`, on a fixture of points.
+      Verify: its tests, the crossing pass held to the compiled finish.
+- [ ] 2.2 The planar graph dealt: `deal.graph`, its `aux` the scattered
+      layout. Verify: planar by construction, never dealt finished.
+- [ ] 2.3 Play and preferences: the `point` gesture (drag, snap, clamp,
+      cursor, `keysActAt`), the three preferences.
+- [ ] 2.4 Layouts and Solve: `planar.ts` and `solution.ts` moved, Solve a
+      `line` of `place`, `hasNoSolution`.
+- [ ] 2.5 The planner `untangles` (search, endgame, landing moved), its facts
+      and `say` (clause terms, `relation: planned`), the snap preference
+      passed to `plan`, keep-track, the hint's drag.
+- [ ] 2.6 The flip: delete its TypeScript, `npm run flip -- untangle`,
+      `npm run play-smoke -- untangle`, look at it in the app (drag, keys,
+      hints, dark mode, a solve to the end), every difference listed, the help
+      page and the guides updated.
 
 ## 3. Judged
 

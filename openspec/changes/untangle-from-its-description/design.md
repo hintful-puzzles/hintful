@@ -28,3 +28,127 @@ Its first task reads the list again against the engine as it then is.
   `pushes` and `tours`: `planar.ts` (626), `solution.ts` (280),
   `geometry.ts` (60), the search of `hint.ts`, `endgame.ts` (703) and
   `landing.ts` (55), and the generator's planar graph (171).
+
+## The gap list (1.1, 2026-12-14)
+
+Read again against `engine/position/` and `describe/` at `e9e9b8fcf`, the
+list board built (Numgame, Cube) and the line games archived. **The tiling
+boards lend nothing but the list board**: a tiling's faces, edges and dots
+are fixed by its grid (`engine/fill/tessellation.ts`, `position/tiling.ts`),
+and nothing on either holds a point whose place is in the position. So the
+points board is its own look, and the only new "not a grid" is coordinates.
+
+| Need | | What serves it, or what it is |
+|---|---|---|
+| Move `place`, finish | M | compiled, exact |
+| Params `10`, 4 to 2,000, menu boards | M | a list board whose length a number setting `gives`, its letter `""` (Ball Sort writes one bare) |
+| The board a square of `floor(sqrt(3n))` units | N | `draw.density` 3 on the points look: no formula, so the expression language needs no root |
+| `id`: lines as pairs, reversed pairs read, a self line refused | N | segment `pairs` |
+| The start laid round a circle from `n` | N | segment `circle`: layers the desc does not write, laid; the compiler's "`id` writes every layer" counts them |
+| Lines drawn red where they cross | N | the points look's own pass, the later line first, held to the compiled `meets` by a fixture test |
+| Drag, grab within 12 px, clamp, snap | N | gesture `place` over coordinates (`hold` is cell to cell) |
+| Keys: nearest point by arrow, Tab/Space cycle, Enter picks up and puts down, arrows move a held point | N | a cursor over points, part of that gesture |
+| Preferences snap, crossed lines, numbers | N | no position game has one; stated on the gesture and the look, with the keys kept so stored values do |
+| Draw: frame, lines, points by role, numbers, held-neighbor color | N | `engine/position/points-draw.ts` |
+| Win sweep | M | `sweepRanks` |
+| Points glide, Solve slower, a drop lands at once | N | tween of coordinate layers; `settled` is met; Solve is a `line`, so `via` says it |
+| Marks at a spot and at a crossing, a line from a point to its spot | N | mark kinds `spot` and `crossing`; planner facts of kinds `spot` and `crossings` |
+| A clause in a step's term, and a journey's `sequence` relation | N | `say` terms take a clause; `relation: planned` reads the planner's |
+| Hint planner | N | moved, as `untangles`; `plan` gains the snap preference, which the position hint does not pass on today (`positionHint`'s `plan(start, aux)`) |
+| Keep-track within half a pixel, same crossings | N | a planner may say whether a move follows its step |
+| Deal: scattered points, greedy planar lines of at most four, shuffled round the circle until one crosses; `aux` | N | `deal.graph`, a start that makes the relation |
+| Solve: nearest of eight turns, every point placed | N | planner `solve` returns a `line` of `place` |
+| No solution where the lines cannot be drawn apart | N | `hasNoSolution` from the planner's planarity test |
+| Callouts, sentences, held finger | M | `positionCallouts` (over the point mark kind), `voice`, `ignoresSecondaryButton` |
+
+New 15, met 4. The status bar's `Moves: N` comes with every position game,
+which Untangle had none of: a difference the flip lists.
+
+## Decisions
+
+1. **Points at coordinates are a look and a gesture, not a new board.** The
+   board stays the position board: the list is the points, the layers their
+   coordinates, a move the compiled `place`. Concept keys: `draw: points`,
+   gesture `point`, deal `graph`, planner `untangles`.
+2. **The engine reads straight lines' crossings as geometry**, not through the
+   description: the red lines, the hint's counts and the deal all need one
+   pass, and the compiled `crossed` costs ten times it. What would be a second
+   copy of the rule is held to the compiled `finished` on the fixture and by
+   the planner on the position it is asked of, as `gathers` does.
+3. **The preferences' keys stay** (`snap-to-grid`, `show-crossed-edges`,
+   `vertex-style`), so a player's stored choice carries over.
+4. **Capability order**: the look and ID (2.1), the deal (2.2), play and
+   preferences (2.3), layouts and Solve (2.4), the planner with its marks
+   (2.5), the flip (2.6). Each reads only what is before it.
+
+## The drafts
+
+Keys that exist parse today; a new one parses when its task adds it to the
+schema.
+
+```yaml
+settings:
+  n: { kind: number, letter: "", kw: number-of-points, name: Number of points,
+       gives: size, min: 4, max: 2000, default: 10, words: "{n} points",
+       doc: "How many points the puzzle has. More points means more lines to untangle." }
+id:
+  - { pairs: joined }                 # new: a relation as `a-b` pairs
+  - { circle: [xnum, ynum, denom] }   # new: laid, unwritten
+play:
+  gestures:
+    place:                            # new: a point dragged anywhere
+      point: p
+      at: [px, py, pd]
+      does: drag a point to move it
+      snap: { kw: snap-to-grid, name: Snap points to a grid }
+  draw:
+    - points: [xnum, ynum, denom]     # new: the points look
+      lines: joined
+      density: 3
+      crossed: { kw: show-crossed-edges, name: Show edges that cross another edge, default: true }
+      numbers: { kw: vertex-style, name: Display style for vertices, choices: [Circles, Numbers] }
+  boards: ["6", "10", "15", "20", "25"]
+  default: "10"
+  noMistakes: Any arrangement of the points with no lines crossing wins, so there is no single answer to check a move against.
+  hintMarks:
+    ring: the point to move and the spot to drop it on, and the points a journey moves after it.
+    outline: the crossings the move clears.
+deal:
+  graph: { relation: joined, degree: 4 }   # new
+hint:
+  planner: { untangles: place }            # new
+  say:
+    - step: clear
+      when: "told = move and after < before"
+      ring: &move { point: "{point}", spot: spot }
+      terms:
+        better: better
+        change: &change                     # new: a clause in a term
+          step: change
+          terms: { how: how, before: before, after: after, n: n, some: some }
+          marks: { outline: { cleared: cleared } }
+    - step: rearrange
+      when: "told = move"
+      ring: *move
+      terms: { better: better, change: *change, opens: opens }
+    - step: journeyFirst
+      when: "told = first"
+      ring: { point: "{point}", spot: spot, all: "moved" }
+      terms: { better: better, change: *change, legs: legs, finishes: finishes }
+      relation: planned                     # new: the planner's own
+    - step: journeyNext
+      when: "told = next"
+      ring: { point: "{point}", spot: spot, rest: "rest" }
+      terms: { better: better, change: *change, left: left }
+      relation: planned
+    - step: journeyLast
+      when: "told = last"
+      ring: *move
+      terms: { better: better, change: *change }
+      relation: planned
+```
+
+The planner's facts: `point` (cell), `spot`, `cleared` (crossings), `moved`
+and `rest` (cells), `how` (the clause's words), `told` (`move`, `first`,
+`next`, `last`), `before`, `after`, `n`, `opens`, `legs`, `left` (numbers),
+`some`, `better`, `finishes` (flags), `relation`.
