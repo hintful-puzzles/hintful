@@ -2,6 +2,9 @@
 
 2.10, Net born, the change's last game, then 3.1 and 3.2. Read Net's gap
 entry against the tree first.
+`born-game-cases.test.ts` ran at 117 of its 120 s file budget on
+2026-12-14: with Net's cases, spread it (`docs/testing.md` § "A sweep too
+long for one worker"), minding its one snapshot file.
 
 ## 1. Design
 

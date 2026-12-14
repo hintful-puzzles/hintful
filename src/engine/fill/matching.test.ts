@@ -132,6 +132,10 @@ describe("a set of numbers on each domino, every set once", () => {
 
   it("exchanges the sets of a board only while the search proves one answer", () => {
     const p = { w: 8, h: 7, sizes: { n: 6 }, diff: matching.TIER.unreasonable };
+    // The deal asks for one answer again after the exchanges and draws again
+    // without it, so keeping every swap shows as draws: 732 for these four
+    // boards against 8, measured 2026-12-14.
+    const census = newDealCensus();
     for (const seed of ["a", "b", "c", "d"]) {
       const { cx, draw, sample } = fillDraws(
         matching,
@@ -139,8 +143,10 @@ describe("a set of numbers on each domino, every set once", () => {
         p,
         randomNew(seed),
       );
-      const { desc, aux } = dealSwapped(cx, draw, p.diff - 1, "number", (g) =>
-        setExchanges(cx, sample as WallsSample, g),
+      const { desc, aux } = takingCensus(census, () =>
+        dealSwapped(cx, draw, p.diff - 1, "number", (g) =>
+          setExchanges(cx, sample as WallsSample, g),
+        ),
       );
       const clues = descValue(decodeDesc(matching.deal, cx.sp, matching.clueMax, desc));
       const found = searchBoard(
@@ -150,6 +156,7 @@ describe("a set of numbers on each domino, every set once", () => {
       expect(found.kind, seed).toBe("one");
       if (found.kind === "one") expect(encodeAnswer(found.solution)).toBe(aux);
     }
+    expect(census.tries.get("fill: Unreasonable deal (8x7)")).toBeLessThan(24);
   });
 });
 

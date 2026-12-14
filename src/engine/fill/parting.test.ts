@@ -85,9 +85,9 @@ describe("letters once each a region of trees", () => {
   });
 
   it("swaps letters until the ladder finishes, seldom giving a division up", () => {
-    // Measured 2026-12-11 on these seeds: 13 divisions for 12 boards at 6x7
-    // in sixes, and 595 swaps; keeping every swap of read letters took
-    // 1,197. Letters redealt at random where no firing read them
+    // Measured 2026-12-14 on these seeds: 13 divisions for 12 boards at 6x7
+    // in sixes, and 509 swaps; keeping every swap of read letters took
+    // 685. Letters redealt at random where no firing read them
     // (upstream's) finished 2 divisions in 400 at 6x6 in fours.
     const census = newDealCensus();
     for (let s = 0; s < 12; s++)
@@ -100,7 +100,7 @@ describe("letters once each a region of trees", () => {
         ),
       );
     expect(census.tries.get("fill: deal")).toBeLessThan(24);
-    expect(census.tries.get("fill: once-each mend (6x7)")).toBeLessThan(900);
+    expect(census.tries.get("fill: once-each mend (6x7)")).toBeLessThan(600);
   });
 
   it("keeps a swap at the search tier only while the search proves one answer", () => {
