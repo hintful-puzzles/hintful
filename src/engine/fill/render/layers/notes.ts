@@ -6,8 +6,15 @@
  * every piece points, each on the side it points to (`pointedSlot`).
  */
 
+import { COL_HINT_OUTLINE } from "../../../color/roles.ts";
+import type { GameDrawing } from "../../../contract/game.ts";
 import type { Rect } from "../../../contract/types.ts";
-import { drawStrike, glyphFont, strikeClearance } from "../../../render/draw.ts";
+import {
+  drawStrike,
+  drawThickRectOutline,
+  glyphFont,
+  strikeClearance,
+} from "../../../render/draw.ts";
 import { JOIN_DOWN, JOIN_LEFT, JOIN_RIGHT, JOIN_UP } from "../../../render/piece.ts";
 import { surfaceOf } from "../../../render/pieces/painter.ts";
 import type { FillBoard } from "../../board.ts";
@@ -84,13 +91,27 @@ function placedSlots(tile: Rect, count: number): Rect[] {
   });
 }
 
+/** A frame round a note's place, in the hint's ink. */
+function frameNote(dr: GameDrawing, box: Rect, ts: number): void {
+  drawThickRectOutline(
+    dr,
+    Math.floor(box.x),
+    Math.floor(box.y),
+    Math.floor(box.w),
+    Math.floor(box.h),
+    Math.max(2, ts >> 4),
+    COL_HINT_OUTLINE,
+  );
+}
+
 /** A cell's notes, each its glyph; or where `pieceOf` is given, the board
- * drawn as pictures, each its value's piece. */
+ * drawn as pictures, each its value's piece. A note the hint strikes is
+ * crossed, and one it rings is framed, the shape of a note's place. */
 export function paintNotes(
   COL_PENCIL: number,
   COL_HINT_STRIKE: number,
   glyph: (v: number) => string,
-  { dr, ts, at, tile, word, lineWord, noteWord, part, struck, lay }: TileFrame,
+  { dr, ts, at, tile, word, lineWord, noteWord, part, struck, ringed, lay }: TileFrame,
   pieceOf: ((v: number) => Placed | null) | null,
   /** The number of values, where each has a place of its own, else 0. */
   places: number,
@@ -138,6 +159,7 @@ export function paintNotes(
           placed.slot[ink],
           glyph(shown[j]),
         );
+      if (ringed & (1 << shown[j])) frameNote(dr, box, ts);
       if (struck & (1 << shown[j]))
         drawStrike(dr, middle, Math.floor((side * 2) / 3), COL_HINT_STRIKE, tile, {
           slant: true,
@@ -156,5 +178,10 @@ export function paintNotes(
         glyph(shown[j]),
       );
       if (strikes) drawStrike(dr, origin, options.size, COL_HINT_STRIKE, tile);
+      if (ringed & (1 << shown[j])) {
+        const side = options.size;
+        const { x, y } = origin;
+        frameNote(dr, { x: x - side / 2, y: y - side / 2, w: side, h: side }, ts);
+      }
     });
 }

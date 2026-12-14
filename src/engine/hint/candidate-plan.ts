@@ -233,6 +233,10 @@ export interface CandidatePlan<
    * board does when its notes are kept full (`engine/fill/notes.ts`'s
    * `settleFullNotes`): no later step places what is already placed. */
   autoPlace?: boolean;
+  /** `false` where the player never places a value (a board of written rows,
+   * whose notes are all the walk writes): no single is offered, and a strike
+   * leaving a cell one value is a strike. */
+  places?: false;
   /** Where the walk judges a move rather than writes a hint
    * (`candidate-hint.ts`'s `CandidatePlanPrefs`). */
   judging?: PlanJudging;

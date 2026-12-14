@@ -205,6 +205,8 @@ async function checkAll(
         if (tried && !c) bad.push(`${id} ${plants[i].label} ${order}`);
     if (performance.now() > deadline) break;
   }
+  // A verdict on no board says nothing, so it is none.
+  if (boardsAsked === 0) bad.push(`${id}: asked on no board`);
   return { failed: bad, held, whole, boards: boardsAsked };
 }
 

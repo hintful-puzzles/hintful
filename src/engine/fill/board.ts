@@ -419,6 +419,8 @@ export type LadderedFillModule<C> = FillModule<C> &
           readonly kind?: string;
           readonly slotTerms?: readonly string[];
           readonly clueTerms?: Readonly<Record<string, string>>;
+          /** And the mark roles that hold clues, by the kind. */
+          readonly clueMarks?: Readonly<Record<string, string>>;
           readonly leads?: boolean;
           readonly byValue?: boolean;
           readonly byCell?: boolean;

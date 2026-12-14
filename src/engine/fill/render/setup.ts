@@ -9,7 +9,7 @@ import type { Partition } from "../../solve/describe-runtime.ts";
 import { aimRules } from "../aim-drag.ts";
 import { rulesOf } from "../answer.ts";
 import { type BandGrid, bandText, bandValues } from "../band.ts";
-import { type Clues, type FillBoard, listOf, spaceOf } from "../board.ts";
+import { type Clues, type FillBoard, listOf, spaceOf, writesRows } from "../board.ts";
 import { countedOf } from "../counts.ts";
 import { discKindsOf, discPlaceOf } from "../discs.ts";
 import { endsOf } from "../exits.ts";
@@ -411,6 +411,8 @@ export function fillSetup<C extends Clues<C>>(
     glyphOf,
     glyphClues,
     notes,
+    /** Whether a hint's step rings notes: one suggesting a row does. */
+    ringsNotes: writesRows(module),
     penciled,
     raises,
     pictured,

@@ -43,6 +43,8 @@ export interface TileFrame {
   readonly part: CellPart | null;
   /** The notes a hint's step strikes from the cell, bit `v` a value's. */
   readonly struck: number;
+  /** The notes a hint's step rings, bit `v` a value's. */
+  readonly ringed: number;
   /** The clue of the part this is the first cell of, as written; `null`
    * where it is none's first. */
   readonly label: string | null;

@@ -733,6 +733,10 @@ export function compileGame(
           json.play === undefined || Object.keys(c.clueTerms).length === 0
             ? ""
             : `, clueTerms: ${JSON.stringify(c.clueTerms)}`
+        }${
+          json.play === undefined || Object.keys(c.clueMarks).length === 0
+            ? ""
+            : `, clueMarks: ${JSON.stringify(c.clueMarks)}`
         }${json.play === undefined || noteMarkOf(json) === null ? "" : walkOf(c)} },`,
     ),
     "} as const;",

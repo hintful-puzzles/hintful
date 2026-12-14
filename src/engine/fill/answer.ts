@@ -36,7 +36,7 @@ import { wrongFeatures } from "./features.ts";
 import type { FillMove } from "./notes.ts";
 import { opensCells, type Probed } from "./probe.ts";
 import { probedAnswer } from "./probe-answer.ts";
-import { rowOutcome, rowsOf } from "./row-probe.ts";
+import { rowOutcome, rowsOf, wonGrid } from "./row-probe.ts";
 import { answerSearched, type SearchedFillModule, searches } from "./search.ts";
 import { isAnswerOf, solveBoard } from "./solving.ts";
 import { spanReading } from "./spans.ts";
@@ -661,7 +661,7 @@ export function rulesOf<C>(module: FillModule<C>): RulesOf<FillBoard<C>> {
   return describedRules(
     { units, violations, isAnswer, CALLOUTS, callouts },
     {
-      grid: (b) => ruledValues(module, b),
+      grid: (b) => (writesRows(module) ? wonGrid(module, b) : ruledValues(module, b)),
       // The board's own space: the units its variations have, and its
       // blocks, cut or dealt.
       space: (b) => spaceOf(module, b),

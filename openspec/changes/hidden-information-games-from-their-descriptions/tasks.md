@@ -1,6 +1,6 @@
 ## Next
 
-2.3f. First check that CI and Gate are green on main.
+2.3g. First check that CI and Gate are green on main.
 
 ## 1. Design
 
@@ -72,11 +72,8 @@ starts.
   - [x] 2.3e Params, IDs and refusals (Guess 1, 10), on `guessing`: a number
         setting `w`, `anyOrder`, `offLetter`, `play.boardNames`,
         `probed.blank`, `least: w` and `times`.
-  - [ ] 2.3f The hint (Guess 9; `typed.gesture` points at the grid's
-        unshifted squares, so it moves down by the row's band): the deductions from the scores alone, and
-        the probe. First teach `describe-check` to sample rows: it derives no
-        score record, so it judged the fixture's one technique "sound on 0
-        boards" (2026-12-14), and the fixture states none until then.
+  - [x] 2.3f The hint on a row board (`row-hint.ts`, `row-choose.ts`); its
+        ringed notes and striped row are not yet seen in a browser.
   - [ ] 2.3g The flip. Guess states `play.erase: D`, `numbers.zero`,
         `pictures.labeled` and `pegs`, and its grid's sides are `w` and `h`
         (`h` of one value). From 2.3e: its width is bounded by `times` alone,
@@ -88,7 +85,17 @@ starts.
         § "What each flip changed": the answer row is square cells in place of
         slots a row and a half tall in a dark well (six colors in two columns
         of three); the row being written is squares, with no bar beside it; a
-        colors' keypad has a Clear key; the text copy is gained.
+        colors' keypad has a Clear key; the text copy is gained. From 2.3f: the hint reads
+        the player's notes for its strikes as every notes board's does, where
+        the hand-written one reasoned from the scores alone; a strike says
+        "the struck magentas must go" by color name; a board that is over has
+        no hint. Guess states each technique's `says`, `probed.suggests`,
+        `tallies` and `words.cell: slot`, and its callouts mark `"{k}"`: read
+        whether a callout's record mark is drawn on a row. Look at
+        the hint's ringed notes and striped row in the app. Time a press on
+        Super beside the hand-written one: the engine's took 1.1 s on the
+        fixture (2026-12-14), and 2.7 s on 20 places of 10 colors, which
+        refuses after two rows.
 - [ ] 2.4 Wordguess born.
 
 ## 3. Judged

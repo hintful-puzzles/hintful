@@ -23,6 +23,7 @@ export function bareDrawState(tileSize: number, tiles: TileCache): FillDrawState
     tiles,
     breaches: [],
     struck: new OverlaySidecar(0),
+    ringedNotes: new OverlaySidecar(0),
     highlit: new OverlaySidecar(0),
     tied: new OverlaySidecar(0),
     joints: new OverlaySidecar(0),

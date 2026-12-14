@@ -1,0 +1,3 @@
+techniques:
+  scoredNothing:
+    for: k in clues(score) where total(k) <= 1

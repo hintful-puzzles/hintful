@@ -12,6 +12,7 @@ import { fromCoord } from "../board/geometry.ts";
 import { type Game, UI_UPDATE, type UiUpdate } from "../contract/game.ts";
 import type { KeyLabel, Point } from "../contract/types.ts";
 import { parseLeadingInt } from "../game-id/decimal.ts";
+import { click, key, type PointerAction } from "../input/hint-gesture.ts";
 import {
   CURSOR_SELECT,
   CURSOR_SELECT2,
@@ -251,5 +252,48 @@ export function rowPlay<C extends Clues<C> & object>(
     },
   });
 
-  return { interpretMove, newUi, status, hooks };
+  /** The presses that make `move`: a row typed into its squares and
+   * submitted, the squares to hold held; any other move by `below`, the
+   * grid's own gesture, moved down past the rows. A tap on the grid turns
+   * notes on, so that gesture is read with them on, and with no square chosen
+   * while the player is in the row: each is then tapped before it is typed. */
+  const gesture = (
+    b: FillBoard<C>,
+    fillUi: FillUi,
+    ds: FillDrawState,
+    move: FillMove,
+    below: (tapped: FillUi) => PointerAction[],
+  ): PointerAction[] => {
+    if (!("row" in move) || move.row === undefined) {
+      const down = render.rowBand(b, ds);
+      const moved = (p: Point): Point => ({ x: p.x, y: p.y + down });
+      const tapped: FillUi =
+        fillUi.pencilMode === true
+          ? fillUi
+          : {
+              ...fillUi,
+              pencilMode: true,
+              cursor: { ...fillUi.cursor, visible: false },
+            };
+      return below(tapped).map((a) => {
+        if (a.kind === "key") return a;
+        if (a.kind !== "click") throw new Error("row gesture: a drag on the grid");
+        return { ...a, at: moved(a.at) };
+      });
+    }
+    const ui = fillUi as RowUi;
+    const { keyCode } = glyphsOf(module, b.dealt as Readonly<Record<string, unknown>>);
+    const at = (c: number): Point => render.rowPoint(b, ds, c);
+    const out: PointerAction[] = [];
+    for (let c = 0; c < b.w; c++) {
+      if (ui.holds[c] !== (move.kept?.includes(c) === true))
+        out.push(click(at(c), "secondary"));
+      if (ui.entries[c] !== move.row[c])
+        out.push(click(at(c)), key(keyCode(move.row[c])));
+    }
+    out.push(key(SUBMIT_BUTTON));
+    return out;
+  };
+
+  return { interpretMove, newUi, status, hooks, gesture };
 }

@@ -450,6 +450,10 @@ export function unbuilt(d: Description, file: DescriptionJson): string | null {
  * at the sizes that make the order, the squarest boxes first, with its
  * diagonals where `d` has them.
  */
+/** Whether the size `name` can only be 1, which makes the side it sizes a
+ * line at every order, as a literal 1 does. */
+const oneRow = (d: Description, name: string): boolean => d.json.sizes[name]?.max === 1;
+
 function spaceOf(
   order: number,
   d?: Description,
@@ -469,7 +473,8 @@ function spaceOf(
     return { sp: describedSpace(space.units, order * order, 1), sizes: new Map() };
   // A side the description fixes (Guess's one row) is its own; any other is
   // the order.
-  const side = (s: string): number => (/^\d+$/.test(s) ? Number(s) : order);
+  const side = (s: string): number =>
+    /^\d+$/.test(s) ? Number(s) : oneRow(d, s) ? 1 : order;
   if (unit === null)
     return {
       sp: describedSpace(
@@ -3288,7 +3293,8 @@ export function sizings(d: Description, order: number): Map<string, number>[] {
   // which costs a small board nothing.
   for (const side of grid === undefined ? [] : [grid.w, grid.h]) {
     const s = side in d.json.sizes ? d.json.sizes[side] : undefined;
-    if (s !== undefined && s.min === s.max && order !== s.min) return [];
+    if (s !== undefined && !oneRow(d, side) && s.min === s.max && order !== s.min)
+      return [];
   }
   const fixed = new Set([
     "order",

@@ -552,6 +552,7 @@ export class CandidateWalk<
    * go on to pencil in. */
   private singles(): Firing<M, H, Reason>[] {
     const { plan } = this;
+    if (plan.places === false) return [];
     const notes = this.implicit ? this.shown : plan.pencil;
     const marks = nakedSingles(plan.grid, notes, plan.w, plan.enc).filter(
       (m) => plan.placeable?.(m) ?? true,
@@ -927,7 +928,7 @@ export class CandidateWalk<
     // solution's value, and a cell's implied notes always hold it.
     if (left.length === 0)
       throw new Error(`${plan.label}: a strike empties (${x}, ${y})`);
-    if (left.length === 1) {
+    if (left.length === 1 && plan.places !== false) {
       const n = left[0];
       folded.set(i, { bits: 0, placed: n });
       const said = concluded(phrase`${here} ${plan.conclude.place(n)}`);

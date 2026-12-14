@@ -402,3 +402,32 @@ have, and to name boards of its menu.
 
 - **WHEN** a board that repeats no value has fewer values than squares
 - **THEN** it is refused, naming the least there may be
+
+### Requirement: A row board's hint narrows the notes and then suggests a row
+
+The hint of a board probed by rows SHALL step the description's deductions from
+the scores as strikes on the player's notes, placing no value, and SHALL then
+suggest a whole row in the description's words. Of the rows that fit every
+score so far it SHALL suggest one leaving the fewest, within a stated budget,
+choosing from the scores alone, and past the budget it SHALL refuse. A board
+that is won or lost SHALL have no hint.
+
+#### Scenario: Nothing scored yet
+
+- **WHEN** the player asks for a hint before any row is written
+- **THEN** one step rings an opening row's values in the squares' notes
+
+#### Scenario: A row other than the one suggested
+
+- **WHEN** the player submits another row
+- **THEN** the hint is left, and asking again plans from the new score
+
+### Requirement: A hint marks a clue where the board draws it
+
+A technique's mark role that holds clue records SHALL be drawn where the board
+draws each record, and never at the square of the record's index.
+
+#### Scenario: A listed number
+
+- **WHEN** a step's outline role holds entries of a listed clue
+- **THEN** the entries are outlined in the list

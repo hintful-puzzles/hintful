@@ -1200,6 +1200,22 @@
                 "minLength": 1,
                 "description": "Of a kind at the board: the variation under which a row may leave squares blank, as long as it holds one value (Guess's `Allow blanks`). The answer never has a blank."
               },
+              "tallies": {
+                "const": true,
+                "description": "Of a kind at the board: each scored field is a count over the squares, so filling one more raises it by one at most and never lowers it. The hint's listing of the rows that still fit leaves a row part written that can no longer reach a score."
+              },
+              "suggests": {
+                "type": "object",
+                "required": ["opening", "best", "only", "fits"],
+                "additionalProperties": false,
+                "description": "Of a kind at the board, which must state them: the hint's words in suggesting the next row, the last step of every plan. `{ring: these}` is the values of the row, ringed in the squares' notes; `fitting` counts the rows that fit every score and `worst` the most this one can leave. `opening` is said before any row is scored, `best` after, `only` where one row fits, and `fits` where the rows are too many to count.",
+                "properties": {
+                  "opening": { "$ref": "#/$defs/probedStep" },
+                  "best": { "$ref": "#/$defs/probedStep" },
+                  "only": { "$ref": "#/$defs/probedStep" },
+                  "fits": { "$ref": "#/$defs/probedStep" }
+                }
+              },
               "does": {
                 "type": "string",
                 "minLength": 1,

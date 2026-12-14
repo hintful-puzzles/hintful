@@ -17,6 +17,7 @@ import { type ClueList, clueList, type GridSpace } from "../solve/describe-runti
 import { type FillBoard, type FillModule, listOf, spaceOf } from "./board.ts";
 import type { Given } from "./game-id.ts";
 import type { DugSays, ProbedSays } from "./probe-hint.ts";
+import type { RowSays } from "./row-hint.ts";
 
 /** What a compiled module says of its probed kind. */
 export interface Probed {
@@ -49,6 +50,10 @@ export interface Probed {
   readonly refused?: Readonly<Record<string, string>>;
   /** By rows, the variation under which a row may leave squares blank. */
   readonly blank?: string;
+  /** By rows, whether each scored field is a count over the squares, and what
+   * a hint says in suggesting the next row (`row-hint.ts`). */
+  readonly tallies?: true;
+  readonly suggests?: RowSays;
   /** Where the values are slots, one past the last saying none: the letter
    * of a clue naming its own slot, and of one naming none. */
   readonly twins?: { readonly back: string; readonly none: string };

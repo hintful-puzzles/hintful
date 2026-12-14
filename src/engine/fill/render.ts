@@ -139,6 +139,8 @@ export interface FillDrawState {
   /** The notes the hint's step strikes, a lane the tiles' key has no room
    * for: packed on a board that keeps notes alone. */
   readonly struck: OverlaySidecar;
+  /** The notes a hint's step rings, a cell's as its struck ones are held. */
+  readonly ringedNotes: OverlaySidecar;
   /** Per cell, the player's highlight on it (`highlightsOf`), a lane the
    * tiles' key has no room for. */
   readonly highlit: OverlaySidecar;
@@ -432,6 +434,7 @@ export function fillRender<C extends Clues<C>>(
     colors: cx.pal.colors,
     newDrawState: (b, tileSize) => {
       const struck = new OverlaySidecar(b.w * b.h);
+      const ringedNotes = new OverlaySidecar(b.w * b.h);
       const highlit = new OverlaySidecar(b.w * b.h);
       const tied = new OverlaySidecar(b.w * b.h);
       const joints = new OverlaySidecar(b.w * b.h);
@@ -443,10 +446,11 @@ export function fillRender<C extends Clues<C>>(
         labeled: { shown: false },
         tiles: new TileCache(b.w * b.h, {
           words: 7,
-          overlays: [struck, highlit, tied, joints, chained],
+          overlays: [struck, ringedNotes, highlit, tied, joints, chained],
         }),
         breaches: new Array<string | null>(b.w * b.h).fill(null),
         struck,
+        ringedNotes,
         highlit,
         tied,
         joints,

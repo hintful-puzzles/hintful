@@ -8,12 +8,15 @@
  */
 
 import { COL_BACKGROUND, COL_CURSOR } from "../../color/roles.ts";
+import { CELL, stepMarks } from "../../contract/hint-words.ts";
 import type { Point, Rect } from "../../contract/types.ts";
 import { drawThickRectOutline, glyphFont } from "../../render/draw.ts";
+import { hatchPeriod } from "../../render/hatch.ts";
 import { shiftedDrawing } from "../../render/shifted.ts";
 import { TileCache } from "../../render/tile-cache.ts";
 import { type Flash, sweepStep, winSlot } from "../../render/win-wave.ts";
 import type { Clues, FillBoard } from "../board.ts";
+import { recordAt } from "../record-list.ts";
 import type { FillDrawState, FillLook, FillRender } from "../render.ts";
 import { type RowProbe, rowLimit, rowOutcome, writtenRows } from "../row-probe.ts";
 import { COL_CELL, COL_GRID, COL_INK } from "./palette.ts";
@@ -34,6 +37,10 @@ interface RowDrawState extends FillDrawState {
 
 export interface RowRender<C> extends FillRender<C> {
   rowPress(board: FillBoard<C>, ds: FillDrawState, p: Point): RowPress;
+  /** The middle of square `x` of the row being written. */
+  rowPoint(board: FillBoard<C>, ds: FillDrawState, x: number): Point;
+  /** How far down the grid's own points lie, past the rows. */
+  rowBand(board: FillBoard<C>, ds: FillDrawState): number;
 }
 
 /** The space above the first row and below the last, and before the column
@@ -104,6 +111,11 @@ export function rowRender<C extends Clues<C>>(
       Object.assign(grid.newDrawState(b, ts), {
         rows: new TileCache(rowLimit(rows, b) * (b.w + 1)),
       }),
+    rowPoint(b, ds, x) {
+      const at = squareOf(b, ds.tileSize, x, writtenRows(rows, b).length);
+      return { x: at.x + (at.w >> 1), y: at.y + (at.h >> 1) };
+    },
+    rowBand: (b, ds) => bandOf(ds.tileSize, rowLimit(rows, b)),
     rowPress(b, ds, p) {
       const ts = ds.tileSize;
       const band = bandOf(ts, rowLimit(rows, b));
@@ -159,6 +171,13 @@ export function rowRender<C extends Clues<C>>(
         rows.kind
       ] as Readonly<Record<string, readonly number[]>>;
       const labeled = ui.labeled === true;
+      // The rows a hint's step reads are striped, a record marked where the
+      // list beneath a grid would have it.
+      const read = new Set(
+        stepMarks(frame.hint ?? frame.deadEnd)
+          .of("stripes", CELL)
+          .map((p) => recordAt(b.h, p)),
+      );
 
       /** Value `v` in square `r`: its piece and, where the pieces are
        * numbered, its numeral; or its glyph. */
@@ -197,24 +216,29 @@ export function rowRender<C extends Clues<C>>(
           const held = kind === WRITING && ui.holds?.[x] === true;
           const here = kind === WRITING && cursor === x;
           const tone = flash.win(sweepStep(x, r));
+          const striped = read.has(r);
           const key =
             kind |
             (tone << 2) |
             (held ? 16 : 0) |
             (here ? 32 : 0) |
             (labeled ? 64 : 0) |
-            (v << 7);
+            (striped ? 128 : 0) |
+            (v << 8);
           if (!cache.changed(r * (b.w + 1) + x, key) && !first) continue;
           const at = squareOf(b, ts, x, r);
-          // The square and the hold bar below it, no wider than the square's
-          // own frame: the next one shares its edge.
-          const clear = { x: at.x, y: at.y, w: ts + 1, h: pitchOf(ts) };
+          // The square and the hold bar below it. Its frame's far edge is the
+          // next square's to clear, the last one's its own: a square repaints
+          // without its neighbors.
+          const w = x === b.w - 1 ? ts + 1 : ts;
+          const clear = { x: at.x, y: at.y, w, h: pitchOf(ts) };
           dr.drawRect(clear, COL_BACKGROUND);
-          if (tone !== 0) dr.drawRect({ ...at, w: ts + 1, h: ts + 1 }, winSlot(tone));
+          if (tone !== 0) dr.drawRect(at, winSlot(tone));
           if (kind === WRITING) {
             dr.drawRect({ x: at.x, y: at.y, w: ts + 1, h: ts + 1 }, COL_GRID);
             dr.drawRect({ x: at.x + 1, y: at.y + 1, w: ts - 1, h: ts - 1 }, COL_CELL);
           }
+          if (striped) dr.drawHatch(at, hatchPeriod(ts));
           if (v !== 0) paintValue(v, at, cx.pictured(ui));
           else if (kind !== WRITING)
             dr.drawCircle(
@@ -246,12 +270,20 @@ export function rowRender<C extends Clues<C>>(
         const total = kind === WRITTEN ? records[pegs.total][r] : 0;
         const ready = kind === WRITING && ui.ready === true;
         const here = kind === WRITING && cursor === b.w;
+        const striped = read.has(r);
+        // The score's two counts are each at most the squares of a row.
         const key =
-          kind | (ready ? 4 : 0) | (here ? 8 : 0) | (exact << 4) | (total << 10);
+          kind |
+          (ready ? 4 : 0) |
+          (here ? 8 : 0) |
+          (striped ? 16 : 0) |
+          (exact << 5) |
+          (total << 18);
         if (!cache.changed(r * (b.w + 1) + b.w, key) && !first) continue;
         const at = squareOf(b, ts, b.w, r);
         const clear = { x: at.x, y: at.y, w: sideOf(ts, b.w) + 1, h: pitchOf(ts) };
         dr.drawRect(clear, COL_BACKGROUND);
+        if (striped) dr.drawHatch(at, hatchPeriod(ts));
         if (kind === WRITING) paintButton(ready, here, at);
         else paintScore(kind === WRITTEN, exact, total, b.w, at);
         dr.drawUpdate(clear);

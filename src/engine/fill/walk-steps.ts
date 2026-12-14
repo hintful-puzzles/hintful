@@ -64,9 +64,12 @@ export function walkRungsOf(module: {
   readonly distinctParts?: readonly string[];
   readonly placing: readonly unknown[];
   readonly play?: { readonly fullNotes?: boolean };
+  readonly probed?: { readonly row?: string };
 }): readonly string[] {
   const hasUnit = module.units.length > 0 || (module.distinctParts ?? []).length > 0;
   const reaches = hasUnit || module.placing.length > 0;
+  // A board of rows places no value, and its notes are full as dealt.
+  if (module.probed?.row !== undefined) return [];
   // Full notes are never unnoted, strike a placed value as it is placed
   // (`walkStepsOf`) and place a square's last value (the plan's `autoPlace`):
   // their walk populates, cleans, notes, culls and places a single never.

@@ -71,6 +71,20 @@ export function rowOutcome<C>(rows: RowProbe, board: FillBoard<C>): GameStatus {
   return written.length >= rowLimit(rows, board) ? "lost" : "ongoing";
 }
 
+/** The values `board` holds, by element, where it places none: the row that
+ * won it, and nothing before. */
+export function wonGrid<C>(module: FillModule<C>, board: FillBoard<C>): Int16Array {
+  const rows = rowsOf(module);
+  const grid = new Int16Array(board.values.length);
+  if (rows === null || rowOutcome(rows, board) !== "solved") return grid;
+  const cells = elementsOf(module, spaceOf(module, board));
+  const row = writtenRows(rows, board).at(-1) as readonly number[];
+  cells.forEach((c, i) => {
+    grid[c] = row[i];
+  });
+  return grid;
+}
+
 /** How many rows the board takes. */
 export const rowLimit = <C>(rows: RowProbe, board: FillBoard<C>): number =>
   (board.dealt as Readonly<Record<string, number>>)[rows.limit];

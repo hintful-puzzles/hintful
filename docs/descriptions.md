@@ -2044,7 +2044,10 @@ clue's number is a count, not a value: Keen's `{numeral sum}`, as a bare
 `{sum}` of 16 reads "g" (a value past `z`'s throws). On a board of numbers
 the compiler refuses a term said bare that reads a clue, a size or a
 `count`, `sum` or `prod`, written in the term or in the `let` it names
-(`checkStated`). **A clue is named as the board draws it** by a term of its
+(`checkStated`). **A record of a clue at the board is marked by its kind's
+set** (`marks: { stripes: "{k}" }`) or by a term naming it, and either is
+drawn where the board draws the record, a list's beneath the grid or a row of
+guesses above it. **A clue is named as the board draws it** by a term of its
 square: `{shown term}` says the term's elements as the hint's `shows` prints
 each ("the 6", "the tall 4", "the ? clue") and marks none, and `{each}` does
 the same inside a reference's words. Write it where the sentence names a clue

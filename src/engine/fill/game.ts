@@ -93,6 +93,7 @@ import {
   type FillRender,
   fillRender,
 } from "./render.ts";
+import { rowHint } from "./row-hint.ts";
 import { rowPlay } from "./row-input.ts";
 import { rowsOf } from "./row-probe.ts";
 import { sequenceHint } from "./sequence-hint.ts";
@@ -516,8 +517,10 @@ export function fillGame<C extends Clues<C> & object>(
   const { rulesOut } = walk;
   // A board probed at its slots goes on by probing where the ladder stops, and
   // one opened a square at a time asks for what the ladder proves safe.
+  // A board probed by rows is hinted by the notes' walk, and ends by
+  // suggesting a row (`row-hint.ts`).
   const hint =
-    module.probed === undefined || module.probed.row !== undefined
+    module.probed === undefined || rows !== null
       ? walk.hint
       : opensCells(module.probed)
         ? digHint(module, deal, walk.hint)
@@ -525,12 +528,8 @@ export function fillGame<C extends Clues<C> & object>(
   const planned =
     play.sequence === undefined ? null : sequenceHint(module, play.sequence);
   // A board that keeps notes is hinted by the candidate walk.
-  // A board of rows has no hint of its own yet: the walk of notes would end on
-  // a value placed, and none is.
-  const walked =
-    notes && !writesRows(module)
-      ? candidateFill(module, tierOfBoard(module), newUi)
-      : null;
+  const noted = notes ? candidateFill(module, tierOfBoard(module), newUi) : null;
+  const walked = noted !== null && rows !== null ? rowHint(module, noted) : noted;
   // A board of turned pieces is hinted by its own walk.
   const turned = turns === null ? null : turningHint(module);
   // A tiling's corners and pairs are notes of its own.
@@ -651,6 +650,10 @@ export function fillGame<C extends Clues<C> & object>(
         : (turned ?? reasoned ?? planned ?? walked ?? hint)),
       marks: { roles: module.hintMarks },
       gesture: (b, ui, ds, move, step) => {
+        if (rowed !== null && typed !== null)
+          return rowed.gesture(b, ui, ds, move, (tapped) =>
+            typed.gesture(b, tapped, ds, move),
+          );
         if (typed !== null) {
           // On a board in an order, the step is shown where its view draws it.
           const lines = orderOf(b, ui);

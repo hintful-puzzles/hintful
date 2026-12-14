@@ -68,7 +68,14 @@ import { type StepTable, type StepType, stepVoice } from "../hint/step-voice.ts"
 import { CellMarks, type DupReason } from "../solve/cell-marks.ts";
 import { type GridSpace, PLACE } from "../solve/describe-runtime.ts";
 import type { Firing as LadderFiring, Said } from "../solve/ladder-runtime.ts";
-import { type FillBoard, type LadderedFillModule, listOf, spaceOf } from "./board.ts";
+import {
+  type FillBoard,
+  type LadderedFillModule,
+  listOf,
+  notesDealtFull,
+  spaceOf,
+  writesRows,
+} from "./board.ts";
 import { type FillRegion, regionsOf } from "./candidate-regions.ts";
 import { pressTrack } from "./cycles.ts";
 import { wholeWrites } from "./edit.ts";
@@ -237,8 +244,11 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
     )
     .map((e) => e.id);
   const steps = module.STEPS;
+  // Notes dealt full are never set up, and the walk has no step about a cell
+  // with none.
+  const dealtFull = notesDealtFull(module);
   // The steps the description words for the walk, where it words them all.
-  const walkSteps = Object.keys(walkStepsOf(module.play?.fullNotes === true)).every(
+  const walkSteps = Object.keys(walkStepsOf(dealtFull)).every(
     (id) => steps !== undefined && Object.hasOwn(steps, id),
   )
     ? (steps ?? {})
@@ -328,10 +338,7 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
     const kind = says.arm ?? module.techniques[id]?.rung ?? id;
     const stated = module.STATED?.[says.arm === undefined ? id : `${id}.${says.arm}`];
     const at = (c: number): Point => ({ x: c % w, y: Math.floor(c / w) });
-    const marks = Object.fromEntries(
-      Object.entries(says.marks ?? {}).map(([role, els]) => [role, els.map(at)]),
-    );
-    const reads = marks["reads"];
+    const clueRoles = module.techniques[id]?.clueMarks ?? {};
     // A clue is marked where it is drawn: a slot's a step beyond its line's
     // end, a line's one a value in the margin before its start, a clue at
     // the board's beneath the grid, and any other's at its cell.
@@ -348,6 +355,13 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
         return slotPoint(w, h, place);
       return at(place);
     };
+    const marks = Object.fromEntries(
+      Object.entries(says.marks ?? {}).map(([role, els]) => {
+        const kind = clueRoles[role];
+        return [role, els.map(kind === undefined ? at : (k) => clueSquare(kind, k))];
+      }),
+    );
+    const reads = marks["reads"];
     const termAt = Object.fromEntries([
       ...(module.techniques[id]?.slotTerms ?? []).map((name) => [
         name,
@@ -501,6 +515,7 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
       // The empty square is placed by the description's techniques, which
       // say why a square is empty; a single would call it a value.
       ...(empty === null ? {} : { placeable: (m: Mark) => m.n !== empty }),
+      ...(writesRows(module) ? { places: false as const } : {}),
       // Full notes strike a placed value as it is placed, as auto-pencil
       // does (`notes.ts`'s `settleFullNotes`).
       autoClean: autoClean || module.play?.fullNotes === true,
@@ -620,7 +635,7 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
    * the walk says a row and a column. */
   function walkWords(board: FillBoard<C>) {
     // Full notes leave the walk none of these steps (`walkStepsOf`).
-    if (walkSteps === null || module.play?.fullNotes === true) return null;
+    if (walkSteps === null || dealtFull) return null;
     const { voice, said } = stepsOn(board, walkSteps);
     const sentence = (id: WalkStep, ring: readonly Point[], terms: object): Sentence =>
       voice.sentence(id, said(ring, terms));
@@ -739,7 +754,7 @@ export function candidateFill<C, Ui extends CandidatePrefsUi>(
       ),
     rungs: [
       // Full notes are never unnoted, and their walk sets nothing up.
-      ...(module.play?.fullNotes === true ? [] : NOTES_RUNGS),
+      ...(dealtFull ? [] : NOTES_RUNGS),
       ...walkRungs,
       ...libraryKinds,
       ...ownKinds,

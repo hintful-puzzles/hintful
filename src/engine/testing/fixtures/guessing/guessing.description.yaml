@@ -45,6 +45,22 @@ clues:
       blank: blanks
       refused:
         no duplicates.distinct: no number may repeat
+      tallies: true
+      suggests:
+        opening:
+          look: nothing is scored yet
+          move: "guess {ring: the ringed numbers}"
+          effect: "whatever they score, at most {numeral worst} of the {numeral fitting} rows will be left"
+        best:
+          look: "{numeral fitting} rows fit every score so far, and {ring: the ringed numbers} are one"
+          move: guess them
+          effect: "at most {numeral worst} will be left"
+        only:
+          look: only one row fits every score so far
+          move: "guess {ring: the ringed numbers}"
+        fits:
+          look: only rows that fit every score so far can win
+          move: "guess {ring: the ringed numbers}"
 freedom: { kind: query }
 play:
   numbers:
@@ -145,5 +161,13 @@ variations:
       rules:
         distinct: "distinct(value(s) over s in cells)"
 tiers: [Easy]
-names: {}
-techniques: []
+names:
+  scoredNothing: "a guess that scored nothing"
+techniques:
+  - id: scoredNothing
+    tier: Easy
+    for: "k in clues(score) where total(k) = 0"
+    conclude: "forall s in cells where peg(k, s) > 0: strike(s, peg(k, s))"
+    says:
+      marks: { stripes: "{k}" }
+      look: "{stripes: this guess} scored nothing"

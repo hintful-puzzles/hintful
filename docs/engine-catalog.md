@@ -1439,9 +1439,16 @@ Every row the board takes is drawn, its scores as the pegs `play.pegs` names,
 and once the board is over the grid shows the answer. Values drawn as pictures
 may be numbered on `L` (`pictures.labeled`, a painter that takes a `label`
 color), and a tenth is typed by 0 (`numbers.zero`). Where notes are dealt full
-beside pictures, each value's note is a block in a place of its own. No deal
-samples a row, so the soundness check judges a technique that reads one on no
-board. **Where the marks
+beside pictures, each value's note is a block in a place of its own.
+**Its hint** (`row-hint.ts`) is the walk of the notes, which there places no
+value and sets no note up, and then a row suggested in the words of
+`probed.suggests` (`row-choose.ts`): of the rows that fit every score, the one
+leaving the fewest, within a budget, read off the scores and never the
+player's notes. `probed.tallies` says each scored field is a count over the
+squares, which lets the listing leave a row part written; without it every
+row is scored whole. The suggested values are ringed in the squares' notes,
+and a scored row a step reads is striped where the step marks its record
+(`marks: { stripes: "{k}" }`). **Where the marks
 alone would tell the player what a probe should, `play.check` wins the board
 by a button** (`check.ts`): a wrong check shows one probed clue as evidence,
 and a probed clue is never a live error. Where the ladder stops, the hint probes the first slot whose answer the settled squares do not give, then searches the revealed clues, then asks for the check, in the words of `probed.says` (`probe-hint.ts`). **A held answer the probes must pin

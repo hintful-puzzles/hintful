@@ -6,6 +6,7 @@
 import { describe, expect, it } from "vitest";
 import * as guessing from "../../generated/engine/testing/fixtures/guessing/guessing.compiled.ts";
 import { BLACK, FREE, WHITE } from "../color/colors.ts";
+import { COL_HINT_OUTLINE } from "../color/roles.ts";
 import {
   DESC_CONTRADICTORY,
   DESC_TOO_SHORT,
@@ -15,7 +16,14 @@ import type { Color } from "../contract/types.ts";
 import { bin2hex, obfuscateBitmap } from "../game-id/obfuscate.ts";
 import { describeParams } from "../game-id/param-label.ts";
 import { paramsError } from "../game-id/params.ts";
-import { CURSOR_LEFT, CURSOR_SELECT, CURSOR_SELECT2 } from "../input/pointer.ts";
+import type { PointerAction } from "../input/hint-gesture.ts";
+import {
+  CURSOR_LEFT,
+  CURSOR_SELECT,
+  CURSOR_SELECT2,
+  LEFT_BUTTON,
+  RIGHT_BUTTON,
+} from "../input/pointer.ts";
 import { Midend } from "../midend/midend.ts";
 import { randomNew } from "../random/index.ts";
 import { NO_FLASH } from "../render/win-wave.ts";
@@ -153,7 +161,6 @@ describe("a probed clue kind at the board", () => {
     expect(() => game.executeMove(board, { set: [0, 1] })).toThrow("places no value");
     expect(game.revealOne).toBeUndefined();
     expect(game.markAll).toBeUndefined();
-    expect(game.hint).toBeDefined();
   });
 
   it("finds a slot whose notes left its answer out, and puts them all back", () => {
@@ -397,6 +404,186 @@ describe("the row being written", () => {
     const keys = game.requestKeys?.(P) ?? [];
     expect(keys.at(-1)).toEqual({ button: SUBMIT, label: "Submit" });
     expect(keys.map((k) => k.label).slice(0, 4)).toEqual(["1", "2", "3", "4"]);
+  });
+});
+
+describe("a row board's hint", () => {
+  /** The steps of the hint on `board`, the midend's way. */
+  const planned = (board: ReturnType<typeof fresh>) => {
+    const plan = game.hint?.plan(board, undefined, game.newUi(board));
+    if (plan?.ok !== true) throw new Error(`no hint: ${JSON.stringify(plan?.error)}`);
+    return plan.steps;
+  };
+
+  it("suggests a first row by what it leaves, of all the rows", () => {
+    const steps = planned(fresh());
+    expect(steps.map((s) => s.rung)).toEqual(["opening"]);
+    // Two of each number from four squares up, where numbers may repeat.
+    expect(steps[0].move).toEqual({ row: [1, 1, 2, 2], kept: [] });
+    expect(steps[0].explanation).toContain("of the 256 rows will be left");
+  });
+
+  it("strikes what a score proves before suggesting, and counts what is left", () => {
+    // 4 4 4 4 scores nothing, so no square holds a 4.
+    const steps = planned(write([4, 4, 4, 4]));
+    expect(steps.map((s) => s.rung)).toEqual(["scoredNothing", "best"]);
+    expect(steps[0].explanation).toMatch(/scored nothing.*magenta/);
+    expect(steps[1].explanation).toMatch(/^81 rows fit every score so far/);
+    const { row } = steps[1].move as { row: number[] };
+    expect(row.every((v) => v >= 1 && v <= 3)).toBe(true);
+  });
+
+  it("suggests the row that leaves the fewest, of those that fit", () => {
+    // 4 4 4 4 scored nothing, so the rows that fit are those of 1 to 3.
+    const fitting = [1, 2, 3].flatMap((a) =>
+      [1, 2, 3].flatMap((b) =>
+        [1, 2, 3].flatMap((c) => [1, 2, 3].map((d) => [a, b, c, d])),
+      ),
+    );
+    /** The most of `fitting` that score alike against `row`, the row aside. */
+    const worst = (row: number[]) => {
+      const alike = new Map<string, number>();
+      for (const answer of fitting) {
+        if (`${answer}` === `${row}`) continue;
+        const [, black, total] = score(write(row, game.newState(P, desc(answer))))[0];
+        const key = `${black},${total}`;
+        alike.set(key, (alike.get(key) ?? 0) + 1);
+      }
+      return Math.max(...alike.values());
+    };
+    const step = planned(write([4, 4, 4, 4])).at(-1);
+    const least = Math.min(...fitting.map(worst));
+    expect(worst((step?.move as { row: number[] }).row)).toBe(least);
+    expect(step?.explanation).toContain(`at most ${least} will be left`);
+  });
+
+  it("is followed by its row alone", () => {
+    const board = fresh();
+    const [step] = planned(board);
+    const track = (row: number[]) =>
+      game.hint?.keepTrack({ row, kept: [] }, step, board);
+    expect(track([1, 1, 2, 2])).toBe("completed");
+    expect(track([1, 1, 2, 3])).toBe("off");
+    expect(game.hint?.keepTrack({ notes: [0, 2] }, step, board)).toBe("off");
+  });
+
+  it("suggests only rows that fit every score, and finds the answer by them", () => {
+    for (const answer of [
+      [1, 2, 2, 3],
+      [4, 1, 3, 2],
+      [2, 2, 2, 2],
+    ]) {
+      const params = { ...P, sizes: { colors: 4, tries: 8 } };
+      let board = game.newState(params, desc(answer));
+      while (game.status(board) === "ongoing") {
+        const before = score(board);
+        for (const step of planned(board)) {
+          const { row } = step.move as { row?: number[] };
+          // The row suggested would have scored each row written as it did.
+          if (row !== undefined) {
+            const were = game.newState(params, desc(row));
+            for (const [peg, black, total] of before)
+              expect(score(game.executeMove(were, { row: peg as number[] }))).toEqual([
+                [peg, black, total],
+              ]);
+          }
+          board = game.executeMove(board, step.move);
+        }
+      }
+      expect(game.status(board)).toBe("solved");
+    }
+  });
+
+  it("says the row is the only one left when one fits", () => {
+    // Three rows that between them leave the answer alone.
+    const params = { ...P, sizes: { colors: 4, tries: 5 } };
+    const written = [
+      [1, 2, 2, 2],
+      [1, 2, 3, 2],
+      [1, 3, 2, 2],
+    ];
+    const board = written.reduce(
+      (b, row) => write(row, b),
+      game.newState(params, desc([1, 2, 2, 3])),
+    );
+    const last = planned(board).at(-1);
+    expect(last?.rung).toBe("only");
+    expect(last?.move).toEqual({ row: [1, 2, 2, 3], kept: [] });
+  });
+
+  it("is played by its gestures, strikes and rows alike", () => {
+    let board = game.newState(P, desc([1, 2, 2, 3]));
+    const ui = game.newUi(board);
+    game.changedState?.(ui, null, board);
+    const ds = game.newDrawState(board, 32);
+    const press = (action: PointerAction) => {
+      const [at, button] =
+        action.kind === "key"
+          ? [{ x: 0, y: 0 }, action.code]
+          : action.kind === "click"
+            ? [action.at, action.button === "primary" ? LEFT_BUTTON : RIGHT_BUTTON]
+            : [{ x: 0, y: 0 }, -1];
+      const made = game.interpretMove(board, ui, ds, at, button);
+      if (made === null || typeof made !== "object") return;
+      const next = game.executeMove(board, made);
+      game.changedState?.(ui, board, next);
+      board = next;
+    };
+    // A guess that scores nothing, so the plan has a strike to make.
+    for (const k of "4444") press({ kind: "key", code: k.charCodeAt(0) });
+    press({ kind: "key", code: SUBMIT });
+    for (const step of planned(board)) {
+      for (const action of game.hint?.gesture?.(board, ui, ds, step.move, step) ?? [])
+        press(action);
+    }
+    expect(Array.from(board.pencil ?? []).map((n) => n & (1 << 4))).toEqual([
+      0, 0, 0, 0,
+    ]);
+    expect(score(board)).toHaveLength(2);
+  });
+
+  it("has no row to suggest once the board is lost", () => {
+    const two = write([4, 4, 4, 4], write([4, 4, 4, 4], write([4, 4, 4, 4])));
+    const plan = game.hint?.plan(two, undefined, game.newUi(two));
+    expect(plan?.ok).toBe(false);
+  });
+});
+
+describe("a row board's hint as drawn", () => {
+  const TS = 32;
+  /** The ops of a frame showing step `k` of the plan on `board`. */
+  const shown = (board: ReturnType<typeof fresh>, k: number) => {
+    const plan = game.hint?.plan(board, undefined, game.newUi(board));
+    if (plan?.ok !== true) throw new Error("no hint");
+    const ui = game.newUi(board);
+    game.changedState?.(ui, null, board);
+    const colors = game.colors(DEFAULT_BACKGROUND);
+    const dr = new RecordingDrawing(colors);
+    game.redraw(dr, game.newDrawState(board, TS), {
+      state: board,
+      prev: null,
+      dir: 1,
+      ui,
+      animTime: 0,
+      flash: NO_FLASH,
+      hint: plan.steps[k],
+    });
+    return {
+      hatches: dr.ops.filter((o) => o.op === "hatch"),
+      frames: dr.ops.filter(
+        (o) => o.op === "rect" && o.rgb === rgbLabel(colors[COL_HINT_OUTLINE]),
+      ),
+    };
+  };
+
+  it("stripes the scored row a step reads, its squares and its score", () => {
+    const { hatches } = shown(write([4, 4, 4, 4]), 0);
+    expect(hatches).toHaveLength(5);
+  });
+
+  it("frames the suggested value's note in each square", () => {
+    // Four frames of four sides each.
+    expect(shown(fresh(), 0).frames).toHaveLength(16);
   });
 });
 

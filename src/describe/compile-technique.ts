@@ -513,6 +513,8 @@ export interface CompiledTechnique {
   /** The terms its firings say that name a clue, each a clue's index in
    * its kind's list, by the kind. */
   readonly clueTerms: Readonly<Record<string, string>>;
+  /** And the mark roles that hold clues, by the kind. */
+  readonly clueMarks: Readonly<Record<string, string>>;
   /** Whether it places, strikes nothing and reads no candidate: a walk of
    * notes offers it before the notes are set up. */
   readonly leads: boolean;
@@ -610,6 +612,7 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
     visitAt: undefined,
   });
   // The fields of what a firing says, by group, as the module's type for it.
+  const clueMarks: Record<string, string> = {};
   const saysFields = {
     variants: [] as {
       name: string | null;
@@ -784,6 +787,11 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
             throw new CompileError(
               `${t.id}: says marks ${name} is a set of ${r.sort.of.e}s: name its sort, \`${name}: { ${r.sort.of.e}: … }\``,
             );
+          // A role of clues is marked where each is drawn, as a term naming
+          // one is, and not at the square of the clue's index.
+          const of = r.sort.k === "set" && r.sort.of.k === "elem" ? r.sort.of.e : "";
+          if (group === "marks" && of.startsWith("clue "))
+            clueMarks[name] = of.slice("clue ".length);
           fields[group].push(`${name}: ${tsType(r.sort)};`);
           if (group === "terms") sorts.set(name, r.sort);
           // A set is a buffer the next binding refills.
@@ -1217,6 +1225,7 @@ function techniqueFunction(t: Technique, fnName: string, env: Env): CompiledTech
     clues: readsClues.yes,
     slotTerms: [...slotTerms],
     clueTerms,
+    clueMarks,
     leads:
       places(t.conclude, env) &&
       !concludes(t.conclude, "strike", env) &&

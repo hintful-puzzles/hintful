@@ -32,7 +32,6 @@ type Build = (id: string, compiled: Readonly<Record<string, unknown>>) => AnyGam
  * `fixture-games.test.ts` fails an entry whose hint finishes. */
 export const NO_HINT: Readonly<Record<string, string>> = {
   seeking: "its answer is held in the desc, and its counts do not give it",
-  guessing: "a board probed by rows has no hint of its own yet",
 };
 
 function build(text: string): [string, AnyGame] | null {

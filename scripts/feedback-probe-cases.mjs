@@ -8628,6 +8628,42 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/fill/row-choose.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "fittingRows",
+        why: "a row part written is left though it can still reach a score",
+        find: ".every((n, f) => n <= scored[f] && n + left >= scored[f]);",
+        replace: ".every((n, f) => n <= scored[f] && n >= scored[f]);",
+      },
+      {
+        within: "chooseRow",
+        why: "the row suggested leaves the most rows standing",
+        find: "if (w < worst) {",
+        replace: "if (w > worst || worst === Number.POSITIVE_INFINITY) {",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/row-hint.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/guessing/guessing.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "rowHint",
+        why: "a row other than the one suggested is read as following the hint",
+        find: 'return rowOf(m)?.every((v, c) => v === asked[c]) === true ? "completed" : "off";',
+        replace: 'return "completed";',
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/row-probe.ts",
     testedVia: [
       "src/engine/fill/edit.ts",

@@ -64,6 +64,7 @@
   "src/engine/testing/fixtures/growing/growing.description.yaml#exactRegion": "e3a07d7a5b5aa942",
   "src/engine/testing/fixtures/growing/growing.description.yaml#fullRegion": "7d4113a0b643b452",
   "src/engine/testing/fixtures/growing/growing.description.yaml#partner": "db43e5ad3b106749",
+  "src/engine/testing/fixtures/guessing/guessing.description.yaml#scoredNothing": "efd457e57e394e7d",
   "src/engine/testing/fixtures/heaping/heaping.description.yaml#mustGrow": "334850c316188183",
   "src/engine/testing/fixtures/heaping/heaping.description.yaml#noRoom": "c1319ab6d75ce300",
   "src/engine/testing/fixtures/heaping/heaping.description.yaml#onlyNumber": "067de4870ecea8b9",

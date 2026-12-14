@@ -9,7 +9,7 @@
  */
 
 import { COL_HINT_OUTLINE } from "../../color/roles.ts";
-import { CELL, type StepMarks, stepMarks } from "../../contract/hint-words.ts";
+import { CELL, NOTE, type StepMarks, stepMarks } from "../../contract/hint-words.ts";
 import type { Point, Rect } from "../../contract/types.ts";
 import {
   type HintMarkStyle,
@@ -275,6 +275,11 @@ export function hintPass<C extends Clues<C>>(
       (x, y) => y * w + x,
       (m) => 1 << m.n,
     );
+  if (cx.ringsNotes) {
+    ds.ringedNotes.clear();
+    for (const m of marks.of("ring", NOTE))
+      ds.ringedNotes.struck[m.y * w + m.x] |= 1 << m.n;
+  }
   const byReading = (cells: readonly MarkCell[]): MarkCell[] =>
     [...cells].sort((a, b) => a.y - b.y || a.x - b.x);
   // A clue at a slot is outlined in its margin, and a record of a clue at the
