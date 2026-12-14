@@ -51,6 +51,7 @@ play:
   secondary: 2
   blank: 2
   lines: { takes: "2", one: true }
+  ruledOut: { kw: draw-faint-lines, name: Draw excluded grid lines faintly }
   boards: [4x4]
   hintMarks:
     ring: the edges the step decides.

@@ -861,7 +861,7 @@ decision:
   `REGION_FILLS`, `FOUR_FILLS`).
 - [`engine/color/palette-games.ts`](../src/engine/color/palette-games.ts)
   holds colors a game defines **relative to its own board**, prefixed with
-  its id (`loopyLineNo`). Functions, not values.
+  its id (`ruledEdgeColor`). Functions, not values.
 - [`engine/color/materials.ts`](../src/engine/color/materials.ts) holds
   those of a board of beveled blocks, which no one game owns. Also functions.
 
@@ -1180,7 +1180,7 @@ token's authored dark value first, calculation otherwise, and the game's
 `paletteScheme` on top. A luminance test in a game is dead code.
 
 **When a derived dark value is wrong, author the dark value on the role
-with `token(light, dark)`**; do not patch the game. Exemplar: `loopyLineNo`
+with `token(light, dark)`**; do not patch the game. Exemplar: `ruledEdgeColor`
 in [`palette-games.ts`](../src/engine/color/palette-games.ts), used by
 [`loopy/render.ts`](../src/games/loopy/render.ts).
 

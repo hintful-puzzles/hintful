@@ -114,6 +114,18 @@ export function fillPrefs(
             },
           } satisfies GamePref<FillUi>,
         ]),
+    ...(play.ruledOut === undefined
+      ? []
+      : [
+          {
+            ...play.ruledOut,
+            type: "boolean",
+            get: (ui: FillUi) => ui.ruledOutShown !== false,
+            set: (ui: FillUi, v: boolean) => {
+              ui.ruledOutShown = v;
+            },
+          } satisfies GamePref<FillUi>,
+        ]),
     // Upstream map.c's, by its keys, on any board whose cells are parts.
     ...(module.deal?.parts === undefined
       ? []

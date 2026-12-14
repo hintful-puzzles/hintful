@@ -707,7 +707,9 @@ description author acts on:
   (`engine/fill/tessellation.ts`). A clue may sit at a face. Its deal draws
   a patch and deals on it, and draws an aperiodic patch again where its
   boards run out (`engine/fill/deal/patches.ts`); `sample.loop` grows its
-  loop round the grid's faces.
+  loop round the grid's faces. Such a board is drawn and printed by
+  `engine/fill/tiling-render.ts`, `play.ruledOut` naming the preference that
+  shows its ruled-out edges.
 - **A board's cells may be the parts of a partition of squares**
   (`space.parts`, Map's regions): the rules read the parts, which have no
   geometry, and the squares are where the deal divides, the ID writes and

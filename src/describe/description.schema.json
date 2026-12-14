@@ -2980,6 +2980,16 @@
               },
               "description": "On a board with `trace`, the player's preference for how the board looks, by its key and name, `choices` the words for it as squares inside a grid, the default, and as their middles, dots joined by the lines a loop may take."
             },
+            "ruledOut": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["kw", "name"],
+              "properties": {
+                "kw": { "type": "string" },
+                "name": { "type": "string" }
+              },
+              "description": "On a board on a tiling (`space.tiling`), the preference, on by default, that draws the edges ruled out, faint; without it they are always drawn. A red cross over one the mistake check flags is drawn either way."
+            },
             "frames": {
               "type": "string",
               "description": "The clue kind at a cell drawn as a frame round its square's number, each value's frame named by what the kind says it is (`said`), every value of its `range(a, b)` said one: `square`, `tall` (higher than wide) or `wide` (Patches' shapes). The number inside is set smaller to fit, and the frame keeps inside the band a hint's outline draws round the square. A frame names its value nowhere else: the kind is drawn as no number."

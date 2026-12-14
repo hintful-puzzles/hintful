@@ -768,6 +768,41 @@ another patch before the deal gives up.
 - **WHEN** an aperiodic patch yields no board in its bound
 - **THEN** another patch is drawn and dealt on
 
+### Requirement: A born game draws a board on a tiling from its grid
+
+A board on a tiling SHALL be drawn from its grid's geometry alone: each edge
+as a line, a faint one ruled out or one still open, each dot, and each face's
+number at its middle, red where broken there and faded once it is met. A won
+board SHALL run the highlight round its loop. The status line SHALL count the
+numbers not yet met.
+
+#### Scenario: A number met
+
+- **WHEN** every edge of a face is settled and its number holds
+- **THEN** the number is faded and no longer counted
+
+### Requirement: A born game on a tiling lets ruled-out edges be hidden
+
+Where `play.ruledOut` names a preference, on by default, turning it off SHALL
+leave the ruled-out edges of a board on a tiling undrawn. A cross over one the
+mistake check flags SHALL still be drawn.
+
+#### Scenario: Ruled-out edges hidden
+
+- **WHEN** the preference is off and an edge the loop needs is ruled out and
+  checked
+- **THEN** no ruled-out edge is drawn, and that edge has a red cross
+
+### Requirement: A born game prints a tiling only where it is the square one
+
+A board on a square tiling SHALL print as a boxed grid, and a board on any
+other tiling SHALL offer no text copy.
+
+#### Scenario: A Penrose patch
+
+- **WHEN** a Penrose board is asked for its text
+- **THEN** it offers none
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

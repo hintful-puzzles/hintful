@@ -340,6 +340,9 @@ export interface FillPlay {
     readonly name: string;
     readonly choices: readonly [string, string];
   };
+  /** On a board on a tiling, the preference that draws the edges ruled out,
+   * on by default. */
+  readonly ruledOut?: { readonly kw: string; readonly name: string };
   /** The status line, each `{name}` in it the board's size of that name
    * (`Region size: {k}`). */
   readonly status?: string;
@@ -422,6 +425,9 @@ export interface FillUi {
   /** On a board with `FillPlay.lattice`, whether the player has its squares
    * drawn as dots. */
   lattice?: boolean;
+  /** On a board on a tiling (`tiling-render.ts`), whether the player has its
+   * ruled-out edges drawn (`FillPlay.ruledOut`): unset is on. */
+  ruledOutShown?: boolean;
   /** On a board whose arrows aim at clues at centers (`aim-drag.ts`), the
    * drag under way, `null` where none is. */
   aim?: AimDrag | null;

@@ -1,6 +1,6 @@
 ## Next
 
-2.9c, drawing and text on a tiling. The change is not split: design.md
+2.9d, input on a tiling. The change is not split: design.md
 § "Decisions" 3 allows it, nothing needs it.
 
 ## 1. Design
@@ -159,8 +159,9 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.9b The deal (gap 6): `generate/patch.ts`, `sample.loop` over a
         tiling's faces and `fill/deal/patches.ts`. What it leaves the flip is
         at 2.9g.
-  - [ ] 2.9c Drawing and text (gaps 1, 11): faces, edges, dots, clues at the
-        incenter, faint crosses as a preference, the win wave.
+  - [x] 2.9c Drawing and text: `fill/tiling-render.ts`, no cursor, hover,
+        note or hint mark yet. 2.9g lists its "Clues left" line and the
+        square tiling's boxed text.
   - [ ] 2.9d Input (gaps 2, 3, 9, 10): the nearest edge, the cursor walking
         dots, follow and rule-out preferences, hover lighting a run.
   - [ ] 2.9e Candidate notes on angles and edge pairs (gap 7).

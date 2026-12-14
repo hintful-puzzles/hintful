@@ -97,6 +97,7 @@ import { spansHint } from "./spans-hint.ts";
 import { type SpansInput, spansInput } from "./spans-input.ts";
 import { spansRender, spansText } from "./spans-render.ts";
 import { edgeTextOf, textFormat } from "./text-format.ts";
+import { tilingRender, tilingText } from "./tiling-render.ts";
 import { type TraceInput, traceInput } from "./trace-input.ts";
 import { marginSidesOf } from "./value-margin.ts";
 import { walledParts } from "./walled.ts";
@@ -166,7 +167,9 @@ type Board = Size & TallyPreset;
 function countsNumbers<C>(module: BornModule<C>, numbered: readonly string[]): boolean {
   return (
     module.play?.sequence === undefined &&
-    numbered.some((k) => module.clueCells?.[k] !== undefined)
+    (numbered.some((k) => module.clueCells?.[k] !== undefined) ||
+      // A tiling's numbers are at its faces, which its own renderer counts.
+      (module.deal?.tiling !== undefined && kindsAt("faces", module.deal).length > 0))
   );
 }
 
@@ -272,6 +275,7 @@ export function fillGame<C extends Clues<C> & object>(
   const prefs = fillPrefs(module, play);
   const numbered = module.numbers ?? [];
   const numbersCounted = countsNumbers(module, numbered);
+  const tiled = deal.tiling !== undefined;
   const gapKinds = gapKindsOf<C>(play);
   const partKinds = partKindsOf(deal) as (keyof C & string)[];
   const discKinds = discKindsOf(deal) as (keyof C & string)[];
@@ -418,6 +422,7 @@ export function fillGame<C extends Clues<C> & object>(
     if (following !== null) return followRender(module, following);
     if (sequence !== null) return sequence.render;
     if (spans !== null) return spansRender(module, play, spans.previewed);
+    if (tiled) return tilingRender(module, play);
     return partsOf === null ? null : partsRender(module, look, partsOf);
   };
   const render: FillRender<C> =
@@ -670,13 +675,12 @@ export function fillGame<C extends Clues<C> & object>(
       play.spans === undefined
         ? revealOne
         : (b, solved) => revealSpan(module, b, solved),
-    textFormat: hubbed
-      ? (b) => hubsText(module, b)
-      : following !== null
-        ? (b) => followText(module, b)
-        : spanned
-          ? (b) => spansText(module, b)
-          : (b) => textFormat(reading, b),
+    textFormat: (b) => {
+      if (hubbed) return hubsText(module, b);
+      if (following !== null) return followText(module, b);
+      if (spanned) return spansText(module, b);
+      return tiled ? tilingText(module, play, b) : textFormat(reading, b);
+    },
     ...(prefs.length === 0 ? {} : { prefs }),
     ...(along === null || play.along?.panel === undefined || play.list === undefined
       ? {}

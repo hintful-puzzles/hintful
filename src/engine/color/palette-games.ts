@@ -5,8 +5,8 @@
  * [`palette.ts`](./palette.ts); read those first. What lands *here* is the
  * remainder: a color that has **no value to author** because it is a function —
  * of the host background, of the game's own bevel, or of another color.
- * Loopy's faint line is a share of the way from the board toward the ink, and
- * there is no scheme in which that is a constant.
+ * Guess's board is its host's background stepped back until a white peg shows,
+ * and there is no scheme in which that is a constant.
  *
  * In dark mode `puzzle/components/view.ts` hands the engine **pure white** as
  * the background (`resolvePalette` shifts it to a light gray before a game sees
@@ -55,41 +55,3 @@ export const guessBoard = (defaultBackground: Color): Color => {
  */
 export const guessAnswerWell = (defaultBackground: Color): Color =>
   token(scale(guessBoard(defaultBackground), 0.3), [0.09, 0.09, 0.09]);
-
-// --- loopy --------------------------------------------------------------
-
-/**
- * **Undecided**: an edge the player has not yet drawn or ruled out, distinct
- * both from a drawn line and from a ruled-out one: upstream Loopy's
- * `COL_LINEUNKNOWN`.
- *
- * A background-toned olive — the background's own brightness with blue removed,
- * so it reads as a *marked* edge without competing with a real line.
- *
- * **The dark value is authored, not derived**: derivation inverts the olive's
- * lightness and lands near the dark background, where the undecided edges are
- * almost invisible. A muted amber, clearly above a near-black background and
- * clearly below ink, is what the role wants there.
- */
-export const loopyLineUnknown = (background: Color): Color =>
-  token([0.9 * background[0], 0.9 * background[1], 0], [0.62, 0.54, 0.18]);
-
-/**
- * **Ruled out**: an edge the player has marked as definitely *not* a line,
- * upstream Loopy's `COL_FAINT`. It is drawn along the whole edge, so it
- * recedes behind the lines, where the collection's ruled-out cross
- * (`RULED_OUT`) is a small mark at full contrast.
- *
- * A mid gray in both schemes: clearly a step off the board, clearly not ink.
- * A tenth off the board (`background × 0.9`, as upstream has it) reads as
- * *board*: on a dark board the edge could not be told from no edge, which
- * matters most to a keyboard player, whose cursor walks the edges. Disabled
- * still has to be *discernible*.
- *
- * Both values are authored, since no step of the gray scale fits: `GRAY`'s
- * dark base sits a tenth above the board, and `GRAY_BOLD` is nearly ink. The
- * light value stays a function of the board so it tracks a lighter or darker
- * host; the dark value is a fixed mid gray.
- */
-export const loopyLineNo = (background: Color): Color =>
-  token(scale(background, 0.6), [0.5, 0.5, 0.5]);

@@ -1,8 +1,8 @@
 /**
  * A board on a tiling (`space.tiling` by a setting) on the `tessellating`
  * fixture: the grid type as a setting, the game ID's `<grid>_<clues>`, the
- * board read on the grid's own space, the deal on a patch, and the answer
- * check, Solve and the mistake check over its edges.
+ * board read on the grid's own space, the deal on a patch, the answer check,
+ * Solve and the mistake check over its edges, and the drawing and text copy.
  */
 
 import { describe, expect, it } from "vitest";
@@ -12,6 +12,8 @@ import { loadVerdict } from "../contract/desc-error.ts";
 import { generateLoop } from "../generate/loopgen.ts";
 import { randomNew } from "../random/index.ts";
 import { clueList, tilingSpace } from "../solve/describe-runtime.ts";
+import { type DrawOp, opsOfKind } from "../testing/recording-drawing.ts";
+import { renderScenario } from "../testing/render-scenario.ts";
 import { findMistakes, solve, status } from "./answer.ts";
 import { type FillBoard, solveBoard, spaceOf } from "./board.ts";
 import { encodeDesc } from "./desc.ts";
@@ -135,5 +137,79 @@ describe("a fill board on a tiling", () => {
       answer.map((_, e) => (e === off ? 1 : e === on ? 1 : 0)),
     );
     expect(findMistakes(tessellating, wrong)).toEqual([{ cell: off, kind: "value" }]);
+  });
+});
+
+describe("a board on a tiling, drawn", () => {
+  /** A square board with an edge ruled out, and its ops under `prefs`. */
+  function shown(values: (answer: number[]) => number[], prefs = {}) {
+    const { board, desc, answer } = solvable("4x4t0");
+    const moves = [{ set: values(answer).flatMap((v, e) => (v === 0 ? [] : [e, v])) }];
+    const { recording, size } = renderScenario({
+      game,
+      id: `4x4t0:${desc}`,
+      moves,
+      preferences: prefs,
+      showMistakes: true,
+    });
+    return { board, answer, ops: recording.ops, size };
+  }
+  /** The colors of the edges drawn, each edge one line. */
+  const strokes = (ops: readonly DrawOp[]): string[] =>
+    opsOfKind(ops, "line").map((l) => l.rgb);
+  const distinct = (ops: readonly DrawOp[]) => new Set(strokes(ops)).size;
+
+  it("draws a line, a ruled-out edge and an open one apart", () => {
+    const { board, ops } = shown((a) => a.map((v, e) => (e % 3 === 0 ? 0 : v)));
+    const edges = board.tiling?.numEdges ?? 0;
+    expect(strokes(ops).length).toBe(edges);
+    expect(opsOfKind(ops, "circle").length).toBe(board.tiling?.numDots);
+    expect(opsOfKind(ops, "text").length).toBe(board.dealt.number.v.length);
+    expect(distinct(ops)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("leaves the ruled-out edges out where the player hides them", () => {
+    const all = shown((a) => a);
+    const hidden = shown((a) => a, { "draw-faint-lines": false });
+    expect(strokes(hidden.ops).length).toBe(all.answer.filter((v) => v === 1).length);
+    expect(strokes(all.ops).length).toBe(all.answer.length);
+  });
+
+  it("crosses a wrong ruled-out edge, hidden or not", () => {
+    const off = shown(
+      (a) => a.map((v, e) => (e === a.indexOf(1) ? 2 : v === 1 ? 0 : v)),
+      { "draw-faint-lines": false },
+    );
+    // The two strokes of the cross over the one edge the loop needs.
+    const red = strokes(off.ops).filter((c) => c !== strokes(off.ops)[0]);
+    expect(red.length).toBe(2);
+  });
+
+  it("fills the canvas the params size, on a trimmed patch too", () => {
+    const { desc } = solvable("5x5t2");
+    const { recording, size } = renderScenario({ game, id: `5x5t2:${desc}` });
+    expect(opsOfKind(recording.ops, "rect")[0]).toMatchObject({
+      x: 0,
+      y: 0,
+      w: size.w,
+      h: size.h,
+    });
+  });
+
+  it("prints a square tiling as a boxed grid, and no other tiling", () => {
+    const { board, answer } = solvable("4x4t0");
+    const lines = game.textFormat?.(draw(board, answer))?.split("\n") ?? [];
+    expect(lines).toHaveLength(10);
+    expect(lines.join("")).toContain("---");
+    for (const k of board.dealt.number.v) expect(lines.join("")).toContain(String(k));
+    expect(game.textFormat?.(solvable("5x5t2").board)).toBeNull();
+  });
+
+  it("counts the numbers not yet met in the status bar", () => {
+    const { board, answer } = solvable("4x4t0");
+    const ui = game.newUi(board);
+    const clues = board.dealt.number.v.length;
+    expect(game.statusbarText?.(board, ui)).toBe(`Clues left: ${clues}`);
+    expect(game.statusbarText?.(draw(board, answer), ui)).toBe("");
   });
 });

@@ -7762,6 +7762,32 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/fill/tiling-render.ts",
+    testedVia: [
+      "src/generated/engine/testing/fixtures/tessellating/tessellating.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "tilingRender",
+        why: "the preference hides no ruled-out edge",
+        find: "color === COL_RULED_OUT && ui.ruledOutShown === false",
+        replace: "false",
+      },
+      {
+        within: "tilingRender",
+        why: "a wrong ruled-out edge is left uncrossed",
+        find: "if (b.values[e] !== 0 && !lined(e))",
+        replace: "if (false)",
+      },
+      {
+        within: "tilingText",
+        why: "a tiling with no layout in characters is printed anyway",
+        find: "if (!isSquareLattice(g)) return null;",
+        replace: "if (g.numFaces === 0) return null;",
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/deal/patches.ts",
     cases: [
       {
