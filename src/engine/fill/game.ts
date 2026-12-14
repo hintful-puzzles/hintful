@@ -14,7 +14,6 @@ import type { BoardBounds } from "../game-id/settings/bounds.ts";
 import { byIndex, drawnAs, rulesCallouts } from "../hint/callouts.ts";
 import { lossCodec } from "../input/loss-count.ts";
 import { LEFT_BUTTON, newCursor, stripModifiers } from "../input/pointer.ts";
-import { searchTiers } from "../solve/answer-search.ts";
 import {
   describedSpace,
   type GridSpace,
@@ -70,6 +69,7 @@ import {
 } from "./hint.ts";
 import { type HubsInput, hubsInput } from "./hubs-input.ts";
 import { hubsRender, hubsText } from "./hubs-render.ts";
+import { loadCheck } from "./load-check.ts";
 import { newStateOf } from "./new-state.ts";
 import { applyMove, type FillMove, fillMoveOf, markAll } from "./notes.ts";
 import { numberInput, typedUi } from "./numbers.ts";
@@ -91,16 +91,15 @@ import {
   type FillRender,
   fillRender,
 } from "./render.ts";
-import { answerSearched, searches } from "./search.ts";
 import { sequenceHint } from "./sequence-hint.ts";
 import { sequenceBoard } from "./sequence-input.ts";
 import { setPanel } from "./set-panel.ts";
-import { solveBoard } from "./solving.ts";
 import { spansOf } from "./spans.ts";
 import { revealSpan } from "./spans-answer.ts";
 import { spansHint } from "./spans-hint.ts";
 import { type SpansInput, spansInput } from "./spans-input.ts";
 import { spansRender, spansText } from "./spans-render.ts";
+import { statusLine } from "./status-line.ts";
 import { edgeTextOf, textFormat } from "./text-format.ts";
 import { tilingHint } from "./tiling-hint.ts";
 import { type TilingInput, tilingInput } from "./tiling-input.ts";
@@ -189,15 +188,6 @@ function countsNumbers<C>(module: BornModule<C>, numbered: readonly string[]): b
     (numbered.some((k) => module.clueCells?.[k] !== undefined) ||
       // A tiling's numbers are at its faces, which its own renderer counts.
       (module.deal?.tiling !== undefined && kindsAt("faces", module.deal).length > 0))
-  );
-}
-
-/** The status line `template` states on board `b`: each `{name}` the
- * board's size of that name, its width or height or one its params give. */
-function statusOf<C>(template: string, b: FillBoard<C>): string {
-  const sizes = b.dealt as Readonly<Record<string, unknown>>;
-  return template.replace(/\{([^}]*)\}/g, (_, name: string) =>
-    String(name === "w" ? b.w : name === "h" ? b.h : sizes[name]),
   );
 }
 
@@ -694,23 +684,7 @@ export function fillGame<C extends Clues<C> & object>(
           )
         : { cell: byIndex(SQUARE) },
     ),
-    difficulty: searches(module)
-      ? searchTiers(module.tiers).contract({
-          newState,
-          deductionFinishes: (b, cap) =>
-            solveBoard(module, b, cap).verdict === "solved",
-          answerOf: (b) => answerSearched(module, b),
-        })
-      : {
-          // A board holding its answer has one, whatever the ladder can
-          // reach before its clues are revealed.
-          solveAtCap: (p, desc, cap) => {
-            const board = newState(p, desc);
-            return board.held !== null
-              ? "solved"
-              : solveBoard(module, board, cap).verdict;
-          },
-        },
+    ...loadCheck(module, newState),
     findMistakes: (b) => findMistakes(module, b),
     clearMistakes: (b, mistakes) => clearMistakes(module, b, mistakes),
     revealOne:
@@ -743,7 +717,7 @@ export function fillGame<C extends Clues<C> & object>(
             const size = claimSize(ui);
             return [
               ...(size === null ? [] : [size]),
-              ...(play.status === undefined ? [] : [statusOf(play.status, b)]),
+              ...(play.status === undefined ? [] : [statusLine(play.status, deal, b)]),
               ...(left > 0 ? [`Clues left: ${left}`] : []),
               ...(play.check === true ? checkStatus(module, b, ui.deaths ?? 0) : []),
             ].join(" · ");

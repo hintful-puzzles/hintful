@@ -323,7 +323,7 @@ export function flag<P>(
 export function unusedLetter<P>(letter: string): ParamsSegment<P> {
   return {
     encode: () => "",
-    decode: (s, i) => (s[i] === letter ? i + letter.length : i),
+    decode: (s, i) => (s.startsWith(letter, i) ? i + letter.length : i),
   };
 }
 

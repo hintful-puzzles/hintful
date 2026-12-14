@@ -2823,7 +2823,7 @@ describe("what the fill board reads of a description", () => {
       edited((j) => {
         j.play.status = "Region size: {k}";
       }),
-    ).toThrow(/play status: \{k\} is no size/);
+    ).toThrow(/play status: \{k\} is no size or range/);
   });
 
   it("writes a partition as each cell's partner only where the deal lays it as dominoes", () => {

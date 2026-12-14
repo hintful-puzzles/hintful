@@ -22,7 +22,7 @@ import { answerEnv, param } from "./emit.ts";
 /**
  * Refuses `play.closed` off an answer on the edges with a wall and a none
  * to read a group's boundary and inside by, a `{name}` in `play.status`
- * that is no size, a colored kind or a claimed one that is no clue at a
+ * that is no size or range and a `{#v}` that is no value, a colored kind or a claimed one that is no clue at a
  * cell, and claims on a board whose closed groups are no regions.
  */
 export function checkClosed(json: DescriptionJson, d: Description, p: PlayJson): void {
@@ -35,9 +35,18 @@ export function checkClosed(json: DescriptionJson, d: Description, p: PlayJson):
     throw new CompileError(
       "play closed: the answer is not on the edges, with a primary and a secondary value",
     );
-  for (const [, name] of (p.status ?? "").matchAll(/\{([^}]*)\}/g))
-    if (name !== "w" && name !== "h" && json.sizes?.[name] === undefined)
-      throw new CompileError(`play status: {${name}} is no size`);
+  for (const [, count, name] of (p.status ?? "").matchAll(/\{(#?)([^}]*)\}/g)) {
+    if (count !== "") {
+      if (p.values?.[name] === undefined)
+        throw new CompileError(`play status: {#${name}} is no value the player sets`);
+    } else if (
+      name !== "w" &&
+      name !== "h" &&
+      json.sizes?.[name] === undefined &&
+      json.settings?.[name]?.kind !== "range"
+    )
+      throw new CompileError(`play status: {${name}} is no size or range`);
+  }
   for (const [key, kind] of [
     ["colored", p.colored],
     ["claims", p.claims],

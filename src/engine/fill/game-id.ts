@@ -15,6 +15,8 @@ import {
 import {
   choice,
   dims,
+  num,
+  type ParamsSegment,
   paramsCodec,
   size,
   unusedLetter,
@@ -241,6 +243,9 @@ export interface FillDeal extends SettingDeal {
      * ruleset. */
     readonly of?: string;
   }[];
+  /** The letters the grid's width and height are each written after, where
+   * the params are not `WxH` (`w8h8`). */
+  readonly sizeLetters?: readonly [string, string];
   /** A bare letter older IDs write for a tier, by its index: read, never
    * written. */
   readonly tierFlag?: TierFlag;
@@ -436,6 +441,16 @@ export function startSettings(
 /** The tier of params being read, until a segment names one. */
 const UNNAMED = -1;
 
+/** The grid's width and height as the params write them: `WxH`, or each
+ * after its letter. */
+const gridSegments = (
+  config: readonly ParamConfigItem<FillParams>[],
+  letters: FillDeal["sizeLetters"],
+): ParamsSegment<FillParams>[] =>
+  letters === undefined
+    ? [dims(config)]
+    : [num(config, letters[0], "width"), num(config, letters[1], "height")];
+
 /**
  * The params' custom form and codec: the grid's size, or its blocks; the
  * settings written after it; the tier by its letter, which only a full ID
@@ -520,7 +535,8 @@ export function fillParams(
             ...sizeBounds,
           })),
     ...itemsOf("size"),
-    difficultyItem(tiers, "diff"),
+    // A game of one tier has no tier to choose, or to write.
+    ...(tiers.length > 1 ? [difficultyItem<FillParams>(tiers, "diff")] : []),
     ...itemsOf("tier"),
   ];
   const unused = (after: "size" | "tier") =>
@@ -549,14 +565,18 @@ export function fillParams(
   const codec = paramsCodec(unread, [
     ...(grid !== null
       ? segmentsOf.filter(({ s }) => s === grid).flatMap((x) => x.here)
-      : [deal.square === true ? size(paramConfig, "grid-size") : dims(paramConfig)]),
+      : deal.square === true
+        ? [size(paramConfig, "grid-size")]
+        : gridSegments(paramConfig, deal.sizeLetters)),
     ...here("size"),
     // After the settings written with the size: upstream's Rectangles
     // writes its `a` after its `e`.
     ...unused("size"),
     ...(deal.tierFlag === undefined ? [] : [tierFlagSegment(deal.tierFlag)]),
     ...(deal.tierAliases === undefined ? [] : [tierAliasSegment(deal.tierAliases)]),
-    choice(paramConfig, "d", "difficulty", deal.tierLetters, { full: true }),
+    tiers.length > 1
+      ? choice(paramConfig, "d", "difficulty", deal.tierLetters, { full: true })
+      : unusedLetter<FillParams>(`d${deal.tierLetters}`),
     ...unused("tier"),
     ...here("tier"),
     ...segmentsOf.flatMap((x) => (x.last === undefined ? [] : [x.last])),

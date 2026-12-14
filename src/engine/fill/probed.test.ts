@@ -62,7 +62,7 @@ describe("a probed clue kind", () => {
   it("is drawn as its letter or its pair's number", () => {
     const { recording } = renderScenario({
       game,
-      id: `4x4:${desc([[1, 2]])}`,
+      id: `w4h4m1M16:${desc([[1, 2]])}`,
       moves: [{ probe: [2] }, { probe: [1] }],
     });
     const texts = recording.ops.flatMap((o) => (o.op === "text" ? [o.text] : []));

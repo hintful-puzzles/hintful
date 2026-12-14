@@ -61,7 +61,7 @@ describe("a board sized by its blocks, written as upstream solo.c writes it", ()
     for (const id of ["2x2", "2x3", "3x2", "5j", "6j", "2x3x", "5jx"])
       expect(game.encodeParams(game.decodeParams(id), false)).toBe(id);
     expect(game.decodeParams("5jx").variations).toEqual(["Jigsaw", "X"]);
-    expect(game.encodeParams(game.decodeParams("2x3"), true)).toBe("2x3de");
+    expect(game.encodeParams(game.decodeParams("2x3"), true)).toBe("2x3");
   });
 
   it("refuses blocks past their sizes and a grid past its bounds", () => {

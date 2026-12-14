@@ -21,6 +21,7 @@ import { sizesFunction, tierIndex } from "./emit.ts";
 import type { Letters } from "./letters.ts";
 import { blocksOf, fillBlocksOf } from "./partitions.ts";
 import { checkAlphabet } from "./play.ts";
+import { rangeOut, spanOut } from "./size-settings.ts";
 import { sizeSettings } from "./sizes.ts";
 
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
@@ -652,29 +653,11 @@ function settingOut(
     }
     case "span":
       return spanOut(json, id, s, letters);
+    case "range":
+      return rangeOut(json, env, id, s, letters);
     case "code":
       return codeOut(json, id, s, letters);
   }
-}
-
-/** A size the grid is measured in alone, each side it and a number: a board
- * of one number (`engine/fill/params/span.ts`). */
-function spanOut(
-  json: DescriptionJson,
-  id: string,
-  s: Extract<SettingJson, { kind: "span" }>,
-  letters: Letters,
-): SettingOut {
-  const offset = (side: string): number => {
-    const m = new RegExp(`^${id}(?: \\+ (\\d+))?$`).exec(side);
-    if (m === null)
-      throw new CompileError(`settings ${id}: the grid's sides are ${id} and a number`);
-    return Number(m[1] ?? 0);
-  };
-  const { grid } = json.space;
-  if (grid === undefined) throw new CompileError(`settings ${id}: no grid`);
-  letters.claim(s.letter, `settings ${id}`);
-  return { ...s, id, wide: offset(grid.w), high: offset(grid.h) };
 }
 
 /**

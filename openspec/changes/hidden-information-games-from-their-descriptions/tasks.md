@@ -1,6 +1,6 @@
 ## Next
 
-2.1e: the hint (S4, Blackbox 6).
+2.1g: the flip.
 
 The probed rim (2.1b), the check (2.1c) and the hint's rings on a slot and
 on the button (2.1e) have been seen only as rendered fixture frames: the flip
@@ -36,9 +36,10 @@ starts.
         count about 3x slower than by hand: 2.1f's `compare-cost` judges it.
   - [x] 2.1e The hint: a probe, the search fallbacks and the check (S4,
         Blackbox 6): `probe-hint.ts` and `probed.says`, on fixture `sounding`.
-  - [ ] 2.1f The status line, the range setting, the params (Blackbox 7, 8),
-        then the flip. The params' refusals keep the fewest and most balls
-        in order and under the squares: the deal assumes both.
+  - [x] 2.1f The status line, the range setting, the params (Blackbox 7, 8):
+        `params/range.ts`, `sizeLetters` and `{#v}` in `play.status`, on
+        fixture `sounding`. A game of one tier names no difficulty.
+  - [ ] 2.1g The flip.
 - [ ] 2.2 Mines born.
 - [ ] 2.3 Guess born, the `code` skeleton retired with it.
 - [ ] 2.4 Wordguess born.

@@ -5753,11 +5753,28 @@ export const MODULES = [
         find: "...(size === null ? [] : [size]),",
         replace: "",
       },
+    ],
+  },
+
+  {
+    module: "src/engine/fill/status-line.ts",
+    testedVia: [
+      "src/engine/fill/game.ts",
+      "src/generated/engine/testing/fixtures/sounding/sounding.compiled.ts",
+    ],
+    cases: [
       {
-        within: "statusOf",
+        within: "statusLine",
         why: "a status line's width is the board's height",
-        find: 'String(name === "w" ? b.w : name === "h" ? b.h : sizes[name]),',
-        replace: 'String(name === "w" ? b.h : name === "h" ? b.h : sizes[name]),',
+        find: 'return String(name === "w" ? b.w : name === "h" ? b.h : sizes[name]);',
+        replace:
+          'return String(name === "w" ? b.h : name === "h" ? b.h : sizes[name]);',
+      },
+      {
+        within: "statusLine",
+        why: "the count of a value counts every other cell",
+        find: "b.values.filter((v) => v === Number(name)).length",
+        replace: "b.values.filter((v) => v !== Number(name)).length",
       },
     ],
   },
@@ -8256,6 +8273,27 @@ export const MODULES = [
         why: "each end of a beam is counted as a pair of its own",
         find: "if (b === a || b >= list.byAt.length || list.byAt[b] < k) continue;",
         replace: "if (b === a || b >= list.byAt.length) continue;",
+      },
+    ],
+  },
+  {
+    module: "src/engine/fill/params/range.ts",
+    testedVia: [
+      "src/engine/fill/params/settings.ts",
+      "src/generated/engine/testing/fixtures/sounding/sounding.compiled.ts",
+    ],
+    cases: [
+      {
+        within: "rangeRefusal",
+        why: "a board is dealt with more than its squares hold",
+        find: 'if (s.under === "area" && (full ? high : low) >= area)',
+        replace: 'if (s.under === "area" && low >= area)',
+      },
+      {
+        within: "rangeText",
+        why: "a range is shown by its fewest alone",
+        find: "return low === high ? String(low) : `${low}-${high}`;",
+        replace: "return low <= high ? String(low) : `${low}-${high}`;",
       },
     ],
   },

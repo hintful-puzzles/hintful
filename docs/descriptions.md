@@ -552,7 +552,10 @@ description author acts on:
   `matching` fixture) is dealt the same way, its sets exchanged between
   parts. A grid measured in one number (`n+2` by `n+1`) states it as a
   setting of kind `span`, which the ID and Custom give in place of the
-  width and height. A kind dealt one
+  width and height. A fewest and a most the player names as one (`3-6`,
+  the `sounding` fixture's stones) are a setting of kind `range`. Params
+  upstream wrote with the sides after letters (`w8h8`) state `sizeLetters`.
+  A game of one tier offers no difficulty and writes none. A kind dealt one
   in a group (`deal.oneIn`, the `framing` fixture) is moved inside its
   group at the search tier while the search meets another answer, and a
   kind dealt on its squares (`deal.beside`, Framed's shape) moves with it.
@@ -577,7 +580,7 @@ description author acts on:
   the live errors and the finished shade read (`docs/rendering.md`
   § "Live errors are the rules'"), and so do the finish test and Check &
   save: a ladder that has placed every wall has finished, its open edges
-  inside regions none. `play.status` states a size on the status line (`Region size: {k}`).
+  inside regions none. `play.status` states a size on the status line (`Region size: {k}`), a range as its field writes it, or the number of cells holding a value (`{#1}`).
   A numbered square is the given's surface with no disc, which marks an
   island lines run in to, unless every square holds a number: then there
   is nothing to tell the clues from, and none is lifted. A clue whose

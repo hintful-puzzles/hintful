@@ -430,6 +430,7 @@ export type PlanningJson = Stated<
     | "variations"
     | "catalog"
     | "unusedLetters"
+    | "sizeLetters"
     | "tiers"
     | PlanningOnly
   >,

@@ -98,7 +98,7 @@ describe("a tally of pieces the params give", () => {
   const p = (tally: number[], w = 5): FillParams => ({ w, h: w, diff: 0, tally });
 
   it("writes its size by its letter after the grid's and its counts at the end", () => {
-    expect(tallyingGame.encodeParams(p([2, 1]), true)).toBe("5x5f2de,2,1");
+    expect(tallyingGame.encodeParams(p([2, 1]), true)).toBe("5x5f2,2,1");
     expect(tallyingGame.encodeParams(p([3, 0, 1]), false)).toBe("5x5f3,3,0,1");
   });
 
@@ -168,7 +168,7 @@ describe("a flag that hides more clues", () => {
       tally: [2, 1],
       settings: { stripClues: 1 },
     };
-    expect(tallyingGame.encodeParams(p, true)).toBe("5x5f2deS,2,1");
+    expect(tallyingGame.encodeParams(p, true)).toBe("5x5f2S,2,1");
     expect(tallyingGame.decodeParams("5x5f2deS,2,1")).toEqual(p);
     expect(
       isOn(tallying.deal, tallyingGame.decodeParams("5x5f2de,2,1"), "stripClues"),
@@ -191,7 +191,7 @@ describe("settings only the deal reads", () => {
   });
 
   it("are written by their letters in a full ID alone, their defaults where absent", () => {
-    expect(wallingGame.encodeParams(p(6, 6, 30, 1), true)).toBe("6x6b30s1de");
+    expect(wallingGame.encodeParams(p(6, 6, 30, 1), true)).toBe("6x6b30s1");
     expect(wallingGame.encodeParams(p(6, 6, 30, 1), false)).toBe("6x6");
     expect(wallingGame.decodeParams("6x6b30s1")).toEqual(p(6, 6, 30, 1));
     expect(wallingGame.decodeParams("6x6")).toEqual(p(6, 6, 20, 2));
@@ -235,8 +235,8 @@ describe("a hide the player may make less thorough", () => {
   const on = (q: FillParams) => isOn(mirroring.deal, q, "aggressive");
 
   it("is written by its letter in a full ID where off, and read back, absent as on", () => {
-    expect(mirroringGame.encodeParams(p(5, false), true)).toBe("5x5h0de");
-    expect(mirroringGame.encodeParams(p(5, true), true)).toBe("5x5de");
+    expect(mirroringGame.encodeParams(p(5, false), true)).toBe("5x5h0");
+    expect(mirroringGame.encodeParams(p(5, true), true)).toBe("5x5");
     expect(mirroringGame.encodeParams(p(5, false), false)).toBe("5x5");
     expect(on(mirroringGame.decodeParams("5x5h0"))).toBe(false);
     expect(on(mirroringGame.decodeParams("8x8h1"))).toBe(true);

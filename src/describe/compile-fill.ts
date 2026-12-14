@@ -227,6 +227,7 @@ function dealOf(
         };
   if (tierFlag !== null) letters.claim(tierFlag.letter, "tierFlag");
   const unusedLetters = json.unusedLetters ?? null;
+  const sizeLetters = json.sizeLetters ?? null;
   const unnamedTier =
     json.unnamedTier === undefined
       ? null
@@ -235,6 +236,7 @@ function dealOf(
   const tierAliases = tierAliasesOf(json, tiers, tierLetters);
   const { grid } = json.space;
   // A retired letter is one an old ID may still hold, so no field takes it.
+  for (const letter of sizeLetters ?? []) letters.claim(letter, "sizeLetters");
   for (const letter of Object.keys(unusedLetters ?? {}))
     if (letters.has(letter))
       throw new CompileError(`unusedLetters: the letter ${letter} is taken`);
@@ -260,6 +262,7 @@ function dealOf(
     ...present("tierFlag", tierFlag),
     ...present("unusedLetters", unusedLetters),
     ...present("unnamedTier", unnamedTier),
+    ...present("sizeLetters", sizeLetters),
     ...present("tierAliases", tierAliases),
     ...(typeof unpair === "string" ? { unpair } : {}),
     ...present("latin", latin),

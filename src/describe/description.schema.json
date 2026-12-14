@@ -32,7 +32,7 @@
       "minItems": 1,
       "items": {
         "type": "string",
-        "pattern": "^([1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?|(?=[a-z]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
+        "pattern": "^([1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?|(?=[a-z]))([A-Za-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$"
       }
     },
     "formula": {
@@ -3252,7 +3252,7 @@
             },
             "status": {
               "type": "string",
-              "description": "The status line, each `{name}` in it replaced by the board's size of that name (Palisade's `Region size: {k}`). It comes before the count of clues left, where the board has one."
+              "description": "The status line, each `{name}` in it replaced by the board's size of that name (Palisade's `Region size: {k}`) or a `range` setting's field (`3-6`), and each `{#v}` by the number of cells holding the value `v`. It comes before the count of clues left, where the board has one."
             },
             "highlights": {
               "type": "array",
@@ -3386,7 +3386,7 @@
             },
             "default": {
               "type": "string",
-              "pattern": "^([1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?|(?=[a-z]))([a-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$",
+              "pattern": "^([1-9][0-9]*(x[1-9][0-9]*|[a-z](?![0-9]))?|(?=[a-z]))([A-Za-z](0|[1-9][0-9]*)|[A-Za-z](?![0-9]))*$",
               "description": "The default board, one of `boards`, where it is not the first, or one of them with a deal flag on by its letter alone, as the ID writes it (Magnets' `5x6S`, clues stripped); a planning game's may name another tier of one of them (`l1dn`, where the menu offers `l1de`)."
             },
             "defaultTier": {
@@ -4332,6 +4332,13 @@
               }
             ]
           }
+        },
+        "sizeLetters": {
+          "type": "array",
+          "description": "A fill game's params write the grid's width and height each after a letter, in this order (Black Box's `w8h8`), in place of `WxH`. A preset board is still written `WxH`.",
+          "items": { "type": "string", "pattern": "^[a-z]$" },
+          "minItems": 2,
+          "maxItems": 2
         },
         "tierLetters": {
           "type": "string",
@@ -7437,6 +7444,53 @@
             "max": { "type": "integer" },
             "default": { "type": "integer" },
             "words": { "type": "string" }
+          }
+        },
+        {
+          "required": [
+            "kind",
+            "sizes",
+            "letters",
+            "kw",
+            "name",
+            "doc",
+            "min",
+            "max",
+            "default",
+            "words"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "const": "range",
+              "description": "Two sizes the params give as one field, the fewest and the most: `N`, or `N-M` for a range a deal picks within (Black Box's balls). The ID writes each after its letter (`m3M6`), and a preset board names each the same way."
+            },
+            "sizes": {
+              "type": "array",
+              "items": { "type": "string" },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "letters": {
+              "type": "array",
+              "items": { "type": "string", "pattern": "^[A-Za-z]$" },
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "kw": { "type": "string" },
+            "name": { "type": "string" },
+            "doc": { "type": "string" },
+            "min": { "type": "integer", "minimum": 0 },
+            "max": { "type": "integer" },
+            "default": { "type": "integer" },
+            "words": {
+              "type": "string",
+              "description": "What a board's name says of it, `{n}` the field's value and `{s}` an `s` unless that is 1."
+            },
+            "under": {
+              "const": "area",
+              "description": "Both are fewer than the board's squares; an ID's most may be more, since it names a board already dealt."
+            }
           }
         },
         {

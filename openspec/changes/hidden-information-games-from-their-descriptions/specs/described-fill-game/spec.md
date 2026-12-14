@@ -94,3 +94,26 @@ player's marks, and SHALL word each step as the description states
 - **WHEN** no slot is left to tell more and no technique settles a square
 - **THEN** the hint offers, as one run of steps, values that send every probe
   as it was answered
+
+### Requirement: A fewest and a most are one setting
+
+A fill description MAY give two sizes as one range: one Custom field holding
+`N` or `N-M`, each end written in the params after its own letter. Params
+SHALL refuse a fewest under the least, a fewest over the most, and, where the
+description says so, ends not under the board's squares, the most held to that
+only where a board is dealt.
+
+#### Scenario: A range typed
+
+- **WHEN** the player types `3-6` in the field
+- **THEN** a board is dealt holding from three to six, and its ID states both
+
+### Requirement: A game of one tier names no difficulty
+
+A fill game with one tier SHALL offer no difficulty choice and SHALL write no
+tier in its params, and SHALL read an ID that names its one tier.
+
+#### Scenario: Custom on a one-tier game
+
+- **WHEN** the player opens the Custom dialog
+- **THEN** it has no difficulty field

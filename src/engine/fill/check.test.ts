@@ -95,7 +95,7 @@ describe("an explicit check", () => {
     expect(press(CURSOR_SELECT)).toEqual({ check: [] });
     expect(ui.deaths).toBe(1);
     expect(game.statusbarText?.(check(board), ui)).toBe(
-      "Wrong! Guess again. · Errors: 1",
+      "Stones: 1 / 1-16 · Wrong! Guess again. · Errors: 1",
     );
     const restored = game.newUi(board);
     game.uiCodec?.decode(restored, game.uiCodec.encode(ui), board);
@@ -104,7 +104,7 @@ describe("an explicit check", () => {
 
   it("is drawn as a button in the rim's corner while offered", () => {
     const circles = (moves: object[]) =>
-      renderScenario({ game, id: `4x4:${ID}`, moves }).recording.ops.filter(
+      renderScenario({ game, id: `w4h4m1M16:${ID}`, moves }).recording.ops.filter(
         (o) => o.op === "circle",
       ).length;
     // None while the marks hold fewer stones than the box may.

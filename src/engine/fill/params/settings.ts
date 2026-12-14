@@ -19,12 +19,13 @@ import type { Symmetry } from "../../generate/symmetry.ts";
 import type { FillDeal, FillParams } from "../game-id.ts";
 import { blocks, blocksRefusal } from "./blocks.ts";
 import { code } from "./code.ts";
+import { range, rangeRefusal } from "./range.ts";
 import { set, setRefusal } from "./set.ts";
 import { span, spanRefusal } from "./span.ts";
 import { tally, tallyRefusal } from "./tally.ts";
 
 /** Every kind of setting a fill game may have, by its `kind`. */
-const FILL_KINDS = { ...SETTING_KINDS, code, set, tally, blocks, span } as const;
+const FILL_KINDS = { ...SETTING_KINDS, code, set, tally, blocks, span, range } as const;
 
 /** A setting the params give: an entry of the deal's `settings`. */
 export type FillSetting = SettingIn<typeof FILL_KINDS>;
@@ -55,6 +56,8 @@ export function fillSettingRefusal(
       return blocksRefusal(s, p);
     case "span":
       return spanRefusal(s, p);
+    case "range":
+      return rangeRefusal(s, p, full);
     default:
       return settingRefusal(s, p, full, cx);
   }

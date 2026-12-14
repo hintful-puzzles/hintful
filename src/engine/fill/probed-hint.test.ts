@@ -105,7 +105,7 @@ describe("a probed board's hint", () => {
   });
 
   it("rings the slot to probe, and the check's button", () => {
-    const id = `4x4:${desc(4, 4, [[1, 2]])}`;
+    const id = `w4h4m1M16:${desc(4, 4, [[1, 2]])}`;
     const rings = (moves: NonNullable<Parameters<typeof renderScenario>[0]["moves"]>) =>
       renderScenario({ game, id, moves, showHint: true }).recording.ops.filter(
         (o) => o.op === "ring",

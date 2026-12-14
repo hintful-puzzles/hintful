@@ -247,6 +247,9 @@ export const sizeOf =
           return [n, s.default ?? least];
         }),
     );
+    // A range's two sizes, each at its default and named by its own letter.
+    const ranges = named.flatMap(([, s]) => (s.kind === "range" ? [s] : []));
+    for (const r of ranges) for (const n of r.sizes) sizes[n] = r.default;
     if (cut !== null) {
       const [down, across] = cut;
       const side = Number(m[1]) * Number(m[2]);
@@ -294,6 +297,11 @@ export const sizeOf =
         const index = (s.choices ?? []).findIndex((c) => c.code === letter);
         if (s.gives === "size") sizes[id] = (json.sizes[id]?.min ?? 0) + index;
         else settings[id] = index;
+        continue;
+      }
+      const ranged = ranges.find((r) => r.letters.includes(letter));
+      if (ranged !== undefined) {
+        sizes[ranged.sizes[ranged.letters.indexOf(letter)]] = Number(n);
         continue;
       }
       const found = named.find(([, s]) => s.letter === letter && s.kind !== "blocks");
