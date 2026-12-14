@@ -99,7 +99,7 @@ export function turnedGeometry(w: number, h: number, wraps: boolean): TurnedGeom
 }
 
 /** Whether the sides of a board dealt `dealt` meet round its edge. */
-function wrapsOf<C>(module: FillModule<C>, dealt: unknown): boolean {
+export function wrapsOf<C>(module: FillModule<C>, dealt: unknown): boolean {
   const name = module.play?.turns?.wraps;
   if (name === undefined) throw new Error("play turns: no board of turned pieces");
   return (dealt as Readonly<Record<string, number>>)[name] === 1;

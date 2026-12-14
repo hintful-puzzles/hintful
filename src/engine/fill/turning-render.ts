@@ -123,7 +123,7 @@ function colors(background: Color): Color[] {
 }
 
 /** The width of a line between two tiles. */
-const lineThick = (ts: number): number => Math.floor((ts + 47) / 48);
+export const lineThick = (ts: number): number => Math.floor((ts + 47) / 48);
 
 /** The margin around the board: room for the notes-mode pencil at the
  * top-right, kept on every side so the board stays centered. */

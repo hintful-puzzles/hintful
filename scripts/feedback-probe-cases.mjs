@@ -7501,6 +7501,36 @@ export const MODULES = [
     ],
   },
   {
+    module: "src/engine/fill/turning-input.ts",
+    testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
+    cases: [
+      {
+        within: "turningInput",
+        why: "a wall and the grid's edge take a note",
+        find: "wallsOf(module, b)[i] & dir",
+        replace: "false",
+      },
+      {
+        within: "turningInput",
+        why: "a jumble turns a locked square",
+        find: "if (lockedAt(b, i)) continue;",
+        replace: "",
+      },
+      {
+        within: "turningInput",
+        why: "a board that does not wrap scrolls",
+        find: "if (shift && !wraps) return null;",
+        replace: "",
+      },
+      {
+        within: "turningInput",
+        why: "a hint's lock is gestured as if notes mode were off",
+        find: "notesOn: ui.pencilMode ?? false,",
+        replace: "notesOn: false,",
+      },
+    ],
+  },
+  {
     module: "src/engine/fill/turning.ts",
     testedVia: ["src/generated/engine/testing/fixtures/turning/turning.compiled.ts"],
     cases: [

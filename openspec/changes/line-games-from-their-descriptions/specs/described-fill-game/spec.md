@@ -968,6 +968,29 @@ names, the player able to switch off a loop through squares not yet locked.
 - **THEN** its wires show in the error color, and switching the preference
   off leaves them as they were
 
+### Requirement: A born board of turned pieces is turned, noted and locked
+
+On a born board with `play.turns` a primary press SHALL turn a square
+anticlockwise and a secondary one clockwise, and in notes mode a press by a
+side SHALL note it and one in a square's middle SHALL lock the square. The
+keyboard SHALL reach each of these.
+
+#### Scenario: A press in notes mode
+
+- **WHEN** a primary press lands by a square's side in notes mode
+- **THEN** a wire is noted across that side and the square does not turn
+
+### Requirement: A born board of turned pieces has a view of its own
+
+A born board with `play.turns` SHALL let the player move where its wires are
+lit from and turn every unlocked square at random, and SHALL scroll a board
+that wraps. The view SHALL be kept in a save.
+
+#### Scenario: A drag in the margin
+
+- **WHEN** a drag begins in the margin of a wrapping grid
+- **THEN** the grid scrolls by whole squares, following the pointer
+
 ## MODIFIED Requirements
 
 ### Requirement: The search beneath the ladder stops where a rule already breaks

@@ -1,6 +1,6 @@
 ## Next
 
-2.10d onwards, the change's last game, then 3.1 and 3.2. For 2.10f: the
+2.10e onwards, the change's last game, then 3.1 and 3.2. For 2.10f: the
 flip's description takes the `turning` fixture's `deal:` and `barriers`
 setting. IDs to keep: `{w}x{h}[w][b{p}]d{e|u}`, no `d` Easy, `a` unused.
 The size refusals (`state.ts` `validateParams`, `unreasonableRefusal`) and
@@ -191,8 +191,9 @@ reads its gap entry again against its tree and records how much of its
   - [x] 2.10c The drawing (9): `fill/turning-render.ts`, the view in
         `ui.turns`, marks `ASKED_WIRE` and `WIRE_SIDE`, no text copy.
         Its frames are looked at in the app at 2.10f.
-  - [ ] 2.10d The input (10): turn, lock, jumble, source, scroll, notes mode,
-        keyboard, preference, saved view, status line, gesture.
+  - [x] 2.10d The input (10): `fill/turning-input.ts`. The flip drops
+        Net's `noteVerbs` case from `drag-marks.test.ts`, the fixture's test
+        holding the sweep.
   - [ ] 2.10e The hint (11): `explain.ts` and `hint.ts` as engine modules, the
         description naming which techniques give which reason.
   - [ ] 2.10f The flip.

@@ -12,7 +12,6 @@ import { HEXAGON, SQUARE_GRID } from "../contract/sections.ts";
 import type { Point } from "../contract/types.ts";
 import type { BoardBounds } from "../game-id/settings/bounds.ts";
 import { byIndex, drawnAs, rulesCallouts } from "../hint/callouts.ts";
-import { numberKeys } from "../input/key-labels.ts";
 import { LEFT_BUTTON, newCursor, stripModifiers } from "../input/pointer.ts";
 import { searchTiers } from "../solve/answer-search.ts";
 import {
@@ -57,6 +56,7 @@ import {
   startSettings,
   turnedParams,
 } from "./game-id.ts";
+import { inputsOf } from "./game-inputs.ts";
 import { gapClueAt, gapKindsOf } from "./gaps.ts";
 import { boardGlyphs, clueDrawn } from "./glyphs.ts";
 import {
@@ -70,8 +70,8 @@ import { type HubsInput, hubsInput } from "./hubs-input.ts";
 import { hubsRender, hubsText } from "./hubs-render.ts";
 import { newStateOf } from "./new-state.ts";
 import { applyMove, type FillMove, fillMoveOf, markAll } from "./notes.ts";
-import { type NumberInput, numberInput, typedUi } from "./numbers.ts";
-import { interpretOnView, orderOf, toView, viewOf } from "./order.ts";
+import { numberInput, typedUi } from "./numbers.ts";
+import { orderOf, toView, viewOf } from "./order.ts";
 import { offKinds } from "./params/settings.ts";
 import type { TallyPreset } from "./params/tally.ts";
 import { partsAim } from "./parts-aim.ts";
@@ -104,6 +104,7 @@ import { type TilingInput, tilingInput } from "./tiling-input.ts";
 import { tilingRender, tilingText } from "./tiling-render.ts";
 import { type TraceInput, traceInput } from "./trace-input.ts";
 import { startView } from "./turning.ts";
+import { type TurningInput, turningInput } from "./turning-input.ts";
 import { turnAnimLength, turningRender } from "./turning-render.ts";
 import { marginSidesOf } from "./value-margin.ts";
 import { walledParts } from "./walled.ts";
@@ -178,6 +179,8 @@ type Board = Size & TallyPreset;
 function countsNumbers<C>(module: BornModule<C>, numbered: readonly string[]): boolean {
   return (
     module.play?.sequence === undefined &&
+    // A turned piece's number says its shape, and is never done with.
+    module.play?.turns === undefined &&
     (numbered.some((k) => module.clueCells?.[k] !== undefined) ||
       // A tiling's numbers are at its faces, which its own renderer counts.
       (module.deal?.tiling !== undefined && kindsAt("faces", module.deal).length > 0))
@@ -222,30 +225,6 @@ function textOf<C extends Clues<C> & object>(
   if (play.spans !== undefined) return (b) => spansText(module, b);
   if (module.deal.tiling !== undefined) return (b) => tilingText(module, play, b);
   return (b) => textFormat(reading, b);
-}
-
-/** The input hooks of a board of numbers, which is typed into. */
-function typedInputs<C extends Clues<C> & object>(
-  play: FillPlay,
-  typed: NumberInput<C, FillDrawState>,
-) {
-  return {
-    ...(typed.targetVerbs === null ? {} : { targetVerbs: typed.targetVerbs }),
-    interpretMove: (
-      b: FillBoard<C>,
-      ui: FillUi,
-      ds: FillDrawState,
-      p: Point,
-      button: number,
-    ) => interpretOnView(b, ui, (v) => typed.interpretMove(v, ui, ds, p, button)),
-    // A board of features types nothing: its notes are its slots'.
-    ...(play.numbers?.features === undefined
-      ? {
-          requestKeys: (p: FillParams, board?: FillBoard<C>) =>
-            typed.requestKeys(p, board),
-        }
-      : { notesWithoutMode: true as const }),
-  };
 }
 
 export function fillGame<C extends Clues<C> & object>(
@@ -452,7 +431,8 @@ export function fillGame<C extends Clues<C> & object>(
   const spans: SpansInput<C, FillDrawState> | null = spanned
     ? spansInput(module, play, (b, edit) => applyMove(module, b, edit))
     : null;
-  const turning = play.turns !== undefined;
+  const turns: TurningInput<C, FillDrawState> | null =
+    play.turns === undefined ? null : turningInput(module);
   const following: FollowInput<C, FillDrawState> | null =
     play.follow === undefined ? null : followInput(module);
   const sequence =
@@ -469,7 +449,7 @@ export function fillGame<C extends Clues<C> & object>(
     if (following !== null) return followRender(module, following);
     if (sequence !== null) return sequence.render;
     if (spans !== null) return spansRender(module, play, spans.previewed);
-    if (turning) return turningRender(module);
+    if (turns !== null) return turningRender(module);
     if (tiled) return tilingRender(module, play);
     return partsOf === null ? null : partsRender(module, look, partsOf);
   };
@@ -524,32 +504,21 @@ export function fillGame<C extends Clues<C> & object>(
     hubs === null &&
     spans === null &&
     following === null &&
-    sequence === null
+    sequence === null &&
+    turns === null
       ? fillInput(module, play, render.origin, render.gap)
       : null;
-  const inputs =
-    sequence !== null
-      ? { interpretMove: sequence.input.interpretMove, requestKeys: () => numberKeys() }
-      : tiling !== null
-        ? {
-            targetVerbs: tiling.targetVerbs,
-            interpretMove: tiling.interpretMove,
-            hover: tiling.hover,
-          }
-        : following !== null
-          ? { interpretMove: following.interpretMove }
-          : hubs !== null
-            ? { targetVerbs: hubs.targetVerbs, interpretMove: hubs.interpretMove }
-            : spans !== null
-              ? { interpretMove: spans.interpretMove }
-              : trace !== null
-                ? { interpretMove: trace.interpretMove }
-                : buttons !== null
-                  ? {
-                      targetVerbs: buttons.targetVerbs,
-                      interpretMove: buttons.interpretMove,
-                    }
-                  : typedInputs(play, typed as NumberInput<C, FillDrawState>);
+  const inputs = inputsOf(play, {
+    turns,
+    sequence,
+    tiling,
+    following,
+    hubs,
+    spans,
+    trace,
+    buttons,
+    typed,
+  });
   /** The key that places value `v` on board `b`: a button board's own key
    * for it, a typed board's glyph's. */
   const keyOf = (b: FillBoard<C>, v: number): number => {
@@ -613,7 +582,9 @@ export function fillGame<C extends Clues<C> & object>(
       ui.followDrag = null;
       delete ui.drag;
     }
-    if (play.turns !== undefined) {
+    if (turns !== null) {
+      Object.assign(ui, { pencilMode: false, pin: null, placingSource: false });
+      ui.scroll = null;
       ui.turns = startView(b.w, b.h);
       const { source } = ui.turns;
       ui.cursor = newCursor(source % b.w, Math.floor(source / b.w));
@@ -714,7 +685,7 @@ export function fillGame<C extends Clues<C> & object>(
           ? (b, solved) => revealTurn(module, b, solved)
           : revealOne,
     // A board of turned pieces has no text copy: its wires are no characters.
-    ...(turning ? {} : { textFormat: textOf(module, play, reading) }),
+    ...(turns !== null ? {} : { textFormat: textOf(module, play, reading) }),
     ...(prefs.length === 0 ? {} : { prefs }),
     ...(along === null || play.along?.panel === undefined || play.list === undefined
       ? {}
@@ -756,6 +727,7 @@ export function fillGame<C extends Clues<C> & object>(
         // A board of buttons makes edits alone.
         if ("type" in move)
           throw new Error(`${id}: no gesture for ${JSON.stringify(move)}`);
+        if (turns !== null) return turns.gesture(b, ui, ds, move);
         if (sequence !== null) return sequence.input.gesture(b, ui, ds, move);
         if (tiling !== null)
           return tiling.gesture(b, ui, ds, move, step, (reasoned ?? hint).keepTrack);
@@ -781,6 +753,6 @@ export function fillGame<C extends Clues<C> & object>(
     computeSize: render.computeSize,
     newDrawState: render.newDrawState,
     redraw: render.redraw,
-    animLength: turning ? turnAnimLength : placeAnimLength(play),
+    animLength: turns !== null ? turnAnimLength : placeAnimLength(play),
   };
 }

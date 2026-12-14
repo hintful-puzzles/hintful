@@ -459,6 +459,15 @@ export interface FillUi {
   followDrag?: FollowDrag | null;
   /** On a board of turned pieces, the player's view of it (`turning.ts`). */
   turns?: TurnedView;
+  /** On such a board, whether the next press lights the wires from where it
+   * lands (the Source key). */
+  placingSource?: boolean;
+  /** On such a board that wraps, the drag in its margin scrolling it: where
+   * it started, and the origin then. */
+  scroll?: {
+    readonly at: Point;
+    readonly origin: TurnedView["origin"];
+  } | null;
   /** On a board numbered along one path, what is held, offered and half typed
    * (`sequence-input.ts`). */
   sequence?: SequenceUi;
