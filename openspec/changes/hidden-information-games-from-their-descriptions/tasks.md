@@ -1,6 +1,6 @@
 ## Next
 
-2.2b: the chord.
+2.2c: the answer dealt at the first probe.
 
 ## 1. Design
 
@@ -39,8 +39,8 @@ starts.
   - [x] 2.2a A probe on a cell that floods and wins with every safe square
         open, and the death it can be, counted (Mines 1, 2, 4 but the flash):
         `probed.opens` and `floods`, fixture `digging`.
-  - [ ] 2.2b The chord and its preview (Mines 3). The pressed square's look
-        while the button is held is 2.2f's.
+  - [x] 2.2b The chord and its preview (Mines 3): `probed.chords`, on fixture
+        `digging`; `FillBoard.dead` is every square died on.
   - [ ] 2.2c The answer dealt at the first probe, the desc before it and the
         superseding desc after (Mines 5, "Desc forms to keep reading").
   - [ ] 2.2d A deal that perturbs the answer until the ladder finishes
@@ -50,10 +50,13 @@ starts.
         `NO_HINT` here, and `load-check.ts` judges a pasted board of this
         kind by that walk (today it takes any).
   - [ ] 2.2f The status line, the params, the art and the death's flash
-        (Mines 4, 9 to 11). The dead square is framed as a mistake until then.
+        (Mines 4, 9 to 11). The dead square is framed as a mistake until then, and a
+        chord's preview draws its squares as opened.
   - [ ] 2.2g The flip. Its differences, so far: a flood and a count of none
         are the fill board's drawing, and too many flags breaks the total rule
-        live.
+        live. A chord acts on the square the button is let go on, so a press
+        on one number released on another chords the second, and a number of
+        none chords too.
 - [ ] 2.3 Guess born, the `code` skeleton retired with it.
 - [ ] 2.4 Wordguess born.
 

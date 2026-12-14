@@ -148,3 +148,19 @@ take back and a save keeps.
 
 - **WHEN** the player opens such a square and then undoes
 - **THEN** the board is as it was, and the status line still counts the death
+
+### Requirement: A press on a number whose marks are all placed opens the rest round it
+
+Where a fill description says a probed kind at cells chords, the primary
+button on an opened square SHALL open every empty square touching it, once the
+squares touching it that hold the right button's value number what its clue
+counts, and SHALL otherwise make no move. A drag SHALL chord only from an
+opened square to an opened one, and while it is held the squares it would open
+SHALL be drawn as opened, with no clue.
+
+#### Scenario: A wrong mark
+
+- **WHEN** the player chords a number one of whose marks is on a safe square
+- **THEN** nothing is revealed, the unmarked squares that could not be opened
+  are each marked, and one death is counted
+

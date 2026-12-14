@@ -7,7 +7,9 @@
  *
  * A kind at a slot is probed round the rim. A kind at a cell (`opens`) is
  * probed by opening the square, which then holds `opens` for good; opening
- * any other square is a death, which reveals nothing.
+ * any other square is a death, which reveals nothing. A press on an opened
+ * square whose clue the marks already account for opens the rest around it
+ * (`chords`).
  */
 
 import { type ClueList, clueList, type GridSpace } from "../solve/describe-runtime.ts";
@@ -27,6 +29,9 @@ export interface Probed {
   readonly opens?: number;
   /** Of a kind at a cell, the clue value that opens the squares around it. */
   readonly floods?: number;
+  /** Of a kind at a cell, what a chord does, for the Controls paragraph;
+   * absent where a board takes none. */
+  readonly chords?: string;
   /** Where the values are slots, one past the last saying none: the letter
    * of a clue naming its own slot, and of one naming none. */
   readonly twins?: { readonly back: string; readonly none: string };
@@ -79,9 +84,30 @@ function touching(w: number, h: number, c: number): number[] {
   return out;
 }
 
+/**
+ * The move a press on the opened square `c` makes: a probe of the empty
+ * squares touching it, where the squares touching it that hold
+ * `play.secondary` number what its clue counts; `null` anywhere else.
+ */
+export function chord<C>(
+  module: FillModule<C>,
+  board: FillBoard<C>,
+  c: number,
+): { readonly probe: readonly number[] } | null {
+  const { probed } = module;
+  if (probed?.chords === undefined || board.values[c] !== probed.opens) return null;
+  const marked = module.play?.secondary;
+  const near = touching(board.w, board.h, c);
+  const count = near.filter((n) => board.values[n] === marked).length;
+  if (count !== probedList(probed, board).valueAt[c]) return null;
+  const open = near.filter((n) => board.values[n] === 0);
+  return open.length > 0 ? { probe: open } : null;
+}
+
 /** The board with each of `cells` opened, and from each clue of `floods`
- * the squares around it. A square already open is left, and one whose answer
- * is not `opens` is a death. Once no square is left to open, the rest take the
+ * the squares around it. A square already open is left. Where the answer of
+ * any of `cells` is not `opens` the board dies on those, and none opens.
+ * Once no square is left to open, the rest take the
  * other value: the player has found them all. */
 function openCells<C>(
   module: FillModule<C>,
@@ -97,14 +123,15 @@ function openCells<C>(
   const v = Array.from(had.v);
   const values = board.values.slice();
   const fixed = board.fixed.slice();
-  let dead: number | null = null;
+  const dead: number[] = [];
   const todo: number[] = [];
   for (const c of cells) {
     if (!Number.isInteger(c) || c < 0 || c >= values.length)
       throw new Error(`edit: no cell ${c}`);
-    if (held[c] !== opens) dead ??= c;
+    if (held[c] !== opens) dead.push(c);
     else todo.push(c);
   }
+  if (dead.length > 0) return { ...board, dead };
   for (let c = todo.shift(); c !== undefined; c = todo.shift()) {
     if (fixed[c]) continue;
     const value = all.valueAt[c];
@@ -128,7 +155,7 @@ function openCells<C>(
     },
     values,
     fixed,
-    dead,
+    dead: null,
   };
 }
 

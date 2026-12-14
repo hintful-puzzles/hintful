@@ -8271,8 +8271,20 @@ export const MODULES = [
       {
         within: "openCells",
         why: "a square whose answer is not the opened value opens anyway",
-        find: "if (held[c] !== opens) dead ??= c;",
-        replace: "if (held[c] === -2) dead ??= c;",
+        find: "if (held[c] !== opens) dead.push(c);",
+        replace: "if (held[c] === -2) dead.push(c);",
+      },
+      {
+        within: "openCells",
+        why: "a chord past a wrong mark opens its safe squares",
+        find: "if (dead.length > 0) return { ...board, dead };",
+        replace: "if (dead.length < 0) return { ...board, dead };",
+      },
+      {
+        within: "chord",
+        why: "a number chords before its marks number its count",
+        find: "if (count !== probedList(probed, board).valueAt[c]) return null;",
+        replace: "if (count > probedList(probed, board).valueAt[c]) return null;",
       },
       {
         within: "openCells",

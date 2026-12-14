@@ -31,6 +31,7 @@ clues:
       does: dig it
       opens: 2
       floods: 0
+      chords: on a number with that many stakes round it, dig the rest round it
 freedom: { kind: query }
 play:
   values:

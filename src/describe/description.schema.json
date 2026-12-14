@@ -1201,6 +1201,11 @@
                 "minimum": 0,
                 "description": "Of a kind at a cell: a revealed clue of this value reveals the squares touching its square, by side or corner, as well."
               },
+              "chords": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Of a kind at a cell whose value counts the touching squares holding the other value: a primary press on an opened square reveals every empty square touching it, once the squares touching it that hold `play.secondary` number its clue. A wrong mark among them is a death on each square so opened that could not be, and nothing is revealed. The words complete the Controls paragraph's sentence after `play.values`'s of `opens`: `on a number with as many stakes around it, dig every other square around it`."
+              },
               "twins": {
                 "type": "object",
                 "required": ["back", "none"],

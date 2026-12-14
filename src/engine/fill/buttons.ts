@@ -76,6 +76,7 @@ import { aimedKind } from "./game-id.ts";
 import { holdsLine, lineFits } from "./line-room.ts";
 import { pickArm } from "./picks.ts";
 import { type FillPlay, type FillUi, newFillUi, putOutSpot } from "./play.ts";
+import { chord } from "./probe.ts";
 import { CHECK_SAYS, probeInput } from "./probe-input.ts";
 import { SQUARE_DRAG_SAYS, type SquareDragInput, squareDrag } from "./square-drag.ts";
 import { type TieInput, tieInput } from "./tie.ts";
@@ -295,6 +296,8 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
       const c = elementAt(b, t);
       if (c < 0) return null;
       const v = to(b.values[c]);
+      // Opening an opened square opens what is left around it (`probe.ts`).
+      if (v === opens && b.values[c] === opens) return chord(module, b, c);
       if (b.fixed[c] || v === b.values[c]) return null;
       // Placing the opened value is opening the square, and only an empty one.
       if (v === opens) return b.values[c] === 0 ? { probe: [c] } : null;
@@ -332,7 +335,9 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     return {
       does:
         button === "primary" && opens !== undefined
-          ? play.values[primary].does
+          ? [play.values[primary].does, module.probed?.chords]
+              .filter((s) => s !== undefined)
+              .join(", or, ")
           : `${click.does(button, held)}${probes}`,
       apply: (b, t, ui) => (ui.buttonsSwapped === true ? theirs : own)(b, t),
     };
@@ -479,6 +484,10 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     const { sx, sy, ex, ey } = drag;
     // A square is opened where the button is let go.
     if (opens !== undefined && ui.dragButton === LEFT_BUTTON) {
+      // A drag from an empty square opens no square around an opened one,
+      // nor does a drag from an opened one open an empty square.
+      const opened = (x: number, y: number) => b.values[y * b.w + x] === opens;
+      if (opened(sx, sy) !== opened(ex, ey)) return null;
       const got = buttonVerb(targetVerbs, ui.dragButton)?.apply(
         b,
         { x: ex, y: ey },
@@ -701,8 +710,15 @@ export function fillInput<C extends Clues<C>, D extends Tiled>(
     tie,
     previewed(b, ui) {
       const edit = pendingEdit(b, ui);
-      // A probe under way shows nothing of what it would find.
-      return edit === null || edit.probe !== undefined ? b : applyEdit(module, b, edit);
+      if (edit === null) return b;
+      if (edit.probe === undefined) return applyEdit(module, b, edit);
+      // A probe under way shows nothing of what it would find: a chord, the
+      // one a drag on an opened square makes, shows only which squares.
+      const { drag } = ui;
+      if (drag === undefined || b.values[drag.ey * b.w + drag.ex] !== opens) return b;
+      const values = b.values.slice();
+      for (const c of edit.probe) values[c] = opens as number;
+      return { ...b, values };
     },
     interpretMove(b, ui, ds, p, raw) {
       // On the edges the verbs are all of it: a drag is their sweep, and an

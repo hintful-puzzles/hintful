@@ -433,9 +433,9 @@ export interface FillBoard<C> {
   /** What the last change said of the board, where it was a check
    * (`check.ts`); `null` otherwise. */
   readonly checked: Checked | null;
-  /** The square the last probe died on (`probe.ts`), until the board next
+  /** The squares the last probe died on (`probe.ts`), until the board next
    * changes; `null` otherwise. */
-  readonly dead: number | null;
+  readonly dead: readonly number[] | null;
   /** 1 where the element's domain leaves it one value, placed as the board
    * is dealt: no edit changes it. */
   readonly fixed: Uint8Array;

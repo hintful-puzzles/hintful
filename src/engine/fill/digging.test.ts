@@ -68,7 +68,7 @@ describe("a probed clue kind at cells", () => {
 
   it("dies on a square whose answer is not opened, revealing nothing", () => {
     const board = dig(15);
-    expect(board.dead).toBe(15);
+    expect(board.dead).toEqual([15]);
     expect(open(board)).toEqual([]);
     expect(game.status(board)).toBe("ongoing");
     expect(game.timerHolds?.(board)).toBe(true);
@@ -116,6 +116,73 @@ describe("a probed clue kind at cells", () => {
     send(11, LEFT_DRAG);
     expect(send(11, LEFT_RELEASE)).toEqual({ probe: [11] });
     expect(ui.deaths).toBe(0);
+  });
+
+  // Square 11 counts the one stake, in 15; the chord's move, and the board it
+  // leaves, with `marked` staked.
+  const chorded = (marked: number) => {
+    const board = game.executeMove(dig(11), { set: [marked, 1] });
+    const ui = game.newUi(board);
+    Object.assign(ui.cursor, { x: 3, y: 2, visible: true });
+    const made = game.interpretMove(board, ui, ds, { x: 0, y: 0 }, CURSOR_SELECT);
+    return { board, ui, made };
+  };
+
+  it("opens the rest round a number whose stakes are all marked", () => {
+    const { board, made } = chorded(15);
+    expect(made).toEqual({ probe: [6, 7, 10, 14] });
+    expect(game.status(game.executeMove(board, { probe: [6, 7, 10, 14] }))).toBe(
+      "solved",
+    );
+  });
+
+  it("dies on a chord past a wrong stake, opening nothing", () => {
+    const { board, ui, made } = chorded(14);
+    expect(made).toEqual({ probe: [6, 7, 10, 15] });
+    expect(ui.deaths).toBe(1);
+    const dead = game.executeMove(board, { probe: [6, 7, 10, 15] });
+    expect(dead.dead).toEqual([15]);
+    expect(open(dead)).toEqual([11]);
+  });
+
+  it("chords only a number with all its stakes marked", () => {
+    const board = dig(11);
+    const ui = game.newUi(board);
+    Object.assign(ui.cursor, { x: 3, y: 2, visible: true });
+    expect(game.interpretMove(board, ui, ds, { x: 0, y: 0 }, CURSOR_SELECT)).toBeNull();
+  });
+
+  it("shows which squares a chord would open while the button is held", () => {
+    const board = game.executeMove(dig(11), { set: [15, 1] });
+    const id = `w4h4m1M15:${desc([[3, 3]])}`;
+    const size = game.computeSize(P, 32);
+    const at = (c: number) => ({
+      x: ((c % 4) + 0.5) * (size.w / 4),
+      y: (Math.floor(c / 4) + 0.5) * (size.h / 4),
+    });
+    const held = (from: number) =>
+      renderScenario({
+        game,
+        id,
+        moves: [{ probe: [11] }, { set: [15, 1] }],
+        presses: [LEFT_BUTTON],
+        at: at(from),
+      }).recording.ops;
+    const still = renderScenario({
+      game,
+      id,
+      moves: [{ probe: [11] }, { set: [15, 1] }],
+    }).recording.ops;
+    // Pressing an empty square shows nothing; the number shows the chord.
+    expect(held(0)).toEqual(still);
+    expect(held(11)).not.toEqual(still);
+    const ui = game.newUi(board);
+    const send = (c: number, button: number) =>
+      game.interpretMove(board, ui, ds, at(c), button);
+    // A drag from an empty square chords nothing.
+    send(0, LEFT_BUTTON);
+    send(11, LEFT_DRAG);
+    expect(send(11, LEFT_RELEASE)).not.toHaveProperty("probe");
   });
 
   it("draws each opened square's count, and frames the square died on", () => {
