@@ -183,6 +183,25 @@ const engineSources: ts.SourceFile[] = Object.entries(
   .filter(([key]) => !key.includes(".test.") && !key.includes("/testing/"))
   .map(([key, text]) => parsed(resolveSpecifier("src/guards/x.ts", key), text));
 
+/**
+ * Where a button can be read: the games still written by hand, and the engine
+ * modules that import the button vocabulary, which read a born game's. The
+ * second is what keeps the scans below over something once no game has
+ * TypeScript of its own.
+ */
+const readers: ts.SourceFile[] = [
+  ...sources,
+  ...engineSources.filter((sf) =>
+    sf.statements.some(
+      (s) =>
+        ts.isImportDeclaration(s) &&
+        ts.isStringLiteral(s.moduleSpecifier) &&
+        resolveSpecifier(sf.fileName, s.moduleSpecifier.text) ===
+          "src/engine/input/pointer.ts",
+    ),
+  ),
+];
+
 const at = (n: ts.Node): string => `${where(n)}  ${shown(n)}`;
 
 describe("no game tests a button this frontend cannot send", () => {
@@ -194,17 +213,24 @@ describe("no game tests a button this frontend cannot send", () => {
    * Taking the union across the collection instead would have excused exactly
    * the defect this scan exists to find.
    */
+  const everyPanel = [...panels.values()].flatMap((codes) => [...codes]);
+  // An engine module serves every game, so any panel's code can reach it.
   const emittable = (path: string) =>
-    new Set([...emittableFromKeyMap, ...(panels.get(gameIdOf(path)) ?? [])]);
+    new Set([
+      ...emittableFromKeyMap,
+      ...(path.startsWith("src/engine/")
+        ? everyPanel
+        : (panels.get(gameIdOf(path)) ?? [])),
+    ]);
 
   it("reads a plausible key map and a plausible set of game sources", () => {
     expect(emittableFromKeyMap.size).toBeGreaterThanOrEqual(8);
     expect(emittableFromKeyMap).toContain(DELETE);
     expect(emittableFromKeyMap).toContain(ESCAPE);
     expect(emittableFromKeyMap).toContain(PuzzleButton.CURSOR_UP);
-    // The sources shrink as games are born from their descriptions, so no
-    // count of them holds: the glob reads some, and each under a game's id.
-    expect(sources.length).toBeGreaterThan(0);
+    // The games' sources shrink to nothing as games are born from their
+    // descriptions, so no count of them holds; the engine's do not.
+    expect(readers.length - sources.length).toBeGreaterThan(5);
     // …and the panel half, which would otherwise contribute nothing silently
     // if the registry were empty at collection time. The path→id mapping is
     // asserted too: a glob whose shape changed would key every lookup on `""`
@@ -213,7 +239,6 @@ describe("no game tests a button this frontend cannot send", () => {
     expect(gameIdOf("src/games/unruly/unruly.description.yaml")).toBe("unruly");
     // A file in a game's folder, the registry beside them aside.
     const inFolders = sources.filter((f) => f.fileName.split("/").length > 3);
-    expect(inFolders.length).toBeGreaterThan(0);
     expect(
       inFolders.filter((f) => gameIdOf(f.fileName) === "").map((f) => f.fileName),
     ).toEqual([]);
@@ -222,16 +247,14 @@ describe("no game tests a button this frontend cannot send", () => {
   it("finds the comparisons it claims to check", () => {
     // The second half of the vacuity guard, and the one that matters more: the
     // codes above are useless if nothing is scanned against them. The scan
-    // finds both shapes it claims on a planted source, and the games still
-    // compare buttons to numeric literals (letter keys, the digits going
-    // through `digitOf`); as games are born from their descriptions there are
-    // fewer, so no count of them holds.
+    // finds both shapes it claims on a planted source, and reads some of the
+    // real sources' comparisons.
     const planted = parsed(
       "src/games/x/x.ts",
       "if (button === 8) {}\nswitch (key) { case 127: break; }",
     );
     expect(numericComparisons(planted).map((c) => c.code)).toEqual([8, 127]);
-    expect(sources.flatMap(numericComparisons).length).toBeGreaterThan(0);
+    expect(readers.flatMap(buttonComparisons).length).toBeGreaterThan(0);
   });
 
   it("has no comparison against an unsendable control code", () => {
@@ -244,7 +267,7 @@ describe("no game tests a button this frontend cannot send", () => {
     // A `case` cannot call a predicate, so the correct form spells both codes
     // (`case BACKSPACE: case DELETE:`).
     const dead: string[] = [];
-    for (const sf of sources) {
+    for (const sf of readers) {
       const reachable = emittable(sf.fileName);
       for (const { node, code } of numericComparisons(sf)) {
         // Printable ASCII always reaches games via the char-code fallback.
@@ -273,17 +296,14 @@ describe("no game tests a button this frontend cannot send", () => {
 
   it("finds the switch-on-button cases it claims to check", () => {
     // Vacuity for the second shape, on the same terms as the first: if no file
-    // switches on a button, this scan has gone stale rather than the collection
-    // having become clean. (The population shrinks as games hand their buttons
-    // to the target-verb model, which is why this is not a fixed count.)
-    const subjects = sources.filter((sf) =>
+    // switches on a button, this scan has gone stale rather than the tree
+    // having become clean.
+    const subjects = readers.filter((sf) =>
       [...nodesOf(sf)].some((n) => ts.isSwitchStatement(n) && isButton(n.expression)),
     );
     expect(subjects.length).toBeGreaterThan(0);
-    // No numeric label is left in the population — the last three were Unruly's
-    // `'0'`, `'1'`, `'2'`, retired by `digitOf` — so the scan is proved on
-    // planted code instead of on a floor the collection would have to fail to
-    // keep: a label after a nested block, a comparison written backwards, and
+    // No numeric label is in the population, so the scan is proved on planted
+    // code: a label after a nested block, a comparison written backwards, and
     // neither in a comment.
     const planted = parsed(
       "src/games/plant/keys.ts",
@@ -316,7 +336,7 @@ describe("no game tests a button this frontend cannot send", () => {
     // each spelled all four arrow keys this way, two of them with the constant's
     // name in a trailing comment — which is a name that cannot be grepped, cannot
     // be renamed, and cannot be wrong out loud.
-    const magic = sources
+    const magic = readers
       .flatMap(numericComparisons)
       .filter(({ code }) => code >= 0x200 && emittableFromKeyMap.has(code))
       .map(({ node }) => at(node));
@@ -334,7 +354,7 @@ describe("no game tests a button this frontend cannot send", () => {
     // legitimate `= 8`s (`COL_CURSOR`, `DIR_MAX`, `F_DOT_BLACK`) is that the
     // constant is then **compared against a button**. So match on both.
     const copies: string[] = [];
-    for (const sf of sources) {
+    for (const sf of readers) {
       const compared = new Set(
         buttonComparisons(sf).flatMap(({ other }) =>
           ts.isIdentifier(other) ? [other.text] : [],
